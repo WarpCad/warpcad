@@ -5638,3 +5638,19 @@ Built with Claude Code, reviewed by me.
 **Evidence:** 92 Rust tests incl. loopback 401 without and 200 with the token, 413 over 1 MiB with it, no token held refuses → `cargo test`; sheet specs 75 passed on 9 projects → this session's run; device check → `TODO/OWNER.md` I21, question Q136
 **To Add:** none
 ---
+
+## [2026-11-26T20:34:20Z] — Gears that come with their shaft
+
+A bare toothed disc is rarely the part you print. A motor shaft needs a D-flat or a keyway, a nut trap holds a nut, and a hub with a set-screw hole keeps the gear on the shaft. WarpCad's gear recipes now take those as options on spur and worm-wheel gears. Bevel gears take the bore shapes only for now. Each feature is a named part, so a later subtract can address just that part.
+
+The hard part was the construction. A 3D boolean on the toothed solid left open edges that the export repair could not close, on some gears from 20 teeth up. So the body is assembled from its own faces: side walls, one wall per hole, and a flat face wherever a step needs one. Holes stay straight while a helical gear's teeth twist.
+
+Nothing in the app reaches these options yet. The gear library row is still parked, so the features are core-only until it lands, and the printed fit still needs a check on a real printer.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** options on spur and worm wheel, bore shape only on bevel → diff of `src/core/kernel/recipes/gear.*.js`; open edges on some gears from 20 teeth up, hub and set-screw faces built from walls → `src/core/kernel/shaft.js` header comment; holes straight on a helical gear → `docs/decisions/gears.md` addendum; no app UI, ui-057 parked → `TODO/DEFER-ui-057-gears-library-section-and-inspector.md`; printed fit unchecked → `TODO/VERIFY.md` core-048 row 1 (Moved)
+**To Add:** none
+---

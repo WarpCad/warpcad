@@ -3866,3 +3866,13 @@ Built with Claude Code, reviewed by me.
 **Evidence:** 92 Rust tests incl. loopback 401 without and 200 with the token, and 413 over 1 MiB with it → `cargo test`; sheet specs 75 passed, 6 Chromium-only skips on 9 projects → this session's run; unit 10,231 passed → this session's run; on-iPad check not done → `TODO/OWNER.md` I21
 **To Add:** none
 ---
+
+## 2026-11-26T20:34:20Z — WarpCad: gears take a shaft's D-flat, keyway, nut trap and set-screw hole
+
+**Post:** WarpCad gears can now take a motor shaft's D-flat, keyway, nut trap, hub, set-screw hole and lightening holes. The body is built from its faces, not a 3D boolean, which left open edges at some gear sizes. No app UI yet. #CAD #OpenSource Built with Claude Code, reviewed by me.
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** options on spur and worm wheel, bore shape only on bevel → diff of `src/core/kernel/recipes/gear.spur.js`, `gear.wormWheel.js`, `gear.bevel.js`; body from faces, open edges at some sizes → `src/core/kernel/shaft.js` header comment; no app UI yet → `TODO/DEFER-ui-057-gears-library-section-and-inspector.md` still deferred; unit 10,365 passed, e2e 1,368 passed, 0 failed → stored run `.todo-progress/_runs.json`
+**To Add:** none
+---

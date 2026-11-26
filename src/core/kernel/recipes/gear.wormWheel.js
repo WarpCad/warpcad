@@ -23,8 +23,9 @@
  * The wheel's own `teeth` and `faceWidthMm`, and the worm it meshes: `starts`, `moduleMm`
  * (the worm's **axial** module — the wheel's transverse one), `wormPitchDiameterMm`, and
  * optionally `pressureAngleDeg` (axial, default 20) and `handedness` (the worm's, default
- * `'right'`). `boreMm`, `clearanceMm` and `backlashMm` are the wheel's. A `helixAngleDeg` is
- * refused as unknown: the worm fixes it. A tooth count under the undercut limit (17 at 20°)
+ * `'right'`). `boreMm`, `clearanceMm`, `backlashMm` and the shaft and hub features
+ * (`src/core/gear/hub.js`, TODO/core-048 — their parts too) are the wheel's. A `helixAngleDeg`
+ * is refused as unknown: the worm fixes it. A tooth count under the undercut limit (17 at 20°)
  * builds; `wormWheelDimensions().warnings` names it (`'wheel-undercut'`) for the Inspector —
  * a recipe has no warning channel.
  *
@@ -32,6 +33,7 @@
  */
 
 import { resolveGearAliases } from '../../gear/aliases.js'
+import { SHAFT_PARAMS } from '../../gear/hub.js'
 import { WORM_WHEEL_LIMITS, checkGearLimits } from '../../gear/limits.js'
 import { wormWheelGearParams } from '../../gear/worm.js'
 import { spur } from './gear.spur.js'
@@ -53,6 +55,7 @@ export const WORM_WHEEL_PARAMS = Object.freeze([
   'boreMm',
   'clearanceMm',
   'backlashMm',
+  ...SHAFT_PARAMS,
 ])
 
 /**

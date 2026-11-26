@@ -561,6 +561,8 @@ export const NOT_OFFERED = Object.freeze({
     'A 2D-profile step used inside composite recipes. A body on screen is never a 2D profile, so there is nothing for the model to extrude.',
   'profile.extrudeToApex':
     'The bevel gear’s loft (TODO/core-045), a 2D-profile step inside gear.bevel exactly like profile.extrudeLinear. A body on screen is never a 2D profile, so there is nothing for the model to loft.',
+  'profile.extrudeShaft':
+    'A gear’s extrusion with its shaft and hub features (TODO/core-048), a 2D-profile step inside the gear recipes exactly like profile.extrudeLinear. A body on screen is never a 2D profile, so there is nothing for the model to extrude.',
   'style.recolor':
     'Colour is not geometry, and the UI writes it through document.setColorOverride rather than a plain append. A recolour tool is a later addition, not part of v1.',
   'group.removePart':

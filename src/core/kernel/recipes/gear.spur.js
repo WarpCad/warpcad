@@ -22,6 +22,15 @@
  *   solid cannot have zero height, so it spans the gear's own thickness — which also lets
  *   a Z-align against it mean "the gear's faces". Being hidden, it never widens the body.
  *
+ * ## Shaft and hub features (TODO/core-048)
+ *
+ * `boreFit`, `boreAngleDeg`, `dFlatMm`, `keywayMm`, `nutTrap`, `hub`, `setScrew` and
+ * `lighteningHoles` (`src/core/gear/hub.js`) replace the 2D bore and the extrude with one
+ * `profile.extrudeShaft`, which builds the whole body closed, and add a hidden part per
+ * feature: **`bore`** (then the shape actually cut), **`d-flat`**, **`keyway`**,
+ * **`nut-trap`**, **`hub`**, **`set-screw`**, **`lightening`**. With none of them the
+ * expansion is record for record what it was.
+ *
  * ## The bore is cut in 2D, and that ordering is load-bearing
  *
  * The same lesson `kit.boardFrame.js` carries over from V1: subtracting the bore from the
@@ -83,7 +92,9 @@
 import { resolveGearAliases } from '../../gear/aliases.js'
 import { GearParameterError, gearDimensions } from '../../gear/dimensions.js'
 import { MAX_TWIST_DEG, helixTwistRad } from '../../gear/helix.js'
+import { SHAFT_PARAMS, hasShaftFeatures, shaftPlan } from '../../gear/hub.js'
 import { GEAR_LIMITS, GearBoreError, GearLimitError, checkGearLimits } from '../../gear/limits.js'
+import { shaftFeatureRecords, shaftRecordParams } from './gear.shaft.js'
 
 /** @typedef {import('../registry.js').OpRecord} OpRecord */
 /** @typedef {import('../registry.js').OpUi} OpUi */
@@ -104,6 +115,7 @@ export const SPUR_PARAMS = Object.freeze([
   'helixAngleDeg',
   'handedness',
   'herringbone',
+  ...SHAFT_PARAMS,
 ])
 
 /**
@@ -191,12 +203,12 @@ export function helicalExtrude(op, canonical, dims) {
  *
  * @param {Record<string, unknown>} params `teeth`, `moduleMm`, `thicknessMm` (required),
  *   `pressureAngleDeg`, `profileShift`, `clearanceMm`, `backlashMm`, `boreMm`,
- *   `helixAngleDeg`, `handedness`, `herringbone` (optional), or their aliases
- *   (`src/core/gear/aliases.js`).
+ *   `helixAngleDeg`, `handedness`, `herringbone` and the shaft features (optional), or their
+ *   aliases (`src/core/gear/aliases.js`).
  * @param {unknown} [_tables] Unused — a gear has no size table.
  * @returns {OpRecord[]}
  * @throws {import('../../gear/dimensions.js').GearParameterError} Named: an alias, limit,
- *   bore, twist or core-040 dimension error.
+ *   bore, twist, shaft or core-040 dimension error.
  */
 export function spur(params, _tables) {
   const canonical = resolveGearAliases(params, { op: OP, canonical: SPUR_PARAMS }).params
@@ -220,6 +232,10 @@ export function spur(params, _tables) {
     )
   }
 
+  const plan = hasShaftFeatures(canonical)
+    ? shaftPlan(canonical, { op: OP, thicknessMm, rootRadiusMm: dims.rootRadiusMm, rootMarginMm: /** @type {number} */ (canonical.moduleMm) })
+    : null
+
   /** @type {Record<string, unknown>} */
   const profileParams = {}
   for (const key of PROFILE_PARAMS) {
@@ -230,8 +246,26 @@ export function spur(params, _tables) {
   const { helixAngleDeg, twistParams } = helicalExtrude(OP, canonical, dims)
   if (helixAngleDeg !== 0) profileParams.helixAngleDeg = helixAngleDeg
 
+  /** @type {OpRecord} */
+  const pitch = {
+    id: 'pitch',
+    op: 'primitive.cylinder',
+    params: { diameter: dims.pitchDiameterMm, height: thicknessMm },
+    name: 'pitch',
+    hidden: true,
+  }
   /** @type {OpRecord[]} */
   const records = [{ id: 'profile', op: 'profile.gear', params: profileParams }]
+  if (plan) {
+    const shaft = shaftRecordParams(canonical)
+    records.push(
+      { id: 'blank', op: 'profile.extrudeShaft', target: 'profile', params: { height: thicknessMm, ...twistParams, ...shaft } },
+      { id: 'gear', op: 'transform.translate', target: 'blank', params: { vector: [0, 0, -thicknessMm / 2] }, name: 'gear' },
+      ...shaftFeatureRecords(plan, { ...shaft, thicknessMm }),
+      pitch
+    )
+    return records
+  }
   let face = 'profile'
   if (boreMm > 0) {
     // In 2D, before the extrude — see the module doc: a 3D subtract leaves open edges on
@@ -249,12 +283,6 @@ export function spur(params, _tables) {
   if (boreMm > 0) {
     records.push({ id: 'bore', op: 'primitive.cylinder', params: { diameter: boreMm, height: thicknessMm }, name: 'bore', hidden: true })
   }
-  records.push({
-    id: 'pitch',
-    op: 'primitive.cylinder',
-    params: { diameter: dims.pitchDiameterMm, height: thicknessMm },
-    name: 'pitch',
-    hidden: true,
-  })
+  records.push(pitch)
   return records
 }

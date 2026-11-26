@@ -59,6 +59,14 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### core-048 — Gear hubs and shaft features (2026-11-26 20:38 UTC)
+
+Unit tests prove the volumes and a closed mesh. Nothing here has been printed, and no gear is reachable in the app until `ui-057`.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | A printed D-flat bore, keyway and M3 nut slot fit the real shaft and nut with the `close` fit | Moved | `ui-057`: printable once a gear can be placed and exported from the app; log the printer check there. |
+
 ### build-018 — Device probe, agent half: sizes, wry, the Claude iOS connector, the probe build (2026-11-24 00:24 UTC)
 
 The Mac-side half of Gate 1 G. Each number and reading is in `docs/decisions/native-mobile-shell.md` Question 8, "Measured on device", with its method. Only what a person must do on the iPad is left, and it is one item.

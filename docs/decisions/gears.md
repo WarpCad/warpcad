@@ -602,4 +602,26 @@ section ("Gears") and its row order, empty until then.
   after Bevel gear and Bevel pair. `ui-057` adds the rows and Inspector readouts (lead angle, ratio,
   self-locking with its note, warnings), and `ui-058` adds the Mesh operation.
 
+## Addendum — what `core-048` decided about hubs and shaft features (2026-11-26)
+
+- **One rules module, one builder.** `src/core/gear/hub.js` reads and refuses the params and returns a
+  plan in millimetres; `src/core/kernel/shaft.js` builds it. Recipes get two ops,
+  `profile.extrudeShaft` (the body) and `profile.shaftFeature` (one hidden named part). With no shaft
+  param a gear's records are unchanged, so saved documents fold as before.
+- **No 3D boolean on the body, the set screw included.** Measured on `@jscad/modeling` 2.13.0: a hub
+  unioned onto a face or a pocket subtracted from one left 4 to 144 edges the export repair could not
+  close, at some sizes from 20 teeth up (the tooth tips hold corners nearer than the weld radius), and a set-screw
+  hole subtracted from the hub alone still left 6 at 2 of 737 settings. The body is assembled from its
+  faces instead: extrusion side walls, one straight wall per loop, windows and a tube for the screw. A
+  sweep of 1,965 spur and 138 bevel and worm-wheel settings had no open edge.
+- **Holes stay straight on a helical gear.** Only the toothed outline twists.
+- **Where the features sit.** The D-flat is at `boreAngleDeg` and the keyway opposite it. A set screw
+  follows `boreAngleDeg` unless given its own angle, goes through the top hub (else the bottom one)
+  at mid-length, drills the tap size, or the close size with a nut slot open at the hub's end.
+- **Refused by name:** anything within 0.4 mm of another feature; the bore or lightening holes within
+  one module of the root circle; a nut trap on the set screw's face; a screw aimed into the keyway; a
+  set screw with no hub, since it would be drilled through the teeth.
+- **Bevel gears** take `boreFit`, `boreAngleDeg`, `dFlatMm` and `keywayMm` only (their `hubLengthMm`
+  is unchanged). The other features assume a prismatic gear: `core-087`.
+
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

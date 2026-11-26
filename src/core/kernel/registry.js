@@ -72,6 +72,7 @@ import {
   validateSketchParams,
 } from '../../sketch/profile.js'
 import { loftRings } from '../../sketch/resample.js'
+import { assembleShaft, shaftFeature } from './shaft.js'
 import {
   LEGACY_POLICY,
   LEGACY_SEGMENTS,
@@ -98,6 +99,7 @@ import { GearAliasError } from '../gear/aliases.js'
 import { bevelConeDimensions, bevelProfile } from '../gear/bevel.js'
 import { GearParameterError, gearDimensions } from '../gear/dimensions.js'
 import { HANDEDNESS, MAX_TWIST_DEG } from '../gear/helix.js'
+import { boreLoopMm, hasShaftFeatures, shaftPlan } from '../gear/hub.js'
 import { internalProfile, ringGearDimensions, ringToothHalfAngleRadAt } from '../gear/internal.js'
 import { involuteProfile, toothHalfAngleRadAt } from '../gear/involute.js'
 import { GearLimitError, RACK_LIMITS, RING_LIMITS, WORM_LIMITS, checkGearLimits } from '../gear/limits.js'
@@ -1332,6 +1334,14 @@ const EXTRUDE_TO_APEX_OP = 'profile.extrudeToApex'
  */
 function circleSidesMm(radiusMm, policy) {
   const points = /** @type {Vec2Mm2[]} */ (geometries.geom2.toPoints(primitives.circle({ radius: radiusMm, segments: segmentsFor(radiusMm, policy) })))
+  return loopSidesMm(points)
+}
+
+/**
+ * @param {readonly Vec2Mm2[]} points A closed loop.
+ * @returns {[Vec2Mm2, Vec2Mm2][]} Its sides, in order.
+ */
+function loopSidesMm(points) {
   return points.map((point, i) => /** @type {[Vec2Mm2, Vec2Mm2]} */ ([point, points[(i + 1) % points.length]]))
 }
 
@@ -1406,12 +1416,18 @@ function extrudeToApex(profile, params, policy) {
   }
   const scale = (apexMm - lengthMm) / apexMm
   const sides = /** @type {[Vec2Mm2, Vec2Mm2][]} */ (geometries.geom2.toSides(profile))
+  // A D-flat, keyway or fit clearance (TODO/core-048) reshapes the bore's loop; it stays
+  // straight through the taper, exactly as the round one does.
+  const shaped = hasShaftFeatures(params)
+    ? shaftPlan(params, { op, thicknessMm: lengthMm + hubLengthMm, rootRadiusMm: Number.POSITIVE_INFINITY, rootMarginMm: 0 }).bore
+    : null
+  const boreReachMm = shaped ? shaped.maxRadiusMm : boreMm / 2
   if (boreMm > 0 || hub) {
     const clearMm = clearRadiusMm(sides)
     if (!(clearMm > 0)) {
       throw new Error(`${op}: the profile does not surround its apex axis (the origin), so a bore or hub has nothing to sit in`)
     }
-    if (boreMm / 2 >= clearMm * scale) {
+    if (boreReachMm >= clearMm * scale) {
       throw new Error(`${op}: boreMm ${boreMm} does not fit inside the profile at the small end (clear diameter ${(2 * clearMm * scale).toFixed(3)} mm)`)
     }
     if (hub && hubDiameterMm / 2 >= clearMm) {
@@ -1421,7 +1437,11 @@ function extrudeToApex(profile, params, policy) {
 
   const smallZMm = apexMm - lengthMm
   const scaled = sides.map(([a, b]) => /** @type {[Vec2Mm2, Vec2Mm2]} */ ([[a[0] * scale, a[1] * scale], [b[0] * scale, b[1] * scale]]))
-  const holeSides = boreMm > 0 ? reversedSides(circleSidesMm(boreMm / 2, policy)) : []
+  const holeSides = shaped
+    ? reversedSides(loopSidesMm(boreLoopMm(shaped, segmentsFor(shaped.radiusMm, policy))))
+    : boreMm > 0
+      ? reversedSides(circleSidesMm(boreMm / 2, policy))
+      : []
   const small = sliceAtMm([...scaled, ...holeSides], smallZMm)
   const large = sliceAtMm([...sides, ...holeSides], apexMm)
   // Two slices walled edge for edge: the profile's sides shrink toward the apex, the bore's
@@ -1444,6 +1464,49 @@ function extrudeToApex(profile, params, policy) {
   )
   const ring = extrusions.slice.toPolygons(sliceAtMm([...sides, ...reversedSides(hubSides)], apexMm))
   return geometries.geom3.create([...geometries.geom3.toPolygons(body), ...ring, ...geometries.geom3.toPolygons(hubBody)])
+}
+
+// `profile.extrudeShaft` and `profile.shaftFeature` (TODO/core-048): a gear's hub, D-flat,
+// keyway, nut trap, set screw and lightening holes. The params are `src/core/gear/hub.js`'s,
+// checked again here — a record can name these ops directly — and the geometry is
+// `./shaft.js`'s, which builds the body from its faces rather than by booleans.
+
+/**
+ * `profile.extrudeShaft`: `profile.extrudeLinear`'s `height` (and twist), plus the shaft
+ * features, as one closed solid from `z = 0`, any hub standing beyond that range.
+ *
+ * @param {Geom2} profile Unbored, surrounding the origin.
+ * @param {Record<string, any>} params
+ * @param {import('./tessellation.js').TessellationPolicy | undefined} policy
+ * @returns {Geom3}
+ */
+function extrudeShaft(profile, params, policy) {
+  const op = 'profile.extrudeShaft'
+  const heightMm = requirePositive(params.height, 'height', op)
+  const clearMm = clearRadiusMm(/** @type {[Vec2Mm2, Vec2Mm2][]} */ (geometries.geom2.toSides(profile)))
+  if (!(clearMm > 0)) throw new Error(`${op}: the profile does not surround its axis (the origin), so a shaft has nothing to sit in`)
+  const plan = shaftPlan(params, { op, thicknessMm: heightMm, rootRadiusMm: clearMm, rootMarginMm: 0 })
+  const twisted = params.twistDeg !== undefined || params.twistSteps !== undefined || params.herringbone !== undefined
+  const body = twisted ? twistedExtrude(profile, heightMm, params, policy) : extrusions.extrudeLinear({ height: heightMm }, profile)
+  return assembleShaft(body, plan, heightMm, policy)
+}
+
+/**
+ * `profile.shaftFeature`: one feature's own solid (`piece`), for a gear `thicknessMm` tall
+ * whose body starts at `baseMm` (default: centred on Z = 0, as the recipes place a gear).
+ *
+ * @param {Record<string, any>} params
+ * @param {import('./tessellation.js').TessellationPolicy | undefined} policy
+ * @returns {Geom3}
+ */
+function buildShaftFeature(params, policy) {
+  const op = 'profile.shaftFeature'
+  const thicknessMm = requirePositive(params.thicknessMm, 'thicknessMm', op)
+  const baseMm = params.baseMm ?? -thicknessMm / 2
+  if (!Number.isFinite(baseMm)) throw new Error(`${op}: baseMm must be a finite number of millimetres, got ${String(baseMm)}`)
+  // No profile here, so no root circle: only the features' own consistency is checked.
+  const plan = shaftPlan(params, { op, thicknessMm, rootRadiusMm: Number.POSITIVE_INFINITY, rootMarginMm: 0 })
+  return shaftFeature(params.piece, plan, { baseMm, thicknessMm }, policy)
 }
 
 /** The axes a Cube's rounded edges may run along (`TODO/core-080`). */
@@ -1818,6 +1881,17 @@ export const registry = Object.freeze({
   //
   // They are `rawOperands` (to see the group at all) but **not** `subPartOperands`
   // — see `wholeGroupNative`.
+  // A gear's extrusion with its shaft and hub features, and one feature alone
+  // (TODO/core-048). Recipe steps like the two above, never Library rows.
+  'profile.extrudeShaft': native(1, ({ params, inputs, policy }) => {
+    const profile = /** @type {Geom2} */ (/** @type {unknown} */ (inputs[0]))
+    if (!geometries.geom2.isA(profile)) {
+      throw new Error(`profile.extrudeShaft: operand must be a 2D profile (geom2), got ${describeGeometry(profile)}`)
+    }
+    return extrudeShaft(profile, params, policy)
+  }),
+  'profile.shaftFeature': native(0, ({ params, policy }) => buildShaftFeature(params, policy)),
+
   'transform.translate': wholeGroupNative(1, ({ params, inputs }) =>
     mapGeometry(soleOperand(inputs).value, (geometry) =>
       transforms.translate(/** @type {Vec3Mm} */ (params.vector), geometry)

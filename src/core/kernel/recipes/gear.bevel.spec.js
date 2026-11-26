@@ -157,7 +157,11 @@ describe('the gear.bevel recipe expands into records, it builds nothing', () => 
 
   it('lists its params, canonical spelling (moduleMm per docs/decisions/gears.md, not the TODO’s module)', () => {
     expect([...BEVEL_PARAMS].sort()).toEqual(
-      ['backlashMm', 'boreMm', 'clearanceMm', 'faceWidthMm', 'hubLengthMm', 'mateTeeth', 'moduleMm', 'pressureAngleDeg', 'shaftAngleDeg', 'teeth'].sort()
+      [
+        'backlashMm', 'boreMm', 'clearanceMm', 'faceWidthMm', 'hubLengthMm', 'mateTeeth', 'moduleMm', 'pressureAngleDeg', 'shaftAngleDeg', 'teeth',
+        // TODO/core-048: the shaft features that only reshape the bore.
+        'boreAngleDeg', 'boreFit', 'dFlatMm', 'keywayMm',
+      ].sort()
     )
   })
 

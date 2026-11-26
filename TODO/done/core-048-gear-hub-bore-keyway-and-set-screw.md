@@ -6,8 +6,17 @@ priority: medium
 model: sonnet
 milestone: deferred 2026-11-07 (all screw, thread and gear work), was M11
 depends: [core-041]
-status: deferred
+status: done
 ---
+
+**What shipped (2026-11-26).** Unparked on the owner's `/fix-todo core-048`. The options are as
+proposed, with these differences. The body is **assembled from its faces, with no 3D boolean**:
+booleans on the toothed solid left open edges, so `src/core/kernel/shaft.js` and two new ops
+(`profile.extrudeShaft`, `profile.shaftFeature`) were added past **Affected files**. A set screw
+**requires a hub** (the file allowed a thick hubless gear; `TODO/OWNER.md` Q138). **Bevel gears
+take only the bore-shape options** (Q139, `core-087`). Also refused by name: a screw aimed into
+the keyway, and a nut trap on the set screw's face. The volume test is exact to 0.05 mm³, since
+0.5 % would have hidden a missing nut trap.
 
 ## Goal
 

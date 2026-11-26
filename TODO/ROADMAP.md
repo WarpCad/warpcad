@@ -174,13 +174,13 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | [`core-065`](DEFER-core-065-wood-screw-holes-cite-asme-not-albany.md) Wood-screw hole table cites ASME B18.6.1 instead of Albany County Fasteners' chart (was M18) | finding | high | sonnet | Deferred 2026-11-07 |
 | [`core-074`](DEFER-core-074-thread-geometry-recipes.md) Real helical threads: external and internal thread generator (was M5) | feature | medium | opus | Deferred 2026-11-07 |
 | [`ui-080`](DEFER-ui-080-threads-library-section-and-inspector.md) Threads section in the Library, drag-to-place, Inspector fields (was M5) | feature | medium | sonnet | Deferred 2026-11-07 |
-| [`core-048`](DEFER-core-048-gear-hub-bore-keyway-and-set-screw.md) Gear hubs, bores, D-flats, keyways and set-screw holes (was M11) | feature | medium | sonnet | Deferred 2026-11-07 |
 | [`core-049`](DEFER-core-049-planetary-gear-set.md) Planetary gear set (was M11) | feature | low | opus | Deferred 2026-11-07 |
 | [`core-062`](DEFER-core-062-herringbone-relief-groove.md) Herringbone relief groove (was M11) | feature | low | sonnet | Deferred 2026-11-07 |
 | [`ui-057`](DEFER-ui-057-gears-library-section-and-inspector.md) Gears section in the Library, drag-to-place, parametric Inspector (was M11) | feature | high | sonnet | Deferred 2026-11-07 |
 | [`ui-058`](DEFER-ui-058-gear-mesh-operation.md) Mesh operation for two gears (was M11) | feature | high | opus | Deferred 2026-11-07 |
 | [`testing-002`](DEFER-testing-002-acceptance-scenario-19-gear-train.md) Acceptance scenario 19, the gear train (was M11) | feature | medium | sonnet | Deferred 2026-11-07 |
 | [`docs-021`](DEFER-docs-021-media-gears-and-porting-guide.md) Gear docs media and a "porting a jscad-gears script" guide (was M11) | feature | low | sonnet | Deferred 2026-11-07 |
+| [`core-087`](DEFER-core-087-bevel-gear-hub-and-shaft-features.md) Bevel gears take the rest of the shaft features | feature | low | opus | Deferred 2026-11-07 |
 | `data-012` Tombstone and position-key compaction (`data-011` measured the section at 34-43% of an edited file) | reserved | — | — | 📝 no file yet |
 | `io-013` Import another project's bodies into this one (id remap) | reserved | — | — | 📝 no file yet |
 | `ai-019` Standalone live-bridge host: `mcp/server.js --live` over a loopback WebSocket | reserved | — | — | 📝 no file yet |
@@ -350,13 +350,13 @@ The four that lacked a row on 2026-10-24 (`ui-079`, `testing-009`, `testing-005`
   - [`core-065`](DEFER-core-065-wood-screw-holes-cite-asme-not-albany.md) Wood-screw hole table cites ASME B18.6.1 instead of Albany County Fasteners' chart (was M18)
   - [`core-074`](DEFER-core-074-thread-geometry-recipes.md) Real helical threads: external and internal thread generator (was M5)
   - [`ui-080`](DEFER-ui-080-threads-library-section-and-inspector.md) Threads section in the Library, drag-to-place, Inspector fields (was M5)
-  - [`core-048`](DEFER-core-048-gear-hub-bore-keyway-and-set-screw.md) Gear hubs, bores, D-flats, keyways and set-screw holes (was M11)
   - [`core-049`](DEFER-core-049-planetary-gear-set.md) Planetary gear set (was M11)
   - [`core-062`](DEFER-core-062-herringbone-relief-groove.md) Herringbone relief groove (was M11)
   - [`ui-057`](DEFER-ui-057-gears-library-section-and-inspector.md) Gears section in the Library, drag-to-place, parametric Inspector (was M11)
   - [`ui-058`](DEFER-ui-058-gear-mesh-operation.md) Mesh operation for two gears (was M11)
   - [`testing-002`](DEFER-testing-002-acceptance-scenario-19-gear-train.md) Acceptance scenario 19, the gear train (was M11)
   - [`docs-021`](DEFER-docs-021-media-gears-and-porting-guide.md) Gear docs media and a "porting a jscad-gears script" guide (was M11)
+  - [`core-087`](DEFER-core-087-bevel-gear-hub-and-shaft-features.md) Bevel gears take the rest of the shaft features (filed by `core-048`)
 
 - The JSCAD V3 family: [`core-066`](DEFER-core-066-switch-kernel-to-jscad-v3.md) through
   [`core-073`](DEFER-core-073-jscad-v3-land-the-switch.md). Each file says deferred until the owner chooses the switch.
@@ -433,7 +433,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 11 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |
-| Deferred | 10 + JSCAD V3 + 2 | Screws, threads and gears (`core-065`, `core-074`, `ui-080`, seven ex-M11 rows); the JSCAD V3 family; `io-025`; `testing-006`. |
+| Deferred | 10 + JSCAD V3 + 2 | Screws, threads and gears (`core-065`, `core-074`, `ui-080`, six ex-M11 rows and `core-087`); the JSCAD V3 family; `io-025`; `testing-006`. |
 | Outside milestones | owed only | `build-016` owner steps. |
 
 ---

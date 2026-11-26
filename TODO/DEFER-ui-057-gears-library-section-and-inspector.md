@@ -51,6 +51,11 @@ doing arithmetic. This is the control surface a V1 user (typing `circularPitch` 
 - Row `data-testid`s follow the registry (`library-row-gear.spur`, …); each numeric field
   carries `data-testid="gear-<param>"`.
 
+**What `core-048` shipped, for the Shaft & hub group.** `keywayMm`, `nutTrap`, `hub`, `setScrew` and
+`lighteningHoles` are nested objects (`src/core/gear/hub.js`), so check that the Inspector, variable
+binding and the record repair handle a nested param. A bevel takes only `boreFit`, `boreAngleDeg`,
+`dFlatMm` and `keywayMm`. Log the printed fit check (`TODO/VERIFY.md`, `core-048`) once a gear exports.
+
 ## Documentation
 
 - **Page**: new `docs/gears.md` (+ sidebar entry per `.claude/commands/docs.md` Step 4), and a

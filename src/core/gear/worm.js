@@ -53,6 +53,7 @@
  * @module core/gear/worm
  */
 
+import { SHAFT_PARAMS } from './hub.js'
 import { ADDENDUM_COEFFICIENT, GearParameterError, GearToothVanishedError, defaultClearanceMm, moduleMmToCircularPitchMm } from './dimensions.js'
 import { MAX_HELIX_ANGLE_DEG } from './helix.js'
 import { rackHalfWidthMmAt } from './involute.js'
@@ -362,7 +363,7 @@ export function wormWheelGearParams(params, options) {
     handedness: wheel.handedness,
   }
   if (p.faceWidthMm !== undefined) out.thicknessMm = p.faceWidthMm
-  for (const key of ['boreMm', 'clearanceMm', 'backlashMm']) {
+  for (const key of ['boreMm', 'clearanceMm', 'backlashMm', ...SHAFT_PARAMS]) {
     if (p[key] !== undefined) out[key] = p[key]
   }
   return out

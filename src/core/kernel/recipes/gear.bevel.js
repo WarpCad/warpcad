@@ -34,6 +34,10 @@
  * diameter is the root circle at the small end, the widest circle the whole toothed body
  * clears, so it never stands proud of the teeth; the bore must be smaller than that.
  *
+ * `boreFit`, `boreAngleDeg`, `dFlatMm` and `keywayMm` (TODO/core-048, `src/core/gear/hub.js`)
+ * reshape that bore, and add hidden **`d-flat`** and **`keyway`** parts. The other shaft
+ * features of `gear.spur` are not a bevel's yet.
+ *
  * ## Axis and placement
  *
  * Axis local Z, **apex at the origin**, +Z toward the large end (`src/core/gear/bevel.js`):
@@ -58,11 +62,19 @@
 import { resolveGearAliases } from '../../gear/aliases.js'
 import { bevelGearDimensions } from '../../gear/bevel.js'
 import { GearParameterError } from '../../gear/dimensions.js'
+import { hasShaftFeatures, shaftPlan } from '../../gear/hub.js'
 import { BEVEL_LIMITS, GearBoreError, checkGearLimits } from '../../gear/limits.js'
+import { shaftFeatureRecords, shaftRecordParams } from './gear.shaft.js'
 
 /** @typedef {import('../registry.js').OpRecord} OpRecord */
 
 const OP = 'gear.bevel'
+
+/**
+ * The shaft features a bevel takes (TODO/core-048): the ones that only reshape the bore, which
+ * the loft builds straight through the taper. The rest assume a flat-faced, prismatic gear.
+ */
+const BORE_SHAPE_PARAMS = Object.freeze(['boreFit', 'boreAngleDeg', 'dFlatMm', 'keywayMm'])
 
 /** The params `gear.bevel` takes, canonical spelling. */
 export const BEVEL_PARAMS = Object.freeze([
@@ -76,6 +88,7 @@ export const BEVEL_PARAMS = Object.freeze([
   'backlashMm',
   'boreMm',
   'hubLengthMm',
+  ...BORE_SHAPE_PARAMS,
 ])
 
 /** The subset that shapes the large-end section, passed on to `profile.gear`. */
@@ -129,6 +142,16 @@ export function bevel(params, _tables) {
     )
   }
 
+  // The bore keeps one module of the small end inside that end's root circle.
+  const plan = hasShaftFeatures(canonical)
+    ? shaftPlan(canonical, {
+        op: OP,
+        thicknessMm: dims.axialLengthMm + hubLengthMm,
+        rootRadiusMm: dims.smallEndRootRadiusMm,
+        rootMarginMm: /** @type {number} */ (canonical.moduleMm) * dims.smallEndScale,
+      })
+    : null
+
   /** @type {Record<string, unknown>} */
   const profileParams = { kind: 'bevel' }
   for (const key of PROFILE_PARAMS) {
@@ -139,6 +162,8 @@ export function bevel(params, _tables) {
   /** @type {Record<string, unknown>} */
   const loftParams = { apexDistanceMm: dims.apexDistanceMm, lengthMm: dims.axialLengthMm }
   if (boreMm > 0) loftParams.boreMm = boreMm
+  const shaft = plan ? shaftRecordParams(canonical) : null
+  if (shaft) Object.assign(loftParams, shaft)
   if (hubLengthMm > 0) {
     loftParams.hubLengthMm = hubLengthMm
     loftParams.hubDiameterMm = smallRootDiameterMm
@@ -150,7 +175,9 @@ export function bevel(params, _tables) {
     { id: 'gear', op: 'profile.extrudeToApex', target: 'profile', params: loftParams, name: 'gear' },
   ]
   const smallZMm = dims.smallEndApexDistanceMm
-  if (boreMm > 0) {
+  if (plan && shaft) {
+    records.push(...shaftFeatureRecords(plan, { ...shaft, baseMm: smallZMm, thicknessMm: dims.axialLengthMm + hubLengthMm }))
+  } else if (boreMm > 0) {
     const boreLengthMm = dims.axialLengthMm + hubLengthMm
     records.push({
       id: 'bore',

@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 120 now (Q16-Q137; Q94-Q137 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 122 now (Q16-Q139; Q94-Q139 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 21 | 69 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 7 | 48 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 11 + 7 | ~53 + 25 + 15 min | Gate 1 follow-ups, file types, Live MCP |
@@ -85,6 +85,38 @@ All five answered 2026-11-17 (see **Answered**). New ones go here.
 The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in 7 groups (`### Q-group:`), each with the recommendation first. Each group offers **Accept all recommendations**.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q139 · Which shaft features should a bevel gear get (core-048)?
+
+**Question:** `core-048` added hubs, D-flats, keyways, nut traps, set screws and lightening holes to spur gears and worm wheels. Bevel gears got only the bore fit, D-flat and keyway; their existing simple hub (a length only) is unchanged. Assumed the rest can wait as the parked task `core-087`; keep that?
+
+**Background:** A bevel is built as a taper toward a point, so the other features need their own construction on its hub. Gears are not in the Library yet, so nobody can reach either kind in the app.
+
+**Options:**
+- **Keep core-087 parked (Recommended):** bevels keep the D-flat and keyway; the rest is built when asked for.
+- **Do core-087 before ui-057:** the Library's Shaft and hub fields are then the same for bevels and spur gears.
+- **Explain more**
+- **Defer:** `core-087` stays parked.
+
+**If deferred:** `core-087` stays parked and `ui-057` shows bevels fewer shaft fields.
+
+**Answer:** question
+
+#### Q138 · May a gear without a hub have a set screw (core-048)?
+
+**Question:** A set screw is a radial screw that clamps a gear to its shaft. The `core-048` plan allowed one on a gear with no hub if the gear is thick enough. Assumed it is refused instead, with an error asking for a hub; keep that?
+
+**Background:** Without a hub the hole would be drilled from between the teeth through the whole gear body, so the screw would have to go in through the teeth. It would also need a 3D cut into the toothed solid, which leaves gaps in the exported mesh on large gears.
+
+**Options:**
+- **Keep requiring a hub (Recommended):** the usual grub-screw arrangement, and the mesh stays closed.
+- **Allow it on thick gears:** file a task to build the hole through the toothed body without leaving gaps.
+- **Explain more**
+- **Defer:** a hub stays required.
+
+**If deferred:** a hub stays required.
+
+**Answer:** question
 
 #### Q137 · Which agents is Live MCP access for on an iPhone or iPad, now that the Claude iPhone app cannot reach it (build-018)?
 
