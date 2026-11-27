@@ -44,8 +44,17 @@
  *   9), while each part on its own closes. The mark is a recipe's declaration, not a geometric
  *   test: an exact pairwise intersection cost 0.1-0.35 s a body and still found a 0.0017 mm³
  *   tessellation sliver on the default planetary set, the very body that needs the fix. Every
- *   unmarked group, and any marked one that gained a hole or was merged with another body, is
- *   still unioned.
+ *   other group is still unioned, except as below.
+ * - **A set merged with other bodies, or given a hole** (`TODO/FIND-core-089`) keeps the set's
+ *   parts as a clear set (`group.js`'s `clearSets`), and exports as the fewest unions that keep
+ *   every pair of parts whose boxes overlap, and are not in one set, together: a plate flush
+ *   under a planetary set is ten shells, a cube through the drive gear is the drive-and-cube
+ *   union beside the pinion. Each piece loses the holes that reach it. Boxes are the test because
+ *   they are cheap and cannot miss an overlap. Parts that only meet are joined when neither is in
+ *   a set (as the union always joined them), or when they share a side, which two separate shells
+ *   would write twice: a gear stacked on its twin is one taller gear, while a gear standing on a
+ *   larger plate stays its own shell. A Subtract hands back one solid, so its set is unioned;
+ *   `watertight.js` closes it.
  * - **Nothing is silently empty.** No bodies, or a body that tessellates to zero
  *   triangles, is refused with an {@link ExportError} that names the body; so is a
  *   body whose geometry cannot be reduced to a solid.

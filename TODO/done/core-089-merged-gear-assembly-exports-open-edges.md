@@ -5,8 +5,18 @@ kind: finding
 priority: low
 model: opus
 depends: [core-088]
-status: open
+status: done
 ---
+
+**Shipped 2026-11-27.** Both options, because measuring showed the cause was not the union of separate gears.
+`@jscad/modeling`'s re-tessellation splits a turned gear's cap inside the weld of a side corner, and the repair never
+moved a corner on the bounding box; such a corner now fuses onto one on the same box faces. A merge, a hole, or a
+Subtract or Intersect on one gear also keeps the set's parts as `clearSets`, so the export writes them as separate
+shells where nothing overlaps them (rule in `docs/decisions/persistence-export.md`). A Union onto one gear, a boolean on
+the whole set and a set kept whole as one part are still unioned. Exported files from the built app read 0 open edges
+and sliced in CuraEngine 5.13.0 with no mesh warning. The `pins` case in the Problem did not reproduce (10 fixed
+offsets, 200 random offsets and 3 document drops at Print resolution, old code and new). Strips under 10 µm after a cut
+through a cap are filed as `core-090`. Assumption for the owner: Q147.
 
 ## Problem
 

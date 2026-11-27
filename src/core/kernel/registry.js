@@ -615,7 +615,11 @@ function keepingParts(op, params, base, inputs, apply) {
     throw new Error(`${op}: keepParts joins the other operands into one part, so name one part, got "${base.pieces}"`)
   }
   const others = inputs.slice(1)
-  return mapParts(base.value, base.pieces, (part) => apply(part, others))
+  // TODO/FIND-core-089: a subtract or an intersect only shrinks the named parts, so a gear set
+  // drilled one gear at a time still exports as separate pieces. A union may grow a part into
+  // another, so it keeps today's behaviour: the marks go and the set is unioned.
+  const clearance = op === 'boolean.union' ? {} : { clearance: /** @type {const} */ ('keep') }
+  return mapParts(base.value, base.pieces, (part) => apply(part, others), clearance)
 }
 
 /**

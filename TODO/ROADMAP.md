@@ -77,18 +77,18 @@ stashes only the failed task's own paths.
 `ui-108`; the numbers of the rows that closed are gone. What is left is the three
 follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.md drives filed, in the order they were filed
 (43–66). Row numbers are stable ids, not positions: a gap means a row closed.
-**Opus tasks** (each splits into an Opus half and a Sonnet half): 86.
+**Opus tasks** (each splits into an Opus half and a Sonnet half): 87.
 **New findings a task files** get a Findings row at the bottom of the table and the next free Next up number, unless the owner re-ranks them.
 
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 11 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate (the 11th is the new finding `build-042`). Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 5 queued (ready) + 1 held + 1 running | The runner's queue: `testing-045`, `ai-052`, `testing-048`, `ai-053`, `core-089`. Running in the desktop app: `testing-028`. Held: `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
+| [Findings](#findings-open-rows) | 5 queued (ready) + 1 held + 1 running | The runner's queue: `testing-045`, `ai-052`, `testing-048`, `ai-053`, `core-090`. Running in the desktop app: `testing-028`. Held: `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
 | 81 | ▶ Ready | `FIND` | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub, with the owner's `gh` login (OWNER.md U1) | sonnet |
 | 82 | ▶ Ready | `FIND` | [`ai-052`](FIND-ai-052-strict-tool-schemas-exceed-documented-api-limits.md) The Assistant's strict tool schemas are past the API's documented limits | sonnet |
 | 83 | ▶ Ready | `FIND` | [`testing-048`](FIND-testing-048-dense-cut-click-budget-fails-under-load.md) The dense-cut click timing test fails under a full run | sonnet |
 | 85 | ▶ Ready | `FIND` | [`ai-053`](FIND-ai-053-gear-counts-described-as-millimetres.md) The AI create tool says gear tooth counts are millimetres | sonnet |
-| 86 | ▶ Ready | `FIND` | [`core-089`](FIND-core-089-merged-gear-assembly-exports-open-edges.md) A merged or holed gear set still exports with open edges | opus |
+| 87 | ▶ Ready | `FIND` | [`core-090`](FIND-core-090-cap-slivers-remain-after-a-cut-through-a-box-face.md) Strips under 10 µm remain after a cut through a gear’s cap | opus |
 
 ---
 
@@ -166,7 +166,7 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | [`ai-052`](FIND-ai-052-strict-tool-schemas-exceed-documented-api-limits.md) The Assistant's strict tool schemas are past the API's documented limits | finding | high | sonnet | ▶ Ready (Next up row 82) |
 | [`testing-048`](FIND-testing-048-dense-cut-click-budget-fails-under-load.md) The dense-cut click timing test fails under a full run | finding | medium | sonnet | ▶ Ready (Next up row 83) |
 | [`ai-053`](FIND-ai-053-gear-counts-described-as-millimetres.md) The AI create tool says gear tooth counts are millimetres | finding | medium | sonnet | ▶ Ready (Next up row 85) |
-| [`core-089`](FIND-core-089-merged-gear-assembly-exports-open-edges.md) A merged or holed gear set still exports with open edges | finding | low | opus | ▶ Ready (Next up row 86) |
+| [`core-090`](FIND-core-090-cap-slivers-remain-after-a-cut-through-a-box-face.md) A cut or stacked union through a gear’s cap leaves strips under 10 µm | finding | low | opus | ▶ Ready (Next up row 87) |
 | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub (7 of 9 rows settled; `io-011`, `io-035` #4 left) | finding | medium | sonnet | ▶ Ready (Next up row 81) |
 | [`testing-027`](FIND-testing-027-verify-ios-safari-checks-in-the-simulator.md) Drive the VERIFY.md iOS Safari behaviour checks in the iOS Simulator | finding | high | sonnet | Held (owner first) |
 | [`testing-028`](FIND-testing-028-verify-native-dialog-checks-with-computer-use.md) Drive the VERIFY.md checks blocked on native OS dialogs and private windows, with computer use | finding | medium | sonnet | Running 2026-11-17 in the desktop app |
@@ -339,7 +339,7 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 | `ai-052` | Send strict tool schemas only inside the API's documented limits | Finding | — | 24 (needs a key) |
 | `testing-048` | Make the dense-cut click timing test hold under a full run | Finding | — | none |
 | `ai-053` | Describe gear counts to the AI as counts, not millimetres | Finding | — | none |
-| `core-089` | Export a merged or holed gear set without open edges | Finding | `core-088` | 11 |
+| `core-090` | Remove the strips a cut through a gear’s cap leaves in the export | Finding | `core-089` | 11 |
 
 ---
 
@@ -437,7 +437,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 
 | Milestone | Open rows | What is left |
 |---|---|---|
-| [Findings](#findings-open-rows) | 5 queued + 1 held | 5 ready for `/run-todos` (`testing-045`, `ai-052`, `testing-048`, `ai-053`, `core-089`); `testing-027` held; `testing-028` running in the desktop app. |
+| [Findings](#findings-open-rows) | 5 queued + 1 held | 5 ready for `/run-todos` (`testing-045`, `ai-052`, `testing-048`, `ai-053`, `core-090`); `testing-027` held; `testing-028` running in the desktop app. |
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 11 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |

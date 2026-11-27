@@ -59,6 +59,15 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### core-089 — A merged or drilled gear set exports closed (2026-11-27 23:13)
+
+Files exported by the built app (laptop Chromium) read 0 open edges: a drilled drive gear (2 pieces), a pair grouped with a cube (3) and a planetary set on a plate (10). Nothing was printed.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | The exported files load in a real slicer engine with no mesh warning | OK | CuraEngine 5.13.0: the three above, a union, and a whole-pair Subtract sliced with no overlapping or disconnected faces warning; two deliberately broken control files raised both. |
+| 2 | Parts that only touch a gear stay separate shells | Owner | → `TODO/OWNER.md` Q147. |
+
 ### core-088 — A gear assembly exports as separate closed pieces (2026-11-27 20:39)
 
 The downloaded files were read byte by byte (no open edge; 9 pieces for a planetary set, 2 for a pair). No third-party

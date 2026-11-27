@@ -111,8 +111,10 @@ eye is still exported. A finished [sketch shape](sketch-mode.md) exports like an
 
 [Gear pairs and planetary sets](gears.md#printing-pairs-and-sets) are the exception: their parts
 are meant to be separate, so each is written as its own closed piece in the same file, and your
-slicer can split them. Hidden parts still stay out. If you merge a set with another body or cut a
-hole through it, it exports as one combined shape again. In glTF each piece is its own named mesh.
+slicer can split them. Hidden parts still stay out. Drilling one gear, or grouping a set with
+other shapes, keeps the pieces apart where nothing overlaps them; other combinations write one
+combined shape. [Holes and extra shapes](gears.md#holes-and-extra-shapes) lists which is which.
+In glTF each piece is its own named mesh.
 
 ## The three formats
 

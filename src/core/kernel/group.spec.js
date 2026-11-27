@@ -9,6 +9,7 @@ import {
   axisApply,
   bisect,
   calcCenterWith,
+  clearSetsOf,
   calcSnap,
   cachedCombinedOf,
   centroidOf,
@@ -16,6 +17,7 @@ import {
   createGroup,
   drawnSolidOf,
   enlarge,
+  exportSolidsOf,
   fit,
   hasSeparateParts,
   isGroup,
@@ -42,6 +44,8 @@ import {
 import v1Reference from './__fixtures__/modify.v1-reference.json'
 
 const { measurements, primitives, transforms } = modeling
+/** @param {Geom3} a @param {Geom3} b */
+const booleansSubtract = (a, b) => modeling.booleans.subtract(a, b)
 
 /** @typedef {import('@jscad/modeling').geometries.geom3.Geom3} Geom3 */
 /** @typedef {import('./group.js').Group} Group */
@@ -1695,5 +1699,161 @@ describe('separate parts: an assembly whose parts never interpenetrate (TODO/FIN
 
   it('a marked group still combines to the union, as every other consumer expects', () => {
     expect(measurements.measureVolume(combine(pair()))).toBeCloseTo(128, 6)
+  })
+})
+
+describe("clear sets: an assembly's parts stay clear of each other inside a merge (TODO/FIND-core-089)", () => {
+  /** Two 4 mm cubes 10 mm apart (x −2…2 and 8…12), marked as an assembly. */
+  const pair = () => markSeparateParts(add(add(createGroup('pair'), small(), 'left'), transforms.translate([10, 0, 0], small()), 'right'))
+  /** @param {[number, number, number]} size @param {[number, number, number]} center */
+  const box = (size, center) => primitives.cuboid({ size, center })
+  /** The pair merged with one more solid under `block`, as `group.merge` builds it. @param {Geom3} solid */
+  const withBlock = (solid) => add(mergeInto(createGroup('scene'), pair()), solid, 'block')
+  /** @param {{ part?: string, solid: Geom3 }[]} shells */
+  const partsOf = (shells) => shells.map((shell) => shell.part)
+
+  it('a merge records an assembly\'s parts as one clear set, under their merged names; a plain group adds none', () => {
+    const plain = add(add(createGroup('plain'), small(), 'p'), big(), 'q')
+    const merged = mergeInto(mergeInto(mergeInto(createGroup('scene'), pair(), { prefix: 'a-' }), pair(), { prefix: 'b-' }), plain)
+    expect(merged.separateParts).toBeUndefined()
+    expect(merged.clearSets).toEqual([
+      ['a-left', 'a-right'],
+      ['b-left', 'b-right'],
+    ])
+    expect(Object.isFrozen(merged.clearSets)).toBe(true)
+    expect(clearSetsOf(merged)).toEqual(merged.clearSets)
+    expect(clearSetsOf(pair())).toEqual([['left', 'right']])
+    expect(clearSetsOf(plain)).toEqual([])
+    expect('clearSets' in plain).toBe(false)
+    // A merge of merges keeps every set.
+    expect(mergeInto(createGroup('outer'), merged, { prefix: 'x-' }).clearSets).toEqual([
+      ['x-a-left', 'x-a-right'],
+      ['x-b-left', 'x-b-right'],
+    ])
+  })
+
+  it('a new part joins no set, and a replaced part leaves its set; a set of one is no set', () => {
+    const merged = withBlock(big())
+    expect(merged.clearSets).toEqual([['left', 'right']])
+    expect(add(merged, big(), 'left').clearSets).toBeUndefined()
+    expect(add(pair(), small(), 'third').clearSets).toEqual([['left', 'right']])
+  })
+
+  it('a hole on an assembly keeps its parts clear; the whole-group mark still goes', () => {
+    const holed = addHole(pair(), small())
+    expect(holed.separateParts).toBeUndefined()
+    expect(holed.clearSets).toEqual([['left', 'right']])
+  })
+
+  it('is carried, renamed and filtered, by the rebuilds that keep parts apart', () => {
+    const merged = add(mergeInto(mergeInto(createGroup('scene'), pair(), { prefix: 'a-' }), pair(), { prefix: 'b-' }), big(), 'block')
+    expect(translate(merged, [1, 2, 3]).clearSets).toEqual(merged.clearSets)
+    expect(mapGeometry(merged, (geometry) => transforms.rotateZ(0.3, geometry)).clearSets).toEqual(merged.clearSets)
+    expect(setPartHidden(merged, 'a-left', true).clearSets).toEqual(merged.clearSets)
+    expect(renamePart(merged, 'a-left', 'drive').clearSets).toEqual([
+      ['drive', 'a-right'],
+      ['b-left', 'b-right'],
+    ])
+    expect(removePart(merged, 'b-right').clearSets).toEqual([['a-left', 'a-right']])
+    expect(pick(merged, 'a-left,a-right,block').clearSets).toEqual([['a-left', 'a-right']])
+    expect(mapParts(merged, 'block', (geometry) => geometry).clearSets).toBeUndefined()
+  })
+
+  it('mapParts keeps both marks when the caller says the change only shrinks parts; by default it drops them', () => {
+    const merged = withBlock(big())
+    const shrink = { clearance: /** @type {const} */ ('keep') }
+    expect(mapParts(pair(), 'left', (geometry) => geometry, shrink).separateParts).toBe(true)
+    expect(mapParts(merged, 'left', (geometry) => geometry, shrink).clearSets).toEqual([['left', 'right']])
+    expect(mapParts(pair(), 'left', (geometry) => geometry).separateParts).toBeUndefined()
+    expect(mapParts(merged, 'left', (geometry) => geometry).clearSets).toBeUndefined()
+  })
+
+  describe('exportSolidsOf — one shell per part that nothing can overlap, a union where something does', () => {
+    it('writes each part as it is when the other body is clear of every part\'s box', () => {
+      const merged = withBlock(box([4, 4, 4], [100, 0, 0]))
+      const shells = exportSolidsOf(merged)
+      expect(partsOf(shells)).toEqual(['left', 'right', 'block'])
+      expect(shells[0].solid).toBe(merged.parts.left)
+      expect(shells[2].solid).toBe(merged.parts.block)
+    })
+
+    it('unions a body with the one part whose box it overlaps, and leaves the other part alone', () => {
+      const merged = withBlock(box([2, 2, 10], [0, 0, 0]))
+      const shells = exportSolidsOf(merged)
+      expect(partsOf(shells)).toEqual(['left + block', 'right'])
+      expect(measurements.measureVolume(shells[0].solid)).toBeCloseTo(64 + 40 - 16, 6)
+      expect(shells[1].solid).toBe(merged.parts.right)
+    })
+
+    it('keeps a part that meets a set part without sharing a corner a shell of its own', () => {
+      // Flush against the right cube's +X face, and on top of the left cube, each across a larger
+      // face, so the cube's corners sit inside it: no side of one is a side of the other.
+      for (const block of [box([4, 8, 8], [14, 0, 0]), box([8, 8, 4], [0, 0, 4])]) {
+        expect(partsOf(exportSolidsOf(withBlock(block)))).toEqual(['left', 'right', 'block'])
+      }
+      // Overlapping by less than a micrometre's thousandth is still flush; by 0.01 mm it is not.
+      expect(partsOf(exportSolidsOf(withBlock(box([4, 8, 8], [14 - 1e-7, 0, 0]))))).toEqual(['left', 'right', 'block'])
+      expect(partsOf(exportSolidsOf(withBlock(box([4, 8, 8], [14 - 1e-2, 0, 0]))))).toEqual(['left', 'right + block'])
+    })
+
+    it('joins a part that shares corners with a set part: the same face flush, or a shared edge', () => {
+      // Written apart, the shared sides would each be walked by four triangles.
+      expect(partsOf(exportSolidsOf(withBlock(box([4, 4, 4], [14, 0, 0]))))).toEqual(['left', 'right + block'])
+      expect(partsOf(exportSolidsOf(withBlock(box([4, 4, 4], [0, 0, 4]))))).toEqual(['left + block', 'right'])
+      expect(partsOf(exportSolidsOf(withBlock(box([4, 4, 4], [-4, 0, 4]))))).toEqual(['left + block', 'right'])
+      // Within 0.02 mm counts as shared: a reader welding at 10 µm can put both ends in one cell each.
+      expect(partsOf(exportSolidsOf(withBlock(box([4, 4, 4], [14.01, 0, 0]))))).toEqual(['left', 'right + block'])
+      expect(partsOf(exportSolidsOf(withBlock(box([4, 4, 4], [14.05, 0, 0]))))).toEqual(['left', 'right', 'block'])
+    })
+
+    it('always joins two plain parts that touch, as the union always did', () => {
+      // A smaller cube on a larger one shares no corner, and is still one solid with it.
+      const scene = add(add(mergeInto(createGroup('scene'), pair()), box([6, 6, 4], [100, 0, 0]), 'base'), box([4, 4, 4], [100, 0, 4]), 'top')
+      expect(partsOf(exportSolidsOf(scene))).toEqual(['left', 'right', 'base + top'])
+      const edge = add(add(mergeInto(createGroup('scene'), pair()), box([4, 4, 4], [100, 0, 0]), 'a'), box([4, 4, 4], [104, 0, 4]), 'b')
+      expect(partsOf(exportSolidsOf(edge))).toEqual(['left', 'right', 'a + b'])
+      const apart = add(add(mergeInto(createGroup('scene'), pair()), box([4, 4, 4], [100, 0, 0]), 'a'), box([4, 4, 4], [104.5, 0, 0]), 'b')
+      expect(partsOf(exportSolidsOf(apart))).toEqual(['left', 'right', 'a', 'b'])
+    })
+
+    it('trusts the set over the boxes: two parts of one assembly whose boxes overlap stay separate', () => {
+      // A ring around a pin, as a planetary set's ring holds its planets.
+      const ring = booleansSubtract(box([12, 12, 4], [0, 0, 0]), box([8, 8, 4], [0, 0, 0]))
+      const ringAndPin = markSeparateParts(add(add(createGroup('set'), ring, 'ring'), small(), 'pin'))
+      const merged = add(mergeInto(createGroup('scene'), ringAndPin), box([4, 4, 4], [100, 0, 0]), 'block')
+      expect(partsOf(exportSolidsOf(merged))).toEqual(['ring', 'pin', 'block'])
+    })
+
+    it('joins transitively, and one group-wide cluster is the plain combined solid, unnamed', () => {
+      // `bridge` overlaps both cubes, so all three are one union: exactly `combine`.
+      const merged = withBlock(box([12, 2, 2], [5, 0, 0]))
+      const shells = exportSolidsOf(merged)
+      expect(shells).toHaveLength(1)
+      expect(shells[0].part).toBeUndefined()
+      expect(shells[0].solid).toBe(combine(merged))
+    })
+
+    it('cuts a hole out of the shells it reaches, and only those', () => {
+      const holed = addHole(pair(), box([2, 2, 10], [0, 0, 0]))
+      const shells = exportSolidsOf(holed)
+      expect(partsOf(shells)).toEqual(['left', 'right'])
+      expect(measurements.measureVolume(shells[0].solid)).toBeCloseTo(64 - 16, 6)
+      expect(shells[1].solid).toBe(holed.parts.right)
+      // A hole that reaches no part changes nothing.
+      const missed = exportSolidsOf(addHole(pair(), box([2, 2, 2], [50, 0, 0])))
+      expect(partsOf(missed)).toEqual(['left', 'right'])
+      expect(measurements.measureVolume(missed[0].solid)).toBeCloseTo(64, 6)
+    })
+
+    it('leaves out a hidden part, as the union does', () => {
+      expect(partsOf(exportSolidsOf(setPartHidden(withBlock(box([4, 4, 4], [100, 0, 0])), 'right', true)))).toEqual(['left', 'block'])
+    })
+
+    it('a group with no clear set is one combined solid, exactly as before', () => {
+      const plain = add(add(createGroup('plain'), small(), 'p'), transforms.translate([10, 0, 0], small()), 'q')
+      const shells = exportSolidsOf(mergeInto(createGroup('scene'), plain))
+      expect(shells).toHaveLength(1)
+      expect(shells[0].part).toBeUndefined()
+    })
   })
 })

@@ -262,3 +262,21 @@ describe('separate parts cross the worker boundary (TODO/FIND-core-088)', () => 
     expect('separateParts' in /** @type {any} */ (unpackGeometry(roundTrip(packGeometry(plain))))).toBe(false)
   })
 })
+
+describe('clear sets cross the worker boundary (TODO/FIND-core-089)', () => {
+  it('a gear pair merged with a cube keeps its clear set through pack and unpack, alone and as a body, and a plain group gains none', () => {
+    const { byId } = evaluate([
+      { id: 'p', op: 'gear.pair', params: { driveTeeth: 12, pinionTeeth: 10, moduleMm: 1, thicknessMm: 3 } },
+      { id: 'c', op: 'primitive.cuboid', params: { size: [4, 4, 4], center: [100, 0, 0] } },
+      { id: 'm', op: 'group.merge', target: 'p', operands: ['c'], params: { members: [{}, { name: 'block' }] } },
+    ])
+    const merged = /** @type {any} */ (byId.get('m'))
+    expect(merged.clearSets).toEqual([['drive', 'pinion']])
+    expect(/** @type {any} */ (unpackGeometry(roundTrip(packGeometry(merged)))).clearSets).toEqual([['drive', 'pinion']])
+    expect(/** @type {any} */ (unpackBodies(roundTrip(packBodies([{ id: 'm', name: 'Merged', geometry: merged }])))[0].geometry).clearSets).toEqual([
+      ['drive', 'pinion'],
+    ])
+    const plain = add(createGroup('g'), primitives.cuboid({ size: [1, 1, 1] }), 'a')
+    expect('clearSets' in /** @type {any} */ (unpackGeometry(roundTrip(packGeometry(plain))))).toBe(false)
+  })
+})

@@ -5701,3 +5701,20 @@ On a sweep of exported files at Normal resolution, 840 planetary sets and 192 ge
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** open edges 196 gear pair and 384 planetary before the fix, 0 after → `TODO/done/core-088-group-export-union-leaves-open-edges.md` header, read from STL bytes this session; six shells instead of nine at zero backlash → same TODO, Problem section; declaration, not a geometric test, and 0.1-0.35 s and 0.0017 mm³ sliver → `src/core/export.js` header comment; merged or holed sets still unioned, core-089 → `src/core/export.js` header and `TODO/FIND-core-089-merged-gear-assembly-exports-open-edges.md`; 840 planetary and 192 pair sets with 0 open edges at Normal → this session's sweep; no slicer opened, nothing printed → this session's record
 **To Add:** none
+
+---
+
+## 2026-11-27T23:15:07Z — WarpCad merged and holed gear sets export separate shells
+
+**Post:** Gear sets in WarpCad exported open edges when a user merged them with another body or cut a hole through them, and a slicer can reject a file like that. The cause was not the union itself. The repair pass pinned every corner on the bounding box, and a turned gear's flat caps lie on that box, so a corner the boolean split a hair away from its neighbour could never be welded shut. A box corner may now fuse onto a corner on the same box faces, which leaves the bounding box bit-identical.
+
+A set that is merged, holed, or cut on one gear now keeps its parts apart, so parts that overlap nothing export as separate shells. A gear pair beside a cube went from 103 open edges to 0 at exact corners. Five files from the built app were sliced in CuraEngine 5.13.0 with no mesh warning, and two deliberately broken files did raise warnings, so the check can fail.
+
+Two things are still open. A whole gear pair cut with a Subtract still has strips under 10 micrometres where the cut crosses a cap, and that is filed as a follow-up. Nothing has been printed yet.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #Geometry #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** repair pinned every bounding-box corner, and caps lie on the box → `src/core/kernel/watertight.js` header and staged diff; a box corner may fuse onto a same-face corner, box bit-identical → staged diff of `boxFacesOf` / `boxFacesAt` in `src/core/kernel/watertight.js`; set kept apart, non-overlapping parts as separate shells → `src/core/export.js` header; pair beside a cube 103 → 0 at exact corners → this session's STL byte count (no TODO row records it, re-measure before reuse); five files sliced in CuraEngine 5.13.0 with no mesh warning, two broken control files raised warnings → `TODO/VERIFY.md` core-089 row 1; whole-pair Subtract strips under 10 micrometres → `TODO/FIND-core-090-cap-slivers-remain-after-a-cut-through-a-box-face.md`; nothing printed → `TODO/VERIFY.md` core-089 row
+**To Add:** none

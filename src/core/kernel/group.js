@@ -91,7 +91,16 @@ const { geom3 } = modeling.geometries
  *   `separateParts` and {@link markSeparateParts}; nothing infers it from geometry. It survives
  *   what cannot make two parts overlap (a move, turn or mirror of the whole body, hiding,
  *   removing, renaming or picking parts) and every other rebuild drops it, falling back to the
- *   union. Derived at fold time like `meta`, never stored in the project file.
+ *   union, though a merge, a new part or a hole keeps the parts' clearance as `clearSets`
+ *   (`TODO/FIND-core-089`). Derived at fold time like `meta`, never stored in the project file.
+ * @property {readonly (readonly string[])[]} [clearSets] Sets of part names, each built clear of
+ *   the others in its set (`TODO/FIND-core-089`): what a `separateParts` assembly leaves behind once
+ *   it is merged with other bodies, given a new part or a hole, so an export can still write those
+ *   parts as separate shells ({@link exportSolidsOf}). Two sets, or a part in none, say nothing
+ *   about each other. Every set has two names or more. Present only when there is one, carried by
+ *   the same rebuilds as `separateParts` (renamed and filtered with the parts), and by
+ *   {@link mergeInto}, {@link add} and {@link addHole}, which turn that mark into a set. Derived at
+ *   fold time, never stored in the project file. See {@link clearSetsOf}.
  */
 
 /**
@@ -159,6 +168,22 @@ function metaField(meta) {
  */
 function separateField(group) {
   return group.separateParts === true ? { separateParts: true } : {}
+}
+
+/**
+ * `{ clearSets }` from these sets, renamed by `rename` and filtered by `keep` (`TODO/FIND-core-089`),
+ * with any set left with fewer than two names dropped; `{}` when none remain, so a group without
+ * one keeps exactly the shape it had.
+ *
+ * @param {readonly (readonly string[])[] | undefined} sets
+ * @param {(name: string) => boolean} [keep]
+ * @param {(name: string) => string} [rename]
+ * @returns {{ clearSets?: readonly (readonly string[])[] }}
+ */
+function clearSetsField(sets, keep = () => true, rename = (name) => name) {
+  if (sets === undefined || sets.length === 0) return {}
+  const kept = sets.map((set) => set.filter(keep).map(rename)).filter((set) => set.length >= 2)
+  return kept.length > 0 ? { clearSets: Object.freeze(kept.map((set) => Object.freeze(set))) } : {}
 }
 
 /**
@@ -637,6 +662,243 @@ export function hasSeparateParts(value) {
 }
 
 /**
+ * Every set of parts a value says are built clear of each other (`TODO/FIND-core-089`,
+ * {@link Group}'s `clearSets`): its own sets and, for a group marked {@link markSeparateParts},
+ * one holding all its parts. Empty for a solid, and for a group with neither.
+ *
+ * @param {unknown} value
+ * @returns {readonly (readonly string[])[]}
+ */
+export function clearSetsOf(value) {
+  if (!isGroup(value)) return []
+  const own = value.clearSets ?? []
+  if (value.separateParts !== true) return own
+  const all = Object.keys(value.parts)
+  return all.length >= 2 ? [...own, all] : own
+}
+
+/**
+ * How far two boxes may overlap and still count as only touching, in mm (`TODO/FIND-core-089`):
+ * a face flush on a face, computed two ways, differs by float noise, far below this. Two solids
+ * whose boxes overlap by no more than this interpenetrate by no more, a few hundred times less
+ * than the export's own weld, so writing them as separate shells changes nothing a reader can see.
+ */
+const CONTACT_MM = 1e-6
+
+/**
+ * @param {Geom3} solid
+ * @returns {[Vec3Mm, Vec3Mm] | null} Its box, or `null` when it has no polygons.
+ */
+function boxOrNull(solid) {
+  if (geom3.toPolygons(solid).length === 0) return null
+  const [min, max] = measurements.measureBoundingBox(solid)
+  return [
+    [min[0], min[1], min[2]],
+    [max[0], max[1], max[2]],
+  ]
+}
+
+/**
+ * How close the ends of two parts' sides may come before the side counts as shared, in mm
+ * (`TODO/FIND-core-089`).
+ * Two shells that share a side write it twice, so a reader finds it walked by four triangles: two
+ * cubes flush face to face read 5 such sides, two gear pairs stacked flush 3,069. The coarsest
+ * weld the export is judged at is 10 µm, whose cells hold points up to 17 µm apart, so anything
+ * nearer than this is joined rather than risked.
+ */
+const CORNER_MM = 0.02
+
+/**
+ * Whether two boxes overlap by more than {@link CONTACT_MM} on every axis, so the solids in them
+ * may interpenetrate. Boxes that only meet (a face, an edge, a corner) do not.
+ *
+ * @param {[Vec3Mm, Vec3Mm] | null} a
+ * @param {[Vec3Mm, Vec3Mm] | null} b
+ * @returns {boolean}
+ */
+function boxesOverlap(a, b) {
+  return boxesWithin(a, b, -CONTACT_MM)
+}
+
+/**
+ * Whether two boxes come within `gapMm` of each other on every axis (a negative gap asks for that
+ * much overlap, strictly).
+ *
+ * @param {[Vec3Mm, Vec3Mm] | null} a
+ * @param {[Vec3Mm, Vec3Mm] | null} b
+ * @param {number} gapMm
+ * @returns {boolean}
+ */
+function boxesWithin(a, b, gapMm) {
+  if (a === null || b === null) return false
+  for (let axis = 0; axis < 3; axis += 1) {
+    const overlap = Math.min(a[1][axis], b[1][axis]) - Math.max(a[0][axis], b[0][axis])
+    if (gapMm < 0 ? overlap <= -gapMm : overlap < -gapMm) return false
+  }
+  return true
+}
+
+/**
+ * Whether a side of `a` and a side of `b` have both ends within {@link CORNER_MM} of each other:
+ * the two shells would write that side twice. A corner alone is not enough. Two gears meshed at
+ * zero backlash bring one flank corner that close, and their separate shells read closed at a
+ * 10 µm weld (`TODO/FIND-core-088`). Only sides with both ends where the two boxes meet are looked
+ * at, so two gears touching along one face cost a pass over their vertices, and nothing more.
+ *
+ * @param {Geom3} a
+ * @param {Geom3} b
+ * @param {[Vec3Mm, Vec3Mm]} boxA
+ * @param {[Vec3Mm, Vec3Mm]} boxB
+ * @returns {boolean}
+ */
+function sharesSide(a, b, boxA, boxB) {
+  /** @type {Vec3Mm} */
+  const low = [0, 0, 0]
+  /** @type {Vec3Mm} */
+  const high = [0, 0, 0]
+  for (let axis = 0; axis < 3; axis += 1) {
+    low[axis] = Math.max(boxA[0][axis], boxB[0][axis]) - CORNER_MM
+    high[axis] = Math.min(boxA[1][axis], boxB[1][axis]) + CORNER_MM
+  }
+  /** @param {Vec3Mm} vertex */
+  const inRegion = (vertex) => vertex.every((value, axis) => value >= low[axis] && value <= high[axis])
+  /** @param {number} value */
+  const cell = (value) => Math.floor(value / CORNER_MM)
+
+  // `a`'s corners in the region, by cell, each with an index; and its sides there, by index pair.
+  /** @type {Map<string, number>} exact coordinate → index */
+  const indexOf = new Map()
+  /** @type {Vec3Mm[]} */
+  const corners = []
+  /** @type {Map<string, number[]>} cell → corner indices */
+  const cells = new Map()
+  /** @param {Vec3Mm} vertex @returns {number} */
+  const cornerIndex = (vertex) => {
+    const key = `${vertex[0]},${vertex[1]},${vertex[2]}`
+    let index = indexOf.get(key)
+    if (index === undefined) {
+      index = corners.length
+      corners.push(vertex)
+      indexOf.set(key, index)
+      const at = `${cell(vertex[0])},${cell(vertex[1])},${cell(vertex[2])}`
+      const bucket = cells.get(at)
+      if (bucket === undefined) cells.set(at, [index])
+      else bucket.push(index)
+    }
+    return index
+  }
+  /** @type {Set<string>} */
+  const sides = new Set()
+  for (const polygon of geom3.toPolygons(a)) {
+    const { vertices } = polygon
+    for (let corner = 0; corner < vertices.length; corner += 1) {
+      const from = vertices[corner]
+      const to = vertices[(corner + 1) % vertices.length]
+      if (!inRegion(from) || !inRegion(to)) continue
+      const i = cornerIndex(from)
+      const j = cornerIndex(to)
+      if (i !== j) sides.add(i < j ? `${i}|${j}` : `${j}|${i}`)
+    }
+  }
+  if (sides.size === 0) return false
+
+  /** @param {Vec3Mm} vertex @returns {number[]} `a`'s corners within reach of it */
+  const near = (vertex) => {
+    /** @type {number[]} */
+    const found = []
+    const [cx, cy, cz] = [cell(vertex[0]), cell(vertex[1]), cell(vertex[2])]
+    for (let x = cx - 1; x <= cx + 1; x += 1) {
+      for (let y = cy - 1; y <= cy + 1; y += 1) {
+        for (let z = cz - 1; z <= cz + 1; z += 1) {
+          for (const index of cells.get(`${x},${y},${z}`) ?? []) {
+            const other = corners[index]
+            if (Math.hypot(other[0] - vertex[0], other[1] - vertex[1], other[2] - vertex[2]) <= CORNER_MM) found.push(index)
+          }
+        }
+      }
+    }
+    return found
+  }
+  for (const polygon of geom3.toPolygons(b)) {
+    const { vertices } = polygon
+    for (let corner = 0; corner < vertices.length; corner += 1) {
+      const from = vertices[corner]
+      const to = vertices[(corner + 1) % vertices.length]
+      if (!inRegion(from) || !inRegion(to)) continue
+      const starts = near(from)
+      if (starts.length === 0) continue
+      const ends = near(to)
+      for (const i of starts) for (const j of ends) if (i !== j && sides.has(i < j ? `${i}|${j}` : `${j}|${i}`)) return true
+    }
+  }
+  return false
+}
+
+/**
+ * The shells an export writes for a group that carries clear sets (`TODO/FIND-core-089`), or
+ * `null` when every visible part ends up in one union, which is then exactly {@link combine}.
+ *
+ * Two visible parts of one clear set are never joined. Any other two go into one union when their
+ * boxes overlap ({@link boxesOverlap}); when both are in no set and their boxes touch, as the
+ * union always joined them; and when they share a side ({@link sharesSide}), because two shells
+ * that share a side write it twice. So a gear flush on a larger face stays a shell of its own,
+ * while a gear stacked on its twin, or two cubes face to face, is one union. The grouping is
+ * transitive. Each union, or lone part, then loses the
+ * holes whose boxes overlap one of its parts. That is the same solid {@link combine} builds, cut
+ * into pieces that do not interpenetrate: `(A ∪ B) − H` is `(A − H) ∪ (B − H)`, and a hole that
+ * reaches nothing removes nothing.
+ *
+ * @param {Group} group
+ * @param {readonly (readonly string[])[]} sets
+ * @returns {{ part: string, solid: Geom3 }[] | null}
+ */
+function clearShellsOf(group, sets) {
+  const names = group.names
+  const boxes = names.map((name) => boxOrNull(group.parts[name]))
+  /** @param {string} a @param {string} b */
+  const shareSet = (a, b) => sets.some((set) => set.includes(a) && set.includes(b))
+  const inSet = names.map((name) => sets.some((set) => set.includes(name)))
+  /** @param {number} a @param {number} b @returns {boolean} */
+  const joined = (a, b) => {
+    const boxA = boxes[a]
+    const boxB = boxes[b]
+    if (boxA === null || boxB === null) return false
+    if (boxesOverlap(boxA, boxB)) return true
+    if (!inSet[a] && !inSet[b] && boxesWithin(boxA, boxB, CONTACT_MM)) return true
+    return boxesWithin(boxA, boxB, CORNER_MM) && sharesSide(group.parts[names[a]], group.parts[names[b]], boxA, boxB)
+  }
+  const root = names.map((_, index) => index)
+  /** @param {number} index @returns {number} */
+  const find = (index) => {
+    while (root[index] !== index) index = root[index] = root[root[index]]
+    return index
+  }
+  for (let a = 0; a < names.length; a += 1) {
+    for (let b = a + 1; b < names.length; b += 1) {
+      if (find(a) === find(b) || shareSet(names[a], names[b]) || !joined(a, b)) continue
+      root[find(b)] = find(a)
+    }
+  }
+  /** @type {Map<number, number[]>} root → member indices, in part order */
+  const clusters = new Map()
+  names.forEach((_, index) => {
+    const at = find(index)
+    clusters.set(at, [...(clusters.get(at) ?? []), index])
+  })
+  if (clusters.size === 1) return null
+  const holeBoxes = group.holes.map(boxOrNull)
+  return [...clusters.values()].map((members) => {
+    const solids = members.map((index) => group.parts[names[index]])
+    const united = solids.length === 1 ? solids[0] : booleans.union(solids)
+    const cutting = group.holes.filter((_, hole) => members.some((index) => boxesOverlap(boxes[index], holeBoxes[hole])))
+    return {
+      part: members.map((index) => names[index]).join(' + '),
+      solid: cutting.length === 0 ? united : booleans.subtract(united, ...cutting),
+    }
+  })
+}
+
+/**
  * Reduce a solid *or* a group to a single solid. A group collapses via
  * {@link combine}, matching `jscad-utils`, where handing a `Group` to something that
  * wanted geometry implicitly combined it.
@@ -651,7 +913,11 @@ export function toGeom3(value) {
 /**
  * The solids an export writes for one body's geometry, before repair (`TODO/FIND-core-088`): each
  * visible part of an assembly whose parts never interpenetrate ({@link hasSeparateParts}), named,
- * in part order; otherwise the one combined solid ({@link toGeom3}), unnamed. The one definition
+ * in part order. A group that still carries a clear set (`TODO/FIND-core-089`: a gear set merged
+ * with other bodies, or given a hole) is written as the fewest unions that keep every part that may
+ * overlap another together ({@link clearShellsOf}), each named by its parts joined with ` + `.
+ * Otherwise, or when that is one union of everything, the one combined solid ({@link toGeom3}),
+ * unnamed. The one definition
  * `src/core/export.js` writes from and `check_printability` judges, so the check sees the shells
  * the file will hold. It lives here rather than in `export.js` so a reader of it does not import
  * the serializers.
@@ -663,6 +929,11 @@ export function toGeom3(value) {
  */
 export function exportSolidsOf(value) {
   if (hasSeparateParts(value)) return value.names.map((part) => ({ part, solid: value.parts[part] }))
+  if (isGroup(value) && value.names.length > 0) {
+    const sets = clearSetsOf(value)
+    const shells = sets.length > 0 ? clearShellsOf(value, sets) : null
+    if (shells !== null) return shells
+  }
   return [{ solid: toGeom3(value) }]
 }
 
@@ -837,6 +1108,8 @@ export function add(group, object, partName, options = {}) {
     holes: group.holes,
     colors: Object.freeze(colors),
     ...metaField(meta),
+    // TODO/FIND-core-089: a new part joins no clear set, and the one it replaces leaves its set.
+    ...clearSetsField(clearSetsOf(group), (name) => name !== partName),
   })
 }
 
@@ -1025,6 +1298,9 @@ export function mergeInto(group, object, options = {}) {
     holes: Object.freeze([...group.holes, ...object.holes]),
     colors: Object.freeze(colors),
     ...metaField(meta),
+    // TODO/FIND-core-089: both sides' clear sets, the merged ones under their new names, so an
+    // assembly merged with other bodies can still export as separate shells.
+    ...clearSetsField([...clearSetsOf(group), ...clearSetsOf(object).map((set) => set.map(rename))]),
   })
 }
 
@@ -1044,6 +1320,8 @@ export function addHole(group, geometry) {
     holes: Object.freeze([...group.holes, geometry]),
     colors: group.colors,
     ...metaField(group.meta),
+    // TODO/FIND-core-089: a hole cuts parts; it cannot make two of them overlap.
+    ...clearSetsField(clearSetsOf(group)),
   })
 }
 
@@ -1074,6 +1352,7 @@ export function pick(group, pieces) {
     colors: Object.freeze(colors),
     ...metaField(filterMeta(group.meta, (name) => names.includes(name))),
     ...separateField(group),
+    ...clearSetsField(group.clearSets, (name) => names.includes(name)),
   })
 }
 
@@ -1124,6 +1403,7 @@ export function removePart(value, partName) {
     colors: Object.freeze(colors),
     ...metaField(filterMeta(value.meta, (name) => name !== partName)),
     ...separateField(value),
+    ...clearSetsField(value.clearSets, (name) => name !== partName),
   })
 }
 
@@ -1175,6 +1455,7 @@ export function setPartHidden(value, partName, hidden) {
         colors: value.colors,
         ...metaField(value.meta),
         ...separateField(value),
+        ...clearSetsField(value.clearSets),
       })
     )
   )
@@ -1275,6 +1556,7 @@ export function renamePart(value, partName, to) {
         colors: Object.freeze(colors),
         ...metaField(meta),
         ...separateField(value),
+        ...clearSetsField(value.clearSets, undefined, rename),
       })
     )
   )
@@ -1318,6 +1600,7 @@ export function mapGeometry(value, fn) {
       // Kept (`TODO/FIND-core-088`): every caller maps one rigid motion or reflection over the
       // whole body, which cannot make two parts overlap. A caller that could must not use this.
       ...separateField(value),
+      ...clearSetsField(value.clearSets),
     })
   )
 }
@@ -1327,16 +1610,24 @@ export function mapGeometry(value, fn) {
  * holes, the names, colours and meta kept as they were (`TODO/FIND-ai-041` gap 1). What a
  * part-keeping boolean (`params.keepParts`) does to its base: cut the Base, keep the Pin.
  *
+ * `options.clearance: 'keep'` is for a change that can only **shrink** a part (a subtract or an
+ * intersect), and keeps `separateParts` and `clearSets` (`TODO/FIND-core-089`). Without it (a
+ * union, a snap, an align) both go, because a grown or moved part may overlap anything. Taking
+ * only the grown part out of its set was measured and changed nothing: a sun's box overlaps every
+ * other part of its set, so the export joined them all anyway.
+ *
  * @param {Group} group
  * @param {string} pieces Comma-separated part names; validated as {@link combine} does.
  * @param {(geometry: Geom3) => Geom3} fn
+ * @param {{ clearance?: 'keep' }} [options]
  * @returns {Group}
  */
-export function mapParts(group, pieces, fn) {
+export function mapParts(group, pieces, fn, options = {}) {
   const named = new Set(resolvePieces(group, pieces))
   /** @type {Record<string, Geom3>} */
   const parts = {}
   for (const [name, geometry] of Object.entries(group.parts)) parts[name] = named.has(name) ? fn(geometry) : geometry
+  const clearance = options.clearance === 'keep' ? { ...separateField(group), ...clearSetsField(group.clearSets) } : {}
   return Object.freeze({
     name: group.name,
     names: group.names,
@@ -1344,6 +1635,7 @@ export function mapParts(group, pieces, fn) {
     holes: group.holes,
     colors: group.colors ?? NO_COLORS,
     ...metaField(group.meta),
+    ...clearance,
   })
 }
 
@@ -1368,6 +1660,7 @@ export function translate(group, vectorMm) {
     colors: group.colors ?? NO_COLORS,
     ...metaField(group.meta),
     ...separateField(group),
+    ...clearSetsField(group.clearSets),
   })
 }
 

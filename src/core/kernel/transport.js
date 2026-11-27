@@ -44,7 +44,8 @@
  *   visible `names` and its `holes`, because that is exactly what `combine()` uses —
  *   plus its per-part `colors` (TODO/core-026), which cost a few bytes and are the one
  *   piece of recipe intent that would otherwise be lost silently at this boundary — and its
- *   `separateParts` mark (`TODO/FIND-core-088`), which decides whether the export unions it.
+ *   `separateParts` mark (`TODO/FIND-core-088`) and its `clearSets` (`TODO/FIND-core-089`), which
+ *   decide whether the export unions it.
  *
  * Framework-free and DOM-free: this module runs identically on the main thread and
  * inside the worker, which is what lets a unit test mock the boundary without a real
@@ -101,6 +102,8 @@ const { geometries } = modeling
  *   (TODO/core-075): which parts are split keys, what to buy. Absent when there is none.
  * @property {true} [separateParts] An assembly whose parts never interpenetrate
  *   (`TODO/FIND-core-088`), so the export worker writes them as separate shells. Absent when unset.
+ * @property {string[][]} [clearSets] Sets of parts built clear of each other (`TODO/FIND-core-089`),
+ *   which the export worker keeps as separate shells through a merge. Absent when there is none.
  * @property {{ parts: Record<string, PackedPlanes>, holes: PackedPlanes[] }} [planes] Every
  *   polygon's plane (`TODO/core-079`), only when packed with `{ planes: true }`.
  */
@@ -370,6 +373,8 @@ function* packGeometrySteps(geometry, withPlanes, chunk) {
       ...(geometry.meta === undefined ? {} : { meta: JSON.parse(JSON.stringify(geometry.meta)) }),
       // TODO/FIND-core-088: the export worker reads it to decide shells vs. union.
       ...(geometry.separateParts === true ? { separateParts: true } : {}),
+      // TODO/FIND-core-089: and which parts a merge left clear of each other.
+      ...(geometry.clearSets === undefined ? {} : { clearSets: geometry.clearSets.map((set) => [...set]) }),
     }
     if (withPlanes) packed.planes = { parts: partPlanes, holes: holes.map((hole) => /** @type {PackedPlanes} */ (hole.planes)) }
     return packed
@@ -433,6 +438,7 @@ export function unpackGeometry(packed) {
       colors: { ...(packed.colors ?? {}) },
       ...(packed.meta === undefined ? {} : { meta: { ...packed.meta } }),
       ...(packed.separateParts === true ? { separateParts: true } : {}),
+      ...(packed.clearSets === undefined ? {} : { clearSets: packed.clearSets.map((set) => [...set]) }),
     }
   }
   return unpackSolid(packed.polygons, packed.planes)

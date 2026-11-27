@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 129 now (Q16-Q146; Q94-Q146 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 130 now (Q16-Q147; Q94-Q147 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 21 | 69 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 7 | 48 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 11 + 7 | ~53 + 25 + 15 min | Gate 1 follow-ups, file types, Live MCP |
@@ -85,6 +85,22 @@ All five answered 2026-11-17 (see **Answered**). New ones go here.
 The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in 7 groups (`### Q-group:`), each with the recommendation first. Each group offers **Accept all recommendations**.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q147 · Should parts that only touch a gear set stay separate pieces (core-089)?
+
+**Question:** After you group a gear set with a base plate under it, the exported file keeps the plate and each gear as separate closed pieces that touch. A slicer prints them stuck together, but they are not one solid in the file. Assumed that is right; keep it?
+
+**Background:** Parts that overlap, plain parts that touch each other, and parts whose edges match are still joined. Joining a touching plate and gear also reads closed in some cases (the planetary set on a plate) and leaves open edges at a coarse weld in others (a block cut to a gear's footprint). CuraEngine 5.13.0 sliced the planetary set on a plate with no mesh warning.
+
+**Options:**
+- **Keep separate (Recommended): the gears can still be split off in the slicer.**
+- **Join anything that touches: one solid per contact group.**
+- **Explain more**
+- **Defer:** they stay separate.
+
+**If deferred:** they stay separate.
+
+**Answer:** question
 
 #### Q146 · Which tooth counts should a new planetary set start with (core-049)?
 

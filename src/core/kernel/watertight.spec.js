@@ -2,9 +2,11 @@
 import { describe, expect, it } from 'vitest'
 import modeling from '@jscad/modeling'
 
+import { libraryRow } from '../library.js'
+import { evaluate } from './index.js'
 import { makeWatertight, openEdgesOf, releasePinchedEdges } from './watertight.js'
 
-const { primitives, geometries, transforms, measurements, booleans } = modeling
+const { primitives, geometries, transforms, measurements, booleans, modifiers } = modeling
 
 /**
  * Open sides, counted straight off the polygons — no serializer involved, so this spec
@@ -300,5 +302,54 @@ describe('openEdgesOf — what is still open after the repair', () => {
 
   it('an empty solid has none', () => {
     expect(openEdgesOf(geometries.geom3.create()).openEdges).toBe(0)
+  })
+})
+
+// TODO/FIND-core-089: `@jscad/modeling` re-tessellates every flat face a boolean leaves (its
+// `retessellate`, run by `union`, `subtract` and `intersect`) with a sweep line, which splits a
+// face's outline at the height of every other corner on it. On a gear turned off its own axes (the
+// pinion of a pair, turned to the mesh phase) some of those split corners land a fraction of the
+// weld from a corner of the side wall, across a cell boundary from it. Both lie on the cap, which
+// lies on the bounding box, and the repair never moved a corner on the box, so nothing closed them.
+describe('makeWatertight — corners on the bounding box (FIND-core-089)', () => {
+  /**
+   * @param {string} op
+   * @param {Record<string, unknown>} [params]
+   * @param {any[]} [more]
+   * @returns {any}
+   */
+  function folded(op, params = {}, more = []) {
+    const records = [{ id: 'g', op, params: { ...libraryRow(op).defaults, ...params } }, ...more]
+    return evaluate(records).byId.get(records[records.length - 1].id)
+  }
+
+  /** @param {any} solid */
+  function expectClosedWithTheSameBox(solid) {
+    const repaired = makeWatertight(solid)
+    expect(openEdgesOf(repaired).openEdges).toBe(0)
+    // Bit for bit: the serializer's snap grid hangs on this box.
+    expect(measurements.measureBoundingBox(repaired)).toEqual(measurements.measureBoundingBox(solid))
+    expect(measurements.measureVolume(repaired) / measurements.measureVolume(solid)).toBeCloseTo(1, 7)
+  }
+
+  // Measured before: 318 open edges after repair (300 once placed off the origin), every one on the
+  // two caps, at the tooth roots, all the way round.
+  it('closes the meshed pinion of a gear pair once its caps are re-tessellated', () => {
+    const { pinion } = folded('gear.pair').parts
+    expect(openEdgesOf(makeWatertight(pinion)).openEdges).toBe(0)
+    expectClosedWithTheSameBox(modifiers.retessellate(pinion))
+  })
+
+  // Measured before: 24.
+  it('closes a spur gear turned 10° and unioned with a cube that does not touch it', () => {
+    const turned = folded('gear.spur', {}, [{ id: 't', op: 'transform.rotate', target: 'g', params: { angles: [0, 0, 10] } }])
+    const gear = turned.parts[turned.names[0]]
+    expectClosedWithTheSameBox(booleans.union(gear, primitives.cuboid({ size: [5, 5, 5], center: [300, 0, 0] })))
+  })
+
+  // Measured before: 318 here; placed, 196 in the STL bytes, the number `core-088` filed.
+  it('closes the union of a gear pair', () => {
+    const { drive, pinion } = folded('gear.pair').parts
+    expectClosedWithTheSameBox(booleans.union(drive, pinion))
   })
 })

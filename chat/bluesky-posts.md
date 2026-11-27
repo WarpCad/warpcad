@@ -3907,3 +3907,14 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** pair and set exported as one closed shell per part → `src/core/export.js` header (separateParts mark) and `TODO/done/core-088-group-export-union-leaves-open-edges.md` header; 6 shells instead of 9 at zero backlash → same TODO, Problem section, measured 2026-11-27; printability check uses the same shells → same TODO header; unit 10,573 passed, gears and export e2e 276 passed on all projects → this session's runs
 **To Add:** none
+
+---
+
+## 2026-11-27T23:15:07Z — WarpCad merged and holed gear sets export separate shells
+
+**Post:** Gear sets that were merged or given a hole exported open edges. Parts that overlap nothing are now separate shells: a pair beside a cube went from 103 open edges to 0 at exact corners. Five exports sliced in CuraEngine with no warning. #CAD #OpenSource Built with Claude Code, reviewed by me.
+**Links:** [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** merged or holed set exported open edges before the fix → `TODO/done/core-089-merged-gear-assembly-exports-open-edges.md` Problem section; parts that overlap nothing are separate shells → `src/core/export.js` header (clearSets rule), staged diff; pair beside a cube 103 → 0 open edges at exact corners → this session's STL byte count (no TODO row records it, re-measure before reuse); five exports sliced in CuraEngine with no warning → `TODO/VERIFY.md` core-089 row 1 (CuraEngine 5.13.0)
+**To Add:** none

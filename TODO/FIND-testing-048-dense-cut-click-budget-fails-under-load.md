@@ -20,6 +20,10 @@ Measured 2026-11-26 on the `ui-057` tree, `webkit-laptop`: 55, 73 and 99 ms in t
 default workers; 10, 10, 10, 10 and 11 ms in five repeats with `--workers=1`. The click itself is fast; the reading
 moves with what else the machine is doing.
 
+Seen on `chromium-laptop` too, on the **landing** reading (limit 90 ms): 100 ms and 95 ms in two consecutive runs of the
+pair firefox-tablet + chromium-laptop on 2026-11-27 (`core-089`, an export-only change), then 59, 60, 59, 59 and 59 ms
+in five solo repeats with `--workers=1` on the same tree.
+
 ## Affected files
 
 - `e2e/import-3mf.e2e.js:375-440`

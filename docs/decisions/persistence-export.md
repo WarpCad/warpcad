@@ -559,4 +559,24 @@ it ever needs trimming.
   Touching shells on module 0.5 to 1 sets have corners within 0.01 mm, so a slicer that welds
   coarsely may join them at a point.
 
+## Addendum — merged and holed gear sets (`core-089`, 2026-11-27)
+
+- **Root cause.** The open edges came from `@jscad/modeling`'s re-tessellation of flat faces, not
+  from joining separate gears. It splits a turned gear's cap at points inside the weld of a side
+  corner, and the repair never moved a corner on the bounding box, where a cap always lies.
+  `modifiers.retessellate` alone on the default pinion left 318 open edges.
+- **Repair.** A corner on the box now fuses onto a corner that lies on every box face it lies on,
+  so the box does not change. `bench/watertight-equivalence.mjs` stays byte-identical.
+- **Clear sets.** A set's mark survives a merge, a new part, a hole, and a Subtract or Intersect on
+  one part as `clearSets`. Export joins two parts when their boxes overlap, when neither belongs to
+  a set and their boxes touch, or when they share a side; parts of one set are never joined.
+- **Still unioned.** A Union onto one gear, a boolean on the whole set, and a set kept whole as one
+  part.
+- **Rejected.** An export-only union without re-tessellation (an internal API that differs from the
+  `combine` every other reader uses); making a whole-set Subtract return a group (changes the op's
+  output type); an exact intersection test (cost, as in `core-088`).
+- **Limit.** A cut or a stacked union through a gear's cap can leave strips under 10 µm that a
+  coarsely welding reader folds, because `flatFaces.js` still holds every corner on the box
+  (`core-090`).
+
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

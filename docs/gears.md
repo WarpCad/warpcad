@@ -110,8 +110,35 @@ Straight from the Library, meshing teeth have no play between them. If your slic
 touching gears into one object (most likely at a module of 1 or less), export each gear on its
 own: drag single gears with the same teeth and module instead.
 
-If you merge a pair or set with another body, or cut a hole through it, it exports as one
-combined shape, like any other group.
+### Holes and extra shapes
+
+You can drill one gear of a set and still print the pieces separately. To add a 2 mm hole to the
+drive gear of a **Gear pair**:
+
+1. Drag a **Gear pair** into the view, then drag a **Cylinder** onto the larger gear, away from
+   its centre hole. Set the cylinder's **Diameter** to `2` and make it tall enough to pass right
+   through.
+2. Click the pair, then click the larger gear again, so only **drive** is selected.
+3. Shift-click the cylinder and press **Subtract**. The hole is cut in the drive gear alone.
+4. The result, `Subtract 1`, is selected. Choose **File ▾ → Export…**, **STL**, **Export**.
+   Split it to objects in your slicer: there are two, the drilled drive gear and the pinion.
+
+**Intersect** on one gear works the same way.
+
+You can also **Group** a set with other shapes, leaving **Merge parts** ticked. Each gear is still
+written as its own piece wherever no other shape overlaps it:
+
+- A shape that overlaps a gear is joined to that gear only.
+- A shape that touches a gear, such as a plate under the set, stays its own piece in the file, but
+  prints stuck to it.
+- Shapes whose faces match edge for edge, such as a gear stacked on an identical gear, are written
+  as one piece.
+
+These write the whole set as one combined shape, and gears that touch come out fused:
+
+- **Union** of a shape onto one gear.
+- **Union**, **Subtract** or **Intersect** with the whole set picked rather than one gear.
+- **Group** with **Merge parts** unticked for the set.
 
 ## Straight, helical and herringbone
 

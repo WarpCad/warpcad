@@ -7,6 +7,8 @@ import { policyFor } from './kernel/tessellation.js'
 import { add, addHole, boundsOf, createGroup, hasSeparateParts, isGroup, markSeparateParts, setPartHidden, volumeOf } from './kernel/group.js'
 import { createDocument } from './document.js'
 import { libraryRow, recordsForDrop } from './library.js'
+import { applyViewHides, planGroupMerge } from './groupMerge.js'
+import { booleanRecord } from './operationRecords.js'
 import { parseProject, serializeProject } from './project.js'
 import {
   EXPORT_FORMATS,
@@ -884,7 +886,7 @@ describe('exportBodies — a gear assembly writes each part as its own closed sh
     expect(signedVolume(triangles) / volumeOf(onlySun.parts.sun)).toBeCloseTo(1, 4)
   })
 
-  it('goes back to the union once the assembly is merged with a body that overlaps it', () => {
+  it('unions a body merged with the assembly with the part it overlaps (a union, not separate shells, there)', () => {
     // A cube through the drive gear: separate shells would leave the two interpenetrating.
     const merged = placed('gear.pair', {}, [
       { id: 'cube', op: 'primitive.cuboid', params: { size: [10, 10, 30], center: [37.3, -12.9, 4] } },
@@ -896,7 +898,7 @@ describe('exportBodies — a gear assembly writes each part as its own closed sh
     expect(signedVolume(triangles)).toBeLessThan(partVolumes(merged) - 1)
   })
 
-  it('goes back to the union once a hole is added', () => {
+  it('loses the whole-group mark once a hole is added, and the file still holds the holed volume', () => {
     const pair = placed('gear.pair')
     const holed = addHole(pair, primitives.cylinder({ radius: 2, height: 40, center: [37.3, -12.9, 4] }))
     expect(hasSeparateParts(holed)).toBe(false)
@@ -945,5 +947,358 @@ describe('exportBodies — a gear assembly writes each part as its own closed sh
   it('names each part after its body for a reader that keeps names (solidsForExport)', () => {
     const entries = solidsForExport([body('Gear pair 24:18', placed('gear.pair')), body('Cube 1', cube10())])
     expect(entries.map((entry) => entry.name)).toEqual(['Gear pair 24:18 / drive', 'Gear pair 24:18 / pinion', 'Cube 1'])
+  })
+})
+
+// ---------------------------------------------------------------------------
+// TODO/FIND-core-089: a gear set merged with another body, or cut, still exports closed.
+// ---------------------------------------------------------------------------
+
+/**
+ * {@link openEdges} with corners compared **bit for bit** as the file stores them (single
+ * precision), the way a reader that welds nothing sees the surface.
+ *
+ * @param {number[][][]} triangles
+ * @returns {number}
+ */
+function openEdgesExact(triangles) {
+  /** @type {Map<string, { uses: number, net: number }>} */
+  const edges = new Map()
+  for (const triangle of triangles) {
+    const ids = triangle.map((vertex) => vertex.join(','))
+    for (let index = 0; index < 3; index += 1) {
+      const from = ids[index]
+      const to = ids[(index + 1) % 3]
+      if (from === to) continue
+      const forward = from < to
+      const edge = forward ? `${from}|${to}` : `${to}|${from}`
+      const entry = edges.get(edge) ?? { uses: 0, net: 0 }
+      entry.uses += 1
+      entry.net += forward ? 1 : -1
+      edges.set(edge, entry)
+    }
+  }
+  let open = 0
+  for (const { uses, net } of edges.values()) if (uses !== 2 || net !== 0) open += 1
+  return open
+}
+
+/**
+ * Every corner snapped to a `weldMm` grid, so {@link unmatchedEdges} reads parity at that weld.
+ *
+ * @param {number[][][]} triangles
+ * @param {number} weldMm
+ * @returns {number[][][]}
+ */
+function snapped(triangles, weldMm) {
+  return triangles.map((triangle) => triangle.map((vertex) => vertex.map((value) => Math.round(value / weldMm) * weldMm)))
+}
+
+describe('exportBodies — a merged or cut gear set is still closed (core-089)', () => {
+  /** Where every set here is dropped, off the origin as a drop puts it. */
+  const DROP = /** @type {[number, number, number]} */ ([37.3, -12.9, 4])
+
+  /** @type {Map<string, any>} */
+  const folded = new Map()
+
+  /**
+   * A Library row at its defaults, placed at {@link DROP}, then `more`; the last record's value.
+   *
+   * @param {string} op
+   * @param {any[]} [more]
+   * @returns {any}
+   */
+  function placed(op, more = []) {
+    const cacheKey = JSON.stringify([op, more])
+    if (!folded.has(cacheKey)) {
+      const records = [
+        { id: 'g', op, params: { ...libraryRow(op).defaults } },
+        { id: 'g-drop', op: 'transform.translate', target: 'g', params: { vector: DROP } },
+        ...more,
+      ]
+      folded.set(cacheKey, evaluate(records).byId.get(records[records.length - 1].id))
+    }
+    return folded.get(cacheKey)
+  }
+
+  /** @param {string} id @param {[number, number, number]} size @param {[number, number, number]} center */
+  const cuboid = (id, size, center) => ({ id, op: 'primitive.cuboid', params: { size, center } })
+  /** The set merged with `id` kept as one part, `block`, as Group → Merge writes it. @param {string} id */
+  const mergedWith = (id) => ({ id: 'm', op: 'group.merge', target: 'g-drop', operands: [id], params: { members: [{}, { name: 'block' }] } })
+
+  /** @param {any} geometry @returns {number[][][]} */
+  const written = (geometry) => parseBinaryStl(exportBodies([body('Merged 1', geometry)], 'stl').bytes).triangles
+
+  /** @param {any} group @returns {number} */
+  const partVolumes = (group) => group.names.reduce((/** @type {number} */ sum, /** @type {string} */ name) => sum + volumeOf(group.parts[name]), 0)
+
+  /**
+   * Closed however a reader welds: bit for bit, at 1 µm (strictly and by parity), and at 10 µm,
+   * with the shell count the same at 1 µm and 10 µm.
+   *
+   * @param {number[][][]} triangles
+   * @param {number} shells
+   */
+  function expectClosedAtEveryWeld(triangles, shells) {
+    expect(openEdgesExact(triangles), 'open edges, corners bit for bit').toBe(0)
+    expect(openEdges(triangles).open, 'open edges welded at 1 µm').toBe(0)
+    expect(unmatchedEdges(triangles), 'unmatched edges welded at 1 µm').toBe(0)
+    expect(openEdgesWelded(triangles, 1e-2), 'open edges welded at 10 µm').toBe(0)
+    expect(shellsOf(triangles), 'shells welded at 1 µm').toBe(shells)
+    expect(shellsOf(triangles, 1e-2), 'shells welded at 10 µm').toBe(shells)
+    expect(degenerateTriangles(triangles)).toBe(0)
+  }
+
+  // Measured before (open edges bit for bit / welded at 1 µm): 103 / 91.
+  it('writes a gear pair merged with a cube that does not touch it as three closed shells', () => {
+    const merged = placed('gear.pair', [cuboid('c', [10, 10, 10], [200, 0, 0]), mergedWith('c')])
+    expect(merged.names).toEqual(['drive', 'pinion', 'block'])
+    const triangles = written(merged)
+    expectClosedAtEveryWeld(triangles, 3)
+    expect(signedVolume(triangles) / partVolumes(merged)).toBeCloseTo(1, 4)
+  })
+
+  // Measured before: 0 / 0 by luck of the union's order; the drive alone with the cube is the
+  // union now, and the pinion its own shell.
+  it('writes a gear pair merged with a cube through the drive gear as the drive-and-cube union beside the pinion', () => {
+    const merged = placed('gear.pair', [cuboid('c', [10, 10, 30], DROP), mergedWith('c')])
+    const triangles = written(merged)
+    expectClosedAtEveryWeld(triangles, 2)
+    expect(signedVolume(triangles) / volumeOf(merged)).toBeCloseTo(1, 3)
+    expect(signedVolume(triangles)).toBeLessThan(partVolumes(merged) - 1)
+    expect(solidsForExport([body('Merged 1', merged)]).map((entry) => entry.name)).toEqual(['Merged 1 / drive + block', 'Merged 1 / pinion'])
+  })
+
+  // Measured before: 114 / 96 (flush on top), 146 / 113 (along an edge).
+  it('keeps a cube that only touches the pair, flush on the drive gear or along an edge, a shell of its own', () => {
+    const top = DROP[2] + 8
+    for (const center of [
+      /** @type {[number, number, number]} */ ([DROP[0], DROP[1], top + 5]),
+      /** @type {[number, number, number]} */ ([DROP[0] - 26 - 5, DROP[1], top + 5]),
+    ]) {
+      const merged = placed('gear.pair', [cuboid('c', [10, 10, 10], center), mergedWith('c')])
+      const triangles = written(merged)
+      expectClosedAtEveryWeld(triangles, 3)
+      expect(signedVolume(triangles) / partVolumes(merged)).toBeCloseTo(1, 4)
+    }
+  })
+
+  // Measured before: 382 / 361, and 3 shells: the planets fused to the ring, all of it to the plate.
+  it('writes a planetary set merged with a base plate flush under it as the nine parts and the plate', () => {
+    const set = placed('gear.planetary')
+    const [min, max] = boundsOf(set)
+    const plate = cuboid('p', [max[0] - min[0] + 10, max[1] - min[1] + 10, 3], [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, min[2] - 1.5])
+    const merged = placed('gear.planetary', [plate, mergedWith('p')])
+    const triangles = written(merged)
+    expectClosedAtEveryWeld(triangles, 10)
+    expect(signedVolume(triangles) / partVolumes(merged)).toBeCloseTo(1, 4)
+  })
+
+  // Measured before: 508 / 438.
+  it('writes two gear pairs merged side by side as four closed shells', () => {
+    const merged = placed('gear.pair', [
+      { id: 'h', op: 'gear.pair', params: { ...libraryRow('gear.pair').defaults } },
+      { id: 'h-drop', op: 'transform.translate', target: 'h', params: { vector: [DROP[0], DROP[1] + 72.9, DROP[2]] } },
+      { id: 'm', op: 'group.merge', target: 'g-drop', operands: ['h-drop'], params: { members: [{}, { prefix: 'b-' }] } },
+    ])
+    expect(merged.clearSets).toEqual([
+      ['drive', 'pinion'],
+      ['b-drive', 'b-pinion'],
+    ])
+    expectClosedAtEveryWeld(written(merged), 4)
+  })
+
+  // Measured before: 238 / 196. Welded at 10 µm a strict reading finds 48 sides that fold, the same
+  // 48 as the drive gear cut on its own with no assembly involved: the cut re-tessellates the
+  // gear's caps into strips thinner than that, on faces `flatFaces.js` leaves alone because they
+  // lie on the bounding box. Parity holds there, so that is what is asserted at 10 µm.
+  it('cuts a hole on the set out of the gear it passes through, and leaves the other gear whole', () => {
+    const pair = placed('gear.pair')
+    const holed = addHole(pair, primitives.cylinder({ radius: 2, height: 40, center: [30, -12.9, 4] }))
+    const shells = solidsForExport([body('Pair', holed)])
+    expect(shells.map((entry) => entry.name)).toEqual(['Pair / drive', 'Pair / pinion'])
+    expect(shells[1].solid).toBe(pair.parts.pinion)
+    const triangles = written(holed)
+    expect(openEdgesExact(triangles)).toBe(0)
+    expect(openEdges(triangles).open).toBe(0)
+    expect(unmatchedEdges(triangles)).toBe(0)
+    expect(unmatchedEdges(snapped(triangles, 1e-2)), 'unmatched edges welded at 10 µm').toBe(0)
+    expect(shellsOf(triangles)).toBe(2)
+    expect(signedVolume(triangles) / volumeOf(holed)).toBeCloseTo(1, 3)
+  })
+
+  // Measured before: 238 / 196. Subtract hands back one solid, the union of the set less the tool,
+  // so the shells cannot be kept apart; the repair closes it. Welded at 1 µm a strict reading still
+  // finds 20 sides that fold, two edges shorter than the weld meeting on four faces, so only the
+  // parity reading is asserted there (TODO/FIND-core-089's report).
+  it('closes a gear pair cut by Subtract, bit for bit and by parity', () => {
+    const cut = placed('gear.pair', [
+      { id: 'tool', op: 'primitive.cylinder', params: { diameter: 4, height: 40, center: [30, -12.9, 4] } },
+      { id: 'cut', op: 'boolean.subtract', target: 'g-drop', operands: ['tool'] },
+    ])
+    expect(isGroup(cut)).toBe(false)
+    const triangles = written(cut)
+    expect(openEdgesExact(triangles)).toBe(0)
+    expect(unmatchedEdges(triangles)).toBe(0)
+    expect(unmatchedEdges(snapped(triangles, 1e-2))).toBe(0)
+    expect(shellsOf(triangles)).toBe(2)
+    expect(signedVolume(triangles) / volumeOf(cut)).toBeCloseTo(1, 3)
+  })
+
+  // Measured before: 358 / 338. The plate overlaps the carrier and the pins, so those three are
+  // one union, beside the other six parts: 6 shells, closed at every weld up to 10 µm.
+  it('closes a planetary set merged with a plate that cuts into its carrier', () => {
+    const set = placed('gear.planetary')
+    const [min, max] = boundsOf(set)
+    const plate = cuboid('p', [max[0] - min[0] + 10, max[1] - min[1] + 10, 3], [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, min[2] - 0.5])
+    const merged = placed('gear.planetary', [plate, mergedWith('p')])
+    const triangles = written(merged)
+    expectClosedAtEveryWeld(triangles, 6)
+    expect(signedVolume(triangles) / volumeOf(merged)).toBeCloseTo(1, 3)
+  })
+
+  // Touching parts (the review of core-089's first cut). Two parts written apart share every side
+  // where their faces coincide, so each such side is walked by four triangles: the plain cubes
+  // below read 5 open sides that way, the stacked pairs 3,069, the duplicated gear 1,711. Plain
+  // parts that touch are one union again; a set part joins another part only where they share
+  // corners.
+
+  it('writes two cubes stacked flush beside a gear set as one solid, as before', () => {
+    const merged = placed('gear.pair', [
+      cuboid('c1', [10, 10, 10], [200, 0, 5]),
+      cuboid('c2', [10, 10, 10], [200, 0, 15]),
+      { id: 'm', op: 'group.merge', target: 'g-drop', operands: ['c1', 'c2'], params: { members: [{}, { name: 'c1' }, { name: 'c2' }] } },
+    ])
+    expectClosedAtEveryWeld(written(merged), 3)
+    expect(solidsForExport([body('M', merged)]).map((entry) => entry.name)).toEqual(['M / drive', 'M / pinion', 'M / c1 + c2'])
+  })
+
+  it('writes a plate matching a block\'s face, beside a gear set, as one solid with it', () => {
+    const merged = placed('gear.pair', [
+      cuboid('k', [20, 20, 10], [200, 0, 5]),
+      cuboid('p', [20, 20, 2], [200, 0, 11]),
+      { id: 'm', op: 'group.merge', target: 'g-drop', operands: ['k', 'p'], params: { members: [{}, { name: 'block' }, { name: 'plate' }] } },
+    ])
+    expectClosedAtEveryWeld(written(merged), 3)
+  })
+
+  // Strictly closed only bit for bit: a 1 µm weld folds 20 sides and a 10 µm one 236, the cap
+  // slivers of two gears unioned (see the Subtract case). Parity holds at both.
+  it('unions two identical gear pairs stacked flush gear with gear: a taller drive and a taller pinion', () => {
+    const merged = placed('gear.pair', [
+      { id: 'h', op: 'gear.pair', params: { ...libraryRow('gear.pair').defaults } },
+      { id: 'h-drop', op: 'transform.translate', target: 'h', params: { vector: [DROP[0], DROP[1], DROP[2] + 8] } },
+      { id: 'm', op: 'group.merge', target: 'g-drop', operands: ['h-drop'], params: { members: [{}, { prefix: 'b-' }] } },
+    ])
+    const triangles = written(merged)
+    expect(openEdgesExact(triangles)).toBe(0)
+    expect(unmatchedEdges(triangles)).toBe(0)
+    expect(unmatchedEdges(snapped(triangles, 1e-2))).toBe(0)
+    expect(shellsOf(triangles)).toBe(2)
+    expect(shellsOf(triangles, 1e-2)).toBe(2)
+    expect(signedVolume(triangles) / partVolumes(merged)).toBeCloseTo(1, 4)
+  })
+
+  // Welded at 10 µm a strict reading folds 48 sides, the cap slivers again; parity holds.
+  it('unions a spur gear identical to the drive, set flush on it, with the drive', () => {
+    const pair = libraryRow('gear.pair').defaults
+    const merged = placed('gear.pair', [
+      {
+        id: 's',
+        op: 'gear.spur',
+        params: { ...libraryRow('gear.spur').defaults, teeth: pair.driveTeeth, moduleMm: pair.moduleMm, pressureAngleDeg: pair.pressureAngleDeg, thicknessMm: pair.thicknessMm, boreMm: pair.driveBoreMm },
+      },
+      { id: 's-drop', op: 'transform.translate', target: 's', params: { vector: [DROP[0], DROP[1], DROP[2] + 8] } },
+      { id: 'm', op: 'group.merge', target: 'g-drop', operands: ['s-drop'], params: { members: [{}, { name: 'spur' }] } },
+    ])
+    expect(solidsForExport([body('M', merged)]).map((entry) => entry.name)).toEqual(['M / drive + spur', 'M / pinion'])
+    const triangles = written(merged)
+    expect(openEdgesExact(triangles)).toBe(0)
+    expect(openEdges(triangles).open).toBe(0)
+    expect(unmatchedEdges(snapped(triangles, 1e-2))).toBe(0)
+    expect(shellsOf(triangles)).toBe(2)
+  })
+
+  it('keeps a block cut to the drive gear\'s exact footprint, flush under it, a shell of its own', () => {
+    const [min, max] = boundsOf(placed('gear.pair').parts.drive)
+    const merged = placed('gear.pair', [
+      cuboid('u', [max[0] - min[0], max[1] - min[1], 3], [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, min[2] - 1.5]),
+      { id: 'm', op: 'group.merge', target: 'g-drop', operands: ['u'], params: { members: [{}, { name: 'under' }] } },
+    ])
+    expect(solidsForExport([body('M', merged)]).map((entry) => entry.name)).toEqual(['M / drive', 'M / pinion', 'M / under'])
+    expectClosedAtEveryWeld(written(merged), 3)
+  })
+
+  // Drilling into one gear (`params.keepParts`, what the toolbar writes for a base named by part).
+  // Measured before (open edges bit for bit / 1 µm / 10 µm, shells): drive 0 / 16 / 186, 2; sun
+  // 0 / 8 / 212, 6 (the planets fused to the ring); intersect 0 / 16 / 162. A cut or an intersect
+  // only shrinks the part, so the set stays separate. Welded at 10 µm the cut gear's caps fold
+  // (the Subtract case's cap slivers), so parity is what is asserted there.
+  for (const [setOp, part, op, shells] of /** @type {const} */ ([
+    ['gear.pair', 'drive', 'boolean.subtract', 2],
+    ['gear.planetary', 'sun', 'boolean.subtract', 9],
+    ['gear.pair', 'drive', 'boolean.intersect', 2],
+  ])) {
+    it(`keeps the set's pieces separate after a ${op === 'boolean.subtract' ? 'cut into' : 'trim of'} the ${part} alone (${setOp})`, () => {
+      const document = createDocument({ foldCache: null })
+      document.appendAll(recordsForDrop(setOp, { x: 0, y: 0 }, document), { origin: 'local' })
+      const set = document.bodies()[0]
+      const [min, max] = boundsOf(/** @type {any} */ (set.geometry).parts[part])
+      const center = [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2]
+      const params =
+        op === 'boolean.subtract'
+          ? { diameter: 2, height: 40, center: [center[0] + (max[0] - min[0]) * 0.22, center[1], 0] }
+          : { size: [200, 200, (max[2] - min[2]) / 2], center: [center[0], center[1], min[2] + (max[2] - min[2]) / 4] }
+      document.append({ id: 'tool-1', op: op === 'boolean.subtract' ? 'primitive.cylinder' : 'primitive.cuboid', name: 'Tool', params }, { origin: 'local' })
+      /** @param {string} rootId @param {string} [pieces] */
+      const operand = (rootId, pieces) => {
+        const terminal = /** @type {string} */ (document.currentIdOf(rootId))
+        return { id: rootId, terminal, name: rootId, ref: pieces === undefined ? terminal : { id: terminal, pieces } }
+      }
+      document.append(booleanRecord(document, op, [operand(set.id, part), operand('tool-1')]), { origin: 'local' })
+      const cut = /** @type {any} */ (document.bodies().find((candidate) => isGroup(candidate.geometry))).geometry
+      expect(hasSeparateParts(cut)).toBe(true)
+      expect(volumeOf(cut.parts[part])).toBeLessThan(volumeOf(/** @type {any} */ (set.geometry).parts[part]) - 1)
+      const triangles = written(cut)
+      expect(openEdgesExact(triangles)).toBe(0)
+      expect(openEdges(triangles).open).toBe(0)
+      expect(unmatchedEdges(snapped(triangles, 1e-2))).toBe(0)
+      expect(shellsOf(triangles)).toBe(shells)
+      expect(shellsOf(triangles, 1e-2)).toBe(shells)
+    })
+  }
+
+  it('Group → Merge in a document: a dropped gear pair and a cube clear of it, then one dropped onto it', () => {
+    for (const [cubeX, shells] of /** @type {const} */ ([
+      [150, 3],
+      [0, 1],
+    ])) {
+      const document = createDocument({ foldCache: null })
+      const pairRecords = recordsForDrop('gear.pair', { x: 0, y: 0 }, document)
+      document.appendAll(pairRecords, { origin: 'local' })
+      const cubeRecords = recordsForDrop('primitive.cuboid', { x: cubeX, y: 0 }, document)
+      document.appendAll(cubeRecords, { origin: 'local' })
+      const operands = document.bodies().map((candidate) => ({ id: candidate.id, terminal: candidate.recordId, name: candidate.name }))
+      const plan = planGroupMerge(document, operands)
+      expect(plan.errors).toEqual([])
+      const id = document.nextId('group')
+      document.append(/** @type {any} */ ({ id, ...plan.record }), { origin: 'local' })
+      applyViewHides(document, id, plan.viewHides, { origin: 'local' })
+      const bodies = document.bodies()
+      expect(bodies).toHaveLength(1)
+      const triangles = parseBinaryStl(exportBodies(bodies, 'stl').bytes).triangles
+      expect(openEdgesExact(triangles), `cube at x ${cubeX}`).toBe(0)
+      expect(unmatchedEdges(triangles), `cube at x ${cubeX}`).toBe(0)
+      expect(shellsOf(triangles), `cube at x ${cubeX}`).toBe(shells)
+    }
+  })
+
+  it('a merged group with no gear set in it still exports as one combined solid', () => {
+    const merged = evaluate([
+      { id: 'a', op: 'primitive.cuboid', params: { size: [10, 10, 10] } },
+      { id: 'b', op: 'primitive.cuboid', params: { size: [10, 10, 10], center: [30, 0, 0] } },
+      { id: 'm', op: 'group.merge', target: 'a', operands: ['b'], params: { members: [{ name: 'a' }, { name: 'b' }] } },
+    ]).byId.get('m')
+    expect(solidsForExport([body('Two cubes', merged)]).map((entry) => entry.name)).toEqual(['Two cubes'])
   })
 })

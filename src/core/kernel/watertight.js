@@ -116,6 +116,23 @@
  * snap epsilon, beyond the weld radius, and `io-031` measured that opening a hole. Nothing moves
  * here, and a solid with no doubly walked side is untouched.
  *
+ * ### Corners on the bounding box (`TODO/FIND-core-089`)
+ *
+ * `@jscad/modeling` re-tessellates every flat face a boolean leaves with the same sweep line, which
+ * splits the face's outline at the height of every other corner on it. On a gear turned off its
+ * own axes (the pinion of a pair, turned to the mesh phase) some split corners land a fraction of
+ * the weld from a corner of the side wall, across a cell boundary from it: measured on the default
+ * gear pair, a corner 1.74e-4 mm along a 0.132 mm side, inside the 2.9e-4 mm weld, on the line to
+ * 1e-14. The T-junction test rightly refuses a corner that close to an endpoint, so only the fuse
+ * can close it, and the fuse never moved a corner on the bounding box. A cap of an extruded part
+ * lies on the box, so every corner on it was pinned: the pinion's caps alone, re-tessellated, kept
+ * 318 open edges, and every union or cut of a gear set inherited them (196 to 395 in the STL).
+ *
+ * The pin exists so the box cannot shrink, and moving a corner onto a corner that lies on **every
+ * box face it lies on** cannot shrink it: each bound it held is still held, by the same coordinate,
+ * bit for bit. So a corner on the box now fuses onto exactly such a corner ({@link boxFacesOf}),
+ * and onto no other. `flatFaces.js` still treats every corner on the box as fixed.
+ *
  * The result of this pass is for **serialization only**. Inserting a vertex into an
  * edge can leave a polygon a hair non-convex, so it must not be fed back into a boolean
  * — the same caveat `@jscad/modeling`'s own `insertTjunctions` carries.
@@ -207,9 +224,11 @@ export function makeWatertight(solid) {
 
   // Before any edge is tested (`TODO/io-031`): corners closer than the weld radius that the
   // snap grid still keeps apart, because they straddle a cell boundary, become one corner.
-  // A corner on the bounding box never moves — the serializer's grid hangs on the box.
-  const pinned = pinnedCorners(polygons, ids, cornerCount)
-  let inserted = fuseNearCorners(polygons, ids, cornerCount, tolerance, grid, pinned)
+  // A corner on the bounding box moves only onto a corner on the same box faces, so the box —
+  // which the serializer's grid hangs on — does not change by a bit (`TODO/FIND-core-089`).
+  const box = boxFacesOf(polygons, ids, cornerCount)
+  const pinned = box.faces.map((faces) => (faces === 0 ? 0 : 1))
+  let inserted = fuseNearCorners(polygons, ids, cornerCount, tolerance, grid, box)
 
   for (let pass = 0; pass < MAX_PASSES; pass += 1) {
     // One representative coordinate per welded corner, and the order it was first
@@ -397,8 +416,10 @@ export function openEdgesOf(solid, options = {}) {
  *
  * Merging is greedy against corners that were not themselves merged, so a run of points each
  * within `tolerance` of the next cannot collapse along its length. A corner on the bounding
- * box is never moved: `measureEpsilon` is derived from the box, and a box shrunk by a hair
- * would move every cell of the serializer's grid out from under this module's identities.
+ * box never moves the box: `measureEpsilon` is derived from it, and a box shrunk by a hair
+ * would move every cell of the serializer's grid out from under this module's identities. So
+ * such a corner fuses only onto a corner whose coordinate lies on every box face it lies on
+ * (`TODO/FIND-core-089`): a gear's cap lies on the box, and every corner on it used to be fixed.
  * Those corners are visited first so that their neighbours merge onto them.
  *
  * @param {{ vertices: Vec3[] }[]} polygons
@@ -406,10 +427,11 @@ export function openEdgesOf(solid, options = {}) {
  * @param {number} cornerCount
  * @param {number} tolerance
  * @param {CornerGrid} grid Reused for the neighbour search; rebuilt here.
- * @param {Uint8Array} pinned From {@link pinnedCorners}: 1 for a corner that must not move.
+ * @param {BoxFaces} box From {@link boxFacesOf}: which box faces each corner lies on.
  * @returns {number} How many polygon corners were moved or dropped (0 when nothing fused).
  */
-function fuseNearCorners(polygons, ids, cornerCount, tolerance, grid, pinned) {
+function fuseNearCorners(polygons, ids, cornerCount, tolerance, grid, box) {
+  const { faces } = box
   /** @type {(Vec3 | undefined)[]} */
   const representative = new Array(cornerCount)
   /** @type {number[]} Corner ids in the order first walked. */
@@ -431,9 +453,10 @@ function fuseNearCorners(polygons, ids, cornerCount, tolerance, grid, pinned) {
   const root = new Int32Array(cornerCount).fill(-1)
   const toleranceSquared = tolerance * tolerance
   let fused = 0
-  for (const id of [...walked.filter((id) => pinned[id] === 1), ...walked.filter((id) => pinned[id] === 0)]) {
+  for (const id of [...walked.filter((id) => faces[id] !== 0), ...walked.filter((id) => faces[id] === 0)]) {
     root[id] = id
-    if (pinned[id] === 1) continue
+    // The box faces this corner's vertices touch; the corner it moves onto must lie on all of them.
+    const held = faces[id]
     const vertex = /** @type {Vec3} */ (representative[id])
     // The grid's cell is at least 4 × tolerance, so the 3 × 3 × 3 block around a corner's
     // cell holds every corner within tolerance of it.
@@ -456,6 +479,7 @@ function fuseNearCorners(polygons, ids, cornerCount, tolerance, grid, pinned) {
             const dz = there[2] - vertex[2]
             const distance = dx * dx + dy * dy + dz * dz
             if (distance > toleranceSquared || distance >= bestDistance) continue
+            if (held !== 0 && (boxFacesAt(there, box) & held) !== held) continue
             best = other
             bestDistance = distance
           }
@@ -778,17 +802,30 @@ function hasRepeatedCorner(polygonIds) {
 }
 
 /**
- * Corners the repair must leave where they are: any corner one of whose vertices touches
- * the solid's bounding box. `measureEpsilon` — and so the serializer's whole snap grid — is
- * derived from that box, so a box shrunk by a hair would re-grid every corner.
+ * The bounding box and which of its six faces each corner lies on (`TODO/FIND-core-089`).
+ *
+ * @typedef {object} BoxFaces
+ * @property {Vec3} min
+ * @property {Vec3} max
+ * @property {Uint8Array} faces Per corner id, the box faces any of its vertices lies on, as
+ *   {@link boxFacesAt}'s bits; 0 for a corner off the box.
+ */
+
+/**
+ * Which box faces a corner touches. `measureEpsilon`, and so the serializer's whole snap grid, is
+ * derived from the box, so a box shrunk by a hair would re-grid every corner: a corner on it may
+ * move only onto a coordinate that lies on all the same faces ({@link boxFacesAt}), which holds
+ * every bound exactly where it was. `faces !== 0` is the old "pinned" reading `flatFaces.js` takes.
  *
  * @param {{ vertices: Vec3[] }[]} polygons
  * @param {number[][]} ids
  * @param {number} cornerCount
- * @returns {Uint8Array} 1 per pinned corner id.
+ * @returns {BoxFaces}
  */
-function pinnedCorners(polygons, ids, cornerCount) {
+function boxFacesOf(polygons, ids, cornerCount) {
+  /** @type {Vec3} */
   const min = [Infinity, Infinity, Infinity]
+  /** @type {Vec3} */
   const max = [-Infinity, -Infinity, -Infinity]
   for (const { vertices } of polygons) {
     for (const vertex of vertices) {
@@ -798,17 +835,29 @@ function pinnedCorners(polygons, ids, cornerCount) {
       }
     }
   }
-  const pinned = new Uint8Array(cornerCount)
+  const box = { min, max, faces: new Uint8Array(cornerCount) }
   for (let index = 0; index < polygons.length; index += 1) {
     const { vertices } = polygons[index]
-    for (let corner = 0; corner < vertices.length; corner += 1) {
-      const vertex = vertices[corner]
-      for (let axis = 0; axis < 3; axis += 1) {
-        if (vertex[axis] === min[axis] || vertex[axis] === max[axis]) pinned[ids[index][corner]] = 1
-      }
-    }
+    for (let corner = 0; corner < vertices.length; corner += 1) box.faces[ids[index][corner]] |= boxFacesAt(vertices[corner], box)
   }
-  return pinned
+  return box
+}
+
+/**
+ * The box faces one coordinate lies on, exactly: bit `2 × axis` for the minimum, `2 × axis + 1`
+ * for the maximum.
+ *
+ * @param {Vec3} vertex
+ * @param {{ min: Vec3, max: Vec3 }} box
+ * @returns {number}
+ */
+function boxFacesAt(vertex, box) {
+  let faces = 0
+  for (let axis = 0; axis < 3; axis += 1) {
+    if (vertex[axis] === box.min[axis]) faces |= 1 << (2 * axis)
+    if (vertex[axis] === box.max[axis]) faces |= 1 << (2 * axis + 1)
+  }
+  return faces
 }
 
 /**
