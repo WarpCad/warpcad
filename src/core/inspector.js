@@ -30,6 +30,8 @@ import { recipeColorOf } from './colorOverride.js'
 import { brokenDependentsOf, brokenReferencesOf } from './dependents.js'
 import { boundsOf, hasNamedParts, hiddenNamesOf, isGroup, localBoundsOf } from './kernel/group.js'
 import { lookupEntry, normalizedParams, paramOptions, registry as defaultRegistry } from './kernel/registry.js'
+import { shaftFeaturesOf } from './gear/features.js'
+import { gearReadouts } from './gear/readouts.js'
 import { currentParamsRecordOf, partRecordsOf } from './paramEdit.js'
 import { REPEAT_OP, moveRefusalText } from './repeat.js'
 import { bindabilityError, bindableParams, isBinding, isFormula, resolveParams, variablesOf } from './variables.js'
@@ -83,6 +85,16 @@ import { UserFacingError } from './userError.js'
  *   fields: every value the recipe accepts, given the other params.
  * @property {FieldBinding} [bound] Set when the whole value is bound to a project variable
  *   (`TODO/ui-059`); {@link ParamField.value} is then the **resolved** value, read-only.
+ * @property {boolean} [integer] The schema's hints (`TODO/ui-057`), carried as they are:
+ *   a whole number, a stepper with its `min`/`max`, one-tap `quickPicks`, a derived `note`,
+ *   the `shaft` group, and an own `testId`.
+ * @property {boolean} [stepper]
+ * @property {number} [min]
+ * @property {number} [max]
+ * @property {readonly number[]} [quickPicks]
+ * @property {string} [note]
+ * @property {string} [group]
+ * @property {string} [testId]
  */
 
 /**
@@ -129,6 +141,9 @@ import { UserFacingError } from './userError.js'
  *   solid — the **Parts** section is absent, not disabled, whenever this is empty — and
  *   always `[]` on a description built by {@link describeSubPart}: a part has no parts
  *   of its own.
+ * @property {import('./gear/readouts.js').GearReadouts} [readouts] A gear's derived numbers
+ *   (`TODO/ui-057`): the whole gear's or pair's, or one gear of a pair when drilled into it.
+ * @property {import('./gear/features.js').ShaftGroup} [shaft] A gear's Shaft & hub features.
  * @property {string[]} visibleParts The mirror image of
  *   the hidden entries of {@link BodyDescription.parts}: names of parts the group **does**
  *   draw by default, in the same group-order — literally the group's own
@@ -369,6 +384,20 @@ function withBindings(fields, bound) {
   return next
 }
 
+/** The schema hints a field carries to the panel unchanged (`TODO/ui-057`). */
+const FIELD_HINTS = Object.freeze(['integer', 'stepper', 'quickPicks', 'note', 'group', 'testId'])
+
+/**
+ * @param {import('./kernel/registry.js').ParamSchema} option
+ * @returns {Record<string, any>}
+ */
+function hintsOf(option) {
+  const source = /** @type {Record<string, any>} */ (option)
+  const hints = Object.fromEntries(FIELD_HINTS.filter((key) => source[key] !== undefined).map((key) => [key, source[key]]))
+  // A stepper's buttons stop at the range's ends; a typed field is refused by name instead.
+  return source.stepper ? { ...hints, min: source.min, max: source.max } : hints
+}
+
 /**
  * Turn a composite's fields into what its editable-param schema says they are
  * (`TODO/ui-052`): a catalogue choice becomes an `enum` with its options, and a schema
@@ -391,20 +420,54 @@ function withSchema(fields, op, params) {
   const next = carried.map((field) => {
     const option = schema[field.key]
     // A user part's exposed number is labelled by what the person called it, not by its key.
-    if (option?.kind === 'number' && field.kind === 'number') return { ...field, label: option.label, unit: option.unit }
+    if (option?.kind === 'number' && field.kind === 'number') return { ...field, label: option.label, unit: option.unit, ...hintsOf(option) }
     if (option?.kind !== 'enum') return field
-    return { key: field.key, label: option.label, kind: /** @type {const} */ ('enum'), unit: '', value: params[field.key] ?? field.value, options: option.options }
+    return { key: field.key, label: option.label, kind: /** @type {const} */ ('enum'), unit: '', value: params[field.key] ?? field.value, options: option.options, ...hintsOf(option) }
   })
   for (const key of keys) {
     if (next.some((field) => field.key === key)) continue
     const option = schema[key]
     if (option.kind === 'number' && option.default !== undefined) {
-      next.push({ key, label: option.label, kind: 'number', unit: option.unit, value: option.default })
+      next.push({ key, label: option.label, kind: 'number', unit: option.unit, value: option.default, ...hintsOf(option) })
     } else if (option.kind === 'enum' && (params[key] ?? option.default) !== undefined) {
-      next.push({ key, label: option.label, kind: 'enum', unit: '', value: params[key] ?? option.default, options: option.options })
+      next.push({ key, label: option.label, kind: 'enum', unit: '', value: params[key] ?? option.default, options: option.options, ...hintsOf(option) })
     }
   }
   return next
+}
+
+/**
+ * A composite's fields, in the schema's own order where its entry asks for that (a gear:
+ * the order never depends on which value a user happened to edit first).
+ *
+ * @param {RegistryEntry} entry
+ * @param {string} op
+ * @param {Record<string, any>} params
+ * @returns {ParamField[]}
+ */
+function compositeFields(entry, op, params) {
+  if (!entry.ui?.orderedBySchema) return withSchema(fieldsFor(params, entry), op, params)
+  // A gear shows what it is built with: the record's own values and the recipe's defaults
+  // (the schema's), never the Library row's, which are only where a drag starts.
+  const own = fieldsFor(params, { ...entry, ui: { ...entry.ui, defaults: {} } })
+  const schemaKeys = paramOptions(op, params)
+  const fields = withSchema(own, op, params).filter((field) => Object.hasOwn(schemaKeys, field.key))
+  const order = Object.keys(paramOptions(op, params))
+  const rank = (/** @type {ParamField} */ field) => (order.includes(field.key) ? order.indexOf(field.key) : order.length)
+  return [...fields].sort((a, b) => rank(a) - rank(b))
+}
+
+/**
+ * A gear's readouts and shaft features, absent for anything else (`TODO/ui-057`).
+ *
+ * @param {string} op
+ * @param {Record<string, any>} params Bindings resolved.
+ * @returns {Pick<BodyDescription, 'readouts' | 'shaft'>}
+ */
+function gearExtras(op, params) {
+  const readouts = gearReadouts(op, params)
+  const shaft = shaftFeaturesOf(op, params)
+  return { ...(readouts ? { readouts } : {}), ...(shaft ? { shaft } : {}) }
 }
 
 /**
@@ -566,7 +629,7 @@ export function describeBody(body, ops = defaultRegistry, variables = undefined,
     isRecipe: entry?.kind === 'composite',
     params: withBindings(
       shownEntry?.kind === 'composite'
-        ? withSchema(fieldsFor(shown, shownEntry), shownOp, shown)
+        ? compositeFields(shownEntry, shownOp, shown)
         : withNativeSchema(fieldsFor(shown, shownEntry), shownOp, shown),
       bound,
     ),
@@ -589,6 +652,7 @@ export function describeBody(body, ops = defaultRegistry, variables = undefined,
       [localMax[0], localMax[1], localMax[2]],
     ],
     ...(recipeColor ? { recipeColor } : {}),
+    ...gearExtras(shownOp, shown),
     ...(repeat === undefined ? {} : { repeat, moveRefusal: moveRefusalText(repeat.sourceName, repeat.seedName) }),
   }
 }
@@ -635,7 +699,12 @@ export function describeSubPart(body, partName, records, ops = defaultRegistry, 
     record === undefined
       ? []
       : withBindings(
-          entry?.kind === 'composite' ? fieldsFor(shown, entry) : withNativeSchema(fieldsFor(shown, entry), record.op, shown),
+          entry?.kind !== 'composite'
+            ? withNativeSchema(fieldsFor(shown, entry), record.op, shown)
+            : // A gear keeps its own labels and units inside a group (`TODO/ui-057`).
+              entry.ui?.orderedBySchema
+              ? compositeFields(entry, record.op, shown)
+              : fieldsFor(shown, entry),
           bound,
         )
   const [min, max] = boundsOf(part)
@@ -678,10 +747,39 @@ export function describeSubPart(body, partName, records, ops = defaultRegistry, 
       [localMax[0], localMax[1], localMax[2]],
     ],
     subPart: { groupName: body.name, partName },
+    ...(record === undefined ? pairPartReadouts(body, partName, variables) : gearReadoutsOf(record.op, shown)),
     ...(recipeColor ? { recipeColor } : {}),
     // `TODO/ui-069`: a member of a repeat — Delete here removes that one repeat.
     ...(body.repeat === undefined ? {} : { repeat: body.repeat }),
   }
+}
+
+/**
+ * @param {string} op
+ * @param {Record<string, any>} params Bindings resolved.
+ * @returns {Pick<BodyDescription, 'readouts'>}
+ */
+function gearReadoutsOf(op, params) {
+  const readouts = gearReadouts(op, params)
+  return readouts ? { readouts } : {}
+}
+
+/** The parts of the gear pairs that are gears in their own right. */
+const PAIR_GEARS = Object.freeze(['drive', 'pinion', 'worm', 'wheel'])
+
+/**
+ * One gear of a placed pair, read out when that part is selected (`TODO/ui-057`).
+ *
+ * @param {Body} body
+ * @param {string} partName
+ * @param {ReadonlyMap<string, import('./variables.js').Variable> | undefined} variables
+ * @returns {Pick<BodyDescription, 'readouts'>}
+ */
+function pairPartReadouts(body, partName, variables) {
+  if (!body.op.endsWith('Pair') && body.op !== 'gear.pair') return {}
+  if (!PAIR_GEARS.includes(partName)) return {}
+  const readouts = gearReadouts(body.op, shownParamsOf(body.params ?? {}, variables).params, partName)
+  return readouts ? { readouts } : {}
 }
 
 /**

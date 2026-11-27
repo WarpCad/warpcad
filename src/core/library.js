@@ -99,6 +99,8 @@ import { CAPTURE_TOLERANCE_MM, capturePart, effectiveUserPart, effectiveUserPart
  * @typedef {object} LibrarySection
  * @property {string} id Namespace the rows come from — `'primitive'`, `'hardware'`.
  * @property {string} title Heading the panel renders.
+ * @property {boolean} [collapsible] The labelled column shows the heading as a toggle, closed
+ *   at first (`TODO/ui-057`).
  * @property {readonly LibraryRow[]} rows
  */
 
@@ -142,24 +144,16 @@ const ROW_ORDER = Object.freeze([
   'raspberrypi.spacer',
   'raspberrypi.activeCoolingFan',
   'raspberrypi.screen',
-  // M11 (`TODO/core-041`). Ranked now so the row lands in place the day it is listed —
-  // which is `ui-057`, not yet: see the Gears note on {@link SECTION_DEFINITIONS}.
+  // Gears (`TODO/ui-057`): single gears, then the meshed pairs. A helical gear is the spur
+  // row's **Tooth style** choice, not a row of its own (`docs/decisions/gears.md`).
   'gear.spur',
-  // TODO/core-043: ring and rack follow the spur gear, unlisted until ui-057 gives them `ui`.
   'gear.ring',
   'gear.rack',
-  // TODO/core-045: the bevel gear is a single gear too, so it ranks before the pair; unlisted
-  // until ui-057 gives it `ui`.
   'gear.bevel',
-  // TODO/core-047: the worm and its wheel are single parts too, so they rank with the single
-  // gears, after the bevel; unlisted until ui-057 gives them `ui`.
   'gear.worm',
   'gear.wormWheel',
-  // TODO/core-044: the meshed pair follows the single gears, unlisted until ui-057 gives it `ui`.
   'gear.pair',
-  // TODO/core-046: the bevel pair follows the spur pair, unlisted until ui-057 gives it `ui`.
   'gear.bevelPair',
-  // TODO/core-047: the worm pair follows the bevel pair, unlisted until ui-057 gives it `ui`.
   'gear.wormPair',
   'text.label',
 ])
@@ -176,25 +170,23 @@ const ROW_ORDER = Object.freeze([
  * it, `ui` metadata still decides row by row, and {@link buildRows} throws rather
  * than silently listing anything that turns out to need operands.
  *
+ * `collapsible` (`TODO/ui-057`): the labelled column starts the section closed.
+ *
  * `remembersParams` (`TODO/ui-068`): whether a row in the section starts a drag from the params
  * the user last committed for that op, rather than always from the registry defaults. Off for
  * Primitives (a box's size describes that one box) and Text (the next label must not repeat the
  * last one's words).
  *
- * @type {readonly { id: string, title: string, remembersParams: boolean }[]}
+ * @type {readonly { id: string, title: string, remembersParams: boolean, collapsible?: boolean }[]}
  */
 const SECTION_DEFINITIONS = Object.freeze([
   Object.freeze({ id: 'primitive', title: 'Primitives', remembersParams: false }),
   Object.freeze({ id: 'hardware', title: 'Hardware', remembersParams: true }),
   Object.freeze({ id: 'kit', title: 'Kit Parts', remembersParams: true }),
   Object.freeze({ id: 'raspberrypi', title: 'Raspberry Pi', remembersParams: true }),
-  // **Gears (`TODO/core-041`) is defined but not yet listed.** `gear.spur` is registered
-  // without `ui` metadata, so the section has no rows, and a section with no rows is not
-  // offered (no heading over an empty list). `ui-057` attaches `GEAR_SPUR_UI`
-  // (`kernel/recipes/gear.spur.js`) to the entry — with the panel's docs and e2e
-  // coverage — and the section appears here, between Raspberry Pi and Text, with no
-  // change to this file.
-  Object.freeze({ id: 'gear', title: 'Gears', remembersParams: true }),
+  // **Gears (`TODO/ui-057`)** is collapsed until asked for: nine rows would push the rest of
+  // the catalogue off a phone sheet.
+  Object.freeze({ id: 'gear', title: 'Gears', remembersParams: true, collapsible: true }),
   Object.freeze({ id: 'text', title: 'Text', remembersParams: false }),
 ])
 
@@ -300,8 +292,7 @@ const SECTION_ROWS = Object.freeze({
 
 /**
  * The catalogue's sections as `ops` defines them, in order, leaving out any section with
- * no rows (a namespace the project has decided to offer but has nothing in yet — Gears,
- * until `ui-057`). Against the real registry the built-in sections are the same frozen
+ * no rows (a namespace the project has decided to offer but has nothing in yet). Against the real registry the built-in sections are the same frozen
  * arrays exported above.
  *
  * @param {Readonly<Record<string, import('./kernel/registry.js').RegistryEntry>>} ops

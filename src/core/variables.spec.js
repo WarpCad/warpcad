@@ -1096,8 +1096,19 @@ describe('calculated variables — read at the consumer’s row', () => {
   })
 
   it('a hostile result gets no further than a hostile literal or a var.define (Security item 8)', () => {
-    // A count-like param (a gear's teeth) cannot be bound at all: gear.spur describes no params.
-    expect(bindableParams('gear.spur', { teeth: 24, moduleMm: 2, thicknessMm: 8 })).toEqual([])
+    // A count-like param (a gear's teeth, bindable since `TODO/ui-057`) is refused past its
+    // range by name, from a formula or a value alike, before any profile is built.
+    expect(bindableParams('gear.spur', { teeth: 24, moduleMm: 2, thicknessMm: 8 }).map((slot) => slot.path)).toContain('teeth')
+    /** @param {(document: WarpDocument) => void} define */
+    const gearWith = (define) => {
+      const document = createDocument()
+      define(document)
+      document.append({ id: 'g', op: 'gear.spur', name: 'Gear', params: { teeth: { $var: 'n' }, moduleMm: 2, thicknessMm: 8 } }, LOCAL)
+      return reasonOf(document, 'g')
+    }
+    const hugeFormula = gearWith((document) => defineFormula(document, { name: 'n', formula: '1000 * 1000 * 1000' }, LOCAL))
+    expect(hugeFormula).toMatch(/500/)
+    expect(hugeFormula).toBe(gearWith((document) => defineVariable(document, { name: 'n', kind: 'number', value: 1e9 }, LOCAL)))
     // 1e9 into an undescribed op: the kernel receives the same number either way.
     const literal = createDocument()
     literal.append(cuboid('c', 'C', [1e9, 5, 5]), LOCAL)

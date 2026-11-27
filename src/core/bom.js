@@ -121,9 +121,29 @@ export function detailOf(op, params) {
         ? `${params.outerWidth} × ${params.outerHeight} mm`
         : ''
     default:
+      if (op.startsWith('gear.')) return gearDetail(params)
       if (params.model !== undefined) return `Model ${params.model}`
       return withLength([spec], length)
   }
+}
+
+/**
+ * A gear's size in a line (`TODO/ui-057`): its tooth counts and module.
+ *
+ * @param {Record<string, any>} params
+ * @returns {string}
+ */
+function gearDetail(params) {
+  const counts = isNumber(params.driveTeeth)
+    ? `${params.driveTeeth}:${params.pinionTeeth}T`
+    : isNumber(params.wheelTeeth)
+      ? `${params.wheelTeeth}:${params.starts}`
+      : isNumber(params.teeth)
+        ? `${params.teeth}T`
+        : isNumber(params.starts)
+          ? `${params.starts}-start`
+          : ''
+  return [counts, isNumber(params.moduleMm) ? `module ${params.moduleMm}` : ''].filter(Boolean).join(', ')
 }
 
 /**

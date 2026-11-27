@@ -1051,7 +1051,7 @@ describe('composite() ui metadata — what earns a recipe a Library row', () => 
     }
   })
 
-  it('offers a variant choice on the model-parameterised recipes (three Pi rows, the phone) and the fastener\'s Type, and no others', () => {
+  it('offers a variant choice on the model-parameterised recipes (three Pi rows, the phone) the fastener\'s Type and the gear\'s tooth style, and no others', () => {
     // `core-014a`'s "one factory, not one draggable per revision", as a registry
     // contract rather than a comment: an op is a row, and a revision is a value.
     // TODO/core-060 adds the one fastener row, whose variant is its Type.
@@ -1062,11 +1062,14 @@ describe('composite() ui metadata — what earns a recipe a Library row', () => 
       'raspberrypi.bplus',
       'raspberrypi.cameraModule',
       'raspberrypi.screen',
+      'gear.spur',
     ])
 
     for (const op of withChoice) {
       const choice = /** @type {any} */ (registry[op].ui).choice
-      expect(choice.param, op).toBe(op === 'hardware.bolt' ? 'type' : 'model')
+      // TODO/ui-057: the spur gear's tooth style presets its helix angle.
+      const param = { 'hardware.bolt': 'type', 'gear.spur': 'helixAngleDeg' }[op] ?? 'model'
+      expect(choice.param, op).toBe(param)
       expect(Object.isFrozen(choice.options), op).toBe(true)
       // The row's own default has to be one of the values it offers, or the panel
       // opens showing a selection the control cannot represent.

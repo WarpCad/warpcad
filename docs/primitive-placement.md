@@ -175,6 +175,9 @@ place. See [Changing a part's model or size](selection-and-inspector.md#changing
 For the sizes each Hardware row offers, the hidden `tap` clearance and the screw family, see
 [Hardware, kit parts and Raspberry Pi parts](hardware-library.md).
 
+The **Gears** section, folded shut until you tap it, places gears the same way: see
+[Gears](gears.md).
+
 ## Placing a kit part
 
 Below Hardware is **Kit Parts** — general-purpose blocks you build enclosures and

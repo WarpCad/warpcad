@@ -364,7 +364,7 @@ describe('regression: the composite pipeline core-020 and core-024 were filed ag
   })
 })
 
-describe('GEAR_SPUR_UI: the catalogue metadata ui-057 attaches to the registry entry', () => {
+describe('GEAR_SPUR_UI: the spur gear’s catalogue metadata', () => {
   it('is frozen, labelled, and its defaults fold to a gear', () => {
     expect(Object.isFrozen(GEAR_SPUR_UI)).toBe(true)
     expect(GEAR_SPUR_UI.label).toBe('Spur gear')
@@ -382,7 +382,7 @@ describe('GEAR_SPUR_UI: the catalogue metadata ui-057 attaches to the registry e
     expect(GEAR_SPUR_UI.paramRanges.thicknessMm).toEqual(GEAR_LIMITS.thicknessMm)
   })
 
-  it('is not on the registry entry yet, so the gear is not a Library row before ui-057', () => {
-    expect(registry['gear.spur'].ui).toBeUndefined()
+  it('is the registry entry’s own row', () => {
+    expect(registry['gear.spur'].ui?.defaults).toEqual(GEAR_SPUR_UI.defaults)
   })
 })

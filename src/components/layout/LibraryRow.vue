@@ -128,6 +128,19 @@ function extraOptions(extra) {
 }
 
 /**
+ * The row choice's options. An `open` one (`TODO/ui-057`: a gear's tooth style) can hold a
+ * value set in the Inspector that is not a preset; it is listed so the dropdown shows it.
+ */
+const choiceOptions = computed(() => {
+  const choice = props.row.choice
+  if (!choice) return []
+  if (!choice.open) return choice.options
+  const value = remembered.effectiveFor(props.row)[choice.param]
+  if (choice.options.some((option) => Object.is(option.value, value))) return choice.options
+  return [...choice.options, { value, label: `Custom (${value}°)` }]
+})
+
+/**
  * A dropdown changed: hand the picked value to the store, which reconciles whatever depends on it
  * through the registry. Found by its text, because a `<select>` reports strings and a Pi's model
  * is a number.
@@ -350,11 +363,11 @@ onBeforeUnmount(() => {
       <select
         :value="remembered.effectiveFor(row)[row.choice.param]"
         class="library__choice-select"
-        @change="onChoiceChange(row.choice.param, row.choice.options, $event)"
+        @change="onChoiceChange(row.choice.param, choiceOptions, $event)"
         :data-testid="`library-choice-${row.op}`"
         :aria-label="`${row.choice.label} for ${row.label}`"
       >
-        <option v-for="option in row.choice.options" :key="String(option.value)" :value="option.value">
+        <option v-for="option in choiceOptions" :key="String(option.value)" :value="option.value">
           {{ option.label }}
         </option>
       </select>
@@ -914,8 +927,8 @@ onBeforeUnmount(() => {
     linear-gradient(140deg, var(--border-strong), var(--surface-1));
 }
 
-/* Gears (TODO/core-041, listed once ui-057 gives them `ui`; TODO/ui-084 gives them a swatch now):
-   a toothed ring — a bored disc with a dashed rim. */
+/* Gears (TODO/core-041, ui-057): a toothed ring — a bored disc with a dashed rim. The other
+   kinds change its outline, so nine tiles in the icon rail do not read as one. */
 .library__swatch[data-shape^='gear.'] {
   border-radius: var(--radius-round);
   border-style: dashed;
@@ -923,6 +936,57 @@ onBeforeUnmount(() => {
   background:
     radial-gradient(circle at 50% 50%, var(--surface-1) 0 22%, transparent 22%),
     linear-gradient(140deg, var(--border-strong), var(--surface-1));
+}
+
+/* A ring gear: hollow, its teeth inside. */
+.library__swatch[data-shape='gear.ring'] {
+  background:
+    radial-gradient(circle at 50% 50%, var(--surface-1) 0 50%, transparent 50%),
+    linear-gradient(140deg, var(--border-strong), var(--surface-1));
+}
+
+/* A rack: a toothed bar. */
+.library__swatch[data-shape='gear.rack'] {
+  border-radius: 0;
+  border-width: 2px 0 0;
+  border-top-style: dashed;
+  background: linear-gradient(transparent 0 35%, var(--text-3) 35% 70%, transparent 70%);
+}
+
+/* Bevels: a toothed cone seen from the side. */
+.library__swatch[data-shape='gear.bevel'],
+.library__swatch[data-shape='gear.bevelPair'] {
+  border: none;
+  border-radius: 0;
+  background: linear-gradient(var(--text-3), var(--border-strong));
+  clip-path: polygon(30% 20%, 70% 20%, 100% 80%, 0 80%);
+}
+
+.library__swatch[data-shape='gear.bevelPair'] {
+  clip-path: polygon(0 10%, 40% 40%, 40% 60%, 90% 60%, 100% 100%, 20% 100%, 20% 90%, 0 90%);
+}
+
+/* A worm: a threaded rod. */
+.library__swatch[data-shape='gear.worm'] {
+  border-radius: var(--radius-xs);
+  border-width: 1px;
+  background: repeating-linear-gradient(115deg, var(--text-3) 0 3px, var(--surface-1) 3px 7px);
+}
+
+/* The pairs: two discs in mesh. */
+.library__swatch[data-shape='gear.pair'],
+.library__swatch[data-shape='gear.wormPair'] {
+  border: none;
+  border-radius: 0;
+  background:
+    radial-gradient(circle at 34% 50%, var(--text-3) 0 30%, transparent 32%),
+    radial-gradient(circle at 78% 50%, var(--border-strong) 0 20%, transparent 22%);
+}
+
+.library__swatch[data-shape='gear.wormPair'] {
+  background:
+    radial-gradient(circle at 36% 50%, var(--text-3) 0 30%, transparent 32%),
+    repeating-linear-gradient(115deg, var(--border-strong) 0 2px, transparent 2px 5px) right / 28% 100% no-repeat;
 }
 
 /* --- My parts (TODO/ui-055) ----------------------------------------------------------- */

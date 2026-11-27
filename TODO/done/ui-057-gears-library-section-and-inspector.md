@@ -6,8 +6,16 @@ priority: high
 model: sonnet
 milestone: deferred 2026-11-07 (all screw, thread and gear work), was M11
 depends: [core-041, core-048, ui-052]
-status: deferred
+status: done
 ---
+
+> **Shipped 2026-11-26** (asked for by id, so un-parked from the 2026-11-07 deferral; the rest of the gear work stays
+> parked). Differences from the plan below: **no Planetary set row** (`core-049` is not built); **Helical gear** is the
+> Spur gear row's **Tooth style** choice, not a second row (`docs/decisions/gears.md` has no helical op); the gear's
+> fields, steppers, quick picks and notes are drawn by `ParamFields.vue` from registry schema hints, with the nested
+> shaft features in `ShaftFeatureFields.vue` and the readouts in `display/DerivedReadouts.vue` (no `GearParams.vue`);
+> centre distance and ratio are read out where the params name a mate (pairs, bevel, worm wheel). The Gears section is
+> folded at first in the labelled column and the phone sheet. Open questions: `TODO/OWNER.md` Q140-Q144.
 
 ## Goal
 

@@ -1,0 +1,116 @@
+# Gears
+
+The Library's **Gears** section places involute gears that are ready to print: spur and helical
+gears, ring gears, racks, bevels, worms and meshed pairs. You drag one in like any other shape,
+then set its teeth, module and shaft in the Inspector. The gear rebuilds where it stands.
+
+All sizes are millimetres and all angles are degrees.
+
+## A worked example: a 36-tooth gear on a 4 mm shaft
+
+1. Open the **Library**. On a phone, tap the **Library** tab at the bottom of the screen.
+2. Tap **Gears** to unfold the section. (When the Library is a narrow strip of icons, the gear
+   icons are already there; tap a **G** button if your window shows one button per section.)
+3. Drag **Spur gear** into the 3D view and let go. The gear lands flat on the grid, axis up, and
+   is selected. On a phone, close the Library to see the **Inspector**, and open the Inspector
+   tab.
+4. Set **Teeth** to `36`. Type the number, or use **−** and **+** to step a tooth at a time.
+5. Set **Module** to `1.4`. Beside it the Inspector reads *circularPitch ≈ 4.398 mm*.
+6. Set **Thickness** to `8`.
+7. Tap **Shaft & hub** to open that group, and set **Bore** to `4`.
+
+Under **Derived sizes** the Inspector now reads **Pitch Ø 50.4 mm**, **Outside Ø 53.2 mm** and
+**Root Ø 46.9 mm**. The pitch diameter is the number to use when you space a mating gear.
+
+## What you can place
+
+| Row | What it is | Starts as |
+|---|---|---|
+| **Spur gear** | A straight, helical or herringbone gear | 24 teeth, module 2, 8 mm thick, 8 mm bore |
+| **Internal (ring) gear** | Teeth on the inside of a rim | 48 teeth, module 2, 8 mm rim |
+| **Rack** | A toothed bar | 12 teeth, module 2 |
+| **Bevel gear** | A cone for shafts that cross; give it the mate's tooth count | 20 and 20 teeth, 90° |
+| **Worm** | A threaded rod that drives a worm wheel | 1 start, 16 mm pitch diameter |
+| **Worm wheel** | The gear a worm drives | 30 teeth, 10 mm face |
+| **Gear pair** | Two spur or helical gears, already meshed | 24 and 18 teeth |
+| **Bevel pair** | Two bevels, already meshed | 24 and 18 teeth, 90° |
+| **Worm pair** | A worm and its wheel, already meshed | 1 start, 30 teeth |
+
+A planetary set is not available yet.
+
+A placed pair is one body. It moves and rotates together, and its two gears are listed under
+**Parts** in the Inspector. Tap a part there to read that gear's own sizes. The pair's numbers are
+changed with the whole pair selected.
+
+A bevel gear lands resting on its narrow end. Rotate it 180° to stand it on the wide end.
+
+## Straight, helical and herringbone
+
+Beside the **Spur gear** row, choose a **Tooth style** before you drag: **Straight**,
+**Helical 20°** or **Helical 30°**. In the icon strip, tap the Spur gear icon to reach the list.
+
+After placing, **Helix angle** takes any value from 0° to 45°, **Hand** chooses which way the
+teeth lean, and **Herringbone** turns the teeth back at mid-thickness. Two separate helical gears
+mesh only with the same helix angle and **opposite** hands. A **Gear pair** sets the second hand
+for you.
+
+## Module, pressure angle and mating gears
+
+- Gears mesh when they have the same **Module** and the same **Pressure angle**.
+- **Pressure angle** has one-tap buttons for 14.5°, 20° and 25°, and takes other values from 5°
+  to 35°.
+- For two straight gears you placed separately, put their axes (pitch Ø of one + pitch Ø of the
+  other) ÷ 2 apart. A pair, or a worm wheel, reads this out as the **centre distance**.
+- With few teeth the Inspector warns of **undercut**: the tooth roots come out thin. Add teeth or
+  raise the pressure angle.
+
+## Shaft and hub
+
+Open **Shaft & hub** in the Inspector. **Bore** is the hole's diameter; `0` leaves the gear solid.
+
+On a **spur gear** and a **worm wheel** you can also set:
+
+| Setting | What it does |
+|---|---|
+| **Bore fit** | **As drawn**, or a printing allowance added to the bore: **Close** (0.18 mm) or **Loose** (0.41 mm) |
+| **Bore angle** | Turns the flat or keyway round the shaft |
+| **D-flat** | A flat inside the bore for a D-shaped shaft; the number is how far it cuts in |
+| **Keyway** | A slot beside the bore, by width and depth |
+| **Nut trap** | A pocket in one face for a metric nut, hex or square |
+| **Hub** | A round boss on the top face, the bottom face or both |
+| **Set screw** | A screw hole through the hub, with an optional trapped nut. Add a **Hub** first |
+| **Lightening holes** | A ring of holes through the web |
+
+A **bevel gear** takes **Bore fit**, **Bore angle**, **D-flat**, **Keyway** and a **Hub length**.
+Pairs take a bore for each gear (and a bevel pair a hub length for each).
+
+Turning a feature on starts it at a size that fits the gear. If a size can't be built, the
+Inspector says why under the field and leaves the gear as it was. For example, a bore that would
+cut into the teeth is refused.
+
+## What carries over to the next gear
+
+The Library remembers the sizes you last set for each gear row, so the next one you drag starts
+the same way. The **↺** button beside the row goes back to the starting sizes. Of the shaft
+settings only the **Bore** (and hub lengths) carry over; flats, keyways, nut traps, hubs, set
+screws and holes start off.
+
+A gear keeps the name it was placed with. A gear dropped as `Spur gear 24T 1` is still called that
+after you change its teeth; rename it at the top of the Inspector.
+
+## Porting a jscad-gears (V1) script
+
+| V1 name | Field in WarpCad | Conversion |
+|---|---|---|
+| `circularPitch` | **Module** | module = circularPitch ÷ π |
+| `toothCount` | **Teeth** | The same number. V1's negative count is the **Internal (ring) gear**; 0 was the **Rack** |
+| `centerHoleDiameter` | **Bore** | The same number |
+| `diametralPitch` | **Module** | V1's value is 1 ÷ module (not teeth per inch) |
+
+V1's `pressureAngle` cut a slightly smaller angle than it named. To match a part already printed
+with `pressureAngle: 20`, set **Pressure angle** to 18.88°. For new gears use 20°.
+
+V1 added no root clearance unless asked, and WarpCad adds a quarter of the module, so a ported
+gear has slightly deeper tooth spaces.
+
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

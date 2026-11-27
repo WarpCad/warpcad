@@ -31,7 +31,6 @@ import {
 import { BPLUS_MODELS } from './kernel/recipes/raspberrypi.bplus.js'
 import { CAMERA_MODULE_MODELS } from './kernel/recipes/raspberrypi.cameraModule.js'
 import { SCREEN_MODELS } from './kernel/recipes/raspberrypi.screen.js'
-import { GEAR_SPUR_UI } from './kernel/recipes/gear.spur.js'
 import { registry } from './kernel/registry.js'
 import { boundsOf, calcCenterWith, calcSnap, volumeOf } from './kernel/group.js'
 import { evaluate, evaluateOp } from './kernel/index.js'
@@ -211,12 +210,13 @@ describe('KIT_LIBRARY / RASPBERRYPI_LIBRARY — the rest of the catalogue (TODO/
     }
   })
 
-  it('groups the catalogue into five named sections rather than one long list', () => {
+  it('groups the catalogue into six named sections rather than one long list', () => {
     expect(LIBRARY_SECTIONS.map((section) => section.id)).toEqual([
       'primitive',
       'hardware',
       'kit',
       'raspberrypi',
+      'gear',
       'text',
     ])
     expect(LIBRARY_SECTIONS.map((section) => section.title)).toEqual([
@@ -224,6 +224,7 @@ describe('KIT_LIBRARY / RASPBERRYPI_LIBRARY — the rest of the catalogue (TODO/
       'Hardware',
       'Kit Parts',
       'Raspberry Pi',
+      'Gears',
       'Text',
     ])
     expect(LIBRARY_SECTIONS[2].rows).toBe(KIT_LIBRARY)
@@ -974,10 +975,22 @@ describe('user parts in the Library (TODO/core-037)', () => {
   })
 })
 
-describe('the Gears section (TODO/core-041) — defined here, listed once ui-057 gives the row its ui', () => {
-  it('lists no gear row yet: gear.spur is a recipe with no Library row until ui-057', () => {
-    expect(LIBRARY_SECTIONS.map((section) => section.id)).not.toContain('gear')
-    expect(() => libraryRow('gear.spur')).toThrow(/gear\.spur/)
+describe('the Gears section (TODO/core-041, listed by ui-057)', () => {
+  it('lists the gear rows, as composite creations that need no operand', () => {
+    const gears = LIBRARY_SECTIONS.find((section) => section.id === 'gear')
+    expect(gears?.title).toBe('Gears')
+    expect(gears?.rows.map((row) => [row.op, row.label])).toEqual([
+      ['gear.spur', 'Spur gear'],
+      ['gear.ring', 'Internal (ring) gear'],
+      ['gear.rack', 'Rack'],
+      ['gear.bevel', 'Bevel gear'],
+      ['gear.worm', 'Worm'],
+      ['gear.wormWheel', 'Worm wheel'],
+      ['gear.pair', 'Gear pair'],
+      ['gear.bevelPair', 'Bevel pair'],
+      ['gear.wormPair', 'Worm pair'],
+    ])
+    for (const row of gears?.rows ?? []) expect([row.kind, row.operandCount], row.op).toEqual(['composite', 0])
   })
 
   it('renders the built-in catalogue from the same arrays it always exported', () => {
@@ -985,99 +998,14 @@ describe('the Gears section (TODO/core-041) — defined here, listed once ui-057
     expect(librarySectionsFor(registry)[0].rows).toBe(PRIMITIVE_LIBRARY)
   })
 
-  it('becomes a Gears section after Raspberry Pi, holding Spur gear, the moment the entry carries GEAR_SPUR_UI', () => {
-    const withUi = { ...registry, 'gear.spur': Object.freeze({ ...registry['gear.spur'], ui: GEAR_SPUR_UI }) }
-    const sections = librarySectionsFor(withUi)
-    expect(sections.map((section) => section.id)).toEqual(['primitive', 'hardware', 'kit', 'raspberrypi', 'gear', 'text'])
-    const gears = sections.find((section) => section.id === 'gear')
-    expect(gears?.title).toBe('Gears')
-    expect(gears?.rows.map((row) => [row.op, row.label, row.kind, row.operandCount])).toEqual([
-      ['gear.spur', 'Spur gear', 'composite', 0],
-    ])
-  })
-
-  it('ranks Ring gear and Rack after Spur gear (core-043), the day ui-057 gives them their ui', () => {
-    expect(registry['gear.ring']?.ui).toBeUndefined()
-    expect(registry['gear.rack']?.ui).toBeUndefined()
-    const withUi = {
-      ...registry,
-      'gear.rack': Object.freeze({ ...registry['gear.rack'], ui: { label: 'Rack', defaults: { teeth: 10, moduleMm: 2, thicknessMm: 8 } } }),
-      'gear.ring': Object.freeze({ ...registry['gear.ring'], ui: { label: 'Ring gear', defaults: { teeth: 64, moduleMm: 2, thicknessMm: 8 } } }),
-      'gear.spur': Object.freeze({ ...registry['gear.spur'], ui: GEAR_SPUR_UI }),
-    }
-    const gears = librarySectionsFor(withUi).find((section) => section.id === 'gear')
-    expect(gears?.rows.map((row) => row.op)).toEqual(['gear.spur', 'gear.ring', 'gear.rack'])
-  })
-
-  it('ranks Gear pair after Rack (core-044), unlisted until ui-057 gives it ui', () => {
-    expect(registry['gear.pair']?.kind).toBe('composite')
-    expect(registry['gear.pair']?.ui).toBeUndefined()
-    expect(() => libraryRow('gear.pair')).toThrow(/gear\.pair/)
-    const withUi = {
-      ...registry,
-      'gear.pair': Object.freeze({ ...registry['gear.pair'], ui: { label: 'Gear pair', defaults: { driveTeeth: 36, pinionTeeth: 12, moduleMm: 2, thicknessMm: 8 } } }),
-      'gear.rack': Object.freeze({ ...registry['gear.rack'], ui: { label: 'Rack', defaults: { teeth: 10, moduleMm: 2, thicknessMm: 8 } } }),
-      'gear.ring': Object.freeze({ ...registry['gear.ring'], ui: { label: 'Ring gear', defaults: { teeth: 64, moduleMm: 2, thicknessMm: 8 } } }),
-      'gear.spur': Object.freeze({ ...registry['gear.spur'], ui: GEAR_SPUR_UI }),
-    }
-    const gears = librarySectionsFor(withUi).find((section) => section.id === 'gear')
-    expect(gears?.rows.map((row) => row.op)).toEqual(['gear.spur', 'gear.ring', 'gear.rack', 'gear.pair'])
-  })
-
-  it('ranks Bevel gear with the single gears, after Rack and before Gear pair (core-045), unlisted until ui-057', () => {
-    expect(registry['gear.bevel']?.kind).toBe('composite')
-    expect(registry['gear.bevel']?.ui).toBeUndefined()
-    expect(() => libraryRow('gear.bevel')).toThrow(/gear\.bevel/)
-    /** @param {string} op @param {Record<string, unknown>} defaults */
-    const withRow = (op, defaults) => Object.freeze({ ...registry[op], ui: { label: op, defaults } })
-    const withUi = {
-      ...registry,
-      'gear.spur': Object.freeze({ ...registry['gear.spur'], ui: GEAR_SPUR_UI }),
-      'gear.rack': withRow('gear.rack', { teeth: 10, moduleMm: 2, thicknessMm: 8 }),
-      'gear.bevel': withRow('gear.bevel', { teeth: 20, mateTeeth: 20, moduleMm: 2 }),
-      'gear.pair': withRow('gear.pair', { driveTeeth: 36, pinionTeeth: 12, moduleMm: 2, thicknessMm: 8 }),
-    }
-    const gears = librarySectionsFor(withUi).find((section) => section.id === 'gear')
-    expect(gears?.rows.map((row) => row.op)).toEqual(['gear.spur', 'gear.rack', 'gear.bevel', 'gear.pair'])
-  })
-
-  it('ranks Bevel pair after Gear pair (core-046), unlisted until ui-057', () => {
-    expect(registry['gear.bevelPair']?.kind).toBe('composite')
-    expect(registry['gear.bevelPair']?.ui).toBeUndefined()
-    expect(() => libraryRow('gear.bevelPair')).toThrow(/gear\.bevelPair/)
-    /** @param {string} op @param {Record<string, unknown>} defaults */
-    const withRow = (op, defaults) => Object.freeze({ ...registry[op], ui: { label: op, defaults } })
-    const withUi = {
-      ...registry,
-      'gear.spur': Object.freeze({ ...registry['gear.spur'], ui: GEAR_SPUR_UI }),
-      'gear.bevelPair': withRow('gear.bevelPair', { driveTeeth: 32, pinionTeeth: 16, moduleMm: 2 }),
-      'gear.bevel': withRow('gear.bevel', { teeth: 20, mateTeeth: 20, moduleMm: 2 }),
-      'gear.pair': withRow('gear.pair', { driveTeeth: 36, pinionTeeth: 12, moduleMm: 2, thicknessMm: 8 }),
-    }
-    const gears = librarySectionsFor(withUi).find((section) => section.id === 'gear')
-    expect(gears?.rows.map((row) => row.op)).toEqual(['gear.spur', 'gear.bevel', 'gear.pair', 'gear.bevelPair'])
-  })
-
-  it('ranks Worm and Worm wheel after the bevel gear and Worm pair last (core-047), unlisted until ui-057', () => {
-    for (const op of ['gear.worm', 'gear.wormWheel', 'gear.wormPair']) {
-      expect(registry[op]?.kind, op).toBe('composite')
-      expect(registry[op]?.ui, op).toBeUndefined()
-      expect(() => libraryRow(op), op).toThrow(new RegExp(op.replace('.', '\\.')))
-    }
-    /** @param {string} op @param {Record<string, unknown>} defaults */
-    const withRow = (op, defaults) => Object.freeze({ ...registry[op], ui: { label: op, defaults } })
-    const withUi = {
-      ...registry,
-      'gear.wormPair': withRow('gear.wormPair', { starts: 1, moduleMm: 2, wormPitchDiameterMm: 20, wormLengthMm: 30, wheelTeeth: 30, faceWidthMm: 10 }),
-      'gear.wormWheel': withRow('gear.wormWheel', { teeth: 30, starts: 1, moduleMm: 2, wormPitchDiameterMm: 20, faceWidthMm: 10 }),
-      'gear.worm': withRow('gear.worm', { starts: 1, moduleMm: 2, pitchDiameterMm: 20, lengthMm: 30 }),
-      'gear.spur': Object.freeze({ ...registry['gear.spur'], ui: GEAR_SPUR_UI }),
-      'gear.bevelPair': withRow('gear.bevelPair', { driveTeeth: 32, pinionTeeth: 16, moduleMm: 2 }),
-      'gear.bevel': withRow('gear.bevel', { teeth: 20, mateTeeth: 20, moduleMm: 2 }),
-      'gear.pair': withRow('gear.pair', { driveTeeth: 36, pinionTeeth: 12, moduleMm: 2, thicknessMm: 8 }),
-    }
-    const gears = librarySectionsFor(withUi).find((section) => section.id === 'gear')
-    expect(gears?.rows.map((row) => row.op)).toEqual(['gear.spur', 'gear.bevel', 'gear.worm', 'gear.wormWheel', 'gear.pair', 'gear.bevelPair', 'gear.wormPair'])
+  it('places a gear as the recipe’s record plus a drop that rests it on the grid', () => {
+    const document = createDocument()
+    const [created, drop] = recordsForDrop('gear.spur', { x: 10, y: 20 }, document)
+    expect(created).toMatchObject({ op: 'gear.spur', name: expect.stringMatching(/^Spur gear 24T/) })
+    expect(drop).toMatchObject({ op: 'transform.translate', supersedes: created.id })
+    expect(drop.params?.vector[0]).toBeCloseTo(10, 2)
+    expect(drop.params?.vector[1]).toBeCloseTo(20, 2)
+    expect(drop.params?.vector[2]).toBeCloseTo(4, 6)
   })
 })
 

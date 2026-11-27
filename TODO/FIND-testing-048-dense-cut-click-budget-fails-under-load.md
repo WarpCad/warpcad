@@ -1,0 +1,43 @@
+---
+title: The dense-cut click timing test fails on webkit-laptop under a full run and passes alone
+category: testing
+kind: finding
+priority: medium
+model: sonnet
+depends: []
+status: open
+---
+
+## Problem
+
+`e2e/import-3mf.e2e.js`, "a dense 3MF as the whole-model cutter: the main thread stays free at the click and when the
+cut lands" (`core-085`), fails in the rotating pair on `webkit-laptop` and passes when run alone. Seen again on
+2026-11-26 during `ui-057`: longest timer gap at the click 55 ms against a limit of 50 ms with 10 ms idle noise; the
+same test alone, same tree, passed (1 of 1, 25 s). The Completion Log names it as the known red test of earlier runs, but
+no finding tracks it, so every push needs a `Known-failures:` trailer.
+
+Measured 2026-11-26 on the `ui-057` tree, `webkit-laptop`: 55, 73 and 99 ms in three pair runs; 48 ms alone with the
+default workers; 10, 10, 10, 10 and 11 ms in five repeats with `--workers=1`. The click itself is fast; the reading
+moves with what else the machine is doing.
+
+## Affected files
+
+- `e2e/import-3mf.e2e.js:375-440`
+- `playwright.config.js` (if the test moves to its own worker-limited project)
+
+## Proposed fix
+
+Measure the click gap alone and under a full pair run, ten times each. Then either run this timing test without parallel
+neighbours (serial project, or one worker), or take its idle-noise reading while the same load is present. Do not raise
+the 50 ms limit without those numbers; `TODO/OWNER.md` Q108 holds the open question about its bounds.
+
+## Effort
+
+S
+
+## Testing
+
+The test itself, ten consecutive pair runs on `webkit-laptop` with no failure, and a check that it still fails with the
+pre-`core-085` click path. No acceptance scenario is affected (test only). Engines: all three, laptop project.
+
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

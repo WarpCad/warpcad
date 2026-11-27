@@ -49,7 +49,7 @@
  * @module core/paramEdit
  */
 
-import { hasEditableParams, lookupEntry, normalizedParams, paramOptions, reconcileParamEdit } from './kernel/registry.js'
+import { hasEditableParams, lookupEntry, normalizedParams, paramOptions, reconcileParamEdit, structuredParamsOf } from './kernel/registry.js'
 import { REPEAT_OP } from './repeat.js'
 
 /** @typedef {import('./document.js').WarpDocument} WarpDocument */
@@ -741,12 +741,19 @@ export function stepParamEditRecord(document, recordId, changes) {
  */
 function requireSchemaParams(op, params, changedKeys) {
   const schema = paramOptions(op, params)
+  const structured = structuredParamsOf(op)
   for (const key of changedKeys) {
     if (RESERVED_PARAMS.has(key)) {
       throw new Error(
         `paramEdit: "${key}" is a reserved param and is not editable here — position and ` +
           "rotation are the Transform section's, and segments is a tessellation detail"
       )
+    }
+    // A gear's nested shaft features (`TODO/ui-057`): written or removed whole, and judged
+    // by the recipe when the edited record is folded.
+    if (structured.includes(key)) {
+      if (params[key] !== undefined) requireFiniteDeep(key, params[key])
+      continue
     }
     if (schema[key] === undefined) {
       throw new Error(
@@ -832,7 +839,9 @@ export function compositeParamEditRecord(document, bodyId, changes) {
   const merged = { ...current }
   for (const [key, value] of Object.entries(changes)) {
     if (sameValue(current[key], value)) continue
-    merged[key] = Array.isArray(value) ? value.slice() : value
+    // `undefined` removes an optional feature (a gear's keyway, `TODO/ui-057`).
+    if (value === undefined && structuredParamsOf(root.op).includes(key)) delete merged[key]
+    else merged[key] = Array.isArray(value) ? value.slice() : isPlainObject(value) ? JSON.parse(JSON.stringify(value)) : value
   }
   const changedKeys = Object.keys(changes)
   // A change may itself be spelled in an earlier shape (an MCP caller's `'1/4 socket'`).

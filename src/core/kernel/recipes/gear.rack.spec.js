@@ -89,9 +89,9 @@ describe('the gear.rack recipe expands into records, it builds nothing', () => {
     expect(errorOf(() => rack({ toothCount: -20, circularPitch: 4, thicknessMm: 4 })).code).toBe('internal-gear')
   })
 
-  it('is a 0-operand composite with no ui yet (ui-057 makes it a Library row)', () => {
+  it('is a 0-operand composite with a Library row', () => {
     expect(registry['gear.rack']).toMatchObject({ kind: 'composite', operandCount: 0 })
-    expect(registry['gear.rack'].ui).toBeUndefined()
+    expect(registry['gear.rack'].ui?.defaults).toBeDefined()
     expect(expand('gear.rack', { teeth: 12, moduleMm: 2, thicknessMm: 6 })).toEqual(rack({ teeth: 12, moduleMm: 2, thicknessMm: 6 }))
   })
 

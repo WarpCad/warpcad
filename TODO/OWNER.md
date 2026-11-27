@@ -15,12 +15,12 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 122 now (Q16-Q139; Q94-Q139 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 127 now (Q16-Q144; Q94-Q144 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 21 | 69 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 7 | 48 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 11 + 7 | ~53 + 25 + 15 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 6 | a few minutes, days apart | closes rows |
-| [7](#7-at-the-printer-or-bench) | At the printer or bench | 13 | print time | closes rows |
+| [7](#7-at-the-printer-or-bench) | At the printer or bench | 15 | print time | closes rows |
 | [8](#8-older-device-feel-checks) | Older device feel checks | closed (Q1) | none | — |
 | [9](#9-parked--not-asked) | Parked | 19 | none until reopened | — |
 
@@ -85,6 +85,86 @@ All five answered 2026-11-17 (see **Answered**). New ones go here.
 The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in 7 groups (`### Q-group:`), each with the recommendation first. Each group offers **Accept all recommendations**.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q144 · Should gears get a Backlash field (ui-057)?
+
+**Question:** A gear pair places with zero backlash (no play between the teeth) and the Inspector has no field to add any, unless an agent set one. Printed gears usually need some play to turn. Add a Backlash field to every gear?
+
+**Background:** The recipes already accept `backlashMm`; only the Library defaults and the Inspector leave it out. `ui-057` did not list it among the fields. Printing the pair in X15 shows whether zero play binds.
+
+**Options:**
+- **Add a Backlash field, default 0 (Recommended): one small task; nothing placed today changes.**
+- **Wait for the X15 print: decide after seeing whether a zero-play pair turns.**
+- **Explain more**
+- **Defer:** no Backlash field.
+
+**If deferred:** no Backlash field.
+
+**Answer:** question
+
+#### Q143 · Should the Library remember shaft features for the next gear (ui-057)?
+
+**Question:** After you set up a gear with a hub, keyway and set screw, the next gear dragged from that row starts with the same teeth, module and bore but with those shaft features off. Assumed that is fine; keep it?
+
+**Background:** The Library remembers every plain field. The shaft features are nested settings whose sizes depend on the gear, so a remembered set could fail to build on a drag.
+
+**Options:**
+- **Keep: only plain fields carry over (Recommended): a drag can never fail on a remembered feature.**
+- **Remember the features too: file a task that checks each remembered set builds before offering it.**
+- **Explain more**
+- **Defer:** features start off.
+
+**If deferred:** features start off.
+
+**Answer:** question
+
+#### Q142 · Should a gear rename itself when its tooth count changes (ui-057)?
+
+**Question:** A gear dropped from the Library is named for its teeth, for example Spur gear 24T 1. Changing Teeth to 36 leaves the name saying 24T. Assumed names stay as dropped, like every other part; keep it?
+
+**Background:** A bolt behaves the same way after its length changes. You can rename a gear at the top of the Inspector.
+
+**Options:**
+- **Keep the dropped name (Recommended): one naming rule for every part.**
+- **Update the generated name: until the person renames it, the count in the name follows the field.**
+- **Explain more**
+- **Defer:** names stay as dropped.
+
+**If deferred:** names stay as dropped.
+
+**Answer:** question
+
+#### Q141 · Is a Tooth style choice enough for helical gears (ui-057)?
+
+**Question:** The plan listed a separate Helical gear row in the Library. Assumed instead one Spur gear row with a Tooth style dropdown (Straight, Helical 20°, Helical 30°); any angle can be set after placing. Keep it?
+
+**Background:** There is no separate helical gear operation, so a second row would place the same thing with a different starting angle.
+
+**Options:**
+- **Keep the dropdown (Recommended): nine rows, no duplicate.**
+- **Add a Helical gear row: a small task so the Library can list one operation twice.**
+- **Explain more**
+- **Defer:** the dropdown stays.
+
+**If deferred:** the dropdown stays.
+
+**Answer:** question
+
+#### Q140 · Should the rest of the gear work come off the deferred list (ui-057)?
+
+**Question:** You asked for ui-057, so gears are now in the Library. Assumed everything else gear-related stays parked: the Mesh operation (ui-058), gear docs pictures and porting guide (docs-021), the gear train scenario (testing-002), planetary sets (core-049), the herringbone groove (core-062) and bevel hubs (core-087). Keep them parked?
+
+**Background:** Screws, threads and gears were deferred on 2026-11-07. `ui-058`, `testing-002` and `docs-021` were waiting on `ui-057`.
+
+**Options:**
+- **Keep them parked (Recommended): run one by id when you want it.**
+- **Un-park the gear rows: the runner picks them up after its queue.**
+- **Explain more**
+- **Defer:** they stay parked.
+
+**If deferred:** they stay parked.
+
+**Answer:** question
 
 #### Q139 · Which shaft features should a bevel gear get (core-048)?
 
@@ -2797,6 +2877,26 @@ Needs printed parts, calipers or a real object. Print the files the item names, 
 **Check:** Print a Ø22 bore (or a bearing seat) exported at **Normal** and again with **Export → Resolution: Print**, and measure both across the flats with calipers. Print should be measurably closer to nominal (docs/resolution.md's table: 0.084 vs 0.019 mm undersize). Open both STLs in a real slicer first; it should report no repairs
 
 **Already known:** 2026-11-07: The slicer half (both STLs open in Cura with no repairs) moved to `FIND-testing-023`; printing and caliper measurement stay here. 2026-11-14 (`FIND-testing-023`, slicer half **OK**): a 40 x 40 x 20 mm block with a Ø22 mm cylinder subtracted, exported through File ▾ → Export… with Resolution **Same as design (Normal)** and with **Print**. `CuraEngine` 5.13.0 (stock Ultimaker Original) slices both with …
+
+**Answer:** validation
+
+#### X14 · A printed gear's bore, flat, keyway and set screw fit
+
+`core-048` #1 · printer · 20 min plus print · filed 2026-11-26
+
+**Steps:** 1. In WarpCad drag **Spur gear** into the view. 2. Open **Shaft & hub**: set **Bore** to your shaft's diameter, **Bore fit** to **Close**, turn on **D-flat** (or **Keyway**) at your shaft's size, then **Hub** and **Set screw** with **Trapped nut** set to Yes. 3. **File ▾ → Export**, STL, and print it flat. 4. Push it on the shaft, slide an M3 nut into the slot and tighten the screw.
+
+**Pass if:** the gear goes on by hand without play, the nut slides into its slot without trimming, and the screw holds the gear on the shaft.
+
+**Answer:** validation
+
+#### X15 · A printed gear pair turns
+
+`ui-057` #1 · printer · 10 min plus print · filed 2026-11-26
+
+**Steps:** 1. Drag **Gear pair** into the view and export it as STL. 2. Print both gears flat. 3. Put them on two pins 42 mm apart (the **Centre distance** the Inspector shows) and turn one by hand.
+
+**Pass if:** they turn through a full revolution without binding. If they bind, say how much play they would need (this decides Q144).
 
 **Answer:** validation
 

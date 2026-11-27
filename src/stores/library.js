@@ -206,6 +206,14 @@ export const useLibraryStore = defineStore('library', () => {
   const loaded = ref(false)
   /** Whether the My parts section is open in the panel. */
   const expanded = ref(false)
+  /** The collapsible catalogue sections that are open (`TODO/ui-057`: Gears), by id. */
+  const openSections = ref(/** @type {string[]} */ ([]))
+  /** @param {string} id */
+  function toggleSection(id) {
+    openSections.value = openSections.value.includes(id)
+      ? openSections.value.filter((open) => open !== id)
+      : [...openSections.value, id]
+  }
   /** The last toast this store raised (its words and a count); the pill itself lives in `stores/toasts.js`. */
   const toast = ref({ text: '', id: 0 })
   const toasts = useToastsStore()
@@ -871,6 +879,8 @@ export const useLibraryStore = defineStore('library', () => {
     loadProblem,
     loaded,
     expanded,
+    openSections,
+    toggleSection,
     toast,
     useBackend,
     start,

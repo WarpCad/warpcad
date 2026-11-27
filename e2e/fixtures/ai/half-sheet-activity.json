@@ -1,7 +1,7 @@
 {
   "name": "half-sheet-activity",
   "tools": {
-    "create": "d5d1acf6"
+    "create": "0bf3f371"
   },
   "turns": [
     {
@@ -11,7 +11,11 @@
           "name": "create",
           "input": {
             "op": "primitive.cuboid",
-            "positionMm": [0, 0, 0],
+            "positionMm": [
+              0,
+              0,
+              0
+            ],
             "rationale": "a cube for the half-height sheet check"
           }
         }

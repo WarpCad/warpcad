@@ -3876,3 +3876,12 @@ Built with Claude Code, reviewed by me.
 **Evidence:** options on spur and worm wheel, bore shape only on bevel → diff of `src/core/kernel/recipes/gear.spur.js`, `gear.wormWheel.js`, `gear.bevel.js`; body from faces, open edges at some sizes → `src/core/kernel/shaft.js` header comment; no app UI yet → `TODO/DEFER-ui-057-gears-library-section-and-inspector.md` still deferred; unit 10,365 passed, e2e 1,368 passed, 0 failed → stored run `.todo-progress/_runs.json`
 **To Add:** none
 ---
+
+## 2026-11-26T21:56:51Z — WarpCad Library gains a Gears section
+
+**Post:** Gears are in the WarpCad Library now. Drag a spur gear into the 3D view, set its teeth, module and bore in the Inspector, and read the pitch and outside diameters right there. Ring, rack, bevel and worm gears too. #CAD #WebGL #OpenSource Built with Claude Code, reviewed by me.
+**Links:** [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #WebGL #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** Gears section with nine rows, drag to place → `src/core/library.js` gear ids (lines 149-157) and `TODO/done/ui-057-gears-library-section-and-inspector.md` header; teeth, module, bore in the Inspector → same TODO header and `docs/gears.md`; pitch and outside diameters read out → `src/core/gear/readouts.js`, `src/components/display/DerivedReadouts.vue`
+**To Add:** none

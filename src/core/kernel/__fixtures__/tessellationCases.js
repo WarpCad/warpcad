@@ -35,7 +35,9 @@ export function tessellationCases() {
   const cases = []
   for (const [op, entry] of Object.entries(registry)) {
     const ui = entry.ui
-    if (!ui) continue
+    // The gears' Library rows (`TODO/ui-057`) are for recipes written after `core-035`: there
+    // is no older output to match, and their own specs pin what they build.
+    if (!ui || op.startsWith('gear.')) continue
     const options = ui.choice ? ui.choice.options : [null]
     for (const option of options) {
       // A choice another param depends on (a fastener's Size follows its Type, core-060)

@@ -96,6 +96,7 @@ import { worm } from './recipes/gear.worm.js'
 import { wormWheel } from './recipes/gear.wormWheel.js'
 import { wormPair } from './recipes/gear.wormPair.js'
 import { GearAliasError } from '../gear/aliases.js'
+import { GEAR_OPS, GEAR_STRUCTURED_PARAMS, GEAR_UI, canonicalGearParams, gearParamSchema } from '../gear/catalogue.js'
 import { bevelConeDimensions, bevelProfile } from '../gear/bevel.js'
 import { GearParameterError, gearDimensions } from '../gear/dimensions.js'
 import { HANDEDNESS, MAX_TWIST_DEG } from '../gear/helix.js'
@@ -259,6 +260,8 @@ import { UserFacingError } from '../userError.js'
  *   {@link OpUi}`.defaults`' own keys, so the row opens showing its real default.
  * @property {string} label Label for the control itself, e.g. `"Model"`.
  * @property {readonly OpUiOption[]} options Every value the recipe accepts.
+ * @property {boolean} [open] The options are presets: the param takes other values too
+ *   (`TODO/ui-057`: a gear's helix angle), so no schema treats them as the whole list.
  * @property {(params: Record<string, any>) => readonly OpUiOption[]} [optionsFor] Options
  *   that depend on the row's other choices (`TODO/core-060`: a fastener's **Size** list
  *   follows its **Type**). Given the row's current params, the values this control may
@@ -285,6 +288,8 @@ import { UserFacingError } from '../userError.js'
  * @property {Record<string, any>} [absent] What a record that does **not** carry a key
  *   behaves as, where that differs from `defaults` (a pre-core-057 phone has no `case` and
  *   is the TechWeave estimate) — so the Inspector shows what the geometry really is.
+ * @property {boolean} [orderedBySchema] The Inspector lists the fields in the param
+ *   schema's order (`TODO/ui-057`: gears), not the order the record happens to carry them.
  * @property {'sketch'} [editor] Dropping this row opens an editor instead of committing a
  *   record (`TODO/sketch-001`): a Sketch has no geometry until the user draws it, so the
  *   drop places the editor's plane and Done appends the one record. `defaults` is then
@@ -2634,36 +2639,33 @@ export const registry = Object.freeze({
   // ## Gears (M11, TODO/core-041)
   //
   // `gear.spur` expands to `profile.gear` → (a 2D bore subtract) → `profile.extrudeLinear`
-  // → a centring translate; see `recipes/gear.spur.js`. Registered **without** `ui` for now:
-  // `ui` is what makes an entry a Library row and an AI-creatable op, and that surface —
-  // panel, Inspector, docs, e2e — is `ui-057`'s, which attaches `GEAR_SPUR_UI`. Until
-  // then a gear is reachable by document line (and `expand`) only.
-  'gear.spur': composite(0, spur),
+  // → a centring translate; see `recipes/gear.spur.js`. Every gear's `ui` (its Library row,
+  // and so the AI create tool's entry) and Inspector fields are `src/core/gear/catalogue.js`'s
+  // (TODO/ui-057).
+  'gear.spur': composite(0, spur, GEAR_UI['gear.spur']),
   // TODO/core-043: the ring (`profile.gear` kind `internal` → extrude → centre, plus hidden
   // `bore` and `pitch`) and the rack (kind `rack` → extrude → centre, plus a hidden `pitch`
-  // box whose +Y face is the pitch line). Also without `ui` until `ui-057`.
-  'gear.ring': composite(0, ring),
-  'gear.rack': composite(0, rack),
+  // box whose +Y face is the pitch line).
+  'gear.ring': composite(0, ring, GEAR_UI['gear.ring']),
+  'gear.rack': composite(0, rack, GEAR_UI['gear.rack']),
   // TODO/core-044: two gear.spur records meshed by `src/core/gear/mesh.js` — the pinion turned
-  // to the mesh phase and moved one centre distance along +X, parts `drive` and `pinion`. Also
-  // without `ui` until `ui-057` gives it its Library row.
-  'gear.pair': composite(0, pair),
+  // to the mesh phase and moved one centre distance along +X, parts `drive` and `pinion`.
+  'gear.pair': composite(0, pair, GEAR_UI['gear.pair']),
   // TODO/core-045: a straight bevel gear — `profile.gear` kind `bevel` (the large-end section)
   // → `profile.extrudeToApex`, apex at the origin, plus hidden `bore`, `pitchCone` and `apex`.
-  // Also without `ui` until `ui-057`; `core-046` places a pair.
-  'gear.bevel': composite(0, bevel),
+  // `core-046` places a pair.
+  'gear.bevel': composite(0, bevel, GEAR_UI['gear.bevel']),
   // TODO/core-046: two gear.bevel records meshed by `src/core/gear/mesh.js` — apexes on the
   // origin, the pinion turned to the mesh phase and stood up Σ about +Y; parts `drive` and
-  // `pinion`. Also without `ui` until `ui-057` gives it its Library row.
-  'gear.bevelPair': composite(0, bevelPair),
+  // `pinion`.
+  'gear.bevelPair': composite(0, bevelPair, GEAR_UI['gear.bevelPair']),
   // TODO/core-047: the worm (`profile.gear` kind `worm` → `profile.extrudeLinear` with
   // `leadMm` → centre, plus hidden `bore` and `pitch`), its non-throated wheel (a helical
   // `gear.spur` at the worm's lead angle — gear.spur's records), and the pair placed by
-  // `src/core/gear/mesh.js`'s crossed-axis rules, parts `wheel` and `worm`. Also without `ui`
-  // until `ui-057` gives them their Library rows.
-  'gear.worm': composite(0, worm),
-  'gear.wormWheel': composite(0, wormWheel),
-  'gear.wormPair': composite(0, wormPair),
+  // `src/core/gear/mesh.js`'s crossed-axis rules, parts `wheel` and `worm`.
+  'gear.worm': composite(0, worm, GEAR_UI['gear.worm']),
+  'gear.wormWheel': composite(0, wormWheel, GEAR_UI['gear.wormWheel']),
+  'gear.wormPair': composite(0, wormPair, GEAR_UI['gear.wormPair']),
 
   // Deliberately absent, and not an oversight — TODO/core-003 spiked this:
   //
@@ -2824,8 +2826,10 @@ export function assertOperandCount(op, count, ops = registry) {
  * @property {string} label What the Inspector calls the field, e.g. `"Model"`.
  * @property {readonly OpUiOption[]} options Every value the recipe accepts **given the
  *   other params** — a bolt's `fit` list is read from the chosen `spec`'s own table row.
- * @property {string | number} [default] What the op builds with when the record carries no
+ * @property {string | number | boolean} [default] What the op builds with when the record carries no
  *   value — a Cube placed before `TODO/core-080` rounds about `'z'`.
+ * @property {string} [group] `'shaft'`: listed under the collapsed **Shaft & hub** group (`TODO/ui-057`).
+ * @property {string} [testId] The field's `data-testid`, where it is not `inspector-param-<key>`.
  */
 
 /**
@@ -2840,6 +2844,12 @@ export function assertOperandCount(op, count, ops = registry) {
  * @property {number} [max] Values must be at most this.
  * @property {number} [default] The recipe's own default, for a param the record does not
  *   carry — a Pi placed from the Library has no `clearance` field, yet the recipe used 5.
+ * @property {boolean} [integer] A whole number only.
+ * @property {boolean} [stepper] Offer − and + buttons: a tooth count (`TODO/ui-057`).
+ * @property {readonly number[]} [quickPicks] Usual values, each one tap.
+ * @property {string} [note] A derived value printed beside the field (a module's circular pitch).
+ * @property {string} [group] As {@link EnumParamSchema}`.group`.
+ * @property {string} [testId] As {@link EnumParamSchema}`.testId`.
  */
 
 /** @typedef {EnumParamSchema | NumberParamSchema} ParamSchema */
@@ -3127,6 +3137,17 @@ const PARAM_SCHEMAS = Object.freeze({
       length: mmParam('Length'),
     }),
   },
+  // TODO/ui-057: every gear's fields, from the catalogue. A record spelled in V1's names (or
+  // `module`) is read, and first edited, in the canonical ones.
+  ...Object.fromEntries(
+    GEAR_OPS.map((op) => [
+      op,
+      {
+        params: (/** @type {Record<string, any>} */ params) => gearParamSchema(op, params),
+        normalize: (/** @type {Record<string, any>} */ params) => canonicalGearParams(op, params),
+      },
+    ])
+  ),
 })
 
 /**
@@ -3189,6 +3210,17 @@ export function reconcileParamEdit(op, params, changedKeys, tables = PARAM_TABLE
 function runtimeParamSchema(op) {
   const schema = op.startsWith(RUNTIME_OP_PREFIX) ? runtimeEntries.get(op)?.paramSchema : undefined
   return schema ?? Object.freeze({})
+}
+
+/**
+ * The params an edit may write that are not schema fields: a gear's nested Shaft & hub
+ * features (`TODO/ui-057`). The recipe itself validates them.
+ *
+ * @param {string} op
+ * @returns {readonly string[]}
+ */
+export function structuredParamsOf(op) {
+  return Object.hasOwn(GEAR_STRUCTURED_PARAMS, op) ? GEAR_STRUCTURED_PARAMS[op] : Object.freeze([])
 }
 
 /**

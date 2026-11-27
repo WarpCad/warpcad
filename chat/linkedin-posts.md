@@ -5654,3 +5654,18 @@ Built with Claude Code, reviewed by me.
 **Evidence:** options on spur and worm wheel, bore shape only on bevel → diff of `src/core/kernel/recipes/gear.*.js`; open edges on some gears from 20 teeth up, hub and set-screw faces built from walls → `src/core/kernel/shaft.js` header comment; holes straight on a helical gear → `docs/decisions/gears.md` addendum; no app UI, ui-057 parked → `TODO/DEFER-ui-057-gears-library-section-and-inspector.md`; printed fit unchecked → `TODO/VERIFY.md` core-048 row 1 (Moved)
 **To Add:** none
 ---
+
+## 2026-11-26T21:56:51Z — WarpCad Library gains a Gears section
+
+**Post:** WarpCad's gear geometry could already make spur, ring, rack, bevel and worm gears, but nothing in the app could reach it. The Library now has a Gears section with nine rows. Drag one into the 3D view and it lands where you release, the way every other part does.
+
+On a spur gear the Inspector edits teeth, module, pressure angle and thickness, and a Shaft & hub group covers the bore, keyway and set screw. Pitch, outside and root diameters are read out below the fields, with a warning when the tooth count is low enough to undercut, so nobody does that arithmetic by hand. Helical is a tooth style on the same Library row.
+
+Planetary sets are not in the Library yet, because that recipe has not been built.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #Geometry #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** Gears section with nine rows → `src/core/library.js` gear ids (lines 149-157); Inspector fields and Shaft & hub group → `TODO/done/ui-057-gears-library-section-and-inspector.md` header, `src/components/inspector/ShaftFeatureFields.vue`; derived diameters and undercut warning → `src/core/gear/readouts.js`, same TODO header; helical as a tooth style, no planetary row (core-049 not built) → same TODO header
+**To Add:** none

@@ -90,6 +90,7 @@
  */
 
 import { resolveGearAliases } from '../../gear/aliases.js'
+import { GEAR_UI } from '../../gear/catalogue.js'
 import { GearParameterError, gearDimensions } from '../../gear/dimensions.js'
 import { MAX_TWIST_DEG, helixTwistRad } from '../../gear/helix.js'
 import { SHAFT_PARAMS, hasShaftFeatures, shaftPlan } from '../../gear/hub.js'
@@ -127,19 +128,12 @@ const PROFILE_PARAMS = Object.freeze(['teeth', 'moduleMm', 'pressureAngleDeg', '
 const RAD_TO_DEG = 180 / Math.PI
 
 /**
- * Catalogue metadata for the Spur gear row. **Not attached to the registry entry yet**:
- * a `ui` on the entry makes it a Library row and an AI-creatable op at once
- * (`src/ai/tools/create.js`'s `creatableOps`), and the row's panel, Inspector, docs and
- * e2e coverage are `ui-057`'s. That task attaches this object; nothing else changes.
+ * Catalogue metadata for the Spur gear row, as `../../gear/catalogue.js` holds it for every
+ * gear, with the ranges its fields take.
  *
  * @type {Readonly<OpUi & { paramRanges: Readonly<Record<'teeth' | 'moduleMm' | 'pressureAngleDeg' | 'thicknessMm' | 'profileShift', Readonly<GearLimit>>> }>}
  */
-export const GEAR_SPUR_UI = Object.freeze({
-  label: 'Spur gear',
-  defaults: Object.freeze({ teeth: 24, moduleMm: 2, pressureAngleDeg: 20, thicknessMm: 8, boreMm: 8 }),
-  nameFor: (/** @type {Record<string, any>} */ params) => `Spur gear ${params.teeth}T`,
-  paramRanges: GEAR_LIMITS,
-})
+export const GEAR_SPUR_UI = Object.freeze({ ...GEAR_UI['gear.spur'], paramRanges: GEAR_LIMITS })
 
 /**
  * A core-040 error re-raised with this op in front, keeping its class and name.

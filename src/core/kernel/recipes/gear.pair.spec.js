@@ -132,11 +132,11 @@ describe('the gear.pair recipe expands into records, it builds nothing', () => {
   })
 })
 
-describe('registered as a composite with no Library row yet (ui-057 wires it)', () => {
-  it('is a 0-operand composite with no ui', () => {
+describe('registered as a composite with a Library row (ui-057)', () => {
+  it('is a 0-operand composite', () => {
     expect(registry['gear.pair']?.kind).toBe('composite')
     expect(registry['gear.pair']?.operandCount).toBe(0)
-    expect(registry['gear.pair']?.ui).toBeUndefined()
+    expect(registry['gear.pair']?.ui?.label).toBe('Gear pair')
   })
 })
 

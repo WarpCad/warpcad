@@ -452,7 +452,8 @@ function registryEnumsOf(op, entry, defaults) {
     enums.set(key, list)
   }
   const choice = entry.ui?.choice
-  if (choice) add(choice.param, choice.options.map((option) => option.value))
+  // An `open` choice is a set of presets (a gear's helix angle), not the values allowed.
+  if (choice && !choice.open) add(choice.param, choice.options.map((option) => option.value))
 
   // `paramOptions` describes the real catalogue's composites; a fake registry's entry
   // under the same name is not that op, so it is not asked.
@@ -510,7 +511,7 @@ function registryEnumsOf(op, entry, defaults) {
  */
 function propertyFromDefault(op, key, value, enumValues) {
   if (enumValues !== undefined) {
-    const type = typeof value === 'number' ? 'number' : 'string'
+    const type = typeof value === 'number' ? 'number' : typeof value === 'boolean' ? 'boolean' : 'string'
     return { type, description: `${labelForParam(key)}. One of the listed values.`, enum: enumValues }
   }
   if (typeof value === 'number') return { type: 'number', description: unitSentence(key) }
@@ -560,7 +561,10 @@ export function paramsSchemaFor(op, ops = kernelRegistry) {
     properties[choice.param] = { ...properties[choice.param], description: `${labelForParam(choice.param)}. One of the listed values: ${meanings}.` }
   }
   for (const [key, values] of enums) {
-    if (!(key in properties)) properties[key] = { type: typeof values[0] === 'number' ? 'number' : 'string', description: `${labelForParam(key)}. One of the listed values.`, enum: values }
+    if (!(key in properties)) {
+      const type = typeof values[0] === 'number' ? 'number' : typeof values[0] === 'boolean' ? 'boolean' : 'string'
+      properties[key] = { type, description: `${labelForParam(key)}. One of the listed values.`, enum: values }
+    }
   }
   for (const [key, fallback] of extraNumbers) {
     properties[key] = {

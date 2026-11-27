@@ -140,9 +140,9 @@ describe('the gear.bevel recipe expands into records, it builds nothing', () => 
     expect(bevel({ teeth: 20, mateTeeth: 20, module: 1 })[0].params?.moduleMm).toBe(1)
   })
 
-  it('is a 0-operand composite with no ui (ui-057 wires the Library), beside native profile.extrudeToApex', () => {
+  it('is a 0-operand composite with a Library row, beside native profile.extrudeToApex', () => {
     expect(registry['gear.bevel']).toMatchObject({ kind: 'composite', operandCount: 0 })
-    expect(registry['gear.bevel'].ui).toBeUndefined()
+    expect(registry['gear.bevel'].ui?.defaults).toBeDefined()
     expect(registry['profile.extrudeToApex']).toMatchObject({ kind: 'native', operandCount: 1 })
     expect(registry['profile.extrudeToApex'].ui).toBeUndefined()
     expect(expand('gear.bevel', PINION)).toEqual(bevel(PINION))

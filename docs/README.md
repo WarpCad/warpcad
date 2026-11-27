@@ -51,6 +51,9 @@ nothing to install. The home page, **https://warpcad.com**, links every page her
   screws at real sizes, the Board, Board Frame and Anchor blocks, and Raspberry Pi
   boards and accessories. Picking a size, the hidden clearance (`tap`) and keep-out
   parts, and drilling a Pi's mounting holes into your own plate.
+- [Gears](gears.md) — the Library's **Gears** section: spur, helical, ring, rack, bevel and worm
+  gears and meshed pairs; teeth, module and pressure angle in the Inspector with the pitch,
+  outside and root diameters read out; the **Shaft & hub** group; and porting a V1 script.
 - [Selecting a shape, and reading its size](selection-and-inspector.md) — the
   gizmo, the three dimension lines, and the Inspector panel's parameters and
   Transform section, on desktop and as a phone bottom sheet. Also the Inspector's

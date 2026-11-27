@@ -59,13 +59,23 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ui-057 — Gears in the Library and Inspector (2026-11-26 21:50 UTC)
+
+Driven here: touch placement and viewport navigation at 820 and 390 px (Chromium), grouping a gear and drilling into it, and a
+cut gear following a teeth edit from History (Chromium and WebKit, laptop). The gear spec passes on all nine projects. Only a
+print is left. The Assistant's larger tool schema is tracked by `ai-052`.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | A printed **Gear pair** turns freely at its zero backlash | Owner | → `TODO/OWNER.md` X15. |
+
 ### core-048 — Gear hubs and shaft features (2026-11-26 20:38 UTC)
 
 Unit tests prove the volumes and a closed mesh. Nothing here has been printed, and no gear is reachable in the app until `ui-057`.
 
 | # | Check | Status | Notes |
 |---|---|---|---|
-| 1 | A printed D-flat bore, keyway and M3 nut slot fit the real shaft and nut with the `close` fit | Moved | `ui-057`: printable once a gear can be placed and exported from the app; log the printer check there. |
+| 1 | A printed D-flat bore, keyway and M3 nut slot fit the real shaft and nut with the `close` fit | Owner | → `TODO/OWNER.md` X14 (placeable and exportable since `ui-057`). |
 
 ### build-018 — Device probe, agent half: sizes, wry, the Claude iOS connector, the probe build (2026-11-24 00:24 UTC)
 

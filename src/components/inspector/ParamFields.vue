@@ -20,6 +20,9 @@
  *   (`TODO/ui-104`), the part's own fields are editable: a Cube part's Corner radius and
  *   Rounded axis, the same controls a whole Cube has. The edit swaps the part's record in
  *   place (`useParamCommands`' `setPartParam`); a composite or combined part says why not.
+ * - A field's schema hints (`TODO/ui-057`, gears) draw − and + steppers, one-tap usual
+ *   values and a derived note; fields in the `shaft` group sit under a collapsed
+ *   **Shaft & hub** heading, with the nested features (`ShaftFeatureFields.vue`) below them.
  */
 import { computed, nextTick, ref, watch } from 'vue'
 
@@ -27,6 +30,7 @@ import NumberField from '../controls/NumberField.vue'
 import { useParamCommands } from '../../composables/useParamCommands.js'
 import { hasEditableParams, lookupEntry, paramOptions } from '../../core/kernel/registry.js'
 import { effectiveUserPart } from '../../core/userPart.js'
+import { resolveParams, variablesOf } from '../../core/variables.js'
 import { formatMmValue } from '../../core/units.js'
 import { meshPartInfo } from '../../io/meshPart.js'
 import { useVariableCommands } from '../../composables/useVariableCommands.js'
@@ -40,6 +44,7 @@ import { useVariablesUiStore } from '../../stores/variablesUi.js'
 import ParamBindButton from './ParamBindButton.vue'
 import ParamBindPopover from './ParamBindPopover.vue'
 import ParamBoundChip from './ParamBoundChip.vue'
+import ShaftFeatureFields from './ShaftFeatureFields.vue'
 import SectionHeading from '../display/SectionHeading.vue'
 
 const props = defineProps({
@@ -189,6 +194,48 @@ const parent = computed(() => {
   const firstEnum = Object.values(schema).find((field) => field.kind === 'enum')
   return { bodyId, name: record.name ?? bodyId, fields, noun: (firstEnum?.label ?? 'parameters').toLowerCase() }
 })
+
+// --- sections and gear hints (TODO/ui-057) ----------------------------------------
+
+const shaftOpen = ref(false)
+watch(() => props.body.id, () => { shaftOpen.value = false })
+
+/** The ungrouped fields, then the **Shaft & hub** group when the part has one. */
+const sections = computed(() => {
+  const main = { id: 'main', fields: props.body.params.filter((field) => field.group !== 'shaft') }
+  const shaft = props.body.params.filter((field) => field.group === 'shaft')
+  return shaft.length === 0 && !props.body.shaft ? [main] : [main, { id: 'shaft', fields: shaft }]
+})
+
+/** @param {import('../../core/inspector.js').ParamField} field */
+const testIdOf = (field) => field.testId ?? `inspector-param-${field.key}`
+
+/**
+ * One step of a stepper, held inside the field's range.
+ *
+ * @param {import('../../core/inspector.js').ParamField} field
+ * @param {1 | -1} direction
+ */
+function step(field, direction) {
+  const next = Number(field.value) + direction
+  if (next < (field.min ?? -Infinity) || next > (field.max ?? Infinity)) return
+  commitNumberField(field.key, next)
+}
+
+/** @param {Record<string, unknown>} values Several params of the whole part; `undefined` removes one. */
+function commitFeature(values) {
+  const result = paramCommands.setCompositeParams(props.body.id, values)
+  if (result && 'needsRepair' in result) {
+    repairDialog.show({ edit: result.edit, breakages: result.breakages, pending: null })
+  }
+}
+
+/** The selected part's params as it is built now: bindings resolved. */
+function currentParams() {
+  const raw = documentStore.raw
+  const variables = new Map(variablesOf(raw).map((variable) => [variable.name, variable]))
+  return resolveParams(raw.recordOf(props.body.id)?.params ?? {}, variables).params
+}
 
 // --- variable binding (TODO/ui-059) -----------------------------------------------
 
@@ -429,8 +476,19 @@ function onEnumChange(event, field) {
     :data-blocked-by="editability.blockedBy ?? ''"
   >
     <SectionHeading class="params__title">Parameters</SectionHeading>
-    <dl class="params__fields">
-      <template v-for="field in body.params" :key="field.key">
+    <template v-for="section in sections" :key="section.id">
+    <button
+      v-if="section.id === 'shaft'"
+      type="button"
+      class="params__group"
+      data-testid="gear-shaft-toggle"
+      :aria-expanded="shaftOpen"
+      @click="shaftOpen = !shaftOpen"
+    >
+      <span aria-hidden="true">{{ shaftOpen ? '▾' : '▸' }}</span> Shaft &amp; hub
+    </button>
+    <dl v-if="section.id !== 'shaft' || shaftOpen" class="params__fields">
+      <template v-for="field in section.fields" :key="field.key">
         <template v-if="field.kind === 'vector'">
           <dt class="params__label" :title="whyUnbindable(`${field.key}.0`)">
             {{ field.label }}<span v-if="field.unit" class="params__unit"> ({{ field.unit }})</span>
@@ -512,7 +570,7 @@ function onEnumChange(event, field) {
               class="params__select"
               :class="{ 'params__select--pending': pendingFor(field), 'params__select--invalid': invalidFor(field.key) }"
               :disabled="!fieldEditable(field)"
-              :data-testid="`inspector-param-${field.key}`"
+              :data-testid="testIdOf(field)"
               :aria-invalid="invalidFor(field.key) ? 'true' : undefined"
               :data-pending="pendingFor(field) ? 'true' : 'false'"
               :value="selectedValue(field)"
@@ -560,7 +618,7 @@ function onEnumChange(event, field) {
                 :class="{ 'params__input--editable': fieldEditable(field), 'params__input--invalid': invalidFor(field.key) }"
                 type="text"
                 :readonly="!fieldEditable(field)"
-                :data-testid="`inspector-param-${field.key}`"
+                :data-testid="testIdOf(field)"
                 :aria-invalid="invalidFor(field.key) ? 'true' : undefined"
                 :aria-label="`${field.label}`"
                 :value="fieldValue(`param-${field.key}`, displayValue(field.value, field.unit))"
@@ -568,18 +626,45 @@ function onEnumChange(event, field) {
                 @blur="commitTextField($event, field.key)"
                 @keydown.enter.prevent="onFieldEnter"
               />
+              <button
+                v-if="field.kind === 'number' && field.stepper"
+                type="button"
+                class="params__step"
+                :data-testid="`${testIdOf(field)}-decrease`"
+                :aria-label="`Decrease ${field.label}`"
+                :disabled="!fieldEditable(field) || Number(field.value) <= (field.min ?? -Infinity)"
+                @click="step(field, -1)"
+              >
+                −
+              </button>
               <NumberField
-                v-else
+                v-if="field.kind !== 'text'"
                 class="params__input"
-                :class="{ 'params__input--editable': fieldEditable(field), 'params__input--invalid': invalidFor(field.key) }"
+                :class="{
+                  'params__input--editable': fieldEditable(field),
+                  'params__input--invalid': invalidFor(field.key),
+                  'params__input--tall': field.testId,
+                }"
                 :unit="field.unit === 'mm' ? 'mm' : ''"
+                :integer="field.integer"
                 :readonly="!fieldEditable(field)"
                 :invalid="invalidFor(field.key)"
-                :data-testid="`inspector-param-${field.key}`"
+                :data-testid="testIdOf(field)"
                 :aria-label="`${field.label}${field.unit === 'mm' ? ' in millimetres' : ''}`"
                 :model-value="Number(field.value)"
                 @update:model-value="commitNumberField(field.key, $event)"
               />
+              <button
+                v-if="field.kind === 'number' && field.stepper"
+                type="button"
+                class="params__step"
+                :data-testid="`${testIdOf(field)}-increase`"
+                :aria-label="`Increase ${field.label}`"
+                :disabled="!fieldEditable(field) || Number(field.value) >= (field.max ?? Infinity)"
+                @click="step(field, 1)"
+              >
+                +
+              </button>
               <span v-if="field.unit" class="params__unit">{{ field.unit }}</span>
             </template>
             <ParamBindButton
@@ -600,9 +685,32 @@ function onEnumChange(event, field) {
             />
           </dd>
         </template>
+        <dd v-if="field.note" class="params__fieldnote" :data-testid="`${testIdOf(field)}-note`">{{ field.note }}</dd>
+        <dd v-if="field.quickPicks && fieldEditable(field) && !field.bound" class="params__picks">
+          <button
+            v-for="pick in field.quickPicks"
+            :key="pick"
+            type="button"
+            class="params__pick"
+            :data-testid="`${testIdOf(field)}-pick-${pick}`"
+            :aria-pressed="field.value === pick"
+            :aria-label="`${field.label} ${pick}`"
+            @click="commitNumberField(field.key, pick)"
+          >
+            {{ pick }}{{ field.unit === 'deg' ? '°' : '' }}
+          </button>
+        </dd>
         <dd v-if="invalidFor(field.key)" class="params__error params__error--field" role="alert" data-testid="inspector-param-error">{{ userReason(paramError) }}</dd>
       </template>
     </dl>
+    <ShaftFeatureFields
+      v-if="section.id === 'shaft' && shaftOpen && body.shaft"
+      :body="body"
+      :editable="editable && !isSubPart"
+      :commit="commitFeature"
+      :current-params="currentParams"
+    />
+    </template>
 
     <p v-if="orphanError" class="params__error" role="alert" data-testid="inspector-param-error">{{ userReason(paramError) }}</p>
 
@@ -855,6 +963,71 @@ function onEnumChange(event, field) {
   font-size: var(--text-size-xs);
   line-height: 1.45;
   color: var(--text-3);
+}
+
+.params__input--tall {
+  height: var(--tap);
+  font-size: var(--text-size-xl);
+}
+
+.params__step,
+.params__pick {
+  flex: none;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text-1);
+  font: inherit;
+  cursor: pointer;
+}
+
+.params__step:disabled {
+  color: var(--text-3);
+  cursor: default;
+}
+
+.params__picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0 0 2px;
+}
+
+.params__pick[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.params__fieldnote {
+  margin: 0 0 2px;
+  font-family: var(--font-mono);
+  font-size: var(--text-size-xs);
+  color: var(--text-3);
+}
+
+.params__group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--tap);
+  margin-top: var(--space-3);
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-1);
+  font: inherit;
+  font-size: var(--text-size-sm);
+  cursor: pointer;
+}
+
+.params__step:focus-visible,
+.params__pick:focus-visible,
+.params__group:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 .params__link {

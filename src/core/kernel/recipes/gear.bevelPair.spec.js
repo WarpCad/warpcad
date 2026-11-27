@@ -189,9 +189,9 @@ describe('the gear.bevelPair recipe expands into records, it builds nothing', ()
     expect(bevelPairSource).not.toMatch(/from\s+['"]@jscad\/modeling/)
   })
 
-  it('is a 0-operand composite with no ui — ui-057 gives it its Library row', () => {
+  it('is a 0-operand composite with a Library row', () => {
     expect(registry['gear.bevelPair']).toMatchObject({ kind: 'composite', operandCount: 0 })
-    expect(registry['gear.bevelPair'].ui).toBeUndefined()
+    expect(registry['gear.bevelPair'].ui?.label).toBe('Bevel pair')
   })
 })
 

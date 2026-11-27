@@ -68,7 +68,8 @@
     "native-apps",
     "import",
     "native-files",
-    "appearance"
+    "appearance",
+    "gears"
   ],
   "aliases": {}
 }

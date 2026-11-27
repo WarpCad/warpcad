@@ -110,9 +110,9 @@ describe('the gear.ring recipe expands into records, it builds nothing', () => {
     expect(errorOf(() => ring({ toothCount: 0, circularPitch: 1.6, thicknessMm: 3 })).code).toBe('rack')
   })
 
-  it('is a 0-operand composite with no ui yet (ui-057 makes it a Library row)', () => {
+  it('is a 0-operand composite with a Library row', () => {
     expect(registry['gear.ring']).toMatchObject({ kind: 'composite', operandCount: 0 })
-    expect(registry['gear.ring'].ui).toBeUndefined()
+    expect(registry['gear.ring'].ui?.defaults).toBeDefined()
     expect(expand('gear.ring', { teeth: 64, moduleMm: 2, thicknessMm: 8 })).toEqual(ring({ teeth: 64, moduleMm: 2, thicknessMm: 8 }))
   })
 

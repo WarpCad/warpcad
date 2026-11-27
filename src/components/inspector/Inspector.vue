@@ -136,6 +136,7 @@ import NameField from './NameField.vue'
 import FitBadge from './FitBadge.vue'
 import SaveToLibraryButton from '../layout/SaveToLibraryButton.vue'
 import ParamFields from './ParamFields.vue'
+import DerivedReadouts from '../display/DerivedReadouts.vue'
 import SketchBodyFields from './SketchBodyFields.vue'
 import SketchProfileFields from '../sketch/SketchProfileFields.vue'
 import DependentsBanner from './DependentsBanner.vue'
@@ -947,6 +948,8 @@ watch([() => body.value?.id, colorPart], () => {
              section, with Edit sketch (TODO/sketch-001). -->
         <SketchBodyFields v-if="body.op === 'primitive.sketch' && !body.subPart" :body="body" />
         <ParamFields v-else :body="body" />
+        <!-- A gear's pitch, outside and root diameters and the rest (TODO/ui-057). -->
+        <DerivedReadouts v-if="body.readouts" :readouts="body.readouts" />
         <ConditionRow v-if="!body.subPart" :record-id="body.id" :condition="body.condition ?? null" />
 
         <section class="inspector__section" data-testid="inspector-transform">
