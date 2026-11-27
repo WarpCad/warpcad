@@ -3885,3 +3885,14 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** Gears section with nine rows, drag to place → `src/core/library.js` gear ids (lines 149-157) and `TODO/done/ui-057-gears-library-section-and-inspector.md` header; teeth, module, bore in the Inspector → same TODO header and `docs/gears.md`; pitch and outside diameters read out → `src/core/gear/readouts.js`, `src/components/display/DerivedReadouts.vue`
 **To Add:** none
+
+---
+
+## 2026-11-27T15:34:11Z — WarpCad Library gains a planetary gear set
+
+**Post:** Planetary gear sets are in the WarpCad Library. Drag one into the 3D view and get a sun, planets, a ring and a carrier, already meshed. A planet count that doesn't fit is refused, and the Inspector says which counts do. #CAD #OpenSource Built with Claude Code, reviewed by me.
+**Links:** [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** sun, planets, ring and carrier placed as one meshed body → `src/core/kernel/recipes/gear.planetary.spec.js` expectClear, overlap under 1e-4 mm³ at 12 sun angles; refused and nearest count named → `src/core/gear/planetary.js` header and the negative-control spec at 12/17/46; Library row → `src/components/layout/LibraryRow.vue` and `docs/gears.md` table row; unit 10,546 passed, gears e2e 87 passed on all projects → this session's runs
+**To Add:** none

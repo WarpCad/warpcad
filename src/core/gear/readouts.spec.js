@@ -53,6 +53,35 @@ describe('gearReadouts', () => {
     expect(read.ratio).toBe('30 : 1')
   })
 
+  it('reads a planetary set’s ring, planet circle and three ratios (TODO/core-049)', () => {
+    const read = values(gearReadouts('gear.planetary', GEAR_UI['gear.planetary'].defaults))
+    expect(read.ringTeeth).toBe('48')
+    expect(read.carrierRadius).toBe('30 mm')
+    expect(read.ratioRingFixed).toBe('5 : 1')
+    expect(read.ratioCarrierFixed).toBe('4 : 1, reversed')
+    expect(read.ratioSunFixed).toBe('1.25 : 1')
+    expect(read.planetCounts).toBe('2, 3 or 4')
+  })
+
+  it('reads each part of a planetary set', () => {
+    const params = GEAR_UI['gear.planetary'].defaults
+    expect(values(gearReadouts('gear.planetary', params, 'sun')).pitchDiameter).toBe('24 mm')
+    expect(values(gearReadouts('gear.planetary', params, 'planet-3')).pitchDiameter).toBe('36 mm')
+    expect(values(gearReadouts('gear.planetary', params, 'ring')).pitchDiameter).toBe('96 mm')
+    expect(values(gearReadouts('gear.planetary', params, 'pins')).pinDiameter).toBe('3 mm')
+    expect(values(gearReadouts('gear.planetary', params, 'carrier')).plateDiameter).toBe('90 mm')
+  })
+
+  it('warns about undercut on whichever of the sun and planets has too few teeth', () => {
+    const params = GEAR_UI['gear.planetary'].defaults
+    // With the default root clearance a 20° gear is undercut below 22 teeth.
+    expect(gearReadouts('gear.planetary', params)?.warnings).toEqual([
+      expect.stringMatching(/^Undercut on the sun/),
+      expect.stringMatching(/^Undercut on the planets/),
+    ])
+    expect(gearReadouts('gear.planetary', { ...params, sunTeeth: 24, planetTeeth: 24 })?.warnings).toEqual([])
+  })
+
   it.each(Object.keys(GEAR_UI))('%s has readouts at its row defaults', (op) => {
     const read = gearReadouts(op, GEAR_UI[op].defaults)
     expect(read?.rows.length).toBeGreaterThan(0)

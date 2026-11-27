@@ -23,6 +23,7 @@ const GEAR_OPS = [
   'gear.pair',
   'gear.bevelPair',
   'gear.wormPair',
+  'gear.planetary',
 ]
 
 /** @param {string} op */
@@ -326,6 +327,51 @@ test('every other gear places, selects and reads out its sizes', async ({ page }
     await expect(page.getByTestId('inspector-readouts'), op).toBeVisible()
     await expect(page.getByTestId('gear-moduleMm'), op).toHaveValue('2')
   }
+})
+
+test('a planetary set reads its ring and ratios, and refuses a count that will not space (core-049)', async ({ page }, testInfo) => {
+  await placeGear(page, { op: 'gear.planetary', fx: 0.5, fy: 0.3 })
+  await expectBodyCount(page, 1)
+  const [set] = await sceneBodies(page)
+  expect(set.name).toBe('Planetary set 12:18 1')
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-id', set.id)
+
+  await showInspector(page)
+  await expect(page.getByTestId('gear-readout-ringTeeth')).toHaveText('48')
+  await expect(page.getByTestId('gear-readout-ratioRingFixed')).toHaveText('5 : 1')
+  await expect(page.getByTestId('gear-readout-ratioCarrierFixed')).toHaveText('4 : 1, reversed')
+  await expect(page.getByTestId('gear-readout-ratioSunFixed')).toHaveText('1.25 : 1')
+  // It rests on the grid on its carrier: 8 mm gears, a 0.5 mm gap and a 4 mm plate.
+  expect(await sizeMm(page, 'z')).toBeCloseTo(12.5, 2)
+
+  // Five of these planets would touch: refused with the nearest set, and nothing changes.
+  const planets = page.getByTestId('gear-planets')
+  await planets.fill('5')
+  await planets.press('Enter')
+  await expect(page.getByTestId('inspector-param-error')).toContainText('17-tooth sun')
+  await expect(planets).toHaveValue('3')
+  await expect(page.getByTestId('gear-readout-ringTeeth')).toHaveText('48')
+
+  // A one-tap count these teeth take.
+  await expectTapTarget(page, 'gear-planets-pick-4')
+  await expect(page.getByTestId('gear-planets-pick-5')).toHaveCount(0)
+  await page.getByTestId('gear-planets-pick-4').click()
+  await expect(planets).toHaveValue('4')
+
+  // With four planets a tooth step is two, so the spacing stays equal.
+  await page.getByTestId('gear-sunTeeth-increase').click()
+  await expect(page.getByTestId('gear-sunTeeth')).toHaveValue('14')
+  await expect(page.getByTestId('gear-readout-ringTeeth')).toHaveText('50')
+  await expect(page.getByTestId('inspector-param-error')).toHaveCount(0)
+
+  mkdirSync(SNAPSHOT_DIR, { recursive: true })
+  await page.screenshot({ path: join(SNAPSHOT_DIR, `planetary-${testInfo.project.name}.png`) })
+
+  const part = page.getByTestId('inspector-part-planet-2')
+  await part.scrollIntoViewIfNeeded()
+  await part.click()
+  await expect(page.getByTestId('gear-readout-pitchDiameter')).toHaveText('36 mm')
+  await expect(page.getByTestId('gear-readout-ringTeeth')).toHaveCount(0)
 })
 
 test('the first drag of a gear after dismissing the Align popover with Escape places it (ui-053)', async ({ page }) => {

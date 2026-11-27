@@ -80,6 +80,8 @@ just clicked, not both at once).
 
 **Also re-drive**: re-run the closed-finding repros after any panel-layout change: ui-072 (phone Library drag), ui-043 and ui-027 (phone toolbar), ui-015 (tablet toolbar vs gizmo), ui-070 (phone Inspector tab over the Library sheet). Also re-run the ui-072 repro (phone Library drag registers) after any Library sheet or pop-out change (ui-081). Also drive by hand with the Assistant sheets overlaying the viewport at phone width; both bodies stay visible after closing (ai-029).
 
+**Last run**: 2026-11-27 15:33 UTC (`core-049`, uncommitted tree, production build) — **PASS**: driven at laptop 1440x900 Chromium with a jittered real mouse (a Planetary gear set, then a Cube: both remained, and a click on the ring selected the set alone). `primitive-placement` green in the rotating pair webkit-laptop + chromium-phone.
+
 **Last run**: 2026-11-26 21:50 UTC (`ui-057`, uncommitted tree, production build) — **PASS (by spec)**: `primitive-placement` and `snap-placement` green in the rotating pair webkit-laptop + chromium-phone (1,433 passed; the one failure is the unrelated `import-3mf` timing test, `testing-048`). Re-driven because the Library gained a folded **Gears** section. `e2e/gears.e2e.js` also covers two gears staying put (nine projects, 78 passed).
 
 **Last run**: 2026-11-22 16:30 UTC (`ui-152`, uncommitted tree, production build) — **PASS (by spec)**: primitive-placement and snap-placement green in the nine-project matrix (`npm run test:e2e:full`, 6293 passed, 2119 skipped by the specs' own conditions, 2 failed: `import-3mf` core-085 longtask budget under nine-project load on firefox, which passes alone and is untouched code) plus the rotating pairs webkit-phone + firefox-tablet and webkit-tablet + firefox-laptop (0 failed). Re-driven because the viewport script, the gizmo handlers, the sketch controllers, the scene theme and the context, placement and body wiring moved into new modules. Not hand-driven.
@@ -1575,6 +1577,8 @@ snaps into place once within tolerance (step 4), and on release the camera modul
 aligned to the board's mounting holes, not at an arbitrary offset position.
 
 **Also re-drive**: re-drive at 820x1180 and a hand-resized ~720 px window, on WebKit and one other engine (ui-079).
+
+**Last run**: 2026-11-27 15:33 UTC (`core-049`, uncommitted tree, production build) — **PASS (by spec)**: `snap-placement` and `kit-rpi-library-placement` green in the pair webkit-laptop + chromium-phone. Re-driven because the Library's Gears section gained a row.
 
 **Last run**: 2026-11-26 21:50 UTC (`ui-057`, uncommitted tree, production build) — **PASS (by spec)**: kit and snap placement specs green in the same pair, with the folded Gears heading between Raspberry Pi and Text.
 
@@ -3226,6 +3230,8 @@ shows **Download copy** instead — drive whichever your browser shows, and say 
   an explicit **Save to owner/repo** raises it again.
 
 **Also re-drive**: Not yet hand-driven since ui-063 changed Snap/Align operand naming; drive once at the next milestone check (ui-063). Also, for the Objects header summary: hide a part, wait for `Saved`, reload: the Objects header summary reads the same (`1 hidden · Show all`) and **Show all** brings the part back (`ui-090`, driven by `testing-019` on 2026-11-14, OK).
+
+**Last run**: 2026-11-27 15:33 UTC (`core-049`, uncommitted tree, production build) — **PASS**: driven at laptop Chromium: an edited planetary set and a cube reloaded with identical names, positions and volumes, chip `Restored your last session`. File round-trip by spec (`save-load-ui`, `local-persistence`, pair webkit-laptop + chromium-phone). Hosted half not driven.
 
 **Last run**: 2026-11-26 21:50 UTC (`ui-057`, uncommitted tree, production build) — **PASS (by spec)**: save/load specs green in the same pair; `e2e/gears.e2e.js` reloads a project with two gears on all nine projects (names and the edited tooth count come back), and the driven cut gear came back from a reload with the same volume.
 

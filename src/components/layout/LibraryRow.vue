@@ -989,6 +989,17 @@ onBeforeUnmount(() => {
     repeating-linear-gradient(115deg, var(--border-strong) 0 2px, transparent 2px 5px) right / 28% 100% no-repeat;
 }
 
+/* A planetary set: a sun and three planets inside a ring. */
+.library__swatch[data-shape='gear.planetary'] {
+  border-width: 2px;
+  background:
+    radial-gradient(circle at 50% 50%, var(--text-3) 0 15%, transparent 17%),
+    radial-gradient(circle at 50% 19%, var(--border-strong) 0 14%, transparent 16%),
+    radial-gradient(circle at 77% 66%, var(--border-strong) 0 14%, transparent 16%),
+    radial-gradient(circle at 23% 66%, var(--border-strong) 0 14%, transparent 16%),
+    var(--surface-1);
+}
+
 /* --- My parts (TODO/ui-055) ----------------------------------------------------------- */
 .library__item--user {
   grid-template-columns: minmax(0, 1fr) auto;

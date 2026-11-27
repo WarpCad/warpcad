@@ -134,7 +134,9 @@ export function detailOf(op, params) {
  * @returns {string}
  */
 function gearDetail(params) {
-  const counts = isNumber(params.driveTeeth)
+  const counts = isNumber(params.sunTeeth)
+    ? `${params.sunTeeth}:${params.planetTeeth}T, ${params.planets} planets`
+    : isNumber(params.driveTeeth)
     ? `${params.driveTeeth}:${params.pinionTeeth}T`
     : isNumber(params.wheelTeeth)
       ? `${params.wheelTeeth}:${params.starts}`

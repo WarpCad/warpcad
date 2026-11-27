@@ -89,6 +89,7 @@ import { UserFacingError } from './userError.js'
  *   a whole number, a stepper with its `min`/`max`, one-tap `quickPicks`, a derived `note`,
  *   the `shaft` group, and an own `testId`.
  * @property {boolean} [stepper]
+ * @property {number} [step]
  * @property {number} [min]
  * @property {number} [max]
  * @property {readonly number[]} [quickPicks]
@@ -385,7 +386,7 @@ function withBindings(fields, bound) {
 }
 
 /** The schema hints a field carries to the panel unchanged (`TODO/ui-057`). */
-const FIELD_HINTS = Object.freeze(['integer', 'stepper', 'quickPicks', 'note', 'group', 'testId'])
+const FIELD_HINTS = Object.freeze(['integer', 'stepper', 'step', 'quickPicks', 'note', 'group', 'testId'])
 
 /**
  * @param {import('./kernel/registry.js').ParamSchema} option
@@ -764,11 +765,17 @@ function gearReadoutsOf(op, params) {
   return readouts ? { readouts } : {}
 }
 
-/** The parts of the gear pairs that are gears in their own right. */
-const PAIR_GEARS = Object.freeze(['drive', 'pinion', 'worm', 'wheel'])
+/** The parts of each multi-gear op that have readouts of their own. */
+const READABLE_PARTS = Object.freeze({
+  'gear.pair': /^(drive|pinion)$/,
+  'gear.bevelPair': /^(drive|pinion)$/,
+  'gear.wormPair': /^(worm|wheel)$/,
+  'gear.planetary': /^(sun|planet-\d+|ring|carrier|pins)$/,
+})
 
 /**
- * One gear of a placed pair, read out when that part is selected (`TODO/ui-057`).
+ * One part of a placed pair or planetary set, read out when it is selected (`TODO/ui-057`,
+ * `TODO/core-049`).
  *
  * @param {Body} body
  * @param {string} partName
@@ -776,8 +783,8 @@ const PAIR_GEARS = Object.freeze(['drive', 'pinion', 'worm', 'wheel'])
  * @returns {Pick<BodyDescription, 'readouts'>}
  */
 function pairPartReadouts(body, partName, variables) {
-  if (!body.op.endsWith('Pair') && body.op !== 'gear.pair') return {}
-  if (!PAIR_GEARS.includes(partName)) return {}
+  if (!Object.hasOwn(READABLE_PARTS, body.op)) return {}
+  if (!READABLE_PARTS[/** @type {keyof typeof READABLE_PARTS} */ (body.op)].test(partName)) return {}
   const readouts = gearReadouts(body.op, shownParamsOf(body.params ?? {}, variables).params, partName)
   return readouts ? { readouts } : {}
 }

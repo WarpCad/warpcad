@@ -6,6 +6,7 @@ import { librarySectionsFor } from '../library.js'
 import { evaluateOp } from '../kernel/index.js'
 import { paramOptions, registry, structuredParamsOf } from '../kernel/registry.js'
 import { GEAR_UI } from './catalogue.js'
+import { shaftFeaturesOf } from './features.js'
 
 const ORDER = [
   'gear.spur',
@@ -17,6 +18,7 @@ const ORDER = [
   'gear.pair',
   'gear.bevelPair',
   'gear.wormPair',
+  'gear.planetary',
 ]
 
 describe('the Gears Library section', () => {
@@ -95,5 +97,42 @@ describe('the spur gear’s Inspector schema', () => {
     expect(structuredParamsOf('gear.bevel')).not.toContain('hub')
     expect(structuredParamsOf('gear.rack')).toEqual([])
     expect(structuredParamsOf('hardware.bolt')).toEqual([])
+  })
+})
+
+describe('the planetary row (TODO/core-049)', () => {
+  const defaults = GEAR_UI['gear.planetary'].defaults
+
+  it('is named for its sun and planet teeth', () => {
+    expect(GEAR_UI['gear.planetary'].nameFor?.({ ...defaults })).toBe('Planetary set 12:18')
+  })
+
+  it.each([
+    [2, 1],
+    [3, 3],
+    [4, 2],
+    [5, 5],
+    [6, 3],
+  ])('with %i planets steps a tooth count by %i, so a step keeps the spacing equal', (planets, step) => {
+    const schema = paramOptions('gear.planetary', { ...defaults, planets })
+    for (const key of ['sunTeeth', 'planetTeeth']) {
+      expect(schema[key]).toMatchObject({ stepper: true, step })
+    }
+  })
+
+  it('offers only the planet counts these teeth take, as one-tap picks and no stepper', () => {
+    const planets = paramOptions('gear.planetary', defaults).planets
+    expect(planets).toMatchObject({ quickPicks: [2, 3, 4] })
+    expect(planets).not.toHaveProperty('stepper', true)
+    expect(paramOptions('gear.planetary', { ...defaults, planetTeeth: 17 }).planets).toMatchObject({ quickPicks: [2] })
+  })
+
+  it('offers no picks, rather than throwing, for teeth no set can have', () => {
+    expect(paramOptions('gear.planetary', { ...defaults, sunTeeth: 2 }).planets).not.toHaveProperty('quickPicks')
+  })
+
+  it('keeps the sun’s shaft features editable params, though the Inspector does not list them', () => {
+    expect(structuredParamsOf('gear.planetary')).toContain('sunHub')
+    expect(shaftFeaturesOf('gear.planetary', defaults)).toBeNull()
   })
 })

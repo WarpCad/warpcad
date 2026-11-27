@@ -624,4 +624,28 @@ section ("Gears") and its row order, empty until then.
 - **Bevel gears** take `boreFit`, `boreAngleDeg`, `dFlatMm` and `keywayMm` only (their `hubLengthMm`
   is unchanged). The other features assume a prismatic gear: `core-087`.
 
+## Addendum — what `core-049` decided about planetary sets (2026-11-27)
+
+- **The ring is derived, never a param:** `R = S + 2P`. Equal spacing, `(S + R) / N` whole, and a
+  planet tip gap of half a module are refused with the nearest set that keeps the planet count.
+- **One ring phase meshes every planet** exactly when the spacing is equal (derivation in
+  `src/core/gear/planetary.js`'s module doc). Interference is under 1e-4 mm³ for every pair at 12
+  sun angles, straight teeth; under 1e-3 mm³ for a 20° helical set.
+- **Helical hands:** the sun–planet mesh is external (opposite hands) and the planet–ring mesh
+  internal (same hand), so planets and ring both take the hand the sun does not.
+- **Three ratios are read out** (ring, carrier and sun held). The task said "four" and listed three.
+- **Limits:** 6 or more teeth, 2 to 12 planets. No profile shift.
+- **Carrier:** a plate half a module inside the ring's tooth tips, 0.5 mm under the gears, with
+  pins; planets get a loose fit, the plate a close one.
+  The plate is built by `profile.extrudeShaft` (a ring of pin holes and an optional bore), as
+  `core-048` builds a gear body: cutting cylinders out of a cylinder left open edges at 25 of
+  917 swept sets. The assembled plate is closed at all 917, at Normal, Print and the legacy
+  policy.
+- **Fold time** at the Library defaults: 30 ms or less at Print; the spec fails above 1.5 s (Normal)
+  and 3 s (Print).
+- **Inspector:** tooth steppers jump by `N / gcd(N, 2)` so a step keeps the spacing equal, and
+  **Planets** offers only the counts the teeth take. The sun's D-flat, keyway, hub and set screw
+  are record params (`sunHub` and so on) that the recipe builds, with no Inspector control and
+  no AI tool that writes them yet.
+
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

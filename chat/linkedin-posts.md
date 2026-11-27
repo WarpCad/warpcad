@@ -5669,3 +5669,20 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** Gears section with nine rows → `src/core/library.js` gear ids (lines 149-157); Inspector fields and Shaft & hub group → `TODO/done/ui-057-gears-library-section-and-inspector.md` header, `src/components/inspector/ShaftFeatureFields.vue`; derived diameters and undercut warning → `src/core/gear/readouts.js`, same TODO header; helical as a tooth style, no planetary row (core-049 not built) → same TODO header
 **To Add:** none
+
+---
+
+## 2026-11-27T15:34:11Z — WarpCad Library gains a planetary gear set
+
+**Post:** WarpCad's gear kit can now build a planetary gear set: a sun, several planets on a carrier, and a ring, all meshed, from one set of parameters. It is the hardest gear arrangement to get right by hand, because the ring's tooth count follows from the sun and planets, and the planets have to sit evenly round the sun.
+
+The tooth-count rules live in the core, not in the form. A count that would leave the planets unevenly spaced, or let them touch, is refused with the nearest set that works, so the app does not build a set that will not mesh. The check is the overlap volume between each adjacent pair of gears, which stays under 0.0001 mm³ at twelve sun positions on straight teeth.
+
+Printing is not ready. Export unions the parts of a group, which leaves open edges on a gear pair and a planetary set, and joins the planets to the ring, even though each part is closed on its own. It is filed as a finding. I have not printed a set.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #Geometry #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** hardest gear arrangement to get right by hand, ring count fixed by sun and planets, even planet spacing → `TODO/done/core-049-planetary-gear-set.md` Goal section; tooth-count refusal with nearest set → `src/core/gear/planetary.js` header; overlap under 0.0001 mm³ at 12 sun positions on straight teeth → `src/core/kernel/recipes/gear.planetary.spec.js` expectClear (line 236), unit 10,546 passed this session; export unions parts, leaves open edges though each part is closed and joins the planets to the ring → `TODO/FIND-core-088-group-export-union-leaves-open-edges.md` table and Problem text; no printed set → this session's record (nothing printed)
+**To Add:** none

@@ -989,6 +989,7 @@ describe('the Gears section (TODO/core-041, listed by ui-057)', () => {
       ['gear.pair', 'Gear pair'],
       ['gear.bevelPair', 'Bevel pair'],
       ['gear.wormPair', 'Worm pair'],
+      ['gear.planetary', 'Planetary gear set'],
     ])
     for (const row of gears?.rows ?? []) expect([row.kind, row.operandCount], row.op).toEqual(['composite', 0])
   })

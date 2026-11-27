@@ -15,12 +15,12 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 127 now (Q16-Q144; Q94-Q144 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 129 now (Q16-Q146; Q94-Q146 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 21 | 69 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 7 | 48 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 11 + 7 | ~53 + 25 + 15 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 6 | a few minutes, days apart | closes rows |
-| [7](#7-at-the-printer-or-bench) | At the printer or bench | 15 | print time | closes rows |
+| [7](#7-at-the-printer-or-bench) | At the printer or bench | 16 | print time | closes rows |
 | [8](#8-older-device-feel-checks) | Older device feel checks | closed (Q1) | none | — |
 | [9](#9-parked--not-asked) | Parked | 19 | none until reopened | — |
 
@@ -85,6 +85,38 @@ All five answered 2026-11-17 (see **Answered**). New ones go here.
 The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in 7 groups (`### Q-group:`), each with the recommendation first. Each group offers **Accept all recommendations**.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q146 · Which tooth counts should a new planetary set start with (core-049)?
+
+**Question:** A planetary set dragged from the Library starts with a 12-tooth sun, 18-tooth planets and 3 planets, the classic 5 : 1 set. Both counts are under 22 teeth, so the Inspector shows two undercut warnings (thin tooth roots) on a fresh drop. Assumed that is fine; keep it?
+
+**Background:** The gear pair's 18-tooth pinion shows the same warning today. A 24 / 24 set with 3 planets has no warning, a 72-tooth ring, and a 4 : 1 ratio on a part about half as wide again.
+
+**Options:**
+- **Keep 12 / 18 (Recommended): small enough for any printer, and the ratios in the docs example.**
+- **Start at 24 / 24: no warnings, a bigger part.**
+- **Explain more**
+- **Defer:** 12 / 18 stays.
+
+**If deferred:** 12 / 18 stays.
+
+**Answer:** question
+
+#### Q145 · Should the planetary sun get Shaft and hub controls (core-049)?
+
+**Question:** A spur gear's Inspector offers a D-flat, keyway, hub, set screw and more. The sun of a planetary set can be built with them, but I left it with only a bore in the Inspector and in the AI tools. Keep it that way?
+
+**Background:** Without a D-flat or set screw a printed sun has to be glued or press-fitted to its shaft. Adding the controls means teaching the Shaft & hub group the sun's prefixed names.
+
+**Options:**
+- **Add them to the Inspector (Recommended): a small task, so a planetary sun can drive a real shaft.**
+- **Keep a plain bore: nothing more to build.**
+- **Explain more**
+- **Defer:** plain bore only.
+
+**If deferred:** plain bore only.
+
+**Answer:** question
 
 #### Q144 · Should gears get a Backlash field (ui-057)?
 
@@ -152,7 +184,7 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 #### Q140 · Should the rest of the gear work come off the deferred list (ui-057)?
 
-**Question:** You asked for ui-057, so gears are now in the Library. Assumed everything else gear-related stays parked: the Mesh operation (ui-058), gear docs pictures and porting guide (docs-021), the gear train scenario (testing-002), planetary sets (core-049), the herringbone groove (core-062) and bevel hubs (core-087). Keep them parked?
+**Question:** You asked for ui-057, so gears are now in the Library; you later asked for planetary sets (core-049), which are built. Assumed everything else gear-related stays parked: the Mesh operation (ui-058), gear docs pictures and porting guide (docs-021), the gear train scenario (testing-002), the herringbone groove (core-062) and bevel hubs (core-087). Keep them parked?
 
 **Background:** Screws, threads and gears were deferred on 2026-11-07. `ui-058`, `testing-002` and `docs-021` were waiting on `ui-057`.
 
@@ -2897,6 +2929,16 @@ Needs printed parts, calipers or a real object. Print the files the item names, 
 **Steps:** 1. Drag **Gear pair** into the view and export it as STL. 2. Print both gears flat. 3. Put them on two pins 42 mm apart (the **Centre distance** the Inspector shows) and turn one by hand.
 
 **Pass if:** they turn through a full revolution without binding. If they bind, say how much play they would need (this decides Q144).
+
+**Answer:** validation
+
+#### X16 · A printed planetary set assembles and turns
+
+`core-049` #1 · printer · 15 min plus print · filed 2026-11-27 · **waits on:** `core-088`
+
+**Steps:** 1. Drag **Planetary gear set** into the view, set **Module** to `2` and keep the other sizes. 2. **File ▾ → Export**, STL. 3. Open it in your slicer and note any mesh repair warning. 4. Split it into separate objects (nine: sun, three planets, ring, carrier, three pins), lay each flat on the bed and print. 5. Push the pins into the carrier, put the sun and planets on, slide the ring round them and turn the sun with the ring held.
+
+**Pass if:** the slicer splits the file into its parts, the pins fit the carrier, the planets spin on the pins and the set turns a full revolution without binding.
 
 **Answer:** validation
 

@@ -16,6 +16,7 @@ import { canonicalGearParams } from './catalogue.js'
 import { gearDimensions } from './dimensions.js'
 import { ringGearDimensions } from './internal.js'
 import { centerDistanceMm } from './mesh.js'
+import { planetaryCarrier, planetaryCarrierSizes, planetaryDimensions, planetaryGears } from './planetary.js'
 import { rackDimensions } from './rack.js'
 import { wormDimensions, wormWheelDimensions } from './worm.js'
 
@@ -86,8 +87,70 @@ const pairGear = (params, role) => ({
   handedness: role === 'drive' ? (params.handedness ?? 'right') : params.handedness === 'left' ? 'right' : 'left',
 })
 
+/** @param {number} value A drive ratio's size, to three decimals. */
+const turns = (value) => `${Math.round(Math.abs(value) * 1000) / 1000} : 1`
+
+/** @param {number[]} counts `[2, 3, 4]` as `2, 3 or 4`. */
+const countList = (counts) =>
+  counts.length <= 1 ? counts.join('') : `${counts.slice(0, -1).join(', ')} or ${counts[counts.length - 1]}`
+
+/**
+ * A planetary set whole, or one of its parts (TODO/core-049).
+ *
+ * @param {any} params
+ * @param {string | undefined} part `sun`, `planet-N`, `ring`, `carrier` or `pins`.
+ * @returns {GearReadouts}
+ */
+function planetaryReadouts(params, part) {
+  const set = planetaryDimensions(params)
+  const gears = planetaryGears(params, set.ringTeeth)
+  const sun = gearDimensions(/** @type {any} */ (gears.sun))
+  const planet = gearDimensions(/** @type {any} */ (gears.planet))
+  const { kind: _kind, ...ringParams } = gears.ring
+  const ring = ringGearDimensions(/** @type {any} */ (ringParams))
+  if (part === 'sun') return { rows: circles(sun), warnings: undercutWarning(sun) }
+  if (part?.startsWith('planet-')) return { rows: circles(planet), warnings: undercutWarning(planet) }
+  if (part === 'ring') {
+    return {
+      rows: [
+        length('pitchDiameter', 'Pitch Ø', ring.pitchDiameterMm),
+        length('insideDiameter', 'Inside Ø (tooth tips)', 2 * ring.tipRadiusMm),
+        length('outsideDiameter', 'Outside Ø (rim)', ring.rimOuterDiameterMm),
+      ],
+      warnings: [],
+    }
+  }
+  if (part === 'carrier' || part === 'pins') {
+    const carrier = planetaryCarrier(params, planetaryCarrierSizes(gears, set.carrierRadiusMm))
+    return {
+      rows:
+        part === 'pins'
+          ? [length('pinDiameter', 'Pin Ø', carrier.pinDiameterMm), length('pinLength', 'Pin length', carrier.pinLengthMm)]
+          : [
+              length('plateDiameter', 'Plate Ø', 2 * carrier.plateRadiusMm),
+              length('plateThickness', 'Plate thickness', carrier.plateThicknessMm),
+              length('pinBore', 'Pin hole Ø', carrier.pinBoreMm),
+            ],
+      warnings: [],
+    }
+  }
+  return {
+    rows: [
+      { key: 'ringTeeth', label: 'Ring teeth', value: `${set.ringTeeth}` },
+      length('carrierRadius', 'Planet circle radius', set.carrierRadiusMm),
+      length('outsideDiameter', 'Outside Ø (rim)', ring.rimOuterDiameterMm),
+      { key: 'ratioRingFixed', label: 'Ring held (sun drives carrier)', value: turns(set.ratios.ringFixed) },
+      { key: 'ratioCarrierFixed', label: 'Carrier held (sun drives ring)', value: `${turns(set.ratios.carrierFixed)}, reversed` },
+      { key: 'ratioSunFixed', label: 'Sun held (ring drives carrier)', value: turns(set.ratios.sunFixed) },
+      { key: 'planetCounts', label: 'Planet counts that fit', value: countList(set.validPlanetCounts) },
+    ],
+    warnings: [...undercutWarning(sun, 'sun'), ...undercutWarning(planet, 'planets')],
+  }
+}
+
 /** @type {Readonly<Record<string, (params: any, part: string | undefined) => GearReadouts>>} */
 const READERS = Object.freeze({
+  'gear.planetary': planetaryReadouts,
   'gear.spur': (params) => {
     const dims = gearDimensions(params)
     return { rows: circles(dims), warnings: undercutWarning(dims) }
@@ -229,7 +292,8 @@ const READERS = Object.freeze({
 /**
  * @param {string} op
  * @param {Record<string, any>} params The record's params, any bindings already resolved.
- * @param {string} [part] A selected part of a pair (`drive`, `pinion`, `worm`, `wheel`).
+ * @param {string} [part] A selected part of a pair (`drive`, `pinion`, `worm`, `wheel`) or of a
+ *   planetary set (`sun`, `planet-N`, `ring`, `carrier`, `pins`).
  * @returns {GearReadouts | null} `null` for anything that is not a gear, and for params no
  *   gear can be made from (the History row says why; the panel just shows no numbers).
  */

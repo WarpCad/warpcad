@@ -155,6 +155,7 @@ const ROW_ORDER = Object.freeze([
   'gear.pair',
   'gear.bevelPair',
   'gear.wormPair',
+  'gear.planetary',
   'text.label',
 ])
 
@@ -184,7 +185,7 @@ const SECTION_DEFINITIONS = Object.freeze([
   Object.freeze({ id: 'hardware', title: 'Hardware', remembersParams: true }),
   Object.freeze({ id: 'kit', title: 'Kit Parts', remembersParams: true }),
   Object.freeze({ id: 'raspberrypi', title: 'Raspberry Pi', remembersParams: true }),
-  // **Gears (`TODO/ui-057`)** is collapsed until asked for: nine rows would push the rest of
+  // **Gears (`TODO/ui-057`)** is collapsed until asked for: ten rows would push the rest of
   // the catalogue off a phone sheet.
   Object.freeze({ id: 'gear', title: 'Gears', remembersParams: true, collapsible: true }),
   Object.freeze({ id: 'text', title: 'Text', remembersParams: false }),

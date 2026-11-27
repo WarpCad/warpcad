@@ -1,7 +1,7 @@
 # Gears
 
 The Library's **Gears** section places involute gears that are ready to print: spur and helical
-gears, ring gears, racks, bevels, worms and meshed pairs. You drag one in like any other shape,
+gears, ring gears, racks, bevels, worms, meshed pairs and planetary sets. You drag one in like any other shape,
 then set its teeth, module and shaft in the Inspector. The gear rebuilds where it stands.
 
 All sizes are millimetres and all angles are degrees.
@@ -35,14 +35,67 @@ Under **Derived sizes** the Inspector now reads **Pitch Ø 50.4 mm**, **Outside 
 | **Gear pair** | Two spur or helical gears, already meshed | 24 and 18 teeth |
 | **Bevel pair** | Two bevels, already meshed | 24 and 18 teeth, 90° |
 | **Worm pair** | A worm and its wheel, already meshed | 1 start, 30 teeth |
-
-A planetary set is not available yet.
+| **Planetary gear set** | A sun, planets, a ring and a carrier with pins, already meshed | 12 and 18 teeth, 3 planets |
 
 A placed pair is one body. It moves and rotates together, and its two gears are listed under
 **Parts** in the Inspector. Tap a part there to read that gear's own sizes. The pair's numbers are
 changed with the whole pair selected.
 
 A bevel gear lands resting on its narrow end. Rotate it 180° to stand it on the wide end.
+
+## Planetary gear set
+
+A planetary set is a **sun** gear in the middle, **planets** round it on a **carrier**, and a
+**ring** with teeth on its inside. You choose the sun and planet teeth; the ring always has
+sun + 2 × planet teeth.
+
+### A worked example: a 5 : 1 reduction
+
+1. Open the **Library**, unfold **Gears**, and drag **Planetary gear set** into the 3D view. It
+   lands flat on the grid, resting on its carrier, and is selected.
+2. Open the **Inspector**. It starts with **Sun teeth** `12`, **Planet teeth** `18` and
+   **Planets** `3`.
+3. Under **Derived sizes** read **Ring teeth 48** and the three drive ratios:
+
+   | Held still | You turn | It drives | Ratio |
+   |---|---|---|---|
+   | Ring | Sun | Carrier | 5 : 1 |
+   | Carrier | Sun | Ring, backwards | 4 : 1 |
+   | Sun | Ring | Carrier | 1.25 : 1 |
+
+4. Type `5` in **Planets** and press Enter. The Inspector refuses: five of these planets would
+   touch. It names the nearest set with five planets (a 17-tooth sun, 18-tooth planets and a
+   53-tooth ring) and the counts your teeth do take. The set is unchanged.
+5. Tap **4** under **Planets**. Only the counts that fit are offered.
+
+### Which tooth counts work
+
+Planets can only be spaced equally when **sun teeth + ring teeth** divides by the number of
+planets. They also need room not to touch each other. The **−** and **+** buttons on **Sun
+teeth** and **Planet teeth** jump by the amount that keeps the spacing equal: 3 teeth with 3
+planets, 2 with 4. When you type a count that doesn't work, the refusal names the nearest one
+that does. If you need to change both counts, pick a **Planets** count of 2 first: any teeth
+take it.
+
+### Parts, carrier and shaft
+
+The set is one body, with its **Parts** listed in the Inspector: **sun**, **planet-1** and so
+on, **ring**, **carrier** and **pins**. Tap a part to read its sizes.
+
+- **Sun bore** and **Carrier bore** are under **Shaft & hub**.
+- **Pin diameter** sets the pins and the holes the planets turn on (a loose fit). It starts at
+  3 mm.
+- **Carrier and pins** set to **No** leaves just the gears, for your own axles.
+- A **helical** set gives the planets and the ring the opposite hand to the sun. The planets of a
+  **herringbone** set can't be slid into place after printing, so print straight or helical sets
+  if you plan to assemble them.
+
+**Printing a set is not ready yet.** The exported file joins parts that touch, so the planets
+come out fused to the ring and a slicer can't separate them. Use the set to check tooth counts,
+sizes and ratios until export keeps the parts apart.
+
+The sun's shaft takes a plain bore only. D-flats, keyways, hubs and set screws on a planetary
+sun are not available in the app yet.
 
 ## Straight, helical and herringbone
 

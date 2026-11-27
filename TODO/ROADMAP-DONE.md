@@ -1095,6 +1095,7 @@ boolean-intersect volume ≈ 0 test with a wrong-phase negative control, not by 
 | `core-047` | Worm and worm wheel (reuses `extrudeHelical`), self-locking readout | Creation | `core-042`, `core-044` | 1, 3, 9, 10 |
 | ✅ `core-048` | Shaft and hub options on the gear recipes (bore fit, D-flat, keyway, nut trap, hub, set screw, lightening holes), built closed with no 3D boolean; bevels take the bore-shape options only (`core-087`) | Creation | `core-041` | 3, 6 (by spec) |
 | ✅ `ui-057` | Gears section in the Library (nine rows, folded at first), drag-to-place, Inspector gear fields with stepper and quick picks, derived sizes, the Shaft & hub group, `docs/gears.md`; the gear ops are now creatable by an agent too | Creation | `core-041`, `core-048`, `ui-052` | 1, 3, 10 (by spec); 6, 7 (driven) |
+| ✅ `core-049` | Planetary gear set: sun, planets, ring and carrier with pins from one record, counts checked with the nearest valid set in the refusal, a Library row with ratios and part sizes in the Inspector | Creation | `core-043`, `core-044` | 1, 3, 10 |
 ---
 
 ## Status history (verbatim through 2026-10-11)
@@ -1596,5 +1597,6 @@ convention going forward.
 | `build-018` | 2026-11-24 00:24 | ~30m (Sonnet; no `src/` change: Mac builds, source reading, Anthropic's page, simulator launch, the probe rebase, OWNER.md I13 and Q137) |
 | `core-048` | 2026-11-26 20:38 | ~40m (Sonnet; two new kernel ops after 3D booleans left open edges; swept 1,965 spur and 138 bevel and worm-wheel settings closed; two stale screenshot baselines refreshed separately; pair webkit-laptop + chromium-phone red only on the known `import-3mf` core-085 timing test) |
 | `ui-057` | 2026-11-26 21:50 | ~50m (Sonnet; gear schema and readouts in `core/gear/`, two new components; found and fixed Library drag defaults shown on gears it did not place; ten docs stills refreshed; filed `ai-052` and `testing-048`; pair webkit-laptop + chromium-phone red only on the `import-3mf` timing test, `testing-048`) |
+| `core-049` | 2026-11-27 15:33 | ~1h05m (Sonnet with an Opus half; the drive found open edges in the carrier, fixed in a second Opus pass, and in group export, filed as `core-088`; 917 swept sets closed; pair webkit-laptop + chromium-phone green) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

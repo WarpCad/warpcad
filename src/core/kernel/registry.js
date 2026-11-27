@@ -95,6 +95,7 @@ import { bevelPair } from './recipes/gear.bevelPair.js'
 import { worm } from './recipes/gear.worm.js'
 import { wormWheel } from './recipes/gear.wormWheel.js'
 import { wormPair } from './recipes/gear.wormPair.js'
+import { planetary } from './recipes/gear.planetary.js'
 import { GearAliasError } from '../gear/aliases.js'
 import { GEAR_OPS, GEAR_STRUCTURED_PARAMS, GEAR_UI, canonicalGearParams, gearParamSchema } from '../gear/catalogue.js'
 import { bevelConeDimensions, bevelProfile } from '../gear/bevel.js'
@@ -2666,6 +2667,10 @@ export const registry = Object.freeze({
   'gear.worm': composite(0, worm, GEAR_UI['gear.worm']),
   'gear.wormWheel': composite(0, wormWheel, GEAR_UI['gear.wormWheel']),
   'gear.wormPair': composite(0, wormPair, GEAR_UI['gear.wormPair']),
+  // TODO/core-049: a sun, N planets, a ring of S + 2P teeth and an optional carrier plate with
+  // pins, counts and phases from `src/core/gear/planetary.js` (equal spacing, the nearest valid
+  // set in the error); parts `sun`, `planet-1…N`, `ring`, `carrier`, `pins`.
+  'gear.planetary': composite(0, planetary, GEAR_UI['gear.planetary']),
 
   // Deliberately absent, and not an oversight — TODO/core-003 spiked this:
   //
@@ -2846,6 +2851,7 @@ export function assertOperandCount(op, count, ops = registry) {
  *   carry — a Pi placed from the Library has no `clearance` field, yet the recipe used 5.
  * @property {boolean} [integer] A whole number only.
  * @property {boolean} [stepper] Offer − and + buttons: a tooth count (`TODO/ui-057`).
+ * @property {number} [step] How far a stepper button moves, 1 when absent (`TODO/core-049`).
  * @property {readonly number[]} [quickPicks] Usual values, each one tap.
  * @property {string} [note] A derived value printed beside the field (a module's circular pitch).
  * @property {string} [group] As {@link EnumParamSchema}`.group`.

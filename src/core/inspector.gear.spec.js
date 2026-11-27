@@ -72,6 +72,26 @@ describe('a pair', () => {
   })
 })
 
+describe('a planetary set (TODO/core-049)', () => {
+  it('reads the whole set, steps its teeth, and offers no shaft group', () => {
+    const body = described('gear.planetary')
+    expect(body.readouts?.rows.find((row) => row.key === 'ringTeeth')?.value).toBe('48')
+    expect(body.params.find((field) => field.key === 'sunTeeth')).toMatchObject({ stepper: true, step: 3 })
+    expect(body.params.find((field) => field.key === 'planets')).toMatchObject({ quickPicks: [2, 3, 4] })
+    expect(body.shaft).toBeUndefined()
+  })
+
+  it.each([
+    ['sun', 'pitchDiameter', '24 mm'],
+    ['planet-2', 'pitchDiameter', '36 mm'],
+    ['ring', 'pitchDiameter', '96 mm'],
+    ['pins', 'pinDiameter', '3 mm'],
+  ])('reads the %s part when it is selected', (part, key, value) => {
+    const body = described('gear.planetary', {}, part)
+    expect(body.readouts?.rows.find((row) => row.key === key)?.value).toBe(value)
+  })
+})
+
 describe('a gear drilled into inside a group', () => {
   it('keeps the gear’s labels and units, read-only, and reads out its sizes', () => {
     const document = createDocument()

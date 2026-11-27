@@ -217,7 +217,7 @@ const testIdOf = (field) => field.testId ?? `inspector-param-${field.key}`
  * @param {1 | -1} direction
  */
 function step(field, direction) {
-  const next = Number(field.value) + direction
+  const next = Number(field.value) + direction * (field.step ?? 1)
   if (next < (field.min ?? -Infinity) || next > (field.max ?? Infinity)) return
   commitNumberField(field.key, next)
 }

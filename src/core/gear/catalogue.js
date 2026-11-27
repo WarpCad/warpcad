@@ -18,8 +18,10 @@
 import { resolveGearAliases } from './aliases.js'
 import { bevelGearDimensions } from './bevel.js'
 import { moduleMmToCircularPitchMm } from './dimensions.js'
+import { SHAFT_PARAMS } from './hub.js'
 import { DEFAULT_RIM_MODULES } from './internal.js'
 import { BEVEL_LIMITS, GEAR_LIMITS, RACK_LIMITS, RING_LIMITS, WORM_LIMITS, WORM_WHEEL_LIMITS } from './limits.js'
+import { DEFAULT_PIN_MODULES, PLANETARY_DEFAULTS, PLANETARY_LIMITS, validPlanetCounts } from './planetary.js'
 import { DEFAULT_RACK_HEIGHT_MODULES, DEFAULT_RACK_TEETH } from './rack.js'
 
 /** @typedef {import('../kernel/registry.js').OpUi} OpUi */
@@ -32,6 +34,8 @@ export const PRESSURE_ANGLE_QUICK_PICKS_DEG = Object.freeze([14.5, 20, 25])
 /** The bore-shape params every gear with a shaped bore takes (TODO/core-048). */
 const BORE_SHAPE = Object.freeze(['boreFit', 'boreAngleDeg', 'dFlatMm', 'keywayMm'])
 const HUB_FEATURES = Object.freeze([...BORE_SHAPE, 'nutTrap', 'hub', 'setScrew', 'lighteningHoles'])
+/** A planetary set's sun takes the spur gear's shaft params, prefixed (`sunHub`, TODO/core-049). */
+const SUN_SHAFT_PARAMS = Object.freeze(SHAFT_PARAMS.map((key) => `sun${key.charAt(0).toUpperCase()}${key.slice(1)}`))
 
 /**
  * The params an op accepts that are **not** schema fields — the Shaft & hub features, nested
@@ -43,6 +47,8 @@ export const GEAR_STRUCTURED_PARAMS = Object.freeze({
   'gear.spur': HUB_FEATURES,
   'gear.wormWheel': HUB_FEATURES,
   'gear.bevel': BORE_SHAPE,
+  // Not listed by the Inspector (`./features.js`): only a written record carries them.
+  'gear.planetary': SUN_SHAFT_PARAMS,
 })
 
 /**
@@ -142,6 +148,33 @@ const boreField = (/** @type {string} */ label = 'Bore') => field(label, 'mm', n
 const bevelHubField = (/** @type {string} */ label) => field(label, 'mm', BEVEL_LIMITS.hubLengthMm, { default: 0, group: 'shaft' })
 const shaftAngleField = () => field('Shaft angle', 'deg', null, { exclusiveMin: 0, max: 180, default: 90 })
 
+/**
+ * A planetary tooth count. Planets space equally only when `2·(sun + planet)` divides by the
+ * planet count (`./planetary.js`), so a tooth step is the smallest that keeps it so.
+ *
+ * @param {string} label
+ * @param {Readonly<GearLimit>} limit
+ * @param {Record<string, any>} params
+ */
+function planetaryTeethField(label, limit, params) {
+  const planets = numberOf(params, 'planets') ?? PLANETARY_DEFAULTS.planets
+  const step = Number.isInteger(planets) && planets > 0 ? (planets % 2 === 0 ? planets / 2 : planets) : 1
+  return field(label, '', limit, { stepper: true, step })
+}
+
+/**
+ * The planet count, with the counts these teeth take as its one-tap picks.
+ *
+ * @param {Record<string, any>} params
+ */
+function planetsField(params) {
+  try {
+    return field('Planets', '', PLANETARY_LIMITS.planets, { quickPicks: validPlanetCounts(params.sunTeeth, params.planetTeeth) })
+  } catch {
+    return field('Planets', '', PLANETARY_LIMITS.planets)
+  }
+}
+
 /** @type {Readonly<Record<string, (params: Record<string, any>) => Record<string, any>>>} */
 const SCHEMAS = Object.freeze({
   'gear.spur': (params) => ({
@@ -235,6 +268,38 @@ const SCHEMAS = Object.freeze({
     wormBoreMm: boreField('Worm bore'),
     wheelBoreMm: boreField('Wheel bore'),
   }),
+  'gear.planetary': (params) => {
+    const thicknessMm = numberOf(params, 'thicknessMm')
+    return {
+      sunTeeth: planetaryTeethField('Sun teeth', PLANETARY_LIMITS.sunTeeth, params),
+      planetTeeth: planetaryTeethField('Planet teeth', PLANETARY_LIMITS.planetTeeth, params),
+      planets: planetsField(params),
+      moduleMm: moduleField(params),
+      pressureAngleDeg: pressureField(),
+      thicknessMm: field('Thickness', 'mm', PLANETARY_LIMITS.thicknessMm),
+      rimThicknessMm: field('Rim thickness', 'mm', PLANETARY_LIMITS.rimThicknessMm, moduleDefault(params, DEFAULT_RIM_MODULES)),
+      ...helixFields(),
+      handedness: { ...handField(), label: 'Sun hand' },
+      carrier: {
+        kind: 'enum',
+        label: 'Carrier and pins',
+        default: true,
+        options: [
+          { value: true, label: 'Yes' },
+          { value: false, label: 'No' },
+        ],
+      },
+      pinDiameterMm: field('Pin diameter', 'mm', PLANETARY_LIMITS.pinDiameterMm, moduleDefault(params, DEFAULT_PIN_MODULES)),
+      carrierThicknessMm: field(
+        'Carrier thickness',
+        'mm',
+        PLANETARY_LIMITS.carrierThicknessMm,
+        thicknessMm === undefined ? {} : { default: thicknessMm / 2 }
+      ),
+      sunBoreMm: boreField('Sun bore'),
+      carrierBoreMm: boreField('Carrier bore'),
+    }
+  },
 })
 
 /** The helix angle or pitch plane aside, what a record may carry that no drag writes. */
@@ -402,4 +467,5 @@ export const GEAR_UI = Object.freeze({
     },
     (p) => `Worm pair ${p.wheelTeeth}:${p.starts}`
   ),
+  'gear.planetary': row('Planetary gear set', { ...PLANETARY_DEFAULTS }, (p) => `Planetary set ${p.sunTeeth}:${p.planetTeeth}`),
 })

@@ -59,6 +59,17 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### core-049 — Planetary gear set (2026-11-27 15:33)
+
+Driven on a production build at laptop width, and by `e2e/gears.e2e.js` on all nine projects. Every part is a closed
+mesh at 917 swept sets, and no pair of parts overlaps through 12 sun angles; what a screen cannot show is the print.
+The exported file has open edges and fuses the planets to the ring (`core-088`), so the print check waits on it.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | A printed set splits into its parts, assembles on its pins and turns | Owner | → `TODO/OWNER.md` X16. |
+| 2 | A placed set builds, refuses a bad planet count, steps its teeth and reloads | OK | Laptop Chromium, real mouse; `gears.e2e.js` on nine projects. |
+
 ### ui-057 — Gears in the Library and Inspector (2026-11-26 21:50 UTC)
 
 Driven here: touch placement and viewport navigation at 820 and 390 px (Chromium), grouping a gear and drilling into it, and a

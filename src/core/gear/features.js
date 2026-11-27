@@ -106,7 +106,8 @@ const FEATURES = Object.freeze({
  */
 export function shaftFeaturesOf(op, params) {
   const keys = GEAR_STRUCTURED_PARAMS[op]
-  if (keys === undefined) return null
+  // A planetary set's sun features are prefixed params this group does not draw.
+  if (keys === undefined || !Object.hasOwn(RECIPES, op)) return null
   return {
     boreFit: params.boreFit ?? '',
     boreAngleDeg: params.boreAngleDeg ?? 0,
