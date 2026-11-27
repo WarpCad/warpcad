@@ -24,7 +24,7 @@
  * @module core/kernel
  */
 
-import { add, combine, createGroup, isGroup, toGeom3 } from './group.js'
+import { add, combine, createGroup, isGroup, markSeparateParts, toGeom3 } from './group.js'
 import { boltSpecs } from './tables/bolt-specs.js'
 import { nutSpecs } from './tables/nut-specs.js'
 import { screwSpecs } from './tables/screw-specs.js'
@@ -456,7 +456,10 @@ export function evaluate(records, options = {}) {
         policy,
       })
       if (entry.resultId === undefined) {
-        value = expansion.group
+        // TODO/FIND-core-088: an assembly the recipe declares clear of itself (the gear sets) is
+        // marked here, the one place a composite's group is born, so an export writes its parts
+        // as separate shells. A group with no visible part is left as it is.
+        value = entry.separateParts === true && expansion.group.names.length > 0 ? markSeparateParts(expansion.group) : expansion.group
       } else {
         // TODO/core-037: a user part's answer is one record's value, parts intact — the
         // body it was captured from — not a group of whatever records happen to be named.

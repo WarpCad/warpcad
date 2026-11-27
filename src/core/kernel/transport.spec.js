@@ -250,3 +250,15 @@ describe('part colours survive the worker boundary (TODO/core-026)', () => {
     expect(back.colors).toEqual({})
   })
 })
+
+describe('separate parts cross the worker boundary (TODO/FIND-core-088)', () => {
+  it('a gear pair keeps its separate-parts mark through pack and unpack, alone and as a body, and a plain group gains none', () => {
+    const { byId } = evaluate([{ id: 'p', op: 'gear.pair', params: { driveTeeth: 12, pinionTeeth: 10, moduleMm: 1, thicknessMm: 3 } }])
+    const pair = /** @type {any} */ (byId.get('p'))
+    expect(pair.separateParts).toBe(true)
+    expect(/** @type {any} */ (unpackGeometry(roundTrip(packGeometry(pair)))).separateParts).toBe(true)
+    expect(/** @type {any} */ (unpackBodies(roundTrip(packBodies([{ id: 'p', name: 'Pair', geometry: pair }])))[0].geometry).separateParts).toBe(true)
+    const plain = add(createGroup('g'), primitives.cuboid({ size: [1, 1, 1] }), 'a')
+    expect('separateParts' in /** @type {any} */ (unpackGeometry(roundTrip(packGeometry(plain))))).toBe(false)
+  })
+})

@@ -109,6 +109,11 @@ holes cut out. A part marked [**Hidden by default**](selection-and-inspector.md#
 (a bolt's `tap`, say) stays out, exactly as it is on screen. A shape or part you hid only with the
 eye is still exported. A finished [sketch shape](sketch-mode.md) exports like any other solid.
 
+[Gear pairs and planetary sets](gears.md#printing-pairs-and-sets) are the exception: their parts
+are meant to be separate, so each is written as its own closed piece in the same file, and your
+slicer can split them. Hidden parts still stay out. If you merge a set with another body or cut a
+hole through it, it exports as one combined shape again. In glTF each piece is its own named mesh.
+
 ## The three formats
 
 | Format | File | Best for | Notes |

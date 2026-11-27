@@ -122,7 +122,7 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **Question:** A gear pair places with zero backlash (no play between the teeth) and the Inspector has no field to add any, unless an agent set one. Printed gears usually need some play to turn. Add a Backlash field to every gear?
 
-**Background:** The recipes already accept `backlashMm`; only the Library defaults and the Inspector leave it out. `ui-057` did not list it among the fields. Printing the pair in X15 shows whether zero play binds.
+**Background:** The recipes already accept `backlashMm`; only the Library defaults and the Inspector leave it out. `ui-057` did not list it among the fields. Printing the pair in X15 shows whether zero play binds. Since `core-088` a set exports as separate pieces, but at zero play the teeth touch, and a slicer may join two small gears (module 1 or less) at a point.
 
 **Options:**
 - **Add a Backlash field, default 0 (Recommended): one small task; nothing placed today changes.**
@@ -2926,7 +2926,7 @@ Needs printed parts, calipers or a real object. Print the files the item names, 
 
 `ui-057` #1 · printer · 10 min plus print · filed 2026-11-26
 
-**Steps:** 1. Drag **Gear pair** into the view and export it as STL. 2. Print both gears flat. 3. Put them on two pins 42 mm apart (the **Centre distance** the Inspector shows) and turn one by hand.
+**Steps:** 1. Drag **Gear pair** into the view and export it as STL. 2. In your slicer, split it into two objects, lay both flat and print. 3. Put them on two pins 42 mm apart (the **Centre distance** the Inspector shows) and turn one by hand.
 
 **Pass if:** they turn through a full revolution without binding. If they bind, say how much play they would need (this decides Q144).
 
@@ -2934,7 +2934,7 @@ Needs printed parts, calipers or a real object. Print the files the item names, 
 
 #### X16 · A printed planetary set assembles and turns
 
-`core-049` #1 · printer · 15 min plus print · filed 2026-11-27 · **waits on:** `core-088`
+`core-049` #1 · printer · 15 min plus print · filed 2026-11-27
 
 **Steps:** 1. Drag **Planetary gear set** into the view, set **Module** to `2` and keep the other sizes. 2. **File ▾ → Export**, STL. 3. Open it in your slicer and note any mesh repair warning. 4. Split it into separate objects (nine: sun, three planets, ring, carrier, three pins), lay each flat on the bed and print. 5. Push the pins into the carrier, put the sun and planets on, slide the ring round them and turn the sun with the ring held.
 

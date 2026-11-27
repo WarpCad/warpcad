@@ -106,3 +106,14 @@ describe('check_printability', () => {
     expect(tools.run(makeContext({ document: createDocument() }), 'check_printability', { ids: [] }).error).toMatch(/at least one/i)
   })
 })
+
+describe('check_printability on a gear assembly (TODO/FIND-core-088)', () => {
+  it('a gear pair is watertight: its parts are checked as the export writes them, not as their union', () => {
+    const document = createDocument()
+    const id = create(document, { op: 'gear.pair', positionMm: [0, 0, 0], params: { driveTeeth: 24, pinionTeeth: 18, moduleMm: 2, thicknessMm: 8 } })
+    const result = /** @type {any} */ (tools.run(makeContext({ document }), 'check_printability', { ids: [id] }))
+    expect(result.error).toBeUndefined()
+    expect(result.bodies[0]).toMatchObject({ id, watertight: true, openEdges: 0 })
+    expect(issuesOf(result, 'error').filter((/** @type {any} */ issue) => /watertight/i.test(issue.message))).toEqual([])
+  })
+})

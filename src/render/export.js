@@ -45,7 +45,9 @@
  *   sidecar `.bin` that is lost the first time someone moves the file.
  * - **One combined solid per body, several bodies in one file** — identical to STL and
  *   OBJ, so the three formats never disagree about what a body is. A Group-valued body
- *   is its `combine()`d solid, not its part shells.
+ *   is its `combine()`d solid, not its part shells — except an assembly whose parts never
+ *   interpenetrate (a gear set, `TODO/FIND-core-088`), which is one node per part, named
+ *   `"<body> / <part>"`, exactly the shells the STL holds (`solidsForExport`).
  * - **The file is in glTF's own space, not the document's.** The document is
  *   millimetres, Z-up; glTF is metres, Y-up. Feeding mm-Z-up straight through would open
  *   in every viewer a thousand times too large and lying on its back. The vertex data

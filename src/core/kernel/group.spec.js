@@ -17,15 +17,19 @@ import {
   drawnSolidOf,
   enlarge,
   fit,
+  hasSeparateParts,
   isGroup,
   localBoundsOf,
   mapGeometry,
+  mapParts,
+  markSeparateParts,
   mergeInto,
   mirror,
   mirrorRotationDeg,
   partMetaOf,
   pick,
   freePartName,
+  removePart,
   rememberCombined,
   renamePart,
   renamedPartProblem,
@@ -1636,5 +1640,60 @@ describe('drawnSolidOf: what a ghost draws (TODO/io-024)', () => {
     let group = add(createGroup('g'), primitives.cuboid({ size: [10, 10, 10] }), 'a')
     group = { ...group, holes: [primitives.cuboid({ size: [2, 2, 20] })] }
     expect(modeling.measurements.measureVolume(drawnSolidOf(/** @type {any} */ (group)))).toBeCloseTo(1000 - 40, 6)
+  })
+})
+
+describe('separate parts: an assembly whose parts never interpenetrate (TODO/FIND-core-088)', () => {
+  /** Two 4 mm cubes 10 mm apart, marked as an assembly. */
+  const pair = () =>
+    markSeparateParts(add(add(createGroup('pair'), small(), 'left'), transforms.translate([10, 0, 0], small()), 'right', { color: 0xff0000 }))
+
+  it('is unmarked unless a recipe marks it, and the mark needs a visible part and no holes', () => {
+    const plain = add(add(createGroup('pair'), small(), 'left'), transforms.translate([10, 0, 0], small()), 'right')
+    expect(hasSeparateParts(plain)).toBe(false)
+    expect(hasSeparateParts(pair())).toBe(true)
+    expect(hasSeparateParts(small())).toBe(false)
+    const allHidden = markSeparateParts(add(createGroup('h'), small(), 'only', { hidden: true }))
+    expect(hasSeparateParts(allHidden)).toBe(false)
+  })
+
+  it('marking keeps everything else: names, parts, colours, holes, meta — and the group is frozen', () => {
+    const plain = add(add(createGroup('pair'), small(), 'left', { meta: { role: 'piece' } }), big(), 'right', { color: 0x00ff00 })
+    const marked = markSeparateParts(plain)
+    expect(marked.names).toEqual(plain.names)
+    expect(marked.parts).toEqual(plain.parts)
+    expect(marked.colors).toEqual(plain.colors)
+    expect(marked.meta).toEqual(plain.meta)
+    expect(Object.isFrozen(marked)).toBe(true)
+    expect(plain.separateParts).toBeUndefined()
+  })
+
+  it('survives what keeps the parts apart: a move, a turn, a mirror, a snap, hiding, removing, renaming or picking parts', () => {
+    const group = pair()
+    const moved = translate(group, [1, 2, 3])
+    const turned = mapGeometry(group, (geometry) => transforms.rotateZ(0.3, geometry))
+    const reflected = mirror(group, 'x')
+    const snapped = snap(group, 'left', big(), 'x', 'outside+')
+    const hidden = setPartHidden(group, 'right', true)
+    const removed = removePart(group, 'right')
+    const renamed = renamePart(group, 'right', 'Right gear')
+    const picked = pick(group, 'left,right')
+    for (const value of [moved, turned, reflected, snapped, hidden, removed, renamed, picked]) {
+      expect(value.separateParts).toBe(true)
+    }
+    expect(renamed.colors['Right gear']).toEqual({ color: 0xff0000, alpha: 1 })
+  })
+
+  it('is dropped by anything that could make parts overlap or cut them: a new part, a merge, a hole, a part-keeping boolean', () => {
+    const group = pair()
+    expect(add(group, small(), 'third').separateParts).toBeUndefined()
+    expect(mergeInto(createGroup('scene'), group).separateParts).toBeUndefined()
+    expect(mergeInto(group, add(createGroup('other'), small(), 'x')).separateParts).toBeUndefined()
+    expect(addHole(group, small()).separateParts).toBeUndefined()
+    expect(mapParts(group, 'left', (geometry) => geometry).separateParts).toBeUndefined()
+  })
+
+  it('a marked group still combines to the union, as every other consumer expects', () => {
+    expect(measurements.measureVolume(combine(pair()))).toBeCloseTo(128, 6)
   })
 })

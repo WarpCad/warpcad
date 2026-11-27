@@ -84,6 +84,14 @@ const { geom3 } = modeling.geometries
  *   (`TODO/core-075`): a split's key part, or the bought hardware a piece needs. Present only
  *   when some part has an entry, so a group built before it existed is unchanged. Derived by
  *   the op that made the part at fold time — never stored in the project file.
+ * @property {true} [separateParts] The visible parts are an **assembly that never
+ *   interpenetrates** (`TODO/FIND-core-088`): a gear pair's two gears, a planetary set's nine
+ *   parts, printed as separate pieces. An export writes each part as its own shell instead of
+ *   unioning them: the union left open edges, and fused gears that touch at zero backlash. Only a recipe sets it, through the registry entry's
+ *   `separateParts` and {@link markSeparateParts}; nothing infers it from geometry. It survives
+ *   what cannot make two parts overlap (a move, turn or mirror of the whole body, hiding,
+ *   removing, renaming or picking parts) and every other rebuild drops it, falling back to the
+ *   union. Derived at fold time like `meta`, never stored in the project file.
  */
 
 /**
@@ -140,6 +148,17 @@ const { geom3 } = modeling.geometries
  */
 function metaField(meta) {
   return meta !== undefined && Object.keys(meta).length > 0 ? { meta: Object.freeze({ ...meta }) } : {}
+}
+
+/**
+ * `{ separateParts: true }` when `group` carries the mark (`TODO/FIND-core-088`), `{}` otherwise:
+ * spread by the rebuilds that keep it, so an unmarked group keeps exactly the shape it had.
+ *
+ * @param {{ separateParts?: true }} group
+ * @returns {{ separateParts?: true }}
+ */
+function separateField(group) {
+  return group.separateParts === true ? { separateParts: true } : {}
 }
 
 /**
@@ -584,6 +603,40 @@ export function hasNamedParts(value) {
 }
 
 /**
+ * The same group marked as an assembly whose parts never interpenetrate (`TODO/FIND-core-088`,
+ * {@link Group}'s `separateParts`). The fold calls this on a composite whose registry entry
+ * declares it; a recipe's author is the one who knows its parts are built clear of each other
+ * (the gear recipes prove it with an interference sweep). The parts object is shared, so a
+ * lazily combined part stays lazy.
+ *
+ * @param {Group} group
+ * @returns {Group}
+ */
+export function markSeparateParts(group) {
+  return Object.freeze({
+    name: group.name,
+    names: group.names,
+    parts: group.parts,
+    holes: group.holes,
+    colors: group.colors ?? NO_COLORS,
+    ...metaField(group.meta),
+    separateParts: true,
+  })
+}
+
+/**
+ * Whether an export may write a body's visible parts as separate shells rather than their union
+ * (`TODO/FIND-core-088`): a group marked {@link markSeparateParts}, with at least one visible part
+ * and no holes. Holes are subtracted from the union, so a group with any goes the union's way.
+ *
+ * @param {unknown} value
+ * @returns {value is Group}
+ */
+export function hasSeparateParts(value) {
+  return isGroup(value) && value.separateParts === true && value.names.length > 0 && value.holes.length === 0
+}
+
+/**
  * Reduce a solid *or* a group to a single solid. A group collapses via
  * {@link combine}, matching `jscad-utils`, where handing a `Group` to something that
  * wanted geometry implicitly combined it.
@@ -593,6 +646,24 @@ export function hasNamedParts(value) {
  */
 export function toGeom3(value) {
   return isGroup(value) ? combine(value) : value
+}
+
+/**
+ * The solids an export writes for one body's geometry, before repair (`TODO/FIND-core-088`): each
+ * visible part of an assembly whose parts never interpenetrate ({@link hasSeparateParts}), named,
+ * in part order; otherwise the one combined solid ({@link toGeom3}), unnamed. The one definition
+ * `src/core/export.js` writes from and `check_printability` judges, so the check sees the shells
+ * the file will hold. It lives here rather than in `export.js` so a reader of it does not import
+ * the serializers.
+ *
+ * @param {Geom3 | Group} value
+ * @returns {{ part?: string, solid: Geom3 }[]}
+ * @throws {Error} When the value cannot be reduced to a solid (`combine` on a group with no
+ *   visible part, say).
+ */
+export function exportSolidsOf(value) {
+  if (hasSeparateParts(value)) return value.names.map((part) => ({ part, solid: value.parts[part] }))
+  return [{ solid: toGeom3(value) }]
 }
 
 /**
@@ -1002,6 +1073,7 @@ export function pick(group, pieces) {
     holes: group.holes,
     colors: Object.freeze(colors),
     ...metaField(filterMeta(group.meta, (name) => names.includes(name))),
+    ...separateField(group),
   })
 }
 
@@ -1051,6 +1123,7 @@ export function removePart(value, partName) {
     holes: value.holes,
     colors: Object.freeze(colors),
     ...metaField(filterMeta(value.meta, (name) => name !== partName)),
+    ...separateField(value),
   })
 }
 
@@ -1101,6 +1174,7 @@ export function setPartHidden(value, partName, hidden) {
         holes: value.holes,
         colors: value.colors,
         ...metaField(value.meta),
+        ...separateField(value),
       })
     )
   )
@@ -1200,6 +1274,7 @@ export function renamePart(value, partName, to) {
         holes: value.holes,
         colors: Object.freeze(colors),
         ...metaField(meta),
+        ...separateField(value),
       })
     )
   )
@@ -1240,6 +1315,9 @@ export function mapGeometry(value, fn) {
       holes: Object.freeze(value.holes.map(fn)),
       colors: value.colors ?? NO_COLORS,
       ...metaField(value.meta),
+      // Kept (`TODO/FIND-core-088`): every caller maps one rigid motion or reflection over the
+      // whole body, which cannot make two parts overlap. A caller that could must not use this.
+      ...separateField(value),
     })
   )
 }
@@ -1289,6 +1367,7 @@ export function translate(group, vectorMm) {
     holes: Object.freeze(group.holes.map((hole) => transforms.translate(vectorMm, hole))),
     colors: group.colors ?? NO_COLORS,
     ...metaField(group.meta),
+    ...separateField(group),
   })
 }
 

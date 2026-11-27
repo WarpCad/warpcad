@@ -20,7 +20,7 @@
  */
 
 import { buildVolumeVector } from '../../core/buildVolume.js'
-import { toGeom3 } from '../../core/kernel/group.js'
+import { exportSolidsOf } from '../../core/kernel/group.js'
 import { analyseGeometry, wallThickness } from '../../core/kernel/measure.js'
 import { makeWatertight, openEdgesOf } from '../../core/kernel/watertight.js'
 import { IDS_SCHEMA } from './measure.js'
@@ -138,7 +138,10 @@ export function createPrintabilityTool() {
         const [min, max] = analysis.bounds
         const size = /** @type {Vec3} */ ([max[0] - min[0], max[1] - min[1], max[2] - min[2]])
 
-        const open = openEdgesOf(makeWatertight(toGeom3(body.geometry)))
+        // The shells the export writes (`TODO/FIND-core-088`): a gear set's parts one by one, not
+        // their union, whose open edges the file never has.
+        const shells = exportSolidsOf(body.geometry).map(({ solid }) => openEdgesOf(makeWatertight(solid)))
+        const open = { openEdges: shells.reduce((sum, shell) => sum + shell.openEdges, 0), where: shells.flatMap((shell) => shell.where) }
         if (open.openEdges > 0) {
           issues.push({
             severity: 'error',

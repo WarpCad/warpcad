@@ -4,7 +4,10 @@ import modeling from '@jscad/modeling'
 
 import { evaluate } from './kernel/index.js'
 import { policyFor } from './kernel/tessellation.js'
-import { add, boundsOf, createGroup, volumeOf } from './kernel/group.js'
+import { add, addHole, boundsOf, createGroup, hasSeparateParts, isGroup, markSeparateParts, setPartHidden, volumeOf } from './kernel/group.js'
+import { createDocument } from './document.js'
+import { libraryRow, recordsForDrop } from './library.js'
+import { parseProject, serializeProject } from './project.js'
 import {
   EXPORT_FORMATS,
   ExportError,
@@ -12,6 +15,7 @@ import {
   exportFilename,
   resolveExportScope,
   slugifyName,
+  solidsForExport,
 } from './export.js'
 
 const { primitives, geometries } = modeling
@@ -682,5 +686,264 @@ describe('exportBodies — refusals, by name', () => {
   it('refuses an unknown format', () => {
     // @ts-expect-error deliberately not an ExportFormat
     expect(() => exportBodies([body('Cube 1', cube10())], 'step')).toThrow(/unknown export format "step"/)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// TODO/FIND-core-088: a gear assembly's parts are written as separate closed shells.
+// ---------------------------------------------------------------------------
+
+/**
+ * Parse an ASCII STL's `vertex` lines, three to a facet.
+ *
+ * @param {Uint8Array} bytes
+ * @returns {number[][][]}
+ */
+function parseAsciiStl(bytes) {
+  const corners = [...new TextDecoder().decode(bytes).matchAll(/vertex\s+(\S+)\s+(\S+)\s+(\S+)/g)].map((match) =>
+    [match[1], match[2], match[3]].map(Number)
+  )
+  expect(corners.length % 3).toBe(0)
+  const triangles = []
+  for (let index = 0; index < corners.length; index += 3) triangles.push(corners.slice(index, index + 3))
+  return triangles
+}
+
+/**
+ * Separate shells in a triangle soup, as a reader that welds corners **by position** sees them:
+ * corners closer than `weldMm` (by rounding) become one vertex, and triangles sharing a vertex
+ * are one shell. A slicer that splits a file into objects does exactly this, so two parts that
+ * shared even one corner would come out as one object here.
+ *
+ * @param {number[][][]} triangles
+ * @param {number} [weldMm]
+ * @returns {number}
+ */
+function shellsOf(triangles, weldMm = 1e-3) {
+  /** @param {number[]} vertex */
+  const key = (vertex) => vertex.map((value) => Math.round(value / weldMm)).join(',')
+  /** @type {Map<string, string>} */
+  const parent = new Map()
+  /** @param {string} id @returns {string} */
+  const find = (id) => {
+    let root = id
+    while (parent.get(root) !== root) root = /** @type {string} */ (parent.get(root))
+    parent.set(id, root)
+    return root
+  }
+  for (const triangle of triangles) {
+    const ids = triangle.map(key)
+    for (const id of ids) if (!parent.has(id)) parent.set(id, id)
+    parent.set(find(ids[0]), find(ids[1]))
+    parent.set(find(ids[1]), find(ids[2]))
+  }
+  return new Set([...parent.keys()].map(find)).size
+}
+
+/**
+ * The same open-edge reading as {@link openEdges}, with every corner first snapped to a
+ * `weldMm` grid (a coarser weld than its own 1e-3 mm).
+ *
+ * @param {number[][][]} triangles
+ * @param {number} weldMm
+ * @returns {number}
+ */
+function openEdgesWelded(triangles, weldMm) {
+  return openEdges(triangles.map((triangle) => triangle.map((vertex) => vertex.map((value) => Math.round(value / weldMm) * weldMm))))
+    .open
+}
+
+describe('exportBodies — a gear assembly writes each part as its own closed shell (core-088)', () => {
+  /** @type {Map<string, any>} */
+  const folded = new Map()
+
+  /**
+   * A Library row's defaults (plus `params`), placed as a drop places it: the recipe record and
+   * a trailing `transform.translate` off the origin.
+   *
+   * @param {string} op
+   * @param {Record<string, unknown>} [params]
+   * @param {any[]} [more] Records after the drop; the last one's value is returned.
+   * @returns {any}
+   */
+  function placed(op, params = {}, more = []) {
+    const cacheKey = JSON.stringify([op, params, more])
+    if (!folded.has(cacheKey)) {
+      const records = [
+        { id: 'g', op, params: { ...libraryRow(op).defaults, ...params } },
+        { id: 'g-drop', op: 'transform.translate', target: 'g', params: { vector: [37.3, -12.9, 4] } },
+        ...more,
+      ]
+      const { byId } = evaluate(records)
+      folded.set(cacheKey, byId.get(records[records.length - 1].id))
+    }
+    return folded.get(cacheKey)
+  }
+
+  /**
+   * @param {any} geometry
+   * @param {'stl' | 'obj' | 'ascii'} [format]
+   * @returns {number[][][]}
+   */
+  function written(geometry, format = 'stl') {
+    const result = exportBodies([body('Assembly 1', geometry)], format === 'ascii' ? 'stl' : format, { ascii: format === 'ascii' })
+    const triangles = format === 'stl' ? parseBinaryStl(result.bytes).triangles : format === 'ascii' ? parseAsciiStl(result.bytes) : parseObj(result.bytes).triangles
+    expect(triangles.length).toBe(result.triangleCount)
+    return triangles
+  }
+
+  /** @param {any} group @returns {number} */
+  const partVolumes = (group) => group.names.reduce((/** @type {number} */ sum, /** @type {string} */ name) => sum + volumeOf(group.parts[name]), 0)
+
+  // Measured before the fix (open edges / shells as exported): 196 / 2, 384 / 6, 704 / 2, 216 / 9,
+  // 0 / 2, 0 / 2. The planetary row had three planets fused to the ring.
+  /** @type {[string, string, Record<string, unknown>, number][]} */
+  const assemblies = [
+    ['the gear pair', 'gear.pair', {}, 2],
+    ['the planetary set', 'gear.planetary', {}, 9],
+    ['the planetary set without a carrier', 'gear.planetary', { carrier: false }, 5],
+    ['the planetary set at 0.2 mm backlash', 'gear.planetary', { backlashMm: 0.2 }, 9],
+    ['the worm pair', 'gear.wormPair', {}, 2],
+    ['the bevel pair', 'gear.bevelPair', {}, 2],
+  ]
+  for (const [label, op, params, shells] of assemblies) {
+    it(`writes ${label} at its Library defaults as ${shells} closed shells, one per part`, () => {
+      const geometry = placed(op, params)
+      expect(hasSeparateParts(geometry)).toBe(true)
+      const triangles = written(geometry)
+      expect(openEdges(triangles).open, 'undirected edges not used by exactly two faces').toBe(0)
+      expect(unmatchedEdges(triangles)).toBe(0)
+      expect(shellsOf(triangles)).toBe(shells)
+      // Every part, whole: the shells' volumes add up to the parts', not to their union.
+      expect(signedVolume(triangles) / partVolumes(geometry)).toBeCloseTo(1, 4)
+      expect(degenerateTriangles(triangles)).toBe(0)
+    })
+  }
+
+  it('keeps zero-backlash gears apart when a reader welds corners by position, even at 0.01 mm', () => {
+    // At zero backlash the flanks touch. If touching shells shared a corner, a reader that welds
+    // by position would join them into one object, or find an edge used by four faces.
+    const triangles = written(placed('gear.planetary'))
+    for (const weldMm of [1e-3, 1e-2]) {
+      expect(shellsOf(triangles, weldMm), `shells welded at ${weldMm} mm`).toBe(9)
+      expect(openEdgesWelded(triangles, weldMm), `open edges welded at ${weldMm} mm`).toBe(0)
+    }
+  })
+
+  for (const format of /** @type {const} */ (['ascii', 'obj'])) {
+    it(`writes the planetary set the same way as ${format === 'ascii' ? 'an ASCII STL' : 'an OBJ'}`, () => {
+      const triangles = written(placed('gear.planetary'), format)
+      expect(openEdges(triangles).open).toBe(0)
+      expect(shellsOf(triangles)).toBe(9)
+    })
+  }
+
+  it('still unions a group whose parts overlap: two cubes come out as one closed shell', () => {
+    let group = createGroup('bracket')
+    group = add(group, primitives.cuboid({ size: [10, 10, 10] }), 'base')
+    group = add(group, primitives.cuboid({ size: [10, 10, 10], center: [5, 0, 0] }), 'arm')
+    expect(hasSeparateParts(group)).toBe(false)
+    const triangles = written(group)
+    expect(shellsOf(triangles)).toBe(1)
+    expect(openEdges(triangles).open).toBe(0)
+    expect(signedVolume(triangles) / 1500).toBeCloseTo(1, 4)
+  })
+
+  it('keeps the parts separate after the body is turned and mirrored', () => {
+    const geometry = placed('gear.planetary', {}, [
+      { id: 'turned', op: 'transform.rotate', target: 'g-drop', params: { angles: [30, 0, 45], center: [10, 0, 0] } },
+      { id: 'mirrored', op: 'transform.mirror', target: 'turned', params: { axis: 'x' } },
+    ])
+    const triangles = written(geometry)
+    expect(shellsOf(triangles)).toBe(9)
+    expect(openEdges(triangles).open).toBe(0)
+  })
+
+  it('leaves a hidden part out, and with all but one part hidden writes that part alone', () => {
+    const noCarrier = placed('gear.planetary', {}, [
+      { id: 'hidden', op: 'group.setPartHidden', target: 'g-drop', params: { part: 'carrier', hidden: true } },
+    ])
+    expect(shellsOf(written(noCarrier))).toBe(8)
+
+    const parts = ['sun', 'planet-1', 'planet-2', 'planet-3', 'carrier', 'pins']
+    const sunAndRing = placed(
+      'gear.planetary',
+      {},
+      parts.slice(1).map((part, index) => ({
+        id: `hide-${index}`,
+        op: 'group.setPartHidden',
+        target: index === 0 ? 'g-drop' : `hide-${index - 1}`,
+        params: { part, hidden: true },
+      }))
+    )
+    expect(sunAndRing.names).toEqual(['sun', 'ring'])
+    const onlySun = setPartHidden(sunAndRing, 'ring', true)
+    const triangles = written(onlySun)
+    expect(shellsOf(triangles)).toBe(1)
+    expect(openEdges(triangles).open).toBe(0)
+    expect(signedVolume(triangles) / volumeOf(onlySun.parts.sun)).toBeCloseTo(1, 4)
+  })
+
+  it('goes back to the union once the assembly is merged with a body that overlaps it', () => {
+    // A cube through the drive gear: separate shells would leave the two interpenetrating.
+    const merged = placed('gear.pair', {}, [
+      { id: 'cube', op: 'primitive.cuboid', params: { size: [10, 10, 30], center: [37.3, -12.9, 4] } },
+      { id: 'm', op: 'group.merge', target: 'g-drop', operands: ['cube'], params: { members: [{}, { name: 'block' }] } },
+    ])
+    expect(hasSeparateParts(merged)).toBe(false)
+    const triangles = written(merged)
+    expect(signedVolume(triangles) / volumeOf(merged)).toBeCloseTo(1, 3)
+    expect(signedVolume(triangles)).toBeLessThan(partVolumes(merged) - 1)
+  })
+
+  it('goes back to the union once a hole is added', () => {
+    const pair = placed('gear.pair')
+    const holed = addHole(pair, primitives.cylinder({ radius: 2, height: 40, center: [37.3, -12.9, 4] }))
+    expect(hasSeparateParts(holed)).toBe(false)
+    expect(signedVolume(written(holed)) / volumeOf(holed)).toBeCloseTo(1, 3)
+  })
+
+  it('is a solid like any other once a boolean consumes it', () => {
+    const cut = placed('gear.pair', {}, [
+      { id: 'tool', op: 'primitive.cuboid', params: { size: [4, 4, 40], center: [37.3, -12.9, 4] } },
+      { id: 'cut', op: 'boolean.subtract', target: 'g-drop', operands: ['tool'] },
+    ])
+    expect(isGroup(cut)).toBe(false)
+    expect(shellsOf(written(cut))).toBe(2)
+  })
+
+  it('a planetary set dropped from the Library, saved and loaded again, still exports as 9 shells', () => {
+    const document = createDocument({ foldCache: null })
+    for (const record of recordsForDrop('gear.planetary', { x: 20, y: 10 }, document)) document.append(record, { origin: 'local' })
+    const parsed = parseProject(serializeProject(document))
+    const fresh = createDocument({ foldCache: null })
+    fresh.loadEntries(parsed.entries, parsed.rollbackAt, parsed.resolution, parsed)
+    const [loaded] = fresh.bodies()
+    const triangles = parseBinaryStl(exportBodies([loaded], 'stl').bytes).triangles
+    expect(shellsOf(triangles)).toBe(9)
+    expect(openEdges(triangles).open).toBe(0)
+  })
+
+  it('refuses a separate-parts body whose every part is empty, by name; one empty part is left out', () => {
+    const empty = geometries.geom3.create()
+    const ghosts = markSeparateParts(add(add(createGroup('ghosts'), empty, 'a'), empty, 'b'))
+    let caught
+    try {
+      exportBodies([body('Ghost Pair', ghosts)], 'stl')
+    } catch (error) {
+      caught = error
+    }
+    expect(caught).toBeInstanceOf(ExportError)
+    expect(/** @type {ExportError} */ (caught).code).toBe('empty-geometry')
+    expect(/** @type {ExportError} */ (caught).bodyName).toBe('Ghost Pair')
+
+    const half = markSeparateParts(add(add(createGroup('half'), cube10(), 'a'), empty, 'b'))
+    const triangles = written(half)
+    expect(triangles).toHaveLength(12)
+  })
+
+  it('names each part after its body for a reader that keeps names (solidsForExport)', () => {
+    const entries = solidsForExport([body('Gear pair 24:18', placed('gear.pair')), body('Cube 1', cube10())])
+    expect(entries.map((entry) => entry.name)).toEqual(['Gear pair 24:18 / drive', 'Gear pair 24:18 / pinion', 'Cube 1'])
   })
 })

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { test, expect } from '@playwright/test'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 /**
@@ -373,6 +373,57 @@ test('a planetary set reads its ring and ratios, and refuses a count that will n
   await expect(page.getByTestId('gear-readout-pitchDiameter')).toHaveText('36 mm')
   await expect(page.getByTestId('gear-readout-ringTeeth')).toHaveCount(0)
 })
+
+/**
+ * Read a binary STL: how many separate closed pieces it holds, and how many edges are not
+ * matched by a neighbour (corners welded at 0.001 mm).
+ *
+ * @param {Buffer} bytes
+ */
+function stlShells(bytes) {
+  const parent = new Map()
+  const find = (/** @type {string} */ key) => {
+    while (parent.get(key) !== key) {
+      parent.set(key, parent.get(parent.get(key)))
+      key = parent.get(key)
+    }
+    return key
+  }
+  const edges = new Map()
+  const corners = []
+  for (let i = 0; i < bytes.readUInt32LE(80); i++) {
+    const keys = [0, 1, 2].map((v) => [0, 1, 2].map((c) => bytes.readFloatLE(84 + i * 50 + 12 + v * 12 + c * 4).toFixed(3)).join(','))
+    for (const key of keys) if (!parent.has(key)) parent.set(key, key)
+    parent.set(find(keys[1]), find(keys[0]))
+    parent.set(find(keys[2]), find(keys[0]))
+    corners.push(keys[0])
+    for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) {
+      if (keys[a] !== keys[b]) edges.set(`${keys[a]}>${keys[b]}`, (edges.get(`${keys[a]}>${keys[b]}`) ?? 0) + 1)
+    }
+  }
+  let open = 0
+  for (const [edge, count] of edges) {
+    if ((edges.get(edge.split('>').reverse().join('>')) ?? 0) !== count) open++
+  }
+  return { shells: new Set(corners.map(find)).size, open }
+}
+
+for (const { op, pieces } of [
+  { op: 'gear.planetary', pieces: 9 },
+  { op: 'gear.pair', pieces: 2 },
+]) {
+  test(`a placed ${op} exports as ${pieces} separate closed pieces (core-088)`, async ({ page }) => {
+    await placeGear(page, { op, fx: 0.5, fy: 0.3 })
+    await expectBodyCount(page, 1)
+    await closeLibrary(page)
+    await page.getByTestId('file-menu-button').click()
+    await page.getByTestId('file-export').click()
+    await expect(page.getByTestId('export-popover')).toBeVisible()
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-commit').click()])
+    const path = await download.path()
+    expect(stlShells(readFileSync(path))).toEqual({ shells: pieces, open: 0 })
+  })
+}
 
 test('the first drag of a gear after dismissing the Align popover with Escape places it (ui-053)', async ({ page }) => {
   await placeGear(page, { op: SPUR, fx: 0.35, fy: 0.3 })

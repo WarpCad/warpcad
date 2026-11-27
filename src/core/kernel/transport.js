@@ -43,7 +43,8 @@
  * - **Anything the export path does not read.** A group travels as its parts, its
  *   visible `names` and its `holes`, because that is exactly what `combine()` uses —
  *   plus its per-part `colors` (TODO/core-026), which cost a few bytes and are the one
- *   piece of recipe intent that would otherwise be lost silently at this boundary.
+ *   piece of recipe intent that would otherwise be lost silently at this boundary — and its
+ *   `separateParts` mark (`TODO/FIND-core-088`), which decides whether the export unions it.
  *
  * Framework-free and DOM-free: this module runs identically on the main thread and
  * inside the worker, which is what lets a unit test mock the boundary without a real
@@ -98,6 +99,8 @@ const { geometries } = modeling
  *   (TODO/core-026). Optional so a message packed before it existed still unpacks.
  * @property {Record<string, import('./group.js').PartMeta>} [meta] Part metadata
  *   (TODO/core-075): which parts are split keys, what to buy. Absent when there is none.
+ * @property {true} [separateParts] An assembly whose parts never interpenetrate
+ *   (`TODO/FIND-core-088`), so the export worker writes them as separate shells. Absent when unset.
  * @property {{ parts: Record<string, PackedPlanes>, holes: PackedPlanes[] }} [planes] Every
  *   polygon's plane (`TODO/core-079`), only when packed with `{ planes: true }`.
  */
@@ -365,6 +368,8 @@ function* packGeometrySteps(geometry, withPlanes, chunk) {
       colors: { ...geometry.colors },
       // Plain data (TODO/core-075): Print pieces needs it on the worker side.
       ...(geometry.meta === undefined ? {} : { meta: JSON.parse(JSON.stringify(geometry.meta)) }),
+      // TODO/FIND-core-088: the export worker reads it to decide shells vs. union.
+      ...(geometry.separateParts === true ? { separateParts: true } : {}),
     }
     if (withPlanes) packed.planes = { parts: partPlanes, holes: holes.map((hole) => /** @type {PackedPlanes} */ (hole.planes)) }
     return packed
@@ -427,6 +432,7 @@ export function unpackGeometry(packed) {
       // A packed group from before TODO/core-026 has no colours; it comes back uncoloured.
       colors: { ...(packed.colors ?? {}) },
       ...(packed.meta === undefined ? {} : { meta: { ...packed.meta } }),
+      ...(packed.separateParts === true ? { separateParts: true } : {}),
     }
   }
   return unpackSolid(packed.polygons, packed.planes)

@@ -36,6 +36,16 @@
  *   holes subtracted, i.e. exactly `combine()`. That is the object a person would
  *   print, and it is what every other consumer of a Group-as-geometry already gets. A
  *   hidden part stays out, as it does everywhere else.
+ * - **Except an assembly whose parts never interpenetrate** (`TODO/FIND-core-088`): a group the
+ *   fold marked `separateParts` (a gear pair, a planetary set — see `group.js`'s
+ *   `hasSeparateParts` and `exportSolidsOf`) exports as **one shell per visible part**, in
+ *   part order, in the same file. Measured on the Library's gear sets, the union left 196-704 open edges after repair and
+ *   fused zero-backlash gears that touch into one shell (a planetary set came out as 6 shells, not
+ *   9), while each part on its own closes. The mark is a recipe's declaration, not a geometric
+ *   test: an exact pairwise intersection cost 0.1-0.35 s a body and still found a 0.0017 mm³
+ *   tessellation sliver on the default planetary set, the very body that needs the fix. Every
+ *   unmarked group, and any marked one that gained a hole or was merged with another body, is
+ *   still unioned.
  * - **Nothing is silently empty.** No bodies, or a body that tessellates to zero
  *   triangles, is refused with an {@link ExportError} that names the body; so is a
  *   body whose geometry cannot be reduced to a solid.
@@ -60,7 +70,7 @@
 import stlSerializer from '@jscad/stl-serializer'
 import objSerializer from '@jscad/obj-serializer'
 
-import { toGeom3 } from './kernel/group.js'
+import { exportSolidsOf } from './kernel/group.js'
 import { makeWatertight } from './kernel/watertight.js'
 
 /** @typedef {import('@jscad/modeling').geometries.geom3.Geom3} Geom3 */
@@ -199,8 +209,21 @@ export function resolveExportScope(bodies, selectedIds) {
 }
 
 /**
- * Reduce each body to one solid and validate it, in order. Shared with
- * `src/render/export.js` so glTF refuses exactly what STL and OBJ refuse.
+ * @param {Geom3 | undefined} solid
+ * @returns {boolean} It has a polygon with at least three corners.
+ */
+function hasTriangles(solid) {
+  return solid !== undefined && Array.isArray(solid.polygons) && solid.polygons.some((polygon) => polygon.vertices.length >= 3)
+}
+
+/**
+ * Reduce each body to the solids it exports as and validate them, in order: one combined solid per
+ * body, or one per part of an assembly whose parts never interpenetrate (`group.js`'s
+ * `exportSolidsOf`, `TODO/FIND-core-088`), named `"<body> / <part>"`. Shared with `src/render/export.js` so glTF
+ * refuses exactly what STL and OBJ refuse, and writes the same shells.
+ *
+ * An assembly's part with no triangles is left out, as the union would have absorbed it; an
+ * assembly with none at all is refused like any empty body.
  *
  * @param {readonly ExportBody[]} bodies
  * @returns {{ name: string, solid: Geom3 }[]}
@@ -210,26 +233,27 @@ export function solidsForExport(bodies) {
   if (bodies.length === 0) {
     throw new ExportError('nothing-to-export', 'Nothing to export — the scene has no bodies')
   }
-  return bodies.map((body) => {
-    /** @type {Geom3} */
-    let solid
+  return bodies.flatMap((body) => {
+    /** @type {{ part?: string, solid: Geom3 }[]} */
+    let shells
     try {
-      solid = toGeom3(body.geometry)
+      shells = exportSolidsOf(body.geometry)
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error)
       throw new ExportError('evaluation-failed', `Cannot export "${body.name}": ${reason}`, body.name)
     }
-    if (!solid || !Array.isArray(solid.polygons)) {
+    if (shells.some(({ solid }) => !solid || !Array.isArray(solid.polygons))) {
       throw new ExportError('evaluation-failed', `Cannot export "${body.name}": it has no solid geometry`, body.name)
     }
-    if (!solid.polygons.some((polygon) => polygon.vertices.length >= 3)) {
+    const written = shells.filter(({ solid }) => hasTriangles(solid))
+    if (written.length === 0) {
       throw new ExportError(
         'empty-geometry',
         `Cannot export "${body.name}": it has no triangles, so the file would be empty`,
         body.name
       )
     }
-    return { name: body.name, solid }
+    return written.map(({ part, solid }) => ({ name: part === undefined ? body.name : `${body.name} / ${part}`, solid }))
   })
 }
 

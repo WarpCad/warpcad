@@ -387,6 +387,12 @@ const SCREEN_LABELS = Object.freeze({
  *   value is the expansion's record with this id — un-combined, parts intact — rather than
  *   the group of its *named* records. A user part is a captured body's lineage, whose
  *   answer is its terminal record's value; the built-in recipes leave this unset.
+ * @property {true} [separateParts] Composite ops only (`TODO/FIND-core-088`): the recipe builds
+ *   its named parts clear of each other — they may touch, never interpenetrate — so the fold
+ *   marks its group (`group.js`'s `markSeparateParts`) and an export writes each part as its own
+ *   shell instead of their union. A **declaration by the recipe's author**, never inferred from
+ *   geometry: set it only where a spec proves the parts clear (the gear assemblies' interference
+ *   sweeps), and never on a recipe whose parts overlap on purpose (a bolt's head and thread).
  * @property {Readonly<Record<string, NumberParamSchema>>} [paramSchema] Runtime composites
  *   only (`TODO/ui-055`): the numbers a user part exposes, which is what lets the Inspector
  *   show them as fields and `paramEdit.js` validate an edit — the same path the built-in
@@ -480,15 +486,24 @@ function subPartNative(operandCount, build) {
  * @param {0 | 1 | '2+'} operandCount
  * @param {Recipe} recipe
  * @param {OpUi} [ui] Catalogue metadata; see {@link OpUi} and `src/core/library.js`.
+ * @param {{ separateParts?: boolean }} [options] `separateParts`: see {@link RegistryEntry}.
  * @returns {RegistryEntry}
  */
-function composite(operandCount, recipe, ui) {
-  return Object.freeze(
-    ui
-      ? { kind: 'composite', operandCount, recipe, ui: Object.freeze(ui) }
-      : { kind: 'composite', operandCount, recipe }
-  )
+function composite(operandCount, recipe, ui, options = {}) {
+  return Object.freeze({
+    kind: 'composite',
+    operandCount,
+    recipe,
+    ...(ui ? { ui: Object.freeze(ui) } : {}),
+    ...(options.separateParts === true ? { separateParts: /** @type {true} */ (true) } : {}),
+  })
 }
+
+/**
+ * The options of a composite whose parts never interpenetrate (`TODO/FIND-core-088`): see
+ * {@link RegistryEntry}'s `separateParts`.
+ */
+const ASSEMBLY = Object.freeze({ separateParts: true })
 
 /**
  * The two operands a `group.*` op needs: the thing being moved, then the thing it is
@@ -2651,7 +2666,9 @@ export const registry = Object.freeze({
   'gear.rack': composite(0, rack, GEAR_UI['gear.rack']),
   // TODO/core-044: two gear.spur records meshed by `src/core/gear/mesh.js` — the pinion turned
   // to the mesh phase and moved one centre distance along +X, parts `drive` and `pinion`.
-  'gear.pair': composite(0, pair, GEAR_UI['gear.pair']),
+  // TODO/FIND-core-088: this and the three assemblies below are `separateParts` — their parts are
+  // meshed clear of each other (`mesh.js`), so an export writes one shell per part, not a union.
+  'gear.pair': composite(0, pair, GEAR_UI['gear.pair'], ASSEMBLY),
   // TODO/core-045: a straight bevel gear — `profile.gear` kind `bevel` (the large-end section)
   // → `profile.extrudeToApex`, apex at the origin, plus hidden `bore`, `pitchCone` and `apex`.
   // `core-046` places a pair.
@@ -2659,18 +2676,18 @@ export const registry = Object.freeze({
   // TODO/core-046: two gear.bevel records meshed by `src/core/gear/mesh.js` — apexes on the
   // origin, the pinion turned to the mesh phase and stood up Σ about +Y; parts `drive` and
   // `pinion`.
-  'gear.bevelPair': composite(0, bevelPair, GEAR_UI['gear.bevelPair']),
+  'gear.bevelPair': composite(0, bevelPair, GEAR_UI['gear.bevelPair'], ASSEMBLY),
   // TODO/core-047: the worm (`profile.gear` kind `worm` → `profile.extrudeLinear` with
   // `leadMm` → centre, plus hidden `bore` and `pitch`), its non-throated wheel (a helical
   // `gear.spur` at the worm's lead angle — gear.spur's records), and the pair placed by
   // `src/core/gear/mesh.js`'s crossed-axis rules, parts `wheel` and `worm`.
   'gear.worm': composite(0, worm, GEAR_UI['gear.worm']),
   'gear.wormWheel': composite(0, wormWheel, GEAR_UI['gear.wormWheel']),
-  'gear.wormPair': composite(0, wormPair, GEAR_UI['gear.wormPair']),
+  'gear.wormPair': composite(0, wormPair, GEAR_UI['gear.wormPair'], ASSEMBLY),
   // TODO/core-049: a sun, N planets, a ring of S + 2P teeth and an optional carrier plate with
   // pins, counts and phases from `src/core/gear/planetary.js` (equal spacing, the nearest valid
   // set in the error); parts `sun`, `planet-1…N`, `ring`, `carrier`, `pins`.
-  'gear.planetary': composite(0, planetary, GEAR_UI['gear.planetary']),
+  'gear.planetary': composite(0, planetary, GEAR_UI['gear.planetary'], ASSEMBLY),
 
   // Deliberately absent, and not an oversight — TODO/core-003 spiked this:
   //

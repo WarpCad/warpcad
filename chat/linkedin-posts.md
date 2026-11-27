@@ -5686,3 +5686,18 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** hardest gear arrangement to get right by hand, ring count fixed by sun and planets, even planet spacing → `TODO/done/core-049-planetary-gear-set.md` Goal section; tooth-count refusal with nearest set → `src/core/gear/planetary.js` header; overlap under 0.0001 mm³ at 12 sun positions on straight teeth → `src/core/kernel/recipes/gear.planetary.spec.js` expectClear (line 236), unit 10,546 passed this session; export unions parts, leaves open edges though each part is closed and joins the planets to the ring → `TODO/FIND-core-088-group-export-union-leaves-open-edges.md` table and Problem text; no printed set → this session's record (nothing printed)
 **To Add:** none
+
+---
+
+## 2026-11-27T20:40:42Z — WarpCad gear sets export as separate closed pieces
+
+**Post:** WarpCad now exports a gear pair or a planetary set as separate pieces, one closed shell per part, instead of one merged solid. The merged export left open edges (196 on a gear pair and 384 on a planetary set, counted in the STL bytes before the fix) and fused the planets to the ring at zero backlash, so a planetary set came out as six shells, not nine.
+
+The fix is a declaration, not a geometric test. A recipe marks its parts as non-overlapping, and export writes one shell per visible part into the same file. I rejected an exact pairwise intersection test because it took 0.1 to 0.35 seconds per body and still found a sliver on the default planetary set. Groups that were merged or cut with a hole still get the union, and that case is filed as core-089.
+
+On a sweep of exported files at Normal resolution, 840 planetary sets and 192 gear pairs had zero open edges and the expected shell count. I have not opened one in a third-party slicer, and nothing has been printed. Built with Claude Code, reviewed by me.
+**Links:** [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #Geometry #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** open edges 196 gear pair and 384 planetary before the fix, 0 after → `TODO/done/core-088-group-export-union-leaves-open-edges.md` header, read from STL bytes this session; six shells instead of nine at zero backlash → same TODO, Problem section; declaration, not a geometric test, and 0.1-0.35 s and 0.0017 mm³ sliver → `src/core/export.js` header comment; merged or holed sets still unioned, core-089 → `src/core/export.js` header and `TODO/FIND-core-089-merged-gear-assembly-exports-open-edges.md`; 840 planetary and 192 pair sets with 0 open edges at Normal → this session's sweep; no slicer opened, nothing printed → this session's record
+**To Add:** none

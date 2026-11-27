@@ -544,4 +544,19 @@ it ever needs trimming.
 - **`generalize` call site** — read directly from
   `@jscad/stl-serializer@2.1.23/index.js:63`.
 
+## Addendum — a gear assembly exports one shell per part (`core-088`, 2026-11-27)
+
+- **Rule.** A group still exports as its combined solid, except a gear pair, bevel pair, worm pair
+  or planetary set, which export one closed shell per visible part, in one file.
+- **Why.** The union left 196 to 704 open edges after repair on those sets, while every part closed
+  on its own, and it fused zero-backlash gears that touch (a planetary set came out as 6 shells,
+  not 9).
+- **How it is decided.** The recipe's registry entry declares `separateParts`; the fold marks the
+  group. Nothing infers it from geometry: an exact pairwise intersection cost 0.1 to 0.35 s a body
+  and still found a 0.0017 mm³ tessellation sliver on the default planetary set. The mark is
+  dropped by a merge, a hole or any rebuild that could make parts overlap.
+- **Limits.** A merged or holed assembly is unioned again, with the old open edges (`core-089`).
+  Touching shells on module 0.5 to 1 sets have corners within 0.01 mm, so a slicer that welds
+  coarsely may join them at a point.
+
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

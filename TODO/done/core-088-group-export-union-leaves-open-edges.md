@@ -5,8 +5,15 @@ kind: finding
 priority: high
 model: opus
 depends: []
-status: open
+status: done
 ---
+
+**Shipped 2026-11-27.** The mark option: the gear pair, bevel pair, worm pair and planetary recipes declare their parts
+separate, and an export writes one closed shell per visible part; every other group is still unioned. The open-edge
+counts below were taken off the origin from the Library defaults; read from the STL bytes before the fix they were
+196 (gear pair) and 384 (planetary set), and 0 after. `check_printability` judges the same shells. glTF writes one named
+mesh per part. `docs/gears.md` gained **Printing pairs and sets**, and `e2e/gears.e2e.js` reads the downloaded STL.
+Filed: `core-089` (a merged or holed set is unioned again).
 
 ## Problem
 

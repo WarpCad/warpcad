@@ -90,12 +90,28 @@ on, **ring**, **carrier** and **pins**. Tap a part to read its sizes.
   **herringbone** set can't be slid into place after printing, so print straight or helical sets
   if you plan to assemble them.
 
-**Printing a set is not ready yet.** The exported file joins parts that touch, so the planets
-come out fused to the ring and a slicer can't separate them. Use the set to check tooth counts,
-sizes and ratios until export keeps the parts apart.
+See [Printing pairs and sets](#printing-pairs-and-sets) to get the set onto the print bed.
 
 The sun's shaft takes a plain bore only. D-flats, keyways, hubs and set screws on a planetary
 sun are not available in the app yet.
+
+## Printing pairs and sets
+
+A **Gear pair**, **Bevel pair**, **Worm pair** or **Planetary gear set** exports as separate
+pieces in one file, each a closed shape. To print the planetary set from the example above:
+
+1. Select the set and choose **File ▾ → Export…**, then **STL** and **Export**.
+2. Open the file in your slicer and split it into separate objects (often called **Split to
+   objects**). You get nine: the sun, three planets, the ring, the carrier and three pins.
+3. Lay each piece flat on the bed. In the file they sit in their assembled places, with the gears
+   above the carrier, so they won't print as they arrive.
+
+Straight from the Library, meshing teeth have no play between them. If your slicer joins two
+touching gears into one object (most likely at a module of 1 or less), export each gear on its
+own: drag single gears with the same teeth and module instead.
+
+If you merge a pair or set with another body, or cut a hole through it, it exports as one
+combined shape, like any other group.
 
 ## Straight, helical and herringbone
 

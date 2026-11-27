@@ -3896,3 +3896,14 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** sun, planets, ring and carrier placed as one meshed body → `src/core/kernel/recipes/gear.planetary.spec.js` expectClear, overlap under 1e-4 mm³ at 12 sun angles; refused and nearest count named → `src/core/gear/planetary.js` header and the negative-control spec at 12/17/46; Library row → `src/components/layout/LibraryRow.vue` and `docs/gears.md` table row; unit 10,546 passed, gears e2e 87 passed on all projects → this session's runs
 **To Add:** none
+
+---
+
+## 2026-11-27T20:40:42Z — WarpCad gear sets export as separate closed pieces
+
+**Post:** WarpCad exports gear pairs and planetary sets as separate closed pieces, one shell per gear. Before, export merged touching parts, so a planetary set came out as 6 shells instead of 9. The printability check uses the same shells. #CAD #OpenSource Built with Claude Code, reviewed by me.
+**Links:** [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** pair and set exported as one closed shell per part → `src/core/export.js` header (separateParts mark) and `TODO/done/core-088-group-export-union-leaves-open-edges.md` header; 6 shells instead of 9 at zero backlash → same TODO, Problem section, measured 2026-11-27; printability check uses the same shells → same TODO header; unit 10,573 passed, gears and export e2e 276 passed on all projects → this session's runs
+**To Add:** none

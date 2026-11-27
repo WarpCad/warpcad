@@ -59,6 +59,15 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### core-088 — A gear assembly exports as separate closed pieces (2026-11-27 20:39)
+
+The downloaded files were read byte by byte (no open edge; 9 pieces for a planetary set, 2 for a pair). No third-party
+slicer opened one.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | A slicer splits an exported pair and planetary set into their pieces without a repair warning | Owner | → `TODO/OWNER.md` X15, X16. |
+
 ### core-049 — Planetary gear set (2026-11-27 15:33)
 
 Driven on a production build at laptop width, and by `e2e/gears.e2e.js` on all nine projects. Every part is a closed

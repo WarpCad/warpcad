@@ -426,3 +426,17 @@ describe('a re-fold carries the per-row Leave-broken flag to the worker (TODO/co
     expect(() => runExportJob({ format: 'stl', bodies: [], refold: request })).not.toThrow()
   })
 })
+
+describe('runExportJob — a gear assembly in the worker (TODO/FIND-core-088)', () => {
+  it('writes a dropped gear pair as two closed shells from packed bodies, and prepares one glTF solid per part', () => {
+    const document = createDocument({ resolution: 'normal' })
+    for (const record of recordsForDrop('gear.pair', { x: 12, y: -7 }, document)) document.append(record, local)
+    const packed = packBodies(document.bodies())
+    const stl = runExportJob({ format: 'stl', bodies: packed })
+    const triangles = stlTriangles(/** @type {Uint8Array} */ (stl.bytes))
+    expect(openEdges(triangles)).toBe(0)
+    const glb = runExportJob({ format: 'glb', bodies: packed })
+    const [{ name }] = document.bodies()
+    expect(unpackSolids(glb.solids ?? []).map((entry) => entry.name)).toEqual([`${name} / drive`, `${name} / pinion`])
+  })
+})

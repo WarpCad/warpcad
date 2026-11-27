@@ -534,3 +534,15 @@ describe('exportGltf with worker-prepared solids (perf-001)', () => {
     await expect(exportGltf([body('Ghost', geometries.geom3.create())])).rejects.toBeInstanceOf(ExportError)
   })
 })
+
+describe('exportGltf — a gear assembly is one mesh node per part (TODO/FIND-core-088)', () => {
+  it('writes a gear pair as two named meshes, drive and pinion, like the two STL shells', async () => {
+    const { byId } = evaluate([{ id: 'p', op: 'gear.pair', params: { driveTeeth: 12, pinionTeeth: 10, moduleMm: 1, thicknessMm: 3 } }])
+    const { json } = parseGlb((await exportGltf([body('Gear pair 1', byId.get('p'))])).bytes)
+    expect(json.meshes).toHaveLength(2)
+    expect(json.nodes.filter((/** @type {any} */ node) => node.mesh !== undefined).map((/** @type {any} */ node) => node.name)).toEqual([
+      'Gear pair 1 / drive',
+      'Gear pair 1 / pinion',
+    ])
+  })
+})
