@@ -97,6 +97,10 @@ import { worm } from './recipes/gear.worm.js'
 import { wormWheel } from './recipes/gear.wormWheel.js'
 import { wormPair } from './recipes/gear.wormPair.js'
 import { planetary } from './recipes/gear.planetary.js'
+import { rod } from './recipes/thread.rod.js'
+import { THREAD_HOLE_DRILL_PARTS, hole as threadHole } from './recipes/thread.hole.js'
+import { nut as threadNut } from './recipes/thread.nut.js'
+import { buildThread } from './thread.js'
 import { GearAliasError } from '../gear/aliases.js'
 import { GEAR_OPS, GEAR_STRUCTURED_PARAMS, GEAR_UI, canonicalGearParams, gearParamSchema, reconcileGearEdit } from '../gear/catalogue.js'
 import { bevelConeDimensions, bevelProfile } from '../gear/bevel.js'
@@ -2740,6 +2744,17 @@ export const registry = Object.freeze({
   // set in the error); parts `sun`, `planet-1…N`, `ring`, `carrier`, `pins`.
   'gear.planetary': composite(0, planetary, GEAR_UI['gear.planetary'], ASSEMBLY),
 
+  // TODO/core-074: true helical threads. `profile.thread` builds one (`./thread.js`: the
+  // transverse section twisted once per lead, the chamfer clamped into the slices, a nut's
+  // collar as a fixed outer loop — one extrudeFromSlices, no boolean, checked closed); the three
+  // composites resolve a size and emit one record each — parts `rod`, `hole` (a cutter, and a
+  // drill part: see DRILL_PARTS) and `nut`. No `ui`, so neither the Library nor the AI `create`
+  // tool offers them until `ui-080` adds the rows.
+  'profile.thread': native(0, ({ params, policy }) => buildThread(params, policy)),
+  'thread.rod': composite(0, rod),
+  'thread.hole': composite(0, threadHole),
+  'thread.nut': composite(0, threadNut),
+
   // Deliberately absent, and not an oversight — TODO/core-003 spiked this:
   //
   // - `modify.fillet`/`modify.chamfer` on a *selected edge*. Not viable on this
@@ -3331,6 +3346,9 @@ export function partAliasesOf(op) {
  */
 const DRILL_PARTS = Object.freeze({
   'raspberrypi.bplus': BPLUS_DRILL_PARTS,
+  // TODO/core-074: a thread cutter's one (visible) part taps a body and stays, so one cutter
+  // taps several — core-064's rule, re-run for a new tool part.
+  'thread.hole': THREAD_HOLE_DRILL_PARTS,
 })
 
 /**

@@ -337,4 +337,15 @@ corners) and 155 ms on a plate with six 64-segment holes and a 128-segment boss 
   of a grown part; this one keeps them sharp, which is what a clearance cutter for a printed part
   wants, and is a choice the owner can reverse (`TODO/OWNER.md`).
 
+## Helical threads (`core-074`, 2026-11-28)
+
+A thread is its cross-section twisted once per lead (the worm's method, `gears.md`), with the end chamfer clamped into
+each slice and a nut's collar as an outer loop, so no 3D boolean is used and the built solid is checked closed.
+
+- `extrudeFromSlices` splits a hole loop's twisted quads on the other diagonal from a solid's, which left a nut's bore
+  0.2 % off its cutter. `kernel/thread.js` builds the walls itself with one diagonal.
+- Two section points 0.2 µm apart left an M20 × 40 internal buttress with 384 open edges after the export weld, so
+  sampled points are kept a minimum distance apart.
+- Not solved: a boolean between a thread and another solid can leave open edges (21 of 80 swept settings, `core-091`).
+
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

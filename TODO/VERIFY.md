@@ -59,6 +59,14 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### core-074 — Real helical threads (2026-11-28 23:32)
+
+Subtract, export, save, reload and one cutter tapping two plates were driven in the built app (Chromium laptop, WebKit tablet). Nothing was printed, and no third-party slicer opened a thread. The known open-mesh case is `core-091`.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | A printed M10 rod turns into its nut at the default 0.15 mm clearance | Owner | → `TODO/OWNER.md` X17. |
+
 ### core-089 — A merged or drilled gear set exports closed (2026-11-27 23:13)
 
 Files exported by the built app (laptop Chromium) read 0 open edges: a drilled drive gear (2 pieces), a pair grouped with a cube (3) and a planetary set on a plate (10). Nothing was printed.

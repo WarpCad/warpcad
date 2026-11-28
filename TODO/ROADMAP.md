@@ -77,19 +77,20 @@ stashes only the failed task's own paths.
 `ui-108`; the numbers of the rows that closed are gone. What is left is the three
 follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.md drives filed, in the order they were filed
 (43–66). Row numbers are stable ids, not positions: a gap means a row closed.
-**Opus tasks** (each splits into an Opus half and a Sonnet half): 87.
+**Opus tasks** (each splits into an Opus half and a Sonnet half): 87, 89.
 **New findings a task files** get a Findings row at the bottom of the table and the next free Next up number, unless the owner re-ranks them.
 
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 11 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate (the 11th is the new finding `build-042`). Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 6 queued (ready) + 1 held + 1 running | The runner's queue: `testing-045`, `ai-052`, `testing-048`, `ai-053`, `core-090`, `ai-054`. Running in the desktop app: `testing-028`. Held: `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
+| [Findings](#findings-open-rows) | 7 queued (ready) + 1 held + 1 running | The runner's queue: `testing-045`, `ai-052`, `testing-048`, `ai-053`, `core-090`, `ai-054`, `core-091`. Running in the desktop app: `testing-028`. Held: `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
 | 81 | ▶ Ready | `FIND` | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub, with the owner's `gh` login (OWNER.md U1) | sonnet |
 | 82 | ▶ Ready | `FIND` | [`ai-052`](FIND-ai-052-strict-tool-schemas-exceed-documented-api-limits.md) The Assistant's strict tool schemas are past the API's documented limits | sonnet |
 | 83 | ▶ Ready | `FIND` | [`testing-048`](FIND-testing-048-dense-cut-click-budget-fails-under-load.md) The dense-cut click timing test fails under a full run | sonnet |
 | 85 | ▶ Ready | `FIND` | [`ai-053`](FIND-ai-053-gear-counts-described-as-millimetres.md) The AI create tool says gear tooth counts are millimetres | sonnet |
 | 87 | ▶ Ready | `FIND` | [`core-090`](FIND-core-090-cap-slivers-remain-after-a-cut-through-a-box-face.md) Strips under 10 µm remain after a cut through a gear’s cap | opus |
 | 88 | ▶ Ready | `FIND` | [`ai-054`](FIND-ai-054-agent-set-params-cannot-reach-gear-tooth-style.md) The Assistant cannot make a placed gear herringbone, left-handed or grooved | sonnet |
+| 89 | ▶ Ready | `FIND` | [`core-091`](FIND-core-091-subtracting-a-thread-leaves-open-edges.md) A block minus a thread can export with open edges | opus |
 
 ---
 
@@ -169,6 +170,7 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | [`ai-053`](FIND-ai-053-gear-counts-described-as-millimetres.md) The AI create tool says gear tooth counts are millimetres | finding | medium | sonnet | ▶ Ready (Next up row 85) |
 | [`core-090`](FIND-core-090-cap-slivers-remain-after-a-cut-through-a-box-face.md) A cut or stacked union through a gear’s cap leaves strips under 10 µm | finding | low | opus | ▶ Ready (Next up row 87) |
 | [`ai-054`](FIND-ai-054-agent-set-params-cannot-reach-gear-tooth-style.md) `set_params` cannot reach a gear’s tooth style or groove | finding | medium | sonnet | ▶ Ready (Next up row 88) |
+| [`core-091`](FIND-core-091-subtracting-a-thread-leaves-open-edges.md) A block minus a thread can export with open edges | finding | medium | opus | ▶ Ready (Next up row 89) |
 | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub (7 of 9 rows settled; `io-011`, `io-035` #4 left) | finding | medium | sonnet | ▶ Ready (Next up row 81) |
 | [`testing-027`](FIND-testing-027-verify-ios-safari-checks-in-the-simulator.md) Drive the VERIFY.md iOS Safari behaviour checks in the iOS Simulator | finding | high | sonnet | Held (owner first) |
 | [`testing-028`](FIND-testing-028-verify-native-dialog-checks-with-computer-use.md) Drive the VERIFY.md checks blocked on native OS dialogs and private windows, with computer use | finding | medium | sonnet | Running 2026-11-17 in the desktop app |
@@ -182,11 +184,11 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | [`build-037`](../../warpcad-native/TODO/M19-build-037-android-play-store-readiness.md) Android app: manifest, backups, credentials, signing, Play internal testing (M19) | feature | low | sonnet | Held (native) |
 | [`build-038`](../../warpcad-native/TODO/M19-build-038-windows-distribution.md) Windows app: build, sign, test, choose a store (M19) | feature | low | sonnet | Held (native) |
 | [`core-065`](DEFER-core-065-wood-screw-holes-cite-asme-not-albany.md) Wood-screw hole table cites ASME B18.6.1 instead of Albany County Fasteners' chart (was M18) | finding | high | sonnet | Deferred 2026-11-07 |
-| [`core-074`](DEFER-core-074-thread-geometry-recipes.md) Real helical threads: external and internal thread generator (was M5) | feature | medium | opus | Deferred 2026-11-07 |
 | [`ui-080`](DEFER-ui-080-threads-library-section-and-inspector.md) Threads section in the Library, drag-to-place, Inspector fields (was M5) | feature | medium | sonnet | Deferred 2026-11-07 |
 | [`ui-058`](DEFER-ui-058-gear-mesh-operation.md) Mesh operation for two gears (was M11) | feature | high | opus | Deferred 2026-11-07 |
 | [`testing-002`](DEFER-testing-002-acceptance-scenario-19-gear-train.md) Acceptance scenario 19, the gear train (was M11) | feature | medium | sonnet | Deferred 2026-11-07 |
 | [`docs-021`](DEFER-docs-021-media-gears-and-porting-guide.md) Gear docs media and a "porting a jscad-gears script" guide (was M11) | feature | low | sonnet | Deferred 2026-11-07 |
+| `core-092` Threaded spigot split joint: screw two pieces together (`core-075`'s follow-up, after `core-091`) | reserved | — | — | 📝 no file yet |
 | `data-012` Tombstone and position-key compaction (`data-011` measured the section at 34-43% of an edited file) | reserved | — | — | 📝 no file yet |
 | `io-013` Import another project's bodies into this one (id remap) | reserved | — | — | 📝 no file yet |
 | `ai-019` Standalone live-bridge host: `mcp/server.js --live` over a loopback WebSocket | reserved | — | — | 📝 no file yet |
@@ -341,6 +343,7 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 | `ai-053` | Describe gear counts to the AI as counts, not millimetres | Finding | — | none |
 | `core-090` | Remove the strips a cut through a gear’s cap leaves in the export | Finding | `core-089` | 11 |
 | `ai-054` | Let `set_params` change every setting a placed gear’s Inspector offers | Finding | — | none |
+| `core-091` | Close the open edges a thread cut leaves in the export | Finding | `core-074` | 10, 11 |
 
 ---
 
@@ -359,7 +362,6 @@ The four that lacked a row on 2026-10-24 (`ui-079`, `testing-009`, `testing-005`
   work was the M11 milestone; `core-065` was M18's last row. `core-065` stops to ask if ASME B18.6.1 lacks a column, so answer that
   first when it is unparked.
   - [`core-065`](DEFER-core-065-wood-screw-holes-cite-asme-not-albany.md) Wood-screw hole table cites ASME B18.6.1 instead of Albany County Fasteners' chart (was M18)
-  - [`core-074`](DEFER-core-074-thread-geometry-recipes.md) Real helical threads: external and internal thread generator (was M5)
   - [`ui-080`](DEFER-ui-080-threads-library-section-and-inspector.md) Threads section in the Library, drag-to-place, Inspector fields (was M5)
   - [`ui-058`](DEFER-ui-058-gear-mesh-operation.md) Mesh operation for two gears (was M11)
   - [`testing-002`](DEFER-testing-002-acceptance-scenario-19-gear-train.md) Acceptance scenario 19, the gear train (was M11)
@@ -436,11 +438,11 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 
 | Milestone | Open rows | What is left |
 |---|---|---|
-| [Findings](#findings-open-rows) | 6 queued + 1 held | 6 ready for `/run-todos` (`testing-045`, `ai-052`, `testing-048`, `ai-053`, `core-090`, `ai-054`); `testing-027` held; `testing-028` running in the desktop app. |
+| [Findings](#findings-open-rows) | 7 queued + 1 held | 7 ready for `/run-todos` (`testing-045`, `ai-052`, `testing-048`, `ai-053`, `core-090`, `ai-054`, `core-091`); `testing-027` held; `testing-028` running in the desktop app. |
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 11 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |
-| Deferred | 6 + JSCAD V3 + 2 | Screws, threads and gears (`core-065`, `core-074`, `ui-080` and three ex-M11 rows); the JSCAD V3 family; `io-025`; `testing-006`. |
+| Deferred | 5 + JSCAD V3 + 2 | Screws, threads and gears (`core-065`, `ui-080` and three ex-M11 rows); the JSCAD V3 family; `io-025`; `testing-006`. |
 | Outside milestones | owed only | `build-016` owner steps. |
 
 ---

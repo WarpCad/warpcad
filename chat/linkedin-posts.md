@@ -5746,3 +5746,18 @@ The closed-solid check passed on bevels with 12, 30, 60 and 120 teeth at draft a
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** bevel takes hub, set screw and nut trap → staged diff; boolean cut left open edges, features built into the loft instead → `src/core/kernel/registry.js` comment (measured while building this); spur switch fix → `src/core/gear/features.spec.js` (spur case); saved hubLengthMm files unchanged → `gear.bevel.shaft.spec.js` "saved documents fold unchanged"; closed 12 to 120 teeth, Draft and Print → same spec, unit run 2026-11-28 22:02 UTC (stamp check); all nine projects → `e2e/gears.e2e.js`, run this session (246 passed, 6 skipped, twice)
 **To Add:** none
+
+---
+
+## 2026-11-28T23:36:00Z — WarpCad helical thread rod, hole cutter and nut
+
+**Post:** WarpCad's geometry kernel can now build a helical thread as a rod, as a tapped-hole cutter, or as a nut. Each thread is its cross-section turned once per lead and walled ring to ring, with no 3D boolean, because a boolean on a twisted mesh has left this kernel open before. A thread that does not close is refused with an error instead of returned as a bad mesh. Timings for the default 48 segments per turn, on Node 22 on the author's Mac, warm, best of 7, measured 2026-11-28: an M6 by 10 mm rod builds as 46,172 triangles in 16 ms, and an M20 by 40 mm nut to 104,584 triangles in 38 ms.
+
+The threads are not in the Library or the Assistant yet, so a user cannot place one from the app. The known limit is that a block minus a thread can still export with open edges. In a sweep of 80 settings, 21 stayed open, with 3 to 94 edges each, and the export gives no warning. That is filed as core-091. Pitches come from Wikipedia's tables, not from the ISO or ASME standards themselves.
+
+In the production build, a block minus an M6 rod exported with zero open edges (37,180 triangles) on laptop Chromium and tablet WebKit. Autosave and reload, and a Download followed by Open, both gave a volume of 1385.921 mm3. Nothing has been printed, and no third-party slicer has opened a thread. Built with Claude Code, reviewed by me.
+**Links:** [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #Geometry #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** thread rod, hole and nut built from one op, no UI → `TODO/done/core-074-thread-geometry-recipes.md` retirement note; cross-section turned once per lead, ring by ring, no 3D boolean, refused when not closed → `src/core/kernel/thread.js` header; boolean left kernel open before → `thread.js` header (core-045, core-047, core-048, core-062); M6 x 10 rod 46,172 triangles 16 ms, M20 x 40 nut 104,584 triangles 38 ms, Node 22, author's Mac, warm, best of 7, 2026-11-28 → `thread.js` header cost table; 21 of 80 open, 3 to 94 edges, no warning → `TODO/FIND-core-091-subtracting-a-thread-leaves-open-edges.md`; pitches from Wikipedia, not ISO or ASME → `src/core/kernel/tables/thread-pitches.js` header; block minus M6 rod 0 open edges, 37,180 triangles, laptop Chromium and tablet WebKit, save/reload and Download-Open both 1385.921 mm3 → this session's driven run; nothing printed, no slicer → this session's record
+**To Add:** none

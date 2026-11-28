@@ -15,12 +15,12 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 131 now (Q16-Q149; Q94-Q149 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 133 now (Q16-Q151; Q94-Q151 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 21 | 69 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 7 | 48 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 11 + 7 | ~53 + 25 + 15 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 6 | a few minutes, days apart | closes rows |
-| [7](#7-at-the-printer-or-bench) | At the printer or bench | 16 | print time | closes rows |
+| [7](#7-at-the-printer-or-bench) | At the printer or bench | 17 | print time | closes rows |
 | [8](#8-older-device-feel-checks) | Older device feel checks | closed (Q1) | none | — |
 | [9](#9-parked--not-asked) | Parked | 19 | none until reopened | — |
 
@@ -85,6 +85,38 @@ All five answered 2026-11-17 (see **Answered**). New ones go here.
 The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in 7 groups (`### Q-group:`), each with the recommendation first. Each group offers **Accept all recommendations**.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q151 · Should the thread export fix run in the queue now (core-091)?
+
+**Question:** You ran `core-074` (real helical threads) by id while screw and thread work was parked. It found that a block minus a thread can export with open edges (21 of 80 settings). Assumed the fix, `core-091`, goes into the runner's queue, as the gear follow-ups did; the thread Library rows (`ui-080`) stay parked and now wait on it.
+
+**Background:** Nobody can reach threads in the app yet, so no user hits this today. The app exports an open mesh without a warning.
+
+**Options:**
+- **Keep it queued (Recommended): the Library rows can follow without a known export fault.**
+- **Park it with ui-080: no more thread work until you ask.**
+- **Explain more**
+- **Defer:** it stays queued.
+
+**If deferred:** it stays queued as Next up row 89.
+
+**Answer:** question
+
+#### Q150 · Are the thread defaults right (core-074)?
+
+**Question:** `core-074` had to choose: clearance 0.15 mm between rod and hole (measured square to the flank, applied to the hole and nut only), no end chamfer unless asked, its own proportions for the square and buttress forms, and pitches checked against Wikipedia, not the ISO or ASME standards. Assumed these are acceptable until a print says otherwise.
+
+**Background:** The ISO and ACME angles are the usual ones. Nothing has been printed; item X17 prints an M10 rod and nut to test the clearance.
+
+**Options:**
+- **Keep them (Recommended): change the clearance after X17 if the fit is wrong.**
+- **Use published square and buttress forms: a small task finds a standard and cites it.**
+- **Explain more**
+- **Defer:** the defaults stay.
+
+**If deferred:** the defaults stay.
+
+**Answer:** question
 
 #### Q149 · Should the Inspector offer the new bevel gear hub, set screw and nut trap (core-087)?
 
@@ -2975,6 +3007,14 @@ Needs printed parts, calipers or a real object. Print the files the item names, 
 **Answer:** validation
 
 ---
+
+#### X17 · A printed M10 thread rod turns into its nut
+
+`core-074` (threads) #1 · filed 2026-11-28
+
+**Check:** 1. Print `TODO/owner-media/core-074-m10-rod.stl` (20 mm long) and `core-074-m10-nut.stl`, both standing on end, 0.2 mm layers or finer, no supports. 2. Thread the nut onto the rod by hand. **Pass if** it starts without cross-threading and runs the full length without tools and without rattling. If it binds or is loose, type which.
+
+**Answer:** validation
 
 ## 8. Older device feel checks
 

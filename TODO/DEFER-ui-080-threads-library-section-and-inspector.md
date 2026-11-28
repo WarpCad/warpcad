@@ -5,7 +5,7 @@ kind: feature
 priority: medium
 model: sonnet
 milestone: deferred 2026-11-07 (all screw, thread and gear work), was M5
-depends: [core-074, ui-052]
+depends: [core-074, core-091, ui-052]
 status: deferred
 ---
 

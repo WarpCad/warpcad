@@ -6,8 +6,34 @@ priority: medium
 model: opus
 milestone: deferred 2026-11-07 (all screw, thread and gear work), was M5
 depends: []
-status: deferred
+status: done
 ---
+
+> **Retirement note (2026-11-28):** shipped, with these differences from the file below. Run by id, which un-parked it.
+>
+> **Construction.** Not a sweep along a helix. Each thread is its cross-section twisted once per lead, `gear.worm`'s
+> method (`core-047` measured a swept profile unioned onto a core as open). The end chamfer is clamped into the slices and
+> a nut's bore is the hole in its slices, so no 3D boolean is used. `src/core/kernel/thread.js` builds the walls itself so
+> a nut's bore uses the cutter's diagonals, and refuses a thread that is not closed (`ThreadManifoldError`). One native op,
+> `profile.thread`, with three composites: `thread.rod`, `thread.hole`, `thread.nut`. None has `ui`, so neither the
+> Library nor the Assistant offers them.
+>
+> **Pitches.** The fastener tables hold no pitch, so `tables/thread-pitches.js` is new, keyed by the same size names and
+> checked against Wikipedia, not against ISO 261/262 or ASME B1.1.
+>
+> **Choices the file did not make** (`TODO/OWNER.md` Q150): `clearanceMm` defaults to 0.15 mm, measured normal to the
+> flank; the square and buttress forms are this project's own proportions; `chamferMm` defaults to 0;
+> `segmentsPerTurn` defaults to 48 and ignores the document resolution. `thread.hole`'s `hole` part is a drill part
+> (core-064's rule).
+>
+> **The fit proof** asserts rod minus hole under 0.1 % of the rod, a control with the rod shifted half a pitch that must
+> interfere, and rod ∩ hole equal to the rod at zero clearance. The file's wording asked for two things that contradict
+> each other.
+>
+> **Cost** (Node, 48 per turn): M6 × 10 rod 46,172 triangles, 16 ms; M20 × 40 nut 104,584 triangles, 38 ms.
+>
+> **The limit.** Each thread is closed on its own, but a block minus a thread stays open after the export repair in 21 of
+> 80 swept settings (3-94 edges), and the app exports it without a warning. Filed as `core-091`, which `ui-080` waits on.
 
 ## Goal
 

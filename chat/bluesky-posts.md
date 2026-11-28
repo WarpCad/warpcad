@@ -3936,3 +3936,14 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** bevel takes a hub, set screw and nut trap, as spur gears could → staged diff (`src/core/kernel/recipes/gear.bevel.js`, `src/core/gear/hub.js`); features cut into the taper with no boolean step → `gear.bevel.js` header (measured open edges on a boolean cut while building this); closed-solid check 12 to 120 teeth at Draft and Print → `gear.bevel.shaft.spec.js`, unit run 2026-11-28 22:02 UTC (stamp check)
 **To Add:** none
+
+---
+
+## 2026-11-28T23:36:00Z — WarpCad helical thread rod, hole cutter and nut
+
+**Post:** WarpCad's kernel can now build helical threads: external rods, tapped-hole cutters and nuts. A block minus an M6 rod exported with no open edges. Not in the Library yet. Some block-minus-thread settings still export open. #CAD #WebGL #OpenSource Built with Claude Code, reviewed by me.
+**Links:** [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #WebGL #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** kernel builds thread rod, hole cutter and nut, no UI → `TODO/done/core-074-thread-geometry-recipes.md` retirement note ("None has `ui`"); block minus M6 rod, no open edges, production build, laptop Chromium and tablet WebKit → this session's driven run; some block-minus-thread settings open → `TODO/FIND-core-091-subtracting-a-thread-leaves-open-edges.md` Problem section (21 of 80, measured 2026-11-28)
+**To Add:** none
