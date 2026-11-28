@@ -5761,3 +5761,18 @@ In the production build, a block minus an M6 rod exported with zero open edges (
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** thread rod, hole and nut built from one op, no UI → `TODO/done/core-074-thread-geometry-recipes.md` retirement note; cross-section turned once per lead, ring by ring, no 3D boolean, refused when not closed → `src/core/kernel/thread.js` header; boolean left kernel open before → `thread.js` header (core-045, core-047, core-048, core-062); M6 x 10 rod 46,172 triangles 16 ms, M20 x 40 nut 104,584 triangles 38 ms, Node 22, author's Mac, warm, best of 7, 2026-11-28 → `thread.js` header cost table; 21 of 80 open, 3 to 94 edges, no warning → `TODO/FIND-core-091-subtracting-a-thread-leaves-open-edges.md`; pitches from Wikipedia, not ISO or ASME → `src/core/kernel/tables/thread-pitches.js` header; block minus M6 rod 0 open edges, 37,180 triangles, laptop Chromium and tablet WebKit, save/reload and Download-Open both 1385.921 mm3 → this session's driven run; nothing printed, no slicer → this session's record
 **To Add:** none
+
+## 2026-11-28T23:44:41Z — WarpCad keeps STEP import parked, points STEP users at step23mf
+
+**Post:** WarpCad imports 3MF files with their part names, but it still refuses STEP. On 2026-11-28 I looked again at reading STEP directly and kept it parked, with no new dependency. It was first parked on 2026-11-02 in favor of 3MF, because every ready-made STEP reader is LGPL and that raises questions the 3MF route avoids.
+
+A converter covers the names. I ran step23mf on the STEP file for the Adafruit Feather HUZZAH. It wrote a 3MF in 2.2 seconds, and WarpCad's 3MF reader found 45 parts in it, including Board and ESP-12E. Peak memory was 675 MB, measured under Node on an Apple Silicon Mac, not in a browser.
+
+A follow-up will point the app's STEP refusal and the import docs at npx @warpcad/step23mf. It is filed and not built yet. Built with Claude Code, reviewed by me.
+**Links:** [step23mf](https://github.com/WarpCad/step23mf) | [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** io-025 kept parked 2026-11-28, no new dependency → `TODO/DEFER-io-025-read-step-directly.md` 2026-11-28 section; first parked 2026-11-02 for 3MF, LGPL readers → same file, "Why it is parked"; step23mf keeps part names → same file; Feather STEP gives 45 parts including Board and ESP-12E, 2.2 s wall clock, peak 675 MB, Node on an Apple Silicon Mac, not a browser, measured 2026-11-28 → same file, measurement bullets; Adafruit Feather HUZZAH STEP and step23mf 1.0.0 MIT → `TODO/FIND-io-042-step-refusal-points-to-step23mf.md` Problem section; io-042 filed, not built → FIND io-042 file and the ROADMAP decision line; no code changed → `git diff --stat`
+**To Add:** none
+
+---

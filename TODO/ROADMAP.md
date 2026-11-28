@@ -73,6 +73,8 @@ stashes only the failed task's own paths.
 
 **Decided 2026-11-23 (owner, from an iPad screenshot):** "the new view cube gizmo looks good. Two issues, it's plain. Can you add the axis text and colors to the cube? Also on my ipad, the cube takes up a LOT of room… make it smaller (especially now that it has the views popup). And the orbit controls at the bottom left take up a lot of room too, so making it possible to open/close it would be nice." Filed as `ui-161` (smaller tablet cube), `ui-162` (face labels and axis colours, sized after `ui-161`) and `ui-163` (fold the navigation pad at every width, remembered), and put first in the Findings queue like the earlier owner requests.
 
+**Decided 2026-11-28 (owner):** `io-025` (read STEP directly) stays parked, with no new dependency. The STEP refusal and `docs/import.md` will point to `npx @warpcad/step23mf` instead, filed as `io-042`.
+
 **Order, and why.** The 2026-11-13 run closed every row from 1 to 35 except `perf-004` (parked on an owner question) and
 `ui-108`; the numbers of the rows that closed are gone. What is left is the three
 follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.md drives filed, in the order they were filed
@@ -83,7 +85,7 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 11 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate (the 11th is the new finding `build-042`). Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 7 queued (ready) + 1 held + 1 running | The runner's queue: `testing-045`, `ai-052`, `testing-048`, `ai-053`, `core-090`, `ai-054`, `core-091`. Running in the desktop app: `testing-028`. Held: `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
+| [Findings](#findings-open-rows) | 8 queued (ready) + 1 held + 1 running | The runner's queue: `testing-045`, `ai-052`, `testing-048`, `ai-053`, `core-090`, `ai-054`, `core-091`, `io-042`. Running in the desktop app: `testing-028`. Held: `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
 | 81 | ▶ Ready | `FIND` | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub, with the owner's `gh` login (OWNER.md U1) | sonnet |
 | 82 | ▶ Ready | `FIND` | [`ai-052`](FIND-ai-052-strict-tool-schemas-exceed-documented-api-limits.md) The Assistant's strict tool schemas are past the API's documented limits | sonnet |
 | 83 | ▶ Ready | `FIND` | [`testing-048`](FIND-testing-048-dense-cut-click-budget-fails-under-load.md) The dense-cut click timing test fails under a full run | sonnet |
@@ -91,6 +93,7 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | 87 | ▶ Ready | `FIND` | [`core-090`](FIND-core-090-cap-slivers-remain-after-a-cut-through-a-box-face.md) Strips under 10 µm remain after a cut through a gear’s cap | opus |
 | 88 | ▶ Ready | `FIND` | [`ai-054`](FIND-ai-054-agent-set-params-cannot-reach-gear-tooth-style.md) The Assistant cannot make a placed gear herringbone, left-handed or grooved | sonnet |
 | 89 | ▶ Ready | `FIND` | [`core-091`](FIND-core-091-subtracting-a-thread-leaves-open-edges.md) A block minus a thread can export with open edges | opus |
+| 90 | ▶ Ready | `FIND` | [`io-042`](FIND-io-042-step-refusal-points-to-step23mf.md) Point a person who picks a STEP file to step23mf | sonnet |
 
 ---
 
@@ -171,6 +174,7 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | [`core-090`](FIND-core-090-cap-slivers-remain-after-a-cut-through-a-box-face.md) A cut or stacked union through a gear’s cap leaves strips under 10 µm | finding | low | opus | ▶ Ready (Next up row 87) |
 | [`ai-054`](FIND-ai-054-agent-set-params-cannot-reach-gear-tooth-style.md) `set_params` cannot reach a gear’s tooth style or groove | finding | medium | sonnet | ▶ Ready (Next up row 88) |
 | [`core-091`](FIND-core-091-subtracting-a-thread-leaves-open-edges.md) A block minus a thread can export with open edges | finding | medium | opus | ▶ Ready (Next up row 89) |
+| [`io-042`](FIND-io-042-step-refusal-points-to-step23mf.md) Point a person who picks a STEP file to step23mf | finding | medium | sonnet | ▶ Ready (Next up row 90) |
 | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub (7 of 9 rows settled; `io-011`, `io-035` #4 left) | finding | medium | sonnet | ▶ Ready (Next up row 81) |
 | [`testing-027`](FIND-testing-027-verify-ios-safari-checks-in-the-simulator.md) Drive the VERIFY.md iOS Safari behaviour checks in the iOS Simulator | finding | high | sonnet | Held (owner first) |
 | [`testing-028`](FIND-testing-028-verify-native-dialog-checks-with-computer-use.md) Drive the VERIFY.md checks blocked on native OS dialogs and private windows, with computer use | finding | medium | sonnet | Running 2026-11-17 in the desktop app |
@@ -344,6 +348,7 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 | `core-090` | Remove the strips a cut through a gear’s cap leaves in the export | Finding | `core-089` | 11 |
 | `ai-054` | Let `set_params` change every setting a placed gear’s Inspector offers | Finding | — | none |
 | `core-091` | Close the open edges a thread cut leaves in the export | Finding | `core-074` | 10, 11 |
+| `io-042` | Point a person who picks a STEP file to step23mf | Finding | — | 31 |
 
 ---
 
@@ -371,7 +376,8 @@ The four that lacked a row on 2026-10-24 (`ui-079`, `testing-009`, `testing-005`
   [`core-073`](DEFER-core-073-jscad-v3-land-the-switch.md). Each file says deferred until the owner chooses the switch.
   See decision 2 above.
 - [`io-025`](DEFER-io-025-read-step-directly.md) Read STEP files directly, after `io-024`. Parked 2026-11-02 at the owner's
-  choice: every ready-made reader is LGPL, so it starts with an owner decision on the licence.
+  choice: every ready-made reader is LGPL, so it starts with an owner decision on the licence. Looked at again and kept
+  parked 2026-11-28: `step23mf` keeps names, and `io-042` points people to it.
 - [`testing-006`](DEFER-testing-006-redrive-connected-scenarios-with-phone-header-entry.md) Hand-drive scenarios 24, 25 and the `ui-071` repro on the phone header entry. Parked 2026-11-07 due to cost: scenario 24 needs a real Anthropic API key, which bills against purchased tokens.
 
 **Owed**
@@ -438,7 +444,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 
 | Milestone | Open rows | What is left |
 |---|---|---|
-| [Findings](#findings-open-rows) | 7 queued + 1 held | 7 ready for `/run-todos` (`testing-045`, `ai-052`, `testing-048`, `ai-053`, `core-090`, `ai-054`, `core-091`); `testing-027` held; `testing-028` running in the desktop app. |
+| [Findings](#findings-open-rows) | 8 queued + 1 held | 8 ready for `/run-todos` (`testing-045`, `ai-052`, `testing-048`, `ai-053`, `core-090`, `ai-054`, `core-091`, `io-042`); `testing-027` held; `testing-028` running in the desktop app. |
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 11 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |

@@ -3947,3 +3947,14 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** kernel builds thread rod, hole cutter and nut, no UI → `TODO/done/core-074-thread-geometry-recipes.md` retirement note ("None has `ui`"); block minus M6 rod, no open edges, production build, laptop Chromium and tablet WebKit → this session's driven run; some block-minus-thread settings open → `TODO/FIND-core-091-subtracting-a-thread-leaves-open-edges.md` Problem section (21 of 80, measured 2026-11-28)
 **To Add:** none
+
+## 2026-11-28T23:44:41Z — WarpCad keeps STEP import parked, points STEP users at step23mf
+
+**Post:** WarpCad looked again at reading STEP files in the browser and kept it parked. The converter npx @warpcad/step23mf already keeps part names, so a new task will point the app's STEP refusal at it. Filed, not built. #CAD #OpenSource Built with Claude Code, reviewed by me.
+**Links:** [step23mf](https://github.com/WarpCad/step23mf) | [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** io-025 kept parked by the owner on 2026-11-28, no new dependency → `TODO/DEFER-io-025-read-step-directly.md` 2026-11-28 section; step23mf keeps part names → same file, "lost names" paragraph; step23mf is 1.0.0, MIT → `TODO/FIND-io-042-step-refusal-points-to-step23mf.md` Problem section; io-042 filed, not built, no code changed → `TODO/FIND-io-042-…` and the ROADMAP 2026-11-28 decision line, `git diff --stat` (TODO and chat files only)
+**To Add:** none
+
+---

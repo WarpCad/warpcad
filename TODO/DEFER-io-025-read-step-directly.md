@@ -19,6 +19,37 @@ importantly, should give real names: `Feather › ESP-12` instead of `Part 22`.
 raises questions the 3MF route avoids. Pick this up if conversion or lost names prove to be a real nuisance.
 Everything here was gathered while filing `io-024`, so it need not be re-derived. Re-gather the figures.
 
+## 2026-11-28: looked at again, kept parked (owner)
+
+The owner ran `/fix-todo io-025`, was shown the figures below, and chose **Keep it parked**: no new dependency.
+No reason beyond the options offered was given. The pointer to the converter is filed as `io-042`.
+
+**The lost-names half of the reason to pick this up is gone.** The owner's `@warpcad/step23mf` (1.0.0 on npm, MIT)
+reads STEP with `occt-import-js` 0.0.23 and writes 3MF that keeps names and colours. All 489 3MF files in
+`~/src/3mf-test` were written by it (0.1.0), and all 30,830 objects in them have a `name`. What reading STEP directly
+would still add is skipping one command, which needs a computer with Node.
+
+**Measured 2026-11-28**, `step23mf` on the Feather's STEP, Apple Silicon Mac, Node:
+
+- 45 parts, 5 colours, a 304,958-byte 3MF. 2.2 s wall clock. **Peak resident memory 675 MB**, Node included, so it is
+  not a browser figure. Measure memory in a browser and on a phone before anything else if this is picked up.
+- `parseMeshFile` reads it: `Board`, `ESP-12E`, `SOT23-5 (1)`, `4UCONN_20329_V2`, with part colours. Some parts are
+  only `PCB Component (n)`.
+- **A part per solid, not per placed component** (45 against the 29 under "What the Feather's STEP holds"). The reader
+  does not report instance names or sub-assembly hierarchy (`step23mf`'s `docs/limitations.md`), so the "a part per
+  placed leaf product" bullet below may not be reachable with it.
+- Not run: any browser, the production CSP, or a triangle count at other deflections.
+
+**Figures re-gathered** (GitHub issues exclude PRs):
+
+| Option | Licence | Size | Last release / push | Stars | Issues open / closed | Contributors |
+|---|---|---|---|---|---|---|
+| `occt-import-js` 0.0.23 | LGPL-2.1 | 11.6 MB unpacked | 2024-12-03 | 297 | 28 / 38 | 4 |
+| `replicad-opencascadejs` 1.2.1 | LGPL-2.1-only | 48.8 MB unpacked | 2026-11-06 | 727 (`replicad`, MIT) | 34 / 74 (`replicad`) | 20 (`replicad`) |
+| `opencascade.js` 1.1.1 | LGPL-2.1-only | 66.7 MB unpacked | npm 2023-03, pushed 2023-08-15 | 945 | 52 / 83 | 10 |
+| `truck` | Apache-2.0 | build our own | pushed 2026-11-23 | 1,705 | 34 / 65 | 16 |
+| `foxtrot` | Apache-2.0 | build our own | pushed 2022-09-06 | 347 | 12 / 2 | 3 |
+
 ## Tessellate once; the kernel does not change
 
 `docs/decisions/mesh-import.md`, `docs/user-library.md` and `src/io/meshFormats/index.js` say STEP is out of
