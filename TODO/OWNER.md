@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 130 now (Q16-Q147; Q94-Q147 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 131 now (Q16-Q148; Q94-Q148 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 21 | 69 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 7 | 48 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 11 + 7 | ~53 + 25 + 15 min | Gate 1 follow-ups, file types, Live MCP |
@@ -85,6 +85,22 @@ All five answered 2026-11-17 (see **Answered**). New ones go here.
 The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in 7 groups (`### Q-group:`), each with the recommendation first. Each group offers **Accept all recommendations**.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q148 · Should a herringbone gear get a Groove width field you can switch on (core-062)?
+
+**Question:** A herringbone spur gear can now have a relief groove, a gap round the middle where the two sets of teeth meet. No button adds one: you add `grooveMm` to the gear's line in the saved project file, and the Inspector then shows **Groove width**. Assumed that is enough for now; keep it?
+
+**Background:** The task was written as kernel only. `docs/gears.md` gives the file steps. `ai-054` (filed) would let the Assistant add a groove to a placed gear. A field that is always there on a herringbone would need a "none" value, since a groove of 0 is refused today.
+
+**Options:**
+- **Keep it file-only (Recommended): plus the Assistant once ai-054 runs.**
+- **Add an Inspector field: a small task, shown on every herringbone spur gear.**
+- **Explain more**
+- **Defer:** it stays file-only.
+
+**If deferred:** it stays file-only.
+
+**Answer:** question
 
 #### Q147 · Should parts that only touch a gear set stay separate pieces (core-089)?
 
@@ -200,7 +216,7 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 #### Q140 · Should the rest of the gear work come off the deferred list (ui-057)?
 
-**Question:** You asked for ui-057, so gears are now in the Library; you later asked for planetary sets (core-049), which are built. Assumed everything else gear-related stays parked: the Mesh operation (ui-058), gear docs pictures and porting guide (docs-021), the gear train scenario (testing-002), the herringbone groove (core-062) and bevel hubs (core-087). Keep them parked?
+**Question:** You asked for ui-057, so gears are now in the Library; you later asked for planetary sets (core-049), which are built. Assumed everything else gear-related stays parked: the Mesh operation (ui-058), gear docs pictures and porting guide (docs-021), the gear train scenario (testing-002), the herringbone groove (core-062) and bevel hubs (core-087). (core-062 has since been run by id and is built.) Keep the rest parked?
 
 **Background:** Screws, threads and gears were deferred on 2026-11-07. `ui-058`, `testing-002` and `docs-021` were waiting on `ui-057`.
 

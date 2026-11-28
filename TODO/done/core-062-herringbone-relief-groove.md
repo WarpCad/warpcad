@@ -6,8 +6,15 @@ priority: low
 model: sonnet
 milestone: deferred 2026-11-07 (all screw, thread and gear work), was M11
 depends: [core-042]
-status: deferred
+status: done
 ---
+
+**Shipped 2026-11-28** (un-parked because it was run by id). Differences from the plan below: the groove is **not cut by
+subtraction**. That left open edges on 17 to 19 of 48 gears, so `src/core/kernel/groove.js` assembles the grooved chevron from
+its own faces. The floor is 0.01 mm; a bored, grooved gear keeps one module of wall under the root circle; the volume removed is
+the tooth area outside the root, not a whole annulus. `ui-057` had already shipped, so the Inspector shows **Groove width** on a
+gear that carries one (switching Herringbone off drops it), with `docs/gears.md` and an app-level spec. There is no button that
+adds a groove (`TODO/OWNER.md` Q148). Filed from this run: `ai-054`.
 
 ## Goal
 

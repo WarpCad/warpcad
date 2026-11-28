@@ -63,7 +63,11 @@
  *   half-thickness twist over the lower half and back over the upper, as one
  *   `extrudeFromSlices` chevron. Two mirrored halves unioned at mid-thickness would meet
  *   on exactly coincident faces — the classic non-manifold seam — so they are never built.
- *   A relief groove (`grooveMm`) is not built yet and is refused by name.
+ * - **A relief groove** (`grooveMm`, TODO/core-062) cuts the teeth away to the root circle
+ *   over a band centred on mid-thickness, so a cutter can run out at the apex. It is the
+ *   same extrude, assembled with the groove in it (`../groove.js`) — no boolean, no new
+ *   record or part. It needs `herringbone: true`, is 0.01 mm or more and less than half
+ *   the thickness, and a bore must leave one module of wall under the root circle.
  * - **Helix angle 0 is the plain spur gear, record for record**: `helixAngleDeg: 0`,
  *   either hand and `herringbone: false` are dropped from the expansion. A β = 0
  *   herringbone is kept as asked — a chevron with no twist, a spur gear with a seam.
@@ -116,6 +120,7 @@ export const SPUR_PARAMS = Object.freeze([
   'helixAngleDeg',
   'handedness',
   'herringbone',
+  'grooveMm',
   ...SHAFT_PARAMS,
 ])
 
@@ -159,7 +164,7 @@ function withOp(error) {
  *
  * @param {string} op Prefixes the error.
  * @param {Record<string, unknown>} canonical Checked params: `thicknessMm`, and optionally
- *   `helixAngleDeg`, `handedness`, `herringbone`.
+ *   `helixAngleDeg`, `handedness`, `herringbone`, `grooveMm` (`gear.spur` only).
  * @param {{ pitchRadiusMm: number, pitchDiameterMm: number }} dims The **transverse** pitch circle.
  * @returns {{ helixAngleDeg: number, twistParams: Record<string, unknown> }}
  * @throws {GearLimitError} for a twist past `MAX_TWIST_DEG`.
@@ -189,6 +194,8 @@ export function helicalExtrude(op, canonical, dims) {
   }
   twistParams.twistDeg = twistDeg
   if (herringbone) twistParams.herringbone = true
+  // The relief groove (TODO/core-062) is the extrude's too; `checkGearLimits` has vetted it.
+  if (canonical.grooveMm !== undefined) twistParams.grooveMm = canonical.grooveMm
   return { helixAngleDeg, twistParams }
 }
 
@@ -197,8 +204,8 @@ export function helicalExtrude(op, canonical, dims) {
  *
  * @param {Record<string, unknown>} params `teeth`, `moduleMm`, `thicknessMm` (required),
  *   `pressureAngleDeg`, `profileShift`, `clearanceMm`, `backlashMm`, `boreMm`,
- *   `helixAngleDeg`, `handedness`, `herringbone` and the shaft features (optional), or their
- *   aliases (`src/core/gear/aliases.js`).
+ *   `helixAngleDeg`, `handedness`, `herringbone`, `grooveMm` and the shaft features
+ *   (optional), or their aliases (`src/core/gear/aliases.js`).
  * @param {unknown} [_tables] Unused — a gear has no size table.
  * @returns {OpRecord[]}
  * @throws {import('../../gear/dimensions.js').GearParameterError} Named: an alias, limit,
@@ -223,6 +230,16 @@ export function spur(params, _tables) {
     throw new GearBoreError(
       `${OP}: boreMm ${boreMm} must be smaller than the root diameter (${rootDiameterMm.toFixed(3)} mm) — ` +
         `a larger bore would cut through the teeth`
+    )
+  }
+
+  // The groove cuts the teeth away to the root circle, so what is left there must still be
+  // a wall round the bore — the same one module every shaft feature keeps (TODO/core-062).
+  const moduleMm = /** @type {number} */ (canonical.moduleMm)
+  if (canonical.grooveMm !== undefined && boreMm > 0 && boreMm > rootDiameterMm - 2 * moduleMm) {
+    throw new GearBoreError(
+      `${OP}: with grooveMm the bore must leave a wall of one module under the root circle — boreMm ${boreMm} ` +
+        `must be at most ${(rootDiameterMm - 2 * moduleMm).toFixed(3)} mm`
     )
   }
 

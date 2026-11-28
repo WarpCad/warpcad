@@ -437,3 +437,65 @@ test('the first drag of a gear after dismissing the Align popover with Escape pl
   await placeGear(page, { op: 'gear.ring', fx: 0.65, fy: 0.3 })
   await expectBodyCount(page, 2)
 })
+
+/** A saved project holding one herringbone gear with a relief groove, as a script writes it. */
+const GROOVED_PROJECT = `${JSON.stringify({
+  id: 'gear-1',
+  op: SPUR,
+  name: 'Herringbone gear 24T 1',
+  params: { teeth: 24, moduleMm: 2, thicknessMm: 10, helixAngleDeg: 25, herringbone: true, grooveMm: 2, boreMm: 8 },
+})}\n`
+
+test('a grooved herringbone gear opens, edits its groove, exports closed and drops it (core-062)', async ({ page }, testInfo) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'showOpenFilePicker', { value: undefined, configurable: true })
+    Object.defineProperty(window, 'showSaveFilePicker', { value: undefined, configurable: true })
+  })
+  await page.goto('/')
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+
+  await page.getByTestId('file-menu-button').click()
+  const chooserEvent = page.waitForEvent('filechooser')
+  await page.getByTestId('file-open').click()
+  await (await chooserEvent).setFiles({ name: 'grooved.ndjson', mimeType: 'text/plain', buffer: Buffer.from(GROOVED_PROJECT) })
+  await expectBodyCount(page, 1)
+  const volume = async () => (await sceneBodies(page))[0].volume
+  await expect.poll(async () => Number.isFinite(await volume())).toBe(true)
+  const grooved = await volume()
+
+  await page.evaluate(async () => {
+    const { useSelectionStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/selection.js')
+    useSelectionStore().select('gear-1')
+  })
+  await showInspector(page)
+  const groove = page.getByTestId('gear-grooveMm')
+  await expect(groove).toHaveValue(/^2/)
+  mkdirSync(SNAPSHOT_DIR, { recursive: true })
+  await groove.scrollIntoViewIfNeeded()
+  await page.screenshot({ path: join(SNAPSHOT_DIR, `groove-${testInfo.project.name}.png`) })
+
+  // A wider groove takes more of the teeth away.
+  await setNumber(page, 'gear-grooveMm', '4')
+  await expect.poll(volume).toBeLessThan(grooved - 100)
+  const wide = await volume()
+
+  // Half the thickness is too much: refused in the recipe's words, and nothing changes.
+  await groove.fill('5')
+  await groove.press('Enter')
+  await expect(page.getByTestId('inspector-param-error')).toContainText('less than half of thicknessMm')
+  await expect(groove).toHaveValue(/^4/)
+
+  await closeLibrary(page)
+  await page.getByTestId('file-menu-button').click()
+  await page.getByTestId('file-export').click()
+  await expect(page.getByTestId('export-popover')).toBeVisible()
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-commit').click()])
+  expect(stlShells(readFileSync(await download.path()))).toEqual({ shells: 1, open: 0 })
+
+  // Herringbone off removes the groove with it, leaving a full-width helical gear.
+  await showInspector(page)
+  await page.getByTestId('gear-herringbone').selectOption({ label: 'No' })
+  await expect(page.getByTestId('gear-grooveMm')).toHaveCount(0)
+  await expect(page.getByTestId('inspector-param-error')).toHaveCount(0)
+  await expect.poll(volume).toBeGreaterThan(wide + 100)
+})

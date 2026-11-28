@@ -423,7 +423,8 @@ section ("Gears") and its row order, empty until then.
   half, back over the upper), never two halves unioned on coincident faces. At beta = 0 a
   herringbone stays a chevron with no twist: a spur gear with a seam, valid and watertight.
 - **`grooveMm` (the relief gap at the apex) is not built.** It is refused as an unknown
-  parameter by name, and filed as `core-062` (M11, low priority).
+  parameter by name, and filed as `core-062` (M11, low priority). Built since: see the
+  `core-062` addendum below.
 
 ## Addendum — what `core-043` decided about ring gears and racks (2026-10-16)
 
@@ -647,5 +648,23 @@ section ("Gears") and its row order, empty until then.
   **Planets** offers only the counts the teeth take. The sun's D-flat, keyway, hub and set screw
   are record params (`sunHub` and so on) that the recipe builds, with no Inspector control and
   no AI tool that writes them yet.
+
+## Addendum — what `core-062` decided about the herringbone relief groove (2026-11-28)
+
+- **Assembled from faces, not subtracted.** The plan was to cut a thin annulus from the finished
+  chevron. Measured on 48 gears (8 to 120 teeth, helix 0 to 45 degrees, bored and not, Draft and
+  Print), that left open edges after the export repair on 17 to 19 of them, up to 565 edges,
+  whichever inner radius was used. `src/core/kernel/groove.js` instead builds the lower half of
+  the chevron, a flat step to a core circle, the core's straight wall, a second step and the upper
+  half, all from shared vertices.
+- **The core circle stands 0.005 mm inside the nearest point of the outline** (the root circle's
+  chords), or 2e-5 of the radius on a very large gear. Touching them would pinch the step face.
+- **Limits.** `0.01 <= grooveMm < thicknessMm / 2`, and only with `herringbone: true`. The 0.01 mm
+  floor keeps the groove's two edges from welding into one.
+- **A bored, grooved gear keeps a wall of one module** under the root circle, the margin every
+  `core-048` shaft feature keeps. A plain herringbone's bore rule is unchanged.
+- **`gear.spur` only.** The ring, the pairs and the planetary set refuse `grooveMm`.
+- **No Library control.** The Inspector shows **Groove width** only on a gear that already carries
+  it, like a profile shift. Switching Herringbone off there drops the groove.
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

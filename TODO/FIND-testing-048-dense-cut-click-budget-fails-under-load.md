@@ -22,7 +22,8 @@ moves with what else the machine is doing.
 
 Seen on `chromium-laptop` too, on the **landing** reading (limit 90 ms): 100 ms and 95 ms in two consecutive runs of the
 pair firefox-tablet + chromium-laptop on 2026-11-27 (`core-089`, an export-only change), then 59, 60, 59, 59 and 59 ms
-in five solo repeats with `--workers=1` on the same tree.
+in five solo repeats with `--workers=1` on the same tree. Again 95 ms on that pair on 2026-11-28 (`core-062`, which touches
+gear code only).
 
 ## Affected files
 

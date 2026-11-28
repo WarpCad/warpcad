@@ -342,10 +342,6 @@ describe('hostile input: a named error from the recipe, before anything is built
     expect(performance.now() - started).toBeLessThan(50)
   })
 
-  it('refuses a relief groove rather than silently ignoring it (not built yet)', () => {
-    expect(() => spur({ ...BASE, helixAngleDeg: 30, herringbone: true, grooveMm: 2 })).toThrow(/grooveMm/)
-  })
-
   it('refuses handedness or herringbone on profile.gear — the profile is the transverse section only', () => {
     expect(() => evaluateOp('profile.gear', { teeth: 20, moduleMm: 2, handedness: 'left' })).toThrow(/handedness/)
     expect(() => evaluateOp('profile.gear', { teeth: 20, moduleMm: 2, herringbone: true })).toThrow(/herringbone/)

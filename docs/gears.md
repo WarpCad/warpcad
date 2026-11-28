@@ -150,6 +150,36 @@ teeth lean, and **Herringbone** turns the teeth back at mid-thickness. Two separ
 mesh only with the same helix angle and **opposite** hands. A **Gear pair** sets the second hand
 for you.
 
+### Relief groove on a herringbone
+
+A **relief groove** is a gap round the middle of a herringbone gear, where the two sets of teeth
+meet. It cuts the teeth down to the root diameter, giving a cutter somewhere to run out and
+sparing you a perfect seam at the point of the V.
+
+There is no button that adds a groove. You add one to the saved project file, and then change it
+in the Inspector. To give a 24-tooth, 10 mm thick herringbone gear a 2 mm groove:
+
+1. Place a **Spur gear**, set **Thickness** to `10`, **Helix angle** to `25` and **Herringbone**
+   to **Yes**.
+2. Save the project, and open the file in a text editor.
+3. Find the gear's line (it contains `"op":"gear.spur"`) and add `"grooveMm":2` inside its
+   `params`, next to `"herringbone":true`:
+
+   ```
+   "herringbone":true,"grooveMm":2
+   ```
+
+4. Save the file and open it again with **File ▾ → Open…**.
+
+The gear now has a 2 mm gap centred halfway up. Select it and the Inspector shows **Groove
+width**: type `3` to widen it. Setting **Herringbone** to **No** removes the groove too.
+
+- A groove is at least 0.01 mm and **less than half the thickness**: under 5 mm on this gear.
+- The bore has to leave a wall at least one **Module** deep under the root diameter.
+- Printed flat, the teeth above the groove start in mid-air and reach out about two modules. Check
+  your slicer's preview and add supports there if it needs them.
+- Only a **Spur gear** takes one. A ring gear, a pair or a planetary set does not.
+
 ## Module, pressure angle and mating gears
 
 - Gears mesh when they have the same **Module** and the same **Pressure angle**.

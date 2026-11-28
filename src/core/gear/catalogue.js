@@ -20,7 +20,7 @@ import { bevelGearDimensions } from './bevel.js'
 import { moduleMmToCircularPitchMm } from './dimensions.js'
 import { SHAFT_PARAMS } from './hub.js'
 import { DEFAULT_RIM_MODULES } from './internal.js'
-import { BEVEL_LIMITS, GEAR_LIMITS, RACK_LIMITS, RING_LIMITS, WORM_LIMITS, WORM_WHEEL_LIMITS } from './limits.js'
+import { BEVEL_LIMITS, GEAR_LIMITS, GROOVE_MIN_MM, RACK_LIMITS, RING_LIMITS, WORM_LIMITS, WORM_WHEEL_LIMITS } from './limits.js'
 import { DEFAULT_PIN_MODULES, PLANETARY_DEFAULTS, PLANETARY_LIMITS, validPlanetCounts } from './planetary.js'
 import { DEFAULT_RACK_HEIGHT_MODULES, DEFAULT_RACK_TEETH } from './rack.js'
 
@@ -310,6 +310,8 @@ const CARRIED = Object.freeze({
   clearanceMm: () => field('Root clearance', 'mm', null),
   backlashMm: () => field('Backlash', 'mm', null),
   frictionCoefficient: () => field('Friction coefficient', '', WORM_LIMITS.frictionCoefficient),
+  // A herringbone spur gear's relief groove (TODO/core-062); how wide is the recipe's to say.
+  grooveMm: () => field('Groove width', 'mm', null, { min: GROOVE_MIN_MM }),
   pitchPlane: () => ({
     kind: 'enum',
     label: 'Pitch plane',
@@ -375,6 +377,26 @@ export function canonicalGearParams(op, params) {
   } catch {
     return params
   }
+}
+
+/**
+ * After an edit, drop what the edit stranded: switching Herringbone off removes the relief
+ * groove (TODO/core-062), which only a herringbone takes. A groove the same edit names is
+ * kept, for the recipe to refuse by name.
+ *
+ * @param {Record<string, any>} params The complete params after the change.
+ * @param {readonly string[]} changedKeys
+ * @returns {Record<string, any>} `params` itself when there is nothing to drop.
+ */
+export function reconcileGearEdit(params, changedKeys) {
+  const stranded =
+    params.grooveMm !== undefined &&
+    params.herringbone !== true &&
+    changedKeys.includes('herringbone') &&
+    !changedKeys.includes('grooveMm')
+  if (!stranded) return params
+  const { grooveMm: _groove, ...rest } = params
+  return rest
 }
 
 /**

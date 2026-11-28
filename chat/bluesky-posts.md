@@ -3918,3 +3918,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** merged or holed set exported open edges before the fix → `TODO/done/core-089-merged-gear-assembly-exports-open-edges.md` Problem section; parts that overlap nothing are separate shells → `src/core/export.js` header (clearSets rule), staged diff; pair beside a cube 103 → 0 open edges at exact corners → this session's STL byte count (no TODO row records it, re-measure before reuse); five exports sliced in CuraEngine with no warning → `TODO/VERIFY.md` core-089 row 1 (CuraEngine 5.13.0)
 **To Add:** none
+
+## 2026-11-28T20:38:19Z — WarpCad herringbone gears take a relief groove
+
+**Post:** WarpCad herringbone gears can take a relief groove at mid-thickness, cut back to the root circle so a cutter can run out. It is built from the gear's own faces: a 3D boolean left open edges on 17 to 19 of 48 test gears. #CAD #OpenSource Built with Claude Code, reviewed by me.
+**Links:** [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** groove cuts teeth to the root circle at mid-thickness → `src/core/kernel/groove.js` header and `docs/gears.md` diff; boolean left open edges on 17 to 19 of 48 gears → `groove.js` header (prototype this session); built from faces, neighbours close by construction → `groove.js` header; set in the project file, Inspector Groove width → `docs/gears.md` diff and `e2e/gears.e2e.js` new test
+**To Add:** none

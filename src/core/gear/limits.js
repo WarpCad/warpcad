@@ -117,6 +117,13 @@ export const WORM_WHEEL_LIMITS = Object.freeze({
   faceWidthMm: GEAR_LIMITS.thicknessMm,
 })
 
+/**
+ * The narrowest herringbone relief groove (TODO/core-062), mm: far under any nozzle, and
+ * wide enough that its two edges never weld into one. Its upper bound is half the gear's
+ * thickness, so it is checked against that param rather than listed with a range.
+ */
+export const GROOVE_MIN_MM = 0.01
+
 /** Params that must be finite numbers when present but carry no range of their own. */
 const FINITE_ONLY = Object.freeze(['clearanceMm', 'backlashMm'])
 
@@ -198,6 +205,25 @@ export function checkGearLimits(params, { op, required, limits = GEAR_LIMITS }) 
   const herringbone = params.herringbone
   if (herringbone !== undefined && typeof herringbone !== 'boolean') {
     throw new GearLimitError(`${op}: herringbone must be true or false, got ${String(herringbone)}`, 'herringbone')
+  }
+  const groove = params.grooveMm
+  if (groove !== undefined) {
+    if (typeof groove !== 'number' || !Number.isFinite(groove) || groove < GROOVE_MIN_MM) {
+      throw new GearLimitError(`${op}: grooveMm must be a finite number, ${GROOVE_MIN_MM} or more, got ${String(groove)}`, 'grooveMm')
+    }
+    if (herringbone !== true) {
+      throw new GearLimitError(
+        `${op}: grooveMm is the relief groove of a herringbone gear — set herringbone: true, or remove grooveMm`,
+        'grooveMm'
+      )
+    }
+    const thickness = params.thicknessMm
+    if (typeof thickness === 'number' && groove >= thickness / 2) {
+      throw new GearLimitError(
+        `${op}: grooveMm ${groove} must be less than half of thicknessMm (${thickness / 2} mm), or too little tooth is left either side`,
+        'grooveMm'
+      )
+    }
   }
   for (const name of FINITE_ONLY) {
     const value = params[name]

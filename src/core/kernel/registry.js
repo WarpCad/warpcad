@@ -72,6 +72,7 @@ import {
   validateSketchParams,
 } from '../../sketch/profile.js'
 import { loftRings } from '../../sketch/resample.js'
+import { groovedHerringbone } from './groove.js'
 import { assembleShaft, shaftFeature } from './shaft.js'
 import {
   LEGACY_POLICY,
@@ -97,7 +98,7 @@ import { wormWheel } from './recipes/gear.wormWheel.js'
 import { wormPair } from './recipes/gear.wormPair.js'
 import { planetary } from './recipes/gear.planetary.js'
 import { GearAliasError } from '../gear/aliases.js'
-import { GEAR_OPS, GEAR_STRUCTURED_PARAMS, GEAR_UI, canonicalGearParams, gearParamSchema } from '../gear/catalogue.js'
+import { GEAR_OPS, GEAR_STRUCTURED_PARAMS, GEAR_UI, canonicalGearParams, gearParamSchema, reconcileGearEdit } from '../gear/catalogue.js'
 import { bevelConeDimensions, bevelProfile } from '../gear/bevel.js'
 import { GearParameterError, gearDimensions } from '../gear/dimensions.js'
 import { HANDEDNESS, MAX_TWIST_DEG } from '../gear/helix.js'
@@ -1207,8 +1208,9 @@ function sketchTwistStepDeg(profile) {
  *
  * @param {Geom2} profile
  * @param {number} heightMm
- * @param {Record<string, any>} params `twistDeg`, `twistSteps`, `herringbone`, and `autoStepDeg`
- *   (when `twistSteps` is absent, the automatic count also turns no more than this per step).
+ * @param {Record<string, any>} params `twistDeg`, `twistSteps`, `herringbone`, `grooveMm`
+ *   (a relief groove at the chevron's apex, `./groove.js`), and `autoStepDeg` (when
+ *   `twistSteps` is absent, the automatic count also turns no more than this per step).
  * @param {import('./tessellation.js').TessellationPolicy | undefined} policy
  * @returns {Geom3}
  */
@@ -1221,6 +1223,13 @@ function twistedExtrude(profile, heightMm, params, policy) {
   const herringbone = params.herringbone ?? false
   if (typeof herringbone !== 'boolean') {
     throw new Error(`${op}: herringbone must be true or false, got ${String(herringbone)}`)
+  }
+  const grooveMm = params.grooveMm
+  if (grooveMm !== undefined) {
+    if (!herringbone) throw new Error(`${op}: grooveMm is a herringbone’s relief groove — give herringbone: true too`)
+    if (typeof grooveMm !== 'number' || !(grooveMm > 0) || !(grooveMm < heightMm)) {
+      throw new Error(`${op}: grooveMm must be a number of millimetres, more than 0 and less than height ${heightMm}, got ${String(grooveMm)}`)
+    }
   }
   const explicitSteps = params.twistSteps
   if (
@@ -1265,6 +1274,7 @@ function twistedExtrude(profile, heightMm, params, policy) {
   if (!herringbone) {
     return extrusions.extrudeLinear({ height: heightMm, twistAngle: twistRad, twistSteps: steps }, profile)
   }
+  if (grooveMm !== undefined) return groovedHerringbone({ profile, heightMm, grooveMm, twistRad, steps, policy, op })
   const { mat4 } = maths
   const slices = 2 * steps
   const base = extrusions.slice.fromSides(sides)
@@ -1307,7 +1317,7 @@ function twistedExtrude(profile, heightMm, params, policy) {
  */
 function leadExtrude(profile, heightMm, params, policy) {
   const op = 'profile.extrudeLinear'
-  for (const name of ['twistDeg', 'twistSteps', 'herringbone']) {
+  for (const name of ['twistDeg', 'twistSteps', 'herringbone', 'grooveMm']) {
     if (params[name] !== undefined) throw new Error(`${op}: leadMm and ${name} cannot be combined — leadMm is the whole twist, one turn per lead`)
   }
   const leadMm = params.leadMm
@@ -1511,7 +1521,8 @@ function extrudeShaft(profile, params, policy) {
   const clearMm = clearRadiusMm(/** @type {[Vec2Mm2, Vec2Mm2][]} */ (geometries.geom2.toSides(profile)))
   if (!(clearMm > 0)) throw new Error(`${op}: the profile does not surround its axis (the origin), so a shaft has nothing to sit in`)
   const plan = shaftPlan(params, { op, thicknessMm: heightMm, rootRadiusMm: clearMm, rootMarginMm: 0 })
-  const twisted = params.twistDeg !== undefined || params.twistSteps !== undefined || params.herringbone !== undefined
+  // `grooveMm` counts, so a groove without a herringbone is refused rather than dropped.
+  const twisted = ['twistDeg', 'twistSteps', 'herringbone', 'grooveMm'].some((name) => params[name] !== undefined)
   const body = twisted ? twistedExtrude(profile, heightMm, params, policy) : extrusions.extrudeLinear({ height: heightMm }, profile)
   return assembleShaft(body, plan, heightMm, policy)
 }
@@ -1825,7 +1836,8 @@ export const registry = Object.freeze({
   // expansion the way `hardware.bolt.js` argues for.
   //
   // `twistDeg` / `twistSteps` / `herringbone` (TODO/core-042) twist it about Z as it goes
-  // up — the helical and herringbone gears' only geometry. Without them the call is
+  // up — the helical and herringbone gears' only geometry; `grooveMm` (TODO/core-062)
+  // relieves a herringbone's apex. Without them the call is
   // exactly the untwisted one it always was. See `twistedExtrude`. `leadMm` / `handedness`
   // (TODO/core-047) twist it once per lead, as many turns as the height holds — the worm's
   // thread. See `leadExtrude`.
@@ -1845,7 +1857,7 @@ export const registry = Object.freeze({
     if (params.handedness !== undefined) {
       throw new Error(`${op}: handedness is the hand of a leadMm twist — give leadMm too, or sign twistDeg instead`)
     }
-    if (params.twistDeg === undefined && params.twistSteps === undefined && params.herringbone === undefined) {
+    if (['twistDeg', 'twistSteps', 'herringbone', 'grooveMm'].every((name) => params[name] === undefined)) {
       return extrusions.extrudeLinear({ height: heightMm }, profile)
     }
     return twistedExtrude(profile, heightMm, params, policy)
@@ -3172,6 +3184,7 @@ const PARAM_SCHEMAS = Object.freeze({
       {
         params: (/** @type {Record<string, any>} */ params) => gearParamSchema(op, params),
         normalize: (/** @type {Record<string, any>} */ params) => canonicalGearParams(op, params),
+        reconcile: reconcileGearEdit,
       },
     ])
   ),

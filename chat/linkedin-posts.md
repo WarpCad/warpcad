@@ -5718,3 +5718,17 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** repair pinned every bounding-box corner, and caps lie on the box → `src/core/kernel/watertight.js` header and staged diff; a box corner may fuse onto a same-face corner, box bit-identical → staged diff of `boxFacesOf` / `boxFacesAt` in `src/core/kernel/watertight.js`; set kept apart, non-overlapping parts as separate shells → `src/core/export.js` header; pair beside a cube 103 → 0 at exact corners → this session's STL byte count (no TODO row records it, re-measure before reuse); five files sliced in CuraEngine 5.13.0 with no mesh warning, two broken control files raised warnings → `TODO/VERIFY.md` core-089 row 1; whole-pair Subtract strips under 10 micrometres → `TODO/FIND-core-090-cap-slivers-remain-after-a-cut-through-a-box-face.md`; nothing printed → `TODO/VERIFY.md` core-089 row
 **To Add:** none
+
+## 2026-11-28T20:38:25Z — WarpCad herringbone gears take a relief groove
+
+**Post:** A herringbone gear has a seam where its two sets of teeth meet. A cutter running out at that point has nowhere to go, so the design leaves a relief groove: a band at mid-thickness where the teeth are cut back to the root circle. WarpCad can now build one.
+
+The first attempt subtracted a ring from the finished gear with a 3D boolean. On 48 prototype gears that left open edges on 17 to 19 of them, up to 565, which the export repair could not close. The grooved gear is now assembled from its own faces, so the pieces on either side of the groove close by construction.
+
+There is no button that adds a groove yet. It goes into the saved project file, the Inspector then shows a Groove width field, and switching Herringbone off removes it. One full end-to-end run still has a timing test failing on one browser and viewport, and that is tracked separately. Built with Claude Code, reviewed by me.
+
+**Links:** [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #Geometry #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** groove cuts teeth to the root circle at mid-thickness → `src/core/kernel/groove.js` header; subtraction left open edges on 17 to 19 of 48 gears, up to 565 → `groove.js` header (prototype this session); repair could not close them → `groove.js` header; closes by construction from shared numbers → `groove.js` header; no add button, file edit, Groove width field, Herringbone off removes it → `docs/gears.md` diff, `e2e/gears.e2e.js` new test, `reconcileGearEdit` in `src/core/gear/catalogue.js`; one e2e timing test failing on one browser and viewport → `TODO/FIND-testing-048-dense-cut-click-budget-fails-under-load.md` and the stored run attested for this tree
+**To Add:** none
