@@ -161,6 +161,8 @@ describe('the gear.bevel recipe expands into records, it builds nothing', () => 
         'backlashMm', 'boreMm', 'clearanceMm', 'faceWidthMm', 'hubLengthMm', 'mateTeeth', 'moduleMm', 'pressureAngleDeg', 'shaftAngleDeg', 'teeth',
         // TODO/core-048: the shaft features that only reshape the bore.
         'boreAngleDeg', 'boreFit', 'dFlatMm', 'keywayMm',
+        // TODO/core-087: the hub, its set screw and a nut trap, behind the large end.
+        'hub', 'nutTrap', 'setScrew',
       ].sort()
     )
   })

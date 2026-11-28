@@ -207,6 +207,84 @@ describe('the set screw', () => {
   })
 })
 
+// TODO/core-087: a bevel gear narrows from its large end (top) to its small end (bottom).
+describe('a cone: the root circle widens linearly from the bottom face to the top', () => {
+  /** Root 5 mm at the bottom (margin 0.5), 7.5 mm at the top (margin 0.75), 6 mm apart. */
+  const CONE = Object.freeze({
+    op: 'gear.bevel',
+    thicknessMm: 6,
+    rootRadiusMm: 5,
+    rootMarginMm: 0.5,
+    cone: Object.freeze({ topRootRadiusMm: 7.5, topRootMarginMm: 0.75 }),
+  })
+  /** @param {Record<string, unknown>} params */
+  const conePlan = (params) => shaftPlan(params, CONE)
+  /** @param {Record<string, unknown>} params */
+  function coneRefusal(params) {
+    try {
+      conePlan(params)
+    } catch (error) {
+      expect(error).toBeInstanceOf(GearShaftError)
+      expect(/** @type {Error} */ (error).message).toMatch(/^gear\.bevel: /)
+      return /** @type {InstanceType<typeof GearShaftError>} */ (error)
+    }
+    throw new Error(`expected a refusal for ${JSON.stringify(params)}`)
+  }
+  /** An M6 nut trap's circumradius at the close fit: 5.876 mm. */
+  const m6CircumradiusMm = (nutSpecs.m6.acrossFlatsMm + FIT_CLEARANCE_MM.close) / 2 / Math.cos(Math.PI / 6)
+
+  it('stands a hub on the top (large) face, as wide as the top root circle allows', () => {
+    expect(conePlan({ hub: { diameterMm: 12, lengthMm: 4 } }).hubs).toEqual([{ side: 'top', radiusMm: 6, lengthMm: 4 }])
+    expect(conePlan({ hub: { diameterMm: 14.2, lengthMm: 4, side: 'top' } }).hubs).toHaveLength(1)
+    expect(coneRefusal({ hub: { diameterMm: 14.4, lengthMm: 4 } }).param).toBe('hub.diameterMm')
+  })
+
+  it.each(['bottom', 'both'])('refuses a hub on the %s face by name', (side) => {
+    const error = coneRefusal({ hub: { diameterMm: 8, lengthMm: 4, side } })
+    expect(error.param).toBe('hub.side')
+    expect(error.message).toMatch(/large end/)
+  })
+
+  it('refuses a nut trap on the bottom face by name', () => {
+    const error = coneRefusal({ nutTrap: { spec: 'M3', side: 'bottom' } })
+    expect(error.param).toBe('nutTrap.side')
+    expect(error.message).toMatch(/small end/)
+  })
+
+  it('keeps a face nut trap inside the narrowing gear all the way to its floor', () => {
+    // At 2 mm deep the floor's cut limit is 4.5 + 2.25 · 4/6 = 6.0 mm: an M6 trap fits.
+    expect(conePlan({ nutTrap: { spec: 'M6', depthMm: 2 } }).pocket?.circumradiusMm).toBeCloseTo(m6CircumradiusMm, 12)
+    // One nut deep (5.2 mm) the floor is 0.8 mm up, where the limit is 4.8 mm.
+    expect(coneRefusal({ nutTrap: { spec: 'M6' } }).param).toBe('nutTrap.depthMm')
+    // An M8 does not fit even at the top face (limit 6.75 mm).
+    expect(coneRefusal({ nutTrap: { spec: 'M8', depthMm: 1 } }).param).toBe('nutTrap.spec')
+  })
+
+  it('lets a nut trap run past its hub into the body only while it still fits there', () => {
+    const hub = { diameterMm: 14, lengthMm: 2 }
+    // 4 mm deep from the hub's end: the floor is 4 mm up the body, limit 6.0 mm.
+    expect(conePlan({ hub, nutTrap: { spec: 'M6', depthMm: 4 } }).pocket?.depthMm).toBe(4)
+    // 5 mm deep: 3 mm up, limit 5.625 mm.
+    expect(coneRefusal({ hub, nutTrap: { spec: 'M6', depthMm: 5 } }).param).toBe('nutTrap.depthMm')
+  })
+
+  it('refuses a nut trap in the set screw’s hub without pointing at another face', () => {
+    const error = coneRefusal({ boreMm: 3, hub: { diameterMm: 14, lengthMm: 8 }, setScrew: { spec: 'M2' }, nutTrap: { spec: 'M6' } })
+    expect(error.param).toBe('nutTrap')
+    expect(error.message).not.toMatch(/other face/)
+  })
+
+  it('refuses lightening holes by name: a straight hole through a conical web crosses the flanks', () => {
+    const error = coneRefusal({ lighteningHoles: { count: 3, diameterMm: 1, onRadiusMm: 3 } })
+    expect(error.param).toBe('lighteningHoles')
+    expect(error.message).toMatch(/flank/)
+  })
+
+  it('still bounds the bore by the bottom root circle', () => {
+    expect(coneRefusal({ boreMm: 9.2, boreAngleDeg: 0 }).param).toBe('boreMm')
+  })
+})
+
 describe('lightening holes', () => {
   it('takes a ring of holes in the web', () => {
     expect(plan({ boreMm: 8, lighteningHoles: { count: 6, diameterMm: 10, onRadiusMm: 20 } }).lightening).toEqual({

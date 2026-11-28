@@ -14,7 +14,7 @@ import { bevel } from '../kernel/recipes/gear.bevel.js'
 import { spur } from '../kernel/recipes/gear.spur.js'
 import { wormWheel } from '../kernel/recipes/gear.wormWheel.js'
 import { nutSpecs } from '../kernel/tables/nut-specs.js'
-import { GEAR_STRUCTURED_PARAMS } from './catalogue.js'
+import { GEAR_STRUCTURED_PARAMS, reconcileGearEdit } from './catalogue.js'
 import { gearDimensions } from './dimensions.js'
 import { metricFitDiameterMm } from '../kernel/tables/screw-specs.js'
 
@@ -114,6 +114,8 @@ export function shaftFeaturesOf(op, params) {
     features: Object.entries(FEATURES)
       .filter(([key]) => keys.includes(key))
       .map(([key, feature]) => {
+        // A bevel's hub and nut trap are always behind its large end (TODO/core-087).
+        const fields = op === 'gear.bevel' ? feature.fields.filter((field) => field.key !== 'side') : feature.fields
         const value = params[key]
         const on = value !== undefined
         return {
@@ -122,7 +124,7 @@ export function shaftFeaturesOf(op, params) {
           on,
           fields: !on
             ? []
-            : feature.fields.map((field) => ({
+            : fields.map((field) => ({
                 key: field.key,
                 label: field.label,
                 kind: field.kind,
@@ -155,9 +157,11 @@ function candidates(key, params) {
     ]
   }
   if (key === 'hub') {
+    // A bevel's Hub length is the length the Hub takes over (TODO/core-087).
+    const lengths = params.hubLengthMm > 0 ? [params.hubLengthMm, 8, 5] : [8, 5]
     return [2 * bore, bore + 8, bore + 6, bore + 4, bore + 2.5]
       .filter((diameterMm) => diameterMm > 0)
-      .flatMap((diameterMm) => [8, 5].map((lengthMm) => ({ diameterMm, lengthMm })))
+      .flatMap((diameterMm) => lengths.map((lengthMm) => ({ diameterMm, lengthMm })))
   }
   if (key === 'nutTrap') return metricNuts().map((spec) => ({ spec }))
   if (key === 'setScrew') return ['m3', 'm2.5', 'm2', 'm4'].filter((size) => screwSizes().includes(size)).map((spec) => ({ spec }))
@@ -179,8 +183,10 @@ function candidates(key, params) {
 
 /**
  * What turning `key` on writes: the first ordinary value the gear can be built with. When
- * none builds (a set screw with no hub), the first one — so the edit is refused with the
- * recipe's own reason rather than silently doing nothing.
+ * none builds (a set screw with no hub), the first one refused for something other than its
+ * own size, else the first of all — so the edit is refused with the reason that matters (a
+ * nut trap on the set screw's face, not "M1.6 is too small") rather than silently doing
+ * nothing.
  *
  * @param {string} op
  * @param {Record<string, any>} params The record's params, any bindings already resolved.
@@ -190,13 +196,14 @@ function candidates(key, params) {
 export function featureDefault(op, params, key) {
   const options = candidates(key, params)
   const recipe = RECIPES[op]
-  const builds = options.find((value) => {
+  let telling
+  for (const value of options) {
     try {
-      recipe({ ...params, [key]: value })
-      return true
-    } catch {
-      return false
+      recipe(reconcileGearEdit({ ...params, [key]: value }, [key]))
+      return value
+    } catch (refusal) {
+      if (/** @type {{ param?: string }} */ (refusal).param !== `${key}.spec`) telling ??= value
     }
-  })
-  return builds ?? options[0]
+  }
+  return telling ?? options[0]
 }

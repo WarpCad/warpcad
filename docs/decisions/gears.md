@@ -622,8 +622,22 @@ section ("Gears") and its row order, empty until then.
 - **Refused by name:** anything within 0.4 mm of another feature; the bore or lightening holes within
   one module of the root circle; a nut trap on the set screw's face; a screw aimed into the keyway; a
   set screw with no hub, since it would be drilled through the teeth.
-- **Bevel gears** take `boreFit`, `boreAngleDeg`, `dFlatMm` and `keywayMm` only (their `hubLengthMm`
-  is unchanged). The other features assume a prismatic gear: `core-087`.
+- **Bevel gears** took `boreFit`, `boreAngleDeg`, `dFlatMm` and `keywayMm` only here; `core-087`
+  added the rest (below).
+
+## Addendum — what `core-087` decided about bevel hubs (2026-11-28)
+
+- **`hub`, `setScrew` and `nutTrap` are behind the large end only.** A `'bottom'` or `'both'` side is
+  refused, and so are `lighteningHoles`: a straight hole through a conical web crosses the flanks.
+- **`hubLengthMm` stays.** A record that uses it folds into exactly its old records and geometry. It
+  counts as a hub for a set screw or nut trap. Giving it with `hub` is refused by name, and in the
+  Inspector switching Hub on drops it, keeping the length.
+- **`hub.diameterMm` is bounded by the large end's root circle**, the face the hub stands on. The
+  bore is still bounded by the small end's, since it runs the whole length.
+- **The root limit is linear up the cone.** `shaftPlan` takes a `cone` option, and a nut trap must fit
+  inside the limit at its floor.
+- **Still no 3D boolean.** With a set screw or nut trap, the loft's tapered walls go to
+  `assembleShaft`, which adds straight walls and flat faces as it does for a spur gear.
 
 ## Addendum — what `core-049` decided about planetary sets (2026-11-27)
 

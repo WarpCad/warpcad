@@ -5732,3 +5732,17 @@ There is no button that adds a groove yet. It goes into the saved project file, 
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** groove cuts teeth to the root circle at mid-thickness → `src/core/kernel/groove.js` header; subtraction left open edges on 17 to 19 of 48 gears, up to 565 → `groove.js` header (prototype this session); repair could not close them → `groove.js` header; closes by construction from shared numbers → `groove.js` header; no add button, file edit, Groove width field, Herringbone off removes it → `docs/gears.md` diff, `e2e/gears.e2e.js` new test, `reconcileGearEdit` in `src/core/gear/catalogue.js`; one e2e timing test failing on one browser and viewport → `TODO/FIND-testing-048-dense-cut-click-budget-fails-under-load.md` and the stored run attested for this tree
 **To Add:** none
+
+## 2026-11-28T22:23:01Z — WarpCad bevel gears take a hub, set screw and nut trap
+
+**Post:** WarpCad bevel gears now take the sized hub, set screw and nut trap that spur gears already had. A bevel tapers toward a point, and subtracting a bore from the finished gear, or joining a hub to it, with a 3D boolean left open edges. So the features are assembled into the tapered body face by face, and the gear comes out as one closed solid.
+
+The Inspector's feature switches also got a fix that spur gears share. A switch with no size that builds used to report a size error. It now reports the reason that matters. Old files that use the hub length field load into the same geometry as before.
+
+The closed-solid check passed on bevels with 12, 30, 60 and 120 teeth at draft and print settings, and the gear browser test passed on all nine browser and viewport combinations. Shaft angles other than 90 degrees, modules other than 1 and 2, and printing have not been tried yet. Built with Claude Code, reviewed by me.
+
+**Links:** [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #Geometry #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** bevel takes hub, set screw and nut trap → staged diff; boolean cut left open edges, features built into the loft instead → `src/core/kernel/registry.js` comment (measured while building this); spur switch fix → `src/core/gear/features.spec.js` (spur case); saved hubLengthMm files unchanged → `gear.bevel.shaft.spec.js` "saved documents fold unchanged"; closed 12 to 120 teeth, Draft and Print → same spec, unit run 2026-11-28 22:02 UTC (stamp check); all nine projects → `e2e/gears.e2e.js`, run this session (246 passed, 6 skipped, twice)
+**To Add:** none

@@ -3927,3 +3927,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** groove cuts teeth to the root circle at mid-thickness → `src/core/kernel/groove.js` header and `docs/gears.md` diff; boolean left open edges on 17 to 19 of 48 gears → `groove.js` header (prototype this session); built from faces, neighbours close by construction → `groove.js` header; set in the project file, Inspector Groove width → `docs/gears.md` diff and `e2e/gears.e2e.js` new test
 **To Add:** none
+
+## 2026-11-28T22:23:01Z — WarpCad bevel gears take a hub, set screw and nut trap
+
+**Post:** Bevel gears in WarpCad now take a sized hub, a set screw and a nut trap, like spur gears. They're built into the tapered body with no 3D boolean, and the mesh came out closed in tests at 12, 30, 60 and 120 teeth. Built with Claude Code, reviewed by me. #CAD #WebGL #OpenSource
+**Links:** [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #WebGL #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** bevel takes a hub, set screw and nut trap, as spur gears could → staged diff (`src/core/kernel/recipes/gear.bevel.js`, `src/core/gear/hub.js`); features cut into the taper with no boolean step → `gear.bevel.js` header (measured open edges on a boolean cut while building this); closed-solid check 12 to 120 teeth at Draft and Print → `gear.bevel.shaft.spec.js`, unit run 2026-11-28 22:02 UTC (stamp check)
+**To Add:** none

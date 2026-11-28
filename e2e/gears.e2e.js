@@ -499,3 +499,61 @@ test('a grooved herringbone gear opens, edits its groove, exports closed and dro
   await expect(page.getByTestId('inspector-param-error')).toHaveCount(0)
   await expect.poll(volume).toBeGreaterThan(wide + 100)
 })
+
+test('a bevel gear takes a hub, a set screw and a nut trap behind its large end (core-087)', async ({ page }, testInfo) => {
+  await placeGear(page, { op: 'gear.bevel', fx: 0.5, fy: 0.3 })
+  await showInspector(page)
+  await page.getByTestId('gear-shaft-toggle').click()
+  const volume = async () => (await sceneBodies(page))[0].volume
+  await expect.poll(async () => Number.isFinite(await volume())).toBe(true)
+  const plain = await volume()
+  const plainHeight = await sizeMm(page, 'z')
+
+  // The old Hub length field, then the Hub switch that takes its length over.
+  await setNumber(page, 'gear-hubLengthMm', '10')
+  // Each read waits for its own change: the volume is empty while the gear rebuilds.
+  await expect.poll(volume).toBeGreaterThan(plain)
+  const wideHub = await volume()
+  await page.getByTestId('gear-hub-on').check()
+  await expect(page.getByTestId('gear-hub-lengthMm')).toHaveValue(/^10/)
+  await expect(page.getByTestId('gear-hubLengthMm')).toHaveCount(0)
+  await expect(page.getByTestId('gear-hub-side')).toHaveCount(0)
+  await expect.poll(volume).toBeLessThan(wideHub)
+  const narrowHub = await volume()
+  await setNumber(page, 'gear-hub-diameterMm', '20')
+  await expect.poll(volume).toBeGreaterThan(narrowHub)
+  const hubbed = await volume()
+  expect(await sizeMm(page, 'z')).toBeCloseTo(plainHeight + 10, 2)
+
+  await page.getByTestId('gear-setScrew-on').check()
+  await expect(page.getByTestId('gear-setScrew-spec')).toHaveValue('m3')
+  await expect.poll(volume).toBeLessThan(hubbed)
+
+  // The set screw's hub is the only face a nut trap could open in: refused, in words.
+  await page.getByTestId('gear-nutTrap-on').click()
+  await expect(page.getByTestId('gear-shaft-error')).toContainText('only face a bevel gear has')
+  await expect(page.getByTestId('gear-nutTrap-on')).not.toBeChecked()
+
+  mkdirSync(SNAPSHOT_DIR, { recursive: true })
+  await page.getByTestId('gear-setScrew-on').scrollIntoViewIfNeeded()
+  await page.screenshot({ path: join(SNAPSHOT_DIR, `bevel-hub-${testInfo.project.name}.png`) })
+
+  await closeLibrary(page)
+  await page.getByTestId('file-menu-button').click()
+  await page.getByTestId('file-export').click()
+  await expect(page.getByTestId('export-popover')).toBeVisible()
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-commit').click()])
+  expect(stlShells(readFileSync(await download.path()))).toEqual({ shells: 1, open: 0 })
+
+  // A nut trap in the hub's end once the screw is gone; then everything off again.
+  await showInspector(page)
+  await page.getByTestId('gear-setScrew-on').uncheck()
+  await expect.poll(volume).toBeCloseTo(hubbed, 2)
+  await page.getByTestId('gear-nutTrap-on').check()
+  await expect(page.getByTestId('gear-nutTrap-side')).toHaveCount(0)
+  await expect.poll(volume).toBeLessThan(hubbed)
+  await page.getByTestId('gear-nutTrap-on').uncheck()
+  await page.getByTestId('gear-hub-on').uncheck()
+  await expect(page.getByTestId('gear-hubLengthMm')).toHaveValue(/^0/)
+  await expect.poll(volume).toBeCloseTo(plain, 2)
+})

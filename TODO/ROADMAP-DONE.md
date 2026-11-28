@@ -1099,6 +1099,7 @@ boolean-intersect volume ≈ 0 test with a wrong-phase negative control, not by 
 | ✅ `ui-057` | Gears section in the Library (nine rows, folded at first), drag-to-place, Inspector gear fields with stepper and quick picks, derived sizes, the Shaft & hub group, `docs/gears.md`; the gear ops are now creatable by an agent too | Creation | `core-041`, `core-048`, `ui-052` | 1, 3, 10 (by spec); 6, 7 (driven) |
 | ✅ `core-049` | Planetary gear set: sun, planets, ring and carrier with pins from one record, counts checked with the nearest valid set in the refusal, a Library row with ratios and part sizes in the Inspector | Creation | `core-043`, `core-044` | 1, 3, 10 |
 | ✅ `core-062` | Herringbone relief groove: `grooveMm` on `gear.spur`, assembled with no 3D boolean; Inspector **Groove width** on a gear that carries one; filed `ai-054` | Finding | `core-042` | 1, 3, 10 |
+| ✅ `core-087` | Bevel gears take a `hub`, `setScrew` and `nutTrap` behind the large end, closed with no 3D boolean; the Inspector offers all three | Creation | `core-048` | 1, 3, 6 (by spec) |
 ---
 
 ## Status history (verbatim through 2026-10-11)
@@ -1604,5 +1605,6 @@ convention going forward.
 | `core-088` | 2026-11-27 20:39 | ~30m (Sonnet with an Opus half; the recipes declare separate parts, the export writes one shell each; 840 planetary and 192 pair sets swept on the exported file at Normal; filed `core-089`; pair firefox-phone + chromium-tablet green) |
 | `core-089` | 2026-11-27 23:13 | ~1h (Sonnet with an Opus half; the cause was jscad re-tessellation meeting the repair’s pinned box corners; four app exports sliced in CuraEngine with no mesh warning; filed `core-090`; pair firefox-tablet + chromium-laptop red only on the `import-3mf` landing timing, `testing-048`) |
 | `core-062` | 2026-11-28 20:37 | ~23m (Sonnet; the planned subtraction left open edges, so the groove is assembled from faces; pair firefox-tablet + chromium-laptop red only on the `import-3mf` landing timing, `testing-048`; filed `ai-054`) |
+| `core-087` | 2026-11-28 22:14 | ~40m (Sonnet with an Opus half; filed Q149; pair firefox-tablet + chromium-laptop red only on the `import-3mf` landing timing, `testing-048`) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

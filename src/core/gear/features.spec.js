@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 import { createDocument } from '../document.js'
 import { evaluateOp } from '../kernel/index.js'
+import { paramOptions } from '../kernel/registry.js'
 import { compositeParamEditRecord } from '../paramEdit.js'
 import { impactOf } from '../dependents.js'
 import { recordsForDrop } from '../library.js'
@@ -28,9 +29,20 @@ describe('shaftFeaturesOf', () => {
     }
   })
 
-  it('offers a bevel only the bore-shape features', () => {
+  it('offers a bevel every feature but lightening holes (core-087)', () => {
     const shaft = shaftFeaturesOf('gear.bevel', GEAR_UI['gear.bevel'].defaults)
-    expect(shaft?.features.map((feature) => feature.key)).toEqual(['dFlatMm', 'keywayMm'])
+    expect(shaft?.features.map((feature) => feature.key)).toEqual(['dFlatMm', 'keywayMm', 'nutTrap', 'hub', 'setScrew'])
+  })
+
+  it('asks a bevel for no face: its hub and nut trap are behind the large end (core-087)', () => {
+    const shaft = shaftFeaturesOf('gear.bevel', {
+      ...GEAR_UI['gear.bevel'].defaults,
+      hub: { diameterMm: 16, lengthMm: 8 },
+      nutTrap: { spec: 'm5' },
+    })
+    const keys = (/** @type {string} */ key) => shaft?.features.find((feature) => feature.key === key)?.fields.map((field) => field.key)
+    expect(keys('hub')).toEqual(['diameterMm', 'lengthMm'])
+    expect(keys('nutTrap')).toEqual(['spec', 'shape', 'fit'])
   })
 
   it('is null for a gear with no shaft group, and for anything else', () => {
@@ -47,6 +59,53 @@ describe('shaftFeaturesOf', () => {
       ['lengthMm', 8],
       ['side', 'top'],
     ])
+  })
+})
+
+describe('featureDefault on a bevel (core-087)', () => {
+  const defaults = GEAR_UI['gear.bevel'].defaults
+
+  it.each(['dFlatMm', 'keywayMm', 'nutTrap', 'hub'])('turns %s on with values that build', (key) => {
+    const value = featureDefault('gear.bevel', defaults, key)
+    expect(() => evaluateOp('gear.bevel', { ...defaults, [key]: value })).not.toThrow()
+  })
+
+  it('turns a set screw on once there is a hub, of either kind', () => {
+    for (const hub of [{ hub: { diameterMm: 16, lengthMm: 8 } }, { hubLengthMm: 8 }]) {
+      const params = { ...defaults, ...hub }
+      const setScrew = featureDefault('gear.bevel', params, 'setScrew')
+      expect(() => evaluateOp('gear.bevel', { ...params, setScrew })).not.toThrow()
+    }
+  })
+
+  it.each([
+    ['gear.bevel', /only face a bevel gear has/],
+    ['gear.spur', /put the nut trap on the other face/],
+  ])('%s: a nut trap blocked by a set screw is refused for that, not for the smallest nut', (op, reason) => {
+    const params = { ...GEAR_UI[op].defaults, hub: { diameterMm: 20, lengthMm: 10 }, setScrew: { spec: 'm3' } }
+    const nutTrap = featureDefault(op, params, 'nutTrap')
+    expect(() => evaluateOp(op, { ...params, nutTrap })).toThrow(reason)
+  })
+
+  it('starts a Hub at the length the Hub length field already had, and replaces that field', () => {
+    const { document, id } = placed('gear.bevel')
+    const edit = (/** @type {Record<string, unknown>} */ values) => {
+      const record = /** @type {any} */ (compositeParamEditRecord(document, id, values))
+      document.reviseRecords([{ id, record }], { origin: 'local', label: 'Edit gear' })
+      return record
+    }
+    edit({ hubLengthMm: 12 })
+    const params = { ...defaults, hubLengthMm: 12 }
+    const hub = /** @type {{ lengthMm: number }} */ (featureDefault('gear.bevel', params, 'hub'))
+    expect(hub.lengthMm).toBe(12)
+    const record = edit({ hub })
+    expect(record.params?.hub).toEqual(hub)
+    expect(record.params).not.toHaveProperty('hubLengthMm')
+    expect(paramOptions('gear.bevel', record.params)).not.toHaveProperty('hubLengthMm')
+    // Switching it off brings the plain field back.
+    const off = edit({ hub: undefined })
+    expect(off.params).not.toHaveProperty('hub')
+    expect(paramOptions('gear.bevel', off.params)).toHaveProperty('hubLengthMm')
   })
 })
 

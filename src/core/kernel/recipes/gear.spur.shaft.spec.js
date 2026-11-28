@@ -326,7 +326,7 @@ describe('worm wheel and bevel share the helper', () => {
     expect(bevel(BEVEL).find((r) => r.id === 'gear')?.params).not.toHaveProperty('shaft')
   })
 
-  it('refuses a hub object on a bevel by name', () => {
+  it('refuses a hub object beside a bevel’s hubLengthMm by name (TODO/core-087)', () => {
     expect(() => evaluateOp('gear.bevel', { ...BEVEL, hub: HUB })).toThrow(/gear\.bevel: .*hub/)
   })
 

@@ -207,8 +207,30 @@ On a **spur gear** and a **worm wheel** you can also set:
 | **Set screw** | A screw hole through the hub, with an optional trapped nut. Add a **Hub** first |
 | **Lightening holes** | A ring of holes through the web |
 
-A **bevel gear** takes **Bore fit**, **Bore angle**, **D-flat**, **Keyway** and a **Hub length**.
+A **bevel gear** takes **Bore fit**, **Bore angle**, **D-flat**, **Keyway**, **Nut trap**, **Hub**
+and **Set screw**, with these differences:
+
+- The hub and the nut trap are always on the wide end, so there is no face to choose.
+- **Hub length** gives a hub as wide as the root circle at the narrow end. Switch **Hub** on to set
+  its diameter too: it starts at the same length and takes the **Hub length** field's place.
+- A nut trap and a set screw can't both be used, because the set screw's hub covers the only face.
+  To trap a nut for the screw itself, set **Trapped nut** to **Yes** under **Set screw**.
+- Without a hub, a nut trap has to stay inside the teeth all the way down, and the gear gets
+  narrower toward its point. A trap that is too deep or too wide is refused.
+- There are no lightening holes.
+
 Pairs take a bore for each gear (and a bevel pair a hub length for each).
+
+### A worked example: a bevel gear with a set screw
+
+1. Drag **Bevel gear** from **Gears** into the 3D view, and open the **Inspector**.
+2. Tap **Shaft & hub**. **Bore** reads `6`.
+3. Tick **Hub**, then set **Hub diameter** to `20` and **Hub length** to `10`. A round boss appears
+   on the wide end, and the gear is 10 mm longer.
+4. Tick **Set screw**. An M3 screw hole goes through the side of the hub into the bore.
+5. For a screw that tightens against a nut, set **Trapped nut** to **Yes**. A slot for the nut opens
+   in the end of the hub. If the Inspector says the hub is too small for the nut, make **Hub
+   diameter** larger first.
 
 Turning a feature on starts it at a size that fits the gear. If a size can't be built, the
 Inspector says why under the field and leaves the gear as it was. For example, a bore that would

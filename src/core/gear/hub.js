@@ -19,6 +19,16 @@
  * included) and the lightening holes keep `rootMarginMm` — one module, from the recipes —
  * inside the root circle.
  *
+ * ## A cone (TODO/core-087)
+ *
+ * A bevel gear narrows from its large end (`'top'`) to its small end (`'bottom'`), so its
+ * recipe passes `cone`: the root circle and margin at the top face, `rootRadiusMm` and
+ * `rootMarginMm` being the bottom face's, with the cut limit running linearly between them.
+ * Then only the top face takes a hub (bounded by the top root circle) or a nut trap, a nut
+ * trap must fit inside the cut limit at its own floor wherever that falls inside the body,
+ * and lightening holes are refused: a straight hole through a conical web crosses the flanks.
+ * The bore runs the whole length, so it stays bounded by the bottom (smallest) root circle.
+ *
  * Framework-free and kernel-free: no Vue, no DOM, no `@jscad/modeling`.
  *
  * @module core/gear/hub
@@ -114,15 +124,22 @@ export function hasShaftFeatures(params) {
 }
 
 /**
+ * @typedef {object} ShaftCone A gear that narrows from its top face to its bottom one.
+ * @property {number} topRootRadiusMm The root circle at the top face; `rootRadiusMm` is the bottom's.
+ * @property {number} topRootMarginMm The margin kept inside it there.
+ */
+
+/**
  * Check the shaft params and resolve them into millimetres.
  *
  * @param {Record<string, unknown>} params `boreMm` and {@link SHAFT_PARAMS}; others are ignored.
- * @param {{ op: string, thicknessMm: number, rootRadiusMm: number, rootMarginMm: number }} gear
+ * @param {{ op: string, thicknessMm: number, rootRadiusMm: number, rootMarginMm: number, cone?: ShaftCone }} gear
  *   `op` prefixes every message; the root circle bounds what may be cut, less the margin.
+ *   `cone` makes it a bevel gear's (see the module doc).
  * @returns {ShaftPlan}
  * @throws {GearShaftError}
  */
-export function shaftPlan(params, { op, thicknessMm, rootRadiusMm, rootMarginMm }) {
+export function shaftPlan(params, { op, thicknessMm, rootRadiusMm, rootMarginMm, cone }) {
   /** @type {(param: string, reason: string) => never} */
   const refuse = (param, reason) => {
     throw new GearShaftError(`${op}: ${param} ${reason}`, param)
@@ -130,6 +147,20 @@ export function shaftPlan(params, { op, thicknessMm, rootRadiusMm, rootMarginMm 
   const read = reader(refuse)
   const cutLimitMm = rootRadiusMm - rootMarginMm
   const mm = (/** @type {number} */ value) => `${value.toFixed(3)} mm`
+  /** The cut limit `heightMm` above the bottom face: constant, or linear up a cone. */
+  const cutLimitAt = (/** @type {number} */ heightMm) => {
+    if (!cone) return cutLimitMm
+    const t = heightMm / thicknessMm
+    const topMm = cone.topRootRadiusMm - cone.topRootMarginMm
+    if (!(t > 0)) return cutLimitMm
+    if (t >= 1) return topMm
+    return cutLimitMm * (1 - t) + topMm * t
+  }
+  const hubRootRadiusMm = cone ? cone.topRootRadiusMm : rootRadiusMm
+
+  if (cone && params.lighteningHoles !== undefined) {
+    refuse('lighteningHoles', 'would cross the flanks — a straight hole through a bevel gear’s conical web; a bevel gear takes none')
+  }
 
   // The bore.
   const boreMm = params.boreMm === undefined ? 0 : read.number(params.boreMm, 'boreMm', { min: 0 })
@@ -179,12 +210,18 @@ export function shaftPlan(params, { op, thicknessMm, rootRadiusMm, rootMarginMm 
     const lengthMm = read.number(given.lengthMm, 'hub.lengthMm', { above: 0 })
     if (lengthMm > MAX_HUB_LENGTH_MM) refuse('hub.lengthMm', `must be ${MAX_HUB_LENGTH_MM} or less, got ${lengthMm}`)
     const side = given.side === undefined ? 'top' : read.oneOf(given.side, 'hub.side', ['top', 'bottom', 'both'])
+    if (cone && side !== 'top') {
+      refuse('hub.side', `must be 'top' on a bevel gear — its hub stands behind the large end, got ${side}`)
+    }
     const radiusMm = diameterMm / 2
     if (bore && radiusMm < boreReachMm + MIN_WALL_MM) {
       refuse('hub.diameterMm', `${diameterMm} leaves the hub no wall round the bore (at least ${mm(2 * (boreReachMm + MIN_WALL_MM))})`)
     }
-    if (radiusMm > rootRadiusMm - MIN_WALL_MM) {
-      refuse('hub.diameterMm', `${diameterMm} does not fit inside the root circle (at most ${mm(2 * (rootRadiusMm - MIN_WALL_MM))})`)
+    if (radiusMm > hubRootRadiusMm - MIN_WALL_MM) {
+      refuse(
+        'hub.diameterMm',
+        `${diameterMm} does not fit inside the root circle${cone ? ' at the large end' : ''} (at most ${mm(2 * (hubRootRadiusMm - MIN_WALL_MM))})`
+      )
     }
     for (const s of /** @type {const} */ (['bottom', 'top'])) {
       if (side === s || side === 'both') hubs.push({ side: s, radiusMm, lengthMm })
@@ -200,6 +237,9 @@ export function shaftPlan(params, { op, thicknessMm, rootRadiusMm, rootMarginMm 
     const nut = nutSpecs[read.size(given.spec, 'nutTrap.spec', (key) => Object.hasOwn(nutSpecs, key))]
     const shape = given.shape === undefined ? 'hex' : read.oneOf(given.shape, 'nutTrap.shape', ['hex', 'square'])
     const side = given.side === undefined ? 'top' : read.oneOf(given.side, 'nutTrap.side', ['top', 'bottom'])
+    if (cone && side !== 'top') {
+      refuse('nutTrap.side', `must be 'top' on a bevel gear — the small end narrows toward the apex and has no face to hold a nut, got ${side}`)
+    }
     const fit = given.fit === undefined ? 'close' : read.fit(given.fit, 'nutTrap.fit')
     const acrossFlatsMm = nut.acrossFlatsMm + FIT_CLEARANCE_MM[fit]
     const depthMm = given.depthMm === undefined ? nut.heightMm : read.number(given.depthMm, 'nutTrap.depthMm', { above: 0 })
@@ -209,11 +249,21 @@ export function shaftPlan(params, { op, thicknessMm, rootRadiusMm, rootMarginMm 
     if (bore && acrossFlatsMm / 2 <= boreReachMm) {
       refuse('nutTrap.spec', `${String(given.spec)} is no wider than the bore (${mm(2 * boreReachMm)}) — use a larger nut or a smaller bore`)
     }
-    const roomMm = hub ? hub.radiusMm - MIN_WALL_MM : cutLimitMm
+    // On a cone the face a trap opens in is the top one, where the gear is widest.
+    const roomMm = hub ? hub.radiusMm - MIN_WALL_MM : cutLimitAt(thicknessMm)
     if (circumradiusMm > roomMm) {
       refuse('nutTrap.spec', `${String(given.spec)} (${mm(2 * circumradiusMm)} across corners) does not fit in the ${hub ? 'hub' : 'gear'}`)
     }
     const axialMm = (hub?.lengthMm ?? 0) + thicknessMm
+    // A cone narrows below its top face: the trap must still fit where its floor is.
+    const floorMm = axialMm - depthMm
+    if (cone && floorMm < thicknessMm && circumradiusMm > cutLimitAt(floorMm)) {
+      refuse(
+        'nutTrap.depthMm',
+        `${depthMm} runs the ${String(given.spec)} trap (${mm(2 * circumradiusMm)} across corners) out of the narrowing gear — ` +
+          `it is ${mm(2 * cutLimitAt(floorMm))} across there; make it shallower or use a smaller nut`
+      )
+    }
     if (depthMm > axialMm - MIN_WALL_MM) {
       refuse('nutTrap.depthMm', `${depthMm} must leave a floor — at most ${mm(axialMm - MIN_WALL_MM)} on this face`)
     }
@@ -246,6 +296,9 @@ export function shaftPlan(params, { op, thicknessMm, rootRadiusMm, rootMarginMm 
       refuse('setScrew.spec', `${String(given.spec)} is too large for a ${mm(2 * bore.radiusMm)} bore`)
     }
     if (pocket && pocket.side === hub.side) {
+      if (cone) {
+        refuse('nutTrap', `would open in the end of the set screw's hub, the only face a bevel gear has for one — drop it, or give the set screw its own nut (setScrew.nutTrap)`)
+      }
       refuse('nutTrap.side', `'${pocket.side}' is the set screw's hub — put the nut trap on the other face`)
     }
     const axisHeightMm = hub.lengthMm / 2

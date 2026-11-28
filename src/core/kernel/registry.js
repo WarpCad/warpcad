@@ -1355,7 +1355,8 @@ function leadExtrude(profile, heightMm, params, policy) {
 // it builds the bore and the hub **into** the loft, because the obvious alternatives are not
 // watertight: a 3D subtract of a bore, or a union of a hub onto the back face, leaves 12-122
 // open edges on a 20-80 tooth gear (measured while building this), and a bore cut from the
-// profile in 2D first would taper with the teeth.
+// profile in 2D first would taper with the teeth. A set screw or nut trap (TODO/core-087)
+// hands the loft's walls to `./shaft.js`'s `assembleShaft`, which builds the rest from faces.
 
 const EXTRUDE_TO_APEX_OP = 'profile.extrudeToApex'
 
@@ -1428,7 +1429,12 @@ function clearRadiusMm(sides) {
  * is the origin. The solid runs `lengthMm` from that plane toward the apex, each outline
  * scaled by `z / apexDistanceMm`, so every side wall lies on a plane through the apex. A
  * `boreMm` hole on the axis keeps its size the whole way; a hub of `hubDiameterMm` stands
- * `hubLengthMm` out beyond the profile's plane, bored too. One closed solid either way.
+ * `hubLengthMm` out beyond the profile's plane, bored too. `boreFit`, `boreAngleDeg`,
+ * `dFlatMm` and `keywayMm` reshape the bore (TODO/core-048); `setScrew` (through that hub) and
+ * `nutTrap` (in the large end, `'top'` only) are cut too (TODO/core-087), checked against the
+ * profile as it narrows toward the apex. `hub` and `lighteningHoles` are refused: the first is
+ * `gear.bevel`'s spelling of the two hub params, the second crosses the flanks. One closed
+ * solid either way.
  *
  * @param {Geom2} profile
  * @param {Record<string, any>} params
@@ -1449,19 +1455,33 @@ function extrudeToApex(profile, params, policy) {
   if (hub && !(hubDiameterMm > boreMm)) {
     throw new Error(`${op}: hubDiameterMm ${hubDiameterMm} must be more than boreMm ${boreMm}, or the hub has no wall`)
   }
+  if (params.hub !== undefined) {
+    throw new Error(`${op}: hub is gear.bevel's param — give this op hubDiameterMm and hubLengthMm`)
+  }
   const scale = (apexMm - lengthMm) / apexMm
   const sides = /** @type {[Vec2Mm2, Vec2Mm2][]} */ (geometries.geom2.toSides(profile))
+  const featured = hasShaftFeatures(params)
+  const clearMm = boreMm > 0 || hub || featured ? clearRadiusMm(sides) : 0
+  if ((boreMm > 0 || hub || featured) && !(clearMm > 0)) {
+    throw new Error(`${op}: the profile does not surround its apex axis (the origin), so a bore or hub has nothing to sit in`)
+  }
   // A D-flat, keyway or fit clearance (TODO/core-048) reshapes the bore's loop; it stays
-  // straight through the taper, exactly as the round one does.
-  const shaped = hasShaftFeatures(params)
-    ? shaftPlan(params, { op, thicknessMm: lengthMm + hubLengthMm, rootRadiusMm: Number.POSITIVE_INFINITY, rootMarginMm: 0 }).bore
+  // straight through the taper, exactly as the round one does. A set screw or nut trap
+  // (TODO/core-087) is checked against the profile narrowing toward the apex, and puts the
+  // hub into the plan, since it is cut through or into it.
+  const cut = params.setScrew !== undefined || params.nutTrap !== undefined
+  const plan = featured
+    ? shaftPlan(cut && hub ? { ...params, hub: { diameterMm: hubDiameterMm, lengthMm: hubLengthMm } } : params, {
+        op,
+        thicknessMm: cut ? lengthMm : lengthMm + hubLengthMm,
+        rootRadiusMm: cut ? clearMm * scale : Number.POSITIVE_INFINITY,
+        rootMarginMm: 0,
+        cone: { topRootRadiusMm: cut ? clearMm : Number.POSITIVE_INFINITY, topRootMarginMm: 0 },
+      })
     : null
+  const shaped = plan ? plan.bore : null
   const boreReachMm = shaped ? shaped.maxRadiusMm : boreMm / 2
   if (boreMm > 0 || hub) {
-    const clearMm = clearRadiusMm(sides)
-    if (!(clearMm > 0)) {
-      throw new Error(`${op}: the profile does not surround its apex axis (the origin), so a bore or hub has nothing to sit in`)
-    }
     if (boreReachMm >= clearMm * scale) {
       throw new Error(`${op}: boreMm ${boreMm} does not fit inside the profile at the small end (clear diameter ${(2 * clearMm * scale).toFixed(3)} mm)`)
     }
@@ -1472,6 +1492,21 @@ function extrudeToApex(profile, params, policy) {
 
   const smallZMm = apexMm - lengthMm
   const scaled = sides.map(([a, b]) => /** @type {[Vec2Mm2, Vec2Mm2]} */ ([[a[0] * scale, a[1] * scale], [b[0] * scale, b[1] * scale]]))
+
+  // A nut trap or set screw (TODO/core-087): the bore must stop at a trap's floor and take the
+  // screw's window, so the gear is assembled from its faces as `./shaft.js` builds a spur
+  // gear's — the loft's tapered walls, then a straight wall per loop and a flat face per step.
+  // `assembleShaft` works from `z = 0`, so the loft is built there and moved out to the apex.
+  if (plan && (plan.pocket || plan.setScrew)) {
+    const foot = sliceAtMm(scaled, 0)
+    const end = sliceAtMm(sides, lengthMm)
+    const outer = extrusions.extrudeFromSlices(
+      { numberOfSlices: 2, capStart: true, capEnd: true, callback: (/** @type {number} */ _progress, /** @type {number} */ index) => (index === 0 ? foot : end) },
+      foot
+    )
+    return transforms.translate([0, 0, smallZMm], assembleShaft(outer, plan, lengthMm, policy))
+  }
+
   const holeSides = shaped
     ? reversedSides(loopSidesMm(boreLoopMm(shaped, segmentsFor(shaped.radiusMm, policy))))
     : boreMm > 0
@@ -2686,8 +2721,8 @@ export const registry = Object.freeze({
   // meshed clear of each other (`mesh.js`), so an export writes one shell per part, not a union.
   'gear.pair': composite(0, pair, GEAR_UI['gear.pair'], ASSEMBLY),
   // TODO/core-045: a straight bevel gear — `profile.gear` kind `bevel` (the large-end section)
-  // → `profile.extrudeToApex`, apex at the origin, plus hidden `bore`, `pitchCone` and `apex`.
-  // `core-046` places a pair.
+  // → `profile.extrudeToApex`, apex at the origin, plus hidden `bore`, `pitchCone` and `apex`
+  // (and, TODO/core-048 and core-087, the shaft features' parts). `core-046` places a pair.
   'gear.bevel': composite(0, bevel, GEAR_UI['gear.bevel']),
   // TODO/core-046: two gear.bevel records meshed by `src/core/gear/mesh.js` — apexes on the
   // origin, the pinion turned to the mesh phase and stood up Σ about +Y; parts `drive` and

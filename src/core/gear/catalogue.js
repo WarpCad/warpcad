@@ -33,7 +33,9 @@ export const PRESSURE_ANGLE_QUICK_PICKS_DEG = Object.freeze([14.5, 20, 25])
 
 /** The bore-shape params every gear with a shaped bore takes (TODO/core-048). */
 const BORE_SHAPE = Object.freeze(['boreFit', 'boreAngleDeg', 'dFlatMm', 'keywayMm'])
-const HUB_FEATURES = Object.freeze([...BORE_SHAPE, 'nutTrap', 'hub', 'setScrew', 'lighteningHoles'])
+const BEVEL_FEATURES = Object.freeze([...BORE_SHAPE, 'nutTrap', 'hub', 'setScrew'])
+/** A prismatic gear also takes a ring of holes; a bevel's conical web cannot (TODO/core-087). */
+const HUB_FEATURES = Object.freeze([...BEVEL_FEATURES, 'lighteningHoles'])
 /** A planetary set's sun takes the spur gear's shaft params, prefixed (`sunHub`, TODO/core-049). */
 const SUN_SHAFT_PARAMS = Object.freeze(SHAFT_PARAMS.map((key) => `sun${key.charAt(0).toUpperCase()}${key.slice(1)}`))
 
@@ -46,7 +48,7 @@ const SUN_SHAFT_PARAMS = Object.freeze(SHAFT_PARAMS.map((key) => `sun${key.charA
 export const GEAR_STRUCTURED_PARAMS = Object.freeze({
   'gear.spur': HUB_FEATURES,
   'gear.wormWheel': HUB_FEATURES,
-  'gear.bevel': BORE_SHAPE,
+  'gear.bevel': BEVEL_FEATURES,
   // Not listed by the Inspector (`./features.js`): only a written record carries them.
   'gear.planetary': SUN_SHAFT_PARAMS,
 })
@@ -208,7 +210,8 @@ const SCHEMAS = Object.freeze({
     shaftAngleDeg: shaftAngleField(),
     faceWidthMm: field('Face width', 'mm', BEVEL_LIMITS.faceWidthMm, faceDefault(params)),
     boreMm: boreField(),
-    hubLengthMm: bevelHubField('Hub length'),
+    // A `hub` (Shaft & hub) carries its own length, and the recipe refuses both (TODO/core-087).
+    ...(params.hub === undefined ? { hubLengthMm: bevelHubField('Hub length') } : {}),
   }),
   'gear.worm': (params) => ({
     starts: teethField('Starts', WORM_LIMITS.starts),
@@ -381,22 +384,26 @@ export function canonicalGearParams(op, params) {
 
 /**
  * After an edit, drop what the edit stranded: switching Herringbone off removes the relief
- * groove (TODO/core-062), which only a herringbone takes. A groove the same edit names is
- * kept, for the recipe to refuse by name.
+ * groove (TODO/core-062), which only a herringbone takes, and giving a bevel a `hub` removes
+ * the `hubLengthMm` it replaces (TODO/core-087). A value the same edit names is kept, for the
+ * recipe to refuse by name.
  *
  * @param {Record<string, any>} params The complete params after the change.
  * @param {readonly string[]} changedKeys
  * @returns {Record<string, any>} `params` itself when there is nothing to drop.
  */
 export function reconcileGearEdit(params, changedKeys) {
-  const stranded =
-    params.grooveMm !== undefined &&
-    params.herringbone !== true &&
-    changedKeys.includes('herringbone') &&
-    !changedKeys.includes('grooveMm')
-  if (!stranded) return params
-  const { grooveMm: _groove, ...rest } = params
-  return rest
+  const added = (/** @type {string} */ key) => changedKeys.includes(key)
+  /** @type {string[]} */
+  const stranded = []
+  if (params.grooveMm !== undefined && params.herringbone !== true && added('herringbone') && !added('grooveMm')) {
+    stranded.push('grooveMm')
+  }
+  if (params.hubLengthMm !== undefined && params.hub !== undefined && added('hub') && !added('hubLengthMm')) {
+    stranded.push('hubLengthMm')
+  }
+  if (stranded.length === 0) return params
+  return Object.fromEntries(Object.entries(params).filter(([key]) => !stranded.includes(key)))
 }
 
 /**

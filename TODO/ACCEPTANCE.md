@@ -80,6 +80,7 @@ just clicked, not both at once).
 
 **Also re-drive**: re-run the closed-finding repros after any panel-layout change: ui-072 (phone Library drag), ui-043 and ui-027 (phone toolbar), ui-015 (tablet toolbar vs gizmo), ui-070 (phone Inspector tab over the Library sheet). Also re-run the ui-072 repro (phone Library drag registers) after any Library sheet or pop-out change (ui-081). Also drive by hand with the Assistant sheets overlaying the viewport at phone width; both bodies stay visible after closing (ai-029).
 
+**Last run**: 2026-11-28 22:14 UTC (`core-087`, uncommitted tree, production build) — **PASS (by spec)**: `primitive-placement` green in the rotating pair firefox-tablet + chromium-laptop (the one pair failure is the unrelated `import-3mf` timing test, `testing-048`). Re-driven because `registry.js` changed (`profile.extrudeToApex`).
 **Last run**: 2026-11-28 20:37 UTC (`core-062`, uncommitted tree, production build) — **PASS (by spec)**: `primitive-placement` green in the rotating pair firefox-tablet + chromium-laptop. Re-driven because the extrude op gained the herringbone groove.
 
 **Last run**: 2026-11-27 15:33 UTC (`core-049`, uncommitted tree, production build) — **PASS**: driven at laptop 1440x900 Chromium with a jittered real mouse (a Planetary gear set, then a Cube: both remained, and a click on the ring selected the set alone). `primitive-placement` green in the rotating pair webkit-laptop + chromium-phone.
@@ -1580,6 +1581,7 @@ aligned to the board's mounting holes, not at an arbitrary offset position.
 
 **Also re-drive**: re-drive at 820x1180 and a hand-resized ~720 px window, on WebKit and one other engine (ui-079).
 
+**Last run**: 2026-11-28 22:14 UTC (`core-087`, uncommitted tree, production build) — **PASS (by spec)**: `snap-placement` and the kit placement specs green in the same pair.
 **Last run**: 2026-11-28 20:37 UTC (`core-062`, uncommitted tree, production build) — **PASS (by spec)**: `snap-placement` and `kit-rpi-library-placement` green in the pair firefox-tablet + chromium-laptop. The ~720 px hand-resized window was not re-driven (no drag or layout change).
 
 **Last run**: 2026-11-27 15:33 UTC (`core-049`, uncommitted tree, production build) — **PASS (by spec)**: `snap-placement` and `kit-rpi-library-placement` green in the pair webkit-laptop + chromium-phone. Re-driven because the Library's Gears section gained a row.
@@ -2565,6 +2567,7 @@ selection.
 
 **Also re-drive**: with a group selected and one part hidden from the Inspector's Parts list, drill into another part and press **Show all** in the Objects header summary (`1 hidden · Show all`): the breadcrumb must not change (`ui-090`, driven by `testing-019` on 2026-11-14, OK).
 
+**Last run**: 2026-11-28 22:14 UTC (`core-087`, uncommitted tree, production build) — **PASS (by spec)**: `group-subpart-selection` green in the same pair. Also hand-driven for the change itself (Chromium 1440x900 and WebKit 390x844, a bevel gear with hub, set screw, trapped nut and nut trap: refusals named their reason, no console errors; a close-up showed the D-flat, nut slot and screw hole).
 **Last run**: 2026-11-26 21:50 UTC (`ui-057`, uncommitted tree, production build) — **PASS** (driven, laptop 1440×900, Chromium and WebKit, with a gear): a Spur gear and a Cube grouped; the first click selected *Group 1*, the second drilled into the gear (breadcrumb *Group 1 ▸ Spur gear 24T 1*, 52 mm dimension lines, fields read-only with the History note), Undo restored both. A Cube then cut from the gear followed a History edit from 24 to 32 teeth. The group specs are green in the pair. Not re-driven: the Pi + camera assembly by hand.
 
 **Last run**: 2026-11-26 20:32 UTC (`core-048`, uncommitted tree, production build) — **PASS (by spec)**: `group-subpart-selection` green on the pair webkit-tablet + firefox-laptop (touch cases skip where a project has no touch). No UI path changed (the new gear ops have no Library row).

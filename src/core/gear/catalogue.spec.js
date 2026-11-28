@@ -94,7 +94,8 @@ describe('the spur gear’s Inspector schema', () => {
 
   it('names the nested shaft features as editable beside the schema', () => {
     expect(structuredParamsOf('gear.spur')).toContain('keywayMm')
-    expect(structuredParamsOf('gear.bevel')).not.toContain('hub')
+    expect(structuredParamsOf('gear.bevel')).toContain('hub')
+    expect(structuredParamsOf('gear.bevel')).not.toContain('lighteningHoles')
     expect(structuredParamsOf('gear.rack')).toEqual([])
     expect(structuredParamsOf('hardware.bolt')).toEqual([])
   })

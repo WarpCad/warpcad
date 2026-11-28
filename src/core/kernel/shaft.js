@@ -18,6 +18,11 @@
  * edges at some angles): its hole is a window in the bore and hub walls and a tube between
  * them, and its nut slot is four walls and a floor. See {@link screwGeometry}.
  *
+ * A bevel gear's loft (`profile.extrudeToApex`, TODO/core-087) is assembled here too when it
+ * has a set screw or nut trap: its walls taper toward the apex, but every step this module
+ * adds is a straight wall or a flat face on a loop, so nothing here depends on the walls being
+ * upright. The plan (`hub.js`'s `cone` option) keeps the hub and trap on the large end.
+ *
  * @module core/kernel/shaft
  */
 
