@@ -213,6 +213,75 @@ describe('wallThickness — the thinnest wall, by sampling', () => {
   })
 })
 
+/**
+ * A corner is not a wall (`TODO/FIND-core-093`). A ray cast from a face a hair away from a convex
+ * edge, where the next face meets it at an angle, leaves through that next face almost at once.
+ * Every helical gear's flanks meet its end faces like that, so every one reported a 0.01 mm wall.
+ */
+describe('wallThickness at an edge between two faces (TODO/FIND-core-093)', () => {
+  const { extrusions } = modeling
+  // Fine steps: a twisted quad bows about 2.5·step·half-width off its face, which at 12 steps
+  // would bring a 0.2 mm wall's two faceted faces within microns of each other.
+  const twist = { height: 10, twistAngle: Math.PI / 6, twistSteps: 120 }
+
+  it('a twisted block has no thin wall where its sloped sides meet its ends', () => {
+    const block = transforms.translate([0, 0, -5], extrusions.extrudeLinear(twist, primitives.square({ size: 10 })))
+    const result = wallThickness(block, { belowMm: 1.2 })
+    expect(result.thin).toEqual([])
+    expect(/** @type {number} */ (result.minMm)).toBeGreaterThan(1.2)
+  })
+
+  it('a 0.2 mm wall on a twisted solid is still found, at 0.2 mm', () => {
+    const outline = booleans.subtract(primitives.square({ size: 10 }), primitives.square({ size: 9.6 }))
+    const tube = transforms.translate([0, 0, -5], extrusions.extrudeLinear(twist, outline))
+    const result = wallThickness(tube, { belowMm: 1.2 })
+    // Measured along the twisted face's normal, so a little under 0.2 where the face leans most.
+    expect(/** @type {number} */ (result.minMm)).toBeGreaterThan(0.15)
+    expect(/** @type {number} */ (result.minMm)).toBeLessThanOrEqual(0.2001)
+    expect(result.thin.length).toBeGreaterThan(0)
+    expect(result.thin[0].thicknessMm).toBeGreaterThan(0.15)
+  })
+
+  it.each([
+    ['helical', { helixAngleDeg: 25 }],
+    ['herringbone', { helixAngleDeg: 25, herringbone: true }],
+    ['45° helical', { helixAngleDeg: 45 }],
+  ])('a %s gear reports no thin wall', (_name, helix) => {
+    const gear = evaluateOp('gear.spur', { teeth: 24, moduleMm: 2, thicknessMm: 10, ...helix })
+    const result = wallThickness(gear, { belowMm: 1.2 })
+    expect(result.thin).toEqual([])
+    expect(/** @type {number} */ (result.minMm)).toBeGreaterThan(1.2)
+  })
+
+  it('a knife edge is still thin: faces meeting at 20° are a wall, not a corner', () => {
+    const tip = (20 * Math.PI) / 180
+    const wedge = modeling.geometries.geom2.fromPoints([
+      [0, 0],
+      [30, 0],
+      [30 * Math.cos(tip), 30 * Math.sin(tip)],
+    ])
+    const result = wallThickness(extrusions.extrudeLinear({ height: 10 }, wedge), { belowMm: 1.2 })
+    expect(/** @type {number} */ (result.minMm)).toBeLessThan(0.2)
+    expect(result.thin.length).toBeGreaterThan(0)
+  })
+
+  it('a 0.1 mm ceiling over a diamond hole is still thin, though its faces slope at 45°', () => {
+    // The hole's upper faces meet the top face's plane at 45°, but never meet the face itself.
+    const side = 10 / Math.SQRT2
+    const hole = transforms.translate(
+      [0, 0, 10 - 0.1 - 5],
+      transforms.rotateX(Math.PI / 4, primitives.cuboid({ size: [30, side, side] }))
+    )
+    const block = booleans.subtract(primitives.cuboid({ size: [20, 20, 20] }), hole)
+    const result = wallThickness(block, { belowMm: 1.2 })
+    expect(/** @type {number} */ (result.minMm)).toBeLessThan(0.3)
+    expect(result.thin.length).toBeGreaterThan(0)
+    const [, y, z] = result.thin[0].atMm
+    expect(Math.abs(y)).toBeLessThan(1.2)
+    expect(z).toBeGreaterThan(8.8)
+  })
+})
+
 describe('minimumDistance and overlapVolume — clearance between two bodies', () => {
   it('two 10 mm cubes 3 mm apart are 3 mm apart, closest points on the facing faces', () => {
     const a = primitives.cuboid({ size: [10, 10, 10] })

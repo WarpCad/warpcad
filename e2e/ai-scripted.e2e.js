@@ -115,7 +115,8 @@ test.describe('scenario 17 plumbing — airfoil and wing', () => {
     expect(await bodyIds(page)).toEqual(['sketch-1', 'cuboid-2', 'cuboid-3', 'cuboid-4'])
     await expect(page.getByTestId('ai-transcript')).toContainText('all on the bed')
     // check_printability really flags the airfoil's knife-edge trailing edge, and the reply says so.
-    await expect(page.getByTestId('ai-transcript')).toContainText('Wall 0 mm thick')
+    // About 0 mm: the knife edge itself, not the corner where it meets the root (TODO/FIND-core-093).
+    await expect(page.getByTestId('ai-transcript')).toContainText(/Wall 0(\.0\d)? mm thick/)
     await expect(page.getByTestId('ai-transcript')).toContainText('trailing edge is a 0 mm wall')
     // The wing's own parameters are in the project, with the intent that made them.
     await expect(page.getByTestId('ai-undo-turn')).toBeEnabled()

@@ -5,8 +5,20 @@ kind: finding
 priority: medium
 model: opus
 depends: []
-status: open
+status: done
 ---
+
+> **What shipped (2026-11-29).** Cause confirmed: every reported spot was a ray cast a few microns from the edge
+> where a sloped flank meets an end face, leaving through the other face at about 66° (47° at a 45° helix). `wallThickness`
+> (`src/core/kernel/measure.js`) now drops a hit as a corner when the two faces meet at 2·asin(1/3) ≈ 38.9° or more
+> (`CORNER_COS` = 7/9: a nozzle line fills such a corner to within one line width of its tip) **and** a second ray, run
+> along the sample's own face toward the exit face, leaves the solid within 1.5× the wall ray (`isCornerHit`). The second
+> test replaced a plane-intersection probe that failed on a twisted gear's long root slivers; it keeps a thin ceiling over a
+> diamond hole, whose faces lean together but never meet. Knife edges under 38.9° (a wing's trailing edge) are still thin.
+> Helical, herringbone (with and without a groove), 45° helical and helical ring gears now report no thin wall. The wing's
+> thinnest wall reads 0.01 mm mid-span instead of 0.002 mm at its root corner, so the docs stills of that warning were
+> regenerated and `e2e/ai-scripted.e2e.js` matches the number with a pattern. Thread rods still read about 0 mm at their
+> pointed crests (about 32°) and run-outs (about 13°), which are real knife edges in the mesh; see OWNER.md Q-item.
 
 ## Problem
 

@@ -5903,3 +5903,19 @@ Not everything is closed. CuraEngine still reports overlapping faces on 16 of 83
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** cause and closeLeftoverLoops steps → TODO/done/core-091 Shipped and Problem sections, watertight.js diff; 9 → 0 open edges on the M6 block → app drive this session (caller-reported); 80 settings read 0 → bench/thread-cut-sweep.mjs "CLOSED — 80 settings" run on the final code (caller-reported); 16 of 83 still log overlapping faces, one M4 square rod shares an edge by four triangles → CuraEngine 5.13.0 run this session (caller-reported), filed as core-096 (TODO/FIND-core-096 added in the staged diff)
 **To Add:** none
+---
+
+## 2026-11-29T21:22:57Z — The print check stops reading corners as thin walls (core-093)
+
+**Post:** WarpCad's printability check reported five 0.01 mm walls on every helical gear it was run on. A 24-tooth, 2 mm module gear, 10 mm thick, with a 25 degree helix read 0.0052 mm; it now reads 2.43 mm.
+
+The cause was a sampling artifact. Each reading came from a ray cast a few microns in from the edge where a sloped tooth flank meets an end face, and that ray left through the other face at about 66 degrees, so a corner read as a wall. A nozzle fills a corner that sharp to within one line width of its tip, so the check now drops a hit where the faces meet at 38.9 degrees or more and a second ray along the face confirms the corner. Knife edges sharper than that, such as an airfoil's trailing edge, are still flagged.
+
+The check now costs about 20 ms per body, against 17 ms before, on a five-run average on one Mac. Built with Claude Code, reviewed by me.
+
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 0.0052 mm, five thin spots, 24 tooth 2 mm 10 mm 25 degree helix before; thinnest 2.43 mm after → measurement run this session; about 66 degree leave angle and the sloped-flank corner → `TODO/done/core-093-...md` "What shipped" note; 38.9 degree cutoff and the second-ray check → `measure.js` diff (`CORNER_COS`, `isCornerHit`); 20 ms vs 17 ms per body, five-run average → timing run this session, this Mac; knife edges still flagged → the airfoil e2e reading in the staged `ai-scripted.e2e.js` diff
+**To Add:** none
+

@@ -116,4 +116,13 @@ describe('check_printability on a gear assembly (TODO/FIND-core-088)', () => {
     expect(result.bodies[0]).toMatchObject({ id, watertight: true, openEdges: 0 })
     expect(issuesOf(result, 'error').filter((/** @type {any} */ issue) => /watertight/i.test(issue.message))).toEqual([])
   })
+
+  it('a helical gear has no thin wall: its sloped flanks meeting its ends are corners (TODO/FIND-core-093)', () => {
+    const document = createDocument()
+    const id = create(document, { op: 'gear.spur', positionMm: [0, 0, 0], params: { teeth: 24, moduleMm: 2, thicknessMm: 10, helixAngleDeg: 25 } })
+    const result = /** @type {any} */ (tools.run(makeContext({ document }), 'check_printability', { ids: [id] }))
+    expect(result.error).toBeUndefined()
+    expect(result.issues.filter((/** @type {any} */ issue) => /wall/i.test(issue.message))).toEqual([])
+    expect(result.bodies[0].thinnestWallMm).toBeGreaterThan(1.2)
+  })
 })

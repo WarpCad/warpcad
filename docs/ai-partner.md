@@ -277,7 +277,10 @@ them changes your project:
 - **Check printability**: whether the surface is closed (watertight), whether the part fits the
   printer's build volume and which way round, the thinnest wall it can find, and any wall thinner
   than the nozzle. Unless you or your project's standing rules say otherwise, it assumes a
-  220 × 220 × 250 mm bed, a 0.4 mm nozzle and a 1.2 mm minimum wall.
+  220 × 220 × 250 mm bed, a 0.4 mm nozzle and a 1.2 mm minimum wall. A corner is not a thin
+  wall: where two faces meet at about 40° or more, as a helical gear's sloping teeth meet its
+  top and bottom, the corner isn't reported. A knife edge sharper than that, such as a wing's
+  trailing edge, still is.
 - **Check clearance** between two bodies: the smallest gap between them, or how much they
   overlap. This is how it checks that a board fits its case or a joint can slide.
 

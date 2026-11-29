@@ -38,7 +38,8 @@
  * - {@link wallThickness} samples the surface and casts each sample's ray inward along its
  *   normal; the distance to where the ray leaves the solid is the local wall. Sampling, so it
  *   is a heuristic: a feature narrower than the sample spacing can be missed, and the tools say
- *   so. The ray work stands on `./meshQuery.js`'s hierarchy.
+ *   so. A ray that only crossed the corner of a convex edge is not a wall and is dropped
+ *   (`TODO/FIND-core-093`, {@link CORNER_COS}). The ray work stands on `./meshQuery.js`'s hierarchy.
  * - {@link minimumDistance} and {@link overlapVolume} answer "do these two bodies clear each
  *   other, and by how much". The overlap is an exact kernel intersection; the gap is
  *   vertex-to-surface both ways, which is exact whenever the closest approach touches a
@@ -191,6 +192,11 @@ const R2_B = 0.5698402909980532
  * shared in proportion to area on an R2 low-discrepancy pattern — so a small sliver is sampled
  * as well as a large face, and the answer is deterministic.
  *
+ * A sample a hair from a convex edge reads the corner, not a wall: its ray leaves through the
+ * next face almost at once. Such a hit is dropped when the faces meet at 39° or more and the
+ * sample sits beside its own face's edge ({@link CORNER_COS}, `isCornerHit`); a sharper knife
+ * edge is still a thin wall.
+ *
  * @param {Geom3 | Group} geometry
  * @param {object} [options]
  * @param {number} [options.maxSamples] Ray budget; default 4000.
@@ -255,8 +261,13 @@ export function wallThickness(geometry, options = {}) {
       // The first face crossed from inside must be one the ray leaves through; an entering
       // face means the surface is inconsistent here (open, or inverted), and says nothing
       // about a wall.
-      const exits = -(nx * n[hit.triangle * 3] + ny * n[hit.triangle * 3 + 1] + nz * n[hit.triangle * 3 + 2]) > 0
-      if (!exits) continue
+      const hx = n[hit.triangle * 3]
+      const hy = n[hit.triangle * 3 + 1]
+      const hz = n[hit.triangle * 3 + 2]
+      // The cosine of the interior angle the two faces would make where their planes meet.
+      const cosInterior = -(nx * hx + ny * hy + nz * hz)
+      if (!(cosInterior > 0)) continue
+      if (cosInterior < CORNER_COS && isCornerHit(tree, n, x, y, z, nx, ny, nz, hx, hy, hz, hit.t, tMin)) continue
       found.push({ t: hit.t, x, y, z, triangle })
     }
   }
@@ -278,6 +289,74 @@ export function wallThickness(geometry, options = {}) {
     })
   }
   return { minMm: thinnest.t, minAtMm: [thinnest.x, thinnest.y, thinnest.z], samples, thin }
+}
+
+/**
+ * The cosine of the sharpest interior angle at which a convex edge still counts as a corner
+ * rather than a wall (`TODO/FIND-core-093`): 7/9, an angle of 2·asin(1/3) ≈ 38.9°.
+ *
+ * A ray cast at distance `d` from a convex edge whose faces meet at interior angle α leaves
+ * through the other face after `d·tan α`, so near *any* edge sharper than 90° the reading falls
+ * to zero. That is the corner, not a wall: every helical gear's flanks meet its ends at about
+ * 66° and so read 0.01 mm. What makes a sharp edge a thin wall is the nozzle: a line of width
+ * `w` laid inside the corner stops `(w/2)(1/sin(α/2) − 1)` short of the tip, which is under one
+ * line width exactly when `sin(α/2) ≥ 1/3`. Sharper than that (a wing's trailing edge, a knife
+ * edge), the tip a nozzle cannot fill is a real thin feature, and it is still reported.
+ */
+const CORNER_COS = 7 / 9
+
+/**
+ * How much farther than the wall ray the edge of the sample's own face may be for the hit to
+ * count as that edge's corner. At the sharpest corner counted ({@link CORNER_COS}) the edge is
+ * `t·cos α / sin α` = 1.24·t away; the rest is room for a faceted face (a twisted flank's long
+ * sliver triangles) whose real edge is not quite where two planes would meet.
+ */
+const CORNER_REACH = 1.5
+
+/**
+ * Whether a hit only measured the corner at a convex edge between the sample's face and the
+ * exit face (`TODO/FIND-core-093`). A second ray starts a hair under the sample and runs along
+ * its own face, toward the exit face; it is a corner when that ray leaves the solid within
+ * {@link CORNER_REACH} times the wall ray's length, so the sample sits beside its face's edge
+ * and the short reading is that edge. The geometry decides, not the two planes: a face that
+ * only *leans toward* the start face, such as the sloping top of a diamond hole under a thin
+ * ceiling, never meets it, the ray along the ceiling runs on inside the solid, and the hit
+ * stays a wall.
+ *
+ * @param {TriangleTree} tree
+ * @param {Float32Array | Float64Array} n Per-triangle unit normals.
+ * @param {number} px The sample, on the start face.
+ * @param {number} py
+ * @param {number} pz
+ * @param {number} ax The start face's outward normal.
+ * @param {number} ay
+ * @param {number} az
+ * @param {number} bx The exit face's outward normal.
+ * @param {number} by
+ * @param {number} bz
+ * @param {number} t How far the wall ray went, mm.
+ * @param {number} tMin The ray offset that keeps a ray off its own face.
+ * @returns {boolean}
+ */
+function isCornerHit(tree, n, px, py, pz, ax, ay, az, bx, by, bz, t, tMin) {
+  // u = a × b runs along the edge; m = u × a lies in the start face, pointing at the edge.
+  let ux = ay * bz - az * by
+  let uy = az * bx - ax * bz
+  let uz = ax * by - ay * bx
+  const sinInterior = Math.hypot(ux, uy, uz)
+  if (!(sinInterior > 1e-9)) return false
+  ux /= sinInterior
+  uy /= sinInterior
+  uz /= sinInterior
+  const mx = uy * az - uz * ay
+  const my = uz * ax - ux * az
+  const mz = ux * ay - uy * ax
+  const under = Math.max(t * 0.01, tMin * 16)
+  const reach = CORNER_REACH * t
+  const along = tree.raycast(px - ax * under, py - ay * under, pz - az * under, mx, my, mz, tMin, reach, -1)
+  if (along.triangle === -1) return false
+  // It must leave the solid there; a face it enters through says the surface is inconsistent.
+  return mx * n[along.triangle * 3] + my * n[along.triangle * 3 + 1] + mz * n[along.triangle * 3 + 2] > 0
 }
 
 /**

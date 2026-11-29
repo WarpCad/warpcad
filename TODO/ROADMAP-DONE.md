@@ -1002,6 +1002,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | `build-003` | Research how to package WarpCAD as an iOS and Android app that can host the MCP tool surface. Moved here from unscheduled 2026-10-16 | Feature | — | none |
 | ✅ `ai-052` | The Assistant sends no tool as `strict` (the registry was past the Messages API’s per-request limits, so a real turn would likely have been refused); the local check refuses inherited names such as `constructor` | Finding | — | 24 (scripted and stubbed; no key) |
 | ✅ `ai-053` | The `create` tool and `list_ops` describe a gear’s or thread’s counts as whole numbers, not millimetres: a number’s unit comes from the op’s own parameter schema | Finding | — | none |
+| ✅ `core-093` | The printability check stops reporting thin walls on every helical gear: a ray that only crossed the corner of a convex edge, where the faces meet at 38.9° or more and the sample sits beside its face's edge, is no longer a wall; knife edges, twisted thin walls and a thin ceiling over a diamond hole are still found | Finding | — | 11, 17 |
 
 ---
 ---
@@ -1624,5 +1625,6 @@ convention going forward.
 | `ai-055` | 2026-11-29 15:31 | ~20m (Sonnet; four real Claude Code requests over MCP set and removed features on the first try; pair chromium-tablet + webkit-laptop red only on the `import-3mf` timing test, `testing-048`; one dev-only `ai-scripted` test failed once on the known race, `testing-049`) |
 | `core-090` | 2026-11-29 17:37 | ~38m (Sonnet with an Opus half; also fixed a 1.8e-15 mm box shrink; app exports sliced in CuraEngine with no mesh warning; filed `core-094`; pair chromium-tablet + webkit-laptop red only on the `import-3mf` timing test, `testing-048`) |
 | `core-091` | 2026-11-29 19:40 | ~1h15m (Sonnet with an Opus half; review capped the new pass, which took 29 s on a 20,000-side open boundary; sliced all 83 cuts in CuraEngine before and after; filed `core-096`; pair chromium-tablet + webkit-laptop red only on the `import-3mf` timing test, `testing-048`) |
+| `core-093` | 2026-11-29 21:18 | ~28m (Opus, the TODO's tier; cause confirmed on the gear before the fix; a plane-intersection edge probe failed on a 45° gear's long root slivers and was replaced by a ray along the sample's own face; four AI-chat docs stills regenerated; driven over MCP with `claude -p --model haiku`; filed Q160; pair chromium-tablet + webkit-laptop red only on the `import-3mf` timing test, `testing-048`; the dev-host `ai-scripted` run red only on the `ai-017` conflict race, `testing-049`) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

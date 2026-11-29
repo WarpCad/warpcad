@@ -4046,3 +4046,14 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** 9 open edges before → TODO/done/core-091-subtracting-a-thread-leaves-open-edges.md Problem section (9 open edges, 59,919 triangles); 0 unmatched in STL, OBJ and glTF at exact, 1 µm and 10 µm after → app drive this session, production build, Chromium 1440x900 and WebKit 820x1180 (caller-reported, 59,660 triangles); cause and closeLeftoverLoops → TODO/done/core-091 Shipped section and the watertight.js diff
 **To Add:** none
+---
+
+## 2026-11-29T21:22:57Z — Corners stop reading as thin walls in the print check (core-093)
+
+**Post:** The print check flagged five 0.01 mm walls on every helical gear. They were the sloped teeth meeting the end faces: corners a nozzle can fill, not thin walls. Those corners now pass, and knife edges still get flagged. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](https://github.com/WarpCad/warpcad)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** sloped flank meets an end face, ray leaves through the other face at about 66° → `TODO/done/core-093-print-check-reports-thin-walls-on-every-helical-gear.md` "What shipped" note and the staged `measure.js` diff; 0.0052 mm and five thin spots on a 24-tooth, 25° helix gear before the fix, none after (thinnest 2.43 mm) → measurement run this session; corners the nozzle fills → `CORNER_COS` comment in the staged `measure.js` diff (38.9°)
+**To Add:** none
+

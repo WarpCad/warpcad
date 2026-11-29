@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 141 now (Q16-Q159; Q94-Q159 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 142 now (Q16-Q160; Q94-Q160 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 21 | 69 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 7 | 48 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 11 + 7 | ~53 + 25 + 15 min | Gate 1 follow-ups, file types, Live MCP |
@@ -85,6 +85,18 @@ All five answered 2026-11-17 (see **Answered**). New ones go here.
 The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in 7 groups (`### Q-group:`), each with the recommendation first. Each group offers **Accept all recommendations**.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q160 · Treat edges where faces meet at 39° or more as corners, not thin walls (core-093)?
+
+**Question:** The printability check no longer reports the corner where a helical gear's sloping teeth meet its top and bottom (it reported five 0.01 mm walls on every helical gear). Assumed the cutoff is 2·asin(1/3) ≈ 38.9°: at that angle a nozzle line fills the corner to within one line width of its tip. Sharper edges, like a wing's trailing edge, are still reported. Thread rods still read about 0 mm at their pointed crests (about 32°) and run-outs (about 13°); assumed those are real knife edges and filed nothing. Keep that?
+
+**Background:** Measured on a 24-tooth, module 2, 10 mm gear: helical, herringbone, herringbone with a 2 mm groove, 45° helical and a helical ring all now report no thin wall (thinnest 2.0 to 2.9 mm). A straight gear's thinnest reading also moved, from 2.13 to 2.91 mm, because its tooth tips are corners too. A 0.2 mm wall on a twisted solid, a 20° knife edge and a 0.1 mm ceiling over a diamond hole are all still found. A thread's crest is a real sharp edge in the mesh, but a 3D-printed thread is often fine at its crest, so the thread readings may be the next false alarm.
+
+**Options:**
+- **Keep (Recommended): 38.9°, and thread crests stay reported until someone prints one.**
+- **File a finding to stop thread crests and run-outs reading as 0 mm walls.**
+- **Explain more**
+- **Defer:** it stays as assumed.
 
 #### Q159 · Close the thread-cut export fix with slicer warnings left on some small threads (core-091)?
 
