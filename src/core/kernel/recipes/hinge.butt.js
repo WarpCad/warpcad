@@ -1,0 +1,61 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+/**
+ * The `hinge.butt` composite recipe (TODO/core-095): two rectangular leaves joined by
+ * alternating knuckles (A, B, A, …) on one pin.
+ *
+ * Every number comes from `../../hinge/dimensions.js`. Each leaf is a slab from the axis line out
+ * to `leafWidthMm` (side A along −Y, side B along +Y), unioned with its knuckles. A `tangent` leaf's
+ * mounting face is tangent to the knuckles (`z = −R`), so the hinge sits flat on the grid and on a
+ * body; a `centred` one has the axis in its mid-plane. The rest (the slab cuts round the other
+ * side's knuckles, the pin, bores, keep-outs and hardware) is `./hinge.common.js`.
+ *
+ * Parts: `leafA`, `leafB`, the hidden `keepOutA` and `keepOutB`, and for a bolted hinge `boltBore`,
+ * `bolt`, `nut`, `springWasher` and `washer`, or for a rod `rod`.
+ *
+ * @module core/kernel/recipes/hinge.butt
+ */
+
+import { hingeDimensions } from '../../hinge/dimensions.js'
+import { HingeRecords, finishHinge, spansOf } from './hinge.common.js'
+
+/** @typedef {import('../registry.js').OpRecord} OpRecord */
+
+/**
+ * Expand a `hinge.butt` document line into the records that define it.
+ *
+ * @param {Record<string, unknown>} params See `../../hinge/dimensions.js`.
+ * @param {unknown} [_tables] Unused: the hardware tables are read through the resolver.
+ * @returns {OpRecord[]}
+ * @throws {import('../../hinge/dimensions.js').HingeParameterError}
+ */
+export function butt(params, _tables) {
+  const dims = hingeDimensions('hinge.butt', params)
+  const leaf = /** @type {NonNullable<typeof dims.leaf>} */ (dims.leaf)
+  const r = new HingeRecords()
+  const half = dims.lengthMm / 2
+  const z = /** @type {[number, number]} */ ([leaf.zMinMm, leaf.zMaxMm])
+  /**
+   * @param {'A' | 'B'} side
+   * @returns {string}
+   */
+  const sideSolid = (side) => {
+    const slab = r.box([-half, half], side === 'A' ? [-leaf.widthMm, 0] : [0, leaf.widthMm], z)
+    const knuckles = spansOf(dims, side, 0).map((span) => r.axisCylinder(2 * dims.knuckleRadiusMm, span, dims.segments))
+    return r.union([slab, ...knuckles])
+  }
+  const a = sideSolid('A')
+  const b = sideSolid('B')
+  /** @type {string[]} */
+  const holes = []
+  if (leaf.holes) {
+    const { boreMm, headDiameterMm, headHeightMm, yMm, xMm } = leaf.holes
+    for (const y of [-yMm, yMm]) {
+      for (const x of xMm) {
+        holes.push(r.push('hole', { op: 'primitive.cylinder', params: { diameter: boreMm, height: leaf.thicknessMm + 2, center: [x, y, (z[0] + z[1]) / 2], segments: dims.segments } }))
+        holes.push(r.push('sink', { op: 'primitive.cone', params: { diameter: boreMm, topDiameter: headDiameterMm, height: headHeightMm, center: [x, y, z[1] - headHeightMm / 2], segments: dims.segments } }))
+        holes.push(r.push('sinkTop', { op: 'primitive.cylinder', params: { diameter: headDiameterMm, height: 1, center: [x, y, z[1] + 0.5 - 1e-3], segments: dims.segments } }))
+      }
+    }
+  }
+  return finishHinge(r, dims, { a, b, nameA: 'leafA', nameB: 'leafB', cutSlabs: true, cutBoth: holes })
+}

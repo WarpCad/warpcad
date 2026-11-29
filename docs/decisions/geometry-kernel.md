@@ -351,4 +351,23 @@ each slice and a nut's collar as an outer loop, so no 3D boolean is used and the
   `bench/thread-cut-sweep.mjs` reads 0 for all 80. Not solved: CuraEngine, which welds within 30 µm, still reports
   overlapping faces on some small thread cuts, as it did before (`core-096`).
 
+## Hinges (`core-095`, 2026-11-29)
+
+`hinge.butt` and `hinge.clevis` are composites built from cylinders, boxes, cones and booleans: no new native op.
+`src/core/hinge/dimensions.js` resolves every number once, and the recipes only emit records.
+
+- **One keep-out rule does three jobs.** A cylinder of the knuckle radius plus the outer gap, over the other side's
+  knuckles, cuts each half's leaf where the other side's knuckles turn (to half the axial gap, so no cut face lies on a
+  knuckle's end face), and the same cylinder to the full gap is the hidden `keepOutA` / `keepOutB` a person subtracts
+  from their own bodies. Because it is round about the axis, it holds at any pose.
+- **Range of motion is 2D.** Every part is a prism along the axis, so a collision is asked in the section across it:
+  two rectangles' overlap, outside the keep-out disc's faceted inradius (`src/core/hinge/motion.js`). It matches the
+  closed forms for centred and tangent leaves to 0.1°.
+- **Facets are fixed by the hinge, not the document resolution**: at least 48, a multiple of 8 (a teardrop's 45°
+  tangent is a vertex), and enough that each faceted gap stays three quarters open. Nested round parts share a count
+  and phase, so a pin's polygon sits inside its bore's at any pose.
+- **Measured**: every op × pin × pin style × nut style combination is closed, and so is the PiPiece flow (a box
+  unioned with `clevis`, less `keepOutB`). Not closed: a body whose top face is coplanar with a butt leaf's top face
+  unions with 2 open edges (`core-097`).
+
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

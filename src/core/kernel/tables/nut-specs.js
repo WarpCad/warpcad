@@ -108,3 +108,30 @@ export const nutSpecs = Object.freeze(
     })
   )
 )
+
+/**
+ * ISO 10511 nyloc heights (TODO/core-095): a prevailing-torque thin hex nut with a nylon insert,
+ * which keeps a pivot's nut from backing off as it turns. Total height h max, mm.
+ *
+ * McMaster-Carr's ISO 10511 / DIN 985 thin locknut listing gives 4, 5, 5, 6, 8, 10 and 12 mm
+ * for M3 to M12, and Westfield Fasteners' DIN 985 Table 1
+ * (https://westfieldfasteners.co.uk/Standards/Nut-HexNy-M.html, read 2026-11-29) gives the same
+ * h max. ISO 10511 is DIN 985's successor and changes only the across-flats of some sizes; its
+ * flats for M3 to M12 are ISO 4032's, so a nyloc row is the hex row above with this height. Neither
+ * source lists M2 or M2.5 (ISO 10511 starts at M3), so those sizes have no nyloc row.
+ *
+ * @type {Readonly<Record<string, number>>}
+ */
+const NYLOC_HEIGHT_MM = Object.freeze({ m3: 4, m4: 5, m5: 5, m6: 6, m8: 8, m10: 10, m12: 12 })
+
+/**
+ * ISO 10511 nyloc nuts, keyed as `nutSpecs` is: each is that size's hex row with the nyloc height.
+ *
+ * @type {Readonly<Record<string, NutSpec>>}
+ */
+export const nylocNutSpecs = Object.freeze(
+  Object.fromEntries(Object.entries(NYLOC_HEIGHT_MM).map(([key, heightMm]) => [key, Object.freeze({ ...nutSpecs[key], heightMm })]))
+)
+
+/** The nut types `hardware.nut` builds. */
+export const NUT_TYPES = Object.freeze(/** @type {const} */ (['hex', 'nyloc']))

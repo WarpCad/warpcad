@@ -1,0 +1,210 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// `hinge.butt` (TODO/core-095): the parts, the pose, the fit proof (the captive pin clears leaf
+// B's bore, and a pin past the bore interferes, so the test can fail), the two leaves never
+// meeting across the range of motion, the keep-out proof, and every pin closed.
+import { describe, expect, it, vi } from 'vitest'
+import modeling from '@jscad/modeling'
+
+import { hingeDimensions } from '../../hinge/dimensions.js'
+import { isGroup } from '../group.js'
+import { evaluate, evaluateOp, expand } from '../index.js'
+import { drillPartsOf } from '../registry.js'
+import { makeWatertight, openEdgesOf } from '../watertight.js'
+
+vi.setConfig({ testTimeout: 60_000 })
+
+const { booleans, measurements, primitives, transforms } = modeling
+
+/** @typedef {import('@jscad/modeling').geometries.geom3.Geom3} Geom3 */
+
+/**
+ * @param {Record<string, unknown>} params
+ * @returns {Record<string, Geom3>}
+ */
+function partsOf(params) {
+  const value = evaluateOp('hinge.butt', params)
+  if (!isGroup(value)) throw new Error('expected a Group')
+  return /** @type {Record<string, Geom3>} */ (value.parts)
+}
+
+/** @param {Geom3} solid */
+const volume = (solid) => measurements.measureVolume(solid)
+
+/**
+ * @param {Geom3} a
+ * @param {Geom3} b
+ */
+const overlap = (a, b) => volume(booleans.intersect(a, b))
+
+/** @param {Geom3} solid */
+const openEdges = (solid) => openEdgesOf(makeWatertight(solid)).openEdges
+
+describe('hinge.butt parts', () => {
+  it('a print-in-place hinge is two leaves and two hidden keep-outs, which drill', () => {
+    const value = evaluateOp('hinge.butt', {})
+    if (!isGroup(value)) throw new Error('expected a Group')
+    expect(value.names).toEqual(['leafA', 'leafB'])
+    expect(Object.keys(value.parts).sort()).toEqual(['keepOutA', 'keepOutB', 'leafA', 'leafB'])
+    expect(drillPartsOf('hinge.butt')).toEqual(['keepOutA', 'keepOutB', 'boltBore'])
+  })
+
+  it('a bolted hinge adds the bolt, nut and washers as hardware parts, and the bolt bore', () => {
+    const value = evaluateOp('hinge.butt', { pin: 'bolt' })
+    if (!isGroup(value)) throw new Error('expected a Group')
+    expect(value.names).toEqual(['leafA', 'leafB', 'bolt', 'washer', 'springWasher', 'nut'])
+    expect(Object.keys(value.parts)).toContain('boltBore')
+    const bolt = expand('hinge.butt', { pin: 'bolt' }).find((record) => record.op === 'hardware.bolt')
+    expect(bolt?.params).toMatchObject({ type: 'socket', spec: 'm5', length: hingeDimensions('hinge.butt', { pin: 'bolt' }).bolt?.stockMm })
+  })
+
+  it('emits records with unique ids and no geometry of its own', () => {
+    const records = expand('hinge.butt', { pin: 'bolt' })
+    expect(new Set(records.map((r) => r.id)).size).toBe(records.length)
+  })
+
+  it('sits flat on the grid: a tangent leaf’s mounting face is the knuckles’ underside', () => {
+    const { leafA, leafB } = partsOf({})
+    for (const leaf of [leafA, leafB]) expect(measurements.measureBoundingBox(leaf)[0][2]).toBeCloseTo(-4, 6)
+    const [min, max] = measurements.measureBoundingBox(leafA)
+    expect(min[0]).toBeCloseTo(-20, 6)
+    expect(max[0]).toBeCloseTo(20, 6)
+    expect(min[1]).toBeCloseTo(-15, 6)
+  })
+})
+
+describe('the pose turns side B about the axis and leaves side A where it was', () => {
+  it('at 90° leaf B stands up; leaf A and keepOutB are unchanged', () => {
+    const flat = partsOf({})
+    const up = partsOf({ angleDeg: 90 })
+    expect(measurements.measureBoundingBox(up.leafA)).toEqual(measurements.measureBoundingBox(flat.leafA))
+    expect(measurements.measureBoundingBox(up.keepOutB)).toEqual(measurements.measureBoundingBox(flat.keepOutB))
+    expect(volume(up.leafB)).toBeCloseTo(volume(flat.leafB), 3)
+    const turned = transforms.rotateX(Math.PI / 2, flat.leafB)
+    const [min, max] = measurements.measureBoundingBox(up.leafB)
+    const [tMin, tMax] = measurements.measureBoundingBox(turned)
+    for (let axis = 0; axis < 3; axis += 1) {
+      expect(min[axis]).toBeCloseTo(tMin[axis], 6)
+      expect(max[axis]).toBeCloseTo(tMax[axis], 6)
+    }
+    expect(max[2]).toBeCloseTo(15, 6)
+  })
+})
+
+describe('fit proof: the captive pin turns free in leaf B’s bore', () => {
+  /**
+   * The pin as the recipe fuses it into leaf A: the same facets and orientation.
+   *
+   * @param {number} diameterMm
+   */
+  function pin(diameterMm) {
+    const d = hingeDimensions('hinge.butt', {})
+    return transforms.rotateY(Math.PI / 2, primitives.cylinder({ radius: diameterMm / 2, height: d.lengthMm, segments: d.segments }))
+  }
+
+  it('pin ∩ leaf B is under 0.1 % of the pin at the default clearance, at rest and turned', () => {
+    const p = pin(4)
+    for (const angleDeg of [0, 90, 180]) {
+      expect(overlap(p, partsOf({ angleDeg }).leafB) / volume(p)).toBeLessThan(1e-3)
+    }
+  })
+
+  it('control: a pin past the bore does interfere', () => {
+    // A zero clearance is refused (the keep-outs need a gap), so the control grows the pin past
+    // the default 4.8 mm bore instead.
+    const { leafB } = partsOf({})
+    const p = pin(5.2)
+    expect(overlap(p, leafB) / volume(p)).toBeGreaterThan(1e-2)
+  })
+})
+
+describe('leaf A ∩ leaf B is empty at every pose in the range, sampled at 15°', () => {
+  for (const params of [{}, { leafAlign: 'centred' }, { pinStyle: 'cone' }, { pin: 'bolt' }]) {
+    it(JSON.stringify(params), () => {
+      const { range } = hingeDimensions('hinge.butt', params)
+      const poses = []
+      for (let a = Math.ceil(range.minDeg / 15) * 15; a <= range.maxDeg; a += 15) poses.push(a)
+      poses.push(range.minDeg, range.maxDeg)
+      for (const angleDeg of poses) {
+        const { leafA, leafB } = partsOf({ ...params, angleDeg })
+        expect(overlap(leafA, leafB), `${angleDeg}°`).toBeLessThan(1e-6)
+      }
+    })
+  }
+})
+
+describe('keep-out proof: a body unioned to leaf A, less keepOutB, never meets leaf B', () => {
+  // A block on side A's half, from just under leaf A's top face (z = -2.5) down, the length of
+  // the hinge: the body a leaf is mounted on, reaching into the knuckles. Without the keep-out it
+  // runs through the lower part of leaf B's knuckles. (Above leaf A is where leaf B folds to, so
+  // no body there.) Not flush with z = -2: a body coplanar with the leaf's top face leaves 2 open
+  // edges in the union itself, filed as TODO/core-097.
+  const block = primitives.cuboid({ size: [44, 19, 8.5], center: [0, -9.5, -6.75] })
+
+  it('without the keep-out the block hits leaf B (the control)', () => {
+    const { leafA, leafB } = partsOf({})
+    expect(overlap(booleans.union(block, leafA), leafB)).toBeGreaterThan(1)
+  })
+
+  it('with it, at 0°, 90° and the range limit', () => {
+    const limit = hingeDimensions('hinge.butt', {}).range.maxDeg
+    for (const angleDeg of [0, 90, limit]) {
+      const { leafA, leafB, keepOutB } = partsOf({ angleDeg })
+      const body = booleans.subtract(booleans.union(block, leafA), keepOutB)
+      expect(overlap(body, leafB), `${angleDeg}°`).toBeLessThan(1e-6)
+      expect(openEdges(body)).toBe(0)
+    }
+  })
+
+  it('and a body unioned to leaf B, less keepOutA, never meets leaf A', () => {
+    const { leafA, leafB, keepOutA } = partsOf({})
+    const mirrored = primitives.cuboid({ size: [44, 19, 8.5], center: [0, 9.5, -6.75] })
+    expect(overlap(booleans.union(mirrored, leafB), leafA)).toBeGreaterThan(1)
+    expect(overlap(booleans.subtract(booleans.union(mirrored, leafB), keepOutA), leafA)).toBeLessThan(1e-6)
+  })
+})
+
+describe('every butt hinge is closed', () => {
+  for (const params of [
+    {},
+    { bore: 'round' },
+    { pinStyle: 'cone' },
+    { leafAlign: 'centred' },
+    { knuckles: 2 },
+    { knuckles: 4 },
+    { knuckles: 4, pinStyle: 'cone' },
+    { pin: 'rod' },
+    { pin: 'bolt' },
+    { pin: 'bolt', nutStyle: 'trap', head: 'counterbore', lengthMm: 24, knuckles: 3, boltSize: 'm3' },
+    { pin: 'bolt', nutStyle: 'insert', lengthMm: 24, knuckles: 3, boltSize: 'm3' },
+    { pin: 'bolt', nutStyle: 'selfTap', lengthMm: 24, knuckles: 3, boltSize: 'm3' },
+    { pin: 'bolt', nutStyle: 'trap', head: 'counterbore', lengthMm: 30, knuckles: 4, boltSize: 'm3', angleDeg: 60 },
+    { leafHoles: 'm2', leafThicknessMm: 3 },
+    { radialClearanceMm: 0.05 },
+  ]) {
+    it(JSON.stringify(params), () => {
+      const value = evaluateOp('hinge.butt', params)
+      if (!isGroup(value)) throw new Error('expected a Group')
+      for (const [name, solid] of Object.entries(value.parts)) expect(openEdges(/** @type {Geom3} */ (solid)), name).toBe(0)
+      expect(overlap(/** @type {Geom3} */ (value.parts.leafA), /** @type {Geom3} */ (value.parts.leafB))).toBeLessThan(1e-6)
+    })
+  }
+})
+
+describe('leaf screw holes', () => {
+  it('cut a countersunk hole through each leaf at each place', () => {
+    const plain = partsOf({ leafThicknessMm: 3 })
+    const holed = partsOf({ leafThicknessMm: 3, leafHoles: 'm2', leafHoleCount: 3 })
+    expect(volume(holed.leafA)).toBeLessThan(volume(plain.leafA) - 3 * Math.PI * 1)
+    expect(volume(holed.leafB)).toBeLessThan(volume(plain.leafB) - 3 * Math.PI * 1)
+  })
+})
+
+describe('the fold accepts a hinge record as a document line', () => {
+  it('builds inside a scene beside another body', () => {
+    const { group } = evaluate([
+      { id: 'box', op: 'primitive.cuboid', params: { size: [10, 10, 10] }, name: 'Box' },
+      { id: 'hinge', op: 'hinge.butt', params: { knuckles: 3 }, name: 'Hinge' },
+    ])
+    expect(group.names).toEqual(['Box', 'Hinge'])
+  })
+})

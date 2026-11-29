@@ -44,8 +44,17 @@
  * V1's real `.color()`, measures the nut as uncoloured (`color: null`). With no call to
  * port, the record carries no `color` field, and `hardware.nut.spec.js` pins that.
  *
+ * ## `type` (TODO/core-095)
+ *
+ * `'hex'` (the default, and every record saved before `type` existed) reads `tables.nutSpecs`
+ * exactly as above. `'nyloc'` reads ISO 10511's height from `nut-specs.js`'s `nylocNutSpecs`
+ * (a nylon-insert locknut is the same hexagon, taller), so a hinge's pivot nut lists and draws
+ * as what is bought. A size with no nyloc row is refused by name.
+ *
  * @module core/kernel/recipes/hardware.nut
  */
+
+import { NUT_TYPES, nylocNutSpecs } from '../tables/nut-specs.js'
 
 /** @typedef {import('../tables/nut-specs.js').NutSpec} NutSpec */
 /** @typedef {import('../registry.js').OpRecord} OpRecord */
@@ -62,21 +71,26 @@ const OP = 'hardware.nut'
  *   default fit (`fit = fit || 'loose'` appears only in `Bolt`), so this recipe
  *   doesn't invent one either — an omitted fit is rejected the same way an unknown
  *   one is, rather than silently defaulting.
+ * @param {'hex' | 'nyloc'} [params.type] Default `'hex'`. See the module doc.
  * @param {[number, number, number]} [params.center] Passed straight through to the
  *   underlying `primitive.hexagon`'s own `center` param; omitted entirely (letting
  *   the registry default apply) when not given.
  * @param {{ nutSpecs: Readonly<Record<string, NutSpec>>, FIT_CLEARANCE_MM:
- *   Readonly<Record<string, number>> }} tables Size and clearance tables.
+ *   Readonly<Record<string, number>>, nylocNutSpecs?: Readonly<Record<string, NutSpec>> }} tables Size and clearance tables.
  * @returns {OpRecord[]} A single-record expansion, in the same schema the
  *   document stores.
  */
 export function nut(params, tables) {
-  const { spec, fit, center } = params
+  const { spec, fit, center, type = 'hex' } = params
 
-  const entry = tables.nutSpecs[spec]
+  if (!NUT_TYPES.includes(type)) {
+    throw new Error(`${OP}: unknown type "${type}", expected one of ${NUT_TYPES.join(' | ')}`)
+  }
+  const rows = type === 'nyloc' ? (tables.nylocNutSpecs ?? nylocNutSpecs) : tables.nutSpecs
+  const entry = Object.hasOwn(rows, spec) ? rows[spec] : undefined
   if (!entry) {
     throw new Error(
-      `${OP}: unknown spec "${spec}", expected one of ` + Object.keys(tables.nutSpecs).join(' | ')
+      `${OP}: unknown ${type === 'nyloc' ? 'nyloc ' : ''}spec "${spec}", expected one of ` + Object.keys(rows).join(' | ')
     )
   }
 

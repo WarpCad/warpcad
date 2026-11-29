@@ -683,7 +683,7 @@ describe('describeSelection — drilled into a group s sub-part (TODO/ui-016)', 
     append(translateRecord(document, 'g1', [0, 0, 25]))
     const moved = /** @type {string} */ (document.currentIdOf('g1'))
     append({ id: 'solo', op: 'primitive.cuboid', name: 'Solo', params: { size: [3, 3, 3], center: [60, 0, 0] } })
-    append({ id: 'pi', op: 'hardware.washer', name: 'Washer 1', params: { type: 'iso7089', spec: 'm3' } })
+    append({ id: 'pi', op: 'hardware.washer', name: 'Washer 1', params: { spec: 'm3' } })
     append({ id: 'm1', op: 'group.merge', name: 'Solo', target: moved, operands: ['solo', 'pi'], consumes: [moved, 'solo', 'pi'], params: { members: [{ }, { name: 'Solo' }, { prefix: 'w-' }] } })
     append({ id: 'other', op: 'primitive.cuboid', name: 'Other', params: { size: [3, 3, 3], center: [90, 0, 0] } })
     append({ id: 'm2', op: 'group.merge', name: 'Solo', target: 'other', operands: ['m1'], consumes: ['other', 'm1'], params: { members: [{ name: 'Other' }, { prefix: 'p-' }] } })

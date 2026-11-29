@@ -101,6 +101,9 @@ import { rod } from './recipes/thread.rod.js'
 import { THREAD_HOLE_DRILL_PARTS, hole as threadHole } from './recipes/thread.hole.js'
 import { nut as threadNut } from './recipes/thread.nut.js'
 import { THREAD_PAIR_DRILL_PARTS, pair as threadPair } from './recipes/thread.pair.js'
+import { butt as hingeButt } from './recipes/hinge.butt.js'
+import { clevis as hingeClevis } from './recipes/hinge.clevis.js'
+import { HINGE_DRILL_PARTS } from './recipes/hinge.common.js'
 import { buildThread } from './thread.js'
 import { GearAliasError } from '../gear/aliases.js'
 import { GEAR_ADDABLE_PARAMS, GEAR_OPS, GEAR_STRUCTURED_PARAMS, GEAR_UI, canonicalGearParams, gearParamSchema, reconcileGearEdit } from '../gear/catalogue.js'
@@ -2758,6 +2761,15 @@ export const registry = Object.freeze({
   'thread.nut': composite(0, threadNut, THREAD_UI['thread.nut']),
   'thread.pair': composite(0, threadPair, THREAD_UI['thread.pair'], ASSEMBLY),
 
+  // TODO/core-095: hinges. One record resolves every number (`../hinge/dimensions.js`), so the
+  // two halves, the keep-outs, the bore and the hardware cannot drift apart. Parts `leafA`/`leafB`
+  // or `clevis`/`tang`, the hidden drill parts `keepOutA`, `keepOutB` and `boltBore` (see
+  // DRILL_PARTS), and a bolted hinge's `bolt`, `nut`, `springWasher` and `washer`. No `ui` yet:
+  // the Library rows and Inspector fields are the follow-up task, as threads' were (ui-080).
+  // `separateParts`: the halves never touch, so an export writes each as its own shell.
+  'hinge.butt': composite(0, hingeButt, undefined, ASSEMBLY),
+  'hinge.clevis': composite(0, hingeClevis, undefined, ASSEMBLY),
+
   // Deliberately absent, and not an oversight — TODO/core-003 spiked this:
   //
   // - `modify.fillet`/`modify.chamfer` on a *selected edge*. Not viable on this
@@ -3379,6 +3391,9 @@ const DRILL_PARTS = Object.freeze({
   // taps several — core-064's rule, re-run for a new tool part.
   'thread.hole': THREAD_HOLE_DRILL_PARTS,
   'thread.pair': THREAD_PAIR_DRILL_PARTS,
+  // TODO/core-095: a hinge's keep-outs and bolt bore cut a person's bodies and leave the hinge.
+  'hinge.butt': HINGE_DRILL_PARTS,
+  'hinge.clevis': HINGE_DRILL_PARTS,
 })
 
 /**

@@ -35,6 +35,7 @@
  */
 
 import { normalizedParams, registry } from './kernel/registry.js'
+import { hingeHardware } from './hinge/readouts.js'
 import { threadSummary } from './thread/readouts.js'
 
 /**
@@ -110,6 +111,11 @@ export function detailOf(op, params) {
     }
     case 'hardware.screw':
       return withLength([spec, params.head], length)
+    // TODO/core-095: a nyloc nut, a split washer and a disc spring are their own lines.
+    case 'hardware.nut':
+      return withLength([spec, params.type === 'nyloc' ? 'nyloc' : ''], length)
+    case 'hardware.washer':
+      return withLength([spec, params.type === 'split' ? 'split' : params.type === 'disc' ? 'disc spring' : ''], length)
     case 'kit.board':
     case 'kit.anchor':
       return isNumber(params.width) && isNumber(params.height) ? `${params.width} × ${params.height} mm` : ''
@@ -211,6 +217,20 @@ export function tallyBom(bodies) {
       else rows.set(key, { key, op: 'modify.splitWithJoint', label, detail, count: item.count })
     }
     const { op, params, count } = tallyOf(body)
+    // TODO/core-095: a hinge is printed, but its bolt, nut, washers or rod are bought, each on the
+    // line a placed part of that kind uses.
+    if (count > 0 && op.startsWith('hinge.')) {
+      for (const item of hingeHardware(op, params)) {
+        const line =
+          item.op === 'rod'
+            ? { key: `stock.rod|Ø${item.params.diameterMm} × ${item.params.lengthMm} mm`, op: 'hinge.rod', label: 'Steel rod', detail: `Ø${item.params.diameterMm} × ${item.params.lengthMm} mm` }
+            : { key: `${item.op}|${detailOf(item.op, item.params)}`, op: item.op, label: labelOf(item.op), detail: detailOf(item.op, item.params) }
+        const row = rows.get(line.key)
+        if (row) row.count += item.count * count
+        else rows.set(line.key, { ...line, count: item.count * count })
+      }
+      continue
+    }
     if (count === 0 || !PART_NAMESPACES.includes(op.split('.')[0])) continue
     const detail = detailOf(op, params)
     const key = `${op}|${detail}`

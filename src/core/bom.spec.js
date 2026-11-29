@@ -189,3 +189,29 @@ describe('magnets from a split (TODO/core-075 stage 3)', () => {
     ])
   })
 })
+
+describe('tallyBom: a hinge’s bought hardware (TODO/core-095)', () => {
+  it('a bolted clevis lists its bolt, nut and washers, on the lines a placed part uses', () => {
+    const rows = tallyBom([
+      body('hinge.clevis', { boltSize: 'm5', springWasher: 'split' }),
+      body('hinge.clevis', { boltSize: 'm5', springWasher: 'split', nutType: 'nyloc' }),
+      body('hardware.bolt', { type: 'socket', spec: 'm5', length: 20 }),
+    ])
+    expect(rows.map((row) => `${row.label} ${row.detail} ${row.count}`)).toEqual([
+      'Bolt / screw M5 socket, 20 mm long 2',
+      'Nut M5 1',
+      'Washer M5 2',
+      'Washer M5 split 2',
+      'Bolt / screw M5 socket, 25 mm long 1',
+      'Nut M5 nyloc 1',
+    ])
+  })
+  it('a print-in-place hinge lists nothing; a rod hinge lists its rod', () => {
+    expect(tallyBom([body('hinge.butt', {})])).toEqual([])
+    expect(tallyBom([body('hinge.butt', { pin: 'rod' })]).map((row) => `${row.label} ${row.detail}`)).toEqual(['Steel rod Ø4 × 40 mm'])
+  })
+  it('a disc spring is its own line', () => {
+    expect(tallyBom([body('hardware.washer', { spec: 'm5', type: 'disc' })])[0].detail).toBe('M5 disc spring')
+  })
+})
+

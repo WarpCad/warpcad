@@ -60,10 +60,19 @@
  * size and volume, not raw bounding-box position, the same choice `hardware.nut.js`
  * already made for the same reason.
  *
+ * ## `type` (TODO/core-095)
+ *
+ * `'plain'` (the default, and every record saved before `type` existed) is everything above:
+ * ISO 7089 from `tables.washerSpecs`. `'split'` is a DIN 127 B split lock washer and `'disc'` a
+ * DIN 2093 disc spring (`../tables/spring-washer-specs.js`), each modelled **flat**, as it is
+ * once the bolt is tight, at its section thickness. A split washer keeps its split: a radial slot
+ * one section thick, cut on +X. The `clearance` part is the same rule for every type.
+ *
  * @module core/kernel/recipes/hardware.washer
  */
 
 import { v1ColorToRecord } from '../colors.js'
+import { WASHER_TYPES, springWasherTableOf } from '../tables/spring-washer-specs.js'
 
 /** @typedef {import('../tables/washer-specs.js').WasherSpec} WasherSpec */
 /** @typedef {import('../registry.js').OpRecord} OpRecord */
@@ -79,6 +88,7 @@ const OP = 'hardware.washer'
  *   Optional, unlike `hardware.nut`'s required `fit`: V1's `Hardware.Washer` only
  *   emits a `clearance` part `if (fit)` is truthy, so an absent `fit` here is a valid,
  *   meaningful input (a washer with no clearance cylinder), not a rejected one.
+ * @param {'plain' | 'split' | 'disc'} [params.type] Default `'plain'`. See the module doc.
  * @param {[number, number, number]} [params.center] Passed straight through to the
  *   underlying primitives' own `center` param; omitted entirely (letting the registry
  *   default apply) when not given.
@@ -87,33 +97,36 @@ const OP = 'hardware.washer'
  * @returns {OpRecord[]} One or two records, in the same schema the document stores.
  */
 export function washer(params, tables) {
-  const { spec, fit, center } = params
+  const { spec, fit, center, type = 'plain' } = params
 
-  const entry = tables.washerSpecs[spec]
+  if (!WASHER_TYPES.includes(type)) {
+    throw new Error(`${OP}: unknown type "${type}", expected one of ${WASHER_TYPES.join(' | ')}`)
+  }
+  const rows = type === 'plain' ? tables.washerSpecs : springWasherTableOf(type)
+  const entry = Object.hasOwn(rows, spec) ? rows[spec] : undefined
   if (!entry) {
     throw new Error(
-      `${OP}: unknown spec "${spec}", expected one of ` +
-        Object.keys(tables.washerSpecs).join(' | ')
+      `${OP}: unknown ${type === 'plain' ? '' : `${type} `}spec "${spec}", expected one of ` +
+        Object.keys(rows).join(' | ')
     )
   }
 
   const centerParams = center !== undefined ? { center } : {}
+  const ring = {
+    op: 'primitive.tube',
+    params: {
+      diameter: entry.odMm,
+      innerDiameter: entry.idMm,
+      height: entry.thicknessMm,
+      ...centerParams,
+    },
+  }
 
   /** @type {OpRecord[]} */
-  const records = [
-    {
-      id: 'washer',
-      op: 'primitive.tube',
-      params: {
-        diameter: entry.odMm,
-        innerDiameter: entry.idMm,
-        height: entry.thicknessMm,
-        ...centerParams,
-      },
-      name: 'washer',
-      ...v1ColorToRecord('gray'),
-    },
-  ]
+  const records =
+    type === 'split'
+      ? splitRecords(ring, entry, center)
+      : [{ id: 'washer', ...ring, name: 'washer', ...v1ColorToRecord('gray') }]
 
   if (fit !== undefined) {
     const clearanceMm = tables.FIT_CLEARANCE_MM[fit]
@@ -139,4 +152,29 @@ export function washer(params, tables) {
   }
 
   return records
+}
+
+/**
+ * A split washer: the ring, less a radial slot one section thick on +X.
+ *
+ * @param {{ op: string, params: Record<string, unknown> }} ring
+ * @param {{ idMm: number, odMm: number, thicknessMm: number }} entry
+ * @param {[number, number, number] | undefined} center
+ * @returns {OpRecord[]}
+ */
+function splitRecords(ring, entry, center) {
+  const [cx, cy, cz] = center ?? [0, 0, 0]
+  const sectionMm = (entry.odMm - entry.idMm) / 2
+  return [
+    { id: 'ring', ...ring },
+    {
+      id: 'slot',
+      op: 'primitive.cuboid',
+      params: {
+        size: [sectionMm + 1, entry.thicknessMm, entry.thicknessMm + 1],
+        center: [cx + (entry.idMm + entry.odMm) / 4, cy, cz],
+      },
+    },
+    { id: 'washer', op: 'boolean.subtract', params: {}, target: 'ring', operands: ['slot'], name: 'washer', ...v1ColorToRecord('gray') },
+  ]
 }

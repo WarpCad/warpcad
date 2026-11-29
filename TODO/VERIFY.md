@@ -59,6 +59,15 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### core-095 — Hinges in the kernel (2026-11-29)
+
+The geometry is proven in unit specs (the pin clears its bore, the halves never meet across the range, the keep-outs
+work, and every combination is closed). What no spec can say is whether a printed hinge turns.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | Print the default print-in-place butt hinge flat, axis parallel to the bed, no supports: does it snap free and turn? Print the default bolted clevis pivot with an M5 × 20, a split washer under the head and the nut in its trap: does it hold an angle when tightened? | Moved | `ui-165`: a hinge cannot be placed or exported from the app until its Library rows land. That task files the printer item (`TODO/OWNER.md` §7). |
+
 ### core-074 — Real helical threads (2026-11-28 23:32)
 
 Subtract, export, save, reload and one cutter tapping two plates were driven in the built app (Chromium laptop, WebKit tablet). Nothing was printed, and no third-party slicer opened a thread. The known open-mesh case is `core-091`.

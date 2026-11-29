@@ -295,7 +295,7 @@ describe('partParamEditRecord — a Cube that is a part of a group (TODO/ui-104)
   it('keeps a composite part refused, naming the op, and builds nothing for it', () => {
     const document = createDocument()
     document.append({ id: 'c1', op: 'primitive.cuboid', name: 'Cube 1', params: { size: [10, 10, 10] } }, LOCAL)
-    document.append({ id: 'w', op: 'hardware.washer', name: 'Washer 1', params: { type: 'iso7089', spec: 'm3' } }, LOCAL)
+    document.append({ id: 'w', op: 'hardware.washer', name: 'Washer 1', params: { spec: 'm3' } }, LOCAL)
     document.append(
       { id: 'g', op: 'group.assemble', name: 'Group 1', target: 'c1', operands: ['w'], consumes: ['c1', 'w'], params: { names: ['Cube 1', 'Washer 1'] } },
       LOCAL,

@@ -5919,3 +5919,21 @@ The check now costs about 20 ms per body, against 17 ms before, on a five-run av
 **Evidence:** 0.0052 mm, five thin spots, 24 tooth 2 mm 10 mm 25 degree helix before; thinnest 2.43 mm after → measurement run this session; about 66 degree leave angle and the sloped-flank corner → `TODO/done/core-093-...md` "What shipped" note; 38.9 degree cutoff and the second-ray check → `measure.js` diff (`CORNER_COS`, `isCornerHit`); 20 ms vs 17 ms per body, five-run average → timing run this session, this Mac; knife edges still flagged → the airfoil e2e reading in the staged `ai-scripted.e2e.js` diff
 **To Add:** none
 
+
+---
+
+## 2026-11-29T22:14:05Z — Print-in-place and bolted hinges in the kernel (TODO/core-095)
+
+**Post:** WarpCad's kernel can now make hinges. There are two composite ops: a butt hinge with alternating knuckles, and a clevis with lugs and a tang. Each comes as a print-in-place pin, a bolt, or a bought rod.
+
+One resolver derives every number, from the knuckle layout to the bolt length the stack needs, and refuses a bad record by naming the parameter that is wrong. Range of motion is computed in 2D, in the section across the hinge axis.
+
+This is the core half only. There is no Library row or Inspector entry yet, so nobody can place a hinge from the app until that lands.
+
+Built with Claude Code, reviewed by me.
+
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** two composite ops, butt and clevis → staged `hinge.butt.js`, `hinge.clevis.js`; print-in-place, bolt or bought rod → `TODO/done/core-095-...md` "What shipped"; one resolver, bolt length from the stack, refusals by param name (HingeParameterError) → staged `dimensions.js`; range of motion in 2D across the axis → `motion.js` module (file name and `TODO/done/core-095-...md` "What shipped"); core half only, no Library row or Inspector → `TODO/done/core-095-...md` retirement note
+**To Add:** none

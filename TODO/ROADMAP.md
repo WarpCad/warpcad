@@ -79,19 +79,21 @@ stashes only the failed task's own paths.
 `ui-108`; the numbers of the rows that closed are gone. What is left is the three
 follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.md drives filed, in the order they were filed
 (43–66). Row numbers are stable ids, not positions: a gap means a row closed.
-**Opus tasks** (each splits into an Opus half and a Sonnet half): 94, 96.
+**Opus tasks** (each splits into an Opus half and a Sonnet half): 94, 96, 98.
 **New findings a task files** get a Findings row at the bottom of the table and the next free Next up number, unless the owner re-ranks them.
 
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 11 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate (the 11th is the new finding `build-042`). Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 6 queued (ready) + 1 held + 1 running | The runner's queue: `testing-045`, `testing-048`, `io-042`, `testing-049`, `core-094`, `core-096`. Running in the desktop app: `testing-028`. Held: `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
+| [Findings](#findings-open-rows) | 8 queued (ready) + 2 held + 1 running | The runner's queue: `testing-045`, `testing-048`, `io-042`, `testing-049`, `core-094`, `core-096`, `ui-165`, `core-097`. Held: `core-098` (after `ui-165`). Running in the desktop app: `testing-028`. Held: `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
 | 81 | ▶ Ready | `FIND` | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub, with the owner's `gh` login (OWNER.md U1) | sonnet |
 | 83 | ▶ Ready | `FIND` | [`testing-048`](FIND-testing-048-dense-cut-click-budget-fails-under-load.md) The dense-cut click timing test fails under a full run | sonnet |
 | 90 | ▶ Ready | `FIND` | [`io-042`](FIND-io-042-step-refusal-points-to-step23mf.md) Point a person who picks a STEP file to step23mf | sonnet |
 | 93 | ▶ Ready | `FIND` | [`testing-049`](FIND-testing-049-ai-conflict-test-races-the-scripted-turn.md) The Assistant conflict test races the scripted turn | sonnet |
 | 94 | ▶ Ready | `FIND` | [`core-094`](FIND-core-094-turned-gear-cuts-leave-open-edges.md) A turned cut through a bevel or planetary gear exports open edges | opus |
 | 96 | ▶ Ready | `FIND` | [`core-096`](FIND-core-096-thread-cuts-fold-at-a-slicers-weld.md) A slicer reports overlapping faces on some small thread cuts | opus |
+| 97 | ▶ Ready | `FIND` | [`ui-165`](FIND-ui-165-hinges-library-section-and-inspector.md) Hinges in the Library and Inspector, `docs/hinges.md` (core-095's UI half) | sonnet |
+| 98 | ▶ Ready | `FIND` | [`core-097`](FIND-core-097-body-flush-with-a-hinge-leaf-face-leaves-open-edges.md) A body flush with a hinge leaf's top face unions with open edges | opus |
 
 ---
 
@@ -105,6 +107,10 @@ yet, to GitHub or to the App Store. The local rows run (owner, 2026-11-15); the 
 
 - [`testing-028`](FIND-testing-028-verify-native-dialog-checks-with-computer-use.md) Native dialogs, the Mac app and the iOS Simulator's own screens, with computer use (5 + 19 rows). **Running 2026-11-17** in the Claude desktop app (OWNER.md U2 done); not in the runner's queue
 - [`testing-027`](FIND-testing-027-verify-ios-safari-checks-in-the-simulator.md) iOS Safari checks in the Simulator (34 rows). iOS 27.2 simulators have no Remote Automation switch; `testing-044` installed the iOS 26.0 runtime; `testing-028` (`build-034` #1) opens its Settings › Safari › Advanced and un-holds this row itself if the switch is there
+
+**Findings that wait on another task** (moved into the Findings table when that task closes):
+
+- [`core-098`](FIND-core-098-hinge-between-two-selected-bodies.md) One step to hinge two selected bodies together. After `ui-165` (it needs the hinge Library rows and the Union-order answer), and it has open design questions (edge pick, butt or clevis, one record or six).
 
 **Device checks:**
 
@@ -171,6 +177,9 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | [`testing-049`](FIND-testing-049-ai-conflict-test-races-the-scripted-turn.md) The Assistant conflict test races the scripted turn | finding | medium | sonnet | ▶ Ready (Next up row 93) |
 | [`core-094`](FIND-core-094-turned-gear-cuts-leave-open-edges.md) A turned cut through a bevel or planetary gear exports open edges | finding | medium | opus | ▶ Ready (Next up row 94) |
 | [`core-096`](FIND-core-096-thread-cuts-fold-at-a-slicers-weld.md) A slicer reports overlapping faces on some small thread cuts | finding | medium | opus | ▶ Ready (Next up row 96) |
+| [`ui-165`](FIND-ui-165-hinges-library-section-and-inspector.md) Hinges in the Library and Inspector (split from core-095) | feature | medium | sonnet | ▶ Ready (Next up row 97) |
+| [`core-097`](FIND-core-097-body-flush-with-a-hinge-leaf-face-leaves-open-edges.md) A body flush with a hinge leaf's top face unions with open edges | finding | low | opus | ▶ Ready (Next up row 98) |
+| [`core-098`](FIND-core-098-hinge-between-two-selected-bodies.md) One step to hinge two selected bodies together | feature | low | opus | Held (after `ui-165`; open design questions) |
 | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub (7 of 9 rows settled; `io-011`, `io-035` #4 left) | finding | medium | sonnet | ▶ Ready (Next up row 81) |
 | [`testing-027`](FIND-testing-027-verify-ios-safari-checks-in-the-simulator.md) Drive the VERIFY.md iOS Safari behaviour checks in the iOS Simulator | finding | high | sonnet | Held (owner first) |
 | [`testing-028`](FIND-testing-028-verify-native-dialog-checks-with-computer-use.md) Drive the VERIFY.md checks blocked on native OS dialogs and private windows, with computer use | finding | medium | sonnet | Running 2026-11-17 in the desktop app |
@@ -341,6 +350,8 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 | `testing-049` | Make the Assistant conflict test hold the turn open until the drag is in | Finding | — | none |
 | `core-094` | Close the open edges a turned cut through a bevel, planetary or worm gear leaves in the export | Finding | `core-090` | 11 |
 | `core-096` | Stop a slicer reporting overlapping faces on small thread cuts | Finding | `core-091` | 11 |
+| `ui-165` | Hinges in the Library and Inspector, `docs/hinges.md` and `e2e/hinges.e2e.js` (core-095's UI half) | Feature (split from core-095) | `core-095` | 1, 2, 3, 4, 5, 6, 7, 10, 11 |
+| `core-097` | Close the open edges a body flush with a hinge leaf's top face leaves in a union | Finding | `core-095` | 11 |
 
 ---
 
@@ -434,7 +445,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 
 | Milestone | Open rows | What is left |
 |---|---|---|
-| [Findings](#findings-open-rows) | 6 queued + 1 held | 6 ready for `/run-todos` (`testing-045`, `testing-048`, `io-042`, `testing-049`, `core-094`, `core-096`); `testing-027` held; `testing-028` running in the desktop app. |
+| [Findings](#findings-open-rows) | 8 queued + 2 held | 8 ready for `/run-todos` (`testing-045`, `testing-048`, `io-042`, `testing-049`, `core-094`, `core-096`, `ui-165`, `core-097`); `testing-027` and `core-098` held; `testing-028` running in the desktop app. |
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 11 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |

@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 142 now (Q16-Q160; Q94-Q160 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 143 now (Q16-Q161; Q94-Q161 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 21 | 69 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 7 | 48 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 11 + 7 | ~53 + 25 + 15 min | Gate 1 follow-ups, file types, Live MCP |
@@ -85,6 +85,22 @@ All five answered 2026-11-17 (see **Answered**). New ones go here.
 The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in 7 groups (`### Q-group:`), each with the recommendation first. Each group offers **Accept all recommendations**.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q161 · Keep the hinge defaults and the places hinges differ from their plan (core-095)?
+
+**Question:** Assumed these, because the plan's fixed numbers conflict for a bolted hinge (an M5 counterbore with the head, a split washer and a plain washer is 7.2 mm deep, more than a 5 mm lug): a bolted hinge's knuckle Ø and lug thickness are worked out from the bolt and its washers (M5 clevis: 15 mm knuckles, 9.5 mm lugs, an M5 × 20 bolt). A butt hinge's bolt head and nut stand proud by default. Radial clearance 0.4 mm, knuckle gap 0.4 mm (butt) and 0.3 mm (clevis). The captive pin is the print-in-place default, with a teardrop bore. The split washer is the default spring washer and goes under the head, with a nut trap. Bolts are metric only, the fit is close or loose, and the keep-outs are hidden parts. Keep all of that?
+
+**Background:** Every combination of op, pin, pin style and nut style builds closed, and the two halves never touch across the range of motion. The PiPiece flow (a box unioned with the clevis, then less `keepOutB`) is closed too. Nothing has been printed yet: a hinge can't be placed from the app until `ui-165` adds the Library rows. The full list is in `TODO/done/core-095-hinges-print-in-place-and-bolted.md`'s retirement note.
+
+**Options:**
+- **Keep (Recommended): the derived sizes and the defaults as listed.**
+- **Use the plan's fixed 12 mm knuckles and 5 mm lugs, and stand the head and nut proud by default instead.**
+- **Explain more**
+- **Defer:** it stays as assumed.
+
+**If deferred:** it stays as assumed.
+
+**Answer:** question
 
 #### Q160 · Treat edges where faces meet at 39° or more as corners, not thin walls (core-093)?
 
