@@ -59,6 +59,15 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ui-165 — Hinges in the Library and Inspector (2026-11-29 23:03)
+
+Placement, the Inspector, both Union orders, keep-outs, save and reload are covered by `e2e/hinges.e2e.js` on all nine
+projects, and were driven by hand at laptop and phone; a unioned hinge exports with 0 open edges. Only the print is left.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | Print the default print-in-place Hinge flat with no supports, and a bolted Clevis pivot with an M5 × 20, split washer and trapped nut: does the hinge turn, and does the clevis hold an angle? | Owner | → `TODO/OWNER.md` X18 (moved from `core-095` #1). |
+
 ### core-095 — Hinges in the kernel (2026-11-29)
 
 The geometry is proven in unit specs (the pin clears its bore, the halves never meet across the range, the keep-outs
@@ -66,7 +75,7 @@ work, and every combination is closed). What no spec can say is whether a printe
 
 | # | Check | Status | Notes |
 |---|---|---|---|
-| 1 | Print the default print-in-place butt hinge flat, axis parallel to the bed, no supports: does it snap free and turn? Print the default bolted clevis pivot with an M5 × 20, a split washer under the head and the nut in its trap: does it hold an angle when tightened? | Moved | `ui-165`: a hinge cannot be placed or exported from the app until its Library rows land. That task files the printer item (`TODO/OWNER.md` §7). |
+| 1 | Print the default print-in-place butt hinge flat, axis parallel to the bed, no supports: does it snap free and turn? Print the default bolted clevis pivot with an M5 × 20, a split washer under the head and the nut in its trap: does it hold an angle when tightened? | Moved | `ui-165`: a hinge cannot be placed or exported from the app until its Library rows land. Filed by ui-165 as `TODO/OWNER.md` X18. |
 
 ### core-074 — Real helical threads (2026-11-28 23:32)
 

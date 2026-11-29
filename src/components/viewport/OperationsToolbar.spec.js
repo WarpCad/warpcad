@@ -902,7 +902,7 @@ describe('OperationsToolbar — sub-part-addressed boolean operands (TODO/ui-040
     expect(record.consumes).toEqual(['base-1', 'group-1'])
   })
 
-  it('cuts with the addressed part only: a Union with a drilled-in member spans that member, never the whole group', async () => {
+  it('a Union with a drilled-in member takes that member as the base even when the body was picked first (TODO/ui-165)', async () => {
     placeGroupAndCuboid()
     const group = bodyById('group-1')
     // The fixture guard: the two candidate answers are 100 mm apart.
@@ -910,14 +910,17 @@ describe('OperationsToolbar — sub-part-addressed boolean operands (TODO/ui-040
 
     drillThenSelectBaseFirst('group-1', 'Cube 1', 'base-1')
     const wrapper = mount(OperationsToolbar)
+    const appendSpy = vi.spyOn(documentStore, 'append')
     await wrapper.get('[data-testid="operation-union"]').trigger('click')
 
+    // The group's part leads whichever was picked first, so the group's other parts survive
+    // (a hinge's tang and hardware) instead of being retired with the whole group.
+    const record = appendSpy.mock.calls[0][0]
+    expect(record.target).toEqual({ id: 'group-1', pieces: 'Cube 1' })
+    expect(record.operands).toEqual(['base-1'])
+    expect(record.params).toEqual({ keepParts: true })
     expect(documentStore.bodies).toHaveLength(1)
-    const result = documentStore.bodies[0]
-    // "Cube 1" alone reaches x=5; the whole group would have reached x=105.
-    expect(result.bounds[1][0]).toBeCloseTo(5, 6)
-    expect(result.bounds[0][1]).toBeCloseTo(-5, 6)
-    expect(result.bounds[1][1]).toBeCloseTo(205, 6)
+    expect(documentStore.bodies[0].bounds[1][0]).toBeCloseTo(105, 6)
   })
 
   it('TODO/core-077: Group over a recoloured solid opens no panel and writes the colour into the record', async () => {

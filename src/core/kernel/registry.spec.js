@@ -1063,12 +1063,15 @@ describe('composite() ui metadata — what earns a recipe a Library row', () => 
       'raspberrypi.cameraModule',
       'raspberrypi.screen',
       'gear.spur',
+      // TODO/ui-165: a hinge's Pin, picked before the drag.
+      'hinge.butt',
+      'hinge.clevis',
     ])
 
     for (const op of withChoice) {
       const choice = /** @type {any} */ (registry[op].ui).choice
       // TODO/ui-057: the spur gear's tooth style presets its helix angle.
-      const param = { 'hardware.bolt': 'type', 'gear.spur': 'helixAngleDeg' }[op] ?? 'model'
+      const param = { 'hardware.bolt': 'type', 'gear.spur': 'helixAngleDeg', 'hinge.butt': 'pin', 'hinge.clevis': 'pin' }[op] ?? 'model'
       expect(choice.param, op).toBe(param)
       expect(Object.isFrozen(choice.options), op).toBe(true)
       // The row's own default has to be one of the values it offers, or the panel

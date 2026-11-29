@@ -107,6 +107,7 @@ import { HINGE_DRILL_PARTS } from './recipes/hinge.common.js'
 import { buildThread } from './thread.js'
 import { GearAliasError } from '../gear/aliases.js'
 import { GEAR_ADDABLE_PARAMS, GEAR_OPS, GEAR_STRUCTURED_PARAMS, GEAR_UI, canonicalGearParams, gearParamSchema, reconcileGearEdit } from '../gear/catalogue.js'
+import { HINGE_OPS, HINGE_UI, hingeParamSchema } from '../hinge/catalogue.js'
 import { THREAD_OPS, THREAD_UI, normalizeThreadParams, reconcileThreadEdit, threadParamSchema } from '../thread/catalogue.js'
 import { bevelConeDimensions, bevelProfile } from '../gear/bevel.js'
 import { GearParameterError, gearDimensions } from '../gear/dimensions.js'
@@ -2764,11 +2765,11 @@ export const registry = Object.freeze({
   // TODO/core-095: hinges. One record resolves every number (`../hinge/dimensions.js`), so the
   // two halves, the keep-outs, the bore and the hardware cannot drift apart. Parts `leafA`/`leafB`
   // or `clevis`/`tang`, the hidden drill parts `keepOutA`, `keepOutB` and `boltBore` (see
-  // DRILL_PARTS), and a bolted hinge's `bolt`, `nut`, `springWasher` and `washer`. No `ui` yet:
-  // the Library rows and Inspector fields are the follow-up task, as threads' were (ui-080).
+  // DRILL_PARTS), and a bolted hinge's `bolt`, `nut`, `springWasher` and `washer`. TODO/ui-165
+  // adds the Library rows (`HINGE_UI`, each with a Pin choice) and the Inspector's fields.
   // `separateParts`: the halves never touch, so an export writes each as its own shell.
-  'hinge.butt': composite(0, hingeButt, undefined, ASSEMBLY),
-  'hinge.clevis': composite(0, hingeClevis, undefined, ASSEMBLY),
+  'hinge.butt': composite(0, hingeButt, HINGE_UI['hinge.butt'], ASSEMBLY),
+  'hinge.clevis': composite(0, hingeClevis, HINGE_UI['hinge.clevis'], ASSEMBLY),
 
   // Deliberately absent, and not an oversight — TODO/core-003 spiked this:
   //
@@ -3267,6 +3268,10 @@ const PARAM_SCHEMAS = Object.freeze({
           reconcileThreadEdit(op, params, changedKeys),
       },
     ])
+  ),
+  // TODO/ui-165: a hinge's fields, only those its pin, nut and base use, at the value it builds with.
+  ...Object.fromEntries(
+    HINGE_OPS.map((op) => [op, { params: (/** @type {Record<string, any>} */ params) => hingeParamSchema(op, params) }])
   ),
 })
 

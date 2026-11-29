@@ -35,7 +35,7 @@
  */
 
 import { normalizedParams, registry } from './kernel/registry.js'
-import { hingeHardware } from './hinge/readouts.js'
+import { hingeHardware, hingeSummary } from './hinge/readouts.js'
 import { threadSummary } from './thread/readouts.js'
 
 /**
@@ -130,6 +130,7 @@ export function detailOf(op, params) {
     default:
       if (op.startsWith('gear.')) return gearDetail(params)
       if (op.startsWith('thread.')) return threadSummary(op, params) ?? ''
+      if (op.startsWith('hinge.')) return hingeSummary(op, params) ?? ''
       if (params.model !== undefined) return `Model ${params.model}`
       return withLength([spec], length)
   }

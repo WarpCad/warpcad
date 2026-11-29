@@ -136,3 +136,80 @@ export const HINGE_LIBRARY_ROWS = Object.freeze([
   Object.freeze({ label: 'Bolted clevis pivot', op: 'hinge.clevis', params: Object.freeze({ pin: 'bolt' }) }),
   Object.freeze({ label: 'Print-in-place clevis pivot', op: 'hinge.clevis', params: Object.freeze({ pin: 'printInPlace' }) }),
 ])
+
+/** @typedef {import('../kernel/registry.js').OpUi} OpUi */
+
+/**
+ * The Inspector's schema for one field. A count is a whole-number stepper with no unit, which
+ * is also how the Assistant's tool description words it (TODO/ai-053).
+ *
+ * @param {HingeField} field
+ * @param {unknown} value What the record builds with, or undefined when it cannot be built.
+ * @returns {Record<string, any>}
+ */
+function schemaOf(field, value) {
+  const base = { label: field.label, testId: `hinge-${field.param}`, heading: field.group }
+  const fallback = value === undefined ? {} : { default: value }
+  if (field.kind === 'enum') return { ...base, kind: 'enum', options: field.options ?? [], ...fallback }
+  if (field.kind === 'integer') {
+    const min = field.param === 'knuckles' ? 2 : 1
+    return { ...base, kind: 'number', unit: '', integer: true, stepper: true, min, ...fallback }
+  }
+  const range = RANGE_OF[field.param] ?? (field.unit === 'deg' ? {} : { exclusiveMin: 0 })
+  return { ...base, kind: 'number', unit: field.unit ?? 'mm', ...range, ...fallback }
+}
+
+/** Fields whose number may be zero (a clearance) rather than strictly positive. */
+const RANGE_OF = Object.freeze(
+  /** @type {Record<string, Record<string, number>>} */ ({
+    radialClearanceMm: { min: 0 },
+    axialClearanceMm: { min: 0 },
+  })
+)
+
+/**
+ * The Inspector's fields for a hinge record, in catalogue order (TODO/ui-165): only those that
+ * apply to the record's pin, nut and base, each at the value it builds with, so a derived
+ * default (a bolted clevis's knuckle Ø and lug thickness) shows its number until one is typed.
+ * A record that cannot be built (a bad edit) falls back to every field the op has, with no
+ * defaults, so the panel never goes blank under the person's hands.
+ *
+ * @param {'hinge.butt' | 'hinge.clevis'} op
+ * @param {Record<string, any>} params
+ * @returns {Record<string, any>}
+ */
+export function hingeParamSchema(op, params) {
+  const applicable = hingeFieldsFor(op, params ?? {})
+  const entries =
+    applicable.length > 0
+      ? applicable.map(({ field, value }) => /** @type {const} */ ([field, value]))
+      : HINGE_FIELDS.filter((field) => field.ops.includes(op)).map((field) => /** @type {const} */ ([field, undefined]))
+  return Object.fromEntries(entries.map(([field, value]) => [field.param, schemaOf(field, value)]))
+}
+
+/**
+ * @param {'hinge.butt' | 'hinge.clevis'} op
+ * @param {string} label
+ * @returns {Readonly<OpUi>}
+ */
+function uiFor(op, label) {
+  const rows = HINGE_LIBRARY_ROWS.filter((row) => row.op === op)
+  const options = rows.map((row) => Object.freeze({ value: /** @type {string} */ (row.params.pin), label: row.label }))
+  return Object.freeze({
+    label,
+    defaults: Object.freeze({ pin: options[0].value }),
+    orderedBySchema: true,
+    choice: Object.freeze({ param: 'pin', label: 'Pin', options: Object.freeze(options) }),
+  })
+}
+
+/**
+ * The Library rows of the two hinge ops (TODO/ui-165): each is one row with a **Pin** choice
+ * made before the drag, built from {@link HINGE_LIBRARY_ROWS} so the labels have one source.
+ *
+ * @type {Readonly<Record<'hinge.butt' | 'hinge.clevis', Readonly<OpUi>>>}
+ */
+export const HINGE_UI = Object.freeze({
+  'hinge.butt': uiFor('hinge.butt', 'Hinge'),
+  'hinge.clevis': uiFor('hinge.clevis', 'Clevis pivot'),
+})

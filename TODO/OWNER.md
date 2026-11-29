@@ -15,12 +15,12 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 143 now (Q16-Q161; Q94-Q161 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 144 now (Q16-Q162; Q94-Q162 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 21 | 69 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 7 | 48 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 11 + 7 | ~53 + 25 + 15 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 6 | a few minutes, days apart | closes rows |
-| [7](#7-at-the-printer-or-bench) | At the printer or bench | 17 | print time | closes rows |
+| [7](#7-at-the-printer-or-bench) | At the printer or bench | 18 | print time | closes rows |
 | [8](#8-older-device-feel-checks) | Older device feel checks | closed (Q1) | none | — |
 | [9](#9-parked--not-asked) | Parked | 19 | none until reopened | — |
 
@@ -85,6 +85,22 @@ All five answered 2026-11-17 (see **Answered**). New ones go here.
 The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in 7 groups (`### Q-group:`), each with the recommendation first. Each group offers **Accept all recommendations**.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q162 · Keep two Library rows with a Pin choice for hinges, and a Union that takes a group's part first in either order (ui-165)?
+
+**Question:** Assumed two things. (1) **Hinges** has two Library rows, **Hinge** and **Clevis pivot**, each with a **Pin** list picked before the drag (Print-in-place or Bolted), instead of four rows. The Library keys every row by its op, so four rows over two ops would have needed a new row id across the panel, the drag and the remembered settings. (2) **Union and Intersect now take a group's part as the base whichever you pick first**, so the group's other parts stay (a hinge's tang and bolt survive a Union with its clevis). Before, picking the housing first retired the whole hinge. Subtract is unchanged: its first pick is still what gets cut. Keep both?
+
+**Background:** (2) is not hinge-specific: any Union of a plain body with one part of a group now keeps the group, and the AI `operate` tool does the same, because both write the record through `booleanRecord`. A ui-040 e2e test that expected the old result (the group's other cube gone) now expects the new one. `docs/booleans.md` and `docs/hinges.md` say either order works.
+
+**Options:**
+- **Keep both (Recommended).**
+- **Four separate Library rows** (needs a row id apart from the op; a follow-up task).
+- **Explain more**
+- **Defer:** it stays as assumed.
+
+**If deferred:** it stays as assumed.
+
+**Answer:** question
 
 #### Q161 · Keep the hinge defaults and the places hinges differ from their plan (core-095)?
 
@@ -3169,6 +3185,16 @@ Needs printed parts, calipers or a real object. Print the files the item names, 
 `core-074` (threads) #1 · filed 2026-11-28
 
 **Check:** 1. Print `TODO/owner-media/core-074-m10-rod.stl` (20 mm long) and `core-074-m10-nut.stl`, both standing on end, 0.2 mm layers or finer, no supports. 2. Thread the nut onto the rod by hand. **Pass if** it starts without cross-threading and runs the full length without tools and without rattling. If it binds or is loose, type which. (Since `ui-080` you can also make a pair at any size in the app: Library, **Threads**, **Rod + hole pair**.)
+
+**Answer:** validation
+
+---
+
+#### X18 · A printed hinge turns, and a bolted clevis holds an angle
+
+`ui-165` (hinges in the Library) #1, moved from `core-095` #1 · filed 2026-11-29
+
+**Check:** 1. Open the app, Library, **Hinges**. On the **Hinge** row leave **Pin** on **Print-in-place hinge**, drag it into the view, and export it as STL (defaults: 40 mm, 5 knuckles, 0.4 mm clearance). 2. Print it flat, hinge axis parallel to the bed, no supports, and snap the knuckles free with a gentle twist. 3. On the **Clevis pivot** row set **Pin** to **Bolted clevis pivot**, drag it in, set **Bolt** M5, **Spring washer** Split at Head, **Nut** Trap, and export it. 4. Print it, press an M5 nut into the trap, fit a split washer and a plain washer under the head of an M5 × 20 socket bolt, and tighten from the head. **Pass if** the butt hinge turns through its range without breaking a knuckle, and the clevis holds any angle you leave it at without the nut spinning in its trap. If either fails, type what happened (fused knuckles, loose, nut spins).
 
 **Answer:** validation
 

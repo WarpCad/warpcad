@@ -1120,5 +1120,19 @@
     "specHash": "cb540447812755b7e2ffb77d1b6074b489186949b00e8e340cd2702b28a3af26",
     "bytes": 1202573,
     "seconds": 10.6
+  },
+  "hinges-place.dark.gif": {
+    "spec": "e2e/docs/hinges.docs.js",
+    "theme": "dark",
+    "specHash": "ac7f9420f0e9abfd201e03991b0751d3381bf39439b15644f6c9bbd8ad0b8bfe",
+    "bytes": 1107809,
+    "seconds": 8.5
+  },
+  "hinges-place.gif": {
+    "spec": "e2e/docs/hinges.docs.js",
+    "theme": "light",
+    "specHash": "ac7f9420f0e9abfd201e03991b0751d3381bf39439b15644f6c9bbd8ad0b8bfe",
+    "bytes": 1010472,
+    "seconds": 8.5
   }
 }

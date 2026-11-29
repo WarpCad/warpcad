@@ -31,8 +31,8 @@ describe('the Gears Library section', () => {
   })
 
   it('sits after Raspberry Pi and is collapsible, as Threads after it is', () => {
-    expect(sections.map((section) => section.id)).toEqual(['primitive', 'hardware', 'kit', 'raspberrypi', 'gear', 'thread', 'text'])
-    expect(sections.filter((section) => section.collapsible).map((section) => section.id)).toEqual(['gear', 'thread'])
+    expect(sections.map((section) => section.id)).toEqual(['primitive', 'hardware', 'kit', 'raspberrypi', 'gear', 'thread', 'hinge', 'text'])
+    expect(sections.filter((section) => section.collapsible).map((section) => section.id)).toEqual(['gear', 'thread', 'hinge'])
   })
 
   it('offers the helical gear as the spur row’s tooth style', () => {

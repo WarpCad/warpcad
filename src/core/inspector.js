@@ -32,6 +32,7 @@ import { boundsOf, hasNamedParts, hiddenNamesOf, isGroup, localBoundsOf } from '
 import { lookupEntry, normalizedParams, paramOptions, registry as defaultRegistry } from './kernel/registry.js'
 import { shaftFeaturesOf } from './gear/features.js'
 import { gearReadouts } from './gear/readouts.js'
+import { hingeReadouts } from './hinge/readouts.js'
 import { threadReadouts, triangleCountOf } from './thread/readouts.js'
 import { currentParamsRecordOf, partRecordsOf } from './paramEdit.js'
 import { REPEAT_OP, moveRefusalText } from './repeat.js'
@@ -96,6 +97,8 @@ import { UserFacingError } from './userError.js'
  * @property {readonly number[]} [quickPicks]
  * @property {string} [note]
  * @property {string} [group]
+ * @property {string} [heading] A section heading shown before the first field that carries it
+ *   (`TODO/ui-165`: a hinge's Type, Size, Lugs, Hardware and Pose).
  * @property {string} [testId]
  */
 
@@ -387,7 +390,7 @@ function withBindings(fields, bound) {
 }
 
 /** The schema hints a field carries to the panel unchanged (`TODO/ui-057`). */
-const FIELD_HINTS = Object.freeze(['integer', 'stepper', 'step', 'quickPicks', 'note', 'group', 'testId'])
+const FIELD_HINTS = Object.freeze(['integer', 'stepper', 'step', 'quickPicks', 'note', 'group', 'heading', 'testId'])
 
 /**
  * @param {import('./kernel/registry.js').ParamSchema} option
@@ -468,7 +471,11 @@ function compositeFields(entry, op, params) {
  * @returns {import('./gear/readouts.js').GearReadouts | null}
  */
 function readoutsFor(op, params, geometry) {
-  return gearReadouts(op, params) ?? (op.startsWith('thread.') ? threadReadouts(op, params, triangleCountOf(geometry)) : null)
+  return (
+    gearReadouts(op, params) ??
+    (op.startsWith('thread.') ? threadReadouts(op, params, triangleCountOf(geometry)) : null) ??
+    (op.startsWith('hinge.') ? hingeReadouts(op, params) : null)
+  )
 }
 
 /**

@@ -207,6 +207,13 @@ const sections = computed(() => {
   return shaft.length === 0 && !props.body.shaft ? [main] : [main, { id: 'shaft', fields: shaft }]
 })
 
+/**
+ * A schema heading as a test id slug (`TODO/ui-165`: a hinge's Type, Size, Lugs, Hardware).
+ *
+ * @param {string} heading
+ */
+const headingSlug = (heading) => heading.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+
 /** @param {import('../../core/inspector.js').ParamField} field */
 const testIdOf = (field) => field.testId ?? `inspector-param-${field.key}`
 
@@ -488,7 +495,14 @@ function onEnumChange(event, field) {
       <span aria-hidden="true">{{ shaftOpen ? '▾' : '▸' }}</span> Shaft &amp; hub
     </button>
     <dl v-if="section.id !== 'shaft' || shaftOpen" class="params__fields">
-      <template v-for="field in section.fields" :key="field.key">
+      <template v-for="(field, index) in section.fields" :key="field.key">
+        <dt
+          v-if="field.heading && field.heading !== section.fields[index - 1]?.heading"
+          class="params__heading"
+          :data-testid="`inspector-heading-${headingSlug(field.heading)}`"
+        >
+          {{ field.heading }}
+        </dt>
         <template v-if="field.kind === 'vector'">
           <dt class="params__label" :title="whyUnbindable(`${field.key}.0`)">
             {{ field.label }}<span v-if="field.unit" class="params__unit"> ({{ field.unit }})</span>
@@ -822,6 +836,23 @@ function onEnumChange(event, field) {
   display: grid;
   gap: var(--space-3) var(--space-4);
   margin: 0;
+}
+
+.params__heading {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+  font-size: var(--text-size-xs);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.params__heading:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
 }
 
 .params__label {

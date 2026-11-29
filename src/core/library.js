@@ -79,7 +79,7 @@ import { CAPTURE_TOLERANCE_MM, capturePart, effectiveUserPart, effectiveUserPart
  * @property {'sketch' | null} editor Whether dropping the row opens an editor instead
  *   of committing a record (`TODO/sketch-001`'s Sketch row), copied off the registry
  *   like `choice`, so the viewport reads a flag rather than naming an op.
- * @property {boolean} remembersParams Whether a drag from this row starts from the params the user
+ * @property {boolean} [remembersParams] Whether a drag from this row starts from the params the user
  *   last committed for the op (`TODO/ui-068`); `false` for Primitives and Text.
  * @property {UserPartRowStatus} [userPart] Present on a user part's row only
  *   (`TODO/core-037`): which version places, and whether the library is ahead of it.
@@ -99,6 +99,7 @@ import { CAPTURE_TOLERANCE_MM, capturePart, effectiveUserPart, effectiveUserPart
  * @typedef {object} LibrarySection
  * @property {string} id Namespace the rows come from — `'primitive'`, `'hardware'`.
  * @property {string} title Heading the panel renders.
+ * @property {boolean} [remembersParams] Whether a drag starts from the params last committed for the op.
  * @property {boolean} [collapsible] The labelled column shows the heading as a toggle, closed
  *   at first (`TODO/ui-057`).
  * @property {readonly LibraryRow[]} rows
@@ -161,6 +162,9 @@ const ROW_ORDER = Object.freeze([
   'thread.hole',
   'thread.nut',
   'thread.pair',
+  // Hinges (`TODO/ui-165`): the butt hinge, then the clevis pivot; each has a Pin choice.
+  'hinge.butt',
+  'hinge.clevis',
   'text.label',
 ])
 
@@ -194,6 +198,7 @@ const SECTION_DEFINITIONS = Object.freeze([
   // the catalogue off a phone sheet.
   Object.freeze({ id: 'gear', title: 'Gears', remembersParams: true, collapsible: true }),
   Object.freeze({ id: 'thread', title: 'Threads', remembersParams: true, collapsible: true }),
+  Object.freeze({ id: 'hinge', title: 'Hinges', remembersParams: true, collapsible: true }),
   Object.freeze({ id: 'text', title: 'Text', remembersParams: false }),
 ])
 

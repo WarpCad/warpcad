@@ -153,6 +153,36 @@ describe('booleanRecord', () => {
     expect(booleanRecord(document, 'boolean.subtract', [cutter, operandOf(document, group, 'Cube 1')]).params).toBeUndefined()
   })
 
+  it('Union and Intersect take a group\u2019s part as the base whichever operand was picked first (TODO/ui-165)', () => {
+    const { document, group, plate } = groupAndPlate()
+    const part = operandOf(document, group, 'Cube 1')
+    const whole = operandOf(document, plate)
+    for (const op of ['boolean.union', 'boolean.intersect']) {
+      for (const operands of [[whole, part], [part, whole]]) {
+        const record = booleanRecord(document, op, operands)
+        expect(record.target, op).toEqual({ id: group, pieces: 'Cube 1' })
+        expect(record.operands, op).toEqual([plate])
+        expect(record.params, op).toEqual({ keepParts: true })
+        expect([...(record.consumes ?? [])].sort(), op).toEqual([group, plate].sort())
+      }
+    }
+  })
+
+  it('Union keeps the picked order when no part is picked, or the first operand is already a part', () => {
+    const { document, group, plate } = groupAndPlate()
+    const record = booleanRecord(document, 'boolean.union', [operandOf(document, plate), operandOf(document, group)])
+    expect(record.target).toBe(plate)
+    expect(record.params).toBeUndefined()
+  })
+
+  it('Subtract is never reordered: the first operand stays the minuend (TODO/ui-165)', () => {
+    const { document, group, plate } = groupAndPlate()
+    const record = booleanRecord(document, 'boolean.subtract', [operandOf(document, plate), operandOf(document, group, 'Cube 1')])
+    expect(record.target).toBe(plate)
+    expect(record.operands).toEqual([{ id: group, pieces: 'Cube 1' }])
+    expect(record.params).toBeUndefined()
+  })
+
   it('refuses an op that is not a boolean, and fewer than two operands', () => {
     const { document, ids } = cubes(2)
     expect(() => booleanRecord(document, 'group.assemble', ids.map((id) => operandOf(document, id)))).toThrow(/not a boolean/)

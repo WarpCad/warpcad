@@ -57,6 +57,9 @@ nothing to install. The home page, **https://warpcad.com**, links every page her
 - [Threads](threads.md) — the Library's **Threads** section: a printed threaded rod, a cutter
   that taps a thread into your own part, a nut and a matching pair; Size, Pitch, Starts, Hand,
   Profile and Clearance in the Inspector.
+- [Hinges](hinges.md) — the Library's **Hinges** section: a print-in-place or bolted butt hinge
+  and a clevis pivot with a split spring washer and nut trap; the bolt length to buy, the Pose
+  angle, and joining a hinge to your own housings.
 - [Selecting a shape, and reading its size](selection-and-inspector.md) — the
   gizmo, the three dimension lines, and the Inspector panel's parameters and
   Transform section, on desktop and as a phone bottom sheet. Also the Inspector's

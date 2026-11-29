@@ -215,7 +215,7 @@ describe('paramsSchemaFor — op params as JSON Schema, derived from the registr
     }
     // The fields the finding named, so an emptied loop cannot pass.
     expect(counts).toEqual(
-      expect.arrayContaining(['gear.spur.teeth', 'gear.wormPair.starts', 'gear.planetary.planets', 'thread.rod.starts'])
+      expect.arrayContaining(['gear.spur.teeth', 'gear.wormPair.starts', 'gear.planetary.planets', 'thread.rod.starts', 'hinge.butt.knuckles'])
     )
   })
 
@@ -225,6 +225,16 @@ describe('paramsSchemaFor — op params as JSON Schema, derived from the registr
     // A thread rod placed from the Library records no `starts`; it comes from the schema alone.
     const rod = paramsSchemaFor('thread.rod').schema.properties ?? {}
     expect(rod.starts?.description).toBe('Starts, a whole number. Default 1.')
+  })
+
+  it('reaches every applicable hinge field, and none that its pin does not use (TODO/ui-165)', () => {
+    const butt = paramsSchemaFor('hinge.butt').schema.properties ?? {}
+    expect(butt.knuckles?.description).toMatch(/a whole number/)
+    expect(butt.knuckles?.description).not.toMatch(/millimetres/)
+    for (const key of ['pin', 'lengthMm', 'angleDeg', 'radialClearanceMm']) expect(butt, key).toHaveProperty(key)
+    const clevis = paramOptions('hinge.clevis', { pin: 'bolt' })
+    for (const key of ['boltSize', 'springWasher', 'nutStyle', 'clevisLugThicknessMm', 'angleDeg']) expect(clevis, key).toHaveProperty(key)
+    expect(clevis).not.toHaveProperty('pinDiameterMm')
   })
 
   // A model learns a setting exists from this schema (`list_ops`), so one it can only add to a

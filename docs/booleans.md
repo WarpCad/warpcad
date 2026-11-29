@@ -56,6 +56,10 @@ Union and Intersect do not care what order you pick things in — merging A with
 same as merging B with A. **Subtract does care.** The solid you selected **first** is the
 one being cut; everything selected after it is removed from it.
 
+One thing follows from that. When one of the shapes you pick is a **part** of a group (a
+[hinge's](hinges.md) clevis, say), Union and Intersect treat that part as the base whichever you
+picked first, so the group's other parts (the hinge's tang and bolt) stay in the result.
+
 The app shows you this on the shapes themselves, before you press anything:
 
 - The **first-selected** solid — the one that will be cut — keeps the ordinary

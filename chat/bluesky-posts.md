@@ -4068,3 +4068,14 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** two ops, hinge.butt and hinge.clevis, with print-in-place pin, bolt or bought rod → staged `src/core/kernel/recipes/hinge.butt.js`, `hinge.clevis.js`, `hinge.common.js`; one resolver derives the dimensions → staged `src/core/hinge/dimensions.js`; each pin and nut style closed (0 open edges) → `hinge.butt.spec.js` open-edge assertions, unit run 11228 passed, 0 failed (`.todo-progress/_runs.json`, fingerprint ddd1b8a8); Library and Inspector not yet built → `TODO/done/core-095-...md` retirement note, `TODO/FIND-ui-165-...md`
 **To Add:** none
+
+---
+
+## 2026-11-29T23:04:22Z — Hinges in the Library and Inspector (TODO/ui-165)
+
+**Post:** WarpCad's Library now has a Hinges section: a butt hinge and a clevis pivot, each print-in-place or bolted. Drag one into the view and its fields show in the Inspector. A bolted clevis's readout names the bolt: M5 × 20 for the default stack. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** Hinges section with a butt hinge and a clevis pivot, each with a Pin choice (print-in-place or bolted) → staged `src/core/library.js` and `src/core/hinge/catalogue.js` (`HINGE_UI`), `src/core/hinge/ui.spec.js`; drag places a hinge, fields in the Inspector → staged `e2e/hinges.e2e.js` (45/45 on nine projects, this session); M5 × 20 default readout → `src/core/hinge/ui.spec.js` assertion `M5 × 20 (needs ≥ 19.6 mm)`, and the hand drive in a production build this session (caller-reported)
+**To Add:** none

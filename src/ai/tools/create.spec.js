@@ -36,6 +36,10 @@ describe('creatableOps — creation is its own list (CLAUDE.md’s creation-vs-o
     expect(creatableOps(registry)).toEqual(libraryOps)
   })
 
+  it('offers both hinge ops (TODO/ui-165)', () => {
+    expect(creatableOps(registry)).toEqual(expect.arrayContaining(['hinge.butt', 'hinge.clevis']))
+  })
+
   it('never offers an operation, a 2D intermediate, or a recipe with no Library row', () => {
     const ops = creatableOps(registry)
     for (const op of ops) expect(registry[op].operandCount, op).toBe(0)

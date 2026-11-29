@@ -6,8 +6,24 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, split from core-095 on 2026-11-29 (the ui-080 half of the core-074 / ui-080 line)
 depends: [core-095, ui-052]
-status: open
+status: done
 ---
+
+> **What shipped (2026-11-29).** **Hinges** is a collapsible Library section with **two** rows, not four:
+> **Hinge** (`hinge.butt`) and **Clevis pivot** (`hinge.clevis`), each with a **Pin** choice picked before the
+> drag. Its options come from `HINGE_LIBRARY_ROWS` (`HINGE_UI` in `src/core/hinge/catalogue.js`). The Library keys
+> every row by op, so four rows would have needed a separate row id; core-095's own test ids
+> (`library-row-hinge.butt` "plus each row's choice") assumed this shape. The Inspector reads `hingeParamSchema`
+> (every applicable field at the value it builds with, `knuckles` and `leafHoleCount` as whole-number steppers,
+> `data-testid="hinge-<param>"`), under group headings that `ParamFields.vue` now renders from a generic `heading`
+> hint. The readouts and warnings come from `hingeReadouts`, and History and the bill of materials use
+> `hingeSummary`. The Assistant's `create` offers both ops through `ui`.
+>
+> **Union order:** the toolbar decides it, not the docs. `booleanRecord` puts a group's part first for Union and
+> Intersect whichever was picked first, so the hinge's tang and hardware survive either order. Subtract is never
+> reordered. A ui-040 e2e test that pinned the old result (the group's other cube gone) now asserts the new one.
+> The e2e and `docs/hinges.md` subtract the keep-out **before** the Union, because a selection holds one part per
+> body. `TODO/OWNER.md` Q162 asks the owner to confirm both calls. The printer check is `TODO/OWNER.md` X18.
 
 ## Goal
 

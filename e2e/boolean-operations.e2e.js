@@ -653,10 +653,10 @@ test('Subtract addresses a drilled-in sub-part and keeps the group’s other par
   expect(restored.map((body) => body.id).sort()).toEqual([group.id, third.id].sort())
 })
 
-test('a drilled-in body picked *second* addresses its part too — the base-first order Subtract needs (TODO/ui-040)', async ({
+test('a drilled-in body picked *second* still leads a Union, so the group keeps its other part (TODO/ui-040, ui-165)', async ({
   page,
 }) => {
-  const { memberA, group, third } = await placeGroupAndThirdCube(page)
+  const { memberA, memberB, group, third } = await placeGroupAndThirdCube(page)
   const memberBounds = parseBounds(memberA.bounds)
   const groupBounds = parseBounds(group.bounds)
   const thirdBounds = parseBounds(third.bounds)
@@ -680,21 +680,30 @@ test('a drilled-in body picked *second* addresses its part too — the base-firs
     new RegExp(`${third.name} then .*›\\s*${memberA.name}`),
   )
 
-  // Union rather than Subtract here, deliberately: these two solids do not
-  // overlap, so a Subtract could not distinguish the two candidate answers at
-  // all (the base comes back unchanged either way) while a Union's extent
-  // follows exactly whichever operand was really used.
+  // Union, which does not care which operand is first: since TODO/ui-165 the record takes the
+  // drilled-in part as its base whichever was picked first, so it is written with `keepParts`
+  // and the group's other part stays (ui-141's rule, now from either order). Before ui-165 this
+  // order retired the group's other cube and the result spanned the third cube and member A
+  // only. A plain union of the whole group would span the same box, so what shows the part was
+  // addressed is that the result still carries both members as named parts: a plain union has
+  // no parts at all.
   await page.getByTestId('operation-union').click()
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
 
   const [result] = await sceneBodies(page)
   const actual = parseBounds(result.bounds)
-  const expected = mergeBounds(thirdBounds, memberBounds)
-  const wholeGroupAnswer = mergeBounds(thirdBounds, groupBounds)
-  expect(maxBoundsGap(wholeGroupAnswer, expected)).toBeGreaterThan(10)
+  const expected = mergeBounds(thirdBounds, groupBounds)
+  const memberOnlyAnswer = mergeBounds(thirdBounds, memberBounds)
+  expect(maxBoundsGap(memberOnlyAnswer, expected)).toBeGreaterThan(10)
   for (let index = 0; index < 6; index += 1) {
-    expect(actual[index], `bounds[${index}]`).toBeCloseTo(expected[index], 1)
+    expect(actual[index], `bounds[${index}] keeps the whole group`).toBeCloseTo(expected[index], 1)
   }
+  const partNames = await page.evaluate(async (id) => {
+    const { useDocumentStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/document.js')
+    const body = useDocumentStore().raw.bodies().find((/** @type {any} */ candidate) => candidate.id === id)
+    return Object.keys(body?.geometry.parts ?? {})
+  }, result.id)
+  expect(partNames).toEqual(expect.arrayContaining([memberA.name, memberB.name]))
 })
 
 test('with nothing drilled in, a boolean still spans the whole group — ui-014’s own result, unchanged (TODO/ui-040 regression guard)', async ({

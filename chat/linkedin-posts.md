@@ -5937,3 +5937,21 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** two composite ops, butt and clevis → staged `hinge.butt.js`, `hinge.clevis.js`; print-in-place, bolt or bought rod → `TODO/done/core-095-...md` "What shipped"; one resolver, bolt length from the stack, refusals by param name (HingeParameterError) → staged `dimensions.js`; range of motion in 2D across the axis → `motion.js` module (file name and `TODO/done/core-095-...md` "What shipped"); core half only, no Library row or Inspector → `TODO/done/core-095-...md` retirement note
 **To Add:** none
+
+---
+
+## 2026-11-29T23:04:22Z — Hinges in the Library and Inspector (TODO/ui-165)
+
+**Post:** Until today, WarpCad could build hinges, but nobody could place one. The kernel had butt hinges and clevis pivots, and neither had a Library row or an Inspector entry.
+
+The Library now has a Hinges section with two rows, Hinge and Clevis pivot. Each row takes a Pin choice, print-in-place or bolted, before you drag it into the view. The Inspector lists only the fields that pin uses, under headings such as Type, Size and Lugs. A bolted clevis reads M5 × 20 for its default stack.
+
+Union now takes a group's part as the base whichever operand you picked first, so a hinge's tang and hardware survive a union in either order. That changed one existing result, and the owner has a question open on it. Hand-driven in a production build, the exported scene came out as an STL of 2,346 triangles with no open edges. Whether a printed hinge actually turns is still an open check.
+
+Built with Claude Code, reviewed by me.
+
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** hinges reachable only from code before this change → `TODO/done/ui-165-hinges-library-section-and-inspector.md` "What shipped" note and the retired `TODO/FIND-ui-165` row in the diff; Hinges section with two rows, each with a Pin choice → staged `src/core/library.js`, `src/core/hinge/catalogue.js`; Inspector fields under headings, only the pin's fields → staged `src/core/hinge/ui.spec.js` heading and field assertions; M5 × 20 default → `ui.spec.js` assertion, and the production-build hand drive this session (caller-reported); Union order → staged `src/core/operationRecords.js` and its spec; the owner question → `TODO/OWNER.md` Q162; 2,346 triangles, 0 open edges → hand drive in a production build this session (caller-reported); print not checked → `TODO/OWNER.md` X18
+**To Add:** none

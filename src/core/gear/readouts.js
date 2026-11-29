@@ -32,7 +32,7 @@ import { wormDimensions, wormWheelDimensions } from './worm.js'
  * @typedef {object} GearReadouts
  * @property {GearReadout[]} rows
  * @property {string[]} warnings Sentences safe to show as they are.
- * @property {'thread'} [prefix] Names the rows' test ids; a gear's have none.
+ * @property {'thread' | 'hinge'} [prefix] Names the rows' test ids; a gear's have none.
  */
 
 /** @param {string} key @param {string} label @param {number} mm @returns {GearReadout} */

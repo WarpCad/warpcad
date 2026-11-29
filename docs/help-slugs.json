@@ -71,7 +71,8 @@
     "appearance",
     "gears",
     "mesh",
-    "threads"
+    "threads",
+    "hinges"
   ],
   "aliases": {}
 }

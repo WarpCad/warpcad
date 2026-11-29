@@ -34,6 +34,7 @@ import { RIM_ORIENTATIONS } from './kernel/fillet.js'
 import { colorIntToCssHex } from './colorOverride.js'
 import { normalizeBodyName } from './naming.js'
 import { formatCount } from '../io/meshAsset.js'
+import { hingeSummary } from './hinge/readouts.js'
 import { threadSummary } from './thread/readouts.js'
 
 /** @typedef {import('./kernel/registry.js').OpRecord} OpRecord */
@@ -363,6 +364,7 @@ export function describeRow(record, names) {
   const noun = record.name ?? record.id ?? record.op
   // A thread says what it is now (`TODO/ui-080`): `M6×1 · 20 mm`, read from the row's params
   // so an edit never leaves a stale size behind in its name.
-  const size = threadSummary(record.op, params)
+  // A hinge does the same: `M5 · split washer` (`TODO/ui-165`).
+  const size = threadSummary(record.op, params) ?? hingeSummary(record.op, params) ?? null
   return `${noun}${size === null ? '' : ` · ${size}`} — placed`
 }

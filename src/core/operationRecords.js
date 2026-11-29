@@ -96,6 +96,13 @@ export function booleanRecord(document, op, operands) {
   const label = /** @type {Record<string, string>} */ (BOOLEAN_LABELS)[op]
   if (label === undefined) throw new Error(`${op} is not a boolean`)
   if (operands.length < 2) throw new Error(`${op} needs 2 or more operands, got ${operands.length}`)
+  // Union and Intersect do not care which operand is first, so a group's part is taken as the
+  // base whichever was picked first: the group's other parts then survive (TODO/ui-165: a
+  // hinge's tang and hardware). Subtract is never reordered, its first operand is the minuend.
+  if (op !== 'boolean.subtract' && typeof operands[0].ref === 'string') {
+    const at = operands.findIndex((operand) => typeof operand.ref === 'object')
+    if (at > 0) operands = [operands[at], ...operands.slice(0, at), ...operands.slice(at + 1)]
+  }
   const record = {
     id: document.nextId('bool'),
     op,

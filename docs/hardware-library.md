@@ -26,6 +26,10 @@ All sizes below are millimetres unless a part is named in inches (`1/4 socket`, 
 The thread on a Hardware bolt or screw is a smooth stand-in at the right size. When the thread
 itself is to be printed, use the Library's [Threads](threads.md) section instead.
 
+A **washer** can also be a split spring washer (DIN 127 B) or a disc spring (DIN 2093), and a
+**nut** can be a nyloc nut. Those types come with the Library's [Hinges](hinges.md), which place
+them in a bolted pivot and read out the bolt length to buy.
+
 Bolts and screws are one row, **Bolt / screw**. Before you drag it, choose a **Type** in the
 dropdown beside the row; the **Size** list next to it then offers only the sizes that exist for
 that Type. If the Size you had isn't offered for the new Type, it falls back to that Type's
