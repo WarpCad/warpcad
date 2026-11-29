@@ -8,10 +8,12 @@
  * recipe such as a gear or a thread, `paramEditRecord` for anything else) then
  * `document.reviseRecords`, so the creation record is swapped in place and every later step
  * (a snap, a fillet, a colour) re-folds against the new solid. A recipe's own rules come with
- * that path: switching a gear's herringbone off removes its relief groove (`TODO/ai-054`). Four refusals, each in words a
- * model can act on, and none writes anything:
+ * that path: switching a gear's herringbone off removes its relief groove (`TODO/ai-054`). A
+ * gear's Shaft & hub features take an object, and `null` removes one (`TODO/ai-055`). Five
+ * refusals, each in words a model can act on, and none writes anything:
  *
  * - a parameter the body does not have (the message lists the ones it has);
+ * - `null` for a parameter that is not a feature a gear can go without;
  * - a value the op rejects (`paramEditRecord`'s and the kernel's own message);
  * - a parameter bound to a variable, with a pointer to `set_variable` and `unbind_param`;
  * - an edit a later step could not survive (`impactOf`), naming the step.
@@ -22,12 +24,19 @@
 import { composeIntent } from '../../core/intent.js'
 import { ReplayRejection } from '../../core/document.js'
 import { impactOf } from '../../core/dependents.js'
-import { addableParamsOf, lookupEntry, normalizedParams, paramOptions, registry as kernelRegistry } from '../../core/kernel/registry.js'
+import {
+  addableParamsOf,
+  lookupEntry,
+  normalizedParams,
+  paramOptions,
+  registry as kernelRegistry,
+  structuredParamsOf,
+} from '../../core/kernel/registry.js'
 import { RESERVED_PARAMS, canEditParams, compositeParamEditRecord, paramEditRecord, partParamEditRecord } from '../../core/paramEdit.js'
 import { isBinding } from '../../core/variables.js'
 import { assertWriteOrigin } from './limits.js'
 import { findBody, findStep, sceneSummary } from './read.js'
-import { objectSchema, withRationale } from './schema.js'
+import { GEAR_FEATURE_SCHEMAS, checkInput, objectSchema, withRationale } from './schema.js'
 
 /** @typedef {import('./index.js').Tool} Tool */
 
@@ -50,8 +59,8 @@ function boundVariableOf(value) {
 
 /**
  * The parameter names a record of `op` has: what it holds now, what a fresh one of the op is
- * created with, and what the op's schema describes, which a record may omit and the recipe
- * defaults (a gear's herringbone, a thread's pitch).
+ * created with, what the op's schema describes, which a record may omit and the recipe
+ * defaults (a gear's herringbone, a thread's pitch), and a gear's Shaft & hub features.
  *
  * @param {import('../../core/kernel/registry.js').OpRecord} record
  * @returns {string[]}
@@ -63,44 +72,80 @@ function parameterNamesOf(record) {
     ...Object.keys(kernelRegistry[record.op]?.ui?.defaults ?? {}),
     ...Object.keys(paramOptions(record.op, params)),
     ...Object.keys(addableParamsOf(record.op)),
+    // A planetary set's sun features have no shape here: only a record that carries one lists it.
+    ...structuredParamsOf(record.op).filter((key) => Object.hasOwn(GEAR_FEATURE_SCHEMAS, key)),
   ])
   for (const key of RESERVED_PARAMS) names.delete(key)
   return [...names].sort()
 }
 
+/**
+ * The generic shape check, except that a feature object of the wrong shape is told which of
+ * its fields is wrong. `value` may be one of many shapes, and "does not match any" is nothing
+ * a model can act on.
+ *
+ * @param {import('./schema.js').JsonSchema} schema
+ * @param {any} input
+ * @returns {string[]}
+ */
+function checkSetParams(schema, input) {
+  const errors = checkInput(schema, input)
+  if (errors.length === 0 || !Array.isArray(input?.params)) return errors
+  const named = input.params.flatMap((/** @type {any} */ entry, /** @type {number} */ index) => {
+    const key = entry?.name
+    if (typeof key !== 'string' || !Object.hasOwn(GEAR_FEATURE_SCHEMAS, key)) return []
+    const feature = GEAR_FEATURE_SCHEMAS[key]
+    const value = entry.value
+    if (feature.type !== 'object' || typeof value !== 'object' || value === null || Array.isArray(value)) return []
+    return checkInput(feature, value, `input.params[${index}].value`).map((error) => `${error} (for ${key})`)
+  })
+  return named.length > 0 ? named : errors
+}
+
 /** @returns {Tool} */
 export function createSetParamsTool() {
+  const inputSchema = withRationale(
+    objectSchema(
+      {
+        id: { type: 'string', description: 'A body id from describe_scene.' },
+        part: { type: 'string', description: 'A part name from describe_body, to edit one part of the group named by id.' },
+        params: {
+          type: 'array',
+          description: 'The settings to change, each a name and its complete new value, e.g. [{ "name": "size", "value": [30, 20, 40] }].',
+          items: objectSchema(
+            {
+              name: { type: 'string', description: 'A parameter name from describe_body, e.g. size, diameter, height, or a gear feature such as hub.' },
+              value: {
+                description:
+                  'The whole new value: a number, a text choice, true or false, a list of numbers such as [x, y, z], or a gear feature’s object. null removes a gear’s Shaft & hub feature.',
+                anyOf: [
+                  { type: 'number' },
+                  { type: 'string' },
+                  { type: 'boolean' },
+                  { type: 'array', items: { type: 'number' } },
+                  ...Object.values(GEAR_FEATURE_SCHEMAS).filter((feature) => feature.type === 'object'),
+                  { type: 'null' },
+                ],
+              },
+            },
+            ['name', 'value'],
+          ),
+        },
+      },
+      ['id', 'params'],
+    ),
+  )
   return {
     name: 'set_params',
     description:
       'Change the size of a body on screen directly, e.g. { "id": "cuboid-abcdef-1", "params": [{ "name": "size", "value": [30, 20, 40] }] }, or several at once for a cylinder: [{ "name": "diameter", "value": 12 }, { "name": "height", "value": 8 }]. ' +
       'Each value replaces the whole parameter, so a vector is given in full ([x, y, z]). Pass part with a group’s id to edit one part of it. ' +
+      'A spur gear, worm wheel or bevel gear also takes Shaft & hub features, e.g. [{ "name": "hub", "value": { "diameterMm": 20, "lengthMm": 10 } }, { "name": "setScrew", "value": { "spec": "m3" } }]; also boreFit, boreAngleDeg, dFlatMm, keywayMm, nutTrap and lighteningHoles (not on a bevel). value null removes a feature. ' +
       'Millimetres. Steps built on the body (a snap, a fillet) follow it. Refused, changing nothing, for a parameter the body does not have (the reply lists its parameters), ' +
       'a value the op rejects, a body made from other bodies (a union or a group), a parameter tied to a variable (change it with set_variable instead), ' +
       'or a size a later step could not build at. Read the current parameters with describe_body or describe_step first.',
-    inputSchema: withRationale(
-      objectSchema(
-        {
-          id: { type: 'string', description: 'A body id from describe_scene.' },
-          part: { type: 'string', description: 'A part name from describe_body, to edit one part of the group named by id.' },
-          params: {
-            type: 'array',
-            description: 'The settings to change, each a name and its complete new value, e.g. [{ "name": "size", "value": [30, 20, 40] }].',
-            items: objectSchema(
-              {
-                name: { type: 'string', description: 'A parameter name from describe_body, e.g. size, diameter, height.' },
-                value: {
-                  description: 'The whole new value: a number, a text choice, true or false, or a list of numbers such as [x, y, z].',
-                  anyOf: [{ type: 'number' }, { type: 'string' }, { type: 'boolean' }, { type: 'array', items: { type: 'number' } }],
-                },
-              },
-              ['name', 'value'],
-            ),
-          },
-        },
-        ['id', 'params'],
-      ),
-    ),
+    inputSchema,
+    validate: (input) => checkSetParams(inputSchema, input),
     transports: ['ai', 'mcp'],
     run: (ctx, input) => {
       assertWriteOrigin(ctx.origin)
@@ -139,18 +184,25 @@ export function createSetParamsTool() {
       }
 
       const names = parameterNamesOf(target)
+      const removable = structuredParamsOf(target.op)
       for (const key of Object.keys(changes)) {
         if (!names.includes(key)) return { error: `${name} has no parameter "${key}". Its parameters are: ${names.join(', ')}.` }
         const variable = boundVariableOf(target.params?.[key])
         if (variable !== undefined) {
           return { error: `${name}'s ${key} is bound to "${variable}", so it follows that variable. Change it with set_variable, or call unbind_param first.` }
         }
+        if (changes[key] === null && !removable.includes(key)) {
+          const which = removable.length === 0 ? 'a gear’s Shaft & hub feature' : `one of ${removable.join(', ')}`
+          return { error: `${name}'s ${key} cannot be removed: null takes away only ${which}. Give it a value instead.` }
+        }
       }
+      // The core path removes a feature given `undefined`, which JSON cannot say.
+      const edits = Object.fromEntries(Object.entries(changes).map(([key, value]) => [key, value === null ? undefined : value]))
 
       try {
         // A part is only ever a primitive (`partParamEditability`), so a recipe is a whole body.
         const editBody = lookupEntry(target.op)?.kind === 'composite' ? compositeParamEditRecord : paramEditRecord
-        const record = part === undefined ? editBody(document, rootId, changes) : partParamEditRecord(document, id, part, changes)
+        const record = part === undefined ? editBody(document, rootId, edits) : partParamEditRecord(document, id, part, /** @type {any} */ (edits))
         if (record === null) return { edited: { id, ...(part === undefined ? {} : { part }), params: changes, unchanged: true }, scene: sceneSummary(document) }
         const revision = [{ id: /** @type {string} */ (record.id), record }]
         const { breakages } = impactOf(document, revision, { editedRootId: rootId })

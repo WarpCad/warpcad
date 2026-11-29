@@ -5857,3 +5857,19 @@ A gear's shaft and hub features are still out of the assistant's reach, and are 
 **To Add:** none
 
 ---
+
+## 2026-11-29T15:30:45Z — MCP tools can set a gear's hub and set screw (ai-055)
+
+**Post:** Until now WarpCad's MCP tools could resize a placed gear and switch its herringbone on, but they could not reach the Shaft & hub features the Inspector offers: bore fit, a keyway, a nut trap, a hub, a set screw and lightening holes.
+
+Most of those values are objects, and switching one off means removing it, which the tool had no way to say. The tool now shows each feature's shape to the model, takes the object in `set_params`, and treats `null` as remove. A feature object of the wrong shape is refused with the wrong field named, and nothing is changed.
+
+In one run with Claude Code over MCP, a single call added a 20 mm hub and an M3 set screw to a spur gear, and a second call removed both. Asked to use less filament without naming a feature, the model chose lightening holes and the volume fell about 17 percent. That is one model and one run of each request, so treat it as an anecdote. Built with Claude Code, reviewed by me.
+
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #WebGL #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** hub and set screw added then removed in one call each → real Claude Code drive over MCP this session, one run per request (caller-reported); lightening holes chosen, 13,838 mm3 to 11,465 mm3, about 17 percent → same drive, single run (caller-reported; 1 - 11465/13838 = 17.2%); object shapes, null removal, wrong-field refusal → `src/ai/tools/params.js` and `schema.js` diffs; unit tests green → full unit run this session (11035 passed, caller-reported); one model, one run per request → stated in the post, from the drive
+**To Add:** none
+
+---

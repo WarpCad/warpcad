@@ -233,3 +233,123 @@ describe('set_params on settings a record omits', () => {
     expect(paramsOf(document, id).roundRadius).toBe(2)
   })
 })
+
+/** `TODO/ai-055`: a gear's **Shaft & hub** features, objects mostly, and `null` to remove one. */
+describe('set_params on a gear’s Shaft & hub features', () => {
+  /** @param {string} op */
+  function dropped(op) {
+    const document = createDocument()
+    expect(run(document, 'create', { op, positionMm: [0, 0, 0], params: {} }).error).toBeUndefined()
+    return { document, id: document.bodies()[0].id }
+  }
+
+  /**
+   * @param {import('../../core/document.js').WarpDocument} document
+   * @param {string} id
+   * @param {Record<string, any>} changes
+   * @returns {any}
+   */
+  const set = (document, id, changes) =>
+    run(document, 'set_params', { id, params: Object.entries(changes).map(([name, value]) => ({ name, value })) })
+
+  /**
+   * @param {import('../../core/document.js').WarpDocument} document
+   * @param {string} id
+   * @returns {Record<string, any>}
+   */
+  const paramsOf = (document, id) => run(document, 'describe_body', { id }).params
+
+  const HUB = { diameterMm: 20, lengthMm: 10 }
+
+  it('adds a hub, then a set screw through it, then removes both', () => {
+    const { document, id } = dropped('gear.spur')
+    const bare = sizeOf(document, id)[2]
+    expect(set(document, id, { hub: HUB }).error).toBeUndefined()
+    expect(sizeOf(document, id)[2]).toBeCloseTo(bare + 10, 6)
+    expect(set(document, id, { setScrew: { spec: 'm3' } }).error).toBeUndefined()
+    expect(paramsOf(document, id)).toMatchObject({ hub: HUB, setScrew: { spec: 'm3' } })
+
+    const removed = set(document, id, { setScrew: null })
+    expect(removed.error).toBeUndefined()
+    // The reply says what was asked, `null` included.
+    expect(removed.edited.params).toEqual({ setScrew: null })
+    expect(paramsOf(document, id)).not.toHaveProperty('setScrew')
+    expect(set(document, id, { hub: null }).error).toBeUndefined()
+    expect(paramsOf(document, id)).not.toHaveProperty('hub')
+    expect(sizeOf(document, id)[2]).toBeCloseTo(bare, 6)
+  })
+
+  it('takes every feature a spur gear has, one kind of value at a time', () => {
+    const { document, id } = dropped('gear.spur')
+    for (const change of [
+      { boreFit: 'close' },
+      { boreAngleDeg: 30 },
+      { dFlatMm: 1 },
+      { keywayMm: { width: 2, depth: 1 } },
+      { nutTrap: { spec: 'm8', shape: 'hex', side: 'top', fit: 'loose', depthMm: 3 } },
+      { lighteningHoles: { count: 4, diameterMm: 6, onRadiusMm: 14 } },
+    ]) {
+      expect(set(document, id, change).error, Object.keys(change)[0]).toBeUndefined()
+      expect(paramsOf(document, id)).toMatchObject(change)
+    }
+  })
+
+  it('removes a hub and its set screw in one call, and calls removing an absent feature unchanged', () => {
+    const { document, id } = dropped('gear.spur')
+    expect(set(document, id, { hub: HUB, setScrew: { spec: 'm3' } }).error).toBeUndefined()
+    expect(set(document, id, { hub: null, setScrew: null }).error).toBeUndefined()
+    expect(paramsOf(document, id)).not.toHaveProperty('hub')
+    const before = JSON.stringify(document.entries)
+    expect(set(document, id, { keywayMm: null }).edited.unchanged).toBe(true)
+    expect(JSON.stringify(document.entries)).toBe(before)
+  })
+
+  it('gives a bevel gear a hub and a set screw, and refuses it lightening holes', () => {
+    const { document, id } = dropped('gear.bevel')
+    expect(set(document, id, { hub: HUB, setScrew: { spec: 'm3' } }).error).toBeUndefined()
+    const before = JSON.stringify(document.entries)
+    const result = set(document, id, { lighteningHoles: { count: 4, diameterMm: 4, onRadiusMm: 10 } })
+    expect(result.error).toMatch(/no parameter "lighteningHoles"/)
+    expect(result.error).toMatch(/setScrew/)
+    expect(JSON.stringify(document.entries)).toBe(before)
+  })
+
+  it('refuses a value the recipe refuses, saying why, and changes nothing', () => {
+    const { document, id } = dropped('gear.spur')
+    const before = JSON.stringify(document.entries)
+    expect(set(document, id, { setScrew: { spec: 'm3' } }).error).toMatch(/needs a hub/)
+    expect(set(document, id, { hub: { diameterMm: 200, lengthMm: 10 } }).error).toMatch(/hub\.diameterMm/)
+    // A shape another feature has is still judged as this one's.
+    expect(set(document, id, { hub: { spec: 'm3' } }).error).toMatch(/hub\.spec is not one of/)
+    expect(JSON.stringify(document.entries)).toBe(before)
+  })
+
+  it('refuses to remove a hub a set screw still goes through', () => {
+    const { document, id } = dropped('gear.spur')
+    set(document, id, { hub: HUB, setScrew: { spec: 'm3' } })
+    const before = JSON.stringify(document.entries)
+    expect(set(document, id, { hub: null }).error).toMatch(/needs a hub/)
+    expect(JSON.stringify(document.entries)).toBe(before)
+  })
+
+  it('names the wrong or missing field of a feature, not just the shape', () => {
+    const { document, id } = dropped('gear.spur')
+    const result = set(document, id, { hub: { diameter: 20, lengthMm: 10 } })
+    expect(result.error).toBe('invalid input')
+    const wrong = result.reason
+    expect(wrong).toMatch(/input\.params\[0\]\.value has unknown field "diameter"/)
+    expect(wrong).toMatch(/diameterMm is required/)
+    expect(wrong).toMatch(/for hub/)
+  })
+
+  it('refuses null for a setting that cannot be removed, saying which can', () => {
+    const { document, id } = dropped('gear.spur')
+    const before = JSON.stringify(document.entries)
+    const result = set(document, id, { teeth: null })
+    expect(result.error).toMatch(/teeth cannot be removed/)
+    expect(result.error).toMatch(/hub/)
+    expect(JSON.stringify(document.entries)).toBe(before)
+    const cube = dropped('primitive.cuboid')
+    expect(set(cube.document, cube.id, { size: null }).error).toMatch(/size cannot be removed/)
+  })
+})

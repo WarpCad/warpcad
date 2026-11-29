@@ -5,8 +5,20 @@ kind: finding
 priority: low
 model: sonnet
 depends: [ai-054]
-status: open
+status: done
 ---
+
+**What shipped (2026-11-29), as proposed.** `create` and `list_ops` offer each feature with its object shape on a spur gear,
+worm wheel and bevel gear (no lightening holes on a bevel); `set_params` takes the object, and `null` removes one. The shapes
+are written by hand in `src/ai/tools/schema.js` and held to the recipe's own fields by `schema.spec.js`. A planetary set's sun
+features stay out, as in the Inspector. No tool is sent strict, so none of `ai-052`'s limits apply; the tool list the Assistant
+sends grew from 142 KB to 159 KB. `SCHEMA_PRINT_LIMIT` went from 2,500 to 4,000 so the agent reference still prints
+`set_params`' schema.
+
+**Driven** with Claude Code over MCP (`claude -p --model haiku`, subscription, no API key, scratch file): place a spur gear;
+add a hub and M3 set screw (one `set_params`); remove both (one `set_params` with `null`); *use less filament*, naming no
+feature (it chose `lighteningHoles`, 17 % less volume). Four runs, one model, so an anecdote. Seen once: `describe_body`
+lists the gear's hub and set-screw parts as hidden, and the model doubted the hub would export, though the bounds included it.
 
 ## Problem
 

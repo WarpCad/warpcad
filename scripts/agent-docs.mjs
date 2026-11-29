@@ -20,7 +20,7 @@ import { annotationsFor, schemaFor } from '../src/ai/webmcp/toolShape.js'
 import { runWorkedExample } from './agent-example.mjs'
 
 /** The longest JSON schema, in characters, printed whole; a longer one is shown as a table of its top-level parameters. */
-export const SCHEMA_PRINT_LIMIT = 2500
+export const SCHEMA_PRINT_LIMIT = 4000
 
 /**
  * One example call per tool, in the registry's own argument shapes. `scripts/agent-docs.spec.js`

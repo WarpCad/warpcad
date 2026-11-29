@@ -318,6 +318,47 @@ Turning a feature on starts it at a size that fits the gear. If a size can't be 
 Inspector says why under the field and leaves the gear as it was. For example, a bore that would
 cut into the teeth is refused.
 
+### Setting them through the Assistant or an MCP client
+
+The [Assistant](./ai-partner.md) and an [MCP client](./mcp.md) set the same features on a **spur
+gear**, a **worm wheel** and a **bevel gear** (which takes no lightening holes).
+
+To have the Assistant give a gear a hub and a set screw:
+
+1. Drag **Spur gear** from **Gears** into the 3D view, and leave it selected.
+2. Open the **Assistant** and tap **Ask about Spur gear 24T 1**. After the reference it adds, type:
+   *give it a 20 mm hub, 10 mm long, with an M3 set screw*, and send.
+3. A round boss appears on the top face, with a screw hole through its side. In the **Inspector**,
+   **Shaft & hub** shows **Hub** and **Set screw** ticked. Tap **Undo AI turn** to take both back.
+
+An MCP client does the same with one `set_params` call, using the gear's id from `describe_scene`:
+
+```json
+{
+  "id": "spur-abcdef-1",
+  "params": [
+    { "name": "hub", "value": { "diameterMm": 20, "lengthMm": 10 } },
+    { "name": "setScrew", "value": { "spec": "m3" } }
+  ]
+}
+```
+
+A value of `null` removes a feature: `{ "name": "setScrew", "value": null }`. A hub can't be
+removed while a set screw goes through it, so remove both in the same call.
+
+| Setting | Name | Value |
+|---|---|---|
+| **Bore fit** | `boreFit` | `"close"` or `"loose"` |
+| **Bore angle** | `boreAngleDeg` | degrees |
+| **D-flat** | `dFlatMm` | how far it cuts in, mm |
+| **Keyway** | `keywayMm` | `{ "width": 2, "depth": 1 }` |
+| **Nut trap** | `nutTrap` | `{ "spec": "m8" }`, and optionally `shape`, `side`, `fit`, `depthMm` |
+| **Hub** | `hub` | `{ "diameterMm": 20, "lengthMm": 10 }`, and optionally `side` |
+| **Set screw** | `setScrew` | `{ "spec": "m3" }`, and optionally `angleDeg`, `nutTrap` (`true` or `false`) |
+| **Lightening holes** | `lighteningHoles` | `{ "count": 4, "diameterMm": 6, "onRadiusMm": 14 }` |
+
+A planetary set's sun takes only its bore this way.
+
 ## What carries over to the next gear
 
 The Library remembers the sizes you last set for each gear row, so the next one you drag starts

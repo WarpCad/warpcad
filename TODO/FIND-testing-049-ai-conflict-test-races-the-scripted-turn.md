@@ -15,6 +15,9 @@ while the scripted turn is still running. The turn lasts about 0.3 s, so on a bu
 no banner, and the test fails. Seen 2026-11-28 on `chromium-tablet` during `ai-054`; 16 of 16 passed alone, and forcing the
 order reproduced it on the first try (`TROUBLESHOOTING.md`, same date).
 
+Seen again 2026-11-29 during `ai-055` (a two-project dev run, one failure; 8 of 8 passed alone). Setting the transcript's
+`delayMs` values to 0 on a clean checkout fails it 8 of 8 with the same error.
+
 ## Affected files
 
 - `e2e/ai-scripted.e2e.js`, `e2e/fixtures/ai/edit-while-working-conflict.json`

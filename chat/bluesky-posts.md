@@ -4015,3 +4015,14 @@ Built with Claude Code, reviewed by me.
 **To Add:** none
 
 ---
+
+## 2026-11-29T15:30:45Z — MCP tools can set a gear's hub and set screw (ai-055)
+
+**Post:** WarpCad's MCP tools can now give a gear a hub, a set screw, a keyway or lightening holes, and remove any of them with null. One Claude Code run added a hub and an M3 screw in a single call. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](https://github.com/WarpCad/warpcad)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** hub, set screw, keyway and lightening holes settable and removable with null → `src/ai/tools/params.js` and `schema.js` diffs (`GEAR_FEATURE_SCHEMAS`, null handling); one Claude Code run over MCP added a 20 mm hub and an M3 set screw in one `set_params` call, and removed both with one `null` call → real Claude Code drive this session (caller-reported); unit tests for these paths green in this session's full unit run (11035 passed) → test output this session (caller-reported)
+**To Add:** none
+
+---

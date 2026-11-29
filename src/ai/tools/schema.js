@@ -63,7 +63,8 @@
  */
 
 import { labelForParam } from '../../core/inspector.js'
-import { addableParamsOf, paramOptions, registry as kernelRegistry } from '../../core/kernel/registry.js'
+import { addableParamsOf, paramOptions, registry as kernelRegistry, structuredParamsOf } from '../../core/kernel/registry.js'
+import { FIT_CLEARANCE_MM } from '../../core/kernel/tables/fit-clearances.js'
 import { EXTRUSION_DEFAULTS, EXTRUSION_METHODS, MAX_POLYLINE_POINTS, MAX_PROFILES_PER_SLICE, MAX_SLICES, PROFILE_KINDS, PROFILE_ROLES } from '../../sketch/profile.js'
 import { CURVE_KINDS } from '../../sketch/curves.js'
 
@@ -71,7 +72,7 @@ import { CURVE_KINDS } from '../../sketch/curves.js'
  * A node of the closed subset.
  *
  * @typedef {object} JsonSchema
- * @property {'object' | 'array' | 'string' | 'number' | 'integer' | 'boolean'} [type]
+ * @property {'object' | 'array' | 'string' | 'number' | 'integer' | 'boolean' | 'null'} [type]
  * @property {string} [description]
  * @property {Record<string, JsonSchema>} [properties]
  * @property {string[]} [required]
@@ -313,6 +314,8 @@ function checkType(schema, value, path, errors) {
       return typeof value === 'string' || fail('a string')
     case 'boolean':
       return typeof value === 'boolean' || fail('true or false')
+    case 'null':
+      return value === null || fail('null')
     case 'number':
       return (typeof value === 'number' && Number.isFinite(value)) || fail('a finite number')
     case 'integer':
@@ -418,6 +421,83 @@ export function toStrictWire(schema) {
   }
   return /** @type {JsonSchema} */ (copy)
 }
+
+// --- a gear's Shaft & hub features, by hand ----------------------------------
+
+/**
+ * @param {string} description
+ * @returns {JsonSchema}
+ */
+const numberSchema = (description) => ({ type: 'number', description })
+
+/**
+ * @param {string[]} values
+ * @param {string} description
+ * @returns {JsonSchema}
+ */
+const choiceSchema = (values, description) => ({ type: 'string', enum: values, description })
+
+const FIT_CHOICES = ['close', 'loose']
+
+/**
+ * A gear's **Shaft & hub** features (`TODO/ai-055`), by record param name. Which gear takes
+ * which is the registry's `structuredParamsOf`; whether a value can be built is the recipe's
+ * (`src/core/gear/hub.js`). `schema.spec.js` holds each object's fields to the ones the recipe
+ * reads. `create`, `list_ops` and `set_params` all describe a feature from here.
+ *
+ * @type {Readonly<Record<string, JsonSchema>>}
+ */
+export const GEAR_FEATURE_SCHEMAS = Object.freeze({
+  boreFit: choiceSchema(
+    FIT_CHOICES,
+    `Printing allowance added to the bore: close (${FIT_CLEARANCE_MM.close.toFixed(2)} mm) or loose (${FIT_CLEARANCE_MM.loose.toFixed(2)} mm). Leave it out for the bore as drawn.`
+  ),
+  boreAngleDeg: numberSchema('Turns the D-flat or keyway round the shaft, in degrees.'),
+  dFlatMm: numberSchema('A D-flat in the bore: how far it cuts in, in millimetres.'),
+  keywayMm: objectSchema(
+    { width: numberSchema('In millimetres.'), depth: numberSchema('Beyond the bore, in millimetres.') },
+    ['width', 'depth'],
+    'Keyway: a slot beside the bore.'
+  ),
+  nutTrap: objectSchema(
+    {
+      spec: { type: 'string', description: 'Nut size, e.g. "m8".' },
+      shape: choiceSchema(['hex', 'square'], 'Default hex.'),
+      side: choiceSchema(['top', 'bottom'], 'The face it opens in. Default top, a bevel gear’s only one.'),
+      fit: choiceSchema(FIT_CHOICES, 'Default close.'),
+      depthMm: numberSchema('In millimetres. Default the nut’s height.'),
+    },
+    ['spec'],
+    'Nut trap: a pocket on the axis, wider than the bore.'
+  ),
+  hub: objectSchema(
+    {
+      diameterMm: numberSchema('In millimetres.'),
+      lengthMm: numberSchema('Beyond the gear’s face, in millimetres.'),
+      side: choiceSchema(['top', 'bottom', 'both'], 'Default top, a bevel gear’s only one.'),
+    },
+    ['diameterMm', 'lengthMm'],
+    'Hub: a round boss on a face.'
+  ),
+  setScrew: objectSchema(
+    {
+      spec: { type: 'string', description: 'Screw size, e.g. "m3".' },
+      angleDeg: numberSchema('Round the shaft, in degrees. Default boreAngleDeg.'),
+      nutTrap: { type: 'boolean', description: 'true adds a slot in the hub for the screw’s nut.' },
+    },
+    ['spec'],
+    'Set screw: a hole through the hub into the bore. Needs a hub.'
+  ),
+  lighteningHoles: objectSchema(
+    {
+      count: { type: 'integer', description: 'How many holes.' },
+      diameterMm: numberSchema('Of each hole, in millimetres.'),
+      onRadiusMm: numberSchema('Radius of the circle their centres sit on, in millimetres.'),
+    },
+    ['count', 'diameterMm', 'onRadiusMm'],
+    'Lightening holes: a ring of holes through the web.'
+  ),
+})
 
 // --- derivation from the registry ---------------------------------------
 
@@ -590,6 +670,10 @@ export function paramsSchemaFor(op, ops = kernelRegistry) {
   // offered here too: this is how a model learns it exists (`TODO/ai-054`).
   if (kernelRegistry[op] === entry) {
     for (const [key, description] of Object.entries(addableParamsOf(op))) properties[key] = { type: 'number', description }
+    // A gear's Shaft & hub features, which no default carries (`TODO/ai-055`).
+    for (const key of structuredParamsOf(op)) {
+      if (Object.hasOwn(GEAR_FEATURE_SCHEMAS, key)) properties[key] = GEAR_FEATURE_SCHEMAS[key]
+    }
   }
   return { schema: objectSchema(properties), defaults, source: 'defaults' }
 }

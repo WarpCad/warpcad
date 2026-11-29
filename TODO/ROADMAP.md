@@ -85,13 +85,12 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 11 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate (the 11th is the new finding `build-042`). Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 8 queued (ready) + 1 held + 1 running | The runner's queue: `testing-045`, `testing-048`, `core-090`, `core-091`, `io-042`, `ai-055`, `core-093`, `testing-049`. Running in the desktop app: `testing-028`. Held: `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
+| [Findings](#findings-open-rows) | 7 queued (ready) + 1 held + 1 running | The runner's queue: `testing-045`, `testing-048`, `core-090`, `core-091`, `io-042`, `core-093`, `testing-049`. Running in the desktop app: `testing-028`. Held: `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
 | 81 | ▶ Ready | `FIND` | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub, with the owner's `gh` login (OWNER.md U1) | sonnet |
 | 83 | ▶ Ready | `FIND` | [`testing-048`](FIND-testing-048-dense-cut-click-budget-fails-under-load.md) The dense-cut click timing test fails under a full run | sonnet |
 | 87 | ▶ Ready | `FIND` | [`core-090`](FIND-core-090-cap-slivers-remain-after-a-cut-through-a-box-face.md) Strips under 10 µm remain after a cut through a gear’s cap | opus |
 | 89 | ▶ Ready | `FIND` | [`core-091`](FIND-core-091-subtracting-a-thread-leaves-open-edges.md) A block minus a thread can export with open edges | opus |
 | 90 | ▶ Ready | `FIND` | [`io-042`](FIND-io-042-step-refusal-points-to-step23mf.md) Point a person who picks a STEP file to step23mf | sonnet |
-| 91 | ▶ Ready | `FIND` | [`ai-055`](FIND-ai-055-agents-cannot-set-gear-shaft-and-hub-features.md) The Assistant cannot set a gear’s Shaft & hub features | sonnet |
 | 92 | ▶ Ready | `FIND` | [`core-093`](FIND-core-093-print-check-reports-thin-walls-on-every-helical-gear.md) The printability check reports thin walls on every helical gear | opus |
 | 93 | ▶ Ready | `FIND` | [`testing-049`](FIND-testing-049-ai-conflict-test-races-the-scripted-turn.md) The Assistant conflict test races the scripted turn | sonnet |
 
@@ -172,7 +171,6 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | [`core-090`](FIND-core-090-cap-slivers-remain-after-a-cut-through-a-box-face.md) A cut or stacked union through a gear’s cap leaves strips under 10 µm | finding | low | opus | ▶ Ready (Next up row 87) |
 | [`core-091`](FIND-core-091-subtracting-a-thread-leaves-open-edges.md) A block minus a thread can export with open edges | finding | medium | opus | ▶ Ready (Next up row 89) |
 | [`io-042`](FIND-io-042-step-refusal-points-to-step23mf.md) Point a person who picks a STEP file to step23mf | finding | medium | sonnet | ▶ Ready (Next up row 90) |
-| [`ai-055`](FIND-ai-055-agents-cannot-set-gear-shaft-and-hub-features.md) The Assistant cannot set a gear’s Shaft & hub features | finding | low | sonnet | ▶ Ready (Next up row 91) |
 | [`core-093`](FIND-core-093-print-check-reports-thin-walls-on-every-helical-gear.md) The printability check reports thin walls on every helical gear | finding | medium | opus | ▶ Ready (Next up row 92) |
 | [`testing-049`](FIND-testing-049-ai-conflict-test-races-the-scripted-turn.md) The Assistant conflict test races the scripted turn | finding | medium | sonnet | ▶ Ready (Next up row 93) |
 | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub (7 of 9 rows settled; `io-011`, `io-035` #4 left) | finding | medium | sonnet | ▶ Ready (Next up row 81) |
@@ -344,7 +342,6 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 | `core-090` | Remove the strips a cut through a gear’s cap leaves in the export | Finding | `core-089` | 11 |
 | `core-091` | Close the open edges a thread cut leaves in the export | Finding | `core-074` | 10, 11 |
 | `io-042` | Point a person who picks a STEP file to step23mf | Finding | — | 31 |
-| `ai-055` | Let the Assistant and MCP clients set a gear’s Shaft & hub features | Finding | — | none |
 | `core-093` | Stop the printability check reporting thin walls on every helical gear | Finding | — | 11 |
 | `testing-049` | Make the Assistant conflict test hold the turn open until the drag is in | Finding | — | none |
 
@@ -440,7 +437,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 
 | Milestone | Open rows | What is left |
 |---|---|---|
-| [Findings](#findings-open-rows) | 8 queued + 1 held | 8 ready for `/run-todos` (`testing-045`, `testing-048`, `core-090`, `core-091`, `io-042`, `ai-055`, `core-093`, `testing-049`); `testing-027` held; `testing-028` running in the desktop app. |
+| [Findings](#findings-open-rows) | 7 queued + 1 held | 7 ready for `/run-todos` (`testing-045`, `testing-048`, `core-090`, `core-091`, `io-042`, `core-093`, `testing-049`); `testing-027` held; `testing-028` running in the desktop app. |
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 11 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |

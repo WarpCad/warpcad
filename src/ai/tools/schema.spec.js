@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
 
-import { paramOptions, registry } from '../../core/kernel/registry.js'
+import { featureDefault } from '../../core/gear/features.js'
+import { shaftPlan } from '../../core/gear/hub.js'
+import { paramOptions, registry, structuredParamsOf } from '../../core/kernel/registry.js'
 import {
   EXTRUSION_DEFAULTS,
   EXTRUSION_METHODS,
@@ -61,6 +63,7 @@ describe('the closed JSON-Schema subset (ai-001 decision 4)', () => {
   /** @type {Array<[string, JsonSchema, unknown]>} */
   const refusals = [
     ['type', { type: 'number' }, 'five'],
+    ['type', { type: 'null' }, 0],
     ['properties', { type: 'object', properties: { a: { type: 'number' } }, required: [], additionalProperties: false }, { a: 'x' }],
     ['required', { type: 'object', properties: { a: { type: 'number' } }, required: ['a'], additionalProperties: false }, {}],
     ['additionalProperties', { type: 'object', properties: {}, required: [], additionalProperties: false }, { extra: 1 }],
@@ -234,6 +237,47 @@ describe('paramsSchemaFor — op params as JSON Schema, derived from the registr
     expect(groove?.description).toMatch(/millimetres/)
     for (const op of ['gear.ring', 'gear.pair', 'gear.planetary', 'gear.wormWheel']) {
       expect(paramsSchemaFor(op).schema.properties, op).not.toHaveProperty('grooveMm')
+    }
+  })
+
+  // `TODO/ai-055`. The shapes are written by hand, so each is held to the recipe's own reading.
+  it('offers each Shaft & hub feature a gear takes, and none a gear does not (TODO/ai-055)', () => {
+    for (const op of ['gear.spur', 'gear.wormWheel', 'gear.bevel']) {
+      const properties = paramsSchemaFor(op).schema.properties ?? {}
+      for (const key of structuredParamsOf(op)) expect(properties[key]?.description, `${op}.${key}`).toBeTruthy()
+    }
+    expect(paramsSchemaFor('gear.bevel').schema.properties).not.toHaveProperty('lighteningHoles')
+    for (const op of ['gear.ring', 'gear.rack', 'gear.pair', 'gear.planetary', 'gear.worm']) {
+      for (const key of ['hub', 'setScrew', 'sunHub', 'keywayMm']) {
+        expect(paramsSchemaFor(op).schema.properties, op).not.toHaveProperty(key)
+      }
+    }
+  })
+
+  it('names exactly the fields the recipe reads in each feature object (TODO/ai-055)', () => {
+    const properties = paramsSchemaFor('gear.spur').schema.properties ?? {}
+    const objects = structuredParamsOf('gear.spur').filter((key) => properties[key]?.type === 'object')
+    expect(objects.sort()).toEqual(['hub', 'keywayMm', 'lighteningHoles', 'nutTrap', 'setScrew'])
+    for (const key of objects) {
+      const refusal = () =>
+        shaftPlan(
+          { boreMm: 8, hub: { diameterMm: 20, lengthMm: 10 }, [key]: { nonsense: 1 } },
+          { op: 'gear.spur', thicknessMm: 8, rootRadiusMm: 21.5, rootMarginMm: 2 },
+        )
+      const fields = Object.keys(properties[key].properties ?? {})
+      expect(refusal, key).toThrow(`${key}.nonsense is not one of ${fields.join(', ')}`)
+    }
+  })
+
+  it('accepts the value the Inspector starts each feature at (TODO/ai-055)', () => {
+    for (const op of ['gear.spur', 'gear.wormWheel', 'gear.bevel']) {
+      const { schema, defaults } = paramsSchemaFor(op)
+      for (const key of structuredParamsOf(op)) {
+        if (key === 'boreFit' || key === 'boreAngleDeg') continue
+        const value = featureDefault(op, { ...defaults, hub: { diameterMm: 20, lengthMm: 10 } }, key)
+        expect(value, `${op}.${key}`).toBeDefined()
+        expect(checkInput(schema, { [key]: value }), `${op}.${key}`).toEqual([])
+      }
     }
   })
 
