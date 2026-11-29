@@ -4,6 +4,7 @@ import modeling from '@jscad/modeling'
 
 import { evaluate } from './kernel/index.js'
 import { policyFor } from './kernel/tessellation.js'
+import { makeWatertight } from './kernel/watertight.js'
 import { add, addHole, boundsOf, createGroup, hasSeparateParts, isGroup, markSeparateParts, setPartHidden, volumeOf } from './kernel/group.js'
 import { createDocument } from './document.js'
 import { libraryRow, recordsForDrop } from './library.js'
@@ -20,7 +21,7 @@ import {
   solidsForExport,
 } from './export.js'
 
-const { primitives, geometries } = modeling
+const { booleans, geometries, measurements, primitives } = modeling
 
 /** @typedef {import('./export.js').ExportBody} ExportBody */
 
@@ -983,17 +984,6 @@ function openEdgesExact(triangles) {
   return open
 }
 
-/**
- * Every corner snapped to a `weldMm` grid, so {@link unmatchedEdges} reads parity at that weld.
- *
- * @param {number[][][]} triangles
- * @param {number} weldMm
- * @returns {number[][][]}
- */
-function snapped(triangles, weldMm) {
-  return triangles.map((triangle) => triangle.map((vertex) => vertex.map((value) => Math.round(value / weldMm) * weldMm)))
-}
-
 describe('exportBodies — a merged or cut gear set is still closed (core-089)', () => {
   /** Where every set here is dropped, off the origin as a drop puts it. */
   const DROP = /** @type {[number, number, number]} */ ([37.3, -12.9, 4])
@@ -1108,10 +1098,10 @@ describe('exportBodies — a merged or cut gear set is still closed (core-089)',
     expectClosedAtEveryWeld(written(merged), 4)
   })
 
-  // Measured before: 238 / 196. Welded at 10 µm a strict reading finds 48 sides that fold, the same
-  // 48 as the drive gear cut on its own with no assembly involved: the cut re-tessellates the
-  // gear's caps into strips thinner than that, on faces `flatFaces.js` leaves alone because they
-  // lie on the bounding box. Parity holds there, so that is what is asserted at 10 µm.
+  // Measured before core-089: 238 / 196. Before core-090 (bit for bit / 1 µm / 10 µm, strictly):
+  // 0 / 0 / 48, the same 48 as the drive gear cut on its own with no assembly involved: the cut
+  // re-tessellates the gear's caps into strips thinner than 10 µm, on faces `flatFaces.js` left
+  // alone because every corner of a cap lies on the bounding box.
   it('cuts a hole on the set out of the gear it passes through, and leaves the other gear whole', () => {
     const pair = placed('gear.pair')
     const holed = addHole(pair, primitives.cylinder({ radius: 2, height: 40, center: [30, -12.9, 4] }))
@@ -1119,30 +1109,58 @@ describe('exportBodies — a merged or cut gear set is still closed (core-089)',
     expect(shells.map((entry) => entry.name)).toEqual(['Pair / drive', 'Pair / pinion'])
     expect(shells[1].solid).toBe(pair.parts.pinion)
     const triangles = written(holed)
-    expect(openEdgesExact(triangles)).toBe(0)
-    expect(openEdges(triangles).open).toBe(0)
-    expect(unmatchedEdges(triangles)).toBe(0)
-    expect(unmatchedEdges(snapped(triangles, 1e-2)), 'unmatched edges welded at 10 µm').toBe(0)
-    expect(shellsOf(triangles)).toBe(2)
+    expectClosedAtEveryWeld(triangles, 2)
     expect(signedVolume(triangles) / volumeOf(holed)).toBeCloseTo(1, 3)
   })
 
-  // Measured before: 238 / 196. Subtract hands back one solid, the union of the set less the tool,
-  // so the shells cannot be kept apart; the repair closes it. Welded at 1 µm a strict reading still
-  // finds 20 sides that fold, two edges shorter than the weld meeting on four faces, so only the
-  // parity reading is asserted there (TODO/FIND-core-089's report).
-  it('closes a gear pair cut by Subtract, bit for bit and by parity', () => {
+  // TODO/FIND-core-090: the case above with no set at all. Before: 0 / 0 / 48.
+  it('closes a lone drive gear with a 2 mm hole cut in it at every weld', () => {
+    const cut = /** @type {any} */ (booleans.subtract(placed('gear.pair').parts.drive, primitives.cylinder({ radius: 2, height: 40, center: [30, -12.9, 4] })))
+    const triangles = written(cut)
+    expectClosedAtEveryWeld(triangles, 1)
+    expect(signedVolume(triangles) / volumeOf(cut)).toBeCloseTo(1, 4)
+  })
+
+  // Measured before core-089: 238 / 196. Subtract hands back one solid, the union of the set less
+  // the tool, so the shells cannot be kept apart; the repair closes it. Before core-090: 0 / 20 /
+  // 184, the cut caps' sweep strips again (at 1 µm, two sides shorter than the weld on four faces).
+  it('closes a gear pair cut by Subtract at every weld', () => {
     const cut = placed('gear.pair', [
       { id: 'tool', op: 'primitive.cylinder', params: { diameter: 4, height: 40, center: [30, -12.9, 4] } },
       { id: 'cut', op: 'boolean.subtract', target: 'g-drop', operands: ['tool'] },
     ])
     expect(isGroup(cut)).toBe(false)
     const triangles = written(cut)
-    expect(openEdgesExact(triangles)).toBe(0)
-    expect(unmatchedEdges(triangles)).toBe(0)
-    expect(unmatchedEdges(snapped(triangles, 1e-2))).toBe(0)
-    expect(shellsOf(triangles)).toBe(2)
+    expectClosedAtEveryWeld(triangles, 2)
     expect(signedVolume(triangles) / volumeOf(cut)).toBeCloseTo(1, 3)
+  })
+
+  // TODO/FIND-core-090: cleaning a cap re-triangulates a face on the bounding box, and the box
+  // (which the serializer's snap grid hangs on) must come out of the repair bit for bit. Before,
+  // the cut drive gear's box shrank by 1.8e-15 mm on x minimum and y maximum: the cleaned cap was
+  // given a corner's copy one ulp inside the box.
+  it('keeps every cut or merged gear\'s bounding box bit for bit through the repair', () => {
+    const pair = libraryRow('gear.pair').defaults
+    const cases = {
+      holed: addHole(placed('gear.pair'), primitives.cylinder({ radius: 2, height: 40, center: [30, -12.9, 4] })),
+      lone: booleans.subtract(placed('gear.pair').parts.drive, primitives.cylinder({ radius: 2, height: 40, center: [30, -12.9, 4] })),
+      subtract: placed('gear.pair', [
+        { id: 'tool', op: 'primitive.cylinder', params: { diameter: 4, height: 40, center: [30, -12.9, 4] } },
+        { id: 'cut', op: 'boolean.subtract', target: 'g-drop', operands: ['tool'] },
+      ]),
+      stacked: placed('gear.pair', [
+        { id: 'h', op: 'gear.pair', params: { ...pair } },
+        { id: 'h-drop', op: 'transform.translate', target: 'h', params: { vector: [DROP[0], DROP[1], DROP[2] + 8] } },
+        { id: 'm', op: 'group.merge', target: 'g-drop', operands: ['h-drop'], params: { members: [{}, { prefix: 'b-' }] } },
+      ]),
+    }
+    for (const [name, geometry] of Object.entries(cases)) {
+      for (const { solid } of solidsForExport([body(name, geometry)])) {
+        const repaired = makeWatertight(solid)
+        expect(measurements.measureBoundingBox(repaired), name).toEqual(measurements.measureBoundingBox(solid))
+        expect(measurements.measureVolume(repaired) / measurements.measureVolume(solid), name).toBeCloseTo(1, 6)
+      }
+    }
   })
 
   // Measured before: 358 / 338. The plate overlaps the carrier and the pins, so those three are
@@ -1182,8 +1200,8 @@ describe('exportBodies — a merged or cut gear set is still closed (core-089)',
     expectClosedAtEveryWeld(written(merged), 3)
   })
 
-  // Strictly closed only bit for bit: a 1 µm weld folds 20 sides and a 10 µm one 236, the cap
-  // slivers of two gears unioned (see the Subtract case). Parity holds at both.
+  // Before core-090 strictly closed only bit for bit: a 1 µm weld folded 20 sides and a 10 µm one
+  // 236, the cap slivers of two gears unioned (see the Subtract case).
   it('unions two identical gear pairs stacked flush gear with gear: a taller drive and a taller pinion', () => {
     const merged = placed('gear.pair', [
       { id: 'h', op: 'gear.pair', params: { ...libraryRow('gear.pair').defaults } },
@@ -1191,15 +1209,11 @@ describe('exportBodies — a merged or cut gear set is still closed (core-089)',
       { id: 'm', op: 'group.merge', target: 'g-drop', operands: ['h-drop'], params: { members: [{}, { prefix: 'b-' }] } },
     ])
     const triangles = written(merged)
-    expect(openEdgesExact(triangles)).toBe(0)
-    expect(unmatchedEdges(triangles)).toBe(0)
-    expect(unmatchedEdges(snapped(triangles, 1e-2))).toBe(0)
-    expect(shellsOf(triangles)).toBe(2)
-    expect(shellsOf(triangles, 1e-2)).toBe(2)
+    expectClosedAtEveryWeld(triangles, 2)
     expect(signedVolume(triangles) / partVolumes(merged)).toBeCloseTo(1, 4)
   })
 
-  // Welded at 10 µm a strict reading folds 48 sides, the cap slivers again; parity holds.
+  // Before core-090, welded at 10 µm a strict reading folded 48 sides, the cap slivers again.
   it('unions a spur gear identical to the drive, set flush on it, with the drive', () => {
     const pair = libraryRow('gear.pair').defaults
     const merged = placed('gear.pair', [
@@ -1212,11 +1226,7 @@ describe('exportBodies — a merged or cut gear set is still closed (core-089)',
       { id: 'm', op: 'group.merge', target: 'g-drop', operands: ['s-drop'], params: { members: [{}, { name: 'spur' }] } },
     ])
     expect(solidsForExport([body('M', merged)]).map((entry) => entry.name)).toEqual(['M / drive + spur', 'M / pinion'])
-    const triangles = written(merged)
-    expect(openEdgesExact(triangles)).toBe(0)
-    expect(openEdges(triangles).open).toBe(0)
-    expect(unmatchedEdges(snapped(triangles, 1e-2))).toBe(0)
-    expect(shellsOf(triangles)).toBe(2)
+    expectClosedAtEveryWeld(written(merged), 2)
   })
 
   it('keeps a block cut to the drive gear\'s exact footprint, flush under it, a shell of its own', () => {
@@ -1232,8 +1242,8 @@ describe('exportBodies — a merged or cut gear set is still closed (core-089)',
   // Drilling into one gear (`params.keepParts`, what the toolbar writes for a base named by part).
   // Measured before (open edges bit for bit / 1 µm / 10 µm, shells): drive 0 / 16 / 186, 2; sun
   // 0 / 8 / 212, 6 (the planets fused to the ring); intersect 0 / 16 / 162. A cut or an intersect
-  // only shrinks the part, so the set stays separate. Welded at 10 µm the cut gear's caps fold
-  // (the Subtract case's cap slivers), so parity is what is asserted there.
+  // only shrinks the part, so the set stays separate. Before core-090, welded at 10 µm the cut
+  // gear's caps folded (the Subtract case's cap slivers).
   for (const [setOp, part, op, shells] of /** @type {const} */ ([
     ['gear.pair', 'drive', 'boolean.subtract', 2],
     ['gear.planetary', 'sun', 'boolean.subtract', 9],
@@ -1259,12 +1269,7 @@ describe('exportBodies — a merged or cut gear set is still closed (core-089)',
       const cut = /** @type {any} */ (document.bodies().find((candidate) => isGroup(candidate.geometry))).geometry
       expect(hasSeparateParts(cut)).toBe(true)
       expect(volumeOf(cut.parts[part])).toBeLessThan(volumeOf(/** @type {any} */ (set.geometry).parts[part]) - 1)
-      const triangles = written(cut)
-      expect(openEdgesExact(triangles)).toBe(0)
-      expect(openEdges(triangles).open).toBe(0)
-      expect(unmatchedEdges(snapped(triangles, 1e-2))).toBe(0)
-      expect(shellsOf(triangles)).toBe(shells)
-      expect(shellsOf(triangles, 1e-2)).toBe(shells)
+      expectClosedAtEveryWeld(written(cut), shells)
     })
   }
 

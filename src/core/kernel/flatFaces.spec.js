@@ -224,12 +224,183 @@ describe('cleanFlatFaces', () => {
     for (let at = 0; at < polygons.length; at += 1) expect(polygons[at]).toBe(before[at])
   })
 
-  it('never takes out a corner on the bounding box', () => {
-    // Every corner of the tent's base is on its bounding box (x = 0 or 10, z = 0).
-    const { polygons, ids, cornerCount } = tent(0.01)
-    cleanFlatFaces(polygons, ids, cornerCount, new Uint8Array(cornerCount).fill(1), 1e-4)
-    expect(unmatchedSides(ids)).toBe(0)
-    const corners = new Set(polygons.flatMap(({ vertices }) => vertices.map((vertex) => vertex.join(','))))
-    for (const corner of ['0,5,0', '0,5.01,0', '10,5,0', '10,5.01,0']) expect(corners.has(corner)).toBe(true)
+})
+
+/**
+ * Which of the six bounding-box faces each corner id's vertices lie on, exactly: bit `2 × axis`
+ * for the minimum, `2 × axis + 1` for the maximum. An independent copy of what `watertight.js`
+ * hands {@link cleanFlatFaces}.
+ *
+ * @param {{ vertices: Vec3[] }[]} polygons @param {number[][]} ids @param {number} cornerCount
+ * @returns {Uint8Array}
+ */
+function boxFaces(polygons, ids, cornerCount) {
+  const [min, max] = boundsOf(polygons)
+  const faces = new Uint8Array(cornerCount)
+  polygons.forEach(({ vertices }, index) =>
+    vertices.forEach((vertex, corner) => {
+      for (let axis = 0; axis < 3; axis += 1) {
+        if (vertex[axis] === min[axis]) faces[ids[index][corner]] |= 1 << (2 * axis)
+        if (vertex[axis] === max[axis]) faces[ids[index][corner]] |= 1 << (2 * axis + 1)
+      }
+    })
+  )
+  return faces
+}
+
+/** @param {{ vertices: Vec3[] }[]} polygons @returns {[Vec3, Vec3]} */
+function boundsOf(polygons) {
+  /** @type {Vec3} */
+  const min = [Infinity, Infinity, Infinity]
+  /** @type {Vec3} */
+  const max = [-Infinity, -Infinity, -Infinity]
+  for (const { vertices } of polygons) {
+    for (const vertex of vertices) {
+      for (let axis = 0; axis < 3; axis += 1) {
+        min[axis] = Math.min(min[axis], vertex[axis])
+        max[axis] = Math.max(max[axis], vertex[axis])
+      }
+    }
+  }
+  return [min, max]
+}
+
+/**
+ * A closed pyramid over a flat base at z = 0 facing up, the base given as the polygons the
+ * sweep left (counter-clockwise from +z), and one triangle down to `apex` for every side of the
+ * base's outline. Every outline corner is used by the base and two of those triangles, so none
+ * is a straight-through corner: what happens to it is a collapse or nothing.
+ *
+ * @param {Vec3[][]} base
+ * @param {Vec3} apex
+ * @returns {{ polygons: { vertices: Vec3[] }[], ids: number[][], cornerCount: number }}
+ */
+function pyramid(base, apex) {
+  /** @type {Map<string, number>} */
+  const idOf = new Map()
+  /** @type {Vec3[]} */
+  const points = []
+  /** @param {Vec3} vertex */
+  const id = (vertex) => {
+    const key = vertex.join(',')
+    if (!idOf.has(key)) {
+      idOf.set(key, points.length)
+      points.push(vertex)
+    }
+    return /** @type {number} */ (idOf.get(key))
+  }
+  const baseIds = base.map((vertices) => vertices.map(id))
+  /** @type {Set<string>} */
+  const sides = new Set()
+  for (const polygon of baseIds) {
+    for (let at = 0; at < polygon.length; at += 1) {
+      const from = polygon[at]
+      const to = polygon[(at + 1) % polygon.length]
+      if (sides.has(`${to}>${from}`)) sides.delete(`${to}>${from}`)
+      else sides.add(`${from}>${to}`)
+    }
+  }
+  const apexId = id(apex)
+  const sideIds = [...sides].map((key) => {
+    const [from, to] = key.split('>').map(Number)
+    return [to, from, apexId]
+  })
+  const ids = [...baseIds, ...sideIds]
+  return { polygons: ids.map((polygon) => ({ vertices: polygon.map((at) => points[at]) })), ids, cornerCount: points.length }
+}
+
+/** @param {{ vertices: Vec3[] }[]} polygons @returns {Set<string>} */
+const cornersOf = (polygons) => new Set(polygons.flatMap(({ vertices }) => vertices.map((vertex) => vertex.join(','))))
+
+/**
+ * Run the pass with the mesh's own box faces, and check what must hold whatever it did: closed,
+ * the same volume, and the bounding box bit for bit.
+ *
+ * @param {{ polygons: { vertices: Vec3[] }[], ids: number[][], cornerCount: number }} mesh
+ * @returns {number} What {@link cleanFlatFaces} returned.
+ */
+function cleanKeepingTheBox({ polygons, ids, cornerCount }) {
+  expect(unmatchedSides(ids)).toBe(0)
+  const volume = volumeOf(polygons)
+  const box = boundsOf(polygons)
+  const changed = cleanFlatFaces(polygons, ids, cornerCount, boxFaces(polygons, ids, cornerCount), 1e-4)
+  expect(unmatchedSides(ids)).toBe(0)
+  expect(volumeOf(polygons)).toBeCloseTo(volume, 6)
+  expect(boundsOf(polygons)).toEqual(box)
+  return changed
+}
+
+// TODO/FIND-core-090. Every corner of a gear's cap is on the bounding box (the cap is z = min or
+// max), so a pass that pinned every corner on the box never cleaned a cap. The rule is the corner
+// fuse's (FIND-core-089): a corner goes only where each box face it lies on is still held, exactly.
+describe('cleanFlatFaces on the bounding box (core-090)', () => {
+  it('takes a sweep corner on a box edge out when the corners either side of it hold its box faces', () => {
+    // (0, 5, 0) lies on x = 0 and z = 0; so do (0, 0, 0) and (0, 10, 0) either side of it.
+    const mesh = tent(0.01)
+    expect(cleanKeepingTheBox(mesh)).toBeGreaterThan(0)
+    const corners = cornersOf(mesh.polygons)
+    for (const corner of ['0,5,0', '0,5.01,0', '10,5,0', '10,5.01,0']) expect(corners.has(corner), corner).toBe(false)
+    expect(mesh.polygons.filter(({ vertices }) => vertices.every((vertex) => vertex[2] === 0))).toHaveLength(2)
+  })
+
+  it('keeps a straight-through corner that is the only one on a box face', () => {
+    // The strip corner bulges 1e-7 mm past x = 0 (inside the 1e-6 straightness test): it alone
+    // holds the box's x minimum, so taking it out would shrink the box.
+    const mesh = tent(0.01)
+    for (const { vertices } of mesh.polygons) {
+      for (let at = 0; at < vertices.length; at += 1) if (vertices[at].join(',') === '0,5,0') vertices[at] = [-1e-7, 5, 0]
+    }
+    cleanKeepingTheBox(mesh)
+    const corners = cornersOf(mesh.polygons)
+    expect(corners.has('-1e-7,5,0')).toBe(true)
+    // Its neighbour on the same side holds only z = 0, which the base's other corners also hold.
+    expect(corners.has('0,5.01,0')).toBe(false)
+  })
+
+  it('collapses a short outline side on a box edge onto the box corner, never the corner onto it', () => {
+    // E = (0, 0.01, 0) is on x = 0 and z = 0; A = (0, 0, 0) is on those and y = 0 too. E may
+    // become A; A may not become E (it would leave y = 0).
+    const mesh = pyramid(
+      [
+        [[0, 0, 0], [10, 0, 0], [0, 0.01, 0]],
+        [[0, 0.01, 0], [10, 0, 0], [10, 10, 0], [0, 10, 0]],
+      ],
+      [5, 5, -5]
+    )
+    expect(cleanKeepingTheBox(mesh)).toBeGreaterThan(0)
+    const corners = cornersOf(mesh.polygons)
+    expect(corners.has('0,0.01,0')).toBe(false)
+    expect(corners.has('0,0,0')).toBe(true)
+    expect(mesh.polygons.filter(({ vertices }) => vertices.every((vertex) => vertex[2] === 0))).toHaveLength(2)
+  })
+
+  it('collapses nothing when one end of the short side alone holds a box face and the other a face it lacks', () => {
+    // E = (-1e-7, 0.01, 0) alone holds x minimum; A = (0, 0, 0) holds y minimum, which E lacks.
+    const mesh = pyramid(
+      [
+        [[0, 0, 0], [10, 0, 0], [-1e-7, 0.01, 0]],
+        [[-1e-7, 0.01, 0], [10, 0, 0], [10, 10, 0], [0, 10, 0]],
+      ],
+      [5, 5, -5]
+    )
+    cleanKeepingTheBox(mesh)
+    const corners = cornersOf(mesh.polygons)
+    expect(corners.has('-1e-7,0.01,0')).toBe(true)
+    expect(corners.has('0,0,0')).toBe(true)
+  })
+
+  it('keeps the box when a corner shared by two polygons holds a box face in only one of them', () => {
+    // Two vertices of one corner id: the base's first strip has it at x = -1e-7, alone on the box's
+    // x minimum, every other polygon 1e-15 inside that, and one of those is walked first. The base
+    // is rebuilt, so its new triangles must be given the vertex on the box (measured on a cut
+    // gear's cap, FIND-core-090: 1.8e-15 mm, on x minimum and y maximum).
+    const mesh = tent(0.01)
+    mesh.polygons[0].vertices[0] = [-1e-7, 0, 0]
+    for (const { vertices } of mesh.polygons.slice(1)) {
+      for (let at = 0; at < vertices.length; at += 1) if (vertices[at].join(',') === '0,0,0') vertices[at] = [-1e-7 + 1e-15, 0, 0]
+    }
+    mesh.polygons.push(/** @type {{ vertices: Vec3[] }} */ (mesh.polygons.shift()))
+    mesh.ids.push(/** @type {number[]} */ (mesh.ids.shift()))
+    cleanKeepingTheBox(mesh)
   })
 })

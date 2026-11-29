@@ -131,7 +131,16 @@
  * The pin exists so the box cannot shrink, and moving a corner onto a corner that lies on **every
  * box face it lies on** cannot shrink it: each bound it held is still held, by the same coordinate,
  * bit for bit. So a corner on the box now fuses onto exactly such a corner ({@link boxFacesOf}),
- * and onto no other. `flatFaces.js` still treats every corner on the box as fixed.
+ * and onto no other.
+ *
+ * `flatFaces.js` first kept treating every corner on the box as fixed, so a cut gear's caps kept
+ * their sweep strips: closed at the file's exact corners, but folding at a reader's coarser weld
+ * (`TODO/FIND-core-090`: a hole in the drive gear, 48 sides at 10 µm; a Subtract through the pair,
+ * 20 at 1 µm and 184 at 10 µm). It now gets the same per-corner box faces and applies the same
+ * rule to its removals, collapses and the corners inside a face it rebuilds (its module comment,
+ * "On the bounding box"). It also writes each rebuilt corner at the vertex holding the most box
+ * faces, where it used to take the first on any: a cap corner's copy one ulp inside the box's x
+ * bound shrank it by 1.8e-15 mm.
  *
  * The result of this pass is for **serialization only**. Inserting a vertex into an
  * edge can leave a polygon a hair non-convex, so it must not be fed back into a boolean
@@ -227,7 +236,6 @@ export function makeWatertight(solid) {
   // A corner on the bounding box moves only onto a corner on the same box faces, so the box —
   // which the serializer's grid hangs on — does not change by a bit (`TODO/FIND-core-089`).
   const box = boxFacesOf(polygons, ids, cornerCount)
-  const pinned = box.faces.map((faces) => (faces === 0 ? 0 : 1))
   let inserted = fuseNearCorners(polygons, ids, cornerCount, tolerance, grid, box)
 
   for (let pass = 0; pass < MAX_PASSES; pass += 1) {
@@ -304,8 +312,9 @@ export function makeWatertight(solid) {
 
   // The surface is closed now, at the serializer's weld. A flat face a boolean cut into sweep
   // strips thinner than a slicer's own weld is triangulated afresh from its outline
-  // (`TODO/FIND-io-032`, and `flatFaces.js` for why).
-  const cleaned = cleanFlatFaces(polygons, ids, cornerCount, pinned, tolerance)
+  // (`TODO/FIND-io-032`, and `flatFaces.js` for why). A corner on the bounding box goes there only
+  // as it may here: where every box face it lies on is still held (`TODO/FIND-core-090`).
+  const cleaned = cleanFlatFaces(polygons, ids, cornerCount, box.faces, tolerance)
   // Collapsing a short outline side can make a neighbour visit one corner twice.
   if (cleaned > 0) inserted += cleaned + splitAtRepeatedCorners(polygons, ids)
 
@@ -815,7 +824,8 @@ function hasRepeatedCorner(polygonIds) {
  * Which box faces a corner touches. `measureEpsilon`, and so the serializer's whole snap grid, is
  * derived from the box, so a box shrunk by a hair would re-grid every corner: a corner on it may
  * move only onto a coordinate that lies on all the same faces ({@link boxFacesAt}), which holds
- * every bound exactly where it was. `faces !== 0` is the old "pinned" reading `flatFaces.js` takes.
+ * every bound exactly where it was. `flatFaces.js` takes `faces` as it is and applies the same
+ * rule (`TODO/FIND-core-090`).
  *
  * @param {{ vertices: Vec3[] }[]} polygons
  * @param {number[][]} ids

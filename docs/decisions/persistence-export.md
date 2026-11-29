@@ -577,6 +577,21 @@ it ever needs trimming.
   output type); an exact intersection test (cost, as in `core-088`).
 - **Limit.** A cut or a stacked union through a gear's cap can leave strips under 10 µm that a
   coarsely welding reader folds, because `flatFaces.js` still holds every corner on the box
-  (`core-090`).
+  (`core-090`, closed below).
+
+## Addendum — the sliver cleanup on the bounding box (`core-090`, 2026-11-29)
+
+- **Rule.** `flatFaces.js` removes or collapses a corner on the box only where every box face it
+  lies on stays held by a corner that stays, the `core-089` fuse rule. A final comparison leaves
+  the faces as they were if the box differs by a bit.
+- **Result.** A hole in a drive gear, a Subtract through a pair and two stacked pairs read 0 open
+  edges bit for bit, at 1 µm and at 10 µm (before: up to 0 / 20 / 236). A cut part's file has fewer
+  triangles.
+- **Second defect.** The cleanup could write a cap corner from a copy one ulp inside the box
+  (1.8e-15 mm). It now writes the copy on the most box faces.
+- **Rejected.** Dropping the pin with only the final box comparison: one corner that held a bound
+  would leave every cap uncleaned.
+- **Limit.** Some turned or tilted cuts through bevel, worm and planetary gears still leave open
+  edges, unchanged or fewer than before (`core-094`).
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

@@ -29,13 +29,13 @@
  *    the polygons at it out, and the pass runs again on the rest.
  * 2. **The sweep's own corners are taken out again.** A corner on the outline that exactly one
  *    other face or polygon passes straight through (to {@link STRAIGHT}) is dropped from both.
- *    This moves nothing.
+ *    This moves nothing, and keeps the bounding box (below).
  * 3. **Outline sides shorter than the radius are collapsed**, and two corners of one loop that
  *    close are joined (a zero-width spike goes; a neck splits into two loops). These corners are
  *    real — where the scan's skin grazes the cutter's plane, neighbouring scan edges cross it
  *    micrometres apart — and no triangulation of such a cluster survives Cura's uneven meld. This
  *    **does move geometry**, by less than {@link MOVE_CAP}, onto a corner that already exists; a
- *    corner on the bounding box never moves; and a collapse is refused if it would fold anything:
+ *    corner on the bounding box moves only as below; and a collapse is refused if it would fold anything:
  *    turn a neighbouring triangle over, lay one flat on another face, or make two polygons the
  *    same corners. The volume moves by far less than the 1e-5 the export specs allow.
  * 4. **The face is triangulated afresh** from what is left — holes bridged in, ear clipping that
@@ -44,6 +44,40 @@
  *
  * A face whose new triangles do not add up to its area is left as it was, and the pass runs again
  * without it, so a corner is never dropped from a neighbour for a face that kept its polygons.
+ *
+ * ## On the bounding box (`TODO/FIND-core-090`)
+ *
+ * The box must come out bit for bit: `watertight.js` keys every corner on the serializer's snap
+ * grid, which `measureEpsilon` derives from the box. This pass first treated every corner on the
+ * box as fixed. A gear's caps lie on the box (z minimum and maximum), so every corner of a cap was
+ * fixed, and the sweep strips a boolean leaves there were never cleaned: a hole cut in the drive
+ * gear exported closed at its exact corners but folded 48 sides welded at 10 µm, a Subtract
+ * through a gear pair 20 at 1 µm and 184 at 10 µm.
+ *
+ * A box face is *held* while some vertex of the surface lies exactly on it. The box is unchanged
+ * exactly when each of its six faces is still held at the end, so each step that takes a vertex
+ * away must leave every face it held held by a vertex that stays:
+ *
+ * - **Removal** (step 2) takes a corner out of the surface entirely and moves nothing. It goes
+ *   only if every box face it lies on is held by `previous` or `next`, the corners either side of
+ *   it on the outline, as the new triangles will write them.
+ * - **Collapse** (step 3) moves a corner onto `keep`, whose coordinate is what every polygon that
+ *   used it now writes. It goes only if `keep`'s coordinate lies on every box face the dropped
+ *   corner, and every corner already collapsed onto it, lies on: the core-089 rule for the fuse.
+ * - **A corner inside a face** (step 1) disappears with the face's polygons. It may only if every
+ *   box face it lies on is held by the outline.
+ * - **The new triangles** are written at one coordinate per corner, so a corner on a face's outline
+ *   whose vertices do not all agree must be written at one that lies on every box face any of
+ *   them does. The coordinate kept is the vertex with the most box faces; a corner whose vertices
+ *   hold box faces that no single one of them holds leaves the polygons at it out of the face.
+ *
+ * Each check is against a corner that stays at that moment, and a corner that later goes is
+ * checked the same way for everything it holds, so the holding passes along and no face is left
+ * empty. The check is local, and stricter than "some other vertex anywhere still holds it": a box
+ * corner is never collapsed onto a corner on one of its edges even where another vertex holds
+ * the third face, which costs nothing measured. Every corner of a cap lies on the cap's face of
+ * the box, as do its neighbours on the outline, so a cap is now cleaned like any other face, and
+ * the four cases of `FIND-core-090` read 0 open edges bit for bit, at 1 µm and at 10 µm.
  *
  * A **global** 30 micrometre fuse was rejected in principle (`FIND-io-032`): a dense scan has real
  * detail that fine — the 240,960-triangle scan's pole rings are 7 micrometres apart — and Cura
@@ -85,20 +119,26 @@ const AREA_SLACK = 1e-7
 /**
  * Re-triangulate every flat face that has a sliver in it. Mutates `polygons` and `ids` in place.
  *
+ * The bounding box comes out bit for bit (`TODO/FIND-core-090`; module comment, "On the
+ * bounding box").
+ *
  * @param {{ vertices: Vec3[] }[]} polygons
  * @param {number[][]} ids Per polygon, its vertices' corner ids, as `watertight.js` keys them.
  * @param {number} cornerCount
- * @param {Uint8Array} pinned 1 for a corner that must not be removed (on the bounding box).
+ * @param {Uint8Array} boxFaces Per corner id, the faces of the bounding box its vertices lie on
+ *   (`watertight.js`'s `boxFacesOf`: bit `2 × axis` for the minimum, `2 × axis + 1` for the
+ *   maximum; 0 off the box). The pass also reads them off the vertices it is handed, and counts a
+ *   corner as on every face either says.
  * @param {number} tolerance The serializer's weld radius, in mm: two polygons whose planes are this
  *   far apart over a thousand count as one flat face.
  * @returns {number} How many polygons were replaced or changed (0 when nothing was touched).
  */
-export function cleanFlatFaces(polygons, ids, cornerCount, pinned, tolerance) {
+export function cleanFlatFaces(polygons, ids, cornerCount, boxFaces, tolerance) {
   // A face that cannot be triangulated cleanly is left as it was, and the pass runs again
   // without it, so a corner is never dropped from a neighbour for a face that kept its polygons.
   const excluded = new Uint8Array(polygons.length)
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
-    const outcome = cleanOnce(polygons, ids, cornerCount, pinned, tolerance, excluded)
+    const outcome = cleanOnce(polygons, ids, cornerCount, boxFaces, tolerance, excluded)
     if (outcome.failed.length === 0) return outcome.changed
     for (const index of outcome.failed) excluded[index] = 1
   }
@@ -112,12 +152,12 @@ export function cleanFlatFaces(polygons, ids, cornerCount, pinned, tolerance) {
  * @param {{ vertices: Vec3[] }[]} polygons
  * @param {number[][]} ids
  * @param {number} cornerCount
- * @param {Uint8Array} pinned
+ * @param {Uint8Array} boxFaces
  * @param {number} tolerance
  * @param {Uint8Array} excluded
  * @returns {{ changed: number, failed: number[] }}
  */
-function cleanOnce(polygons, ids, cornerCount, pinned, tolerance, excluded) {
+function cleanOnce(polygons, ids, cornerCount, boxFaces, tolerance, excluded) {
   const count = polygons.length
   // Per polygon: unit normal and offset (Newell), and whether it is a sliver.
   const nx = new Float64Array(count)
@@ -251,9 +291,11 @@ function cleanOnce(polygons, ids, cornerCount, pinned, tolerance, excluded) {
     faces.push(members)
   }
 
-  // One coordinate per corner id: the first walked, unless another vertex of that id touches the
-  // bounding box. Vertices that share an id can differ by up to the weld, and a new triangle
-  // given the one just inside the box would shrink it (measured: the pole of the scan, 6e-13 mm).
+  // One coordinate per corner id: the first walked, unless another vertex of that id lies on
+  // every box face it does and more. Vertices that share an id can differ by up to the weld, and a
+  // new triangle given the one just inside the box would shrink it (measured: the pole of the scan,
+  // 6e-13 mm; a cut gear's cap, whose every corner is on the box's z bound, 1.8e-15 mm on x and y,
+  // `FIND-core-090`).
   const min = [Infinity, Infinity, Infinity]
   const max = [-Infinity, -Infinity, -Infinity]
   for (const { vertices } of polygons) {
@@ -264,16 +306,31 @@ function cleanOnce(polygons, ids, cornerCount, pinned, tolerance, excluded) {
       }
     }
   }
-  /** @param {Vec3} vertex */
-  const onBox = (vertex) => [0, 1, 2].some((axis) => vertex[axis] === min[axis] || vertex[axis] === max[axis])
+  /** @param {Vec3} vertex @returns {number} The box faces it lies on, as `boxFaces`' bits. */
+  const facesAt = (vertex) => {
+    let faces = 0
+    for (let axis = 0; axis < 3; axis += 1) {
+      if (vertex[axis] === min[axis]) faces |= 1 << (2 * axis)
+      if (vertex[axis] === max[axis]) faces |= 1 << (2 * axis + 1)
+    }
+    return faces
+  }
   /** @type {Vec3[]} */
   const coordinates = new Array(cornerCount)
+  // Per corner id: the box faces any of its vertices lies on, and those its written coordinate does.
+  const held = Uint8Array.from(boxFaces)
+  const written = new Uint8Array(cornerCount)
   for (let index = 0; index < count; index += 1) {
     const { vertices } = polygons[index]
     const polygonIds = ids[index]
     for (let corner = 0; corner < vertices.length; corner += 1) {
       const id = polygonIds[corner]
-      if (coordinates[id] === undefined || (pinned[id] === 1 && !onBox(coordinates[id]) && onBox(vertices[corner]))) coordinates[id] = vertices[corner]
+      const here = facesAt(vertices[corner])
+      held[id] |= here
+      if (coordinates[id] === undefined || ((here & written[id]) === written[id] && here !== written[id])) {
+        coordinates[id] = vertices[corner]
+        written[id] = here
+      }
     }
   }
 
@@ -287,7 +344,7 @@ function cleanOnce(polygons, ids, cornerCount, pinned, tolerance, excluded) {
       faceOf[members[0]] = -1
       continue
     }
-    const outline = outlineOf(members, { polygons, ids, cornerCount, start, users, faceOf, coordinates, pinned }, face, [nx[members[0]], ny[members[0]], nz[members[0]]], tolerance)
+    const outline = outlineOf(members, { polygons, ids, cornerCount, start, users, faceOf, coordinates, held, written }, face, [nx[members[0]], ny[members[0]], nz[members[0]]], tolerance)
     if ('bad' in outline) {
       // Leave out the polygons at the fault, and only them: the rest of the face is still a
       // face, and the polygons left out sit on its outline like any other neighbour.
@@ -324,14 +381,16 @@ function cleanOnce(polygons, ids, cornerCount, pinned, tolerance, excluded) {
   }
 
   /**
-   * Whether corner `id`, walked `previous → id → next` on `face`'s outline, can go: not pinned,
-   * straight, and used by exactly one other thing that walks `next → id → previous` straight
-   * through — either another sliver face's outline or a single polygon outside every face.
+   * Whether corner `id`, walked `previous → id → next` on `face`'s outline, can go: straight,
+   * used by exactly one other thing that walks `next → id → previous` straight through — either
+   * another sliver face's outline or a single polygon outside every face — and every box face it
+   * lies on held by `previous` or `next` as they will be written (module comment, "On the
+   * bounding box").
    *
    * @param {number} id @param {number} previous @param {number} next @param {number} face
    */
   function removable(id, previous, next, face) {
-    if (pinned[id] === 1) return false
+    if ((held[id] & ~(written[previous] | written[next])) !== 0) return false
     if (!straight(coordinates[id], coordinates[previous], coordinates[next], STRAIGHT)) return false
     let otherFace = -1
     let outside = -1
@@ -464,15 +523,18 @@ function cleanOnce(polygons, ids, cornerCount, pinned, tolerance, excluded) {
   }
 
   /**
-   * {@link sharedSide}, after the corner-level rules: `drop` is not on the bounding box, is on
-   * one loop of `face` only, every corner already collapsed onto it stays within
-   * {@link MOVE_CAP} of `keep`, and the move folds nothing.
+   * {@link sharedSide}, after the corner-level rules: `keep` as written lies on every box face
+   * `drop`, and each corner already collapsed onto it, lies on (module comment, "On the bounding
+   * box"); `drop` is on one loop of `face` only; every corner already collapsed onto it stays
+   * within {@link MOVE_CAP} of `keep`; and the move folds nothing.
    *
    * @param {number} drop @param {number} keep @param {number} face
    * @returns {number[][] | null}
    */
   function collapsible(drop, keep, face) {
-    if (pinned[drop] === 1) return null
+    let onBox = held[drop]
+    for (const id of absorbed.get(drop) ?? []) onBox |= held[id]
+    if ((onBox & ~written[keep]) !== 0) return null
     // A pinch leaves its corner on two loops of the face; it stays, or one loop would keep it.
     if (/** @type {Outline} */ (outlines.get(face)).loops.filter((loop) => loop.includes(drop)).length > 1) return null
     const there = coordinates[keep]
@@ -723,6 +785,10 @@ function cleanOnce(polygons, ids, cornerCount, pinned, tolerance, excluded) {
       keptIds.push(triangle)
     }
   }
+  // The rules above keep the bounding box by construction; this is the net under them, for a
+  // polygon a collapse folded shut or emptied, whose own vertices go unchecked. A box that moved
+  // by a bit leaves every face this go rebuilt as it was.
+  if (!sameBox(keptPolygons, min, max)) return { changed: 0, failed: faces.flat() }
   polygons.length = 0
   ids.length = 0
   for (let at = 0; at < keptPolygons.length; at += 1) {
@@ -730,6 +796,26 @@ function cleanOnce(polygons, ids, cornerCount, pinned, tolerance, excluded) {
     ids.push(keptIds[at])
   }
   return { changed, failed: [] }
+}
+
+/**
+ * Whether `polygons` have exactly the bounding box `min`–`max`, bit for bit.
+ *
+ * @param {{ vertices: Vec3[] }[]} polygons @param {number[]} min @param {number[]} max
+ * @returns {boolean}
+ */
+function sameBox(polygons, min, max) {
+  const low = [Infinity, Infinity, Infinity]
+  const high = [-Infinity, -Infinity, -Infinity]
+  for (const { vertices } of polygons) {
+    for (const vertex of vertices) {
+      for (let axis = 0; axis < 3; axis += 1) {
+        if (vertex[axis] < low[axis]) low[axis] = vertex[axis]
+        if (vertex[axis] > high[axis]) high[axis] = vertex[axis]
+      }
+    }
+  }
+  return [0, 1, 2].every((axis) => low[axis] === min[axis] && high[axis] === max[axis])
 }
 
 /**
@@ -809,15 +895,21 @@ function isSliver(vertices, polygonIds, area) {
  * outline's area (read at one coordinate per id) may differ from the polygons' own by up to that
  * times its length. Anything more means the outline is not this face's, and the whole face is bad.
  *
+ * A face's polygons go and its new triangles are written at one coordinate per corner, so the
+ * bounding box must not hang on anything else of theirs (module comment, "On the bounding box"):
+ * a corner whose vertices hold box faces its written coordinate does not is bad, and so is a
+ * corner inside the face on a box face that no outline corner holds.
+ *
  * @param {number[]} members
- * @param {{ polygons: { vertices: Vec3[] }[], ids: number[][], cornerCount: number, start: Int32Array, users: Int32Array, faceOf: Int32Array, coordinates: Vec3[], pinned: Uint8Array }} mesh
+ * @param {{ polygons: { vertices: Vec3[] }[], ids: number[][], cornerCount: number, start: Int32Array, users: Int32Array, faceOf: Int32Array, coordinates: Vec3[], held: Uint8Array, written: Uint8Array }} mesh
+ *   `held`: per corner, the box faces any of its vertices lies on; `written`: those its coordinate does.
  * @param {number} face
  * @param {Vec3} normal The face's unit normal; a polygon wound against it counts negative.
  * @param {number} weld The radius inside which two corners share an id, in mm.
  * @returns {Outline | { bad: number[] }}
  */
 function outlineOf(members, mesh, face, normal, weld) {
-  const { polygons, ids, cornerCount, start, users, faceOf, coordinates, pinned } = mesh
+  const { polygons, ids, cornerCount, start, users, faceOf, coordinates, held, written } = mesh
   /** @type {Map<number, number>} directed side → net walks */
   const sides = new Map()
   let area = 0
@@ -864,12 +956,19 @@ function outlineOf(members, mesh, face, normal, weld) {
     if (id !== first || loop.length < 3) return { bad: loop }
     loops.push(loop)
   }
-  // A corner inside the face must belong to the face alone, and must not be on the bounding
-  // box: it is about to disappear.
+  // The box faces the outline will hold, as written.
+  let outlineFaces = 0
+  for (const id of visited) outlineFaces |= written[id]
+  // A corner inside the face must belong to the face alone, and every box face it lies on must
+  // be held by the outline: it is about to disappear. A corner on the outline is written at one
+  // coordinate, which must lie on every box face any of its vertices does.
   for (const index of members) {
     for (const id of ids[index]) {
-      if (visited.has(id)) continue
-      if (pinned[id] === 1) return { bad: [id] }
+      if (visited.has(id)) {
+        if ((held[id] & ~written[id]) !== 0) return { bad: [id] }
+        continue
+      }
+      if ((held[id] & ~outlineFaces) !== 0) return { bad: [id] }
       for (let slot = start[id]; slot < start[id + 1]; slot += 1) if (faceOf[users[slot]] !== face) return { bad: [id] }
     }
   }

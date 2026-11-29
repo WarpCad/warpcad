@@ -5873,3 +5873,17 @@ In one run with Claude Code over MCP, a single call added a 20 mm hub and an M3 
 **To Add:** none
 
 ---
+
+## 2026-11-29T17:46:24Z — Gear caps close in the export when a hole or union runs through them (core-090)
+
+**Post:** A hole cut through a gear's cap in WarpCad could leave strips under 10 µm in the exported mesh. The file was closed at its exact corners, but a reader that welds nearby corners coarsely could fold those strips. No slicer failure from them was known. The export cleanup treated every corner on the bounding box as fixed, and a gear's caps lie on that box, so nothing cleaned them.
+
+The fix lets a box corner go only where every box face it sits on stays held by a corner that stays, the same rule the earlier fuse uses. Open edges at 10 µm for a hole in a gear pair fell from 48 to 0, and the bounding box did not move by a bit. A seeded sweep of 280 random 2 mm holes in a drive gear or a gear pair now closes at all three welds, where none did before.
+
+Not everything is fixed. Some turned or tilted cuts through bevel, planetary and worm gears still leave open edges, and that is filed as its own task. Built with Claude Code.
+
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #WebGL #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** strips and box rule → `flatFaces.js` diff; 48 → 0 at 10 µm for a holed pair → `export.spec.js` comment (before) and unit run this session (after); 280 holes closed → seeded sweep this session (caller-reported); files closed at exact corners, coarse readers fold strips, no slicer failure known → the core-090 TODO's Problem section; bounding box bit-identical → export.spec case, unit run this session; open turned-gear cuts → `TODO/FIND-core-094-turned-gear-cuts-leave-open-edges.md`
+**To Add:** none

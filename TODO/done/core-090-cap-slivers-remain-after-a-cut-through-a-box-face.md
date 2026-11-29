@@ -5,8 +5,16 @@ kind: finding
 priority: low
 model: opus
 depends: [core-089]
-status: open
+status: done
 ---
+
+**Shipped 2026-11-29.** The proposed rule, in `flatFaces.js`: a corner on the box is removed or collapsed only where
+every box face it lies on stays held, with a final check that leaves the faces alone if the box moves. The four cases
+below, and a spur gear set flush on the drive, read 0 / 0 / 0, with the box bit-identical (it had moved by 1.8e-15 mm,
+from a second defect: a cap corner written from a copy just inside the box, also fixed). The watertight bench is
+byte-identical; one split golden hash was re-recorded (same box and volume, 816 → 748 triangles). Exports from the
+built app of a cut and a merged gear pair read 0 open edges and sliced in CuraEngine 5.13.0 with no mesh warning. Open
+edges on some other turned gear cuts are filed as `core-094`.
 
 ## Problem
 

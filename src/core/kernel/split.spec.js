@@ -589,6 +589,11 @@ describe('splitWithJoint — today’s records fold byte-identically (TODO/core-
     [...new Uint8Array(await crypto.subtle.digest('SHA-256', /** @type {BufferSource} */ (bytes)))].map((byte) => byte.toString(16).padStart(2, '0')).join('')
   const bar300 = () => primitives.cuboid({ size: [300, 20, 20], center: [150, 0, 0] })
 
+  // `placements` Bar A's hash was re-recorded for TODO/FIND-core-090, and only that one: the split
+  // folds the same solid as before (the old export of it still matches the old hash), but the
+  // export repair now cleans the sweep slivers on its end face, which lies on the bounding box.
+  // The new file is closed bit for bit and at 1 and 10 µm, with the same box and volume, 748
+  // triangles where it had 816.
   for (const label of ['pins', 'tongue', 'placements']) {
     it(`a ${label} split: the same group shape and the same STL bytes per piece as before stage 1`, async () => {
       const { params, keys, names, sha256: want } = /** @type {any} */ (golden)[label]

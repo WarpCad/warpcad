@@ -30,6 +30,8 @@ remove that section when this closes. Cases met through the app's own parts, a `
 M8 at 0.15 mm clearance, 14 mm long, in 20 × 20 × 10 mm (3 open); M10 at 0.2 mm moved to Z 7 (3 open); M12 at 0.2 mm,
 16 mm long, in 24 × 24 × 12 mm at Z 6 (5 open). M8 at 0.2 mm in the same block reads 0.
 
+`core-090` (closed 2026-11-29) does not fix this: the M6 hole case above still reads 9 open edges after it.
+
 ## Affected files
 
 - `src/core/kernel/watertight.js`, `src/core/kernel/flatFaces.js` (the repair)

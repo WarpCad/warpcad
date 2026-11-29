@@ -4026,3 +4026,12 @@ Built with Claude Code, reviewed by me.
 **To Add:** none
 
 ---
+
+## 2026-11-29T17:46:24Z — Gear caps close in the export when a hole or union runs through them (core-090)
+
+**Post:** A hole or union through a gear's cap could leave strips under 10 µm in WarpCad's export. For a gear pair with a hole, open edges at a 10 µm weld went from 48 to 0, and the bounding box is unchanged to the bit. Built with Claude Code. #CAD #OpenSource
+**Links:** [Repo](https://github.com/WarpCad/warpcad)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** strips on caps, box corners treated as fixed → `src/core/kernel/flatFaces.js` diff, module comment "On the bounding box"; hole in a gear pair 0 / 0 / 48 → 0 / 0 / 0 open edges, bit for bit / 1 µm / 10 µm → `src/core/export.spec.js` comment and the session's unit run (11041 passed); bounding box bit-identical → new export.spec case, unit run this session
+**To Add:** none
