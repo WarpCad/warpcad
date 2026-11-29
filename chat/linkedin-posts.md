@@ -5887,3 +5887,19 @@ Not everything is fixed. Some turned or tilted cuts through bevel, planetary and
 **Disclosure:** Built with Claude Code.
 **Evidence:** strips and box rule → `flatFaces.js` diff; 48 → 0 at 10 µm for a holed pair → `export.spec.js` comment (before) and unit run this session (after); 280 holes closed → seeded sweep this session (caller-reported); files closed at exact corners, coarse readers fold strips, no slicer failure known → the core-090 TODO's Problem section; bounding box bit-identical → export.spec case, unit run this session; open turned-gear cuts → `TODO/FIND-core-094-turned-gear-cuts-leave-open-edges.md`
 **To Add:** none
+
+---
+
+## 2026-11-29T19:34:45Z — Thread cuts close in the export (core-091)
+
+**Post:** A thread cut from a solid block could export a mesh with open edges. The JSCAD boolean misplaces fragments of the block's cap faces when a thread is subtracted. The thread solid itself is closed, and none of the earlier repair steps closed what the boolean left behind.
+
+The fix is one new last step that runs only on a surface that is still open. It removes stray fragments, joins corners that sit a few weld distances apart, fills or trims flat patches, and keeps those changes only if the surface then closes with the bounding box unchanged. An M6 hole in a 16 × 16 × 10 mm block went from 9 open edges to 0 in the STL export, and all 80 settings in a sweep of thread cuts read 0 at the exporter's weld.
+
+Not everything is closed. CuraEngine still reports overlapping faces on 16 of 83 test exports, and one M4 square-profile rod keeps an edge shared by four triangles. Both are filed as their own task. Built with Claude Code, reviewed by me.
+
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #WebGL #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** cause and closeLeftoverLoops steps → TODO/done/core-091 Shipped and Problem sections, watertight.js diff; 9 → 0 open edges on the M6 block → app drive this session (caller-reported); 80 settings read 0 → bench/thread-cut-sweep.mjs "CLOSED — 80 settings" run on the final code (caller-reported); 16 of 83 still log overlapping faces, one M4 square rod shares an edge by four triangles → CuraEngine 5.13.0 run this session (caller-reported), filed as core-096 (TODO/FIND-core-096 added in the staged diff)
+**To Add:** none

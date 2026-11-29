@@ -142,6 +142,27 @@
  * faces, where it used to take the first on any: a cap corner's copy one ulp inside the box's x
  * bound shrank it by 1.8e-15 mm.
  *
+ * ### What a thread cut leaves on a cap (`TODO/FIND-core-091`)
+ *
+ * Every pass above repairs the surface the boolean meant to make. A thread subtracted from a block
+ * is different: the BSP boolean splits the block's caps by the planes of the cutter's thousands of
+ * thin triangles and now and then gets a fragment wrong, so 20 of the finding's 80 swept settings
+ * (and three cuts made with the app's own parts) still exported 3-94 open sides, every one in a
+ * cap's plane: a fragment floating, missing, or reaching over the hole, a corner a hair outside the
+ * T-junction test's reach, or one side's end written as corners a few ε apart.
+ * {@link closeLeftoverLoops} runs last and closes them: by insertion where that is enough, and
+ * otherwise by joining, removing, filling and carving flat polygons, kept only if the whole surface
+ * is then closed with the box unchanged bit for bit. It does nothing to a surface already closed,
+ * so the equivalence bench is byte-identical, and a surface open for another reason, an imported
+ * sheet, comes back as it was. All 80 settings and the three app cuts read 0 open edges; the whole
+ * sweep is `bench/thread-cut-sweep.mjs`.
+ *
+ * Two things it leaves. Welded coarser than the file's corners, at 1 µm or 10 µm, 35 of the 80
+ * settings still fold a few sides (most never touched by this pass, the `FIND-core-090` class);
+ * and on the M4 square rod one side of the file has four triangles, where a wall triangle the
+ * T-junction pass gave a cap corner is a bent quad that the serializer splits along its first
+ * diagonal, flat onto the cap. Both are in the spec (`watertightThreadCut.spec.js`).
+ *
  * The result of this pass is for **serialization only**. Inserting a vertex into an
  * edge can leave a polygon a hair non-convex, so it must not be fed back into a boolean
  * — the same caveat `@jscad/modeling`'s own `insertTjunctions` carries.
@@ -184,7 +205,7 @@
 
 import modeling from '@jscad/modeling'
 
-import { cleanFlatFaces } from './flatFaces.js'
+import { cleanFlatFaces, triangulateFace } from './flatFaces.js'
 
 const { geometries, measurements } = modeling
 
@@ -197,6 +218,14 @@ const { geometries, measurements } = modeling
  * settles in two.
  */
 const MAX_PASSES = 8
+
+/**
+ * The most unmatched side walks {@link closeLeftoverLoops} works on. A boolean's leftovers are a
+ * handful (91 on the worst of `TODO/FIND-core-091`'s 80 thread cuts); a surface with more is open
+ * for another reason, an imported scan with a ragged edge, say, and the search for a loop's own
+ * corners is quadratic in its length: 29 s on a 20,000-side boundary before this cap.
+ */
+const MAX_OPEN_SIDES = 512
 
 /**
  * Make a solid watertight for export: insert a vertex wherever one face's corner sits
@@ -322,6 +351,10 @@ export function makeWatertight(solid) {
   // pinches four faces onto one short edge (`TODO/FIND-io-033`): it comes off the line it
   // only sat near.
   inserted += releasePinchedEdges(polygons, ids, cornerCount, tolerance)
+
+  // What a boolean's own sweep left open on a flat face, which no pass above can see
+  // (`TODO/FIND-core-091`): it does nothing to a surface that is already closed.
+  inserted += closeLeftoverLoops(polygons, ids, cornerCount, tolerance)
 
   // `inserted` also counts corners fused, faces dropped and loops split: the polygons changed.
   if (inserted === 0) return solid
@@ -792,6 +825,810 @@ function offsetFromSide(start, point, end, tolerance) {
   const offZ = start[2] + dz * along - point[2]
   const offset = Math.sqrt(offX * offX + offY * offY + offZ * offZ)
   return offset > tolerance ? -1 : offset
+}
+
+/**
+ * Close what a boolean's own sweep left open on a flat face (`TODO/FIND-core-091`). Mutates
+ * `polygons` and `ids` in place. Exported for its spec; {@link makeWatertight} runs it last.
+ *
+ * ## The defect
+ *
+ * A thread subtracted from a block: `@jscad/modeling`'s BSP boolean splits the block's cap by the
+ * planes of the cutter's thousands of thin triangles (planar, and closed on their own), and now and
+ * then classifies or computes a fragment of the cap wrongly. Measured on the finding's 80-setting
+ * sweep (20 still open after every pass above, 3-94 sides each) and on the three cuts the app's own
+ * parts met: every side left open lies in a cap's plane, in one of five shapes.
+ *
+ * - **A thin loop.** A cap side `a → b` is met by the wall's `b → c → a`, `c` on the line to 1e-8 mm
+ *   but 0.8 ε from the side's own `a` (inside the endpoint clearance the T-junction test keeps)
+ *   and 1.0-1.8 ε from the representative of `a`'s corner (outside the fuse). The kernel had a cap
+ *   triangle `a, c, a′` there, `a′` in `a`'s cell, which the loop split rightly drops as a spike
+ *   (the M20 Acme hole, left hand).
+ * - **A floating fragment.** A cap polygon sharing no side with anything: the M6 hole's 9 open
+ *   sides are a quad and a pentagon lying over the thread's groove.
+ * - **A missing fragment.** A hole in the cap, up to 0.18 mm² (the M16 buttress rod).
+ * - **A side split at one end.** Two cap polygons that should share a side from a box corner write
+ *   its far end as two to four corners 1-4 ε apart in neighbouring cells, so a sliver wedge up to
+ *   7 mm long is walked round one way: 91 of the M4 square rod's 94.
+ * - **A cap over the hole.** A corner the sweep put on the cap's outline 0.0117 mm outside the
+ *   thread wall's straight top edge, so the cap reaches 1.57e-3 mm² over the hole (the app's M8
+ *   cutter at 0.15 mm clearance).
+ *
+ * ## What it does
+ *
+ * Nothing at all on a surface whose sides all balance ({@link sidesBalance}, about 1.4 ms on an
+ * 87,000-polygon cut scan): every shape that closed before comes back polygon for polygon, so
+ * `bench/watertight-equivalence.mjs` is byte-identical. Nothing either on one with more than
+ * {@link MAX_OPEN_SIDES} unmatched side walks. Otherwise the sides walked more often than
+ * their reverse are chained into loops, and:
+ *
+ * 1. **A loop that closes by insertion is zipped**: a corner of the loop that lies within
+ *    `tolerance` of another of its sides, strictly between that side's ends and in a cell of its
+ *    own, is inserted there, as the T-junction pass inserts one, and kept only if the loop's sides
+ *    then cancel each other. Nothing moves and no area is added. The insertion leaves out the
+ *    endpoint clearance the T-junction test keeps: that clearance stops a piece shorter than the
+ *    weld collapsing in the file, and here the corner is in a cell of its own, so the serializer
+ *    writes it apart. A triangle that becomes a quad starts at the inserted corner, so the
+ *    serializer's split along its first diagonal cannot be a zero-area triangle. Kept loop by loop.
+ * 2. **The rest is all or nothing** ({@link patchFlatLoops}), on copies, in this order:
+ *    - a loop with corners within `2 × tolerance` of one of its corners, or linked to it in steps
+ *      that short and none farther than `4 × tolerance`, has them joined onto it, where that makes
+ *      the loop's own sides cancel ({@link mergeShortLoopSides});
+ *    - a polygon none of whose sides is shared is removed;
+ *    - a loop whose corners lie in one plane, and whose rim polygons in that plane face the way
+ *      the loop's fill would, is filled from its own corners ({@link flatFill});
+ *    - a loop wound the way its plane's polygons face is carved out of them, and they are
+ *      triangulated afresh ({@link flatCarve}).
+ *
+ *    These move corners (by at most `4 × tolerance`, onto a corner that exists) or change area, so
+ *    they are kept only if then no side is walked more one way than the other, no side has other
+ *    than two faces that had them before, and the bounding box is the same bit for bit. A surface
+ *    open for some other reason (an imported sheet, a cube missing a face) comes back as it was.
+ *
+ * Nothing is invented: every corner written is one the kernel made. The volume of the closed result
+ * is what the open one's measured volume could only approximate; measured against the cutter's own
+ * volume (not the boolean's intersection, which repeats the same cap mistakes), the 20 fixed sweep
+ * settings come out within 3e-6 of it, where before they were off by up to 4.4e-4.
+ *
+ * @param {{ vertices: Vec3[] }[]} polygons
+ * @param {number[][]} ids Per polygon, its vertices' corner ids, with no corner repeated.
+ * @param {number} cornerCount
+ * @param {number} tolerance The serializer's weld radius, mm.
+ * @returns {number} How many polygons were changed, removed or added (0 when nothing was open).
+ */
+export function closeLeftoverLoops(polygons, ids, cornerCount, tolerance) {
+  if (sidesBalance(ids)) return 0
+  const open = excessSides(ids, cornerCount)
+  if (open === null) return 0
+  let walks = 0
+  for (const count of open.values()) walks += count
+  if (walks > MAX_OPEN_SIDES) return 0
+  const zipped = zipThinLoops(polygons, ids, chainLoops(ids, cornerCount, open), tolerance)
+  const excess = excessSides(ids, cornerCount)
+  if (excess === null) return zipped
+  return zipped + patchFlatLoops(polygons, ids, cornerCount, tolerance, excess)
+}
+
+/**
+ * Whether every side is walked as often one way as the other, read without building a map: the
+ * sum over every walk `from → to` of `h(from, to) − h(to, from)`, in 32-bit integers, is exactly 0
+ * when every side balances, and is 0 for a side that does not with a chance of about 2⁻³² (and
+ * then the surface is left as it was before `TODO/FIND-core-091`). On a closed 87,208-polygon cut
+ * scan it costs 1.4 ms where the map {@link excessSides} builds costs 8.6.
+ *
+ * @param {number[][]} ids
+ * @returns {boolean}
+ */
+function sidesBalance(ids) {
+  let sum = 0
+  for (const polygonIds of ids) {
+    for (let corner = 0; corner < polygonIds.length; corner += 1) {
+      const from = polygonIds[corner]
+      const to = polygonIds[(corner + 1) % polygonIds.length]
+      sum = (sum + sideHash(from, to) - sideHash(to, from)) | 0
+    }
+  }
+  return sum === 0
+}
+
+/**
+ * A 32-bit mix of a directed side's two corner ids.
+ *
+ * @param {number} from @param {number} to
+ * @returns {number}
+ */
+function sideHash(from, to) {
+  let h = Math.imul(from ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(to + 0x7f4a7c15, 0xc2b2ae35)
+  h ^= h >>> 16
+  h = Math.imul(h, 0x27d4eb2d)
+  return h ^ (h >>> 15)
+}
+
+/**
+ * One walk of a directed side that is walked more often than its reverse.
+ *
+ * @typedef {object} OpenSide
+ * @property {number} from Corner id.
+ * @property {number} to Corner id.
+ * @property {number} polygon Index into `polygons`.
+ * @property {number} corner Index of `from` in that polygon.
+ */
+
+/**
+ * How many more times each directed side is walked than its reverse, for the sides where that is
+ * more than none; `null` when the surface is closed.
+ *
+ * @param {number[][]} ids
+ * @param {number} cornerCount
+ * @returns {Map<number, number> | null} Keyed `from * cornerCount + to`.
+ */
+function excessSides(ids, cornerCount) {
+  /** @type {Map<number, number>} Undirected side `lo * cornerCount + hi` → walks lo→hi minus walks hi→lo. */
+  const net = new Map()
+  for (const polygonIds of ids) {
+    for (let corner = 0; corner < polygonIds.length; corner += 1) {
+      const from = polygonIds[corner]
+      const to = polygonIds[(corner + 1) % polygonIds.length]
+      if (from === to) continue
+      const key = from < to ? from * cornerCount + to : to * cornerCount + from
+      net.set(key, (net.get(key) ?? 0) + (from < to ? 1 : -1))
+    }
+  }
+  /** @type {Map<number, number>} Directed side → how many of its walks are unmatched. */
+  const excess = new Map()
+  for (const [key, value] of net) {
+    if (value === 0) continue
+    const lo = Math.floor(key / cornerCount)
+    const hi = key - lo * cornerCount
+    if (value > 0) excess.set(lo * cornerCount + hi, value)
+    else excess.set(hi * cornerCount + lo, -value)
+  }
+  return excess.size === 0 ? null : excess
+}
+
+/**
+ * The walks {@link excessSides} counts, chained end to start into loops. Of the walks of one
+ * directed side, the first ones met in polygon order are taken. A chain that does not come back to
+ * its start is left out.
+ *
+ * @param {number[][]} ids
+ * @param {number} cornerCount
+ * @param {Map<number, number>} excessOf Not modified.
+ * @returns {OpenSide[][]}
+ */
+function chainLoops(ids, cornerCount, excessOf) {
+  const excess = new Map(excessOf)
+  /** @type {Map<number, OpenSide[]>} Corner → unmatched sides leaving it. */
+  const leaving = new Map()
+  for (let polygon = 0; polygon < ids.length; polygon += 1) {
+    const polygonIds = ids[polygon]
+    for (let corner = 0; corner < polygonIds.length; corner += 1) {
+      const from = polygonIds[corner]
+      const to = polygonIds[(corner + 1) % polygonIds.length]
+      const key = from * cornerCount + to
+      const left = excess.get(key)
+      if (left === undefined || left === 0) continue
+      excess.set(key, left - 1)
+      const list = leaving.get(from) ?? []
+      list.push({ from, to, polygon, corner })
+      leaving.set(from, list)
+    }
+  }
+  /** @type {OpenSide[][]} */
+  const loops = []
+  /** @type {Set<OpenSide>} */
+  const used = new Set()
+  for (const sides of leaving.values()) {
+    for (const first of sides) {
+      if (used.has(first)) continue
+      /** @type {OpenSide[]} */
+      const loop = []
+      /** @type {OpenSide | undefined} */
+      let side = first
+      while (side !== undefined && !used.has(side)) {
+        used.add(side)
+        loop.push(side)
+        side = (leaving.get(side.to) ?? []).find((next) => !used.has(next))
+      }
+      if (loop[loop.length - 1].to === loop[0].from) loops.push(loop)
+    }
+  }
+  return loops
+}
+
+/**
+ * Step 1 of {@link closeLeftoverLoops}: insert each loop's corners into its own sides where they
+ * lie on them, and keep the insertions of a loop only if its sides then cancel.
+ *
+ * @param {{ vertices: Vec3[] }[]} polygons
+ * @param {number[][]} ids
+ * @param {OpenSide[][]} loops
+ * @param {number} tolerance
+ * @returns {number} How many polygons gained a corner.
+ */
+function zipThinLoops(polygons, ids, loops, tolerance) {
+  /** @type {Map<number, Map<number, { id: number, vertex: Vec3 }[]>>} Polygon → corner → corners to insert after it. */
+  const insertions = new Map()
+  for (const loop of loops) {
+    if (loop.length < 3) continue
+    // The loop's corners as its own polygons walk them.
+    const corners = loop.map((side) => ({ id: side.from, vertex: polygons[side.polygon].vertices[side.corner] }))
+    /** @type {{ side: OpenSide, add: { id: number, vertex: Vec3 }[] }[]} */
+    const planned = []
+    for (const side of loop) {
+      const { vertices } = polygons[side.polygon]
+      const polygonIds = ids[side.polygon]
+      const start = vertices[side.corner]
+      const end = vertices[(side.corner + 1) % vertices.length]
+      /** @type {[number, { id: number, vertex: Vec3 }][]} */
+      const hits = []
+      for (const candidate of corners) {
+        if (candidate.id === side.from || candidate.id === side.to || polygonIds.includes(candidate.id)) continue
+        if (hits.some(([, hit]) => hit.id === candidate.id)) continue
+        const along = alongSide(start, candidate.vertex, end, tolerance)
+        if (along !== null) hits.push([along, candidate])
+      }
+      if (hits.length === 0) continue
+      hits.sort((left, right) => left[0] - right[0])
+      planned.push({ side, add: hits.map(([, hit]) => hit) })
+    }
+    if (planned.length === 0) continue
+    // Keep the loop's insertions only if its sides, split at them, all cancel.
+    /** @type {Map<string, number>} */
+    const balance = new Map()
+    const tally = (/** @type {number} */ from, /** @type {number} */ to) => {
+      const key = from < to ? `${from},${to}` : `${to},${from}`
+      balance.set(key, (balance.get(key) ?? 0) + (from < to ? 1 : -1))
+    }
+    for (const side of loop) {
+      const plan = planned.find((entry) => entry.side === side)
+      const chain = [side.from, ...(plan ? plan.add.map((hit) => hit.id) : []), side.to]
+      for (let at = 0; at + 1 < chain.length; at += 1) tally(chain[at], chain[at + 1])
+    }
+    if ([...balance.values()].some((value) => value !== 0)) continue
+    for (const { side, add } of planned) {
+      const byCorner = insertions.get(side.polygon) ?? new Map()
+      byCorner.set(side.corner, add)
+      insertions.set(side.polygon, byCorner)
+    }
+  }
+  for (const [polygon, byCorner] of insertions) {
+    const { vertices } = polygons[polygon]
+    const polygonIds = ids[polygon]
+    /** @type {Vec3[]} */
+    const repaired = []
+    /** @type {number[]} */
+    const repairedIds = []
+    let first = -1
+    for (let corner = 0; corner < vertices.length; corner += 1) {
+      repaired.push(vertices[corner])
+      repairedIds.push(polygonIds[corner])
+      for (const { id, vertex } of byCorner.get(corner) ?? []) {
+        if (first === -1) first = repaired.length
+        repaired.push(vertex)
+        repairedIds.push(id)
+      }
+    }
+    // A quad is written as two triangles split along its first diagonal; starting it at the
+    // inserted corner keeps that corner off the far side of either triangle.
+    if (repaired.length === 4 && first > 0) {
+      repaired.push(...repaired.splice(0, first))
+      repairedIds.push(...repairedIds.splice(0, first))
+    }
+    polygons[polygon] = { vertices: repaired }
+    ids[polygon] = repairedIds
+  }
+  return insertions.size
+}
+
+/**
+ * Where `point` lies along the segment `start`→`end` (0 to 1, exclusive), when it is within
+ * `tolerance` of the segment; `null` when it is not.
+ *
+ * @param {Vec3} start
+ * @param {Vec3} point
+ * @param {Vec3} end
+ * @param {number} tolerance
+ * @returns {number | null}
+ */
+function alongSide(start, point, end, tolerance) {
+  const dx = end[0] - start[0]
+  const dy = end[1] - start[1]
+  const dz = end[2] - start[2]
+  const lengthSquared = dx * dx + dy * dy + dz * dz
+  if (!(lengthSquared > 0)) return null
+  const along = ((point[0] - start[0]) * dx + (point[1] - start[1]) * dy + (point[2] - start[2]) * dz) / lengthSquared
+  if (!(along > 0 && along < 1)) return null
+  const offX = start[0] + dx * along - point[0]
+  const offY = start[1] + dy * along - point[1]
+  const offZ = start[2] + dz * along - point[2]
+  return offX * offX + offY * offY + offZ * offZ <= tolerance * tolerance ? along : null
+}
+
+/**
+ * Step 2 of {@link closeLeftoverLoops}: join the corners a short side split, remove the polygons
+ * that share no side, fill the flat holes and carve the flat overlaps, all on copies, and keep the
+ * result only if the surface is then closed, no side gained other than two faces, and the box is
+ * unchanged.
+ *
+ * @param {{ vertices: Vec3[] }[]} polygons
+ * @param {number[][]} ids
+ * @param {number} cornerCount
+ * @param {number} tolerance
+ * @param {Map<number, number>} excessOf From {@link excessSides}; not modified.
+ * @returns {number} How many polygons were removed or added (0 when the result was not kept).
+ */
+function patchFlatLoops(polygons, ids, cornerCount, tolerance, excessOf) {
+  const box = boxOfPolygons(polygons)
+  const before = sideBalance(ids, cornerCount)
+  // Everything below works on copies, and is kept only if it closes the surface.
+  /** @type {{ vertices: Vec3[] }[]} */
+  let nextPolygons = polygons.slice()
+  /** @type {number[][]} */
+  let nextIds = ids.slice()
+  let changed = 0
+
+  // A loop with a side no longer than twice the weld, whose sides all cancel once its two ends
+  // are one corner: a side of two faces split at its end into two corners in neighbouring cells.
+  let excess = /** @type {Map<number, number> | null} */ (excessOf)
+  for (let round = 0; round < MAX_PASSES && excess !== null; round += 1) {
+    const merged = mergeShortLoopSides(nextPolygons, nextIds, chainLoops(nextIds, cornerCount, excess), tolerance, box)
+    if (merged === 0) break
+    changed += merged
+    const kept = nextIds.map((polygonIds) => polygonIds.length >= 3)
+    nextPolygons = nextPolygons.filter((_, at) => kept[at])
+    nextIds = nextIds.filter((_, at) => kept[at])
+    changed += splitAtRepeatedCorners(nextPolygons, nextIds)
+    excess = excessSides(nextIds, cornerCount)
+  }
+
+  // A polygon whose every side is walked more often than its reverse shares no side with the
+  // surface. Taking one out uses up one walk of each of its sides, so a second polygon over the
+  // same sides only goes if they are walked more than once too much.
+  /** @type {Set<number>} */
+  const floating = new Set()
+  if (excess !== null) {
+    const remaining = new Map(excess)
+    for (let index = 0; index < nextIds.length; index += 1) {
+      const polygonIds = nextIds[index]
+      const keys = polygonIds.map((from, corner) => from * cornerCount + polygonIds[(corner + 1) % polygonIds.length])
+      if (!keys.every((key) => (remaining.get(key) ?? 0) > 0)) continue
+      for (const key of keys) remaining.set(key, /** @type {number} */ (remaining.get(key)) - 1)
+      floating.add(index)
+    }
+  }
+  if (floating.size > 0) {
+    nextPolygons = nextPolygons.filter((_, at) => !floating.has(at))
+    nextIds = nextIds.filter((_, at) => !floating.has(at))
+    changed += floating.size
+  }
+
+  const left = excessSides(nextIds, cornerCount)
+  const holes = left === null ? [] : chainLoops(nextIds, cornerCount, left)
+  if (holes.length > 0) {
+    /** @type {Set<number>} */
+    const rim = new Set(holes.flatMap((loop) => loop.map((side) => side.from)))
+    // Sides already in the surface between two rim corners: a fill must not add one again.
+    /** @type {Set<number>} */
+    const chords = new Set()
+    for (const polygonIds of nextIds) {
+      for (let corner = 0; corner < polygonIds.length; corner += 1) {
+        const from = polygonIds[corner]
+        const to = polygonIds[(corner + 1) % polygonIds.length]
+        if (from !== to && rim.has(from) && rim.has(to)) chords.add(Math.min(from, to) * cornerCount + Math.max(from, to))
+      }
+    }
+    /** @type {Set<number>} Polygons a carve replaces. */
+    const carved = new Set()
+    /** @type {{ vertices: Vec3[], ids: number[] }[]} */
+    const added = []
+    for (const loop of holes) {
+      const fill = flatFill(nextPolygons, loop, cornerCount, tolerance, chords)
+      if (fill !== null) {
+        added.push(...fill)
+        continue
+      }
+      const carve = flatCarve(nextPolygons, nextIds, loop, cornerCount, tolerance)
+      if (carve === null || carve.members.some((index) => carved.has(index))) return 0
+      for (const index of carve.members) carved.add(index)
+      added.push(...carve.triangles)
+      changed += carve.members.length
+    }
+    if (carved.size > 0) {
+      nextPolygons = nextPolygons.filter((_, at) => !carved.has(at))
+      nextIds = nextIds.filter((_, at) => !carved.has(at))
+    }
+    for (const triangle of added) {
+      nextPolygons.push({ vertices: triangle.vertices })
+      nextIds.push(triangle.ids)
+    }
+    changed += added.length
+  }
+  if (excessSides(nextIds, cornerCount) !== null) return 0
+  // No side may end up with other than two faces, opposite ways, that did not have them before.
+  const after = sideBalance(nextIds, cornerCount)
+  if (after.strict > before.strict - before.unbalanced) return 0
+  if (!boxIs(nextPolygons, box)) return 0
+  polygons.length = 0
+  ids.length = 0
+  for (let at = 0; at < nextPolygons.length; at += 1) {
+    polygons.push(nextPolygons[at])
+    ids.push(nextIds[at])
+  }
+  return changed
+}
+
+/**
+ * Join corners of an open loop that lie close together onto one of them, where that, and only
+ * that, closes the loop. Mutates `polygons` and `ids`; a polygon left with fewer than three corners
+ * keeps its slot with them, for the caller to drop.
+ *
+ * Measured on the M4 square rod of `TODO/FIND-core-091`: two cap polygons that should share a
+ * 5 mm side from a corner of the box write its far end as two corners 1.0-1.8 ε apart, in
+ * neighbouring cells (once, as four corners spread over 3.9 ε), so a sliver wedge is walked round
+ * one way and nothing closes it. The fuse keeps to the weld radius (`io-031` measured √2 ε opening
+ * a hole on a tilted cutter), so this reaches past it only here and only so far. For each corner
+ * of the loop it tries the loop's corners within `2 × tolerance` of it, then the ones linked to it
+ * by steps that short, none farther than `4 × tolerance`. A join is kept only if the loop's own
+ * sides then all cancel, every corner that moves goes onto a coordinate on every box face it lies
+ * on (the fuse's rule, `TODO/FIND-core-089`), and no polygon that keeps three corners is turned
+ * over. Its caller keeps the result only if the whole surface then closes.
+ *
+ * @param {{ vertices: Vec3[] }[]} polygons
+ * @param {number[][]} ids
+ * @param {OpenSide[][]} loops
+ * @param {number} tolerance
+ * @param {{ min: Vec3, max: Vec3 }} box
+ * @returns {number} How many polygons were changed.
+ */
+function mergeShortLoopSides(polygons, ids, loops, tolerance, box) {
+  const reach = 2 * tolerance
+  /** @type {Map<number, number[]>} Corner → polygons using it, for the loops' corners. */
+  const users = new Map()
+  for (const loop of loops) for (const side of loop) users.set(side.from, [])
+  for (let index = 0; index < ids.length; index += 1) {
+    for (const id of new Set(ids[index])) users.get(id)?.push(index)
+  }
+  /** @type {Set<number>} Polygons a merge this round changed: a loop through one waits a round. */
+  const touched = new Set()
+  let changed = 0
+  for (const loop of loops) {
+    if (loop.some((side) => touched.has(side.polygon))) continue
+    // The loop's corners, at the coordinates its own polygons give them.
+    const corners = loop.map((side) => ({ id: side.from, at: polygons[side.polygon].vertices[side.corner] }))
+    /** @param {Vec3} a @param {Vec3} b */
+    const apart = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
+    for (const keep of corners) {
+      // The corners within reach of `keep`; failing that, every corner linked to it by steps
+      // within reach, as long as none of them is more than twice that from it.
+      const near = new Set(corners.filter((other) => other.id !== keep.id && apart(other.at, keep.at) <= reach).map((other) => other.id))
+      const linked = new Set([keep.id])
+      for (let grown = true; grown; ) {
+        grown = false
+        for (const other of corners) {
+          if (linked.has(other.id) || apart(other.at, keep.at) > 2 * reach) continue
+          if (!corners.some((member) => linked.has(member.id) && apart(member.at, other.at) <= reach)) continue
+          linked.add(other.id)
+          grown = true
+        }
+      }
+      linked.delete(keep.id)
+      let plan = near.size > 0 ? planMerge(polygons, ids, loop, users, near, keep.id, keep.at, box) : null
+      if (plan === null && linked.size > near.size) plan = planMerge(polygons, ids, loop, users, linked, keep.id, keep.at, box)
+      if (plan === null) continue
+      if (plan.some(({ index }) => touched.has(index))) continue
+      for (const { index, vertices: next, ids: nextIds } of plan) {
+        polygons[index] = { vertices: next }
+        ids[index] = nextIds
+        touched.add(index)
+      }
+      changed += plan.length
+      break
+    }
+  }
+  return changed
+}
+
+/**
+ * The polygons {@link mergeShortLoopSides} would rewrite to move the corners `drop` onto `keep` at
+ * `there`, or `null` when the move does not close `loop`, would shrink the box, or would turn a
+ * polygon over.
+ *
+ * @param {{ vertices: Vec3[] }[]} polygons
+ * @param {number[][]} ids
+ * @param {OpenSide[]} loop
+ * @param {Map<number, number[]>} users
+ * @param {Set<number>} drop
+ * @param {number} keep
+ * @param {Vec3} there
+ * @param {{ min: Vec3, max: Vec3 }} box
+ * @returns {{ index: number, vertices: Vec3[], ids: number[] }[] | null}
+ */
+function planMerge(polygons, ids, loop, users, drop, keep, there, box) {
+  /** @type {Map<string, number>} */
+  const balance = new Map()
+  for (const side of loop) {
+    const from = drop.has(side.from) ? keep : side.from
+    const to = drop.has(side.to) ? keep : side.to
+    if (from === to) continue
+    const key = from < to ? `${from},${to}` : `${to},${from}`
+    balance.set(key, (balance.get(key) ?? 0) + (from < to ? 1 : -1))
+  }
+  if ([...balance.values()].some((value) => value !== 0)) return null
+  const held = boxFacesAt(there, box)
+  /** @type {{ index: number, vertices: Vec3[], ids: number[] }[]} */
+  const plan = []
+  /** @type {Set<number>} */
+  const affected = new Set()
+  for (const id of drop) for (const index of users.get(id) ?? []) affected.add(index)
+  for (const index of affected) {
+    const { vertices } = polygons[index]
+    const polygonIds = ids[index]
+    /** @type {Vec3[]} */
+    const next = []
+    /** @type {number[]} */
+    const nextIds = []
+    for (let corner = 0; corner < vertices.length; corner += 1) {
+      const moved = drop.has(polygonIds[corner])
+      if (moved && (boxFacesAt(vertices[corner], box) & ~held) !== 0) return null
+      const id = moved ? keep : polygonIds[corner]
+      if (nextIds.length > 0 && nextIds[nextIds.length - 1] === id) continue
+      next.push(moved ? there : vertices[corner])
+      nextIds.push(id)
+    }
+    while (nextIds.length > 1 && nextIds[nextIds.length - 1] === nextIds[0]) {
+      next.pop()
+      nextIds.pop()
+    }
+    if (nextIds.length >= 3) {
+      const old = newellOf(vertices)
+      const now = newellOf(next)
+      if (!(old[0] * now[0] + old[1] * now[1] + old[2] * now[2] > 0)) return null
+    }
+    plan.push({ index, vertices: next, ids: nextIds })
+  }
+  return plan
+}
+
+/**
+ * How many undirected sides are not walked exactly twice, once each way (`strict`, the reading
+ * {@link openEdgesOf} gives), and how many are walked more often one way than the other.
+ *
+ * @param {number[][]} ids
+ * @param {number} cornerCount
+ * @returns {{ strict: number, unbalanced: number }}
+ */
+function sideBalance(ids, cornerCount) {
+  /** @type {Map<number, number>} Undirected side `lo * cornerCount + hi` → how often it is walked. */
+  const uses = new Map()
+  /** @type {Map<number, number>} The same side → walks lo→hi minus walks hi→lo. */
+  const net = new Map()
+  for (const polygonIds of ids) {
+    for (let corner = 0; corner < polygonIds.length; corner += 1) {
+      const from = polygonIds[corner]
+      const to = polygonIds[(corner + 1) % polygonIds.length]
+      if (from === to) continue
+      const key = from < to ? from * cornerCount + to : to * cornerCount + from
+      uses.set(key, (uses.get(key) ?? 0) + 1)
+      net.set(key, (net.get(key) ?? 0) + (from < to ? 1 : -1))
+    }
+  }
+  let strict = 0
+  let unbalanced = 0
+  for (const [key, count] of uses) {
+    const value = /** @type {number} */ (net.get(key))
+    if (value !== 0) unbalanced += 1
+    if (count !== 2 || value !== 0) strict += 1
+  }
+  return { strict, unbalanced }
+}
+
+/**
+ * Triangles that fill one open loop, wound against it, or `null` when it is not a hole in a flat
+ * face: its corners must lie within `tolerance` of one plane, at least one polygon walking one of
+ * its sides must lie in that plane, and every one that does must face the way the fill does. A rim
+ * polygon that only meets the plane along its side (a thread wall standing on the cap) is allowed:
+ * measured on the M6 ISO rod, left hand, a sliver gap 1.2 ε wide between the cap and a wall's foot.
+ *
+ * @param {{ vertices: Vec3[] }[]} polygons
+ * @param {OpenSide[]} loop
+ * @param {number} cornerCount
+ * @param {number} tolerance
+ * @param {Set<number>} chords Sides the fill must not add, `min * cornerCount + max`.
+ * @returns {{ vertices: Vec3[], ids: number[] }[] | null}
+ */
+function flatFill(polygons, loop, cornerCount, tolerance, chords) {
+  if (loop.length < 3) return null
+  // The fill walks the loop backwards, at the coordinates its neighbours write.
+  const corners = loop.map((side) => polygons[side.polygon].vertices[side.corner]).reverse()
+  const cornerIds = loop.map((side) => side.from).reverse()
+  if (new Set(cornerIds).size !== cornerIds.length) return null
+  const normal = newellOf(corners)
+  const length = Math.hypot(normal[0], normal[1], normal[2])
+  if (!(length > 0)) return null
+  /** @type {Vec3} */
+  const unit = [normal[0] / length, normal[1] / length, normal[2] / length]
+  const offset = unit[0] * corners[0][0] + unit[1] * corners[0][1] + unit[2] * corners[0][2]
+  const onPlane = (/** @type {Vec3} */ v) => Math.abs(unit[0] * v[0] + unit[1] * v[1] + unit[2] * v[2] - offset) <= tolerance
+  if (!corners.every(onPlane)) return null
+  // A rim polygon in the plane must face the fill's way (the other way would be a fold), and at
+  // least one must be in it. One that only meets the plane along its rim side is a wall standing
+  // on the face, which is what the face ends at.
+  let inPlane = 0
+  for (const side of loop) {
+    const { vertices } = polygons[side.polygon]
+    if (!vertices.every(onPlane)) continue
+    const own = newellOf(vertices)
+    const ownLength = Math.hypot(own[0], own[1], own[2])
+    if (!(ownLength > 0) || (own[0] * unit[0] + own[1] * unit[1] + own[2] * unit[2]) / ownLength < 1 - 1e-9) return null
+    inPlane += 1
+  }
+  if (inPlane === 0) return null
+  /** @type {Vec3[]} */
+  const coordinates = new Array(cornerCount)
+  cornerIds.forEach((id, at) => {
+    coordinates[id] = corners[at]
+  })
+  const triangles = triangulateFace([cornerIds], coordinates, unit, chords)
+  if (triangles === null) return null
+  return triangles.map((triangle) => ({ ids: triangle, vertices: triangle.map((id) => coordinates[id]) }))
+}
+
+/**
+ * The other way to close a flat loop: when it is wound the way the face it lies on is, the face
+ * covers its region once too often, so the region is taken out of the face's polygons that walk its
+ * sides and they are triangulated afresh. `null` when the loop is not flat, no polygon in its plane
+ * faces its way, or what is left is not a clean outline that {@link triangulateFace} can fill.
+ *
+ * Measured on `TODO/FIND-core-091`'s M8 cutter at 0.15 mm clearance: a corner the boolean's sweep put
+ * on the cap's outline 0.0117 mm outside the thread wall's straight top edge, so the cap reached
+ * 1.57e-3 mm² over the hole and its far side was the wall's edge, walked one way only.
+ *
+ * @param {{ vertices: Vec3[] }[]} polygons
+ * @param {number[][]} ids
+ * @param {OpenSide[]} loop
+ * @param {number} cornerCount
+ * @param {number} tolerance
+ * @returns {{ members: number[], triangles: { vertices: Vec3[], ids: number[] }[] } | null}
+ */
+function flatCarve(polygons, ids, loop, cornerCount, tolerance) {
+  if (loop.length < 3) return null
+  const corners = loop.map((side) => polygons[side.polygon].vertices[side.corner])
+  const normal = newellOf(corners)
+  const length = Math.hypot(normal[0], normal[1], normal[2])
+  if (!(length > 0)) return null
+  /** @type {Vec3} */
+  const unit = [normal[0] / length, normal[1] / length, normal[2] / length]
+  const offset = unit[0] * corners[0][0] + unit[1] * corners[0][1] + unit[2] * corners[0][2]
+  const onPlane = (/** @type {Vec3} */ v) => Math.abs(unit[0] * v[0] + unit[1] * v[1] + unit[2] * v[2] - offset) <= tolerance
+  if (!corners.every(onPlane)) return null
+  /** @type {number[]} */
+  const members = []
+  for (const side of loop) {
+    if (members.includes(side.polygon)) continue
+    const { vertices } = polygons[side.polygon]
+    if (!vertices.every(onPlane)) continue
+    const own = newellOf(vertices)
+    const ownLength = Math.hypot(own[0], own[1], own[2])
+    if (!(ownLength > 0) || (own[0] * unit[0] + own[1] * unit[1] + own[2] * unit[2]) / ownLength < 1 - 1e-9) return null
+    members.push(side.polygon)
+  }
+  if (members.length === 0) return null
+
+  // The members' sides and the loop walked backwards: what does not cancel is the new outline.
+  /** @type {Vec3[]} */
+  const coordinates = new Array(cornerCount)
+  /** @type {Map<number, number>} Directed side → net walks. */
+  const sides = new Map()
+  const walk = (/** @type {number} */ from, /** @type {number} */ to) => {
+    if (from === to) return
+    const back = sides.get(to * cornerCount + from) ?? 0
+    if (back > 0) sides.set(to * cornerCount + from, back - 1)
+    else sides.set(from * cornerCount + to, (sides.get(from * cornerCount + to) ?? 0) + 1)
+  }
+  for (const index of members) {
+    const { vertices } = polygons[index]
+    const polygonIds = ids[index]
+    for (let corner = 0; corner < polygonIds.length; corner += 1) {
+      coordinates[polygonIds[corner]] ??= vertices[corner]
+      walk(polygonIds[corner], polygonIds[(corner + 1) % polygonIds.length])
+    }
+  }
+  for (const side of loop) {
+    coordinates[side.from] ??= polygons[side.polygon].vertices[side.corner]
+    walk(side.to, side.from)
+  }
+  /** @type {Map<number, number>} */
+  const nextOf = new Map()
+  for (const [key, walks] of sides) {
+    if (walks === 0) continue
+    const from = Math.floor(key / cornerCount)
+    if (walks !== 1 || nextOf.has(from)) return null
+    nextOf.set(from, key - from * cornerCount)
+  }
+  /** @type {number[][]} */
+  const outline = []
+  /** @type {Set<number>} */
+  const visited = new Set()
+  for (const first of nextOf.keys()) {
+    if (visited.has(first)) continue
+    /** @type {number[]} */
+    const ring = []
+    let id = first
+    while (!visited.has(id)) {
+      visited.add(id)
+      ring.push(id)
+      const next = nextOf.get(id)
+      if (next === undefined) return null
+      id = next
+    }
+    if (id !== first || ring.length < 3) return null
+    outline.push(ring)
+  }
+  if (outline.length === 0) return null
+  // Sides elsewhere in the surface between two outline corners: the new triangles must not add one.
+  const memberSet = new Set(members)
+  /** @type {Set<number>} */
+  const chords = new Set()
+  for (let index = 0; index < ids.length; index += 1) {
+    if (memberSet.has(index)) continue
+    const polygonIds = ids[index]
+    for (let corner = 0; corner < polygonIds.length; corner += 1) {
+      const from = polygonIds[corner]
+      const to = polygonIds[(corner + 1) % polygonIds.length]
+      if (from !== to && visited.has(from) && visited.has(to)) chords.add(Math.min(from, to) * cornerCount + Math.max(from, to))
+    }
+  }
+  const triangles = triangulateFace(outline, coordinates, unit, chords)
+  if (triangles === null) return null
+  return { members, triangles: triangles.map((triangle) => ({ ids: triangle, vertices: triangle.map((id) => coordinates[id]) })) }
+}
+
+/** @param {Vec3[]} vertices @returns {Vec3} A polygon's Newell vector: its normal, twice its area long. */
+function newellOf(vertices) {
+  let x = 0
+  let y = 0
+  let z = 0
+  for (let corner = 0; corner < vertices.length; corner += 1) {
+    const a = vertices[corner]
+    const b = vertices[(corner + 1) % vertices.length]
+    x += (a[1] - b[1]) * (a[2] + b[2])
+    y += (a[2] - b[2]) * (a[0] + b[0])
+    z += (a[0] - b[0]) * (a[1] + b[1])
+  }
+  return [x, y, z]
+}
+
+/**
+ * @param {{ vertices: Vec3[] }[]} polygons
+ * @returns {{ min: Vec3, max: Vec3 }}
+ */
+function boxOfPolygons(polygons) {
+  /** @type {Vec3} */
+  const min = [Infinity, Infinity, Infinity]
+  /** @type {Vec3} */
+  const max = [-Infinity, -Infinity, -Infinity]
+  for (const { vertices } of polygons) {
+    for (const vertex of vertices) {
+      for (let axis = 0; axis < 3; axis += 1) {
+        if (vertex[axis] < min[axis]) min[axis] = vertex[axis]
+        if (vertex[axis] > max[axis]) max[axis] = vertex[axis]
+      }
+    }
+  }
+  return { min, max }
+}
+
+/**
+ * Whether `polygons` have exactly the bounding box `box`, bit for bit.
+ *
+ * @param {{ vertices: Vec3[] }[]} polygons
+ * @param {{ min: Vec3, max: Vec3 }} box
+ * @returns {boolean}
+ */
+function boxIs(polygons, box) {
+  const { min, max } = boxOfPolygons(polygons)
+  return [0, 1, 2].every((axis) => min[axis] === box.min[axis] && max[axis] === box.max[axis])
 }
 
 /**

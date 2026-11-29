@@ -242,7 +242,9 @@ describe('watertight after every combination', () => {
     expect(openAfterRepair(partOf(build(params, 'print'), 'gear'))).toBe(0)
   })
 
-  it('a set screw on a 300-tooth herringbone', () => {
+  // About 2.4 s alone; the default 5 s limit is not enough beside the full suite's other
+  // workers (`TODO/testing-004`).
+  it('a set screw on a 300-tooth herringbone', { timeout: 60_000 }, () => {
     const params = {
       teeth: 300, moduleMm: 0.5, thicknessMm: 2, helixAngleDeg: 20, herringbone: true, boreMm: 15, dFlatMm: 1.5,
       hub: { diameterMm: 52.5, lengthMm: 22.5, side: 'both' }, setScrew: { spec: 'M3', nutTrap: true },

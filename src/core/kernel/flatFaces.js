@@ -84,6 +84,14 @@
  * accepts it. This pass changes nothing outside a sliver's flat face and the polygons that meet
  * its outline; an uncut scan comes back untouched.
  *
+ * ## A face the boolean left open (`TODO/FIND-core-091`)
+ *
+ * This pass rebuilds a face as its polygons outline it, and does not ask whether that outline is
+ * the face the boolean meant. A thread cut can leave a cap that is not: a fragment floating on it
+ * (a face of one polygon, so never rebuilt here), a piece missing (rebuilt here as a hole), a piece
+ * reaching over the hole. `watertight.js`'s `closeLeftoverLoops` runs after this pass, on whatever
+ * is still open, and uses {@link triangulateFace} for the pieces it fills or carves.
+ *
  * @module core/kernel/flatFaces
  */
 

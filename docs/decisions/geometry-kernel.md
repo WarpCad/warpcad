@@ -346,6 +346,9 @@ each slice and a nut's collar as an outer loop, so no 3D boolean is used and the
   0.2 % off its cutter. `kernel/thread.js` builds the walls itself with one diagonal.
 - Two section points 0.2 µm apart left an M20 × 40 internal buttress with 384 open edges after the export weld, so
   sampled points are kept a minimum distance apart.
-- Not solved: a boolean between a thread and another solid can leave open edges (21 of 80 swept settings, `core-091`).
+- A boolean between a thread and a block used to leave open edges (21 of 80 swept settings): the BSP boolean misplaces
+  cap fragments. `core-091` closes them in the export repair (`watertight.js`, `closeLeftoverLoops`);
+  `bench/thread-cut-sweep.mjs` reads 0 for all 80. Not solved: CuraEngine, which welds within 30 µm, still reports
+  overlapping faces on some small thread cuts, as it did before (`core-096`).
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

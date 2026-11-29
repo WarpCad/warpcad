@@ -5,8 +5,19 @@ kind: finding
 priority: medium
 model: opus
 depends: [core-074]
-status: open
+status: done
 ---
+
+**Shipped 2026-11-29.** The cause is `@jscad/modeling`'s boolean misplacing fragments of the block's caps; every thread
+solid is itself closed and planar. No earlier repair step saw them. A new last step, `closeLeftoverLoops` in
+`watertight.js`, runs only on a surface still open: it inserts, joins corners within 4 times the weld, removes, fills
+and carves flat polygons, and keeps the result only if the surface is then closed with the box unchanged. All 80
+settings (`bench/thread-cut-sweep.mjs`) and the three app cuts read 0 open edges; the unit spec holds one or two per
+defect shape plus the app cuts. Review capped the step at 512 open sides (an imported open mesh with a 20,000-side
+boundary took 29 s). In CuraEngine, exports with `disconnected faces` went to none; 16 of 83 still log
+`Overlapping faces`, as before, and one setting keeps one STL edge shared by four triangles: both filed as `core-096`.
+The watertight bench is byte-identical. The workaround section is gone from `docs/threads.md`. Assumption for the
+owner: Q159.
 
 ## Problem
 

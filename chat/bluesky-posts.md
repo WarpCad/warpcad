@@ -4035,3 +4035,14 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code.
 **Evidence:** strips on caps, box corners treated as fixed → `src/core/kernel/flatFaces.js` diff, module comment "On the bounding box"; hole in a gear pair 0 / 0 / 48 → 0 / 0 / 0 open edges, bit for bit / 1 µm / 10 µm → `src/core/export.spec.js` comment and the session's unit run (11041 passed); bounding box bit-identical → new export.spec case, unit run this session
 **To Add:** none
+
+---
+
+## 2026-11-29T19:34:45Z — A block minus a thread no longer exports with open edges (core-091)
+
+**Post:** Subtracting a thread from a block could export a mesh with open edges. An M6 hole in a 16×16×10 mm block had 9 in its STL. Now STL, OBJ and glTF all read 0, even at a 10 µm weld. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 9 open edges before → TODO/done/core-091-subtracting-a-thread-leaves-open-edges.md Problem section (9 open edges, 59,919 triangles); 0 unmatched in STL, OBJ and glTF at exact, 1 µm and 10 µm after → app drive this session, production build, Chromium 1440x900 and WebKit 820x1180 (caller-reported, 59,660 triangles); cause and closeLeftoverLoops → TODO/done/core-091 Shipped section and the watertight.js diff
+**To Add:** none

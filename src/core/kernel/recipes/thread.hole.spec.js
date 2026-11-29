@@ -111,15 +111,17 @@ describe('fit proof: a rod against the hole made from the same params', () => {
   })
 })
 
-// A KNOWN LIMIT, measured 2026-11-28, stated here so these passing cases are not read as a
-// guarantee. The thread solids are closed (every swept setting: 7 704 rod/hole/nut builds, every
-// table size and option). A user's **Subtract** of one from a block is `@jscad/modeling`'s BSP
-// boolean, which re-splits the twisted surface; after the export's T-junction repair, 21 of 80
-// swept block-minus-thread settings (M4-M20, every profile and hand, rod and hole, block 2d + 4
-// square and L − 2 tall) still had 3-94 open edges — e.g. an M6 ISO right-hand hole 12 mm long
-// through a 16 × 16 × 10 block (9). The same family of failure `docs/decisions/gears.md`
-// records for core-045/047/048/062. The settings below are ones that close; a fix belongs to the
-// boolean, not to the thread (reported to the caller, not hidden).
+// The thread solids are closed (every swept setting: 7 704 rod/hole/nut builds, every table size
+// and option). A user's **Subtract** of one from a block is `@jscad/modeling`'s BSP boolean, which
+// re-splits the block's caps by the cutter's thin triangles and now and then gets a cap fragment
+// wrong: measured 2026-11-28, 21 of 80 swept block-minus-thread settings (M4-M20, every profile
+// and hand, rod and hole, block 2d + 4 square and L − 2 tall) exported 3-94 open edges, e.g. an M6
+// ISO right-hand hole 12 mm long through a 16 × 16 × 10 block (9). Since core-091 (2026-11-29) the
+// export's repair closes them (watertight.js's closeLeftoverLoops): every one of the 80, and the
+// three cuts the app's own parts met, reads 0 open edges with its box unchanged. Those cases are
+// `../watertightThreadCut.spec.js`, the whole sweep `bench/thread-cut-sweep.mjs`. What it leaves:
+// at a reader's coarser weld (1 µm, 10 µm) some cuts still fold a few sides, most of them never
+// open in the file. The settings below are the ones this spec has always run.
 describe('subtract from a block, through the export path', () => {
   /**
    * @param {string} op

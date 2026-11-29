@@ -104,11 +104,4 @@ enough to rebuild and export slowly (over 200,000 triangles).
 
 History shows each thread's size, such as `Threaded rod 1 · M8×1.25 · 25 mm`.
 
-## One thing to check before printing
-
-Some bodies with a thread cut into them export with a few **open edges**, which a slicer
-reports as a broken or non-manifold mesh. WarpCad does not warn you about this yet. If your
-slicer does, change the cutter's **Clearance** by `0.05` mm, or move it a millimetre or two
-along its axis, then export again. A lone rod, nut or cutter exports closed.
-
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

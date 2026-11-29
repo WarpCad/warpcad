@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 140 now (Q16-Q158; Q94-Q158 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 141 now (Q16-Q159; Q94-Q159 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 21 | 69 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 7 | 48 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 11 + 7 | ~53 + 25 + 15 min | Gate 1 follow-ups, file types, Live MCP |
@@ -85,6 +85,22 @@ All five answered 2026-11-17 (see **Answered**). New ones go here.
 The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in 7 groups (`### Q-group:`), each with the recommendation first. Each group offers **Accept all recommendations**.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q159 · Close the thread-cut export fix with slicer warnings left on some small threads (core-091)?
+
+**Question:** A block minus a thread now exports with no open edges. CuraEngine still logs "overlapping faces" on 16 of 83 test cuts, mostly M4 and M6, as it did before. Assumed that closes this task, with the docs' open-edge workaround removed and the warnings filed as `core-096`. Keep that?
+
+**Background:** All 83 sliced, and none logs "disconnected faces" (before the fix, 28 had one warning or the other). One setting, the M4 square-profile rod, also keeps one edge shared by four triangles in the STL. Whether Cura's window shows the warning has not been checked.
+
+**Options:**
+- **Keep (Recommended): the open edges are fixed, and `core-096` carries the rest.**
+- **Add a docs note that small thread cuts can still draw a slicer warning.**
+- **Explain more**
+- **Defer:** it stays as assumed.
+
+**If deferred:** it stays as assumed.
+
+**Answer:** question
 
 #### Q158 · Should the Assistant be able to change every listed setting, not only a gear's (ai-054)?
 
