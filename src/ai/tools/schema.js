@@ -63,7 +63,7 @@
  */
 
 import { labelForParam } from '../../core/inspector.js'
-import { paramOptions, registry as kernelRegistry } from '../../core/kernel/registry.js'
+import { addableParamsOf, paramOptions, registry as kernelRegistry } from '../../core/kernel/registry.js'
 import { EXTRUSION_DEFAULTS, EXTRUSION_METHODS, MAX_POLYLINE_POINTS, MAX_PROFILES_PER_SLICE, MAX_SLICES, PROFILE_KINDS, PROFILE_ROLES } from '../../sketch/profile.js'
 import { CURVE_KINDS } from '../../sketch/curves.js'
 
@@ -585,6 +585,11 @@ export function paramsSchemaFor(op, ops = kernelRegistry) {
       type: 'number',
       description: `${unitSentence(key, declared)}${fallback === undefined ? '' : ` Default ${fallback}.`}`,
     }
+  }
+  // A setting the op's schema lists only once a record has it (a spur gear's relief groove) is
+  // offered here too: this is how a model learns it exists (`TODO/ai-054`).
+  if (kernelRegistry[op] === entry) {
+    for (const [key, description] of Object.entries(addableParamsOf(op))) properties[key] = { type: 'number', description }
   }
   return { schema: objectSchema(properties), defaults, source: 'defaults' }
 }

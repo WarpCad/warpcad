@@ -529,6 +529,33 @@ Accepted as flakes for `ui-077` (`TODO/done/ui-077-show-version-in-header.md`). 
 
 **Steps taken to resolve:** timed `close()` with a temporary probe (removed), replaced it with the bounded close, reran the spec on nine projects at 7 workers (36 of 36 in 26.6 s, against 31 s before).
 
+### 2026-11-28 — The `ai-scripted` conflict test fails when the scripted turn beats the test's drag
+
+**What happened:**
+
+`E2E_DEV=1` run of `e2e/ai-scripted.e2e.js` (during `ai-054`): *the user moves the cube first, the Assistant fillets it*
+failed on `chromium-tablet`, `merge-banner-text` not found, with **Undo: Move Cube 1** on screen. The same test then passed
+16 of 16 run alone (`--repeat-each=16 --workers=1`).
+
+**Why it happened:**
+
+The transcript `edit-while-working-conflict.json` gives its turn about 0.3 s (`delayMs` 200 and 120). The test sends the
+prompt, closes the panel and only then drags the gizmo. With the machine busy, the turn lands before the drag does: the
+fillet applies to the unmoved cube, the move follows it, nothing conflicts and there is no banner. Confirmed by making a copy
+of the spec wait for `ai-working-chip` to hide before dragging: same error, same page state, first try.
+
+**Fix / Prevention:**
+
+Filed as `testing-049`. A test of "an edit made during a turn" has to hold the turn open until the edit is in, not hope the
+edit is faster. A failure here with no banner at all is this race; a banner naming the wrong step is the replica-id tie
+(`OWNER.md` Q45).
+
+**Steps taken to resolve:**
+
+1. Read the failing run's `test-results/*/error-context.md`: the move was the newest step and there was no banner.
+2. Repeated the one test on the same project, alone: 16 of 16 passed.
+3. Forced the suspected order in a temporary spec copy: reproduced exactly. Removed the copy.
+
 <!-- Template for new entries:
 
 ### YYYY-MM-DD — [Short title describing the discovery]

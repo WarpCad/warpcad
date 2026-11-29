@@ -126,3 +126,110 @@ describe('set_params', () => {
     expect(result.edited.part).toBe(name)
   })
 })
+
+/** `TODO/ai-054`: the settings a gear's Inspector offers that its record omits. */
+describe('set_params on settings a record omits', () => {
+  /**
+   * One body of `op`, dropped from the Library with nothing changed.
+   *
+   * @param {string} op
+   * @returns {{ document: import('../../core/document.js').WarpDocument, id: string }}
+   */
+  function dropped(op) {
+    const document = createDocument()
+    const made = run(document, 'create', { op, positionMm: [0, 0, 0], params: {} })
+    expect(made.error).toBeUndefined()
+    return { document, id: document.bodies()[0].id }
+  }
+
+  /**
+   * @param {import('../../core/document.js').WarpDocument} document
+   * @param {string} id
+   * @param {Record<string, any>} changes
+   * @returns {any}
+   */
+  const set = (document, id, changes) =>
+    run(document, 'set_params', { id, params: Object.entries(changes).map(([name, value]) => ({ name, value })) })
+
+  /**
+   * @param {import('../../core/document.js').WarpDocument} document
+   * @param {string} id
+   * @returns {Record<string, any>}
+   */
+  const paramsOf = (document, id) => run(document, 'describe_body', { id }).params
+
+  it('turns a dropped spur gear into a grooved herringbone, one setting at a time', () => {
+    const { document, id } = dropped('gear.spur')
+    for (const change of [{ herringbone: true }, { handedness: 'left' }, { grooveMm: 2 }]) {
+      expect(set(document, id, change).error, Object.keys(change)[0]).toBeUndefined()
+    }
+    expect(paramsOf(document, id)).toMatchObject({ herringbone: true, handedness: 'left', grooveMm: 2 })
+  })
+
+  it('creates a grooved herringbone outright', () => {
+    const document = createDocument()
+    const made = run(document, 'create', { op: 'gear.spur', positionMm: [0, 0, 0], params: { herringbone: true, grooveMm: 2 } })
+    expect(made.error).toBeUndefined()
+    expect(paramsOf(document, document.bodies()[0].id)).toMatchObject({ herringbone: true, grooveMm: 2 })
+  })
+
+  it('takes the herringbone and its groove in one call', () => {
+    const { document, id } = dropped('gear.spur')
+    expect(set(document, id, { grooveMm: 2, herringbone: true }).error).toBeUndefined()
+    expect(paramsOf(document, id)).toMatchObject({ herringbone: true, grooveMm: 2 })
+  })
+
+  it('removes the groove when herringbone is switched off, as the Inspector does', () => {
+    const { document, id } = dropped('gear.spur')
+    set(document, id, { herringbone: true, grooveMm: 2 })
+    expect(set(document, id, { herringbone: false }).error).toBeUndefined()
+    expect(paramsOf(document, id).herringbone).toBe(false)
+    expect(paramsOf(document, id)).not.toHaveProperty('grooveMm')
+  })
+
+  it('refuses a groove without a herringbone, saying what to set, and changes nothing', () => {
+    const { document, id } = dropped('gear.spur')
+    const before = JSON.stringify(document.entries)
+    expect(set(document, id, { grooveMm: 2 }).error).toMatch(/set herringbone: true/)
+    expect(set(document, id, { herringbone: false, grooveMm: 2 }).error).toMatch(/set herringbone: true/)
+    expect(JSON.stringify(document.entries)).toBe(before)
+  })
+
+  it('refuses a groove too narrow or too wide, and a hand that is not one, and changes nothing', () => {
+    const { document, id } = dropped('gear.spur')
+    set(document, id, { herringbone: true })
+    const before = JSON.stringify(document.entries)
+    expect(set(document, id, { grooveMm: 0 }).error).toMatch(/grooveMm/)
+    expect(set(document, id, { grooveMm: 4 }).error).toMatch(/less than half/)
+    expect(set(document, id, { handedness: 'up' }).error).toMatch(/not one of/)
+    expect(JSON.stringify(document.entries)).toBe(before)
+  })
+
+  it('lets a ring gear turn herringbone but never take a groove', () => {
+    const { document, id } = dropped('gear.ring')
+    expect(set(document, id, { herringbone: true }).error).toBeUndefined()
+    const result = set(document, id, { grooveMm: 2 })
+    expect(result.error).toMatch(/no parameter "grooveMm"/)
+    expect(result.error).toMatch(/herringbone/)
+  })
+
+  it('reaches a thread’s own pitch, and the size follows as Custom', () => {
+    const { document, id } = dropped('thread.rod')
+    expect(set(document, id, { pitchMm: 1.25 }).error).toBeUndefined()
+    expect(paramsOf(document, id)).toMatchObject({ size: 'custom', pitchMm: 1.25 })
+  })
+
+  it('still changes a screw’s clear length, which only a record that has one lists', () => {
+    const document = createDocument()
+    document.append({ id: 'screw-1', op: 'hardware.screw', name: 'Screw 1', params: { spec: 'm4', length: 10, clearLength: 5 } }, LOCAL)
+    expect(set(document, 'screw-1', { clearLength: 8 }).error).toBeUndefined()
+    expect(paramsOf(document, 'screw-1').clearLength).toBe(8)
+    expect(set(document, 'screw-1', { clearLength: -1 }).error).toMatch(/clearLength/)
+  })
+
+  it('rounds a dropped cube’s corners', () => {
+    const { document, id } = dropped('primitive.cuboid')
+    expect(set(document, id, { roundRadius: 2 }).error).toBeUndefined()
+    expect(paramsOf(document, id).roundRadius).toBe(2)
+  })
+})

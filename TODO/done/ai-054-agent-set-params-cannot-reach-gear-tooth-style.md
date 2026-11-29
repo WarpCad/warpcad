@@ -5,8 +5,15 @@ kind: finding
 priority: medium
 model: sonnet
 depends: []
-status: open
+status: done
 ---
+
+**What shipped (2026-11-28), wider than proposed.** `set_params` counts every op's described settings, not only a gear's, so a
+thread's pitch and a cube's corner radius work too. Recipes now go through `compositeParamEditRecord`, the Inspector's path, so
+a recipe's own rules run (herringbone off removes the groove; a custom pitch makes the thread size **Custom**). `create` and
+`list_ops` offer `grooveMm` as well: with `set_params` alone, a real Claude Code client concluded there was no groove setting
+and cut one with a tube. A screw's carried `clearLength` is now described, so the new path (and the Inspector) can change it.
+Shaft & hub features are still out of reach (`ai-055`). Filed on the way: `core-093`, `testing-049`.
 
 ## Problem
 

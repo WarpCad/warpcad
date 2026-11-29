@@ -54,6 +54,21 @@ export const GEAR_STRUCTURED_PARAMS = Object.freeze({
 })
 
 /**
+ * The params that may be **added** to a record though its schema lists them only once the
+ * record has them: a herringbone spur gear's relief groove (TODO/core-062). Each says what it
+ * is, which is how a model learns it exists (TODO/ai-054). The recipe refuses one on a gear
+ * that is not a herringbone, saying what to set.
+ *
+ * @type {Readonly<Record<string, Readonly<Record<string, string>>>>}
+ */
+export const GEAR_ADDABLE_PARAMS = Object.freeze({
+  'gear.spur': Object.freeze({
+    grooveMm:
+      'Width of a relief groove round the middle of a herringbone gear, in millimetres. Needs herringbone true, and less than half of thicknessMm. Leave it out for no groove.',
+  }),
+})
+
+/**
  * @param {Record<string, any>} params
  * @param {string} key
  * @returns {number | undefined} A finite number, else nothing to derive from.

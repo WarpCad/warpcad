@@ -5841,3 +5841,19 @@ Built with Claude Code, reviewed by me.
 **To Add:** none
 
 ---
+
+## 2026-11-29T05:09:16Z — The assistant can now change a placed gear's herringbone and groove (ai-054)
+
+**Post:** WarpCad's built-in AI assistant could create a herringbone gear, but once the gear was placed it could not change its tooth style. Herringbone, handedness and the relief groove were all refused, and so were a thread's pitch and a cube's corner radius.
+
+The fix sends those edits through the same path the Inspector uses. Switching herringbone off removes the groove, and a custom thread pitch sets the size to Custom instead of leaving it labelled M6. The groove is also listed in the create and list schemas. That listing came out of a trial with Claude Code: the model could not see the groove setting, so it cut a groove with a tube and the gear could no longer be edited.
+
+A gear's shaft and hub features are still out of the assistant's reach, and are filed as their own task. Built with Claude Code, reviewed by me.
+
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #WebGL #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** herringbone, handedness and groove refused on a placed gear, thread pitch and cube corners in the same gap → `TODO/done/ai-054-agent-set-params-cannot-reach-gear-tooth-style.md` Problem section and session report (caller-reported); removal of the groove on herringbone off, custom pitch giving size Custom → `params.spec.js` diff; groove in create and list schemas → `schema.js` and `registry.js` diffs, `schema.spec.js` new case; tube-subtract cut and destroyed gear → real Claude Code drive this session (caller-reported); shaft and hub still unreachable → `TODO/FIND-ai-055`
+**To Add:** none
+
+---

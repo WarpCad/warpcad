@@ -852,6 +852,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
+| ✅ `ai-054` | `set_params` changes every setting a shape’s description lists, including a placed gear’s herringbone, hand and relief groove (`create` and `list_ops` offer `grooveMm` too); recipes are edited by the Inspector’s own path; filed `ai-055`, `core-093`, `testing-049` | Finding | `core-062` | none |
 | ✅ `core-088` | A gear pair, bevel pair, worm pair or planetary set exports one closed shell per part in one file (the recipe declares its parts separate), instead of a union that left open edges and fused a planetary set's planets to its ring; every other group still exports combined | Finding | — | 11 |
 | ✅ `core-089` | A merged, holed or drilled gear set exports closed: a corner on the bounding box can now be welded, and a set’s parts stay separate shells where nothing overlaps them | Finding | `core-088` | 11 |
 | ✅ `ui-164` | **Show** on a merge banner now leaves the conflicted History row, its red chip, its reason and **Suppress** on screen: the row's scroll-into-view watcher (`ui-155`) also runs on mount, so a row that mounts already selected is scrolled to with `block: 'nearest'`. | Finding | — | `e2e/merge-file.e2e.js` asserts the four boxes lie inside `window.innerHeight` after **Show** (RED laptop and tablet, GREEN on all nine), `TimelineRowScroll.spec.js` covers mount-selected and select-later; scenarios 22 and 23 PASS by spec |
@@ -1616,5 +1617,6 @@ convention going forward.
 | `ui-080` | 2026-11-29 02:54 | ~46m (Sonnet; added `thread.pair`; rewrote Q151, filed Q156; pairs firefox-laptop + webkit-phone and chromium-phone + webkit-tablet green, `threads.e2e.js` on all nine) |
 | `ai-052` | 2026-11-29 03:14 | ~15m (Sonnet; baseline from the stored run; amended decision 4, filed Q157; pair chromium-tablet + webkit-laptop red only on the `import-3mf` timing test, `testing-048`; `ai-scripted` 27 passed under `E2E_DEV=1`) |
 | `ai-053` | 2026-11-29 04:13 | ~18m (Sonnet; pair chromium-tablet + webkit-laptop run twice, red both times only on the `import-3mf` timing test on webkit-laptop, `testing-048`; `ai-scripted` 18 passed, 2 production-only skipped, under `E2E_DEV=1`) |
+| `ai-054` | 2026-11-29 05:01 | ~26m (Sonnet; a real Claude Code drive showed `grooveMm` was undiscoverable, so `create` takes it too; pair chromium-tablet + webkit-laptop red only on the `import-3mf` timing test, `testing-048`; one `ai-scripted` test failed under load, a test race filed `testing-049`) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

@@ -224,6 +224,19 @@ describe('paramsSchemaFor — op params as JSON Schema, derived from the registr
     expect(rod.starts?.description).toBe('Starts, a whole number. Default 1.')
   })
 
+  // A model learns a setting exists from this schema (`list_ops`), so one it can only add to a
+  // placed gear still has to be here.
+  it('offers a spur gear’s relief groove, saying what it needs, and no other gear’s (TODO/ai-054)', () => {
+    const groove = (paramsSchemaFor('gear.spur').schema.properties ?? {}).grooveMm
+    expect(groove?.type).toBe('number')
+    expect(groove?.description).toMatch(/relief groove/i)
+    expect(groove?.description).toMatch(/herringbone true/)
+    expect(groove?.description).toMatch(/millimetres/)
+    for (const op of ['gear.ring', 'gear.pair', 'gear.planetary', 'gear.wormWheel']) {
+      expect(paramsSchemaFor(op).schema.properties, op).not.toHaveProperty('grooveMm')
+    }
+  })
+
   it('keeps millimetres for a number whose op describes no schema (TODO/ai-053)', () => {
     const cylinder = paramsSchemaFor('primitive.cylinder').schema.properties ?? {}
     expect(cylinder.diameter?.description).toBe('Diameter, in millimetres.')

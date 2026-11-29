@@ -156,8 +156,21 @@ A **relief groove** is a gap round the middle of a herringbone gear, where the t
 meet. It cuts the teeth down to the root diameter, giving a cutter somewhere to run out and
 sparing you a perfect seam at the point of the V.
 
-There is no button that adds a groove. You add one to the saved project file, and then change it
-in the Inspector. To give a 24-tooth, 10 mm thick herringbone gear a 2 mm groove:
+There is no button that adds a groove. Ask the [Assistant](./ai-partner.md) for one, or add it to
+the saved project file. Once a gear has one, you change it in the Inspector.
+
+To have the Assistant give a gear a 2 mm groove:
+
+1. Place a **Spur gear** and set **Thickness** to `10` in the **Inspector**. Leave it selected.
+2. Open the **Assistant** and tap **Ask about Spur gear 24T 1**. After the reference it adds, type:
+   *make it a herringbone with a 25° helix and a 2 mm relief groove*, and send.
+3. The gear turns herringbone, with a 2 mm gap centred halfway up. Tap **Undo AI turn** to take it
+   back.
+
+An [MCP client](./mcp.md) does the same with `set_params`, naming `herringbone`, `helixAngleDeg`
+and `grooveMm`.
+
+To add the groove by hand to a 24-tooth, 10 mm thick herringbone gear:
 
 1. Place a **Spur gear**, set **Thickness** to `10`, **Helix angle** to `25` and **Herringbone**
    to **Yes**.

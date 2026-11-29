@@ -4004,3 +4004,14 @@ Built with Claude Code, reviewed by me.
 **To Add:** none
 
 ---
+
+## 2026-11-29T05:09:16Z — The assistant can now change a placed gear's herringbone and groove (ai-054)
+
+**Post:** WarpCad's assistant could make a herringbone gear, but not turn a placed gear into one. Now tooth style, hand and relief groove change in place, as do a thread's pitch and a cube's corner radius. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](https://github.com/WarpCad/warpcad)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** could make a herringbone gear but not turn a placed one into one → `TODO/done/ai-054-agent-set-params-cannot-reach-gear-tooth-style.md` Problem section; tooth style, hand, groove, thread pitch and corner radius change in place → `src/ai/tools/params.spec.js` tests, green in this session's full unit run
+**To Add:** none
+
+---

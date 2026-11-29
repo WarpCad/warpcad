@@ -4,9 +4,11 @@
  * part of a group — what typing in the Inspector's Parameters section does.
  *
  * Without it, resizing a body meant defining a variable and `bind_param`, or building a new
- * step. This goes through the Inspector's own core path, `paramEditRecord` then
+ * step. This goes through the Inspector's own core path (`compositeParamEditRecord` for a
+ * recipe such as a gear or a thread, `paramEditRecord` for anything else) then
  * `document.reviseRecords`, so the creation record is swapped in place and every later step
- * (a snap, a fillet, a colour) re-folds against the new solid. Four refusals, each in words a
+ * (a snap, a fillet, a colour) re-folds against the new solid. A recipe's own rules come with
+ * that path: switching a gear's herringbone off removes its relief groove (`TODO/ai-054`). Four refusals, each in words a
  * model can act on, and none writes anything:
  *
  * - a parameter the body does not have (the message lists the ones it has);
@@ -20,9 +22,8 @@
 import { composeIntent } from '../../core/intent.js'
 import { ReplayRejection } from '../../core/document.js'
 import { impactOf } from '../../core/dependents.js'
-import { registry as kernelRegistry } from '../../core/kernel/registry.js'
-import { normalizedParams } from '../../core/kernel/registry.js'
-import { RESERVED_PARAMS, canEditParams, paramEditRecord, partParamEditRecord } from '../../core/paramEdit.js'
+import { addableParamsOf, lookupEntry, normalizedParams, paramOptions, registry as kernelRegistry } from '../../core/kernel/registry.js'
+import { RESERVED_PARAMS, canEditParams, compositeParamEditRecord, paramEditRecord, partParamEditRecord } from '../../core/paramEdit.js'
 import { isBinding } from '../../core/variables.js'
 import { assertWriteOrigin } from './limits.js'
 import { findBody, findStep, sceneSummary } from './read.js'
@@ -48,15 +49,21 @@ function boundVariableOf(value) {
 }
 
 /**
- * The parameter names a record of `op` has: what it holds now, and what a fresh one of the op
- * is created with.
+ * The parameter names a record of `op` has: what it holds now, what a fresh one of the op is
+ * created with, and what the op's schema describes, which a record may omit and the recipe
+ * defaults (a gear's herringbone, a thread's pitch).
  *
  * @param {import('../../core/kernel/registry.js').OpRecord} record
  * @returns {string[]}
  */
 function parameterNamesOf(record) {
-  const names = new Set(Object.keys(normalizedParams(record.op, record.params ?? {})))
-  for (const key of Object.keys(kernelRegistry[record.op]?.ui?.defaults ?? {})) names.add(key)
+  const params = normalizedParams(record.op, record.params ?? {})
+  const names = new Set([
+    ...Object.keys(params),
+    ...Object.keys(kernelRegistry[record.op]?.ui?.defaults ?? {}),
+    ...Object.keys(paramOptions(record.op, params)),
+    ...Object.keys(addableParamsOf(record.op)),
+  ])
   for (const key of RESERVED_PARAMS) names.delete(key)
   return [...names].sort()
 }
@@ -141,7 +148,9 @@ export function createSetParamsTool() {
       }
 
       try {
-        const record = part === undefined ? paramEditRecord(document, rootId, changes) : partParamEditRecord(document, id, part, changes)
+        // A part is only ever a primitive (`partParamEditability`), so a recipe is a whole body.
+        const editBody = lookupEntry(target.op)?.kind === 'composite' ? compositeParamEditRecord : paramEditRecord
+        const record = part === undefined ? editBody(document, rootId, changes) : partParamEditRecord(document, id, part, changes)
         if (record === null) return { edited: { id, ...(part === undefined ? {} : { part }), params: changes, unchanged: true }, scene: sceneSummary(document) }
         const revision = [{ id: /** @type {string} */ (record.id), record }]
         const { breakages } = impactOf(document, revision, { editedRootId: rootId })

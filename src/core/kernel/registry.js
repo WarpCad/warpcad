@@ -103,7 +103,7 @@ import { nut as threadNut } from './recipes/thread.nut.js'
 import { THREAD_PAIR_DRILL_PARTS, pair as threadPair } from './recipes/thread.pair.js'
 import { buildThread } from './thread.js'
 import { GearAliasError } from '../gear/aliases.js'
-import { GEAR_OPS, GEAR_STRUCTURED_PARAMS, GEAR_UI, canonicalGearParams, gearParamSchema, reconcileGearEdit } from '../gear/catalogue.js'
+import { GEAR_ADDABLE_PARAMS, GEAR_OPS, GEAR_STRUCTURED_PARAMS, GEAR_UI, canonicalGearParams, gearParamSchema, reconcileGearEdit } from '../gear/catalogue.js'
 import { THREAD_OPS, THREAD_UI, normalizeThreadParams, reconcileThreadEdit, threadParamSchema } from '../thread/catalogue.js'
 import { bevelConeDimensions, bevelProfile } from '../gear/bevel.js'
 import { GearParameterError, gearDimensions } from '../gear/dimensions.js'
@@ -3220,13 +3220,15 @@ const PARAM_SCHEMAS = Object.freeze({
   'hardware.bearing': {
     params: (_params, tables) => ({ spec: enumParam('Spec', keyOptions(tables.bearingSpecs)) }),
   },
-  // `clearLength` is optional and absent by default, so it stays out of the schema: a
-  // schema param with no value would be an editable field the recipe never asked for.
+  // `clearLength` is optional and absent by default, so it is described only once a record
+  // carries it: a schema param with no value would be an editable field the recipe never
+  // asked for.
   'hardware.screw': {
-    params: (_params, tables) => ({
+    params: (params, tables) => ({
       spec: enumParam('Spec', keyOptions(tables.screwSpecs)),
       head: enumParam('Head', Object.freeze(SCREW_HEADS.map((head) => Object.freeze({ value: head, label: head })))),
       length: mmParam('Length'),
+      ...(params.clearLength === undefined ? {} : { clearLength: mmParam('Clear length') }),
     }),
   },
   // TODO/ui-057: every gear's fields, from the catalogue. A record spelled in V1's names (or
@@ -3327,6 +3329,17 @@ function runtimeParamSchema(op) {
  */
 export function structuredParamsOf(op) {
   return Object.hasOwn(GEAR_STRUCTURED_PARAMS, op) ? GEAR_STRUCTURED_PARAMS[op] : Object.freeze([])
+}
+
+/**
+ * The number params that may be added before the record, and so {@link paramOptions}, lists
+ * them: a spur gear's relief groove (`TODO/ai-054`).
+ *
+ * @param {string} op
+ * @returns {Readonly<Record<string, string>>} Each param's name to its description.
+ */
+export function addableParamsOf(op) {
+  return Object.hasOwn(GEAR_ADDABLE_PARAMS, op) ? GEAR_ADDABLE_PARAMS[op] : Object.freeze({})
 }
 
 /**

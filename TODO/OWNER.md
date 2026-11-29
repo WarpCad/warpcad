@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 139 now (Q16-Q157; Q94-Q157 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 140 now (Q16-Q158; Q94-Q158 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 21 | 69 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 7 | 48 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 11 + 7 | ~53 + 25 + 15 min | Gate 1 follow-ups, file types, Live MCP |
@@ -85,6 +85,22 @@ All five answered 2026-11-17 (see **Answered**). New ones go here.
 The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in 7 groups (`### Q-group:`), each with the recommendation first. Each group offers **Accept all recommendations**.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q158 · Should the Assistant be able to change every listed setting, not only a gear's (ai-054)?
+
+**Question:** The Assistant and MCP clients could not change settings a shape was placed without. The task asked for gears only. Assumed the same fix should cover every shape: a thread's pitch or hand, a cube's corner radius, a Raspberry Pi's clearance. Keep that?
+
+**Background:** These are settings the Inspector already offers. An edit goes through the Inspector's own checks, so a value it would refuse is refused. A new Assistant turn can still be undone with **Undo AI turn**.
+
+**Options:**
+- **Keep every shape (Recommended): the Assistant can change what you can change in the Inspector.**
+- **Gears only: threads, cubes and the rest refuse again.**
+- **Explain more**
+- **Defer:** it stays on every shape.
+
+**If deferred:** it stays on every shape.
+
+**Answer:** question
 
 #### Q157 · Keep strict tool schemas off for the Assistant (ai-052)?
 
@@ -234,10 +250,10 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **Question:** A herringbone spur gear can now have a relief groove, a gap round the middle where the two sets of teeth meet. No button adds one: you add `grooveMm` to the gear's line in the saved project file, and the Inspector then shows **Groove width**. Assumed that is enough for now; keep it?
 
-**Background:** The task was written as kernel only. `docs/gears.md` gives the file steps. `ai-054` (filed) would let the Assistant add a groove to a placed gear. A field that is always there on a herringbone would need a "none" value, since a groove of 0 is refused today.
+**Background:** The task was written as kernel only. `docs/gears.md` gives the file steps. Since `ai-054` (2026-11-28) the Assistant and MCP clients can add a groove to a placed gear. A field that is always there on a herringbone would need a "none" value, since a groove of 0 is refused today.
 
 **Options:**
-- **Keep it file-only (Recommended): plus the Assistant once ai-054 runs.**
+- **Keep it as it is (Recommended): the project file, the Assistant or MCP.**
 - **Add an Inspector field: a small task, shown on every herringbone spur gear.**
 - **Explain more**
 - **Defer:** it stays file-only.
