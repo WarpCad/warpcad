@@ -11,7 +11,7 @@ describe('OPERATION_GROUPS (TODO/ui-082)', () => {
   it('is the hand-written table: Combine, Arrange, Shape, in that order, with their members', () => {
     expect(OPERATION_GROUPS.map((group) => [group.id, group.label, [...group.members]])).toEqual([
       ['combine', 'Combine', ['union', 'subtract', 'intersect', 'group']],
-      ['arrange', 'Arrange', ['align', 'repeat', 'mirror']],
+      ['arrange', 'Arrange', ['align', 'mesh', 'repeat', 'mirror']],
       ['shape', 'Shape', ['fillet', 'chamfer', 'enlarge', 'fit', 'bisect', 'split']],
     ])
   })
@@ -87,6 +87,8 @@ describe('groupStates (TODO/ui-082)', () => {
     const twoSelected = {}
     for (const key of ['union', 'subtract', 'intersect', 'group', 'align']) twoSelected[key] = { enabled: true, reason: '' }
     twoSelected.repeat = { enabled: false, reason: 'Drill into a part' }
+    // Two solids that are not gears: Mesh (`TODO/ui-058`) stays disabled.
+    twoSelected.mesh = { enabled: false, reason: 'Select two gears' }
     for (const key of ['mirror', 'fillet', 'chamfer', 'enlarge', 'fit', 'bisect', 'split']) {
       twoSelected[key] = { enabled: false, reason: 'Select exactly 1 solid' }
     }

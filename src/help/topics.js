@@ -33,6 +33,7 @@ export const TOPICS = Object.freeze({
   boolean: { page: 'booleans', anchor: 'you-need-at-least-two-shapes-selected', title: 'Union, Subtract and Intersect' },
   group: { page: 'groups', anchor: 'you-need-at-least-two-shapes-selected', title: 'Group' },
   align: { page: 'snap-align', anchor: 'the-popovers-fields', title: 'Align' },
+  mesh: { page: 'gears', anchor: 'meshing-two-gears', title: 'Mesh' },
   mirror: { page: 'mirror', anchor: 'the-two-fields', title: 'Mirror' },
   fillet: { page: 'fillet-chamfer', anchor: 'the-popovers-fields', title: 'Fillet' },
   chamfer: { page: 'fillet-chamfer', anchor: 'the-popovers-fields', title: 'Chamfer' },

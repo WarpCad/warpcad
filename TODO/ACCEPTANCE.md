@@ -80,6 +80,8 @@ just clicked, not both at once).
 
 **Also re-drive**: re-run the closed-finding repros after any panel-layout change: ui-072 (phone Library drag), ui-043 and ui-027 (phone toolbar), ui-015 (tablet toolbar vs gizmo), ui-070 (phone Inspector tab over the Library sheet). Also re-run the ui-072 repro (phone Library drag registers) after any Library sheet or pop-out change (ui-081). Also drive by hand with the Assistant sheets overlaying the viewport at phone width; both bodies stay visible after closing (ai-029).
 
+**Last run**: 2026-11-29 01:55 UTC (`ui-058`, uncommitted tree, production build) — **PASS (by spec)**: `primitive-placement.e2e.js` in the full suite on the pair firefox-tablet + chromium-laptop (1,432 passed, 0 failed, 237 skipped by design). Phone not in this pair; a project with no gear has an unchanged toolbar.
+
 **Last run**: 2026-11-28 22:14 UTC (`core-087`, uncommitted tree, production build) — **PASS (by spec)**: `primitive-placement` green in the rotating pair firefox-tablet + chromium-laptop (the one pair failure is the unrelated `import-3mf` timing test, `testing-048`). Re-driven because `registry.js` changed (`profile.extrudeToApex`).
 **Last run**: 2026-11-28 20:37 UTC (`core-062`, uncommitted tree, production build) — **PASS (by spec)**: `primitive-placement` green in the rotating pair firefox-tablet + chromium-laptop. Re-driven because the extrude op gained the herringbone groove.
 
@@ -1581,6 +1583,8 @@ aligned to the board's mounting holes, not at an arbitrary offset position.
 
 **Also re-drive**: re-drive at 820x1180 and a hand-resized ~720 px window, on WebKit and one other engine (ui-079).
 
+**Last run**: 2026-11-29 01:55 UTC (`ui-058`, uncommitted tree, production build) — **PASS (by spec)**: `snap-placement.e2e.js` and `kit-rpi-library-placement.e2e.js` in the full suite on the pair firefox-tablet + chromium-laptop (1,432 passed, 0 failed, 237 skipped by design).
+
 **Last run**: 2026-11-28 22:14 UTC (`core-087`, uncommitted tree, production build) — **PASS (by spec)**: `snap-placement` and the kit placement specs green in the same pair.
 **Last run**: 2026-11-28 20:37 UTC (`core-062`, uncommitted tree, production build) — **PASS (by spec)**: `snap-placement` and `kit-rpi-library-placement` green in the pair firefox-tablet + chromium-laptop. The ~720 px hand-resized window was not re-driven (no drag or layout change).
 
@@ -2569,6 +2573,8 @@ selection.
 
 **Also re-drive**: with a group selected and one part hidden from the Inspector's Parts list, drill into another part and press **Show all** in the Objects header summary (`1 hidden · Show all`): the breadcrumb must not change (`ui-090`, driven by `testing-019` on 2026-11-14, OK).
 
+**Last run**: 2026-11-29 01:55 UTC (`ui-058`, uncommitted tree, production build) — **PASS (by spec, plus a drive of the new path)**: `group-subpart-selection.e2e.js` in the full suite on the pair firefox-tablet + chromium-laptop (1,432 passed, 0 failed, 237 skipped by design). Hand drive at laptop Chromium: a Gear pair expanded, only **pinion** ticked beside a lone gear, Mesh moved the whole pair so the pinion meshed.
+
 **Last run**: 2026-11-28 22:14 UTC (`core-087`, uncommitted tree, production build) — **PASS (by spec)**: `group-subpart-selection` green in the same pair. Also hand-driven for the change itself (Chromium 1440x900 and WebKit 390x844, a bevel gear with hub, set screw, trapped nut and nut trap: refusals named their reason, no console errors; a close-up showed the D-flat, nut slot and screw hole).
 **Last run**: 2026-11-26 21:50 UTC (`ui-057`, uncommitted tree, production build) — **PASS** (driven, laptop 1440×900, Chromium and WebKit, with a gear): a Spur gear and a Cube grouped; the first click selected *Group 1*, the second drilled into the gear (breadcrumb *Group 1 ▸ Spur gear 24T 1*, 52 mm dimension lines, fields read-only with the History note), Undo restored both. A Cube then cut from the gear followed a History edit from 24 to 32 teeth. The group specs are green in the pair. Not re-driven: the Pi + camera assembly by hand.
 
@@ -2801,6 +2807,8 @@ alone, with no dependency on keyboard or mouse input. Tapping the orientation gi
 snaps the camera to the corresponding standard view.
 
 **Also re-drive**: re-drive touch pinch/orbit at 820 px with the narrower viewport pane (ui-079).
+
+**Last run**: 2026-11-29 01:55 UTC (`ui-058`, uncommitted tree, production build) — **PASS (by spec)**: `viewport-scaffold.e2e.js`, `selection-inspector.e2e.js` and `orientation-tap.e2e.js` in the full suite on the pair firefox-tablet + chromium-laptop (1,432 passed, 0 failed, 237 skipped by design). No navigation control changed; touch-context drives of Mesh at 390x844 WebKit and 820x1180 Chromium selected two gears with **Select** and a box.
 
 **Last run**: 2026-11-26 21:50 UTC (`ui-057`, uncommitted tree, production build) — **PASS** (driven by touch, 820×1180 and 390×844, Chromium, with a gear in the scene): orbit, pan and zoom from the navigation pad, the view cube's Top face (readout -90° az · 90° el), one-finger orbit on the canvas; the gear stayed, no horizontal scroll, no page errors. Navigation specs green in the pair.
 
@@ -3239,6 +3247,8 @@ shows **Download copy** instead — drive whichever your browser shows, and say 
   an explicit **Save to owner/repo** raises it again.
 
 **Also re-drive**: Not yet hand-driven since ui-063 changed Snap/Align operand naming; drive once at the next milestone check (ui-063). Also, for the Objects header summary: hide a part, wait for `Saved`, reload: the Objects header summary reads the same (`1 hidden · Show all`) and **Show all** brings the part back (`ui-090`, driven by `testing-019` on 2026-11-14, OK).
+
+**Last run**: 2026-11-29 01:55 UTC (`ui-058`, uncommitted tree, production build) — **PASS (by spec, plus a drive)**: `save-load-ui.e2e.js` and `gears.e2e.js` in the full suite on the pair firefox-tablet + chromium-laptop (1,432 passed, 0 failed, 237 skipped by design). A meshed project reloaded at laptop Chromium with both bodies at identical positions.
 
 **Last run**: 2026-11-28 UTC (`core-074`, same drive) — **PASS** for steps 3-7 with the thread-rod cut in place of the cube and cylinder: autosaved, reload gave the same body and volume, Download copy wrote the `thread.rod` record, and opening that file after replacing the scene gave the same body and volume. History rows and the hosted half not driven.
 
@@ -4118,6 +4128,8 @@ it earns its own scenario instead of folding into 1 or 13.
 selected; History reads `Mirror <name>`; a mirrored composite keeps only its own parts.
 
 **Also re-drive**: re-drive at 820x1180 and a hand-resized ~720 px window, on WebKit and one other engine (ui-079).
+
+**Last run**: 2026-11-29 01:55 UTC (`ui-058`, uncommitted tree, production build) — **PASS (by spec)**: `mirror-operation.e2e.js` in the full suite on the pair firefox-tablet + chromium-laptop (1,432 passed, 0 failed, 237 skipped by design).
 
 **Last run**: 2026-11-17 UTC (`ui-108` close-out, production build) — **PASS (by spec)**: `mirror-operation` green on all nine projects. Full 3x3 run at the close of `ui-108` (tree `4a3099bf59b6`): 5929 passed, 2033 skipped, 1 failed (`pwa-update`'s drag test timed out in its hook, passed 36 of 36 on its own, filed as `testing-046`; it touches no viewport code).
 **Last run**: 2026-10-23 UTC (`ui-082`, uncommitted tree) — **PASS** at 720x900 (the groups tier) in WebKit and Chromium (real `page.mouse`). Cube and sphere placed; with the sphere selected, **Arrange ▾** then Mirror opened the Mirror popover, axis changed X, Z, Y, commit: 3 bodies (was 2), the copy selected. Undo left 2 bodies. Step 5 (Bolt) not re-driven: the grouping does not change what Mirror runs.

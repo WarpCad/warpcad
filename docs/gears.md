@@ -185,10 +185,79 @@ width**: type `3` to widen it. Setting **Herringbone** to **No** removes the gro
 - Gears mesh when they have the same **Module** and the same **Pressure angle**.
 - **Pressure angle** has one-tap buttons for 14.5°, 20° and 25°, and takes other values from 5°
   to 35°.
-- For two straight gears you placed separately, put their axes (pitch Ø of one + pitch Ø of the
-  other) ÷ 2 apart. A pair, or a worm wheel, reads this out as the **centre distance**.
+- Two gears you placed separately are put together with [**Mesh**](#meshing-two-gears). By hand,
+  two straight gears' axes go (pitch Ø of one + pitch Ø of the other) ÷ 2 apart. A pair, or a
+  worm wheel, reads this out as the **centre distance**.
 - With few teeth the Inspector warns of **undercut**: the tooth roots come out thin. Add teeth or
   raise the pressure angle.
+
+## Meshing two gears
+
+**Mesh** takes two gears that are already in the scene and moves one against the other: the right
+distance apart, with the teeth between each other. The button is **⚙ Mesh** on the Operations
+toolbar, beside **Align**. On a narrow window it is inside **Arrange ▾**. It appears once your
+project has a gear, and stays dimmed, with the hint *Select two gears*, unless exactly two gears
+are selected.
+
+The gear you select **first** stays where it is. The gear you select **second** moves.
+
+### A worked example: a 3 : 1 pair
+
+1. Open the **Library**, unfold **Gears**, and drag **Spur gear** into the 3D view. In the
+   **Inspector**, set **Teeth** to `36` and **Module** to `1.4`.
+2. Drag a second **Spur gear** into the view, anywhere. It starts with the sizes you just set, so
+   the module already matches. Set its **Teeth** to `12`.
+3. Click the 36-tooth gear, then Shift-click the 12-tooth gear. On a touch screen, switch the
+   navigation controls (bottom-left) to **Select** and drag a box round both. A gear keeps the
+   name it was placed with, so here the 36-tooth gear is listed as **Spur gear 24T 1** and the
+   12-tooth gear as **Spur gear 36T 1**.
+4. Tap **⚙ Mesh** on the toolbar. The panel names the gear that will move and the one that stays
+   put, and reads **Centre distance 33.6 mm · Ratio −3 : 1**. If the names are the wrong way
+   round, tap **⇅ Swap**.
+5. Tap the panel's **Mesh** button. The small gear jumps beside the large one, and the panel reads
+   *Meshed — nothing left to move*.
+6. Press **Escape** or tap outside the panel. **Undo** once puts the small gear back where you
+   dropped it.
+
+The ratio is the turns of the moving gear for one turn of the other. A minus sign means they turn
+in opposite directions, as two ordinary gears do. A pinion inside a ring gear has a positive
+ratio.
+
+Mesh does not lock the gears together. Dragging either one afterwards moves it on its own.
+
+### The panel's options
+
+| Option | What it does |
+|---|---|
+| **Backlash** | The play between the teeth, in millimetres. It starts at what the two gears are cut with. A larger number moves their shafts further apart; a smaller one is refused |
+| **Keep direction** | Ticked, the gear slides along the line between the two centres, so it stays on the side you put it. Unticked, it goes to the other gear's +X side (in the YZ plane, the +Y side) |
+| **Align phase** | Ticked, the gear also turns so a tooth meets a space. Unticked, it only moves, and the teeth may collide |
+
+### What Mesh can place
+
+- Straight, helical and herringbone **Spur gears**. A helical pair needs the same helix angle and
+  opposite hands.
+- A pinion inside an **Internal (ring) gear**.
+- A pinion on a **Rack**. A rack has no ratio. **Keep direction** does not apply, and when the
+  rack is the gear that moves, it slides along its own length.
+- One gear of a **Gear pair** or **Planetary gear set**: drill into the set so only that gear is
+  selected. The **whole set** moves with it, and Mesh does not check whether the set's other gears
+  clear the gear you meshed to.
+
+### When Mesh says no
+
+The panel says why, and its **Mesh** button stays dimmed. For example, gears of module 2 and 1.5
+read *Module 2 mm and 1.5 mm differ — gears only mesh with the same module.* Mesh also refuses:
+
+- Bevel gears, worms and worm wheels. Use **Bevel pair** or **Worm pair** from the Library.
+- Shafts that aren't parallel, or a gear tilted so its axis is not along X, Y or Z.
+- Gears at heights where their faces don't overlap.
+- A gear that has since been aligned to another shape, mirrored, or changed with **Enlarge** or
+  **Fit**. Undo that step, or place a new gear. Editing its teeth or module, moving it, rotating
+  it and **Align** to the **World origin** are all fine.
+- Two parts of the same set, which already move together.
+
+A line starting **Check:** is a warning. Mesh still works; test the fit before you rely on it.
 
 ## Shaft and hub
 

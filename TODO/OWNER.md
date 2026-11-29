@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 133 now (Q16-Q151; Q94-Q151 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 137 now (Q16-Q155; Q94-Q155 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 21 | 69 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 7 | 48 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 11 + 7 | ~53 + 25 + 15 min | Gate 1 follow-ups, file types, Live MCP |
@@ -85,6 +85,70 @@ All five answered 2026-11-17 (see **Answered**). New ones go here.
 The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in 7 groups (`### Q-group:`), each with the recommendation first. Each group offers **Accept all recommendations**.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q155 · May the Mesh panel cover the gears on a phone (ui-058)?
+
+**Question:** At phone width the Mesh panel covers the upper half of the 3D view, so the gear that moves is partly hidden until you close it. It uses the same frame as Align and can be dragged aside. Keep it?
+
+**Background:** Driven at 390x844 WebKit: every button is reachable and nothing covers them.
+
+**Options:**
+- **Keep it open (Recommended): same behaviour as Align, with the result readout still on screen.**
+- **Close it after Mesh on a phone: a small change, so the move is seen at once.**
+- **Explain more**
+- **Defer:** the panel stays open.
+
+**If deferred:** the panel stays open.
+
+**Answer:** question
+
+#### Q154 · What should Mesh do with Keep direction unticked (ui-058)?
+
+**Question:** The plan described "off" in words that mean the same as "on". Assumed that unticked puts the moving gear on the +X side of the gear that stays put (the ready-made pair’s layout). Keep that?
+
+**Background:** Ticked, the default, slides the gear along the line between the two centres.
+
+**Options:**
+- **Keep the +X side (Recommended): a predictable place, already documented.**
+- **Remove the checkbox: Mesh always keeps the direction you pushed the gear.**
+- **Explain more**
+- **Defer:** unticked keeps moving to the +X side.
+
+**If deferred:** unticked keeps moving to the +X side.
+
+**Answer:** question
+
+#### Q153 · Is refusing bevel and worm gears in Mesh enough for now (ui-058)?
+
+**Question:** Mesh places spur, helical, ring and rack gears. Assumed it refuses bevels, worms, crossed or tilted shafts, and a gear that has since been aligned to another shape, mirrored or enlarged, saying why. Leave it there?
+
+**Background:** The Library’s Bevel pair and Worm pair already come meshed. Placing separate ones needs work in all three directions at once.
+
+**Options:**
+- **Leave it (Recommended): use the ready-made pairs.**
+- **File a task: Mesh two separately placed bevel gears or a worm and wheel.**
+- **Explain more**
+- **Defer:** Mesh keeps refusing them.
+
+**If deferred:** Mesh keeps refusing them.
+
+**Answer:** question
+
+#### Q152 · Should Mesh be hidden until the project has a gear (ui-058)?
+
+**Question:** The plan asked for a dimmed Mesh button whenever the selection is not two gears. Assumed it is hidden while the project has no gear at all, and dimmed once one exists. Keep that?
+
+**Background:** Most projects have no gear, and the phone toolbar has little room.
+
+**Options:**
+- **Keep it hidden (Recommended): no extra button for projects without gears.**
+- **Always show it dimmed: easier to discover.**
+- **Explain more**
+- **Defer:** it stays hidden until there is a gear.
+
+**If deferred:** it stays hidden until there is a gear.
+
+**Answer:** question
 
 #### Q151 · Should the thread export fix run in the queue now (core-091)?
 
@@ -264,7 +328,7 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 #### Q140 · Should the rest of the gear work come off the deferred list (ui-057)?
 
-**Question:** You asked for ui-057, so gears are now in the Library; you later asked for planetary sets (core-049), which are built. Assumed everything else gear-related stays parked: the Mesh operation (ui-058), gear docs pictures and porting guide (docs-021), the gear train scenario (testing-002), the herringbone groove (core-062) and bevel hubs (core-087). (core-062 and core-087 have since been run by id and are built.) Keep the rest parked?
+**Question:** You asked for ui-057, so gears are now in the Library; you later asked for planetary sets (core-049), which are built. Assumed everything else gear-related stays parked: the Mesh operation (ui-058), gear docs pictures and porting guide (docs-021), the gear train scenario (testing-002), the herringbone groove (core-062) and bevel hubs (core-087). (core-062, core-087 and ui-058 have since been run by id and are built.) Keep the rest parked?
 
 **Background:** Screws, threads and gears were deferred on 2026-11-07. `ui-058`, `testing-002` and `docs-021` were waiting on `ui-057`.
 

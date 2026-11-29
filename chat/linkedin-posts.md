@@ -5776,3 +5776,18 @@ A follow-up will point the app's STEP refusal and the import docs at npx @warpca
 **To Add:** none
 
 ---
+## 2026-11-29T01:55:46Z — WarpCad meshes two gears from the Operations toolbar
+
+**Post:** WarpCad's Operations toolbar now has a Mesh button. Select two gears and it moves the second one into mesh with the first, at the centre distance the pair needs and with the teeth in phase. It works from each gear's settings and the record of how it was moved, not from measuring the 3D shape.
+
+The move is one step, so one Undo puts the gear back where it was dropped. Pairs that cannot mesh get a message instead of a silent move: bevel gears, worms, shafts that are not parallel, and gears that have since been aligned to another shape, mirrored or enlarged. Mesh does not lock the pair, so dragging a meshed gear moves it alone.
+
+I ran the documented example on a production build: a 36-tooth gear and a 12-tooth gear. The panel read a 33.6 mm centre distance and a ratio of −3 : 1, and Undo returned the small gear to where it was dropped. That run covered laptop Chromium, tablet Chromium, a phone-width WebKit window and a narrow Firefox window. Built with Claude Code, reviewed by me.
+**Links:** [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #WebGL #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** Mesh beside Align, shown once a gear exists → `OperationsToolbar.vue` diff; centre distance and tooth phase from each gear's params, one record → `meshOperation.js` header; one Undo restores → hand drive, production build, this session (caller-reported); bevel, worm, non-parallel shafts, aligned to another shape, mirrored or enlarged refused → `meshOperation.js` NOT_YET table and refuse messages; no lock, drag moves alone → `meshOperation.js` header ("There is no lock") and `docs/gears.md` "Mesh does not lock"; 33.6 mm = (36 + 12) × 1.4 ÷ 2, ratio −3 : 1 → hand drive reading (caller-reported) and the module arithmetic; laptop Chromium 1440×900, tablet Chromium 820×1180, phone WebKit 390×844, narrow Firefox 700×900 → hand drive record (caller-reported)
+**To Add:** none
+
+---
+

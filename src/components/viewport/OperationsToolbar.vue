@@ -312,10 +312,12 @@ import HelpButton from '../controls/HelpButton.vue'
 import BasePopover from '../layout/BasePopover.vue'
 import NumberField from '../controls/NumberField.vue'
 import AlignPopover from './AlignPopover.vue'
+import MeshPopover from '../features/MeshPopover.vue'
 import GroupMergePopover from './GroupMergePopover.vue'
 import OperationsGroupPopover from './OperationsGroupPopover.vue'
 
 import { operandsHaveParts } from '../../core/groupMerge.js'
+import { MESH_DISABLED_HINT, isGearOp } from '../../core/gear/meshOperation.js'
 import { bisectParams, booleanRecord, groupRecord, inPlaceRecord, mirrorRecord, operandFromSelection } from '../../core/operationRecords.js'
 import { OPERATION_GROUPS, groupStates } from '../../core/operationGroups.js'
 import { useOutsideClick } from '../../composables/useOutsideClick.js'
@@ -570,6 +572,39 @@ function alignTitle() {
   return alignDisabled.value ? ALIGN_DISABLED_HINT : `${ALIGN_OPERATION.label} — ${ALIGN_OPERATION.hint}`
 }
 
+// --- Mesh (TODO/ui-058) -----------------------------------------------------
+
+/**
+ * **Mesh**, beside Align: the second-picked gear moves onto the first-picked one's mesh
+ * position. Its popover, `features/MeshPopover.vue`, says why a pair cannot mesh; the record
+ * is `core/gear/meshOperation.js`'s.
+ */
+const MESH_OPERATION = Object.freeze({
+  op: 'mesh',
+  label: 'Mesh',
+  // U+2699 with the text-presentation selector, so no platform draws it as an emoji.
+  glyph: '⚙︎',
+  hint: 'Move the second-picked gear to mesh with the first',
+})
+
+/**
+ * Shown only once the project has a gear (`ui-058`): a gearless project never needs it, and a
+ * permanent fifteenth button would cost every toolbar a slot it budgets to the pixel (`ui-043`).
+ * CLAUDE.md allows an operation control to be hidden until its operands can exist.
+ */
+const meshShown = computed(() => documentStore.bodies.some((body) => isGearOp(body.op)))
+
+/** Exactly two selected, each a gear (`gear.*`, or a part of one); `MeshPopover` says the rest. */
+const meshDisabled = computed(() => {
+  if (selection.count !== 2 || timeline.previewing || inactiveSelected.value) return true
+  return !selection.ids.every((id) => isGearOp(documentStore.bodies.find((body) => body.id === id)?.op))
+})
+
+/** @returns {string} */
+function meshTitle() {
+  return meshDisabled.value ? MESH_DISABLED_HINT : `${MESH_OPERATION.label} — ${MESH_OPERATION.hint}`
+}
+
 // --- Repeat (TODO/ui-069) ---------------------------------------------------
 
 /**
@@ -713,7 +748,7 @@ const canCommitFilletChamfer = computed(
 
 /** Which popover is open, or none. */
 const openPopover = ref(
-  /** @type {'align' | 'group-merge' | 'modify.filletRim' | 'modify.chamferRim' | 'modify.enlarge' | 'modify.fit' | 'modify.bisect' | 'transform.mirror' | null} */ (
+  /** @type {'align' | 'mesh' | 'group-merge' | 'modify.filletRim' | 'modify.chamferRim' | 'modify.enlarge' | 'modify.fit' | 'modify.bisect' | 'transform.mirror' | null} */ (
     null
   ),
 )
@@ -721,7 +756,9 @@ const openPopover = ref(
 // through the grip rather than through a ref.
 // Fillet/Chamfer, Resize and Mirror are `BasePopover` frames, which wire their own drag
 // (`TODO/ui-116`); only the two frames this file still owns are wired here.
-usePopoverDrag(computed(() => (openPopover.value === 'align' || openPopover.value === 'group-merge' ? openPopover.value : null)))
+usePopoverDrag(
+  computed(() => (openPopover.value === 'align' || openPopover.value === 'mesh' || openPopover.value === 'group-merge' ? openPopover.value : null)),
+)
 useOverlayStack(() => openPopover.value !== null, () => closePopover())
 
 // Tell the app an operation popover is open, so a background hosted-conflict dialog is deferred
@@ -992,6 +1029,11 @@ watch(alignDisabled, (isDisabled) => {
   if (isDisabled && openPopover.value === 'align') openPopover.value = null
 })
 
+// The same for Mesh (TODO/ui-058): a third body picked, or a non-gear, closes it.
+watch(meshDisabled, (isDisabled) => {
+  if (isDisabled && openPopover.value === 'mesh') openPopover.value = null
+})
+
 // The same for Group's popover (TODO/core-076) and its 2-or-more precondition.
 watch(disabled, (isDisabled) => {
   if (isDisabled && openPopover.value === 'group-merge') openPopover.value = null
@@ -1015,6 +1057,18 @@ function toggleAlignPopover() {
   if (alignDisabled.value) return
   opError.value = null
   openPopover.value = openPopover.value === 'align' ? null : 'align'
+}
+
+/**
+ * Open the Mesh popover, or close it on a second click (`TODO/ui-058`). Mounted fresh on every
+ * open, so Swap, Backlash and the two options start over.
+ *
+ * @returns {void}
+ */
+function toggleMeshPopover() {
+  if (meshDisabled.value) return
+  opError.value = null
+  openPopover.value = openPopover.value === 'mesh' ? null : 'mesh'
 }
 
 /**
@@ -1409,6 +1463,17 @@ const groupMembers = computed(() => {
     expanded: openPopover.value === 'align',
     action: toggleAlignPopover,
   }
+  members.mesh = {
+    key: 'mesh',
+    testid: 'op-mesh',
+    op: MESH_OPERATION.op,
+    label: MESH_OPERATION.label,
+    glyph: MESH_OPERATION.glyph,
+    disabled: meshDisabled.value,
+    title: meshTitle(),
+    expanded: openPopover.value === 'mesh',
+    action: toggleMeshPopover,
+  }
   members.repeat = {
     key: 'repeat',
     testid: 'op-repeat',
@@ -1480,7 +1545,11 @@ const groups = computed(() => {
   for (const [key, member] of Object.entries(groupMembers.value)) {
     states[key] = { enabled: !member.disabled, reason: member.title }
   }
-  return groupStates(OPERATION_GROUPS, states)
+  // Mesh is left out of its group while the project has no gear, as it is off the flat row.
+  const shown = meshShown.value
+    ? OPERATION_GROUPS
+    : OPERATION_GROUPS.map((group) => ({ ...group, members: group.members.filter((key) => key !== 'mesh') }))
+  return groupStates(shown, states)
 })
 
 /** The group whose pop-out is open, or `null` (a Library pop-out, or none). */
@@ -1694,6 +1763,24 @@ onBeforeUnmount(() => closeGroup())
         <span class="ops__label">{{ ALIGN_OPERATION.label }}</span>
       </button>
 
+      <!-- Mesh (TODO/ui-058): beside Align, once the project has a gear; exactly two gears
+           selected, opening MeshPopover. -->
+      <button
+        v-if="meshShown"
+        type="button"
+        class="ops__btn"
+        :disabled="meshDisabled"
+        data-testid="op-mesh"
+        :data-op="MESH_OPERATION.op"
+        :aria-expanded="openPopover === 'mesh'"
+        :title="meshTitle()"
+        :aria-label="meshTitle()"
+        @click="toggleMeshPopover"
+      >
+        <span class="ops__glyph" aria-hidden="true">{{ MESH_OPERATION.glyph }}</span>
+        <span class="ops__label">{{ MESH_OPERATION.label }}</span>
+      </button>
+
       <!-- Repeat (TODO/ui-069): beside Align, gated on one drilled-into part; arms the
            Repeat panel (RepeatSheet.vue, mounted by the viewport) rather than a popover. -->
       <button
@@ -1867,7 +1954,11 @@ onBeforeUnmount(() => closeGroup())
          the DOM node itself out from under `.ops` so `position: fixed` means
          what it says. -->
     <Teleport to="body">
-      <div v-if="openPopover === 'align' || openPopover === 'group-merge'" class="ops__popover-backdrop" @click="closePopover" />
+      <div
+        v-if="openPopover === 'align' || openPopover === 'mesh' || openPopover === 'group-merge'"
+        class="ops__popover-backdrop"
+        @click="closePopover"
+      />
       <BasePopover
         v-if="openPopover && isFilletChamferOp(openPopover)"
         open
@@ -2092,6 +2183,10 @@ onBeforeUnmount(() => closeGroup())
            AlignPopover's. It stays open across taps; Escape or the backdrop closes it. -->
       <AlignPopover v-else-if="openPopover === 'align'" class="ops__popover ops__popover--align" />
 
+      <!-- Mesh (TODO/ui-058), framed the same way, so it is lifted over the phone Inspector
+           sheet exactly as Align is (ui-036). -->
+      <MeshPopover v-else-if="openPopover === 'mesh'" class="ops__popover ops__popover--mesh" />
+
       <!-- Group over bodies with named parts (TODO/core-076), framed the same way. -->
       <GroupMergePopover v-else-if="openPopover === 'group-merge'" class="ops__popover ops__popover--align" @close="closePopover" />
     </Teleport>
@@ -2249,6 +2344,7 @@ onBeforeUnmount(() => closeGroup())
    than the 38px neighbours, so the larger box reads at a glance. The box stays 44px (border-box), so the row
    does not grow. */
 .ops[data-ops-tier='icons'] .ops__btn[data-op='align'],
+.ops[data-ops-tier='icons'] .ops__btn[data-op='mesh'],
 .ops[data-ops-tier='icons'] .ops__btn[data-op='modify.splitWithJoint'] {
   border-width: 2px;
   border-color: var(--text-3);
@@ -2257,6 +2353,7 @@ onBeforeUnmount(() => closeGroup())
 
 /* A one-word name under each (`TODO/ui-159`): the glyph alone did not say Align or Split. */
 .ops[data-ops-tier='icons'] .ops__btn[data-op='align'],
+.ops[data-ops-tier='icons'] .ops__btn[data-op='mesh'],
 .ops[data-ops-tier='icons'] .ops__btn[data-op='modify.splitWithJoint'] {
   flex-direction: column;
   gap: 0;
@@ -2264,6 +2361,7 @@ onBeforeUnmount(() => closeGroup())
 }
 
 .ops[data-ops-tier='icons'] .ops__btn[data-op='align'] .ops__label,
+.ops[data-ops-tier='icons'] .ops__btn[data-op='mesh'] .ops__label,
 .ops[data-ops-tier='icons'] .ops__btn[data-op='modify.splitWithJoint'] .ops__label {
   display: block;
   font-size: var(--text-size-2xs);
@@ -2271,6 +2369,7 @@ onBeforeUnmount(() => closeGroup())
 }
 
 .ops[data-ops-tier='icons'] .ops__btn[data-op='align'] .ops__glyph,
+.ops[data-ops-tier='icons'] .ops__btn[data-op='mesh'] .ops__glyph,
 .ops[data-ops-tier='icons'] .ops__btn[data-op='modify.splitWithJoint'] .ops__glyph {
   font-size: var(--text-size-xl);
   line-height: 1;
@@ -2778,6 +2877,7 @@ onBeforeUnmount(() => closeGroup())
      `ui-043` budget against the navigation chrome) does not move; each button's hit area reaches 1px into
      the 2px row gap and the row beside it, and is still 44px tall. */
   .ops:not([data-ops-tier='labels']) .ops__btn[data-op='align'],
+.ops:not([data-ops-tier='labels']) .ops__btn[data-op='mesh'],
   .ops:not([data-ops-tier='labels']) .ops__btn[data-op='modify.splitWithJoint'] {
     min-height: var(--tap);
     min-width: var(--tap);

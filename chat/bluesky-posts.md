@@ -3958,3 +3958,14 @@ Built with Claude Code, reviewed by me.
 **To Add:** none
 
 ---
+## 2026-11-29T01:55:46Z — WarpCad meshes two gears from the Operations toolbar
+
+**Post:** WarpCad can mesh two gears now. Select two gears, run Mesh, and the second one moves into mesh at the right centre distance and tooth phase. One Undo puts it back. Bevel and worm gears get a reason instead of a move. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** Mesh button beside Align, shown once a gear exists → `src/components/viewport/OperationsToolbar.vue` diff (meshShown); second-picked gear moves onto the first at centre distance and tooth phase, one record → `src/core/gear/meshOperation.js` header and `TODO/done/ui-058-gear-mesh-operation.md` Goal; one Undo restores the drop position → hand drive of the docs example, production build, this session (caller-reported); bevel and worm refused with a reason → `meshOperation.js` NOT_YET table (lines 118 to 122)
+**To Add:** none
+
+---
+

@@ -260,7 +260,7 @@ button per operation. It folds into three **group launchers** and the **To libra
 | Launcher | Holds |
 |---|---|
 | **Combine ▾** | Union, Subtract, Intersect, Group |
-| **Arrange ▾** | Align, Repeat, Mirror |
+| **Arrange ▾** | Align, Mesh (once the project has a [gear](gears.md#meshing-two-gears)), Repeat, Mirror |
 | **Shape ▾** | Fillet, Chamfer, Enlarge, Fit, Bisect, Split |
 
 A small number on a launcher says how many of its operations can run with what you have

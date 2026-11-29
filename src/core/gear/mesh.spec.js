@@ -633,6 +633,23 @@ describe('compatibility — the reasons a pair will not mesh, each a code and a 
     expect(reason?.message).not.toMatch(/\n/)
   })
 
+  it('a standard pinion on a standard rack meshes, clear by clearanceMm at tip and root (TODO/ui-058)', () => {
+    // A 24-tooth, module 2 pinion reaches 2 mm past the pitch line; the rack's root is 2.5 mm
+    // past it (a negative y), so 0.5 mm is clear — in either order.
+    const rack = /** @type {const} */ ({ kind: 'rack', moduleMm: 2 })
+    const pinion = { teeth: 24, moduleMm: 2 }
+    expect(compatibility(rack, pinion)).toEqual([])
+    expect(compatibility(pinion, rack)).toEqual([])
+  })
+
+  it('a profile-shifted or zero-clearance pinion on a rack is not accused of striking it', () => {
+    // The pinion axis moves out by the same x·m the shift adds to its tip, and at no root
+    // clearance the tips just reach the roots without passing them.
+    const rack = /** @type {const} */ ({ kind: 'rack', moduleMm: 2, clearanceMm: 0 })
+    expect(compatibility(rack, { teeth: 24, moduleMm: 2, clearanceMm: 0 })).toEqual([])
+    expect(codesOf(compatibility(rack, { teeth: 24, moduleMm: 2, profileShift: 0.5 }))).not.toContain('tip-clearance')
+  })
+
   it('names both modules in the mismatch message, so the UI can show it verbatim', () => {
     const [reason] = compatibility({ teeth: 20, moduleMm: 2 }, { teeth: 12, moduleMm: 1.5 })
     expect(reason.message).toMatch(/2 mm/)

@@ -1218,7 +1218,8 @@ function tipClearanceMm(A, B, aMm) {
   const type = pairType(A, B)
   if (type === 'rack') {
     const [R, P] = A.kind === 'rack' ? [A, B] : [B, A]
-    return Math.min(aMm - P.tipMm + R.rootMm, aMm - R.tipMm - P.rootMm)
+    // The rack's root y is negative already: the tip stops short of it by their difference.
+    return Math.min(aMm - P.tipMm - R.rootMm, aMm - R.tipMm - P.rootMm)
   }
   if (type === 'internal') {
     const [R, P] = A.kind === 'internal' ? [A, B] : [B, A]

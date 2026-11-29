@@ -6,8 +6,20 @@ priority: high
 model: opus
 milestone: deferred 2026-11-07 (all screw, thread and gear work), was M11
 depends: [ui-057, core-044]
-status: deferred
+status: done
 ---
+
+> **What shipped (2026-11-29).** Run by id while gear work was parked. **⚙ Mesh** sits beside Align once the
+> project has a gear. `src/core/gear/meshOperation.js` reads each gear's place from its records and writes one
+> `transform.rotate` (or `transform.translate`), origin `local` (this file's `ui` is not a real origin), labelled
+> `Mesh <moving> to <anchor>`. It places spur, helical, herringbone, ring and rack gears and one part of a gear
+> pair or planetary set; bevels, worms, crossed or tilted shafts, and gears since aligned to another shape,
+> mirrored, enlarged or fitted are refused with a message (Q153). The popover is Align's frame
+> (`features/MeshPopover.vue`). `mesh.js` was changed after all: `tipClearanceMm` added the rack's negative
+> root height, so every rack pair was refused. Differences from the plan: the button is hidden in a project
+> with no gear (Q152); **Keep direction** off puts the gear on the anchor's +X side (Q154); with two gears
+> selected the Inspector shows its multi-selection view, not the moved gear's position; scenario 19 does not
+> exist yet (`testing-002`). Docs: `docs/gears.md#meshing-two-gears`.
 
 ## Goal
 

@@ -547,6 +547,9 @@ still selects only that one.
 - [Combining shapes into a group](groups.md) — the toolbar's Group button,
   which also keeps every original shape intact but, unlike Align, merges
   them into one selectable body.
+- [Meshing two gears](gears.md#meshing-two-gears) — the **Mesh** button beside
+  Align, which moves one gear to the right distance from another and turns its
+  teeth to fit.
 - [Rounding or bevelling an edge: Fillet and Chamfer](fillet-chamfer.md) — the
   toolbar's exactly-one-shape tools, reusing the same popover pattern.
 - [Resizing and cutting a shape: Enlarge, Fit and Bisect](resize-bisect.md) —

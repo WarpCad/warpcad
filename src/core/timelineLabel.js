@@ -338,6 +338,17 @@ export function describeRow(record, names) {
     return subject === undefined ? 'Align to origin' : `Align to origin on ${subject}`
   }
 
+  // The Mesh operation (`TODO/ui-058`, `core/gear/meshOperation.js`) is a baked translate or
+  // rotate too, for the same reason; `params.meshedTo` names the gear it was meshed to (a lineage
+  // root, so a rename reads through), and `meshedPart` / `meshedToPart` the parts addressed.
+  if ((record.op === 'transform.translate' || record.op === 'transform.rotate') && typeof params.meshedTo === 'string') {
+    const part = (/** @type {unknown} */ name) => (typeof name === 'string' && name.length > 0 ? ` › ${name}` : '')
+    const anchorName = index.get(params.meshedTo)
+    const moving = subject === undefined ? undefined : `${subject}${part(params.meshedPart)}`
+    if (moving === undefined) return 'Mesh'
+    return anchorName === undefined ? `Mesh ${moving}` : `Mesh ${moving} to ${anchorName}${part(params.meshedToPart)}`
+  }
+
   if (verb !== undefined) return subject === undefined ? verb : `${verb} ${subject}`
 
   // No verb: this is a *creation* op. Either it created the body, or — since

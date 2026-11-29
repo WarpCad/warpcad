@@ -153,6 +153,22 @@ describe('timeline row labels (TODO/ui-032)', () => {
     expect(describeRow(align, index)).toBe('Align to origin on Cube 1')
   })
 
+  it('reads a Mesh move or turn as "Mesh <moving> to <anchor>", parts and all (TODO/ui-058)', () => {
+    const gear = { id: 'gear-1', op: 'gear.spur', name: 'Spur gear 24T 1', params: { teeth: 24, moduleMm: 2, thicknessMm: 8 } }
+    const pairSet = { id: 'pair-1', op: 'gear.pair', name: 'Gear pair 24:18 1', params: {} }
+    const turn = {
+      id: 'gear-1-mesh',
+      op: 'transform.rotate',
+      supersedes: 'gear-1',
+      target: 'gear-1',
+      params: { angles: [0, 0, 4], center: [10, 0, 4], rotation: [0, 0, 4], meshedTo: 'pair-1', meshedToPart: 'pinion' },
+    }
+    expect(describeRow(turn, buildNameIndex([gear, pairSet, turn]))).toBe('Mesh Spur gear 24T 1 to Gear pair 24:18 1 › pinion')
+    const slide = { ...turn, op: 'transform.translate', params: { vector: [3, 0, 0], rotation: [0, 0, 0], meshedTo: 'pair-1', meshedPart: 'drive' } }
+    // The row never throws: an anchor no longer in the log just drops out of the sentence.
+    expect(describeRow(slide, buildNameIndex([gear, slide]))).toBe('Mesh Spur gear 24T 1 › drive')
+  })
+
   it('an ordinary move with no alignedTo flag still reads "Move", not "Align to origin"', () => {
     const move = {
       id: 'move-9',

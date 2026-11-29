@@ -1101,6 +1101,7 @@ boolean-intersect volume ≈ 0 test with a wrong-phase negative control, not by 
 | ✅ `core-049` | Planetary gear set: sun, planets, ring and carrier with pins from one record, counts checked with the nearest valid set in the refusal, a Library row with ratios and part sizes in the Inspector | Creation | `core-043`, `core-044` | 1, 3, 10 |
 | ✅ `core-062` | Herringbone relief groove: `grooveMm` on `gear.spur`, assembled with no 3D boolean; Inspector **Groove width** on a gear that carries one; filed `ai-054` | Finding | `core-042` | 1, 3, 10 |
 | ✅ `core-087` | Bevel gears take a `hub`, `setScrew` and `nutTrap` behind the large end, closed with no 3D boolean; the Inspector offers all three | Creation | `core-048` | 1, 3, 6 (by spec) |
+| ✅ `ui-058` | **Mesh** on the Operations toolbar: with exactly two gears selected, the second moves to the first at the right centre distance and tooth phase in one undo step, or the popover says why not; spur, helical, ring, rack and set parts. Fixes a `mesh.js` sign error that refused every rack pair | Operation | `ui-057`, `core-044` | 1, 3, 6, 7, 10, 16 (by spec and drive) |
 ---
 
 ## Status history (verbatim through 2026-10-11)
@@ -1608,5 +1609,6 @@ convention going forward.
 | `core-062` | 2026-11-28 20:37 | ~23m (Sonnet; the planned subtraction left open edges, so the groove is assembled from faces; pair firefox-tablet + chromium-laptop red only on the `import-3mf` landing timing, `testing-048`; filed `ai-054`) |
 | `core-087` | 2026-11-28 22:14 | ~40m (Sonnet with an Opus half; filed Q149; pair firefox-tablet + chromium-laptop red only on the `import-3mf` landing timing, `testing-048`) |
 | `core-074` | 2026-11-28 23:32 | ~1h04m (Sonnet with an Opus half; filed `core-091`, Q150, Q151; pair firefox-tablet + chromium-laptop red only on the `import-3mf` landing timing, `testing-048`, which passed alone) |
+| `ui-058` | 2026-11-29 01:55 | ~2h07m (Sonnet with an Opus half, including a wait on the usage limit; filed Q152-Q154 and Q155; pair firefox-tablet + chromium-laptop green) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

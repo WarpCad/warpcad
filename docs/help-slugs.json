@@ -69,7 +69,8 @@
     "import",
     "native-files",
     "appearance",
-    "gears"
+    "gears",
+    "mesh"
   ],
   "aliases": {}
 }
