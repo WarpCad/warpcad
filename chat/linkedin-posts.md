@@ -5807,3 +5807,20 @@ Nothing has been printed yet. The checks so far are the automated suites and scr
 **To Add:** none
 
 ---
+
+
+## 2026-11-29T03:14:51Z — The Assistant stops sending strict tool schemas (ai-052)
+
+**Post:** WarpCad's in-app Assistant no longer sends its tools to Anthropic's API with the strict flag. Strict mode asks the API to enforce each tool's input shape, and the API documents limits on how much strict schema one request may carry: 20 strict tools, 24 optional parameters and 16 union-typed parameters. The registry measured 37 tools, 542 optional parameters and 17 union parameters, so a real request would likely have been refused. I have not confirmed that against the live API, because it needs a billed key.
+
+The check that used to sit behind strict mode had a gap of its own. It accepted a field named after an Object.prototype member, such as constructor. With strict mode gone, that check is what validates a model's input, so it now refuses those names as unknown fields. A scripted run of a production build, with the API stubbed, sent no tool marked strict. It refused a create call that carried a constructor field, and the retry went through to a cube that Undo then removed.
+
+Built with Claude Code, reviewed by me.
+
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #WebGL #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** same sources as the BlueSky entry above; registry counts 37 tools, 542 optional, 17 union → `docs/decisions/ai-partner.md` amendment table in this diff (caller-reported measurement, 2026-11-28); the stubbed production-build run and the constructor refusal → this session (caller-reported); "not confirmed against the live API" → `TODO/OWNER.md` Z18
+**To Add:** none
+
+---

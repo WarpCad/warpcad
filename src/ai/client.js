@@ -43,6 +43,12 @@
  * Opus 5.5 and Sonnet 5.5 return a 400 for forced tool use, `thinking: disabled` and
  * `budget_tokens`, so none of those is ever sent.
  *
+ * **No tool is sent `strict: true`** (`TODO/ai-052`). The API's limits are totals over one
+ * request's strict tools (20 tools, 24 optional parameters, 16 union-typed ones), the registry
+ * is far past all three, and over any of them the whole request is a 400. Tool inputs are
+ * checked here instead: `ToolRegistry.run` runs the structural check on every call, and the
+ * document's trial fold stays the authority. `client.spec.js` counts the totals.
+ *
  * @module ai/client
  */
 
@@ -139,7 +145,6 @@ export function buildRequest({ model, system, messages, tools = [] }) {
         name: tool.name,
         description: tool.description,
         input_schema: toStrictWire(/** @type {any} */ (tool.inputSchema)),
-        strict: true,
       }))
     body.tool_choice = { type: 'auto' }
   }

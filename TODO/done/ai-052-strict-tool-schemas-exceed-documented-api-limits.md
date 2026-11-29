@@ -5,8 +5,14 @@ kind: finding
 priority: high
 model: sonnet
 depends: []
-status: open
+status: done
 ---
+
+**Shipped 2026-11-29:** the "on no tool" reading. `buildRequest` sends no `strict: true`; the registry had grown to
+542 optional parameters (37 strict tools, 17 unions). `src/ai/client.spec.js` counts the three documented totals over the
+real registry's request. One addition: with the API guaranteeing nothing, the local check had to hold on its own, and it
+accepted a field named after an `Object.prototype` member (`constructor`, `__proto__`); it now refuses those as unknown
+fields. Not confirmed against the live API (`TODO/OWNER.md` Z18); the choice is open to the owner as Q157.
 
 ## Problem
 

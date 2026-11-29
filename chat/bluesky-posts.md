@@ -3980,3 +3980,15 @@ Built with Claude Code, reviewed by me.
 **To Add:** none
 
 ---
+
+
+## 2026-11-29T03:14:51Z — The Assistant stops sending strict tool schemas (ai-052)
+
+**Post:** WarpCad's Assistant no longer asks Anthropic to enforce strict tool schemas. The registry was past the API's documented per-request limits, so a real turn would likely have been refused. WarpCad's own check still runs on every call. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** no tool sent `strict: true` → `src/ai/client.js` diff (buildRequest), `client.spec.js` "sends tools sorted by name, not strict"; the documented limits (20 strict tools, 24 optional parameters, 16 union parameters) → `docs/decisions/ai-partner.md` amendment in this diff, structured-outputs page read 2026-11-28 (caller-reported); "would likely have been refused" is not confirmed against the live API → `TODO/OWNER.md` Z18; local check refuses inherited names → `src/ai/tools/schema.js` diff and `schema.spec.js` new case; production build with API stubbed, no strict tool sent, retry made the cube, Undo removed it → this session (caller-reported)
+**To Add:** none
+
+---

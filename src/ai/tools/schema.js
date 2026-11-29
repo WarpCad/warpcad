@@ -6,7 +6,7 @@
  * ## One closed subset, emitted and checked here
  *
  * The tool registry speaks plain JSON Schema because both transports already do: the
- * Messages API (`input_schema`, with `strict: true`) and MCP (`tools/list`). This module
+ * Messages API (`input_schema`) and MCP (`tools/list`). This module
  * both **emits** that schema and **checks** inputs against it, over a closed set of
  * keywords, {@link SUBSET_KEYWORDS}. `schema.spec.js` fails if any tool ever emits a
  * keyword outside it, and holds one refusal case per keyword, so the emitter and the
@@ -26,20 +26,20 @@
  * `minItems`/`maxItems` and `description`, for reasons the decision did not have in
  * front of it:
  *
- * - **`anyOf`.** Strict mode requires `additionalProperties: false` on *every* object
- *   (checked against the `claude-api` skill's structured-outputs notes, 2026-10-06), so
- *   a per-op `params` object cannot be left free-form. Each op's params are one closed
- *   branch of an `anyOf`, which strict mode supports.
+ * - **`anyOf`.** Every object is closed (`additionalProperties: false`), so a per-op
+ *   `params` object cannot be left free-form. Each op's params are one closed branch of an
+ *   `anyOf`.
  * - **`minItems`/`maxItems`.** A `[x, y, z]` vector is three numbers, and saying so is
  *   the honest schema.
  *
- * ## What strict mode will not take
+ * ## This check is the validator, not strict mode
  *
- * The same skill notes list `minimum`, `maximum` and "complex array constraints" as
- * **unsupported** under `strict: true`. The local checker still enforces them; the
- * Messages API adapter (`ai-005`) sends {@link toStrictWire}'s copy, which drops them.
- * That keeps one schema as the source of truth and puts the wire difference in one
- * function.
+ * The Messages API is sent no `strict: true` tool (`TODO/ai-052`: the registry is past the
+ * API's per-request limits), so nothing upstream guarantees a tool input's shape, on this
+ * path or on MCP. The wire copy still stays inside what strict mode accepts, so a tool that
+ * fits the limits could be marked strict without a schema change: `minimum`, `maximum` and
+ * "complex array constraints" are **unsupported** there, and {@link toStrictWire} drops them.
+ * The local checker enforces them against the original.
  *
  * ## Derivation, and the one hand-written schema
  *
@@ -274,7 +274,8 @@ function checkNode(schema, value, path, errors) {
       if (value[key] === undefined) errors.push(`${path}.${key} is required`)
     }
     for (const key of Object.keys(value)) {
-      const child = properties[key]
+      // Own properties only: `constructor` or `__proto__` in a model's JSON is an unknown field.
+      const child = Object.hasOwn(properties, key) ? properties[key] : undefined
       if (child) checkNode(child, value[key], `${path}.${key}`, errors)
       else if (schema.additionalProperties === false) errors.push(`${path} has unknown field ${JSON.stringify(key)}`)
     }

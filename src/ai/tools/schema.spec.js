@@ -124,6 +124,20 @@ describe('the closed JSON-Schema subset (ai-001 decision 4)', () => {
     expect(checkInput(schema, { op: 'c' })[0]).toMatch(/input\.op must be one of "a", "b"/)
   })
 
+  // `TODO/ai-052`: no tool is sent strict, so this check is the only thing between the model's
+  // JSON and a tool. A name every object inherits is still an unknown field.
+  it('refuses a field named after an Object.prototype member, as any unknown field', () => {
+    const schema = /** @type {JsonSchema} */ ({
+      type: 'object',
+      properties: { a: { type: 'number' } },
+      required: [],
+      additionalProperties: false,
+    })
+    for (const name of ['constructor', 'toString', 'hasOwnProperty', '__proto__']) {
+      expect(checkInput(schema, JSON.parse(`{"${name}": 1}`)), name).toEqual([`input has unknown field "${name}"`])
+    }
+  })
+
   it('never throws, whatever it is handed', () => {
     for (const value of [null, undefined, 1, 'x', [], {}, () => 1]) {
       expect(() => checkInput({ type: 'object', properties: {}, required: [], additionalProperties: false }, value)).not.toThrow()

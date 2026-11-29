@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 138 now (Q16-Q156; Q94-Q156 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 139 now (Q16-Q157; Q94-Q157 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 21 | 69 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 7 | 48 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 11 + 7 | ~53 + 25 + 15 min | Gate 1 follow-ups, file types, Live MCP |
@@ -85,6 +85,22 @@ All five answered 2026-11-17 (see **Answered**). New ones go here.
 The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in 7 groups (`### Q-group:`), each with the recommendation first. Each group offers **Accept all recommendations**.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q157 · Keep strict tool schemas off for the Assistant (ai-052)?
+
+**Question:** The in-app Assistant asked Anthropic's API to enforce every tool's input shape ("strict"). The API documents limits of 20 strict tools and 24 optional fields per request; WarpCad sends 37 tools with 542, so a real turn would likely have been refused. Assumed no tool is sent strict, and WarpCad's own check validates every input. Keep that?
+
+**Background:** Not confirmed with a real key (Z18). Only the small tools could fit the limits; the three tools that build geometry never could.
+
+**Options:**
+- **Keep strict off (Recommended): no request can be refused for schema complexity.**
+- **Strict on the small tools that fit: a guarantee where it matters least, and an unpublished size limit that only a billed key can test.**
+- **Explain more**
+- **Defer:** strict stays off.
+
+**If deferred:** strict stays off.
+
+**Answer:** question
 
 #### Q156 · Keep the places the Threads feature differs from its plan (ui-080)?
 
@@ -3125,7 +3141,7 @@ Reopen any of these by telling an agent "unpark Z<n>".
 | Z15 | `ai-008` #2 | Real iPhone: **Attach** opens the camera / photo picker, the phone half sheet shows the Confirm card without scrolling, the overlay … | needs a real Anthropic API key (bills tokens; parked 2026-11-07) |
 | Z16 | `ai-006` #2 | On a phone, **Attach image** offers the camera as well as the photo library, and a photo taken there arrives as a thumbnail | needs a real Anthropic API key (bills tokens; parked 2026-11-07) |
 | Z17 | `ai-004` #2 | On a real iPhone and iPad (Safari), save a key, close the tab, reopen the next day: still **Connected**, or it falls back to the key sheet … | needs a real Anthropic API key (bills tokens; parked 2026-11-07) |
-| Z18 | `ai-002` #1 | Send `createToolRegistry().definitions('ai')` as `tools`, each `{ name, description, input_schema: toStrictWire(inputSchema), strict: true … | needs a real Anthropic API key (bills tokens; parked 2026-11-07) |
+| Z18 | `ai-002` #1 | Send `createToolRegistry().definitions('ai')` as `tools`, each `{ name, description, input_schema: toStrictWire(inputSchema) … | needs a real Anthropic API key (bills tokens; parked 2026-11-07) |
 | Z19 | `ai-002` #2 | Measure the real tool-list size with `count_tokens`. If `apply_records`' duplicated schemas cost too much, decide (with `ai-011`) whether … | needs a real Anthropic API key (bills tokens; parked 2026-11-07) |
 
 ---

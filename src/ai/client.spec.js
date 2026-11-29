@@ -10,6 +10,7 @@ import {
   createAnthropicClient,
 } from './client.js'
 import { DEFAULT_MODEL } from './models.js'
+import { createToolRegistry } from './tools/index.js'
 
 /**
  * `TODO/ai-004` — the BYOK provider client, with `fetch` mocked at the boundary
@@ -118,10 +119,10 @@ describe('buildRequest — the one place the request body is built', () => {
     expect(body.system).toEqual([{ type: 'text', text: 'You are a CAD assistant.', cache_control: { type: 'ephemeral' } }])
   })
 
-  it('sends tools sorted by name, strict, with the strict-unsupported keywords dropped from the wire', () => {
+  it('sends tools sorted by name, not strict, with the strict-unsupported keywords dropped from the wire', () => {
     const body = buildRequest({ model: 'claude-opus-5-5', ...REQUEST, tools: [tool('zeta'), tool('alpha')] })
     expect(body.tools.map((t) => t.name)).toEqual(['alpha', 'zeta'])
-    expect(body.tools[0].strict).toBe(true)
+    expect('strict' in body.tools[0]).toBe(false)
     expect(body.tools[0].input_schema.properties.size).toEqual({ type: 'number' })
     expect(body.tools[0].inputSchema).toBeUndefined()
   })
@@ -143,6 +144,57 @@ describe('buildRequest — the one place the request body is built', () => {
     expect(body.tool_choice.type).toBe('auto')
     expect(body.thinking.type).not.toBe('disabled')
     expect(body.thinking.budget_tokens).toBeUndefined()
+  })
+})
+
+/**
+ * `TODO/ai-052` — the structured-outputs page's "Schema complexity limits" (read 2026-11-28). They
+ * are totals over one request's `strict: true` tools; over any of them the API answers 400.
+ */
+const STRICT_LIMITS = { strictTools: 20, optionalParameters: 24, unionParameters: 16 }
+
+/** The three documented totals of a request body. Tools without `strict: true` do not count. */
+function strictTotals(body) {
+  const totals = { strictTools: 0, optionalParameters: 0, unionParameters: 0 }
+  const walk = (node) => {
+    if (node.anyOf || Array.isArray(node.type)) totals.unionParameters += 1
+    for (const [name, child] of Object.entries(node.properties ?? {})) {
+      if (!(node.required ?? []).includes(name)) totals.optionalParameters += 1
+      walk(child)
+    }
+    if (node.items) walk(node.items)
+    for (const branch of node.anyOf ?? []) walk(branch)
+  }
+  for (const tool of body.tools ?? []) {
+    if (tool.strict !== true) continue
+    totals.strictTools += 1
+    walk(tool.input_schema)
+  }
+  return totals
+}
+
+describe('buildRequest — strict-schema limits', () => {
+  it('counts strict tools only: nested optional parameters, anyOf and type arrays', () => {
+    const input_schema = {
+      type: 'object',
+      required: ['a'],
+      properties: {
+        a: { type: 'array', items: { type: 'object', required: [], properties: { b: { type: ['string', 'null'] } } } },
+        c: { anyOf: [{ type: 'string' }, { type: 'object', required: [], properties: { d: { type: 'number' } } }] },
+      },
+    }
+    const body = { tools: [{ strict: true, input_schema }, { input_schema }] }
+    expect(strictTotals(body)).toEqual({ strictTools: 1, optionalParameters: 3, unionParameters: 2 })
+  })
+
+  it('keeps the real tool registry inside every documented limit', () => {
+    const tools = createToolRegistry().definitions('ai')
+    const body = buildRequest({ model: DEFAULT_MODEL, ...REQUEST, tools })
+    expect(body.tools).toHaveLength(tools.length)
+    const totals = strictTotals(body)
+    for (const [name, limit] of Object.entries(STRICT_LIMITS)) {
+      expect(totals[name], name).toBeLessThanOrEqual(limit)
+    }
   })
 })
 

@@ -996,6 +996,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | `ui-075` | Live MCP access entry in the phone header. Decided 2026-10-17 | Feature | — | 24, 25 |
 | `docs-025` | Document the phone header's Live MCP access entry, with a still. Split from `ui-075` 2026-10-18 | Feature | `ui-075` | none |
 | `build-003` | Research how to package WarpCAD as an iOS and Android app that can host the MCP tool surface. Moved here from unscheduled 2026-10-16 | Feature | — | none |
+| ✅ `ai-052` | The Assistant sends no tool as `strict` (the registry was past the Messages API’s per-request limits, so a real turn would likely have been refused); the local check refuses inherited names such as `constructor` | Finding | — | 24 (scripted and stubbed; no key) |
 
 ---
 ---
@@ -1612,5 +1613,6 @@ convention going forward.
 | `core-074` | 2026-11-28 23:32 | ~1h04m (Sonnet with an Opus half; filed `core-091`, Q150, Q151; pair firefox-tablet + chromium-laptop red only on the `import-3mf` landing timing, `testing-048`, which passed alone) |
 | `ui-058` | 2026-11-29 01:55 | ~2h07m (Sonnet with an Opus half, including a wait on the usage limit; filed Q152-Q154 and Q155; pair firefox-tablet + chromium-laptop green) |
 | `ui-080` | 2026-11-29 02:54 | ~46m (Sonnet; added `thread.pair`; rewrote Q151, filed Q156; pairs firefox-laptop + webkit-phone and chromium-phone + webkit-tablet green, `threads.e2e.js` on all nine) |
+| `ai-052` | 2026-11-29 03:14 | ~15m (Sonnet; baseline from the stored run; amended decision 4, filed Q157; pair chromium-tablet + webkit-laptop red only on the `import-3mf` timing test, `testing-048`; `ai-scripted` 27 passed under `E2E_DEV=1`) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

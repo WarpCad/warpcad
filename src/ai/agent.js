@@ -22,8 +22,9 @@
  *    replica id. Every tool runs against the fork with origin `ai`. The fork does **not** receive
  *    the user's mid-turn edits: one merge at the end, not continuous two-way merging.
  * 2. **Loop.** Each request sends the frozen {@link SYSTEM_PROMPT} as `system` and the tool
- *    definitions as `toStrictWire(inputSchema)` (strict mode drops `minimum`/`maxItems`/…; the
- *    registry still enforces them locally). Text streams out as `text` events. Each
+ *    definitions as `toStrictWire(inputSchema)` (the copy drops `minimum`/`maxItems`/…; no tool
+ *    is sent strict, `ai-052`, and the registry checks every input, bounds included, locally).
+ *    Text streams out as `text` events. Each
  *    `tool_call` runs through `ToolRegistry.run` — the **only** place caps are counted
  *    (`createTurn()`, one per turn, so the caps count the fork's records, never the merged
  *    total) — and the result goes back to the model wrapped by `documentDataBlock` (document

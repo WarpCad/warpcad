@@ -234,7 +234,7 @@ export function uniqueBranches(branches) {
 
 /**
  * The create tool's input schema. `params` is an `anyOf` of every creatable op's own
- * params schema (strict mode needs every object closed, so it cannot be free-form);
+ * params schema (every object in the subset is closed, so it cannot be free-form);
  * {@link validateCreateInput} then checks it against the chosen op's branch, so a wrong
  * param is named against the op the model picked.
  *

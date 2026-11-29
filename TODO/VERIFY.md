@@ -1829,7 +1829,7 @@ The registry's schemas were checked only locally: closed subset, every object cl
 
 | # | Check | Status | Notes |
 |---|---|---|---|
-| 1 | Send `createToolRegistry().definitions('ai')` as `tools`, each `{ name, description, input_schema: toStrictWire(inputSchema), strict: true }`, to `claude-opus-5-5`. The request is accepted (no 400 on schema size or complexity), and a "place a 20 mm cube at the origin" prompt produces a schema-valid `create` call. | Deferred | 2026-11-17 (owner-queue triage): API key; parked as OWNER.md Z18. |
+| 1 | Send `createToolRegistry().definitions('ai')` as `tools`, each `{ name, description, input_schema: toStrictWire(inputSchema) }`, to `claude-opus-5-5`. The request is accepted (no 400 on schema size or complexity), and a "place a 20 mm cube at the origin" prompt produces a schema-valid `create` call. | Deferred | 2026-11-17 (owner-queue triage): API key; parked as OWNER.md Z18. 2026-11-28 (`ai-052`): the check dropped `strict: true`; no tool is sent strict now (the registry was past the documented limits). |
 | 2 | Measure the real tool-list size with `count_tokens`. If `apply_records`' duplicated schemas cost too much, decide (with `ai-011`) whether to drop it or slim its step schema. | Deferred | 2026-11-17 (owner-queue triage): API key; parked as OWNER.md Z19. |
 
 ### core-052 — bolt/nut/washer tables (2026-10-06 14:59)

@@ -37,7 +37,7 @@ Anything not verified is marked **unverified**. The two target prompts
 | 1 | Tool surface | **Confirmed**: one framework-free registry in `src/ai/tools/` with plain JSON-Schema tool definitions. Two thin adapters use it: the browser agent (`ai-005`, Messages API `tools`) and `mcp/server.js` (`ai-009`, MCP `tools/list`). Neither adapter adds tools. |
 | 2 | LLM client | **Raw `fetch` to the Messages API**, behind a one-method provider interface. **Anthropic-only for v1.** No new dependency. |
 | 3 | MCP SDK | **`@modelcontextprotocol/server` 2.3.1** (the v2 split package, Apache-2.0, 3 packages in its tree). It lives in its own `mcp/package.json`, so the app's production dependencies are unchanged. |
-| 4 | Tool-input validation | **No zod, no ajv in the app.** A small structural check of the JSON-Schema subset the registry emits runs first. The kernel registry's own validation (the trial fold) stays the authority. Anthropic tool definitions set `strict: true`. |
+| 4 | Tool-input validation | **No zod, no ajv in the app.** A small structural check of the JSON-Schema subset the registry emits runs first. The kernel registry's own validation (the trial fold) stays the authority. No tool is sent `strict: true` (amended by `ai-052`: the registry is past the API's per-request limits). |
 | 5 | Undo vs origin scoping | **A branch per turn, then one Undo AI turn control.** A turn builds on a forked throwaway document and lands as one atomic `ai`-origin change — since `ai-017`, by **merge**, with the human editing meanwhile. **Undo AI turn** takes that change back (since `ai-017`, `ui-062`'s inverse of the merge). The local undo stack is untouched. A history-revision (inverse records) is rejected. |
 | 6 | Concurrency | **v1 MCP edits a closed project file only.** The in-browser assistant isn't a concurrent writer: user edits pause while a turn runs. The live bridge stays the reserved `ai-012`, and its planned answer is "one writer, the AI as its client", not merge. |
 | 7 | Trust model | Text from a loaded project goes into a delimited, escaped **data** block and is never placed in `system`. Hard limits live in code, not the prompt: no network, no key access, no writes outside the open document, plus step, record and time caps. |
@@ -56,7 +56,7 @@ object: `{ name, description, inputSchema, run(ctx, input) }`. `inputSchema` is 
 JSON Schema (the subset in decision 4), because both transports already speak JSON
 Schema without translation:
 
-- **Messages API**: `{ name, description, input_schema, strict: true }`. The browser
+- **Messages API**: `{ name, description, input_schema }` (no `strict`, decision 4). The browser
   adapter in `src/ai/agent.js` maps `inputSchema` to `input_schema`, and that's the
   whole adapter.
 - **MCP**: v2's low-level `Server` advertises `tools/list` with a JSON-Schema
@@ -160,8 +160,8 @@ method, not a rewrite.
 ### Why Anthropic-only for v1
 
 Both target prompts depend on features we'd otherwise give up or re-implement per
-provider: vision for the drawing, strict tool schemas, prompt caching on a large tool
-list, and adaptive thinking. Multi-provider is not a v1 goal. The interface above keeps
+provider: vision for the drawing, prompt caching on a large tool list, and adaptive
+thinking (strict tool schemas were on this list until `ai-052`, decision 4). Multi-provider is not a v1 goal. The interface above keeps
 it a later option without paying for it now.
 
 ### Rejection table
@@ -170,7 +170,7 @@ it a later option without paying for it now.
 |---|---|
 | `@anthropic-ai/sdk` | Fails `npm run licenses` as-is (transitive Unlicense). 52.8 KB gzip (14.3% of the app) for one endpoint. Its error messages carry server body text, which breaks the credential rule `io-002` set. **It's the documented fallback** if the user prefers it: add `Unlicense` to the allow-list and swap `src/ai/client.js`. |
 | Vercel AI SDK | 196.7 KB gzip, **53%** of the current app, for a multi-provider abstraction v1 doesn't want. Anthropic features (`cache_control`, strict tools) go through `providerOptions` and lag the native API. The top-level `ai` package depends on `@ai-sdk/gateway`, a hosted-gateway path this static, backend-free app has no use for. Also the largest open-issue count (486). |
-| OpenAI-compatible adapter | Anthropic's own documentation calls it a test-and-compare layer, "not … production-ready". It **ignores `strict`** and **does not support prompt caching**, which decisions 4 and 9 both rely on. Browser CORS on that endpoint is unverified. |
+| OpenAI-compatible adapter | Anthropic's own documentation calls it a test-and-compare layer, "not … production-ready". It **ignores `strict`** (decision 4 relied on it until `ai-052`) and **does not support prompt caching**, which decision 9 relies on. Browser CORS on that endpoint is unverified. |
 
 ---
 
@@ -261,18 +261,47 @@ The decision:
    turn "wrong shape" into a named, model-readable error before a record is built. The
    subset is closed: `schema.js`'s spec fails if the emitter ever produces a keyword the
    checker doesn't handle.
-3. **`strict: true` on Anthropic tool definitions.** The API then guarantees
-   schema-valid `tool_use.input`. `strict` requires `additionalProperties: false` and
-   `required`, which the subset above already has. **Eager input streaming
-   (`eager_input_streaming`) stays off**: our inputs are small JSON records, not file
-   contents, and turning it on would switch off the API-side validation `strict` provides.
-4. **The MCP path runs the same pre-check.** MCP clients aren't bound by Anthropic's
-   strict mode. `zod` does arrive in `mcp/` as a dependency of the MCP SDK, but the tool
+3. **No tool is sent `strict: true`** (amended 2026-11-28, `ai-052`; see below). The API
+   therefore guarantees nothing about the shape of `tool_use.input`, and the pre-check in
+   point 2 runs on every call. **Eager input streaming (`eager_input_streaming`) stays off**:
+   our inputs are small JSON records, not file contents, and turning it on would also switch
+   off what checking the API does on a buffered tool input.
+4. **The MCP path runs the same pre-check.** MCP clients get no guarantee from the model's
+   API either. `zod` does arrive in `mcp/` as a dependency of the MCP SDK, but the tool
    registry doesn't use it, so the browser and Node paths validate identically.
 
 **Rejected**: ajv (38 KB to validate a schema subset we generate ourselves) and zod (92 KB,
 a single maintainer, and it would make zod schemas the source of truth, a second
 definition of every op's params beside the registry's).
+
+### Amendment — strict tool use is off (`ai-052`, 2026-11-28)
+
+The original point 3 set `strict: true` on every tool. The structured-outputs page's
+["Schema complexity limits"](https://platform.claude.com/docs/en/build-with-claude/structured-outputs)
+(read 2026-11-28 through a summarising fetch) are totals over all the strict tools of **one
+request**, and over any of them the API answers 400:
+
+| Limit | API maximum | Registry, 2026-11-28 (37 tools) |
+|---|---|---|
+| Strict tools | 20 | 37 |
+| Optional parameters, nested ones included | 24 | 542 |
+| Parameters with union types (`anyOf` or a type array) | 16 | 17 |
+
+The page also names unpublished limits on the compiled grammar's size ("Schema is too complex
+for compilation"). `apply_records`, `create` and `operate` hold 244, 202 and 39 of the optional
+parameters, so none of the three can ever be strict as designed.
+
+| Option | Verdict |
+|---|---|
+| **No strict tool** | **Chosen.** Cannot hit a limit, published or not. The local check already ran on every call on every transport. |
+| Strict on the tools that fit the budget | Rejected for now. Only small tools fit, where a malformed input is least likely, and the unpublished limit can't be tested without a billed key. |
+| Shrink the schemas to fit | Rejected. It means dropping the per-op `params` branches, which are what tell the model each op's fields. |
+
+What this costs: a model can now send a wrong shape. It gets the local check's one-line reason
+as an `is_error` result and can retry; three failures in a row still end the turn (decision 7's
+caps). The wire copy (`toStrictWire`) keeps dropping the bounds strict mode refuses, so marking a
+tool strict later needs no schema change. `src/ai/client.spec.js` counts the three totals over
+the real registry's request. **Not confirmed against the live API** (`TODO/OWNER.md` Z18).
 
 ---
 
@@ -686,7 +715,8 @@ the `claude-api` skill's guidance, and the setting is where they make it.
   one level below Opus 5. `high` is the skill's minimum for intelligence-sensitive work,
   and `ai-011` measures whether `medium` holds quality.
 - `tool_choice: { type: "auto" }`. Forced `any`/`tool` returns a 400 on Opus 5.5 and
-  Sonnet 5.5. Tools carry `strict: true`, with no assistant prefill.
+  Sonnet 5.5. No tool carries `strict` (decision 4, amended by `ai-052`), and there is no
+  assistant prefill.
 - **`stop_reason: "refusal"` handled explicitly.** It's shown as a plain message and the
   turn is discarded like any other failure.
 - **Refusal fallback.** The skill recommends opting in by default for Opus 5.5:
@@ -1259,7 +1289,7 @@ where the API is missing. It changes `ai-021` point 4 (see "The one change from 
 
 1. **A third transport, no new tools.** `src/ai/webmcp/` adapts `createToolRegistry()` exactly
    as `mcp/server.js` and `tabEndpoint.js` do. Each registry tool becomes one `registerTool`
-   with the registry's own (already strict) schema.
+   with the registry's own (closed) schema.
 2. **Calls run through `TabEndpoint`**, made constructible without the dev-host socket, so a
    WebMCP call and a Claude Code call share one serial queue, the mid-gesture wait and
    refusal, the stale-revision refusal and group-per-`request` into `aiTurns`.
