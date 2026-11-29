@@ -50,7 +50,8 @@
  * length, and every enum is read from the same list the Library and the Inspector read.
  * Units are stated in each property's description, because the property **names** are
  * the registry's own (`diameter`, not `diameterMm`): renaming them would make the AI's
- * records differ from the ones a human's drag writes.
+ * records differ from the ones a human's drag writes. A number's unit comes from its
+ * composite param table where it has one (a tooth count has none).
  *
  * `primitive.sketch` cannot be derived from its defaults (they are a ghost preview, not
  * a description of every valid sketch), so it gets {@link SKETCH_PARAMS_SCHEMA}, written
@@ -84,6 +85,8 @@ import { CURVE_KINDS } from '../../sketch/curves.js'
  * @property {number} [maxItems]
  * @property {JsonSchema[]} [anyOf]
  */
+
+/** @typedef {import('../../core/kernel/registry.js').NumberParamSchema} NumberParamSchema */
 
 /** Every keyword the emitter may produce and the checker handles. */
 export const SUBSET_KEYWORDS = Object.freeze([
@@ -141,17 +144,22 @@ export function vectorSchema(n, description) {
 }
 
 /**
- * The unit a plain number param is in, said once in its description. The registry's
- * convention (`CLAUDE.md`: millimetres, degrees) is that an angle's name ends in `Deg`
- * and every other length is millimetres; `schema.spec.js` holds every derived number
- * to one of the two.
+ * The unit a plain number param is in, said once in its description. The op's own param
+ * schema (`paramOptions`) decides where it describes the field: `unit: ''` is a count
+ * (a gear's teeth, a thread's starts), not a length (`TODO/ai-053`). A field no schema
+ * describes follows the registry's convention (`CLAUDE.md`: millimetres, degrees): an
+ * angle's name ends in `Deg` and every other number is millimetres.
  *
  * @param {string} key
+ * @param {NumberParamSchema} [declared] The op's schema for this field, when it has one.
  * @returns {string}
  */
-function unitSentence(key) {
+function unitSentence(key, declared) {
   const label = labelForParam(key.replace(/(Mm|Deg)$/, ''))
-  return key.endsWith('Deg') ? `${label}, in degrees.` : `${label}, in millimetres.`
+  const unit = declared?.unit ?? (key.endsWith('Deg') ? 'deg' : 'mm')
+  if (unit === 'deg') return `${label}, in degrees.`
+  if (unit === 'mm') return `${label}, in millimetres.`
+  return declared?.integer ? `${label}, a whole number.` : `${label}, a number with no unit.`
 }
 
 // --- the checker ------------------------------------------------------------
@@ -436,13 +444,15 @@ export function toStrictWire(schema) {
  * @param {string} op
  * @param {import('../../core/kernel/registry.js').RegistryEntry} entry
  * @param {Record<string, any>} defaults
- * @returns {{ enums: Map<string, any[]>, extraNumbers: Map<string, number | undefined> }}
+ * @returns {{ enums: Map<string, any[]>, numbers: Map<string, NumberParamSchema> }} `numbers`
+ *   is every number field the op's schema describes for its defaults, whether or not the
+ *   defaults carry it.
  */
 function registryEnumsOf(op, entry, defaults) {
   /** @type {Map<string, any[]>} */
   const enums = new Map()
-  /** @type {Map<string, number | undefined>} */
-  const extraNumbers = new Map()
+  /** @type {Map<string, NumberParamSchema>} */
+  const numbers = new Map()
   /**
    * @param {string} key
    * @param {readonly any[]} values
@@ -495,10 +505,10 @@ function registryEnumsOf(op, entry, defaults) {
       }
     }
     for (const [key, schema] of Object.entries(base)) {
-      if (schema.kind === 'number' && !(key in defaults)) extraNumbers.set(key, schema.default)
+      if (schema.kind === 'number') numbers.set(key, schema)
     }
   }
-  return { enums, extraNumbers }
+  return { enums, numbers }
 }
 
 /**
@@ -508,14 +518,15 @@ function registryEnumsOf(op, entry, defaults) {
  * @param {string} key
  * @param {unknown} value
  * @param {any[] | undefined} enumValues
+ * @param {NumberParamSchema | undefined} declared The op's schema for a number field.
  * @returns {JsonSchema}
  */
-function propertyFromDefault(op, key, value, enumValues) {
+function propertyFromDefault(op, key, value, enumValues, declared) {
   if (enumValues !== undefined) {
     const type = typeof value === 'number' ? 'number' : typeof value === 'boolean' ? 'boolean' : 'string'
     return { type, description: `${labelForParam(key)}. One of the listed values.`, enum: enumValues }
   }
-  if (typeof value === 'number') return { type: 'number', description: unitSentence(key) }
+  if (typeof value === 'number') return { type: 'number', description: unitSentence(key, declared) }
   if (typeof value === 'string') return { type: 'string', description: `${labelForParam(key)}.` }
   if (typeof value === 'boolean') return { type: 'boolean', description: `${labelForParam(key)}.` }
   if (Array.isArray(value) && value.length > 0 && value.every((item) => typeof item === 'number')) {
@@ -547,12 +558,12 @@ export function paramsSchemaFor(op, ops = kernelRegistry) {
   const defaults = entry.ui.defaults
   if (entry.ui.editor === 'sketch') return { schema: SKETCH_PARAMS_SCHEMA, defaults, source: 'sketch' }
 
-  const { enums, extraNumbers } = registryEnumsOf(op, entry, defaults)
+  const { enums, numbers } = registryEnumsOf(op, entry, defaults)
   /** @type {Record<string, JsonSchema>} */
   const properties = {}
   for (const [key, value] of Object.entries(defaults)) {
     if (key === 'center') continue
-    properties[key] = propertyFromDefault(op, key, value, enums.get(key))
+    properties[key] = propertyFromDefault(op, key, value, enums.get(key), numbers.get(key))
   }
   // A Library choice whose values are terse ids (`woodFlat`) says what each one is, by the
   // label the row shows (`TODO/core-060`: the model should know the fastener types exist).
@@ -567,10 +578,12 @@ export function paramsSchemaFor(op, ops = kernelRegistry) {
       properties[key] = { type, description: `${labelForParam(key)}. One of the listed values.`, enum: values }
     }
   }
-  for (const [key, fallback] of extraNumbers) {
+  for (const [key, declared] of numbers) {
+    if (key in defaults) continue
+    const fallback = declared.default
     properties[key] = {
       type: 'number',
-      description: `${unitSentence(key)}${fallback === undefined ? '' : ` Default ${fallback}.`}`,
+      description: `${unitSentence(key, declared)}${fallback === undefined ? '' : ` Default ${fallback}.`}`,
     }
   }
   return { schema: objectSchema(properties), defaults, source: 'defaults' }

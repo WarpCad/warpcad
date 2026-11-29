@@ -5,8 +5,11 @@ kind: finding
 priority: medium
 model: sonnet
 depends: []
-status: open
+status: done
 ---
+
+Shipped as proposed. Only the descriptions changed: a count keeps `type: number`, so the input check accepts what it did
+before. `npm run docs:agent` produced no change.
 
 ## Problem
 

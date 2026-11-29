@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
 
-import { registry } from '../../core/kernel/registry.js'
+import { paramOptions, registry } from '../../core/kernel/registry.js'
 import {
   EXTRUSION_DEFAULTS,
   EXTRUSION_METHODS,
@@ -183,14 +183,50 @@ describe('paramsSchemaFor — op params as JSON Schema, derived from the registr
     }
   })
 
-  it('says degrees for a *Deg parameter and millimetres for every other plain number', () => {
+  it('says degrees for a *Deg parameter and millimetres for every other number that is not a count', () => {
     for (const [op, entry] of Object.entries(registry)) {
       if (entry.operandCount !== 0 || !entry.ui || op === 'primitive.sketch') continue
+      const declared = paramOptions(op, entry.ui.defaults)
       for (const [key, property] of Object.entries(paramsSchemaFor(op).schema.properties ?? {})) {
         if (property.type !== 'number' || property.enum) continue
+        const schema = declared[key]
+        if (schema?.kind === 'number' && schema.unit === '') continue
         expect(property.description, `${op}.${key}`).toMatch(key.endsWith('Deg') ? /degrees/ : /millimetres/)
       }
     }
+  })
+
+  it('calls a count a whole number, never millimetres (TODO/ai-053)', () => {
+    /** @type {string[]} */
+    const counts = []
+    for (const [op, entry] of Object.entries(registry)) {
+      if (entry.operandCount !== 0 || !entry.ui || op === 'primitive.sketch') continue
+      const declared = paramOptions(op, entry.ui.defaults)
+      for (const [key, property] of Object.entries(paramsSchemaFor(op).schema.properties ?? {})) {
+        const schema = declared[key]
+        if (schema?.kind !== 'number' || schema.unit !== '') continue
+        counts.push(`${op}.${key}`)
+        expect(property.description, `${op}.${key}`).toMatch(/a whole number/)
+        expect(property.description, `${op}.${key}`).not.toMatch(/millimetres|degrees/)
+      }
+    }
+    // The fields the finding named, so an emptied loop cannot pass.
+    expect(counts).toEqual(
+      expect.arrayContaining(['gear.spur.teeth', 'gear.wormPair.starts', 'gear.planetary.planets', 'thread.rod.starts'])
+    )
+  })
+
+  it('words a count the same whether the defaults carry it or only the op’s schema does (TODO/ai-053)', () => {
+    const spur = paramsSchemaFor('gear.spur').schema.properties ?? {}
+    expect(spur.teeth?.description).toBe('Teeth, a whole number.')
+    // A thread rod placed from the Library records no `starts`; it comes from the schema alone.
+    const rod = paramsSchemaFor('thread.rod').schema.properties ?? {}
+    expect(rod.starts?.description).toBe('Starts, a whole number. Default 1.')
+  })
+
+  it('keeps millimetres for a number whose op describes no schema (TODO/ai-053)', () => {
+    const cylinder = paramsSchemaFor('primitive.cylinder').schema.properties ?? {}
+    expect(cylinder.diameter?.description).toBe('Diameter, in millimetres.')
   })
 
   it('reads an enum from the Library choice (a Pi model) and from the param tables (a bolt spec)', () => {

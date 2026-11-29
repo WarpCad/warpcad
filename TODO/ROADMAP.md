@@ -85,10 +85,9 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 11 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate (the 11th is the new finding `build-042`). Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 7 queued (ready) + 1 held + 1 running | The runner's queue: `testing-045`, `testing-048`, `ai-053`, `core-090`, `ai-054`, `core-091`, `io-042`. Running in the desktop app: `testing-028`. Held: `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
+| [Findings](#findings-open-rows) | 6 queued (ready) + 1 held + 1 running | The runner's queue: `testing-045`, `testing-048`, `core-090`, `ai-054`, `core-091`, `io-042`. Running in the desktop app: `testing-028`. Held: `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
 | 81 | ▶ Ready | `FIND` | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub, with the owner's `gh` login (OWNER.md U1) | sonnet |
 | 83 | ▶ Ready | `FIND` | [`testing-048`](FIND-testing-048-dense-cut-click-budget-fails-under-load.md) The dense-cut click timing test fails under a full run | sonnet |
-| 85 | ▶ Ready | `FIND` | [`ai-053`](FIND-ai-053-gear-counts-described-as-millimetres.md) The AI create tool says gear tooth counts are millimetres | sonnet |
 | 87 | ▶ Ready | `FIND` | [`core-090`](FIND-core-090-cap-slivers-remain-after-a-cut-through-a-box-face.md) Strips under 10 µm remain after a cut through a gear’s cap | opus |
 | 88 | ▶ Ready | `FIND` | [`ai-054`](FIND-ai-054-agent-set-params-cannot-reach-gear-tooth-style.md) The Assistant cannot make a placed gear herringbone, left-handed or grooved | sonnet |
 | 89 | ▶ Ready | `FIND` | [`core-091`](FIND-core-091-subtracting-a-thread-leaves-open-edges.md) A block minus a thread can export with open edges | opus |
@@ -168,7 +167,6 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | Task | Kind | Priority | Model | State |
 |---|---|---|---|---|
 | [`testing-048`](FIND-testing-048-dense-cut-click-budget-fails-under-load.md) The dense-cut click timing test fails under a full run | finding | medium | sonnet | ▶ Ready (Next up row 83) |
-| [`ai-053`](FIND-ai-053-gear-counts-described-as-millimetres.md) The AI create tool says gear tooth counts are millimetres | finding | medium | sonnet | ▶ Ready (Next up row 85) |
 | [`core-090`](FIND-core-090-cap-slivers-remain-after-a-cut-through-a-box-face.md) A cut or stacked union through a gear’s cap leaves strips under 10 µm | finding | low | opus | ▶ Ready (Next up row 87) |
 | [`ai-054`](FIND-ai-054-agent-set-params-cannot-reach-gear-tooth-style.md) `set_params` cannot reach a gear’s tooth style or groove | finding | medium | sonnet | ▶ Ready (Next up row 88) |
 | [`core-091`](FIND-core-091-subtracting-a-thread-leaves-open-edges.md) A block minus a thread can export with open edges | finding | medium | opus | ▶ Ready (Next up row 89) |
@@ -339,7 +337,6 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 |---|---|---|---|---|
 | `testing-045` | Gist and hosted-save checks against real GitHub (9 VERIFY.md rows), with the owner's `gh` login: secret gists and a private `warpcad-scratch` repo, all deleted after. Un-held 2026-11-17 by OWNER.md U1 | Finding | — | none |
 | `testing-048` | Make the dense-cut click timing test hold under a full run | Finding | — | none |
-| `ai-053` | Describe gear counts to the AI as counts, not millimetres | Finding | — | none |
 | `core-090` | Remove the strips a cut through a gear’s cap leaves in the export | Finding | `core-089` | 11 |
 | `ai-054` | Let `set_params` change every setting a placed gear’s Inspector offers | Finding | — | none |
 | `core-091` | Close the open edges a thread cut leaves in the export | Finding | `core-074` | 10, 11 |
@@ -437,7 +434,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 
 | Milestone | Open rows | What is left |
 |---|---|---|
-| [Findings](#findings-open-rows) | 7 queued + 1 held | 7 ready for `/run-todos` (`testing-045`, `testing-048`, `ai-053`, `core-090`, `ai-054`, `core-091`, `io-042`); `testing-027` held; `testing-028` running in the desktop app. |
+| [Findings](#findings-open-rows) | 6 queued + 1 held | 6 ready for `/run-todos` (`testing-045`, `testing-048`, `core-090`, `ai-054`, `core-091`, `io-042`); `testing-027` held; `testing-028` running in the desktop app. |
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 11 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |

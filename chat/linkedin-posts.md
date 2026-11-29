@@ -5824,3 +5824,20 @@ Built with Claude Code, reviewed by me.
 **To Add:** none
 
 ---
+
+
+## 2026-11-29T04:13:35Z — WarpCad's Assistant stops calling gear teeth millimetres (ai-053)
+
+**Post:** WarpCad's in-app assistant was told that a gear's tooth count was a length in millimetres. The parameter schema derived for each shape it can create labelled every number that was not an angle as millimetres, so the description for a gear's teeth read "Teeth, in millimetres."
+
+Counts now take their unit from the operation's own parameter schema. A tooth count, a thread's starts and a planet count each read "a whole number", and lengths and angles keep their units. The JSON type stays `number`, so the input check accepts exactly what it accepted before. Through the MCP server, the tool listing now shows "Teeth, a whole number." and a create call still places an 18-tooth spur gear.
+
+Built with Claude Code, reviewed by me.
+
+**Links:** [Repo](https://github.com/WarpCad/warpcad)
+**Hashtags:** #CAD #WebGL #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** same code sources as the BlueSky entry above (`schema.js` diff, `schema.spec.js` new cases); the MCP listing text and the 18-tooth create → driven through `mcp/server.js` over stdio this session (caller-reported); the two new cases failing before the fix → test output this session (caller-reported); the old label "in millimetres" → `schema.js` diff, removed lines; the browser-side e2e pair is red only on `testing-048` → not claimed in this post
+**To Add:** none
+
+---

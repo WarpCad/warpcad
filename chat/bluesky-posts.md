@@ -3992,3 +3992,15 @@ Built with Claude Code, reviewed by me.
 **To Add:** none
 
 ---
+
+
+## 2026-11-29T04:13:35Z — WarpCad's Assistant stops calling gear teeth millimetres (ai-053)
+
+**Post:** WarpCad's AI assistant described a gear's tooth count as millimetres. It now reads a count as a whole number, and takes each unit from the gear's own parameter schema. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](https://github.com/WarpCad/warpcad)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** count described as a whole number, not millimetres → `src/ai/tools/schema.js` diff (`unitSentence`, `registryEnumsOf`); the two new `schema.spec.js` cases read "Teeth, in millimetres." before the fix and pass after → test output this session (caller-reported); `vitest run src/ai` 883/883 passed → test output this session (caller-reported); input check unchanged, counts keep JSON type `number` → `schema.js` diff
+**To Add:** none
+
+---
