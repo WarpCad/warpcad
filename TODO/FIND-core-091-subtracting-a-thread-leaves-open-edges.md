@@ -25,6 +25,11 @@ counted with `openEdgesOf(makeWatertight(result))`. The open ones:
 | `thread.hole` | m4 iso right 7, m4 iso left 4, m4 acme left 9, m4 buttress right 4, m4 buttress left 3, m6 iso right 9, m20 acme left 3, m20 buttress left 5 |
 | `thread.rod` | m4 iso right 3, m4 iso left 3, m4 square left 94, m4 buttress left 3, m6 iso right 11, m6 iso left 7, m6 buttress right 8, m6 buttress left 10, m10 iso right 6, m10 iso left 11, m10 buttress left 3, m16 buttress right 5, m20 buttress right 3 |
 
+Since `ui-080` (2026-11-28) a person can reach this from the Library, and `docs/threads.md` describes the workaround;
+remove that section when this closes. Cases met through the app's own parts, a `thread.hole` through a centred block:
+M8 at 0.15 mm clearance, 14 mm long, in 20 × 20 × 10 mm (3 open); M10 at 0.2 mm moved to Z 7 (3 open); M12 at 0.2 mm,
+16 mm long, in 24 × 24 × 12 mm at Z 6 (5 open). M8 at 0.2 mm in the same block reads 0.
+
 ## Affected files
 
 - `src/core/kernel/watertight.js`, `src/core/kernel/flatFaces.js` (the repair)

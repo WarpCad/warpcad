@@ -100,9 +100,11 @@ import { planetary } from './recipes/gear.planetary.js'
 import { rod } from './recipes/thread.rod.js'
 import { THREAD_HOLE_DRILL_PARTS, hole as threadHole } from './recipes/thread.hole.js'
 import { nut as threadNut } from './recipes/thread.nut.js'
+import { THREAD_PAIR_DRILL_PARTS, pair as threadPair } from './recipes/thread.pair.js'
 import { buildThread } from './thread.js'
 import { GearAliasError } from '../gear/aliases.js'
 import { GEAR_OPS, GEAR_STRUCTURED_PARAMS, GEAR_UI, canonicalGearParams, gearParamSchema, reconcileGearEdit } from '../gear/catalogue.js'
+import { THREAD_OPS, THREAD_UI, normalizeThreadParams, reconcileThreadEdit, threadParamSchema } from '../thread/catalogue.js'
 import { bevelConeDimensions, bevelProfile } from '../gear/bevel.js'
 import { GearParameterError, gearDimensions } from '../gear/dimensions.js'
 import { HANDEDNESS, MAX_TWIST_DEG } from '../gear/helix.js'
@@ -2748,12 +2750,13 @@ export const registry = Object.freeze({
   // transverse section twisted once per lead, the chamfer clamped into the slices, a nut's
   // collar as a fixed outer loop — one extrudeFromSlices, no boolean, checked closed); the three
   // composites resolve a size and emit one record each — parts `rod`, `hole` (a cutter, and a
-  // drill part: see DRILL_PARTS) and `nut`. No `ui`, so neither the Library nor the AI `create`
-  // tool offers them until `ui-080` adds the rows.
+  // drill part: see DRILL_PARTS) and `nut`. TODO/ui-080 adds `thread.pair` (a rod and its
+  // cutter side by side) and the Library rows, from `../thread/catalogue.js`.
   'profile.thread': native(0, ({ params, policy }) => buildThread(params, policy)),
-  'thread.rod': composite(0, rod),
-  'thread.hole': composite(0, threadHole),
-  'thread.nut': composite(0, threadNut),
+  'thread.rod': composite(0, rod, THREAD_UI['thread.rod']),
+  'thread.hole': composite(0, threadHole, THREAD_UI['thread.hole']),
+  'thread.nut': composite(0, threadNut, THREAD_UI['thread.nut']),
+  'thread.pair': composite(0, threadPair, THREAD_UI['thread.pair'], ASSEMBLY),
 
   // Deliberately absent, and not an oversight — TODO/core-003 spiked this:
   //
@@ -3238,6 +3241,19 @@ const PARAM_SCHEMAS = Object.freeze({
       },
     ])
   ),
+  // TODO/ui-080: every thread's fields, from the catalogue. A record is read with its size's
+  // diameter and pitch filled in; an edit keeps the four consistent.
+  ...Object.fromEntries(
+    THREAD_OPS.map((op) => [
+      op,
+      {
+        params: (/** @type {Record<string, any>} */ params) => threadParamSchema(op, params),
+        normalize: (/** @type {Record<string, any>} */ params) => normalizeThreadParams(op, params),
+        reconcile: (/** @type {Record<string, any>} */ params, /** @type {readonly string[]} */ changedKeys) =>
+          reconcileThreadEdit(op, params, changedKeys),
+      },
+    ])
+  ),
 })
 
 /**
@@ -3349,6 +3365,7 @@ const DRILL_PARTS = Object.freeze({
   // TODO/core-074: a thread cutter's one (visible) part taps a body and stays, so one cutter
   // taps several — core-064's rule, re-run for a new tool part.
   'thread.hole': THREAD_HOLE_DRILL_PARTS,
+  'thread.pair': THREAD_PAIR_DRILL_PARTS,
 })
 
 /**

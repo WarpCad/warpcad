@@ -70,7 +70,8 @@
     "native-files",
     "appearance",
     "gears",
-    "mesh"
+    "mesh",
+    "threads"
   ],
   "aliases": {}
 }

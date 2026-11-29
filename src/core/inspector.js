@@ -32,6 +32,7 @@ import { boundsOf, hasNamedParts, hiddenNamesOf, isGroup, localBoundsOf } from '
 import { lookupEntry, normalizedParams, paramOptions, registry as defaultRegistry } from './kernel/registry.js'
 import { shaftFeaturesOf } from './gear/features.js'
 import { gearReadouts } from './gear/readouts.js'
+import { threadReadouts, triangleCountOf } from './thread/readouts.js'
 import { currentParamsRecordOf, partRecordsOf } from './paramEdit.js'
 import { REPEAT_OP, moveRefusalText } from './repeat.js'
 import { bindabilityError, bindableParams, isBinding, isFormula, resolveParams, variablesOf } from './variables.js'
@@ -459,14 +460,28 @@ function compositeFields(entry, op, params) {
 }
 
 /**
- * A gear's readouts and shaft features, absent for anything else (`TODO/ui-057`).
+ * A gear's or thread's derived numbers, absent for anything else.
  *
  * @param {string} op
  * @param {Record<string, any>} params Bindings resolved.
+ * @param {unknown} geometry What was built, for a thread's triangle count.
+ * @returns {import('./gear/readouts.js').GearReadouts | null}
+ */
+function readoutsFor(op, params, geometry) {
+  return gearReadouts(op, params) ?? (op.startsWith('thread.') ? threadReadouts(op, params, triangleCountOf(geometry)) : null)
+}
+
+/**
+ * A part's readouts (`TODO/ui-057`, `TODO/ui-080`) and a gear's shaft features, absent for
+ * anything else.
+ *
+ * @param {string} op
+ * @param {Record<string, any>} params Bindings resolved.
+ * @param {unknown} geometry
  * @returns {Pick<BodyDescription, 'readouts' | 'shaft'>}
  */
-function gearExtras(op, params) {
-  const readouts = gearReadouts(op, params)
+function derivedExtras(op, params, geometry) {
+  const readouts = readoutsFor(op, params, geometry)
   const shaft = shaftFeaturesOf(op, params)
   return { ...(readouts ? { readouts } : {}), ...(shaft ? { shaft } : {}) }
 }
@@ -653,7 +668,7 @@ export function describeBody(body, ops = defaultRegistry, variables = undefined,
       [localMax[0], localMax[1], localMax[2]],
     ],
     ...(recipeColor ? { recipeColor } : {}),
-    ...gearExtras(shownOp, shown),
+    ...derivedExtras(shownOp, shown, geometry),
     ...(repeat === undefined ? {} : { repeat, moveRefusal: moveRefusalText(repeat.sourceName, repeat.seedName) }),
   }
 }
@@ -748,7 +763,7 @@ export function describeSubPart(body, partName, records, ops = defaultRegistry, 
       [localMax[0], localMax[1], localMax[2]],
     ],
     subPart: { groupName: body.name, partName },
-    ...(record === undefined ? pairPartReadouts(body, partName, variables) : gearReadoutsOf(record.op, shown)),
+    ...(record === undefined ? pairPartReadouts(body, partName, part, variables) : readoutsOf(record.op, shown, part)),
     ...(recipeColor ? { recipeColor } : {}),
     // `TODO/ui-069`: a member of a repeat — Delete here removes that one repeat.
     ...(body.repeat === undefined ? {} : { repeat: body.repeat }),
@@ -758,19 +773,21 @@ export function describeSubPart(body, partName, records, ops = defaultRegistry, 
 /**
  * @param {string} op
  * @param {Record<string, any>} params Bindings resolved.
+ * @param {unknown} geometry
  * @returns {Pick<BodyDescription, 'readouts'>}
  */
-function gearReadoutsOf(op, params) {
-  const readouts = gearReadouts(op, params)
+function readoutsOf(op, params, geometry) {
+  const readouts = readoutsFor(op, params, geometry)
   return readouts ? { readouts } : {}
 }
 
-/** The parts of each multi-gear op that have readouts of their own. */
+/** The parts of each multi-part gear or thread op that have readouts of their own. */
 const READABLE_PARTS = Object.freeze({
   'gear.pair': /^(drive|pinion)$/,
   'gear.bevelPair': /^(drive|pinion)$/,
   'gear.wormPair': /^(worm|wheel)$/,
   'gear.planetary': /^(sun|planet-\d+|ring|carrier|pins)$/,
+  'thread.pair': /^(rod|hole)$/,
 })
 
 /**
@@ -779,13 +796,15 @@ const READABLE_PARTS = Object.freeze({
  *
  * @param {Body} body
  * @param {string} partName
+ * @param {unknown} part The part's own solid.
  * @param {ReadonlyMap<string, import('./variables.js').Variable> | undefined} variables
  * @returns {Pick<BodyDescription, 'readouts'>}
  */
-function pairPartReadouts(body, partName, variables) {
+function pairPartReadouts(body, partName, part, variables) {
   if (!Object.hasOwn(READABLE_PARTS, body.op)) return {}
   if (!READABLE_PARTS[/** @type {keyof typeof READABLE_PARTS} */ (body.op)].test(partName)) return {}
-  const readouts = gearReadouts(body.op, shownParamsOf(body.params ?? {}, variables).params, partName)
+  const { params } = shownParamsOf(body.params ?? {}, variables)
+  const readouts = gearReadouts(body.op, params, partName) ?? readoutsFor(body.op, params, part)
   return readouts ? { readouts } : {}
 }
 

@@ -54,6 +54,9 @@ nothing to install. The home page, **https://warpcad.com**, links every page her
 - [Gears](gears.md) — the Library's **Gears** section: spur, helical, ring, rack, bevel and worm
   gears and meshed pairs; teeth, module and pressure angle in the Inspector with the pitch,
   outside and root diameters read out; the **Shaft & hub** group; and porting a V1 script.
+- [Threads](threads.md) — the Library's **Threads** section: a printed threaded rod, a cutter
+  that taps a thread into your own part, a nut and a matching pair; Size, Pitch, Starts, Hand,
+  Profile and Clearance in the Inspector.
 - [Selecting a shape, and reading its size](selection-and-inspector.md) — the
   gizmo, the three dimension lines, and the Inspector panel's parameters and
   Transform section, on desktop and as a phone bottom sheet. Also the Inspector's

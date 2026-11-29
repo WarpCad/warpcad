@@ -35,6 +35,7 @@
  */
 
 import { normalizedParams, registry } from './kernel/registry.js'
+import { threadSummary } from './thread/readouts.js'
 
 /**
  * The op namespaces a BOM lists. Primitives, text labels and booleans are shapes, not
@@ -122,6 +123,7 @@ export function detailOf(op, params) {
         : ''
     default:
       if (op.startsWith('gear.')) return gearDetail(params)
+      if (op.startsWith('thread.')) return threadSummary(op, params) ?? ''
       if (params.model !== undefined) return `Model ${params.model}`
       return withLength([spec], length)
   }

@@ -6,8 +6,25 @@ priority: medium
 model: sonnet
 milestone: deferred 2026-11-07 (all screw, thread and gear work), was M5
 depends: [core-074, core-091, ui-052]
-status: deferred
+status: done
 ---
+
+> **Retirement note (2026-11-28):** shipped, with these differences from the file below. Run by id, which un-parked it,
+> **before its dependency `core-091`**: a block minus a thread can still export with open edges, and users can now reach
+> that (measured: an M8 cutter at 0.15 mm clearance through a 20 × 20 × 10 mm block leaves 3; the documented 0.2 mm
+> leaves 0). `docs/threads.md` says so and gives the workaround (`TODO/OWNER.md` Q151).
+>
+> - **Rod + hole pair** had no recipe: `thread.pair` is new in core (parts `rod` and `hole`, 4 mm apart, 12 mm long by
+>   default, the `hole` a drill part).
+> - **No `ThreadParams.vue`**: the fields and readouts come from the registry schema (`core/thread/catalogue.js`,
+>   `readouts.js`) through the same Inspector code the gears use.
+> - **Size** is two fields, **Size** (every table size and Custom) and **Series**. `size: 'custom'` is now a value the
+>   recipes accept. **Clearance** shows on the nut as well as the hole and pair, since the nut is an internal thread too.
+> - **History** reads `Threaded rod 1 · M6×1 · 20 mm`, built from the record, so an edit never leaves a stale size in
+>   the name.
+> - The facet warning is at 200,000 triangles. The AI `create` tool now offers the four thread ops, and keeps size,
+>   diameter and pitch consistent as the Library does (`Q156`).
+> - The pointer to threads is in `docs/hardware-library.md` (the fasteners page) and `docs/primitive-placement.md`.
 
 ## Goal
 

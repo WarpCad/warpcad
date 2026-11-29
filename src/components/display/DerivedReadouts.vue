@@ -2,7 +2,8 @@
 <script setup>
 /**
  * Numbers derived from a part's parameters, read-only, with any warnings about them
- * (`TODO/ui-057`: a gear's pitch, outside and root diameters, centre distance and ratio).
+ * (`TODO/ui-057`: a gear's pitch, outside and root diameters, centre distance and ratio;
+ * `TODO/ui-080`: a thread's minor diameter, lead and triangle count).
  * Every value arrives formatted from `core/`; nothing is worked out here.
  */
 import SectionHeading from './SectionHeading.vue'
@@ -21,10 +22,10 @@ defineProps({
     <dl class="readouts__list">
       <template v-for="row in readouts.rows" :key="row.key">
         <dt class="readouts__label">{{ row.label }}</dt>
-        <dd class="readouts__value" :data-testid="`gear-readout-${row.key}`">{{ row.value }}</dd>
+        <dd class="readouts__value" :data-testid="`${readouts.prefix ?? 'gear'}-readout-${row.key}`">{{ row.value }}</dd>
       </template>
     </dl>
-    <p v-for="warning in readouts.warnings" :key="warning" class="readouts__warning" role="status" data-testid="gear-readout-warning">
+    <p v-for="warning in readouts.warnings" :key="warning" class="readouts__warning" role="status" :data-testid="`${readouts.prefix ?? 'gear'}-readout-warning`">
       {{ warning }}
     </p>
   </section>

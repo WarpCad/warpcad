@@ -5791,3 +5791,19 @@ I ran the documented example on a production build: a 36-tooth gear and a 12-too
 
 ---
 
+
+## 2026-11-29T02:56:14Z — WarpCad's Library gets Threads (ui-080)
+
+**Post:** WarpCad's Library now has a Threads section. It places four parts: a threaded rod, a hole cutter that taps a block, a nut, and a rod with its matching hole. Each one is dragged into the 3D view, and its size, pitch, length, starts and hand are set in the Inspector. Change a field and the thread rebuilds, with its minor diameter, lead and triangle count read out beside it.
+
+There is one gap I measured and have not fixed yet. A block with a thread cut into it can export with open edges. An M8 cutter at the default 0.15 mm clearance, through a 20 by 20 by 10 mm block, leaves three open edges. At 0.2 mm it leaves none. The docs say so and give the workaround, and the fix is filed as core-091.
+
+Nothing has been printed yet. The checks so far are the automated suites and scripted drives of a production build: the documented example on laptop Chromium, and placing, editing and touch navigation on a 390 by 844 viewport. Built with Claude Code, reviewed by me.
+
+**Links:** [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #WebGL #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** same sources as the BlueSky entry above; phone viewport 390 by 844 with CDP touch, and laptop Chromium with a mouse, both scripted drives of the production build → this session; nothing printed on a printer → stated as absent, not claimed
+**To Add:** none
+
+---

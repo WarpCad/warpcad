@@ -14,7 +14,7 @@
  * defaults to its across-flats and `lengthMm` to its height, so `{ size: 'm6' }` is a 10 mm,
  * 5.2 mm M6 nut; otherwise both are required. The wall between the internal major circle
  * (clearance included) and the flats must be at least `MIN_COLLAR_WALL_MM`. Axis local Z,
- * centred. No catalogue `ui` — `ui-080`.
+ * centred.
  *
  * @module core/kernel/recipes/thread.nut
  */

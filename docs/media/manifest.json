@@ -1106,5 +1106,19 @@
     "specHash": "c0f8cfd7e643d8d97beaca453c92616ce97549423ea8c411f01d8dce0ca1993c",
     "bytes": 983710,
     "seconds": 10.4
+  },
+  "threads-place.dark.gif": {
+    "spec": "e2e/docs/threads.docs.js",
+    "theme": "dark",
+    "specHash": "cb540447812755b7e2ffb77d1b6074b489186949b00e8e340cd2702b28a3af26",
+    "bytes": 1201523,
+    "seconds": 10.7
+  },
+  "threads-place.gif": {
+    "spec": "e2e/docs/threads.docs.js",
+    "theme": "light",
+    "specHash": "cb540447812755b7e2ffb77d1b6074b489186949b00e8e340cd2702b28a3af26",
+    "bytes": 1202573,
+    "seconds": 10.6
   }
 }

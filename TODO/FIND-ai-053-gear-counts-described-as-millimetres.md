@@ -15,6 +15,8 @@ ops, creatable by an agent since `ui-057`, therefore describe counts as lengths.
 `gear.spur` `teeth` reads "Teeth, in millimetres.", `gear.wormPair` `starts` reads "Starts, in millimetres.", and
 `gear.planetary` `planets` reads "Planets, in millimetres."
 
+Since `ui-080` the thread ops are creatable too, and their `starts` reads the same way.
+
 ## Affected files
 
 - `src/ai/tools/schema.js` (`unitSentence`, `propertyFromDefault`), `src/ai/tools/schema.spec.js`

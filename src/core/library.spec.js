@@ -210,13 +210,14 @@ describe('KIT_LIBRARY / RASPBERRYPI_LIBRARY — the rest of the catalogue (TODO/
     }
   })
 
-  it('groups the catalogue into six named sections rather than one long list', () => {
+  it('groups the catalogue into seven named sections rather than one long list', () => {
     expect(LIBRARY_SECTIONS.map((section) => section.id)).toEqual([
       'primitive',
       'hardware',
       'kit',
       'raspberrypi',
       'gear',
+      'thread',
       'text',
     ])
     expect(LIBRARY_SECTIONS.map((section) => section.title)).toEqual([
@@ -225,6 +226,7 @@ describe('KIT_LIBRARY / RASPBERRYPI_LIBRARY — the rest of the catalogue (TODO/
       'Kit Parts',
       'Raspberry Pi',
       'Gears',
+      'Threads',
       'Text',
     ])
     expect(LIBRARY_SECTIONS[2].rows).toBe(KIT_LIBRARY)

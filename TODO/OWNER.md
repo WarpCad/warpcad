@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 137 now (Q16-Q155; Q94-Q155 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 138 now (Q16-Q156; Q94-Q156 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 21 | 69 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 7 | 48 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 11 + 7 | ~53 + 25 + 15 min | Gate 1 follow-ups, file types, Live MCP |
@@ -86,6 +86,22 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
+#### Q156 · Keep the places the Threads feature differs from its plan (ui-080)?
+
+**Question:** Four choices were made while building the Library's Threads section. Size lists every standard size (M1 to M64 and #0 to 1 in), not only M3 to M24, with Series as a second field. Clearance shows on the nut as well as the cutter and pair. History shows the thread's size beside its name. The Assistant can now place all four thread parts. Keep them?
+
+**Background:** Each is a small change to undo. The size list is the table the geometry reads, so a project can never hold a size the list lacks.
+
+**Options:**
+- **Keep all four (Recommended).**
+- **Trim the size list to M3-M24 and the common imperial sizes.**
+- **Explain more**
+- **Defer:** they stay.
+
+**If deferred:** they stay.
+
+**Answer:** question
+
 #### Q155 · May the Mesh panel cover the gears on a phone (ui-058)?
 
 **Question:** At phone width the Mesh panel covers the upper half of the 3D view, so the gear that moves is partly hidden until you close it. It uses the same frame as Align and can be dragged aside. Keep it?
@@ -150,15 +166,15 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **Answer:** question
 
-#### Q151 · Should the thread export fix run in the queue now (core-091)?
+#### Q151 · Should the thread export fix run next (core-091)?
 
-**Question:** You ran `core-074` (real helical threads) by id while screw and thread work was parked. It found that a block minus a thread can export with open edges (21 of 80 settings). Assumed the fix, `core-091`, goes into the runner's queue, as the gear follow-ups did; the thread Library rows (`ui-080`) stay parked and now wait on it.
+**Question:** Threads are now in the Library (`ui-080`, run by id on 2026-11-28 before its dependency). A block minus a thread cutter can still export with open edges, and WarpCad does not warn. Assumed `docs/threads.md` saying so, with a workaround, is enough until `core-091` takes its turn in the queue. Move `core-091` to the front?
 
-**Background:** Nobody can reach threads in the app yet, so no user hits this today. The app exports an open mesh without a warning.
+**Background:** An M8 cutter at the default 0.15 mm clearance through a 20 × 20 × 10 mm block exports 3 open edges; at 0.2 mm it exports 0. A lone rod, nut or cutter is closed. Nothing is pushed, so no user has this build yet.
 
 **Options:**
-- **Keep it queued (Recommended): the Library rows can follow without a known export fault.**
-- **Park it with ui-080: no more thread work until you ask.**
+- **Run core-091 next (Recommended): the fault is now reachable, so fix it before the next release.**
+- **Leave it in its place in the queue: the docs note covers it.**
 - **Explain more**
 - **Defer:** it stays queued.
 
@@ -3076,7 +3092,7 @@ Needs printed parts, calipers or a real object. Print the files the item names, 
 
 `core-074` (threads) #1 · filed 2026-11-28
 
-**Check:** 1. Print `TODO/owner-media/core-074-m10-rod.stl` (20 mm long) and `core-074-m10-nut.stl`, both standing on end, 0.2 mm layers or finer, no supports. 2. Thread the nut onto the rod by hand. **Pass if** it starts without cross-threading and runs the full length without tools and without rattling. If it binds or is loose, type which.
+**Check:** 1. Print `TODO/owner-media/core-074-m10-rod.stl` (20 mm long) and `core-074-m10-nut.stl`, both standing on end, 0.2 mm layers or finer, no supports. 2. Thread the nut onto the rod by hand. **Pass if** it starts without cross-threading and runs the full length without tools and without rattling. If it binds or is loose, type which. (Since `ui-080` you can also make a pair at any size in the app: Library, **Threads**, **Rod + hole pair**.)
 
 **Answer:** validation
 

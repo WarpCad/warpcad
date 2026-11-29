@@ -1000,6 +1000,35 @@ onBeforeUnmount(() => {
     var(--surface-1);
 }
 
+/* Threads (TODO/ui-080): a slanted-groove rod, the same in a hole's cutter colour, a hex nut,
+   and the rod beside the cutter. */
+.library__swatch[data-shape='thread.rod'],
+.library__swatch[data-shape='thread.hole'] {
+  border-radius: var(--radius-xs);
+  background: repeating-linear-gradient(160deg, var(--text-3) 0 3px, var(--surface-1) 3px 6px) center / 56% 100% no-repeat;
+}
+
+.library__swatch[data-shape='thread.hole'] {
+  border-style: dashed;
+}
+
+.library__swatch[data-shape='thread.nut'] {
+  border: none;
+  border-radius: 0;
+  background:
+    radial-gradient(circle at 50% 50%, var(--surface-1) 0 26%, transparent 28%),
+    var(--text-3);
+  clip-path: polygon(25% 6%, 75% 6%, 100% 50%, 75% 94%, 25% 94%, 0 50%);
+}
+
+.library__swatch[data-shape='thread.pair'] {
+  border: none;
+  border-radius: 0;
+  background:
+    repeating-linear-gradient(160deg, var(--text-3) 0 3px, var(--surface-1) 3px 6px) left / 40% 100% no-repeat,
+    repeating-linear-gradient(160deg, var(--border-strong) 0 3px, var(--surface-1) 3px 6px) right / 40% 100% no-repeat;
+}
+
 /* --- My parts (TODO/ui-055) ----------------------------------------------------------- */
 .library__item--user {
   grid-template-columns: minmax(0, 1fr) auto;

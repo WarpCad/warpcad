@@ -177,6 +177,7 @@ For the sizes each Hardware row offers, the hidden `tap` clearance and the screw
 
 The **Gears** section, folded shut until you tap it, places gears the same way: see
 [Gears](gears.md).
+The **Threads** section below it works the same way: see [Threads](threads.md).
 
 ## Placing a kit part
 

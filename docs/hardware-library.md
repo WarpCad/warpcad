@@ -23,6 +23,9 @@ All sizes below are millimetres unless a part is named in inches (`1/4 socket`, 
 
 ### Bolts and screws
 
+The thread on a Hardware bolt or screw is a smooth stand-in at the right size. When the thread
+itself is to be printed, use the Library's [Threads](threads.md) section instead.
+
 Bolts and screws are one row, **Bolt / screw**. Before you drag it, choose a **Type** in the
 dropdown beside the row; the **Size** list next to it then offers only the sizes that exist for
 that Type. If the Size you had isn't offered for the new Type, it falls back to that Type's

@@ -156,6 +156,11 @@ const ROW_ORDER = Object.freeze([
   'gear.bevelPair',
   'gear.wormPair',
   'gear.planetary',
+  // Threads (`TODO/ui-080`): the rod, the cutter that taps for it, the nut, and the two together.
+  'thread.rod',
+  'thread.hole',
+  'thread.nut',
+  'thread.pair',
   'text.label',
 ])
 
@@ -188,6 +193,7 @@ const SECTION_DEFINITIONS = Object.freeze([
   // **Gears (`TODO/ui-057`)** is collapsed until asked for: ten rows would push the rest of
   // the catalogue off a phone sheet.
   Object.freeze({ id: 'gear', title: 'Gears', remembersParams: true, collapsible: true }),
+  Object.freeze({ id: 'thread', title: 'Threads', remembersParams: true, collapsible: true }),
   Object.freeze({ id: 'text', title: 'Text', remembersParams: false }),
 ])
 

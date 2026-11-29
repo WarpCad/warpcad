@@ -6,7 +6,7 @@
  * One record: `profile.thread` on the internal side, named **`hole`** — the solid a
  * `thread.rod` of the same params would be, grown by `clearanceMm` normal to every flank,
  * crest and root (`../../thread/profile.js`). Subtract it and the rod of the same record
- * screws in with that gap. Axis local Z, centred, as `thread.rod`. `chamferMm` flares both
+ * screws in with that gap. Drawn translucent (`CUTTER_COLOR`). Axis local Z, centred, as `thread.rod`. `chamferMm` flares both
  * ends into a 45° countersink (the hole's lead-in). Make it longer than the body it taps so its
  * end faces are clear of the body's.
  *
@@ -16,12 +16,12 @@
  * holes. A Subtract with the whole cutter uses it up, like any body. (`hardware.bolt`'s `tap`
  * is still used up: acceptance scenario 5.)
  *
- * No catalogue `ui` — `ui-080` adds the row.
+ * The Library row and fields are `../../thread/catalogue.js`'s.
  *
  * @module core/kernel/recipes/thread.hole
  */
 
-import { resolveThread } from './thread.common.js'
+import { CUTTER_COLOR, resolveThread } from './thread.common.js'
 
 /** @typedef {import('../registry.js').OpRecord} OpRecord */
 
@@ -40,5 +40,5 @@ export const THREAD_HOLE_DRILL_PARTS = Object.freeze(['hole'])
  */
 export function hole(params, _tables) {
   const resolved = resolveThread(params, { op: OP })
-  return [{ id: 'hole', op: 'profile.thread', params: { side: 'internal', ...resolved.params }, name: 'hole' }]
+  return [{ id: 'hole', op: 'profile.thread', params: { side: 'internal', ...resolved.params }, name: 'hole', ...CUTTER_COLOR }]
 }

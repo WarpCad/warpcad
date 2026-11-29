@@ -16,6 +16,9 @@
  * 0.15, `chamferMm` 0, `segmentsPerTurn` 48 or the thread's floor. Unknown params are refused
  * by name rather than ignored.
  *
+ * `size: 'custom'` (the Inspector's Custom, TODO/ui-080) is the same as no size: `series` is
+ * ignored, and `majorDiameterMm` and `pitchMm` are the record's own.
+ *
  * Recipes build nothing and import no `@jscad/modeling`; each emits one `profile.thread`
  * record with every value resolved, so the record replays the same whatever the table says
  * later.
@@ -23,6 +26,8 @@
  * @module core/kernel/recipes/thread.common
  */
 
+import { CUSTOM_SIZE } from '../../thread/catalogue.js'
+import { v1ColorToRecord } from '../colors.js'
 import { THREAD_SERIES, standardThread, threadPitches } from '../tables/thread-pitches.js'
 import { ThreadParameterError, threadDimensions } from '../../thread/profile.js'
 
@@ -40,6 +45,9 @@ export const THREAD_PARAMS = Object.freeze([
   'chamferMm',
   'segmentsPerTurn',
 ])
+
+/** How a cutter is drawn: translucent orange, so it reads as a tool and not as a body. */
+export const CUTTER_COLOR = Object.freeze(v1ColorToRecord('orange', 0.45))
 
 /** @typedef {import('../../thread/profile.js').ThreadDimensions} ThreadDimensions */
 
@@ -69,6 +77,10 @@ export function resolveThread(params, { op, extra = [], defaults = {} }) {
   }
   /** @type {Record<string, unknown>} */
   const p = { ...defaults, ...params }
+  if (typeof p.size === 'string' && p.size.trim().toLowerCase() === CUSTOM_SIZE) {
+    delete p.size
+    delete p.series
+  }
   /** @type {string | undefined} */
   let size
   if (p.size !== undefined) {

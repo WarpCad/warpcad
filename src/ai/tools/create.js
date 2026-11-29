@@ -45,7 +45,7 @@
 
 import { evaluateOp } from '../../core/kernel/index.js'
 import { boundsOf, isGroup } from '../../core/kernel/group.js'
-import { registry as kernelRegistry } from '../../core/kernel/registry.js'
+import { reconcileParamEdit, registry as kernelRegistry } from '../../core/kernel/registry.js'
 import { literalParamsOf } from '../../core/variables.js'
 import { checkInput, objectSchema, paramsSchemaFor, splitRationale, vectorSchema, withRationale } from './schema.js'
 import { curvePoints } from '../../sketch/curves.js'
@@ -134,7 +134,9 @@ function buildPlacementRecords(document, input, ops, references) {
   if (!entry || entry.operandCount !== 0 || !entry.ui) throw new Error(`${op} is not something create can place`)
   const ui = entry.ui
   const [x, y, z] = positionMm
-  const params = { ...ui.defaults, ...(input.params ?? {}) }
+  // As a Library drag does (`library.js`'s `paramsForDrop`): a value the call did not name
+  // follows the ones it did, so a pitch of its own makes a thread's size Custom (TODO/ui-080).
+  const params = reconcileParamEdit(op, { ...ui.defaults, ...(input.params ?? {}) }, Object.keys(input.params ?? {}))
 
   if (ui.editor === 'sketch') {
     // `TODO/ai-008`: a slice's `referenceImage` becomes its calibrated reference photo, and the

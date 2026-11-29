@@ -3969,3 +3969,14 @@ Built with Claude Code, reviewed by me.
 
 ---
 
+
+## 2026-11-29T02:56:14Z — WarpCad's Library gets Threads (ui-080)
+
+**Post:** WarpCad's Library has Threads now: a threaded rod, a hole cutter, a nut, and a rod with its matching hole. Drag one in, set its size in the Inspector. Known gap: a block cut by a thread can export with open edges at the default clearance. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** Threads section, four rows, drag-to-place → `src/core/library.js` diff (ROW_ORDER, SECTION_DEFINITIONS); `src/core/thread/catalogue.spec.js` "lists the four thread parts"; Inspector fields and size/diameter/pitch consistency → `src/core/thread/catalogue.js`; cutter 0.15 mm default clearance → `src/core/thread/catalogue.js` (DEFAULT_CLEARANCE_MM via profile.js); open edges, M8 at 0.15 mm leaves 3, 0.2 mm leaves 0 → `TODO/FIND-core-091-subtracting-a-thread-leaves-open-edges.md` (measured); workaround documented → `docs/threads.md` "One thing to check before printing"; unit 11006 passed, 0 failed → `.todo-progress/_runs.json` unit record (2026-11-29T02:32:44Z); e2e run, 1438 passed, 0 failed → `_runs.json` e2e record (2026-11-29T02:54:07Z); production-build scripted drives, laptop and phone viewport → this session
+**To Add:** none
+
+---

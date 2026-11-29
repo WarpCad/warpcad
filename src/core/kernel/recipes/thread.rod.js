@@ -6,8 +6,8 @@
  * One record: `profile.thread` on the external side (the basic profile, no clearance), named
  * **`rod`**. Axis local Z, centred, mid-length at Z = 0, the first crest on +X at the bottom
  * face. The params are `./thread.common.js`'s; `clearanceMm` is accepted (so a rod and its
- * `thread.hole` can share one record) and changes nothing here. No catalogue `ui` — the Library
- * row and Inspector fields are `ui-080`.
+ * `thread.hole` can share one record) and changes nothing here. The Library row and Inspector
+ * fields are `../../thread/catalogue.js`'s.
  *
  * @module core/kernel/recipes/thread.rod
  */

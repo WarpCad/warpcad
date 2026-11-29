@@ -69,11 +69,11 @@ function minRadiusOf(solid) {
   return best
 }
 
-describe('registration (no catalogue row: ui-080 adds them)', () => {
-  it('registers thread.rod, thread.hole and thread.nut as composites that create from nothing, with no ui', () => {
-    for (const op of ['thread.rod', 'thread.hole', 'thread.nut']) {
+describe('registration', () => {
+  it('registers every thread recipe as a composite that creates from nothing, with a Library row (TODO/ui-080)', () => {
+    for (const op of ['thread.rod', 'thread.hole', 'thread.nut', 'thread.pair']) {
       expect(registry[/** @type {keyof typeof registry} */ (op)], op).toMatchObject({ kind: 'composite', operandCount: 0 })
-      expect(registry[/** @type {keyof typeof registry} */ (op)].ui, op).toBeUndefined()
+      expect(registry[/** @type {keyof typeof registry} */ (op)].ui, op).toBeDefined()
     }
   })
 
