@@ -1,5 +1,32 @@
 # Changelog
 
+## [1.28.0](https://github.com/WarpCad/warpcad/compare/v1.27.0...v1.28.0) (2026-11-30)
+
+### Features
+
+* **core:** bevel gear hub, set screw and nut trap (TODO/core-087) ([771bfb6](https://github.com/WarpCad/warpcad/commit/771bfb60518e3e7a51933bd473d0523ab8fd89da))
+* **core:** helical thread rod, hole cutter and nut (TODO/core-074) ([4e1f776](https://github.com/WarpCad/warpcad/commit/4e1f7767ed362385092e6dbb7aad10def7394802))
+* **core:** herringbone relief groove on gear.spur (TODO/core-062) ([5144a44](https://github.com/WarpCad/warpcad/commit/5144a44c2648ffb285f2dafc12753489870e8438))
+* **core:** planetary gear set in the Library (TODO/core-049) ([8c5df05](https://github.com/WarpCad/warpcad/commit/8c5df05cadf4d8b8d545a4f2af5a38d8ef2221c5))
+* **core:** print-in-place and bolted hinges in the kernel (TODO/core-095) ([15a65e5](https://github.com/WarpCad/warpcad/commit/15a65e5cc6c5f89fac7a40b48f97f38a4f3243ed))
+* **core:** shaft and hub options on the gear recipes (TODO/core-048) ([3106fb3](https://github.com/WarpCad/warpcad/commit/3106fb35ec8532b6edb5c6fdb4b20efeb0934aac))
+* **ui:** gears section in the Library with a parametric Inspector ([a6a4ddd](https://github.com/WarpCad/warpcad/commit/a6a4ddda893336274170935d96f69fb1acb33bb5))
+* **ui:** hinges in the Library and Inspector (TODO/ui-165) ([754adfe](https://github.com/WarpCad/warpcad/commit/754adfe0622197e8c1148b26ea4ddd630aa6fb17))
+* **ui:** mesh two gears from the Operations toolbar (TODO/ui-058) ([9fa4f72](https://github.com/WarpCad/warpcad/commit/9fa4f72dd0ee0c48809fcdd15cb3c2b3d8db1b80))
+* **ui:** Threads in the Library and Inspector (TODO/ui-080) ([05e5262](https://github.com/WarpCad/warpcad/commit/05e5262023692a863800b5ec9925511a64d213bc))
+
+### Bug Fixes
+
+* **ai:** describe gear and thread counts as whole numbers (TODO/ai-053) ([85f0f74](https://github.com/WarpCad/warpcad/commit/85f0f7470a1912286611461d8dad1468f14fdafe))
+* **ai:** let agents set a gear's Shaft & hub features (TODO/ai-055) ([c1cdc3b](https://github.com/WarpCad/warpcad/commit/c1cdc3bc258b06e0585d46f9ec9c9e724c6d10c5))
+* **ai:** let set_params reach every listed setting (TODO/ai-054) ([bbbd3f7](https://github.com/WarpCad/warpcad/commit/bbbd3f79dce8aecd891d1bc78657f68304c71316))
+* **ai:** send no Assistant tool as strict (TODO/ai-052) ([bb78a99](https://github.com/WarpCad/warpcad/commit/bb78a99b50704cda643a5f6d46039f7c3c8b4fde))
+* **core:** clean cap slivers on the bounding box (TODO/core-090) ([a1ca2cd](https://github.com/WarpCad/warpcad/commit/a1ca2cdb27fd95217a54995b303384e74a58816d))
+* **core:** close merged and holed gear sets on export (TODO/core-089) ([7a8979b](https://github.com/WarpCad/warpcad/commit/7a8979b5062f37a7c160532d59f1a961e9cc55b2))
+* **core:** close open edges left by a thread subtract (TODO/core-091) ([82f0920](https://github.com/WarpCad/warpcad/commit/82f0920742bf686ae53d3e1f44cd6b85ebbfe1f6))
+* **core:** gear sets export as separate closed pieces (TODO/core-088) ([c9e7f20](https://github.com/WarpCad/warpcad/commit/c9e7f20fb7050c6cb1536b15e9f7db89e42c799d))
+* **core:** stop the print check reporting corners as thin walls (TODO/core-093) ([f61980e](https://github.com/WarpCad/warpcad/commit/f61980e35cfcd4e5700e3dfc3653d7bebd1e2859))
+
 ## [1.27.0](https://github.com/WarpCad/warpcad/compare/v1.26.0...v1.27.0) (2026-11-24)
 
 ### Features
