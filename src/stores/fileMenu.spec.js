@@ -438,7 +438,7 @@ describe('useFileMenuStore — Save as gist (TODO/io-021)', () => {
     expect(gistBackend.createGist).toHaveBeenCalledTimes(1)
     // The gist keeps its title: the name it was created under, not the never-saved project's ''.
     expect(gistBackend.updateGist.mock.calls[0][0]).toMatchObject({ id: ID, description: 'Bracket' })
-    expect(Object.keys(gistBackend.updateGist.mock.calls[0][0].files).sort()).toEqual(['README.md', 'bracket.warpcad'])
+    expect(Object.keys(gistBackend.updateGist.mock.calls[0][0].files).sort()).toEqual(['bracket.md', 'bracket.warpcad'])
     await vi.waitFor(() => expect(gistField().lastRevision).toBe(REV3))
     expect(menu.gistSaveToast).toEqual({ text: 'Saved to gist: Bracket', link: `https://app.warpcad.com/#/gist/${ID}` })
   })

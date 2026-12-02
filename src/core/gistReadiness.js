@@ -154,7 +154,7 @@ function asciiStlBytes(solids) {
  * @property {string} name The document's name; `''` when it has none (the gist is then titled
  *   `Untitled` unless the person types one or the project has a file name).
  * @property {string} description The project's description for people.
- * @property {string} readme The `README.md` the next publish's first write would carry.
+ * @property {string} readme The README the next publish's first write would carry.
  * @property {import('./gistReadme.js').PromptBudgetReport & { note: string }} promptBudget `TODO/io-041`: what the README's
  *   request-and-reply limit would cut, with the one-sentence note; an agent cannot change the limit, the person does.
  * @property {ReadinessFile[]} files The staged extra files, in staged order.

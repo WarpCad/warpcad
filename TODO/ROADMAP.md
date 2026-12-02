@@ -75,6 +75,8 @@ stashes only the failed task's own paths.
 
 **Decided 2026-11-28 (owner):** `io-025` (read STEP directly) stays parked, with no new dependency. The STEP refusal and `docs/import.md` will point to `npx @warpcad/step23mf` instead, filed as `io-042`.
 
+**Decided 2026-12-02 (owner):** several projects saved as gists all appear as `README.md`; the README's file name should be a slug of the project's title. Filed as `io-043`, closed 2026-12-02.
+
 **Order, and why.** The 2026-11-13 run closed every row from 1 to 35 except `perf-004` (parked on an owner question) and
 `ui-108`; the numbers of the rows that closed are gone. What is left is the three
 follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.md drives filed, in the order they were filed

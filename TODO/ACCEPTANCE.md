@@ -4862,7 +4862,7 @@ scenario):
 - Step 3: *Published. Link copied*; the clipboard holds `https://app.warpcad.com/#/gist/<id>`; the
   group shows *Published · secret · HH:MM* with Copy gist link, Update gist, Open on GitHub and Stop
   sharing; at laptop and tablet width a **Published** chip is beside Share (at 390 px Share is under File ▾ and there is no persistent indicator, only this status and the toast, `io-017` VERIFY row 3). The gist holds exactly the project
-  file and `README.md`; the README names both bodies and carries the link; the project file is
+  file and its README, named after the project (`<slug>.md`, `io-043`); the README names both bodies and carries the link; the project file is
   byte-identical to step 1's Download copy.
 - Step 4: the Shared view with both bodies, the title, the navigation pad and view box, one **Make my
   own copy to edit**, and no editor chrome; the address bar no longer carries the id.
@@ -4887,6 +4887,7 @@ scenario):
 - Never: anything sent to GitHub without a tap, the token in a URL, the page, a log or an error,
   opening a gist link that writes to the browser's stored session, a copy that owns the sender's
   gist, or a repository token and a gist token that overwrite each other.
+**Last run**: 2026-12-02 18:25 UTC (`io-043`, uncommitted tree, covered by spec, not hand-driven) — **PASS**: `e2e/gist-share.e2e.js` and `e2e/gist-save-as.e2e.js` 68/68 on firefox-phone, webkit-phone, firefox-laptop and chromium-phone, and green in the pair run on chromium-tablet + webkit-laptop. New cases 16 (two projects, two README names) and 17 (a generated `README.md` becomes `fan-duct.md` on Update; a person's `mine.md` is left). The fake GitHub, not the real one (OWNER.md M28).
 **Last run**: 2026-11-21 16:24 UTC (`io-040`, uncommitted tree, covered by spec, not hand-driven) — **PASS**: `e2e/gist-share.e2e.js` (all cases, plus new case 15: an agent stages a name and an STL, the sheet lists it under Also include, three-plus files publish, an unticked one is dropped on Update) green on firefox-tablet + chromium-laptop (pair run) and webkit-phone, firefox-phone, webkit-tablet. With nothing staged the gist still holds exactly the project file and README.
 **Last run**: 2026-11-13 17:12 UTC (`ui-109`, uncommitted tree) — **PASS by spec**, not hand-driven: `gist-share.e2e.js` (publish, cold open, update, copy owns nothing, owner edits, stop sharing, two-device merge, rate limit, truncation) is green on all nine engine-viewport projects. The change moved the gist copy request behind `stores/sharedOpen.js` and the publish orchestration into `stores/gistPublish.js`.
 

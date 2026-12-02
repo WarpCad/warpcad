@@ -59,7 +59,7 @@ export function createStageGistFilesTool() {
       'Stage the extra files the project’s gist should carry when the person publishes it, beside the project file and README: ' +
       'an STL of the finished bodies a person would print (published as ASCII STL), and a note for print settings or assembly if one is needed. ' +
       `Replaces the staged list (the old names are returned as previous); [] clears it. At most ${maxFiles} files. ` +
-      'A gist holds text files only, so there is no 3MF, binary STL or picture. Names that would replace README.md or the project file are refused. ' +
+      'A gist holds text files only, so there is no 3MF, binary STL or picture. Names that would replace the README (the project’s name plus .md) or the project file are refused. ' +
       'This never publishes: the person reviews the files in the Share sheet and taps Publish. Then call get_publish_readiness.',
     inputSchema: objectSchema({ files: { type: 'array', items: file, description: 'The files, in the order the gist lists them.' } }, ['files']),
     transports: ['ai', 'mcp'],

@@ -7,6 +7,9 @@ import {
   gistFileName,
   gistLink,
   gistRawFileUrl,
+  gistReadmeCandidates,
+  gistReadmeFileName,
+  gistReadmeLookups,
   isGistId,
   isGistLink,
   isGistRawUrl,
@@ -198,6 +201,30 @@ describe('gistFileName — the project file\'s name in the gist (Stage 2)', () =
     const stem = name.slice(0, -'.warpcad'.length)
     expect(stem.length).toBeLessThanOrEqual(MAX_GIST_SLUG_CHARS)
     expect(stem.endsWith('-')).toBe(false)
+  })
+})
+
+describe('gistReadmeFileName — the README is named after the project file (TODO/io-043)', () => {
+  it.each([
+    ['phone-stand.warpcad', 'phone-stand.md'],
+    ['phone-stand.ndjson', 'phone-stand.md'],
+    [gistFileName('Café Crème'), 'cafe-creme.md'],
+    [gistFileName('📱📐'), 'project.md'],
+    [gistFileName('README'), 'readme.md'],
+  ])('%s gives %s', (file, readme) => {
+    expect(gistReadmeFileName(file)).toBe(readme)
+  })
+
+  it('keeps a 60-character slug whole, plus .md', () => {
+    const file = gistFileName('word '.repeat(100))
+    const readme = gistReadmeFileName(file)
+    expect(readme.endsWith('.md')).toBe(true)
+    expect(readme.length - '.md'.length).toBeLessThanOrEqual(MAX_GIST_SLUG_CHARS)
+  })
+
+  it('lists the names to write in order, and the names to read in the other order', () => {
+    expect(gistReadmeCandidates('phone-stand.warpcad')).toEqual(['phone-stand.md', 'phone-stand-readme.md', 'README.md'])
+    expect(gistReadmeLookups('phone-stand.ndjson')).toEqual(['phone-stand-readme.md', 'phone-stand.md', 'README.md'])
   })
 })
 

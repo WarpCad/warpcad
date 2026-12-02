@@ -39,8 +39,8 @@
  * @module storage/gistBackend
  */
 
-import { GIST_RAW_HOST, isGistId, isGistRawUrl } from '../core/gistLink.js'
-import { extraFileNamesOf } from '../core/gistReadme.js'
+import { GIST_RAW_HOST, gistReadmeLookups, isGistId, isGistRawUrl } from '../core/gistLink.js'
+import { extraFileNamesOf, isGeneratedReadme } from '../core/gistReadme.js'
 import { LEGACY_PROJECT_EXTENSIONS, PROJECT_EXTENSION, isProjectFileName } from '../core/projectFile.js'
 import { MAX_DECOMPRESSED_BYTES } from '../core/shareLink.js'
 import { GITHUB_API_ORIGIN, HostedError, classifyGitHubFailure, githubHeaders, isWellFormedToken } from './hostedBackend.js'
@@ -320,8 +320,12 @@ function publishedOf(body, expectedId) {
  * @property {string} fileName The file that was chosen.
  * @property {string[]} [fileNames] Every file in the gist (`TODO/io-040`: an Update removes the extra
  *   files it no longer stages).
- * @property {string[]} [extraFiles] The extra files the last publish wrote, read from the README's
- *   **Files** line. Only the file names leave this module: README text is untrusted and never returned.
+ * @property {string | null} [readmeFile] The name of the README WarpCad generated (`TODO/io-043`):
+ *   `<stem>-readme.md`, `<stem>.md` or `README.md`, the first that is one (`isGeneratedReadme`);
+ *   `null` when the gist has none, or only a person's own.
+ * @property {string[]} [extraFiles] The extra files the last publish wrote, read from that README's
+ *   **Files** line, without the README's own name. Only the file names leave this module: README
+ *   text is untrusted and never returned.
  */
 
 /**
@@ -575,19 +579,30 @@ export async function readGist({ id, token, revision: wanted, fetch: injected })
     updatedAt: typeof body.updated_at === 'string' ? body.updated_at : null,
     fileName,
     fileNames: Object.keys(body.files),
-    extraFiles: extraFilesOf(body.files),
+    ...readmeOf(body.files, fileName),
   }
 }
 
 /**
- * The extra file names the README's **Files** line lists (`TODO/io-040`), kept only when each is a
- * file the gist actually holds, so a README cannot name a file to delete that is not there.
+ * The README WarpCad generated, and the extra file names its **Files** line lists (`TODO/io-040`,
+ * `TODO/io-043`). The README is looked for under `<stem>-readme.md`, `<stem>.md`, then `README.md`
+ * (`<stem>` is the project file's), and only a file that {@link isGeneratedReadme} is taken, so a
+ * person's own file is never read as ours. Listed names are kept only when the gist actually holds
+ * them, so a README cannot name a file to delete that is not there; the README's own name is never
+ * one. Only names leave: the README's text is untrusted and stays here.
  *
  * @param {Record<string, unknown>} files
- * @returns {string[]}
+ * @param {string} projectFile The project file chosen from `files`.
+ * @returns {{ readmeFile: string | null, extraFiles: string[] }}
  */
-function extraFilesOf(files) {
-  const file = files['README.md']
-  if (!isRecord(file) || file.truncated === true || typeof file.content !== 'string') return []
-  return extraFileNamesOf(file.content).filter((name) => name !== 'README.md' && Object.hasOwn(files, name))
+function readmeOf(files, projectFile) {
+  for (const name of gistReadmeLookups(projectFile)) {
+    if (!Object.hasOwn(files, name)) continue
+    const file = files[name]
+    if (!isRecord(file) || file.truncated === true || typeof file.content !== 'string') continue
+    if (!isGeneratedReadme(file.content)) continue
+    const extraFiles = extraFileNamesOf(file.content).filter((listed) => listed !== name && Object.hasOwn(files, listed))
+    return { readmeFile: name, extraFiles }
+  }
+  return { readmeFile: null, extraFiles: [] }
 }

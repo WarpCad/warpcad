@@ -4079,3 +4079,14 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** Hinges section with a butt hinge and a clevis pivot, each with a Pin choice (print-in-place or bolted) → staged `src/core/library.js` and `src/core/hinge/catalogue.js` (`HINGE_UI`), `src/core/hinge/ui.spec.js`; drag places a hinge, fields in the Inspector → staged `e2e/hinges.e2e.js` (45/45 on nine projects, this session); M5 × 20 default readout → `src/core/hinge/ui.spec.js` assertion `M5 × 20 (needs ≥ 19.6 mm)`, and the hand drive in a production build this session (caller-reported)
 **To Add:** none
+
+---
+
+## 2026-12-02T18:32:07Z — Name a gist's README after its project (TODO/io-043)
+
+**Post:** Save a few WarpCad projects as gists and they all showed up as README.md. Now each README is named after its project, like phone-stand.md. Tested against a fake GitHub so far; the real one is next. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](https://github.com/WarpCad/warpcad)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** several projects saved as gists all appear as README.md → owner's report, quoted in `TODO/done/io-043-gist-readme-named-after-the-project.md` "Problem" (not confirmed on GitHub); README is `<stem>.md`, e.g. phone-stand.md → staged `src/core/gistLink.js` (`gistReadmeFileName`); Update removes the old generated README in the same call, a person's README is left → staged `src/stores/gistPublish.js` and `src/storage/gistBackend.js`, gist specs 68/68 on four projects (test output this session); real GitHub not checked, no gist created → `TODO/VERIFY.md` io-043 row and `TODO/OWNER.md` M28
+**To Add:** none

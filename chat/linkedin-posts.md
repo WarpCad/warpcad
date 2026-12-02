@@ -5955,3 +5955,18 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** hinges reachable only from code before this change → `TODO/done/ui-165-hinges-library-section-and-inspector.md` "What shipped" note and the retired `TODO/FIND-ui-165` row in the diff; Hinges section with two rows, each with a Pin choice → staged `src/core/library.js`, `src/core/hinge/catalogue.js`; Inspector fields under headings, only the pin's fields → staged `src/core/hinge/ui.spec.js` heading and field assertions; M5 × 20 default → `ui.spec.js` assertion, and the production-build hand drive this session (caller-reported); Union order → staged `src/core/operationRecords.js` and its spec; the owner question → `TODO/OWNER.md` Q162; 2,346 triangles, 0 open edges → hand drive in a production build this session (caller-reported); print not checked → `TODO/OWNER.md` X18
 **To Add:** none
+
+---
+
+## 2026-12-02T18:32:07Z — Name a gist's README after its project (TODO/io-043)
+
+**Post:** When I saved several WarpCad projects as gists, they all showed up as README.md, so I couldn't tell one from the next. The README now takes the project file's name, such as phone-stand.md, and updating a gist removes the old generated README in the same call. A README a person wrote is left alone.
+
+The unit suite and the gist end-to-end specs pass, the latter against a fake GitHub. I haven't checked the title on the real site yet. One known limit: an older copy of WarpCad that updates one of these gists adds README.md back.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** several projects saved as gists all appear as README.md → owner's report, quoted in `TODO/done/io-043-gist-readme-named-after-the-project.md` "Problem"; GitHub titles a gist from its first file → same TODO text, owner's observation, not confirmed; README is `<stem>.md` → staged `src/core/gistLink.js`; Update removes the old README in the same call, a person's README is left → staged `src/stores/gistPublish.js`, `src/core/gistReadme.js` (`isGeneratedReadme`); unit suite 11282 passed, gist specs 68/68 on four projects (test output this session); real site not checked, gist creation refused by permission rules → `TODO/VERIFY.md` io-043 row, `TODO/OWNER.md` M28; older WarpCad adds README.md back → `TODO/OWNER.md` Q163
+**To Add:** none

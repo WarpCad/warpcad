@@ -181,7 +181,7 @@ test.describe('docs media: the Share sheet gist group', () => {
     await expect(page.getByTestId('share-gist-group')).toHaveAttribute('data-state', 'published')
 
     const [gist] = [...fake.gists.values()]
-    const readme = String(gist.files['README.md'])
+    const readme = String(gist.files['fan-duct.md'])
       .replaceAll(gist.id, '0123456789abcdef0123456789abcdef')
       .replace(/^- Last published .*$/m, '- Last published 2026-10-27 14:05 UTC')
     expect(readme).toContain('## Variables')

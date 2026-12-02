@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * The `README.md` a published gist carries (`TODO/io-017`): a short page github.com shows a
+ * The README a published gist carries (`TODO/io-017`; named after the project, `TODO/io-043`): a short page github.com shows a
  * reader first, regenerated on every publish so nobody edits it by hand and loses the edit.
  *
  * Everything that comes from the project — its name, description, body names, prompts, replies
@@ -622,7 +622,23 @@ export function extraFileNamesOf(readme) {
 }
 
 /**
- * Build the gist's `README.md`.
+ * Whether `text` is a README this module wrote (`TODO/io-043`): it starts with `# ` and its last
+ * non-blank line is the footer. An Update replaces or removes only a README that passes, so a
+ * person's own README in the gist is never touched. The footer's wording has not changed in the
+ * project's history, so this one check recognises every version.
+ *
+ * @param {unknown} text
+ * @returns {boolean}
+ */
+export function isGeneratedReadme(text) {
+  if (typeof text !== 'string' || !text.startsWith('# ')) return false
+  const lines = text.split(/\r?\n/)
+  while (lines.length > 0 && lines[lines.length - 1].trim() === '') lines.pop()
+  return lines.length > 0 && lines[lines.length - 1].trim() === FOOTER
+}
+
+/**
+ * Build the gist's README.
  *
  * @param {GistReadmeInput} input
  * @returns {string} Markdown, ending in a newline.

@@ -21,6 +21,7 @@ import {
   escapeMarkdownText,
   formatPublishedAt,
   gistReadme,
+  isGeneratedReadme,
 } from './gistReadme.js'
 
 /**
@@ -720,5 +721,29 @@ describe('the Files line (io-040)', () => {
     expect(extraFileNamesOf(gistReadme(input({ files: FILES })))).toEqual(['cable-clip.stl', 'print-notes.md'])
     expect(extraFileNamesOf(gistReadme(input()))).toEqual([])
     expect(extraFileNamesOf(null)).toEqual([])
+  })
+})
+
+describe('isGeneratedReadme — only a README WarpCad wrote (TODO/io-043)', () => {
+  const input = { name: 'Phone stand', bodies: [], publishedAt: Date.UTC(2026, 9, 28, 14, 5) }
+
+  it('recognises the placeholder and a full README', () => {
+    expect(isGeneratedReadme(gistReadme({ ...input, id: null }))).toBe(true)
+    expect(isGeneratedReadme(gistReadme({ ...input, id: 'aa11bb22cc33dd44ee55ff6677889900', variables: [] }))).toBe(true)
+  })
+
+  it('tolerates CRLF and trailing blank lines', () => {
+    const text = gistReadme({ ...input, id: null })
+    expect(isGeneratedReadme(text.replace(/\n/g, '\r\n') + '\r\n\r\n')).toBe(true)
+  })
+
+  it('refuses a person\'s README, an edited footer, a missing title, an empty file and non-text', () => {
+    expect(isGeneratedReadme('# My notes\n\nPrint at 0.2 mm.\n')).toBe(false)
+    const text = gistReadme({ ...input, id: null })
+    expect(isGeneratedReadme(text + '\nMy own line after it.\n')).toBe(false)
+    expect(isGeneratedReadme(text.replace(/^# /, ''))).toBe(false)
+    expect(isGeneratedReadme('')).toBe(false)
+    expect(isGeneratedReadme(null)).toBe(false)
+    expect(isGeneratedReadme(42)).toBe(false)
   })
 })

@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createDocument } from '../../core/document.js'
-import { GIST_EXTRAS_LIMITS } from '../../core/gistExtras.js'
+import { GIST_EXTRAS_LIMITS, normalizeGistExtras } from '../../core/gistExtras.js'
 import { gistBriefOf } from '../../core/gistReadiness.js'
 import { gistReadme } from '../../core/gistReadme.js'
 import { makeContext } from './__fixtures__/context.js'
@@ -136,6 +136,35 @@ describe('stage_gist_files', () => {
     const twice = tools.run(freshTurn(ctx), 'stage_gist_files', { files: [{ kind: 'note', name: 'Notes', text: 'x' }, { kind: 'note', name: 'notes', text: 'y' }] })
     expect(twice.error).toMatch(/notes\.md/)
     expect(ctx.document.gistExtras()).toEqual([])
+  })
+
+  it('refuses a note that would take the README\'s name, <project>.md, naming the file it would replace (io-043)', () => {
+    const ctx = contextFor()
+    ctx.document.setName('Phone stand', { origin: 'mcp' })
+    const tools = createToolRegistry()
+    for (const name of ['Phone stand', 'phone-stand.md', 'PHONE-STAND.MD']) {
+      const result = tools.run(freshTurn(ctx), 'stage_gist_files', { files: [{ kind: 'note', name, text: 'x' }] })
+      expect(result.error, name).toMatch(/phone-stand\.md/)
+      expect(result.error, name).toMatch(/README/)
+    }
+    expect(ctx.document.gistExtras()).toEqual([])
+    // Another name is fine, and so is <project>-readme.md.
+    const ok = tools.run(freshTurn(ctx), 'stage_gist_files', { files: [{ kind: 'note', name: 'phone-stand-readme', text: 'x' }] })
+    expect(ok.error).toBeUndefined()
+  })
+
+  it('a stored <project>.md note survives a load: only staging refuses it (io-043)', () => {
+    const ctx = contextFor()
+    ctx.document.setName('Phone stand', { origin: 'mcp' })
+    ctx.document.setGistExtras([{ kind: 'note', name: 'phone-stand.md', text: 'mine' }], { origin: 'mcp' })
+    expect(ctx.document.gistExtras().map((extra) => extra.name)).toEqual(['phone-stand.md'])
+    expect(normalizeGistExtras([{ kind: 'note', name: 'phone-stand.md', text: 'mine' }]).map((extra) => extra.name)).toEqual(['phone-stand.md'])
+    expect(normalizeGistExtras([{ kind: 'note', name: 'README.md', text: 'no' }])).toEqual([])
+  })
+
+  it('the tool text says a name that would replace the README or the project file is refused', () => {
+    const definition = createToolRegistry().definitions('mcp').find((d) => d.name === 'stage_gist_files')
+    expect(definition?.description).toMatch(/replace the README \(the project.s name plus \.md\) or the project file/)
   })
 
   it('refuses a body id that is not on screen, naming it', () => {

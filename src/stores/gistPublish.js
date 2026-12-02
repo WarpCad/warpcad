@@ -73,7 +73,7 @@ import { computed, toRaw } from 'vue'
 import { resolveExportScope } from '../core/export.js'
 import { runExport } from '../core/exportClient.js'
 import { noteFileContent } from '../core/gistExtras.js'
-import { gistFileName, gistLink, gistRawFileUrl } from '../core/gistLink.js'
+import { gistFileName, gistLink, gistRawFileUrl, gistReadmeCandidates } from '../core/gistLink.js'
 import { gistFailureOf, gistMessage, plainGistDescription } from '../core/gistMessages.js'
 import { gistBriefOf, publishReadiness } from '../core/gistReadiness.js'
 import { gistReadme, promptBudget, promptBudgetNote } from '../core/gistReadme.js'
@@ -92,8 +92,21 @@ export const GIST_ORIGIN = 'gist'
 /** What the merge strip calls the gist: `Merged 2 steps from the gist` (`TODO/io-019`). */
 export const GIST_MERGE_SOURCE = 'the gist'
 
-/** The README's file name in the gist. */
-const README = 'README.md'
+/**
+ * The README's name for one publish (`TODO/io-043`): the first of `<stem>.md`, `<stem>-readme.md`,
+ * `README.md` that no other file in the gist holds, compared without letter case (a clone on macOS
+ * or Windows would not keep them apart). `taken` is the staged extras this publish writes and the
+ * files in the gist that WarpCad did not generate. `null` when a person holds all three: no README
+ * is written then, because the other choice is overwriting theirs.
+ *
+ * @param {string} projectFile The project file's name in the gist.
+ * @param {Iterable<string>} taken
+ * @returns {string | null}
+ */
+function chooseReadmeName(projectFile, taken) {
+  const lower = new Set(Array.from(taken, (name) => name.toLowerCase()))
+  return gistReadmeCandidates(projectFile).find((name) => !lower.has(name.toLowerCase())) ?? null
+}
 
 /** @typedef {import('../core/gistMessages.js').GistMessageKind} GistMessageKind */
 /** @typedef {import('../core/gistMessages.js').GistFailure} GistFailure */
@@ -202,6 +215,21 @@ export function createGistPublisher(options = {}) {
   }
 
   /**
+   * The names of the staged extra files this publish will write: every staged one, or only those
+   * the Share sheet left ticked (`choice.extras`). The README's name steps around these.
+   *
+   * @param {{ extras?: readonly string[] }} choice
+   * @returns {string[]}
+   */
+  function wantedExtraNames(choice) {
+    const wanted = choice.extras === undefined ? null : new Set(choice.extras)
+    return toRaw(documentStore.raw)
+      .gistExtras()
+      .map((extra) => extra.name)
+      .filter((name) => wanted === null || wanted.has(name))
+  }
+
+  /**
    * The staged extra files (`TODO/io-040`) as this publish writes them: each STL built from the
    * live timeline in the export worker (ASCII, since a gist's file content is text), each note as
    * Markdown. Built at the tap, never stored. `only` — the Share sheet's unticked ones are left
@@ -213,9 +241,10 @@ export function createGistPublisher(options = {}) {
    *
    * @param {{ extras?: readonly string[] }} choice `extras`: the names to include; absent = all staged.
    * @param {string} projectFile The project file's name in the gist; no extra may take it.
+   * @param {string | null} readmeName The README's name this publish; no extra may take it either.
    * @returns {Promise<{ files: Record<string, string>, included: { name: string, kind: 'stl' | 'note' }[], dropped: string[] }>}
    */
-  async function buildExtras(choice, projectFile) {
+  async function buildExtras(choice, projectFile, readmeName) {
     const raw = toRaw(documentStore.raw)
     /** @type {Record<string, string>} */
     const files = {}
@@ -227,7 +256,7 @@ export function createGistPublisher(options = {}) {
     const wanted = choice.extras === undefined ? null : new Set(choice.extras)
     for (const extra of raw.gistExtras()) {
       if (wanted !== null && !wanted.has(extra.name)) continue
-      if (extra.name === README || extra.name === projectFile) {
+      if (extra.name === readmeName || extra.name === projectFile) {
         dropped.push(extra.name)
         continue
       }
@@ -304,7 +333,9 @@ export function createGistPublisher(options = {}) {
     const name = choice.name ?? (toRaw(documentStore.raw).name() || persistence.projectName)
     const fileName = gistFileName(name)
     const publishedAt = now()
-    const built = await buildExtras(choice, fileName)
+    // A new gist holds only what this publish writes, so only the staged extras can take a name.
+    const readmeName = chooseReadmeName(fileName, wantedExtraNames(choice))
+    const built = await buildExtras(choice, fileName, readmeName)
     const readme = { name, ...briefOf(choice, built.included), publishedAt }
     const isPublic = choice.public === true
     // Only what there is to say: a publish with nothing staged answers exactly as it always did.
@@ -323,7 +354,7 @@ export function createGistPublisher(options = {}) {
     let created
     try {
       created = await client.createGist({
-        files: { [fileName]: text, ...built.files, [README]: gistReadme({ ...readme, id: null }) },
+        files: { [fileName]: text, ...built.files, ...(readmeName === null ? {} : { [readmeName]: gistReadme({ ...readme, id: null }) }) },
         description: descriptionOf(name),
         public: isPublic,
       })
@@ -342,10 +373,13 @@ export function createGistPublisher(options = {}) {
     // The second call: the README with the link, now that there is an id.
     try {
       const rawUrl = gistRawFileUrl(owner, created.id, fileName)
-      const patched = await client.updateGist({
-        id: created.id,
-        files: { [README]: gistReadme({ ...readme, id: created.id, rawUrl, fileName }) },
-      })
+      const patched =
+        readmeName === null
+          ? created
+          : await client.updateGist({
+              id: created.id,
+              files: { [readmeName]: gistReadme({ ...readme, id: created.id, rawUrl, fileName }) },
+            })
       gist.rememberRevision(created.id, patched.revision)
       if (documentStore.loadRevision !== loadAt) {
         return done({ ok: true, id: created.id, link, revision: patched.revision, name, warning: 'project-changed', ...outcome }, { publishedAt })
@@ -475,6 +509,13 @@ export function createGistPublisher(options = {}) {
     const fileName = stripProjectExtension(remote.fileName) === stripProjectExtension(slugFile) ? remote.fileName : slugFile
     /** The extra files the last publish wrote, from its README's Files line (`gistBackend.readGist`). */
     const previousExtras = new Set(remote.extraFiles ?? [])
+    // The README is named after the project file (`TODO/io-043`), stepping around the staged notes
+    // and around any file in the gist WarpCad did not generate: never overwrite a person's file.
+    // Exact names: GitHub keeps them case-sensitively, so `README.md` (ours) and `readme.md` differ.
+    const foreign = (remote.fileNames ?? []).filter((name) => name !== remote.readmeFile && !previousExtras.has(name))
+    const readmeName = chooseReadmeName(fileName, [...wantedExtraNames(choice), ...foreign])
+    /** The README the last publish wrote under another name, to remove on the first write only. */
+    let oldReadme = remote.readmeFile ?? null
     /** The project file the gist holds now; after a first write, `fileName`. */
     let existingFile = remote.fileName
     const link = gistLink(current.id)
@@ -488,26 +529,34 @@ export function createGistPublisher(options = {}) {
       // Read after the merge: what is published is the merged project.
       const text = serializeProject(toRaw(documentStore.raw))
       const publishedAt = now()
-      const built = await buildExtras(choice, fileName)
+      const built = await buildExtras(choice, fileName, readmeName)
       /** @type {Record<string, string | null>} */
       const files = {
         [fileName]: text,
         ...built.files,
-        [README]: gistReadme({
-          name,
-          ...briefOf(choice, built.included),
-          publishedAt,
-          id: current.id,
-          rawUrl: gistRawFileUrl(current.owner, current.id, fileName),
-          fileName,
-        }),
+        ...(readmeName === null
+          ? {}
+          : {
+              [readmeName]: gistReadme({
+                name,
+                ...briefOf(choice, built.included),
+                publishedAt,
+                id: current.id,
+                rawUrl: gistRawFileUrl(current.owner, current.id, fileName),
+                fileName,
+              }),
+            }),
       }
       // A renamed project: remove the old file rather than leave two projects in the gist.
-      if (existingFile !== fileName && existingFile !== README) files[existingFile] = null
+      if (existingFile !== fileName && existingFile !== readmeName) files[existingFile] = null
+      // The generated README the last publish wrote under another name (an older `README.md`, or the
+      // project's former name). Only on the first write: a second would delete a file already gone.
+      // A README that is not ours (`readmeFile` is null) is never listed here.
+      if (oldReadme !== null && oldReadme !== readmeName && !(oldReadme in files)) files[oldReadme] = null
       // An extra the last publish wrote that is no longer staged (or was unticked): remove it, the
       // way a renamed project file is removed, so the gist is exactly what was published.
       for (const old of previousExtras) {
-        if (old === fileName || old === README || old === existingFile || old in files) continue
+        if (old === fileName || old === readmeName || old === existingFile || old in files) continue
         files[old] = null
       }
 
@@ -520,6 +569,7 @@ export function createGistPublisher(options = {}) {
       }
       gist.rememberRevision(current.id, updated.revision)
       existingFile = fileName
+      oldReadme = null
       if (documentStore.loadRevision !== loadAt) {
         return done({ ok: true, id: current.id, link, revision: updated.revision, name, warning: 'project-changed' }, { publishedAt })
       }

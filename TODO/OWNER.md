@@ -15,8 +15,8 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 144 now (Q16-Q162; Q94-Q162 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
-| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 21 | 69 min total | closes rows |
+| [2](#2-questions--answer-from-anywhere) | Questions | 145 now (Q16-Q163; Q94-Q163 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
+| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 22 | 72 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 7 | 48 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 11 + 7 | ~53 + 25 + 15 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 6 | a few minutes, days apart | closes rows |
@@ -85,6 +85,22 @@ All five answered 2026-11-17 (see **Answered**). New ones go here.
 The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in 7 groups (`### Q-group:`), each with the recommendation first. Each group offers **Accept all recommendations**.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q163 · Leave a `README.md` an older WarpCad adds back to a gist (io-043)?
+
+**Question:** A gist's README is now named after its project, such as `phone-stand.md`. If a device still running an older WarpCad updates such a gist, it adds `README.md` again, and the gist is titled `README.md` again. A newer Update does not remove it, because it has already found `phone-stand.md`. Assumed that is fine: no data is lost, and it stops once every device has the new version. Keep it?
+
+**Background:** `readGist` returns the first README WarpCad generated, not every one. Removing all of them is a small change in `src/storage/gistBackend.js` and `src/stores/gistPublish.js`. Until then, delete the stray `README.md` on github.com by hand.
+
+**Options:**
+- **Keep it (Recommended).**
+- **Remove every generated README on Update** (a small follow-up task).
+- **Explain more**
+- **Defer:** it stays as assumed.
+
+**If deferred:** it stays as assumed.
+
+**Answer:** question
 
 #### Q162 · Keep two Library rows with a Pin choice for hinges, and a Union that takes a group's part first in either order (ui-165)?
 
@@ -2486,6 +2502,16 @@ Each takes 1-5 minutes at this Mac or in a desktop browser. Any order.
 **Steps:** 1. Run `npm run build && npm run preview` (or use the deployed app) and open it in Chrome at about 1440 px wide. 2. Look at the top-right corner of the 3D view, then open `~/src/WarpCad1/e2e/app-shell.e2e.js-snapshots/app-shell-laptop-laptop-darwin.png` beside it. 3. Narrow the window to about 390 px (or use the phone preset in dev tools) and look again. 4. Click the white top face, then **Home**, then **Views** → **Bottom**.
 
 **Pass if:** It is the cube you liked: solid, unlabelled, about 96 px, lit white on top and darker below with dark edges, bare in the corner, and it turns as you orbit. In Other, say what is off if not (size, shades, edges, the Home and Views buttons under it).
+
+**Answer:** validation
+
+#### M28 · GitHub titles a gist with the project's README name
+
+`io-043` #1 · Mac · 3 min · filed 2026-12-02
+
+**Steps:** 1. Run `npm run build && npm run preview` in this repo (or use the deployed app once it is released) and connect your GitHub account. 2. Make a project named *Phone stand* with one cube, and **Share → Publish to a gist** (leave **Make it public** unticked). 3. Tap **Open on GitHub**. 4. Back in WarpCad, tap **Stop sharing** to delete the gist.
+
+**Pass if:** GitHub titles the gist `phone-stand.md`, not `README.md`; it holds `phone-stand.md` and `phone-stand.warpcad`; and `phone-stand.md` shows as a formatted page, not plain text.
 
 **Answer:** validation
 

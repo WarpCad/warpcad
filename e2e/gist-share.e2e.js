@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { isGeneratedReadme } from '../src/core/gistReadme.js'
 import { fakeGitHub, projectFileOf, routeFakeGitHub, watchEscapes } from './support/fakeGistApi.js'
 import { agentCall, installFakeWebMcp, registeredNames } from './support/fakeWebMcp.js'
 import { closeLibrary, isPhone, openLibrary, pointer, sleep, viewportPoint } from './support/humanInput.js'
@@ -385,6 +386,47 @@ function seedGist(fake, text, description = 'Phone stand', files = undefined, re
   return id
 }
 
+/**
+ * The README text of a fake gist, found by what it is rather than its name (`TODO/io-043`: the README
+ * is named after the project): the one `.md` file that starts with a title and ends with WarpCad's
+ * footer.
+ *
+ * @param {{ files: Record<string, string> } | undefined} gist
+ * @returns {string | undefined}
+ */
+function readmeText(gist) {
+  return Object.values(gist?.files ?? {}).find((text) => isGeneratedReadme(text))
+}
+
+/**
+ * Add two bodies and publish this page's project under `name` through the Share sheet, connecting
+ * first. Returns the gist's id.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {Awaited<ReturnType<typeof pointer>>} input
+ * @param {string} name
+ * @returns {Promise<string>}
+ */
+async function publishNamed(page, input, name) {
+  await page.evaluate(async () => {
+    const { useDocumentStore } = await window.__e2eImport('/src/stores/document.js')
+    const store = useDocumentStore()
+    store.append({ id: 'base', op: 'primitive.cuboid', name: 'Base', params: { size: [10, 10, 2], center: [0, 0, 1] } })
+    store.append({ id: 'plate', op: 'primitive.cuboid', name: 'Back plate', params: { size: [10, 2, 8], center: [0, -4, 5] } })
+  })
+  await expectBodyCount(page, 2)
+  await openShareSheet(page, input)
+  await tap(input, page.getByTestId('share-gist-connect'))
+  await connectInDialog(page, input, GIST_TOKEN)
+  await expect(page.getByTestId('share-gist-publish')).toBeEnabled()
+  await page.getByTestId('share-name').fill(name)
+  await page.getByTestId('share-name').blur()
+  await tap(input, page.getByTestId('share-gist-publish'))
+  await expect(page.getByTestId('share-toast')).toHaveText('Published. Link copied')
+  const copied = await page.evaluate(() => /** @type {any} */ (window).__copied.at(-1))
+  return /** @type {string} */ (copied).slice(-32)
+}
+
 /** Leave the Shared view's "hidden tab" flush path a chance to write, then check it did not. @param {import('@playwright/test').Page} page */
 async function flushAutosave(page) {
   await sleep(1200)
@@ -452,8 +494,8 @@ test.describe('store and share a project as a GitHub gist', () => {
     expect(gist?.public).toBe(false)
     expect(gist?.owner).toBe(LOGIN)
     // Exactly two files: the project (named by the sheet's Name, `Untitled` for a never-saved project) and its README.
-    expect(Object.keys(gist?.files ?? {}).sort()).toEqual(['README.md', 'untitled.warpcad'])
-    const readme = gist?.files['README.md'] ?? ''
+    expect(Object.keys(gist?.files ?? {}).sort()).toEqual(['untitled.md', 'untitled.warpcad'])
+    const readme = readmeText(gist) ?? ''
     for (const name of names) expect(readme).toContain(name)
     expect(readme).toContain(`https://app.warpcad.com/#/gist/${id}`)
     expect(projectFileOf(gist)?.text).toBe(before)
@@ -819,8 +861,8 @@ test.describe('store and share a project as a GitHub gist', () => {
     const id = /** @type {string} */ (copied).slice(-32)
     const gist = fake.gists.get(id)
     expect(gist?.description).toBe('Fan Duct')
-    expect(Object.keys(gist?.files ?? {}).sort()).toEqual(['README.md', 'fan-duct.warpcad'])
-    expect(gist?.files['README.md']).toContain('# Fan Duct')
+    expect(Object.keys(gist?.files ?? {}).sort()).toEqual(['fan-duct.md', 'fan-duct.warpcad'])
+    expect(readmeText(gist)).toContain('# Fan Duct')
 
     // Rename in the same sheet and update: the gist follows the Name, and the old file goes.
     await page.getByTestId('share-name').fill('Desk stand')
@@ -829,8 +871,54 @@ test.describe('store and share a project as a GitHub gist', () => {
     await expect(page.getByTestId('share-toast')).toHaveText('Gist updated')
     const renamed = fake.gists.get(id)
     expect(renamed?.description).toBe('Desk stand')
-    expect(Object.keys(renamed?.files ?? {}).sort()).toEqual(['README.md', 'desk-stand.warpcad'])
-    expect(renamed?.files['README.md']).toContain('# Desk stand')
+    expect(Object.keys(renamed?.files ?? {}).sort()).toEqual(['desk-stand.md', 'desk-stand.warpcad'])
+    expect(readmeText(renamed)).toContain('# Desk stand')
+  })
+
+  test('16. two projects published as gists get two different README names, so GitHub titles them apart (io-043)', async ({ page, browser, baseURL }, info) => {
+    test.setTimeout(120_000)
+    const fake = newFake()
+    await openApp(page, fake)
+    await editorReady(page)
+    const input = await pointer(page, info)
+    const first = await publishNamed(page, input, 'Fan Duct')
+
+    const context = await freshContext(browser, info, baseURL)
+    try {
+      const other = await context.newPage()
+      await openApp(other, fake)
+      await editorReady(other)
+      const second = await publishNamed(other, await pointer(other, info), 'Desk stand')
+      const names = [first, second].map((id) => Object.keys(fake.gists.get(id)?.files ?? {}).filter((name) => name.endsWith('.md')))
+      expect(names).toEqual([['fan-duct.md'], ['desk-stand.md']])
+      for (const id of [first, second]) expect(Object.keys(fake.gists.get(id)?.files ?? {})).not.toContain('README.md')
+    } finally {
+      await context.close()
+    }
+  })
+
+  test('17. Update gist on a gist WarpCad wrote as README.md moves the README to the project\'s name and leaves a person\'s own file (io-043)', async ({ page }, info) => {
+    test.setTimeout(120_000)
+    const fake = newFake()
+    await openApp(page, fake)
+    await editorReady(page)
+    const input = await pointer(page, info)
+    const id = await publishNamed(page, input, 'Fan Duct')
+
+    // The gist as an older WarpCad left it: the same generated README, under the old name, beside a
+    // file a person added.
+    const seeded = fake.gists.get(id)
+    expect(seeded).toBeDefined()
+    seeded.files['README.md'] = seeded.files['fan-duct.md']
+    delete seeded.files['fan-duct.md']
+    seeded.files['mine.md'] = '# My print notes\n'
+
+    await tap(input, page.getByTestId('share-gist-update'))
+    await expect(page.getByTestId('share-toast')).toHaveText('Gist updated')
+    const updated = fake.gists.get(id)
+    expect(Object.keys(updated?.files ?? {}).sort()).toEqual(['fan-duct.md', 'fan-duct.warpcad', 'mine.md'])
+    expect(readmeText(updated)).toContain('# Fan Duct')
+    expect(updated?.files['mine.md']).toBe('# My print notes\n')
   })
 
   test('15. an agent stages a name and an STL; the Share sheet starts from them, publishes three files, and an unticked one is left out (io-040)', async ({ page }, info) => {
@@ -871,17 +959,17 @@ test.describe('store and share a project as a GitHub gist', () => {
     const copied = await page.evaluate(() => /** @type {any} */ (window).__copied.at(-1))
     const id = /** @type {string} */ (copied).slice(-32)
     const gist = fake.gists.get(id)
-    expect(Object.keys(gist?.files ?? {}).sort()).toEqual(['README.md', 'cable-clip.stl', 'cable-clip.warpcad', 'print-notes.md'])
+    expect(Object.keys(gist?.files ?? {}).sort()).toEqual(['cable-clip.md', 'cable-clip.stl', 'cable-clip.warpcad', 'print-notes.md'])
     expect(gist?.files['cable-clip.stl']).toMatch(/^solid /)
-    expect(gist?.files['README.md']).toContain('- Files: cable')
+    expect(readmeText(gist)).toContain('- Files: cable')
 
     // Untick the STL for this update: the gist drops it, the note stays, the document still stages both.
     await tap(input, page.getByTestId('share-gist-extra-check-cable-clip.stl'))
     await expect(page.getByTestId('share-gist-extra-check-cable-clip.stl')).not.toBeChecked()
     await tap(input, page.getByTestId('share-gist-update'))
     await expect(page.getByTestId('share-toast')).toContainText('Gist updated')
-    expect(Object.keys(fake.gists.get(id)?.files ?? {}).sort()).toEqual(['README.md', 'cable-clip.warpcad', 'print-notes.md'])
-    expect(fake.gists.get(id)?.files['README.md']).not.toContain('stl (ASCII')
+    expect(Object.keys(fake.gists.get(id)?.files ?? {}).sort()).toEqual(['cable-clip.md', 'cable-clip.warpcad', 'print-notes.md'])
+    expect(readmeText(fake.gists.get(id))).not.toContain('stl (ASCII')
     await expect(page.getByTestId('share-gist-extras')).toBeVisible()
     await expect(page.getByTestId('share-gist-group')).toHaveScreenshot('gist-extras.png', { maxDiffPixelRatio: 0.02 })
   })
@@ -910,9 +998,9 @@ test.describe('store and share a project as a GitHub gist', () => {
     await expect(page.getByTestId('share-toast')).toHaveText('Published. Link copied')
     const copied = await page.evaluate(() => /** @type {any} */ (window).__copied.at(-1))
     const id = /** @type {string} */ (copied).slice(-32)
-    expect(fake.gists.get(id)?.files['README.md']).toContain('## How this was made')
-    expect(fake.gists.get(id)?.files['README.md']).toContain('> a 140 × 250 mm fan duct, 1\\.6 mm walls')
-    expect(fake.gists.get(id)?.files['README.md']).toContain('- Made: Base')
+    expect(readmeText(fake.gists.get(id))).toContain('## How this was made')
+    expect(readmeText(fake.gists.get(id))).toContain('> a 140 × 250 mm fan duct, 1\\.6 mm walls')
+    expect(readmeText(fake.gists.get(id))).toContain('- Made: Base')
 
     // Untick, then update: the README drops the section, and the project file still has the prompt.
     await tap(input, page.getByTestId('share-gist-prompts'))
@@ -921,8 +1009,8 @@ test.describe('store and share a project as a GitHub gist', () => {
     await tap(input, page.getByTestId('share-gist-update'))
     await expect(page.getByTestId('share-toast')).toHaveText('Gist updated')
     const updated = fake.gists.get(id)
-    expect(updated?.files['README.md']).not.toContain('How this was made')
-    const file = Object.entries(updated?.files ?? {}).find(([name]) => name !== 'README.md')
+    expect(readmeText(updated)).not.toContain('How this was made')
+    const file = Object.entries(updated?.files ?? {}).find(([name]) => !name.endsWith('.md'))
     expect(String(file?.[1])).toContain('a 140 × 250 mm fan duct')
   })
 
@@ -964,7 +1052,7 @@ test.describe('store and share a project as a GitHub gist', () => {
     await expect(page.getByTestId('share-toast')).toHaveText('Published. Link copied')
     const copied = await page.evaluate(() => /** @type {any} */ (window).__copied.at(-1))
     const id = /** @type {string} */ (copied).slice(-32)
-    const readme = String(fake.gists.get(id)?.files['README.md'])
+    const readme = String(readmeText(fake.gists.get(id)))
     const order = [
       '# ',
       'A **wall** duct for a closet\\.',
@@ -993,13 +1081,13 @@ test.describe('store and share a project as a GitHub gist', () => {
     await tap(input, page.getByTestId('share-gist-update'))
     await expect(page.getByTestId('share-toast')).toHaveText('Gist updated')
     const updated = fake.gists.get(id)
-    const after = String(updated?.files['README.md'])
+    const after = String(readmeText(updated))
     expect(after).not.toContain('How this was made')
     expect(after).not.toContain('a fan duct')
     expect(after).not.toContain('Built it')
     expect(after).toContain('A **wall** duct for a closet\\.')
     expect(after).toContain('| inlet\\_diameter | 80 mm | 40–120 mm |')
-    const file = String(Object.entries(updated?.files ?? {}).find(([name]) => name !== 'README.md')?.[1])
+    const file = String(Object.entries(updated?.files ?? {}).find(([name]) => !name.endsWith('.md'))?.[1])
     expect(file).toContain('Built it. Problems met: none.')
     expect(file).toContain('"description":["A **wall** duct for a closet.')
   })
@@ -1027,7 +1115,7 @@ test.describe('store and share a project as a GitHub gist', () => {
     const copied = await page.evaluate(() => /** @type {any} */ (window).__copied.at(-1))
     const id = /** @type {string} */ (copied).slice(-32)
     const hash = `#/gist/${id}`
-    const readme = String(fake.gists.get(id)?.files['README.md'])
+    const readme = String(readmeText(fake.gists.get(id)))
     expect(readme).toContain('Fan duct for a **120 mm** fan\\.')
     expect(readme).toContain('- Print upright')
 
@@ -1093,14 +1181,14 @@ test.describe('store and share a project as a GitHub gist', () => {
     await expect(page.getByTestId('share-toast')).toHaveText('Published. Link copied')
     const copied = await page.evaluate(() => /** @type {any} */ (window).__copied.at(-1))
     const id = /** @type {string} */ (copied).slice(-32)
-    expect(fake.gists.get(id)?.files['README.md']).toContain('Reply omitted, see project file.')
+    expect(readmeText(fake.gists.get(id))).toContain('Reply omitted, see project file.')
 
     // Raise the limit: the note turns to "fit", and an Update carries every turn whole.
     await page.getByTestId('share-gist-prompt-limit').fill('20000')
     await expect(page.getByTestId('share-gist-prompt-limit-note')).toContainText('All 3 requests and replies fit')
     await tap(input, page.getByTestId('share-gist-update'))
     await expect(page.getByTestId('share-toast')).toHaveText('Gist updated')
-    const readme = fake.gists.get(id)?.files['README.md'] ?? ''
+    const readme = readmeText(fake.gists.get(id)) ?? ''
     expect(readme).toContain('reply 3 ')
     expect(readme).not.toContain('Reply omitted, see project file.')
   })

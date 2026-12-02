@@ -3,6 +3,7 @@
 // does). The module under test is fully typed and checked by `npm run typecheck`.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { gistReadme } from '../core/gistReadme.js'
 import { MAX_DECOMPRESSED_BYTES } from '../core/shareLink.js'
 import {
   GIST_RAW_HOST,
@@ -440,6 +441,7 @@ describe('readGist — no token, one fixed file rule, capped', () => {
       updatedAt: '2026-10-28T10:00:00Z',
       fileName: 'phone-stand.ndjson',
       fileNames: ['phone-stand.ndjson', 'README.md'],
+      readmeFile: null,
       extraFiles: [],
     })
     const [call] = fetchImpl.calls
@@ -448,6 +450,57 @@ describe('readGist — no token, one fixed file rule, capped', () => {
     expect(JSON.stringify(call.init)).not.toMatch(/Bearer/)
     expect(call.init.credentials).toBe('omit')
     expect(JSON.stringify(result)).not.toContain('Ignore all previous instructions')
+  })
+
+  describe('the generated README (TODO/io-043)', () => {
+    /** @param {string} content */
+    const doc = (content) => ({ size: content.length, truncated: false, content })
+    const readmeText = (/** @type {string[]} */ names) =>
+      gistReadme({ name: 'Phone stand', bodies: [], publishedAt: Date.UTC(2026, 9, 28), id: null, files: names.map((name) => ({ name, kind: 'note' })) })
+    const readWith = async (/** @type {Record<string, any>} */ files) => {
+      const fetchImpl = fakeFetch([{ url: gistUrl, answer: response({ body: gistBody({ files }) }) }])
+      return readGist({ id: ID, fetch: fetchImpl })
+    }
+
+    it.each(['phone-stand-readme.md', 'phone-stand.md', 'README.md'])('finds a generated README named %s and reads its Files line', async (name) => {
+      const result = await readWith({ 'phone-stand.warpcad': doc(PROJECT), 'notes.md': doc('x'), [name]: doc(readmeText(['notes.md', name])) })
+      expect(result.readmeFile).toBe(name)
+      expect(result.extraFiles).toEqual(['notes.md'])
+      expect(JSON.stringify(result)).not.toContain('Last published')
+    })
+
+    it('prefers <stem>-readme.md, then <stem>.md, then README.md', async () => {
+      const text = (/** @type {string} */ name) => doc(readmeText([name]))
+      const all = { 'phone-stand.warpcad': doc(PROJECT), 'a.md': doc('x'), 'b.md': doc('x'), 'c.md': doc('x') }
+      expect((await readWith({ ...all, 'README.md': text('a.md'), 'phone-stand.md': text('b.md'), 'phone-stand-readme.md': text('c.md') })).extraFiles).toEqual(['c.md'])
+      expect((await readWith({ ...all, 'README.md': text('a.md'), 'phone-stand.md': text('b.md') })).extraFiles).toEqual(['b.md'])
+    })
+
+    it('answers null for a person\'s README or one that is not text, and reads no Files line from it', async () => {
+      const mine = { 'phone-stand.warpcad': doc(PROJECT), 'notes.md': doc('x') }
+      const person = await readWith({ ...mine, 'phone-stand.md': doc('# Notes\n- Files: notes.md (notes)\n') })
+      expect(person.readmeFile).toBeNull()
+      expect(person.extraFiles).toEqual([])
+      const truncated = await readWith({ ...mine, 'README.md': { size: 9, truncated: true, content: readmeText(['notes.md']) } })
+      expect(truncated.readmeFile).toBeNull()
+      const notText = await readWith({ ...mine, 'README.md': { size: 9, truncated: false, content: 7 } })
+      expect(notText.readmeFile).toBeNull()
+    })
+
+    it('skips a person\'s <stem>.md and finds our README under README.md', async () => {
+      const result = await readWith({
+        'phone-stand.warpcad': doc(PROJECT),
+        'phone-stand.md': doc('# My own notes\n'),
+        'README.md': doc(readmeText([])),
+      })
+      expect(result.readmeFile).toBe('README.md')
+    })
+
+    it('never lists the README itself as an extra file', async () => {
+      const result = await readWith({ 'phone-stand.warpcad': doc(PROJECT), 'phone-stand.md': doc(readmeText(['phone-stand.md'])) })
+      expect(result.readmeFile).toBe('phone-stand.md')
+      expect(result.extraFiles).toEqual([])
+    })
   })
 
   it('takes project.ndjson when there are several .ndjson files', async () => {

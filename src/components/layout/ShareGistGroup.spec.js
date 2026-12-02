@@ -102,6 +102,9 @@ function render(props = {}) {
   return mount(ShareGistGroup, { attachTo: document.body, props })
 }
 
+/** The generated README in a gist's files: the one `.md` named after the project (`TODO/io-043`). @param {Record<string, string>} files */
+const readmeIn = (files) => Object.entries(files).find(([name]) => name.endsWith('.md'))?.[1]
+
 describe('ShareGistGroup', () => {
   it('not connected: Connect GitHub for short links opens the token dialog, and the disclosure is there', async () => {
     const wrapper = render()
@@ -291,8 +294,8 @@ describe('ShareGistGroup', () => {
     await flush()
 
     const created = backend.createGist.mock.calls[0][0]
-    expect(created.files['README.md']).not.toContain('How this was made')
-    const projectFile = Object.entries(created.files).find(([name]) => name !== 'README.md')
+    expect(readmeIn(created.files)).not.toContain('How this was made')
+    const projectFile = Object.entries(created.files).find(([name]) => !name.endsWith('.md'))
     expect(projectFile[1]).toContain('a fan duct')
   })
 
@@ -305,7 +308,7 @@ describe('ShareGistGroup', () => {
     await flush()
     q('share-gist-publish').click()
     await flush()
-    expect(backend.updateGist.mock.calls.at(-1)[0].files['README.md']).toContain('> a fan duct')
+    expect(readmeIn(backend.updateGist.mock.calls.at(-1)[0].files)).toContain('> a fan duct')
   })
 
   /** `TODO/io-041` — the README text limit: shown with the box ticked, warns before it cuts, and is what Publish sends. */
@@ -349,7 +352,7 @@ describe('ShareGistGroup', () => {
       await nextTick()
       q('share-gist-publish').click()
       await flush()
-      const readme = backend.updateGist.mock.calls.at(-1)[0].files['README.md']
+      const readme = readmeIn(backend.updateGist.mock.calls.at(-1)[0].files)
       expect(readme).toContain('reply 3 ')
       expect(readme).not.toContain('Reply omitted, see project file.')
     })
@@ -362,7 +365,7 @@ describe('ShareGistGroup', () => {
       await nextTick()
       q('share-gist-publish').click()
       await flush()
-      const readme = backend.updateGist.mock.calls.at(-1)[0].files['README.md']
+      const readme = readmeIn(backend.updateGist.mock.calls.at(-1)[0].files)
       expect(readme).toContain('Reply omitted, see project file.')
     })
   })

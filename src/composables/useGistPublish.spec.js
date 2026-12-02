@@ -115,7 +115,7 @@ function buildProject() {
 }
 
 /** The README text the last call of `fn` carried. */
-const readmeOf = (fn) => fn.mock.calls.at(-1)[0].files['README.md']
+const readmeOf = (fn, name = 'phone-stand.md') => fn.mock.calls.at(-1)[0].files[name]
 
 /**
  * Another device's copy of a published project (`TODO/io-019`): the gist's file read back into a
@@ -186,16 +186,16 @@ describe('publish — the two calls', () => {
     const created = backend.createGist.mock.calls[0][0]
     expect(created.token).toBe(TOKEN)
     expect(created.public).toBe(false)
-    expect(Object.keys(created.files).sort()).toEqual(['README.md', 'phone-stand.warpcad'])
+    expect(Object.keys(created.files).sort()).toEqual(['phone-stand.md', 'phone-stand.warpcad'])
     // The placeholder has no id yet, so no Open in WarpCad link.
-    expect(created.files['README.md']).not.toContain('Open in WarpCad')
-    expect(created.files['README.md']).toContain('# Phone stand')
+    expect(created.files['phone-stand.md']).not.toContain('Open in WarpCad')
+    expect(created.files['phone-stand.md']).toContain('# Phone stand')
 
     expect(backend.updateGist).toHaveBeenCalledTimes(1)
     const patched = backend.updateGist.mock.calls[0][0]
     expect(patched.id).toBe(ID)
-    expect(Object.keys(patched.files)).toEqual(['README.md'])
-    const readme = patched.files['README.md']
+    expect(Object.keys(patched.files)).toEqual(['phone-stand.md'])
+    const readme = patched.files['phone-stand.md']
     expect(readme).toContain(`[Open in WarpCad](${gistLink(ID)})`)
     const raw = `https://gist.githubusercontent.com/octocat/${ID}/raw/phone-stand.warpcad`
     expect(isGistRawUrl(raw)).toBe(true)
@@ -328,7 +328,7 @@ describe('the README carries the minimum', () => {
     const { scope, api } = mount()
     await api.publish()
     const created = backend.createGist.mock.calls[0][0]
-    for (const readme of [created.files['README.md'], readmeOf(backend.updateGist)]) {
+    for (const readme of [created.files['phone-stand.md'], readmeOf(backend.updateGist)]) {
       expect(readme).toContain('2 bodies: Base, Back plate')
       expect(readme).not.toContain('SECRET-INTENT-TEXT')
       expect(readme).not.toContain('SECRET-STANDING-INSTRUCTIONS')
@@ -376,10 +376,10 @@ describe('update — the gist is read first, and merged in when it changed (io-0
     const patched = backend.updateGist.mock.calls[0][0]
     expect(patched.id).toBe(ID)
     expect(patched.token).toBe(TOKEN)
-    expect(Object.keys(patched.files).sort()).toEqual(['README.md', 'phone-stand.warpcad'])
+    expect(Object.keys(patched.files).sort()).toEqual(['phone-stand.md', 'phone-stand.warpcad'])
     // Exactly what Download copy would have written at that moment.
     expect(patched.files['phone-stand.warpcad']).toBe(expected)
-    expect(patched.files['README.md']).toContain('3 bodies: Base, Back plate, Lip')
+    expect(patched.files['phone-stand.md']).toContain('3 bodies: Base, Back plate, Lip')
     expect(result).toEqual({ ok: true, id: ID, link: gistLink(ID), revision: REV3, name: 'Phone stand' })
     expect(toRaw(useDocumentStore().raw).gist().lastRevision).toBe(REV3)
     expect(backend.createGist).not.toHaveBeenCalled()
@@ -409,7 +409,7 @@ describe('update — the gist is read first, and merged in when it changed (io-0
     expect(idsOf(patched.files['phone-stand.warpcad'])).toEqual(['cube-1', 'cube-2', 'cyl-1', 'phone-1'])
     // Exactly the merged project, serialised after the merge (Download copy's bytes at that moment).
     expect(patched.files['phone-stand.warpcad']).toBe(textAtPatch)
-    expect(patched.files['README.md']).toContain('4 bodies')
+    expect(patched.files['phone-stand.md']).toContain('4 bodies')
     // The merge said what came in, with Undo merge — the strip every merge shows.
     expect(useMergeStore().notice).toMatchObject({ kind: 'toast', text: 'Merged 1 step from the gist', undoable: true })
     expect(toRaw(useDocumentStore().raw).gist().lastRevision).toBe(REV3)
@@ -548,8 +548,8 @@ describe('update — the gist is read first, and merged in when it changed (io-0
     backend.readGist.mockResolvedValueOnce({ id: ID, description: '', text: '', revision: REV2, updatedAt: null, fileName: 'phone-stand.ndjson' })
     await api.update()
     const patched = backend.updateGist.mock.calls[0][0]
-    expect(Object.keys(patched.files).sort()).toEqual(['README.md', 'phone-stand.ndjson'])
-    expect(patched.files['README.md']).toContain('raw/phone-stand.ndjson')
+    expect(Object.keys(patched.files).sort()).toEqual(['phone-stand.md', 'phone-stand.ndjson'])
+    expect(patched.files['phone-stand.md']).toContain('raw/phone-stand.ndjson')
     scope.stop()
   })
 
@@ -630,6 +630,20 @@ describe('update — a stale read never silently drops another device\'s revisio
     expect(useMergeStore().notice).toMatchObject({ kind: 'toast', text: 'Merged 1 step from the gist', undoable: true })
     expect(toRaw(useDocumentStore().raw).gist().lastRevision).toBe(REV4)
     expect(useGistStore().missedRevisions(ID)).toEqual([])
+    scope.stop()
+  })
+
+  it('a second write does not delete the old README again, since it is already gone (io-043)', async () => {
+    const { scope, api } = await published()
+    const base = { id: ID, description: 'Phone stand', text: '', revision: REV2, updatedAt: null, fileName: 'phone-stand.warpcad', readmeFile: 'README.md', fileNames: ['phone-stand.warpcad', 'README.md'] }
+    const head = backend.readGist.getMockImplementation()
+    backend.readGist.mockImplementation(async (arg) => (arg.revision === undefined ? { ...base, text: (await head(arg)).text } : head(arg)))
+    backend.updateGist.mockResolvedValueOnce(written(REV3, THEIRS)).mockResolvedValueOnce(written(REV4, REV3))
+    await api.update()
+    expect(backend.updateGist).toHaveBeenCalledTimes(2)
+    expect(backend.updateGist.mock.calls[0][0].files['README.md']).toBeNull()
+    expect('README.md' in backend.updateGist.mock.calls[1][0].files).toBe(false)
+    expect(typeof backend.updateGist.mock.calls[1][0].files['phone-stand.md']).toBe('string')
     scope.stop()
   })
 
@@ -809,9 +823,9 @@ describe('the Share sheet\'s name is the gist\'s title (io-020)', () => {
 
     const created = backend.createGist.mock.calls[0][0]
     expect(created.description).toBe('Fan Duct')
-    expect(Object.keys(created.files).sort()).toEqual(['README.md', 'fan-duct.warpcad'])
-    expect(created.files['README.md']).toContain('# Fan Duct')
-    expect(backend.updateGist.mock.calls[0][0].files['README.md']).toContain('# Fan Duct')
+    expect(Object.keys(created.files).sort()).toEqual(['fan-duct.md', 'fan-duct.warpcad'])
+    expect(created.files['fan-duct.md']).toContain('# Fan Duct')
+    expect(backend.updateGist.mock.calls[0][0].files['fan-duct.md']).toContain('# Fan Duct')
     scope.stop()
   })
 
@@ -823,14 +837,15 @@ describe('the Share sheet\'s name is the gist\'s title (io-020)', () => {
     backend.updateGist.mockClear()
     backend.updateGist.mockResolvedValue({ id: ID, revision: REV3, url: '', rawUrls: {} })
     // The gist as GitHub has it: the file the publish above created.
-    backend.readGist.mockResolvedValueOnce({ id: ID, description: '', text: '', revision: REV2, updatedAt: null, fileName: 'fan-duct.warpcad' })
+    backend.readGist.mockResolvedValueOnce({ id: ID, description: '', text: '', revision: REV2, updatedAt: null, fileName: 'fan-duct.warpcad', readmeFile: 'fan-duct.md' })
 
     await api.update({ name: 'Desk stand' })
     const patched = backend.updateGist.mock.calls[0][0]
     expect(patched.description).toBe('Desk stand')
+    expect(patched.files['fan-duct.md']).toBeNull()
     expect(patched.files['fan-duct.warpcad']).toBeNull()
     expect(typeof patched.files['desk-stand.warpcad']).toBe('string')
-    expect(patched.files['README.md']).toContain('# Desk stand')
+    expect(patched.files['desk-stand.md']).toContain('# Desk stand')
     scope.stop()
   })
 
@@ -841,7 +856,7 @@ describe('the Share sheet\'s name is the gist\'s title (io-020)', () => {
 
     const created = backend.createGist.mock.calls[0][0]
     expect(created.description).toBe('Untitled')
-    expect(created.files['README.md']).toContain('# Untitled')
+    expect(created.files['project.md']).toContain('# Untitled')
     scope.stop()
   })
 })
@@ -859,7 +874,7 @@ describe('File ▾ → Save to gist (io-021): an update with no name keeps the g
     const result = await api.update()
     const patched = backend.updateGist.mock.calls[0][0]
     expect(patched.description).toBe('Fan Duct')
-    expect(Object.keys(patched.files).sort()).toEqual(['README.md', 'fan-duct.warpcad'])
+    expect(Object.keys(patched.files).sort()).toEqual(['fan-duct.md', 'fan-duct.warpcad'])
     expect(result).toMatchObject({ ok: true, name: 'Fan Duct' })
     scope.stop()
   })
@@ -891,7 +906,7 @@ describe('publish — how this was made (the prompts)', () => {
     expect(api.promptCount.value).toBe(1)
     await api.publish()
 
-    const created = backend.createGist.mock.calls[0][0].files['README.md']
+    const created = backend.createGist.mock.calls[0][0].files['phone-stand.md']
     expect(created).toContain('## How this was made')
     expect(created).toContain('> a 140 × 250 mm fan duct, 1\\.6 mm walls')
     expect(created).toContain('- Made: Base')
@@ -905,8 +920,8 @@ describe('publish — how this was made (the prompts)', () => {
     const { scope, api } = mount()
     await api.publish({ prompts: false })
 
-    expect(backend.createGist.mock.calls[0][0].files['README.md']).not.toContain('How this was made')
-    expect(backend.updateGist.mock.calls[0][0].files['README.md']).not.toContain('How this was made')
+    expect(backend.createGist.mock.calls[0][0].files['phone-stand.md']).not.toContain('How this was made')
+    expect(backend.updateGist.mock.calls[0][0].files['phone-stand.md']).not.toContain('How this was made')
     expect(backend.createGist.mock.calls[0][0].files['phone-stand.warpcad']).toContain('a fan duct')
     scope.stop()
   })
@@ -917,7 +932,7 @@ describe('publish — how this was made (the prompts)', () => {
     const { scope, api } = mount()
     await api.publish()
 
-    const readme = backend.updateGist.mock.calls[0][0].files['README.md']
+    const readme = backend.updateGist.mock.calls[0][0].files['phone-stand.md']
     expect(readme).toContain('> a plain request')
     expect(readme).not.toContain('Made:')
     scope.stop()
@@ -928,7 +943,7 @@ describe('publish — how this was made (the prompts)', () => {
     const { scope, api } = mount()
     expect(api.promptCount.value).toBe(0)
     await api.publish()
-    expect(backend.updateGist.mock.calls[0][0].files['README.md']).not.toContain('How this was made')
+    expect(backend.updateGist.mock.calls[0][0].files['phone-stand.md']).not.toContain('How this was made')
     scope.stop()
   })
 })
@@ -975,7 +990,7 @@ describe('publish — the project brief', () => {
     buildBrief()
     const { scope, api } = mount()
     await api.publish({ prompts: false })
-    for (const readme of [backend.createGist.mock.calls[0][0].files['README.md'], readmeOf(backend.updateGist)]) {
+    for (const readme of [backend.createGist.mock.calls[0][0].files['phone-stand.md'], readmeOf(backend.updateGist)]) {
       expect(readme).not.toContain('How this was made')
       expect(readme).not.toContain('a fan duct')
       expect(readme).not.toContain('Built it')
@@ -997,8 +1012,8 @@ describe('an agent leaves the project ready to publish (io-040)', () => {
     await api.publish()
     const created = backend.createGist.mock.calls[0][0]
     expect(created.description).toBe('Cable clip')
-    expect(Object.keys(created.files).sort()).toEqual(['README.md', 'cable-clip.warpcad'])
-    expect(created.files['README.md']).toContain('# Cable clip')
+    expect(Object.keys(created.files).sort()).toEqual(['cable-clip.md', 'cable-clip.warpcad'])
+    expect(created.files['cable-clip.md']).toContain('# Cable clip')
     scope.stop()
   })
 
@@ -1032,12 +1047,12 @@ describe('an agent leaves the project ready to publish (io-040)', () => {
     const result = await api.publish()
     expect(result).toMatchObject({ ok: true, extras: ['cable-clip.stl', 'print-notes.md'] })
     const created = backend.createGist.mock.calls[0][0]
-    expect(Object.keys(created.files).sort()).toEqual(['README.md', 'cable-clip.stl', 'cable-clip.warpcad', 'print-notes.md'])
+    expect(Object.keys(created.files).sort()).toEqual(['cable-clip.md', 'cable-clip.stl', 'cable-clip.warpcad', 'print-notes.md'])
     expect(created.files['cable-clip.stl']).toMatch(/^solid /)
     expect(created.files['cable-clip.stl']).toContain('facet normal')
     expect(created.files['print-notes.md']).toBe('Print at 0.2 mm. &lt;b&gt;no&lt;/b&gt; &#64;octocat\n')
-    expect(created.files['README.md']).toContain('- Files: cable\\-clip\\.stl (ASCII STL, for printing), print\\-notes\\.md (notes)')
-    expect(readmeOf(backend.updateGist)).toContain('- Files: cable\\-clip\\.stl')
+    expect(created.files['cable-clip.md']).toContain('- Files: cable\\-clip\\.stl (ASCII STL, for printing), print\\-notes\\.md (notes)')
+    expect(readmeOf(backend.updateGist, 'cable-clip.md')).toContain('- Files: cable\\-clip\\.stl')
     scope.stop()
   })
 
@@ -1047,7 +1062,7 @@ describe('an agent leaves the project ready to publish (io-040)', () => {
     const { scope, api } = mount()
     const result = await api.publish({ extras: ['b.md'] })
     expect(result).toMatchObject({ ok: true, extras: ['b.md'] })
-    expect(Object.keys(backend.createGist.mock.calls[0][0].files).sort()).toEqual(['README.md', 'b.md', 'phone-stand.warpcad'])
+    expect(Object.keys(backend.createGist.mock.calls[0][0].files).sort()).toEqual(['b.md', 'phone-stand.md', 'phone-stand.warpcad'])
     expect(readmeOf(backend.updateGist)).not.toContain('a\\.stl')
     expect(doc().gistExtras()).toHaveLength(2)
     scope.stop()
@@ -1060,7 +1075,7 @@ describe('an agent leaves the project ready to publish (io-040)', () => {
     doc().setGistExtras([{ kind: 'stl', name: 'gone.stl', ids: ['no-such-body'] }], { origin: 'mcp' })
     const result = await api.publish()
     expect(result).toMatchObject({ ok: true, dropped: ['gone.stl'] })
-    expect(Object.keys(backend.createGist.mock.calls[0][0].files).sort()).toEqual(['README.md', 'phone-stand.warpcad'])
+    expect(Object.keys(backend.createGist.mock.calls[0][0].files).sort()).toEqual(['phone-stand.md', 'phone-stand.warpcad'])
     scope.stop()
   })
 
@@ -1088,14 +1103,173 @@ describe('an agent leaves the project ready to publish (io-040)', () => {
       revision: REV2,
       updatedAt: null,
       fileName: 'phone-stand.warpcad',
-      fileNames: ['phone-stand.warpcad', 'README.md', 'old.md', 'mine.md'],
+      fileNames: ['phone-stand.warpcad', 'phone-stand.md', 'old.md', 'mine.md'],
+      readmeFile: 'phone-stand.md',
       extraFiles: ['old.md'],
     })
     await api.update()
     const patched = backend.updateGist.mock.calls[0][0].files
     expect(patched['old.md']).toBeNull()
     expect('mine.md' in patched).toBe(false)
-    expect(patched['README.md']).not.toContain('Files:')
+    expect(patched['phone-stand.md']).not.toContain('Files:')
+    scope.stop()
+  })
+})
+
+/** `TODO/io-043` — the README is named after the project, so gists tell apart; a person's files are never overwritten. */
+describe('the README named after the project (io-043)', () => {
+  const doc = () => toRaw(useDocumentStore().raw)
+  /** The gist as GitHub holds it: `files` are every file name; the rest is what readGist found. */
+  const remoteOf = (over) => ({
+    id: ID,
+    description: 'Phone stand',
+    text: '',
+    revision: REV2,
+    updatedAt: null,
+    fileName: 'phone-stand.warpcad',
+    fileNames: ['phone-stand.warpcad', 'README.md'],
+    readmeFile: 'README.md',
+    extraFiles: [],
+    ...over,
+  })
+  async function publishedGist() {
+    buildProject()
+    const mounted = mount()
+    await mounted.api.publish()
+    backend.createGist.mockClear()
+    backend.updateGist.mockClear()
+    backend.updateGist.mockResolvedValue({ id: ID, revision: REV3, url: '', rawUrls: {} })
+    return mounted
+  }
+
+  it('create and both writes use <project>.md, and write no README.md', async () => {
+    buildProject()
+    const { scope, api } = mount()
+    await api.publish()
+    expect(Object.keys(backend.createGist.mock.calls[0][0].files)).not.toContain('README.md')
+    expect(Object.keys(backend.updateGist.mock.calls[0][0].files)).toEqual(['phone-stand.md'])
+    scope.stop()
+  })
+
+  it('two projects publish two different README names', async () => {
+    buildProject()
+    const first = mount()
+    await first.api.publish()
+    first.scope.stop()
+    setActivePinia(createPinia())
+    await useGistStore().connect(TOKEN)
+    useDocumentStore().append(CUBE)
+    usePersistenceStore().projectName = 'Fan duct'
+    const second = mount()
+    await second.api.publish()
+    const readmes = backend.createGist.mock.calls.map((call) => Object.keys(call[0].files).filter((name) => name.endsWith('.md')))
+    expect(readmes).toEqual([['phone-stand.md'], ['fan-duct.md']])
+    second.scope.stop()
+  })
+
+  it('updating a gist that holds a generated README.md writes the new name, removes README.md and still removes an unstaged extra', async () => {
+    const { scope, api } = await publishedGist()
+    backend.readGist.mockResolvedValue(remoteOf({ fileNames: ['phone-stand.warpcad', 'README.md', 'old.md'], extraFiles: ['old.md'] }))
+    await api.update()
+    const files = backend.updateGist.mock.calls[0][0].files
+    expect(files['README.md']).toBeNull()
+    expect(files['old.md']).toBeNull()
+    expect(files['phone-stand.md']).toContain('# Phone stand')
+    scope.stop()
+  })
+
+  it('a rename removes the old README and the old project file', async () => {
+    const { scope, api } = await publishedGist()
+    backend.readGist.mockResolvedValue(remoteOf({ fileNames: ['phone-stand.warpcad', 'phone-stand.md'], readmeFile: 'phone-stand.md' }))
+    await api.update({ name: 'Desk stand' })
+    const files = backend.updateGist.mock.calls[0][0].files
+    expect(files['phone-stand.md']).toBeNull()
+    expect(files['phone-stand.warpcad']).toBeNull()
+    expect(files['desk-stand.md']).toContain('# Desk stand')
+    scope.stop()
+  })
+
+  it('an Update that keeps the README name writes no null for it', async () => {
+    const { scope, api } = await publishedGist()
+    backend.readGist.mockResolvedValue(remoteOf({ fileNames: ['phone-stand.warpcad', 'phone-stand.md'], readmeFile: 'phone-stand.md' }))
+    await api.update()
+    expect(Object.values(backend.updateGist.mock.calls[0][0].files).filter((value) => value === null)).toEqual([])
+    scope.stop()
+  })
+
+  it('a person\'s README.md (not generated) is left alone', async () => {
+    const { scope, api } = await publishedGist()
+    backend.readGist.mockResolvedValue(remoteOf({ fileNames: ['phone-stand.warpcad', 'README.md'], readmeFile: null }))
+    await api.update()
+    const files = backend.updateGist.mock.calls[0][0].files
+    expect('README.md' in files).toBe(false)
+    expect(typeof files['phone-stand.md']).toBe('string')
+    scope.stop()
+  })
+
+  it('rule 5: a person\'s <project>.md in the gist moves the README to <project>-readme.md and is never overwritten', async () => {
+    const { scope, api } = await publishedGist()
+    backend.readGist.mockResolvedValue(remoteOf({ fileNames: ['phone-stand.warpcad', 'phone-stand.md'], readmeFile: null }))
+    await api.update()
+    const files = backend.updateGist.mock.calls[0][0].files
+    expect('phone-stand.md' in files).toBe(false)
+    expect(files['phone-stand-readme.md']).toContain('# Phone stand')
+    scope.stop()
+  })
+
+  it('rule 5: a staged note named <project>.md moves the README to <project>-readme.md on publish', async () => {
+    buildProject()
+    doc().setGistExtras([{ kind: 'note', name: 'phone-stand.md', text: 'mine' }], { origin: 'mcp' })
+    const { scope, api } = mount()
+    await api.publish()
+    const created = backend.createGist.mock.calls[0][0].files
+    expect(created['phone-stand.md']).toBe('mine\n')
+    expect(created['phone-stand-readme.md']).toContain('# Phone stand')
+    expect(Object.keys(backend.updateGist.mock.calls[0][0].files)).toEqual(['phone-stand-readme.md'])
+    scope.stop()
+  })
+
+  it('a staged note that is unticked for this publish does not take the README\'s name', async () => {
+    buildProject()
+    doc().setGistExtras([{ kind: 'note', name: 'phone-stand.md', text: 'mine' }], { origin: 'mcp' })
+    const { scope, api } = mount()
+    await api.publish({ extras: [] })
+    expect(Object.keys(backend.createGist.mock.calls[0][0].files).sort()).toEqual(['phone-stand.md', 'phone-stand.warpcad'])
+    scope.stop()
+  })
+
+  it('when a person holds all three names, no README is written and nothing of theirs is removed', async () => {
+    const { scope, api } = await publishedGist()
+    backend.readGist.mockResolvedValue(
+      remoteOf({ fileNames: ['phone-stand.warpcad', 'phone-stand.md', 'phone-stand-readme.md', 'README.md'], readmeFile: null }),
+    )
+    const result = await api.update()
+    expect(result.ok).toBe(true)
+    const files = backend.updateGist.mock.calls[0][0].files
+    expect(Object.keys(files)).toEqual(['phone-stand.warpcad'])
+    scope.stop()
+  })
+
+  it('a legacy .ndjson gist keeps its project file and takes the same stem for its README', async () => {
+    const { scope, api } = await publishedGist()
+    backend.readGist.mockResolvedValue(remoteOf({ fileName: 'phone-stand.ndjson', fileNames: ['phone-stand.ndjson', 'README.md'] }))
+    await api.update()
+    const files = backend.updateGist.mock.calls[0][0].files
+    expect(typeof files['phone-stand.ndjson']).toBe('string')
+    expect(files['README.md']).toBeNull()
+    expect(files['phone-stand.md']).toContain('raw/phone-stand.ndjson')
+    scope.stop()
+  })
+
+  it('a project titled README: the generated README.md is removed and readme.md written', async () => {
+    const { scope, api } = await publishedGist()
+    usePersistenceStore().projectName = 'README'
+    backend.readGist.mockResolvedValue(remoteOf({ description: 'README', fileName: 'readme.warpcad', fileNames: ['readme.warpcad', 'README.md'] }))
+    await api.update()
+    const files = backend.updateGist.mock.calls[0][0].files
+    expect(files['README.md']).toBeNull()
+    expect(files['readme.md']).toContain('# README')
+    expect(typeof files['readme.warpcad']).toBe('string')
     scope.stop()
   })
 })

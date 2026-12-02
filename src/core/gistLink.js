@@ -17,7 +17,7 @@
  * @module core/gistLink
  */
 
-import { PROJECT_EXTENSION } from './projectFile.js'
+import { PROJECT_EXTENSION, stripProjectExtension } from './projectFile.js'
 import { SHARE_HOST } from './shareLink.js'
 
 /** The route prefix, as it appears in `location.hash`. */
@@ -162,6 +162,45 @@ export function gistFileName(name) {
     .slice(0, MAX_GIST_SLUG_CHARS)
     .replace(/-$/, '')
   return `${slug === '' ? FALLBACK_SLUG : slug}${PROJECT_EXTENSION}`
+}
+
+/**
+ * The README's name in a published gist, `<project-slug>.md` (`TODO/io-043`): the project file's
+ * stem plus `.md`. GitHub titles a gist with its first file, so a README named after the project
+ * tells one gist from the next, where a fixed `README.md` made every title the same. Built from the
+ * project **file** name, not the project's name, so the two always match and the slug rules stay in
+ * {@link gistFileName}. A legacy `<slug>.ndjson` gives the same name.
+ *
+ * @param {string} projectFile The project file's name in the gist, e.g. `phone-stand.warpcad`.
+ * @returns {string} e.g. `phone-stand.md`.
+ */
+export function gistReadmeFileName(projectFile) {
+  return `${stripProjectExtension(projectFile)}.md`
+}
+
+/**
+ * The names a project's generated README may take, in the order a publish prefers them
+ * (`TODO/io-043`): `<stem>.md`, then `<stem>-readme.md` when a person's file already holds that
+ * name, then the old `README.md`.
+ *
+ * @param {string} projectFile The project file's name in the gist.
+ * @returns {string[]}
+ */
+export function gistReadmeCandidates(projectFile) {
+  const stem = stripProjectExtension(projectFile)
+  return [`${stem}.md`, `${stem}-readme.md`, 'README.md']
+}
+
+/**
+ * The names a generated README may be found under, in the order a read looks (`TODO/io-043`):
+ * `<stem>-readme.md` first, so a person's own `<stem>.md` is never mistaken for ours.
+ *
+ * @param {string} projectFile The project file's name in the gist.
+ * @returns {string[]}
+ */
+export function gistReadmeLookups(projectFile) {
+  const stem = stripProjectExtension(projectFile)
+  return [`${stem}-readme.md`, `${stem}.md`, 'README.md']
 }
 
 /**

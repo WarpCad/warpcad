@@ -115,7 +115,8 @@ wasn't what they wanted. **Open theirs instead** replaces their copy with yours.
 ## Publish a project as a gist
 
 A **gist** is a small page on GitHub that holds a few files. Publishing puts two there: your
-project file, and a short page anyone can read on GitHub (the README): the project's name and
+project file, and a short page anyone can read on GitHub (the README, named after the project, such
+as `phone-stand.md`, so your gists are easy to tell apart in your list): the project's name and
 description, an **Open in WarpCad** link, its shapes, how it was made and the numbers you can
 change (see [What the gist's README says](#what-the-gists-readme-says)). You get a short link,
 `https://app.warpcad.com/#/gist/` followed by the gist's id. It works for a project of any size,
@@ -182,8 +183,8 @@ for a GitHub token.
 finishes, tap **Share**. The **Name** already reads *Cable clip*, and under **Also include** is
 `cable-clip.stl` (about 240 KB), ticked, with a note such as `print-notes.md` if the assistant wrote
 one. Tap **Publish to a gist**. The note says *Published Cable clip with 3 files. Link copied*. On
-GitHub the gist shows `README.md`, `cable-clip.warpcad` and `cable-clip.stl`, and the README has a
-**Files** line saying what each one is.
+GitHub the gist shows `cable-clip.md`, `cable-clip.stl` and `cable-clip.warpcad`, and the README
+(`cable-clip.md`) has a **Files** line saying what each one is.
 
 ![The Share sheet's gist group on a phone with the name Cable clip already filled in and an Also include list holding cable-clip.stl, about 240 KB, ticked.](./screenshots/share-gist-staged-by-agent.png)
 
@@ -201,7 +202,11 @@ GitHub the gist shows `README.md`, `cable-clip.warpcad` and `cable-clip.stl`, an
 ### What the gist's README says
 
 The README is the project's brief, so a person or a model landing on the gist understands the part
-without opening WarpCad. It's written again every time you publish, in this order:
+without opening WarpCad. Its file name is the project's name plus `.md`, such as `phone-stand.md`,
+so each gist of yours is titled differently on GitHub. A gist published by an older WarpCad holds
+`README.md` instead; it changes to the new name the next time you tap **Update gist**. If the gist
+already has a file of your own with that name, the README is saved as `phone-stand-readme.md`
+instead, and yours is left alone. The README is written again every time you publish, in this order:
 
 1. **The title**, then the project's **description**: what the part is and what it's for. You
    write it in **File ▾ → Project settings… → Description**, or an agent writes it for you (see
@@ -263,7 +268,8 @@ Once a project is published, the group in the Share sheet offers:
 - **Copy gist link** puts the short link on the clipboard again.
 - **Update gist** publishes the project as it is now, to the same gist. Anyone who opens the link
   afterwards sees the new version. Change **Name** and tap **Update gist** to rename the gist too:
-  change it to *Desk stand* and the gist, its README and its file become *Desk stand*. If the gist changed somewhere else since you last published it
+  change it to *Desk stand* and the gist, its README and its file become *Desk stand*. A gist called
+  *Fan Duct* holds `fan-duct.md`; once renamed it holds `desk-stand.md`, and the old README is removed. If the gist changed somewhere else since you last published it
   (you updated it from another device, or edited it on GitHub), **Update gist** merges those
   changes into your project first, the same way **File ▾ → Merge file…** does, and then updates
   the gist with both. The merge note says what came in (*Merged 1 step from the gist*), with

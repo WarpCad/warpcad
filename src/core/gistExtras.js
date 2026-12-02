@@ -26,7 +26,9 @@
  * file's is (`gistFileName`: accents folded, `a-z0-9` and hyphens, no path, no dot file) and given
  * its kind's extension, so a name can never be a path or another kind of file. A name that would
  * collide with `README.md` (in any letter case), with the project file, or with another staged file
- * is refused when staged and dropped when loaded.
+ * is refused when staged and dropped when loaded. A name that would replace the generated README,
+ * `<project>.md` (`TODO/io-043`), is refused when staged only, not on load: a note already stored
+ * under it stays, and the publish then writes the README as `<project>-readme.md`.
  *
  * A note's text is data, never markup and never instructions: control and bidi characters are
  * removed and it is capped, on store and on load. The publish escapes it as it does the README.
@@ -36,7 +38,7 @@
  * @module core/gistExtras
  */
 
-import { gistFileName } from './gistLink.js'
+import { gistFileName, gistReadmeFileName } from './gistLink.js'
 import { stripProjectExtension } from './projectFile.js'
 
 /** The kinds a staged file can be, in the order a tool lists them. */
@@ -57,7 +59,7 @@ export const GIST_EXTRAS_LIMITS = Object.freeze({
 /** Each kind's file extension. */
 export const GIST_EXTRA_EXTENSIONS = Object.freeze({ stl: '.stl', note: '.md' })
 
-/** The README's file name in a gist; no staged file may take it, in any letter case. */
+/** The old README's file name in a gist; no staged file may take it, in any letter case. */
 export const GIST_README_FILE = 'README.md'
 
 /** The stem an STL gets when neither its own name nor the project's leaves a slug. */
@@ -171,11 +173,14 @@ function cleanIds(value) {
  * @param {string} name
  * @param {Set<string>} taken Lower-cased names already used.
  * @param {string | undefined} projectFileName
- * @returns {'readme' | 'project' | 'duplicate' | null}
+ * @param {boolean} [refuseProjectReadme] Also refuse `<project>.md`, the generated README's name
+ *   (`TODO/io-043`): staging does, loading does not.
+ * @returns {'readme' | 'project-readme' | 'project' | 'duplicate' | null}
  */
-function collision(name, taken, projectFileName) {
+function collision(name, taken, projectFileName, refuseProjectReadme = false) {
   const lower = name.toLowerCase()
   if (lower === GIST_README_FILE.toLowerCase()) return 'readme'
+  if (refuseProjectReadme && projectFileName !== undefined && lower === gistReadmeFileName(projectFileName).toLowerCase()) return 'project-readme'
   if (projectFileName !== undefined && lower === projectFileName.toLowerCase()) return 'project'
   return taken.has(lower) ? 'duplicate' : null
 }
@@ -312,8 +317,9 @@ export function prepareGistExtras(files, context) {
       }
       extra = { kind, name: gistExtraFileName(kind, name, context.projectName ?? ''), ids: [...new Set(wanted)] }
     }
-    const clash = collision(extra.name, taken, context.projectFileName)
+    const clash = collision(extra.name, taken, context.projectFileName, true)
     if (clash === 'readme') return { ok: false, reason: `${at} would be named "${extra.name}", which would replace the gist's ${GIST_README_FILE}; choose another name` }
+    if (clash === 'project-readme') return { ok: false, reason: `${at} would be named "${extra.name}", which would replace the gist's README (the project's name plus .md); choose another name` }
     if (clash === 'project') return { ok: false, reason: `${at} would be named "${extra.name}", the project file's own name; choose another name` }
     if (clash === 'duplicate') return { ok: false, reason: `two files would both be named "${extra.name}"; give each its own name` }
     taken.add(extra.name.toLowerCase())

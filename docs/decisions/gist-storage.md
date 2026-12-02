@@ -5,8 +5,8 @@ Status: **accepted for Stage 1** (2026-10-28, `io-017`, Step 0). Stages 2 and 3 
 ## Decision
 
 A project is published as a **secret gist** holding exactly two files, `<slug>.ndjson` (the project
-file, byte-identical to **Download copy**) and a generated `README.md`. The gist id is the share
-link (`https://app.warpcad.com/#/gist/<id>`). Republishing PATCHes the same gist. Reading needs no
+file, byte-identical to **Download copy**) and a generated README, `<slug>.md` since `TODO/io-043`
+(`README.md` before it). The gist id is the share link (`https://app.warpcad.com/#/gist/<id>`). Republishing PATCHes the same gist. Reading needs no
 token. The sender's credential is a **fine-grained personal access token with only the account
 permission Gists: Read and write**, stored under its own key (`GIST_CREDENTIAL_KEY = 'github-gist'`),
 separate from the hosted-repository token (`io-002`).
@@ -240,7 +240,8 @@ publishes, asks for a token, or flips **Include prompts in the README**.
   `src/core/gistExtras.js`, read by `src/ai/tools/limits.js`): at most 5 files, a note at most
   20,000 characters, at most 200 body ids a file. File names are slugged the way `gistFileName`
   slugs the project file, and a name that would collide with `README.md` (in any letter case),
-  the project file or another staged file is refused.
+  the project file or another staged file is refused. Staging also refuses `<slug>.md`, the
+  generated README's name (`TODO/io-043`); a note already stored under it is kept on load.
 - **A project name register.** `name`, merged exactly like `description`: a last-writer-wins
   register written as `merge.name: [text, stamp]`, and `gistExtras` as
   `merge.gistExtras: [list, stamp]`. Neither goes under `merge.registers`, so an older build
@@ -251,5 +252,31 @@ publishes, asks for a token, or flips **Include prompts in the README**.
   and the browser-agent setup text: set the name, set the description, stage the files a person
   would print with, call `get_publish_readiness` and fix what it lists, then record the reply.
   Never ask for a GitHub token, and never try to publish.
+
+## The README is named after the project (`TODO/io-043`, 2026-12-02)
+
+- **Why.** GitHub titles a gist with its first file. Every gist held `README.md`, and its capital `R`
+  sorts before a lower-case project file, so every gist of the owner's had the same title. The project's
+  name was only in the description.
+- **The name.** `gistReadmeFileName(projectFile)`: the project file's stem plus `.md`, so
+  `phone-stand.warpcad` and a legacy `phone-stand.ndjson` both give `phone-stand.md`. It is built from the
+  file name, not the project name, so the slug rules (accents, emoji, 60 characters, `project`) stay in
+  `gistFileName`. Two projects with the same name, or names with no slug, still look alike; accepted.
+- **Finding our own README.** `isGeneratedReadme` (`src/core/gistReadme.js`): starts with `# ` and its last
+  non-blank line is the footer, whose wording has not changed in git history. `readGist` looks under
+  `<stem>-readme.md`, `<stem>.md`, then `README.md`, takes the first that passes, and returns its name as
+  `readmeFile`, reading the **Files** line from it. The order puts the fallback first so a person's own
+  `<stem>.md` never shadows ours.
+- **Rename rule.** An Update writes the new README and sets the old one (`readmeFile`) to `null` in the
+  same call, on the first write only (a second write after a merge would delete a file already gone).
+  Old gists keep `README.md` until their next Update; nothing rewrites them in the background.
+- **Never overwrite a person's file.** The README takes the first of `<stem>.md`, `<stem>-readme.md`,
+  `README.md` that is neither a staged note this publish writes nor a file in the gist WarpCad did not
+  generate, compared without letter case. If a person holds all three, no README is written. A
+  `README.md` without the footer is a person's and is left alone. GitHub keeps names case-sensitively, so
+  a project titled *README* in a gist with a generated `README.md` ends up with `README.md: null` and
+  `readme.md` written.
+- **Staging.** `prepareGistExtras` refuses a new note named `<stem>.md`; `normalizeGistExtras` does not,
+  so a note stored under that name survives a load and the publish moves the README aside.
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

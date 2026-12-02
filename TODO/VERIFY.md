@@ -59,6 +59,14 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### io-043 — Name a gist's README after its project (2026-12-02 18:25)
+
+The e2e fake does not title gists, so only real GitHub can show the title. The agent's session was not allowed to create a gist there.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | On github.com a published gist is titled `<slug>.md` and the README renders as Markdown | Owner | → `TODO/OWNER.md` M28. |
+
 ### ui-165 — Hinges in the Library and Inspector (2026-11-29 23:03)
 
 Placement, the Inspector, both Union orders, keep-outs, save and reload are covered by `e2e/hinges.e2e.js` on all nine
