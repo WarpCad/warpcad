@@ -125,6 +125,16 @@ export const useShareStore = defineStore('share', () => {
     revision: () => revision.value,
   }
 
+  /**
+   * The shared project itself, for what reads it without changing it — Export STL
+   * (`TODO/ui-166`, `stores/sharedExport.js`). Never put it in reactive state.
+   *
+   * @returns {import('../core/document.js').WarpDocument | null} `null` outside the Shared view.
+   */
+  function sharedDocument() {
+    return shared?.doc ?? null
+  }
+
   // Watch is ended by any whole-document load and by "Back to latest"; while the Shared view is
   // up nothing else may take the viewport back to the live document.
   watch(
@@ -280,6 +290,7 @@ export const useShareStore = defineStore('share', () => {
     note,
     description,
     aboutOpen,
+    document: sharedDocument,
     offerAbout,
     openAbout,
     closeAbout,

@@ -1150,6 +1150,53 @@ test.describe('store and share a project as a GitHub gist', () => {
     expect(fake.escaped).toEqual([])
   })
 
+  test('18. Export STL from a gist link, cold and on the owner\'s own link (ui-166)', async ({ page, browser, baseURL }, info) => {
+    test.setTimeout(120_000)
+    const fake = newFake()
+    await openApp(page, fake)
+    await editorReady(page)
+    const input = await pointer(page, info)
+    await page.evaluate(async () => {
+      const { useDocumentStore } = await window.__e2eImport('/src/stores/document.js')
+      useDocumentStore().append({ id: 'base', op: 'primitive.cuboid', name: 'Base', params: { size: [10, 10, 2], center: [0, 0, 1] } })
+    })
+    await expectBodyCount(page, 1)
+    await openShareSheet(page, input)
+    await tap(input, page.getByTestId('share-gist-connect'))
+    await connectInDialog(page, input, GIST_TOKEN)
+    await tap(input, page.getByTestId('share-gist-publish'))
+    await expect(page.getByTestId('share-toast')).toHaveText('Published. Link copied')
+    const copied = await page.evaluate(() => /** @type {any} */ (window).__copied.at(-1))
+    const hash = `#/gist/${/** @type {string} */ (copied).slice(-32)}`
+
+    /** @param {import('@playwright/test').Page} on @param {Awaited<ReturnType<typeof pointer>>} by */
+    const exportBase = async (on, by) => {
+      await tap(by, on.getByTestId('shared-export-open'))
+      await expect(on.getByTestId('shared-export-summary')).toHaveText('Exports Base as base.stl')
+      const waiting = on.waitForEvent('download')
+      await tap(by, on.getByTestId('shared-export-commit'))
+      expect((await waiting).suggestedFilename()).toBe('base.stl')
+      await expect(on.getByTestId('shared-status')).toHaveText(/^Exported base\.stl — 12 triangles$/)
+    }
+
+    const context = await freshContext(browser, info, baseURL)
+    try {
+      const other = await context.newPage()
+      await openApp(other, fake, `/${hash}`)
+      await expect(other.getByTestId('shared-view')).toHaveAttribute('data-state', 'ready')
+      await exportBase(other, await pointer(other, info))
+    } finally {
+      await context.close()
+    }
+
+    await page.evaluate((next) => {
+      window.location.hash = next
+    }, hash)
+    await expect(page.getByTestId('shared-gist-edit')).toBeVisible()
+    await exportBase(page, input)
+    expect(fake.escaped).toEqual([])
+  })
+
   test('14. the README text limit warns before it cuts, the README says where a reply was left out, and raising the limit restores it (io-041)', async ({ page }, info) => {
     test.setTimeout(120_000)
     const fake = newFake()

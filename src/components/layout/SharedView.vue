@@ -21,6 +21,12 @@
  *
  * Name and note arrived in a link: untrusted text, rendered as text only.
  *
+ * ## Export STL (`TODO/ui-166`)
+ *
+ * **Export STL…** (`shared-export-open`), between the main action and **Save a copy of the file**,
+ * opens `SharedExportSheet.vue`: pick parts and a resolution and download them, with no copy made.
+ * Disabled with *Nothing to export* beside it when the project has no 3D body.
+ *
  * ## The About popup (`TODO/ui-091`)
  *
  * A project with a description (`TODO/io-023`) opens with it in a popup over the model
@@ -47,15 +53,18 @@ import { computed, nextTick, ref } from 'vue'
 
 import BaseButton from '../controls/BaseButton.vue'
 import SharedAboutPopup from './SharedAboutPopup.vue'
+import SharedExportSheet from './SharedExportSheet.vue'
 import ReplaceConfirmDialog from '../storage/ReplaceConfirmDialog.vue'
 import Viewport from '../viewport/Viewport.vue'
 import { useGistStore } from '../../stores/gist.js'
 import { useShareStore } from '../../stores/share.js'
+import { useSharedExportStore } from '../../stores/sharedExport.js'
 
 defineEmits(['start'])
 
 const share = useShareStore()
 const gist = useGistStore()
+const sharedExport = useSharedExportStore()
 
 /** The link was a gist and it could not be shown: its own sentence, not the long link's. */
 const gistFailed = computed(() => gist.linkPhase === 'failed' && gist.linkMessage !== '')
@@ -142,6 +151,16 @@ async function closeAbout() {
           Make my own copy to edit
         </BaseButton>
         <BaseButton
+          size="large"
+          data-testid="shared-export-open"
+          aria-haspopup="dialog"
+          :disabled="!sharedExport.available"
+          @click="sharedExport.open()"
+        >
+          Export STL…
+        </BaseButton>
+        <p v-if="share.phase === 'ready' && !sharedExport.available" class="shared__empty" data-testid="shared-export-empty">Nothing to export</p>
+        <BaseButton
           variant="link"
           data-testid="shared-save-file"
           :disabled="share.phase !== 'ready'"
@@ -154,6 +173,7 @@ async function closeAbout() {
     </template>
 
     <SharedAboutPopup :open="share.aboutOpen" :text="share.description" @close="closeAbout()" />
+    <SharedExportSheet />
     <ReplaceConfirmDialog />
   </section>
 </template>
@@ -253,6 +273,13 @@ async function closeAbout() {
   padding: var(--space-4h) var(--space-6) calc(var(--space-4h) + var(--layout-safe-bottom));
   border-top: 1px solid var(--border);
   background: var(--surface-1);
+}
+
+.shared__empty {
+  margin: 0;
+  font-size: var(--text-size-sm);
+  color: var(--text-3);
+  text-align: center;
 }
 
 .shared__status {

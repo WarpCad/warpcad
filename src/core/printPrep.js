@@ -249,6 +249,16 @@ export function layFlat(solid, options = {}) {
  */
 
 /**
+ * The name {@link exportPrintPieces}'s zip will get — said before the export runs (`TODO/ui-166`).
+ *
+ * @param {readonly { name: string }[]} bodies
+ * @returns {string}
+ */
+export function printPiecesZipName(bodies) {
+  return bodies.length === 1 ? `${slugifyName(bodies[0].name)}-print-pieces.zip` : 'warpcad-print-pieces.zip'
+}
+
+/**
  * Export every piece of `bodies` as its own STL, laid flat, in one zip.
  *
  * @param {readonly ExportBody[]} bodies Already scoped (`resolveExportScope`).
@@ -364,7 +374,7 @@ export function exportPrintPieces(bodies) {
   const bytes = createZip(files.map((file) => ({ name: file.filename, bytes: file.bytes })))
   return {
     bytes,
-    filename: bodies.length === 1 ? `${slugifyName(bodies[0].name)}-print-pieces.zip` : 'warpcad-print-pieces.zip',
+    filename: printPiecesZipName(bodies),
     mimeType: 'application/zip',
     files: files.map(({ bytes: _bytes, ...file }) => file),
     heuristic: SUPPORTS_HEURISTIC,

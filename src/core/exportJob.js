@@ -39,11 +39,12 @@
  */
 
 import { createDocument } from './document.js'
-import { EXPORT_FORMATS, ExportError, exportBodies, exportFilename, resolveExportScope, solidsForExport } from './export.js'
+import { EXPORT_FORMATS, ExportError, exportBodies, exportFilename, resolveExportScope, slugifyName, solidsForExport } from './export.js'
 import { resolutionLabel } from './kernel/tessellation.js'
 import { makeWatertight } from './kernel/watertight.js'
 import { packSolids, unpackBodies } from './kernel/transport.js'
 import { exportPrintPieces } from './printPrep.js'
+import { createZip } from './zip.js'
 
 /** @typedef {import('./kernel/transport.js').PackedBody} PackedBody */
 /** @typedef {import('./export.js').ExportFormat} ExportFormat */
@@ -186,13 +187,80 @@ export function runExportJob({ format, bodies: packed, refold, ascii }) {
  * Export → Print pieces (`TODO/io-007`) from packed geometry: one STL per top-level part,
  * laid flat, zipped. The same `exportPrintPieces` the main-thread fallback runs.
  *
- * @param {{ bodies: PackedBody[] }} request
+ * @param {{ bodies: PackedBody[], refold?: RefoldRequest }} request `refold`: cut the pieces
+ *   from a re-fold at another resolution instead (`TODO/ui-166`).
  * @returns {PrintPiecesJobResult}
- * @throws {ExportError} `nothing-to-export`, `empty-geometry` or `not-watertight`.
+ * @throws {ExportError} `nothing-to-export`, `evaluation-failed`, `empty-geometry` or
+ *   `not-watertight`.
  */
-export function runPrintPiecesJob({ bodies: packed }) {
-  const result = exportPrintPieces(unpackBodies(packed))
+export function runPrintPiecesJob({ bodies: packed, refold }) {
+  const result = exportPrintPieces(refold ? bodiesAtResolution(refold) : unpackBodies(packed))
   return { kind: 'zip', ...result }
+}
+
+/** The longest file-name stem inside a zip: body names arrive from links and files. */
+const MAX_STEM_LENGTH = 80
+
+/**
+ * @param {string} name Untrusted.
+ * @returns {string} A slug short enough to unpack anywhere.
+ */
+function fileStem(name) {
+  return slugifyName(slugifyName(name).slice(0, MAX_STEM_LENGTH))
+}
+
+/**
+ * The name of the one-STL-per-part zip: `<project>-stl.zip`.
+ *
+ * @param {string} projectName Untrusted.
+ * @returns {string}
+ */
+export function partsZipName(projectName) {
+  return `${fileStem(projectName.trim() === '' ? 'warpcad' : projectName)}-stl.zip`
+}
+
+/**
+ * @typedef {object} PartsJobResult
+ * @property {'zip'} kind
+ * @property {string} filename
+ * @property {string} mimeType
+ * @property {Uint8Array} bytes
+ * @property {{ filename: string, bodyName: string, triangleCount: number }[]} files In zip order.
+ * @property {number} triangleCount Of all the files together.
+ */
+
+/**
+ * One binary STL per body, as it stands in the model, in a zip (`TODO/ui-166`). A `refold` is
+ * folded **once** for all of them. All or nothing: a body that cannot be exported refuses the
+ * whole zip, by name, as the one-file export does.
+ *
+ * @param {{ bodies: PackedBody[], refold?: RefoldRequest, zipStem: string }} request
+ *   `zipStem`: the project's name, untrusted.
+ * @returns {PartsJobResult}
+ * @throws {ExportError} `nothing-to-export`, `evaluation-failed` or `empty-geometry`.
+ */
+export function runPartsJob({ bodies: packed, refold, zipStem }) {
+  const bodies = refold ? bodiesAtResolution(refold) : unpackBodies(packed)
+  if (bodies.length === 0) {
+    throw new ExportError('nothing-to-export', 'Nothing to export — no part is chosen')
+  }
+  const used = new Set()
+  const written = bodies.map((body) => {
+    const result = exportBodies([body], 'stl')
+    const stem = fileStem(body.name)
+    let filename = `${stem}.stl`
+    for (let n = 2; used.has(filename); n += 1) filename = `${stem}-${n}.stl`
+    used.add(filename)
+    return { filename, bodyName: body.name, bytes: result.bytes, triangleCount: result.triangleCount }
+  })
+  return {
+    kind: 'zip',
+    filename: partsZipName(zipStem),
+    mimeType: 'application/zip',
+    bytes: createZip(written.map((file) => ({ name: file.filename, bytes: file.bytes }))),
+    files: written.map(({ bytes: _bytes, ...file }) => file),
+    triangleCount: written.reduce((sum, file) => sum + file.triangleCount, 0),
+  }
 }
 
 /**

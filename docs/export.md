@@ -7,6 +7,9 @@ a mesh viewer, a glTF for a web viewer or game engine. It is separate from
 [saving](save-load.md): saving keeps your model editable in WarpCad; exporting hands a finished
 shape to something else.
 
+Looking at a model someone shared with you? You can download its parts without making a copy: see
+[Download parts to 3D print](sharing.md#download-parts-to-3d-print).
+
 ## Try it: export an STL
 
 1. Drag a **Cylinder** and a **Cube** into the 3D view so they overlap, select both and press

@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { test, expect } from '@playwright/test'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { readZip } from '../src/core/zip.js'
 import { closeLibrary, isPhone, openLibrary, pointer, sleep, usesTrustedTouch, viewportPoint } from './support/humanInput.js'
 
 /**
@@ -624,5 +625,299 @@ test.describe('share a project by link', () => {
     expect(shared.title).toBe('Phone stand')
     expect(shared.text).toBe("Here's a model I made in WarpCad: Phone stand")
     expect(shared.url).toMatch(/^https:\/\/app\.warpcad\.com\/#\/share\/v1\//)
+  })
+})
+
+/**
+ * **Export STL… from the Shared view** (`TODO/ui-166`): a visitor downloads parts without making
+ * a copy. All three engines and viewports (WebGL, the export worker, downloads, touch).
+ */
+
+const CUBE = { id: 'cube-1', op: 'primitive.cuboid', name: 'Cube 1', params: { size: [20, 20, 20], center: [-30, 0, 10] } }
+const CYLINDER = { id: 'cyl-1', op: 'primitive.cylinder', name: 'Cylinder 1', params: { diameter: 40, height: 20, center: [20, 0, 10] } }
+
+/**
+ * A link to a project made of these records, by the app's own encoder.
+ *
+ * @param {import('@playwright/test').Page} page An app page.
+ * @param {object[]} records
+ * @param {{ hide?: string[], name?: string }} [options]
+ */
+function linkTo(page, records, { hide = [], name = 'Closet fan duct' } = {}) {
+  return page.evaluate(
+    async ([list, hidden, title]) => {
+      const { createDocument } = await window.__e2eImport('/src/core/document.js')
+      const { serializeProject } = await window.__e2eImport('/src/core/project.js')
+      const { parseNdjson } = await window.__e2eImport('/src/core/ndjson.js')
+      const { encodeShareLink } = await window.__e2eImport('/src/core/shareLink.js')
+      const doc = createDocument({ resolution: 'normal' })
+      for (const record of list) doc.append(record, { origin: 'local' })
+      for (const id of hidden) doc.setViewHidden(id, { hidden: true }, { origin: 'local' })
+      const url = await encodeShareLink(parseNdjson(serializeProject(doc)).records, { name: title })
+      return url.slice(url.indexOf('#'))
+    },
+    /** @type {const} */ ([records, hide, name]),
+  )
+}
+
+/**
+ * Open a link cold, in a fresh context, with its parts on screen.
+ *
+ * @param {{ page: import('@playwright/test').Page, browser: import('@playwright/test').Browser, baseURL?: string }} fixtures
+ * @param {import('@playwright/test').TestInfo} info
+ * @param {object[]} records
+ * @param {{ hide?: string[], name?: string, init?: () => void }} [options]
+ */
+async function openShared({ page, browser, baseURL }, info, records, options = {}) {
+  await openApp(page)
+  await editorReady(page)
+  const hash = await linkTo(page, records, options)
+  const context = await freshContext(browser, info, baseURL)
+  const viewer = await context.newPage()
+  if (options.init) await viewer.addInitScript(options.init)
+  await openApp(viewer, `/${hash}`)
+  await expect(viewer.getByTestId('shared-view')).toHaveAttribute('data-state', 'ready')
+  await expect(viewer.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+  return { context, viewer, input: await pointer(viewer, info) }
+}
+
+/** @param {import('@playwright/test').Page} page @param {string} name */
+const partRow = (page, name) => page.getByTestId('shared-export-part').filter({ hasText: name })
+
+/**
+ * Press **Export** and take the file the browser gets.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {Awaited<ReturnType<typeof pointer>>} input
+ */
+async function exportDownload(page, input) {
+  const waiting = page.waitForEvent('download')
+  await input.press(page.getByTestId('shared-export-commit'))
+  const download = await waiting
+  const bytes = new Uint8Array(readFileSync(await download.path()))
+  await expect(page.getByTestId('shared-export')).toHaveCount(0)
+  return { name: download.suggestedFilename(), bytes }
+}
+
+/** The triangles of a binary STL. @param {Uint8Array} bytes */
+function stlTriangles(bytes) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  const count = view.getUint32(80, true)
+  expect(bytes.byteLength).toBe(84 + count * 50)
+  return Array.from({ length: count }, (_, t) =>
+    [0, 1, 2].map((v) => [0, 1, 2].map((axis) => view.getFloat32(84 + t * 50 + 12 + v * 12 + axis * 4, true))),
+  )
+}
+
+/** Edges not shared by exactly two triangles running opposite ways. @param {number[][][]} triangles */
+function openEdges(triangles) {
+  const edges = new Map()
+  for (const triangle of triangles) {
+    const ids = triangle.map((vertex) => vertex.map((value) => Math.round(value * 1000)).join(','))
+    for (let i = 0; i < 3; i += 1) {
+      const [from, to] = [ids[i], ids[(i + 1) % 3]]
+      if (from === to) continue
+      const forward = from < to
+      const key = forward ? `${from}|${to}` : `${to}|${from}`
+      const entry = edges.get(key) ?? { uses: 0, net: 0 }
+      edges.set(key, { uses: entry.uses + 1, net: entry.net + (forward ? 1 : -1) })
+    }
+  }
+  return [...edges.values()].filter(({ uses, net }) => uses !== 2 || net !== 0).length
+}
+
+/** Every control of the sheet is a 44px target. @param {import('@playwright/test').Page} page */
+async function expectTapTargets(page) {
+  const sheet = page.getByTestId('shared-export')
+  const targets = sheet.locator('button, select, [data-testid="shared-export-part"], [data-testid^="shared-export-layout-"]')
+  for (const target of await targets.all()) {
+    const box = await target.boundingBox()
+    const label = await target.evaluate((el) => el.getAttribute('data-testid') ?? el.textContent)
+    expect(box?.height, `${label} is short`).toBeGreaterThanOrEqual(43.5)
+    expect(box?.width, `${label} is narrow`).toBeGreaterThanOrEqual(43.5)
+  }
+}
+
+test.describe('export STL from the shared view', () => {
+  test('one part at Print: only it is written, finer than Same as design, closed and 40 mm across', async ({ page, browser, baseURL }, info) => {
+    const { context, viewer, input } = await openShared({ page, browser, baseURL }, info, [CUBE, CYLINDER])
+    try {
+      await input.press(viewer.getByTestId('shared-export-open'))
+      await expect(viewer.getByTestId('shared-export-summary')).toHaveText('Exports 2 parts as closet-fan-duct-stl.zip')
+      await expect(viewer.getByTestId('shared-export-resolution')).toHaveValue('print')
+      await viewer.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-shared-export.png`) })
+      await expectTapTargets(viewer)
+      await expectNoHorizontalScroll(viewer)
+      await input.press(viewer.getByTestId('shared-export-none'))
+      await expect(viewer.getByTestId('shared-export-blocked')).toHaveText('Tick a part to export')
+      await expect(viewer.getByTestId('shared-export-commit')).toBeDisabled()
+      await input.press(partRow(viewer, 'Cylinder 1'))
+      await expect(viewer.getByTestId('viewport')).toHaveAttribute('data-hover-bodies', 'cyl-1')
+      await expect(viewer.getByTestId('shared-export-summary')).toHaveText('Exports Cylinder 1 as cylinder-1.stl')
+      const atPrint = await exportDownload(viewer, input)
+      expect(atPrint.name).toBe('cylinder-1.stl')
+      await expect(viewer.getByTestId('shared-status')).toHaveText(/^Exported cylinder-1\.stl — [\d,]+ triangles$/)
+      await expect(viewer.getByTestId('viewport')).toHaveAttribute('data-hover-bodies', '')
+      const fine = stlTriangles(atPrint.bytes)
+      const xs = fine.flat().map((vertex) => vertex[0])
+      expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(40, 3)
+      expect(openEdges(fine)).toBe(0)
+
+      await input.press(viewer.getByTestId('shared-export-open'))
+      await input.press(partRow(viewer, 'Cube 1'))
+      await viewer.getByTestId('shared-export-resolution').selectOption('design')
+      const asDesign = await exportDownload(viewer, input)
+      expect(fine.length).toBeGreaterThan(stlTriangles(asDesign.bytes).length)
+
+      // Tapping the model still selects nothing, and nothing was stored (io-016).
+      await input.press(viewer.getByTestId('viewport'))
+      await expect(viewer.getByTestId('viewport')).toHaveAttribute('data-selected-count', '0')
+      expect(await readAutosave(viewer)).toBeNull()
+    } finally {
+      await context.close()
+    }
+  })
+
+  test('both parts: one closed STL each in a zip, or both in one file', async ({ page, browser, baseURL }, info) => {
+    const { context, viewer, input } = await openShared({ page, browser, baseURL }, info, [CUBE, CYLINDER])
+    try {
+      await input.press(viewer.getByTestId('shared-export-open'))
+      const zip = await exportDownload(viewer, input)
+      expect(zip.name).toBe('closet-fan-duct-stl.zip')
+      const files = readZip(zip.bytes)
+      expect(files.map((file) => file.name)).toEqual(['cube-1.stl', 'cylinder-1.stl'])
+      for (const file of files) expect(openEdges(stlTriangles(file.bytes))).toBe(0)
+
+      await input.press(viewer.getByTestId('shared-export-open'))
+      await input.press(viewer.getByTestId('shared-export-layout-combined'))
+      const one = await exportDownload(viewer, input)
+      expect(one.name).toBe('warpcad-scene.stl')
+      expect(stlTriangles(one.bytes).length).toBe(files.reduce((sum, file) => sum + stlTriangles(file.bytes).length, 0))
+    } finally {
+      await context.close()
+    }
+  })
+
+  test('a part hidden in the view starts unticked and stays out; a split part offers Print pieces', async ({ page, browser, baseURL }, info) => {
+    const bar = { id: 'bar', op: 'primitive.cuboid', name: 'Bar', params: { size: [300, 20, 20], center: [150, 60, 10] } }
+    const split = { id: 'split-1', op: 'modify.splitWithJoint', target: 'bar', supersedes: 'bar', params: { axis: 'x', offsetMm: 150, joint: 'dowel', clearanceMm: 0.2 } }
+    const { context, viewer, input } = await openShared({ page, browser, baseURL }, info, [CUBE, CYLINDER, bar, split], { hide: ['cyl-1'] })
+    try {
+      await input.press(viewer.getByTestId('shared-export-open'))
+      await expect(partRow(viewer, 'Cylinder 1')).toContainText('hidden in the view')
+      await expect(partRow(viewer, 'Cylinder 1').locator('input')).not.toBeChecked()
+      const zip = await exportDownload(viewer, input)
+      expect(readZip(zip.bytes).map((file) => file.name)).not.toContain('cylinder-1.stl')
+      expect(readZip(zip.bytes)).toHaveLength(2)
+
+      await input.press(viewer.getByTestId('shared-export-open'))
+      await input.press(viewer.getByTestId('shared-export-layout-pieces'))
+      const pieces = await exportDownload(viewer, input)
+      expect(pieces.name).toBe('warpcad-print-pieces.zip')
+      expect(readZip(pieces.bytes).filter((file) => file.name.endsWith('.stl')).length).toBeGreaterThanOrEqual(3)
+    } finally {
+      await context.close()
+    }
+  })
+
+  test('a visitor with their own saved project gets the shared model, and their autosave is byte-identical', async ({ page, browser, baseURL }, info) => {
+    const context = await freshContext(browser, info, baseURL)
+    try {
+      const mine = await context.newPage()
+      await openApp(mine)
+      await editorReady(mine)
+      await placeShapes(mine, await pointer(mine, info), info, ['primitive.sphere'])
+      await expect(mine.getByTestId('save-status')).toHaveAttribute('data-tone', 'saved', { timeout: 8000 })
+      const before = await readAutosave(mine)
+      expect(before).not.toBeNull()
+      const hash = await linkTo(mine, [CUBE, CYLINDER])
+      await mine.close()
+
+      const viewer = await context.newPage()
+      await openApp(viewer, `/${hash}`)
+      await expect(viewer.getByTestId('shared-view')).toHaveAttribute('data-state', 'ready')
+      const input = await pointer(viewer, info)
+      await input.press(viewer.getByTestId('shared-export-open'))
+      const zip = await exportDownload(viewer, input)
+      expect(readZip(zip.bytes).map((file) => file.name)).toEqual(['cube-1.stl', 'cylinder-1.stl'])
+      await sleep(1200)
+      expect(await readAutosave(viewer)).toEqual(before)
+    } finally {
+      await context.close()
+    }
+  })
+
+  test('Cancel stops a slow export and nothing downloads; the next one works', async ({ page, browser, baseURL }, info) => {
+    // The boundary: an export worker that is slow to be given its job.
+    const init = () => {
+      const flags = /** @type {any} */ (window)
+      flags.__slowExport = true
+      flags.__terminated = 0
+      const Real = window.Worker
+      // A plain function, not a subclass: it hands back a real worker with two methods wrapped.
+      window.Worker = /** @type {any} */ (
+        function (/** @type {any} */ url, /** @type {any} */ options) {
+          const worker = new Real(url, options)
+          if (options?.name !== 'warpcad-export') return worker
+          const post = worker.postMessage.bind(worker)
+          const terminate = worker.terminate.bind(worker)
+          worker.postMessage = (/** @type {any} */ message) => {
+            if (!(/** @type {any} */ (window).__slowExport)) post(message)
+          }
+          worker.terminate = () => {
+            /** @type {any} */ (window).__terminated += 1
+            terminate()
+          }
+          return worker
+        }
+      )
+    }
+    const { context, viewer, input } = await openShared({ page, browser, baseURL }, info, [CUBE, CYLINDER], { init })
+    try {
+      let downloads = 0
+      viewer.on('download', () => (downloads += 1))
+      await input.press(viewer.getByTestId('shared-export-open'))
+      await input.press(viewer.getByTestId('shared-export-commit'))
+      await expect(viewer.getByTestId('shared-export-pending')).toHaveText('Writing closet-fan-duct-stl.zip…')
+      await expect(viewer.getByTestId('shared-export-commit')).toHaveText('Exporting…')
+      await input.press(viewer.getByTestId('shared-export-cancel'))
+      await expect(viewer.getByTestId('shared-export')).toHaveCount(0)
+      await sleep(600)
+      expect(downloads).toBe(0)
+      expect(await viewer.evaluate(() => /** @type {any} */ (window).__terminated)).toBe(1)
+      await viewer.evaluate(() => {
+        /** @type {any} */ (window).__slowExport = false
+      })
+      await input.press(viewer.getByTestId('shared-export-open'))
+      expect((await exportDownload(viewer, input)).name).toBe('closet-fan-duct-stl.zip')
+    } finally {
+      await context.close()
+    }
+  })
+
+  test('thirty parts: the list scrolls, Export stays on screen and the model stays in view', async ({ page, browser, baseURL }, info) => {
+    const many = Array.from({ length: 30 }, (_, i) => ({
+      id: `peg-${i}`,
+      op: 'primitive.cuboid',
+      name: `Peg number ${i + 1}`,
+      params: { size: [5, 5, 5], center: [(i % 6) * 12 - 30, Math.floor(i / 6) * 12 - 24, 2.5] },
+    }))
+    const { context, viewer, input } = await openShared({ page, browser, baseURL }, info, many)
+    try {
+      await input.press(viewer.getByTestId('shared-export-open'))
+      await expect(viewer.getByTestId('shared-export-part')).toHaveCount(30)
+      const { height } = /** @type {{ height: number }} */ (viewer.viewportSize())
+      const sheet = /** @type {{ y: number, height: number }} */ (await viewer.getByTestId('shared-export').boundingBox())
+      const commit = /** @type {{ y: number, height: number }} */ (await viewer.getByTestId('shared-export-commit').boundingBox())
+      expect(commit.y + commit.height).toBeLessThanOrEqual(height)
+      if (isPhone(info)) expect(sheet.y, 'some of the model stays visible').toBeGreaterThan(80)
+      await expectNoHorizontalScroll(viewer)
+      await viewer.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-shared-export-30.png`) })
+      await input.press(partRow(viewer, 'Peg number 30'))
+      await expect(partRow(viewer, 'Peg number 30').locator('input')).not.toBeChecked()
+      expect(readZip((await exportDownload(viewer, input)).bytes)).toHaveLength(29)
+    } finally {
+      await context.close()
+    }
   })
 })

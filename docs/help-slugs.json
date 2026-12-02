@@ -72,7 +72,8 @@
     "gears",
     "mesh",
     "threads",
-    "hinges"
+    "hinges",
+    "shared-export"
   ],
   "aliases": {}
 }

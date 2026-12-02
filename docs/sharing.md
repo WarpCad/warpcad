@@ -89,7 +89,7 @@ You don't need to know anything about WarpCad to look at it.
 **Example.** Tap the link. The model appears. Drag one finger to turn it, pinch to zoom. Tap
 **Make my own copy to edit** only if you want to change it.
 
-There are two buttons:
+There are three buttons:
 
 - **Make my own copy to edit** opens the model in the full WarpCad editor as **your own new
   project**, so you can change it. Your copy is separate from the sender's. Changing it doesn't
@@ -97,12 +97,46 @@ There are two buttons:
   this device, it first asks **Replace the project?**. Tap **Download yours first** (or **Save
   yours first**) to keep a copy of yours, then **Replace**. Tap **Cancel** to go back to the shared
   model.
+- **Export STL…** downloads the parts as files a slicer reads, without making a copy. See
+  [Download parts to 3D print](#download-parts-to-3d-print).
 - **Save a copy of the file** saves the shared project as a file on your device, without opening
   the editor.
 
 **If the link doesn't work**, WarpCad shows *This link looks incomplete*. Some email programs cut
 long links short. Ask the person who sent it to send it again, or to send the file instead. Tap
 **Start WarpCad** to go to the app anyway.
+
+### Download parts to 3D print
+
+You can get **STL files**, the kind a 3D printer's slicer opens, straight from the shared screen.
+You need no account and no copy, and nothing saved on your device changes.
+
+1. Tap **Export STL…**.
+2. Under **Parts**, tick the parts you want. **All** and **None** tick or untick every one. While
+   only some are ticked, they light up on the model. A part the sender hid from view starts
+   unticked and says *hidden in the view*.
+3. **Resolution** is how smooth curves come out. It starts on **Print**, the finest. **Same as
+   design** gives exactly the facets you see. [Resolution](resolution.md) explains each one.
+4. With a choice of **Files**, pick one:
+   - **One file per part (.zip)**: a separate STL for each ticked part, in one zip.
+   - **All in one file**: a single STL holding every ticked part where it sits in the model.
+   - **Print pieces, laid flat (.zip)**: offered for a part that was split into pieces. Each piece
+     is its own STL, turned to lie flat.
+5. The line above the buttons says what you will get. Tap **Export**. A big model shows
+   *Exporting…* while it works; **Cancel** stops it.
+
+![The Export STL sheet on a phone: a list of two parts, a cube and a sphere, both ticked, Resolution set to Print, One file per part (.zip) chosen, a line saying Exports 2 parts as phone-stand-stl.zip, and Cancel and Export buttons.](./screenshots/shared-export.png)
+
+**Example.** Open the link. Tap **Export STL…**. Tap **None**, then tick **Bottom section**. Leave
+**Resolution** on **Print**. Tap **Export**. Your browser downloads `bottom-section.stl`. To get
+every part, tap **All** and leave **Files** on **One file per part (.zip)**.
+
+Sizes in the files are in **millimetres**. In **One file per part** and **All in one file**, each
+part faces the same way it does in the model, so you may need to turn it in your slicer. The
+sender's **About** text may say which way up to print it.
+
+If WarpCad can't write a part, it says which one and downloads nothing. If it says the model
+couldn't be re-evaluated at that resolution, choose **Same as design**.
 
 ### Sending an update
 
@@ -325,11 +359,14 @@ a gist yet.
 
 It opens exactly like a long link: tap it and the model appears, with its name above it. You
 don't need a GitHub account, and nothing is saved on your device unless you tap **Make my own
-copy to edit**. The two buttons and the controls are the ones in
+copy to edit**. The three buttons and the controls are the ones in
 [If someone sent you a WarpCad link](#if-someone-sent-you-a-warpcad-link), and so is the popup:
 if the project has a description it opens over the model, **View the model** closes it and
 **About** opens it again. If the link is your own, you don't get the popup (you wrote it), but
-**About** is there.
+**About** is there. **Export STL…** works here too
+([Download parts to 3D print](#download-parts-to-3d-print)), and is the easy way to get one part
+at print resolution: the STL files listed at the bottom of a gist's GitHub page are the ones the
+sender chose to publish.
 
 **Example.** Your daughter texts you a link that starts `https://app.warpcad.com/#/gist/`. Tap it.
 The phone stand appears. Drag to turn it. Tap **Make my own copy to edit** if you want to change it;

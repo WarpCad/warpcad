@@ -158,6 +158,22 @@ IndexedDB before and after.
   the iPhone and Gmail measurements are still open in `TODO/VERIFY.md`. An imported-mesh project was
   not measured in this stage either.
 
+## Export STL from the Shared view (`TODO/ui-166`, 2026-12-02)
+
+A visitor can take STLs without making a copy: **Export STL…** opens a sheet with the parts, the
+resolution and the file layout. It reads the **throwaway** document, never the live one, and
+writes nothing: no settings, no IndexedDB. "Opening never writes" holds.
+
+- **Its own store** (`stores/sharedExport.js`), not the Export popover's: that one reads the live
+  document, which here is the visitor's own project.
+- **A body hidden with the eye starts unticked**, marked *hidden in the view*. **File ▾ →
+  Export…** includes such bodies, because the author knows what is in their project. A visitor
+  does not: the usual hidden body is a reference model (the fan a duct is built around), and
+  printing it by default wastes hours. Ticking it is one tap.
+- **Resolution starts on Print**: a visitor came to print, and has no design setting of their own.
+- **Names are untrusted**: shown as text, and slugged (and length-capped) into file names.
+- Out of scope: OBJ and glTF here, picking parts by tapping the model, the author's staged STL list.
+
 ## What this decision does not cover
 
 Gist storage and sharing (`io-017`, `TODO/FIND-io-017-store-and-share-a-project-as-a-gist.md`); Universal Links / App Links and whether the `#fragment` survives into a

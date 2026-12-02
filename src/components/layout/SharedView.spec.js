@@ -9,7 +9,9 @@ import { nextTick } from 'vue'
 import { createDocument } from '../../core/document.js'
 import { parseNdjson } from '../../core/ndjson.js'
 import { serializeProject } from '../../core/project.js'
+import { useGistStore } from '../../stores/gist.js'
 import { useShareStore } from '../../stores/share.js'
+import { useSharedExportStore } from '../../stores/sharedExport.js'
 import SharedView from './SharedView.vue'
 
 enableAutoUnmount(afterEach)
@@ -27,7 +29,7 @@ function records(description) {
 }
 
 function mountView() {
-  return mount(SharedView, { attachTo: document.body, global: { stubs: { Viewport: true, ReplaceConfirmDialog: true } } })
+  return mount(SharedView, { attachTo: document.body, global: { stubs: { Viewport: true, ReplaceConfirmDialog: true, SharedExportSheet: true } } })
 }
 
 /** @param {string} description @param {boolean} [own] */
@@ -79,5 +81,36 @@ describe('SharedView — the About popup', () => {
     await nextTick()
     expect(q('shared-about')).toBeNull()
     expect(q('shared-about-open')).toBeNull()
+  })
+})
+
+describe('SharedView — Export STL (TODO/ui-166)', () => {
+  it('offers the button between the main one and Save a copy of the file, and opens the sheet', async () => {
+    showLink('')
+    mountView()
+    await nextTick()
+    const ids = [...q('shared-view').querySelectorAll('.shared__actions [data-testid]')].map((el) => el.dataset.testid)
+    expect(ids).toEqual(['shared-copy', 'shared-export-open', 'shared-save-file'])
+    expect(q('shared-export-open').textContent.trim()).toBe('Export STL…')
+    q('shared-export-open').click()
+    expect(useSharedExportStore().isOpen).toBe(true)
+  })
+
+  it('the owner’s own link has the button too', async () => {
+    showLink('', true)
+    useGistStore().linkPhase = 'own-link'
+    mountView()
+    await nextTick()
+    expect(q('shared-export-open')).not.toBeNull()
+  })
+
+  it('a project with no body disables it and says Nothing to export', async () => {
+    const share = useShareStore()
+    const doc = createDocument({ mintProjectId: () => 'senderproject0002' })
+    share.show(share.begin(), { ok: true, records: parseNdjson(serializeProject(doc)).records, name: 'Empty', note: '' })
+    mountView()
+    await nextTick()
+    expect(q('shared-export-open').disabled).toBe(true)
+    expect(q('shared-export-empty').textContent).toBe('Nothing to export')
   })
 })

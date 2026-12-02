@@ -4090,3 +4090,14 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** several projects saved as gists all appear as README.md → owner's report, quoted in `TODO/done/io-043-gist-readme-named-after-the-project.md` "Problem" (not confirmed on GitHub); README is `<stem>.md`, e.g. phone-stand.md → staged `src/core/gistLink.js` (`gistReadmeFileName`); Update removes the old generated README in the same call, a person's README is left → staged `src/stores/gistPublish.js` and `src/storage/gistBackend.js`, gist specs 68/68 on four projects (test output this session); real GitHub not checked, no gist created → `TODO/VERIFY.md` io-043 row and `TODO/OWNER.md` M28
 **To Add:** none
+
+---
+
+## 2026-12-02T19:14:21Z — Export STLs from the shared view (TODO/ui-166)
+
+**Post:** A WarpCad gist or shared link now has an Export STL button. Tick the parts you want, keep the print resolution, and download without making a copy of the project. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](https://github.com/WarpCad/warpcad)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** Export STL button opens a sheet with parts, resolution (Print default) and file choices → diff: `src/components/layout/SharedExportSheet.vue`, `SharedView.vue`; export reads the shared model, not the visitor's project → diff: `src/stores/sharedExport.js`, `src/stores/share.js`; TODO/ui-166 Interaction model; typecheck passed and unit 11316/11316 (test output, 2026-12-02); e2e pair run 1490 passed, 1 failed (testing-048 on webkit-laptop, `TODO/FIND-testing-048-...md`); not tested on a real iPhone → `TODO/VERIFY.md` ui-166 row, `TODO/OWNER.md` I22
+**To Add:** none

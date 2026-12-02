@@ -59,6 +59,15 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ui-166 — Export STLs from the shared view (2026-12-02 19:16)
+
+The sheet was driven on all three engines at phone, tablet, laptop and a short landscape screen, and one file was
+sliced with CuraEngine. Only a real iPhone's handling of the download is left.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | On a real iPhone, Safari saves the STL and the zip where they can be opened, and the sheet feels right under a thumb | Owner | → `TODO/OWNER.md` I22. |
+
 ### io-043 — Name a gist's README after its project (2026-12-02 18:25)
 
 The e2e fake does not title gists, so only real GitHub can show the title. The agent's session was not allowed to create a gist there.

@@ -15,8 +15,9 @@ import chamferErrorProject from '../../examples/chamfer error.ndjson?raw'
 
 import { createDocument } from './document.js'
 import { ExportError } from './export.js'
-import { refoldRequestOf, runExportJob } from './exportJob.js'
+import { refoldRequestOf, runExportJob, runPartsJob, runPrintPiecesJob } from './exportJob.js'
 import { packBodies, unpackSolids } from './kernel/transport.js'
+import { readZip } from './zip.js'
 import { recordsForDrop } from './library.js'
 import { resetUserParts, setLibraryParts } from './userPart.js'
 
@@ -438,5 +439,91 @@ describe('runExportJob — a gear assembly in the worker (TODO/FIND-core-088)', 
     const glb = runExportJob({ format: 'glb', bodies: packed })
     const [{ name }] = document.bodies()
     expect(unpackSolids(glb.solids ?? []).map((entry) => entry.name)).toEqual([`${name} / drive`, `${name} / pinion`])
+  })
+})
+
+/** @param {Uint8Array} bytes @returns {Map<string, Uint8Array>} */
+function unzip(bytes) {
+  return new Map(readZip(bytes).map((file) => [file.name, file.bytes]))
+}
+
+describe('runPartsJob — one STL per body, zipped (TODO/ui-166)', () => {
+  /** @param {[string, string, number][]} parts `[id, name, diameter]`, each a cylinder. */
+  function cylinders(parts) {
+    const document = createDocument({ resolution: 'normal' })
+    parts.forEach(([id, name, diameter], index) =>
+      document.append(
+        { id, op: 'primitive.cylinder', name, params: { diameter, height: 10, center: [index * 100, 0, 5] } },
+        local
+      )
+    )
+    return document
+  }
+
+  it('writes one named STL per body and a project zip', () => {
+    const document = cylinders([['a', 'Bottom section', 40], ['b', 'Top section', 30]])
+    const result = runPartsJob({ bodies: packBodies(document.bodies()), zipStem: 'Closet fan duct' })
+    expect(result.filename).toBe('closet-fan-duct-stl.zip')
+    expect(result.mimeType).toBe('application/zip')
+    expect(result.files.map((file) => file.filename)).toEqual(['bottom-section.stl', 'top-section.stl'])
+    const entries = unzip(result.bytes)
+    expect([...entries.keys()]).toEqual(['bottom-section.stl', 'top-section.stl'])
+    for (const [index, bytes] of [...entries.values()].entries()) {
+      expect(stlTriangles(bytes).length).toBe(result.files[index].triangleCount)
+    }
+    expect(result.triangleCount).toBe(result.files[0].triangleCount + result.files[1].triangleCount)
+  })
+
+  it('numbers repeated names and slugs hostile ones', () => {
+    const document = cylinders([['a', 'Leg', 10], ['b', 'Leg', 10], ['c', '../../x', 10]])
+    const result = runPartsJob({ bodies: packBodies(document.bodies()), zipStem: '../../etc/passwd' })
+    expect(result.files.map((file) => file.filename)).toEqual(['leg.stl', 'leg-2.stl', 'x.stl'])
+    expect(result.filename).not.toContain('/')
+    expect(result.filename.startsWith('.')).toBe(false)
+  })
+
+  it('caps an enormous name so the zip still unpacks', () => {
+    const document = cylinders([['a', 'n'.repeat(5000), 10]])
+    const result = runPartsJob({ bodies: packBodies(document.bodies()), zipStem: 'p'.repeat(5000) })
+    expect(result.files[0].filename.length).toBeLessThanOrEqual(100)
+    expect(result.filename.length).toBeLessThanOrEqual(100)
+  })
+
+  it('refuses the whole export, by name, when one body is empty', () => {
+    const document = createDocument({ resolution: 'normal' })
+    document.append({ id: 'a', op: 'primitive.cuboid', name: 'Block', params: { size: [10, 10, 10], center: [0, 0, 5] } }, local)
+    document.append({ id: 'b', op: 'primitive.cuboid', name: 'Swallowed', params: { size: [4, 4, 4], center: [40, 0, 5] } }, local)
+    document.append({ id: 'c', op: 'primitive.cuboid', name: 'Cutter', params: { size: [8, 8, 8], center: [40, 0, 5] } }, local)
+    document.append({ id: 's', op: 'boolean.subtract', name: 'Swallowed', target: 'b', operands: ['c'] }, local)
+    expect(() => runPartsJob({ bodies: packBodies(document.bodies()), zipStem: 'x' })).toThrow(
+      expect.objectContaining({ code: 'empty-geometry', bodyName: 'Swallowed' })
+    )
+  })
+
+  it('re-folds once at Print for many bodies: finer, 40 mm across, closed', () => {
+    const document = cylinders([['a', 'Pipe', 40], ['b', 'Peg', 10]])
+    const atDesign = runPartsJob({ bodies: packBodies(document.bodies()), zipStem: 'x' })
+    const atPrint = runPartsJob({ bodies: [], refold: refoldRequestOf(document, 'print', ['a', 'b']), zipStem: 'x' })
+    expect(atPrint.files[0].triangleCount).toBeGreaterThan(atDesign.files[0].triangleCount)
+    const triangles = stlTriangles(/** @type {Uint8Array} */ (unzip(atPrint.bytes).get('pipe.stl')))
+    const xs = triangles.flat().map((vertex) => vertex[0])
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(40, 3)
+    expect(openEdges(triangles)).toBe(0)
+  })
+
+  it('re-folds only the ids asked for', () => {
+    const document = cylinders([['a', 'Pipe', 40], ['b', 'Peg', 10]])
+    const result = runPartsJob({ bodies: [], refold: refoldRequestOf(document, 'print', ['b']), zipStem: 'x' })
+    expect(result.files.map((file) => file.filename)).toEqual(['peg.stl'])
+  })
+})
+
+describe('runPrintPiecesJob — at another resolution (TODO/ui-166)', () => {
+  it('re-folds the records and writes finer pieces', () => {
+    const document = createDocument({ resolution: 'normal' })
+    document.append({ id: 'a', op: 'primitive.cylinder', name: 'Pipe', params: { diameter: 40, height: 10, center: [0, 0, 5] } }, local)
+    const atDesign = runPrintPiecesJob({ bodies: packBodies(document.bodies()) })
+    const atPrint = runPrintPiecesJob({ bodies: [], refold: refoldRequestOf(document, 'print', ['a']) })
+    expect(atPrint.files[0].triangleCount).toBeGreaterThan(atDesign.files[0].triangleCount)
   })
 })

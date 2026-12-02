@@ -50,7 +50,7 @@
  */
 
 import { EXPORT_FORMATS, exportBodies, exportFilename } from './export.js'
-import { runExportJob, runPrintPiecesJob, unpackError } from './exportJob.js'
+import { runExportJob, runPartsJob, runPrintPiecesJob, unpackError } from './exportJob.js'
 import { packBodies, unpackSolids } from './kernel/transport.js'
 
 /** @typedef {import('./export.js').ExportBody} ExportBody */
@@ -282,20 +282,20 @@ export async function runExport(bodies, format, options) {
 }
 
 /**
- * Export → Print pieces (`TODO/io-007`): one STL per top-level part, laid flat, in a zip —
- * off the main thread when possible, exactly like {@link runExport}, with the same fallback
- * (the very same `exportPrintPieces`, on the main thread) and the same refusal rule (an
- * `ExportError` is an answer, not a broken worker).
+ * Run one zip-producing job in the worker, or on the main thread when there is no worker —
+ * with {@link runExport}'s refusal rule: an `ExportError` or a cancel is an answer, not a
+ * broken worker.
  *
- * @param {readonly ExportBody[]} bodies Already scoped by `resolveExportScope`.
- * @returns {Promise<import('./printPrep.js').PrintPiecesResult>}
+ * @template T
+ * @param {Record<string, any>} message What the worker is sent.
+ * @param {() => T} fallback The very same job, here.
+ * @returns {Promise<any>}
  */
-export async function runPrintPiecesExport(bodies) {
+async function runZipJob(message, fallback) {
   const active = resolveWorker()
   if (active) {
     try {
-      const job = await post(active, { mode: 'print-pieces', bodies: packBodies(bodies) })
-      return { bytes: job.bytes, filename: job.filename, mimeType: job.mimeType, files: job.files, heuristic: job.heuristic }
+      return await post(active, message)
     } catch (failure) {
       if (failure instanceof Error && (failure.name === 'ExportError' || failure.name === EXPORT_CANCELLED)) {
         throw failure
@@ -304,8 +304,36 @@ export async function runPrintPiecesExport(bodies) {
       disposeExportWorker()
     }
   }
-  const { kind: _kind, ...result } = runPrintPiecesJob({ bodies: packBodies(bodies) })
-  return result
+  return fallback()
+}
+
+/**
+ * Export → Print pieces (`TODO/io-007`): one STL per top-level part, laid flat, in a zip —
+ * off the main thread when possible, exactly like {@link runExport}.
+ *
+ * @param {readonly ExportBody[]} bodies Already scoped by `resolveExportScope`.
+ * @param {{ refold?: import('./exportJob.js').RefoldRequest }} [options] `refold`: at another
+ *   resolution than the design's (`TODO/ui-166`).
+ * @returns {Promise<import('./printPrep.js').PrintPiecesResult>}
+ */
+export async function runPrintPiecesExport(bodies, { refold } = {}) {
+  const request = () => (refold === undefined ? { bodies: packBodies(bodies) } : { bodies: [], refold })
+  const job = await runZipJob({ mode: 'print-pieces', ...request() }, () => runPrintPiecesJob(request()))
+  return { bytes: job.bytes, filename: job.filename, mimeType: job.mimeType, files: job.files, heuristic: job.heuristic }
+}
+
+/**
+ * One STL per body, in a zip (`TODO/ui-166`), off the main thread when possible.
+ *
+ * @param {readonly ExportBody[]} bodies Already scoped by `resolveExportScope`.
+ * @param {{ zipStem: string, refold?: import('./exportJob.js').RefoldRequest }} options
+ *   `zipStem`: the project's name, untrusted.
+ * @returns {Promise<import('./exportJob.js').PartsJobResult>}
+ */
+export async function runPartsExport(bodies, { zipStem, refold }) {
+  // Packed on each use: a buffer the worker was handed is not assumed to still be whole.
+  const request = () => (refold === undefined ? { bodies: packBodies(bodies), zipStem } : { bodies: [], refold, zipStem })
+  return runZipJob({ mode: 'parts', ...request() }, () => runPartsJob(request()))
 }
 
 /**

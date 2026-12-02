@@ -10,7 +10,8 @@
  * ## Protocol
  *
  * In:  `{ id, format, bodies, refold? }` — see `runExportJob`; or `{ id, mode: 'print-pieces',
- *      bodies }` — see `runPrintPiecesJob` (`TODO/io-007`).
+ *      bodies, refold? }` — see `runPrintPiecesJob` (`TODO/io-007`); or `{ id, mode: 'parts',
+ *      bodies, refold?, zipStem }` — see `runPartsJob` (`TODO/ui-166`).
  * Out: `{ id, ok: true, result }` or `{ id, ok: false, error }`.
  *
  * `id` is echoed so a client that has moved on (the user closed the popover, or pressed
@@ -31,17 +32,17 @@
  * @module core/export.worker
  */
 
-import { packError, runExportJob, runPrintPiecesJob } from './exportJob.js'
+import { packError, runExportJob, runPartsJob, runPrintPiecesJob } from './exportJob.js'
 
 // `self` inside a worker is a `DedicatedWorkerGlobalScope`, whose `postMessage` takes a
 // transfer list; the project's DOM typings describe the window one, which does not.
 const scope = /** @type {any} */ (self)
 
 scope.addEventListener('message', (/** @type {MessageEvent} */ event) => {
-  const { id, format, bodies, refold, mode, ascii } = event.data ?? {}
+  const { id, format, bodies, refold, mode, ascii, zipStem } = event.data ?? {}
   try {
-    if (mode === 'print-pieces') {
-      const zip = runPrintPiecesJob({ bodies })
+    if (mode === 'print-pieces' || mode === 'parts') {
+      const zip = mode === 'parts' ? runPartsJob({ bodies, refold, zipStem }) : runPrintPiecesJob({ bodies, refold })
       scope.postMessage({ id, ok: true, result: zip }, [zip.bytes.buffer])
       return
     }

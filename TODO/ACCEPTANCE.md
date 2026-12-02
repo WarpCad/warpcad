@@ -3576,6 +3576,7 @@ Control names: header **File ▾ → Export…** (`file-export`), which opens th
   two or more bodies in the scope — see the 2026-09-21 re-check.)
 - Step 7: a single `.glb` file downloads and shows the same shape.
 
+**Last run**: 2026-12-02 19:16 UTC (`ui-166`, uncommitted tree, production build) — **PASS by spec**, not hand-driven: `export-ui.e2e.js` green in the full pair run chromium-tablet + webkit-laptop (1490 passed; the one red is `testing-048`).
 **Last run**: 2026-11-29 23:02 UTC (`ui-165`, uncommitted tree, production build) — **PASS (by spec, and driven)**: `export-ui.e2e.js` green. Driven: the scene with a cube unioned onto a bolted clevis and a butt hinge exported as STL, 2,346 triangles, 0 open edges (`core-089` re-run on a unioned hinge). Pair chromium-tablet + webkit-laptop: 1,472 passed, 220 skipped by design, 1 failed (the unrelated `import-3mf` timing test, `testing-048`); `hinges.e2e.js` 45/45 on all nine engine-viewport projects.
 **Last run**: 2026-11-29 22:50 UTC (`core-095`, uncommitted tree, production build) — **PASS (by spec)**: `export-ui.e2e.js` green; a hinge exports one shell per visible part, keep-outs left out (`hinge.clevis.spec.js`). Pair chromium-tablet + webkit-laptop: 1,462 passed, 220 skipped by design, 1 failed (the unrelated `import-3mf` timing test, `testing-048`). Not hand-driven: no control reaches a hinge until `ui-165`.
 **Last run**: 2026-11-29 21:17 UTC (`core-093`, uncommitted tree) — **PASS (by spec)**: the change is the wall sampler only, which export never calls; the pair run chromium-tablet + webkit-laptop ran every export spec green (its one red test was the `import-3mf` dense-cut timing test, `testing-048`).
@@ -4771,6 +4772,8 @@ the link in Messages**, which is the case the whole feature is for):
 2. Tap **Send…** (phone) or **Copy link** (laptop) and send the link to device B by text or email.
 3. On device B, which has **never opened WarpCad** (or a private window), tap the link.
 4. On B, turn the model with one finger, pinch to zoom, tap the model, tap **Home** in the view box.
+   Then tap **Export STL…**, untick the Sphere, tap **Export**, and open the file in a slicer
+   (`ui-166`).
 5. On B, tap **Make my own copy to edit**. Move the Cube.
 6. Back on A, reload. Then on a device that already has a project of its own open, tap the same
    link and tap **Make my own copy to edit**; **Cancel**, then again with **Download yours first**
@@ -4785,10 +4788,13 @@ the link in Messages**, which is the case the whole feature is for):
 - Step 2: the OS share sheet shows *Here's a model I made in WarpCad: Phone stand* and the link;
   closing it shows nothing. **Copy link** shows *Link copied, N.N KB*.
 - Step 3: the model appears straight away, large, under *Phone stand*, with the navigation pad and
-  the view box, one big **Make my own copy to edit** button in the thumb zone, and nothing else: no
+  the view box, one big **Make my own copy to edit** button in the thumb zone with **Export STL…**
+  and **Save a copy of the file** under it, and nothing else: no
   toolbar, History, Library, Inspector, Assistant or File menu, nothing to dismiss. The address bar
   no longer carries the project.
 - Step 4: the model turns and zooms by touch; tapping it selects nothing and changes nothing.
+  The export sheet leaves part of the model in view, the Cube lights up once the Sphere is
+  unticked, `cube-1.stl` downloads with a line saying so, and nothing on B is stored.
 - Step 5: the full editor with both shapes; B's copy is its own project (a later **Merge file…** of
   A's file into it is refused as a different project); edits work and autosave.
 - Step 6: A's project is unchanged. On the device with its own project, the stored session is not
@@ -4805,6 +4811,7 @@ the link in Messages**, which is the case the whole feature is for):
 
 **Also re-drive**: check by hand (ui-091): the recipient reads the About popup and dismisses it by finger, with no keyboard.
 
+**Last run**: 2026-12-02 19:16 UTC (`ui-166`, uncommitted tree, production build) — **PASS** with one gap. `share-link.e2e.js` green in the pair run, and its six new export cases 18/18 on webkit-laptop, chromium-phone and firefox-tablet. The new step 4 driven by an ad-hoc pointer and touch script on webkit 390x844, firefox 820x1180, chromium 1440x900 and webkit 740x360: drag to turn, open, untick (the other part lights up), close by the backdrop and by Esc, reopen with fresh ticks, double-press **Export** gave one download, no horizontal scroll, no page errors. The 740x360 drive found rows showing under the pinned buttons; fixed and re-driven. One exported Ø40 cylinder sliced with CuraEngine: no errors, 298 layers to z 30.0, outer wall 39.598 mm (40 less one line width). Not driven: a real iPhone (OWNER.md I22).
 **Last run**: 2026-11-21 16:24 UTC (`io-040`, uncommitted tree, covered by spec, not hand-driven) — **PASS**: `e2e/share-link.e2e.js` green (`E2E_DEV=1`) on chromium-laptop + webkit-tablet; the Share sheet's Name now starts from the document's name, and a project with nothing staged behaves as before.
 **Last run**: 2026-11-18 UTC (`ui-128`, uncommitted tree, production build) — **PASS (by spec)**: `share-link` (the empty reason *Add a shape first*, Share in File ▾) and `cold-read-chrome` (Share and Export in the first rows of File ▾) green on firefox-laptop + webkit-phone and chromium-phone + webkit-tablet pair runs.
 **Last run**: 2026-11-14 16:33 UTC (`ui-117`, committed tree `ce2b7b7`, production build via the Playwright preview server, rotating pair chromium-laptop + firefox-phone, run by covering specs, not the `run` skill) — **PASS (by spec)**: `e2e/share-link.e2e.js` and `e2e/gist-share.e2e.js` (Copy link and the `Link copied, N KB` toast through the toast queue, the gist chip on `BaseChip`), 36 of 36. Not driven: the iPhone receiving the link in Messages.
@@ -4887,6 +4894,7 @@ scenario):
 - Never: anything sent to GitHub without a tap, the token in a URL, the page, a log or an error,
   opening a gist link that writes to the browser's stored session, a copy that owns the sender's
   gist, or a repository token and a gist token that overwrite each other.
+**Last run**: 2026-12-02 19:16 UTC (`ui-166`, uncommitted tree, production build) — **PASS by spec**, not hand-driven: `gist-share.e2e.js` green in the pair run, including new case 18 (Export STL from a gist link, cold and on the owner's own link), fake gist API only.
 **Last run**: 2026-12-02 18:25 UTC (`io-043`, uncommitted tree, covered by spec, not hand-driven) — **PASS**: `e2e/gist-share.e2e.js` and `e2e/gist-save-as.e2e.js` 68/68 on firefox-phone, webkit-phone, firefox-laptop and chromium-phone, and green in the pair run on chromium-tablet + webkit-laptop. New cases 16 (two projects, two README names) and 17 (a generated `README.md` becomes `fan-duct.md` on Update; a person's `mine.md` is left). The fake GitHub, not the real one (OWNER.md M28).
 **Last run**: 2026-11-21 16:24 UTC (`io-040`, uncommitted tree, covered by spec, not hand-driven) — **PASS**: `e2e/gist-share.e2e.js` (all cases, plus new case 15: an agent stages a name and an STL, the sheet lists it under Also include, three-plus files publish, an unticked one is dropped on Update) green on firefox-tablet + chromium-laptop (pair run) and webkit-phone, firefox-phone, webkit-tablet. With nothing staged the gist still holds exactly the project file and README.
 **Last run**: 2026-11-13 17:12 UTC (`ui-109`, uncommitted tree) — **PASS by spec**, not hand-driven: `gist-share.e2e.js` (publish, cold open, update, copy owns nothing, owner edits, stop sharing, two-device merge, rate limit, truncation) is green on all nine engine-viewport projects. The change moved the gist copy request behind `stores/sharedOpen.js` and the publish orchestration into `stores/gistPublish.js`.

@@ -77,6 +77,8 @@ stashes only the failed task's own paths.
 
 **Decided 2026-12-02 (owner):** several projects saved as gists all appear as `README.md`; the README's file name should be a slug of the project's title. Filed as `io-043`, closed 2026-12-02.
 
+**Decided 2026-12-02 (owner):** a person viewing a shared gist should be able to export an STL at print resolution, and choose individual parts, without making a copy. Filed as `ui-166`, closed 2026-12-02.
+
 **Order, and why.** The 2026-11-13 run closed every row from 1 to 35 except `perf-004` (parked on an owner question) and
 `ui-108`; the numbers of the rows that closed are gone. What is left is the three
 follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.md drives filed, in the order they were filed

@@ -7,7 +7,7 @@ import { settle, shot } from './support.js'
 /**
  * Docs media for `docs/sharing.md` (`TODO/io-016`): the Shared view at phone width, what someone
  * who taps a WarpCad link sees — the project's name, the model with the navigation pad and the
- * view box, and the one button, **Make my own copy to edit**. The link is made by the app's own
+ * view box, and the buttons under it; then the **Export STL** sheet (`TODO/ui-166`). The link is made by the app's own
  * encoder from a docs fixture and opened cold, as from a text message. Phone only, Chromium only.
  *
  * Not an acceptance check: scenario 29 is driven by hand on a real iPhone.
@@ -36,6 +36,11 @@ test.describe('docs media: the Shared view', () => {
     await expect.poll(async () => Number(await viewport.getAttribute('data-frames-rendered'))).toBeGreaterThan(1)
     await settle(viewer)
     await shot(viewer, 'shared-view.png')
+
+    await viewer.getByTestId('shared-export-open').click()
+    await expect(viewer.getByTestId('shared-export-summary')).toHaveText('Exports 2 parts as phone-stand-stl.zip')
+    await settle(viewer)
+    await shot(viewer, 'shared-export.png')
   })
 
   test('shared-about-popup.png: a shared project whose description opens over the model', async ({ page }) => {

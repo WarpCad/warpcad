@@ -15,10 +15,10 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 145 now (Q16-Q163; Q94-Q163 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 146 now (Q16-Q164; Q94-Q164 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 22 | 72 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 7 | 48 min total | closes rows |
-| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 11 + 7 | ~53 + 25 + 15 min | Gate 1 follow-ups, file types, Live MCP |
+| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 12 + 7 | ~53 + 28 + 15 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 6 | a few minutes, days apart | closes rows |
 | [7](#7-at-the-printer-or-bench) | At the printer or bench | 18 | print time | closes rows |
 | [8](#8-older-device-feel-checks) | Older device feel checks | closed (Q1) | none | — |
@@ -85,6 +85,22 @@ All five answered 2026-11-17 (see **Answered**). New ones go here.
 The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in 7 groups (`### Q-group:`), each with the recommendation first. Each group offers **Accept all recommendations**.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q164 · Keep how the shared view's Export STL sheet names and remembers things (ui-166)?
+
+**Question:** Assumed three things. (1) **All in one file** downloads as `warpcad-scene.stl`, the name **File ▾ → Export…** uses, while the zip of separate parts is named after the project (`phone-stand-stl.zip`). (2) The sheet starts afresh each time it opens: every part the author shows is ticked and **Resolution** is back on **Print**. (3) With only one ticked part that was split, **Files** offers **One file** or **Print pieces**. Keep all three?
+
+**Background:** Nothing is stored either way ("opening never writes"). Each is a few lines in `src/stores/sharedExport.js`.
+
+**Options:**
+- **Keep all three (Recommended).**
+- **Name the one-file STL after the project too** (`phone-stand.stl`).
+- **Explain more**
+- **Defer:** it stays as assumed.
+
+**If deferred:** it stays as assumed.
+
+**Answer:** question
 
 #### Q163 · Leave a `README.md` an older WarpCad adds back to a gist (io-043)?
 
@@ -2828,7 +2844,7 @@ The agent has already done sizes (Mac build), wry's handling of a killed web vie
 
 **Answer:** validation
 
-### 5b. iPhone session (11 checks, ~25 min)
+### 5b. iPhone session (12 checks, ~28 min)
 
 **Setup (action):** iPhone in hand, Safari on https://app.warpcad.com (or the home-screen app where a check
 says so). Unless a check says otherwise, start each from a fresh project (File ▾ → New).
@@ -2932,6 +2948,16 @@ free-form · iPhone · 10 min · added 2026-11-17 by Q1
 `core-076` #2 · iPhone · filed 2026-11-02
 
 **Check:** With five or more rows (two Pis and three Cubes) on the same phone, does the list scroll inside the panel without the page moving behind it?
+
+**Answer:** validation
+
+#### I22 · Export STL from a shared link on the iPhone
+
+`ui-166` #1 · iPhone · filed 2026-12-02 · after the next deploy
+
+**Steps:** 1. After the change is live at app.warpcad.com, open a share or gist link with two parts in Safari. 2. Tap **Export STL…**, leave both ticked, tap **Export**. 3. Open the download in Files and tap the zip. 4. Repeat with one part ticked, and share that STL to your slicer app if you have one.
+
+**Pass if:** The sheet's buttons are easy to hit with a thumb, some model stays visible, the zip unpacks to two STLs, and the single STL opens or shares.
 
 **Answer:** validation
 

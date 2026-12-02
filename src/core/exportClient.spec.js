@@ -5,8 +5,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ExportError, exportBodies } from './export.js'
-import { EXPORT_CANCELLED, cancelExport, runExport, setExportWorkerFactory, workerAvailable, disposeExportWorker } from './exportClient.js'
-import { packError, refoldRequestOf, runExportJob } from './exportJob.js'
+import { EXPORT_CANCELLED, cancelExport, runExport, runPartsExport, runPrintPiecesExport, setExportWorkerFactory, workerAvailable, disposeExportWorker } from './exportClient.js'
+import { packError, refoldRequestOf, runExportJob, runPartsJob, runPrintPiecesJob } from './exportJob.js'
+import { readZip } from './zip.js'
 import { createDocument } from './document.js'
 import { evaluate } from './kernel/index.js'
 
@@ -64,7 +65,12 @@ class FakeWorker {
         return
       }
       try {
-        const result = runExportJob({ format: message.format, bodies: message.bodies, refold: message.refold })
+        const result =
+          message.mode === 'parts'
+            ? runPartsJob({ bodies: message.bodies, refold: message.refold, zipStem: message.zipStem })
+            : message.mode === 'print-pieces'
+              ? runPrintPiecesJob({ bodies: message.bodies, refold: message.refold })
+              : runExportJob({ format: message.format, bodies: message.bodies, refold: message.refold })
         this.emit('message', { data: { id: message.id, ok: true, result } })
       } catch (error) {
         this.emit('message', { data: { id: message.id, ok: false, error: packError(error) } })
@@ -287,5 +293,52 @@ describe('runExport at another resolution (TODO/core-035)', () => {
     const atDesign = exportBodies(document.bodies(), 'stl')
     expect(atPrint.triangleCount).toBeGreaterThan(atDesign.triangleCount)
     expect(workerAvailable()).toBe(false)
+  })
+})
+
+describe('runPartsExport and Print pieces with a re-fold (TODO/ui-166)', () => {
+  const peg = () => {
+    const document = createDocument({ resolution: 'normal' })
+    document.append({ id: 'a', op: 'primitive.cylinder', name: 'Peg', params: { diameter: 20, height: 10, center: [0, 0, 5] } }, { origin: 'local' })
+    return document
+  }
+
+  it('asks the worker once, sending records and no geometry when re-folding', async () => {
+    const workers = useFakeWorker()
+    const document = peg()
+    const result = await runPartsExport(document.bodies(), { refold: refoldRequestOf(document, 'print', ['a']), zipStem: 'Duct' })
+    expect(result.filename).toBe('duct-stl.zip')
+    expect(readZip(result.bytes).map((file) => file.name)).toEqual(['peg.stl'])
+    expect(workers[0].posted).toHaveLength(1)
+    expect(workers[0].posted[0].bodies).toEqual([])
+    expect(workers[0].posted[0].mode).toBe('parts')
+  })
+
+  it('gives the same zip with no worker at all', async () => {
+    const document = peg()
+    useFakeWorker()
+    const viaWorker = await runPartsExport(document.bodies(), { zipStem: 'Duct' })
+    useFakeWorker({ fail: 'construct' })
+    const fallback = await runPartsExport(document.bodies(), { zipStem: 'Duct' })
+    expect(workerAvailable()).toBe(false)
+    expect(fallback.bytes).toEqual(viaWorker.bytes)
+  })
+
+  it('can be cancelled mid-job, and is not retried on the main thread', async () => {
+    useFakeWorker({ fail: 'silent' })
+    const running = runPartsExport(peg().bodies(), { zipStem: 'Duct' })
+    expect(cancelExport()).toBe(true)
+    await expect(running).rejects.toMatchObject({ name: EXPORT_CANCELLED })
+  })
+
+  it('Print pieces takes a re-fold, through the worker and the fallback', async () => {
+    const document = peg()
+    const refold = refoldRequestOf(document, 'print', ['a'])
+    for (const behaviour of [{}, { fail: /** @type {const} */ ('construct') }]) {
+      useFakeWorker(behaviour)
+      const plain = await runPrintPiecesExport(document.bodies())
+      const fine = await runPrintPiecesExport(document.bodies(), { refold })
+      expect(fine.files[0].triangleCount).toBeGreaterThan(plain.files[0].triangleCount)
+    }
   })
 })

@@ -5970,3 +5970,19 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** several projects saved as gists all appear as README.md → owner's report, quoted in `TODO/done/io-043-gist-readme-named-after-the-project.md` "Problem"; GitHub titles a gist from its first file → same TODO text, owner's observation, not confirmed; README is `<stem>.md` → staged `src/core/gistLink.js`; Update removes the old README in the same call, a person's README is left → staged `src/stores/gistPublish.js`, `src/core/gistReadme.js` (`isGeneratedReadme`); unit suite 11282 passed, gist specs 68/68 on four projects (test output this session); real site not checked, gist creation refused by permission rules → `TODO/VERIFY.md` io-043 row, `TODO/OWNER.md` M28; older WarpCad adds README.md back → `TODO/OWNER.md` Q163
 **To Add:** none
+
+---
+
+## 2026-12-02T19:14:21Z — Export STLs from the shared view (TODO/ui-166)
+
+**Post:** Until now, a visitor to a WarpCad gist or shared link had one route to an STL: make an editable copy of the project, then find File > Export. That is a lot of steps for someone who only wants the part.
+
+The Shared view now has an Export STL button. It opens a sheet where you tick the parts you want, choose a resolution (Print is the default), and get one file per part, one combined file, or print pieces for split bodies. The export reads only the shared model, so the visitor's own saved project is left alone. Bodies the author hid start unticked.
+
+The full pair run on chromium-tablet and webkit-laptop passed 1,490 tests, with one known timing failure on WebKit that is filed as an open finding. A sample exported cylinder sliced in CuraEngine without errors. Real iPhone handling is still unchecked. Built with Claude Code, reviewed by me.
+
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** Export STL button, sheet, parts, Print default, file choices → diff: `SharedExportSheet.vue`, `SharedView.vue`, `sharedExport.js`; visitor's own project unchanged → `TODO/ui-166` Proposed fix 1–2 and `sharedExport.spec.js` in the diff; 1,490 passed on the pair run, 1 known failure (testing-048, webkit-laptop) → caller-supplied e2e output, 2026-12-02, and `.todo-progress` stamp check this session; CuraEngine slice of a Ø40 cylinder, no errors → caller-supplied run, 2026-12-02 (not in the tree); real iPhone not checked → `TODO/OWNER.md` I22
+**To Add:** none
