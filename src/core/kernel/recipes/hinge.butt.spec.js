@@ -13,7 +13,7 @@ import { makeWatertight, openEdgesOf } from '../watertight.js'
 
 vi.setConfig({ testTimeout: 60_000 })
 
-const { booleans, measurements, primitives, transforms } = modeling
+const { booleans, geometries, measurements, primitives, transforms } = modeling
 
 /** @typedef {import('@jscad/modeling').geometries.geom3.Geom3} Geom3 */
 
@@ -92,13 +92,15 @@ describe('the pose turns side B about the axis and leaves side A where it was', 
 
 describe('fit proof: the captive pin turns free in leaf B’s bore', () => {
   /**
-   * The pin as the recipe fuses it into leaf A: the same facets and orientation.
+   * The pin as the recipe fuses it into leaf A: the same facets and orientation, turned half a
+   * facet about the axis (TODO/core-097).
    *
    * @param {number} diameterMm
    */
   function pin(diameterMm) {
     const d = hingeDimensions('hinge.butt', {})
-    return transforms.rotateY(Math.PI / 2, primitives.cylinder({ radius: diameterMm / 2, height: d.lengthMm, segments: d.segments }))
+    const along = transforms.rotateY(Math.PI / 2, primitives.cylinder({ radius: diameterMm / 2, height: d.lengthMm, segments: d.segments }))
+    return transforms.rotateX(Math.PI / d.segments, along)
   }
 
   it('pin ∩ leaf B is under 0.1 % of the pin at the default clearance, at rest and turned', () => {
@@ -133,12 +135,11 @@ describe('leaf A ∩ leaf B is empty at every pose in the range, sampled at 15°
 })
 
 describe('keep-out proof: a body unioned to leaf A, less keepOutB, never meets leaf B', () => {
-  // A block on side A's half, from just under leaf A's top face (z = -2.5) down, the length of
-  // the hinge: the body a leaf is mounted on, reaching into the knuckles. Without the keep-out it
-  // runs through the lower part of leaf B's knuckles. (Above leaf A is where leaf B folds to, so
-  // no body there.) Not flush with z = -2: a body coplanar with the leaf's top face leaves 2 open
-  // edges in the union itself, filed as TODO/core-097.
-  const block = primitives.cuboid({ size: [44, 19, 8.5], center: [0, -9.5, -6.75] })
+  // A block on side A's half, flush with leaf A's top face (z = -2) and down, the length of the
+  // hinge: the body a leaf is let into, reaching into the knuckles. Without the keep-out it runs
+  // through the lower part of leaf B's knuckles. (Above leaf A is where leaf B folds to, so no
+  // body there.)
+  const block = primitives.cuboid({ size: [44, 19, 9], center: [0, -9.5, -6.5] })
 
   it('without the keep-out the block hits leaf B (the control)', () => {
     const { leafA, leafB } = partsOf({})
@@ -157,9 +158,40 @@ describe('keep-out proof: a body unioned to leaf A, less keepOutB, never meets l
 
   it('and a body unioned to leaf B, less keepOutA, never meets leaf A', () => {
     const { leafA, leafB, keepOutA } = partsOf({})
-    const mirrored = primitives.cuboid({ size: [44, 19, 8.5], center: [0, 9.5, -6.75] })
+    const mirrored = primitives.cuboid({ size: [44, 19, 9], center: [0, 9.5, -6.5] })
     expect(overlap(booleans.union(mirrored, leafB), leafA)).toBeGreaterThan(1)
     expect(overlap(booleans.subtract(booleans.union(mirrored, leafB), keepOutA), leafA)).toBeLessThan(1e-6)
+  })
+})
+
+describe('a body flush with leaf A’s top face unions closed (TODO/core-097)', () => {
+  // A tangent leaf's top face is z = -(knuckle radius - leaf thickness), -2 by default, which is
+  // the captive pin's radius. With a row of the pin's corners at its bottom, the pin's lowest line
+  // was the body's top front edge (y = 0, z = -2) through each B knuckle: two solids touching along
+  // a line, an edge four faces share, in the kernel's union before any repair. The pin turns half a
+  // facet so a flat facet is at its bottom, 2 (1 - cos(π/48)) ≈ 4.3 µm clear of that plane.
+  const flush = primitives.cuboid({ size: [44, 19, 9], center: [0, -9.5, -6.5] })
+
+  for (const params of [{}, { bore: 'round' }, { knuckles: 3 }]) {
+    it(`${JSON.stringify(params)}: the union, and the union less keepOutB, have no open edge`, () => {
+      const { leafA, keepOutB } = partsOf(params)
+      const union = booleans.union(flush, leafA)
+      expect(openEdgesOf(makeWatertight(union), { limit: 5 })).toEqual({ openEdges: 0, where: [] })
+      expect(openEdges(booleans.subtract(union, keepOutB))).toBe(0)
+    })
+  }
+
+  it('the pin’s lowest point clears the leaf’s top plane by the half-facet sagitta, and its fit radius is unchanged', () => {
+    const d = hingeDimensions('hinge.butt', {})
+    const { leafA } = partsOf({})
+    // A 2 mm slice of leaf A from the middle of a B knuckle (x = 8.08), where leaf A is only its pin.
+    const slice = booleans.intersect(leafA, primitives.cuboid({ size: [2, 4.4, 4.4], center: [8.08, 0, 0] }))
+    const pinCorners = geometries.geom3.toPolygons(slice).flatMap((polygon) => polygon.vertices)
+    expect(pinCorners.length).toBeGreaterThan(0)
+    const lowest = Math.min(...pinCorners.map((v) => v[2]))
+    expect(lowest).toBeCloseTo(-2 * Math.cos(Math.PI / d.segments), 9)
+    expect(lowest + 2).toBeGreaterThan(4e-3)
+    for (const v of pinCorners) expect(Math.hypot(v[1], v[2])).toBeCloseTo(2, 9)
   })
 })
 

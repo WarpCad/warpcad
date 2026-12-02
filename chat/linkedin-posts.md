@@ -6018,3 +6018,17 @@ I have not checked whether Cura's own window shows the warning, or printed any o
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** 238 → 12 lines, four-triangle side and 6 zero-area triangles gone → caller-supplied CuraEngine 5.13.0 run and STL check, this session; cleanup ran before the cap closed → diff `src/core/kernel/watertight.js`; no disconnected faces, 16 of 83 still warn → caller-supplied run, this session; 30 µm weld and thread rows at pitch/48 → `TODO/FIND-core-100-small-threads-fold-at-a-slicers-weld.md`
 **To Add:** none
+
+## 2026-12-02T22:39:01Z — Turn the captive hinge pin half a facet so flush bodies union closed (TODO/core-097)
+
+WarpCad lets a body sit flush against a butt hinge leaf and unions the two into one solid. When the body's top face lined up with the leaf's top face, the union came out with open edges, and no export repair could close them. The cause was the hinge's round captive pin. Its radius matches the leaf's top depth, and a row of its corners lay exactly on the body's top front edge, so the two solids touched along a line that four faces shared.
+
+The fix turns the pin half a facet about its axis, so a flat face is the lowest point. That face clears the body's plane by about 4.3 µm, and every corner still sits on the same 2 mm radius, so the pin fit does not change. The repair code itself was not touched, and a spec pins the clearance.
+
+On the test STL of this case, no edge is left open, and CuraEngine sliced it without an overlapping-face or disconnected-face warning. It has not been printed. Built with Claude Code, reviewed by me.
+
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** open edges in the kernel's union, pin on the body's top front edge along a line → `TODO/done/core-097-body-flush-with-a-hinge-leaf-face-leaves-open-edges.md` (staged); pin turned half a facet, about 4.3 µm clear, radius 2 kept → staged diff `src/core/kernel/recipes/hinge.common.js` and `hinge.butt.spec.js`; repair code unchanged → `src/core/kernel/watertight.js` absent from the staged diff; 0 open edges, no CuraEngine warning → caller-supplied run this session, recorded in staged `TODO/ACCEPTANCE.md` scenario 11; not printed → caller-supplied, no print
+**To Add:** none

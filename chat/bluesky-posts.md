@@ -4123,3 +4123,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** M4 square left rod 238 → 12 overlap lines in CuraEngine 5.13.0 → caller-supplied run this session on the 83 cuts; the cleanup ran before the cap closed → diff `src/core/kernel/watertight.js` (comment and the second `cleanFlatFaces` call); 16 of 83 still warn, causes pinned in `watertightThreadCut.spec.js` → caller-supplied run, this session; no cut logs disconnected faces → caller-supplied CuraEngine run, this session; Cura window and printing not checked → `TODO/OWNER.md` M29
 **To Add:** none
+
+## 2026-12-02T22:39:01Z — Turn the captive hinge pin half a facet so flush bodies union closed (TODO/core-097)
+
+**Post:** A WarpCad hinge flush against a body used to union with open edges: its round pin touched the body along one line. The pin is now turned half a facet, clearing by about 4 µm. The test STL has no open edges, and CuraEngine raised no mesh warning. Built with Claude Code, reviewed by me. #CAD
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/)
+**Hashtags:** #CAD
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** open edges in the kernel's union, pin touching the body along a line → `TODO/FIND-core-097-body-flush-with-a-hinge-leaf-face-leaves-open-edges.md` (moved to `TODO/done/`), staged; pin turned half a facet, about 4.3 µm clear → staged diff `src/core/kernel/recipes/hinge.common.js` (`pinTurn`) and `hinge.butt.spec.js` (asserts clearance above 4e-3 mm); no open edges in the test STL, 2,098 triangles → caller-supplied run this session, recorded in staged `TODO/ACCEPTANCE.md` scenario 11; CuraEngine raised no mesh warning → same run, this session; not printed → caller-supplied, no print
+**To Add:** none

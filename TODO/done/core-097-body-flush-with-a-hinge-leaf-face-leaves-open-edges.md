@@ -6,8 +6,15 @@ priority: low
 model: opus
 milestone: none — Findings table, filed 2026-11-29 by core-095
 depends: [core-095]
-status: open
+status: done
 ---
+
+**What shipped (2026-12-02):** the open edges were in the kernel's union, before any repair, and the faces were the
+captive pin's, not the notch's. A tangent leaf's top face is at the pin's radius (2 mm), and the 48-sided pin had a row
+of corners at its bottom, so a flush body touched it along a line: an edge four faces share, which no repair can close.
+The recipe now turns the captive pin half a facet (`pinTurn` in `hinge.common.js`), which puts a flat facet lowest,
+4.3 µm clear of the plane, with every corner still on radius 2. `watertight.js` is unchanged, so the thread and gear
+sweeps were not re-run: no repair code moved and neither sweep holds a hinge. Follow-ups: `core-101`, `core-102`.
 
 ## Problem
 

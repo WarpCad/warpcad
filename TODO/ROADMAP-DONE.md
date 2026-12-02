@@ -852,6 +852,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
+| ✅ `core-097` | A body flush with a butt hinge leaf’s top face unions closed: the print-in-place captive pin is turned half a facet, so it no longer touches such a body along a line; filed `core-101`, `core-102` | Finding | `core-095` | 11 |
 | ✅ `ai-054` | `set_params` changes every setting a shape’s description lists, including a placed gear’s herringbone, hand and relief groove (`create` and `list_ops` offer `grooveMm` too); recipes are edited by the Inspector’s own path; filed `ai-055`, `core-093`, `testing-049` | Finding | `core-062` | none |
 | ✅ `ai-055` | The Assistant and MCP clients set a gear’s Shaft & hub features: `create` and `list_ops` give each one’s shape, `set_params` takes the object, `null` removes it (spur gear, worm wheel, bevel gear) | Finding | `ai-054` | none |
 | ✅ `core-096` | The M4 square left rod cut goes from 238 CuraEngine overlap lines to 12, with its four-triangle side and zero-area triangles gone: the sliver cleanup runs again after the surface closes. The other 15 warning files have stated, spec-pinned causes (mostly M4 to M8 thread rows under Cura’s 30 µm weld), filed as `core-100`. [`done/core-096`](done/core-096-thread-cuts-fold-at-a-slicers-weld.md) | Finding | `core-091` | 11 |
@@ -1638,5 +1639,6 @@ convention going forward.
 | `ui-166` | 2026-12-02 19:16 | 0h34m (Sonnet wrote it, the TODO's tier; own store and sheet, a `parts` worker mode, Print pieces takes a re-fold; the drive found and fixed a 23 px WebKit select and a footer gap on short screens; one STL sliced with CuraEngine; filed Q164 and I22; pair chromium-tablet + webkit-laptop red only on the `import-3mf` timing test, `testing-048`) |
 | `core-094` | 2026-12-02 20:37 | ~38m (Sonnet with an Opus half; planetary rows fixed, the rest filed as `core-099`; all seven rows sliced in CuraEngine with no mesh warning; pair chromium-tablet + webkit-laptop red only on the `import-3mf` timing test, `testing-048`) |
 | `core-096` | 2026-12-02 22:12 | ~36m (Sonnet with an Opus half; one repairable cause fixed, the rest filed as `core-100`; scenario 11 driven and sliced in CuraEngine; pair chromium-tablet + webkit-laptop red only on the `import-3mf` timing test, `testing-048`) |
+| `core-097` | 2026-12-02 22:40 | ~24m (Sonnet with an Opus half; cause was the captive pin in the kernel’s union, fixed in the hinge recipe; scenario 11 driven with a hinge and sliced in CuraEngine; filed `core-101`, `core-102`; pair chromium-tablet + webkit-laptop red only on the `import-3mf` timing test, `testing-048`) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

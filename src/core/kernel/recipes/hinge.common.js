@@ -232,7 +232,13 @@ export function finishHinge(r, dims, sides) {
 
   const pip = dims.printInPlace
   if (pip?.style === 'captive') {
-    addA.push(r.axisCylinder(2 * pip.pinRadiusMm, [-half, half], segments))
+    // Turned half a facet about the axis, so a flat facet, not a row of corners, is lowest. A
+    // tangent leaf's top face is often at the pin's radius (-2 mm by default), and a body let in
+    // flush with it would otherwise touch the pin along a line (TODO/core-097): an edge four
+    // faces share, which no export repair can close. The facet clears that plane by
+    // r (1 - cos(π/segments)), 4.3 µm by default; the pin's corners stay on its radius.
+    const pin = r.axisCylinder(2 * pip.pinRadiusMm, [-half, half], segments)
+    addA.push(r.push('pinTurn', { op: 'transform.rotate', target: pin, params: { angles: [180 / segments, 0, 0] } }))
     const bore = r.bore(pip.boreRadiusMm, through, pip.bore, segments)
     boreB.push(bore)
     extraKeepOutA.push(bore)
