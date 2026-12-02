@@ -10,6 +10,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import modeling from '@jscad/modeling'
 
+import { curaMeshCheck } from './__fixtures__/curaMesh.js'
 import { createDocument } from '../document.js'
 import { exportBodies } from '../export.js'
 import { libraryRow } from '../library.js'
@@ -20,7 +21,7 @@ import { CornerIdentity, closeLeftoverLoops, makeWatertight, openEdgesOf } from 
 // Booleans on twisted meshes: slow-but-correct under full-suite load (TODO/testing-004).
 vi.setConfig({ testTimeout: 60_000 })
 
-const { booleans, geometries, measurements, primitives } = modeling
+const { booleans, geometries, measurements, primitives, transforms } = modeling
 
 /** @typedef {import('@jscad/modeling').geometries.geom3.Geom3} Geom3 */
 /** @typedef {import('@jscad/modeling').maths.vec3.Vec3} Vec3 */
@@ -125,15 +126,14 @@ function keptVolume(blockSize, blockZ, cutter, cutterZ, lengthMm) {
  *
  * @param {Geom3} cut
  * @param {number} expectedVolume
- * @param {{ boxWithinMm?: number, exactOpen?: number, degenerate?: number }} [options] See the
- *   M4 buttress and M4 square rods below; 0 when not given.
+ * @param {{ boxWithinMm?: number }} [options] See the M4 buttress rod below.
  */
 function expectClosedCut(cut, expectedVolume, options = {}) {
   const repaired = makeWatertight(cut)
   expect(openEdgesOf(repaired).openEdges, 'open edges after the repair').toBe(0)
   const triangles = parseBinaryStl(exportBodies([{ id: 'cut', name: 'Cut', geometry: cut }], 'stl').bytes)
-  expect(openEdgesAt(triangles, 0), 'open edges in the STL, corners bit for bit').toBe(options.exactOpen ?? 0)
-  expect(degenerateTriangles(triangles), 'triangles with no area').toBe(options.degenerate ?? 0)
+  expect(openEdgesAt(triangles, 0), 'open edges in the STL, corners bit for bit').toBe(0)
+  expect(degenerateTriangles(triangles), 'triangles with no area').toBe(0)
   const [min, max] = measurements.measureBoundingBox(repaired)
   const [kernelMin, kernelMax] = measurements.measureBoundingBox(cut)
   if (options.boxWithinMm === undefined) {
@@ -173,17 +173,14 @@ describe('a thread cut from a block exports closed (FIND-core-091)', () => {
       const cut = booleans.subtract(primitives.cuboid({ size: blockSize }), cutter)
       const rod = op === 'thread.rod' && size === 'm4' ? profile : ''
       expectClosedCut(cut, keptVolume(blockSize, 0, cutter, 0, 2 * d), {
-        // The kernel's cut has one corner 4.9 µm above the cap, on a spike the loop split drops
-        // (watertight.js's splitAtRepeatedCorners, since io-031), so the box comes out that much
-        // lower: inside the serializer's 1e-4 mm cell, so the written file's is the same.
+        // The kernel's cut has one corner 4.9 µm above the cap, and only one polygon uses it: a
+        // triangle standing on the cap whose other top corner is 1 nm away across and inside the
+        // weld, so it walks out to that corner and straight back. The loop split
+        // (watertight.js's splitAtRepeatedCorners, since io-031) drops it as a zero-width spike,
+        // and the box comes out that much lower: inside the serializer's 1e-4 mm cell, so the
+        // written file's is the same. Keeping the bound would mean keeping the fold
+        // (FIND-core-096, measured 2026-12-02).
         boxWithinMm: rod === 'buttress' && hand === 'left' ? 1e-5 : undefined,
-        // One side of the file has four triangles and 6 have no area: a wall triangle the
-        // T-junction pass gave a cap corner is a bent quad, and the serializer splits a quad along
-        // its first diagonal, which lays a sliver flat on the cap against the cap's own (10 such
-        // triangles, and 89 open sides, before). The polygons are closed; the split is not this
-        // pass's.
-        exactOpen: rod === 'square' ? 1 : 0,
-        degenerate: rod === 'square' ? 6 : 0,
       })
     })
   }
@@ -213,6 +210,150 @@ describe('a thread cut from a block exports closed (FIND-core-091)', () => {
       expectClosedCut(solids[0].solid, keptVolume([...blockSize], blockZ, cutter, cutterZ, lengthMm))
     })
   }
+})
+
+describe('a thread cut loads in a slicer without folding (FIND-core-096)', () => {
+  // CuraEngine 5.13.0 joins corners within 30 µm as it loads a file, and logs "Overlapping faces"
+  // where two triangles then lie flat on each other across one side. Of the 83 cuts of
+  // `FIND-core-091` (80 sweep settings, three app cuts), 16 logged it (measured 2026-12-02 with
+  // the real CuraEngine and with `curaMeshCheck`, which agree on which files log it). Two causes:
+  //
+  // - **The cutter's own rows** (13 settings and the app's M8). A thread is built with 48 rings a
+  //   turn (`thread.js`), so its rows are pitch / 48 apart along Z: 14.6 µm for M4, 20.8 for M6,
+  //   26 for M8, 31.3 for M10. Below 30 µm, Cura's uneven join folds a few of them where a flank
+  //   crosses a flat facet. Every folded pair is made of the cutter's own corners, and the cutter
+  //   exported alone logs it too; no size with rows 30 µm or more apart logs it. A repair of the
+  //   cut cannot reach this without moving the thread's own corners; it is the thread's.
+  // - **Strips the boolean leaves on a cap** (the M4 square left rod, the M6 buttress left hole).
+  //   The flat-face cleanup (`flatFaces.js`) rebuilds a cap that has slivers in it. On the M4 square
+  //   rod it ran while the cap was still open, gave up, and nothing cleaned the cap after
+  //   `closeLeftoverLoops` closed it (238 lines); it now runs again after that pass.
+
+  /**
+   * Cura's folds in a written STL, with the two triangles' corners.
+   *
+   * @param {Uint8Array} bytes
+   * @returns {{ side: number[][], corners: number[][] }[]} `side` in micrometres, as Cura melds it.
+   */
+  function foldsOf(bytes) {
+    const triangles = parseBinaryStl(bytes)
+    return curaMeshCheck(bytes).folds.map(({ side, triangles: pair }) => ({ side, corners: pair.flatMap((index) => triangles[index]) }))
+  }
+
+  /**
+   * Whether every point lies within 2e-4 mm (the serializer's snap here, with float32) of a corner
+   * of `solid`.
+   *
+   * @param {Geom3} solid
+   * @returns {(point: number[]) => boolean}
+   */
+  function cornerOf(solid) {
+    const CELL = 2e-4
+    /** @type {Map<string, number[][]>} */
+    const cells = new Map()
+    for (const polygon of geometries.geom3.toPolygons(solid)) {
+      for (const vertex of polygon.vertices) {
+        const key = vertex.map((value) => Math.round(value / CELL)).join(',')
+        const list = cells.get(key) ?? []
+        list.push(vertex)
+        cells.set(key, list)
+      }
+    }
+    return (point) => {
+      const [i, j, k] = point.map((value) => Math.round(value / CELL))
+      for (let di = -1; di <= 1; di += 1) {
+        for (let dj = -1; dj <= 1; dj += 1) {
+          for (let dk = -1; dk <= 1; dk += 1) {
+            for (const vertex of cells.get(`${i + di},${j + dj},${k + dk}`) ?? []) {
+              if (Math.hypot(vertex[0] - point[0], vertex[1] - point[1], vertex[2] - point[2]) < CELL) return true
+            }
+          }
+        }
+      }
+      return false
+    }
+  }
+
+  /** @param {string} op @param {string} size @param {string} profile @param {string} hand */
+  function sweepCut(op, size, profile, hand) {
+    const d = DIAMETER[size]
+    const value = /** @type {any} */ (evaluateOp(op, { size, lengthMm: 2 * d, profile, hand }))
+    const cutter = /** @type {Geom3} */ (value.parts[op === 'thread.hole' ? 'hole' : 'rod'])
+    const cut = booleans.subtract(primitives.cuboid({ size: [2 * d + 4, 2 * d + 4, 2 * d - 2] }), cutter)
+    return { cutter, cut, bytes: exportBodies([{ id: 'cut', name: 'Cut', geometry: cut }], 'stl').bytes }
+  }
+
+  it('the M4 square left rod folds only along one strip of its cap (238 lines before)', () => {
+    const { bytes } = sweepCut('thread.rod', 'm4', 'square', 'left')
+    const folds = foldsOf(bytes)
+    // Left: one strip at y 1.9966-1.9973, from the hole's edge to the block's. Two polygons
+    // `closeLeftoverLoops` filled there, 6 mm long and 50 nm wide, use a corner inside the cap,
+    // and the cleanup leaves every cap polygon at that corner as it was.
+    expect(folds.length).toBeLessThanOrEqual(12)
+    for (const { side } of folds) {
+      for (const [, y, z] of side) {
+        expect(z).toBe(3000)
+        expect(y).toBeGreaterThanOrEqual(1996)
+        expect(y).toBeLessThanOrEqual(1998)
+      }
+    }
+  })
+
+  it('the M6 buttress left hole folds on its cutter’s rows and one strip of its top cap', () => {
+    const { cutter, bytes } = sweepCut('thread.hole', 'm6', 'buttress', 'left')
+    const onCutter = cornerOf(cutter)
+    const folds = foldsOf(bytes).filter(({ corners }) => !corners.every(onCutter))
+    // The strip: 8 mm long, under 1.5 µm wide, at y −3.043. At the hole's edge two cap polygons
+    // the boolean made walk one 0.5 µm side the same way, so the cap's outline is not a loop
+    // there, and the cleanup leaves both as they were, the strip one of them.
+    expect(folds.length).toBeLessThanOrEqual(12)
+    for (const { side } of folds) {
+      for (const [, y, z] of side) {
+        expect(z).toBe(5000)
+        expect(y).toBeGreaterThanOrEqual(-3044)
+        expect(y).toBeLessThanOrEqual(-3042)
+      }
+    }
+  })
+
+  for (const [op, size, profile, hand] of /** @type {const} */ ([
+    ['thread.hole', 'm6', 'acme', 'left'],
+    ['thread.hole', 'm4', 'iso', 'left'],
+  ])) {
+    it(`${op} ${size} ${profile} ${hand} folds only on the cutter’s own rows, which fold alone too`, () => {
+      const { cutter, bytes } = sweepCut(op, size, profile, hand)
+      const folds = foldsOf(bytes)
+      expect(folds.length).toBeGreaterThan(0)
+      const onCutter = cornerOf(cutter)
+      for (const { corners } of folds) expect(corners.every(onCutter), 'every corner of a folded pair is the cutter’s').toBe(true)
+      expect(curaMeshCheck(exportBodies([{ id: 'cutter', name: 'Cutter', geometry: cutter }], 'stl').bytes).overlapping).toBeGreaterThan(0)
+    })
+  }
+
+  it('an M10 cutter, rows 31 µm apart, does not fold alone', () => {
+    const cutter = /** @type {Geom3} */ (/** @type {any} */ (evaluateOp('thread.hole', { size: 'm10', lengthMm: 20, profile: 'acme', hand: 'left' })).parts.hole)
+    expect(curaMeshCheck(exportBodies([{ id: 'cutter', name: 'Cutter', geometry: cutter }], 'stl').bytes).overlapping).toBe(0)
+  })
+
+  it('the app’s M8 at 0.15 mm clearance folds only on the cutter’s own rows', () => {
+    const params = { ...libraryRow('thread.hole').defaults, size: 'm8', clearanceMm: 0.15, lengthMm: 14 }
+    const document = createDocument()
+    const LOCAL = { origin: 'local' }
+    document.append({ id: 'block-1', op: 'primitive.cuboid', name: 'Cube 1', params: { size: [20, 20, 10], center: [0, 0, 5] } }, LOCAL)
+    document.append({ id: 'tool-1', op: 'thread.hole', name: 'Thread hole 1', params }, LOCAL)
+    document.append({ id: 'tool-2', op: 'transform.translate', name: 'Move 1', target: 'tool-1', params: { vector: [0, 0, 5] } }, LOCAL)
+    document.append(
+      { id: 'cut-1', op: 'boolean.subtract', name: 'Subtract 1', target: 'block-1', operands: ['tool-2'], consumes: ['block-1', 'tool-2'] },
+      LOCAL
+    )
+    const body = document.bodies().find((entry) => entry.id === 'cut-1')
+    const solid = exportSolidsOf(/** @type {any} */ (body?.geometry))[0].solid
+    const folds = foldsOf(exportBodies([{ id: 'cut', name: 'Cut', geometry: solid }], 'stl').bytes)
+    expect(folds.length).toBeGreaterThan(0)
+    const cutter = transforms.translate([0, 0, 5], /** @type {Geom3} */ (/** @type {any} */ (evaluateOp('thread.hole', params)).parts.hole))
+    const onCutter = cornerOf(cutter)
+    for (const { corners } of folds) expect(corners.every(onCutter), 'every corner of a folded pair is the cutter’s').toBe(true)
+  })
 })
 
 describe('closeLeftoverLoops — only a surface left open by a flat face changes', () => {

@@ -15,8 +15,8 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 147 now (Q16-Q165; Q94-Q165 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
-| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 22 | 72 min total | closes rows |
+| [2](#2-questions--answer-from-anywhere) | Questions | 148 now (Q16-Q166; Q94-Q166 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
+| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 23 | 75 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 7 | 48 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 12 + 7 | ~53 + 28 + 15 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 6 | a few minutes, days apart | closes rows |
@@ -85,6 +85,22 @@ All five answered 2026-11-17 (see **Answered**). New ones go here.
 The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in 7 groups (`### Q-group:`), each with the recommendation first. Each group offers **Accept all recommendations**.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q166 · Close core-096 with 16 thread cuts still drawing a slicer warning (core-100)?
+
+**Question:** `core-096` fixed the one thread cut whose CuraEngine "overlapping faces" warning came from the export repair (238 lines to 12). 16 of 83 test cuts still warn (that one with 12 lines), mostly because M4 to M8 thread rows are closer than Cura's 30 µm weld. Keep it closed, with the rest as a low-priority task that would draw small threads with fewer segments?
+
+**Background:** All cuts slice, and none logs "disconnected faces". The warning is in the engine log; whether Cura's window shows it is OWNER.md M29.
+
+**Options:**
+- **Keep it, `core-100` stays queued at low priority (Recommended).**
+- **Park `core-100`** unless M29 shows a visible warning or a print goes wrong.
+- **Explain more**
+- **Defer:** `core-100` stays queued.
+
+**If deferred:** `core-100` stays queued.
+
+**Answer:** question
 
 #### Q165 · Keep core-094 closed with some coarse-weld gear cuts still open (core-099)?
 
@@ -2544,6 +2560,16 @@ Each takes 1-5 minutes at this Mac or in a desktop browser. Any order.
 **Steps:** 1. Run `npm run build && npm run preview` in this repo (or use the deployed app once it is released) and connect your GitHub account. 2. Make a project named *Phone stand* with one cube, and **Share → Publish to a gist** (leave **Make it public** unticked). 3. Tap **Open on GitHub**. 4. Back in WarpCad, tap **Stop sharing** to delete the gist.
 
 **Pass if:** GitHub titles the gist `phone-stand.md`, not `README.md`; it holds `phone-stand.md` and `phone-stand.warpcad`; and `phone-stand.md` shows as a formatted page, not plain text.
+
+**Answer:** validation
+
+#### M29 · Does Cura's window warn about a small thread cut?
+
+`core-096` #1 · Mac · 3 min · filed 2026-12-02
+
+**Steps:** 1. Run WarpCad. Drag in a **Cube** and set its Size to 12, 12, 6 and its Position to 0, 0, 3. 2. Drag in a **Thread hole (cutter)**; set Size **M4**, Profile **Acme**, right hand, Length 8, Position 0, 0, 3. 3. Select the Cube, then the hole, and press **Subtract**. 4. **File ▾ → Export…** as STL. 5. Open the file in UltiMaker Cura, press **Slice**, and look for any warning on the model or in the message area; open **Preview** and scroll the layers through the thread.
+
+**Pass if:** Cura shows no warning and the layers through the thread look whole. In Other, quote any warning or describe any missing or odd layer.
 
 **Answer:** validation
 

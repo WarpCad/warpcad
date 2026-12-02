@@ -4112,3 +4112,14 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** planetary gear cuts left open edges in STL exports → `TODO/done/core-094-turned-gear-cuts-leave-open-edges.md` and the staged FIND table; three neck cases fixed → staged `src/core/kernel/flatFaces.js` (`spliceAtSharedCorner`, `cutSharedRuns`, `foldsNeighbour`); planetary 89.1,0,86.8 0/0/12 and 0,0,268.2 0/0/0 at exact/1 µm/10 µm → caller-supplied STL measurement, HEAD before and after, this session; sliced in CuraEngine with no warnings → caller-supplied CuraEngine 5.13.0 run, this session, no physical print
 **To Add:** none
+
+---
+
+## 2026-12-02T22:13:30Z — Re-run the thread-cut sliver cleanup after a cap closes (TODO/core-096)
+
+**Post:** A WarpCad thread cut that a slicer flagged for overlapping faces now logs 12 of those lines, down from 238 in CuraEngine 5.13. 16 of 83 test cuts still warn. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](https://github.com/WarpCad/warpcad)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** M4 square left rod 238 → 12 overlap lines in CuraEngine 5.13.0 → caller-supplied run this session on the 83 cuts; the cleanup ran before the cap closed → diff `src/core/kernel/watertight.js` (comment and the second `cleanFlatFaces` call); 16 of 83 still warn, causes pinned in `watertightThreadCut.spec.js` → caller-supplied run, this session; no cut logs disconnected faces → caller-supplied CuraEngine run, this session; Cura window and printing not checked → `TODO/OWNER.md` M29
+**To Add:** none

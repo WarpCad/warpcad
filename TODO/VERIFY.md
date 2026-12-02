@@ -59,6 +59,16 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### core-096 — thread-cut folds at a slicer's weld (2026-12-02 22:12)
+
+Driven in the built app (Chromium laptop): the M4 square left rod cut from a block exports STL, OBJ and glTF with no
+open edge at exact corners, and CuraEngine 5.13.0 logs the expected 12 overlap lines and no disconnected faces. Only
+what Cura's own window shows a person is left.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | Whether Cura's window shows the overlapping-faces warning, and whether the layers through the thread look whole | Owner | → `TODO/OWNER.md` M29. |
+
 ### core-094 — Turned gear cuts export closed (2026-12-02 20:37)
 
 The seven table cuts were exported and sliced with CuraEngine 5.13.0: exit 0, no mesh warning. Part of the finding's bar

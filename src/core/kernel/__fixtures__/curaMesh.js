@@ -30,8 +30,10 @@ const MELD = 30
  * What CuraEngine would report about a binary STL as it loads it.
  *
  * @param {Uint8Array} bytes
- * @returns {{ faces: number, dropped: number, overlapping: number, disconnected: number }}
+ * @returns {{ faces: number, dropped: number, overlapping: number, disconnected: number, folds: { side: number[][], triangles: number[] }[] }}
  *   `overlapping` and `disconnected` count Cura's debug lines (a pair is reported from both sides).
+ *   `folds` names each overlapping line (`TODO/FIND-core-096`): the side, as Cura melded its two
+ *   corners (in micrometres), and the two triangles, by their index in the file.
  */
 export function curaMeshCheck(bytes) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
@@ -71,6 +73,8 @@ export function curaMeshCheck(bytes) {
   }
   /** @type {number[][]} */
   const faces = []
+  /** @type {number[]} Per face, its triangle's index in the file. */
+  const source = []
   for (let triangle = 0; triangle < count; triangle += 1) {
     const base = 84 + 50 * triangle + 12
     /** @type {number[]} */
@@ -81,6 +85,7 @@ export function curaMeshCheck(bytes) {
     if (corners[0] === corners[1] || corners[1] === corners[2] || corners[0] === corners[2]) continue
     for (const index of corners) connected[index].push(faces.length)
     faces.push(corners)
+    source.push(triangle)
   }
 
   /** @param {number[]} a @param {number[]} b */
@@ -91,6 +96,8 @@ export function curaMeshCheck(bytes) {
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
   let overlapping = 0
   let disconnected = 0
+  /** @type {{ side: number[][], triangles: number[] }[]} */
+  const folds = []
   /** @param {number} i0 @param {number} i1 @param {number} self @param {number} third */
   const side = (i0, i1, self, third) => {
     const candidates = connected[i0].filter((face) => face !== self && faces[face].includes(i1))
@@ -109,7 +116,10 @@ export function curaMeshCheck(bytes) {
       const n1 = cross(v0, sub(vertices[other], vertices[i0]))
       let angle = Math.atan2(dot(n, cross(n0, n1)), dot(n0, n1))
       if (angle < 0) angle += 2 * Math.PI
-      if (angle === 0) overlapping += 1
+      if (angle === 0) {
+        overlapping += 1
+        folds.push({ side: [vertices[i0], vertices[i1]], triangles: [source[self], source[face]] })
+      }
     }
   }
   for (let face = 0; face < faces.length; face += 1) {
@@ -118,5 +128,5 @@ export function curaMeshCheck(bytes) {
     side(b, c, face, a)
     side(c, a, face, b)
   }
-  return { faces: faces.length, dropped: count - faces.length, overlapping, disconnected }
+  return { faces: faces.length, dropped: count - faces.length, overlapping, disconnected, folds }
 }

@@ -157,11 +157,23 @@
  * sheet, comes back as it was. All 80 settings and the three app cuts read 0 open edges; the whole
  * sweep is `bench/thread-cut-sweep.mjs`.
  *
- * Two things it leaves. Welded coarser than the file's corners, at 1 µm or 10 µm, 35 of the 80
- * settings still fold a few sides (most never touched by this pass, the `FIND-core-090` class);
- * and on the M4 square rod one side of the file has four triangles, where a wall triangle the
- * T-junction pass gave a cap corner is a bent quad that the serializer splits along its first
- * diagonal, flat onto the cap. Both are in the spec (`watertightThreadCut.spec.js`).
+ * Welded coarser than the file's corners, at 1 µm or 10 µm, 26 of the 80 settings still fold a few
+ * sides (`bench/thread-cut-sweep.mjs`, 2026-12-02). Most were never touched by this pass: they are
+ * the `FIND-core-090` class.
+ *
+ * ### Strips a slicer folds on a thread cut (`TODO/FIND-core-096`)
+ *
+ * The sliver cleanup ({@link cleanFlatFaces}) runs before {@link closeLeftoverLoops}, and it gives
+ * up on a surface that is still open. So on a cut that last pass closed, the caps kept their sweep
+ * strips. The M4 square rod logged 238 *Overlapping faces* lines in CuraEngine; it also had one
+ * side of the file shared by four triangles and 6 triangles with no area. The cleanup now runs
+ * again once that pass has closed the surface: 12 lines, 0 and 0. A surface that pass left alone
+ * is not touched again, so the equivalence bench is byte-identical.
+ *
+ * Most thread cuts that still log the warning do so because of the thread itself, not the cut. A
+ * thread has 48 rings a turn, so its rows are a pitch / 48 apart along Z: under Cura's 30 µm weld
+ * for M4, M6 and M8. The cutter exported alone logs it too, and this repair cannot reach it
+ * without moving the thread's own corners.
  *
  * The result of this pass is for **serialization only**. Inserting a vertex into an
  * edge can leave a polygon a hair non-convex, so it must not be fed back into a boolean
@@ -354,7 +366,15 @@ export function makeWatertight(solid) {
 
   // What a boolean's own sweep left open on a flat face, which no pass above can see
   // (`TODO/FIND-core-091`): it does nothing to a surface that is already closed.
-  inserted += closeLeftoverLoops(polygons, ids, cornerCount, tolerance)
+  const closed = closeLeftoverLoops(polygons, ids, cornerCount, tolerance)
+  inserted += closed
+  // The sliver cleanup above gives up on a surface that is still open, so the caps of a cut this
+  // last pass closed keep their sweep strips (`TODO/FIND-core-096`): it runs again on the closed
+  // surface. A surface that pass left alone is not touched again.
+  if (closed > 0) {
+    const again = cleanFlatFaces(polygons, ids, cornerCount, box.faces, tolerance)
+    if (again > 0) inserted += again + splitAtRepeatedCorners(polygons, ids) + releasePinchedEdges(polygons, ids, cornerCount, tolerance)
+  }
 
   // `inserted` also counts corners fused, faces dropped and loops split: the polygons changed.
   if (inserted === 0) return solid

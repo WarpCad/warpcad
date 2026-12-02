@@ -37,6 +37,10 @@ Again on 2026-12-02 (`ui-166`, which changes only the Shared view and the export
 `webkit-laptop`, pair chromium-tablet + webkit-laptop, 65 ms against "less than 50" (10 ms idle noise); also the one red
 test in the stored run taken before the change. Alone with `--workers=1`, three repeats: 10, 10 and 10 ms.
 
+Again on 2026-12-02 (`core-096`, which changes only the export repair): **click** reading on `webkit-laptop`, pair
+chromium-tablet + webkit-laptop, 78 ms against "less than 50" (10 ms idle noise), load average about 22 shortly after.
+Alone with `--workers=1`, three repeats: 10, 9 and 12 ms.
+
 ## Affected files
 
 - `e2e/import-3mf.e2e.js:375-440`

@@ -5,8 +5,16 @@ kind: finding
 priority: medium
 model: opus
 depends: [core-091]
-status: open
+status: done
 ---
+
+**What shipped (2026-12-02):** one of the 16 warning files had a cause the repair could reach. The flat-face cleanup now
+runs again after `closeLeftoverLoops` closes a surface, so the M4 square left rod goes from 238 CuraEngine lines to 12,
+and its four-triangle side and 6 zero-area triangles are gone. No quad rotation was needed, and the equivalence bench is
+byte-identical. The other 15 files are unchanged, each with a cause pinned in `watertightThreadCut.spec.js`: 13 sweep
+settings and the app's M8 fold on the cutter's own rows (48 rings a turn puts them under Cura's 30 µm weld), the M6
+buttress left hole mostly on one cap strip the boolean leaves, and the M4 square rod's last 12 lines on another. The M4
+buttress rod's 4.9 µm box difference is a zero-width spike and stays. Follow-up: `core-100`.
 
 ## Problem
 

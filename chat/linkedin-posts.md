@@ -6002,3 +6002,19 @@ All seven exported cuts sliced in CuraEngine 5.13.0 with no disconnected or over
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** boolean cuts left open edges in exported STLs → `TODO/done/core-094-turned-gear-cuts-leave-open-edges.md`; three neck cases → staged `src/core/kernel/flatFaces.js` (`spliceAtSharedCorner`, `cutSharedRuns`, `foldsNeighbour`); planetary 4/41/366 → 0/0/12 and 0/0/402 → 0/0/0 at exact/1 µm/10 µm → caller-supplied STL measurement, HEAD before and after, this session; bounding boxes identical, volume within 1e-5 → same caller-supplied run; seven cuts sliced in CuraEngine 5.13.0 with no warnings → caller-supplied run, this session; not printed → `TODO/FIND-core-099-flank-corner-pairs-open-at-a-coarse-weld.md`
 **To Add:** photo of a printed planetary set, once printed
+
+---
+
+## 2026-12-02T22:13:30Z — Re-run the thread-cut sliver cleanup after a cap closes (TODO/core-096)
+
+WarpCad cuts holes and threads out of solids, then exports the result as an STL for a slicer. One M4 square rod cut loaded in CuraEngine 5.13 with 238 "overlapping faces" warnings. The sliver cleanup in the export repair ran before the cut's last open cap closed, so the strips left on that cap stayed.
+
+The cleanup now runs again once the cap is closed. The same cut logs 12 lines, and its four-triangle side and six zero-area triangles are gone. No cut in the 83-case sweep logs disconnected faces. Sixteen of the 83 still warn, most because thread rows at M4 to M8 sit under the slicer's 30 µm weld. That is a separate, low-priority task.
+
+I have not checked whether Cura's own window shows the warning, or printed any of these parts. Built with Claude Code, reviewed by me.
+
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 238 → 12 lines, four-triangle side and 6 zero-area triangles gone → caller-supplied CuraEngine 5.13.0 run and STL check, this session; cleanup ran before the cap closed → diff `src/core/kernel/watertight.js`; no disconnected faces, 16 of 83 still warn → caller-supplied run, this session; 30 µm weld and thread rows at pitch/48 → `TODO/FIND-core-100-small-threads-fold-at-a-slicers-weld.md`
+**To Add:** none

@@ -10,6 +10,10 @@
  * - `stl`: open edges in the written binary STL (exactly two faces per side, opposite ways) with
  *   corners compared bit for bit / welded at 1 µm / welded at 10 µm;
  * - `flat`: triangles in the STL with no area;
+ * - `cura`: the lines CuraEngine's load check would log as *Overlapping faces*
+ *   (`__fixtures__/curaMesh.js`; a pair counts from both sides, and the real CuraEngine folds
+ *   repeated lines into one, so it logs fewer). The weld columns do not predict it: Cura joins at
+ *   30 µm, unevenly by hash cell (`TODO/FIND-core-096`);
  * - `box`: whether the repaired solid's bounding box is the kernel cut's, bit for bit;
  * - `volume`: the repaired solid's volume against the block's less the cutter's inside it, read
  *   from the cutter's own volume (its section is the same all the way along), not from the
@@ -27,6 +31,7 @@
 import modeling from '@jscad/modeling'
 
 import { exportBodies } from '../src/core/export.js'
+import { curaMeshCheck } from '../src/core/kernel/__fixtures__/curaMesh.js'
 import { evaluateOp } from '../src/core/kernel/index.js'
 import { makeWatertight, openEdgesOf } from '../src/core/kernel/watertight.js'
 
@@ -101,6 +106,7 @@ function flatTriangles(triangles) {
 
 let failures = 0
 let repairMs = 0
+let folding = 0
 for (const op of ['thread.hole', 'thread.rod']) {
   for (const [size, d] of SIZES) {
     for (const profile of ['iso', 'acme', 'square', 'buttress']) {
@@ -114,7 +120,10 @@ for (const op of ['thread.hole', 'thread.rod']) {
         const elapsed = performance.now() - started
         repairMs += elapsed
         const open = openEdgesOf(repaired).openEdges
-        const triangles = trianglesOf(exportBodies([{ id: 'cut', name: 'Cut', geometry: cut }], 'stl').bytes)
+        const bytes = exportBodies([{ id: 'cut', name: 'Cut', geometry: cut }], 'stl').bytes
+        const triangles = trianglesOf(bytes)
+        const cura = curaMeshCheck(bytes).overlapping
+        if (cura > 0) folding += 1
         const box = JSON.stringify(measurements.measureBoundingBox(repaired)) === JSON.stringify(measurements.measureBoundingBox(cut))
         const expected = (2 * d + 4) ** 2 * height - (measurements.measureVolume(cutter) * height) / (2 * d)
         const volume = measurements.measureVolume(repaired) / expected - 1
@@ -122,12 +131,14 @@ for (const op of ['thread.hole', 'thread.rod']) {
         console.log(
           `${`${op} ${size} ${profile} ${hand}`.padEnd(30)} open ${String(open).padStart(2)}` +
             `  stl ${[0, 1e-3, 1e-2].map((weld) => openAt(triangles, weld)).join('/').padEnd(11)}` +
-            `  flat ${flatTriangles(triangles)}  box ${box ? 'same' : 'MOVED'}` +
+            `  flat ${flatTriangles(triangles)}  cura ${String(cura).padStart(3)}  box ${box ? 'same' : 'MOVED'}` +
             `  volume ${volume >= 0 ? '+' : ''}${volume.toExponential(1)}  ${elapsed.toFixed(0)} ms`
         )
       }
     }
   }
 }
-console.log(`\n${failures === 0 ? 'CLOSED' : `${failures} OPEN`} — 80 settings, repair ${(repairMs / 1000).toFixed(1)} s in all.`)
+console.log(
+  `\n${failures === 0 ? 'CLOSED' : `${failures} OPEN`} — 80 settings, ${folding} folding in Cura's check, repair ${(repairMs / 1000).toFixed(1)} s in all.`
+)
 process.exitCode = failures === 0 ? 0 : 1
