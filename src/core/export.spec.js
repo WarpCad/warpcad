@@ -1307,3 +1307,120 @@ describe('exportBodies — a merged or cut gear set is still closed (core-089)',
     expect(solidsForExport([body('Two cubes', merged)]).map((entry) => entry.name)).toEqual(['Two cubes'])
   })
 })
+
+// ---------------------------------------------------------------------------
+// TODO/FIND-core-094: a turned or tilted gear with a hole cut through it still exports closed.
+// ---------------------------------------------------------------------------
+
+/**
+ * Open edges as a reader that welds corners **by distance** sees them: each corner joins the first
+ * corner already seen within `weldMm` of it (first seen wins), or starts a new one. `weldMm` 0
+ * compares corners bit for bit. An edge is open unless exactly two triangles use it, once each way.
+ *
+ * Unlike {@link openEdgesWelded}, no grid is involved, so two corners a hair apart across a grid
+ * line still weld, and a chain of corners each within `weldMm` of the next does not collapse.
+ *
+ * @param {number[][][]} triangles
+ * @param {number} weldMm
+ * @returns {number}
+ */
+function openEdgesByDistance(triangles, weldMm) {
+  if (weldMm === 0) return openEdgesExact(triangles)
+  /** @type {number[][]} */
+  const corners = []
+  /** @type {Map<string, number[]>} Grid cell of side `weldMm` → corner ids in it. */
+  const cells = new Map()
+  /** @param {number[]} vertex @returns {number} */
+  const idOf = (vertex) => {
+    const cell = vertex.map((value) => Math.floor(value / weldMm))
+    let found = -1
+    for (let dx = -1; dx <= 1; dx += 1) {
+      for (let dy = -1; dy <= 1; dy += 1) {
+        for (let dz = -1; dz <= 1; dz += 1) {
+          for (const id of cells.get(`${cell[0] + dx},${cell[1] + dy},${cell[2] + dz}`) ?? []) {
+            const there = corners[id]
+            const near = Math.hypot(there[0] - vertex[0], there[1] - vertex[1], there[2] - vertex[2]) <= weldMm
+            if (near && (found === -1 || id < found)) found = id
+          }
+        }
+      }
+    }
+    if (found !== -1) return found
+    corners.push(vertex)
+    const key = cell.join(',')
+    cells.set(key, [...(cells.get(key) ?? []), corners.length - 1])
+    return corners.length - 1
+  }
+  /** @type {Map<string, { uses: number, net: number }>} */
+  const edges = new Map()
+  for (const triangle of triangles) {
+    const ids = triangle.map(idOf)
+    for (let index = 0; index < 3; index += 1) {
+      const from = ids[index]
+      const to = ids[(index + 1) % 3]
+      if (from === to) continue
+      const forward = from < to
+      const edge = forward ? `${from}|${to}` : `${to}|${from}`
+      const entry = edges.get(edge) ?? { uses: 0, net: 0 }
+      entry.uses += 1
+      entry.net += forward ? 1 : -1
+      edges.set(edge, entry)
+    }
+  }
+  let open = 0
+  for (const { uses, net } of edges.values()) if (uses !== 2 || net !== 0) open += 1
+  return open
+}
+
+describe('exportBodies — a turned or tilted gear with a hole through it is still closed (core-094)', () => {
+  /** Where every gear here is dropped, as `core-089`'s block drops its sets. */
+  const DROP = /** @type {[number, number, number]} */ ([37.3, -12.9, 4])
+
+  // The finding's table, measured on the STL bytes at `core-090` (open edges bit for bit / welded
+  // by distance at 1 µm / at 10 µm). `core-091`, which shipped after that measurement, had already
+  // closed the bevel row and brought the first planetary row to 4 / 41 / 366.
+  //
+  // Closed by core-094: both planetary rows. A cap's pinch split one hole into several through
+  // shared corners, the old hole cut crossed a small hole, and the whole cap kept its sweep strips;
+  // a 0.19 µm strip the serializer's snap then dropped was the 4 sides open bit for bit.
+  //
+  // Still open, and the count asserted so a change either way shows: two corners of the file 1.6
+  // to 9.8 µm apart (0.6 µm on the spur) where the boolean split the edge between two facets of a
+  // tooth's flank. A reader that welds them flattens the needle triangles between them, so a side
+  // reads four times walked. `flatFaces.js` refuses that collapse both ways: one way lays a facet
+  // flat on its neighbour, and the other moves a corner of a third face being rebuilt.
+  for (const [op, angles, offset, before, now] of /** @type {const} */ ([
+    ['gear.bevel', [0, 0, 144.3], [0.7, 1.03], '12 / 12 / 12', '0 / 0 / 0'],
+    ['gear.planetary', [89.1, 0, 86.8], [2.41, -2.25], '7 / 44 / 369', '0 / 0 / 12'],
+    ['gear.planetary', [0, 0, 268.2], [2.38, 1.98], '0 / 0 / 402', '0 / 0 / 0'],
+    ['gear.worm', [0, 0, 212.6], [-4.36, -3.02], '0 / 2 / 18', '0 / 2 / 18'],
+    ['gear.spur', [86.2, 0, 137.9], [-0.33, -1.77], '0 / 4 / 4', '0 / 4 / 4'],
+    ['gear.wormWheel', [65.8, 0, 5.3], [-2.83, 2.37], '0 / 0 / 6', '0 / 0 / 6'],
+    ['gear.wormPair', [83.8, 0, 282.5], [4.66, -0.2], '0 / 0 / 6', '0 / 0 / 6'],
+  ])) {
+    it(`${op} turned by ${angles.join(', ')}° and cut by a Ø2 mm hole reads ${now} (was ${before})`, () => {
+      const cut = /** @type {any} */ (evaluate([
+        { id: 'g', op, params: { ...libraryRow(op).defaults } },
+        { id: 'g-turn', op: 'transform.rotate', target: 'g', params: { angles: [...angles] } },
+        { id: 'g-drop', op: 'transform.translate', target: 'g-turn', params: { vector: DROP } },
+        { id: 'tool', op: 'primitive.cylinder', params: { diameter: 2, height: 200, center: [DROP[0] + offset[0], DROP[1] + offset[1], DROP[2]] } },
+        { id: 'cut', op: 'boolean.subtract', target: 'g-drop', operands: ['tool'] },
+      ]).byId.get('cut'))
+      const triangles = parseBinaryStl(exportBodies([body('Cut', cut)], 'stl').bytes).triangles
+      expect(
+        [0, 1e-3, 1e-2].map((weldMm) => openEdgesByDistance(triangles, weldMm)).join(' / '),
+        'open edges bit for bit / welded at 1 µm / at 10 µm'
+      ).toBe(now)
+      expect(signedVolume(triangles) / volumeOf(cut)).toBeCloseTo(1, 4)
+      for (const { solid } of solidsForExport([body('Cut', cut)])) {
+        const repaired = makeWatertight(solid)
+        expect(measurements.measureBoundingBox(repaired)).toEqual(measurements.measureBoundingBox(solid))
+        // Within the 1e-5 budget `flatFaces.js` allows a collapse (`watertightThreadCut.spec.js`
+        // holds thread cuts to the same). The planetary rows use most of it: 7.0e-6 and 9.6e-6,
+        // where the cleanup closes gaps under the sliver radius between a planet's teeth and the
+        // ring's (the tilted row moved 8.9e-6 before core-094). The others move under 1.5e-6.
+        expect(Math.abs(measurements.measureVolume(repaired) / measurements.measureVolume(solid) - 1)).toBeLessThan(1e-5)
+      }
+    })
+  }
+})

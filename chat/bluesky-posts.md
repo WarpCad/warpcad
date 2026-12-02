@@ -4101,3 +4101,14 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** Export STL button opens a sheet with parts, resolution (Print default) and file choices → diff: `src/components/layout/SharedExportSheet.vue`, `SharedView.vue`; export reads the shared model, not the visitor's project → diff: `src/stores/sharedExport.js`, `src/stores/share.js`; TODO/ui-166 Interaction model; typecheck passed and unit 11316/11316 (test output, 2026-12-02); e2e pair run 1490 passed, 1 failed (testing-048 on webkit-laptop, `TODO/FIND-testing-048-...md`); not tested on a real iPhone → `TODO/VERIFY.md` ui-166 row, `TODO/OWNER.md` I22
 **To Add:** none
+
+---
+
+## 2026-12-02T20:35:52Z — Planetary gear neck cases close open STL edges (TODO/core-094)
+
+**Post:** WarpCad's planetary gear cuts left open edges in STL exports. The fix handles three neck cases. One planetary placement now has zero open edges at every weld tested; the other has 12 at 10 µm. Sliced in CuraEngine, no warnings. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** planetary gear cuts left open edges in STL exports → `TODO/done/core-094-turned-gear-cuts-leave-open-edges.md` and the staged FIND table; three neck cases fixed → staged `src/core/kernel/flatFaces.js` (`spliceAtSharedCorner`, `cutSharedRuns`, `foldsNeighbour`); planetary 89.1,0,86.8 0/0/12 and 0,0,268.2 0/0/0 at exact/1 µm/10 µm → caller-supplied STL measurement, HEAD before and after, this session; sliced in CuraEngine with no warnings → caller-supplied CuraEngine 5.13.0 run, this session, no physical print
+**To Add:** none

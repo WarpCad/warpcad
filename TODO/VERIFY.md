@@ -59,6 +59,15 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### core-094 — Turned gear cuts export closed (2026-12-02 20:37)
+
+The seven table cuts were exported and sliced with CuraEngine 5.13.0: exit 0, no mesh warning. Part of the finding's bar
+was not met and is filed as `core-099`.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | Accept `core-094` as closed with the remaining coarse-weld rows moved to `core-099` | Owner | → `TODO/OWNER.md` Q165. |
+
 ### ui-166 — Export STLs from the shared view (2026-12-02 19:16)
 
 The sheet was driven on all three engines at phone, tablet, laptop and a short landscape screen, and one file was

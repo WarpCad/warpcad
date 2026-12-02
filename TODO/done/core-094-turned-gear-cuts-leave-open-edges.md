@@ -5,8 +5,17 @@ kind: finding
 priority: medium
 model: opus
 depends: [core-090]
-status: open
+status: done
 ---
+
+**Shipped 2026-12-02, short of the Testing bar.** Both planetary rows had three defects at necks where a planet's tooth
+comes within the sliver radius of the ring's, all fixed in `flatFaces.js`: a hole cut crossed a pinched hole
+(`spliceAtSharedCorner`), two walls stacked their sides (`foldsNeighbour`), and two walls lay on each other
+(`cutSharedRuns`). `gear.planetary` 0, 0, 268.2 now reads 0 / 0 / 0 and the tilted row 0 / 0 / 12. The bevel row had
+already been closed by `core-091`. The worm, spur, worm wheel and worm pair rows are unchanged; the spec asserts their
+counts and they are filed as `core-099`. Boxes are bit-identical; volume is within 1e-5 (planetary 7.0e-6 and 9.6e-6).
+The watertight bench is byte-identical, and four thread-cut sweep settings read better at coarse welds, none worse.
+CuraEngine 5.13.0 sliced all seven files with no mesh warning.
 
 ## Problem
 

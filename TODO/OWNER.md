@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 146 now (Q16-Q164; Q94-Q164 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 147 now (Q16-Q165; Q94-Q165 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 22 | 72 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 7 | 48 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 12 + 7 | ~53 + 28 + 15 min | Gate 1 follow-ups, file types, Live MCP |
@@ -85,6 +85,22 @@ All five answered 2026-11-17 (see **Answered**). New ones go here.
 The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in 7 groups (`### Q-group:`), each with the recommendation first. Each group offers **Accept all recommendations**.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q165 · Keep core-094 closed with some coarse-weld gear cuts still open (core-099)?
+
+**Question:** `core-094` fixed the planetary gear rows, but four other turned gear cuts and one planetary count still read open edges when a reader welds corners within 1 to 10 µm. Keep it closed with the rest as a low-priority task?
+
+**Background:** All seven exports slice in CuraEngine 5.13.0 with no mesh warning. Closing the rest means redesigning the repair's collapse rules (size L); two simpler attempts made things worse.
+
+**Options:**
+- **Keep it, `core-099` stays queued at low priority (Recommended).**
+- **Park `core-099`** until someone sees a warning or a bad print.
+- **Explain more**
+- **Defer:** `core-099` stays queued.
+
+**If deferred:** `core-099` stays queued.
+
+**Answer:** question
 
 #### Q164 · Keep how the shared view's Export STL sheet names and remembers things (ui-166)?
 

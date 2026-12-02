@@ -92,6 +92,20 @@
  * reaching over the hole. `watertight.js`'s `closeLeftoverLoops` runs after this pass, on whatever
  * is still open, and uses {@link triangulateFace} for the pieces it fills or carves.
  *
+ * ## Two parts of a set within the radius (`TODO/FIND-core-094`)
+ *
+ * A Subtract through a planetary set makes one solid of all its parts, and where a planet's tooth
+ * comes within {@link SLIVER_RADIUS} of the ring's, one cap is one face, narrowed to a neck there.
+ * Three things went wrong at those necks, each now handled where it happens:
+ *
+ * - The pinch split a hole into several that share a corner, and the hole cut ran across one of
+ *   them, so the cap failed to triangulate and kept its strips (`bridgeHoles` now joins a hole at
+ *   a corner it shares with the ring).
+ * - Pinched at both caps, the planet's wall and the ring's had one side down their height between
+ *   them, walked four times (`foldsNeighbour` refuses a move that stacks two walls' sides).
+ * - Two walls facing each other ended up lying on each other with three corners shared, which the
+ *   serializer split onto one diagonal (`cutSharedRuns` cuts the shared triangle out of both).
+ *
  * @module core/kernel/flatFaces
  */
 
@@ -611,6 +625,10 @@ function cleanOnce(polygons, ids, cornerCount, boxFaces, tolerance, excluded) {
     const move = new Map([[drop, keep]])
     /** @type {Map<string, number[]>} */
     const shapes = new Map()
+    /** @type {Set<string>} Shapes of the pairs the commit removes as folds. */
+    const twins = new Set()
+    /** @type {{ shape: string, after: number[], moved: boolean }[]} */
+    const outside = []
     /** @type {Set<number>} */
     const seen = new Set()
     for (const source of [drop, keep, ...(absorbed.get(drop) ?? []), ...(absorbed.get(keep) ?? [])]) {
@@ -618,14 +636,41 @@ function cleanOnce(polygons, ids, cornerCount, boxFaces, tolerance, excluded) {
         const index = users[slot]
         if (faceOf[index] !== -1 || seen.has(index)) continue
         seen.add(index)
-        const after = collapse(collapse(trimmed.get(index) ?? ids[index], mergedInto), move)
+        const before = collapse(trimmed.get(index) ?? ids[index], mergedInto)
+        const after = collapse(before, move)
         if (after.length < 3) continue
         const shape = after.slice().sort((left, right) => left - right).join(',')
         const twin = shapes.get(shape)
         // The same corners walked the other way is a zero-volume fold the move closes, which
         // the commit removes, both polygons; the same way round is a fold it would make.
         if (twin !== undefined && !reverses(twin, after)) return true
+        if (twin !== undefined) twins.add(shape)
         shapes.set(shape, after)
+        outside.push({ shape, after, moved: before.includes(drop) })
+      }
+    }
+    // A side the move gives `keep` that a polygon not moved already walks the same way
+    // (`TODO/FIND-core-094`): two walls that each had a side of their own now stack on one, and
+    // once a pinch at the other end has moved too, four faces meet there. Measured on a planetary set
+    // cut by a 2 mm hole: a planet's tooth within the sliver radius of the ring's, pinched at both
+    // caps, left the 8 mm side down the planet's wall and the ring's one side of four triangles.
+    // A sliver's own collapse joins sides walked opposite ways, which this lets through.
+    /** @type {Set<number>} Directed sides at `keep`, `from * cornerCount + to`, of polygons not moved. */
+    const walkedAtKeep = new Set()
+    for (const { shape, after, moved } of outside) {
+      if (moved || twins.has(shape)) continue
+      for (let at = 0; at < after.length; at += 1) {
+        const from = after[at]
+        const to = after[(at + 1) % after.length]
+        if (from === keep || to === keep) walkedAtKeep.add(from * cornerCount + to)
+      }
+    }
+    for (const { shape, after, moved } of outside) {
+      if (!moved || twins.has(shape)) continue
+      for (let at = 0; at < after.length; at += 1) {
+        const from = after[at]
+        const to = after[(at + 1) % after.length]
+        if ((from === keep || to === keep) && walkedAtKeep.has(from * cornerCount + to)) return true
       }
     }
     for (const source of [drop, ...(absorbed.get(drop) ?? [])]) {
@@ -776,6 +821,8 @@ function cleanOnce(polygons, ids, cornerCount, boxFaces, tolerance, excluded) {
       collapsedShapes.set(shape, at)
     }
   }
+  // Two that walk back along two sides of each other in a row share a triangle of no volume.
+  changed += cutSharedRuns(keptPolygons, keptIds, collapsedAt, gone, (vertex) => facesAt(vertex) !== 0)
   if (gone.includes(1)) {
     let write = 0
     for (let at = 0; at < keptPolygons.length; at += 1) {
@@ -839,6 +886,84 @@ function reverses(first, second) {
     if (first[at] !== second[(start - at + second.length) % second.length]) return false
   }
   return true
+}
+
+/**
+ * Cut the triangle two polygons share out of both, wherever a collapse left one walking
+ * `x → y → z` and the other `z → y → x` (`TODO/FIND-core-094`). Mutates the arrays in place;
+ * a polygon left with fewer than three corners is marked in `gone`.
+ *
+ * ## Why
+ *
+ * Two walls facing each other across a gap thinner than {@link SLIVER_RADIUS} have their corners
+ * collapsed together where the caps are cleaned. When every corner meets, the two are twins walked
+ * opposite ways, and the commit drops both. When only some do, they are left lying on each other:
+ * measured on a planetary set turned by 89.1, 0, 86.8° and cut by a 2 mm hole, a planet's tooth
+ * flank and the ring's, 12.8 micrometres apart at the fourth corner, shared three. The serializer
+ * cuts each quad along its first diagonal, the same side for both, and that side carried four
+ * triangles in the file.
+ *
+ * ## What it does
+ *
+ * Taking `y` out of both removes triangle `x, y, z` from one and `z, y, x` from the other, which
+ * cancel: the sides `x–y` and `y–z` lose one walk each way, and `x–z` gains one each way. No corner
+ * moves, every side keeps its balance, and the volume changes only by the two triangles'
+ * difference, a weld at most. A polygon that is then two corners was the shared triangle itself. It
+ * repeats until no pair is left, so two polygons that share all their corners end up both gone, as
+ * twins do. A `y` that `pinned` holds (a vertex on the bounding box) stays.
+ *
+ * @param {{ vertices: Vec3[] }[]} polygons
+ * @param {number[][]} ids Per polygon, its corner ids.
+ * @param {number[]} candidates Indices into `polygons` a collapse touched.
+ * @param {Uint8Array} gone Per polygon, 1 once dropped.
+ * @param {(vertex: Vec3) => boolean} pinned
+ * @returns {number} How many polygons changed.
+ */
+function cutSharedRuns(polygons, ids, candidates, gone, pinned) {
+  let changed = 0
+  for (let round = 0; round < candidates.length; round += 1) {
+    /** @type {Map<string, number>} `x,y,z` → the polygon walking those three corners in a row. */
+    const runs = new Map()
+    for (const at of candidates) {
+      if (gone[at] === 1) continue
+      const polygonIds = ids[at]
+      for (let corner = 0; corner < polygonIds.length; corner += 1) {
+        runs.set(`${polygonIds[corner]},${polygonIds[(corner + 1) % polygonIds.length]},${polygonIds[(corner + 2) % polygonIds.length]}`, at)
+      }
+    }
+    let cut = false
+    for (const at of candidates) {
+      if (gone[at] === 1) continue
+      const polygonIds = ids[at]
+      for (let corner = 0; corner < polygonIds.length && !cut; corner += 1) {
+        const x = polygonIds[corner]
+        const middle = (corner + 1) % polygonIds.length
+        const y = polygonIds[middle]
+        const z = polygonIds[(corner + 2) % polygonIds.length]
+        const other = runs.get(`${z},${y},${x}`)
+        if (other === undefined || other === at || gone[other] === 1) continue
+        const otherIds = ids[other]
+        const otherMiddle = (otherIds.indexOf(z) + 1) % otherIds.length
+        if (pinned(polygons[at].vertices[middle]) || pinned(polygons[other].vertices[otherMiddle])) continue
+        for (const [index, where] of /** @type {[number, number][]} */ ([
+          [at, middle],
+          [other, otherMiddle],
+        ])) {
+          const vertices = polygons[index].vertices.slice()
+          vertices.splice(where, 1)
+          polygons[index] = { vertices }
+          ids[index] = ids[index].slice()
+          ids[index].splice(where, 1)
+          if (vertices.length < 3) gone[index] = 1
+        }
+        changed += 2
+        cut = true
+      }
+      if (cut) break
+    }
+    if (!cut) break
+  }
+  return changed
 }
 
 /**
@@ -1236,6 +1361,15 @@ function segmentsTouch(a, b, c, d, us, vs) {
  * Join every hole to the outer loop with a two-way cut, earcut style: the hole's rightmost
  * corner to the nearest outer corner it can see.
  *
+ * A hole that already shares a corner with the ring (the outer loop, or a hole joined before it)
+ * is joined there instead, with no cut (`TODO/FIND-core-094`). {@link cleanFlatFaces}'s pinch makes
+ * such holes: a neck in one hole, two corners of it within the sliver radius, splits it into two
+ * loops through one corner. Measured on a planetary set cut by a 2 mm hole: one 2,514-corner hole in
+ * a cap pinched into it and six 33-corner ones, each touching it at one corner. A cut from a small
+ * hole's rightmost corner went to that shared corner, its nearest visible one, straight across the
+ * small hole; the ring crossed itself, ear clipping found no ear, and the whole cap kept its sweep
+ * strips (a 0.19 micrometre strip there the serializer's snap then dropped, leaving 4 open sides).
+ *
  * @param {number[]} outer @param {number[][]} holes @param {number[]} us @param {number[]} vs
  * @param {(a: number, b: number) => boolean} forbidden
  * @returns {number[] | null}
@@ -1250,6 +1384,11 @@ function bridgeHoles(outer, holes, us, vs, forbidden) {
   pending.sort((left, right) => us[right.hole[right.at]] - us[left.hole[left.at]])
   for (let which = 0; which < pending.length; which += 1) {
     const { hole, at } = pending[which]
+    const touching = spliceAtSharedCorner(ring, hole, us, vs)
+    if (touching !== null) {
+      ring = touching
+      continue
+    }
     const m = hole[at]
     const order = ring.map((_, index) => index)
     order.sort((left, right) => Math.hypot(us[ring[left]] - us[m], vs[ring[left]] - vs[m]) - Math.hypot(us[ring[right]] - us[m], vs[ring[right]] - vs[m]))
@@ -1270,6 +1409,34 @@ function bridgeHoles(outer, holes, us, vs, forbidden) {
     ring = [...ring.slice(0, chosen + 1), ...walk, ring[chosen], ...ring.slice(chosen + 1)]
   }
   return ring
+}
+
+/**
+ * `ring` with `hole` walked in at a corner the two share, or `null` if they share none where the
+ * hole fits: at the ring's copy `p` of that corner, between its sides `a → p → b`, both of the
+ * hole's sides at the corner must leave `p` into the face. The ring then walks `a → p`, all the way
+ * round the hole back to `p`, then `p → b`, so it visits `p` twice and adds no side; ear clipping
+ * already takes a corner visited twice (a cut's two ends).
+ *
+ * @param {number[]} ring @param {number[]} hole Point indices; the hole clockwise.
+ * @param {number[]} us @param {number[]} vs
+ * @returns {number[] | null}
+ */
+function spliceAtSharedCorner(ring, hole, us, vs) {
+  for (let at = 0; at < hole.length; at += 1) {
+    const corner = hole[at]
+    const before = hole[(at - 1 + hole.length) % hole.length]
+    const after = hole[(at + 1) % hole.length]
+    for (let index = 0; index < ring.length; index += 1) {
+      const p = ring[index]
+      if (p !== corner && !samePoint(p, corner, us, vs)) continue
+      const a = ring[(index - 1 + ring.length) % ring.length]
+      const b = ring[(index + 1) % ring.length]
+      if (!insideWedge(a, p, b, after, us, vs) || !insideWedge(a, p, b, before, us, vs)) continue
+      return [...ring.slice(0, index + 1), ...hole.slice(at + 1), ...hole.slice(0, at + 1), ...ring.slice(index + 1)]
+    }
+  }
+  return null
 }
 
 /**

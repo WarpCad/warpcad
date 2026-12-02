@@ -94,6 +94,56 @@ describe('triangulateFace', () => {
     expect(areaFromAbove(points, triangles)).toBeCloseTo(50, 12)
   })
 
+  // TODO/FIND-core-094: the pinch splits a hole at a neck into two holes through one corner. The
+  // small one's rightmost corner is nearest that shared corner, and the old cut from one to the
+  // other ran along the small hole's own side: the ring crossed itself and no ear was left.
+  it('joins a hole that shares a corner with a hole joined before it at that corner', () => {
+    /** @type {Vec3[]} */
+    const points = [
+      [0, 0, 0],
+      [20, 0, 0],
+      [20, 20, 0],
+      [0, 20, 0],
+      // The big hole, clockwise from +z: x 4 to 14, y 4 to 12.
+      [4, 4, 0],
+      [4, 12, 0],
+      [14, 12, 0],
+      [14, 4, 0],
+      // The small hole, clockwise, through the big hole's corner (4, 12); rightmost at (6, 13).
+      [4.5, 14, 0],
+      [6, 13, 0],
+    ]
+    const loops = [
+      [0, 1, 2, 3],
+      [4, 5, 6, 7],
+      [5, 8, 9],
+    ]
+    const triangles = /** @type {number[][]} */ (triangulateFace(loops, points, up))
+    expect(triangles).not.toBeNull()
+    for (const triangle of triangles) expect(areaFromAbove(points, [triangle])).toBeGreaterThan(0)
+    expect(areaFromAbove(points, triangles)).toBeCloseTo(400 - 80 - 1.75, 12)
+    // Every side of every loop is a side of exactly one triangle, walked the loop's way.
+    const sides = new Set(triangles.flatMap(([a, b, c]) => [`${a}>${b}`, `${b}>${c}`, `${c}>${a}`]))
+    for (const loop of loops) for (let at = 0; at < loop.length; at += 1) expect(sides.has(`${loop[at]}>${loop[(at + 1) % loop.length]}`)).toBe(true)
+  })
+
+  it('joins a hole that touches the outer loop at one of its corners there', () => {
+    /** @type {Vec3[]} */
+    const points = [
+      [0, 0, 0],
+      [10, 0, 0],
+      [10, 10, 0],
+      [0, 10, 0],
+      // A triangle hole, clockwise from +z, with a corner on the outer loop's corner (10, 10).
+      [7, 6, 0],
+      [6, 7, 0],
+    ]
+    const triangles = /** @type {number[][]} */ (triangulateFace([[0, 1, 2, 3], [2, 4, 5]], points, up))
+    expect(triangles).not.toBeNull()
+    for (const triangle of triangles) expect(areaFromAbove(points, [triangle])).toBeGreaterThan(0)
+    expect(areaFromAbove(points, triangles)).toBeCloseTo(100 - 3.5, 12)
+  })
+
   it('works on a face seen from below: winding follows the normal', () => {
     /** @type {Vec3[]} */
     const points = [

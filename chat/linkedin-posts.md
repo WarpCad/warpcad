@@ -5986,3 +5986,19 @@ The full pair run on chromium-tablet and webkit-laptop passed 1,490 tests, with 
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** Export STL button, sheet, parts, Print default, file choices → diff: `SharedExportSheet.vue`, `SharedView.vue`, `sharedExport.js`; visitor's own project unchanged → `TODO/ui-166` Proposed fix 1–2 and `sharedExport.spec.js` in the diff; 1,490 passed on the pair run, 1 known failure (testing-048, webkit-laptop) → caller-supplied e2e output, 2026-12-02, and `.todo-progress` stamp check this session; CuraEngine slice of a Ø40 cylinder, no errors → caller-supplied run, 2026-12-02 (not in the tree); real iPhone not checked → `TODO/OWNER.md` I22
 **To Add:** none
+
+---
+
+## 2026-12-02T20:35:52Z — Planetary gear neck cases close open STL edges (TODO/core-094)
+
+**Post:** In WarpCad, cutting a hole through some turned gears left open edges in the exported STL, so the mesh was not watertight. In the planetary set, three neck cases, where teeth come close enough for the cleanup to merge them, each needed its own handling. A hole cut crossed a pinched hole, two walls stacked their sides, and two walls lay on each other with three shared corners.
+
+With those handled, both planetary placements I measured read zero open edges at exact and 1 µm welds. One still has 12 open edges at a 10 µm weld, and that remainder is filed as a separate finding. Bounding boxes stay bit-identical and the volume moves by less than 1e-5 in the same measurement run.
+
+All seven exported cuts sliced in CuraEngine 5.13.0 with no disconnected or overlapping faces warning. I have not printed one yet. Built with Claude Code, reviewed by me.
+
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** boolean cuts left open edges in exported STLs → `TODO/done/core-094-turned-gear-cuts-leave-open-edges.md`; three neck cases → staged `src/core/kernel/flatFaces.js` (`spliceAtSharedCorner`, `cutSharedRuns`, `foldsNeighbour`); planetary 4/41/366 → 0/0/12 and 0/0/402 → 0/0/0 at exact/1 µm/10 µm → caller-supplied STL measurement, HEAD before and after, this session; bounding boxes identical, volume within 1e-5 → same caller-supplied run; seven cuts sliced in CuraEngine 5.13.0 with no warnings → caller-supplied run, this session; not printed → `TODO/FIND-core-099-flank-corner-pairs-open-at-a-coarse-weld.md`
+**To Add:** photo of a printed planetary set, once printed
