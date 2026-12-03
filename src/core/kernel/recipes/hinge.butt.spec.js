@@ -195,6 +195,54 @@ describe('a body flush with leaf A’s top face unions closed (TODO/core-097)', 
   })
 })
 
+describe('a body under a centred leaf’s knuckles, less the keep-out, is closed (TODO/core-101)', () => {
+  // A centred leaf is z = -1 to 1, so its knuckles' undersides (z = -4) are bare. With a row of a
+  // knuckle's corners at its bottom, that row was the top front edge (y = 0, z = -4) of a body let
+  // in under the hinge: a line contact, an edge four faces share, already in the kernel's union.
+  // The keep-out's ends stop that line at the knuckle's ends, and the repair left 1 open edge on
+  // side A and 2 on side B. A centred leaf's knuckles turn half a facet, so a flat facet is lowest,
+  // 4 (1 - cos(π/48)) ≈ 8.6 µm clear of the body.
+  const underA = primitives.cuboid({ size: [44, 19, 9], center: [0, -9.5, -8.5] })
+  const underB = primitives.cuboid({ size: [44, 19, 9], center: [0, 9.5, -8.5] })
+
+  for (const params of [{ leafAlign: 'centred' }, { leafAlign: 'centred', bore: 'round' }, { leafAlign: 'centred', pin: 'rod' }]) {
+    it(`${JSON.stringify(params)}: side A less keepOutB, and side B less keepOutA, have no open edge`, () => {
+      const { leafA, leafB, keepOutA, keepOutB } = partsOf(params)
+      const bodyA = booleans.subtract(booleans.union(underA, leafA), keepOutB)
+      expect(openEdgesOf(makeWatertight(bodyA), { limit: 5 })).toEqual({ openEdges: 0, where: [] })
+      expect(overlap(bodyA, leafB)).toBeLessThan(1e-6)
+      const bodyB = booleans.subtract(booleans.union(underB, leafB), keepOutA)
+      expect(openEdgesOf(makeWatertight(bodyB), { limit: 5 })).toEqual({ openEdges: 0, where: [] })
+      expect(overlap(bodyB, leafA)).toBeLessThan(1e-6)
+    })
+  }
+
+  it('the keep-out still holds leaf B clear of a body reaching into the knuckles, at 0°, 90° and the range limit', () => {
+    const block = primitives.cuboid({ size: [44, 19, 9], center: [0, -9.5, -6.5] })
+    const limit = hingeDimensions('hinge.butt', { leafAlign: 'centred' }).range.maxDeg
+    expect(overlap(booleans.union(block, partsOf({ leafAlign: 'centred' }).leafA), partsOf({ leafAlign: 'centred' }).leafB)).toBeGreaterThan(1)
+    for (const angleDeg of [0, 90, limit]) {
+      const { leafA, leafB, keepOutB } = partsOf({ leafAlign: 'centred', angleDeg })
+      const body = booleans.subtract(booleans.union(block, leafA), keepOutB)
+      expect(overlap(body, leafB), `${angleDeg}°`).toBeLessThan(1e-6)
+      expect(openEdges(body), `${angleDeg}°`).toBe(0)
+    }
+  })
+
+  it('a centred knuckle’s lowest point is a facet half a sagitta up, and its corners stay on radius 4', () => {
+    const d = hingeDimensions('hinge.butt', { leafAlign: 'centred' })
+    const { leafA } = partsOf({ leafAlign: 'centred' })
+    // The middle A knuckle, below the leaf (z < -1.5), where leaf A is only its knuckle.
+    const slice = booleans.intersect(leafA, primitives.cuboid({ size: [2, 9, 3], center: [0, 0, -3] }))
+    const corners = geometries.geom3.toPolygons(slice).flatMap((polygon) => polygon.vertices).filter((v) => v[2] < -1.6)
+    expect(corners.length).toBeGreaterThan(0)
+    const lowest = Math.min(...corners.map((v) => v[2]))
+    expect(lowest).toBeCloseTo(-4 * Math.cos(Math.PI / d.segments), 9)
+    expect(lowest + 4).toBeGreaterThan(8e-3)
+    for (const v of corners.filter((c) => Math.hypot(c[1], c[2]) > 3)) expect(Math.hypot(v[1], v[2])).toBeCloseTo(4, 9)
+  })
+})
+
 describe('every butt hinge is closed', () => {
   for (const params of [
     {},

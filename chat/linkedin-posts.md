@@ -6074,3 +6074,20 @@ I also cut an M4 Acme thread hole from a 12 × 12 × 6 mm block in the app and e
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** 48 rings a turn, rows 14.6 to 26 µm, 30 µm weld, flank fold and overlapping-faces log → `TODO/done/core-100-...md` and `src/core/thread/profile.js` doc; 22/32/40/48 defaults → `profile.js` `defaultSegmentsPerTurn` doc; 16 warned before, 1 after, of 83 → TODO shipped note (CuraEngine 5.13.0, this session); right-hand crest cost → `TODO/FIND-core-103-...md` problem text; M4 Acme 12 × 12 × 6 mm block, 0 open edges at 1 µm, no overlapping faces → `TODO/ACCEPTANCE.md` 2026-12-03 16:24 UTC entry (this session)
 **To Add:** none
+
+## 2026-12-03T17:04:50Z — A centred hinge with a body under its knuckles exports closed (TODO/core-101)
+
+**Post:** In WarpCad, a body joined under a centred hinge leaf and then cut by the hinge's keep-out was left with an open edge after the export repair.
+
+Four faces shared one line there: two bottom facets of a knuckle, and the front and top faces of the body. The knuckle's lowest row of corners sat exactly on the body's top front edge. The keep-out was not one of the four faces, but its ends cut that line short, and the repair could not close what was left.
+
+A centred leaf's knuckles now turn half a facet about the axis, as the captive pin already does. A flat facet is lowest, about 8.6 µm clear of the body, every corner stays on the same radius, and the swept clearance for the other leaf is unchanged. The test case that showed one open edge now shows none, and so does its mirror image under the other leaf, which had two.
+
+Built with Claude Code, reviewed by me.
+
+
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** four faces on one line, corners on the top front edge, keep-out ends cut the line short → `TODO/done/core-101-centred-hinge-keep-out-leaves-one-open-edge.md` shipped note; half-facet turn, 8.6 µm, corners on radius → `hinge.butt.js` comment and `hinge.butt.spec.js` core-101 block; 1 open edge before and 0 after, mirror case 2 before → same spec and shipped note; clearance unchanged → shipped note
+**To Add:** none

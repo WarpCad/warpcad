@@ -49,6 +49,10 @@ Again on 2026-12-03 (`core-099`, which changes only the export repair): **click*
 chromium-tablet + webkit-laptop, 67 ms against "less than 50" (10 ms idle noise). Alone with `--workers=1`, three
 repeats: 10, 10 and 10 ms.
 
+Again on 2026-12-03 (`core-101`, which changes only a hinge recipe): **click** reading on `webkit-laptop`, pair
+chromium-tablet + webkit-laptop, 65 ms against "less than 50" (10 ms idle noise); also the one red test in the stored run
+taken before the change. Alone with `--workers=1`, three repeats: 10, 10 and 10 ms (landing 24, 27 and 26 ms).
+
 ## Affected files
 
 - `e2e/import-3mf.e2e.js:375-440`

@@ -4159,3 +4159,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** rows 14.6 to 26 µm at 48 a turn → `TODO/done/core-100-small-threads-fold-at-a-slicers-weld.md` shipped note and `src/core/kernel/thread.js` cost table; 31 µm row floor and 30 µm weld → `src/core/thread/profile.js` `MIN_ROW_GAP_MM` doc; 16 warned before, 1 after, of 83 cuts → same TODO shipped note (CuraEngine 5.13.0, measured 2026-12-03 this session); "coarse" means M4 to M8 defaults only → `defaultSegmentsPerTurn` doc (M1 and M3 to M5 fine pitches still fold)
 **To Add:** none
+
+## 2026-12-03T17:04:50Z — A centred hinge with a body under its knuckles exports closed (TODO/core-101)
+
+**Post:** A body joined under a centred WarpCad hinge, then cut by its keep-out, was left with an open edge. The cause was a row of knuckle corners lying on the body's edge. The knuckles now turn half a facet, and it reads closed. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** four faces on one line, knuckle corners on the body's top front edge, keep-out ends cut the line short → `TODO/done/core-101-centred-hinge-keep-out-leaves-one-open-edge.md` shipped note; half-facet turn, 8.6 µm clear → `src/core/kernel/recipes/hinge.butt.js` comment and `hinge.butt.spec.js` core-101 block (targeted 201 hinge tests passed this session); 0 open edges → same spec, plus `TODO/ACCEPTANCE.md` 2026-12-03 16:57 UTC scenario 11 steps 3-5 run (2,278 triangles, 0 edges at 0.01 µm, 1 µm, 30 µm)
+**To Add:** none
