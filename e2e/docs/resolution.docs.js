@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { test, expect } from '@playwright/test'
-import { openApp, loadScene, shot, settle } from './support.js'
+import { openApp, loadScene, shot, settle, STILL_TOLERANCE } from './support.js'
 
 /**
  * Docs media for `docs/resolution.md` (`TODO/docs-014`): the Resolution popover as a still, and
@@ -56,7 +56,7 @@ test.describe('docs media: resolution', () => {
         .map(([l, b]) => `<figure style="margin:0;flex:1"><img style="width:100%;display:block" src="data:image/png;base64,${b}"><figcaption style="padding:6px 0">${l}</figcaption></figure>`)
         .join('')}</body>`)
     await compare.waitForLoadState('load')
-    await expect(compare).toHaveScreenshot('resolution-low-vs-high.png', { animations: 'disabled', maxDiffPixelRatio: 0.02 })
+    await expect(compare).toHaveScreenshot('resolution-low-vs-high.png', { animations: 'disabled', ...STILL_TOLERANCE })
     await compare.close()
   })
 })

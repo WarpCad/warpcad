@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 149 now (Q16-Q170; Q94-Q170 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 150 now (Q16-Q171; Q94-Q171 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 23 | 75 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 7 | 48 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 12 + 8 | ~53 + 28 + 18 min | Gate 1 follow-ups, file types, Live MCP |
@@ -85,6 +85,22 @@ All five answered 2026-11-17 (see **Answered**). New ones go here.
 The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in 7 groups (`### Q-group:`), each with the recommendation first. Each group offers **Accept all recommendations**.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q171 · Keep the much stricter docs-screenshot check (docs-043)?
+
+**Question:** The docs stills check used to allow 1% of the pixels to change, which let about 260 pictures go stale. It now allows 50 pixels, each counted from a smaller colour change. Assumed yes; keep it?
+
+**Background:** Two runs in a row passed on this Mac. Any visible UI change now fails the check until the picture is re-recorded. A macOS or Chromium update that changes how text is drawn would likely fail many stills at once.
+
+**Options:**
+- **Keep it (Recommended): a new button fails the check, and the picture gets re-recorded with the change.**
+- **Loosen it: fewer re-recordings, and small changes such as a dark disabled button can go unseen again.**
+- **Explain more**
+- **Defer:** it stays strict.
+
+**If deferred:** it stays strict.
+
+**Answer:** question
 
 #### Q170 · Keep the rounder right-hand threads, with more near-touching edges in some cut files (core-103)?
 

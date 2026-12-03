@@ -13,16 +13,12 @@ import { openApp, loadScene, startMovie, endMovie, humanDrag, shot, settle } fro
  * `library-screw-type-dropdown` shows the Type list open.
  *
  * The Pi shots are the heaviest renders in the docs (hundreds of solids per board), so they wait
- * for the worker to report every body measured (`data-body-volume`) and then a longer settle, and
- * use a larger `maxDiffPixelRatio` (software GL antialiases many small facets differently from
- * run to run). Every movie asserts its end state; not an acceptance check — scenarios 2, 3, 5
+ * for the worker to report every body measured (`data-body-volume`) and then a longer settle.
+ * Every movie asserts its end state; not an acceptance check — scenarios 2, 3, 5
  * are driven by hand.
  */
 test.describe('docs media: hardware, kit and Raspberry Pi library', () => {
   test.skip(({ viewport }) => viewport?.width !== 1440, 'laptop-only')
-
-  /** Heavy Pi renders: larger tolerance than the 1% default, see the header. */
-  const PI_DIFF = 0.03
 
   /** @param {import('@playwright/test').Page} page */
   const viewport = (page) => page.getByTestId('viewport')
@@ -220,7 +216,7 @@ test.describe('docs media: hardware, kit and Raspberry Pi library', () => {
     await plateau.click()
     await expect(page.getByTestId('inspector-breadcrumb-part')).toHaveText('plateau')
     await heavySettle(page)
-    await shot(page, 'phone-plateau-selected.png', { maxDiffPixelRatio: PI_DIFF })
+    await shot(page, 'phone-plateau-selected.png')
   })
 
   test('phone-plateau-pocket still', async ({ page }) => {
@@ -234,7 +230,7 @@ test.describe('docs media: hardware, kit and Raspberry Pi library', () => {
     await page.getByTestId('operation-subtract').click()
     await expect(viewport(page)).toHaveAttribute('data-body-count', '1')
     await heavySettle(page)
-    await shot(page, 'phone-plateau-pocket.png', { maxDiffPixelRatio: PI_DIFF })
+    await shot(page, 'phone-plateau-pocket.png')
   })
 
   test('hardware-bolt-fit still', async ({ page }) => {
@@ -312,7 +308,7 @@ test.describe('docs media: hardware, kit and Raspberry Pi library', () => {
     }
     await bodies(page)
     await heavySettle(page)
-    await shot(page, 'hardware-screw-family.png', { maxDiffPixelRatio: PI_DIFF })
+    await shot(page, 'hardware-screw-family.png')
   })
 
   test('rpi-board-placed still', async ({ page }) => {
@@ -320,7 +316,7 @@ test.describe('docs media: hardware, kit and Raspberry Pi library', () => {
     await loadScene(page, 'pi-5.ndjson', 1)
     await page.getByTestId('nav-zoom-in').click()
     await heavySettle(page)
-    await shot(page, 'rpi-board-placed.png', { maxDiffPixelRatio: PI_DIFF })
+    await shot(page, 'rpi-board-placed.png')
   })
 
   test('rpi-keepout still', async ({ page }) => {
@@ -352,7 +348,7 @@ test.describe('docs media: hardware, kit and Raspberry Pi library', () => {
         'background:#fff;color:#b00020;border:2px solid #b00020;border-radius:6px;font:600 14px sans-serif;z-index:2147483647;pointer-events:none;'
       document.body.appendChild(label)
     })
-    await shot(page, 'rpi-keepout.png', { maxDiffPixelRatio: PI_DIFF })
+    await shot(page, 'rpi-keepout.png')
     await page.evaluate(() => document.getElementById('docs-keepout-label')?.remove())
   })
 

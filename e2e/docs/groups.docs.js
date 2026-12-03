@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { test, expect } from '@playwright/test'
-import { openApp, loadScene, startMovie, endMovie, settle, MAX_DIFF_PIXEL_RATIO } from './support.js'
+import { openApp, loadScene, startMovie, endMovie, settle, STILL_TOLERANCE } from './support.js'
 
 /**
  * Docs media for `docs/groups.md` (`TODO/docs-012`): Group as a movie, drilling into a
@@ -237,7 +237,7 @@ test.describe('docs media: groups', () => {
     await expect(page.getByTestId('group-merge-popover')).toHaveScreenshot('group-merge-prefix.png', {
       animations: 'disabled',
       caret: 'hide',
-      maxDiffPixelRatio: MAX_DIFF_PIXEL_RATIO,
+      ...STILL_TOLERANCE,
     })
   })
 
@@ -303,7 +303,7 @@ test.describe('docs media: groups', () => {
     await expect(page.locator('#sheet')).toHaveScreenshot('group-vs-union.png', {
       animations: 'disabled',
       caret: 'hide',
-      maxDiffPixelRatio: MAX_DIFF_PIXEL_RATIO,
+      ...STILL_TOLERANCE,
     })
   })
 })

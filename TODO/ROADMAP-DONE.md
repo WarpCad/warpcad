@@ -1020,6 +1020,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `core-095` | Hinges in the kernel: `hinge.butt` and `hinge.clevis`, print-in-place (captive pin or cones), bolted (counterbore, nut trap, insert or self-tap, split or disc spring washer, hex or nyloc nut) or on a bought rod, with keep-outs, range of motion, readouts and the bill of materials; washers gained split and disc types and nuts nyloc. Core half only: the Library rows and Inspector are `ui-165`; filed `core-097`, `core-098` | Feature (owner request 2026-11-29) | — | 1, 2, 5, 10, 11 |
 | ✅ `ui-165` | Hinges in the Library and Inspector: a collapsible **Hinges** section with **Hinge** and **Clevis pivot** rows, each with a **Pin** choice before the drag; every field in the Inspector under group headings, the readouts, History's `Clevis pivot 1 · M5 · split washer`; Union and Intersect take a group's part first whichever was picked first; `docs/hinges.md`, `e2e/hinges.e2e.js` | Feature (split from core-095) | `core-095` | 1, 2, 3, 4, 5, 6, 7, 10, 11 |
 | ✅ `docs-042` | Four drifted docs stills re-recorded (plus the light twin of one): all intended changes. [`done/docs-042`](done/docs-042-four-docs-stills-drifted-from-the-app.md); filed `docs-043` | Finding | `core-098` | none |
+| ✅ `docs-043` | Docs stills are held to a pixel count and a stricter per-pixel threshold; about 260 stale pictures re-recorded. [`done/docs-043`](done/docs-043-stale-docs-stills-pass-under-the-tolerance.md); filed `ui-167`, `ui-168`. | Finding | `docs-042` | none |
 
 ---
 ---
@@ -1662,5 +1663,6 @@ convention going forward.
 | `core-105` | 2026-12-03 21:27 | ~16m (Sonnet with an Opus implementer, the TODO's tier; side B’s turn now shared by both hinges; scenario 11 driven with a clevis posed at 90°; filed `core-106`; pair webkit-laptop + chromium-phone green) |
 | `core-106` | 2026-12-03 21:47 | ~17m (Sonnet with an Opus implementer, the TODO's tier; scenario 11 driven with a baseless clevis at ±180°; first unit run red on one gear-export timeout at load ~60, filed `testing-052`; pair firefox-phone + chromium-tablet green) |
 | `docs-042` | 2026-12-03 22:14 | ~10m (Sonnet; eight PNG baselines re-recorded; `docs:screenshots` 330 passed; filed `docs-043`) |
+| `docs-043` | 2026-12-03 23:30 | ~1h06m (Sonnet; stills recorded repeatedly to separate noise from drift; two docs-run passes at the final tolerance; filed `ui-167`, `ui-168`) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

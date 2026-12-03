@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { test, expect } from '@playwright/test'
-import { openApp, startMovie, endMovie, humanDrag, shot, settle, MAX_DIFF_PIXEL_RATIO } from './support.js'
+import { openApp, startMovie, endMovie, humanDrag, shot, settle, STILL_TOLERANCE, pinVolatile } from './support.js'
 
 /**
  * Docs media for `docs/primitive-placement.md` (`TODO/docs-009`): the Library panel, a
@@ -39,11 +39,12 @@ test.describe('docs media: primitive placement', () => {
   const heldShot = async (page, name) => {
     await expect(page.getByTestId('viewport')).toHaveAttribute('data-ghost', 'visible')
     await page.waitForTimeout(400)
+    await pinVolatile(page)
     await expect(page).toHaveScreenshot(name, {
       animations: 'disabled',
       caret: 'hide',
       mask: [page.getByTestId('save-status')],
-      maxDiffPixelRatio: MAX_DIFF_PIXEL_RATIO,
+      ...STILL_TOLERANCE,
     })
   }
 

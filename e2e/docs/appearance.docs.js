@@ -25,7 +25,7 @@ test.describe('docs media: appearance', () => {
     await page.getByTestId('appearance-theme-blueprint').click()
     await expect(page.getByTestId('appearance-theme-blueprint')).toHaveAttribute('aria-pressed', 'true')
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'blueprint')
-    await shot(page, 'appearance-sheet.png', { maxDiffPixelRatio: 0.02 })
+    await shot(page, 'appearance-sheet.png')
   })
 
   test('appearance-pick-style', { tag: '@movie' }, async ({ page, viewport: size }) => {

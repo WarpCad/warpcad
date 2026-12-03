@@ -4231,3 +4231,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** four drifted stills, all intended changes → TODO/done/docs-042-four-docs-stills-drifted-from-the-app.md "What shipped"; eight PNGs re-recorded → staged diff, 8 PNG files under docs/screenshots/; 1% tolerance = 12,960 px of a 1440x900 still → arithmetic on the ratio in TODO/FIND-docs-043-stale-docs-stills-pass-under-the-tolerance.md; docs:screenshots 330 passed, 690 skipped, none failed → run this session
 **To Add:** none
+
+## 2026-12-03T23:26:02Z — Docs screenshot tolerance tightened to 50 pixels; 263 stale stills re-recorded (TODO/docs-043)
+
+**Post:** Docs screenshots were passing while they were out of date. A 1% pixel tolerance let a whole new button through, so the check now allows 50 changed pixels, and 263 stills were re-recorded. Built with Claude Code, reviewed by me. #CAD #WebGL
+**Links:** none
+**Hashtags:** #CAD #WebGL
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 1% of a 1440x900 still = 12,960 px → arithmetic on the old ratio (MAX_DIFF_PIXEL_RATIO 0.01 in e2e/docs/support.js, staged diff); new limit 50 px at threshold 0.05 → staged diff, e2e/docs/support.js; a new button passed the old check → TODO/done/docs-043 "Problem" and "What shipped"; 263 PNG stills re-recorded → staged diff, 263 PNG files under docs/screenshots/; docs:screenshots passed twice in a row at the final tolerance → TODO/done/docs-043 "Testing" (recorded by the docs-043 session, not re-run for this commit)
+**To Add:** none

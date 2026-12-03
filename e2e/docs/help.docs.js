@@ -66,7 +66,7 @@ test.describe('docs media: in-app help', () => {
     await expect(page.getByTestId('help-content').locator('.help-target')).toBeInViewport()
     // Let the highlight flash settle and the lazy pictures near the heading arrive.
     await page.waitForTimeout(2200)
-    await shot(page, 'help-from-popup.png', { maxDiffPixelRatio: 0.02 })
+    await shot(page, 'help-from-popup.png')
   })
 
   test('help-contents-phone still', async ({ page, viewport: size }) => {
@@ -77,7 +77,7 @@ test.describe('docs media: in-app help', () => {
     await expect(page.getByTestId('help-sheet')).toBeVisible()
     await page.getByTestId('help-contents-toggle').click()
     await expect(page.getByTestId('help-contents')).toBeVisible()
-    await shot(page, 'help-contents-phone.png', { maxDiffPixelRatio: 0.02 })
+    await shot(page, 'help-contents-phone.png')
   })
 
   test('help-open-close', { tag: '@movie' }, async ({ page, viewport: size }) => {

@@ -13,8 +13,19 @@ import { join } from 'node:path'
  * per-run pixel noise.
  */
 
-/** The one place the pixel-diff tolerance lives; override per shot via `shot(..., { maxDiffPixelRatio })`. */
-export const MAX_DIFF_PIXEL_RATIO = 0.01
+/**
+ * The one place the pixel-diff tolerance lives (`TODO/docs-043`). Both halves matter:
+ *
+ * - `maxDiffPixels` is a count, not a share of the picture, because an added control is the same size on any still.
+ *   The old 1% ratio let 12,960 pixels of a laptop still change, and stills stayed green for weeks after the UI had
+ *   moved on.
+ * - `threshold` is how far one pixel's colour must move to count at all. Playwright's default 0.2 does not see a
+ *   disabled button appear on a dark toolbar: a reordered toolbar with a new button counted 8 pixels.
+ *
+ * Nearly every still re-records identically. A still with measured noise passes its own
+ * `shot(..., { maxDiffPixels })` with the measurement beside it.
+ */
+export const STILL_TOLERANCE = { threshold: 0.05, maxDiffPixels: 50 }
 
 const FIXTURE_DIR = join(process.cwd(), 'e2e', 'docs', 'fixtures')
 
@@ -90,25 +101,46 @@ export async function settle(page) {
 }
 
 /**
+ * Replace the text that differs between two runs of the same build, so a still depends only on the UI: the header's
+ * release label (it changes width with every version), any wall-clock time, and with `saveStatus` the width of the
+ * header's save chip, whose mask hides its words but not how far its state pushes the buttons beside it.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {{ saveStatus?: boolean }} [options] false for a still that pictures the chip itself
+ */
+export async function pinVolatile(page, { saveStatus = true } = {}) {
+  await page.evaluate((pinChip) => {
+    for (const el of document.querySelectorAll('[data-testid="app-version"]')) el.textContent = 'v0.0.0 · 0000000'
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const pinned = node.nodeValue.replace(/\b\d{1,2}:\d{2}\b/g, '12:00')
+      if (pinned !== node.nodeValue) node.nodeValue = pinned
+    }
+    // Below 641 px the chip is a fixed-size dot.
+    if (!pinChip || window.innerWidth <= 640) return
+    for (const el of document.querySelectorAll('[data-testid="save-status"]')) {
+      Object.assign(el.style, { boxSizing: 'border-box', flex: '0 0 128px', width: '128px', overflow: 'hidden' })
+    }
+  }, saveStatus)
+}
+
+/**
  * Capture a still against `docs/screenshots/<name>.png`.
  *
  * @param {import('@playwright/test').Page} page
  * @param {string} name file name including `.png`
- * @param {{ locator?: import('@playwright/test').Locator, mask?: import('@playwright/test').Locator[], maxDiffPixelRatio?: number }} [options]
+ * @param {{ locator?: import('@playwright/test').Locator, mask?: import('@playwright/test').Locator[], maxDiffPixels?: number }} [options]
  */
 export async function shot(page, name, options = {}) {
   await settle(page)
-  // The header's release label changes width with every version and shifts what sits beside it,
-  // so a picture taken at 1.0.0 would be stale at 1.0.1. Pin it to a fixed stand-in.
-  await page
-    .getByTestId('app-version')
-    .evaluateAll((els) => els.forEach((el) => (el.textContent = 'v0.0.0 · 0000000')))
+  await pinVolatile(page, { saveStatus: !options.mask })
   const target = options.locator ?? page
   await expect(target).toHaveScreenshot(name, {
     animations: 'disabled',
     caret: 'hide',
     mask: options.mask ?? [page.getByTestId('save-status')],
-    maxDiffPixelRatio: options.maxDiffPixelRatio ?? MAX_DIFF_PIXEL_RATIO,
+    ...STILL_TOLERANCE,
+    ...(options.maxDiffPixels === undefined ? {} : { maxDiffPixels: options.maxDiffPixels }),
   })
 }
 

@@ -90,6 +90,9 @@ Pictures in `docs/` and `README.md` are test by-products, so they cannot go stal
   `e2e/docs/support.js`. The image lands at `docs/screenshots/<name>.png`; link to that path.
   Put the viewport in the name for phone/tablet shots (`…-phone.png`).
 - **Check:** `npm run docs:screenshots` fails when the UI has drifted from a documented picture.
+  The tolerance is a count of pixels (`STILL_TOLERANCE` in `e2e/docs/support.js`). A still that
+  varies between runs of the same build gets its own measured `maxDiffPixels`. First look for
+  text that changes, such as a time, and pin it in `pinVolatile`.
 - **Refresh:** `npm run docs:screenshots:update` rewrites the images; commit the changed PNGs.
 - **Canonical platform:** baselines are generated on the maintainer's Mac (Chromium, software
   GL via SwiftShader, `deviceScaleFactor: 2`). Font hinting differs on Linux, so the check is a

@@ -480,7 +480,7 @@ test.describe('docs media: align', () => {
     await makeTheBolt(page, bolt, helpers)
     await expect(page.getByTestId('repeat-step')).toHaveCount(5)
     await expect(page.getByTestId('repeat-apply')).toBeEnabled()
-    await shot(page, 'repeat-sheet.png', { locator: page.getByTestId('repeat-sheet'), maxDiffPixelRatio: 0.03 })
+    await shot(page, 'repeat-sheet.png', { locator: page.getByTestId('repeat-sheet') })
   })
 
   test('repeat-placement', { tag: '@movie' }, async ({ page }) => {

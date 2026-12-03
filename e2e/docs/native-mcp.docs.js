@@ -42,7 +42,8 @@ test.describe('docs media: MCP from the iOS app', () => {
     await refuseNativeMcpWifi(page, 'This device’s traffic goes through a VPN (utun3), so WarpCad will not open its MCP port there and Allow devices on this Wi-Fi is off. Turn the VPN off, then turn this on again. Addresses on this device: en0 192.168.1.20, utun3 10.8.0.2.')
     await page.getByTestId('ai-connect-enable').click()
     await expect(page.getByTestId('ai-connect-status')).toHaveAttribute('data-state', 'enabled')
-    await page.getByTestId('ai-connect-lan').check()
+    // `click`, not `check`: the refusal can flip the switch back before `check` sees it on.
+    await page.getByTestId('ai-connect-lan').click()
     await expect(page.getByTestId('ai-connect-lan-error')).toBeVisible()
     await expect(page.getByTestId('ai-connect-lan')).not.toBeChecked()
     await page.getByTestId('ai-connect-lan-row').scrollIntoViewIfNeeded()

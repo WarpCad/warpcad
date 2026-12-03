@@ -50,12 +50,12 @@ test.describe('docs media: phone and tablet', () => {
    *
    * @param {import('@playwright/test').Page} page
    */
-  async function fingerDrag(page, session, from, to, { steps = 24, ms = 1100, hold = 150 } = {}) {
+  async function fingerDrag(page, session, from, to, { steps = 24, ms = 1100, hold = 150, wobble = 2 } = {}) {
     await touch(session, 'touchStart', [from])
     await page.waitForTimeout(hold)
     for (let i = 1; i <= steps; i++) {
       const e = ease(i / steps)
-      await touch(session, 'touchMove', [{ x: from.x + (to.x - from.x) * e + jitter(), y: from.y + (to.y - from.y) * e + jitter() }])
+      await touch(session, 'touchMove', [{ x: from.x + (to.x - from.x) * e + jitter(wobble), y: from.y + (to.y - from.y) * e + jitter(wobble) }])
       await page.waitForTimeout(ms / steps)
     }
     await touch(session, 'touchMove', [to])
@@ -117,6 +117,9 @@ test.describe('docs media: phone and tablet', () => {
     await fingerDrag(page, session, await canvasPoint(page, { fx: x0, fy: y0 }), await canvasPoint(page, { fx: x1, fy: y1 }), {
       steps: 20,
       ms: 900,
+      // No wobble: the camera turns a little under the finger before the box starts (`TODO/ui-168`), so a random
+      // path would leave `operations-toolbar-*` at a different angle on every run.
+      wobble: 0,
     })
     await expect(view(page)).toHaveAttribute('data-selected-count', '2')
   }

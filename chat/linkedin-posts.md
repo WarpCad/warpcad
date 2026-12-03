@@ -6186,3 +6186,16 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** seven failing tests across four stills → TODO/done/docs-042-four-docs-stills-drifted-from-the-app.md (the four stills named in its Problem section); all four changes intended → same file, "What shipped"; eight PNG files → staged diff; 1% = 12,960 px of 1440x900 → arithmetic on the ratio, TODO/FIND-docs-043-stale-docs-stills-pass-under-the-tolerance.md; 330 passed, 690 skipped, none failed → docs:screenshots run this session
 **To Add:** none
+
+## 2026-12-03T23:26:02Z — Docs screenshot tolerance tightened to 50 pixels; 263 stale stills re-recorded (TODO/docs-043)
+
+**Post:** Our docs screenshot check was passing while the pictures were out of date. It let 1% of a still's pixels change, which is 12,960 pixels on a 1440x900 still, and that is room enough for a whole new control to pass unnoticed.
+
+The check now counts changed pixels instead: at most 50, and a pixel only counts when its colour moves by more than 0.05. At Playwright's default threshold of 0.2, a reordered dark toolbar with a new button counted only 8 pixels. Wall-clock times and the header's changing save-chip width are pinned now.
+
+That re-recording covered 263 of 376 PNG stills. The changed stills were checked by comparing old and new crops. Most changes were intended UI work, but one was a regression: the open design-intent toggle in History lost its highlight, and it is now a filed finding. Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #CAD #WebGL #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 1% = 12,960 px of a 1440x900 still → arithmetic on the old ratio, e2e/docs/support.js; threshold 0.05 and 50 px → staged diff, e2e/docs/support.js; default threshold 0.2 counted 8 px for a reordered toolbar with a new button → TODO/done/docs-043 "What shipped"; 263 of 376 PNG stills → staged diff, 263 PNG files under docs/screenshots/; old and new crops compared, one regression filed → TODO/done/docs-043 "What shipped", TODO/FIND-ui-167-open-intent-toggle-lost-its-highlight.md; docs:screenshots passed twice in a row at the final tolerance → TODO/done/docs-043 "Testing" (recorded by the docs-043 session, not re-run for this commit)
+**To Add:** none

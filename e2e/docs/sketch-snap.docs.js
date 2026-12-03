@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { test, expect } from '@playwright/test'
-import { MAX_DIFF_PIXEL_RATIO, endMovie, humanDrag, openApp, startMovie } from './support.js'
+import { STILL_TOLERANCE, pinVolatile, endMovie, humanDrag, openApp, startMovie } from './support.js'
 
 /**
  * Docs media for the Snapping section of `docs/sketch-mode.md` (`TODO/sketch-007`): a still of
@@ -50,11 +50,12 @@ test.describe('docs media: sketch snapping', () => {
     await expect(page.getByTestId('sketch-snap-label')).toHaveText('Corner')
     await page.evaluate(() => document.fonts.ready)
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+    await pinVolatile(page)
     await expect(viewport).toHaveScreenshot('sketch-snap-corner.png', {
       animations: 'disabled',
       caret: 'hide',
       mask: [page.getByTestId('save-status')],
-      maxDiffPixelRatio: MAX_DIFF_PIXEL_RATIO,
+      ...STILL_TOLERANCE,
     })
   })
 

@@ -6,8 +6,22 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed by docs-042
 depends: []
-status: open
+status: done
 ---
+
+**What shipped (2026-12-03).** More than the file proposed, because a pixel count alone was not enough:
+
+- The tolerance is `STILL_TOLERANCE` in `e2e/docs/support.js`: `maxDiffPixels: 50` **and** `threshold: 0.05`.
+  Playwright's default per-pixel `threshold` (0.2) does not see a disabled button on a dark toolbar: a reordered
+  toolbar with a new **Hinge between** button counted 8 pixels. Every per-shot ratio override is gone.
+- The noise had causes, now removed: wall-clock times and the header save chip's changing width (`pinVolatile`), four
+  specs that called `toHaveScreenshot` directly and skipped the version pin, a random finger wobble before a box-select,
+  and a `check()` race on a refused switch in `native-mcp.docs.js`. One override remains: `export-popover`, 250 px
+  (152 px measured at the 0.2 threshold).
+- About 260 of 376 stills were re-recorded. The changes were intended UI work that had piled up under the 1% ratio,
+  checked by comparing old and new crops, with one exception, filed as `ui-167` (the open intent toggle lost its
+  highlight). The camera turning during a box-select is filed as `ui-168`.
+- The dev-server stills (`npm run docs:screenshots:dev`) are part of the check and were re-recorded too.
 
 ## Problem
 

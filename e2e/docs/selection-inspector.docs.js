@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { test, expect } from '@playwright/test'
-import { openApp, loadScene, startMovie, endMovie, humanDrag, shot, settle, MAX_DIFF_PIXEL_RATIO } from './support.js'
+import { openApp, loadScene, startMovie, endMovie, humanDrag, shot, settle, STILL_TOLERANCE, pinVolatile } from './support.js'
 
 /**
  * Docs media for `docs/selection-and-inspector.md` (`TODO/docs-010`): selecting, the
@@ -132,12 +132,13 @@ test.describe('docs media: selection, inspector, gizmo', () => {
   /** A still taken while the pointer is held (`shot()` parks the mouse first). */
   const heldShot = async (page, name, clip) => {
     await page.waitForTimeout(400)
+    await pinVolatile(page)
     await expect(page).toHaveScreenshot(name, {
       animations: 'disabled',
       caret: 'hide',
       clip,
       mask: [page.getByTestId('save-status')],
-      maxDiffPixelRatio: MAX_DIFF_PIXEL_RATIO,
+      ...STILL_TOLERANCE,
     })
   }
 

@@ -100,7 +100,8 @@ test.describe('docs media: export', () => {
     await expect(page.getByTestId('export-format-glb')).toBeVisible()
     await expect(page.getByTestId('export-resolution')).toBeVisible()
     await expect(page.getByTestId('export-summary')).toContainText('union-1.stl')
-    await shot(page, 'export-popover.png', { locator: popover })
+    // The popover's translucent edge shows the scene behind it: up to 152 px between runs (`TODO/docs-043`).
+    await shot(page, 'export-popover.png', { locator: popover, maxDiffPixels: 250 })
   })
 
   test('export-download', { tag: '@movie' }, async ({ page }) => {
