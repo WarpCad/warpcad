@@ -125,6 +125,44 @@ describe('every clevis is closed', () => {
   }
 })
 
+describe('a body under the tang, with the tang turned up off it, less keepOutA, is closed (TODO/core-105)', () => {
+  // Posed, the tang's block leaves the bottom and only its disc reaches z = -R. At any pose a whole
+  // number of facets (7.5°) the disc's row of corners was lowest, on the top front edge (y = 0,
+  // z = -R) of a body let in under the tang: a line contact, an edge four faces share (two of the
+  // disc's bottom facets, the body's front and top), which keepOutA's ends cut short and the repair
+  // could not close. 1 open edge.
+  for (const params of [
+    { pin: 'rod', angleDeg: 90 },
+    { pin: 'rod', angleDeg: 135 },
+    { angleDeg: 30 },
+    { angleDeg: 45 },
+    { angleDeg: 60 },
+    { angleDeg: 90 },
+  ]) {
+    it(`${JSON.stringify(params)}: closed in both orders, and clear of the clevis`, () => {
+      const R = hingeDimensions('hinge.clevis', params).knuckleRadiusMm
+      const underTang = primitives.cuboid({ size: [44, 19, 9], center: [0, 9.5, -R - 4.5] })
+      const { clevis, tang, keepOutA } = partsOf(params)
+      const orders = {
+        'union, then less keepOutA': booleans.subtract(booleans.union(underTang, tang), keepOutA),
+        'less keepOutA, then union': booleans.union(booleans.subtract(underTang, keepOutA), tang),
+      }
+      for (const [order, body] of Object.entries(orders)) {
+        expect(openEdgesOf(makeWatertight(body), { limit: 5 }), order).toEqual({ openEdges: 0, where: [] })
+        expect(overlap(body, clevis), order).toBeLessThan(1e-6)
+      }
+    })
+  }
+
+  it('at 90° the tang’s lowest point is a facet half a sagitta up; at 0° its block still sits flat at -R', () => {
+    const d = hingeDimensions('hinge.clevis', {})
+    const R = d.knuckleRadiusMm
+    const lowestOf = (/** @type {Geom3} */ solid) => measurements.measureBoundingBox(solid)[0][2]
+    expect(lowestOf(partsOf({ angleDeg: 90 }).tang)).toBeCloseTo(-R * Math.cos(Math.PI / d.segments), 9)
+    expect(lowestOf(partsOf({}).tang)).toBeCloseTo(-R, 9)
+  })
+})
+
 describe('the PiPiece flow: camera housing ∪ clevis, less keepOutB', () => {
   /** The camera housing: a box the clevis's base plate sits 1 mm into, across its whole length. */
   function housing() {

@@ -186,6 +186,28 @@ export function spansOf(dims, side, byMm) {
 }
 
 /**
+ * How far side B's knuckles (a butt hinge's leaf B, a clevis's tang disc) turn about the axis
+ * before the pose, in degrees: half a facet less the pose, so after the pose a flat facet, not a
+ * row of corners, is lowest.
+ *
+ * Posed off the bottom, side B shows only its knuckles at z = -R. With a row of corners there, a
+ * body let in under side B with its top at -R touched a knuckle along its top front edge (y = 0):
+ * an edge four faces share (two of the knuckle's bottom facets and the body's front and top),
+ * which the export repair cannot close once keepOutA stops it at the knuckle's ends. A fixed turn
+ * cannot help, since at any pose a whole number of facets the corners come back (TODO/core-104,
+ * TODO/core-105). The flat facet is R (1 - cos(π/segments)) clear of that plane, 8.6 µm at the
+ * butt hinge's R = 4 and 16 µm at the clevis's 7.5. The corners stay on R. At 0° the turn is half a
+ * facet, so the side posed is the side at 0° turned, and its slab or block still sits flat at -R.
+ *
+ * @param {HingeDimensions} dims
+ * @returns {number} In [0, 360 / segments).
+ */
+export function sideBTurnDeg(dims) {
+  const facetDeg = 360 / dims.segments
+  return (((facetDeg / 2 - dims.poseDeg) % facetDeg) + facetDeg) % facetDeg
+}
+
+/**
  * @typedef {object} HingeSides
  * @property {string} a Side A's solid at pose 0°, knuckles and slabs unioned, not yet cut.
  * @property {string} b Side B's.

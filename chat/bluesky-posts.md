@@ -4204,3 +4204,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code.
 **Evidence:** 2 open edges at 90° before the fix, 0 after → new spec cases in `src/core/kernel/recipes/hinge.butt.spec.js` (8 new tests failed before, pass after; TODO/core-104 text records the 2); 51 variant-pose readings to 0, none worse → sweep script run this session; flat facet 8.6 µm clear → `hinge.butt.js` `turnOf` comment in the diff
 **To Add:** none
+
+## 2026-12-03T21:40:00Z — A posed clevis tang turns with the pose, so a body under it closes (TODO/core-105)
+
+**Post:** A clevis tang left an open edge in a body under it at 90°. Its disc now turns with the pose, like the butt hinge's side B. Sweep of 231 readings: 95 with an open edge, now 2, none worse. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** rod clevis at 90° left 1 open edge, four faces sharing y = 0, z = −6 → TODO/done/core-105 text; 231 readings, 95 open to 2, none worse → TODO/done/core-105 text (sweep run this session); the tang turns as side B does → `sideBTurnDeg` in the diff of `hinge.common.js`, `hinge.clevis.js`, `hinge.butt.js`
+**To Add:** none

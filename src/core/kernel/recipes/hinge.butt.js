@@ -16,7 +16,7 @@
  */
 
 import { hingeDimensions } from '../../hinge/dimensions.js'
-import { HingeRecords, finishHinge, spansOf } from './hinge.common.js'
+import { HingeRecords, finishHinge, sideBTurnDeg, spansOf } from './hinge.common.js'
 
 /** @typedef {import('../registry.js').OpRecord} OpRecord */
 
@@ -34,7 +34,6 @@ export function butt(params, _tables) {
   const r = new HingeRecords()
   const half = dims.lengthMm / 2
   const z = /** @type {[number, number]} */ ([leaf.zMinMm, leaf.zMaxMm])
-  const facetDeg = 360 / dims.segments
   /**
    * How far a side's knuckles turn about the axis before the pose, in degrees.
    *
@@ -46,19 +45,18 @@ export function butt(params, _tables) {
    * does (TODO/core-097). Its corners stay on R.
    *
    * A centred leaf's knuckles are always bare (TODO/core-101). Side B turns with the pose, so its
-   * turn takes the pose off, whatever the leaf: a tangent leaf B posed off the grid leaves its
-   * knuckles bare too, and at any pose a whole number of facets it put a corner lowest
-   * (TODO/core-104), as a fixed half facet did for a centred leaf half a facet off. At 0° that is
-   * half a facet, so the leaf posed is the leaf at 0° turned, and its mounting face is still the
-   * slab's bottom at -R. Side A never turns, and a tangent one keeps its row of corners at -R, the
+   * turn takes the pose off, whatever the leaf (`sideBTurnDeg`, shared with the clevis's tang): a
+   * tangent leaf B posed off the grid leaves its knuckles bare too, and at any pose a whole number
+   * of facets it put a corner lowest (TODO/core-104), as a fixed half facet did for a centred leaf
+   * half a facet off. Side A never turns, and a tangent one keeps its row of corners at -R, the
    * slab's bottom edge, so its mounting face stays flush with the knuckles.
    *
    * @param {'A' | 'B'} side
    * @returns {number}
    */
   const turnOf = (side) => {
-    if (side === 'A') return leaf.align === 'centred' ? facetDeg / 2 : 0
-    return (((facetDeg / 2 - dims.poseDeg) % facetDeg) + facetDeg) % facetDeg
+    if (side === 'A') return leaf.align === 'centred' ? 180 / dims.segments : 0
+    return sideBTurnDeg(dims)
   }
   /**
    * @param {'A' | 'B'} side

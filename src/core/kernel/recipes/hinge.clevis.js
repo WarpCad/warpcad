@@ -8,7 +8,10 @@
  * disc of the knuckle Ø round the axis and a block out to `lugLengthMm`, the lugs along −Y and the
  * tang along +Y. The plate (`clevisBase: 'plate'`) bridges the lugs beyond their ends, from
  * `lugLengthMm` to `lugLengthMm + baseThicknessMm`, and each lug runs half the plate's thickness
- * into it so the union never meets on a single face. The rest is `./hinge.common.js`.
+ * into it so the union never meets on a single face. The tang's disc turns by `sideBTurnDeg` (half a
+ * facet less the pose), so posed off the bottom a flat facet, not a row of corners, is lowest, and a
+ * body let in under the tang with its top at -R closes (TODO/core-105). At 0° its block still sits
+ * flat at -R. The lugs' discs never turn. The rest is `./hinge.common.js`.
  *
  * Parts: `clevis`, `tang`, the hidden `keepOutA` and `keepOutB`, and for a bolted pivot `boltBore`,
  * `bolt`, `nut`, `springWasher` and `washer`, or for a rod `rod`.
@@ -17,7 +20,7 @@
  */
 
 import { hingeDimensions } from '../../hinge/dimensions.js'
-import { HingeRecords, finishHinge } from './hinge.common.js'
+import { HingeRecords, finishHinge, sideBTurnDeg } from './hinge.common.js'
 
 /** @typedef {import('../registry.js').OpRecord} OpRecord */
 
@@ -38,7 +41,8 @@ export function clevis(params, _tables) {
   const plate = lug.base === 'plate'
   /** @param {import('../../hinge/dimensions.js').KnuckleSpan} span */
   const tab = (span) => {
-    const disc = r.axisCylinder(2 * R, [span.fromMm, span.toMm], dims.segments)
+    const round = r.axisCylinder(2 * R, [span.fromMm, span.toMm], dims.segments)
+    const disc = span.side === 'B' ? r.push('discTurn', { op: 'transform.rotate', target: round, params: { angles: [sideBTurnDeg(dims), 0, 0] } }) : round
     const reach = span.side === 'A' ? /** @type {[number, number]} */ ([-lug.lengthMm - (plate ? lug.baseThicknessMm / 2 : 0), 0]) : /** @type {[number, number]} */ ([0, lug.lengthMm])
     return r.union([disc, r.box([span.fromMm, span.toMm], reach, z)])
   }

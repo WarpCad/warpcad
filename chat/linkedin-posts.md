@@ -6145,3 +6145,17 @@ On a production build in laptop Chromium, the exported union had no open edges a
 **Disclosure:** Built with Claude Code.
 **Evidence:** 2 open edges at 90° before, 0 after → new spec cases in `hinge.butt.spec.js` and TODO/core-104 text; fixed turn cannot work, corner row lowest at whole-facet poses → TODO/done/core-104 text; 51 variant-pose readings to 0, none worse → sweep run this session; centred hinge at 41.25° open before, closed now → new spec case in `hinge.butt.spec.js`; 0 open edges at 0.01, 1 and 30 µm, 1,942 triangles, CuraEngine 5.13.0 no mesh warning → `TODO/ACCEPTANCE.md` scenario 11 last run, 2026-12-03 21:00 UTC
 **To Add:** none
+
+## 2026-12-03T21:40:00Z — A posed clevis tang turns with the pose, so a body under it closes (TODO/core-105)
+
+**Post:** WarpCad's clevis hinge had a geometry bug that only appeared when a body sat under its tang and the hinge was posed. A rod clevis at 90° over a 44 × 19 × 9 mm block left an open edge after the export repair. Four faces shared one line at the bottom of the tang's disc, and the repair could not close it.
+
+The tang's disc now turns half a facet less the pose, the same turn the butt hinge's side B already takes, so a flat facet is lowest instead of a row of corners. In a sweep of 231 readings under the tang, 95 had an open edge and now 2 do, with none worse. The two that remain have a different cause and are filed separately.
+
+On a production build in laptop Chromium, the exported union had 2,840 triangles and no unmatched edges at 1 µm or 10 µm. Built with Claude Code, reviewed by me.
+
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** rod clevis at 90° open edge, four faces on one line → TODO/done/core-105 text; 231 readings, 95 open to 2, none worse → TODO/done/core-105 text (sweep run this session); 2,840 triangles, 0 unmatched edges at 1 µm and 10 µm → `TODO/ACCEPTANCE.md` scenario 11 last run, 2026-12-03 21:27 UTC; the two remaining have another cause → TODO/FIND-core-106 text
+**To Add:** none

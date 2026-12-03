@@ -6,8 +6,15 @@ priority: low
 model: opus
 milestone: none — Findings table, filed 2026-12-03 by core-101
 depends: [core-101]
-status: open
+status: done
 ---
+
+**What shipped (2026-12-03):** the guess was right. With the rod clevis at 90°, four faces shared the line y = 0,
+z = −6: two bottom facets of the tang's disc and the box's front and top faces. The tang's disc now turns half a facet
+less the pose, through `sideBTurnDeg` in `hinge.common.js`, which `hinge.butt` uses too. The lugs and the butt hinge's
+geometry are unchanged. At 0° the tang's disc end is 13 µm (rod) or 16 µm (bolted) inside its old extent. A sweep of
+231 readings under the tang went from 95 open to 2 in each boolean order, none worse. Those 2 have another cause and
+are filed as `core-106`.
 
 ## Problem
 
