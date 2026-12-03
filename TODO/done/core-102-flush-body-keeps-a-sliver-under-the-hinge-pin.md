@@ -6,8 +6,15 @@ priority: low
 model: opus
 milestone: none — Findings table, filed 2026-12-02 by core-097
 depends: [core-097]
-status: open
+status: done
 ---
+
+**What shipped (2026-12-03):** `keepOutB` now spares the captive pin itself (the same radius, facets and half-facet
+turn, built by one helper), not the pin plus half the clearance, so its faces lie exactly on the pin's. The cone style
+had a smaller leftover (0.10 mm³ with a body top at −1.9) and got the same change: it spares the male cone's own record.
+Measured before: 0.72 mm³ per B knuckle at a body top of −2, 0.25 at −2.1, none at −2.2; after: none, 0 open edges and
+one piece, whether the body is joined then cut or cut then joined (the app's order). The "separate floating piece" this
+file reports did not reproduce: the leftover stayed joined at the keep-out's ends.
 
 ## Problem
 

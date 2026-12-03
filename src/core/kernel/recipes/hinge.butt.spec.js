@@ -195,6 +195,110 @@ describe('a body flush with leaf A’s top face unions closed (TODO/core-097)', 
   })
 })
 
+/**
+ * How many separate pieces a solid is: polygons that share a corner (to 1 µm) are one piece.
+ *
+ * @param {Geom3} solid
+ */
+function piecesOf(solid) {
+  const polygons = geometries.geom3.toPolygons(solid)
+  const parent = polygons.map((_, i) => i)
+  /** @param {number} i @returns {number} */
+  const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])))
+  /** @type {Map<string, number>} */
+  const owner = new Map()
+  polygons.forEach((polygon, i) => {
+    for (const v of polygon.vertices) {
+      const key = v.map((c) => Math.round(c * 1e6)).join(',')
+      const j = owner.get(key)
+      if (j === undefined) owner.set(key, i)
+      else parent[find(i)] = find(j)
+    }
+  })
+  return new Set(polygons.map((_, i) => find(i))).size
+}
+
+describe('a flush body keeps nothing inside the pin’s clearance (TODO/core-102)', () => {
+  // keepOutB spared a cylinder of the pin's radius plus half the clearance (2.2 mm), so a body
+  // with its top at z = -2 (a tangent leaf's top face) kept a crescent under the pin, between the
+  // pin and leaf B's bore: 0.72 mm³ in 6 mm of each B knuckle. The keep-out now spares the pin
+  // itself, with the pin's own facets and half-facet turn.
+  /**
+   * The clearance under every B knuckle, 6 mm of each: the bore's round part less the pin as
+   * leaf A carries it.
+   *
+   * @param {Record<string, unknown>} params
+   */
+  function clearanceOf(params) {
+    const d = hingeDimensions('hinge.butt', params)
+    const pip = d.printInPlace
+    if (pip?.style !== 'captive') throw new Error('expected a captive pin')
+    const along = (/** @type {number} */ radiusMm, /** @type {number} */ x, /** @type {number} */ lengthMm) =>
+      transforms.translate([x, 0, 0], transforms.rotateY(Math.PI / 2, primitives.cylinder({ radius: radiusMm, height: lengthMm, segments: d.segments })))
+    const rings = d.knuckles.filter((k) => k.side === 'B').map((k) => {
+      const x = (k.fromMm + k.toMm) / 2
+      return booleans.subtract(along(pip.boreRadiusMm, x, 6), transforms.rotateX(Math.PI / d.segments, along(pip.pinRadiusMm, x, 7)))
+    })
+    return booleans.union(rings)
+  }
+
+  for (const params of [{}, { bore: 'round' }, { knuckles: 4 }]) {
+    for (const topMm of [-2, -2.1, -2.2]) {
+      it(`${JSON.stringify(params)}, body top ${topMm}: nothing in the clearance, closed, one piece, clear of leaf B, both orders`, () => {
+        const { leafA, leafB, keepOutB } = partsOf(params)
+        const clearance = clearanceOf(params)
+        const body = primitives.cuboid({ size: [50, 19, topMm + 11], center: [0, -9.5, (topMm - 11) / 2] })
+        const orders = {
+          // TODO/core-102's order: join first, then cut.
+          'union, then less keepOutB': booleans.subtract(booleans.union(body, leafA), keepOutB),
+          // The app's (core/hinge/between.js, docs/hinges.md): cut the body, then join.
+          'less keepOutB, then union': booleans.union(booleans.subtract(body, keepOutB), leafA),
+        }
+        for (const [order, result] of Object.entries(orders)) {
+          expect(overlap(result, clearance), order).toBeLessThan(1e-6)
+          const closed = makeWatertight(result)
+          expect(openEdgesOf(closed, { limit: 5 }), order).toEqual({ openEdges: 0, where: [] })
+          expect(piecesOf(closed), order).toBe(1)
+          expect(overlap(result, leafB), order).toBeLessThan(1e-6)
+        }
+      })
+    }
+  }
+
+  // The cone style spared each cone grown by half the clearance: a body with its top at -2 kept
+  // 0.0039 mm³ inside the four sockets, one at -1.9 kept 0.10 mm³.
+  for (const topMm of [-1.9, -2]) {
+    it(`{"pinStyle":"cone"}, body top ${topMm}: no body inside a socket, closed, one piece, clear of leaf B, both orders`, () => {
+      const d = hingeDimensions('hinge.butt', { pinStyle: 'cone' })
+      const cones = d.printInPlace?.cones ?? []
+      expect(cones.length).toBeGreaterThan(0)
+      const sockets = booleans.union(cones.map((c) => {
+        const solid = primitives.cylinderElliptic({ startRadius: [c.socketBaseRadiusMm, c.socketBaseRadiusMm], endRadius: [0, 0], height: c.socketHeightMm, segments: d.segments })
+        return transforms.translate([c.atMm + (c.direction * c.socketHeightMm) / 2, 0, 0], transforms.rotateY((c.direction * Math.PI) / 2, solid))
+      }))
+      const { leafA, leafB, keepOutB } = partsOf({ pinStyle: 'cone' })
+      const body = primitives.cuboid({ size: [50, 19, topMm + 11], center: [0, -9.5, (topMm - 11) / 2] })
+      const orders = {
+        'union, then less keepOutB': booleans.subtract(booleans.union(body, leafA), keepOutB),
+        'less keepOutB, then union': booleans.union(booleans.subtract(body, keepOutB), leafA),
+      }
+      for (const [order, result] of Object.entries(orders)) {
+        expect(overlap(booleans.subtract(result, leafA), sockets), order).toBeLessThan(1e-6)
+        const closed = makeWatertight(result)
+        expect(openEdgesOf(closed, { limit: 5 }), order).toEqual({ openEdges: 0, where: [] })
+        expect(piecesOf(closed), order).toBe(1)
+        expect(overlap(result, leafB), order).toBeLessThan(1e-6)
+      }
+    })
+  }
+
+  it('control: the clearance sample does see a body that reaches into it', () => {
+    const { leafA } = partsOf({})
+    const body = primitives.cuboid({ size: [50, 19, 8.8], center: [0, -9.5, -6.6] })
+    expect(overlap(booleans.union(body, leafA), clearanceOf({}))).toBeGreaterThan(1)
+  })
+})
+
 describe('a body under a centred leaf’s knuckles, less the keep-out, is closed (TODO/core-101)', () => {
   // A centred leaf is z = -1 to 1, so its knuckles' undersides (z = -4) are bare. With a row of a
   // knuckle's corners at its bottom, that row was the top front edge (y = 0, z = -4) of a body let

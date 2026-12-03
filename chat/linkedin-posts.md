@@ -6104,3 +6104,17 @@ The landing reading on Chromium still fails under load and is filed as a follow-
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** 70 to 171 ms click readings under load, gap 1.0 to 1.7 s after the click → 2026-12-03 test output before the fix; no app callback or WebGL call over 4 ms in the gap → same session test output; 42 stressed readings 0 to 11 ms and ten pair runs → 2026-12-03 test output after the fix; 242 to 312 ms negative control on all three engines → same session run; chromium landing failure filed → `TODO/FIND-testing-050-dense-cut-landing-budget-fails-under-load.md`
 **To Add:** none
+
+## 2026-12-03T20:01:31Z — a flush body no longer keeps a sliver under the hinge pin (TODO/core-102)
+
+**Post:** WarpCad's print-in-place hinges had a small geometry bug. When a body sat flush with a hinge leaf, about 0.7 mm³ of material stayed in the gap under the captive pin, where the pin should have had clear space. The cut kept a cylinder with the pin's radius plus half the clearance, so a crescent of material survived between the pin and the bore.
+
+The keep-out now spares the pin itself, with the same radius, facet count and half-facet turn. The cone-style hinge got the same change. A new spec checks both boolean orders at three body heights, and confirms the result is closed and one piece.
+
+On a production build in laptop Chromium, the exported union had no open edges at 0.01 µm, 1 µm or 30 µm, and CuraEngine sliced it without overlapping or disconnected faces. Nothing was printed. Built with Claude Code, reviewed by me.
+
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 0.72 mm³ leftover at body top −2 before the fix → `hinge.butt.spec.js` core-102 comment, measured this session; three body heights and both boolean orders in the spec → same file; no open edges at 0.01 µm, 1 µm, 30 µm, 2 392 triangles → `TODO/ACCEPTANCE.md` scenario 11 run, 2026-12-03 20:01 UTC; CuraEngine slice clean with roofing and flooring layer counts supplied → same run
+**To Add:** none

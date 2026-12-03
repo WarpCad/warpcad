@@ -14,7 +14,9 @@
  * - **`keepOutA`** and **`keepOutB`**, hidden drill parts (`kernel/registry.js`'s `DRILL_PARTS`).
  *   `keepOutB` is a cylinder of the keep-out radius over side B's knuckles, each extended by the
  *   axial gap, so subtracting it from the body side A is unioned to stops that body fusing to
- *   side B. It spares side A's own pin (less half the radial clearance) or cones. `keepOutA` is
+ *   side B. It spares side A's own pin or cones, exactly: the same radius, facets and turn, so
+ *   a body let in flush with a leaf keeps nothing in the clearance round them (TODO/core-102).
+ *   The keep-out's faces there lie on the pin's or cones'. `keepOutA` is
  *   the same over side A's knuckles, plus side B's bore or sockets, and it turns with side B.
  *   A bolted or rod hinge's bore is in both.
  * - **Bolted only**: **`boltBore`** (hidden, a drill part): the bore, counterbore, nut trap or
@@ -237,22 +239,27 @@ export function finishHinge(r, dims, sides) {
     // flush with it would otherwise touch the pin along a line (TODO/core-097): an edge four
     // faces share, which no export repair can close. The facet clears that plane by
     // r (1 - cos(π/segments)), 4.3 µm by default; the pin's corners stay on its radius.
-    const pin = r.axisCylinder(2 * pip.pinRadiusMm, [-half, half], segments)
-    addA.push(r.push('pinTurn', { op: 'transform.rotate', target: pin, params: { angles: [180 / segments, 0, 0] } }))
+    const turned = (/** @type {Span} */ span) => {
+      const pin = r.axisCylinder(2 * pip.pinRadiusMm, span, segments)
+      return r.push('pinTurn', { op: 'transform.rotate', target: pin, params: { angles: [180 / segments, 0, 0] } })
+    }
+    addA.push(turned([-half, half]))
     const bore = r.bore(pip.boreRadiusMm, through, pip.bore, segments)
     boreB.push(bore)
     extraKeepOutA.push(bore)
-    spareB.push(r.axisCylinder(2 * (pip.pinRadiusMm + pip.radialClearanceMm / 2), through, segments))
+    // keepOutB spares the pin itself: the same radius, facets and turn, so its faces lie on the
+    // pin's. Sparing the pin plus half the clearance left a body flush with the leaf's top a
+    // crescent under the pin, inside the gap round it (TODO/core-102).
+    spareB.push(turned(through))
   } else if (pip?.style === 'cone') {
     for (const cone of pip.cones) {
-      addA.push(r.axisCone(cone.baseRadiusMm, cone.heightMm, cone.atMm, cone.direction, segments))
+      const male = r.axisCone(cone.baseRadiusMm, cone.heightMm, cone.atMm, cone.direction, segments)
+      addA.push(male)
       const socket = r.axisCone(cone.socketBaseRadiusMm, cone.socketHeightMm, cone.atMm, cone.direction, segments)
       boreB.push(socket)
       extraKeepOutA.push(socket)
-      // The cone grown by half the clearance, normal to its flank: the same apex angle, its
-      // apex half a socket-offset further out.
-      const grownHeightMm = cone.heightMm + (cone.socketHeightMm - cone.heightMm) / 2
-      spareB.push(r.axisCone(cone.baseRadiusMm * (grownHeightMm / cone.heightMm), grownHeightMm, cone.atMm, cone.direction, segments))
+      // keepOutB spares the cone itself, as it spares the captive pin (TODO/core-102).
+      spareB.push(male)
     }
   } else if (dims.rod) {
     const bore = r.axisCylinder(dims.rod.boreMm, through, segments)

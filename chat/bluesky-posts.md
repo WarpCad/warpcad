@@ -4177,3 +4177,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** fixed 1.5 s window now closes 250 ms after the job is posted → `e2e/support/mainThreadReadings.js` (CLICK_SETTLE_MS) in this commit; 12 of 21 loaded click readings 70 to 171 ms, a gap 1.0 to 1.7 s after the click → 2026-12-03 test output, 21 copies run 7 at a time, before the fix; 0 of 21 with the job withheld → same run; 42 stressed readings 0 to 10 ms and ten pair runs 9 to 10 ms → 2026-12-03 test output after the fix, and `TODO/done/testing-048-dense-cut-click-budget-fails-under-load.md`; click 0 to 11 ms overall → same outputs and the alone run (9 to 11 ms)
 **To Add:** none
+
+## 2026-12-03T20:01:31Z — a flush body no longer keeps a sliver under the hinge pin (TODO/core-102)
+
+**Post:** Flush hinge bodies in WarpCad kept a sliver under the captive pin. The keep-out spared the pin plus half the clearance, leaving a crescent. It now spares the pin exactly. Both boolean orders are tested, and the slice came out clean. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** keep-out spared pin plus half the clearance (2.2 mm radius) → `src/core/kernel/recipes/hinge.common.js` before this commit; 0.72 mm³ per B knuckle at body top −2 before the fix → figures in the `hinge.butt.spec.js` core-102 comment, measured this session; none after, 0 open edges, one piece, both orders → same spec, run in the stored unit pass (2026-12-03 19:44 UTC); CuraEngine slice with no overlapping or disconnected faces → `TODO/ACCEPTANCE.md` scenario 11 run, 2026-12-03 20:01 UTC
+**To Add:** none

@@ -852,6 +852,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
+| ✅ `core-102` | A body let in flush with a print-in-place butt hinge no longer keeps a sliver in the clearance under the pin: `keepOutB` spares the pin (or the cones) exactly | Finding | `core-097` | 11 |
 | ✅ `core-098` | **Hinge between**: with two bodies selected, tap an edge in the 3D view and one undoable step places a hinge there (bolted clevis pivot by default) and cuts and joins both bodies. [`done/core-098`](done/core-098-hinge-between-two-selected-bodies.md); filed `docs-042`, Q167 | Feature | `core-095`, `ui-165` | 4, 6 |
 | ✅ `core-100` | M4 to M8 threads no longer draw the slicer’s overlapping-faces warning: a thread with no ring count of its own gets rows over 30 µm apart (CuraEngine: 16 warning cuts of 83 to 1). Right-hand crests are coarser; filed `core-103` | Finding | `core-096` | 11 |
 | ✅ `core-099` | The five turned or tilted gear cuts that read open edges when a reader welds close flank corners now read none at the exact corners, 1 µm and 10 µm | Finding | `core-094` | 11 |
@@ -1650,5 +1651,6 @@ convention going forward.
 | `core-100` | 2026-12-03 16:28 | ~40m (Sonnet with an Opus implementer, the TODO's tier; the shorter-diagonal crest fix was tried and reverted; scenario 11 driven with an M4 thread cut and sliced in CuraEngine; pair chromium-tablet + webkit-laptop red only on the `import-3mf` timing test, `testing-048`) |
 | `core-101` | 2026-12-03 16:57 | ~21m (Sonnet with an Opus implementer, the TODO's tier; the cause was leaf A's own knuckle, not the keep-out; scenario 11 driven and sliced in CuraEngine; filed `core-104`, `core-105`; pair chromium-tablet + webkit-laptop red only on the `import-3mf` timing test, `testing-048`, 3 of 3 alone) |
 | `testing-048` | 2026-12-03 19:16 | ~2h05m (Sonnet; over an hour of it fifteen pair runs; cause isolated by three knock-out variants under seven parallel copies; filed `testing-050`, Q169; ten chromium-tablet + webkit-laptop pair runs all green) |
+| `core-102` | 2026-12-03 20:03 | ~25m (Sonnet with an Opus implementer, the TODO's tier; the cone style fixed too; scenario 11 driven with a hinge and sliced in CuraEngine; a stale firefox-phone snapshot refreshed separately; first pair run red on `testing-050` and that snapshot, the rerun of chromium-laptop + firefox-phone green) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
