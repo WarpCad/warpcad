@@ -6118,3 +6118,16 @@ On a production build in laptop Chromium, the exported union had no open edges a
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** 0.72 mm³ leftover at body top −2 before the fix → `hinge.butt.spec.js` core-102 comment, measured this session; three body heights and both boolean orders in the spec → same file; no open edges at 0.01 µm, 1 µm, 30 µm, 2 392 triangles → `TODO/ACCEPTANCE.md` scenario 11 run, 2026-12-03 20:01 UTC; CuraEngine slice clean with roofing and flooring layer counts supplied → same run
 **To Add:** none
+
+## 2026-12-03T20:29:16Z — Right-hand thread crests rounded, with the fold trade-off (TODO/core-103)
+
+**Post:** WarpCad's threads had a lopsided bug. On a right-hand M4, each crest dipped 81 µm inside its true round, while a left-hand crest dipped about a quarter as far. Each twisted wall quad can be split on either of two diagonals, and the right-hand threads used the one that cuts four times as deep into the crest.
+
+The fix picks the diagonal by hand. A right-hand thread now splits on the other one, and the crest dip falls to 20 µm for M4, 14.5 µm for M6 and 21 µm for M20. On an M4 rod, the volume shortfall against a 360-ring reference fell from 3.75 % to 1.30 %, the same as the left hand. The trade-off: in a sweep of 80 cut settings, coarser welds now flag more folded edges on right-hand cuts, 16 edges in 8 settings at 1 µm rising to 28 in 13.
+
+The CuraEngine 5.13.0 slicer still reports overlapping faces on one of 83 test cuts, as it did before the change. Built with Claude Code, reviewed by me.
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** crest dip M4 80.8 → 20.4, M6 57.6 → 14.5, M20 85.6 → 21.4 µm → implementer's measurement run, this session; right-hand M4 about 4x left-hand dip → `thread.js` doc comment in the diff; M4 rod volume loss 3.75 % → 1.30 % against 360 rings a turn → implementer's measurement run, this session; sweep 16 edges in 8 settings → 28 in 13 at 1 µm, 1,707 in 24 → 1,770 in 36 at 10 µm → `bench/thread-cut-sweep.mjs` over 80 settings, this session; 1 of 83 overlapping-faces warning before and after → CuraEngine 5.13.0 all-83 slice, this session
+**To Add:** none

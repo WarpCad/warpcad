@@ -279,6 +279,94 @@ describe('releasePinchedEdges (FIND-io-033)', () => {
   })
 })
 
+/**
+ * `FIND-core-103`'s fold, in miniature: a 10 mm cube whose top is two rectangles meeting along
+ * y = 5, from `A` (id 8) to `C` (id 9), and a needle triangle `A, B, C` (B is id 10) lying on that
+ * line together with its exact reverse `A, C, B`. Each of the two walks the side A–C once, so it is
+ * walked twice each way: four faces on one edge. The pair's other sides are walked only by the
+ * pair, once each way, so the surface balances and nothing else finds it.
+ *
+ * @param {{ b?: [number, number, number], extra?: [number, number, number][] }} [options]
+ *   `b`: where B is (default 10 µm short of C and 50 nm off the line). `extra`: the pair is
+ *   instead three new corners (ids 10-12) off the line, so no side is walked twice each way.
+ */
+function foldedPair(options = {}) {
+  /** @type {[number, number, number][]} */
+  const corners = [
+    [0, 0, 0],
+    [10, 0, 0],
+    [10, 10, 0],
+    [0, 10, 0],
+    [0, 0, 10],
+    [10, 0, 10],
+    [10, 10, 10],
+    [0, 10, 10],
+    [0, 5, 10],
+    [10, 5, 10],
+    ...(options.extra ?? [options.b ?? [9.99, 5 + 5e-5, 10]]),
+  ]
+  const pair = options.extra ? [[10, 11, 12], [10, 12, 11]] : [[8, 10, 9], [8, 9, 10]]
+  const loops = [
+    [0, 3, 2, 1],
+    [4, 5, 9, 8],
+    [8, 9, 6, 7],
+    [0, 1, 5, 4],
+    [1, 2, 6, 9, 5],
+    [2, 3, 7, 6],
+    [3, 0, 4, 8, 7],
+    ...pair,
+  ]
+  return {
+    corners,
+    polygons: loops.map((loop) => ({ vertices: loop.map((id) => corners[id]) })),
+    ids: loops.map((loop) => loop.slice()),
+    cornerCount: corners.length,
+    tolerance: 1e-3,
+  }
+}
+
+describe('releasePinchedEdges: a folded sliver pair (FIND-core-103)', () => {
+  it('drops a needle triangle and its exact reverse from a side they make four faces use', () => {
+    const { corners, polygons, ids, cornerCount, tolerance } = foldedPair()
+    expect([walks(ids, 8, 9), walks(ids, 9, 8)]).toEqual([2, 2])
+    expect(releasePinchedEdges(polygons, ids, cornerCount, tolerance)).toBe(2)
+    // The cube as it was without the pair, in the same order, every corner where it was.
+    expect(ids).toEqual([[0, 3, 2, 1], [4, 5, 9, 8], [8, 9, 6, 7], [0, 1, 5, 4], [1, 2, 6, 9, 5], [2, 3, 7, 6], [3, 0, 4, 8, 7]])
+    for (let index = 0; index < polygons.length; index += 1) expect(polygons[index].vertices).toEqual(ids[index].map((id) => corners[id]))
+    expect([walks(ids, 8, 9), walks(ids, 9, 8), walks(ids, 8, 10), walks(ids, 10, 8)]).toEqual([1, 1, 0, 0])
+    const repaired = geometries.geom3.create(polygons.map(({ vertices }) => geometries.poly3.create(vertices)))
+    expect(openEdgesOf(repaired).openEdges).toBe(0)
+    expect(measurements.measureVolume(repaired)).toBeCloseTo(1000, 9)
+  })
+
+  it('keeps a reversed pair wider than the weld: that is surface, not a sliver (B 0.5 mm off the line)', () => {
+    const { polygons, ids, cornerCount, tolerance } = foldedPair({ b: [5, 5.5, 10] })
+    const before = structuredClone(ids)
+    expect(releasePinchedEdges(polygons, ids, cornerCount, tolerance)).toBe(0)
+    expect(ids).toEqual(before)
+  })
+
+  it('keeps a sliver pair whose corner holds the bounding box (B 0.5 µm past C, outside the cube)', () => {
+    const { polygons, ids, cornerCount, tolerance } = foldedPair({ b: [10.0005, 5 + 5e-5, 10] })
+    const before = structuredClone(ids)
+    expect(releasePinchedEdges(polygons, ids, cornerCount, tolerance)).toBe(0)
+    expect(ids).toEqual(before)
+  })
+
+  it('leaves a reversed sliver pair alone where it makes no side used four times', () => {
+    const { polygons, ids, cornerCount, tolerance } = foldedPair({
+      extra: [
+        [2, 2, 10],
+        [8, 2 + 5e-5, 10],
+        [8, 2, 10],
+      ],
+    })
+    const before = structuredClone(ids)
+    expect(releasePinchedEdges(polygons, ids, cornerCount, tolerance)).toBe(0)
+    expect(ids).toEqual(before)
+  })
+})
+
 // TODO/ai-007: the printability check reports open edges the way the exported file would have
 // them — after this repair — and says where they are.
 describe('openEdgesOf — what is still open after the repair', () => {

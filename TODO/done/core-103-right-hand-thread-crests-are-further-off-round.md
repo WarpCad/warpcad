@@ -6,8 +6,17 @@ priority: medium
 model: opus
 milestone: none — Findings table, filed 2026-12-03 by core-100
 depends: [core-100]
-status: open
+status: done
 ---
+
+> **Shipped 2026-12-03.** A right-hand thread's walls now split each twisted quad on the other diagonal
+> (`threadWallDiagonal`, `src/core/kernel/thread.js`), so every crest sits on one ring step's chord: right hand M4
+> 80.8 → 20.4 µm, M6 57.6 → 14.5, M8 49.3 → 12.3, M20 85.6 → 21.4, and an M4 loses 1.3 % of its volume against 360
+> rings, as a left hand does (was 3.75 %). The cleanup that drops the M16 buttress sliver pair is in
+> `releasePinchedEdges` (`watertight.js`), not `flatFaces.js`: two faces in exact reverse order, each within the weld
+> wide, on a side used four times, and never ones holding the box. Sweep: 0 open edges, 0 flat triangles, 0 moved
+> boxes. All 83 cuts in CuraEngine 5.13.0: 1 warns before and after. The sweep's coarser welds read more folds on
+> right-hand cuts (1 µm: 16 edges in 8 settings → 28 in 13; 10 µm: 1,707 in 24 → 1,770 in 36); asked as OWNER.md Q170.
 
 ## Problem
 

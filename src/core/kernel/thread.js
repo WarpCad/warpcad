@@ -9,6 +9,10 @@
  * does for `gear.worm`, which core-047 measured closed with no repair, except that the walls are
  * built here so that a hole's walls split each twisted quad on **the same diagonal** as a
  * solid's ({@link pushWalls}): a nut's bore is then exactly the `thread.hole` cutter's surface.
+ * That diagonal is the one whose ends stand at about the same bearing, which depends on the hand
+ * ({@link threadWallDiagonal}): until core-103 a right hand took the other, two ring steps wide,
+ * and its crest dipped four times as far inside the major circle as a left hand's (M4 81 µm
+ * against 20). Now either hand's crest dips no further than one ring step's chord.
  * **No 3D boolean**: a nut's bore is the hole in its slices, not a subtract, because a boolean
  * on a twisted mesh is what has left this kernel open before (core-045, core-047, core-048,
  * core-062 in `docs/decisions/gears.md`).
@@ -36,7 +40,8 @@
  * | `thread.hole` M20 × 40 | 62 | 95 352 | 32 ms | 23 ms |
  * | `thread.nut` M20 × 40 | 62 + 6 | 104 584 | 38 ms | 25 ms |
  *
- * Times vary about ±10 % run to run (a second run read 18-40 ms). The task's budget, M6 × 10
+ * Times vary about ±10 % run to run (a second run read 18-40 ms). core-103's change of diagonal
+ * left every triangle count as it is, and re-measured 2026-12-03 the folds read 17-38 ms. The task's budget, M6 × 10
  * under 150 ms and M20 × 40 under 1 s, is held by
  * `recipes/thread.rod.spec.js`. The kernel runs in the evaluation worker like every other op,
  * so none of it is on the main thread.
@@ -138,24 +143,57 @@ function pushTriangle(polygons, a, b, c) {
 }
 
 /**
+ * Which diagonal splits a wall quad `a b c d` = `p[i]ᵏ p[i+1]ᵏ p[i+1]ᵏ⁺¹ p[i]ᵏ⁺¹`:
+ * `'ac'` is `p[i]ᵏ`–`p[i+1]ᵏ⁺¹`, `'bd'` is `p[i+1]ᵏ`–`p[i]ᵏ⁺¹`.
+ *
+ * @typedef {'ac' | 'bd'} WallDiagonal
+ */
+
+/**
+ * The diagonal that keeps a thread’s crest round (core-103): the one whose two ends
+ * stand at about the same bearing. The section is sampled once per ring step of bearing
+ * (`../thread/profile.js`), and going up one ring turns it one step: CCW on a right hand, CW on
+ * a left. So on a right hand `p[i+1]ᵏ` and `p[i]ᵏ⁺¹` stand at about the same bearing and `a–c`
+ * spans two steps; on a left hand it is the other way round. A diagonal two steps wide cuts
+ * four times as deep inside the crest circle as one a single step wide (the chord), and a
+ * right-hand M4 lost 3.7 % of its volume to it.
+ *
+ * @param {'right' | 'left'} hand
+ * @returns {WallDiagonal}
+ */
+export function threadWallDiagonal(hand) {
+  return hand === 'right' ? 'bd' : 'ac'
+}
+
+/**
  * The walls between two rings of one loop. Each twisted quad `p[i]ᵏ p[i+1]ᵏ p[i+1]ᵏ⁺¹ p[i]ᵏ⁺¹`
- * is not planar, so **which diagonal** splits it changes the surface. It is always the same one
- * here, `p[i]ᵏ`–`p[i+1]ᵏ⁺¹` (the one `extrudeWalls` picks for a CCW loop), and a hole's walls
- * are those same triangles turned inward. So a nut's bore is the `thread.hole` cutter's surface
- * triangle for triangle — `extrudeWalls` on a reversed loop would pick the other diagonal and
- * leave the bore 0.2 % off the cutter.
+ * is not planar, so **which diagonal** splits it changes the surface: the thread's own walls
+ * take the one its hand needs ({@link threadWallDiagonal}); a collar's walls, which do not
+ * twist, take `a–c`. A hole's walls are the solid's triangles on the same diagonal turned
+ * inward, so a nut's bore is the `thread.hole` cutter's surface triangle for triangle —
+ * `extrudeWalls` on a reversed loop would pick the other diagonal and leave the bore 0.2 % off
+ * the cutter.
  *
  * @param {Poly3[]} polygons
  * @param {Vec3Mm[]} lower
  * @param {Vec3Mm[]} upper
  * @param {boolean} hole Face toward the axis.
+ * @param {WallDiagonal} diagonal
  */
-function pushWalls(polygons, lower, upper, hole) {
+function pushWalls(polygons, lower, upper, hole, diagonal) {
   const n = lower.length
   for (let i = 0; i < n; i++) {
     const j = (i + 1) % n
     const [a, b, c, d] = [lower[i], lower[j], upper[j], upper[i]]
-    if (hole) {
+    if (diagonal === 'bd') {
+      if (hole) {
+        pushTriangle(polygons, a, d, b)
+        pushTriangle(polygons, b, d, c)
+      } else {
+        pushTriangle(polygons, a, b, d)
+        pushTriangle(polygons, b, c, d)
+      }
+    } else if (hole) {
       pushTriangle(polygons, a, c, b)
       pushTriangle(polygons, a, d, c)
     } else {
@@ -221,13 +259,14 @@ export function buildThread(params, policy) {
   const { rings } = threadRings(dims, side, { outer })
   /** @type {Poly3[]} */
   const polygons = []
+  const diagonal = threadWallDiagonal(dims.hand)
   for (let k = 0; k + 1 < rings.length; k++) {
     const [lower, upper] = [rings[k], rings[k + 1]]
     if (lower.outer && upper.outer) {
-      pushWalls(polygons, lower.outer, upper.outer, false)
-      pushWalls(polygons, lower.inner, upper.inner, true)
+      pushWalls(polygons, lower.outer, upper.outer, false, 'ac')
+      pushWalls(polygons, lower.inner, upper.inner, true, diagonal)
     } else {
-      pushWalls(polygons, lower.inner, upper.inner, false)
+      pushWalls(polygons, lower.inner, upper.inner, false, diagonal)
     }
   }
   // The end faces: earcut over the ring's loops (a collar's with the thread as its hole), as

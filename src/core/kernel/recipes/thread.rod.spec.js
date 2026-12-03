@@ -196,6 +196,115 @@ describe('thread.rod — the solid', () => {
   })
 })
 
+describe('a crest is as round as one ring step’s chord, either hand (FIND-core-103)', () => {
+  /**
+   * The XY distance from the axis to the segment `p`–`q`, mm.
+   *
+   * @param {number[]} p
+   * @param {number[]} q
+   */
+  function axisDistanceMm(p, q) {
+    const dx = q[0] - p[0]
+    const dy = q[1] - p[1]
+    const lengthSquared = dx * dx + dy * dy
+    const t = lengthSquared > 0 ? Math.max(0, Math.min(1, -(p[0] * dx + p[1] * dy) / lengthSquared)) : 0
+    return Math.hypot(p[0] + t * dx, p[1] + t * dy)
+  }
+
+  /**
+   * How far inside the crest circle the crest's wall triangles reach, mm: of every triangle with
+   * all three corners on that circle, except the flat end caps, the deepest side. Each corner is
+   * on the circle, so the deepest point of the triangle lies on one of its sides.
+   *
+   * @param {Geom3} solid
+   * @returns {{ dipMm: number, crestTriangles: number }}
+   */
+  function crestDipOf(solid) {
+    const crestMm = maxRadiusOf(solid)
+    let dipMm = 0
+    let crestTriangles = 0
+    for (const { vertices } of geometries.geom3.toPolygons(solid)) {
+      if (!vertices.every((v) => Math.abs(Math.hypot(v[0], v[1]) - crestMm) < 1e-9)) continue
+      if (vertices.every((v) => v[2] === vertices[0][2])) continue
+      crestTriangles += 1
+      for (let i = 0; i < vertices.length; i++) dipMm = Math.max(dipMm, crestMm - axisDistanceMm(vertices[i], vertices[(i + 1) % vertices.length]))
+    }
+    return { dipMm, crestTriangles }
+  }
+
+  // Before the fix, measured 2026-12-03: a right-hand rod's crest dipped 80.8 µm on an M4 (chord
+  // 20.4), 85.6 on an M20 (chord 21.4) and 25.7 on a two-start M6 (chord 6.4), because every wall
+  // quad was split on its p[i]ᵏ–p[i+1]ᵏ⁺¹ diagonal, which on a right hand spans two ring steps of
+  // bearing. A left hand's sat on the chord.
+  for (const [label, params] of /** @type {const} */ ([
+    ['M4 × 8', { size: 'm4', lengthMm: 8 }],
+    ['M20 × 40', { size: 'm20', lengthMm: 40 }],
+    ['two-start M6 × 12', { size: 'm6', lengthMm: 12, starts: 2 }],
+  ])) {
+    for (const op of ['thread.rod', 'thread.hole']) {
+      for (const hand of ['right', 'left']) {
+        it(`${op} ${label} ${hand}-hand: no deeper than R(1 − cos(π/N)) at the default N`, () => {
+          const value = /** @type {any} */ (evaluateOp(op, { ...params, hand }))
+          const solid = /** @type {Geom3} */ (value.parts[op === 'thread.hole' ? 'hole' : 'rod'])
+          const n = /** @type {number} */ (expand(op, { ...params, hand })[0].params?.segmentsPerTurn)
+          const chordMm = maxRadiusOf(solid) * (1 - Math.cos(Math.PI / n))
+          const { dipMm, crestTriangles } = crestDipOf(solid)
+          expect(crestTriangles).toBeGreaterThan(100)
+          // The chord itself, to a nanometre: the deepest crest side is one ring step wide.
+          expect(dipMm).toBeLessThanOrEqual(chordMm + 1e-6)
+          expect(dipMm).toBeGreaterThan(0.9 * chordMm)
+        })
+      }
+    }
+  }
+
+  it('a right-hand M4 rod keeps its volume as well as a left-hand one, against 360 rings a turn', () => {
+    // Before: right −3.75 %, left −1.30 % (measured 2026-12-03, 22 rings a turn).
+    /** @param {'right' | 'left'} hand */
+    const shortfall = (hand) =>
+      measurements.measureVolume(rodOf({ size: 'm4', lengthMm: 8, hand })) / measurements.measureVolume(rodOf({ size: 'm4', lengthMm: 8, hand, segmentsPerTurn: 360 })) - 1
+    const right = shortfall('right')
+    const left = shortfall('left')
+    expect(left).toBeLessThan(0)
+    expect(left).toBeGreaterThan(-0.015)
+    expect(Math.abs(right - left)).toBeLessThan(1e-3)
+  })
+
+  it.each(['right', 'left'])('a %s-hand nut’s bore is the thread.hole cutter’s walls, triangle for triangle, turned inward', (hand) => {
+    const params = { size: 'm6', lengthMm: 6, chamferMm: 0.4, hand }
+    const cutter = /** @type {Geom3} */ (/** @type {any} */ (evaluateOp('thread.hole', params)).parts.hole)
+    const nut = nutPartOf(params)
+    const boreMm = maxRadiusOf(cutter) + 1e-9
+    /** @param {number[][]} vertices @returns {string} The triangle, from its least corner on. */
+    const keyOf = (vertices) => {
+      const ids = vertices.map((v) => v.join(','))
+      const start = ids.indexOf([...ids].sort()[0])
+      return [...ids.slice(start), ...ids.slice(0, start)].join(' ')
+    }
+    /** @param {Geom3} solid @param {boolean} reverse */
+    const wallsOf = (solid, reverse) =>
+      geometries.geom3
+        .toPolygons(solid)
+        .map(({ vertices }) => vertices)
+        .filter((vertices) => !vertices.every((v) => v[2] === vertices[0][2]) && vertices.every((v) => Math.hypot(v[0], v[1]) <= boreMm))
+        .map((vertices) => keyOf(reverse ? [...vertices].reverse() : vertices))
+        .sort()
+    const cutterWalls = wallsOf(cutter, false)
+    expect(cutterWalls.length).toBeGreaterThan(1000)
+    expect(wallsOf(nut, true)).toEqual(cutterWalls)
+  })
+})
+
+/**
+ * @param {Record<string, unknown>} params
+ * @returns {Geom3}
+ */
+function nutPartOf(params) {
+  const value = evaluateOp('thread.nut', params)
+  if (!isGroup(value)) throw new Error('expected a Group')
+  return /** @type {Geom3} */ (value.parts.nut)
+}
+
 describe('manifold: every profile × hand × side closes, as the export writes it', () => {
   const sides = /** @type {const} */ (['thread.rod', 'thread.hole'])
   for (const op of sides) {

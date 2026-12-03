@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 149 now (Q16-Q169; Q94-Q169 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 149 now (Q16-Q170; Q94-Q170 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 23 | 75 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 7 | 48 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 12 + 8 | ~53 + 28 + 18 min | Gate 1 follow-ups, file types, Live MCP |
@@ -86,6 +86,22 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
+#### Q170 · Keep the rounder right-hand threads, with more near-touching edges in some cut files (core-103)?
+
+**Question:** `core-103` made right-hand thread crests as round as left-hand ones (M4: 80 µm off round to 20). Assumed it ships, although in the 80-setting test of threads cut from blocks, more right-hand cuts now have edges that fold if corners are merged within 1 µm (16 edges in 8 settings, now 28 in 13) or 10 µm (1,707 in 24, now 1,770 in 36). Keep it?
+
+**Background:** At exact corners every file is closed, and CuraEngine 5.13.0, which merges within 30 µm, warns on the same 1 of 83 cuts as before. The three thread cuts from the app's own parts read 0 at all three distances. No other slicer was tried.
+
+**Options:**
+- **Keep it (Recommended): rounder crests, and the slicer we test is unchanged.**
+- **File a cleanup task for the extra folds on the flat faces.**
+- **Explain more**
+- **Defer:** it stays as shipped.
+
+**If deferred:** it stays as shipped.
+
+**Answer:** question
+
 #### Q169 · May the dense-cut test stop counting the click 250 ms after its job reaches the worker (testing-048)?
 
 **Question:** The timing test that failed most pair runs counted every main-thread pause in the first 1.5 s as the click's. Under load, WebKit pauses 70 to 170 ms about a second in, while it runs none of the app's code, and only when the background worker is busy. The click now ends 250 ms after its job is handed to the worker, and its limit is a flat 50 ms. Assumed yes; keep it?
@@ -99,20 +115,6 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 - **Defer:** it stays as shipped.
 
 **If deferred:** it stays as shipped.
-
-**Answer:** question
-
-#### Q168 · Keep the coarser right-hand thread crests until core-103 (core-100)?
-
-**Question:** `core-100` stopped M4 to M8 threads drawing CuraEngine's "overlapping faces" warning by giving them fewer segments a turn. Assumed it ships now, although a right-hand M4 crest is now 80 µm off round (was 17; M6 58, M8 49; M20 was already 86). Rod and hole still fit. Keep it, with the crest fix queued as `core-103`?
-
-**Options:**
-- **Keep it, `core-103` queued (Recommended).**
-- **Put 48 segments back** until `core-103` lands: round crests, and the slicer warning returns.
-- **Explain more**
-- **Defer:** it stays as assumed.
-
-**If deferred:** it stays as assumed.
 
 **Answer:** question
 
@@ -3374,6 +3376,7 @@ Reopen any of these by telling an agent "unpark Z<n>".
 
 One line per answered item, newest first: `YYYY-MM-DD · <code> · <answer> · <where it was recorded>`.
 
+- 2026-12-03 · Q168 · Not asked: overtaken, `core-103` was run by id and the crests are round · `done/core-103`; see Q170
 - 2026-12-03 · Q166 · Not asked: overtaken, `core-100` was run by id · `done/core-100`; see Q168
 - 2026-11-28 · Q139 · Build the bevel hub features (`core-087` run by id) · `core-087` done; see Q149
 - 2026-11-17 · M3 · Pass · VERIFY `ui-018` #1 OK

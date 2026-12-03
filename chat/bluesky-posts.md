@@ -4186,3 +4186,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** keep-out spared pin plus half the clearance (2.2 mm radius) → `src/core/kernel/recipes/hinge.common.js` before this commit; 0.72 mm³ per B knuckle at body top −2 before the fix → figures in the `hinge.butt.spec.js` core-102 comment, measured this session; none after, 0 open edges, one piece, both orders → same spec, run in the stored unit pass (2026-12-03 19:44 UTC); CuraEngine slice with no overlapping or disconnected faces → `TODO/ACCEPTANCE.md` scenario 11 run, 2026-12-03 20:01 UTC
 **To Add:** none
+
+## 2026-12-03T20:29:16Z — Right-hand thread crests rounded (TODO/core-103)
+
+**Post:** Right-hand M4 thread crests dipped 81 µm inside their round, about four times a left hand's. Wall quads now split on the diagonal each hand needs: right-hand M4 is 20 µm, M6 14.5 µm. CuraEngine still warns on 1 of 83 test cuts, as before. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** right-hand M4 crest 81 µm inside round, about 4x a left hand (80.8 vs 20.4 µm in the implementer's measurement run, this session; the same figures in the `thread.js` comment in the diff) → implementer's measurement run, 2026-12-03; M4 20 µm and M6 14.5 µm after the change → same run; CuraEngine 5.13.0 logs overlapping faces on 1 of 83 cuts before and after → all-83 slice run, 2026-12-03 (this session)
+**To Add:** none

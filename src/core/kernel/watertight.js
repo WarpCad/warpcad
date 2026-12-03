@@ -116,6 +116,13 @@
  * snap epsilon, beyond the weld radius, and `io-031` measured that opening a hole. Nothing moves
  * here, and a solid with no doubly walked side is untouched.
  *
+ * The same pass also drops a sliver folded onto itself (`TODO/FIND-core-103`): a right-hand M16
+ * buttress rod cut from a block left, on the top face, an 18 mm by 80 nm needle triangle and its
+ * exact reverse lying on the side where two cap polygons meet, so that side had four faces. The two
+ * cancel each other side for side, so dropping both changes no balance and moves no corner. Only a
+ * pair on a side walked twice each way qualifies, each face no wider than the weld, and never one
+ * that holds the bounding box.
+ *
  * ### Corners on the bounding box (`TODO/FIND-core-089`)
  *
  * `@jscad/modeling` re-tessellates every flat face a boolean leaves with the same sweep line, which
@@ -696,11 +703,19 @@ function splitAtRepeatedCorners(polygons, ids) {
  * would leave nothing), and a removal that would walk a side some other face already walks is
  * refused.
  *
+ * ## A sliver folded onto itself (`TODO/FIND-core-103`)
+ *
+ * A side can also be walked twice each way with no corner to take out: two of its four faces are
+ * one sliver and its exact reverse, lying on each other. When no corner qualifies and the side is
+ * walked at least twice each way, such a pair is dropped ({@link foldedSliverPair} says what
+ * qualifies: both faces within `tolerance` wide, and the box kept bit for bit). The side keeps one
+ * face each way, and no other side's balance changes.
+ *
  * @param {{ vertices: Vec3[] }[]} polygons
  * @param {number[][]} ids Per polygon, its vertices' corner ids, with no corner repeated.
  * @param {number} cornerCount
  * @param {number} tolerance The serializer's weld radius, mm.
- * @returns {number} How many polygons lost a corner (0 when nothing was pinched).
+ * @returns {number} How many polygons lost a corner or were dropped (0 when nothing was pinched).
  */
 export function releasePinchedEdges(polygons, ids, cornerCount, tolerance) {
   /** @type {Map<number, number>} How often each directed side is walked, keyed `from * cornerCount + to`. */
@@ -736,12 +751,32 @@ export function releasePinchedEdges(polygons, ids, cornerCount, tolerance) {
   const tally = (from, to, by) => directed.set(from * cornerCount + to, walked(from, to) + by)
 
   let changed = 0
+  /** @type {Set<number>} Polygons dropped as a folded sliver pair. */
+  const gone = new Set()
+  /** @type {{ min: Vec3, max: Vec3 } | undefined} */
+  let box
   for (const key of new Set(pinched)) {
     const low = Math.floor(key / cornerCount)
     const high = key % cornerCount
     while (walked(low, high) > 1 || walked(high, low) > 1) {
       const best = pinchedPair(polygons, ids, visitors, walked, low, high, tolerance)
-      if (best === null) break
+      if (best === null) {
+        // No corner to take out: perhaps a folded sliver pair (`TODO/FIND-core-103`).
+        if (walked(low, high) < 2 || walked(high, low) < 2) break
+        box ??= boxOfPolygons(polygons)
+        const fold = foldedSliverPair(polygons, ids, visitors, gone, low, tolerance, box)
+        if (fold === null) break
+        for (const index of fold) {
+          gone.add(index)
+          const polygonIds = ids[index]
+          for (let corner = 0; corner < polygonIds.length; corner += 1) {
+            tally(polygonIds[corner], polygonIds[(corner + 1) % polygonIds.length], -1)
+            visitors.get(polygonIds[corner])?.delete(index)
+          }
+        }
+        changed += 2
+        continue
+      }
       const { corner, a, b, faces } = best
       const visiting = /** @type {Set<number>} */ (visitors.get(corner))
       for (const index of faces) {
@@ -761,7 +796,124 @@ export function releasePinchedEdges(polygons, ids, cornerCount, tolerance) {
       changed += 2
     }
   }
+  if (gone.size > 0) {
+    let kept = 0
+    for (let index = 0; index < polygons.length; index += 1) {
+      if (gone.has(index)) continue
+      polygons[kept] = polygons[index]
+      ids[kept] = ids[index]
+      kept += 1
+    }
+    polygons.length = kept
+    ids.length = kept
+  }
   return changed
+}
+
+/**
+ * Two faces of a side walked twice each way that are one sliver folded onto itself
+ * (`TODO/FIND-core-103`), or `null` when there are none.
+ *
+ * ## The defect
+ *
+ * A right-hand M16 buttress rod cut from a block: the BSP boolean leaves, on the block's top face,
+ * a needle triangle 18 mm long and 80 nm wide lying along the side where two cap polygons meet,
+ * together with a second triangle that walks the same corners the other way round (its third
+ * corner is 30 nm from the first's, inside the weld). The two cancel each other side for side, so
+ * the surface balances and every pass above leaves it, but the long side has four faces: the two
+ * cap polygons and the pair. The export then writes one edge used four times.
+ *
+ * ## What qualifies
+ *
+ * - The two faces walk the same corners in exactly reverse order. Their sides cancel each other,
+ *   so dropping both changes no side's balance.
+ * - Each is a sliver: twice its area over its longest side, its width, is within `tolerance`.
+ *   Something wider is real surface, and is never dropped.
+ * - The side keeps a face each way (the caller asks only while it has two each way).
+ * - No corner of theirs holds the bounding box alone, so the box stays the same bit for bit.
+ *
+ * Where several pairs qualify, the first in polygon order goes, so the result does not depend on
+ * anything but the input. No coordinate moves.
+ *
+ * @param {{ vertices: Vec3[] }[]} polygons
+ * @param {number[][]} ids
+ * @param {Map<number, Set<number>>} visitors Holds `corner`, without the polygons in `gone`.
+ * @param {Set<number>} gone Polygons already dropped.
+ * @param {number} corner One end of the pinched side.
+ * @param {number} tolerance
+ * @param {{ min: Vec3, max: Vec3 }} box The polygons' box before anything was dropped.
+ * @returns {[number, number] | null}
+ */
+function foldedSliverPair(polygons, ids, visitors, gone, corner, tolerance, box) {
+  const around = [.../** @type {Set<number>} */ (visitors.get(corner))].sort((x, y) => x - y)
+  for (let i = 0; i < around.length; i += 1) {
+    const first = around[i]
+    if (!isSliver(polygons[first].vertices, tolerance)) continue
+    for (let j = i + 1; j < around.length; j += 1) {
+      const second = around[j]
+      if (!walksInReverse(ids[first], ids[second])) continue
+      if (!isSliver(polygons[second].vertices, tolerance)) continue
+      if (holdsBox(polygons, gone, [first, second], box)) continue
+      return [first, second]
+    }
+  }
+  return null
+}
+
+/**
+ * Whether `second` walks the corners of `first` in exactly the reverse order.
+ *
+ * @param {number[]} first
+ * @param {number[]} second
+ * @returns {boolean}
+ */
+function walksInReverse(first, second) {
+  const n = first.length
+  if (n < 3 || second.length !== n) return false
+  const at = second.indexOf(first[0])
+  if (at < 0) return false
+  for (let k = 1; k < n; k += 1) if (second[(at - k + n) % n] !== first[k]) return false
+  return true
+}
+
+/**
+ * Whether a flat polygon is no wider than `tolerance`: twice its area over its longest side.
+ *
+ * @param {Vec3[]} vertices
+ * @param {number} tolerance
+ * @returns {boolean}
+ */
+function isSliver(vertices, tolerance) {
+  const [x, y, z] = newellOf(vertices)
+  const area = Math.hypot(x, y, z) / 2
+  let longest = 0
+  for (let corner = 0; corner < vertices.length; corner += 1) {
+    const a = vertices[corner]
+    const b = vertices[(corner + 1) % vertices.length]
+    longest = Math.max(longest, Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]))
+  }
+  return longest > 0 && (2 * area) / longest <= tolerance
+}
+
+/**
+ * Whether dropping `drop` (and what is in `gone`) would change the bounding box: only when one of
+ * their corners lies on it, and then by measuring what is left.
+ *
+ * @param {{ vertices: Vec3[] }[]} polygons
+ * @param {Set<number>} gone
+ * @param {number[]} drop
+ * @param {{ min: Vec3, max: Vec3 }} box
+ * @returns {boolean}
+ */
+function holdsBox(polygons, gone, drop, box) {
+  const touches = drop.some((index) =>
+    polygons[index].vertices.some((vertex) => [0, 1, 2].some((axis) => vertex[axis] === box.min[axis] || vertex[axis] === box.max[axis]))
+  )
+  if (!touches) return false
+  return !boxIs(
+    polygons.filter((_, index) => !gone.has(index) && !drop.includes(index)),
+    box
+  )
 }
 
 /**
