@@ -106,6 +106,24 @@
  * - Two walls facing each other ended up lying on each other with three corners shared, which the
  *   serializer split onto one diagonal (`cutSharedRuns` cuts the shared triangle out of both).
  *
+ * ## Where four faces meet at one point (`TODO/FIND-core-099`)
+ *
+ * Where a hole's edge crosses the edge between two facets of a gear's flank, four faces meet at one
+ * point, and the boolean often writes it as two corners 0.6 to 9.8 µm apart, joined by a short side
+ * between two of the faces. The file is closed at its own corners, but a reader that welds them
+ * flattens the needle triangles there, so a side reads four times walked (five turned or tilted gear
+ * cuts: 4 to 18 sides at a 10 µm weld). Four changes let the step-3 collapse reach that pair:
+ *
+ * - A face's loop is no longer checked against its own plane (`liesFlatOnAnother`). It always lies
+ *   there, so no short side two faces shared ever collapsed.
+ * - A third face that touches only one end of the short side has that corner renamed to the one
+ *   kept (`sharedSide`), and is then checked: the volume between its new triangles and its plane
+ *   must stay under {@link RENAME_BULGE} of the solid, or the go is redone with its corners kept.
+ * - A polygon left out of a face after a fault no longer blocks the collapse if the short side is
+ *   its own and it is not thin (`leftOutMayLose`).
+ * - The rebuilt faces' new triangles go through the same twin and shared-run checks as the
+ *   polygons a collapse touched, so two walls pressed onto the same three corners both go.
+ *
  * @module core/kernel/flatFaces
  */
 
@@ -139,6 +157,19 @@ const MAX_ATTEMPTS = 6
 const AREA_SLACK = 1e-7
 
 /**
+ * The most volume a face that had a corner renamed (see `sharedSide`) may bulge off its own plane
+ * once rebuilt, as a fraction of the solid's volume: a tenth of the 1e-5 the export specs allow the
+ * whole repair (`TODO/FIND-core-099`).
+ *
+ * The renamed corner is up to {@link SLIVER_RADIUS} off the face's plane, and every new triangle
+ * that uses it tilts by that much. On a gear's facet or cap those triangles are small: the largest
+ * bulge measured on the five gear rows was 5.0e-7 of the solid. On a cut scan, a cutter face 25 by
+ * 75 mm has only about a hundred corners, its triangles are large, and two renames there bulged
+ * 2.3e-5 and 2.5e-5 of the solid, over the whole budget alone.
+ */
+const RENAME_BULGE = 1e-6
+
+/**
  * Re-triangulate every flat face that has a sliver in it. Mutates `polygons` and `ids` in place.
  *
  * The bounding box comes out bit for bit (`TODO/FIND-core-090`; module comment, "On the
@@ -159,17 +190,46 @@ export function cleanFlatFaces(polygons, ids, cornerCount, boxFaces, tolerance) 
   // A face that cannot be triangulated cleanly is left as it was, and the pass runs again
   // without it, so a corner is never dropped from a neighbour for a face that kept its polygons.
   const excluded = new Uint8Array(polygons.length)
-  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
-    const outcome = cleanOnce(polygons, ids, cornerCount, boxFaces, tolerance, excluded)
-    if (outcome.failed.length === 0) return outcome.changed
+  // A face a rename bulged too far is still rebuilt on the next go, just with no corner renamed.
+  const unrenamed = new Uint8Array(polygons.length)
+  const budget = RENAME_BULGE * Math.abs(volumeOfPolygons(polygons))
+  let attempts = 0
+  let retries = 0
+  while (attempts < MAX_ATTEMPTS && retries < MAX_ATTEMPTS) {
+    const outcome = cleanOnce(polygons, ids, cornerCount, boxFaces, tolerance, excluded, unrenamed, budget)
+    if (outcome.failed.length === 0 && outcome.bulging.length === 0) return outcome.changed
+    if (outcome.failed.length > 0) attempts += 1
+    else retries += 1
     for (const index of outcome.failed) excluded[index] = 1
+    for (const index of outcome.bulging) unrenamed[index] = 1
   }
   return 0
 }
 
 /**
- * One go at {@link cleanFlatFaces}, leaving `excluded` polygons out of every face. Changes
- * nothing when any face fails, and says which polygons it was made of.
+ * The volume a closed surface's polygons enclose, signed by their winding.
+ *
+ * @param {{ vertices: Vec3[] }[]} polygons
+ * @returns {number} In mm³.
+ */
+function volumeOfPolygons(polygons) {
+  let volume = 0
+  for (const { vertices } of polygons) {
+    const a = vertices[0]
+    for (let at = 1; at + 1 < vertices.length; at += 1) {
+      const b = vertices[at]
+      const c = vertices[at + 1]
+      volume += (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6
+    }
+  }
+  return volume
+}
+
+/**
+ * One go at {@link cleanFlatFaces}, leaving `excluded` polygons out of every face and renaming no
+ * corner of a face with an `unrenamed` polygon. Changes nothing when any face fails, and says which
+ * polygons it was made of; or when a face a rename moved bulges more than `budget` off its plane
+ * ({@link RENAME_BULGE}), and says which polygons that face was made of.
  *
  * @param {{ vertices: Vec3[] }[]} polygons
  * @param {number[][]} ids
@@ -177,9 +237,11 @@ export function cleanFlatFaces(polygons, ids, cornerCount, boxFaces, tolerance) 
  * @param {Uint8Array} boxFaces
  * @param {number} tolerance
  * @param {Uint8Array} excluded
- * @returns {{ changed: number, failed: number[] }}
+ * @param {Uint8Array} unrenamed
+ * @param {number} budget In mm³.
+ * @returns {{ changed: number, failed: number[], bulging: number[] }}
  */
-function cleanOnce(polygons, ids, cornerCount, boxFaces, tolerance, excluded) {
+function cleanOnce(polygons, ids, cornerCount, boxFaces, tolerance, excluded, unrenamed, budget) {
   const count = polygons.length
   // Per polygon: unit normal and offset (Newell), and whether it is a sliver.
   const nx = new Float64Array(count)
@@ -209,7 +271,7 @@ function cleanOnce(polygons, ids, cornerCount, boxFaces, tolerance, excluded) {
     nw[index] = nx[index] * first[0] + ny[index] * first[1] + nz[index] * first[2]
     if (excluded[index] === 0 && isSliver(vertices, ids[index], length / 2)) seeds.push(index)
   }
-  if (seeds.length === 0) return { changed: 0, failed: [] }
+  if (seeds.length === 0) return { changed: 0, failed: [], bulging: [] }
 
   // Which polygons use each corner, as flat arrays (a corner → polygons index).
   const start = new Int32Array(cornerCount + 1)
@@ -376,8 +438,8 @@ function cleanOnce(polygons, ids, cornerCount, boxFaces, tolerance, excluded) {
     }
     outlines.set(face, outline)
   }
-  if (failed.length > 0) return { changed: 0, failed }
-  if (outlines.size === 0) return { changed: 0, failed: [] }
+  if (failed.length > 0) return { changed: 0, failed, bulging: [] }
+  if (outlines.size === 0) return { changed: 0, failed: [], bulging: [] }
 
   // Drop the corners on an outline that one other face, or one polygon, passes straight through.
   /** @type {Map<number, number[]>} polygon outside any face → its new corner ids */
@@ -450,6 +512,8 @@ function cleanOnce(polygons, ids, cornerCount, boxFaces, tolerance, excluded) {
   const mergedInto = new Map()
   /** @type {Map<number, number[]>} corner → the corners collapsed onto it */
   const absorbed = new Map()
+  /** @type {Set<number>} Faces that had a corner renamed, to be checked for bulge once rebuilt. */
+  const renamedFaces = new Set()
   for (const [face, outline] of outlines) {
     for (let sweep = 0; sweep < 8; sweep += 1) {
       let collapsed = 0
@@ -488,7 +552,9 @@ function cleanOnce(polygons, ids, cornerCount, boxFaces, tolerance, excluded) {
         at += 1
         continue
       }
-      for (const other of alongside) other.splice(other.indexOf(drop), 1)
+      for (const other of alongside.collapsing) other.splice(other.indexOf(drop), 1)
+      for (const other of alongside.renaming) other[other.indexOf(drop)] = keep
+      for (const owner of alongside.renamingFaces) renamedFaces.add(owner)
       const where = loop.indexOf(drop)
       loop.splice(where, 1)
       if (where < at) at -= 1
@@ -520,8 +586,9 @@ function cleanOnce(polygons, ids, cornerCount, boxFaces, tolerance, excluded) {
           if (distance(coordinates[loop[i]], coordinates[loop[j]]) >= SLIVER_RADIUS) continue
           const keep = loop[i]
           const drop = loop[j]
-          // `keep` is not beside `drop`, so this is `[]` only when no other face uses `drop`.
-          if (collapsible(drop, keep, face)?.length !== 0) continue
+          // `keep` is not beside `drop`, so this is empty only when no other face uses `drop`.
+          const alongside = collapsible(drop, keep, face)
+          if (alongside === null || alongside.collapsing.length + alongside.renaming.length !== 0) continue
           const inner = loop.slice(i, j)
           const outer = [...loop.slice(j + 1), ...loop.slice(0, i + 1)]
           const parts = [inner, outer].filter((part) => part.length >= 3)
@@ -551,7 +618,7 @@ function cleanOnce(polygons, ids, cornerCount, boxFaces, tolerance, excluded) {
    * within {@link MOVE_CAP} of `keep`; and the move folds nothing.
    *
    * @param {number} drop @param {number} keep @param {number} face
-   * @returns {number[][] | null}
+   * @returns {Alongside | null}
    */
   function collapsible(drop, keep, face) {
     let onBox = held[drop]
@@ -568,23 +635,34 @@ function cleanOnce(polygons, ids, cornerCount, boxFaces, tolerance, excluded) {
     if (alongside === null || foldsNeighbour(drop, keep, face)) return null
     // The face's own loop, and the others losing `drop`, must not end up flat on another face.
     const own = /** @type {Outline} */ (outlines.get(face)).loops.find((loop) => loop.includes(drop))
-    for (const loop of own ? [own, ...alongside] : alongside) {
-      if (liesFlatOnAnother(loop.filter((id) => id !== drop), keep, face)) return null
+    for (const loop of own ? [own, ...alongside.collapsing] : alongside.collapsing) {
+      if (liesFlatOnAnother(loop, loop.filter((id) => id !== drop), keep)) return null
+    }
+    for (const loop of alongside.renaming) {
+      if (liesFlatOnAnother(loop, loop.map((id) => (id === drop ? keep : id)), keep)) return null
     }
     return alongside
   }
 
   /**
-   * Whether every corner of `loop` lies, to within the weld, on the plane of a face other than
-   * `face` that uses `keep`: what was a thin wedge under that face would become a lid on it.
+   * Whether every corner of `after`, what `loop` becomes, lies to within the weld on the plane of
+   * a face that uses `keep`, other than the face `loop` belongs to: what was a thin wedge under that
+   * face would become a lid on it.
    *
-   * @param {number[]} loop @param {number} keep @param {number} face
+   * The face `loop` belongs to is skipped, not only the face being cleaned (`TODO/FIND-core-099`).
+   * A loop always lies on its own face's plane, so for another face losing `drop` alongside, the
+   * old check always answered yes, and no short side two faces share ever collapsed. Measured on a
+   * spur gear turned by 86.2, 0, 137.9° and cut by a 2 mm hole: where the hole's edge crosses the
+   * edge between two facets of a tooth's flank, the boolean wrote two corners 0.6 µm apart, and a
+   * reader welding at 10 µm found 4 sides each walked four times.
+   *
+   * @param {number[]} loop @param {number[]} after @param {number} keep
    */
-  function liesFlatOnAnother(loop, keep, face) {
+  function liesFlatOnAnother(loop, after, keep) {
     for (const owner of facesUsing(keep)) {
-      if (owner === face) continue
+      if (/** @type {Outline} */ (outlines.get(owner)).loops.includes(loop)) continue
       const plane = /** @type {[number, number, number, number]} */ (planes.get(owner))
-      if (loop.every((id) => Math.abs(plane[0] * coordinates[id][0] + plane[1] * coordinates[id][1] + plane[2] * coordinates[id][2] - plane[3]) <= tolerance)) return true
+      if (after.every((id) => Math.abs(plane[0] * coordinates[id][0] + plane[1] * coordinates[id][1] + plane[2] * coordinates[id][2] - plane[3]) <= tolerance)) return true
     }
     return false
   }
@@ -682,13 +760,18 @@ function cleanOnce(polygons, ids, cornerCount, boxFaces, tolerance, excluded) {
         const after = collapse(before, new Map([[drop, keep]]))
         if (after.length < 3) continue
         const from = newell(before.map((id) => coordinates[id]))
+        /** @param {[number, number, number, number]} plane @param {Vec3} v */
+        const onPlane = (plane, v) => Math.abs(plane[0] * v[0] + plane[1] * v[1] + plane[2] * v[2] - plane[3]) <= tolerance
         // Judge it as the serializer will write it: triangle by triangle.
         for (const triangle of serializerTriangles(after.map((id) => coordinates[id]))) {
           const to = newell(triangle)
           if (from[0] * to[0] + from[1] * to[1] + from[2] * to[2] <= 0) return true
           for (const owner of facesAtKeep) {
             const plane = /** @type {[number, number, number, number]} */ (planes.get(owner))
-            if (triangle.every((v) => Math.abs(plane[0] * v[0] + plane[1] * v[1] + plane[2] * v[2] - plane[3]) <= tolerance)) return true
+            // A polygon left out of a face already lies in that face's plane; staying there, wound
+            // the same way (checked above), is no fold.
+            if (excluded[index] === 1 && before.every((id) => onPlane(plane, coordinates[id]))) continue
+            if (triangle.every((v) => onPlane(plane, v))) return true
           }
         }
       }
@@ -697,35 +780,93 @@ function cleanOnce(polygons, ids, cornerCount, boxFaces, tolerance, excluded) {
   }
 
   /**
-   * The other outlines that `drop` must also leave for the side `drop`–`keep` of `face` to
-   * collapse, or `null` if it cannot: every polygon using `drop` must be in `face`, outside every
-   * face (and not left out of one), or in a face whose outline also has the side `drop`–`keep`
-   * (so it collapses there too).
+   * What the other outlines that use `drop` must do for the side `drop`–`keep` of `face` to
+   * collapse, or `null` if it cannot. Every polygon using `drop`, or a corner already collapsed
+   * onto it, must be one of these:
+   *
+   * - in `face`;
+   * - outside every face (its corner moves with the collapse, checked by `foldsNeighbour`);
+   * - left out of a face after a fault, only along a side of its own (see {@link leftOutMayLose});
+   * - in a face whose outline also has the side `drop`–`keep`: that loop loses `drop` too
+   *   (`collapsing`);
+   * - in a face whose outline has `drop` once and `keep` nowhere: `drop` is renamed `keep` there
+   *   (`renaming`), so that face's corner moves the same short way.
+   *
+   * ## Why a third face may move (`TODO/FIND-core-099`)
+   *
+   * Where four faces meet at one point, the boolean often writes two corners a few micrometres
+   * apart, joined by a short side between two of the faces. Each of the other two faces touches
+   * only one end, and before this rule each blocked the collapse its own way, so the pair stayed
+   * and a reader that welds them sees needle triangles fold. Measured on a worm turned by
+   * 0, 0, 212.6° and cut by a 2 mm hole: three such points, 5 to 9.7 µm apart, 18 sides open at a
+   * 10 µm weld. The old note against renaming (worm 4 / 6 / 18) was measured while a later
+   * collapse of `keep` still read only the polygons that had used `keep` at the start: a face that
+   * had `drop` renamed was missed, and kept a corner that had already moved. This reads the users
+   * of every corner collapsed onto `drop` as well.
+   *
+   * A renamed face is no longer quite flat. Once it is rebuilt, `cleanOnce` measures how far it
+   * bulges off its plane and refuses more than {@link RENAME_BULGE} of the solid; a face refused
+   * that way (`unrenamed`) is never renamed again, so the collapse stops here.
    *
    * @param {number} drop @param {number} keep @param {number} face
-   * @returns {number[][] | null}
+   * @returns {Alongside | null}
    */
   function sharedSide(drop, keep, face) {
     /** @type {Set<number>} */
     const others = new Set()
-    for (let slot = start[drop]; slot < start[drop + 1]; slot += 1) {
-      // A polygon left out of its face after a fault is a flat sliver itself: moving its
-      // corner would fold it, which is the very thing this pass is for.
-      if (excluded[users[slot]] === 1) return null
-      const owner = faceOf[users[slot]]
-      if (owner !== face && owner !== -1) others.add(owner)
+    for (const source of [drop, ...(absorbed.get(drop) ?? [])]) {
+      for (let slot = start[source]; slot < start[source + 1]; slot += 1) {
+        const index = users[slot]
+        if (excluded[index] === 1 && !leftOutMayLose(index, drop, keep)) return null
+        const owner = faceOf[index]
+        if (owner !== face && owner !== -1) others.add(owner)
+      }
     }
-    /** @type {number[][]} */
-    const loops = []
+    /** @type {Alongside} */
+    const alongside = { collapsing: [], renaming: [], renamingFaces: [] }
     for (const owner of others) {
       const outline = /** @type {Outline} */ (outlines.get(owner))
       const loop = outline.loops.find((candidate) => candidate.includes(drop))
-      if (!loop || loop.length <= 3) return null
+      if (!loop) return null
       const at = loop.indexOf(drop)
-      if (loop[(at + 1) % loop.length] !== keep && loop[(at - 1 + loop.length) % loop.length] !== keep) return null
-      loops.push(loop)
+      if (loop[(at + 1) % loop.length] === keep || loop[(at - 1 + loop.length) % loop.length] === keep) {
+        if (loop.length <= 3) return null
+        alongside.collapsing.push(loop)
+        continue
+      }
+      // A face a rename bulged too far on an earlier go (`RENAME_BULGE`) keeps its corners.
+      if (faces[owner].some((index) => unrenamed[index] === 1)) return null
+      // Renamed, the loop must still be a simple loop that touches no other loop of its face.
+      if (loop.indexOf(drop, at + 1) !== -1 || outline.loops.some((other) => other.includes(keep) || (other !== loop && other.includes(drop)))) return null
+      alongside.renaming.push(loop)
+      alongside.renamingFaces.push(owner)
     }
-    return loops
+    return alongside
+  }
+
+  /**
+   * Whether polygon `index`, left out of its face after a fault, may lose `drop` to the collapse
+   * onto `keep`. A polygon left out is usually a flat sliver, and moving its corner would fold it,
+   * the very thing this pass is for. It may lose `drop` only where `keep` is its own next corner,
+   * so it just loses that short side, and only if it is not thin across: twice its area over its
+   * longest side is at least {@link SLIVER_RADIUS}.
+   *
+   * Measured on a planetary set turned by 89.1, 0, 86.8° and cut by a 2 mm hole
+   * (`TODO/FIND-core-099`): a corner inside a cap was also used by a planet's wall and the ring's,
+   * so the 13-corner cap polygon around it was left out, and that one polygon, 3.4 mm across,
+   * blocked a 8.6 µm side at its far end.
+   *
+   * @param {number} index @param {number} drop @param {number} keep
+   */
+  function leftOutMayLose(index, drop, keep) {
+    const now = collapse(trimmed.get(index) ?? ids[index], mergedInto)
+    const at = now.indexOf(drop)
+    if (now.length <= 3 || at === -1) return false
+    if (now[(at + 1) % now.length] !== keep && now[(at - 1 + now.length) % now.length] !== keep) return false
+    const { vertices } = polygons[index]
+    let longest = 0
+    for (let corner = 0; corner < vertices.length; corner += 1) longest = Math.max(longest, distance(vertices[corner], vertices[(corner + 1) % vertices.length]))
+    return (2 * polygonArea(vertices)) / longest >= SLIVER_RADIUS
   }
 
   /**
@@ -769,7 +910,24 @@ function cleanOnce(polygons, ids, cornerCount, boxFaces, tolerance, excluded) {
     if (triangles !== null) triangulated.set(face, triangles)
     else failed.push(...members)
   }
-  if (failed.length > 0) return { changed: 0, failed }
+  if (failed.length > 0) return { changed: 0, failed, bulging: [] }
+
+  // A face that had a corner renamed is no longer flat: the volume between its new triangles and
+  // its plane must stay within the budget, or the go is redone with that face's corners kept.
+  /** @type {number[]} */
+  const bulging = []
+  for (const face of renamedFaces) {
+    const plane = /** @type {[number, number, number, number]} */ (planes.get(face))
+    let bulge = 0
+    for (const triangle of /** @type {number[][]} */ (triangulated.get(face))) {
+      const points = triangle.map((id) => coordinates[id])
+      let height = 0
+      for (const point of points) height += plane[0] * point[0] + plane[1] * point[1] + plane[2] * point[2] - plane[3]
+      bulge += (polygonArea(points) * height) / 3
+    }
+    if (Math.abs(bulge) > budget) bulging.push(...faces[face])
+  }
+  if (bulging.length > 0) return { changed: 0, failed: [], bulging }
 
   let changed = 0
   /** @type {number[]} Where in `keptPolygons` the polygons a collapse touched landed. */
@@ -803,6 +961,18 @@ function cleanOnce(polygons, ids, cornerCount, boxFaces, tolerance, excluded) {
     keptPolygons.push(polygons[index])
     keptIds.push(ids[index])
   }
+  // The new triangles go in the same checks (`TODO/FIND-core-099`): two walls facing each other
+  // across a gap under the radius, each rebuilt as a face, can be collapsed onto the same three
+  // corners. Measured on a planetary set turned by 89.1, 0, 86.8° and cut by a 2 mm hole: a
+  // planet's flank and the ring's, one triangle each, walked opposite ways, so one side of the file
+  // carried four triangles.
+  for (const triangles of triangulated.values()) {
+    for (const triangle of triangles) {
+      collapsedAt.push(keptPolygons.length)
+      keptPolygons.push({ vertices: triangle.map((id) => /** @type {Vec3} */ (coordinates[id])) })
+      keptIds.push(triangle)
+    }
+  }
   // Two polygons a collapse made the same corners, walked opposite ways (the scan's two
   // triangles under a zero-width spike): a fold of no volume. Both go; every side they had is
   // still walked once each way by what is left.
@@ -834,23 +1004,17 @@ function cleanOnce(polygons, ids, cornerCount, boxFaces, tolerance, excluded) {
     keptPolygons.length = write
     keptIds.length = write
   }
-  for (const triangles of triangulated.values()) {
-    for (const triangle of triangles) {
-      keptPolygons.push({ vertices: triangle.map((id) => /** @type {Vec3} */ (coordinates[id])) })
-      keptIds.push(triangle)
-    }
-  }
   // The rules above keep the bounding box by construction; this is the net under them, for a
   // polygon a collapse folded shut or emptied, whose own vertices go unchecked. A box that moved
   // by a bit leaves every face this go rebuilt as it was.
-  if (!sameBox(keptPolygons, min, max)) return { changed: 0, failed: faces.flat() }
+  if (!sameBox(keptPolygons, min, max)) return { changed: 0, failed: faces.flat(), bulging: [] }
   polygons.length = 0
   ids.length = 0
   for (let at = 0; at < keptPolygons.length; at += 1) {
     polygons.push(keptPolygons[at])
     ids.push(keptIds[at])
   }
-  return { changed, failed: [] }
+  return { changed, failed: [], bulging: [] }
 }
 
 /**
@@ -991,6 +1155,16 @@ function collapse(polygonIds, mergedInto) {
  * @typedef {object} Outline
  * @property {number[][]} loops Corner ids, each loop walked the way the face's sides are.
  * @property {number} area The face's signed area, summed over its polygons, in mm².
+ */
+
+/**
+ * What a collapse of `drop` onto `keep` does to the outlines of faces other than the one being
+ * cleaned.
+ *
+ * @typedef {object} Alongside
+ * @property {number[][]} collapsing Loops that also have the side `drop`–`keep`: they lose `drop`.
+ * @property {number[][]} renaming Loops that have `drop` but not `keep`: `drop` becomes `keep`.
+ * @property {number[]} renamingFaces The face each of `renaming` belongs to.
  */
 
 /**

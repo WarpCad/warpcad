@@ -4141,3 +4141,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** two shapes, Hinge between, tap the edge, hinge placed, both cut and joined → staged `docs/hinges.md` Example 3 steps 2 to 5 and staged `src/core/hinge/between.js` records; one Undo gives both back → `TODO/done/core-098-hinge-between-two-selected-bodies.md` ("one undoable step") and staged `e2e/hinges.e2e.js` test "Hinge between: two touching boxes…", passed in the caller-supplied e2e run this session (only failure was the import-3mf test)
 **To Add:** screenshot of the Hinge between panel, `docs/screenshots/hinges-between.png` (staged)
+
+## 2026-12-03T15:33:00Z — Turned and tilted gear cuts export closed (TODO/core-099)
+
+**Post:** Five turned or tilted gear cuts in WarpCad (2 mm hole) had up to 18 open edges when a reader welded them at 10 µm. Now every one reads 0 at exact corners, 1 µm and 10 µm. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** five gears, 2 mm hole, before 0/0/12, 0/2/18, 0/4/4, 0/0/6, 0/0/6 → before column in staged `src/core/export.spec.js` (core-094 block); after 0/0/0 on all five at exact, 1 µm and 10 µm welds → caller-supplied test run this session, the same spec; bounding box identical and volume within 1e-5 → same run, staged spec assertions
+**To Add:** none

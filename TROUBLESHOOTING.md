@@ -571,3 +571,20 @@ edit is faster. A failure here with no banner at all is this race; a banner nami
 -->
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+
+---
+
+### 2026-12-03 — A loop tested against its own face's plane: no short side two faces shared ever collapsed
+
+**What happened:** five turned gear cuts exported closed at their exact corners but read open edges when welded at 1 to
+10 µm (`TODO/core-099`). Expected `flatFaces.js` to collapse the short side at each spot; it refused every time.
+
+**Why it happened:** `liesFlatOnAnother` skipped only the face being cleaned. For a second face losing the same corner,
+it tested that face's loop against that face's own plane, which a loop always lies on, so the answer was always yes. A
+second bug hid a fix: `sharedSide` read only the polygons that used a corner at the start, so a face whose corner had
+been renamed was missed on the next collapse. Renaming was therefore measured as harmful and rejected.
+
+**Fix:** skip the face the loop belongs to; read the users of every corner already merged into the dropped one.
+
+**Lesson:** when a guard in this pass never lets anything through, test that it can say no and yes. And before rejecting
+a rule on measured counts, check that every lookup follows merged corners.

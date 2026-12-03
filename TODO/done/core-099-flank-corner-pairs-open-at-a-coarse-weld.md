@@ -5,8 +5,16 @@ kind: finding
 priority: low
 model: opus
 depends: [core-094]
-status: open
+status: done
 ---
+
+**What shipped (2026-12-03):** all five rows read 0 / 0 / 0, box bit for bit, volume within 1e-5. Each open spot was a
+point where four faces meet, written as two corners with a short side between them, and four rules in `flatFaces.js` kept
+that side from collapsing: a loop was tested against its own face's plane; a third face touching one end blocked the
+move (it is now renamed, refused if the face would bulge off its plane by more than 1e-6 of the solid); a polygon left
+out of a face blocked a short side of its own; and rebuilt triangles skipped the folded-pair checks. The rename idea the
+finding lists as rejected had failed on a bookkeeping bug. Seven thread-cut sweep settings also read better at coarse
+welds, none worse; the equivalence bench is byte-identical.
 
 ## Problem
 

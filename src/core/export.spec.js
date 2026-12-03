@@ -1384,19 +1384,24 @@ describe('exportBodies — a turned or tilted gear with a hole through it is sti
   // shared corners, the old hole cut crossed a small hole, and the whole cap kept its sweep strips;
   // a 0.19 µm strip the serializer's snap then dropped was the 4 sides open bit for bit.
   //
-  // Still open, and the count asserted so a change either way shows: two corners of the file 1.6
-  // to 9.8 µm apart (0.6 µm on the spur) where the boolean split the edge between two facets of a
-  // tooth's flank. A reader that welds them flattens the needle triangles between them, so a side
-  // reads four times walked. `flatFaces.js` refuses that collapse both ways: one way lays a facet
-  // flat on its neighbour, and the other moves a corner of a third face being rebuilt.
+  // Closed by core-099: the other five rows. Each had two corners of the file 0.6 to 9.8 µm apart,
+  // where the hole's edge crosses the edge between two facets of a tooth's flank: four faces meet
+  // there, and the boolean wrote the point as two corners with a short side between them. A reader
+  // that welds them flattens the needle triangles between them, so a side reads four times walked.
+  // `flatFaces.js` now collapses the pair: it no longer checks a face's loop against that face's
+  // own plane, it moves the corner of a third face that touches one end (if that face then bulges
+  // under 1e-6 of the solid's volume off its plane), it lets a polygon left
+  // out of a face lose a short side of its own, and it drops a pair of new triangles that end up
+  // on the same corners walked opposite ways. Was, after core-094: planetary (tilted) 0 / 0 / 12,
+  // worm 0 / 2 / 18, spur 0 / 4 / 4, worm wheel 0 / 0 / 6, worm pair 0 / 0 / 6.
   for (const [op, angles, offset, before, now] of /** @type {const} */ ([
     ['gear.bevel', [0, 0, 144.3], [0.7, 1.03], '12 / 12 / 12', '0 / 0 / 0'],
-    ['gear.planetary', [89.1, 0, 86.8], [2.41, -2.25], '7 / 44 / 369', '0 / 0 / 12'],
+    ['gear.planetary', [89.1, 0, 86.8], [2.41, -2.25], '7 / 44 / 369', '0 / 0 / 0'],
     ['gear.planetary', [0, 0, 268.2], [2.38, 1.98], '0 / 0 / 402', '0 / 0 / 0'],
-    ['gear.worm', [0, 0, 212.6], [-4.36, -3.02], '0 / 2 / 18', '0 / 2 / 18'],
-    ['gear.spur', [86.2, 0, 137.9], [-0.33, -1.77], '0 / 4 / 4', '0 / 4 / 4'],
-    ['gear.wormWheel', [65.8, 0, 5.3], [-2.83, 2.37], '0 / 0 / 6', '0 / 0 / 6'],
-    ['gear.wormPair', [83.8, 0, 282.5], [4.66, -0.2], '0 / 0 / 6', '0 / 0 / 6'],
+    ['gear.worm', [0, 0, 212.6], [-4.36, -3.02], '0 / 2 / 18', '0 / 0 / 0'],
+    ['gear.spur', [86.2, 0, 137.9], [-0.33, -1.77], '0 / 4 / 4', '0 / 0 / 0'],
+    ['gear.wormWheel', [65.8, 0, 5.3], [-2.83, 2.37], '0 / 0 / 6', '0 / 0 / 0'],
+    ['gear.wormPair', [83.8, 0, 282.5], [4.66, -0.2], '0 / 0 / 6', '0 / 0 / 0'],
   ])) {
     it(`${op} turned by ${angles.join(', ')}° and cut by a Ø2 mm hole reads ${now} (was ${before})`, () => {
       const cut = /** @type {any} */ (evaluate([
@@ -1416,9 +1421,10 @@ describe('exportBodies — a turned or tilted gear with a hole through it is sti
         const repaired = makeWatertight(solid)
         expect(measurements.measureBoundingBox(repaired)).toEqual(measurements.measureBoundingBox(solid))
         // Within the 1e-5 budget `flatFaces.js` allows a collapse (`watertightThreadCut.spec.js`
-        // holds thread cuts to the same). The planetary rows use most of it: 7.0e-6 and 9.6e-6,
+        // holds thread cuts to the same). The planetary rows use most of it: 7.4e-6 and 9.6e-6,
         // where the cleanup closes gaps under the sliver radius between a planet's teeth and the
-        // ring's (the tilted row moved 8.9e-6 before core-094). The others move under 1.5e-6.
+        // ring's (the tilted row moved 8.9e-6 before core-094, 7.0e-6 before core-099). The others
+        // move under 2.5e-6 (the worm 2.5e-6 since core-099, 1.5e-6 before).
         expect(Math.abs(measurements.measureVolume(repaired) / measurements.measureVolume(solid) - 1)).toBeLessThan(1e-5)
       }
     })

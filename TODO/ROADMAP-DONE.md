@@ -853,6 +853,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
 | ✅ `core-098` | **Hinge between**: with two bodies selected, tap an edge in the 3D view and one undoable step places a hinge there (bolted clevis pivot by default) and cuts and joins both bodies. [`done/core-098`](done/core-098-hinge-between-two-selected-bodies.md); filed `docs-042`, Q167 | Feature | `core-095`, `ui-165` | 4, 6 |
+| ✅ `core-099` | The five turned or tilted gear cuts that read open edges when a reader welds close flank corners now read none at the exact corners, 1 µm and 10 µm | Finding | `core-094` | 11 |
 | ✅ `core-097` | A body flush with a butt hinge leaf’s top face unions closed: the print-in-place captive pin is turned half a facet, so it no longer touches such a body along a line; filed `core-101`, `core-102` | Finding | `core-095` | 11 |
 | ✅ `ai-054` | `set_params` changes every setting a shape’s description lists, including a placed gear’s herringbone, hand and relief groove (`create` and `list_ops` offer `grooveMm` too); recipes are edited by the Inspector’s own path; filed `ai-055`, `core-093`, `testing-049` | Finding | `core-062` | none |
 | ✅ `ai-055` | The Assistant and MCP clients set a gear’s Shaft & hub features: `create` and `list_ops` give each one’s shape, `set_params` takes the object, `null` removes it (spur gear, worm wheel, bevel gear) | Finding | `ai-054` | none |
@@ -1642,5 +1643,6 @@ convention going forward.
 | `core-096` | 2026-12-02 22:12 | ~36m (Sonnet with an Opus half; one repairable cause fixed, the rest filed as `core-100`; scenario 11 driven and sliced in CuraEngine; pair chromium-tablet + webkit-laptop red only on the `import-3mf` timing test, `testing-048`) |
 | `core-097` | 2026-12-02 22:40 | ~24m (Sonnet with an Opus half; cause was the captive pin in the kernel’s union, fixed in the hinge recipe; scenario 11 driven with a hinge and sliced in CuraEngine; filed `core-101`, `core-102`; pair chromium-tablet + webkit-laptop red only on the `import-3mf` timing test, `testing-048`) |
 | `core-098` | 2026-12-03 03:58 | ~0h50m (Sonnet with an Opus implementer, the TODO's tier; includes the owner answering three design questions first; edge picking is new; a phone drive found the Inspector hiding the bodies; filed `docs-042`, Q167, E8; pair chromium-tablet + webkit-laptop red only on the `import-3mf` timing test, `testing-048`) |
+| `core-099` | 2026-12-03 15:36 | ~48m (Sonnet with an Opus implementer; all five rows closed; scenario 11 driven with two of the gears and sliced in CuraEngine; pair chromium-tablet + webkit-laptop red only on the `import-3mf` timing test, `testing-048`) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

@@ -454,3 +454,260 @@ describe('cleanFlatFaces on the bounding box (core-090)', () => {
     cleanKeepingTheBox(mesh)
   })
 })
+
+/**
+ * Corner ids for polygons given as coordinates: equal coordinates share an id, except where a
+ * vertex is given as `[x, y, z, id]`, which forces that id's own corner (two ids at one point).
+ *
+ * @param {(Vec3 | number[])[][]} faces
+ * @returns {{ polygons: { vertices: Vec3[] }[], ids: number[][], cornerCount: number }}
+ */
+function meshOf(faces) {
+  /** @type {Map<string, number>} */
+  const idOf = new Map()
+  const ids = faces.map((vertices) =>
+    vertices.map((vertex) => {
+      const key = vertex.join(',')
+      if (!idOf.has(key)) idOf.set(key, idOf.size)
+      return /** @type {number} */ (idOf.get(key))
+    })
+  )
+  const polygons = faces.map((vertices) => ({ vertices: vertices.map((vertex) => /** @type {Vec3} */ (vertex.slice(0, 3))) }))
+  return { polygons, ids, cornerCount: idOf.size }
+}
+
+/**
+ * A square pyramid over the base `[0, 10]²` at z = 0, facing down, whose apex at z = 5 the boolean
+ * wrote as two corners `gap` apart along y: T1 = (5, 5 − gap / 2, 5) and T2 = (5, 5 + gap / 2, 5),
+ * joined by a short side. Four faces meet at the apex, as where a hole's edge crosses the edge
+ * between two facets of a gear's flank (`TODO/FIND-core-099`). The left (x = 0) and right (x = 10)
+ * sides have the short side; each is two polygons, one the sliver along it, so each is a face this
+ * pass rebuilds. The front (y = 0) touches only T1 and the back (y = 10) only T2.
+ *
+ * With `thirdFaces`, the front and back are rebuilt faces too: each is split at a corner 10 µm along
+ * its base edge, which the base carries as a straight-through corner.
+ *
+ * With `wall`, the pyramid is the roof of a 10 × 10 mm box that tall, so the solid is larger while
+ * the faces at the apex stay the same size.
+ *
+ * @param {number} gap In mm.
+ * @param {{ thirdFaces?: boolean, sameId?: boolean, wall?: number }} [options] `sameId`: T1 and T2 at
+ *   one point with two ids (`gap` is then ignored).
+ */
+function splitApex(gap, { thirdFaces = false, sameId = false, wall = 0 } = {}) {
+  const t1 = sameId ? [5, 5, 5, -1] : [5, 5 - gap / 2, 5]
+  const t2 = sameId ? [5, 5, 5, -2] : [5, 5 + gap / 2, 5]
+  const s1 = [0.01, 0, 0]
+  const s2 = [9.99, 10, 0]
+  const w = -wall
+  /** @type {number[][][]} The base, or the box under the roof. */
+  const under =
+    wall === 0
+      ? [thirdFaces ? [[0, 0, 0], [0, 10, 0], s2, [10, 10, 0], [10, 0, 0], s1] : [[0, 0, 0], [0, 10, 0], [10, 10, 0], [10, 0, 0]]]
+      : [
+          [[0, 0, w], [0, 10, w], [10, 10, w], [10, 0, w]],
+          thirdFaces ? [[0, 0, w], [10, 0, w], [10, 0, 0], s1, [0, 0, 0]] : [[0, 0, w], [10, 0, w], [10, 0, 0], [0, 0, 0]],
+          [[10, 0, w], [10, 10, w], [10, 10, 0], [10, 0, 0]],
+          thirdFaces ? [[10, 10, w], [0, 10, w], [0, 10, 0], s2, [10, 10, 0]] : [[10, 10, w], [0, 10, w], [0, 10, 0], [10, 10, 0]],
+          [[0, 10, w], [0, 0, w], [0, 0, 0], [0, 10, 0]],
+        ]
+  /** @type {number[][][]} */
+  const faces = [
+    ...under,
+    [[0, 10, 0], [0, 0, 0], t1],
+    [[0, 10, 0], t1, t2],
+    [[10, 0, 0], [10, 10, 0], t2],
+    [[10, 0, 0], t2, t1],
+    ...(thirdFaces
+      ? [
+          [[0, 0, 0], s1, t1],
+          [s1, [10, 0, 0], t1],
+          [[10, 10, 0], s2, t2],
+          [s2, [0, 10, 0], t2],
+        ]
+      : [
+          [[0, 0, 0], [10, 0, 0], t1],
+          [[10, 10, 0], [0, 10, 0], t2],
+        ]),
+  ]
+  return meshOf(faces)
+}
+
+/** @param {{ vertices: Vec3[] }[]} polygons @returns {Vec3[]} Every distinct corner with z > 0. */
+const apexCorners = (polygons) => [...cornersOf(polygons)].map((key) => /** @type {Vec3} */ (key.split(',').map(Number))).filter((corner) => corner[2] > 0)
+
+// TODO/FIND-core-099. Where four faces meet at one point, the boolean writes two corners a few
+// micrometres apart; a reader that welds them folds the needle triangles between them. Each spec
+// below fails on the rules before core-099, which collapsed none of these pairs.
+describe('cleanFlatFaces where four faces meet (core-099)', () => {
+  it('collapses a short side two rebuilt faces share, judging each loop against other faces only', () => {
+    // Before: the right face's loop, losing T2, was checked against the right face's own plane,
+    // which it always lies on, and the other way round for T1, so nothing collapsed.
+    const mesh = splitApex(0.005)
+    expect(cleanKeepingTheBoxWithin(mesh, 1e-9)).toBeGreaterThan(0)
+    expect(apexCorners(mesh.polygons)).toEqual([[5, 5 - 0.0025, 5]])
+  })
+
+  it('moves the corner of a third face that touches only one end of the short side', () => {
+    // The back face has T2 and not T1, and the front T1 and not T2: before, each blocked the collapse
+    // its own way. Now the back face's T2 becomes T1, the same 5 µm move every other polygon makes.
+    // T1 is 3.5 µm off the back face's plane, so the back face tilts: 0.042 mm³ between it and its
+    // plane, against a budget of 1e-6 of this 200,167 mm³ solid, 0.2 mm³.
+    const mesh = splitApex(0.005, { thirdFaces: true, wall: 2000 })
+    expect(cleanKeepingTheBoxWithin(mesh, 1e-6, 100 * 2000 + 500 / 3)).toBeGreaterThan(0)
+    expect(apexCorners(mesh.polygons)).toEqual([[5, 5 - 0.0025, 5]])
+    // Four roof triangles and the box's five sides: the straight-through corners left the walls too.
+    expect(mesh.polygons).toHaveLength(9)
+  })
+
+  it('keeps the pair where renaming would tilt the third face by more than the budget', () => {
+    // The same apex on its own: the solid is 167 mm³, so the back face's 0.042 mm³ tilt is 2.5e-4
+    // of it, past the 1e-6 budget. The go that tried it is redone with the back face's corners kept,
+    // so the pair stays, and the front and back are still rebuilt without their straight-through
+    // corners.
+    const mesh = splitApex(0.005, { thirdFaces: true })
+    const volume = volumeOf(mesh.polygons)
+    expect(cleanKeepingTheBoxWithin(mesh, 0)).toBeGreaterThan(0)
+    expect(volumeOf(mesh.polygons)).toBeCloseTo(volume, 12)
+    expect(apexCorners(mesh.polygons)).toHaveLength(2)
+    const corners = cornersOf(mesh.polygons)
+    expect(corners.has('0.01,0,0') || corners.has('9.99,10,0')).toBe(false)
+  })
+
+  it('leaves a pair a nanometre apart closed, with its box and volume', () => {
+    // Far inside the serializer's weld, which `watertight.js` fuses first. The sliver between
+    // them is too small to read a plane from (its normal is off by 5e-7), so it joins no face and
+    // nothing at the apex is rebuilt; only the front and back lose their straight-through corners.
+    const mesh = splitApex(1e-9, { thirdFaces: true })
+    const volume = volumeOf(mesh.polygons)
+    cleanKeepingTheBoxWithin(mesh, 0)
+    expect(volumeOf(mesh.polygons)).toBeCloseTo(volume, 12)
+  })
+
+  it('leaves a pair as far apart as the sliver radius', () => {
+    const mesh = splitApex(SLIVER_RADIUS, { thirdFaces: true })
+    const volume = volumeOf(mesh.polygons)
+    cleanKeepingTheBoxWithin(mesh, 0)
+    expect(volumeOf(mesh.polygons)).toBeCloseTo(volume, 12)
+    expect(apexCorners(mesh.polygons)).toHaveLength(2)
+  })
+
+  it('stays closed with the box kept when the two corners are one point under two ids', () => {
+    // The sliver between them has no area, so it has no normal and joins no face.
+    const mesh = splitApex(0, { thirdFaces: true, sameId: true })
+    cleanKeepingTheBoxWithin(mesh, 1e-12)
+  })
+
+  it('drops two rebuilt faces that end up as one triangle walked both ways', () => {
+    // A cube with a flap of no thickness on its top front edge a–b, out to c inside it: one face
+    // each way, each two polygons, with straight-through corners m (6.6 µm from b along b–c) and
+    // n (6.6 µm from a along a–c). The edge a–b carries four polygons. Taking m and n out rebuilds
+    // both faces as the triangle a, b, c, once each way: before, both stayed, and so did the four;
+    // now the pair goes, as a collapse's twins already did.
+    /** @type {Vec3} */ const a = [10, 0, 10]
+    /** @type {Vec3} */ const b = [0, 0, 10]
+    /** @type {Vec3} */ const c = [5, 3, 7]
+    /** @type {Vec3} */ const m = [b[0] + 0.001 * (c[0] - b[0]), b[1] + 0.001 * (c[1] - b[1]), b[2] + 0.001 * (c[2] - b[2])]
+    /** @type {Vec3} */ const n = [a[0] + 0.001 * (c[0] - a[0]), a[1] + 0.001 * (c[1] - a[1]), a[2] + 0.001 * (c[2] - a[2])]
+    const mesh = meshOf([
+      [[0, 0, 0], [0, 10, 0], [10, 10, 0], [10, 0, 0]],
+      [[0, 0, 10], [10, 0, 10], [10, 10, 10], [0, 10, 10]],
+      [[0, 0, 0], [10, 0, 0], [10, 0, 10], [0, 0, 10]],
+      [[10, 10, 0], [0, 10, 0], [0, 10, 10], [10, 10, 10]],
+      [[0, 10, 0], [0, 0, 0], [0, 0, 10], [0, 10, 10]],
+      [[10, 0, 0], [10, 10, 0], [10, 10, 10], [10, 0, 10]],
+      [a, b, m],
+      [a, m, c, n],
+      [b, a, n, m],
+      [m, n, c],
+    ])
+    expect(unmatchedSides(mesh.ids)).toBeGreaterThan(0)
+    const box = boundsOf(mesh.polygons)
+    expect(cleanFlatFaces(mesh.polygons, mesh.ids, mesh.cornerCount, boxFaces(mesh.polygons, mesh.ids, mesh.cornerCount), 1e-4)).toBeGreaterThan(0)
+    expect(unmatchedSides(mesh.ids)).toBe(0)
+    expect(volumeOf(mesh.polygons)).toBeCloseTo(1000, 9)
+    expect(boundsOf(mesh.polygons)).toEqual(box)
+    expect(mesh.polygons).toHaveLength(6)
+  })
+
+  /**
+   * A pyramid's base at z = 0, facing up, with a corner X = (2, 5) inside it that a fin below also
+   * uses, so the four polygons around X are left out of the base after the first go. One of them,
+   * (x, e, q, p, g), reaches over to x = 6, where it shares a 5 µm side P–Q with the rest of the
+   * base, which is still rebuilt. `thin` cuts that polygon into a fan of three around X instead, the
+   * one at P–Q (X, Q, P) a sliver 5 µm wide at its far end.
+   *
+   * @param {{ thin?: boolean }} [options]
+   */
+  function baseWithFin({ thin = false } = {}) {
+    /** @type {Vec3} */ const x = [2, 5, 0]
+    /** @type {Vec3} */ const e = [4, 0, 0]
+    /** @type {Vec3} */ const g = [4, 10, 0]
+    /** @type {Vec3} */ const q = [6, 4.9975, 0]
+    /** @type {Vec3} */ const p = [6, 5.0025, 0]
+    const left = thin
+      ? [
+          [x, e, q],
+          [x, q, p],
+          [x, p, g],
+        ]
+      : [[x, e, q, p, g]]
+    const mesh = pyramid(
+      [
+        ...left,
+        [x, g, [0, 10, 0]],
+        [x, [0, 10, 0], [0, 0, 0]],
+        [x, [0, 0, 0], e],
+        [e, [10, 0, 0], q],
+        [q, [10, 0, 0], [10, 10, 0], p],
+        [p, [10, 10, 0], g],
+      ],
+      [5, 5, -5]
+    )
+    // The fin: a triangle and its twin, of no volume, hanging from X.
+    const fin = meshOf([[x, [2, 5, -1], [2.5, 5, -1]]])
+    const keyOf = new Map(mesh.polygons.flatMap(({ vertices }, index) => vertices.map((vertex, corner) => [vertex.join(','), mesh.ids[index][corner]])))
+    let next = mesh.cornerCount
+    const finIds = fin.polygons[0].vertices.map((vertex) => keyOf.get(vertex.join(',')) ?? next++)
+    mesh.polygons.push({ vertices: fin.polygons[0].vertices }, { vertices: fin.polygons[0].vertices.slice().reverse() })
+    mesh.ids.push(finIds, finIds.slice().reverse())
+    mesh.cornerCount = next
+    return { mesh, q, p }
+  }
+
+  it('lets a polygon left out of the face lose a short side of its own, if it is not thin', () => {
+    // Before: any polygon left out at P or Q blocked the collapse, and moving it was refused for
+    // lying in the base's plane, where it always lay.
+    const { mesh, q, p } = baseWithFin()
+    expect(cleanKeepingTheBox(mesh)).toBeGreaterThan(0)
+    const corners = cornersOf(mesh.polygons)
+    expect(corners.has(q.join(',')) && corners.has(p.join(','))).toBe(false)
+  })
+
+  it('still lets no polygon left out move when it is a sliver itself', () => {
+    const { mesh, q, p } = baseWithFin({ thin: true })
+    cleanKeepingTheBox(mesh)
+    const corners = cornersOf(mesh.polygons)
+    expect(corners.has(q.join(',')) && corners.has(p.join(','))).toBe(true)
+  })
+})
+
+/**
+ * {@link cleanKeepingTheBox} for a solid whose volume a collapse moves on purpose: closed, the box
+ * bit for bit, and the volume within `slack` of `expected` (by default the pyramid with T1 as its
+ * one apex, 500 / 3).
+ *
+ * @param {{ polygons: { vertices: Vec3[] }[], ids: number[][], cornerCount: number }} mesh
+ * @param {number} slack In mm³; 0 to check only closed and box.
+ * @param {number} [expected] In mm³.
+ * @returns {number}
+ */
+function cleanKeepingTheBoxWithin({ polygons, ids, cornerCount }, slack, expected = 500 / 3) {
+  expect(unmatchedSides(ids)).toBe(0)
+  const box = boundsOf(polygons)
+  const changed = cleanFlatFaces(polygons, ids, cornerCount, boxFaces(polygons, ids, cornerCount), 1e-4)
+  expect(unmatchedSides(ids)).toBe(0)
+  expect(boundsOf(polygons)).toEqual(box)
+  if (slack > 0) expect(Math.abs(volumeOf(polygons) - expected)).toBeLessThan(slack)
+  return changed
+}

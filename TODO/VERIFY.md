@@ -86,7 +86,7 @@ was not met and is filed as `core-099`.
 
 | # | Check | Status | Notes |
 |---|---|---|---|
-| 1 | Accept `core-094` as closed with the remaining coarse-weld rows moved to `core-099` | Owner | → `TODO/OWNER.md` Q165. |
+| 1 | Accept `core-094` as closed with the remaining coarse-weld rows moved to `core-099` | N/A | `core-099` closed every remaining row on 2026-12-03 (`TODO/OWNER.md` Q165, moot). |
 
 ### ui-166 — Export STLs from the shared view (2026-12-02 19:16)
 

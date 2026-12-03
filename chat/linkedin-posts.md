@@ -6046,3 +6046,17 @@ Print-in-place hinges need a small gap, so the docs now ask for about 0.4 mm bet
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** eight manual actions → `TODO/done/core-098-hinge-between-two-selected-bodies.md` (staged); one step, one Undo → same TODO file ("one undoable step") and staged `src/core/hinge/between.js` records, with the e2e test passed in the caller-supplied run this session; axis on the edge, square to a box however turned → staged `src/core/hinge/between.js` header and spec "turned bodies turn the hinge with them", unit run this session 11379/11379 (caller-supplied); four kinds, bolted clevis default → TODO file design decision 2026-12-02 and `DEFAULT_HINGE_KIND` in `between.js`; 0.4 mm gap, touching faces print fused → staged `docs/hinges.md` Example 3; nothing printed, no real-finger tap → TODO file retirement note (E8 open) and caller statement this session
 **To Add:** none
+
+## 2026-12-03T15:33:00Z — Turned and tilted gear cuts export closed (TODO/core-099)
+
+**Post:** A gear with a hole cut through it could export a mesh that looked closed to the kernel, then opened when a reader welded its corners at 10 µm. Five turned or tilted gear cuts did this, with up to 18 open edges each.
+
+The cause sat in the mesh cleanup. Where four faces meet at one point, the boolean wrote two corners a few micrometres apart, and the cleanup refused to collapse that short side. One check compared a face's loop with that face's own plane, which a loop always lies on, so the answer was always yes and the side never collapsed. The fix skips that self-comparison and, among other changes, lets a third face move its corner within a bulge budget. All five gears now read 0 open edges at exact corners, 1 µm and 10 µm, with the bounding box unchanged and the volume within 1e-5.
+
+Across 10 shapes, the equivalence bench produced identical output. Of 80 thread-cut settings, all closed, seven read better at a coarse weld, and none read worse. Built with Claude Code, reviewed by me.
+
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** five gears at 0 open edges, 1 µm and 10 µm → caller-supplied test run this session, `export.spec.js` core-094 block; up to 18 open edges before → same spec's before column (worm 0/2/18); the check compared a loop with its own plane, so the answer was always yes → staged `src/core/kernel/flatFaces.js` `liesFlatOnAnother` comment and `TROUBLESHOOTING.md` entry 2026-12-03; third face moves within a bulge budget → staged `flatFaces.js` `RENAME_BULGE`; bounding box identical, volume within 1e-5 → caller-supplied run, staged spec; equivalence bench identical on 10 shapes, thread-cut sweep 80 closed, seven better, none worse → caller-supplied bench output this session
+**To Add:** none

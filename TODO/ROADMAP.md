@@ -89,12 +89,11 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 11 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate (the 11th is the new finding `build-042`). Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 9 queued (ready) + 1 held + 1 running | The runner's queue: `testing-045`, `testing-048`, `io-042`, `testing-049`, `core-099`, `core-100`, `core-101`, `core-102`, `docs-042`. Running in the desktop app: `testing-028`. Held: `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
+| [Findings](#findings-open-rows) | 8 queued (ready) + 1 held + 1 running | The runner's queue: `testing-045`, `testing-048`, `io-042`, `testing-049`, `core-100`, `core-101`, `core-102`, `docs-042`. Running in the desktop app: `testing-028`. Held: `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
 | 81 | ▶ Ready | `FIND` | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub, with the owner's `gh` login (OWNER.md U1) | sonnet |
 | 83 | ▶ Ready | `FIND` | [`testing-048`](FIND-testing-048-dense-cut-click-budget-fails-under-load.md) The dense-cut click timing test fails under a full run | sonnet |
 | 90 | ▶ Ready | `FIND` | [`io-042`](FIND-io-042-step-refusal-points-to-step23mf.md) Point a person who picks a STEP file to step23mf | sonnet |
 | 93 | ▶ Ready | `FIND` | [`testing-049`](FIND-testing-049-ai-conflict-test-races-the-scripted-turn.md) The Assistant conflict test races the scripted turn | sonnet |
-| 99 | ▶ Ready | `FIND` | [`core-099`](FIND-core-099-flank-corner-pairs-open-at-a-coarse-weld.md) Some turned gear cuts still open when a reader welds close flank corners | opus |
 | 100 | ▶ Ready | `FIND` | [`core-100`](FIND-core-100-small-threads-fold-at-a-slicers-weld.md) M4 to M8 threads draw a slicer warning at 30 µm rows | opus |
 | 101 | ▶ Ready | `FIND` | [`core-101`](FIND-core-101-centred-hinge-keep-out-leaves-one-open-edge.md) A centred hinge leaf in a flush body leaves one open edge | opus |
 | 102 | ▶ Ready | `FIND` | [`core-102`](FIND-core-102-flush-body-keeps-a-sliver-under-the-hinge-pin.md) A flush body keeps a sliver inside the hinge pin’s clearance | opus |
@@ -179,7 +178,6 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | [`testing-048`](FIND-testing-048-dense-cut-click-budget-fails-under-load.md) The dense-cut click timing test fails under a full run | finding | medium | sonnet | ▶ Ready (Next up row 83) |
 | [`io-042`](FIND-io-042-step-refusal-points-to-step23mf.md) Point a person who picks a STEP file to step23mf | finding | medium | sonnet | ▶ Ready (Next up row 90) |
 | [`testing-049`](FIND-testing-049-ai-conflict-test-races-the-scripted-turn.md) The Assistant conflict test races the scripted turn | finding | medium | sonnet | ▶ Ready (Next up row 93) |
-| [`core-099`](FIND-core-099-flank-corner-pairs-open-at-a-coarse-weld.md) Some turned gear cuts still open when a reader welds close flank corners | finding | low | opus | ▶ Ready (Next up row 99) |
 | [`core-100`](FIND-core-100-small-threads-fold-at-a-slicers-weld.md) M4 to M8 threads draw a slicer warning at 30 µm rows | finding | low | opus | ▶ Ready (Next up row 100) |
 | [`core-101`](FIND-core-101-centred-hinge-keep-out-leaves-one-open-edge.md) A centred hinge leaf in a flush body leaves one open edge | finding | low | opus | ▶ Ready (Next up row 101) |
 | [`core-102`](FIND-core-102-flush-body-keeps-a-sliver-under-the-hinge-pin.md) A flush body keeps a sliver inside the hinge pin’s clearance | finding | low | opus | ▶ Ready (Next up row 102) |
@@ -352,7 +350,6 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 | `testing-048` | Make the dense-cut click timing test hold under a full run | Finding | — | none |
 | `io-042` | Point a person who picks a STEP file to step23mf | Finding | — | 31 |
 | `testing-049` | Make the Assistant conflict test hold the turn open until the drag is in | Finding | — | none |
-| `core-099` | Close the open edges close flank corners leave in some turned gear cuts at a coarse weld | Finding | `core-094` | 11 |
 | `core-100` | Stop M4 to M8 threads drawing a slicer warning because their rows are under 30 µm apart | Finding | `core-096` | 11 |
 | `core-101` | Close the open edge a centred hinge leaf in a flush body leaves after the keep-out | Finding | `core-097` | 11 |
 | `core-102` | Stop a flush body keeping a sliver inside the hinge pin’s clearance | Finding | `core-097` | 11 |
@@ -450,7 +447,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 
 | Milestone | Open rows | What is left |
 |---|---|---|
-| [Findings](#findings-open-rows) | 9 queued + 1 held | 9 ready for `/run-todos` (`testing-045`, `testing-048`, `io-042`, `testing-049`, `core-099`, `core-100`, `core-101`, `core-102`, `docs-042`); `testing-027` held; `testing-028` running in the desktop app. |
+| [Findings](#findings-open-rows) | 8 queued + 1 held | 8 ready for `/run-todos` (`testing-045`, `testing-048`, `io-042`, `testing-049`, `core-100`, `core-101`, `core-102`, `docs-042`); `testing-027` held; `testing-028` running in the desktop app. |
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 11 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |
