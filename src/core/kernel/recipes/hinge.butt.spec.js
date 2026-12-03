@@ -347,6 +347,45 @@ describe('a body under a centred leaf’s knuckles, less the keep-out, is closed
   })
 })
 
+describe('a body under side B, with leaf B turned up off it, less keepOutA, is closed (TODO/core-104)', () => {
+  // Posed, leaf B's slab leaves the bottom and only its knuckles reach z = -4. At any pose a whole
+  // number of facets (7.5°) a knuckle's row of corners was lowest, on the top front edge (y = 0,
+  // z = -4) of a body let in under side B: a line contact, an edge four faces share, which the
+  // keep-out's ends cut short and the repair could not close. 2 open edges, 1 with 3 knuckles.
+  const underB = primitives.cuboid({ size: [44, 19, 9], center: [0, 9.5, -8.5] })
+
+  for (const params of [
+    { angleDeg: 90 },
+    { angleDeg: 90, knuckles: 3 },
+    { angleDeg: 45 },
+    { angleDeg: 180 },
+    { angleDeg: 90, pin: 'rod' },
+    { angleDeg: 90, pinStyle: 'cone' },
+    // Off by half a facet: the centred knuckles' fixed half-facet turn (TODO/core-101) put a row
+    // of corners lowest here.
+    { angleDeg: 41.25, leafAlign: 'centred' },
+  ]) {
+    it(`${JSON.stringify(params)}: closed in both orders, and clear of leaf A`, () => {
+      const { leafA, leafB, keepOutA } = partsOf(params)
+      const orders = {
+        'union, then less keepOutA': booleans.subtract(booleans.union(underB, leafB), keepOutA),
+        'less keepOutA, then union': booleans.union(booleans.subtract(underB, keepOutA), leafB),
+      }
+      for (const [order, body] of Object.entries(orders)) {
+        expect(openEdgesOf(makeWatertight(body), { limit: 5 }), order).toEqual({ openEdges: 0, where: [] })
+        expect(overlap(body, leafA), order).toBeLessThan(1e-6)
+      }
+    })
+  }
+
+  it('at 90° leaf B’s lowest point is a facet half a sagitta up; at 0° the tangent leaf still sits flat at -4', () => {
+    const d = hingeDimensions('hinge.butt', {})
+    const lowestOf = (/** @type {Geom3} */ solid) => measurements.measureBoundingBox(solid)[0][2]
+    expect(lowestOf(partsOf({ angleDeg: 90 }).leafB)).toBeCloseTo(-4 * Math.cos(Math.PI / d.segments), 9)
+    expect(lowestOf(partsOf({}).leafB)).toBeCloseTo(-4, 9)
+  })
+})
+
 describe('every butt hinge is closed', () => {
   for (const params of [
     {},

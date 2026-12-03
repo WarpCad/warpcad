@@ -6131,3 +6131,17 @@ The CuraEngine 5.13.0 slicer still reports overlapping faces on one of 83 test c
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** crest dip M4 80.8 → 20.4, M6 57.6 → 14.5, M20 85.6 → 21.4 µm → implementer's measurement run, this session; right-hand M4 about 4x left-hand dip → `thread.js` doc comment in the diff; M4 rod volume loss 3.75 % → 1.30 % against 360 rings a turn → implementer's measurement run, this session; sweep 16 edges in 8 settings → 28 in 13 at 1 µm, 1,707 in 24 → 1,770 in 36 at 10 µm → `bench/thread-cut-sweep.mjs` over 80 settings, this session; 1 of 83 overlapping-faces warning before and after → CuraEngine 5.13.0 all-83 slice, this session
 **To Add:** none
+
+## 2026-12-03T21:00:54Z — side B's knuckles turn with the pose, so a body under them closes (TODO/core-104)
+
+**Post:** WarpCad's butt hinge had a geometry bug that only appeared when a body sat under side B and the leaf was posed up. At each knuckle, four faces shared one line at the bottom of the barrel, and the export repair could not close it. A hinge posed at 90° over a 44 × 19 × 9 mm block left 2 open edges. It now reads 0.
+
+The fix turns side B's knuckles with the pose, so a flat facet is lowest instead of a row of corners. A fixed turn could not work, because at any pose that is a whole number of facets a corner row was lowest again. In a sweep, 51 variant poses that had open edges went to 0, and none got worse. A centred hinge at 41.25° was open before and is closed now.
+
+On a production build in laptop Chromium, the exported union had no open edges at 0.01 µm, 1 µm or 30 µm, and CuraEngine 5.13.0 sliced it with no mesh warning. Built with Claude Code.
+
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** 2 open edges at 90° before, 0 after → new spec cases in `hinge.butt.spec.js` and TODO/core-104 text; fixed turn cannot work, corner row lowest at whole-facet poses → TODO/done/core-104 text; 51 variant-pose readings to 0, none worse → sweep run this session; centred hinge at 41.25° open before, closed now → new spec case in `hinge.butt.spec.js`; 0 open edges at 0.01, 1 and 30 µm, 1,942 triangles, CuraEngine 5.13.0 no mesh warning → `TODO/ACCEPTANCE.md` scenario 11 last run, 2026-12-03 21:00 UTC
+**To Add:** none

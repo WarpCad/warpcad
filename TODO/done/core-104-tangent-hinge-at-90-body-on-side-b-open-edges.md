@@ -6,8 +6,17 @@ priority: low
 model: opus
 milestone: none — Findings table, filed 2026-12-03 by core-101
 depends: [core-101]
-status: open
+status: done
 ---
+
+**What shipped (2026-12-03):** the guess was right. At each B knuckle four faces shared the line y = 0, z = −4: two
+bottom facets of the knuckle and the box's front and top faces. Posed off the bottom, leaf B shows only its knuckles
+there, and at any pose a whole number of facets (7.5°) a row of corners was lowest. No fixed turn can fix that, so in
+`hinge.butt.js` side B's knuckles now turn half a facet less the pose, which leaves a flat facet lowest (8.6 µm clear)
+at every angle. This also closes a centred hinge posed half a facet off (41.25°), open before and not filed. Side B's
+knuckles turn at 0° too (8.6 µm), so the posed leaf stays the flat leaf turned; its mounting face is still the slab at
+−4. Side A, the keep-outs, `hinge.common.js` and `watertight.js` are unchanged. The sweep found 51 variant-pose
+readings go to 0 and none get worse. `core-105` has the same cause and is wider than filed; its file says so.
 
 ## Problem
 

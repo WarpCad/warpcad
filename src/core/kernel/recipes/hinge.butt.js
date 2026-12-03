@@ -34,23 +34,43 @@ export function butt(params, _tables) {
   const r = new HingeRecords()
   const half = dims.lengthMm / 2
   const z = /** @type {[number, number]} */ ([leaf.zMinMm, leaf.zMaxMm])
+  const facetDeg = 360 / dims.segments
+  /**
+   * How far a side's knuckles turn about the axis before the pose, in degrees.
+   *
+   * A knuckle's underside (z = -R, after the pose) is bare unless the leaf's slab is there. With a
+   * row of corners there, a body let in under the hinge with its top at -R touched the knuckle
+   * along its top front edge: an edge four faces share, which the export repair cannot close once
+   * the keep-out stops it at the knuckle's ends. So a bare knuckle turns until a flat facet is
+   * lowest, R (1 - cos(π/segments)) clear of that plane (8.6 µm by default), as the captive pin
+   * does (TODO/core-097). Its corners stay on R.
+   *
+   * A centred leaf's knuckles are always bare (TODO/core-101). Side B turns with the pose, so its
+   * turn takes the pose off, whatever the leaf: a tangent leaf B posed off the grid leaves its
+   * knuckles bare too, and at any pose a whole number of facets it put a corner lowest
+   * (TODO/core-104), as a fixed half facet did for a centred leaf half a facet off. At 0° that is
+   * half a facet, so the leaf posed is the leaf at 0° turned, and its mounting face is still the
+   * slab's bottom at -R. Side A never turns, and a tangent one keeps its row of corners at -R, the
+   * slab's bottom edge, so its mounting face stays flush with the knuckles.
+   *
+   * @param {'A' | 'B'} side
+   * @returns {number}
+   */
+  const turnOf = (side) => {
+    if (side === 'A') return leaf.align === 'centred' ? facetDeg / 2 : 0
+    return (((facetDeg / 2 - dims.poseDeg) % facetDeg) + facetDeg) % facetDeg
+  }
   /**
    * @param {'A' | 'B'} side
    * @returns {string}
    */
   const sideSolid = (side) => {
     const slab = r.box([-half, half], side === 'A' ? [-leaf.widthMm, 0] : [0, leaf.widthMm], z)
+    const turnDeg = turnOf(side)
     const knuckles = spansOf(dims, side, 0).map((span) => {
       const knuckle = r.axisCylinder(2 * dims.knuckleRadiusMm, span, dims.segments)
-      // A centred leaf leaves its knuckles' undersides (z = -R) bare. With a row of corners there,
-      // a body let in under the hinge with its top at -R touched a knuckle along its top front
-      // edge (TODO/core-101): an edge four faces share, which the export repair cannot close once
-      // the keep-out stops it at the knuckle's ends. So these knuckles turn half a facet, as the
-      // captive pin does (TODO/core-097), and a flat facet is lowest, R (1 - cos(π/segments)) clear
-      // of that plane (8.6 µm by default). Their corners stay on R. A tangent leaf keeps its row of
-      // corners at -R, the slab's bottom edge, so its mounting face stays flush with the knuckles.
-      if (leaf.align !== 'centred') return knuckle
-      return r.push('knuckleTurn', { op: 'transform.rotate', target: knuckle, params: { angles: [180 / dims.segments, 0, 0] } })
+      if (turnDeg === 0) return knuckle
+      return r.push('knuckleTurn', { op: 'transform.rotate', target: knuckle, params: { angles: [turnDeg, 0, 0] } })
     })
     return r.union([slab, ...knuckles])
   }

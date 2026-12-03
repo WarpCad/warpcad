@@ -1,5 +1,5 @@
 ---
-title: A rod clevis posed at 90° leaves an open edge in a body under the tang
+title: A posed clevis leaves an open edge in a body under the tang
 category: core
 kind: finding
 priority: low
@@ -16,10 +16,14 @@ A `hinge.clevis` with `pin: 'rod'` and `angleDeg: 90`, a 44 × 19 × 9 box under
 
 Found by `core-101`'s sweep, and older than its change (the same reading before and after).
 
+**Wider than filed (`core-104`'s sweep, 2026-12-03):** the default bolted clevis reads 1 open edge too, at 30, 45, 60
+and 90°, and the rod clevis also at 135°. The cause looks like `core-104`'s: the tang's disc (`hinge.clevis.js`, `tab()`)
+puts a row of corners at world −R once posed.
+
 ## Proposed fix
 
-List the faces sharing the edge in the raw union and subtraction, then turn the facets or fix the repair, whichever the
-faces show.
+Likely `core-104`'s turn (`turnOf` in `hinge.butt.js`) on the tang's disc: half a facet less the pose. Confirm with the
+faces first, and cover the bolted clevis and the other poses in the spec.
 
 ## Affected files
 

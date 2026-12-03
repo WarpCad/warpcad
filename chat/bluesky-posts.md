@@ -4195,3 +4195,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** right-hand M4 crest 81 µm inside round, about 4x a left hand (80.8 vs 20.4 µm in the implementer's measurement run, this session; the same figures in the `thread.js` comment in the diff) → implementer's measurement run, 2026-12-03; M4 20 µm and M6 14.5 µm after the change → same run; CuraEngine 5.13.0 logs overlapping faces on 1 of 83 cuts before and after → all-83 slice run, 2026-12-03 (this session)
 **To Add:** none
+
+## 2026-12-03T21:00:54Z — side B's knuckles turn with the pose, so a body under them closes (TODO/core-104)
+
+**Post:** A hinge's side B knuckles left an open edge on a body tucked under them at 90°. They now turn with the pose, so a flat facet sits lowest. That 90° case went from 2 open edges to 0, and 51 variant poses in a sweep went to 0, none worse. Built with Claude Code. #CAD #OpenSource
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** 2 open edges at 90° before the fix, 0 after → new spec cases in `src/core/kernel/recipes/hinge.butt.spec.js` (8 new tests failed before, pass after; TODO/core-104 text records the 2); 51 variant-pose readings to 0, none worse → sweep script run this session; flat facet 8.6 µm clear → `hinge.butt.js` `turnOf` comment in the diff
+**To Add:** none
