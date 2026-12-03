@@ -6,8 +6,16 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed by core-098
 depends: []
-status: open
+status: done
 ---
+
+**What shipped (2026-12-03).** All four drifts were intended changes, so the baselines were re-recorded: the
+Library's new **Hinges** section, the Help contents' new **Hinges** topic, and, in the dark
+`user-library-project-only`, a baseline from 2026-11-14 that predated the view cube (`ui-158`), the new Split icon
+(`ui-159`), the navigation pad's fold button (`ui-163`) and **Hinge between** (`core-098`). The light twin of that
+still passed but lacked **Hinge between** and the Hinges section too, so it was re-recorded with it: eight files.
+`npm run docs:screenshots` passes (330 passed, 690 skipped by viewport). Why stale stills passed is filed as
+`docs-043`.
 
 ## Problem
 

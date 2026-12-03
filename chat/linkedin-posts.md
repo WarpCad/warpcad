@@ -6173,3 +6173,16 @@ On a production build in laptop Chromium, the exported union had 2,822 triangles
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** four faces met on y = 0, z = −7.5 at ±180° → face inspection this session; 16 µm sagitta → arithmetic on the diff's code, run this session; sweep of 228 readings, 8 open before, 0 after → sweep run this session; sweep of 330 readings, 20 open before, 0 after → sweep run this session; 2,822 triangles, 0 unmatched edges at exact corners, 1 µm and 10 µm → TODO/ACCEPTANCE.md scenario 11 last run, 2026-12-03 21:47 UTC
 **To Add:** none
+
+## 2026-12-03T22:22:39Z — Four drifted docs screenshots re-recorded; the tolerance that let them drift gets tightened (TODO/docs-042)
+
+**Post:** Seven screenshot tests were failing across four docs stills. Each diff was checked against the app before anything was re-recorded. All four were changes that were meant to ship: a new Hinges section in the Library, a new Hinges topic in Help, and a dark baseline recorded before the view cube, the Split icon, a navigation pad button and the Hinge between control landed.
+
+The light twin of that baseline also lacked two of those changes, so eight PNG files were re-recorded. The screenshot run now passes with 330 tests and none failing. The more useful finding was the tolerance. At 1% of a 1440x900 still, about 12,960 pixels, a whole new control fits under the threshold without failing. That is filed as the next docs task, to measure the rendering noise first and then tighten the limit.
+
+Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #CAD #WebGL #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** seven failing tests across four stills → TODO/done/docs-042-four-docs-stills-drifted-from-the-app.md (the four stills named in its Problem section); all four changes intended → same file, "What shipped"; eight PNG files → staged diff; 1% = 12,960 px of 1440x900 → arithmetic on the ratio, TODO/FIND-docs-043-stale-docs-stills-pass-under-the-tolerance.md; 330 passed, 690 skipped, none failed → docs:screenshots run this session
+**To Add:** none

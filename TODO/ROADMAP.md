@@ -89,14 +89,14 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 11 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate (the 11th is the new finding `build-042`). Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 7 queued (ready) + 1 held + 1 running | The runner's queue: `testing-045`, `io-042`, `testing-049`, `docs-042`, `testing-050`, `testing-051`, `testing-052`. Running in the desktop app: `testing-028`. Held: `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
+| [Findings](#findings-open-rows) | 7 queued (ready) + 1 held + 1 running | The runner's queue: `testing-045`, `io-042`, `testing-049`, `testing-050`, `testing-051`, `testing-052`, `docs-043`. Running in the desktop app: `testing-028`. Held: `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
 | 81 | ▶ Ready | `FIND` | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub, with the owner's `gh` login (OWNER.md U1) | sonnet |
 | 90 | ▶ Ready | `FIND` | [`io-042`](FIND-io-042-step-refusal-points-to-step23mf.md) Point a person who picks a STEP file to step23mf | sonnet |
 | 93 | ▶ Ready | `FIND` | [`testing-049`](FIND-testing-049-ai-conflict-test-races-the-scripted-turn.md) The Assistant conflict test races the scripted turn | sonnet |
-| 103 | ▶ Ready | `FIND` | [`docs-042`](FIND-docs-042-four-docs-stills-drifted-from-the-app.md) Four docs stills no longer match the app | sonnet |
 | 107 | ▶ Ready | `FIND` | [`testing-050`](FIND-testing-050-dense-cut-landing-budget-fails-under-load.md) The dense-cut landing reading fails under load | sonnet |
 | 108 | ▶ Ready | `FIND` | [`testing-051`](FIND-testing-051-related-tests-command-runs-nothing.md) The related-tests command runs no tests | sonnet |
 | 110 | ▶ Ready | `FIND` | [`testing-052`](FIND-testing-052-gear-export-test-times-out-under-load.md) A turned-gear export test times out on a loaded machine | sonnet |
+| 111 | ▶ Ready | `FIND` | [`docs-043`](FIND-docs-043-stale-docs-stills-pass-under-the-tolerance.md) Stale docs stills pass under the 1% tolerance | sonnet |
 
 ---
 
@@ -176,8 +176,8 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 |---|---|---|---|---|
 | [`io-042`](FIND-io-042-step-refusal-points-to-step23mf.md) Point a person who picks a STEP file to step23mf | finding | medium | sonnet | ▶ Ready (Next up row 90) |
 | [`testing-049`](FIND-testing-049-ai-conflict-test-races-the-scripted-turn.md) The Assistant conflict test races the scripted turn | finding | medium | sonnet | ▶ Ready (Next up row 93) |
-| [`docs-042`](FIND-docs-042-four-docs-stills-drifted-from-the-app.md) Four docs stills no longer match the app | finding | low | sonnet | ▶ Ready (Next up row 103) |
 | [`testing-052`](FIND-testing-052-gear-export-test-times-out-under-load.md) A turned-gear export test times out when the machine is loaded | finding | low | sonnet | ▶ Ready (Next up row 110) |
+| [`docs-043`](FIND-docs-043-stale-docs-stills-pass-under-the-tolerance.md) Stale docs stills pass under the 1% pixel tolerance | finding | low | sonnet | ▶ Ready (Next up row 111) |
 | [`testing-050`](FIND-testing-050-dense-cut-landing-budget-fails-under-load.md) The dense-cut landing reading fails under load | finding | medium | sonnet | ▶ Ready (Next up row 107) |
 | [`testing-051`](FIND-testing-051-related-tests-command-runs-nothing.md) The changed scope's related-tests command runs no tests | finding | medium | sonnet | ▶ Ready (Next up row 108) |
 | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub (7 of 9 rows settled; `io-011`, `io-035` #4 left) | finding | medium | sonnet | ▶ Ready (Next up row 81) |
@@ -347,10 +347,10 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 | `testing-045` | Gist and hosted-save checks against real GitHub (9 VERIFY.md rows), with the owner's `gh` login: secret gists and a private `warpcad-scratch` repo, all deleted after. Un-held 2026-11-17 by OWNER.md U1 | Finding | — | none |
 | `io-042` | Point a person who picks a STEP file to step23mf | Finding | — | 31 |
 | `testing-049` | Make the Assistant conflict test hold the turn open until the drag is in | Finding | — | none |
-| `docs-042` | Bring four drifted docs stills back in step with the app | Finding | `core-098` | none |
 | `testing-050` | Make the dense-cut landing reading hold under a pair run | Finding | `testing-048` | none |
 | `testing-051` | Make the documented related-tests command run the tests | Finding | none | none |
 | `testing-052` | Keep the turned-gear export test from timing out on a loaded machine | Finding | none | none |
+| `docs-043` | Find the stale docs stills and tighten the screenshot tolerance | Finding | `docs-042` | none |
 
 ---
 
@@ -444,7 +444,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 
 | Milestone | Open rows | What is left |
 |---|---|---|
-| [Findings](#findings-open-rows) | 7 queued + 1 held | 7 ready for `/run-todos` (`testing-045`, `io-042`, `testing-049`, `docs-042`, `testing-050`, `testing-051`, `testing-052`); `testing-027` held; `testing-028` running in the desktop app. |
+| [Findings](#findings-open-rows) | 7 queued + 1 held | 7 ready for `/run-todos` (`testing-045`, `io-042`, `testing-049`, `testing-050`, `testing-051`, `testing-052`, `docs-043`); `testing-027` held; `testing-028` running in the desktop app. |
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 11 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |

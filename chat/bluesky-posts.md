@@ -4222,3 +4222,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** four faces met on y = 0, z = −7.5 at ±180° → face inspection this session; 16 µm sagitta, R(1 − cos(π/48)) at R = 7.5 → arithmetic on the diff's code, run this session; sweep of 228 readings, 8 open before, 0 after → sweep run this session; only the baseless clevis reaches ±180° → session facts this session
 **To Add:** none
+
+## 2026-12-03T22:22:39Z — Four drifted docs screenshots re-recorded; the tolerance that let them drift gets tightened (TODO/docs-042)
+
+**Post:** Four docs screenshots had drifted from the app. Each diff was an intended change, so eight PNGs were re-recorded. A 1% pixel tolerance let one new button pass unnoticed, so tightening it is the next docs task. #CAD #WebGL Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #CAD #WebGL
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** four drifted stills, all intended changes → TODO/done/docs-042-four-docs-stills-drifted-from-the-app.md "What shipped"; eight PNGs re-recorded → staged diff, 8 PNG files under docs/screenshots/; 1% tolerance = 12,960 px of a 1440x900 still → arithmetic on the ratio in TODO/FIND-docs-043-stale-docs-stills-pass-under-the-tolerance.md; docs:screenshots 330 passed, 690 skipped, none failed → run this session
+**To Add:** none

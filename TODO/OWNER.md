@@ -732,7 +732,7 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **Options:**
 - **Accept both as they are (Recommended):** nothing changes.
-- **File `docs-042` for the relink remainders:** a caption on the Re-link outcome and visible Enter and Apply presses, at the cost of cutting other beats. An S task.
+- **File a new docs finding for the relink remainders:** a caption on the Re-link outcome and visible Enter and Apply presses, at the cost of cutting other beats. An S task.
 - **Explain more**
 - **Defer**
 
