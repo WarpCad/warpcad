@@ -6,8 +6,13 @@ priority: low
 model: opus
 milestone: none — Findings table, filed 2026-12-03 by core-105
 depends: [core-105]
-status: open
+status: done
 ---
+
+**What shipped (2026-12-03):** the first of the two ideas. The tang's block now starts one disc sagitta behind the axis
+(16 µm at R = 7.5), so at ±180° its bottom overlaps the body's top in a strip instead of meeting its front edge on a
+line. The faces confirmed the four-face line. The tang's bounding box is unchanged. Sweeps of 228 and 330 readings
+under the tang went from 8 and 20 open to 0, none worse. The lugs, the plate and the butt hinge are unchanged.
 
 ## Problem
 

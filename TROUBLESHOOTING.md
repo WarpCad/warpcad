@@ -588,3 +588,16 @@ been renamed was missed on the next collapse. Renaming was therefore measured as
 
 **Lesson:** when a guard in this pass never lets anything through, test that it can say no and yes. And before rejecting
 a rule on measured counts, check that every lookup follows merged corners.
+
+---
+
+### 2026-12-03 — A 2 s gear export test hits Vitest's 5 s timeout on a loaded Mac
+
+**What happened:** a full unit run had one failure, `export.spec.js`'s turned planetary-gear cut: `Test timed out in
+5000ms` at 5156 ms. Expected green; the change in the tree was a hinge recipe the test never loads.
+
+**Why it happened:** the test takes about 2 s alone and has no timeout of its own. The Mac was at load average 58 to 62
+(`backupd`, `corespotlightd`, `mediaanalysisd`) on top of the suite's own parallel workers.
+
+**Fix / Prevention:** run the named test alone and read `uptime` before looking for a code cause. The lasting fix, an
+explicit timeout, is `TODO/testing-052`.

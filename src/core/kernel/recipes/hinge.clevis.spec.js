@@ -154,6 +154,29 @@ describe('a body under the tang, with the tang turned up off it, less keepOutA, 
     })
   }
 
+  // At ±180° (only the baseless clevis turns that far) the tang's block lies flat along −Y, its
+  // bottom at -R, and met the body's top front edge (y = 0, z = -R) along a line: the block's
+  // bottom, a 16 µm strip of its end face under the disc's flat facet, and the body's front and
+  // top shared one edge. 1 open edge (TODO/core-106).
+  for (const params of [
+    { clevisBase: 'none', angleDeg: 180 },
+    { clevisBase: 'none', angleDeg: -180 },
+  ]) {
+    it(`${JSON.stringify(params)}: closed in both orders, and clear of the clevis (TODO/core-106)`, () => {
+      const R = hingeDimensions('hinge.clevis', params).knuckleRadiusMm
+      const underTang = primitives.cuboid({ size: [44, 19, 9], center: [0, 9.5, -R - 4.5] })
+      const { clevis, tang, keepOutA } = partsOf(params)
+      const orders = {
+        'union, then less keepOutA': booleans.subtract(booleans.union(underTang, tang), keepOutA),
+        'less keepOutA, then union': booleans.union(booleans.subtract(underTang, keepOutA), tang),
+      }
+      for (const [order, body] of Object.entries(orders)) {
+        expect(openEdgesOf(makeWatertight(body), { limit: 5 }), order).toEqual({ openEdges: 0, where: [] })
+        expect(overlap(body, clevis), order).toBeLessThan(1e-6)
+      }
+    })
+  }
+
   it('at 90° the tang’s lowest point is a facet half a sagitta up; at 0° its block still sits flat at -R', () => {
     const d = hingeDimensions('hinge.clevis', {})
     const R = d.knuckleRadiusMm
