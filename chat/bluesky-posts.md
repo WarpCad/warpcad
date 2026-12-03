@@ -4132,3 +4132,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** open edges in the kernel's union, pin touching the body along a line → `TODO/FIND-core-097-body-flush-with-a-hinge-leaf-face-leaves-open-edges.md` (moved to `TODO/done/`), staged; pin turned half a facet, about 4.3 µm clear → staged diff `src/core/kernel/recipes/hinge.common.js` (`pinTurn`) and `hinge.butt.spec.js` (asserts clearance above 4e-3 mm); no open edges in the test STL, 2,098 triangles → caller-supplied run this session, recorded in staged `TODO/ACCEPTANCE.md` scenario 11; CuraEngine raised no mesh warning → same run, this session; not printed → caller-supplied, no print
 **To Add:** none
+
+## 2026-12-03T04:09:14Z — Hinge between: hinge two selected bodies in one step (TODO/core-098)
+
+**Post:** WarpCad can now hinge two shapes in one step. Select both, press Hinge between, tap the edge where they meet, and press Hinge: both shapes are cut and joined to it. One Undo gives both back. Built with Claude Code, reviewed by me. #CAD #WebGL
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #WebGL
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** two shapes, Hinge between, tap the edge, hinge placed, both cut and joined → staged `docs/hinges.md` Example 3 steps 2 to 5 and staged `src/core/hinge/between.js` records; one Undo gives both back → `TODO/done/core-098-hinge-between-two-selected-bodies.md` ("one undoable step") and staged `e2e/hinges.e2e.js` test "Hinge between: two touching boxes…", passed in the caller-supplied e2e run this session (only failure was the import-3mf test)
+**To Add:** screenshot of the Hinge between panel, `docs/screenshots/hinges-between.png` (staged)

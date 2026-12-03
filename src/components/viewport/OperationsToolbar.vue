@@ -330,6 +330,8 @@ import { useOverlaysStore } from '../../stores/overlays.js'
 import { useRepeatStore } from '../../stores/repeat.js'
 import { useSelectionStore } from '../../stores/selection.js'
 import { useSplitSheetStore } from '../../stores/splitSheet.js'
+import { useHingeBetweenStore } from '../../stores/hingeBetween.js'
+import { isHingeSummary } from '../../core/hinge/between.js'
 import { RIM_FACE_OPTIONS } from '../../core/timelineLabel.js'
 import { useTimelineStore } from '../../stores/timeline.js'
 import { userReason } from '../../core/userReason.js'
@@ -534,6 +536,53 @@ function run(op) {
   // Selecting the result instead hands it straight to the ordinary
   // selection → inspector → gizmo contract with no special case.
   selection.select(id)
+}
+
+// --- Hinge between (TODO/core-098) ------------------------------------------
+
+/**
+ * **Hinge between**: exactly two bodies, neither a hinge. It commits nothing itself: it arms the
+ * edge pick (`stores/hingeBetween.js`), whose panel (`HingeBetweenPanel.vue`) and 3D view do the
+ * rest, so this file keeps only the button, its gate and its title.
+ */
+const HINGE_OPERATION = Object.freeze({
+  op: 'hinge.between',
+  label: 'Hinge between',
+  glyph: '⊶',
+  hint: 'Put a hinge on an edge where the two shapes meet, and join each shape to its half',
+})
+const hingeBetween = useHingeBetweenStore()
+
+/** Whether either selected body is a hinge already, or holds one. */
+const hingeSelected = computed(() =>
+  selection.ids.some((id) => {
+    const summary = documentStore.bodies.find((body) => body.id === id)
+    return summary !== undefined && isHingeSummary(summary)
+  }),
+)
+
+const hingeDisabled = computed(
+  () => selection.count !== 2 || hingeSelected.value || timeline.previewing || inactiveSelected.value || pendingLabel.value !== null,
+)
+
+/** @returns {string} */
+function hingeTitle() {
+  if (selection.count !== 2) return 'Select exactly 2 shapes'
+  if (hingeSelected.value) return 'Neither shape can already be a hinge'
+  if (hingeDisabled.value) return DISABLED_HINT
+  return `${HINGE_OPERATION.label} — ${HINGE_OPERATION.hint}`
+}
+
+/** Arm the edge pick on the two selected bodies, first-picked first; a second press cancels it. */
+function toggleHingeBetween() {
+  if (hingeBetween.armed) {
+    hingeBetween.cancel()
+    return
+  }
+  if (hingeDisabled.value) return
+  openPopover.value = null
+  runError.value = null
+  hingeBetween.arm(selection.ids[0], selection.ids[1])
 }
 
 // --- Align (TODO/ui-026, unified by TODO/ui-060) ---------------------------
@@ -1452,6 +1501,17 @@ const groupMembers = computed(() => {
       action: () => run(operation.op),
     }
   }
+  members.hinge = {
+    key: 'hinge',
+    testid: 'operation-hinge-between',
+    op: HINGE_OPERATION.op,
+    label: HINGE_OPERATION.label,
+    glyph: HINGE_OPERATION.glyph,
+    disabled: hingeDisabled.value,
+    title: hingeTitle(),
+    expanded: hingeBetween.armed,
+    action: toggleHingeBetween,
+  }
   members.align = {
     key: 'align',
     testid: 'operation-align',
@@ -1744,6 +1804,23 @@ onBeforeUnmount(() => closeGroup())
       >
         <span class="ops__glyph" aria-hidden="true">{{ operation.glyph }}</span>
         <span class="ops__label">{{ operation.label }}</span>
+      </button>
+
+      <!-- Hinge between (TODO/core-098): exactly 2 selected, neither a hinge. It arms an edge
+           pick in the 3D view rather than committing. -->
+      <button
+        type="button"
+        class="ops__btn"
+        :disabled="hingeDisabled"
+        data-testid="operation-hinge-between"
+        :data-op="HINGE_OPERATION.op"
+        :aria-expanded="hingeBetween.armed"
+        :title="hingeTitle()"
+        :aria-label="hingeTitle()"
+        @click="toggleHingeBetween"
+      >
+        <span class="ops__glyph" aria-hidden="true">{{ HINGE_OPERATION.glyph }}</span>
+        <span class="ops__label">{{ HINGE_OPERATION.label }}</span>
       </button>
 
       <!-- Align (TODO/ui-060, replacing ui-026's Snap and Align and ui-050's Inspector

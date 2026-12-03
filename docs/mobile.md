@@ -127,7 +127,7 @@ For example, in a window about 900 px wide:
 4. Narrow the window to about 720 px. The Library becomes a short column of section buttons. Tap
    **Hardware** to open its list and drag a **Nut** into the view. The list fades while you drag
    and comes back when you let go.
-5. Select two shapes. The toolbar shows **Combine ▾** with a "4" badge. Tap it and choose
+5. Select two shapes. The toolbar shows **Combine ▾** with a "5" badge. Tap it and choose
    **Union**.
 
 See [When the window is narrow](primitive-placement.md#when-the-window-is-narrow) for the Library

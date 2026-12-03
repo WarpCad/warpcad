@@ -70,7 +70,7 @@ test.describe('narrow window', () => {
       await page.locator('[data-testid^="objects-check-"][aria-checked="false"]').first().click()
     }
     await expect(page.getByTestId('operations-toolbar')).toHaveAttribute('data-selected-count', '2')
-    await expect(page.getByTestId('ops-group-combine-count')).toHaveText('4')
+    await expect(page.getByTestId('ops-group-combine-count')).toHaveText('5')
     await page.getByTestId('ops-group-combine').click()
     await expect(page.getByTestId('ops-group-popover')).toHaveAttribute('data-group', 'combine')
     await shot(page, 'operations-groups.png')

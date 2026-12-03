@@ -15,10 +15,10 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 148 now (Q16-Q166; Q94-Q166 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 149 now (Q16-Q167; Q94-Q167 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 23 | 75 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 7 | 48 min total | closes rows |
-| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 12 + 7 | ~53 + 28 + 15 min | Gate 1 follow-ups, file types, Live MCP |
+| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 12 + 8 | ~53 + 28 + 18 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 6 | a few minutes, days apart | closes rows |
 | [7](#7-at-the-printer-or-bench) | At the printer or bench | 18 | print time | closes rows |
 | [8](#8-older-device-feel-checks) | Older device feel checks | closed (Q1) | none | — |
@@ -85,6 +85,22 @@ All five answered 2026-11-17 (see **Answered**). New ones go here.
 The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in 7 groups (`### Q-group:`), each with the recommendation first. Each group offers **Accept all recommendations**.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q167 · Keep these Hinge between choices (core-098)?
+
+**Question:** `core-098` added **Hinge between**. Assumed: the button sits after Group (not beside Union); it leaves the two shapes where they are and does not open a gap, and the docs ask for 0.4 mm before a print-in-place hinge, because faces that touch print fused; an edge is any crease over 40°, straight only; the hinge starts with the Library row's defaults, not your last-used settings; changing the selection or the project cancels the tool. Keep that?
+
+**Background:** All four hinge kinds fold to two closed halves, touching and 0.4 mm apart. Driven on laptop and phone layouts.
+
+**Options:**
+- **Keep it all (Recommended).**
+- **Open a gap automatically for print-in-place kinds** (a follow-up task that trims the bodies' faces).
+- **Explain more**
+- **Defer:** it stays as assumed.
+
+**If deferred:** it stays as assumed.
+
+**Answer:** question
 
 #### Q166 · Close core-096 with 16 thread cuts still drawing a slicer warning (core-100)?
 
@@ -3003,7 +3019,7 @@ free-form · iPhone · 10 min · added 2026-11-17 by Q1
 
 **Answer:** validation
 
-### 5c. Either device (7 checks, ~15 min)
+### 5c. Either device (8 checks, ~18 min)
 
 Do these on whichever device you are holding at the end of 5a or 5b.
 
@@ -3060,6 +3076,18 @@ Do these on whichever device you are holding at the end of 5a or 5b.
 `ui-113` #1 · either · filed 2026-11-13
 
 **Check:** On a real iPhone or iPad set to Dark, choose Light in Help, then reload and cold-start the installed app: the dark frame before the light theme applies is brief enough not to read as a flash
+
+**Answer:** validation
+
+#### E8 · Hinge between: tapping an edge with a real finger
+
+`core-098` #1 · either · filed 2026-12-02
+
+**Check:** 1. Place two cubes side by side so their top edges meet. 2. Select both and tap **⊶ Hinge between**. 3. Tap the edge where they meet. 4. Tap **Hinge**, then Undo. Use the current local build; a deployed build does not have this yet.
+
+**Pass if:** the shared edge is picked within two taps without zooming, a one-finger drag turns the view without picking, and Undo brings both cubes back.
+
+**Recorded under:** `core-098` (VERIFY.md, row 1). Playwright's emulated touch picked the edge on all three engines' phone projects.
 
 **Answer:** validation
 

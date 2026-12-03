@@ -59,6 +59,16 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### core-098 — Hinge between two selected bodies (2026-12-03 03:58)
+
+Driven in the built app: laptop (a wrong edge refused by name, clevis and butt hinges placed, the hinge's bolt and
+length edited afterwards) and WebKit at phone width with a gear in the project (the toolbar takes four rows, clear of
+the view chrome).
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | Whether a real fingertip picks the intended edge comfortably | Owner | → `TODO/OWNER.md` E8. |
+
 ### core-096 — thread-cut folds at a slicer's weld (2026-12-02 22:12)
 
 Driven in the built app (Chromium laptop): the M4 square left rod cut from a block exports STL, OBJ and glTF with no

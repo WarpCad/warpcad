@@ -36,6 +36,7 @@ import SnapGuides from './SnapGuides.vue'
 import CutPlaneOverlay from './CutPlaneOverlay.vue'
 import SplitSheet from '../features/SplitSheet.vue'
 import RepeatSheet from './RepeatSheet.vue'
+import HingeBetweenPanel from './HingeBetweenPanel.vue'
 import ModelImportStatus from './ModelImportStatus.vue'
 import PlacementSession from './PlacementSession.vue'
 import ViewportContextBanner from './ViewportContextBanner.vue'
@@ -57,6 +58,7 @@ import { useViewportBodies } from '../../composables/useViewportBodies.js'
 import { useViewportContext } from '../../composables/useViewportContext.js'
 import { useViewportPlacement } from '../../composables/useViewportPlacement.js'
 import { useViewportLifecycle } from '../../composables/useViewportLifecycle.js'
+import { useHingeBetweenView } from '../../composables/useHingeBetweenView.js'
 import { applyViewVisibility } from '../../render/mesh.js'
 import { sceneThemeOf } from '../../render/theme.js'
 import { createSceneThemeSync } from '../../render/sceneThemeSync.js'
@@ -390,6 +392,18 @@ const { sketchSnapper, sketchHandler, sketchDraw, sketchPreview, syncSketchPaths
   })
 
 /**
+ * Hinge between's edges, preview and edge pick (`TODO/core-098`): `src/composables/useHingeBetweenView.js`.
+ * The theme getter is called when a session arms, after `sceneTheme` below exists.
+ */
+const hingeBetweenView = useHingeBetweenView({
+  scene: () => viewport?.graph.scene ?? null,
+  camera: () => viewport?.graph.camera ?? null,
+  viewportRect,
+  theme: () => sceneTheme.read(),
+  scheduleRender: () => scheduleRender(),
+})
+
+/**
  * The pointer gestures (`TODO/ui-108`, extraction 5b): the gesture-kind decision, orbit, pan and
  * pinch, raycast picking, the marquee, the sketch hover and Shift re-snap, and Set scale's and
  * Auto-trace's taps and drags. `src/render/pointerGestures.js`. The canvas's pointer events are
@@ -421,6 +435,7 @@ const pointer = createPointerGestures({
     isDragging.value = dragging
   },
   scheduleRender: () => scheduleRender(),
+  edgePick: hingeBetweenView.edgePick,
 })
 
 /**
@@ -525,7 +540,10 @@ const sceneTheme = createSceneThemeSync({
   scheduleRender: () => scheduleRender(),
 })
 const readCurrentSceneTheme = sceneTheme.read
-const onThemeChange = sceneTheme.onThemeChange
+function onThemeChange() {
+  sceneTheme.onThemeChange()
+  hingeBetweenView.recolor()
+}
 
 function cancelFrame() {
   if (rafId) cancelAnimationFrame(rafId)
@@ -748,6 +766,8 @@ useViewportLifecycle({
       <SplitSheet />
       <!-- The Repeat panel (TODO/ui-069): open for a whole Repeat session, no backdrop. -->
       <RepeatSheet />
+      <!-- Hinge between (TODO/core-098): open while it waits for an edge, no backdrop. -->
+      <HingeBetweenPanel />
     </template>
     <!-- The sketch editor's outlines (TODO/sketch-001): the draft's profiles, the
          live drag, and the revolve axis. Pointer-transparent, so the canvas keeps every

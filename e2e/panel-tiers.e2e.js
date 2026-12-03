@@ -408,7 +408,7 @@ test.describe('the Operations group launchers at 720×900 (TODO/ui-082)', () => 
     await expect(page.getByTestId('library-section-popout')).toHaveCount(0)
   }
 
-  test('two cubes: Combine shows a 4 badge, its pop-out lists the four members, Union combines them', async ({ page }, testInfo) => {
+  test('two cubes: Combine shows a 5 badge, its pop-out lists the five members, Union combines them', async ({ page }, testInfo) => {
     const input = await pointer(page, testInfo)
     await placeCubes(page, input, 2)
     const combine = page.getByTestId('ops-group-combine')
@@ -427,7 +427,8 @@ test.describe('the Operations group launchers at 720×900 (TODO/ui-082)', () => 
     await input.press(page.locator('[data-testid^="objects-check-cuboid-"][aria-checked="false"]'))
     await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '2')
     await expect(combine).toBeEnabled()
-    await expect(page.getByTestId('ops-group-combine-count')).toHaveText('4')
+    // Five: Union, Subtract, Intersect, Group and Hinge between (TODO/core-098).
+    await expect(page.getByTestId('ops-group-combine-count')).toHaveText('5')
     await expect(page.getByTestId('ops-group-shape')).toBeDisabled()
 
     await input.press(combine)
@@ -441,6 +442,7 @@ test.describe('the Operations group launchers at 720×900 (TODO/ui-082)', () => 
       ['subtract', 'Subtract'],
       ['intersect', 'Intersect'],
       ['group', 'Group'],
+      ['hinge-between', 'Hinge between'],
     ]) {
       const member = popover.getByTestId(`operation-${name}`)
       await expect(member).toBeVisible()

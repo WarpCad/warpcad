@@ -6032,3 +6032,17 @@ On the test STL of this case, no edge is left open, and CuraEngine sliced it wit
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** open edges in the kernel's union, pin on the body's top front edge along a line → `TODO/done/core-097-body-flush-with-a-hinge-leaf-face-leaves-open-edges.md` (staged); pin turned half a facet, about 4.3 µm clear, radius 2 kept → staged diff `src/core/kernel/recipes/hinge.common.js` and `hinge.butt.spec.js`; repair code unchanged → `src/core/kernel/watertight.js` absent from the staged diff; 0 open edges, no CuraEngine warning → caller-supplied run this session, recorded in staged `TODO/ACCEPTANCE.md` scenario 11; not printed → caller-supplied, no print
 **To Add:** none
+
+## 2026-12-03T04:09:14Z — Hinge between: hinge two selected bodies in one step (TODO/core-098)
+
+**Post:** Hinging two parts in WarpCad used to take eight separate actions. You placed each housing, dragged a hinge in, snapped it to an edge, then ran two unions and two subtracts, picking the right hinge part for each.
+
+Hinge between now takes two selected bodies and one tap on the edge where they meet. The hinge axis sits on that edge, and its frame comes from the faces beside it, so a turned box still gets a square hinge. The hinge, two cuts and two joins each show in History, but they are one undo step: one Undo gives both bodies back. The bolted clevis pivot is the default, and the panel offers all four hinge kinds.
+
+Print-in-place hinges need a small gap, so the docs now ask for about 0.4 mm between the parts: touching faces print fused and the hinge cannot turn. Nothing has been printed yet, and a real finger on a phone screen has not tapped an edge yet. Built with Claude Code, reviewed by me.
+
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** eight manual actions → `TODO/done/core-098-hinge-between-two-selected-bodies.md` (staged); one step, one Undo → same TODO file ("one undoable step") and staged `src/core/hinge/between.js` records, with the e2e test passed in the caller-supplied run this session; axis on the edge, square to a box however turned → staged `src/core/hinge/between.js` header and spec "turned bodies turn the hinge with them", unit run this session 11379/11379 (caller-supplied); four kinds, bolted clevis default → TODO file design decision 2026-12-02 and `DEFAULT_HINGE_KIND` in `between.js`; 0.4 mm gap, touching faces print fused → staged `docs/hinges.md` Example 3; nothing printed, no real-finger tap → TODO file retirement note (E8 open) and caller statement this session
+**To Add:** none

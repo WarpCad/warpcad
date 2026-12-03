@@ -52,6 +52,33 @@ test.describe('docs media: hinges', () => {
     await shot(page, 'hinges-clevis-inspector.png', { locator: page.getByTestId('inspector') })
   })
 
+  test('hinges-between still', async ({ page }) => {
+    await openApp(page)
+    // Two touching housings, selected, as two placed and aligned cubes would be.
+    await page.evaluate(async () => {
+      const { useDocumentStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/document.js')
+      const { useSelectionStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/selection.js')
+      const store = useDocumentStore()
+      store.append({ op: 'primitive.cuboid', id: 'camera', name: 'Camera housing', params: { size: [30, 50, 20], center: [-15, 0, 10] } }, { origin: 'local' })
+      store.append({ op: 'primitive.cuboid', id: 'screen', name: 'Screen housing', params: { size: [30, 50, 20], center: [15, 0, 10] } }, { origin: 'local' })
+      const selection = useSelectionStore()
+      selection.select('camera')
+      selection.toggle('screen')
+    })
+    await page.getByTestId('operation-hinge-between').click()
+    const point = await page.evaluate(async () => {
+      const { useHingeBetweenStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/hingeBetween.js')
+      const hinge = useHingeBetweenStore()
+      const edge = hinge.edgesOf('camera').find((/** @type {any} */ e) => Math.hypot(e.midMm[0], e.midMm[1], e.midMm[2] - 20) < 1e-6)
+      return hinge.screenPointOf(edge.midMm)
+    })
+    await page.mouse.click(point.x, point.y)
+    await expect(page.getByTestId('hinge-between-panel')).toHaveAttribute('data-picked', 'true')
+    await page.mouse.move(5, 5)
+    await settle(page)
+    await shot(page, 'hinges-between.png', { locator: page.getByTestId('viewport') })
+  })
+
   test('hinges-place', { tag: '@movie' }, async ({ page }) => {
     await openApp(page)
     const row = await clevisRow(page)

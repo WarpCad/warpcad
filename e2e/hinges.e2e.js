@@ -4,6 +4,7 @@ import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { withRowSettings } from './support/libraryRow.js'
+import { pointer, sleep, usesTrustedTouch } from './support/humanInput.js'
 
 /**
  * Hinges from the Library (`TODO/ui-165`), driven against `/`: the collapsed Hinges section and
@@ -12,6 +13,12 @@ import { withRowSettings } from './support/libraryRow.js'
  * picking orders, and a reload. Runs the whole viewport x engine matrix: the Library is a bottom
  * sheet at phone width and a rail or a column wider, and a hinge's rebuild, booleans and restore
  * all go through the kernel worker.
+ *
+ * **Hinge between** (`TODO/core-098`): two touching boxes selected, the Operations toolbar's
+ * button, a tap on the edge they share (a trusted touch on Chromium's phone and tablet, a touch
+ * tap on WebKit's, a mouse on a laptop), Hinge, both boxes hinged, and one Undo restoring both;
+ * the button disabled for one and three bodies; a drag while armed only turns the camera; Cancel
+ * and Escape append nothing.
  */
 
 const SNAPSHOT_DIR = join(process.cwd(), 'test-results', 'hinges-snapshots')
@@ -386,3 +393,226 @@ for (const order of /** @type {const} */ (['clevis first', 'box first'])) {
     await snapshot(page, `union-${order.replace(' ', '-')}-${testInfo.project.name}.png`)
   })
 }
+
+// --- Hinge between (TODO/core-098) ----------------------------------------------------------------
+
+/** Two boxes standing side by side, touching across x = 0: the camera and screen housings. */
+const HOUSINGS = Object.freeze([
+  { id: 'camera', name: 'Camera housing', params: { size: [30, 50, 20], center: [-15, 0, 10] } },
+  { id: 'screen', name: 'Screen housing', params: { size: [30, 50, 20], center: [15, 0, 10] } },
+  { id: 'spare', name: 'Spare box', params: { size: [20, 20, 20], center: [0, 60, 10] } },
+])
+
+/**
+ * Put boxes in the document, as two placed cubes would be.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {number} count How many of {@link HOUSINGS}.
+ */
+async function seedHousings(page, count = 2) {
+  await page.evaluate(async (boxes) => {
+    const { useDocumentStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/document.js')
+    const store = useDocumentStore()
+    for (const box of boxes) store.append({ op: 'primitive.cuboid', ...box }, { origin: 'local' })
+  }, HOUSINGS.slice(0, count))
+  await expectBodyCount(page, count)
+}
+
+/** @param {import('@playwright/test').Page} page */
+const recordCount = (page) =>
+  page.evaluate(async () => {
+    const { useDocumentStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/document.js')
+    return useDocumentStore().raw.records.length
+  })
+
+/**
+ * The toolbar's Hinge between button, on its row or, in the groups tier, in Combine's pop-out.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {Awaited<ReturnType<typeof pointer>>} input
+ */
+async function hingeButton(page, input) {
+  const button = page.getByTestId('operation-hinge-between')
+  if (await button.isVisible()) return button
+  const combine = page.getByTestId('ops-group-combine')
+  if (await combine.isEnabled()) await input.press(combine)
+  return button
+}
+
+/**
+ * Where the boxes' shared top edge (x = 0, z = 20, along Y) is on screen, as a person finds it by
+ * eye: a point a third of the way along it, so the tap is not on the exact middle.
+ *
+ * @param {import('@playwright/test').Page} page
+ */
+async function sharedEdgePoint(page) {
+  const point = await page.evaluate(async () => {
+    const { useHingeBetweenStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/hingeBetween.js')
+    const hinge = useHingeBetweenStore()
+    const edges = hinge.edgesOf('camera')
+    const edge = edges.find((/** @type {any} */ candidate) => Math.hypot(candidate.midMm[0], candidate.midMm[1], candidate.midMm[2] - 20) < 1e-6)
+    if (!edge) return null
+    // A third of the way from the middle toward the start.
+    const at = [0, 1, 2].map((i) => (2 * edge.midMm[i] + edge.startMm[i]) / 3)
+    return hinge.screenPointOf(at)
+  })
+  if (!point) throw new Error('the shared edge is not on screen')
+  return point
+}
+
+/**
+ * A tap at a point on the canvas: trusted touch on Chromium phone and tablet, a touch tap on
+ * WebKit's, a mouse click elsewhere. The point must be the canvas, not a panel over it.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {import('@playwright/test').TestInfo} info
+ * @param {{ x: number, y: number }} point
+ */
+async function tapCanvas(page, info, { x, y }) {
+  const hit = await page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.getAttribute('data-testid') ?? 'nothing', [x, y])
+  expect(hit, `the edge at ${Math.round(x)},${Math.round(y)} is covered`).toBe('viewport-canvas')
+  if (usesTrustedTouch(info)) {
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] })
+    await sleep(60)
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  } else if (info.project.use.hasTouch && !info.project.name.startsWith('firefox')) {
+    await page.touchscreen.tap(x, y)
+  } else {
+    await page.mouse.move(x - 10, y - 4, { steps: 3 })
+    await page.mouse.move(x, y, { steps: 2 })
+    await page.mouse.down()
+    await sleep(50)
+    await page.mouse.up()
+  }
+  await sleep(160)
+}
+
+/**
+ * The panel never covers the middle of the view and nothing scrolls sideways.
+ *
+ * @param {import('@playwright/test').Page} page
+ */
+async function expectPanelClear(page) {
+  const panel = await page.getByTestId('hinge-between-panel').boundingBox()
+  const view = await page.getByTestId('viewport').boundingBox()
+  if (!panel || !view) throw new Error('no panel or view')
+  const cx = view.x + view.width / 2
+  const cy = view.y + view.height / 2
+  const coversMiddle = cx >= panel.x && cx <= panel.x + panel.width && cy >= panel.y && cy <= panel.y + panel.height
+  expect(coversMiddle, 'the panel covers the middle of the view').toBe(false)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+}
+
+test('Hinge between: two touching boxes, a tap on the edge they share, and Hinge joins each to its half; one Undo restores both', async ({ page }, testInfo) => {
+  test.setTimeout(120_000)
+  const input = await pointer(page, testInfo)
+  await seedHousings(page)
+  await closeLibrary(page)
+  await pickInOrder(page, [{ id: 'camera' }, { id: 'screen' }])
+  const before = await recordCount(page)
+
+  const button = await hingeButton(page, input)
+  await expect(button).toBeEnabled()
+  await input.press(button)
+  const panel = page.getByTestId('hinge-between-panel')
+  await expect(panel).toBeVisible()
+  await expect(page.getByTestId('hinge-between-prompt')).toHaveText('Tap an edge of either shape')
+  await expect(page.getByTestId('hinge-between-kind')).toHaveValue('hinge.clevis:bolt')
+  await expect(page.getByTestId('hinge-between-commit')).toBeDisabled()
+  await expectPanelClear(page)
+  // At phone width the Inspector sheet folds to its tab, or it would hide the shapes to be tapped.
+  if (testInfo.project.name.endsWith('-phone')) await expect(page.getByTestId('inspector-sheet')).toBeHidden()
+  for (const testId of ['hinge-between-kind', 'hinge-between-swap', 'hinge-between-cancel', 'hinge-between-commit']) await expectTapTarget(page, testId)
+
+  await tapCanvas(page, testInfo, await sharedEdgePoint(page))
+  await expect(panel).toHaveAttribute('data-picked', 'true')
+  await expect(page.getByTestId('hinge-between-prompt')).toHaveText('Side A joins Camera housing, side B joins Screen housing')
+  // Still the two boxes: a tap while armed picks an edge, never a body.
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '2')
+  await expect(page.getByTestId('hinge-between-commit')).toBeEnabled()
+  await sleep(200)
+  await snapshot(page, `hinge-between-picked-${testInfo.project.name}.png`)
+
+  await input.press(page.getByTestId('hinge-between-commit'))
+  await expect(panel).toBeHidden()
+  await expectBodyCount(page, 1)
+  await volumesFinite(page)
+  const [united] = await sceneBodies(page)
+  expect(united.op).toBe('boolean.union')
+  expect((await partsOf(page, united.id)).names).toEqual(expect.arrayContaining(KEPT_PARTS))
+  // Each box became part of its half: both halves are far bigger than a bare clevis or tang.
+  const clevis = (await partsOf(page, united.id, 'clevis')).bounds
+  const tang = (await partsOf(page, united.id, 'tang')).bounds
+  expect(clevis[0][0]).toBeCloseTo(-30, 3)
+  expect(tang[1][0]).toBeCloseTo(30, 3)
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-id', united.id)
+  // One step: seven records (the hinge made and posed, two cuts, two joins).
+  expect((await recordCount(page)) - before).toBe(7)
+  await snapshot(page, `hinge-between-done-${testInfo.project.name}.png`)
+
+  await input.press(page.getByTestId('undo-button'))
+  await expectBodyCount(page, 2)
+  expect((await sceneBodies(page)).map((body) => body.id)).toEqual(['camera', 'screen'])
+  expect(await recordCount(page)).toBe(before)
+})
+
+test('Hinge between is disabled for one and for three bodies, enabled for two', async ({ page }, testInfo) => {
+  const input = await pointer(page, testInfo)
+  await seedHousings(page, 3)
+  await closeLibrary(page)
+  const button = page.getByTestId('operation-hinge-between')
+  const combine = page.getByTestId('ops-group-combine')
+  /** Disabled, whether on the row or folded away in a disabled Combine. */
+  const expectDisabled = async () => {
+    if (await button.isVisible()) await expect(button).toBeDisabled()
+    else if (await combine.isEnabled()) {
+      await input.press(combine)
+      await expect(button).toBeDisabled()
+      await page.keyboard.press('Escape')
+    }
+  }
+  await pickInOrder(page, [{ id: 'camera' }])
+  await expectDisabled()
+  await pickInOrder(page, [{ id: 'camera' }, { id: 'screen' }, { id: 'spare' }])
+  await expectDisabled()
+  await pickInOrder(page, [{ id: 'camera' }, { id: 'screen' }])
+  await expect(await hingeButton(page, input)).toBeEnabled()
+})
+
+test('Hinge between: a drag while armed turns the view and picks nothing; Cancel and Escape append nothing', async ({ page }, testInfo) => {
+  test.setTimeout(90_000)
+  const input = await pointer(page, testInfo)
+  await seedHousings(page)
+  await closeLibrary(page)
+  await pickInOrder(page, [{ id: 'camera' }, { id: 'screen' }])
+  const before = await recordCount(page)
+  const panel = page.getByTestId('hinge-between-panel')
+
+  await input.press(await hingeButton(page, input))
+  await expect(panel).toBeVisible()
+  // A drag from the edge orbits; it is never read as a pick.
+  const view = page.getByTestId('viewport')
+  const azimuth = await view.getAttribute('data-camera-azimuth')
+  const start = await sharedEdgePoint(page)
+  await page.mouse.move(start.x, start.y)
+  await page.mouse.down()
+  await page.mouse.move(start.x + 60, start.y + 10, { steps: 8 })
+  await page.mouse.up()
+  await expect(view).not.toHaveAttribute('data-camera-azimuth', String(azimuth))
+  await expect(panel).toHaveAttribute('data-picked', 'false')
+
+  await tapCanvas(page, testInfo, await sharedEdgePoint(page))
+  await expect(panel).toHaveAttribute('data-picked', 'true')
+  await input.press(page.getByTestId('hinge-between-cancel'))
+  await expect(panel).toBeHidden()
+  expect(await recordCount(page)).toBe(before)
+  await expectBodyCount(page, 2)
+
+  // Escape cancels too.
+  await input.press(await hingeButton(page, input))
+  await expect(panel).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(panel).toBeHidden()
+  expect(await recordCount(page)).toBe(before)
+})

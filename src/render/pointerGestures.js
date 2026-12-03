@@ -77,6 +77,9 @@ export const CLICK_SLOP_PX = 5
  * @property {any} marqueeRect The reactive marquee rectangle (`createMarqueeRect`).
  * @property {(dragging: boolean) => void} setDragging Mirrors "a pointer is down" for `data-dragging`.
  * @property {() => void} scheduleRender
+ * @property {import('../composables/useHingeBetweenView.js').EdgePick} [edgePick] Hinge between
+ *   (`TODO/core-098`): while it is active a tap picks an edge instead of a body, a mouse hover
+ *   highlights the edge under it, and a drag still orbits or pans. Never a marquee.
  */
 
 /**
@@ -365,7 +368,9 @@ export function createPointerGestures(deps) {
     // Never while previewing (a History step, a Watch, `TODO/io-016`'s Shared view): the box is judged
     // against the *live* document, so it would select bodies that are not on screen — the same reason
     // `pickAt` returns in preview.
-    if (!deps.isPreviewing() && (marqueeModifier || marqueeToggle) && !picking.hitsBodyAt(pressStartClientX, pressStartClientY)) {
+    // While Hinge between waits for an edge, a drag only moves the camera (`TODO/core-098`).
+    const pickingEdge = deps.edgePick?.active() ?? false
+    if (!pickingEdge && !deps.isPreviewing() && (marqueeModifier || marqueeToggle) && !picking.hitsBodyAt(pressStartClientX, pressStartClientY)) {
       marqueeAdditive = pressShiftKey
       return 'marquee'
     }
@@ -450,6 +455,11 @@ export function createPointerGestures(deps) {
   function onPointerMove(event) {
     const previous = pointers.get(event.pointerId)
     if (!previous) {
+      // Hinge between (`TODO/core-098`): the edge under a mouse is highlighted.
+      if (event.pointerType === 'mouse' && deps.edgePick?.active()) {
+        deps.edgePick.hover(event.clientX, event.clientY)
+        return
+      }
       // A mouse moving over the canvas with nothing pressed: the sketch Select tool's hover.
       if (deps.isSketching() && event.pointerType === 'mouse' && sketchEditor.imageTool === 'scale') {
         // Set scale: the line's free end follows the mouse once the first mark is fixed.
@@ -634,6 +644,12 @@ export function createPointerGestures(deps) {
       // A tap on a point dot picks the point (`TODO/sketch-002`); anywhere else picks an outline.
       if (tappedVertex >= 0 && event.type !== 'pointercancel') sketchEditor.selectVertex(tappedVertex)
       else sketchDraw.pick(event.clientX, event.clientY)
+      return
+    }
+    if (isClick && !deps.isPreviewing() && deps.edgePick?.active()) {
+      // Hinge between (`TODO/core-098`): a tap picks the nearest edge, mouse and touch alike. The
+      // selection stays the two bodies the session was armed with.
+      if (event.type !== 'pointercancel') deps.edgePick.tap(event.clientX, event.clientY, event.pointerType === 'touch')
       return
     }
     if (isClick) picking.pickAt(event.clientX, event.clientY, event.shiftKey || event.metaKey || event.ctrlKey)

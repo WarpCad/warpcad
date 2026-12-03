@@ -255,6 +255,13 @@ The result is a new shape with its own name (`Union 1`, `Subtract 1`, `Intersect
 it behaves like any other: select it, move it, turn it, or feed it into another boolean
 with something else.
 
+## Hinge between
+
+With exactly two solids selected, **⊶ Hinge between** puts a hinge on an edge you tap and joins
+each solid to its half, as one undoable step. For example, to hinge a lid to a box that touches it,
+select both, press **Hinge between**, tap the edge where they meet, and press **Hinge**. See
+[Hinges](hinges.md#example-3-hinge-two-shapes-together-in-one-step).
+
 ## Grouped toolbar on narrow windows
 
 When the 3D view is squeezed to about 640–740 px wide (a small browser window, or a tablet
@@ -263,7 +270,7 @@ button per operation. It folds into three **group launchers** and the **To libra
 
 | Launcher | Holds |
 |---|---|
-| **Combine ▾** | Union, Subtract, Intersect, Group |
+| **Combine ▾** | Union, Subtract, Intersect, Group, Hinge between |
 | **Arrange ▾** | Align, Mesh (once the project has a [gear](gears.md#meshing-two-gears)), Repeat, Mirror |
 | **Shape ▾** | Fillet, Chamfer, Enlarge, Fit, Bisect, Split |
 
@@ -272,14 +279,14 @@ selected, so you can tell before opening it. A launcher is greyed out when none 
 hover or long-press it to read why. Opening a launcher lists its operations **with labels**,
 each enabled or greyed out on its own, with the reason shown under a greyed one.
 
-![The Operations toolbar as three launchers, with Combine open and its four operations listed.](./screenshots/operations-groups.png)
+![The Operations toolbar as three launchers, with Combine open and its five operations listed.](./screenshots/operations-groups.png)
 
 **Example: union two shapes in a narrow window**
 
 1. Narrow the window to about 720 px and select two bodies. The toolbar shows **Combine ▾**
-   with a **4** badge.
-2. Tap **Combine ▾**. A list opens under it with Union, Subtract, Intersect and Group, each
-   labelled.
+   with a **5** badge.
+2. Tap **Combine ▾**. A list opens under it with Union, Subtract, Intersect, Group and Hinge
+   between, each labelled.
 3. Tap **Union**. The list closes and the two bodies become one.
 4. Select just one body and look at **Combine ▾** again. It is greyed out, and its tooltip says
    "Select 2 or more solids".

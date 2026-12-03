@@ -106,6 +106,37 @@ The nut sits in a hex pocket in the lug that holds it still. That is why you tig
 head**: the nut cannot turn, so the bolt does all the turning and you never need a second tool on
 the nut.
 
+## Example 3: hinge two shapes together in one step
+
+**Hinge between** does Example 2's placing, cutting and joining for you. For the PiPiece:
+
+1. Place a **Cube** for the camera housing and another for the screen housing, size them, and
+   stand them side by side ([Snap and Align](snap-align.md)), their top edges together where the
+   screen should pivot. They can touch, or stand a little apart. For a **print-in-place** hinge
+   leave about `0.4` mm between them (Align's **Offset**): the keep-outs only clear the space
+   round the knuckles, so faces that touch print fused and the hinge cannot turn.
+2. Select the **camera housing**, then the **screen housing** ([selecting two
+   shapes](mobile.md#selecting-two-shapes-and-the-operations-toolbar)). In the Operations toolbar
+   press **⊶ Hinge between**. In a narrow window it is under **Combine ▾**.
+3. The straight edges of both shapes are drawn over the view. **Tap the edge where the two shapes
+   meet.** You can still turn, pan and zoom first: a drag never picks an edge. With a mouse, the
+   edge under the pointer lights up.
+4. A preview of the hinge appears on that edge. Leave **Kind** on **Bolted clevis pivot**, or pick
+   another of the four kinds. The panel says which shape each side joins; press **Swap sides** to
+   exchange them.
+5. Press **Hinge**. Each housing loses the space the other half swings through (and the bolt
+   bore), then is joined to its half. **Cancel** or **Esc** instead changes nothing.
+
+![The Hinge between panel with two touching boxes, their edges drawn and a bolted clevis pivot previewed on the edge they share.](./screenshots/hinges-between.png)
+
+History shows the hinge, two **Subtract** steps and two **Union** steps. The hinge step stays
+editable, so you can open it afterwards to change the bolt or the clearances. One **Undo** removes
+the whole operation and gives you back both housings.
+
+**Hinge between** is dimmed unless exactly two shapes are selected and neither is already a hinge.
+Only straight edges can be tapped. If the hinge placed on an edge would not reach one of the two
+shapes, the panel says so and nothing changes: tap an edge where they meet.
+
 ## The Inspector's fields
 
 Only the fields that apply are shown. A print-in-place hinge has no **Bolt**, and a bolted one has

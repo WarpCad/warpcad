@@ -164,6 +164,7 @@ import { BODY_COLORS } from '../../render/mesh.js'
 import { readSceneTheme } from '../../render/theme.js'
 import { formatDeg, formatMmValue } from '../../core/units.js'
 import { useSplitSheetStore } from '../../stores/splitSheet.js'
+import { useHingeBetweenStore } from '../../stores/hingeBetween.js'
 import { useVariablesUiStore } from '../../stores/variablesUi.js'
 import SectionHeading from '../display/SectionHeading.vue'
 
@@ -296,6 +297,7 @@ watch(() => body.value?.id, () => {
 
 const isOpen = ref(false)
 const splitSheet = useSplitSheetStore()
+const hingeBetween = useHingeBetweenStore()
 
 // --- the object list (TODO/ui-049) -----------------------------------------
 
@@ -420,6 +422,15 @@ watch(
   () => splitSheet.isOpen,
   (open) => {
     if (open) setOpen(false)
+  },
+)
+
+// Hinge between (`TODO/core-098`) waits for a tap on one of the two shapes' edges, which an open
+// sheet would hide at phone width, so it folds to its tab too.
+watch(
+  () => hingeBetween.armed,
+  (armed) => {
+    if (armed) setOpen(false)
   },
 )
 

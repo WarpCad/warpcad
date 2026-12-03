@@ -1393,14 +1393,14 @@ describe('OperationsToolbar — the groups tier (TODO/ui-082)', () => {
     expect(badge(wrapper, 'combine').exists()).toBe(false)
   })
 
-  it('Combine is enabled with two solids selected and its badge reads 4', async () => {
+  it('Combine is enabled with two solids selected and its badge reads 5 (Hinge between counts, TODO/core-098)', async () => {
     placeCube('cube-1')
     placeCube('cube-2')
     selection.select('cube-1')
     selection.toggle('cube-2')
     const wrapper = mount(OperationsToolbar)
     expect(launcher(wrapper, 'combine').attributes('disabled')).toBeUndefined()
-    expect(badge(wrapper, 'combine').text()).toBe('4')
+    expect(badge(wrapper, 'combine').text()).toBe('5')
   })
 
   it('Shape’s badge counts only its exactly-one members: 6 with one solid, disabled with two', async () => {
@@ -1681,5 +1681,70 @@ describe('OperationsToolbar — a whole-model cut runs off the main thread (TODO
     expect(ids).not.toContain('model')
     expect(selection.ids).toEqual([cut])
     expect(append).toHaveBeenCalledTimes(0) // through the store's own appendOperation, not the component
+  })
+})
+
+describe('OperationsToolbar — Hinge between (TODO/core-098)', () => {
+  /** @type {ReturnType<typeof useDocumentStore>} */
+  let documentStore
+  /** @type {ReturnType<typeof useSelectionStore>} */
+  let selection
+
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    documentStore = useDocumentStore()
+    selection = useSelectionStore()
+  })
+
+  /** @param {string} id @param {number} x */
+  function placeBox(id, x) {
+    documentStore.append({ id, op: 'primitive.cuboid', name: `Box ${id}`, params: { size: [10, 10, 10], center: [x, 0, 5] } }, { origin: 'local' })
+  }
+
+  /** @param {import('@vue/test-utils').VueWrapper} wrapper */
+  const button = (wrapper) => wrapper.get('[data-testid="operation-hinge-between"]')
+
+  it('is disabled for one and for three bodies, enabled for exactly two', async () => {
+    placeBox('a', -5)
+    placeBox('b', 5)
+    placeBox('c', 20)
+    selection.select('a')
+    const wrapper = mount(OperationsToolbar)
+    expect(button(wrapper).attributes('disabled')).toBeDefined()
+    expect(button(wrapper).attributes('title')).toBe('Select exactly 2 shapes')
+    selection.toggle('b')
+    await nextTick()
+    expect(button(wrapper).attributes('disabled')).toBeUndefined()
+    selection.toggle('c')
+    await nextTick()
+    expect(button(wrapper).attributes('disabled')).toBeDefined()
+  })
+
+  it('is disabled when one of the two is a hinge', async () => {
+    placeBox('a', -5)
+    documentStore.append({ id: 'pivot', op: 'hinge.clevis', name: 'Clevis pivot 1', params: { pin: 'bolt' } }, { origin: 'local' })
+    selection.select('a')
+    selection.toggle('pivot')
+    const wrapper = mount(OperationsToolbar)
+    expect(button(wrapper).attributes('disabled')).toBeDefined()
+    expect(button(wrapper).attributes('title')).toBe('Neither shape can already be a hinge')
+  })
+
+  it('arms the edge pick on the two bodies, first-picked first, and a second press cancels it', async () => {
+    placeBox('a', -5)
+    placeBox('b', 5)
+    selection.select('b')
+    selection.toggle('a')
+    const wrapper = mount(OperationsToolbar)
+    const { useHingeBetweenStore } = await import('../../stores/hingeBetween.js')
+    const hinge = useHingeBetweenStore()
+    await button(wrapper).trigger('click')
+    expect(hinge.armed).toBe(true)
+    expect([hinge.sideAId, hinge.sideBId]).toEqual(['b', 'a'])
+    expect(hinge.edgesOf('a')).toHaveLength(12)
+    expect(button(wrapper).attributes('aria-expanded')).toBe('true')
+    await button(wrapper).trigger('click')
+    expect(hinge.armed).toBe(false)
+    expect(documentStore.raw.records).toHaveLength(2)
   })
 })

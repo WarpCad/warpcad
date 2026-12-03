@@ -45,7 +45,7 @@
 
 /** @type {ReadonlyArray<OperationGroup>} */
 export const OPERATION_GROUPS = Object.freeze([
-  Object.freeze({ id: 'combine', label: 'Combine', glyph: '∪', members: Object.freeze(['union', 'subtract', 'intersect', 'group']) }),
+  Object.freeze({ id: 'combine', label: 'Combine', glyph: '∪', members: Object.freeze(['union', 'subtract', 'intersect', 'group', 'hinge']) }),
   Object.freeze({ id: 'arrange', label: 'Arrange', glyph: '⇔', members: Object.freeze(['align', 'mesh', 'repeat', 'mirror']) }),
   Object.freeze({
     id: 'shape',
