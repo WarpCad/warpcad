@@ -1057,6 +1057,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `ai-047` | A Subtract cut with a Pi's `clearance-*` keep-outs removes just that volume and leaves the Pi in place; `create-enclosure` cuts port openings with them. | finding | low | opus |
 | ✅ `ai-048` | `splitWithJoint` tongue joint works on a hollow box: a rib sized from the wall, one per side, refused under 1.9 mm with the minimum named. | finding | low | opus |
 | ✅ `ai-041` | Tool gaps found writing the first two skills: a boolean on one part of a group keeps the other parts, `create` takes a name, `operate` offers `style.rename`, and `check_clearance` measures between parts of a group (gaps 1, 3 and 4). Gaps 2, 5–8 filed as `ai-044`. | finding | — | none |
+| ✅ `testing-048` | The dense-cut click timing test counted the worker's own stall about a second after the cut was posted as the click's. The click now ends 250 ms after the post and is bounded at a flat 50 ms; ten pair runs read 9 to 10 ms. The Chromium landing reading is `testing-050`. | finding | medium | sonnet |
 
 ## M11 — Gears: the `jscad-gears` library, ported and extended
 
@@ -1648,5 +1649,6 @@ convention going forward.
 | `core-099` | 2026-12-03 15:36 | ~48m (Sonnet with an Opus implementer; all five rows closed; scenario 11 driven with two of the gears and sliced in CuraEngine; pair chromium-tablet + webkit-laptop red only on the `import-3mf` timing test, `testing-048`) |
 | `core-100` | 2026-12-03 16:28 | ~40m (Sonnet with an Opus implementer, the TODO's tier; the shorter-diagonal crest fix was tried and reverted; scenario 11 driven with an M4 thread cut and sliced in CuraEngine; pair chromium-tablet + webkit-laptop red only on the `import-3mf` timing test, `testing-048`) |
 | `core-101` | 2026-12-03 16:57 | ~21m (Sonnet with an Opus implementer, the TODO's tier; the cause was leaf A's own knuckle, not the keep-out; scenario 11 driven and sliced in CuraEngine; filed `core-104`, `core-105`; pair chromium-tablet + webkit-laptop red only on the `import-3mf` timing test, `testing-048`, 3 of 3 alone) |
+| `testing-048` | 2026-12-03 19:16 | ~2h05m (Sonnet; over an hour of it fifteen pair runs; cause isolated by three knock-out variants under seven parallel copies; filed `testing-050`, Q169; ten chromium-tablet + webkit-laptop pair runs all green) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

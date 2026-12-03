@@ -6091,3 +6091,16 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** four faces on one line, corners on the top front edge, keep-out ends cut the line short → `TODO/done/core-101-centred-hinge-keep-out-leaves-one-open-edge.md` shipped note; half-facet turn, 8.6 µm, corners on radius → `hinge.butt.js` comment and `hinge.butt.spec.js` core-101 block; 1 open edge before and 0 after, mirror case 2 before → same spec and shipped note; clearance unchanged → shipped note
 **To Add:** none
+
+## 2026-12-03T19:24:40Z — dense-cut click timing test stops counting a browser stall (TODO/testing-048)
+
+**Post:** A timing test in WarpCad failed in pair runs when the machine was busy. It measures the click that starts a Subtract, and its window was a fixed 1.5 seconds from that click. Under load, the browser's main thread paused 70 to 171 ms about a second after the cut was handed to the background worker. No app JavaScript callback or WebGL call in that pause ran for more than 4 ms, yet the test counted it as the app's own work.
+
+The window now closes 250 ms after the job is posted, and the click limit is a flat 50 ms. Across 42 readings under stress and ten pair runs, the click stayed between 0 and 10 ms. With a synchronous copy of the operands put back at the click, the test failed at 242 to 312 ms on all three engines, so it still catches the regression it was written for.
+
+The landing reading on Chromium still fails under load and is filed as a follow-up. Built with Claude Code, reviewed by me.
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 70 to 171 ms click readings under load, gap 1.0 to 1.7 s after the click → 2026-12-03 test output before the fix; no app callback or WebGL call over 4 ms in the gap → same session test output; 42 stressed readings 0 to 11 ms and ten pair runs → 2026-12-03 test output after the fix; 242 to 312 ms negative control on all three engines → same session run; chromium landing failure filed → `TODO/FIND-testing-050-dense-cut-landing-budget-fails-under-load.md`
+**To Add:** none

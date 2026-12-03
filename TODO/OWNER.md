@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 148 now (Q16-Q168; Q94-Q168 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 149 now (Q16-Q169; Q94-Q169 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 23 | 75 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 7 | 48 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 12 + 8 | ~53 + 28 + 18 min | Gate 1 follow-ups, file types, Live MCP |
@@ -85,6 +85,22 @@ All five answered 2026-11-17 (see **Answered**). New ones go here.
 The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in 7 groups (`### Q-group:`), each with the recommendation first. Each group offers **Accept all recommendations**.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q169 · May the dense-cut test stop counting the click 250 ms after its job reaches the worker (testing-048)?
+
+**Question:** The timing test that failed most pair runs counted every main-thread pause in the first 1.5 s as the click's. Under load, WebKit pauses 70 to 170 ms about a second in, while it runs none of the app's code, and only when the background worker is busy. The click now ends 250 ms after its job is handed to the worker, and its limit is a flat 50 ms. Assumed yes; keep it?
+
+**Background:** Ten pair runs read 9 to 10 ms and passed. The old slow click, put back for one run, read 242 to 312 ms and failed on all three engines. On your own machine, idle, no pause of that size shows. The landing reading on Chromium still fails under load and is filed as `testing-050`.
+
+**Options:**
+- **Keep it (Recommended): the test measures the click, and the limit is stricter under load than before.**
+- **Run this test alone instead, with the old 1.5 s window: needs a second e2e pass.**
+- **Explain more**
+- **Defer:** it stays as shipped.
+
+**If deferred:** it stays as shipped.
+
+**Answer:** question
 
 #### Q168 · Keep the coarser right-hand thread crests until core-103 (core-100)?
 

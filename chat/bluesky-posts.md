@@ -4168,3 +4168,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** four faces on one line, knuckle corners on the body's top front edge, keep-out ends cut the line short → `TODO/done/core-101-centred-hinge-keep-out-leaves-one-open-edge.md` shipped note; half-facet turn, 8.6 µm clear → `src/core/kernel/recipes/hinge.butt.js` comment and `hinge.butt.spec.js` core-101 block (targeted 201 hinge tests passed this session); 0 open edges → same spec, plus `TODO/ACCEPTANCE.md` 2026-12-03 16:57 UTC scenario 11 steps 3-5 run (2,278 triangles, 0 edges at 0.01 µm, 1 µm, 30 µm)
 **To Add:** none
+
+## 2026-12-03T19:24:40Z — dense-cut click timing test stops counting a browser stall (TODO/testing-048)
+
+**Post:** A WarpCad timing test counted a browser pause as the click. Under load, a stall about a second after the cut reached the worker fell inside a 1.5 s window. It now closes 250 ms after the job is posted, and the click reads 0 to 10 ms. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** fixed 1.5 s window now closes 250 ms after the job is posted → `e2e/support/mainThreadReadings.js` (CLICK_SETTLE_MS) in this commit; 12 of 21 loaded click readings 70 to 171 ms, a gap 1.0 to 1.7 s after the click → 2026-12-03 test output, 21 copies run 7 at a time, before the fix; 0 of 21 with the job withheld → same run; 42 stressed readings 0 to 10 ms and ten pair runs 9 to 10 ms → 2026-12-03 test output after the fix, and `TODO/done/testing-048-dense-cut-click-budget-fails-under-load.md`; click 0 to 11 ms overall → same outputs and the alone run (9 to 11 ms)
+**To Add:** none

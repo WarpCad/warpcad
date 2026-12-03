@@ -4,6 +4,7 @@ import { test, expect } from '@playwright/test'
 import { colouredThreeMf, denseThreeMf, featherShapedThreeMf } from '../src/io/__fixtures__/threeMf.js'
 import { closeLibrary, isPhone, openLibrary, pointer, sceneBodies, viewportPoint } from './support/humanInput.js'
 import { importModel, myPartsCount, openObjectList as openObjects } from './support/importModel.js'
+import { readMainThread } from './support/mainThreadReadings.js'
 
 /**
  * Import a 3MF into the project as one placed model whose objects are selectable sub-parts
@@ -132,7 +133,7 @@ function boundsIn(page, bodyId, partName = null) {
  */
 async function watchMainThread(page, options = {}) {
   await page.evaluate((landing) => {
-    const watch = { longestMs: 0, kind: 'longtask', entries: /** @type {number[][]} */ ([]), startedAt: performance.now(), landedAt: 0, stop: () => {} }
+    const watch = { longestMs: 0, kind: 'longtask', entries: /** @type {number[][]} */ ([]), startedAt: performance.now(), postedAt: 0, landedAt: 0, stop: () => {} }
     /** @type {(() => void)[]} */
     const stops = []
     if (PerformanceObserver.supportedEntryTypes?.includes('longtask')) {
@@ -160,6 +161,16 @@ async function watchMainThread(page, options = {}) {
         running = false
       })
     }
+    // When the cut's job leaves for the worker (TODO/testing-048): stamped after the post returns,
+    // so a post that clones for 100 ms is still inside the task that began before this moment.
+    const post = Worker.prototype.postMessage
+    Worker.prototype.postMessage = /** @type {any} */ (function (/** @type {any} */ message, /** @type {any[]} */ ...rest) {
+      Reflect.apply(post, this, [message, ...rest])
+      if (message?.job?.kind === 'boolean' && watch.landedAt === 0) watch.postedAt = performance.now()
+    })
+    stops.push(() => {
+      Worker.prototype.postMessage = post
+    })
     const list = document.querySelector('[data-testid="scene-bodies"]')
     if (landing && list) {
       const seen = new MutationObserver(() => {
@@ -174,49 +185,23 @@ async function watchMainThread(page, options = {}) {
 }
 
 /**
- * Stop watching. `clickMs` is the longest entry that starts within {@link CLICK_WINDOW_MS} of the
- * start (the request built and posted); `landingMs` the longest from the task that made the
- * `landing` selector match onwards — the row is added inside the landing's own task, and the
- * observer runs at that task's end. What falls between the two is the worker's time, when the
- * app has nothing of the cut's to do. Without a landing both are the whole window's longest.
+ * Stop watching and read the window ({@link readMainThread}): the click's own work, the landing's,
+ * and the worker's wait between them, when the app has nothing of the cut's to do.
  *
  * @param {import('@playwright/test').Page} page
- * @returns {Promise<{ longestMs: number, kind: string, clickMs: number, landingMs: number, landedAfterMs: number, idleMs: number, over30: string }>}
+ * @returns {Promise<ReturnType<typeof readMainThread> & { longestMs: number, kind: string }>}
  */
 async function stopWatchingMainThread(page) {
-  return page.evaluate((clickWindowMs) => {
-    const watch = /** @type {any} */ (window).__mainThreadWatch
-    watch.stop()
-    /** @type {number[][]} */
-    const entries = watch.entries
-    const all = (/** @type {number[][]} */ list) => Math.max(0, ...list.map(([, length]) => length))
-    const over30 = entries
-      .filter(([, length]) => length > 30)
-      .map(([start, length]) => `${(start - watch.startedAt).toFixed(0)}+${length.toFixed(0)}`)
-      .join(' ')
-    if (watch.landedAt === 0) return { longestMs: watch.longestMs, kind: watch.kind, clickMs: all(entries), landingMs: all(entries), landedAfterMs: Number.NaN, idleMs: 0, over30 }
-    const holding = entries.filter(([start, length]) => start <= watch.landedAt && watch.landedAt <= start + length + 1)
-    const landingStart = Math.min(watch.landedAt, ...holding.map(([start]) => start))
-    const clickEnd = Math.min(landingStart, watch.startedAt + clickWindowMs)
-    return {
-      longestMs: watch.longestMs,
-      kind: watch.kind,
-      clickMs: all(entries.filter(([start]) => start < clickEnd)),
-      landingMs: all(entries.filter(([start]) => start >= landingStart)),
-      landedAfterMs: watch.landedAt - watch.startedAt,
-      // The worker's wait, between the click's window and the landing: the app has nothing of the
-      // cut's to do there, so its longest gap is how noisy the machine was, not the cut.
-      idleMs: all(entries.filter(([start]) => start >= clickEnd && start < landingStart)),
-      over30,
-    }
-  }, CLICK_WINDOW_MS)
+  const watch = await page.evaluate(() => {
+    const { stop, ...seen } = /** @type {any} */ (window).__mainThreadWatch
+    stop()
+    return seen
+  })
+  return { ...readMainThread(watch), longestMs: watch.longestMs, kind: watch.kind }
 }
 
-/**
- * How long after the click its own work can run (`TODO/core-085`): the operands are packed a
- * slice a frame, a dense pair's in about 100 ms, and posted. The rest of the wait is the worker's.
- */
-const CLICK_WINDOW_MS = 1500
+/** The click's bound (`TODO/core-085`), flat since `testing-048`; see the dense cut test. */
+const CLICK_LIMIT_MS = 50
 
 /** The landing's bound in this headless suite (`TODO/core-085`); see the dense cut test. */
 const LANDING_LIMIT_MS = 90
@@ -417,23 +402,21 @@ test('a dense 3MF as the whole-model cutter: the main thread stays free at the c
   await expect(page.getByTestId('operation-pending')).toHaveCount(0)
   await page.waitForTimeout(500)
   const blocked = await stopWatchingMainThread(page)
-  info.annotations.push({ type: 'core-085', description: `click ${blocked.clickMs.toFixed(0)} ms, landing ${blocked.landingMs.toFixed(0)} ms, row ${blocked.landedAfterMs.toFixed(0)} ms after the click, entries over 30 ms (+start+length) [${blocked.over30}] (${blocked.kind}, ${info.project.name})` })
+  info.annotations.push({ type: 'core-085', description: `click ${blocked.clickMs.toFixed(0)} ms, posted ${blocked.postedAfterMs.toFixed(0)} ms after it, wait ${blocked.idleMs.toFixed(0)} ms, landing ${blocked.landingMs.toFixed(0)} ms, row ${blocked.landedAfterMs.toFixed(0)} ms after the click, entries over 30 ms (+start+length) [${blocked.over30}] (${blocked.kind}, ${info.project.name})` })
   console.log(`core-085 ${info.project.name}: ${info.annotations.at(-1)?.description}`)
+  // The click's window closes after the cut's job is posted, so one has to have been (TODO/testing-048).
+  expect(blocked.postedAfterMs, 'the cut was posted to the evaluation worker').toBeGreaterThan(0)
   // Before core-085 the click alone was a 100 ms-class task here (Chromium 100 to 137 ms): the
-  // cutter's nested arrays cloned for postMessage. Now it is packed in slices and transferred.
-  // 50 ms, or the machine's own noise plus 20 ms when that is higher. The nine-project matrix runs
-  // many workers at once, and WebKit's timer then shows 84 to 109 ms gaps in the worker's wait,
-  // while the app is idle (the 2026-11-19 full run: click 66 ms with idle gaps of 109 ms, and 13 ms
-  // alone). The wait is measured in this same run, so a quiet engine keeps the strict 50 and a noisy
-  // one is judged against its own floor. A regression still shows on a quiet run: before core-085
-  // the click was 100 to 137 ms. On a run noisy enough to hide it, the bench is the check.
-  const clickLimitMs = Math.max(50, blocked.idleMs + 20)
-  expect(blocked.clickMs, `longest main-thread ${blocked.kind} at the click (idle noise ${blocked.idleMs.toFixed(0)} ms)`).toBeLessThan(clickLimitMs)
+  // cutter's nested arrays cloned for postMessage. Now it is packed in slices and transferred, and
+  // the click reads 0 to 11 ms alone, in ten pair runs and with seven copies of this test at once.
+  // So the bound is a flat 50 ms. Until testing-048 it rose with the idle noise, because the window
+  // was a fixed 1500 ms that also took in the worker's own stall about a second after the post.
+  expect(blocked.clickMs, `longest main-thread ${blocked.kind} at the click`).toBeLessThan(CLICK_LIMIT_MS)
   // The landing is the app's share (about 30 ms: unpack, fold, mesh, normals) plus the first frame
   // that draws the result, which a headless software rasteriser takes about 55 ms over on its own
   // (bench/whole-model-cut.mjs: on a real GPU the whole landing is under 50 ms). Before core-085 it
   // was 98 to 160 ms here; 90 ms allows the rasteriser's frame and fails that. Like the click, the
-  // bound rises to the machine's own idle noise plus 20 ms when that is higher: the 2026-11-20 full
+  // bound rises with the machine's own noise in the worker's wait: the 2026-11-20 full
   // run failed webkit-laptop at 85 ms with 68 to 81 ms gaps in the worker's wait, while nothing of
   // the cut was running. A quiet run keeps the strict 90 and still fails the pre-core-085 98 to 160 ms.
   // The 2026-11-22 full run failed chromium-laptop at 86 ms (a longtask, idle noise 0) and webkit-laptop

@@ -5,8 +5,20 @@ kind: finding
 priority: medium
 model: sonnet
 depends: []
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-03).** Neither proposed route was needed for the click. The long gap was not the click's own
+> work: under load WebKit's main thread stalls 70 to 170 ms about a second after the cut's job is posted, with no script
+> and no WebGL call in it. With the same load, 0 of 21 runs stalled when the click was left out, and 0 of 21 when the click
+> ran but the job was withheld from the worker; leaving out the test's own polling did not remove it. The click window was
+> a fixed 1500 ms, so it counted that stall. It now closes 250 ms after the job is posted
+> (`e2e/support/mainThreadReadings.js`, specced in `scripts/main-thread-readings.spec.js`), and the click bound is a flat
+> 50 ms instead of `max(50, idle + 20)`. Readings: alone 9 to 11 ms; before the fix 12 of 21 loaded runs read 70 to 171 ms;
+> after it, 42 stressed readings (WebKit and Chromium) 0 to 10 ms and ten consecutive pair runs on `webkit-laptop` 9 to
+> 10 ms, all green, with the stall (52 to 84 ms) now in the wait. With the pre-`core-085` synchronous clone put back, the
+> click reads 242 (Chromium), 280 (Firefox) and 312 ms (WebKit) and fails. The `chromium-laptop` landing failures this
+> file also records are not fixed: `testing-050`.
 
 ## Problem
 
