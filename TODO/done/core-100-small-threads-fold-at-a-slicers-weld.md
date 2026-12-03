@@ -5,8 +5,18 @@ kind: finding
 priority: low
 model: opus
 depends: [core-096]
-status: open
+status: done
 ---
+
+> **Shipped 2026-12-03.** A thread with no `segmentsPerTurn` of its own now gets `defaultSegmentsPerTurn`
+> (`src/core/thread/profile.js`): as many rings as keep rows 31 µm apart (the lead, so multi-start counts), no fewer
+> than keep the chord sag within 25 µm, no more than 48. M4 gets 22, M5 25, M6 32, M8 40, M10 coarse and up 48. All 83
+> cuts in CuraEngine 5.13.0: 16 warned before, 1 after; no open edge in the 80-setting sweep. Both old cap strips are
+> gone and one appeared (`thread.rod` M6 ISO left, 8 lines, a 23 µm side on the block's bottom face), pinned in the
+> spec. M1 and the M3 to M5 fine pitches still fold on their own corners, where the sag bound wins. **Cost:** a
+> right-hand M2 to M8 crest is further off round (M4 17 → 80 µm), because the wall's diagonal is the long one on a
+> right hand. Splitting it the other way fixes that but opens one edge in the M16 buttress right rod cut; filed as
+> `core-103` (OWNER.md Q168). A saved thread without its own count reopens with the new one.
 
 ## Problem
 

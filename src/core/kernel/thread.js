@@ -24,7 +24,8 @@
  *
  * ## Cost (measured 2026-11-28, Node 22 on the author's Mac, warm, best of 7, fold included)
  *
- * At the default 48 segments per turn — 481 rings for M6 × 10, 769 for M20 × 40:
+ * At 48 segments per turn — 481 rings for M6 × 10, 769 for M20 × 40. M20 still defaults to 48;
+ * since core-100 an M6 defaults to 32 (`defaultSegmentsPerTurn`), so it costs about a third less:
  *
  * | | Section points | Triangles | Fold | of which the closed check |
  * |---|---|---|---|---|

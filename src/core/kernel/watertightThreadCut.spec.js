@@ -21,7 +21,7 @@ import { CornerIdentity, closeLeftoverLoops, makeWatertight, openEdgesOf } from 
 // Booleans on twisted meshes: slow-but-correct under full-suite load (TODO/testing-004).
 vi.setConfig({ testTimeout: 60_000 })
 
-const { booleans, geometries, measurements, primitives, transforms } = modeling
+const { booleans, geometries, measurements, primitives } = modeling
 
 /** @typedef {import('@jscad/modeling').geometries.geom3.Geom3} Geom3 */
 /** @typedef {import('@jscad/modeling').maths.vec3.Vec3} Vec3 */
@@ -218,12 +218,13 @@ describe('a thread cut loads in a slicer without folding (FIND-core-096)', () =>
   // `FIND-core-091` (80 sweep settings, three app cuts), 16 logged it (measured 2026-12-02 with
   // the real CuraEngine and with `curaMeshCheck`, which agree on which files log it). Two causes:
   //
-  // - **The cutter's own rows** (13 settings and the app's M8). A thread is built with 48 rings a
-  //   turn (`thread.js`), so its rows are pitch / 48 apart along Z: 14.6 µm for M4, 20.8 for M6,
+  // - **The cutter's own rows** (13 settings and the app's M8). A thread was built with 48 rings a
+  //   turn (`thread.js`), so its rows were pitch / 48 apart along Z: 14.6 µm for M4, 20.8 for M6,
   //   26 for M8, 31.3 for M10. Below 30 µm, Cura's uneven join folds a few of them where a flank
-  //   crosses a flat facet. Every folded pair is made of the cutter's own corners, and the cutter
-  //   exported alone logs it too; no size with rows 30 µm or more apart logs it. A repair of the
-  //   cut cannot reach this without moving the thread's own corners; it is the thread's.
+  //   crosses a flat facet. Every folded pair was made of the cutter's own corners, and the cutter
+  //   exported alone logged it too. Since FIND-core-100 the default count keeps rows at least
+  //   31 µm apart where the crest stays within 25 µm of round (`defaultSegmentsPerTurn`), and none
+  //   of the 16 cuts folds, the real CuraEngine included.
   // - **Strips the boolean leaves on a cap** (the M4 square left rod, the M6 buttress left hole).
   //   The flat-face cleanup (`flatFaces.js`) rebuilds a cap that has slivers in it. On the M4 square
   //   rod it ran while the cap was still open, gave up, and nothing cleaned the cap after
@@ -283,59 +284,80 @@ describe('a thread cut loads in a slicer without folding (FIND-core-096)', () =>
     return { cutter, cut, bytes: exportBodies([{ id: 'cut', name: 'Cut', geometry: cut }], 'stl').bytes }
   }
 
-  it('the M4 square left rod folds only along one strip of its cap (238 lines before)', () => {
-    const { bytes } = sweepCut('thread.rod', 'm4', 'square', 'left')
+  // The cap strips move with the cutter's mesh: which ones the boolean leaves depends on where the
+  // cutter's corners fall on the cap. At 48 a turn the M4 square left rod had one (12 lines, two
+  // 6 mm × 50 nm polygons `closeLeftoverLoops` filled) and the M6 buttress left hole another (13
+  // lines, two cap polygons walking one 0.5 µm side the same way). At core-100's counts the
+  // boolean leaves neither, and leaves a new one on the M6 ISO left rod below.
+  for (const [op, size, profile, hand] of /** @type {const} */ ([
+    ['thread.rod', 'm4', 'square', 'left'],
+    ['thread.hole', 'm6', 'buttress', 'left'],
+  ])) {
+    it(`${op} ${size} ${profile} ${hand} does not fold: the cap strip it had at 48 a turn is gone`, () => {
+      expect(foldsOf(sweepCut(op, size, profile, hand).bytes)).toEqual([])
+    })
+  }
+
+  it('the M6 ISO left rod folds only along one 23 µm side of its bottom cap (none at 48 a turn)', () => {
+    const { cutter, bytes } = sweepCut('thread.rod', 'm6', 'iso', 'left')
     const folds = foldsOf(bytes)
-    // Left: one strip at y 1.9966-1.9973, from the hole's edge to the block's. Two polygons
-    // `closeLeftoverLoops` filled there, 6 mm long and 50 nm wide, use a corner inside the cap,
-    // and the cleanup leaves every cap polygon at that corner as it was.
-    expect(folds.length).toBeLessThanOrEqual(12)
-    for (const { side } of folds) {
-      for (const [, y, z] of side) {
-        expect(z).toBe(3000)
-        expect(y).toBeGreaterThanOrEqual(1996)
-        expect(y).toBeLessThanOrEqual(1998)
-      }
-    }
-  })
-
-  it('the M6 buttress left hole folds on its cutter’s rows and one strip of its top cap', () => {
-    const { cutter, bytes } = sweepCut('thread.hole', 'm6', 'buttress', 'left')
+    // Measured 2026-12-03: 8 lines, the real CuraEngine 5.13.0 too, all on one side from
+    // (0.509, 2.677) to (0.532, 2.677) on the block's bottom face. No folded pair is the
+    // cutter's alone, and the cutter exported alone folds nowhere: a strip the boolean leaves,
+    // which the cleanup does not reach (FIND-core-100 leaves it).
+    expect(folds.length).toBeLessThanOrEqual(8)
     const onCutter = cornerOf(cutter)
-    const folds = foldsOf(bytes).filter(({ corners }) => !corners.every(onCutter))
-    // The strip: 8 mm long, under 1.5 µm wide, at y −3.043. At the hole's edge two cap polygons
-    // the boolean made walk one 0.5 µm side the same way, so the cap's outline is not a loop
-    // there, and the cleanup leaves both as they were, the strip one of them.
-    expect(folds.length).toBeLessThanOrEqual(12)
-    for (const { side } of folds) {
-      for (const [, y, z] of side) {
-        expect(z).toBe(5000)
-        expect(y).toBeGreaterThanOrEqual(-3044)
-        expect(y).toBeLessThanOrEqual(-3042)
+    for (const { side, corners } of folds) {
+      expect(corners.every(onCutter)).toBe(false)
+      for (const [x, y, z] of side) {
+        expect(z).toBe(-5000)
+        expect(y).toBe(2677)
+        expect(x).toBeGreaterThanOrEqual(509)
+        expect(x).toBeLessThanOrEqual(532)
       }
     }
+    expect(curaMeshCheck(exportBodies([{ id: 'cutter', name: 'Cutter', geometry: cutter }], 'stl').bytes).overlapping).toBe(0)
   })
 
+  // FIND-core-100: the default ring count now keeps a thread's rows at least 31 µm apart
+  // (`MIN_ROW_GAP_MM` in `../thread/profile.js`) where a crest stays within 25 µm of round, which
+  // covers M4 to M8 coarse. These two cuts folded only on the cutter's rows at 48 a turn (6 and 8
+  // lines, measured 2026-12-02).
   for (const [op, size, profile, hand] of /** @type {const} */ ([
     ['thread.hole', 'm6', 'acme', 'left'],
     ['thread.hole', 'm4', 'iso', 'left'],
   ])) {
-    it(`${op} ${size} ${profile} ${hand} folds only on the cutter’s own rows, which fold alone too`, () => {
-      const { cutter, bytes } = sweepCut(op, size, profile, hand)
-      const folds = foldsOf(bytes)
-      expect(folds.length).toBeGreaterThan(0)
-      const onCutter = cornerOf(cutter)
-      for (const { corners } of folds) expect(corners.every(onCutter), 'every corner of a folded pair is the cutter’s').toBe(true)
-      expect(curaMeshCheck(exportBodies([{ id: 'cutter', name: 'Cutter', geometry: cutter }], 'stl').bytes).overlapping).toBeGreaterThan(0)
+    it(`${op} ${size} ${profile} ${hand} does not fold: its cutter’s rows are 31 µm apart`, () => {
+      const { bytes } = sweepCut(op, size, profile, hand)
+      expect(foldsOf(bytes)).toEqual([])
     })
   }
+
+  // At 48 a turn, 12 of the 16 M4 cutters, 4 of the M6 and 3 of the M8 folded alone (measured
+  // 2026-12-03 with `curaMeshCheck`).
+  it.each(['m4', 'm6', 'm8'])('no %s cutter folds alone at the default, any profile, hand or side', (size) => {
+    const d = Number(size.slice(1))
+    /** @type {string[]} */
+    const folding = []
+    for (const op of ['thread.hole', 'thread.rod']) {
+      for (const profile of ['iso', 'acme', 'square', 'buttress']) {
+        for (const hand of ['right', 'left']) {
+          const value = /** @type {any} */ (evaluateOp(op, { size, lengthMm: 2 * d, profile, hand }))
+          const cutter = /** @type {Geom3} */ (value.parts[op === 'thread.hole' ? 'hole' : 'rod'])
+          const { overlapping } = curaMeshCheck(exportBodies([{ id: 'cutter', name: 'Cutter', geometry: cutter }], 'stl').bytes)
+          if (overlapping > 0) folding.push(`${op} ${profile} ${hand}: ${overlapping}`)
+        }
+      }
+    }
+    expect(folding).toEqual([])
+  })
 
   it('an M10 cutter, rows 31 µm apart, does not fold alone', () => {
     const cutter = /** @type {Geom3} */ (/** @type {any} */ (evaluateOp('thread.hole', { size: 'm10', lengthMm: 20, profile: 'acme', hand: 'left' })).parts.hole)
     expect(curaMeshCheck(exportBodies([{ id: 'cutter', name: 'Cutter', geometry: cutter }], 'stl').bytes).overlapping).toBe(0)
   })
 
-  it('the app’s M8 at 0.15 mm clearance folds only on the cutter’s own rows', () => {
+  it('the app’s M8 at 0.15 mm clearance does not fold (4 lines on its cutter’s rows at 48 a turn)', () => {
     const params = { ...libraryRow('thread.hole').defaults, size: 'm8', clearanceMm: 0.15, lengthMm: 14 }
     const document = createDocument()
     const LOCAL = { origin: 'local' }
@@ -348,11 +370,7 @@ describe('a thread cut loads in a slicer without folding (FIND-core-096)', () =>
     )
     const body = document.bodies().find((entry) => entry.id === 'cut-1')
     const solid = exportSolidsOf(/** @type {any} */ (body?.geometry))[0].solid
-    const folds = foldsOf(exportBodies([{ id: 'cut', name: 'Cut', geometry: solid }], 'stl').bytes)
-    expect(folds.length).toBeGreaterThan(0)
-    const cutter = transforms.translate([0, 0, 5], /** @type {Geom3} */ (/** @type {any} */ (evaluateOp('thread.hole', params)).parts.hole))
-    const onCutter = cornerOf(cutter)
-    for (const { corners } of folds) expect(corners.every(onCutter), 'every corner of a folded pair is the cutter’s').toBe(true)
+    expect(foldsOf(exportBodies([{ id: 'cut', name: 'Cut', geometry: solid }], 'stl').bytes)).toEqual([])
   })
 })
 

@@ -6060,3 +6060,17 @@ Across 10 shapes, the equivalence bench produced identical output. Of 80 thread-
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** five gears at 0 open edges, 1 µm and 10 µm → caller-supplied test run this session, `export.spec.js` core-094 block; up to 18 open edges before → same spec's before column (worm 0/2/18); the check compared a loop with its own plane, so the answer was always yes → staged `src/core/kernel/flatFaces.js` `liesFlatOnAnother` comment and `TROUBLESHOOTING.md` entry 2026-12-03; third face moves within a bulge budget → staged `flatFaces.js` `RENAME_BULGE`; bounding box identical, volume within 1e-5 → caller-supplied run, staged spec; equivalence bench identical on 10 shapes, thread-cut sweep 80 closed, seven better, none worse → caller-supplied bench output this session
 **To Add:** none
+
+## 2026-12-03T16:26:05Z — M4 to M8 thread cuts stop drawing a slicer warning (TODO/core-100)
+
+**Post:** WarpCad's threads drew a slicer warning at small sizes. Each thread had 48 rings a turn, so an M4 to M8 thread's rows landed 14.6 to 26 µm apart. CuraEngine 5.13.0 joins corners within 30 µm, and where it did, it folded a flank and logged overlapping faces.
+
+A thread with no ring count of its own now gets as many rings a turn as keep its rows at least 31 µm apart, and never fewer than keep the chord sag within 25 µm. M4 now defaults to 22, M6 to 32, M8 to 40, and M10 and coarser stay at 48. Across the 83 thread cuts in the test set, 16 warned before the change and 1 warns after. A right-hand thread's crest came out further off round, a cost filed as its own follow-up (core-103) rather than left out of the record.
+
+I also cut an M4 Acme thread hole from a 12 × 12 × 6 mm block in the app and exported it. The STL read 0 open edges at a 1 µm weld, and CuraEngine sliced it without overlapping faces. Built with Claude Code, reviewed by me.
+
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 48 rings a turn, rows 14.6 to 26 µm, 30 µm weld, flank fold and overlapping-faces log → `TODO/done/core-100-...md` and `src/core/thread/profile.js` doc; 22/32/40/48 defaults → `profile.js` `defaultSegmentsPerTurn` doc; 16 warned before, 1 after, of 83 → TODO shipped note (CuraEngine 5.13.0, this session); right-hand crest cost → `TODO/FIND-core-103-...md` problem text; M4 Acme 12 × 12 × 6 mm block, 0 open edges at 1 µm, no overlapping faces → `TODO/ACCEPTANCE.md` 2026-12-03 16:24 UTC entry (this session)
+**To Add:** none

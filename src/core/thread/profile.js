@@ -81,11 +81,30 @@ export const THREAD_SIDES = Object.freeze(/** @type {const} */ (['external', 'in
 export const DEFAULT_CLEARANCE_MM = 0.15
 
 /**
- * Slices per turn of the lead, and section points per turn, when `segmentsPerTurn` is not
- * given — unless the thread needs more ({@link minSegmentsPerTurn}), when its floor is used.
- * At 48, an M6 × 1 is ~5 µm of chord sag at the crest and an M20 a little over 20 µm.
+ * The most slices per turn of the lead, and section points per turn, a thread gets when
+ * `segmentsPerTurn` is not given ({@link defaultSegmentsPerTurn}; a wide, fine thread whose floor
+ * is higher gets its floor). At 48, an M6 × 1 is ~5 µm of chord sag at the crest and an M20 a
+ * little over 20 µm.
  */
 export const DEFAULT_SEGMENTS_PER_TURN = 48
+
+/**
+ * The closest a default thread's rows (one ring a slice, `lead / segmentsPerTurn` apart along Z)
+ * may stand, mm. CuraEngine 5.13 joins corners within 30 µm as it loads a file (after rounding
+ * every coordinate to a whole µm), and where that joins a ring to the next it folds a flank and
+ * logs *Overlapping faces*: at 48 a turn, the rows of M4 to M8 coarse (14.6-26 µm) did, M10's
+ * (31.3 µm) did not (FIND-core-096, FIND-core-100). 1 µm over Cura's weld, for its rounding.
+ */
+export const MIN_ROW_GAP_MM = 0.031
+
+/**
+ * The most chord sag at the crest, mm, that keeping rows {@link MIN_ROW_GAP_MM} apart may cost a
+ * default thread: where that gap would need fewer slices than this allows (a fine pitch, or a
+ * thread under M4), the default takes the fewest that keep the crest this round, and its rows
+ * stay closer. About what 48 a turn already gives an M20 to M24, and under the XY resolution of
+ * an FDM or resin printer.
+ */
+export const MAX_DEFAULT_SAG_MM = 0.025
 
 /** The most section points or slices per turn a record may ask for. */
 export const MAX_SEGMENTS_PER_TURN = 720
@@ -154,7 +173,7 @@ export class ThreadParameterError extends UserFacingError {
  * @property {ThreadProfile} [profile='iso']
  * @property {number} [clearanceMm] Default {@link DEFAULT_CLEARANCE_MM}; internal side only.
  * @property {number} [chamferMm=0] A 45° lead-in at both ends, radial depth, at most the thread depth.
- * @property {number} [segmentsPerTurn] Default {@link DEFAULT_SEGMENTS_PER_TURN} or the floor.
+ * @property {number} [segmentsPerTurn] Default {@link defaultSegmentsPerTurn}.
  */
 
 /** @typedef {'shorter-than-one-turn'} ThreadWarning The part is shorter than one lead. */
@@ -196,6 +215,25 @@ export class ThreadParameterError extends UserFacingError {
 export function minSegmentsPerTurn(majorRadiusMm, depthMm) {
   const cosine = 1 - depthMm / (4 * majorRadiusMm)
   return Math.max(3, Math.ceil(Math.PI / Math.acos(Math.max(-1, cosine)) - 1e-9))
+}
+
+/**
+ * The slices per turn a thread gets when its record gives none (FIND-core-100): as many as keep
+ * its rows at least {@link MIN_ROW_GAP_MM} apart along Z, but no fewer than keep the crest's chord
+ * sag within {@link MAX_DEFAULT_SAG_MM}, no more than {@link DEFAULT_SEGMENTS_PER_TURN}, and never
+ * under the thread's floor. Rows are a lead apart per turn, so a multi-start thread counts its
+ * lead, not its pitch. M4 × 0.7 gets 22, M6 × 1 32, M8 × 1.25 40, and M10 × 1.5 and coarser 48.
+ *
+ * @param {number} leadMm
+ * @param {number} majorRadiusMm
+ * @param {number} floor {@link minSegmentsPerTurn}.
+ * @returns {number}
+ */
+export function defaultSegmentsPerTurn(leadMm, majorRadiusMm, floor) {
+  const rowCap = Math.floor(leadMm / MIN_ROW_GAP_MM + 1e-9)
+  const cosine = 1 - MAX_DEFAULT_SAG_MM / majorRadiusMm
+  const sagFloor = Math.max(3, Math.ceil(Math.PI / Math.acos(Math.max(-1, cosine)) - 1e-9))
+  return Math.max(floor, Math.min(DEFAULT_SEGMENTS_PER_TURN, Math.max(rowCap, sagFloor)))
 }
 
 /**
@@ -311,7 +349,7 @@ export function threadDimensions(params, { op } = {}) {
   /** @type {number} */
   let segmentsPerTurn
   if (asked === undefined) {
-    segmentsPerTurn = Math.max(DEFAULT_SEGMENTS_PER_TURN, floor)
+    segmentsPerTurn = defaultSegmentsPerTurn(pitchMm * starts, majorRadiusMm, floor)
   } else {
     if (typeof asked !== 'number' || !Number.isInteger(asked) || asked < 3 || asked > MAX_SEGMENTS_PER_TURN) {
       throw new ThreadParameterError(

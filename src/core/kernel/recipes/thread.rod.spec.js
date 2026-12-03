@@ -164,7 +164,9 @@ describe('thread.rod — the solid', () => {
   })
 
   it('its volume lies between the minor and major cylinders, about where the profile puts it', () => {
-    const rod = rodOf({ size: 'm6', lengthMm: 10 })
+    // At 48 a turn: the default M6's 32 (core-100) is 2.3 % under this reference, its facets'
+    // share, which this check of the profile's shape does not mean to measure.
+    const rod = rodOf({ size: 'm6', lengthMm: 10, segmentsPerTurn: 48 })
     const dims = threadDimensions({ majorDiameterMm: 6, pitchMm: 1, lengthMm: 10 })
     const volume = measurements.measureVolume(rod)
     const minor = Math.PI * (dims.minorDiameterMm / 2) ** 2 * 10

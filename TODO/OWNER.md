@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 148 now (Q16-Q167; Q94-Q167 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 148 now (Q16-Q168; Q94-Q168 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 23 | 75 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 7 | 48 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 12 + 8 | ~53 + 28 + 18 min | Gate 1 follow-ups, file types, Live MCP |
@@ -86,6 +86,20 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
+#### Q168 · Keep the coarser right-hand thread crests until core-103 (core-100)?
+
+**Question:** `core-100` stopped M4 to M8 threads drawing CuraEngine's "overlapping faces" warning by giving them fewer segments a turn. Assumed it ships now, although a right-hand M4 crest is now 80 µm off round (was 17; M6 58, M8 49; M20 was already 86). Rod and hole still fit. Keep it, with the crest fix queued as `core-103`?
+
+**Options:**
+- **Keep it, `core-103` queued (Recommended).**
+- **Put 48 segments back** until `core-103` lands: round crests, and the slicer warning returns.
+- **Explain more**
+- **Defer:** it stays as assumed.
+
+**If deferred:** it stays as assumed.
+
+**Answer:** question
+
 #### Q167 · Keep these Hinge between choices (core-098)?
 
 **Question:** `core-098` added **Hinge between**. Assumed: the button sits after Group (not beside Union); it leaves the two shapes where they are and does not open a gap, and the docs ask for 0.4 mm before a print-in-place hinge, because faces that touch print fused; an edge is any crease over 40°, straight only; the hinge starts with the Library row's defaults, not your last-used settings; changing the selection or the project cancels the tool. Keep that?
@@ -99,22 +113,6 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 - **Defer:** it stays as assumed.
 
 **If deferred:** it stays as assumed.
-
-**Answer:** question
-
-#### Q166 · Close core-096 with 16 thread cuts still drawing a slicer warning (core-100)?
-
-**Question:** `core-096` fixed the one thread cut whose CuraEngine "overlapping faces" warning came from the export repair (238 lines to 12). 16 of 83 test cuts still warn (that one with 12 lines), mostly because M4 to M8 thread rows are closer than Cura's 30 µm weld. Keep it closed, with the rest as a low-priority task that would draw small threads with fewer segments?
-
-**Background:** All cuts slice, and none logs "disconnected faces". The warning is in the engine log; whether Cura's window shows it is OWNER.md M29.
-
-**Options:**
-- **Keep it, `core-100` stays queued at low priority (Recommended).**
-- **Park `core-100`** unless M29 shows a visible warning or a print goes wrong.
-- **Explain more**
-- **Defer:** `core-100` stays queued.
-
-**If deferred:** `core-100` stays queued.
 
 **Answer:** question
 
@@ -2587,6 +2585,8 @@ Each takes 1-5 minutes at this Mac or in a desktop browser. Any order.
 
 **Pass if:** Cura shows no warning and the layers through the thread look whole. In Other, quote any warning or describe any missing or odd layer.
 
+Since `core-100` (2026-12-03) the app’s export of this cut logs nothing in CuraEngine, so a warning here would be new.
+
 **Answer:** validation
 
 ---
@@ -3358,6 +3358,7 @@ Reopen any of these by telling an agent "unpark Z<n>".
 
 One line per answered item, newest first: `YYYY-MM-DD · <code> · <answer> · <where it was recorded>`.
 
+- 2026-12-03 · Q166 · Not asked: overtaken, `core-100` was run by id · `done/core-100`; see Q168
 - 2026-11-28 · Q139 · Build the bevel hub features (`core-087` run by id) · `core-087` done; see Q149
 - 2026-11-17 · M3 · Pass · VERIFY `ui-018` #1 OK
 - 2026-11-17 · M1 · Fail: the cube mark is small inside the tile · VERIFY `build-023` #3 Issue; filed warpcad-native `M19-build-041`

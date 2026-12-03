@@ -13,7 +13,8 @@
  * stays editable. Without a size, both are required. `lengthMm` is required (a nut can take its
  * height from the nut table instead, `./thread.nut.js`). The rest default as
  * `threadDimensions` says: `starts` 1, `hand` `'right'`, `profile` `'iso'`, `clearanceMm`
- * 0.15, `chamferMm` 0, `segmentsPerTurn` 48 or the thread's floor. Unknown params are refused
+ * 0.15, `chamferMm` 0, `segmentsPerTurn` `defaultSegmentsPerTurn`'s (48 for M10 coarse and up,
+ * fewer below, so a slicer's 30 µm weld does not join a ring to the next). Unknown params are refused
  * by name rather than ignored.
  *
  * `size: 'custom'` (the Inspector's Custom, TODO/ui-080) is the same as no size: `series` is

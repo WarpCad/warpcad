@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_CLEARANCE_MM,
   DEFAULT_SEGMENTS_PER_TURN,
+  MAX_DEFAULT_SAG_MM,
+  MIN_ROW_GAP_MM,
   THREAD_HANDS,
   THREAD_PROFILES,
   ThreadParameterError,
@@ -126,8 +128,74 @@ describe('threadDimensions — the profiles', () => {
 })
 
 describe('threadDimensions — segmentsPerTurn', () => {
-  it('defaults to DEFAULT_SEGMENTS_PER_TURN where that is fine enough', () => {
-    expect(threadDimensions(M6).segmentsPerTurn).toBe(DEFAULT_SEGMENTS_PER_TURN)
+  it('defaults to DEFAULT_SEGMENTS_PER_TURN where rows that far apart are already clear of a slicer’s weld', () => {
+    // An M10 × 1.5 at 48 has rows 31.3 µm apart; it and every coarser lead keep 48.
+    expect(threadDimensions({ majorDiameterMm: 10, pitchMm: 1.5, lengthMm: 10 }).segmentsPerTurn).toBe(DEFAULT_SEGMENTS_PER_TURN)
+    expect(threadDimensions({ majorDiameterMm: 20, pitchMm: 2.5, lengthMm: 10 }).segmentsPerTurn).toBe(DEFAULT_SEGMENTS_PER_TURN)
+    expect(threadDimensions({ majorDiameterMm: 64, pitchMm: 6, lengthMm: 10 }).segmentsPerTurn).toBe(DEFAULT_SEGMENTS_PER_TURN)
+  })
+
+  // FIND-core-100: CuraEngine joins corners within 30 µm as it loads a file, which folds a
+  // thread whose rows (one ring a step, lead / segmentsPerTurn apart along Z) stand closer.
+  it('the gap and sag bounds are 31 µm and 25 µm', () => {
+    expect(MIN_ROW_GAP_MM).toBe(0.031)
+    expect(MAX_DEFAULT_SAG_MM).toBe(0.025)
+  })
+
+  it.each([
+    ['M4', 4, 0.7],
+    ['M5', 5, 0.8],
+    ['M6', 6, 1],
+    ['M8', 8, 1.25],
+  ])('%s coarse: rows at least MIN_ROW_GAP_MM apart, sag within MAX_DEFAULT_SAG_MM', (_, d, pitchMm) => {
+    const dims = threadDimensions({ majorDiameterMm: d, pitchMm, lengthMm: 2 * d })
+    expect(dims.segmentsPerTurn).toBeLessThan(DEFAULT_SEGMENTS_PER_TURN)
+    // The rings are spread evenly over the length, `ceil(turns × n)` steps: the true gap.
+    const rowMm = dims.lengthMm / Math.ceil(dims.turns * dims.segmentsPerTurn - 1e-9)
+    expect(rowMm).toBeGreaterThanOrEqual(MIN_ROW_GAP_MM)
+    expect((d / 2) * (1 - Math.cos(Math.PI / dims.segmentsPerTurn))).toBeLessThanOrEqual(MAX_DEFAULT_SAG_MM)
+    // The most rings the gap allows, unless the sag bound needs more.
+    expect(dims.leadMm / (dims.segmentsPerTurn + 1)).toBeLessThan(MIN_ROW_GAP_MM)
+  })
+
+  it('the exact defaults: M2 15, M3 18, M4 22, M5 25, M6 32, M8 40, M10 48', () => {
+    const n = (/** @type {number} */ d, /** @type {number} */ pitchMm) => threadDimensions({ majorDiameterMm: d, pitchMm, lengthMm: 10 }).segmentsPerTurn
+    expect([n(2, 0.4), n(3, 0.5), n(4, 0.7), n(5, 0.8), n(6, 1), n(8, 1.25), n(10, 1.5)]).toEqual([15, 18, 22, 25, 32, 40, 48])
+  })
+
+  it('a fine pitch on a wide thread stays round: chord sag within MAX_DEFAULT_SAG_MM, not rows 31 µm apart', () => {
+    // M20 × 0.5: rows 31 µm apart would be 16 a turn, a 16-gon 190 µm off the circle.
+    const dims = threadDimensions({ majorDiameterMm: 20, pitchMm: 0.5, lengthMm: 10 })
+    expect(10 * (1 - Math.cos(Math.PI / dims.segmentsPerTurn))).toBeLessThanOrEqual(MAX_DEFAULT_SAG_MM)
+    expect(10 * (1 - Math.cos(Math.PI / (dims.segmentsPerTurn - 1)))).toBeGreaterThan(MAX_DEFAULT_SAG_MM)
+    expect(dims.segmentsPerTurn).toBeLessThanOrEqual(DEFAULT_SEGMENTS_PER_TURN)
+  })
+
+  it('M2 and M3 coarse take the sag bound’s count, rows under MIN_ROW_GAP_MM (FIND-core-100 leaves them)', () => {
+    for (const [d, pitchMm] of [[2, 0.4], [3, 0.5]]) {
+      const dims = threadDimensions({ majorDiameterMm: d, pitchMm, lengthMm: 2 * d })
+      expect((d / 2) * (1 - Math.cos(Math.PI / dims.segmentsPerTurn))).toBeLessThanOrEqual(MAX_DEFAULT_SAG_MM)
+      expect((d / 2) * (1 - Math.cos(Math.PI / (dims.segmentsPerTurn - 1)))).toBeGreaterThan(MAX_DEFAULT_SAG_MM)
+      expect(dims.leadMm / dims.segmentsPerTurn).toBeLessThan(MIN_ROW_GAP_MM)
+    }
+  })
+
+  it('a tiny thread stays round too: an M1 is not a 9-gon', () => {
+    const dims = threadDimensions({ majorDiameterMm: 1, pitchMm: 0.25, lengthMm: 2 })
+    expect(0.5 * (1 - Math.cos(Math.PI / dims.segmentsPerTurn))).toBeLessThanOrEqual(MAX_DEFAULT_SAG_MM)
+    expect(dims.segmentsPerTurn).toBeGreaterThanOrEqual(dims.minSegmentsPerTurn)
+  })
+
+  it('a multi-start thread spaces its rows by the lead, not the pitch', () => {
+    // Two starts on an M6 × 1: a lead of 2 mm, so 48 rings a turn are 41.7 µm apart.
+    expect(threadDimensions({ ...M6, starts: 2 }).segmentsPerTurn).toBe(DEFAULT_SEGMENTS_PER_TURN)
+    // Two starts on an M4 × 0.7: a lead of 1.4 mm, 45 rings a turn 31.1 µm apart.
+    expect(threadDimensions({ majorDiameterMm: 4, pitchMm: 0.7, lengthMm: 8, starts: 2 }).segmentsPerTurn).toBe(45)
+  })
+
+  it('an explicit count is the record’s own, even with rows under MIN_ROW_GAP_MM', () => {
+    expect(threadDimensions({ ...M6, segmentsPerTurn: 48 }).segmentsPerTurn).toBe(48)
+    expect(threadDimensions({ majorDiameterMm: 4, pitchMm: 0.7, lengthMm: 8, segmentsPerTurn: 96 }).segmentsPerTurn).toBe(96)
   })
 
   it('the floor keeps a step’s chord within a quarter of the thread depth at the crest', () => {

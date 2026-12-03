@@ -4150,3 +4150,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** five gears, 2 mm hole, before 0/0/12, 0/2/18, 0/4/4, 0/0/6, 0/0/6 → before column in staged `src/core/export.spec.js` (core-094 block); after 0/0/0 on all five at exact, 1 µm and 10 µm welds → caller-supplied test run this session, the same spec; bounding box identical and volume within 1e-5 → same run, staged spec assertions
 **To Add:** none
+
+## 2026-12-03T16:26:05Z — M4 to M8 thread cuts stop drawing a slicer warning (TODO/core-100)
+
+**Post:** Thread cuts in WarpCad drew a slicer warning at M4 to M8: their rows sat 14.6 to 26 µm apart, under CuraEngine's 30 µm weld. Default M4 to M8 coarse threads now keep rows over 31 µm apart. Of 83 test cuts, 16 warned before and 1 after. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](https://github.com/WarpCad/warpcad) | [Docs](https://app.warpcad.com/help/) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** rows 14.6 to 26 µm at 48 a turn → `TODO/done/core-100-small-threads-fold-at-a-slicers-weld.md` shipped note and `src/core/kernel/thread.js` cost table; 31 µm row floor and 30 µm weld → `src/core/thread/profile.js` `MIN_ROW_GAP_MM` doc; 16 warned before, 1 after, of 83 cuts → same TODO shipped note (CuraEngine 5.13.0, measured 2026-12-03 this session); "coarse" means M4 to M8 defaults only → `defaultSegmentsPerTurn` doc (M1 and M3 to M5 fine pitches still fold)
+**To Add:** none
