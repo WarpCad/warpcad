@@ -57,4 +57,21 @@ describe('IconButton (TODO/ui-114)', () => {
     mount(IconButton, { slots: { default: svg } })
     expect(warn.mock.calls.flat().join(' ')).toMatch(/label/)
   })
+
+  it('expanded sets aria-expanded and the active look, and not aria-pressed (TODO/ui-167)', () => {
+    const open = mount(IconButton, { props: { label: 'x', expanded: true } })
+    expect(open.attributes('aria-expanded')).toBe('true')
+    expect(open.classes()).toContain('icon-button--active')
+    expect(open.attributes('aria-pressed')).toBeUndefined()
+    const closed = mount(IconButton, { props: { label: 'x', expanded: false } })
+    expect(closed.attributes('aria-expanded')).toBe('false')
+    expect(closed.classes()).not.toContain('icon-button--active')
+    expect(mount(IconButton, { props: { label: 'x' } }).attributes('aria-expanded')).toBeUndefined()
+  })
+
+  it('a fallthrough aria-expanded attribute still comes through when expanded is unset (TODO/ui-167)', () => {
+    const wrapper = mount(IconButton, { props: { label: 'x' }, attrs: { 'aria-expanded': 'true' } })
+    expect(wrapper.attributes('aria-expanded')).toBe('true')
+    expect(wrapper.classes()).not.toContain('icon-button--active')
+  })
 })

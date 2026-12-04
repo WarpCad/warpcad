@@ -10,6 +10,8 @@ import { join } from 'node:path'
  *   reload (IndexedDB autosave) and are shown back.
  * - A **History** row with design intent has an expand control that shows the intent and the
  *   origin chip; the **Inspector** header shows a selected body's intent on one line.
+ * - The open intent toggle keeps the accent colour, pointer on it or off, until pressed again
+ *   (`TODO/ui-167`).
  * - Instructions that arrived **with a file** are flagged until the user confirms them
  *   (`docs/decisions/ai-partner.md` decision 7).
  * - Both fields are untrusted text: a hostile file's markup is shown as characters and never
@@ -210,6 +212,45 @@ test('a hostile file: History shows each row’s intent as text with its origin 
   await page.getByTestId('timeline-intent-toggle').nth(1).click()
   await expect(page.getByTestId('timeline-intent')).toContainText('A spacer block beside the plate')
   expect(await page.evaluate(() => /** @type {any} */ (window).__pwned)).toBeUndefined()
+})
+
+test('an open intent toggle keeps the accent colour until it is pressed again, and the row is not selected (TODO/ui-167)', async ({ page }) => {
+  await openHostileFile(page)
+  await openHistory(page)
+  const toggles = page.getByTestId('timeline-intent-toggle')
+  await expect(toggles).toHaveCount(2)
+  const open = toggles.first()
+  const other = toggles.nth(1)
+  const color = (/** @type {import('@playwright/test').Locator} */ l) => l.evaluate((el) => getComputedStyle(el).color)
+  // The accent as the browser resolves it, through a probe element so the token stays the source.
+  const accent = await page.evaluate(() => {
+    const probe = document.createElement('span')
+    probe.style.color = 'var(--accent)'
+    document.body.appendChild(probe)
+    const c = getComputedStyle(probe).color
+    probe.remove()
+    return c
+  })
+
+  // Park the pointer away from both toggles so neither is hovered while the closed colour is read.
+  await page.mouse.move(1, 1)
+  const closedColor = await color(other)
+  expect(closedColor).not.toBe(accent)
+
+  await open.click()
+  await expect(open).toHaveAttribute('aria-expanded', 'true')
+  // Pointer (mouse projects) is still on the toggle; skins may transition, so poll.
+  await expect.poll(() => color(open)).toBe(accent)
+  await expect.poll(() => color(other)).toBe(closedColor)
+  await expect(page.getByTestId('timeline-row-1')).not.toHaveAttribute('aria-current', 'true')
+
+  await page.mouse.move(1, 1)
+  await expect.poll(() => color(open)).toBe(accent)
+
+  await open.click()
+  await expect(open).toHaveAttribute('aria-expanded', 'false')
+  await page.mouse.move(1, 1)
+  await expect.poll(() => color(open)).toBe(closedColor)
 })
 
 test('selecting a body shows its intent on one line in the Inspector header; a tap shows it all', async ({ page }) => {

@@ -6,8 +6,13 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed by docs-043
 depends: []
-status: open
+status: done
 ---
+
+> **What shipped.** As proposed, through a new `expanded` prop on `IconButton` (`aria-expanded` plus the active look).
+> One addition: the accent also holds while the pointer rests on an open toggle, because the hover colour outranked it.
+> `mcp-merged` shows an open toggle too, so its stills were re-recorded with `history-intent`'s. The expanding buttons
+> in `NavigationChrome` keep their own accent rule.
 
 ## Problem
 

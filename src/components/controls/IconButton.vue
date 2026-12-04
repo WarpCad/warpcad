@@ -6,6 +6,8 @@
  * `aria-label` and, unless `title` says otherwise, the tooltip.
  *
  * Variants and sizes match `BaseButton`. `pressed` sets `aria-pressed` and the active look.
+ * `expanded` sets `aria-expanded` and the same active look, for a button that opens and closes something
+ * (`TODO/ui-167`); the accent holds while the pointer rests on it.
  * `bordered` draws the toolbar look (a `--border-strong` outline on `--surface-2`) instead of the bare glyph;
  * it also lights up in the accent on hover and press, and `pressed` fills it in the accent so a selected tool
  * reads at a glance.
@@ -26,6 +28,8 @@ const props = defineProps({
   bordered: { type: Boolean, default: false },
   /** Sets `aria-pressed` and the active look. Unset leaves `aria-pressed` off. */
   pressed: { type: Boolean, default: undefined },
+  /** Sets `aria-expanded` and the active look, for a toggle that shows or hides something. Unset leaves `aria-expanded` off. */
+  expanded: { type: Boolean, default: undefined },
   disabled: { type: Boolean, default: false },
 })
 
@@ -44,10 +48,11 @@ onMounted(() => {
     ref="button"
     type="button"
     class="icon-button"
-    :class="[`icon-button--${variant}`, `icon-button--${size}`, { 'icon-button--active': pressed, 'icon-button--bordered': bordered }]"
+    :class="[`icon-button--${variant}`, `icon-button--${size}`, { 'icon-button--active': pressed || expanded, 'icon-button--expanded': expanded, 'icon-button--bordered': bordered }]"
     :aria-label="label || undefined"
     :title="title || label || undefined"
     :aria-pressed="pressed"
+    :aria-expanded="expanded"
     :disabled="disabled"
   >
     <slot />
@@ -112,6 +117,11 @@ onMounted(() => {
 }
 
 .icon-button--active {
+  color: var(--accent);
+}
+
+/* The hover colour above outranks `--active`; an open toggle keeps its accent under the pointer. */
+.icon-button--expanded:not(.icon-button--bordered):hover:not(:disabled) {
   color: var(--accent);
 }
 

@@ -284,7 +284,7 @@ function cancel() {
         class="row__intent-toggle"
         label="Why this step exists"
         data-testid="timeline-intent-toggle"
-        :aria-expanded="intentOpen ? 'true' : 'false'"
+        :expanded="intentOpen"
         :aria-controls="intentId"
         @click="intentOpen = !intentOpen"
       >

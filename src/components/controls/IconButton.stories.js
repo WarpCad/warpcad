@@ -17,6 +17,7 @@ export const Danger = { args: { variant: 'danger' } }
 export const Quiet = { args: { variant: 'quiet' } }
 export const Compact = { args: { size: 'compact' } }
 export const Pressed = { args: { pressed: true } }
+export const Expanded = { args: { expanded: true } }
 export const Disabled = { args: { disabled: true } }
 export const Bordered = { args: { bordered: true } }
 export const BorderedPressed = { args: { bordered: true, pressed: true } }

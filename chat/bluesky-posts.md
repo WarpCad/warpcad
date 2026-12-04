@@ -4249,3 +4249,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** stages first byte, first paint, first frame → LOAD_STAGES in src/core/loadMetrics.js (staged diff); warpcad:load:* entries in DevTools → LOAD_MARK_PREFIX in src/loadTimings.js (staged diff), e2e/load-timings.e2e.js 9/9 on all nine projects this session; fixed list of names and attributes → src/core/loadMetrics.js and scrubMetric in src/core/errorReporting.js (staged diff); not yet deployed → TODO/done/perf-007 "What shipped" ("No deploy has happened")
 **To Add:** none
+
+## 2026-12-04T02:01:22Z — Open design-intent note toggle shows its accent again (TODO/ui-167)
+
+**Post:** WarpCad's History panel highlights the design-intent note icon again while its note is open, so you can see which step is showing its reason. Built with Claude Code, reviewed by me. #CAD #WebGL
+**Links:** none
+**Hashtags:** #CAD #WebGL
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** open toggle takes the accent again → `expanded` prop and `icon-button--active` in src/components/controls/IconButton.vue (staged diff); row uses it → src/components/timeline/TimelineRow.vue (staged diff); accent kept under the pointer → `.icon-button--expanded` hover rule in IconButton.vue (staged diff); the highlight was dropped on purpose → git log 47264b17; filed by docs-043 → TODO/done/ui-167-open-intent-toggle-lost-its-highlight.md
+**To Add:** none

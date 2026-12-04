@@ -76,8 +76,9 @@ At most 2000 characters are kept.
 
 ![History with three steps made by the assistant; the second row is open and reads "Make a wall bracket for a 20 mm tube — Upright that carries the tube".](./screenshots/history-intent.png)
 
-Tap the note icon again to close it. Opening it doesn't select the row, so it doesn't change
-what the 3D view shows.
+The note icon stays highlighted while its step is open, so you can tell at a glance which steps
+are showing their reason. Tap it again to close it. Opening it doesn't select the row, so it
+doesn't change what the 3D view shows.
 
 When you select a body, the **Inspector** shows the same note on one line under the body's
 name, labelled **Why**. If it's cut off, tap it to read all of it.

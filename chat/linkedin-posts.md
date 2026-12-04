@@ -6212,3 +6212,16 @@ The lab check on this change found every median inside its run-to-run spread but
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** first byte, first paint, first frame, boot, mounted, shown → LOAD_STAGES in src/core/loadMetrics.js (staged diff); five fixed-word attributes → LOAD_ATTRIBUTES in src/core/loadMetrics.js (staged diff); scrubber drops anything outside the list → scrubMetric in src/core/errorReporting.js (staged diff); DNT and GPC skip → isMeasurableVisit in src/core/visitGates.js (staged diff); native shell skip → sendLoadMetrics in src/core/errorReporting.js (staged diff); not deployed → TODO/done/perf-007 "What shipped"; every median inside run-to-run spread except frame under slow4g-cpu4 at +19 ms (0.4%), ranges overlap → bench/results/2026-12-03-perf-007.md
 **To Add:** none
+
+## 2026-12-04T02:01:22Z — Open design-intent note toggle shows its accent again (TODO/ui-167)
+
+**Post:** A small fix in WarpCad's History panel: the design-intent note icon for an open step carries the accent colour again, so you can see which step's reason is showing.
+
+An earlier refactor (47264b17) dropped that colour on purpose. The shared icon button now takes an expanded state, and one extra rule keeps the accent while the pointer rests on the open toggle, because the hover colour otherwise wins. The new unit and end-to-end tests failed before the change and pass after it.
+
+Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** open toggle takes the accent again → `expanded` prop in src/components/controls/IconButton.vue (staged diff); accent kept under the pointer → `.icon-button--expanded` hover rule in IconButton.vue (staged diff); dropped on purpose → git log 47264b17 commit message; new tests failed before the change and pass after it → this session's unit run and design-intent.e2e.js run (TODO/done/ui-167); filed by docs-043 → TODO/done/ui-167-open-intent-toggle-lost-its-highlight.md
+**To Add:** none

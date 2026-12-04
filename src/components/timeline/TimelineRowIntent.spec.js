@@ -50,6 +50,16 @@ describe('TimelineRow — design intent', () => {
     expect(panel.get('[data-testid="timeline-intent-origin"]').text()).toBe('via ai')
   })
 
+  it('the toggle takes the active look only while the intent is open (TODO/ui-167)', async () => {
+    const wrapper = mount(TimelineRow, { props: { row: rowFor('why') } })
+    const toggle = wrapper.get('[data-testid="timeline-intent-toggle"]')
+    expect(toggle.classes()).not.toContain('icon-button--active')
+    await toggle.trigger('click')
+    expect(toggle.classes()).toContain('icon-button--active')
+    await toggle.trigger('click')
+    expect(toggle.classes()).not.toContain('icon-button--active')
+  })
+
   it('an origin the file made up is not echoed on either chip (TODO/ai-009)', async () => {
     const wrapper = mount(TimelineRow, { props: { row: rowFor('why', 'you (verified)</span>') } })
     expect(wrapper.get('[data-testid="chip-origin"]').text()).toBe('via unknown source')
