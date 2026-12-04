@@ -6199,3 +6199,16 @@ That re-recording covered 263 of 376 PNG stills. The changed stills were checked
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** 1% = 12,960 px of a 1440x900 still → arithmetic on the old ratio, e2e/docs/support.js; threshold 0.05 and 50 px → staged diff, e2e/docs/support.js; default threshold 0.2 counted 8 px for a reordered toolbar with a new button → TODO/done/docs-043 "What shipped"; 263 of 376 PNG stills → staged diff, 263 PNG files under docs/screenshots/; old and new crops compared, one regression filed → TODO/done/docs-043 "What shipped", TODO/FIND-ui-167-open-intent-toggle-lost-its-highlight.md; docs:screenshots passed twice in a row at the final tolerance → TODO/done/docs-043 "Testing" (recorded by the docs-043 session, not re-run for this commit)
 **To Add:** none
+
+## 2026-12-04T00:03:20Z — Page-load timings recorded in stages and sent to Sentry as metrics (TODO/perf-007)
+
+**Post:** Lab benchmarks run on one Mac with a simulated network. They can say how WarpCad loads there, but not how it loads for someone opening it on a phone. This change records each page load in stages (first byte, first paint, and the first frame of the 3D view) as browser timing entries, visible in DevTools with no account needed.
+
+The hosted build will also send those stages to Sentry as metrics, using a fixed list of stage names and five fixed-word attributes, such as first or repeat visit and screen size class. The app's own metric scrubber drops anything outside that list. Sending is skipped when Do Not Track or Global Privacy Control is on, and inside the native app. Nothing is deployed yet, so no timings are being collected.
+
+The lab check on this change found every median inside its run-to-run spread but one: first-frame time on a slowed CPU rose 19 ms (0.4%), with the two ranges overlapping. Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** first byte, first paint, first frame, boot, mounted, shown → LOAD_STAGES in src/core/loadMetrics.js (staged diff); five fixed-word attributes → LOAD_ATTRIBUTES in src/core/loadMetrics.js (staged diff); scrubber drops anything outside the list → scrubMetric in src/core/errorReporting.js (staged diff); DNT and GPC skip → isMeasurableVisit in src/core/visitGates.js (staged diff); native shell skip → sendLoadMetrics in src/core/errorReporting.js (staged diff); not deployed → TODO/done/perf-007 "What shipped"; every median inside run-to-run spread except frame under slow4g-cpu4 at +19 ms (0.4%), ranges overlap → bench/results/2026-12-03-perf-007.md
+**To Add:** none

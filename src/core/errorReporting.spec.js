@@ -5,11 +5,12 @@ vi.mock('@sentry/vue', () => ({
   init: vi.fn(),
   captureException: vi.fn(),
   breadcrumbsIntegration: vi.fn((options) => ({ name: 'Breadcrumbs', options })),
+  metrics: { distribution: vi.fn(), count: vi.fn() },
 }))
 
 import * as Sentry from '@sentry/vue'
 import { UserFacingError } from './userError.js'
-import { MAX_BUFFERED, containsSecret, errorReportingReady, initErrorReporting, scrubBreadcrumb, scrubEvent } from './errorReporting.js'
+import { MAX_BUFFERED, containsSecret, errorReportingReady, initErrorReporting, scrubBreadcrumb, scrubEvent, scrubMetric, sendLoadMetrics } from './errorReporting.js'
 
 // Shapes only, never a real credential.
 const ANTHROPIC_KEY = 'sk-ant-api03-AAAAAAAAAAAAAAAAAAAAAAAA'
@@ -386,6 +387,98 @@ describe('guard: no plain Error interpolates document text (core-082)', () => {
         if (pattern.test(line) && !allowed.some((re) => re.test(line))) offenders.push(`${file.slice(root.length + 1)}:${index + 1}`)
       })
     }
+    expect(offenders).toEqual([])
+  })
+})
+
+describe('sendLoadMetrics (TODO/perf-007)', () => {
+  const ENV = { ...DSN_ENV, PROD: true }
+  const ATTRIBUTES = { visit: 'first', nav: 'navigate', form: 'phone', installed: 'no', network: '4g' }
+  const report = () => Promise.resolve({ stages: [{ name: 'load.frame', value: 812 }], noFrame: false, attributes: ATTRIBUTES })
+  /** @param {Record<string, any>} [over] */
+  const visitor = (over = {}) => ({
+    location: { protocol: 'https:', hostname: 'app.warpcad.com' },
+    navigator: { webdriver: false, doNotTrack: null, globalPrivacyControl: false },
+    ...over,
+  })
+
+  beforeEach(() => {
+    vi.mocked(Sentry.metrics.distribution).mockClear()
+    vi.mocked(Sentry.metrics.count).mockClear()
+  })
+
+  /** Starts reporting, then offers the load report. @param {Record<string, any>} [options] */
+  const send = async (options = {}) => {
+    initErrorReporting({ app: {}, env: DSN_ENV, target: new EventTarget() })
+    return sendLoadMetrics(report(), { env: ENV, win: visitor(), native: false, ...options })
+  }
+
+  it('sends each stage as a millisecond distribution with the load attributes', async () => {
+    expect(await send()).toBe(true)
+    expect(Sentry.metrics.distribution).toHaveBeenCalledExactlyOnceWith('load.frame', 812, { unit: 'millisecond', attributes: ATTRIBUTES })
+    expect(Sentry.metrics.count).not.toHaveBeenCalled()
+  })
+
+  it('counts a load that drew no frame', async () => {
+    initErrorReporting({ app: {}, env: DSN_ENV, target: new EventTarget() })
+    await sendLoadMetrics(Promise.resolve({ stages: [], noFrame: true, attributes: ATTRIBUTES }), { env: ENV, win: visitor(), native: false })
+    expect(Sentry.metrics.count).toHaveBeenCalledExactlyOnceWith('load.no_frame', 1, { attributes: ATTRIBUTES })
+  })
+
+  it.each([
+    ['no DSN', { env: { PROD: true } }],
+    ['a development build', { env: { ...DSN_ENV, PROD: false } }],
+    ['plain http', { win: visitor({ location: { protocol: 'http:', hostname: 'app.warpcad.com' } }) }],
+    ['this machine', { win: visitor({ location: { protocol: 'https:', hostname: 'localhost' } }) }],
+    ['an automated browser', { win: visitor({ navigator: { webdriver: true } }) }],
+    ['Do Not Track', { win: visitor({ navigator: { doNotTrack: '1' } }) }],
+    ['Global Privacy Control', { win: visitor({ navigator: { globalPrivacyControl: true } }) }],
+    ['the native shell', { native: true }],
+  ])('sends nothing with %s', async (_name, options) => {
+    expect(await send(options)).toBe(false)
+    expect(Sentry.metrics.distribution).not.toHaveBeenCalled()
+    expect(Sentry.metrics.count).not.toHaveBeenCalled()
+  })
+
+  it('sends nothing for a spoiled load, and never rejects', async () => {
+    initErrorReporting({ app: {}, env: DSN_ENV, target: new EventTarget() })
+    expect(await sendLoadMetrics(Promise.resolve(null), { env: ENV, win: visitor(), native: false })).toBe(false)
+    expect(await sendLoadMetrics(Promise.reject(new Error('recorder broke')), { env: ENV, win: visitor(), native: false })).toBe(false)
+    expect(Sentry.metrics.distribution).not.toHaveBeenCalled()
+  })
+
+  it('passes beforeSendMetric to Sentry.init', async () => {
+    initErrorReporting({ app: {}, env: DSN_ENV, target: new EventTarget() })
+    await errorReportingReady()
+    expect(/** @type {any} */ (vi.mocked(Sentry.init).mock.calls[0][0]).beforeSendMetric).toBe(scrubMetric)
+  })
+})
+
+describe('scrubMetric (TODO/perf-007)', () => {
+  const sdk = { 'sentry.release': 'abc', 'sentry.environment': 'production', 'sentry.sdk.name': 'sentry.javascript.vue', 'sentry.sdk.version': '11.11.0' }
+
+  it('drops a metric the table does not name', () => {
+    expect(scrubMetric({ name: 'project.bodies', value: 3, attributes: {} })).toBeNull()
+    expect(scrubMetric(null)).toBeNull()
+  })
+
+  it('keeps the listed attributes and the SDK ones, and removes every other', () => {
+    const metric = { name: 'load.frame', value: 5, attributes: { ...sdk, visit: 'repeat', form: 'tablet', 'user.id': 'u1', project: 'Bracket', network: 'Bob’s wifi' } }
+    expect(scrubMetric(metric)?.attributes).toEqual({ ...sdk, visit: 'repeat', form: 'tablet' })
+    expect(metric.attributes.project).toBe('Bracket') // the input is not mutated
+  })
+})
+
+describe('guard: shared Sentry attributes bypass beforeSendMetric (TODO/perf-007)', () => {
+  it('no source file calls setAttribute or setAttributes on Sentry', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs')
+    const offenders = readdirSync(new URL('../', import.meta.url), { recursive: true, encoding: 'utf8' })
+      .filter((file) => /\.(js|vue)$/.test(file) && !file.endsWith('.spec.js'))
+      .filter((file) => {
+        const source = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8')
+        if (!source.includes('@sentry/')) return false
+        return /(?:Sentry|sdk|getCurrentScope\(\)|getGlobalScope\(\)|getIsolationScope\(\)|scope)\s*\??\.\s*setAttributes?\s*\(/.test(source)
+      })
     expect(offenders).toEqual([])
   })
 })

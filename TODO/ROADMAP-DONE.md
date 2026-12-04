@@ -1021,6 +1021,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `ui-165` | Hinges in the Library and Inspector: a collapsible **Hinges** section with **Hinge** and **Clevis pivot** rows, each with a **Pin** choice before the drag; every field in the Inspector under group headings, the readouts, History's `Clevis pivot 1 · M5 · split washer`; Union and Intersect take a group's part first whichever was picked first; `docs/hinges.md`, `e2e/hinges.e2e.js` | Feature (split from core-095) | `core-095` | 1, 2, 3, 4, 5, 6, 7, 10, 11 |
 | ✅ `docs-042` | Four drifted docs stills re-recorded (plus the light twin of one): all intended changes. [`done/docs-042`](done/docs-042-four-docs-stills-drifted-from-the-app.md); filed `docs-043` | Finding | `core-098` | none |
 | ✅ `docs-043` | Docs stills are held to a pixel count and a stricter per-pixel threshold; about 260 stale pictures re-recorded. [`done/docs-043`](done/docs-043-stale-docs-stills-pass-under-the-tolerance.md); filed `ui-167`, `ui-168`. | Finding | `docs-042` | none |
+| ✅ `perf-007` | Load stages recorded as `warpcad:load:*` User Timing entries and sent from the hosted web app as Sentry metrics. [`done/perf-007`](done/perf-007-load-time-statistics-from-real-visits.md) | Feature | none | 1 |
 
 ---
 ---
@@ -1664,5 +1665,6 @@ convention going forward.
 | `core-106` | 2026-12-03 21:47 | ~17m (Sonnet with an Opus implementer, the TODO's tier; scenario 11 driven with a baseless clevis at ±180°; first unit run red on one gear-export timeout at load ~60, filed `testing-052`; pair firefox-phone + chromium-tablet green) |
 | `docs-042` | 2026-12-03 22:14 | ~10m (Sonnet; eight PNG baselines re-recorded; `docs:screenshots` 330 passed; filed `docs-043`) |
 | `docs-043` | 2026-12-03 23:30 | ~1h06m (Sonnet; stills recorded repeatedly to separate noise from drift; two docs-run passes at the final tolerance; filed `ui-167`, `ui-168`) |
+| `perf-007` | 2026-12-04 00:02 | ~23m (Sonnet; includes one browser fix for a late paint entry and a 7-run load benchmark; pair firefox-laptop + webkit-phone green; filed Q172, W7) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

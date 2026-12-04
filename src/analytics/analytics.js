@@ -14,19 +14,12 @@
  *
  * @module analytics/analytics
  */
+import { isMeasurableVisit } from '../core/visitGates.js'
 
 /** Where Google serves `gtag.js`; the build allows exactly this host in `script-src`. */
 export const GTAG_SRC = 'https://www.googletagmanager.com/gtag/js'
 
 const ID_PATTERN = /^G-[A-Z0-9]{4,20}$/
-
-/**
- * @param {string} hostname
- * @returns {boolean} Whether the host is this machine, not a visitor.
- */
-function isLocalHost(hostname) {
-  return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]' || hostname.endsWith('.localhost')
-}
 
 /**
  * Starts page-view measurement. Sends one `page_view` and nothing else.
@@ -45,11 +38,8 @@ export function initAnalytics({
   doc = globalThis.document,
 } = {}) {
   const measurementId = typeof id === 'string' ? id.trim() : ''
-  if (!ID_PATTERN.test(measurementId) || !prod || !win || !doc) return false
-  const { protocol, hostname, origin, pathname } = win.location
-  if (protocol !== 'https:' || isLocalHost(hostname)) return false
-  const nav = win.navigator ?? {}
-  if (nav.webdriver === true || nav.doNotTrack === '1' || nav.globalPrivacyControl === true) return false
+  if (!ID_PATTERN.test(measurementId) || !doc || !isMeasurableVisit({ prod, win })) return false
+  const { origin, pathname } = win.location
 
   // Origin and path only. Taken once, here, so a later hash change cannot leak into the hit.
   const page = { page_location: `${origin}${pathname}`, page_path: pathname }

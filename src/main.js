@@ -7,9 +7,15 @@ import './styles/skins/index.css'
 import AppView from './views/AppView.vue'
 import { startPwa } from './pwa.js'
 import { useTheme } from './composables/useTheme.js'
-import { initErrorReporting } from './core/errorReporting.js'
 import { afterFirstFrame } from './firstFrame.js'
 import { initAnalytics } from './analytics/analytics.js'
+import { initErrorReporting, sendLoadMetrics } from './core/errorReporting.js'
+import { startLoadTimings } from './loadTimings.js'
+import { isNativeShell, probeShell } from './native/shell.js'
+
+// `TODO/perf-007`: first, so `load.boot` is the first thing the app does once its modules have run,
+// and so first-or-repeat visit is read before `startPwa` can register a worker.
+const loadTimings = startLoadTimings()
 
 // AppView is the app's actual root view — no router, one screen (CLAUDE.md's
 // Architecture rule). `build-001`'s App.vue placeholder is gone: render-001 is
@@ -25,6 +31,9 @@ app.use(pinia)
 // `TODO/ui-113`: the one module that decides the theme starts before the first mount paints.
 useTheme()
 app.mount('#app')
+loadTimings.mounted()
+// `TODO/perf-007`: waits for the SDK that `initErrorReporting` fetches; moves no download earlier.
+sendLoadMetrics(loadTimings.report, { native: isNativeShell(probeShell()) })
 
 // `TODO/build-005`: register the service worker (production build only) and look for new builds.
 startPwa(pinia)

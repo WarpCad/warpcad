@@ -15,11 +15,11 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 150 now (Q16-Q171; Q94-Q171 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 151 now (Q16-Q172; Q94-Q172 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 23 | 75 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 7 | 48 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 12 + 8 | ~53 + 28 + 18 min | Gate 1 follow-ups, file types, Live MCP |
-| [6](#6-start-now-check-later) | Start now, check later | 6 | a few minutes, days apart | closes rows |
+| [6](#6-start-now-check-later) | Start now, check later | 7 | a few minutes, days apart | closes rows |
 | [7](#7-at-the-printer-or-bench) | At the printer or bench | 18 | print time | closes rows |
 | [8](#8-older-device-feel-checks) | Older device feel checks | closed (Q1) | none | — |
 | [9](#9-parked--not-asked) | Parked | 19 | none until reopened | — |
@@ -85,6 +85,22 @@ All five answered 2026-11-17 (see **Answered**). New ones go here.
 The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in 7 groups (`### Q-group:`), each with the recommendation first. Each group offers **Accept all recommendations**.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q172 · Load times are sent with no consent banner (perf-007). Keep it?
+
+**Question:** The hosted app now sends load timings to Sentry with no consent banner, as page views are sent. Assumed yes; keep it?
+
+**Background:** No project data, address or visitor ID is sent. Do Not Track and Global Privacy Control stop it, and `docs/privacy.md` lists every field. Nothing is sent until a deploy with a Sentry address.
+
+**Options:**
+- **Keep it (Recommended): same rule as page views.**
+- **Ask first: add a consent control, and send nothing until it is accepted.**
+- **Explain more**
+- **Defer:** it stays as built.
+
+**If deferred:** it stays as built.
+
+**Answer:** question
 
 #### Q171 · Keep the much stricter docs-screenshot check (docs-043)?
 
@@ -3191,6 +3207,16 @@ date, and asks for the check when it falls due.
 **Pass if:** The choice is remembered, or the app asks again cleanly. Fail on a broken state.
 
 **Answer:** validation
+
+#### W7 · Load times arrive in Sentry after a deploy
+
+`perf-007` #1 · Mac · 3 min · filed 2026-12-03 · **waits on:** the next deploy to Pages
+
+**Steps:** After the next deploy, open `https://app.warpcad.com/` in a normal browser window with Do Not Track off, wait ten seconds, then tell the agent. The agent reads the metrics with its Sentry tools.
+
+**Pass if:** `load.frame` arrives with a release and a `visit`, and no attribute outside `docs/privacy.md`'s list.
+
+**Answer:** action
 
 ---
 

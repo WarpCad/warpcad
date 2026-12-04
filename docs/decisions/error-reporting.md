@@ -236,6 +236,12 @@ Trade-off, stated plainly:
 - **Gained**: with a DSN the cold load no longer fetches the 144 kB chunk before the app is usable.
   Measured on a dummy-DSN build (`bench/results/2026-11-19-perf-006.md`).
 
+## Load-time metrics (`TODO/perf-007`)
+
+The same SDK and the same file also send load timings as metrics: `load-statistics.md`. Tracing stays
+off. Metrics have their own scrubber, `scrubMetric`, which allows only the listed names and attributes.
+A metric carries the SDK's trace id, so timings and a crash report from one page load may share it.
+
 ## Operator steps
 
 1. Create a Sentry project (platform: Vue / browser) and copy its DSN.

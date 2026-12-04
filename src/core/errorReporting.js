@@ -1,15 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * The one place the Sentry SDK is called (`TODO/build-004`, `docs/decisions/error-reporting.md`).
+ * The one place the Sentry SDK is called (`TODO/build-004`, `docs/decisions/error-reporting.md`),
+ * for error reports and for load-time metrics (`TODO/perf-007`, `docs/decisions/load-statistics.md`).
  *
  * Inert without `VITE_SENTRY_DSN`. The privacy rules live in {@link scrubEvent} and
  * {@link scrubBreadcrumb} only, not at call sites: no request bodies, no extras, no key-shaped
  * strings (the Anthropic key and GitHub token in `src/storage/tokenStorage.js`), no URL hash
- * fragments (`#/gist/<id>`) and no gist id in an API or raw URL, no replay, no tracing.
+ * fragments (`#/gist/<id>`) and no gist id in an API or raw URL, no replay, no tracing. A metric's
+ * rules live in {@link scrubMetric}. Never call `Sentry.setAttribute` or `setAttributes`: shared
+ * attributes are merged into a metric after `beforeSendMetric`, so the scrubber would not see them.
  *
  * @module core/errorReporting
  */
+import { LOAD_ATTRIBUTES, LOAD_STAGES, NO_FRAME_METRIC } from './loadMetrics.js'
 import { UserFacingError } from './userError.js'
+import { isMeasurableVisit } from './visitGates.js'
 
 /** Key shapes the app stores: Anthropic `sk-ant-…`, GitHub `ghp_…` and `github_pat_…` tokens. */
 const KEY_PATTERN = /sk-ant-[A-Za-z0-9_-]{8,}|\bgh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}/
@@ -190,11 +195,38 @@ export function scrubEvent(event, hint) {
   return out
 }
 
+/** The metric names {@link scrubMetric} lets through. */
+const METRIC_NAMES = new Set([...LOAD_STAGES, NO_FRAME_METRIC])
+/** Attributes the SDK adds to every metric; they say which build and SDK sent it. */
+const SDK_ATTRIBUTES = new Set(['sentry.release', 'sentry.environment', 'sentry.sdk.name', 'sentry.sdk.version'])
+
+/**
+ * The scrubber for every outgoing metric (`beforeSendMetric`). Drops a metric that is not a listed
+ * load metric, and removes every attribute that is neither the SDK's own nor a listed attribute
+ * carrying one of its listed words. Never mutates its input.
+ *
+ * @param {Record<string, any> | null | undefined} metric
+ * @returns {Record<string, any> | null}
+ */
+export function scrubMetric(metric) {
+  if (metric === null || typeof metric !== 'object' || !METRIC_NAMES.has(metric.name)) return null
+  const listed = /** @type {Record<string, readonly string[]>} */ (LOAD_ATTRIBUTES)
+  const attributes = Object.fromEntries(
+    Object.entries(metric.attributes ?? {}).filter(
+      ([name, value]) => SDK_ATTRIBUTES.has(name) || (Object.hasOwn(listed, name) && listed[name].includes(/** @type {string} */ (value))),
+    ),
+  )
+  return { ...metric, attributes }
+}
+
 /** Errors kept while the SDK is still being fetched; the oldest is dropped past this. */
 export const MAX_BUFFERED = 20
 
 /** @type {Promise<boolean>} */
 let ready = Promise.resolve(false)
+
+/** The SDK once it has initialised. @type {typeof import('@sentry/vue') | null} */
+let sdk = null
 
 /**
  * Resolves once the SDK started by {@link initErrorReporting} has initialised (`true`) or failed
@@ -204,6 +236,37 @@ let ready = Promise.resolve(false)
  */
 export function errorReportingReady() {
   return ready
+}
+
+/**
+ * Sends one load's timings as Sentry metrics, once the SDK has started. Call after
+ * {@link initErrorReporting}; it fetches nothing itself, so the SDK still waits for the first frame.
+ *
+ * Sends nothing without a DSN, outside a measurable visit ({@link isMeasurableVisit}: production,
+ * `https:`, not this machine, not automated, no Do Not Track or Global Privacy Control), or in the
+ * native shell, whose App Store privacy label declares crash data only.
+ *
+ * @param {Promise<import('./loadMetrics.js').LoadReport | null>} report from `startLoadTimings`
+ * @param {object} options
+ * @param {boolean} options.native whether the page runs in the native shell
+ * @param {Record<string, any>} [options.env] `import.meta.env`; injected in tests.
+ * @param {any} [options.win] `window`; injected in tests.
+ * @returns {Promise<boolean>} Whether anything was handed to the SDK. Never rejects.
+ */
+export async function sendLoadMetrics(report, { native, env = import.meta.env, win = globalThis.window }) {
+  try {
+    const dsn = typeof env.VITE_SENTRY_DSN === 'string' ? env.VITE_SENTRY_DSN.trim() : ''
+    if (dsn === '' || native || !isMeasurableVisit({ prod: Boolean(env.PROD), win })) return false
+    const [started, load] = await Promise.all([ready, report])
+    if (!started || !sdk || !load) return false
+    const { attributes } = load
+    for (const { name, value } of load.stages) sdk.metrics.distribution(name, value, { unit: 'millisecond', attributes })
+    if (load.noFrame) sdk.metrics.count(NO_FRAME_METRIC, 1, { attributes })
+    return true
+  } catch {
+    // A statistic is never worth an error of its own.
+    return false
+  }
 }
 
 /**
@@ -274,7 +337,9 @@ export function initErrorReporting({ app, env = import.meta.env, target = global
         ],
         beforeSend: /** @type {any} */ (scrubEvent),
         beforeBreadcrumb: /** @type {any} */ (scrubBreadcrumb),
+        beforeSendMetric: /** @type {any} */ (scrubMetric),
       })
+      sdk = Sentry
       loaded = true
       for (const error of buffer) Sentry.captureException(error)
       return true

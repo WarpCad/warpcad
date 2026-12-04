@@ -1,7 +1,7 @@
 # Privacy: what the hosted app measures
 
-WarpCad keeps your projects in your own browser (or in the files you save). This page covers the
-one thing the **hosted** app can report about you, and how to switch it off.
+WarpCad keeps your projects in your own browser (or in the files you save). This page covers what the
+**hosted** app can report: page views and load times, and how to switch them off.
 
 ## Page views, through Google Analytics
 
@@ -29,6 +29,25 @@ Google Analytics. A copy you build or run yourself has no ID and sends nothing.
 - **Nothing is sent from your own machine.** `npm run dev`, a local preview, `localhost`, a page
   served over plain `http`, and automated test browsers all skip it.
 
+## Load times
+
+When the hosted app was built with a Sentry address, each visit sends how long it took to load, so a
+change that makes WarpCad slower gets noticed. A copy you build or run yourself has no address and
+sends nothing. The iPhone and iPad app sends no load times.
+
+| What is sent | What is never sent |
+|---|---|
+| Up to six times in milliseconds: the server's first reply, the first text or picture on screen, the app's code starting, the app appearing, the first drawing of the 3D view, and that drawing reaching the screen. If the 3D view never draws, a count of one instead. | Your projects, their names or their parts; anything you type; your Assistant API key; any web address; a name, an account or a visitor ID |
+| With each: whether it was a first or repeat visit, how the page was opened (a new visit, a reload, back or forward, loaded ahead), whether the window was phone, tablet or laptop width, whether the app is installed, the connection speed your browser reports (such as `4g`), and the app's version | Cookies, or anything stored in your browser |
+
+- **These words are all there is.** The app removes any measurement or label that is not on this list
+  before it leaves. Sentry's own label for its library and the environment name (`production`) go with
+  each, and Sentry works out the browser's name from the request.
+- **Load times and a crash report from the same visit may share a random ID**, so the two can be
+  matched to each other. The ID is new on each load and names nobody.
+- **A load in a background tab is not sent**, because its times would be wrong.
+- **Nothing is sent from your own machine**, a page served over plain `http`, or an automated browser.
+
 ## Crash reports, in the iPhone and iPad app
 
 The app you install from the App Store sends a **crash report** to Sentry when something in its
@@ -51,13 +70,12 @@ scroll to **App Privacy** and tap **See Details**. It lists **Diagnostics: Crash
 
 ## Opting out
 
-Any one of these stops the page view being sent:
-
-1. Turn on **Do Not Track** or **Global Privacy Control** in your browser. The app checks both and
-   sends nothing.
-2. Install Google's opt-out extension, [Google Analytics Opt-out Browser Add-on](https://tools.google.com/dlpage/gaoptout), or any content
-   blocker that blocks `googletagmanager.com`.
-3. Use a private window and clear site data when you close it.
+- Turn on **Do Not Track** or **Global Privacy Control** in your browser. The app checks both, and
+  sends no page view and no load times. Crash reports are separate and do not depend on it.
+- To stop only page views, install Google's opt-out extension, [Google Analytics Opt-out Browser Add-on](https://tools.google.com/dlpage/gaoptout), or use a content blocker that blocks `googletagmanager.com`.
+- To stop load times (and web crash reports), use a content blocker that blocks `sentry.io`.
+- A private window with site data cleared when you close it stops your visits being linked by the
+  analytics cookie.
 
 ## Try it: check what a visit sends
 
@@ -66,5 +84,11 @@ Any one of these stops the page view being sent:
 3. Click the request to `google-analytics.com`. Its **Payload** shows the page address (`dl`)
    with no `#` part, next to `en=page_view`. If you turned on Do
    Not Track first, no request appears.
+4. To see the load times, open the **Console** tab and type
+   `performance.getEntriesByType('mark').map((m) => [m.name, Math.round(m.startTime)])`, then press
+   Enter. Entries such as `warpcad:load:frame` are the stages, in milliseconds. A copy you run
+   yourself records them too, and the **Performance** tab shows them in a recording of a reload.
+5. On the hosted app, filter the **Network** tab for `envelope`. The request to `sentry.io` carries
+   the load times. With Do Not Track on, no load times are sent (a crash report still can be).
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

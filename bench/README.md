@@ -57,6 +57,26 @@ CPU throttling (CDP `Emulation.setCPUThrottlingRate`) stands in for a phone. It 
 Chromium-only; whether a feature *works* on the other engines is the e2e matrix's job,
 which is a different question from how fast it is.
 
+## Load times from real visits
+
+The hosted app sends its own load stages to Sentry as metrics (`docs/decisions/load-statistics.md`).
+`load.frame` is the same moment as `bundle-load.mjs`'s **frame**, so field and lab compare there.
+`load.shown` is not that bench's **usable**, which also needs the Library's Cube.
+
+To read them, in the Sentry project:
+
+1. Open **Explore → Metrics** and choose `load.frame`.
+2. Show **p50**, **p75** and **p95**, and the **count** beside them.
+3. Group by `sentry.release` to compare releases, and by `visit` (`first` or `repeat`). `form` splits
+   phone, tablet and laptop widths. `load.no_frame` counts loads that never drew.
+
+These steps were written before any real load had arrived; correct them against the first data.
+
+- Always show the number of loads beside a percentile. Under about 50 loads, quote the median only: the
+  audience is small.
+- People who leave before the SDK arrives are not counted, so the slowest loads are under-counted.
+- Compare first visits with first visits. Mixing in repeats hides changes.
+
 ## Caveats worth repeating
 
 - **Headless, software-rasterised Chromium.** Every number here is CPU-bound

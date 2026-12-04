@@ -59,6 +59,15 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### perf-007 — Load times from real visits (2026-12-03)
+
+Marks, ordering and sending nothing from a test browser are covered by `e2e/load-timings.e2e.js`; what the SDK puts
+on the wire by `src/core/loadMetrics.wire.spec.js`. Real metrics need a deploy.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | After the next deploy, `load.frame` arrives in Sentry with a release and a `visit`, and nothing outside the list | Owner | → `TODO/OWNER.md` W7. |
+
 ### core-098 — Hinge between two selected bodies (2026-12-03 03:58)
 
 Driven in the built app: laptop (a wrong edge refused by name, clevis and butt hinges placed, the hinge's bolt and

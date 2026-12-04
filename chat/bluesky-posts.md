@@ -4240,3 +4240,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** 1% of a 1440x900 still = 12,960 px → arithmetic on the old ratio (MAX_DIFF_PIXEL_RATIO 0.01 in e2e/docs/support.js, staged diff); new limit 50 px at threshold 0.05 → staged diff, e2e/docs/support.js; a new button passed the old check → TODO/done/docs-043 "Problem" and "What shipped"; 263 PNG stills re-recorded → staged diff, 263 PNG files under docs/screenshots/; docs:screenshots passed twice in a row at the final tolerance → TODO/done/docs-043 "Testing" (recorded by the docs-043 session, not re-run for this commit)
 **To Add:** none
+
+## 2026-12-04T00:03:20Z — Page-load timings recorded in stages and sent to Sentry as metrics (TODO/perf-007)
+
+**Post:** WarpCad now times each page load in stages: first byte, first paint, and the 3D view's first frame, shown in DevTools as warpcad:load:*. The hosted build will send them to Sentry once deployed, using a fixed list of names and attributes. Built with Claude Code, reviewed by me. #CAD #WebGL
+**Links:** none
+**Hashtags:** #CAD #WebGL
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** stages first byte, first paint, first frame → LOAD_STAGES in src/core/loadMetrics.js (staged diff); warpcad:load:* entries in DevTools → LOAD_MARK_PREFIX in src/loadTimings.js (staged diff), e2e/load-timings.e2e.js 9/9 on all nine projects this session; fixed list of names and attributes → src/core/loadMetrics.js and scrubMetric in src/core/errorReporting.js (staged diff); not yet deployed → TODO/done/perf-007 "What shipped" ("No deploy has happened")
+**To Add:** none
