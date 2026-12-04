@@ -6251,3 +6251,16 @@ Releases up to v1.29.0 send no browser word. The unit suite passes, and the load
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** first real loads reached Sentry with no browser name → TODO/VERIFY.md perf-007 #1 row and TODO/OWNER.md W7 (staged diff); SDK is told not to read the browser with user info off → `infer_user_agent` in node_modules/@sentry/core 11.11.0 metrics/envelope.js, read this session, and docs/decisions/load-statistics.md (staged diff); turning user info on would let Sentry infer IP → docs/decisions/load-statistics.md (staged diff); every iPhone or iPad browser is WebKit → comment on `browserEngine` in src/core/loadMetrics.js (staged diff); releases up to v1.29.0 send no word → bench/README.md (staged diff); unit suite 11525 passed, 0 failed → this session's run; load-timings.e2e.js 18 of 18 on all nine projects → this session's run
 **To Add:** none
+
+## 2026-12-04T21:30:26Z — Install fix: Storybook aligned, dependencies pinned
+
+**Post:** A fresh npm install of WarpCad stopped with an ERESOLVE error. Storybook 11.0.0 was pinned, while its Vite plugin needs Storybook 11.0.2. The fix moves Storybook to 11.0.2, pins the dependencies to exact versions so later installs resolve the same way, and regenerates the lockfile.
+
+Two upgrades stay held. TypeScript 7.0.2 breaks npm run typecheck, because vue-tsc can no longer load its compiler module, so TypeScript stays at 6.0.3. Playwright 1.65 cancels intercepted file choosers in Firefox, which left the app's Open tests loading nothing, so Playwright stays at 1.64.1. Both holds are listed in .ncurc.cjs.
+
+Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #CAD #OpenSource #WebDev
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** npm install ERESOLVE, storybook 11.0.0 against a plugin needing storybook ^11.0.2 → error pasted by the user this session; storybook 11.0.2 and exact pins → package.json diff (staged); npm install regenerated the lockfile → package-lock.json diff (staged); TypeScript 7.0.2 breaks typecheck, vue-tsc cannot load typescript/lib/tsc → .ncurc.cjs comments and this session's typecheck run; Playwright 1.65 cancels Firefox file choosers, every Open spec loads nothing → TROUBLESHOOTING.md 2026-12-04 entry (staged); unit suite 11525 passed, 0 failed → this session's run
+**To Add:** none

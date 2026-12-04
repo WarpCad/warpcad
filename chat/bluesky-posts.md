@@ -4276,3 +4276,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** each timing carries a browser word → `browser` attribute from `browserEngine` in src/loadTimings.js (staged diff); the word is one of chromium, firefox, webkit, unknown → `LOAD_ATTRIBUTES.browser` in src/core/loadMetrics.js (staged diff); the user agent string is not sent → "never the user agent itself" test in src/loadTimings.spec.js and the wire spec in src/core/loadMetrics.wire.spec.js (staged diff)
 **To Add:** none
+
+## 2026-12-04T21:30:26Z — Install fix: Storybook aligned, dependencies pinned
+
+**Post:** A fresh npm install of WarpCad failed with ERESOLVE: Storybook 11.0.0 was pinned, but its Vite plugin needs 11.0.2. Storybook is now 11.0.2, the lockfile is regenerated, and TypeScript and Playwright stay on versions that work. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** npm install ERESOLVE, storybook 11.0.0 against a plugin needing storybook ^11.0.2 → error pasted by the user this session; storybook 11.0.2 and @storybook/vue3-vite 11.0.2 → package.json diff (staged); TypeScript and Playwright held → .ncurc.cjs reject list and its comments (staged); lockfile regenerated → package-lock.json diff (staged); typecheck passes → this session's run; unit suite 11525 passed, 0 failed → this session's run
+**To Add:** none

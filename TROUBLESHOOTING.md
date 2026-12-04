@@ -601,3 +601,18 @@ a rule on measured counts, check that every lookup follows merged corners.
 
 **Fix / Prevention:** run the named test alone and read `uptime` before looking for a code cause. The lasting fix, an
 explicit timeout, is `TODO/testing-052`.
+
+---
+
+### 2026-12-04 — Playwright 1.65 cancels an intercepted file chooser in Firefox: every Open spec loads nothing
+
+**What happened:** after `@playwright/test` moved to 1.65, Firefox specs that open a file through `waitForEvent('filechooser')`
+left the scene empty (`data-body-count="0"`, no Opened status). Chromium and WebKit passed.
+
+**Why it happened:** under 1.65 (Firefox 159) the input gets a trusted `cancel` before `setFiles` delivers `change`.
+`openWithInput` (`src/storage/fileSystem.js`) rightly treats `cancel` as a dismissed dialog, removes the input and
+resolves "cancelled", so the files land on a settled promise. A bare page shows the same order; 1.64.1 fires only `change`.
+Upstream: microsoft/playwright #43994 and #44067.
+
+**Fix / Prevention:** `@playwright/test` is pinned to exactly `1.64.1`. Before raising it, check that a bare-page
+`<input type=file>` gets no `cancel` in Firefox. Don't change the app's `cancel` handling for this.
