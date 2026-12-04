@@ -139,6 +139,15 @@ describe('startLoadTimings (TODO/perf-007)', () => {
     expect(await load(browser({ entries: { 'visibility-state': [{ name: 'hidden' }, { name: 'visible' }] } })).report).toBeNull()
   })
 
+  it('names the browser engine in one word, never the user agent itself (TODO/perf-008)', async () => {
+    const userAgent = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:142.0) Gecko/20100101 Firefox/142.0'
+    const b = browser()
+    b.win.navigator = { ...b.win.navigator, userAgent }
+    const report = await load(b).report
+    expect(report?.attributes.browser).toBe('firefox')
+    expect(JSON.stringify(report)).not.toContain('Mozilla')
+  })
+
   it('reads first or repeat visit at the start, before a service worker can take over', async () => {
     const b = browser()
     const timings = load(b)
@@ -149,7 +158,7 @@ describe('startLoadTimings (TODO/perf-007)', () => {
   })
 
   it('describes the load with fixed words', async () => {
-    expect((await load(browser()).report)?.attributes).toEqual({ visit: 'first', nav: 'navigate', form: 'laptop', installed: 'no', network: '4g' })
+    expect((await load(browser()).report)?.attributes).toEqual({ visit: 'first', nav: 'navigate', form: 'laptop', installed: 'no', network: '4g', browser: 'unknown' })
     for (const [width, form] of [[390, 'phone'], [640, 'phone'], [641, 'tablet'], [1099, 'tablet'], [1100, 'laptop']]) {
       expect((await load(browser({ win: { innerWidth: width } })).report)?.attributes.form).toBe(form)
     }

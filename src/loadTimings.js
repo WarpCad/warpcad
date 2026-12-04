@@ -7,7 +7,7 @@
  *
  * @module loadTimings
  */
-import { LOAD_ATTRIBUTES, LOAD_STAGES, NO_FRAME_METRIC } from './core/loadMetrics.js'
+import { LOAD_ATTRIBUTES, LOAD_STAGES, NO_FRAME_METRIC, browserEngine } from './core/loadMetrics.js'
 import { FIRST_FRAME_TIMEOUT_MS } from './firstFrame.js'
 
 /** The prefix of every User Timing mark. */
@@ -43,6 +43,7 @@ function describeLoad(win, navigation) {
     form: width <= PHONE_MAX_PX ? 'phone' : width <= TABLET_MAX_PX ? 'tablet' : 'laptop',
     installed: installed ? 'yes' : 'no',
     network: LOAD_ATTRIBUTES.network.includes(effective) ? effective : 'unknown',
+    browser: browserEngine(nav.userAgent),
   }
 }
 

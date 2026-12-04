@@ -1024,6 +1024,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `perf-007` | Load stages recorded as `warpcad:load:*` User Timing entries and sent from the hosted web app as Sentry metrics. [`done/perf-007`](done/perf-007-load-time-statistics-from-real-visits.md) | Feature | none | 1 |
 | ✅ `ui-167` | An open design-intent toggle in History shows the accent colour again, through a new `expanded` state on `IconButton`. [`done/ui-167`](done/ui-167-open-intent-toggle-lost-its-highlight.md) | Finding | none | none (8 step 5 re-driven, History part) |
 | ✅ `ui-168` | The camera stays still until a drag is decided, so a box-select or a wobbly click no longer turns the view; an orbit or pan catches up from the press point. [`done/ui-168`](done/ui-168-box-select-nudges-the-camera.md) | Finding | none | 7 |
+| ✅ `perf-008` | Each load time now carries a `browser` word (`chromium`, `firefox`, `webkit`, `unknown`) worked out in the page; the privacy page no longer says Sentry works it out. [`done/perf-008`](done/perf-008-load-times-by-browser-engine.md) | Finding | `perf-007` | none |
 
 ---
 ---
@@ -1670,5 +1671,6 @@ convention going forward.
 | `perf-007` | 2026-12-04 00:02 | ~23m (Sonnet; includes one browser fix for a late paint entry and a 7-run load benchmark; pair firefox-laptop + webkit-phone green; filed Q172, W7) |
 | `ui-167` | 2026-12-04 02:00 | ~25m (Opus session with a Sonnet implementer, the TODO's tier; four stills re-recorded; first unit run red on the gear-export timeout already filed as `testing-052`, green on retry; design-intent spec 45 of 45 on all nine projects; pairs chromium-phone + webkit-tablet and chromium-tablet + webkit-laptop green) |
 | `ui-168` | 2026-12-04 02:27 | ~24m (Opus session with a Sonnet implementer, the TODO's tier; new `box-select-camera.e2e.js`; four stills and one movie pair re-recorded; scenario 7 driven by touch; pair chromium-laptop + firefox-phone green) |
+| `perf-008` | 2026-12-04 03:03 | ~9m (Sonnet; filed from the first real load data and the owner's choice; W7 closed, W8 filed; pair webkit-phone + firefox-tablet green) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

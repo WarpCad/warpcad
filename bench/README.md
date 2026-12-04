@@ -66,11 +66,15 @@ The hosted app sends its own load stages to Sentry as metrics (`docs/decisions/l
 To read them, in the Sentry project:
 
 1. Open **Explore → Metrics** and choose `load.frame`.
-2. Show **p50**, **p75** and **p95**, and the **count** beside them.
-3. Group by `sentry.release` to compare releases, and by `visit` (`first` or `repeat`). `form` splits
-   phone, tablet and laptop widths. `load.no_frame` counts loads that never drew.
+2. Show **p50**, **p75** and **p95**, and the **count** beside them. Change a **sum** if one is
+   shown: adding up load times means nothing.
+3. Group by `release` (the built commit's SHA) to compare releases, and by `visit` (`first` or
+   `repeat`). `form` splits phone, tablet and laptop widths, and `browser` splits the engines
+   (`chromium`, `firefox`, `webkit`; releases up to v1.29.0 send none). Sentry adds no browser name of
+   its own. `load.no_frame` counts loads that never drew.
 
-These steps were written before any real load had arrived; correct them against the first data.
+The first real loads arrived on 2026-12-04, from v1.29.0. Neither the Issues pages nor the release's
+own page shows them.
 
 - Always show the number of loads beside a percentile. Under about 50 loads, quote the median only: the
   audience is small.

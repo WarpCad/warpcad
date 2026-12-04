@@ -3208,13 +3208,13 @@ date, and asks for the check when it falls due.
 
 **Answer:** validation
 
-#### W7 · Load times arrive in Sentry after a deploy
+#### W8 · The browser word arrives in Sentry after a release
 
-`perf-007` #1 · Mac · 3 min · filed 2026-12-03 · **waits on:** the next deploy to Pages
+`perf-008` #1 · Mac · 3 min · filed 2026-12-03 · **waits on:** the next release that includes `perf-008`
 
-**Steps:** After the next deploy, open `https://app.warpcad.com/` in a normal browser window with Do Not Track off, wait ten seconds, then tell the agent. The agent reads the metrics with its Sentry tools.
+**Steps:** After that release, open `https://app.warpcad.com/` in a normal browser window with Do Not Track off, reload once, wait ten seconds, then tell the agent. The agent reads the metrics with its Sentry tools.
 
-**Pass if:** `load.frame` arrives with a release and a `visit`, and no attribute outside `docs/privacy.md`'s list.
+**Pass if:** `load.frame` from the new release carries `browser` with the engine you used.
 
 **Answer:** action
 
@@ -3418,6 +3418,7 @@ Reopen any of these by telling an agent "unpark Z<n>".
 
 One line per answered item, newest first: `YYYY-MM-DD · <code> · <answer> · <where it was recorded>`.
 
+- 2026-12-03 · W7 · Passed: three loads from v1.29.0 arrived with a release and a `visit`, and no label of ours outside `docs/privacy.md`; the SDK also adds a sequence counter, now listed there. The browser name Sentry was said to add did not arrive · `VERIFY.md` perf-007 #1; `done/perf-008`
 - 2026-12-03 · Q168 · Not asked: overtaken, `core-103` was run by id and the crests are round · `done/core-103`; see Q170
 - 2026-12-03 · Q166 · Not asked: overtaken, `core-100` was run by id · `done/core-100`; see Q168
 - 2026-11-28 · Q139 · Build the bevel hub features (`core-087` run by id) · `core-087` done; see Q149

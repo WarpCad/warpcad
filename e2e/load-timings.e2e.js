@@ -43,4 +43,13 @@ test.describe('load timings', () => {
     }
     expect(reports).toEqual([])
   })
+
+  test('names this engine in one word from its real user agent (TODO/perf-008)', async ({ page, browserName }) => {
+    await page.goto('/')
+    const named = await page.evaluate(async () => {
+      const { browserEngine } = await /** @type {any} */ (window).__e2eImport('/src/core/loadMetrics.js')
+      return browserEngine(navigator.userAgent)
+    })
+    expect(named).toBe(browserName)
+  })
 })

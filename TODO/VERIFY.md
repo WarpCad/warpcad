@@ -59,6 +59,15 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### perf-008 — Load times say which browser engine (2026-12-03)
+
+The word is checked against all three real engines by `e2e/load-timings.e2e.js` and on the wire by the wire spec.
+Arrival needs a release.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | After the next release, `load.frame` in Sentry carries `browser` | Owner | → `TODO/OWNER.md` W8. |
+
 ### perf-007 — Load times from real visits (2026-12-03)
 
 Marks, ordering and sending nothing from a test browser are covered by `e2e/load-timings.e2e.js`; what the SDK puts
@@ -66,7 +75,7 @@ on the wire by `src/core/loadMetrics.wire.spec.js`. Real metrics need a deploy.
 
 | # | Check | Status | Notes |
 |---|---|---|---|
-| 1 | After the next deploy, `load.frame` arrives in Sentry with a release and a `visit`, and nothing outside the list | Owner | → `TODO/OWNER.md` W7. |
+| 1 | After the next deploy, `load.frame` arrives in Sentry with a release and a `visit`, and nothing outside the list | OK | 2026-12-04 02:50 UTC, read with the Sentry tools: 3 loads from v1.29.0 (18 metrics accepted, none dropped), release and `visit` present, no label of ours outside the list. No browser name arrived (`perf-008`). Was `TODO/OWNER.md` W7. |
 
 ### core-098 — Hinge between two selected bodies (2026-12-03 03:58)
 

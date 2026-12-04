@@ -57,6 +57,10 @@ Sources: <https://docs.sentry.io/platforms/javascript/guides/vue/metrics/>,
   not automated, no Do Not Track or Global Privacy Control. Also nothing without a DSN or in the
   native shell, whose App Store label declares crash data only.
 - A load whose tab was hidden before the first frame was shown is dropped.
+- **The browser is one word the app works out** (`browserEngine`, `TODO/perf-008`, owner's decision
+  2026-12-03). The first real data had no browser: with `dataCollection.userInfo` off, SDK 11.11.0
+  marks every metric envelope `infer_user_agent: "never"`. Turning user info on would also let Sentry
+  infer the IP address, so it stays off. The word names the engine, and the user agent is never sent.
 - Not measured: the time until a saved project is back on screen after a reload.
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

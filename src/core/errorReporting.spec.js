@@ -393,7 +393,7 @@ describe('guard: no plain Error interpolates document text (core-082)', () => {
 
 describe('sendLoadMetrics (TODO/perf-007)', () => {
   const ENV = { ...DSN_ENV, PROD: true }
-  const ATTRIBUTES = { visit: 'first', nav: 'navigate', form: 'phone', installed: 'no', network: '4g' }
+  const ATTRIBUTES = { visit: 'first', nav: 'navigate', form: 'phone', installed: 'no', network: '4g', browser: 'webkit' }
   const report = () => Promise.resolve({ stages: [{ name: 'load.frame', value: 812 }], noFrame: false, attributes: ATTRIBUTES })
   /** @param {Record<string, any>} [over] */
   const visitor = (over = {}) => ({

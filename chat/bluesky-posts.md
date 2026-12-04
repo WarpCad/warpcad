@@ -4267,3 +4267,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** no camera motion while the press is undecided, and the deciding move applies the travel from the press point → `applyDrag` call sites and `settledThisMove` in src/render/pointerGestures.js (staged diff); the orbit before the box appeared → TODO/done/ui-168-box-select-nudges-the-camera.md "Problem"; unit block and e2e spec → src/render/pointerGestures.spec.js and e2e/box-select-camera.e2e.js (staged diff); box-select-camera, selection-inspector and viewport-scaffold on all nine projects, 379 passed, 0 failed, 26 skipped → this session's run
 **To Add:** none
+
+## 2026-12-04T03:03:47Z — Load timings name the browser engine (TODO/perf-008)
+
+**Post:** From the next release, WarpCad's load timings name the browser engine with each reading: chromium, firefox, webkit or unknown. The app sends that one word, never the user agent string. #CAD #OpenSource Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** each timing carries a browser word → `browser` attribute from `browserEngine` in src/loadTimings.js (staged diff); the word is one of chromium, firefox, webkit, unknown → `LOAD_ATTRIBUTES.browser` in src/core/loadMetrics.js (staged diff); the user agent string is not sent → "never the user agent itself" test in src/loadTimings.spec.js and the wire spec in src/core/loadMetrics.wire.spec.js (staged diff)
+**To Add:** none

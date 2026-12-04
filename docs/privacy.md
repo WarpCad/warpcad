@@ -38,11 +38,13 @@ sends nothing. The iPhone and iPad app sends no load times.
 | What is sent | What is never sent |
 |---|---|
 | Up to six times in milliseconds: the server's first reply, the first text or picture on screen, the app's code starting, the app appearing, the first drawing of the 3D view, and that drawing reaching the screen. If the 3D view never draws, a count of one instead. | Your projects, their names or their parts; anything you type; your Assistant API key; any web address; a name, an account or a visitor ID |
-| With each: whether it was a first or repeat visit, how the page was opened (a new visit, a reload, back or forward, loaded ahead), whether the window was phone, tablet or laptop width, whether the app is installed, the connection speed your browser reports (such as `4g`), and the app's version | Cookies, or anything stored in your browser |
+| With each: whether it was a first or repeat visit, how the page was opened (a new visit, a reload, back or forward, loaded ahead), whether the window was phone, tablet or laptop width, whether the app is installed, the connection speed your browser reports (such as `4g`), your browser's engine as one word (`chromium`, `firefox`, `webkit` or `unknown`), and the app's version | Cookies, or anything stored in your browser |
 
 - **These words are all there is.** The app removes any measurement or label that is not on this list
-  before it leaves. Sentry's own label for its library and the environment name (`production`) go with
-  each, and Sentry works out the browser's name from the request.
+  before it leaves. Sentry's library adds its own name, version and a counter, and the environment name
+  (`production`) goes with each. The engine word is worked out in your browser; Sentry is told not to
+  read your browser or IP address from the request. Every browser on an iPhone or iPad counts as
+  `webkit`.
 - **Load times and a crash report from the same visit may share a random ID**, so the two can be
   matched to each other. The ID is new on each load and names nobody.
 - **A load in a background tab is not sent**, because its times would be wrong.

@@ -6238,3 +6238,16 @@ New unit tests cover each press mode, and a new end-to-end spec checks that the 
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** no camera motion while the press is undecided, and the travel applied from the press point → src/render/pointerGestures.js (staged diff); azimuth -45.00 to -46.32 and elevation 35.26 to 35.07 at tablet size over one finger box-select → TODO/done/ui-168-box-select-nudges-the-camera.md "Problem" (measured by docs-043); Shift-drag pans by its full length → comment in applyDrag's pan mode and the pointerGestures.js diff; unit and e2e tests → src/render/pointerGestures.spec.js and e2e/box-select-camera.e2e.js (staged diff), 379 passed on nine projects in this session's run
 **To Add:** none
+
+## 2026-12-04T03:03:47Z — Load timings name the browser engine (TODO/perf-008)
+
+**Post:** Our first real page-load timings reached Sentry without a browser name. The metrics are sent with user info off, and with that setting the Sentry SDK is told not to read the browser from the request. Turning user info on would also let Sentry infer IP addresses, so we kept it off.
+
+From the next release, WarpCad works out one word in the page, chromium, firefox, webkit or unknown, and sends that with each timing. The app sends the word, not the user agent string. Every browser on an iPhone or iPad is WebKit underneath, so those loads all count as webkit.
+
+Releases up to v1.29.0 send no browser word. The unit suite passes, and the load-timing end-to-end spec passes on all nine engine and viewport projects. Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** first real loads reached Sentry with no browser name → TODO/VERIFY.md perf-007 #1 row and TODO/OWNER.md W7 (staged diff); SDK is told not to read the browser with user info off → `infer_user_agent` in node_modules/@sentry/core 11.11.0 metrics/envelope.js, read this session, and docs/decisions/load-statistics.md (staged diff); turning user info on would let Sentry infer IP → docs/decisions/load-statistics.md (staged diff); every iPhone or iPad browser is WebKit → comment on `browserEngine` in src/core/loadMetrics.js (staged diff); releases up to v1.29.0 send no word → bench/README.md (staged diff); unit suite 11525 passed, 0 failed → this session's run; load-timings.e2e.js 18 of 18 on all nine projects → this session's run
+**To Add:** none

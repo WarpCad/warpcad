@@ -20,7 +20,27 @@ export const LOAD_ATTRIBUTES = Object.freeze({
   form: Object.freeze(['phone', 'tablet', 'laptop']),
   installed: Object.freeze(['yes', 'no']),
   network: Object.freeze(['slow-2g', '2g', '3g', '4g', 'unknown']),
+  browser: Object.freeze(['chromium', 'firefox', 'webkit', 'unknown']),
 })
+
+/**
+ * The engine behind a user agent, in one of the `browser` words (`TODO/perf-008`). Sentry cannot
+ * add this itself: with user info off, the SDK tells it not to read the request's user agent. Only
+ * the word is sent, never the string.
+ *
+ * It names the engine, not the product: every browser on an iPhone or iPad is WebKit, and says
+ * `CriOS`, `FxiOS` or `EdgiOS` rather than `Chrome/` or `Firefox/`.
+ *
+ * @param {string | undefined} userAgent `navigator.userAgent`
+ * @returns {'chromium' | 'firefox' | 'webkit' | 'unknown'}
+ */
+export function browserEngine(userAgent) {
+  const agent = String(userAgent ?? '')
+  if (/Firefox\//.test(agent)) return 'firefox'
+  // `HeadlessChrome/` contains `Chrome/`. Tested before WebKit, which Chromium's string also names.
+  if (/Chrom(e|ium)\//.test(agent)) return 'chromium'
+  return /AppleWebKit\//.test(agent) ? 'webkit' : 'unknown'
+}
 
 /**
  * @typedef {object} LoadReport
