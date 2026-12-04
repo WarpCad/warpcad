@@ -154,8 +154,9 @@ export function createPointerGestures(deps) {
    * What the single-pointer gesture in progress has resolved to, decided once
    * — by {@link decideGestureKind} — the moment its travel first exceeds
    * `CLICK_SLOP_PX`, and left `''` for the rest of a press that never becomes a
-   * drag at all (an ordinary click). Sticky for the life of the gesture, same
-   * discipline as `effectiveDragMode()`'s own note on `pressShiftKey`.
+   * drag at all (an ordinary click). While it is `''` no camera motion is applied
+   * (`TODO/ui-168`). Sticky for the life of the gesture, same discipline as
+   * `effectiveDragMode()`'s own note on `pressShiftKey`.
    * `'sketch-idle'` is a drag under the sketch editor's Select tool: it never draws and never
    * moves the camera (`TODO/sketch-005`).
    * `'sketch-vertex'` is a drag that began on a point handle of the selected outline: it moves
@@ -278,7 +279,8 @@ export function createPointerGestures(deps) {
    * reaching here in the ordinary flow, but a press that starts *on* a body
    * while `'select'` is active still falls through to this function (there is
    * no separate "drag a body directly" gesture, so it behaves like any other
-   * non-`'pan'` mode and orbits — see `applyDrag`'s `!== 'pan'` check).
+   * non-`'pan'` mode and orbits — see `applyDrag`'s `!== 'pan'` check). The camera moves only once
+   * the gesture has been decided, so Shift+left pans for the whole drag.
    *
    * @returns {'orbit' | 'pan' | 'select'}
    */
@@ -296,9 +298,8 @@ export function createPointerGestures(deps) {
    */
   function applyDrag(dx, dy) {
     // Orbit is suspended while sketching, and a plain drag is already claimed by
-    // `decideGestureKind`. This guard covers the sub-slop remainder — the few
-    // pixels of travel before the gesture resolves — so the locked camera cannot
-    // drift a degree or two on the way into every line.
+    // `decideGestureKind`. This guard covers a finger left over after a pinch (no press is
+    // tracked, so no gesture was decided) so the locked camera does not orbit under it.
     if (deps.isSketching()) return
     if (effectiveDragMode() === 'pan') orbit.panByPixels(dx, dy, deps.heightPx())
     // Dragging "grabs" the scene: pulling right swings the camera left, pulling
@@ -500,8 +501,12 @@ export function createPointerGestures(deps) {
       return
     }
 
+    // True only on the move that settles an undecided press into a camera drag: that one move
+    // applies the whole travel from the press point (`TODO/ui-168`).
+    let settledThisMove = false
     if (event.pointerId === pressId) {
       if (gestureKind === '' && pressTravelPx > CLICK_SLOP_PX) {
+        settledThisMove = true
         gestureKind = decideGestureKind()
         if (gestureKind === 'marquee') marqueeRect.visible = true
         // Anchored at the press point, not here — see `beginSketchDrag`. A press
@@ -540,9 +545,15 @@ export function createPointerGestures(deps) {
         )
         return
       }
+      // Still undecided (under the slop, or a sketch gesture that found nothing to start): the
+      // camera does not move, so a click, a wobble and the first pixels of a box-select leave the
+      // view where it was (`TODO/ui-168`).
+      if (gestureKind === '') return
     }
 
-    applyDrag(dx, dy)
+    // The deciding move carries the travel since the press, so an orbit or pan does not start late.
+    if (settledThisMove) applyDrag(event.clientX - pressStartClientX, event.clientY - pressStartClientY)
+    else applyDrag(dx, dy)
   }
 
   /** @param {GesturePointerEvent} event */

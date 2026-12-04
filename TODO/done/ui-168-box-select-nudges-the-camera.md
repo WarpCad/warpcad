@@ -6,8 +6,13 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed by docs-043
 depends: []
-status: open
+status: done
 ---
+
+> **What shipped.** As proposed. The camera stays still until the drag is decided, then the deciding move applies the
+> travel from the press point. Shift+left now pans for the whole drag; its first pixels used to orbit. The sketch camera
+> was already held by `applyDrag`'s own guard, so that case did not reproduce. Also re-recorded: `select-marquee.gif`
+> (light and dark), which showed the view turning from -45/35 to -46/36.
 
 ## Problem
 

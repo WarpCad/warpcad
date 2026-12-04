@@ -6225,3 +6225,16 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** open toggle takes the accent again → `expanded` prop in src/components/controls/IconButton.vue (staged diff); accent kept under the pointer → `.icon-button--expanded` hover rule in IconButton.vue (staged diff); dropped on purpose → git log 47264b17 commit message; new tests failed before the change and pass after it → this session's unit run and design-intent.e2e.js run (TODO/done/ui-167); filed by docs-043 → TODO/done/ui-167-open-intent-toggle-lost-its-highlight.md
 **To Add:** none
+
+## 2026-12-04T02:28:46Z — Box-select no longer turns the camera (TODO/ui-168)
+
+**Post:** WarpCad's select tool used to turn the 3D view while you drew a selection box. The pointer code let the first few pixels of a press fall through to the orbit handler, so the camera moved before the box appeared. Measured across one finger box-select at tablet size, the azimuth moved by about 1.3 degrees.
+
+The camera now stays still until the gesture is decided. When the drag resolves into an orbit or a pan, the whole travel from the press point is applied, so the view ends where the motion took it, and a Shift-drag pans by its full length.
+
+New unit tests cover each press mode, and a new end-to-end spec checks that the camera angles are unchanged after a box-select. Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** no camera motion while the press is undecided, and the travel applied from the press point → src/render/pointerGestures.js (staged diff); azimuth -45.00 to -46.32 and elevation 35.26 to 35.07 at tablet size over one finger box-select → TODO/done/ui-168-box-select-nudges-the-camera.md "Problem" (measured by docs-043); Shift-drag pans by its full length → comment in applyDrag's pan mode and the pointerGestures.js diff; unit and e2e tests → src/render/pointerGestures.spec.js and e2e/box-select-camera.e2e.js (staged diff), 379 passed on nine projects in this session's run
+**To Add:** none

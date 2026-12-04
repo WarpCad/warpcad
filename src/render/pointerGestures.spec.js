@@ -457,3 +457,144 @@ describe('createPointerGestures: the sketch editor', () => {
     expect(sketchSnapper.snap).toHaveBeenCalledTimes(2)
   })
 })
+
+describe('createPointerGestures: no camera motion while the gesture is undecided (TODO/ui-168)', () => {
+  const body = { id: 'b1', geometry: primitives.cuboid({ size: [20, 20, 20] }) }
+
+  /** @param {ReturnType<typeof setup>['orbit']} orbit */
+  function snapshot(orbit) {
+    const t = orbit.state.target
+    return { az: orbit.state.azimuthDeg, el: orbit.state.elevationDeg, d: orbit.state.distanceMm, x: t.x, y: t.y, z: t.z }
+  }
+
+  /**
+   * Press and make several 1 px moves that stay under the slop.
+   *
+   * @param {ReturnType<typeof setup>} rig
+   * @param {Partial<import('./pointerGestures.js').GesturePointerEvent>} press
+   */
+  function wobble(rig, press) {
+    const start = pointerEvent({ type: 'pointerdown', ...press })
+    rig.gestures.down(start)
+    // Total travel 3 px: under the slop, and it does not return to the start.
+    const path = [[1, 0], [1, 1], [2, 1]]
+    for (const [dx, dy] of path) rig.gestures.move(pointerEvent({ ...press, clientX: start.clientX + dx, clientY: start.clientY + dy }))
+    return start
+  }
+
+  const cases = /** @type {[string, Parameters<typeof setup>[0], Partial<import('./pointerGestures.js').GesturePointerEvent>][]} */ ([
+    ['orbit mode', {}, {}],
+    ['pan mode', { mode: 'pan' }, {}],
+    ['select mode', { mode: 'select' }, {}],
+    ['Ctrl held', {}, { ctrlKey: true }],
+    ['Shift held', {}, { shiftKey: true }],
+    ['right button', {}, { button: 2 }],
+    ['left-pans preset', { preset: 'left-pans' }, {}],
+    ['touch', {}, { pointerType: 'touch' }],
+    ['sketching', { sketching: true }, {}],
+  ])
+  for (const [name, options, press] of cases) {
+    it(`moves under the slop leave the camera unchanged: ${name}`, () => {
+      const rig = setup(options)
+      const before = snapshot(rig.orbit)
+      wobble(rig, press)
+      expect(snapshot(rig.orbit)).toEqual(before)
+    })
+  }
+
+  it('a box-select drag in many small moves never moves the camera, Select mode and Ctrl alike', () => {
+    for (const [options, press] of /** @type {const} */ ([[{ mode: 'select' }, {}], [{}, { ctrlKey: true }]])) {
+      const rig = setup({ withViewport: true, bodies: [body], ...options })
+      const before = snapshot(rig.orbit)
+      const start = pointerEvent({ type: 'pointerdown', ...press, clientX: 50, clientY: 50 })
+      rig.gestures.down(start)
+      for (let i = 1; i <= 40; i++) {
+        rig.gestures.move(pointerEvent({ ...press, clientX: 50 + i * 2, clientY: 50 + i }))
+        expect(snapshot(rig.orbit)).toEqual(before)
+      }
+      expect(rig.gestures.gestureKind()).toBe('marquee')
+      rig.gestures.up(pointerEvent({ type: 'pointerup', clientX: 130, clientY: 90 }))
+      expect(snapshot(rig.orbit)).toEqual(before)
+    }
+  })
+
+  it('an orbit drag of many small moves ends where one big move, and the displacement, say', () => {
+    const many = setup()
+    const one = setup()
+    const start = pointerEvent({ type: 'pointerdown' })
+    many.gestures.down(start)
+    let x = start.clientX
+    let y = start.clientY
+    for (let i = 0; i < 30; i++) {
+      x += 1
+      y += i % 2 ? 2 : 1
+      many.gestures.move(pointerEvent({ clientX: x, clientY: y }))
+    }
+    drag(one.gestures, {}, x - start.clientX, y - start.clientY)
+    const dx = x - start.clientX
+    const dy = y - start.clientY
+    expect(many.orbit.state.azimuthDeg).toBeCloseTo(one.orbit.state.azimuthDeg, 9)
+    expect(many.orbit.state.elevationDeg).toBeCloseTo(one.orbit.state.elevationDeg, 9)
+    const fresh = setup()
+    expect(many.orbit.state.azimuthDeg).toBeCloseTo(fresh.orbit.state.azimuthDeg - dx * ORBIT_DEG_PER_PX, 9)
+    expect(many.orbit.state.elevationDeg).toBeCloseTo(fresh.orbit.state.elevationDeg + dy * ORBIT_DEG_PER_PX, 9)
+  })
+
+  it('a pan drag of many small moves ends at the same target as one big move', () => {
+    const many = setup()
+    const one = setup()
+    const start = pointerEvent({ type: 'pointerdown', button: 2 })
+    many.gestures.down(start)
+    for (let i = 1; i <= 30; i++) many.gestures.move(pointerEvent({ button: 2, clientX: start.clientX + i, clientY: start.clientY + i / 2 }))
+    drag(one.gestures, { button: 2 }, 30, 15)
+    expect(many.orbit.state.target.x).toBeCloseTo(one.orbit.state.target.x, 6)
+    expect(many.orbit.state.target.y).toBeCloseTo(one.orbit.state.target.y, 6)
+    expect(many.orbit.state.target.z).toBeCloseTo(one.orbit.state.target.z, 6)
+    expect(many.orbit.state.target.x).not.toBeCloseTo(setup().orbit.state.target.x, 3)
+  })
+
+  it('a Shift+left drag pans the full displacement and leaves the angles alone', () => {
+    const rig = setup()
+    const before = snapshot(rig.orbit)
+    const start = pointerEvent({ type: 'pointerdown', shiftKey: true })
+    rig.gestures.down(start)
+    for (let i = 1; i <= 20; i++) rig.gestures.move(pointerEvent({ shiftKey: true, clientX: start.clientX + i, clientY: start.clientY }))
+    const after = snapshot(rig.orbit)
+    expect(after.az).toBe(before.az)
+    expect(after.el).toBe(before.el)
+    const big = setup()
+    drag(big.gestures, { shiftKey: true }, 20, 0)
+    expect(after.x).toBeCloseTo(big.orbit.state.target.x, 6)
+    expect(after.y).toBeCloseTo(big.orbit.state.target.y, 6)
+    expect(after.x !== before.x || after.y !== before.y).toBe(true)
+  })
+
+  it('a Select-mode press on a body orbits by the full displacement', () => {
+    const rig = setup({ withViewport: true, mode: 'select' })
+    const before = snapshot(rig.orbit)
+    const start = pointerEvent({ type: 'pointerdown' })
+    rig.gestures.down(start)
+    for (let i = 1; i <= 20; i++) rig.gestures.move(pointerEvent({ clientX: start.clientX + i, clientY: start.clientY }))
+    expect(rig.gestures.gestureKind()).toBe('select')
+    expect(rig.orbit.state.azimuthDeg).toBeCloseTo(before.az - 20 * ORBIT_DEG_PER_PX, 9)
+  })
+
+  it('a wobbly click picks and leaves the camera alone', () => {
+    const rig = setup({ withViewport: true, bodies: [body] })
+    const before = snapshot(rig.orbit)
+    const start = wobble(rig, {})
+    rig.gestures.up(pointerEvent({ type: 'pointerup', clientX: start.clientX, clientY: start.clientY }))
+    expect(rig.selection.select).toHaveBeenCalled()
+    expect(snapshot(rig.orbit)).toEqual(before)
+  })
+
+  it('a finger left over after a pinch still drags the camera', () => {
+    const rig = setup()
+    const before = rig.orbit.state.azimuthDeg
+    rig.gestures.down(pointerEvent({ type: 'pointerdown', pointerId: 1 }))
+    rig.gestures.down(pointerEvent({ type: 'pointerdown', pointerId: 2, pointerType: 'touch', clientX: CENTRE_X + 100 }))
+    rig.gestures.up(pointerEvent({ type: 'pointerup', pointerId: 2, pointerType: 'touch', clientX: CENTRE_X + 100 }))
+    rig.gestures.move(pointerEvent({ pointerId: 1, clientX: CENTRE_X + 2 }))
+    expect(rig.orbit.state.azimuthDeg).toBeCloseTo(before - 2 * ORBIT_DEG_PER_PX, 9)
+  })
+})

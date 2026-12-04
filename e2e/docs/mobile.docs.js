@@ -117,9 +117,6 @@ test.describe('docs media: phone and tablet', () => {
     await fingerDrag(page, session, await canvasPoint(page, { fx: x0, fy: y0 }), await canvasPoint(page, { fx: x1, fy: y1 }), {
       steps: 20,
       ms: 900,
-      // No wobble: the camera turns a little under the finger before the box starts (`TODO/ui-168`), so a random
-      // path would leave `operations-toolbar-*` at a different angle on every run.
-      wobble: 0,
     })
     await expect(view(page)).toHaveAttribute('data-selected-count', '2')
   }

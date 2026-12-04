@@ -121,9 +121,9 @@
   "select-marquee.gif": {
     "spec": "e2e/docs/selection-inspector.docs.js",
     "theme": "light",
-    "specHash": "31f078c0df77951418b96c5c8c913d5a494d13db1a269286b571f32ac010c781",
-    "bytes": 729372,
-    "seconds": 7.66
+    "specHash": "8f09e47fccb4b74b064dcc75b05a4ae1006521c04eaae545c4fc265b76c1efef",
+    "bytes": 364368,
+    "seconds": 6
   },
   "boolean-bolt-hole.gif": {
     "spec": "e2e/docs/booleans.docs.js",
@@ -920,9 +920,9 @@
   "select-marquee.dark.gif": {
     "spec": "e2e/docs/selection-inspector.docs.js",
     "theme": "dark",
-    "specHash": "31f078c0df77951418b96c5c8c913d5a494d13db1a269286b571f32ac010c781",
-    "bytes": 680695,
-    "seconds": 6.75
+    "specHash": "8f09e47fccb4b74b064dcc75b05a4ae1006521c04eaae545c4fc265b76c1efef",
+    "bytes": 389378,
+    "seconds": 5.91
   },
   "sketch-draw-line.dark.gif": {
     "spec": "e2e/docs/sketch-mode.docs.js",

@@ -887,6 +887,11 @@ to navigating. Additive marquees (adding to an existing selection with a second 
 need Shift, which isn't available on touch, so a touch marquee always replaces the
 current selection rather than adding to it.
 
+The view does not move while you draw the box: only the box follows your finger or pointer.
+For example, tap **Select**, then drag a box around two shapes. Both highlight, *"2 selected"*
+shows in the Inspector, and the view stays where it was. To turn the view again, tap **Orbit**
+and drag.
+
 Dragging a box over nothing clears the selection, the same as clicking empty space.
 
 ## The Inspector's object list

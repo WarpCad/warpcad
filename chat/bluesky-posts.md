@@ -4258,3 +4258,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** open toggle takes the accent again → `expanded` prop and `icon-button--active` in src/components/controls/IconButton.vue (staged diff); row uses it → src/components/timeline/TimelineRow.vue (staged diff); accent kept under the pointer → `.icon-button--expanded` hover rule in IconButton.vue (staged diff); the highlight was dropped on purpose → git log 47264b17; filed by docs-043 → TODO/done/ui-167-open-intent-toggle-lost-its-highlight.md
 **To Add:** none
+
+## 2026-12-04T02:28:46Z — Box-select no longer turns the camera (TODO/ui-168)
+
+**Post:** WarpCad's box-select no longer turns the camera. The first pixels of a drag used to orbit the view before the selection box appeared. Now it holds still for a box, and an orbit or pan catches up from the press point. #CAD #WebGL Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #CAD #WebGL
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** no camera motion while the press is undecided, and the deciding move applies the travel from the press point → `applyDrag` call sites and `settledThisMove` in src/render/pointerGestures.js (staged diff); the orbit before the box appeared → TODO/done/ui-168-box-select-nudges-the-camera.md "Problem"; unit block and e2e spec → src/render/pointerGestures.spec.js and e2e/box-select-camera.e2e.js (staged diff); box-select-camera, selection-inspector and viewport-scaffold on all nine projects, 379 passed, 0 failed, 26 skipped → this session's run
+**To Add:** none

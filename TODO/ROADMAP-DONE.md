@@ -1023,6 +1023,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `docs-043` | Docs stills are held to a pixel count and a stricter per-pixel threshold; about 260 stale pictures re-recorded. [`done/docs-043`](done/docs-043-stale-docs-stills-pass-under-the-tolerance.md); filed `ui-167`, `ui-168`. | Finding | `docs-042` | none |
 | ✅ `perf-007` | Load stages recorded as `warpcad:load:*` User Timing entries and sent from the hosted web app as Sentry metrics. [`done/perf-007`](done/perf-007-load-time-statistics-from-real-visits.md) | Feature | none | 1 |
 | ✅ `ui-167` | An open design-intent toggle in History shows the accent colour again, through a new `expanded` state on `IconButton`. [`done/ui-167`](done/ui-167-open-intent-toggle-lost-its-highlight.md) | Finding | none | none (8 step 5 re-driven, History part) |
+| ✅ `ui-168` | The camera stays still until a drag is decided, so a box-select or a wobbly click no longer turns the view; an orbit or pan catches up from the press point. [`done/ui-168`](done/ui-168-box-select-nudges-the-camera.md) | Finding | none | 7 |
 
 ---
 ---
@@ -1668,5 +1669,6 @@ convention going forward.
 | `docs-043` | 2026-12-03 23:30 | ~1h06m (Sonnet; stills recorded repeatedly to separate noise from drift; two docs-run passes at the final tolerance; filed `ui-167`, `ui-168`) |
 | `perf-007` | 2026-12-04 00:02 | ~23m (Sonnet; includes one browser fix for a late paint entry and a 7-run load benchmark; pair firefox-laptop + webkit-phone green; filed Q172, W7) |
 | `ui-167` | 2026-12-04 02:00 | ~25m (Opus session with a Sonnet implementer, the TODO's tier; four stills re-recorded; first unit run red on the gear-export timeout already filed as `testing-052`, green on retry; design-intent spec 45 of 45 on all nine projects; pairs chromium-phone + webkit-tablet and chromium-tablet + webkit-laptop green) |
+| `ui-168` | 2026-12-04 02:27 | ~24m (Opus session with a Sonnet implementer, the TODO's tier; new `box-select-camera.e2e.js`; four stills and one movie pair re-recorded; scenario 7 driven by touch; pair chromium-laptop + firefox-phone green) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
