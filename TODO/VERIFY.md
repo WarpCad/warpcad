@@ -66,7 +66,7 @@ Arrival needs a release.
 
 | # | Check | Status | Notes |
 |---|---|---|---|
-| 1 | After the next release, `load.frame` in Sentry carries `browser` | Owner | → `TODO/OWNER.md` W8. |
+| 1 | After the next release, `load.frame` in Sentry carries `browser` | OK | 2026-12-04 03:30 UTC, read with the Sentry tools: v1.30.0 (`f19df027`), two loads at 03:29 UTC, all 12 metrics `browser` = `webkit`; the owner confirmed Safari. Was `TODO/OWNER.md` W8. |
 
 ### perf-007 — Load times from real visits (2026-12-03)
 

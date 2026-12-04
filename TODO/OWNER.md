@@ -19,7 +19,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 23 | 75 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 7 | 48 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 12 + 8 | ~53 + 28 + 18 min | Gate 1 follow-ups, file types, Live MCP |
-| [6](#6-start-now-check-later) | Start now, check later | 7 | a few minutes, days apart | closes rows |
+| [6](#6-start-now-check-later) | Start now, check later | 6 | a few minutes, days apart | closes rows |
 | [7](#7-at-the-printer-or-bench) | At the printer or bench | 18 | print time | closes rows |
 | [8](#8-older-device-feel-checks) | Older device feel checks | closed (Q1) | none | — |
 | [9](#9-parked--not-asked) | Parked | 19 | none until reopened | — |
@@ -3208,16 +3208,6 @@ date, and asks for the check when it falls due.
 
 **Answer:** validation
 
-#### W8 · The browser word arrives in Sentry after a release
-
-`perf-008` #1 · Mac · 3 min · filed 2026-12-03 · **waits on:** the next release that includes `perf-008`
-
-**Steps:** After that release, open `https://app.warpcad.com/` in a normal browser window with Do Not Track off, reload once, wait ten seconds, then tell the agent. The agent reads the metrics with its Sentry tools.
-
-**Pass if:** `load.frame` from the new release carries `browser` with the engine you used.
-
-**Answer:** action
-
 ---
 
 ## 7. At the printer or bench
@@ -3418,6 +3408,7 @@ Reopen any of these by telling an agent "unpark Z<n>".
 
 One line per answered item, newest first: `YYYY-MM-DD · <code> · <answer> · <where it was recorded>`.
 
+- 2026-12-03 · W8 · Passed: two loads from v1.30.0 in Safari (the owner’s word) arrived with `browser` = `webkit` on all six timings · `VERIFY.md` perf-008 #1
 - 2026-12-03 · W7 · Passed: three loads from v1.29.0 arrived with a release and a `visit`, and no label of ours outside `docs/privacy.md`; the SDK also adds a sequence counter, now listed there. The browser name Sentry was said to add did not arrive · `VERIFY.md` perf-007 #1; `done/perf-008`
 - 2026-12-03 · Q168 · Not asked: overtaken, `core-103` was run by id and the crests are round · `done/core-103`; see Q170
 - 2026-12-03 · Q166 · Not asked: overtaken, `core-100` was run by id · `done/core-100`; see Q168
