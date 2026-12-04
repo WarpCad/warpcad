@@ -4303,3 +4303,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** three ai-017 tests edit during a scripted turn and relied on delayMs → TODO/done/testing-049-ai-conflict-test-races-the-scripted-turn.md "Problem" and e2e/ai-scripted.e2e.js (staged diff); hold flag holds a reply until cleared → src/ai/providers/scripted.js (staged diff); the working chip shows before the turn forks → TROUBLESHOOTING.md 2026-12-04 entry; 360 passed, 0 failed, 40 skipped at E2E_DEV=1 --repeat-each=20 on chromium-tablet and webkit-laptop → this session's run; unit 11529 passed, 0 failed → this session's run
 **To Add:** none
+
+## 2026-12-04T23:50:48Z — Dense-cut landing timed without the frame (TODO/testing-050)
+
+**Post:** WarpCad's dense 3MF cut test failed its landing timing under load. The app's own work took 30 to 60 ms, and the slow part was a software GPU frame. The test now skips that draw while it times the landing. The app did not get faster. #CAD #WebGL Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #CAD #WebGL
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** test failed its 90 ms landing bound on chromium-laptop under a pair run → TODO/done/testing-050-dense-cut-landing-budget-fails-under-load.md "What shipped" and the finding's Problem section; app's own task 30 ms alone, up to 60 ms with seven copies, and frame 55 ms alone, 60 to 150 ms loaded, waiting on the software GPU process → Chromium trace, 2026-12-04 (done file, "What shipped"); test now skips clear and draw calls from the landing and asserts draws were skipped → e2e/import-3mf.e2e.js (staged diff); the app did not get faster → diff only (one test file changed, no src/ change); 90 ms bound unchanged → e2e/import-3mf.e2e.js (staged diff)
+**To Add:** none

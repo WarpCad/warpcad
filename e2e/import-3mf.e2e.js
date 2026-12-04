@@ -129,14 +129,31 @@ function boundsIn(page, bodyId, partName = null) {
  * the result first appears, so {@link stopWatchingMainThread} can also split the window into the
  * click and the landing (`TODO/core-085`).
  *
+ * With `undrawnLanding`, WebGL `clear` and draw calls do nothing from the task that adds the
+ * landing's row until the watch stops, and the draws are counted (`TODO/testing-050`). The app's
+ * work there still runs, the render loop's included; the software rasteriser is given nothing to
+ * draw. The view keeps the picture from before the landing until its next redraw.
+ *
  * @param {import('@playwright/test').Page} page
- * @param {{ landing?: string }} [options]
+ * @param {{ landing?: string, undrawnLanding?: boolean }} [options]
  */
 async function watchMainThread(page, options = {}) {
-  await page.evaluate((landing) => {
-    const watch = { longestMs: 0, kind: 'longtask', entries: /** @type {number[][]} */ ([]), startedAt: performance.now(), postedAt: 0, landedAt: 0, stop: () => {} }
+  await page.evaluate(({ landing, undrawnLanding }) => {
+    const watch = { longestMs: 0, kind: 'longtask', entries: /** @type {number[][]} */ ([]), startedAt: performance.now(), postedAt: 0, landedAt: 0, skippedDraws: 0, stop: () => {} }
     /** @type {(() => void)[]} */
     const stops = []
+    const skipDraws = () => {
+      const gl = /** @type {any} */ (WebGL2RenderingContext.prototype)
+      for (const name of ['clear', 'drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements']) {
+        const draw = gl[name]
+        gl[name] = () => {
+          if (name !== 'clear') watch.skippedDraws += 1
+        }
+        stops.push(() => {
+          gl[name] = draw
+        })
+      }
+    }
     if (PerformanceObserver.supportedEntryTypes?.includes('longtask')) {
       const observer = new PerformanceObserver((list) => {
         for (const entry of list.getEntries()) {
@@ -175,14 +192,17 @@ async function watchMainThread(page, options = {}) {
     const list = document.querySelector('[data-testid="scene-bodies"]')
     if (landing && list) {
       const seen = new MutationObserver(() => {
-        if (watch.landedAt === 0 && list.querySelector(landing)) watch.landedAt = performance.now()
+        if (watch.landedAt !== 0 || !list.querySelector(landing)) return
+        watch.landedAt = performance.now()
+        // A mutation callback runs inside the task that added the row, so before the frame that draws it.
+        if (undrawnLanding) skipDraws()
       })
       seen.observe(list, { childList: true, subtree: true, attributes: true })
       stops.push(() => seen.disconnect())
     }
     watch.stop = () => stops.forEach((stop) => stop())
     Object.assign(window, { __mainThreadWatch: watch })
-  }, options.landing ?? '')
+  }, { landing: options.landing ?? '', undrawnLanding: options.undrawnLanding ?? false })
 }
 
 /**
@@ -190,7 +210,7 @@ async function watchMainThread(page, options = {}) {
  * and the worker's wait between them, when the app has nothing of the cut's to do.
  *
  * @param {import('@playwright/test').Page} page
- * @returns {Promise<ReturnType<typeof readMainThread> & { longestMs: number, kind: string }>}
+ * @returns {Promise<ReturnType<typeof readMainThread> & { longestMs: number, kind: string, skippedDraws: number }>}
  */
 async function stopWatchingMainThread(page) {
   const watch = await page.evaluate(() => {
@@ -198,13 +218,13 @@ async function stopWatchingMainThread(page) {
     stop()
     return seen
   })
-  return { ...readMainThread(watch), longestMs: watch.longestMs, kind: watch.kind }
+  return { ...readMainThread(watch), longestMs: watch.longestMs, kind: watch.kind, skippedDraws: watch.skippedDraws }
 }
 
 /** The click's bound (`TODO/core-085`), flat since `testing-048`; see the dense cut test. */
 const CLICK_LIMIT_MS = 50
 
-/** The landing's bound in this headless suite (`TODO/core-085`); see the dense cut test. */
+/** The bound on the app's share of the landing (`TODO/core-085`, `TODO/testing-050`); see the dense cut test. */
 const LANDING_LIMIT_MS = 90
 
 /** The three Size fields, as numbers. */
@@ -372,8 +392,8 @@ test('a dense 3MF as the whole-model cutter: the main thread stays free at the c
   await expect(page.locator(`[data-testid="scene-bodies"] li[data-body-id="${denseId}"]`)).toHaveAttribute('data-body-volume', /.+/, { timeout: 120_000 })
 
   // A Cube dropped on it. The cutter is the dense model, so the click posts its 217,800 triangles;
-  // the result is the Cube with pockets, so the landing measures the app's own share and not a
-  // software rasteriser drawing a 220 k-triangle result (bench/whole-model-cut.mjs keeps that case).
+  // the result is the Cube with pockets, so the app's landing carries no 220 k-triangle result to
+  // rebuild (bench/whole-model-cut.mjs keeps that case, and times the frame that draws it).
   await openLibrary(page, input.press)
   const p = await viewportPoint(page, at[0], at[1])
   await input.dragRow(page.getByTestId('library-row-primitive.cuboid'), p.x, p.y)
@@ -395,7 +415,7 @@ test('a dense 3MF as the whole-model cutter: the main thread stays free at the c
   await page.waitForTimeout(1500)
 
   const cutRow = '[data-body-op="boolean.subtract"]'
-  await watchMainThread(page, { landing: `li${cutRow}` })
+  await watchMainThread(page, { landing: `li${cutRow}`, undrawnLanding: true })
   await input.press(page.getByTestId('operation-subtract'))
   const cut = page.locator(`[data-testid="scene-bodies"] li${cutRow}`)
   await expect(cut).toHaveCount(1, { timeout: 180_000 })
@@ -403,7 +423,7 @@ test('a dense 3MF as the whole-model cutter: the main thread stays free at the c
   await expect(page.getByTestId('operation-pending')).toHaveCount(0)
   await page.waitForTimeout(500)
   const blocked = await stopWatchingMainThread(page)
-  info.annotations.push({ type: 'core-085', description: `click ${blocked.clickMs.toFixed(0)} ms, posted ${blocked.postedAfterMs.toFixed(0)} ms after it, wait ${blocked.idleMs.toFixed(0)} ms, landing ${blocked.landingMs.toFixed(0)} ms, row ${blocked.landedAfterMs.toFixed(0)} ms after the click, entries over 30 ms (+start+length) [${blocked.over30}] (${blocked.kind}, ${info.project.name})` })
+  info.annotations.push({ type: 'core-085', description: `click ${blocked.clickMs.toFixed(0)} ms, posted ${blocked.postedAfterMs.toFixed(0)} ms after it, wait ${blocked.idleMs.toFixed(0)} ms, landing ${blocked.landingMs.toFixed(0)} ms (${blocked.skippedDraws} draws skipped), row ${blocked.landedAfterMs.toFixed(0)} ms after the click, entries over 30 ms (+start+length) [${blocked.over30}] (${blocked.kind}, ${info.project.name})` })
   console.log(`core-085 ${info.project.name}: ${info.annotations.at(-1)?.description}`)
   // The click's window closes after the cut's job is posted, so one has to have been (TODO/testing-048).
   expect(blocked.postedAfterMs, 'the cut was posted to the evaluation worker').toBeGreaterThan(0)
@@ -413,16 +433,19 @@ test('a dense 3MF as the whole-model cutter: the main thread stays free at the c
   // So the bound is a flat 50 ms. Until testing-048 it rose with the idle noise, because the window
   // was a fixed 1500 ms that also took in the worker's own stall about a second after the post.
   expect(blocked.clickMs, `longest main-thread ${blocked.kind} at the click`).toBeLessThan(CLICK_LIMIT_MS)
-  // The landing is the app's share (about 30 ms: unpack, fold, mesh, normals) plus the first frame
-  // that draws the result, which a headless software rasteriser takes about 55 ms over on its own
-  // (bench/whole-model-cut.mjs: on a real GPU the whole landing is under 50 ms). Before core-085 it
-  // was 98 to 160 ms here; 90 ms allows the rasteriser's frame and fails that. Like the click, the
-  // bound rises with the machine's own noise in the worker's wait: the 2026-11-20 full
-  // run failed webkit-laptop at 85 ms with 68 to 81 ms gaps in the worker's wait, while nothing of
-  // the cut was running. A quiet run keeps the strict 90 and still fails the pre-core-085 98 to 160 ms.
-  // The 2026-11-22 full run failed chromium-laptop at 86 ms (a longtask, idle noise 0) and webkit-laptop
-  // at 121 ms with 66 ms idle gaps; both passed alone at 57 to 61 ms. So the base is 90, still under
-  // the pre-core-085 98 to 160 ms, and a noisy engine gets twice its own idle gap.
+  // The landing is the app's share: unpack, fold, mesh, normals, the DOM and the render loop's own
+  // work, about 30 ms alone. The frame that draws the result is not in it (TODO/testing-050): a
+  // headless software rasteriser takes 55 ms over that frame alone and 60 to 150 ms with seven copies
+  // of this test at once, nearly all of it the compositor waiting in ReadPixels with the main thread
+  // idle, while the app's task read 30 to 60 ms. So `clear` and the draws do nothing from the landing
+  // on, and the assertion below that draws were skipped keeps that true of a renderer that stops
+  // using these calls. The frame's cost on a real GPU is bench/whole-model-cut.mjs's to measure
+  // (`--headed`). 90 ms is the bound the reading with the frame had; a synchronous clone of the
+  // operands in the landing task reads 270 to 337 ms on the three engines and fails it. Like the
+  // click's before testing-048, it rises with the machine's own noise in the worker's wait, which only
+  // the timer-gap engines report: the 2026-11-20 full run saw 68 to 81 ms gaps on webkit-laptop while
+  // nothing of the cut was running.
+  expect(blocked.skippedDraws, 'the frames from the landing on were not drawn').toBeGreaterThan(0)
   const landingLimitMs = Math.max(LANDING_LIMIT_MS, blocked.idleMs * 2)
   expect(blocked.landingMs, `longest main-thread ${blocked.kind} when the cut landed (idle noise ${blocked.idleMs.toFixed(0)} ms)`).toBeLessThan(landingLimitMs)
   // Pockets were cut, and the cut is one body.

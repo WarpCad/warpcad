@@ -6290,3 +6290,16 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** three ai-017 tests edit during a scripted turn and relied on delayMs → TODO/done/testing-049-ai-conflict-test-races-the-scripted-turn.md "Problem" and e2e/ai-scripted.e2e.js (staged diff); hold flag holds a reply until cleared, dev-only provider → src/ai/providers/scripted.js (staged diff) and the "What shipped" paragraph of TODO/done/testing-049-ai-conflict-test-races-the-scripted-turn.md; the working chip shows before the turn forks → TROUBLESHOOTING.md 2026-12-04 entry; 360 passed, 0 failed, 40 skipped at E2E_DEV=1 --repeat-each=20 on chromium-tablet and webkit-laptop → this session's run; unit 11529 passed, 0 failed → this session's run
 **To Add:** none
+
+## 2026-12-04T23:50:48Z — Dense-cut landing timed without the frame (TODO/testing-050)
+
+**Post:** WarpCad's dense 3MF cut test kept failing its landing timing when the machine was busy. A Chromium trace showed the app's own work took 30 ms alone and up to 60 ms with seven copies of the test running at once. The frame that drew the result took 60 to 150 ms under that load, nearly all of it waiting on the software GPU process.
+
+The test now skips WebGL clear and draw calls from the moment the result lands, and it asserts that draws were skipped. Its 90 ms bound is unchanged. With 21 copies running seven at a time on Chromium's laptop profile, 10 of 21 runs had read 90 ms or more before the change, and 21 of 21 pass after it. Firefox passed 21 of 21 and WebKit 20 of 21, with one run at 123 ms.
+
+The app itself did not get faster, and no automated test covers the frame's cost on real hardware now. A hand-run benchmark measures that. Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #CAD #WebGL #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** test failed its 90 ms landing bound on chromium-laptop under a pair run → TODO/done/testing-050-dense-cut-landing-budget-fails-under-load.md "What shipped"; app's task 30 ms alone, up to 60 ms with seven copies; frame 55 ms alone, 60 to 150 ms loaded, nearly all Commit > ReadPixels with about 0 ms main-thread CPU → Chromium trace, 2026-12-04 (done file, "What shipped"); 21 copies seven at a time, chromium-laptop: 10 of 21 at 90 ms or more (58 to 197 ms) before, 21 of 21 after → this session's runs (done file table); firefox-laptop 21 of 21 (35 to 49 ms), webkit-laptop 20 of 21 with one 123 ms → this session's runs (done file table); test skips draws and asserts they were skipped, 90 ms bound unchanged → e2e/import-3mf.e2e.js (staged diff); the app did not get faster → diff only (one test file changed); frame cost not covered by an automated test, bench/evaluation-mainthread.mjs --only whole-model-cut --headed is the hand measure → TODO/OWNER.md Q108 (staged diff)
+**To Add:** none

@@ -1020,15 +1020,15 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **Answer:** question
 
-#### Q108 · Should the dense-cut e2e test cut a Cube with the dense model, and allow 80 ms at landing?
+#### Q108 · Should the dense-cut e2e test cut a Cube with the dense model, and time the landing without drawing it?
 
-**Question:** `core-085`'s new test in `e2e/import-3mf.e2e.js` imports a generated dense 3MF (25 parts, 217,800 triangles, the RGB Matrix's shape), drops a Cube on it and subtracts the whole model from the Cube, on the laptop project of all three engines. The TODO asked for the model to be imported twice and cut from itself. With a 220,000-triangle result, though, the headless rasteriser's draw alone breaks 50 ms whatever the app does. With the Cube, the click still sends the full dense model, and the result stays small. The test asserts under 50 ms at the click and under 80 ms at landing. Keep it that way?
+**Question:** `e2e/import-3mf.e2e.js` imports a generated dense 3MF (25 parts, 217,800 triangles), drops a Cube on it and subtracts the whole model from the Cube, on the laptop project of all three engines. It asserts under 50 ms of main-thread blocking at the click and under 90 ms when the result lands. Since `testing-050` the landing is timed with WebGL drawing switched off from the moment the result appears, because a software rasteriser's frame alone took 55 to 150 ms depending on load. So the test covers the app's own work and not the cost of drawing the frame. Keep it that way?
 
-**Background:** Assumed yes. Measured after the fix: click 0, 8 and 13 ms, landing 65, 47 and 27 ms (Chromium, Firefox, WebKit). Before the fix the click was 95 to 137 ms (Chromium) and 133 ms (Firefox), so the click assertion fails on the old code. The landing bound allows for the rasteriser's own frame: a frame that draws the result costs about 55 ms. The two-copy case is measured by `bench/evaluation-mainthread.mjs --only whole-model-cut` (headless and `--headed`).
+**Background:** Assumed yes. App's share at landing: about 30 ms alone, up to 60 ms with seven copies at once; a synchronous clone of the operands put there reads 270 to 337 ms and fails on all three engines. The drawing frame on a real GPU is measured by hand with `bench/evaluation-mainthread.mjs --only whole-model-cut --headed` (47 ms landing on 2026-11-19), and no automated test bounds it. The `core-085` TODO asked for the model to be imported twice and cut from itself; that 220,000-triangle case is in the same bench.
 
 **Options:**
-1. **Cube target, 50 ms at the click and 80 ms at landing (Recommended)**: it fails the old code at the click and does not fail on the rasteriser.
-2. **Two copies, as the TODO wrote it**: the landing has to be recorded rather than asserted under 50 ms in headless runs.
+1. **Keep: Cube target, landing timed without drawing (Recommended)**: it still fails a blocking landing and no longer fails on the rasteriser under load.
+2. **Time the frame too, with this one test run with no parallel neighbours**: needs a separate test pass, and the rasteriser still takes about 55 ms of the 90.
 3. **Explain more**
 4. **Defer**
 
