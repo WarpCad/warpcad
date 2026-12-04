@@ -4285,3 +4285,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** npm install ERESOLVE, storybook 11.0.0 against a plugin needing storybook ^11.0.2 → error pasted by the user this session; storybook 11.0.2 and @storybook/vue3-vite 11.0.2 → package.json diff (staged); TypeScript and Playwright held → .ncurc.cjs reject list and its comments (staged); lockfile regenerated → package-lock.json diff (staged); typecheck passes → this session's run; unit suite 11525 passed, 0 failed → this session's run
 **To Add:** none
+
+## 2026-12-04T21:56:13Z — STEP refusal names step23mf; dropped STEP goes to the importer
+
+**Post:** STEP files are still not read inside WarpCad. A .step or .stp that is picked or dropped now gets a line naming npx @warpcad/step23mf, which converts it to 3MF with its part names. The Adafruit Feather example comes out as 45 parts. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** STEP refusal names npx @warpcad/step23mf → STEP_REFUSAL in src/io/meshFormats/index.js (staged diff); dropped .step goes to the importer, not the Assistant → src/composables/useImageDrop.js and useImageDrop.spec.js (staged diff), unit run 2026-12-04T21:44:49Z passed in full; the old drop path opened the Assistant key dialog → TODO/done/io-042-step-refusal-points-to-step23mf.md; converter keeps part names → app reads ESP-12E on the Feather import, TODO/done/io-042-step-refusal-points-to-step23mf.md; Feather converts to 45 parts → step23mf 1.0.0 output "wrote feather.3mf (45 part(s), 5 color(s))", this session; STEP still not read in the app → TODO/ROADMAP.md (io-025 parked)
+**To Add:** none

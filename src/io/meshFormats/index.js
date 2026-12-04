@@ -41,8 +41,12 @@ import { parseThreeMf, sniffThreeMf } from './threeMf.js'
  *   | { ok: false, reason: string }} MeshParseResult
  */
 
-/** What a STEP file is told (`TODO/io-024`): it is not read yet (`TODO/io-025`). */
-export const STEP_REFUSAL = 'STEP files are not read yet. Export 3MF or STL from your CAD program'
+/**
+ * What a STEP file is told (`TODO/io-024`): it is not read yet (`TODO/io-025`, parked), so the
+ * line names the converter that keeps names and colours (`TODO/io-042`) and the export route.
+ */
+export const STEP_REFUSAL =
+  'STEP files are not read yet. On a computer with Node, convert it with: npx @warpcad/step23mf part.step. Or export 3MF or STL from your CAD program'
 
 /**
  * Why a file is refused by its name alone, before it is read, or `null`.

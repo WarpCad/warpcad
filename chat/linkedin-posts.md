@@ -6264,3 +6264,16 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** npm install ERESOLVE, storybook 11.0.0 against a plugin needing storybook ^11.0.2 → error pasted by the user this session; storybook 11.0.2 and exact pins → package.json diff (staged); npm install regenerated the lockfile → package-lock.json diff (staged); TypeScript 7.0.2 breaks typecheck, vue-tsc cannot load typescript/lib/tsc → .ncurc.cjs comments and this session's typecheck run; Playwright 1.65 cancels Firefox file choosers, every Open spec loads nothing → TROUBLESHOOTING.md 2026-12-04 entry (staged); unit suite 11525 passed, 0 failed → this session's run
 **To Add:** none
+
+## 2026-12-04T21:56:13Z — STEP refusal names step23mf; dropped STEP goes to the importer
+
+**Post:** WarpCad does not read STEP files yet. Picking a .step file got a refusal that asked for a 3MF or STL export, and dropping one on the 3D view opened the Assistant's key dialog instead. Both routes now reach the importer, and the refusal names a converter: npx @warpcad/step23mf, which needs Node 20 or newer.
+
+The Adafruit Feather HUZZAH ESP8266 STEP converts with step23mf 1.0.0 to a 3MF that the app imports as 45 parts and 29,266 triangles. The large module comes through named ESP-12E, and Export Print pieces writes all 45 pieces. The FreeCAD conversion of the same file is refused at Part 19, which has 12 open edges.
+
+STEP is still not read inside the app. The converter does that work outside it, and the import guide walks through the Feather example. Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** STEP refusal names npx @warpcad/step23mf, Node 20 or newer → STEP_REFUSAL in src/io/meshFormats/index.js (staged diff) and this session's converter run ("needs Node >=20"); dropped .step goes to the importer → src/composables/useImageDrop.js and its spec (staged diff), unit run 2026-12-04T21:44:49Z passed in full; the old drop path opened the Assistant key dialog → TODO/done/io-042-step-refusal-points-to-step23mf.md; Feather 45 parts, 29,266 triangles, 51.3 x 22.9 x 6.37 mm → app read this session, TODO/done/io-042-step-refusal-points-to-step23mf.md; ESP-12E name → app read this session, docs/import.md (staged diff); Print pieces writes all 45 → session drive, Acceptance scenario 31 PASS (TODO/ACCEPTANCE.md, staged diff); FreeCAD refused at Part 19, 12 open edges → session drive, docs/import.md (staged diff); STEP not read in the app → TODO/ROADMAP.md (io-025 parked)
+**To Add:** none

@@ -5,8 +5,14 @@ kind: finding
 priority: medium
 model: sonnet
 depends: []
-status: open
+status: done
 ---
+
+**Shipped 2026-12-04**, as proposed, plus one thing the file assumed already worked: a `.step` or `.stp` **dropped** on the
+view never reached the refusal line. `useImageDrop` sent anything but `.stl` and `.3mf` to the Assistant, which with no key
+opened the key dialog. The drop now goes to the importer (`useImageDrop.js`, new `useImageDrop.spec.js`). The sentence was
+kept at full length: at 390 px it wraps to four lines, 358 x 77 px, with nothing scrolling sideways. With step23mf 1.0.0 the
+page's example reads 45 parts, 29,266 triangles, 51.3 x 22.9 x 6.37 mm, and Print pieces writes all 45.
 
 ## Problem
 

@@ -25,7 +25,8 @@ import { readMainThread } from './support/mainThreadReadings.js'
  * long task and Undo it in one step (`TODO/core-079`), Subtract another part from the Cube (one body with a pocket;
  * a visible cutting part uses its model up, as `docs/booleans.md` says), reload (the cut stays, with
  * no library entry behind it), **File ▸ New** (My parts still empty). Refusals: a text file named
- * `x.3mf`, a STEP file dropped on the view, a file over the size cap.
+ * `x.3mf`, a STEP file chosen through the picker (and, at laptop, dropped on the view), a file
+ * over the size cap.
  *
  * Input is real (see `support/humanInput.js`): trusted CDP touch at Chromium phone/tablet width, a
  * real mouse elsewhere. All three viewports and all three engines: the worker inflates the zip with
@@ -470,18 +471,35 @@ test('refusals: a text file named x.3mf, a STEP file, a file over the cap — ea
 
   // A STEP file through the picker (its filter offers .stl and .3mf, but a person can pick anything).
   await importModel(page, input.press, { name: '2821 Adafruit ESP8266 Feather.step', mimeType: 'application/step', buffer: Buffer.from('ISO-10303-21;') })
-  await expect(page.getByTestId('model-import-error')).toHaveText('STEP files are not read yet. Export 3MF or STL from your CAD program')
+  const refusal = page.getByTestId('model-import-error')
+  await expect(refusal).toHaveText('STEP files are not read yet. On a computer with Node, convert it with: npx @warpcad/step23mf part.step. Or export 3MF or STL from your CAD program')
+  // The longer line wraps inside the window: nothing scrolls sideways and the command is not clipped (TODO/io-042).
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  expect(await refusal.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  const box = /** @type { x: number, width: number } */ (await refusal.boundingBox())
+  expect(box.x).toBeGreaterThanOrEqual(0)
+  expect(box.x + box.width).toBeLessThanOrEqual(/** @type { width: number } */ (page.viewportSize()).width)
+  await info.attach(`import-3mf-step-refused-${info.project.name}`, { body: await page.screenshot(), contentType: 'image/png' })
 
-  // At laptop width, a broken .3mf dropped on the view is refused in the same status line.
+  // At laptop width, a STEP file or a broken .3mf dropped on the view is refused in the same status line.
   if (info.project.name.endsWith('-laptop')) {
-    const transfer = await page.evaluateHandle(() => {
-      const data = new DataTransfer()
-      data.items.add(new File(['just some notes'], 'notes.3mf', { type: 'model/3mf' }))
-      return data
-    })
-    const p = await viewportPoint(page, 0.5, 0.5)
-    await page.getByTestId('viewport').dispatchEvent('dragover', { dataTransfer: transfer, clientX: p.x, clientY: p.y })
-    await page.getByTestId('viewport').dispatchEvent('drop', { dataTransfer: transfer, clientX: p.x, clientY: p.y })
+    /** Drop one file in the middle of the view. */
+    const drop = async (name, type, text) => {
+      const transfer = await page.evaluateHandle(([fileName, fileType, body]) => {
+        const data = new DataTransfer()
+        data.items.add(new File([body], fileName, { type: fileType }))
+        return data
+      }, [name, type, text])
+      const p = await viewportPoint(page, 0.5, 0.5)
+      await page.getByTestId('viewport').dispatchEvent('dragover', { dataTransfer: transfer, clientX: p.x, clientY: p.y })
+      await page.getByTestId('viewport').dispatchEvent('drop', { dataTransfer: transfer, clientX: p.x, clientY: p.y })
+    }
+    await input.press(page.getByTestId('model-import-error-dismiss'))
+    // A dropped STEP is a model file too: the line, not the Assistant's attach (TODO/io-042).
+    await drop('bracket.STP', '', 'ISO-10303-21;')
+    await expect(page.getByTestId('model-import-error')).toContainText('npx @warpcad/step23mf part.step')
+    await expect(page.getByTestId('ai-key-sheet')).toBeHidden()
+    await drop('notes.3mf', 'model/3mf', 'just some notes')
     await expect(page.getByTestId('model-import-error')).toHaveText('Not a valid 3MF: it is not a zip package')
   }
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '0')

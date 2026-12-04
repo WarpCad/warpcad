@@ -226,10 +226,12 @@ describe('the format registry', () => {
     expect(result.ok ? '' : result.reason).toMatch(/STL/)
   })
 
-  it('refuses a STEP file by name, saying what to export instead (TODO/io-024)', async () => {
+  it('refuses a STEP file by name, pointing at the converter and the export (TODO/io-024, TODO/io-042)', async () => {
     for (const name of ['part.step', 'part.STP']) {
       const result = await parseMeshFile(name, asciiBytes('ISO-10303-21;'))
-      expect(result.ok ? '' : result.reason).toBe('STEP files are not read yet. Export 3MF or STL from your CAD program')
+      expect(result.ok ? '' : result.reason).toBe(
+        'STEP files are not read yet. On a computer with Node, convert it with: npx @warpcad/step23mf part.step. Or export 3MF or STL from your CAD program',
+      )
     }
   })
 

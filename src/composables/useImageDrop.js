@@ -11,14 +11,15 @@
  * **Except a model file** (`TODO/ui-107`): a dropped `.stl` or `.3mf` is File → Import model… with
  * the position already chosen, so it goes to `stores/modelImport.js` and commits at the drop point
  * in the project (no placement session, no chat). The model is named by its extension, the same
- * test the importer itself starts from (`formatForName`).
+ * tests the importer itself starts from (`formatForName`, and `unsupportedFormatReason` for a
+ * STEP file, which the importer refuses in its own line, `TODO/io-042`).
  *
  * @module composables/useImageDrop
  */
 
 import { ref } from 'vue'
 
-import { formatForName } from '../io/meshFormats/index.js'
+import { formatForName, unsupportedFormatReason } from '../io/meshFormats/index.js'
 import { useAgent } from './useAgent.js'
 import { useAssistantStore } from '../stores/assistant.js'
 import { useModelImportStore } from '../stores/modelImport.js'
@@ -63,8 +64,9 @@ export function useImageDrop() {
     const files = Array.from(event.dataTransfer?.files ?? [])
     if (files.length === 0) return
     const at = { clientX: event.clientX, clientY: event.clientY }
-    const models = files.filter((file) => formatForName(file.name) !== null)
-    const images = files.filter((file) => formatForName(file.name) === null)
+    const isModel = (/** @type {File} */ file) => formatForName(file.name) !== null || unsupportedFormatReason(file.name) !== null
+    const models = files.filter(isModel)
+    const images = files.filter((file) => !isModel(file))
     // Each model is its own placed body at the drop point, read in turn.
     for (const file of models) await modelImport.importFile(file, { at })
     if (images.length === 0) return

@@ -65,9 +65,11 @@ History, so Undo puts it back. A 3MF file says what units it uses, so it has no 
   they do with any body), but you can't change its dimensions as numbers.
 - **STEP, IGES and BREP are out of scope.** Those are exact solid models, not triangle meshes,
   and reading them needs a different kind of geometry engine than this app has. STEP not
-  importing is how the app is built, not a bug. Export STL or 3MF from your other program
-  instead (3MF keeps the parts). A `.step` or `.stp` file is refused with *STEP files are not
-  read yet. Export 3MF or STL from your CAD program*.
+  importing is how the app is built, not a bug. A `.step` or `.stp` file, chosen or dropped, is
+  refused with *STEP files are not read yet. On a computer with Node, convert it with: npx
+  @warpcad/step23mf part.step. Or export 3MF or STL from your CAD program*, and nothing is added
+  to the project. [The example below](#example-the-adafruit-feather-huzzah-esp8266) converts one.
+  If you have the model in a CAD program, export 3MF (it keeps the parts) or STL from there.
 - **It stays with the project.** The imported model is saved inside the project file, so it
   comes back when you reload, open the file elsewhere, share it as a gist or merge it. Nothing
   is written to My parts.
@@ -80,39 +82,53 @@ them. The import is **one model** you place as a whole, and each component insid
 **sub-part** you can select, measure, align against or cut with, exactly like the named parts
 of a Raspberry Pi ([Selecting a part inside a group](groups.md#selecting-a-part-inside-a-group)).
 
-Many parts are published as STEP. WarpCad does not read STEP yet, so convert it to 3MF in
-another program first. FreeCAD (free) can do it. The steps below were checked with FreeCAD 1.1.4.
+Many parts are published as STEP. WarpCad does not read STEP yet, so convert it to 3MF first.
+[step23mf](https://github.com/WarpCad/step23mf), a small command-line converter, does that and
+keeps the names and colours the STEP file has. It needs a computer with
+[Node](https://nodejs.org/) 20 or newer. (Without Node, [use FreeCAD](#without-node-freecad).)
 
 ### Example: the Adafruit Feather HUZZAH ESP8266
 
-Millimetres, Z up.
+Millimetres, Z up. The steps below were checked with step23mf 1.0.0.
 
 1. Download `2821 Adafruit ESP8266 Feather.step` from Adafruit's
    [CAD parts repository](https://github.com/adafruit/Adafruit_CAD_Parts/tree/main/2821%20Feather%20HUZZAH%20ESP8266).
-   Open it in FreeCAD with **File ▸ Import…**. The Model tree shows one top item,
-   **Adafruit ESP8266 Feather v4**, holding a **PCB Component** group with the board and its
-   28 components.
-2. In the Model tree, click **only the top item**, then **File ▸ Export…**, choose the type
-   **3D Manufacturing Format (\*.3mf)**, and save `feather.3mf`. (If you select every item in the
-   tree instead, FreeCAD writes each component three times over. WarpCad notices the exact copies
-   and skips them, so the result is the same, and the line after the import says how many it skipped.)
+2. In a terminal, in the folder you saved it to, run:
+
+   ```
+   npx @warpcad/step23mf "2821 Adafruit ESP8266 Feather.step" -o feather.3mf
+   ```
+
+   The first time, `npx` may ask to install the package: answer `y`. When it finishes it prints
+   `wrote feather.3mf (45 part(s), 5 color(s))`.
 3. In WarpCad, open **File ▾ → Import model…** and choose `feather.3mf`. Move the see-through
    board over the grid and click to place it (on a touch screen, drag it and lift your finger).
    The board lands selected as a whole, and the line at the top of the view reads *Imported
-   feather.3mf, 29 parts, 29,718 triangles, 51.3 × 22.9 × 6.37 mm.* (The triangle count depends
-   on FreeCAD's export settings.) Drag a **Cube** in from the Library beside it.
+   feather.3mf, 45 parts, 29,266 triangles, 51.3 × 22.9 × 6.37 mm.* Drag a **Cube** in from the
+   Library beside it.
 4. **Click the board once**: all of it is selected, and the Inspector shows the whole model's
-   size. **Click again on the large 24 × 16 mm module** (the ESP-12): the breadcrumb reads
-   `feather 1 ▸ Part 22`, and the Inspector shows that part's own size, 24 × 16 × 2.95 mm.
+   size, 51.25 × 22.86 × 6.37 mm. **Click again on the large module**: the breadcrumb reads
+   `feather 1 ▸ ESP-12E`, and the Inspector shows that part's own size, 24 × 16 × 2.95 mm.
 5. Hold **Shift** and click the Cube, then press **⇤ Align**. The popover's top line reads
-   **Aligning feather 1 › Part 22 to Cube 1**. The board is the shape you picked first, so it
+   **Aligning feather 1 › ESP-12E to Cube 1**. The board is the shape you picked first, so it
    moves, and the part you addressed is the one measured. Tap the button you want, say
    **X center**. To move the **Cube** against the part instead, pick the Cube first, then
-   tick `Part 22` under the board in the Inspector's **Objects** list.
-6. To cut a pocket for a connector, follow
+   tick `ESP-12E` under the board in the Inspector's **Objects** list.
+6. To cut a pocket for the USB connector, follow
    [Cutting with just one part](booleans.md#cutting-with-just-one-part-of-a-multi-part-shape):
-   select the plate, tick the part in the Objects list, and tap **Subtract**. A part used as a
-   cutting shape uses the model up, the same as any cutting shape. Import another copy, or Undo.
+   select the plate (here, the Cube), tick `4UCONN_20329_V2` (the USB connector, 5.6 × 8.8 × 3 mm)
+   in the Objects list, and tap **Subtract**. A part used as a cutting shape uses the model up,
+   the same as any cutting shape. Import another copy, or Undo.
+
+### Without Node: FreeCAD
+
+FreeCAD (free) can convert the same file, but it writes **no names**, so every part arrives as
+`Part 1`, `Part 2`, …. Open the STEP with **File ▸ Import…**, click **only the top item** in the
+Model tree (**Adafruit ESP8266 Feather v4**), choose **File ▸ Export…** with the type
+**3D Manufacturing Format (\*.3mf)**, and import the result as above. With FreeCAD 1.1.4 the
+Feather arrives as 29 parts, and the large module is `Part 22`. If you select every item in the
+tree instead, FreeCAD writes each component three times over; WarpCad skips the exact copies and
+says how many in the line after the import.
 
 ![The Objects list expanded under an imported 3MF model: one row per part, Part 1 to Part 3, with Part 2 selected and the breadcrumb reading Objects, feather 1, Part 2](./screenshots/import-3mf-parts.png)
 
@@ -129,14 +145,15 @@ its check box to add it to what is already selected.
   centred under the pointer with its lowest point on the ground, and the parts keep their
   places relative to each other. A component placed twice is two parts. An exact copy at the
   same place is skipped and counted in the line after the import.
-- **Names only if the file has them.** A part takes its object's name from the file. FreeCAD
-  writes no names, so its parts are `Part 1`, `Part 2`, … in the file's order. Click a part
-  and read its size to tell them apart. A name used twice is numbered: `10K 1`, `10K 2`.
-  Once you know which is which, give it a name of your own: tap `Part 22`, tap its name at the
-  top of the Inspector, type `ESP-12` and press **Enter**
+- **Names only if the file has them.** A part takes its object's name from the file. The
+  Feather converted with step23mf has `Board`, `ESP-12E` and others; a name used twice is
+  numbered, `0603-NO (1)`, `0603-NO (2)`. FreeCAD writes no names, so its parts are `Part 1`,
+  `Part 2`, … in the file's order. Click a part and read its size to tell them apart. Once you
+  know which is which, give it a name of your own: tap `4UCONN_20329_V2` in the Objects list,
+  tap its name at the top of the Inspector, type `USB` and press **Enter**
   ([Naming a part of a group](selection-and-inspector.md#naming-a-part-of-a-group)).
 - **A hole in a part is not a part.** A board's mounting holes are holes in the `Board` mesh,
-  not parts of their own. You can align against `Board` or the ESP-12 module, but not
+  not parts of their own. You can align against `Board` or the `ESP-12E` module, but not
   against one mounting hole by itself (unlike the Raspberry Pi, whose holes are named parts).
 - **Units come from the file.** A 3MF says which units it is in, so there is no **Units**
   control and no *Units assumed* badge.
@@ -154,10 +171,10 @@ its check box to add it to what is already selected.
   requires an extension WarpCad does not understand.
 - **The same caps as an STL:** 25 MB per file and 250,000 triangles in the whole model, every
   placed copy counted.
-- **Exporting:** a component the source file left broken stays broken. In the Feather's file,
-  `Part 19` (the JST connector) has 12 edges shared by more than two triangles and `Part 23`
-  (the button) has 6 open edges, so **Export ▸ Print pieces** refuses at `Part 19` with its
-  reason.
+- **Exporting:** a component that arrives broken stays broken. In the FreeCAD conversion of
+  the Feather, `Part 19` (the JST connector) has 12 open edges and
+  `Part 23` (the button) has 6, so **Export ▸ Print pieces** refuses at `Part 19`
+  with its reason. The step23mf conversion of the same STEP gives all 45 pieces.
 
 ## Keeping an imported model for other projects
 
