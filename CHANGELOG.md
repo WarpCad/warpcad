@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.30.0](https://github.com/WarpCad/warpcad/compare/v1.29.0...v1.30.0) (2026-12-04)
+
+### Features
+
+* **core:** name the browser engine with each load time (TODO/perf-008) ([365e3df](https://github.com/WarpCad/warpcad/commit/365e3df8ccb2f5e22d06cd0de410338da97113e6))
+
 ## [1.29.0](https://github.com/WarpCad/warpcad/compare/v1.28.0...v1.29.0) (2026-12-04)
 
 ### Features
