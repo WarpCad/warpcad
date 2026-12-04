@@ -87,6 +87,46 @@ describe('createScriptedClient — replay', () => {
   })
 })
 
+describe('a held reply waits for the spec to release it (TODO/testing-049)', () => {
+  const request = { system: '', messages: [] }
+  /** Long enough for an unheld reply (no `delayMs`) to have finished many times over. */
+  const pause = () => new Promise((resolve) => setTimeout(resolve, 60))
+  /** @returns {import('./scripted.js').ScriptedTranscript} */
+  const held = () => ({ ...SMALL, turns: [{ ...SMALL.turns[0], hold: true }] })
+
+  /** Start a reply and collect its events without waiting for it to end. @param {any} transcript @param {AbortSignal} [signal] */
+  function start(transcript, signal) {
+    /** @type {any[]} */
+    const events = []
+    const finished = (async () => {
+      for await (const event of createScriptedClient(transcript).stream({ ...request, signal })) events.push(event)
+    })()
+    return { events, finished }
+  }
+
+  it('streams its text, then makes no call and does not end until `hold` is cleared', async () => {
+    const transcript = held()
+    const { events, finished } = start(transcript)
+    await pause()
+    expect(events.map((event) => event.type).filter((type) => type !== 'text')).toEqual([])
+    expect(events.map((event) => event.text).join('')).toBe(SMALL.turns[0].text)
+    transcript.turns[0].hold = false
+    await finished
+    expect(events.filter((event) => event.type === 'tool_call')).toHaveLength(1)
+    expect(events.at(-1)).toMatchObject({ type: 'done', stopReason: 'tool_use' })
+  })
+
+  it('Stop ends a held reply that nobody releases, with no call made', async () => {
+    const controller = new AbortController()
+    const { events, finished } = start(held(), controller.signal)
+    await pause()
+    controller.abort()
+    await finished
+    expect(events.filter((event) => event.type === 'tool_call')).toEqual([])
+    expect(events.at(-1)).toMatchObject({ type: 'done', stopReason: 'aborted', content: [] })
+  })
+})
+
 describe('placeholders — ids the app issued, not the script', () => {
   const calls = [
     { name: 'check_printability', input: { ids: '$all:sketch,cuboid', buildVolumeMm: [1, 1, 1] } },

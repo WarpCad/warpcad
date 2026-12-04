@@ -36,6 +36,11 @@
  * every such id, in the order they first appear, because the app, not the script, issues body
  * ids. A turn's `delayMs` pauses between its chunks (abortable), so a spec can press Stop mid-reply.
  *
+ * A turn with `hold: true` streams its text and then waits, before its calls and its end, until
+ * `hold` is cleared on the same transcript object (or the reply is stopped). A spec that must act
+ * **while** a turn runs holds it and releases it when its own edit is in; a delay only makes the
+ * turn likely to still be running (`TODO/testing-049`).
+ *
  * Framework-free: no Vue, no DOM, no network.
  */
 
@@ -44,6 +49,9 @@ import { UserFacingError } from '../../core/userError.js'
 
 /** How many characters of text one `text` event carries: small enough to cross word boundaries. */
 export const SCRIPTED_CHUNK_CHARS = 9
+
+/** How often a held reply looks to see whether it has been released or stopped. */
+const HOLD_POLL_MS = 20
 
 /** The model name a scripted run reports. */
 export const SCRIPTED_MODEL = 'scripted'
@@ -58,6 +66,7 @@ export const SCRIPTED_MODEL = 'scripted'
  * @property {ScriptedCall[]} [calls]
  * @property {import('../client.js').TokenUsage} [usage]
  * @property {number} [delayMs] Pause before each text chunk.
+ * @property {boolean} [hold] Wait after the text until this is cleared.
  *
  * @typedef {object} ScriptedTranscript
  * @property {string} name
@@ -211,6 +220,11 @@ export function createScriptedClient(transcript, options = {}) {
           return
         }
         yield { type: 'text', text: text.slice(at, at + SCRIPTED_CHUNK_CHARS) }
+      }
+      while (turn.hold && !request.signal?.aborted) await new Promise((resolve) => setTimeout(resolve, HOLD_POLL_MS))
+      if (request.signal?.aborted) {
+        yield { type: 'done', stopReason: 'aborted', content: [], model: SCRIPTED_MODEL }
+        return
       }
       if (text !== '') content.push({ type: 'text', text })
       for (const [index, call] of (turn.calls ?? []).entries()) {

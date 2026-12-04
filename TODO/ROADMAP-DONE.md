@@ -1070,6 +1070,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `ai-041` | Tool gaps found writing the first two skills: a boolean on one part of a group keeps the other parts, `create` takes a name, `operate` offers `style.rename`, and `check_clearance` measures between parts of a group (gaps 1, 3 and 4). Gaps 2, 5–8 filed as `ai-044`. | finding | — | none |
 | ✅ `testing-048` | The dense-cut click timing test counted the worker's own stall about a second after the cut was posted as the click's. The click now ends 250 ms after the post and is bounded at a flat 50 ms; ten pair runs read 9 to 10 ms. The Chromium landing reading is `testing-050`. | finding | medium | sonnet |
 | ✅ `io-042` | A `.step` or `.stp` file, chosen or now also dropped on the view, is refused with a line that names `npx @warpcad/step23mf`; `docs/import.md` makes that converter the main route in the Feather example and keeps FreeCAD as a short alternative. [`done/io-042`](done/io-042-step-refusal-points-to-step23mf.md) | Finding | — | 31 |
+| ✅ `testing-049` | The three `ai-017` tests that edit during a scripted turn now hold the turn: a `hold` flag on a scripted reply, released by the test once its edit is in, and a wait for the reply's text so the turn has taken its copy of the project first. [`done/testing-049`](done/testing-049-ai-conflict-test-races-the-scripted-turn.md) | Finding | — | none |
 
 ## M11 — Gears: the `jscad-gears` library, ported and extended
 
@@ -1674,5 +1675,6 @@ convention going forward.
 | `ui-168` | 2026-12-04 02:27 | ~24m (Opus session with a Sonnet implementer, the TODO's tier; new `box-select-camera.e2e.js`; four stills and one movie pair re-recorded; scenario 7 driven by touch; pair chromium-laptop + firefox-phone green) |
 | `perf-008` | 2026-12-04 03:03 | ~9m (Sonnet; filed from the first real load data and the owner's choice; W7 closed, W8 filed; pair webkit-phone + firefox-tablet green) |
 | `io-042` | 2026-12-04 21:57 | ~25m (Sonnet; the drop route for STEP added; Feather example read from step23mf 1.0.0 output in the app; pair firefox-laptop + webkit-phone green, 1,464 passed) |
+| `testing-049` | 2026-12-04 22:24 | ~24m (Sonnet; two races, the second found by the first repeat-each: the working chip shows before the turn forks; `--repeat-each=20` 360 passed, 0 failed, 40 skipped; pair chromium-phone + webkit-tablet green) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

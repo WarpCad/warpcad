@@ -4294,3 +4294,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** STEP refusal names npx @warpcad/step23mf → STEP_REFUSAL in src/io/meshFormats/index.js (staged diff); dropped .step goes to the importer, not the Assistant → src/composables/useImageDrop.js and useImageDrop.spec.js (staged diff), unit run 2026-12-04T21:44:49Z passed in full; the old drop path opened the Assistant key dialog → TODO/done/io-042-step-refusal-points-to-step23mf.md; converter keeps part names → app reads ESP-12E on the Feather import, TODO/done/io-042-step-refusal-points-to-step23mf.md; Feather converts to 45 parts → step23mf 1.0.0 output "wrote feather.3mf (45 part(s), 5 color(s))", this session; STEP still not read in the app → TODO/ROADMAP.md (io-025 parked)
 **To Add:** none
+
+## 2026-12-04T22:23:34Z — Assistant edit-while-working test holds its scripted reply (TODO/testing-049)
+
+**Post:** WarpCad's Assistant can take edits while it replies. The end-to-end test for that raced the reply, so it now holds the scripted reply open until its edit is in. 20 repeats on two browser projects: 360 passed, 0 failed. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** three ai-017 tests edit during a scripted turn and relied on delayMs → TODO/done/testing-049-ai-conflict-test-races-the-scripted-turn.md "Problem" and e2e/ai-scripted.e2e.js (staged diff); hold flag holds a reply until cleared → src/ai/providers/scripted.js (staged diff); the working chip shows before the turn forks → TROUBLESHOOTING.md 2026-12-04 entry; 360 passed, 0 failed, 40 skipped at E2E_DEV=1 --repeat-each=20 on chromium-tablet and webkit-laptop → this session's run; unit 11529 passed, 0 failed → this session's run
+**To Add:** none

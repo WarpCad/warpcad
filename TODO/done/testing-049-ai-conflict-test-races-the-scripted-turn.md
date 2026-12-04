@@ -5,8 +5,16 @@ kind: finding
 priority: medium
 model: sonnet
 depends: []
-status: open
+status: done
 ---
+
+**What shipped (2026-12-04):** the proposed hold, plus a second half the file did not foresee. A scripted turn with
+`hold: true` waits after its text until the flag is cleared; the page's transcript object is the release, so there is no new
+global and no store change, and only a dev build reads a transcript. Holding alone still failed some repeats: the working
+chip shows before the app has loaded the agent and the turn has forked the project, so each held test also waits for the held
+reply's text before editing. All three `ai-017` tests used it (all three failed 2 of 2 without the hold), and both
+transcripts lost their `delayMs`. The "about 0.3 s" below is wrong: `delayMs` is per 9-character chunk, so the turns took
+seconds (`TROUBLESHOOTING.md`, 2026-12-04).
 
 ## Problem
 

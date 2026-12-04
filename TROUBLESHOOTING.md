@@ -616,3 +616,26 @@ Upstream: microsoft/playwright #43994 and #44067.
 
 **Fix / Prevention:** `@playwright/test` is pinned to exactly `1.64.1`. Before raising it, check that a bare-page
 `<input type=file>` gets no `cancel` in Firefox. Don't change the app's `cancel` handling for this.
+
+---
+
+### 2026-12-04 — The `ai-scripted` conflict test had two races, and holding the turn only closes one
+
+**What happened:** while fixing the 2026-11-28 entry (`testing-049`), the first scripted reply was made to wait until the
+spec released it. At `--repeat-each=20` on `chromium-tablet` and `webkit-laptop` the conflict test still ended with no merge
+banner in some repeats. Holding the dev server's request for `src/ai/agent.js` for 6 s reproduced it 4 of 4.
+
+**Why it happened:** `useAgent.send()` sets `chat.running`, which shows the working chip, **before** it awaits
+`loadAgentModules()`, and the turn's fork is seeded inside `runTurn` after that. On a busy machine the drag landed first,
+so the fork already held the move and nothing conflicted. (The 2026-11-28 entry's "about 0.3 s" is also wrong: `delayMs` is
+per 9-character chunk, so those replies took seconds.)
+
+**Fix / Prevention:** a spec that edits "during a turn" holds the reply (`hold: true` on a scripted turn) **and** waits for
+that reply's text in `ai-transcript` before editing (`sendHeld` in `e2e/ai-scripted.e2e.js`). The working chip does not
+mean the turn has taken its copy of the project.
+
+**Steps taken to resolve:**
+
+1. Read the failing runs' `test-results/*/error-context.md`: the move was on the undo stack and there was no banner.
+2. Read `useAgent.send()` for what runs between the chip appearing and the fork.
+3. Delayed the agent module with `page.route`: failed 4 of 4, and passed 4 of 4 with the wait. Removed the delay.

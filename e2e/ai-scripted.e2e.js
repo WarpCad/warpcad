@@ -194,9 +194,10 @@ test.describe('scenario 18 plumbing — a drawing becomes a library part', () =>
 })
 
 /**
- * `TODO/ai-017` — keep editing while the Assistant works. A **paced** transcript (`delayMs` per
- * text chunk) keeps the turn observably in progress while the test places one body and moves
- * another with pointer events in the real viewport, then toggles **Watch**. The Assistant panel
+ * `TODO/ai-017` — keep editing while the Assistant works. The first reply is **held**
+ * (`TODO/testing-049`): the test waits until its text is on screen ({@link sendHeld}), so the
+ * turn has started, places one body and moves another with pointer events in the real viewport,
+ * toggles **Watch**, and only then lets the turn go on ({@link release}). The Assistant panel
  * is closed for the edits: at phone width its sheet owns the bottom slot and hides the Library
  * (`AppView.vue`), so closing it is what a person on a phone does, and the header chip is what
  * says the turn is still running.
@@ -205,6 +206,39 @@ test.describe('scenario 18 plumbing — a drawing becomes a library part', () =>
  * three, with a snapshot of the chip and of Watch at each.
  */
 const SNAPSHOT_DIR = join(process.cwd(), 'test-results', 'ai-edit-while-working')
+
+/**
+ * {@link useScript} with the first reply held: it streams its text, then makes no call and does
+ * not end until {@link release}. A `delayMs` alone loses to a busy machine.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {any} script
+ */
+async function useHeldScript(page, script) {
+  script.turns[0].hold = true
+  await useScript(page, script)
+}
+
+/**
+ * Send, and wait until the held reply's text is on screen. Only then has the turn taken its copy
+ * of the project, so what the test does next is an edit made **during** the turn. The working
+ * chip comes up earlier, while the app may still be loading the agent: an edit made then is part
+ * of the copy, and nothing conflicts.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {string} message
+ * @param {any} script The transcript handed to {@link useHeldScript}.
+ */
+async function sendHeld(page, message, script) {
+  await send(page, message)
+  await expect(page.getByTestId('ai-transcript')).toContainText(script.turns[0].text, { timeout: 30_000 })
+}
+
+/** Let the held reply go on. @param {import('@playwright/test').Page} page */
+const release = (page) =>
+  page.evaluate(() => {
+    /** @type {any} */ (window).__WARPCAD_SCRIPTED__.turns[0].hold = false
+  })
 
 /** @param {import('@playwright/test').Page} page */
 async function openLibrary(page) {
@@ -306,7 +340,7 @@ async function dragGizmoArm(page, distancePx) {
 /** @param {import('@playwright/test').Page} page */
 const cubeCenter = (page) => page.getByTestId('scene-bodies').locator('[data-body-name="Cube 1"]').getAttribute('data-body-center')
 
-/** A paced turn: two standoffs, each in a reply slow enough to edit during. */
+/** The `edit-while-working` turn: two standoffs, one per reply. */
 const STANDOFF_PROMPT = 'add four M3 standoffs at the corners of the board'
 
 test.describe('TODO/ai-017 — keep editing while the Assistant works', () => {
@@ -314,14 +348,15 @@ test.describe('TODO/ai-017 — keep editing while the Assistant works', () => {
   test.setTimeout(90_000)
 
   test('edit during a turn, Watch on and off, both writers land; Undo AI turn takes the AI’s part, header Undo the user’s', async ({ page }, testInfo) => {
-    await useScript(page, transcript('edit-while-working'))
+    const script = transcript('edit-while-working')
+    await useHeldScript(page, script)
     // Before the turn: the cube the user will move while the Assistant works.
     await placeFromLibrary(page, { op: 'primitive.cuboid', fx: 0.35, fy: 0.45 })
     await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
     const startCenter = await cubeCenter(page)
 
     await openAssistant(page)
-    await send(page, STANDOFF_PROMPT)
+    await sendHeld(page, STANDOFF_PROMPT, script)
     await expect(page.getByTestId('ai-status')).toContainText('Working')
     const chip = page.getByTestId('ai-working-chip')
     await expect(chip).toBeVisible()
@@ -355,6 +390,7 @@ test.describe('TODO/ai-017 — keep editing while the Assistant works', () => {
     await expect(page.getByTestId('viewport')).toHaveAttribute('data-previewing', 'false')
     await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '2')
 
+    await release(page)
     await idle(page)
     await expect(chip).toBeHidden()
     await expect(watch).toBeDisabled()
@@ -374,15 +410,21 @@ test.describe('TODO/ai-017 — keep editing while the Assistant works', () => {
   })
 
   test('the user moves the cube first, the Assistant fillets it: the banner, Show, and the AI row is the one flagged', async ({ page }) => {
-    await useScript(page, transcript('edit-while-working-conflict'))
+    const script = transcript('edit-while-working-conflict')
+    await useHeldScript(page, script)
     await placeFromLibrary(page, { op: 'primitive.cuboid', fx: 0.4, fy: 0.45 })
     await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
+    const startCenter = await cubeCenter(page)
 
     await openAssistant(page)
-    await send(page, 'round the top edge of the cube')
+    await sendHeld(page, 'round the top edge of the cube', script)
     await expect(page.getByTestId('ai-working-chip')).toBeVisible()
     await page.getByTestId('assistant-close').click()
     await dragGizmoArm(page, 60)
+    await expect.poll(() => cubeCenter(page)).not.toBe(startCenter)
+    // The move is in and the turn is still running: only now may the Assistant make its fillet.
+    await expect(page.getByTestId('ai-working-chip')).toBeVisible()
+    await release(page)
 
     await expect(page.getByTestId('ai-working-chip')).toBeHidden({ timeout: 30_000 })
     await expect(page.getByTestId('merge-banner-text')).toHaveText(/^1 step from the Assistant couldn't be built next to your own edits, so it is marked broken in History\./)
@@ -395,9 +437,11 @@ test.describe('TODO/ai-017 — keep editing while the Assistant works', () => {
   })
 
   test('Stop mid-turn after a user edit: the user’s edit stays, nothing from the turn does', async ({ page }) => {
-    await useScript(page, transcript('edit-while-working'))
+    // Held and never released: only Stop can end this turn.
+    const script = transcript('edit-while-working')
+    await useHeldScript(page, script)
     await openAssistant(page)
-    await send(page, STANDOFF_PROMPT)
+    await sendHeld(page, STANDOFF_PROMPT, script)
     await expect(page.getByTestId('ai-working-chip')).toBeVisible()
     await page.getByTestId('assistant-close').click()
     await placeFromLibrary(page, { op: 'primitive.sphere', fx: 0.5, fy: 0.25 })

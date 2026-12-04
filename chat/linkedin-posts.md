@@ -6277,3 +6277,16 @@ STEP is still not read inside the app. The converter does that work outside it, 
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** STEP refusal names npx @warpcad/step23mf, Node 20 or newer → STEP_REFUSAL in src/io/meshFormats/index.js (staged diff) and this session's converter run ("needs Node >=20"); dropped .step goes to the importer → src/composables/useImageDrop.js and its spec (staged diff), unit run 2026-12-04T21:44:49Z passed in full; the old drop path opened the Assistant key dialog → TODO/done/io-042-step-refusal-points-to-step23mf.md; Feather 45 parts, 29,266 triangles, 51.3 x 22.9 x 6.37 mm → app read this session, TODO/done/io-042-step-refusal-points-to-step23mf.md; ESP-12E name → app read this session, docs/import.md (staged diff); Print pieces writes all 45 → session drive, Acceptance scenario 31 PASS (TODO/ACCEPTANCE.md, staged diff); FreeCAD refused at Part 19, 12 open edges → session drive, docs/import.md (staged diff); STEP not read in the app → TODO/ROADMAP.md (io-025 parked)
 **To Add:** none
+
+## 2026-12-04T22:23:34Z — Assistant edit-while-working test holds its scripted reply (TODO/testing-049)
+
+**Post:** WarpCad lets you keep editing while its AI assistant works on the same model. The end-to-end test for that was flaky: its scripted reply could finish before the test's edit landed, which left no conflict to check.
+
+The fix holds the scripted reply open until the test releases it. The test also waits for the reply's text on screen before it edits, because the working indicator appears before the assistant has copied the project. With both in place, the spec passed 360 runs with no failures across 20 repeats on two browser projects. The hold lives in the dev-only scripted provider, so nothing a user sees changes.
+
+Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** three ai-017 tests edit during a scripted turn and relied on delayMs → TODO/done/testing-049-ai-conflict-test-races-the-scripted-turn.md "Problem" and e2e/ai-scripted.e2e.js (staged diff); hold flag holds a reply until cleared, dev-only provider → src/ai/providers/scripted.js (staged diff) and the "What shipped" paragraph of TODO/done/testing-049-ai-conflict-test-races-the-scripted-turn.md; the working chip shows before the turn forks → TROUBLESHOOTING.md 2026-12-04 entry; 360 passed, 0 failed, 40 skipped at E2E_DEV=1 --repeat-each=20 on chromium-tablet and webkit-laptop → this session's run; unit 11529 passed, 0 failed → this session's run
+**To Add:** none
