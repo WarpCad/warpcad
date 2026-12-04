@@ -1,5 +1,30 @@
 # Changelog
 
+## [1.29.0](https://github.com/WarpCad/warpcad/compare/v1.28.0...v1.29.0) (2026-12-04)
+
+### Features
+
+* **core:** time page-load stages and send them to Sentry as metrics ([353ba16](https://github.com/WarpCad/warpcad/commit/353ba169c12a527cade3685f477b978a85002412))
+* **ui:** export STLs from the shared view (TODO/ui-166) ([027d74e](https://github.com/WarpCad/warpcad/commit/027d74ede046dbe1b1155b5057779ef0987ac783))
+* **ui:** hinge two selected bodies in one step (TODO/core-098) ([69df31a](https://github.com/WarpCad/warpcad/commit/69df31a204de1ee1aaf51331a964985f8233fb4c))
+
+### Bug Fixes
+
+* **core:** a flush body keeps nothing inside the hinge pin's clearance (TODO/core-102) ([2a512c7](https://github.com/WarpCad/warpcad/commit/2a512c7b46815b2929411124488b4b55fbbf4cb2))
+* **core:** carry the clevis tang's block past the axis (TODO/core-106) ([ed47269](https://github.com/WarpCad/warpcad/commit/ed47269101265cece62b38c06e8a662679171711))
+* **core:** close the turned gear cuts that read open at a coarse weld (TODO/core-099) ([4eab7e2](https://github.com/WarpCad/warpcad/commit/4eab7e2f9bbd202d6364a8ad5deb2d46571fa15a))
+* **core:** close three planetary gear neck cases in the flat-face cleanup (TODO/core-094) ([1a94f9a](https://github.com/WarpCad/warpcad/commit/1a94f9a805c41a66930d7fc8eacb800c610bab89))
+* **core:** re-run the sliver cleanup after a cut closes (TODO/core-096) ([208f639](https://github.com/WarpCad/warpcad/commit/208f6396f2eb597b2e1a6d2bb0dc0d2f250afc90))
+* **core:** round right-hand thread crests, drop a folded sliver (TODO/core-103) ([ec9d880](https://github.com/WarpCad/warpcad/commit/ec9d88080a4456009c3158137b1eb371f1eba8fc))
+* **core:** space M4 to M8 thread rows past Cura's 30 µm weld ([b45f150](https://github.com/WarpCad/warpcad/commit/b45f1502080046261ba3ce4845a385d1e0c780e8))
+* **core:** turn a centred hinge's knuckles half a facet (TODO/core-101) ([f8ab31f](https://github.com/WarpCad/warpcad/commit/f8ab31f2d410ebea318dc8bf6d1ccdfe333a6146))
+* **core:** turn side B's knuckles with the pose (TODO/core-104) ([4ff80fd](https://github.com/WarpCad/warpcad/commit/4ff80fdb8c59b9c54786daa831a1e19fa042a671))
+* **core:** turn the captive hinge pin half a facet (TODO/core-097) ([abb4a1a](https://github.com/WarpCad/warpcad/commit/abb4a1a809d6cccd2aee59774b7d56613913cc24))
+* **core:** turn the clevis's tang with the pose (TODO/core-105) ([1c1b53b](https://github.com/WarpCad/warpcad/commit/1c1b53b591991654aa120e118125533ffeea5c27))
+* **io:** name a gist's README after its project (TODO/io-043) ([13fc6f6](https://github.com/WarpCad/warpcad/commit/13fc6f6acbc90058ef81bccb31301cca99ea8ce1))
+* **ui:** show which History note is open again (TODO/ui-167) ([acec394](https://github.com/WarpCad/warpcad/commit/acec394d6ac2682f902c6fe23e75bce7e6fc03e7))
+* **viewport:** keep camera still until a drag is decided (TODO/ui-168) ([7b72801](https://github.com/WarpCad/warpcad/commit/7b728018022750fd8af120b6a786d86c1e0c4a64))
+
 ## [1.28.0](https://github.com/WarpCad/warpcad/compare/v1.27.0...v1.28.0) (2026-11-30)
 
 ### Features
