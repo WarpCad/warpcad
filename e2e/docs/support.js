@@ -102,8 +102,9 @@ export async function settle(page) {
 
 /**
  * Replace the text that differs between two runs of the same build, so a still depends only on the UI: the header's
- * release label (it changes width with every version), any wall-clock time, and with `saveStatus` the width of the
- * header's save chip, whose mask hides its words but not how far its state pushes the buttons beside it.
+ * release label (it changes width with every version), the version and commit in Help's version line inside the
+ * native shell, any wall-clock time, and with `saveStatus` the width of the header's save chip, whose mask hides its
+ * words but not how far its state pushes the buttons beside it.
  *
  * @param {import('@playwright/test').Page} page
  * @param {{ saveStatus?: boolean }} [options] false for a still that pictures the chip itself
@@ -111,6 +112,10 @@ export async function settle(page) {
 export async function pinVolatile(page, { saveStatus = true } = {}) {
   await page.evaluate((pinChip) => {
     for (const el of document.querySelectorAll('[data-testid="app-version"]')) el.textContent = 'v0.0.0 · 0000000'
+    // The shell's own version, after the platform name, comes from the spec's fake shell and stays.
+    for (const el of document.querySelectorAll('[data-testid="help-version"]')) {
+      el.textContent = el.textContent.replace(/^WarpCad [\w.-]+ \([^)]*\)/, 'WarpCad 0.0.0 (0000000)')
+    }
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const pinned = node.nodeValue.replace(/\b\d{1,2}:\d{2}\b/g, '12:00')

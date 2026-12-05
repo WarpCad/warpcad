@@ -661,3 +661,28 @@ filter on an SVG line that can stand upright.
 1. Repeated the one test 21 times with 7 workers and saved both snapshots plus a difference mask from each failing copy.
 2. Counted the box over 20 forced redraws with the filter as it was, removed, and moved to the group.
 3. Leaned the line after each redraw (a resize makes Vue rewrite `x2`, which silently undid a first attempt).
+
+---
+
+### 2026-12-05 — Forty docs stills failed on unchanged pictures: a Playwright bump swapped Chromium, and Help showed the version
+
+**What happened:** `npm run docs:screenshots` failed 40 stills (20 names, two themes) although no change had been meant to
+alter them (`docs-044`). Most differed only in the arrows of `<select>` controls.
+
+**Why it happened:** two causes. `@playwright/test` 1.63.0 to 1.64.1 moved the headless Chromium from 153 to 156. On a bare
+page, 156 makes an auto-width `<select>` 4 CSS px narrower (38 against 42, for one `mm` option) and draws the arrow 4
+device px further right at scale 2. And `native-help-offline` pictured Help's version line, which `pinVolatile` did not pin and
+which follows the release number. Three of the 40 were also over 50 px on the old browser, from `testing-053`'s moved
+gizmo shadow alone.
+
+**Fix / Prevention:** re-record the stills in the same change as a Playwright bump (`npm run docs:screenshots`, look, then
+`docs:screenshots:update`). Text that follows the release belongs in `pinVolatile`. To test "is it the browser?", run the
+same code with the old binary: install it with the old `playwright-core`'s `cli.js` under a private
+`PLAYWRIGHT_BROWSERS_PATH`, and point the docs projects' `launchOptions.executablePath` at it from a temporary config.
+
+**Steps taken to resolve:**
+
+1. Compared expected and actual for all 40 and grouped the changed regions.
+2. Ran every docs still on Chromium 153 with the current code: 325 passed, 5 failed (2 version line, 3 gizmo shadow).
+3. Put `Gizmo.vue` back to before `testing-053` for those 3 names on 153: 6 of 6 passed. Restored it.
+4. Pinned the version line in `pinVolatile` and re-recorded the 40.

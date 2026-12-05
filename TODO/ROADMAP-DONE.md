@@ -1075,6 +1075,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `testing-051` | `/test`'s changed scope now spells the related-tests command `npx vitest related --run <changed src files>`; the old `test:unit -- related` form was a file-name filter that ran no tests and exited 0. A guard spec under `scripts/` holds the spelling. [`done/testing-051`](done/testing-051-related-tests-command-runs-nothing.md) | Finding | none | none |
 | ✅ `testing-052` | The turned-gear export table has a 20 s timeout, so only a hang fails it, and so do the slow tests in five other spec files that were on the 5 s default (41 tests in 15 files took over 1 s with the suite run one file at a time). [`done/testing-052`](done/testing-052-gear-export-test-times-out-under-load.md) | Finding | none | none |
 | ✅ `testing-053` | The Subtract redraw pixel check no longer fails on Firefox under load: the difference was a flat grey box Playwright's Firefox drew beside the move gizmo's upright Z shaft from its CSS shadow. The shadow now sits on each arrow's group; the 40 px limit is unchanged. [`done/testing-053`](done/testing-053-render-007-redraw-pixel-check-fails-under-load.md); filed `docs-044` | Finding | — | none |
+| ✅ `docs-044` | `npm run docs:screenshots` passes again: 38 of the 40 failing stills came from the newer Chromium in Playwright 1.64.1 drawing `<select>` differently, and `native-help-offline` pictured the release number, now pinned. All 40 re-recorded; the 50 px limit is unchanged. [`done/docs-044`](done/docs-044-forty-docs-screenshot-tests-fail-on-head.md) | Finding | — | none |
 
 ## M11 — Gears: the `jscad-gears` library, ported and extended
 
@@ -1684,5 +1685,6 @@ convention going forward.
 | `testing-051` | 2026-12-05 00:32 | ~12m (Sonnet; the documented command ran 283 test files for `thread.js` and `watertight.js`, stored as partial; no reporter flags; pair chromium-laptop + firefox-phone green, 1,490 passed) |
 | `testing-052` | 2026-12-05 00:52 | ~16m (Sonnet; most of it a one-file-at-a-time timing run and the full verification; six spec files given explicit timeouts; pair webkit-phone + firefox-tablet green, 1,427 passed) |
 | `testing-053` | 2026-12-05 01:41 | ~45m (Sonnet; much of it reproducing and measuring the box, two docs screenshot runs and two pair runs; pairs firefox-laptop + webkit-tablet and chromium-phone + webkit-laptop green; filed `docs-044`, M30) |
+| `docs-044` | 2026-12-05 02:45 | ~34m (Sonnet; mostly the docs screenshot runs, with an A/B on Chromium 153; `docs:screenshots` twice 330 passed, 690 skipped; pair firefox-phone + chromium-tablet green, 1,460 passed) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
