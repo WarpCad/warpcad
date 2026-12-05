@@ -4407,3 +4407,12 @@ Built with Claude Code, reviewed by me.
 **Evidence:** private by default, public link, View on GitLab, STL export -> TODO/done/io-045-share-a-project-as-a-gitlab-snippet.md and e2e/gitlab-share.e2e.js; public snippets listed, no unlisted -> docs/decisions/snippet-storage.md and docs/sharing.md; visibility once, write window -> docs/decisions/snippet-storage.md and docs/sharing.md; fine-grained token only -> src/storage/gitlabSnippetBackend.js; fake GitLab only, not real -> TODO/OWNER.md K8 and TODO/VERIFY.md io-045; three engines -> this session's runs (new snippet spec on all nine engine-viewport projects, 78 passed, 3 skipped); post is 265 characters -> counted this session
 **To Add:** post only after the commit is pushed and released; owner to review
 
+
+## 2026-12-05T21:03:11Z — Two cubes, a 0.001 mm offset, and a Subtract that reads 40 mm (TODO/testing-057)
+
+**Post:** Measured before deciding: two 40 mm cubes overlap by 20 mm, one sits 0.001 mm off sideways. Subtract, and the size reads 40 mm, not 20: a skin 0.001 mm thick is left. The math is exact. What a CAD app should do about it is still open. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 40 mm cubes, 20 mm overlap, 0.001 mm offset, Subtract reads 40 mm -> kernel sweep through src/core/kernel evaluate, this session (at 0.001 mm bbox 40x40x40); skin volume exact -> this session's sweep, volume 32000.8 = 32000 + 20*40*0.001; 0.000001 mm reads 20x40x40 -> this session's sweep; reads 40 on production build -> this session, Inspector Size and dimension lines on the app's Subtract button; post is 291 characters -> counted this session
+**To Add:** none

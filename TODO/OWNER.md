@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 157 (numbers between Q16 and Q186, with gaps; 86 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 156 (numbers between Q16 and Q186, with gaps; 86 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 24 | 77 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 9 | 65 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 13 + 7 | ~53 + 28 + 16 min | Gate 1 follow-ups, file types, Live MCP |
@@ -1376,6 +1376,8 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **Background:** Look at `TODO/owner-media/testing-044-ai-007.png`, a real `capture_view` (iso, 768 x 576) of an M10 hex bolt, 40 mm long, and a 30 x 30 x 20 mm block, made 2026-11-17 over the live bridge. Row #1: the grid shows only as faint lines toward the far edge of the frame and nothing under the bodies; the bodies read plainly, with shaded faces, so the model can tell what it built and roughly where. Row #2: the Bolt is drawn in one blue, while on screen its head and thread are two greys; a picture of a composite loses the recipe's per-part colours. The model uses the picture to judge shape and placement, and measures with `measure` and `describe_body` for sizes, so neither looks harmful.
 
+**Fresh reader, 2026-12-05 (`testing-057`):** one new Sonnet agent was shown only the picture, told to judge from the pixels and not told what was expected. It named both bodies and where they sit (a bolt-like cylinder on a hexagon, left; a box, front right) and judged the picture good enough to check which shapes exist and their rough arrangement, not sizes, exact placement or contact with the ground. On the grid: it shows only in the top strip, "reads like a distant ceiling or horizon", and the reader could not tell whether the bodies rest on it. On the Bolt: it could not tell whether the cylinder and the hexagon are one solid or two bodies, since both are one colour with no edge lines. No commit has touched the capture, scene or grid code since the picture was made. One model reader, not a person.
+
 **Options:**
 - **Keep it, change nothing (Recommended):** both are cosmetic for the model's job; the cost of drawing the grid heavier is a busier picture, and per-part colours need the capture path to read recipe colours.
 - **File a follow-up:** draw the grid a little heavier, and draw a composite's per-part colours. An S-size task each.
@@ -1389,6 +1391,8 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 **Question:** Is the small document icon at the end of a History row clear enough without its tooltip?
 
 **Background:** Look at `TODO/owner-media/testing-044-ai-003.png`: History with two steps, *Cube 1 — placed* (made by hand) and *Sphere 1 — placed* (made over MCP). Only the second has the icon, a small page with lines, after the `via mcp` chip. That the hand-made row has none is by design: the icon is drawn only when a step carries design intent (the request and the model's reason). The tooltip, and the screen-reader label, read *Why this step exists*, but touch has no hover. The `via mcp` chip beside it already says the step came from an agent.
+
+**Fresh reader, 2026-12-05 (`testing-057`):** one new Sonnet agent was shown only the picture, told to assume touch with no tooltips and not told what the icon is. First guess for the page icon: it opens a note attached to the step, "most likely the prompt, instruction or description the agent gave", at low to medium confidence, leaning on the `via mcp` chip beside it. It was not sure the icon is a button rather than a "has notes" mark, and said `via mcp` would mean nothing to someone who does not know the term. The icon's drawing is unchanged since `ai-003`; `ui-167` has since added an open-state look, which this closed row does not show. One model reader, not a person, and one that may have had the project instructions (which mention design intent) in its context.
 
 **Options:**
 - **Keep the icon (Recommended):** the glyph is a conventional "note" and sits next to the `via mcp` chip, which gives it its context; the row expands on tap and shows the words.
@@ -1836,6 +1840,8 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **Background:** Narrowed 2026-12-05: the question first asked whether to skip it *before* `ui-062`, and `ui-062` shipped without it on 2026-10-12. Measured 2026-11-14 on your own files, saved as version 2: the merge section is 14.2 % of `fan-duct` and 15.0 % of `warpcad-project` (the two largest real projects), 18-23 % of the small ones, and 2-3 % of the three files dominated by user part definitions (`data-011` #2).
 
+**Re-measured 2026-12-05 (`testing-057`), merge bytes over file bytes, read-only, sizes only:** your 12 project files in `~/Documents` (the nine of 2026-11-14, sizes unchanged, and three more): 1.8 to 26.4 %, and 11.5 % of all their bytes together (556 KB of 4.86 MB). The largest, 1.27 MB with 908 records, is 10.5 %; the highest, 562 KB with 547 records, is 26.4 % (149 KB); the third new one, 133 KB, is 20.4 %. The three lowest (1.8 to 2.6 %) are mostly user part definitions. Small files run higher: the repository's `dovetail-phone-holder` example (7 KB) is 27.6 %, eight saved MCP sessions under `bench/results/ai/` (0.9 to 17 KB) are 30.0 to 46.8 %, and `node bench/merge-section-overhead.mjs` on today's code gives 35.9, 42.5 and 44.1 % on its three small documents and 41.9 % on 200 placements (39 KB), against `data-011`'s 34 to 43 %. The share is the most `data-012` could ever save; what its proposed encoding would save on these files was not measured.
+
 **Options:**
 - **Skip it (Recommended):** about 15 % of the file does not justify a format change.
 - **Build it:** worth it only if file size becomes a problem.
@@ -1858,15 +1864,15 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **Answer:** question
 
-#### Q51 · Is a ~15 MB extra precache acceptable on a first phone install?
+#### Q51 · Is a ~26 MB Help precache acceptable on a first phone install?
 
 **Question:** Keep the Help precache, or narrow `HELP_PRECACHE_GLOBS` in `scripts/vite-plugin-help.mjs`?
 
-**Background:** First install on a phone connection downloads about 15 MB more so Help works offline (`ui-061` #3).
+**Background:** The first install downloads the Help pages and still pictures so Help works offline (`ui-061` #3). The question first said about 15 MB. **Measured 2026-12-05 (`testing-057`)** on a production build of v1.30.0 (`39efca53`): the service worker precaches 258 files, 31.85 MB. The app itself is 26 of them, 5.57 MB (about 2.05 MB gzipped). Help is 232 files, 26.28 MB: 192 pictures, 25.19 MB, which do not compress further; 39 pages, 1.06 MB (about 0.32 MB gzipped); and the index, 0.03 MB. So about 27.6 MB crosses the network, nine tenths of it Help pictures (gzip sizes computed locally; GitHub Pages' own were not measured). A fresh headless Chromium installed exactly those 258 files and 31,847,985 bytes. The GIFs and dark pictures are already left out. **Narrowing** `HELP_PRECACHE_GLOBS` to the index alone drops the pictures and saves 25.19 MB: the precache becomes about 6.66 MB (about 2.4 MB on the wire). Help's text stays offline, because the default glob already precaches its pages. For a picture seen once to stay available offline, `helpRuntimeCaching` would also have to match light PNGs and its 100-entry cap be raised; today it matches only GIFs and dark PNGs.
 
 **Options:**
-- **Keep it (Recommended):** it is one time and offline Help is the point.
-- **Narrow the precache:** smaller install, Help needs a connection.
+- **Keep it (Recommended):** it is one time and offline Help with its pictures is the point.
+- **Narrow the precache and cache pictures as they are seen:** about 25 MB less on install; a picture not yet seen needs a connection. An S-size task.
 
 **If deferred:** nothing changes; `ui-061` #3 stay `Owner`.
 
@@ -2368,7 +2374,7 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 ### Q-group: Snap, booleans and tests
 
-4 decisions from `testing-033`, each with the recommendation first. `/owner` offers **Accept all recommendations** for this group.
+3 decisions from `testing-033`, each with the recommendation first. `/owner` offers **Accept all recommendations** for this group.
 
 #### Q90 · Should an overlapping drop snap to a face rather than centre-on-centre?
 
@@ -2398,31 +2404,17 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **Answer:** question
 
-#### Q92 · Is the boolean result's bounding box off by a sliver acceptable?
+#### Q92 · A Subtract between nearly flush faces leaves a paper-thin skin and reads the uncut size. Leave it?
 
-**Question:** Leave sliver-size differences between the dimension lines and the shape after a boolean?
+**Question:** When two faces miss being flush by a hair, Subtract keeps a skin that thin, and Size and the dimension lines quote the uncut size. File a follow-up, or leave it?
 
-**Background:** Dragging two cubes into rough overlap and typing a round position can leave a result whose raw bounding box differs from the visible shape by a sliver (`ui-014` #1).
+**Background:** Line up one cube by dragging and type a round position for the other (`ui-014` #1). The question first called the difference a sliver within tolerance. **Measured 2026-12-05 (`testing-057`)**, two 40 mm cubes overlapping by 20 mm in X, the second offset in Y by a small amount, then Subtract: at 0 to 0.000001 mm the result is 20 × 40 × 40 mm; at 0.00001 mm it is 20 mm in X with one side 40.00001; from 0.00002 mm up (tried 0.0001, 0.001, 0.0057, 0.01, 0.05, 0.1 and 0.4, and offsets in Y and Z together) it reads **40** × 40 × 40, so the size is out by the whole 20 mm cut. The sliver is the skin: it is as thick as the offset, and the volume is exactly the skin's (32,000.8 mm³ at 0.001 mm), so the kernel is computing what it was given. On a production build, with the app's own Subtract button and a 0.001 mm offset, Inspector **Size**, **Bounds** and all three dimension lines read 40 mm and the skin shows as a flat sheet (`TODO/owner-media/testing-057-q92-skin.png`); the flush control reads 20.
 
 **Options:**
-- **Leave it (Recommended):** it is within tolerance and needs a snap or a cleanup pass to fix.
-- **File a follow-up:** a tolerance snap on operand coordinates or a sliver cleanup.
+- **File a follow-up (Recommended):** treat faces within a small stated tolerance (say 0.01 mm) as flush in a boolean, or remove the skin afterwards. It changes geometry, so it needs its own tests; M.
+- **Leave it:** the geometry is exact for the numbers entered; Undo and typing both positions avoids it.
 
 **If deferred:** nothing changes; `ui-014` #1 stay `Owner`.
-
-**Answer:** question
-
-#### Q93 · Should `snap-align-operation.e2e.js`'s fixture be repositioned?
-
-**Question:** Leave the guards at `> 4` (about 90 times the 0.05 mm tolerance they protect), or move the fixture?
-
-**Background:** The guards were lowered from `> 5` because a taller phone header shifted the fixture's X separation from 5.61 mm to 4.69 mm (`data-003` #3).
-
-**Options:**
-- **Leave it until someone next touches that file (Recommended):** the guards still protect the tolerance.
-- **File a task to reposition it:** an XS task.
-
-**If deferred:** nothing changes; `data-003` #3 stay `Owner`.
 
 **Answer:** question
 
@@ -3471,6 +3463,7 @@ Reopen any of these by telling an agent "unpark Z<n>".
 
 One line per answered item, newest first: `YYYY-MM-DD · <code> · <answer> · <where it was recorded>`.
 
+- 2026-12-05 · Q93 · Settled (agent, `testing-057`, a test-only choice): leave the `> 4` guards and the fixture until someone next touches the file. The guarded X gap is 4.69 to 4.70 mm on all three phone projects, 6.57 to 6.58 mm on tablet and 33.98 mm on laptop, the same on Chromium, Firefox and WebKit, against a 0.05 mm assertion tolerance and at most 0.01 mm of measured error; 9 of 9 passed · VERIFY `data-003` #3 OK
 - 2026-12-05 · M21 · Settled against Raspberry Pi's drawings (agent, `testing-055`): on the B+, 3B, 3B+, 4 and 5 sheets every dimensioned position of a modelled part agrees within 0.3 mm, and one height is out, the Pi 2/3 HDMI socket (7.4 against 6.5); no separate Pi 2 B sheet was read, and hole diameter is Q173 · VERIFY `core-014` #1 Issue; filed `FIND-core-109`
 - 2026-12-05 · M6 · Pass (agent, `testing-054`): all three prompts listed; `/mcp__warpcad__start` on an empty scratch file said it was empty, asked what to build and left the file byte-identical, 5 of 5 `claude -p` runs (4 Haiku, 1 Sonnet) · VERIFY `ai-029` #1 OK
 - 2026-12-05 · M9 · Fail (agent, `testing-054`): a fresh reader of the Transform fields, not told which are read-only, read Size as probably not editable in dark (medium confidence) and only weakly so in light, "in neither obvious at a glance" · VERIFY `ui-029` #1 Issue; filed `FIND-ui-170`

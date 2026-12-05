@@ -1082,6 +1082,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `ui-171` | The shared view of a `#/gist/<id>` link has **View on GitHub** beside **About**, opening the gist's page in a new tab (the system browser natively); a long share link pasted over a gist view now drops the gist's state. [`done/ui-171`](done/ui-171-link-back-to-the-gist-from-the-shared-view.md) | Feature | — | 29, 30 |
 | ✅ `io-044` | A framework-free GitLab.com snippet client (`gitlabSnippetBackend.js`): create, update, delete, read, token check; fine-grained tokens only, no redirect followed, shared helpers in `snippetCommon.js`. Built against a fake; filed OWNER.md K8, Q176-Q178. [`done/io-044`](done/io-044-gitlab-snippet-client.md) | Feature | — | none |
 | ✅ `io-045` | Save a project to a GitLab snippet (private by default), save to it again with another device's changes merged first, delete it, and share a public one as `#/snippet/<id>` with **View on GitLab**. Tried against a fake GitLab only. [`done/io-045`](done/io-045-share-a-project-as-a-gitlab-snippet.md) | Feature | `io-044` | 29, 30 |
+| ✅ `testing-057` | Five owner questions measured: Q93 closed (test guards stay), Q51's size corrected to 26.3 MB of Help in a 31.9 MB precache, Q92 found to read the uncut size beside a paper-thin skin, Q16, Q17 and Q49 annotated; 156 questions remain. [`done/testing-057`](done/testing-057-measure-evidence-for-owner-questions.md) | Finding | — | none |
 
 ## M11 — Gears: the `jscad-gears` library, ported and extended
 
@@ -1698,5 +1699,6 @@ convention going forward.
 | `ui-171` | 2026-12-05 16:42 | ~19m (Sonnet; about 7m of it the firefox-tablet + chromium-laptop pair run, relaunched after two Haiku runners ended early; typecheck, 11,560 unit and 1,500 e2e passed; hand drive of scenarios 29 and 30 on three engines) |
 | `io-044` | 2026-12-05 17:24 | ~27m (Opus half: tests, client, fake; Sonnet half: review, a fresh Opus agent for a token-on-redirect fix, owner items; tests on Haiku: typecheck, 11,829 unit, pair firefox-laptop + webkit-phone 1,468 passed, gist specs 19/19 on chromium-tablet) |
 | `io-045` | 2026-12-05 20:15 | ~2h40m (Opus half: tests and feature; Sonnet half: docs, pictures, an import-cycle fix, verify and drives; tests: typecheck, 11,898 unit, the new snippet and CSP specs 78 passed and 3 skipped on all nine projects, pair chromium-tablet + webkit-laptop 1,524 passed) |
+| `testing-057` | 2026-12-05 21:01 | ~7m (Sonnet; measurements by script, a production build and one temporary spec copy on all nine projects; one Sonnet reader; prose only, no e2e pair, no source change) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

@@ -6442,3 +6442,18 @@ Built with Claude Code.
 **Evidence:** private by default, public link, View on GitLab, STL export -> TODO/done/io-045-share-a-project-as-a-gitlab-snippet.md and e2e/gitlab-share.e2e.js; public snippets listed, no unlisted -> docs/decisions/snippet-storage.md and docs/sharing.md; visibility once, write window -> docs/decisions/snippet-storage.md and docs/sharing.md; fine-grained token only -> src/storage/gitlabSnippetBackend.js; fake GitLab only, not real -> TODO/OWNER.md K8 and TODO/VERIFY.md io-045; three engines -> this session's runs (new snippet spec on all nine engine-viewport projects, 78 passed, 3 skipped)
 **To Add:** post only after the commit is pushed and released; owner to review
 
+
+## 2026-12-05T21:03:11Z — Measuring the open questions before deciding them (TODO/testing-057)
+
+**Post:** Some open questions about WarpCad, a browser CAD app, were waiting on numbers that had not been taken. This round took them before deciding anything.
+
+One premise turned out wrong. Two 40 mm cubes overlap by 20 mm, with one offset sideways by 0.001 mm. Subtract leaves a skin that thin, so the size reads 40 mm where the solid block is 20 mm. The volume matches that skin exactly, so the geometry is right for the numbers entered; nothing tidies it up today.
+
+Another: the offline Help download had been described as about 15 MB. On a v1.30.0 build it is 26.3 MB of a 31.9 MB precache, nearly all of it pictures. Both are now written up with options.
+
+Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** none
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** cubes, skin, 40 vs 20 -> kernel sweep through src/core/kernel evaluate, this session; volume matches skin -> this session's sweep, volume 32000.8 = 32000 + 20*40*0.001; reads 40 on production build -> this session, Inspector Size and dimension lines on Subtract; Help 26.3 MB of 31.9 MB precache, nearly all pictures -> production build of v1.30.0 at 39efca53, sw.js manifest and headless Chromium service-worker install, this session (Help 26,279,779 B of 31,847,985 B; 25,193,144 B pictures); "about 15 MB" -> earlier text of TODO/OWNER.md Q51 (git diff); both written up with options -> TODO/OWNER.md Q51 and Q92 in this session's diff
+**To Add:** none; LinkedIn article not suggested
