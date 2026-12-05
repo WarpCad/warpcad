@@ -83,6 +83,8 @@ stashes only the failed task's own paths.
 
 **Decided 2026-12-05 (owner):** "I'd also like to support gitlab snippets (if they will work). Also research other similar storage methods", then "Make a todo to do this, then schedule it to run". Research is in `docs/decisions/snippet-storage.md`; filed as `io-044` and `io-045`, queued after `ui-171`. Both closed 2026-12-05.
 
+**Decided 2026-12-05 (owner):** "It seems that the intent of the subtract should not leave the sliver." Faces within 0.01 mm are treated as flush (`core-111`); thicker skins are kept, and a note will say so (`ui-172`). Both at the bottom of the Findings queue.
+
 **Order, and why.** The 2026-11-13 run closed every row from 1 to 35 except `perf-004` (parked on an owner question) and
 `ui-108`; the numbers of the rows that closed are gone. What is left is the three
 follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.md drives filed, in the order they were filed
@@ -93,7 +95,7 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 11 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate (the 11th is the new finding `build-042`). Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 13 queued (ready) + 2 held + 1 running | The runner's queue: `testing-045`, `testing-059`, `testing-060`, `ui-169`, `ui-170`, `core-107`, `core-108`, `core-109`, `core-110`, `docs-046`, `io-046`, `io-047`, `build-043`. Running in the desktop app: `testing-028`. Held: `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
+| [Findings](#findings-open-rows) | 14 queued (ready) + 3 held + 1 running | The runner's queue: `testing-045`, `testing-059`, `testing-060`, `ui-169`, `ui-170`, `core-107`, `core-108`, `core-109`, `core-110`, `docs-046`, `io-046`, `io-047`, `build-043`, `core-111`. Running in the desktop app: `testing-028`. Held: `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
 | 81 | ▶ Ready | `FIND` | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub, with the owner's `gh` login (OWNER.md U1) | sonnet |
 | 118 | ▶ Ready | `FIND` | [`testing-059`](FIND-testing-059-playwright-165-firefox-fires-cancel-when-a-file-chooser-opens.md) Take Playwright 1.65 | sonnet |
 | 119 | ▶ Ready | `FIND` | [`testing-060`](FIND-testing-060-take-vue-tsc-34-and-fix-its-two-type-errors.md) Take vue-tsc 3.4 | sonnet |
@@ -107,6 +109,7 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | 130 | ▶ Ready | `FIND` | [`io-046`](FIND-io-046-full-snippet-refusal-does-not-name-the-ten-file-limit.md) Name the ten-file limit when a snippet is full | sonnet |
 | 131 | ▶ Ready | `FIND` | [`io-047`](FIND-io-047-open-it-to-edit-marks-the-gist-one-change-behind.md) **Open it to edit** marks the gist or snippet one change behind | sonnet |
 | 132 | ▶ Ready | `M19` | [`build-043`](../../warpcad-native/TODO/M19-build-043-native-csp-allows-gitlab-com.md) The native shell's CSP blocks gitlab.com (local only, never pushed) | sonnet |
+| 133 | ▶ Ready | `FIND` | [`core-111`](FIND-core-111-booleans-treat-faces-within-0-01-mm-as-flush.md) Booleans treat faces within 0.01 mm as flush | opus |
 
 ---
 
@@ -121,6 +124,7 @@ yet, to GitHub or to the App Store. The local rows run (owner, 2026-11-15); the 
 - [`testing-028`](FIND-testing-028-verify-native-dialog-checks-with-computer-use.md) Native dialogs, the Mac app and the iOS Simulator's own screens, with computer use (5 + 19 rows). **Running 2026-11-17** in the Claude desktop app (OWNER.md U2 done); not in the runner's queue
 - [`testing-058`](FIND-testing-058-drive-owner-checks-that-need-computer-use.md) Owner checks that need computer use or the Simulator. Runs in the Claude desktop app, with or after `testing-028`; not in the runner's queue
 - [`testing-027`](FIND-testing-027-verify-ios-safari-checks-in-the-simulator.md) iOS Safari checks in the Simulator (34 rows). iOS 27.2 simulators have no Remote Automation switch; `testing-044` installed the iOS 26.0 runtime; `testing-028` (`build-034` #1) opens its Settings › Safari › Advanced and un-holds this row itself if the switch is there
+- [`ui-172`](FIND-ui-172-say-when-a-cut-leaves-a-thin-skin.md) Say when a cut leaves a thin skin (owner request 2026-12-05). Waits on `core-111` (Next up row 133); when it moves, it goes next in the queue
 
 **Findings that wait on another task** (moved into the Findings table when that task closes):
 
@@ -199,6 +203,8 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | [`io-046`](FIND-io-046-full-snippet-refusal-does-not-name-the-ten-file-limit.md) Name the ten-file limit when a snippet is full | finding | low | sonnet | ▶ Ready (Next up row 130) |
 | [`io-047`](FIND-io-047-open-it-to-edit-marks-the-gist-one-change-behind.md) **Open it to edit** marks the gist or snippet one change behind | finding | low | sonnet | ▶ Ready (Next up row 131) |
 | [`build-043`](../../warpcad-native/TODO/M19-build-043-native-csp-allows-gitlab-com.md) The native shell's CSP blocks gitlab.com (local only, never pushed) | finding | medium | sonnet | ▶ Ready (Next up row 132) |
+| [`core-111`](FIND-core-111-booleans-treat-faces-within-0-01-mm-as-flush.md) Booleans treat faces within 0.01 mm as flush | finding | medium | opus | ▶ Ready (Next up row 133) |
+| [`ui-172`](FIND-ui-172-say-when-a-cut-leaves-a-thin-skin.md) Say when a cut leaves a thin skin | feature | medium | sonnet | ⏳ Waits on `core-111` |
 | [`testing-058`](FIND-testing-058-drive-owner-checks-that-need-computer-use.md) Owner checks that need computer use or the Simulator | finding | medium | sonnet | Held (desktop app) |
 | [`testing-027`](FIND-testing-027-verify-ios-safari-checks-in-the-simulator.md) Drive the VERIFY.md iOS Safari behaviour checks in the iOS Simulator | finding | high | sonnet | Held (owner first) |
 | [`testing-028`](FIND-testing-028-verify-native-dialog-checks-with-computer-use.md) Drive the VERIFY.md checks blocked on native OS dialogs and private windows, with computer use | finding | medium | sonnet | Running 2026-11-17 in the desktop app |
@@ -376,6 +382,7 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 | `io-046` | Name the ten-file limit when a full snippet refuses a save | Finding | `io-045` | none |
 | `io-047` | Keep the save chip on *Saved* after **Open it to edit** brings in nothing | Finding | `io-045` | 30 |
 | `build-043` | Add `https://gitlab.com` to the native shell's `connect-src`; works in `../warpcad-native`, never pushed | Finding | `io-045` | none |
+| `core-111` | Treat faces within 0.01 mm as flush in a boolean | Finding | — | none |
 
 ---
 
@@ -469,7 +476,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 
 | Milestone | Open rows | What is left |
 |---|---|---|
-| [Findings](#findings-open-rows) | 13 queued + 2 held | 13 ready for `/run-todos` (`testing-045`, `testing-059`, `testing-060`, `ui-169`, `ui-170`, `core-107`, `core-108`, `core-109`, `core-110`, `docs-046`, `io-046`, `io-047`, `build-043`); `testing-027` and `testing-058` held; `testing-028` running in the desktop app. |
+| [Findings](#findings-open-rows) | 14 queued + 3 held | 14 ready for `/run-todos` (`testing-045`, `testing-059`, `testing-060`, `ui-169`, `ui-170`, `core-107`, `core-108`, `core-109`, `core-110`, `docs-046`, `io-046`, `io-047`, `build-043`, `core-111`); `testing-027` and `testing-058` held, `ui-172` waiting on `core-111`; `testing-028` running in the desktop app. |
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 11 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |

@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 156 (numbers between Q16 and Q186, with gaps; 86 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 155 (numbers between Q16 and Q186, with gaps; 86 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 24 | 77 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 9 | 65 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 13 + 7 | ~53 + 28 + 16 min | Gate 1 follow-ups, file types, Live MCP |
@@ -2374,7 +2374,7 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 ### Q-group: Snap, booleans and tests
 
-3 decisions from `testing-033`, each with the recommendation first. `/owner` offers **Accept all recommendations** for this group.
+2 decisions from `testing-033`, each with the recommendation first. `/owner` offers **Accept all recommendations** for this group.
 
 #### Q90 · Should an overlapping drop snap to a face rather than centre-on-centre?
 
@@ -2401,20 +2401,6 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 - **Leave it:** Undo removes the result.
 
 **If deferred:** nothing changes; `core-020` #2, `ui-042` #2 stay `Owner`.
-
-**Answer:** question
-
-#### Q92 · A Subtract between nearly flush faces leaves a paper-thin skin and reads the uncut size. Leave it?
-
-**Question:** When two faces miss being flush by a hair, Subtract keeps a skin that thin, and Size and the dimension lines quote the uncut size. File a follow-up, or leave it?
-
-**Background:** Line up one cube by dragging and type a round position for the other (`ui-014` #1). The question first called the difference a sliver within tolerance. **Measured 2026-12-05 (`testing-057`)**, two 40 mm cubes overlapping by 20 mm in X, the second offset in Y by a small amount, then Subtract: at 0 to 0.000001 mm the result is 20 × 40 × 40 mm; at 0.00001 mm it is 20 mm in X with one side 40.00001; from 0.00002 mm up (tried 0.0001, 0.001, 0.0057, 0.01, 0.05, 0.1 and 0.4, and offsets in Y and Z together) it reads **40** × 40 × 40, so the size is out by the whole 20 mm cut. The sliver is the skin: it is as thick as the offset, and the volume is exactly the skin's (32,000.8 mm³ at 0.001 mm), so the kernel is computing what it was given. On a production build, with the app's own Subtract button and a 0.001 mm offset, Inspector **Size**, **Bounds** and all three dimension lines read 40 mm and the skin shows as a flat sheet (`TODO/owner-media/testing-057-q92-skin.png`); the flush control reads 20.
-
-**Options:**
-- **File a follow-up (Recommended):** treat faces within a small stated tolerance (say 0.01 mm) as flush in a boolean, or remove the skin afterwards. It changes geometry, so it needs its own tests; M.
-- **Leave it:** the geometry is exact for the numbers entered; Undo and typing both positions avoids it.
-
-**If deferred:** nothing changes; `ui-014` #1 stay `Owner`.
 
 **Answer:** question
 
@@ -3463,6 +3449,7 @@ Reopen any of these by telling an agent "unpark Z<n>".
 
 One line per answered item, newest first: `YYYY-MM-DD · <code> · <answer> · <where it was recorded>`.
 
+- 2026-12-05 · Q92 · Decided by you: faces within 0.01 mm are treated as flush so the cut goes through; thicker skins are kept as entered, and a note will say when a cut leaves one · `core-111`, `ui-172`; VERIFY `ui-014` #1 Moved
 - 2026-12-05 · Q93 · Settled (agent, `testing-057`, a test-only choice): leave the `> 4` guards and the fixture until someone next touches the file. The guarded X gap is 4.69 to 4.70 mm on all three phone projects, 6.57 to 6.58 mm on tablet and 33.98 mm on laptop, the same on Chromium, Firefox and WebKit, against a 0.05 mm assertion tolerance and at most 0.01 mm of measured error; 9 of 9 passed · VERIFY `data-003` #3 OK
 - 2026-12-05 · M21 · Settled against Raspberry Pi's drawings (agent, `testing-055`): on the B+, 3B, 3B+, 4 and 5 sheets every dimensioned position of a modelled part agrees within 0.3 mm, and one height is out, the Pi 2/3 HDMI socket (7.4 against 6.5); no separate Pi 2 B sheet was read, and hole diameter is Q173 · VERIFY `core-014` #1 Issue; filed `FIND-core-109`
 - 2026-12-05 · M6 · Pass (agent, `testing-054`): all three prompts listed; `/mcp__warpcad__start` on an empty scratch file said it was empty, asked what to build and left the file byte-identical, 5 of 5 `claude -p` runs (4 Haiku, 1 Sonnet) · VERIFY `ai-029` #1 OK
