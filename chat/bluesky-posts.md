@@ -4437,3 +4437,14 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** 134 failures and 1.65.2 -> TODO/FIND-testing-059 Problem section; app not at fault, cancel as the chooser opens -> TODO/FIND-testing-059 Problem and Evidence sections, TODO/VERIFY.md testing-059 row 1; desktop Firefox 158 with a real dialog fired no cancel -> desktop drive over WebDriver BiDi this session, TODO/VERIFY.md testing-059 row 1, TROUBLESHOOTING.md 2026-12-05 entry; holding at 1.64.1 until 1.66 ships -> TODO/FIND-testing-059 held note, TODO/OWNER.md W9; post is 290 characters -> counted this session
 **To Add:** none
+
+
+## 2026-12-05T22:35:08Z — vue-tsc 3.4.0 flagged two dynamic frames; fixed with a type annotation (TODO/testing-060)
+
+**Post:** vue-tsc 3.4.0 flagged two spots in WarpCad where a Vue dynamic component switches between a sheet and a plain div. Fixed with a type annotation; both components compile to the same code as before. #Vue #TypeScript
+Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #Vue #TypeScript
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TS2345 at FormulaInsertList.vue:71 and ParamBindPopover.vue:116 with vue-tsc 3.4.0 -> npm run typecheck run this session, before the fix; both components compile to the same code as before -> compile of HEAD and the new components with @vue/compiler-sfc and vite minify, this session; post is 253 characters -> counted this session
+**To Add:** none

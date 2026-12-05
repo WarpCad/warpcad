@@ -95,9 +95,8 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 11 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate (the 11th is the new finding `build-042`). Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 13 queued (ready) + 4 held + 1 running | The runner's queue: `testing-045`, `testing-060`, `ui-169`, `ui-170`, `core-107`, `core-108`, `core-109`, `core-110`, `docs-046`, `io-046`, `io-047`, `build-043`, `core-111`. Running in the desktop app: `testing-028`. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
+| [Findings](#findings-open-rows) | 12 queued (ready) + 4 held + 1 running | The runner's queue: `testing-045`, `ui-169`, `ui-170`, `core-107`, `core-108`, `core-109`, `core-110`, `docs-046`, `io-046`, `io-047`, `build-043`, `core-111`. Running in the desktop app: `testing-028`. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
 | 81 | ▶ Ready | `FIND` | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub, with the owner's `gh` login (OWNER.md U1) | sonnet |
-| 119 | ▶ Ready | `FIND` | [`testing-060`](FIND-testing-060-take-vue-tsc-34-and-fix-its-two-type-errors.md) Take vue-tsc 3.4 | sonnet |
 | 120 | ▶ Ready | `FIND` | [`ui-169`](FIND-ui-169-history-label-spills-out-of-the-header-button.md) History label spills out of the header at 641 to 800 px | sonnet |
 | 121 | ▶ Ready | `FIND` | [`ui-170`](FIND-ui-170-read-only-size-fields-read-weakly-as-read-only.md) Read-only Size boxes should look read-only | sonnet |
 | 122 | ▶ Ready | `FIND` | [`core-107`](FIND-core-107-hq-camera-mounting-holes-are-29-25-apart-not-30.md) HQ camera mounting holes are 29.25 mm apart, drawn 30 | sonnet |
@@ -194,7 +193,6 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | Task | Kind | Priority | Model | State |
 |---|---|---|---|---|
 | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub (7 of 9 rows settled; `io-011`, `io-035` #4 left) | finding | medium | sonnet | ▶ Ready (Next up row 81) |
-| [`testing-060`](FIND-testing-060-take-vue-tsc-34-and-fix-its-two-type-errors.md) Take vue-tsc 3.4 | finding | low | sonnet | ▶ Ready (Next up row 119) |
 | [`ui-169`](FIND-ui-169-history-label-spills-out-of-the-header-button.md) History label spills out of the header at 641 to 800 px | finding | medium | sonnet | ▶ Ready (Next up row 120) |
 | [`ui-170`](FIND-ui-170-read-only-size-fields-read-weakly-as-read-only.md) Read-only Size boxes should look read-only | finding | low | sonnet | ▶ Ready (Next up row 121) |
 | [`core-107`](FIND-core-107-hq-camera-mounting-holes-are-29-25-apart-not-30.md) HQ camera mounting holes are 29.25 mm apart, drawn 30 | finding | medium | sonnet | ▶ Ready (Next up row 122) |
@@ -373,7 +371,6 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
 | `testing-045` | Gist and hosted-save checks against real GitHub (9 VERIFY.md rows), with the owner's `gh` login: secret gists and a private `warpcad-scratch` repo, all deleted after. Un-held 2026-11-17 by OWNER.md U1 | Finding | — | none |
-| `testing-060` | Take vue-tsc 3.4 and fix the two type errors it reports | Finding | — | none |
 | `ui-169` | Keep the History button's label inside it at window widths from 641 to about 800 px | Finding | — | none |
 | `ui-170` | Make the Inspector's read-only Size boxes look read-only | Finding | — | none |
 | `core-107` | Put the HQ camera mounting holes where Raspberry Pi draws them | Finding | — | none |
@@ -478,7 +475,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 
 | Milestone | Open rows | What is left |
 |---|---|---|
-| [Findings](#findings-open-rows) | 13 queued + 4 held | 13 ready for `/run-todos` (`testing-045`, `testing-060`, `ui-169`, `ui-170`, `core-107`, `core-108`, `core-109`, `core-110`, `docs-046`, `io-046`, `io-047`, `build-043`, `core-111`); `testing-059`, `testing-027` and `testing-058` held, `ui-172` waiting on `core-111`; `testing-028` running in the desktop app. |
+| [Findings](#findings-open-rows) | 12 queued + 4 held | 12 ready for `/run-todos` (`testing-045`, `ui-169`, `ui-170`, `core-107`, `core-108`, `core-109`, `core-110`, `docs-046`, `io-046`, `io-047`, `build-043`, `core-111`); `testing-059`, `testing-027` and `testing-058` held, `ui-172` waiting on `core-111`; `testing-028` running in the desktop app. |
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 11 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |

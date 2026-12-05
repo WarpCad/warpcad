@@ -6,8 +6,10 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-05 from a dependency update
 depends: []
-status: open
+status: done
 ---
+
+**Closed 2026-12-05 22:34 UTC.** 3.4.0 was still the newest `vue-tsc` and `vue-component-meta` on npm, so both were taken. In each component, `frame` now has a JSDoc type of any component or tag, because the type checker cannot follow `frame` and `frameProps` switching together. Both components compile and minify to the same code as before. `vue-component-meta` 3.3.14 and 3.4.0 extract the same props, events and slots from the 17 components that have a story (92 props). Typecheck, 11,903 unit tests, `npm run build-storybook` and `npm run licenses` passed. `formula`, `variables`, `overlay-focus` and `cold-read-chrome` e2e specs on all nine engine and viewport projects: 156 passed, 6 skipped (a phone-only test on tablet and laptop). Pair `webkit-tablet + firefox-laptop`: 1478 passed, 267 skipped, 0 failed. No acceptance scenario is affected, so none was driven. TypeScript stays on 6.0.3.
 
 ## Problem
 

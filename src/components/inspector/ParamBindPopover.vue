@@ -46,6 +46,11 @@ const documentStore = useDocumentStore()
 
 /** At phone width the frame is a non-modal `BaseSheet` (`TODO/ui-116`); wider it is the inline box. */
 const isPhone = useMediaQuery('(max-width: 640px)')
+/**
+ * Typed as any component or tag: `frame` and `frameProps` switch together on `isPhone`, which
+ * the type checker cannot follow, so it would hold the `div`'s attributes to `BaseSheet`'s props.
+ * @type {import('vue').ComputedRef<import('vue').Component | string>}
+ */
 const frame = computed(() => (isPhone.value ? BaseSheet : 'div'))
 const frameProps = computed(() =>
   isPhone.value

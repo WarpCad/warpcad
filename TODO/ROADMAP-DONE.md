@@ -1084,6 +1084,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `io-045` | Save a project to a GitLab snippet (private by default), save to it again with another device's changes merged first, delete it, and share a public one as `#/snippet/<id>` with **View on GitLab**. Tried against a fake GitLab only. [`done/io-045`](done/io-045-share-a-project-as-a-gitlab-snippet.md) | Feature | `io-044` | 29, 30 |
 | ✅ `testing-057` | Five owner questions measured: Q93 closed (test guards stay), Q51's size corrected to 26.3 MB of Help in a 31.9 MB precache, Q92 found to read the uncut size beside a paper-thin skin, Q16, Q17 and Q49 annotated; 156 questions remain. [`done/testing-057`](done/testing-057-measure-evidence-for-owner-questions.md) | Finding | — | none |
 | ✅ `docs-045` | The still taken at the end of the drag-cube docs movie has its own untagged test, so `npm run docs:screenshots` compares it, and the media guard fails on any still taken inside a `@movie` test. [`done/docs-045`](done/docs-045-movie-spec-stills-go-stale-unnoticed.md) | Finding | — | none |
+| ✅ `testing-060` | `vue-tsc` and `vue-component-meta` taken to 3.4.0, with a type on the two Inspector pop-outs' dynamic frame; TypeScript stays on 6. [`done/testing-060`](done/testing-060-take-vue-tsc-34-and-fix-its-two-type-errors.md) | Finding | — | none |
 
 ## M11 — Gears: the `jscad-gears` library, ported and extended
 
@@ -1702,5 +1703,6 @@ convention going forward.
 | `io-045` | 2026-12-05 20:15 | ~2h40m (Opus half: tests and feature; Sonnet half: docs, pictures, an import-cycle fix, verify and drives; tests: typecheck, 11,898 unit, the new snippet and CSP specs 78 passed and 3 skipped on all nine projects, pair chromium-tablet + webkit-laptop 1,524 passed) |
 | `testing-057` | 2026-12-05 21:01 | ~7m (Sonnet; measurements by script, a production build and one temporary spec copy on all nine projects; one Sonnet reader; prose only, no e2e pair, no source change) |
 | `docs-045` | 2026-12-05 21:22 | ~16m (Sonnet; tests on Haiku: typecheck, 11,903 unit, pair webkit-phone + firefox-tablet 1438 passed / 0 failed, one full `docs:screenshots` with a deliberately altered still) |
+| `testing-060` | 2026-12-05 22:34 | ~11m (Sonnet; tests: typecheck and 11,903 unit on Haiku, build-storybook, licenses, four pop-out specs on all nine projects 156 passed and 6 skipped, pair webkit-tablet + firefox-laptop 1478 passed / 0 failed) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

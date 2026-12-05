@@ -6487,3 +6487,17 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** 134 failures and 1.65.2 -> TODO/FIND-testing-059 Problem section; 40 of 40 cancel on a bare page -> bare-page probe this session, TODO/FIND-testing-059 Evidence table; desktop Firefox 158 fired no cancel and loaded the picked project -> desktop drive over WebDriver BiDi this session, TODO/VERIFY.md testing-059 row 1; screen locked and Firefox refusing a picker for an inactive window -> TROUBLESHOOTING.md 2026-12-05 entry; upstream cause in Playwright's Firefox patch, #43994 -> GitHub issue #43994 read this session, TODO/FIND-testing-059 Evidence section; 1.66 nightly no longer does it -> TODO/FIND-testing-059 Evidence table (1.66.0-alpha-2026-12-05 row); staying on 1.64.1 until 1.66.0 -> TODO/FIND-testing-059 held note, TODO/OWNER.md W9
 **To Add:** none; LinkedIn article not suggested
+
+
+## 2026-12-05T22:35:08Z — vue-tsc 3.4.0 type check on two Inspector pop-outs (TODO/testing-060)
+
+**Post:** WarpCad's type check now runs on vue-tsc and vue-component-meta 3.4.0. The newer checker reported TS2345 in two Inspector pop-outs that show as a bottom sheet on a phone and as an inline box on wider screens. Each picks its frame component and that frame's props in two computed values that switch together, which the type checker cannot follow.
+
+The fix is a JSDoc type on the frame choice. Both files compile and minify to the same code as before, and the specs covering the pop-outs passed on Chromium, Firefox and WebKit at phone, tablet and laptop sizes (156 passed; 6 skipped, one phone-only test on the larger screens). TypeScript stays on 6 for now, because 7.0.2 still fails with this vue-tsc.
+
+Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** none
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TS2345 at FormulaInsertList.vue:71 and ParamBindPopover.vue:116 with vue-tsc 3.4.0 -> npm run typecheck run this session, before the fix; 3.4.0 is the newest release on npm -> npm view dist-tags this session; bottom sheet on phone, inline box on wider screens -> the frame computed in FormulaInsertList.vue and ParamBindPopover.vue (this commit's diff); compiled and minified output identical -> compile of HEAD and the new components with @vue/compiler-sfc and vite minify, this session; 156 passed, 6 skipped on the four pop-out specs across all nine projects -> this session's e2e run; one phone-only test skipped on the larger screens -> test.skip at e2e/cold-read-chrome.e2e.js:64; TypeScript 7.0.2 still fails with vue-tsc 3.4.0 -> TODO/done/testing-060-take-vue-tsc-34-and-fix-its-two-type-errors.md text
+**To Add:** none; LinkedIn article not suggested
