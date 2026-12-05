@@ -59,6 +59,17 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### io-044 — GitLab snippet client (2026-12-05 17:24)
+
+Built and tested only against the fake in `e2e/support/fakeGitlabApi.js`; what GitLab really answers
+is assumed (A1-A8 in `src/storage/gitlabSnippetBackend.js`). The redirect rule is proven only against
+an emulated `fetch`, not in a browser engine.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | With a real fine-grained token: the six unmeasured items in `docs/decisions/snippet-storage.md` and A1-A8 | Owner | → `TODO/OWNER.md` K8. |
+| 2 | In the three engines, a redirect answer on a GitLab route is not followed and the token reaches no other origin | Moved | `io-045`, whose `gitlab-share.e2e.js` drives the fake from `/`. |
+
 ### testing-053 — The move arrows' shadow, and a grey box in Firefox (2026-12-05 01:41)
 
 The box was seen and removed in Playwright's Firefox 157 screenshots. Those are not the on-screen picture of a desktop

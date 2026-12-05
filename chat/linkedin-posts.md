@@ -6413,3 +6413,16 @@ The change passed typecheck, 11,560 unit tests and 1,500 end-to-end tests on one
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** gist page holds README, published STL files and revision history -> TODO/done/ui-171 Goal; gist page URL built from validated id, not the response -> src/core/gistLink.js gistPageUrl diff; long link clears gist state -> src/stores/gist.js endLink and src/composables/useShareLink.js diffs; typecheck exit 0 -> this session's run; 11,560 unit passed, 0 failed and 1,500 e2e passed on firefox-tablet + chromium-laptop -> this session's test runs (per the commit brief); GitHub faked, no real iPhone -> TODO/ACCEPTANCE.md scenario 30 "Not driven: a real iPhone" and fake gist API in e2e/support
 **To Add:** nothing required
+
+## 2026-12-05T17:25:34Z — GitLab snippet storage client, no screens yet (TODO/io-044)
+
+**Post:** WarpCad now has the storage client for saving projects as GitLab.com snippets: create, update, delete, and reading a public snippet without a token. There is nothing on screen yet; that is the next task.
+
+One detail worth passing on. Browsers drop the Authorization header when a request is redirected to another origin, but a custom header such as GitLab's PRIVATE-TOKEN goes along. The client therefore follows no redirects at all. A review pass caught this before the commit.
+
+So far it has been tested against a fake API, not a real GitLab token. Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** none
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** client operations and no screen -> TODO/done/io-044-gitlab-snippet-client.md and src/storage/gitlabSnippetBackend.js; browsers drop Authorization but re-send custom headers on cross-origin redirect, so no redirects followed -> module comment src/storage/gitlabSnippetBackend.js lines 25-28 and 284-287, and redirect specs in src/storage/gitlabSnippetBackend.spec.js; review pass caught it before the commit -> TODO/done/io-044-gitlab-snippet-client.md line 15 ("Added after review"); fake API only, no real token -> TODO/OWNER.md K8
+**To Add:** nothing required

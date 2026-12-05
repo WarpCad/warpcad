@@ -4388,3 +4388,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** gist page holds README, published STL files and revision history -> TODO/done/ui-171 Goal; link beside About, new tab, model stays on screen -> TODO/done/ui-171 Interaction model and src/components/layout/SharedView.vue diff; typecheck exit 0 -> this session's run
 **To Add:** none
+
+## 2026-12-05T17:25:34Z — GitLab snippet client, no screens yet (TODO/io-044)
+
+**Post:** WarpCad has a GitLab snippet client under the hood now. No screens yet, and so far only tested against a fake API. It follows no redirects, so the token header isn't re-sent to another site. #CAD #OpenSource Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** client operations and no screen -> TODO/done/io-044-gitlab-snippet-client.md and src/storage/gitlabSnippetBackend.js; follows no redirects -> module comment src/storage/gitlabSnippetBackend.js lines 25-28 and redirect specs in src/storage/gitlabSnippetBackend.spec.js; tested against a fake API only -> TODO/OWNER.md K8; post is 247 characters -> counted this session
+**To Add:** none

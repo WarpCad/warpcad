@@ -12,6 +12,8 @@
  * Shared (imported, not copied): {@link HostedError} (`GistError` extends it, so `instanceof`
  * and `isTransient` hold), `GITHUB_API_ORIGIN`, the token shape check (`isWellFormedToken`), the
  * header set (`githubHeaders`) and status classification (`classifyGitHubFailure`).
+ * The transport wrapper, the file-name rule, the project-file choice and the byte-capped read live
+ * in `snippetCommon.js`, shared with the GitLab snippet client (`TODO/io-044`).
  * Not shared: `createHostedClient`'s configurable origin (this client has exactly one, a
  * constant), base64 (gists take plain text), and every message — "nothing was written" is
  * wrong for a read, and a missing gist is not a missing repository.
@@ -41,9 +43,20 @@
 
 import { GIST_RAW_HOST, gistPageUrl, gistReadmeLookups, isGistId, isGistRawUrl } from '../core/gistLink.js'
 import { extraFileNamesOf, isGeneratedReadme } from '../core/gistReadme.js'
-import { LEGACY_PROJECT_EXTENSIONS, PROJECT_EXTENSION, isProjectFileName } from '../core/projectFile.js'
 import { MAX_DECOMPRESSED_BYTES } from '../core/shareLink.js'
 import { GITHUB_API_ORIGIN, HostedError, classifyGitHubFailure, githubHeaders, isWellFormedToken } from './hostedBackend.js'
+import {
+  PROJECT_FILE_PREFERENCE,
+  cappedBytes as cappedBytesWith,
+  chooseProjectFile as chooseProjectFileWith,
+  decodeUtf8,
+  fetchOf as fetchOfWith,
+  isFileName,
+  isRecord,
+  overBytes,
+  readJson as readJsonWith,
+  request as requestWith,
+} from './snippetCommon.js'
 
 export { GIST_RAW_HOST }
 
@@ -55,7 +68,7 @@ export const MAX_GIST_PROJECT_BYTES = MAX_DECOMPRESSED_BYTES
  * The file chosen when a gist holds several project files, in order of preference: the saved
  * extension's `project.warpcad`, then the legacy `project.ndjson` (`TODO/io-035`).
  */
-export const GIST_PROJECT_FILES = Object.freeze([PROJECT_EXTENSION, ...LEGACY_PROJECT_EXTENSIONS].map((extension) => `project${extension}`))
+export const GIST_PROJECT_FILES = PROJECT_FILE_PREFERENCE
 
 const MAX_FILES = 10
 const MAX_DESCRIPTION_CHARS = 1000
@@ -117,9 +130,6 @@ function fail(kind, { message, ...details } = {}) {
   return new GistError(kind, message ?? MESSAGES[kind], details)
 }
 
-/** @param {unknown} value @returns {value is Record<string, any>} */
-const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
-
 /* -------------------------------------------------------------- validation */
 
 /**
@@ -165,23 +175,6 @@ function historyAt(body, index) {
 }
 
 /**
- * A gist file name: a plain name, no path, no controls.
- *
- * @param {unknown} name
- * @returns {boolean}
- */
-function isFileName(name) {
-  return (
-    typeof name === 'string' &&
-    name.length > 0 &&
-    name.length <= 255 &&
-    name !== '.' &&
-    name !== '..' &&
-    !/[/\\\u0000-\u001f\u007f]/.test(name)
-  )
-}
-
-/**
  * @param {unknown} files
  * @param {boolean} allowDelete Whether `null` (remove the file, `PATCH` only) is allowed.
  * @returns {Record<string, { content: string } | null>}
@@ -219,11 +212,7 @@ function checkDescription(description) {
  * @param {typeof globalThis.fetch | undefined} injected
  * @returns {typeof globalThis.fetch}
  */
-function fetchOf(injected) {
-  const fetchImpl = injected ?? globalThis.fetch?.bind(globalThis)
-  if (typeof fetchImpl !== 'function') throw new Error('gist storage needs a fetch implementation')
-  return fetchImpl
-}
+const fetchOf = (injected) => fetchOfWith(injected, 'gist storage')
 
 /**
  * @param {typeof globalThis.fetch} fetchImpl
@@ -231,14 +220,7 @@ function fetchOf(injected) {
  * @param {RequestInit} init
  * @returns {Promise<any>}
  */
-async function request(fetchImpl, url, init) {
-  try {
-    return await fetchImpl(url, { cache: 'no-store', credentials: 'omit', ...init })
-  } catch {
-    // A thrown `fetch` is a transport failure. Its text can quote the request; never kept.
-    throw fail('offline')
-  }
-}
+const request = (fetchImpl, url, init) => requestWith(fetchImpl, url, init, fail)
 
 /**
  * Turn a non-OK response into a `GistError`, through the shared classifier.
@@ -259,13 +241,7 @@ async function failureOf(response, { read = false } = {}) {
  * @param {any} response
  * @returns {Promise<any>}
  */
-async function readJson(response) {
-  try {
-    return await response.json()
-  } catch {
-    throw fail('malformed')
-  }
-}
+const readJson = (response) => readJsonWith(response, fail)
 
 /**
  * The publish result from a gist body, trusting nothing in it: the id must be a gist id (and
@@ -449,74 +425,19 @@ export async function deleteGist({ token, id, fetch: injected }) {
 }
 
 /**
- * The project file's name by the fixed rule: the single project file of either extension
- * (`*.warpcad` or a legacy `*.ndjson`); with several, `project.warpcad`, then `project.ndjson`;
- * otherwise refuse rather than guess (`TODO/io-035`).
+ * The project file's name by the fixed rule (`snippetCommon.js`, `TODO/io-035`).
  *
  * @param {Record<string, unknown>} files
  * @returns {string}
  */
-function chooseProjectFile(files) {
-  const names = Object.keys(files)
-  if (names.length === 0) throw fail('empty')
-  const projects = names.filter(isProjectFileName)
-  if (projects.length === 1) return projects[0]
-  if (projects.length === 0) throw fail('no-project-file')
-  const preferred = GIST_PROJECT_FILES.find((name) => projects.includes(name))
-  if (preferred !== undefined) return preferred
-  throw fail('ambiguous')
-}
+const chooseProjectFile = (files) => chooseProjectFileWith(Object.keys(files), fail)
 
 /**
- * UTF-8 length of `text` above `max`, without encoding it when the answer is obvious.
- *
- * @param {string} text
- * @param {number} max
- * @returns {boolean}
- */
-function overBytes(text, max) {
-  if (text.length > max) return true
-  if (text.length * 3 <= max) return false
-  return new TextEncoder().encode(text).length > max
-}
-
-/**
- * The body's bytes, refusing (and cancelling) as soon as they pass `max`.
- *
  * @param {any} response
  * @param {number} max
  * @returns {Promise<Uint8Array>}
  */
-async function cappedBytes(response, max) {
-  const declared = Number(response.headers?.get?.('content-length'))
-  if (Number.isFinite(declared) && declared > max) throw fail('too-large')
-  const reader = response.body?.getReader?.()
-  if (reader) {
-    /** @type {Uint8Array[]} */
-    const chunks = []
-    let total = 0
-    for (;;) {
-      const { done, value } = await reader.read()
-      if (done) break
-      total += value.byteLength
-      if (total > max) {
-        void reader.cancel().catch(() => {})
-        throw fail('too-large')
-      }
-      chunks.push(value)
-    }
-    const bytes = new Uint8Array(total)
-    let offset = 0
-    for (const chunk of chunks) {
-      bytes.set(chunk, offset)
-      offset += chunk.byteLength
-    }
-    return bytes
-  }
-  const bytes = new Uint8Array(await response.arrayBuffer())
-  if (bytes.byteLength > max) throw fail('too-large')
-  return bytes
-}
+const cappedBytes = (response, max) => cappedBytesWith(response, max, fail)
 
 /**
  * Read a gist's project file. Returns the text unparsed — Stage 2 loads it through **Open…**'s path.
@@ -559,12 +480,7 @@ export async function readGist({ id, token, revision: wanted, fetch: injected })
     const raw = await request(fetchImpl, file.raw_url, { method: 'GET' })
     if (!raw.ok) throw await failureOf(raw, { read: true })
     if (typeof raw.url === 'string' && raw.url !== '' && !isGistRawUrl(raw.url)) throw fail('untrusted-host')
-    const bytes = await cappedBytes(raw, MAX_GIST_PROJECT_BYTES)
-    try {
-      text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
-    } catch {
-      throw fail('malformed')
-    }
+    text = decodeUtf8(await cappedBytes(raw, MAX_GIST_PROJECT_BYTES), fail)
   } else {
     if (typeof file.content !== 'string') throw fail('malformed')
     if (overBytes(file.content, MAX_GIST_PROJECT_BYTES)) throw fail('too-large')

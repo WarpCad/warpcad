@@ -15,9 +15,9 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 146 (numbers between Q16 and Q175, with gaps; 75 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 149 (numbers between Q16 and Q178, with gaps; 78 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 24 | 77 min total | closes rows |
-| [4](#4-accounts-and-settings) | Accounts and settings | 8 | 55 min total | closes rows |
+| [4](#4-accounts-and-settings) | Accounts and settings | 9 | 65 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 13 + 7 | ~53 + 28 + 16 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 6 | a few minutes, days apart | closes rows |
 | [7](#7-at-the-printer-or-bench) | At the printer or bench | 18 | print time | closes rows |
@@ -87,6 +87,54 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q178 · When another device changed the snippet, hand it back or raise an error (io-044)?
+
+**Question:** If a GitLab snippet changed since this device last saw it, `updateSnippet` writes nothing and returns `{ stale: true, current }` so the screen (`io-045`) can merge and retry. Assumed: a returned result, not a thrown error. Keep it?
+
+**Background:** A change by another device is an expected outcome with data the caller needs, not a failure. Nothing on screen uses it yet.
+
+**Options:**
+- **Keep the returned result (Recommended): `io-045` merges from it.**
+- **Throw a `conflict` error carrying the current read.**
+- **Explain more**
+- **Defer:** it stays as built.
+
+**If deferred:** `io-045` builds on the returned result.
+
+**Answer:** question
+
+#### Q177 · Accept a GitLab token that may not read your account name (io-044)?
+
+**Question:** A fine-grained GitLab token with only the Snippet permission is expected to be refused when the app asks whose it is, and when it asks for its expiry. Assumed: accept it anyway, with no username and no expiry date shown. Keep that?
+
+**Background:** GitLab's permission table puts these behind **User: Read** and **Personal Access Token: Read**. Not yet tried with a real token (K8).
+
+**Options:**
+- **Keep accepting it (Recommended): one permission is enough to connect.**
+- **Require User: Read, so the app can always show whose account it is.**
+- **Explain more**
+- **Defer:** it stays as built.
+
+**If deferred:** `io-045` shows the account name only when there is one.
+
+**Answer:** question
+
+#### Q176 · Refuse every legacy GitLab token, whatever its scopes (io-044)?
+
+**Question:** The task said to refuse legacy `api` tokens and accept only fine-grained ones. Assumed: any legacy token is refused, including one with only `read_api` or `read_user`. Keep that?
+
+**Background:** Only a legacy `api` token could write snippets, and it gives full access to the account. The other legacy scopes cannot publish, so refusing them early gives one clear message.
+
+**Options:**
+- **Keep refusing every legacy token (Recommended): only fine-grained tokens are accepted.**
+- **Refuse only `api`, and let other legacy tokens fail at the permission probe.**
+- **Explain more**
+- **Defer:** it stays as built.
+
+**If deferred:** it stays as built.
+
+**Answer:** question
 
 #### Q175 · May an agent cause one test error in the released app (testing-055)?
 
@@ -2597,6 +2645,20 @@ Things only your signed-in accounts can do.
 **Pass if:** A shows *Merged 1 step from the gist* and then *Gist updated* (or the sentence *Another device updated this gist a moment ago. Update gist again to merge its changes.*, and a second **Update gist** then merges), never *Gist updated* with no merge. The gist's project file holds four bodies, B's cylinder among them. In Other, say how many revisions A's Update added after B's: **one** means GitHub's authenticated read was fresh (fix 1 alone works); **two** means the read was stale and the write-then-merge safety net fired. Afterwards: Share → **Stop sharing** in A (deletes the gist), and delete the token.
 
 **Answer:** validation
+
+#### K8 · A throwaway GitLab.com token, to check what the snippet client assumes
+
+`io-044` #1 · Mac, your GitLab.com account · 10 min · filed 2026-12-05
+
+**Steps:** 1. gitlab.com → your avatar → **Edit profile** → **Access** → **Personal access tokens** → **Generate token** → **Fine-grained token**. 2. Name it `warpcad-test`, set **Expiration date** to 7 days from today. 3. Under **Add resource permissions**, open the **User** tab, select **Snippet** and tick **Create**, **Read**, **Update** and **Delete**. Add nothing else: no group or project access. 4. **Generate token** and copy it. 5. In Terminal (not in a chat with an agent) run `security add-generic-password -s warpcad-gitlab-test -a gitlab -w` and paste the token at its hidden prompts. Never paste it into a chat, a file or a command line. 6. Optional, and needed to see what a token may read about itself (A1, A3): make a second 7-day token with the same Snippet ticks plus **User: Read** and **Personal Access Token: Read**, and save it with `security add-generic-password -s warpcad-gitlab-test -a gitlab-read -w`. 7. Answer **Done**.
+
+**Done lets an agent** read the token from the Keychain without printing it, and run the checks in `docs/decisions/snippet-storage.md` "Not yet measured" and assumptions A1-A8 against your account: create, update, read and delete scratch snippets of its own, including **one public one** (listed in GitLab's Explore until it is deleted) to time the cache, and try one project creation that must be refused. When it finishes, revoke the tokens on the same page and run `security delete-generic-password -s warpcad-gitlab-test -a gitlab` (and `-a gitlab-read`).
+
+Steps 1-4 follow GitLab's published pages (https://docs.gitlab.com/auth/tokens/fine_grained_access_tokens/ and its REST permission table), read 2026-12-05 without signing in. **Not verified:** the screen itself, and whether the form insists on a choice under **Group and project access** when only User permissions are ticked (the page lists no options). A legacy-token check (A1's other half) is not asked for here.
+
+**Pass if:** The Keychain holds the token (`security find-generic-password -s warpcad-gitlab-test -a gitlab` finds it, without `-w`).
+
+**Answer:** action
 
 ---
 

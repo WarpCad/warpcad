@@ -81,7 +81,7 @@ stashes only the failed task's own paths.
 
 **Decided 2026-12-05 (owner):** "when opening a model from a gist, a link (next to About) should be provided to go back to the gist." Filed as `ui-171` and put first in the Findings queue as the next task to run; closed 2026-12-05.
 
-**Decided 2026-12-05 (owner):** "I'd also like to support gitlab snippets (if they will work). Also research other similar storage methods", then "Make a todo to do this, then schedule it to run". Research is in `docs/decisions/snippet-storage.md`; filed as `io-044` and `io-045`, queued after `ui-171`.
+**Decided 2026-12-05 (owner):** "I'd also like to support gitlab snippets (if they will work). Also research other similar storage methods", then "Make a todo to do this, then schedule it to run". Research is in `docs/decisions/snippet-storage.md`; filed as `io-044` and `io-045`, queued after `ui-171`. `io-044` closed 2026-12-05.
 
 **Order, and why.** The 2026-11-13 run closed every row from 1 to 35 except `perf-004` (parked on an owner question) and
 `ui-108`; the numbers of the rows that closed are gone. What is left is the three
@@ -93,8 +93,8 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 11 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate (the 11th is the new finding `build-042`). Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 13 queued (ready) + 3 held + 1 running | The runner's queue: `io-044`, `testing-045`, `testing-057`, `docs-045`, `testing-059`, `testing-060`, `ui-169`, `ui-170`, `core-107`, `core-108`, `core-109`, `core-110`, `docs-046`. Running in the desktop app: `testing-028`. Held: `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
-| 128 | ▶ Ready | `FIND` | [`io-044`](FIND-io-044-gitlab-snippet-client.md) GitLab snippet client | opus |
+| [Findings](#findings-open-rows) | 13 queued (ready) + 2 held + 1 running | The runner's queue: `io-045`, `testing-045`, `testing-057`, `docs-045`, `testing-059`, `testing-060`, `ui-169`, `ui-170`, `core-107`, `core-108`, `core-109`, `core-110`, `docs-046`. Running in the desktop app: `testing-028`. Held: `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
+| 129 | ▶ Ready | `FIND` | [`io-045`](FIND-io-045-share-a-project-as-a-gitlab-snippet.md) Save and share a project as a GitLab snippet | opus |
 | 81 | ▶ Ready | `FIND` | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub, with the owner's `gh` login (OWNER.md U1) | sonnet |
 | 116 | ▶ Ready | `FIND` | [`testing-057`](FIND-testing-057-measure-evidence-for-owner-questions.md) Measure what some owner questions turn on | sonnet |
 | 117 | ▶ Ready | `FIND` | [`docs-045`](FIND-docs-045-movie-spec-stills-go-stale-unnoticed.md) Movie-spec stills go stale unnoticed | sonnet |
@@ -124,7 +124,7 @@ yet, to GitHub or to the App Store. The local rows run (owner, 2026-11-15); the 
 
 **Findings that wait on another task** (moved into the Findings table when that task closes):
 
-- [`io-045`](FIND-io-045-share-a-project-as-a-gitlab-snippet.md) Save and share a project as a GitLab snippet. Waits on `io-044` (Next up row 128); when it moves, it goes next in the queue
+- None.
 
 **Device checks:**
 
@@ -186,8 +186,7 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 
 | Task | Kind | Priority | Model | State |
 |---|---|---|---|---|
-| [`io-044`](FIND-io-044-gitlab-snippet-client.md) GitLab snippet client | feature | high | opus | ▶ Ready (Next up row 128) |
-| [`io-045`](FIND-io-045-share-a-project-as-a-gitlab-snippet.md) Save and share as a GitLab snippet | feature | high | opus | ⏳ Waits on `io-044` |
+| [`io-045`](FIND-io-045-share-a-project-as-a-gitlab-snippet.md) Save and share as a GitLab snippet | feature | high | opus | ▶ Ready (Next up row 129) |
 | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub (7 of 9 rows settled; `io-011`, `io-035` #4 left) | finding | medium | sonnet | ▶ Ready (Next up row 81) |
 | [`testing-057`](FIND-testing-057-measure-evidence-for-owner-questions.md) Measure what some owner questions turn on | finding | medium | sonnet | ▶ Ready (Next up row 116) |
 | [`docs-045`](FIND-docs-045-movie-spec-stills-go-stale-unnoticed.md) Movie-spec stills go stale unnoticed | finding | medium | sonnet | ▶ Ready (Next up row 117) |
@@ -364,7 +363,7 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
-| `io-044` | Add a GitLab snippet client beside the gist client | Feature | — | none |
+| `io-045` | Save and share a project as a GitLab snippet from the app | Feature | `io-044` | 29, 30 |
 | `testing-045` | Gist and hosted-save checks against real GitHub (9 VERIFY.md rows), with the owner's `gh` login: secret gists and a private `warpcad-scratch` repo, all deleted after. Un-held 2026-11-17 by OWNER.md U1 | Finding | — | none |
 | `testing-057` | Settle or inform the owner questions that turn on a measurement | Finding | — | none |
 | `docs-045` | Check the stills taken inside docs movie specs on an ordinary run | Finding | — | none |
@@ -470,7 +469,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 
 | Milestone | Open rows | What is left |
 |---|---|---|
-| [Findings](#findings-open-rows) | 13 queued + 3 held | 13 ready for `/run-todos` (`io-044`, `testing-045`, `testing-057`, `docs-045`, `testing-059`, `testing-060`, `ui-169`, `ui-170`, `core-107`, `core-108`, `core-109`, `core-110`, `docs-046`); `testing-027`, `testing-058` and `io-045` (waits on `io-044`) held; `testing-028` running in the desktop app. |
+| [Findings](#findings-open-rows) | 13 queued + 2 held | 13 ready for `/run-todos` (`io-045`, `testing-045`, `testing-057`, `docs-045`, `testing-059`, `testing-060`, `ui-169`, `ui-170`, `core-107`, `core-108`, `core-109`, `core-110`, `docs-046`); `testing-027` and `testing-058` held; `testing-028` running in the desktop app. |
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 11 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |

@@ -61,6 +61,53 @@ tick. `internal` is not available on GitLab.com.
 5. The size at which a file read is cut or refused on GitLab.com.
 6. How long a deleted or updated public snippet keeps being served from a cache.
 
+## How the client is built while those are open (`io-044`, 2026-12-05)
+
+`src/storage/gitlabSnippetBackend.js` is built against GitLab's documented behaviour and the fake in
+`e2e/support/fakeGitlabApi.js`. What is not yet measured is written as assumptions A1 to A8 in the
+module comment (A1 to A6 cover the open items above, A7 and A8 are rate limits and redirects), so a
+real token that disagrees should fail one named assumption, not the whole client. `TODO/OWNER.md`
+K8 asks for that token. GitLab's REST permission table (read 2026-12-05, not exercised) lists
+**User: Read** for `GET /user` and **Personal Access Token: Read** for
+`GET /personal_access_tokens/self`, both separate from the Snippet permissions, so a token with only
+those is expected to get 403 from both.
+
+- **Items 1 and 3 (A1):** `GET /api/v4/personal_access_tokens/self` tells a legacy token by its
+  `scopes`. Any legacy scope at all is refused, not only `api`. A fine-grained token that may not
+  read itself (403) is accepted, and its expiry is then unknown.
+- **Item 2 (A2):** the write probe is `POST /api/v4/snippets` with an empty body. A 400 (a missing
+  field) means the token may create snippets, and nothing is created. A 403 means it may not.
+- **Item 3 (A3):** `GET /api/v4/user` gives the username; a 403 leaves it unknown rather than
+  failing the check.
+- **Item 4 (A4):** `POST` and `PUT` answer the snippet's JSON with a new `updated_at`.
+- **Item 5 (A5):** the client caps a read at `io-016`'s limit on `Content-Length` and on the bytes,
+  whatever GitLab does.
+- **Item 6 (A6):** authenticated reads are assumed not to be served stale from a cache.
+- **Rate limits (A7):** a limit answers 429 with `Retry-After` or `RateLimit-Reset`.
+- **No redirects (A8):** no API call the client makes, the raw file read included, is assumed to
+  answer with a redirect. GitLab documents none, and none has been measured. Every request, anonymous
+  reads included, is sent with `redirect: 'manual'`, and a redirect answer fails as `untrusted-host`
+  without being followed. A browser drops `Authorization` on a cross-origin redirect but re-sends a
+  custom header, so following one could hand the `PRIVATE-TOKEN` to another origin. If GitLab does
+  redirect a call, that call fails safely and the client needs a change. It does not fall back to
+  following.
+
+### Stale writes, and the window left
+
+There is no revision list and `PUT` has no precondition. `updateSnippet` takes the `updated_at` and
+project text this device last wrote or read. It re-reads the snippet with the token and writes
+nothing when either differs: it returns the current read, the caller merges onto it, and calls
+again with that read as the base.
+
+The window this leaves: **a write by another device that lands between the re-read and the `PUT`**
+is overwritten without notice. It spans the rest of the re-read (the raw file) and the write itself,
+so a large project or a slow link widens it; its length has not been measured. A gist update can
+also replace such a write, but there the app notices afterwards: the write's own answer names the
+parent revision (`io-038`), and the app merges and writes again. A snippet write answers with no
+revision to check. If A6 is wrong and an authenticated read can be served from a cache, the window
+grows to the cache's lifetime. Measuring item 6 settles that. A change to another file only (a
+README) is expected to move `updated_at` too, and would then be reported as stale.
+
 ## Options compared
 
 | Service | Narrow token | Browser CORS | Link without an account | Verdict |

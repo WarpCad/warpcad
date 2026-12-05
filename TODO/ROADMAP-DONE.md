@@ -1080,6 +1080,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `testing-054` | Five owner checks settled by agent tools (four passed; read-only Size boxes failed, filed `ui-170`), seven annotated with what was seen, and a header overflow filed as `ui-169`. [`done/testing-054`](done/testing-054-drive-owner-mac-checks-with-agent-tools.md) | Finding | — | none |
 | ✅ `testing-055` | Owner items answered from Sentry and published drawings and standards: M21 settled, eight more narrowed or annotated, thread pitches checked with no mismatch, four geometry findings and one comment finding filed (`core-107` to `core-110`, `docs-046`). [`done/testing-055`](done/testing-055-answer-owner-items-from-services-and-published-sources.md) | Finding | — | none |
 | ✅ `ui-171` | The shared view of a `#/gist/<id>` link has **View on GitHub** beside **About**, opening the gist's page in a new tab (the system browser natively); a long share link pasted over a gist view now drops the gist's state. [`done/ui-171`](done/ui-171-link-back-to-the-gist-from-the-shared-view.md) | Feature | — | 29, 30 |
+| ✅ `io-044` | A framework-free GitLab.com snippet client (`gitlabSnippetBackend.js`): create, update, delete, read, token check; fine-grained tokens only, no redirect followed, shared helpers in `snippetCommon.js`. Built against a fake; filed OWNER.md K8, Q176-Q178. [`done/io-044`](done/io-044-gitlab-snippet-client.md) | Feature | — | none |
 
 ## M11 — Gears: the `jscad-gears` library, ported and extended
 
@@ -1694,5 +1695,6 @@ convention going forward.
 | `testing-054` | 2026-12-05 15:35 | ~55m (Sonnet, including one restart of the session; `claude -p`, Playwright on three engines, a Mac build and a throttled-load recording; tests on Haiku: typecheck, 11,543 unit and guards green; no e2e pair, no source change) |
 | `testing-055` | 2026-12-05 15:48 | ~12m (Sonnet; reading Sentry, GitHub, Raspberry Pi, Apple, Adafruit, ISO and NBS sources and measuring the recipes; tests on Haiku: typecheck, 11,543 unit, roadmap:check, spdx; no e2e, prose only) |
 | `ui-171` | 2026-12-05 16:42 | ~19m (Sonnet; about 7m of it the firefox-tablet + chromium-laptop pair run, relaunched after two Haiku runners ended early; typecheck, 11,560 unit and 1,500 e2e passed; hand drive of scenarios 29 and 30 on three engines) |
+| `io-044` | 2026-12-05 17:24 | ~27m (Opus half: tests, client, fake; Sonnet half: review, a fresh Opus agent for a token-on-redirect fix, owner items; tests on Haiku: typecheck, 11,829 unit, pair firefox-laptop + webkit-phone 1,468 passed, gist specs 19/19 on chromium-tablet) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

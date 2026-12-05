@@ -63,6 +63,12 @@ export const HOSTED_CREDENTIAL_KEY = 'hosted-git'
 export const GIST_CREDENTIAL_KEY = 'github-gist'
 
 /**
+ * The GitLab snippet token's key (`TODO/io-044`): its own record, revocable apart from the GitHub
+ * tokens. Not in {@link KEYCHAIN_ACCOUNT_OF}, as the gist token is not.
+ */
+export const GITLAB_SNIPPET_CREDENTIAL_KEY = 'gitlab-snippet'
+
+/**
  * @typedef {object} CredentialStore
  * @property {(key: string) => Promise<Record<string, any> | null>} read Never rejects.
  * @property {(key: string, record: Record<string, any>) => Promise<void>} write Rejects on failure.

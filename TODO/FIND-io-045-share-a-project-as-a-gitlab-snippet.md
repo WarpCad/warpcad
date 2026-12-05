@@ -58,6 +58,13 @@ GitLab screens. A copy of a project never keeps the snippet (the `withoutGist` r
 comes from the validated hash, never from a response. GitHub-only features that GitLab cannot do
 (unlisted links, the parent revision check) are left out and said so in the docs.
 
+**From `io-044` (closed 2026-12-05).** The client is `src/storage/gitlabSnippetBackend.js`.
+`updateSnippet` takes `base: { updatedAt, text }` and returns `{ stale: true, current }` without
+writing when the snippet changed: merge onto `current` and call again. `validateSnippetToken` may
+answer `username: null` and `expiresAt: null`, so the connect dialog must read well without either.
+`routeFakeGitLab` cannot produce a redirect yet: add one case where a GitLab route answers 302 to
+another origin and check that nothing reaches it (`TODO/VERIFY.md` `io-044` #2).
+
 ## Effort
 
 L

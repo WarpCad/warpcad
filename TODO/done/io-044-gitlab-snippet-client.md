@@ -6,8 +6,15 @@ priority: high
 model: opus
 milestone: none — Findings table, owner request 2026-12-05
 depends: []
-status: open
+status: done
 ---
+
+**What shipped (2026-12-05).** As proposed, with these differences. The helpers both clients need
+moved to a new `src/storage/snippetCommon.js`. Every legacy token is refused, not only an `api` one
+(OWNER.md Q176); a token that may not read its account or itself is accepted (Q177); a stale write
+returns `{ stale: true, current }` (Q178). Added after review: no request follows a redirect, because
+a browser re-sends the custom `PRIVATE-TOKEN` header to another origin (assumption A8). Nothing has
+been tried with a real GitLab token: OWNER.md K8.
 
 ## Goal
 
@@ -17,7 +24,7 @@ the same kind of unit suite `gistBackend.js` has, against a fake GitLab API. No 
 `io-045` adds those.
 
 Research, measurements and the options rejected are in
-[`docs/decisions/snippet-storage.md`](../docs/decisions/snippet-storage.md). Do not redo them.
+[`docs/decisions/snippet-storage.md`](../../docs/decisions/snippet-storage.md). Do not redo them.
 
 ## Interaction model
 
