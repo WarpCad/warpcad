@@ -55,7 +55,8 @@ describe('the command line', () => {
   })
 })
 
-describe('the harness, end to end, against the scripted provider', () => {
+// A scripted run still builds and measures real geometry, over 1 s a test (TODO/testing-052).
+describe('the harness, end to end, against the scripted provider', { timeout: 20_000 }, () => {
   const play = (/** @type {any} */ transcript, /** @type {any[]} */ chosen = [caseNamed('airfoil-wing')], runs = 2) =>
     runCases({ cases: chosen, runs, model: 'claude-opus-5-5', clientFor: () => createScriptedClient(transcript) })
 

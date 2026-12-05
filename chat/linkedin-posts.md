@@ -6317,3 +6317,16 @@ The full suites were green on this change too: typecheck passed, 11,543 unit tes
 **Evidence:** the changed scope ran no test files and reported green → TODO/done/testing-051-related-tests-command-runs-nothing.md "Problem" (2026-12-03 output); the command is now `npx vitest related --run <changed src files>` → .claude/commands/test.md (staged diff); guard spec holds the spelling → scripts/related-tests-command.spec.js (staged); 283 test files, 7,179 tests, all passed, about 51 s (50.81 s), stored partial, for thread.js and watertight.js → this session's run; typecheck passed → this session's run; 11,543 unit tests passed → this session's run; pair chromium-laptop + firefox-phone 1,490 passed, 0 failed, 243 skipped → this session's run
 **To Add:** none
 
+
+## 2026-12-05T00:53:26Z — Gear export test gets a 20 s budget (TODO/testing-052)
+
+**Post:** A turned-gear export test in WarpCad hit Vitest's default 5 second timeout during full unit runs, with the machine's load average near 60. Run alone, it passed.
+
+The fix is test-only. Six spec files now give their slow tests a 20 second timeout. With file parallelism off, 41 tests across 15 files took over a second. Forcing a 1 second limit timed out three of the seven gear rows before the change and passed all seven after it. No assertion or app code changed.
+
+The unit suite passed 11,543 of 11,543 tests, and the E2E run on the rotating pair (WebKit phone, Firefox tablet) had 1,427 passed and 0 failed. I have not rerun the suite under the same heavy load since the change, so the claim is only that the timeout is now 20 seconds. Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** none
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** default 5 s timeout hit at load average 58 to 62 (2026-12-03) → TODO/done/testing-052 "Problem"; run alone passed → TODO/done/testing-052 "Problem"; six files, 20 s → git diff of this commit; 41 tests in 15 files over 1 s, file parallelism off → TODO/done/testing-052 "What shipped"; 3 of 7 rows timed out at --testTimeout=1000 before, 7 of 7 passed after → this session's run (recorded in TODO/done/testing-052); 11,543 of 11,543 unit passed → this session's run; E2E pair webkit-phone + firefox-tablet 1,427 passed, 0 failed → this session's run
+**To Add:** none

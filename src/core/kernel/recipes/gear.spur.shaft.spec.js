@@ -215,7 +215,8 @@ describe('volume: the plain gear plus the bosses, minus the cuts', () => {
   })
 })
 
-describe('watertight after every combination', () => {
+// The largest gears here take over 1 s alone; the budget is wide so only a hang fails (TODO/testing-052).
+describe('watertight after every combination', { timeout: 20_000 }, () => {
   it.each(Object.entries(CASES))('%s', (_name, params) => {
     expect(openAfterRepair(partOf(build(params), 'gear'))).toBe(0)
   })

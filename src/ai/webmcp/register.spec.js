@@ -477,7 +477,8 @@ describe('createWebMcpLink: registered only while enabled and visible', () => {
 
   const allNames = () => createToolRegistry().definitions('webmcp').map((definition) => definition.name)
 
-  it('registers when enabled and visible, and unregisters everything when hidden, then again when visible', async () => {
+  // Over 1 s alone, so it has a wide budget that only a hang exceeds (TODO/testing-052).
+  it('registers when enabled and visible, and unregisters everything when hidden, then again when visible', { timeout: 20_000 }, async () => {
     const fake = fakeModelContext()
     const { handle, changes } = link(fake)
     await handle.update({ enabled: true, visible: true })

@@ -6,8 +6,15 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-03 by core-106
 depends: []
-status: open
+status: done
 ---
+
+**What shipped.** The `core-094` table's `describe` in `src/core/export.spec.js` has a 20 s timeout. The whole unit suite
+was then timed one file at a time (`--no-file-parallelism`, load average falling from 24 to 5): 41 tests in 15 files took
+over 1 s. Nine of those files already had a budget of 30 s or more on the slow tests. The other five got the same 20 s on
+the `describe` or test that holds them: `bench/ai/run.spec.js`, `src/ai/webmcp/register.spec.js`,
+`gear.spur.groove.spec.js`, `gear.spur.shaft.spec.js` and `merge/fuzz.spec.js`. Checked 2026-12-05: with
+`--testTimeout=1000`, three of the seven table rows timed out before the change and all seven passed after it.
 
 ## Problem
 

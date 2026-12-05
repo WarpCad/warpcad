@@ -1372,7 +1372,10 @@ function openEdgesByDistance(triangles, weldMm) {
   return open
 }
 
-describe('exportBodies — a turned or tilted gear with a hole through it is still closed (core-094)', () => {
+describe('exportBodies — a turned or tilted gear with a hole through it is still closed (core-094)', { timeout: 20_000 }, () => {
+  // Each row cuts and repairs a whole gear: 0.2 to 2 s at load average 40, and one ran past 5000 ms
+  // in a full run at load 60. The budget is wide so that only a hang fails it (TODO/testing-052).
+
   /** Where every gear here is dropped, as `core-089`'s block drops its sets. */
   const DROP = /** @type {[number, number, number]} */ ([37.3, -12.9, 4])
 

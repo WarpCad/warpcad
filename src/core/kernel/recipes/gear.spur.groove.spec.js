@@ -205,7 +205,8 @@ describe('the groove itself', () => {
   })
 })
 
-describe('watertight', () => {
+// The 120-tooth rows take over 1 s alone; the budget is wide so only a hang fails (TODO/testing-052).
+describe('watertight', { timeout: 20_000 }, () => {
   /** @type {[string, Record<string, unknown>][]} */
   const cases = []
   for (const teeth of [8, 20, 60, 120]) {

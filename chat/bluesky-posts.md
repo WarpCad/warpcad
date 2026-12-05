@@ -4322,3 +4322,12 @@ Built with Claude Code, reviewed by me.
 **Evidence:** the old command ran no tests and exited 0 (2026-12-03 output: "No test files found, exiting with code 0" for src/core/kernel/thread.js) → TODO/done/testing-051-related-tests-command-runs-nothing.md "Problem"; "related" read as a file-name filter under test:unit = vitest run → same file, "Problem"; the documented command now runs the related specs, 283 test files for thread.js and watertight.js → this session's run (283 files, 7,179 tests, all passed, stored partial), also TODO/done/testing-051 "What shipped"
 **To Add:** none
 
+
+## 2026-12-05T00:53:26Z — Gear export test gets a 20 s budget (TODO/testing-052)
+
+**Post:** The gear export test that timed out under load now has a 20 s budget, across six spec files. Test-only: no assertion or app code changed. Timed one file at a time, 41 tests in 15 files took over 1 s. Unit suite: 11,543 of 11,543 passed. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** gear export test timed out at the 5 s default in full unit runs at load average 58 to 62 (2026-12-03) → TODO/done/testing-052 "Problem"; six spec files now have a 20 s timeout → git diff of this commit; 41 tests in 15 files over 1 s with file parallelism off → TODO/done/testing-052 "What shipped" (this session's measurement); 11,543 of 11,543 unit tests passed → this session's run
+**To Add:** none

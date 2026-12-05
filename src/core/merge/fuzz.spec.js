@@ -183,7 +183,8 @@ describe('merge laws over three replicas from a shared base', () => {
     for (let seed = 1; seed <= 2000; seed += 1) checkLaws(seed)
   })
 
-  it('holds for a time-boxed run of random seeds', () => {
+  // The time box alone is 1.5 s, so the test has a wide budget (TODO/testing-052).
+  it('holds for a time-boxed run of random seeds', { timeout: 20_000 }, () => {
     const until = Date.now() + 1500
     let ran = 0
     while (Date.now() < until) {
