@@ -495,7 +495,7 @@ function onHandleUp(event) {
          An arm pointing away shows the disc face-on, so it draws on top.
          The disc is `gizmo-cone-base-*`, never `gizmo-head-*`/`gizmo-arm-*`:
          e2e specs count matches on those prefixes. -->
-    <g v-for="arrow in gizmo.arrows" v-show="armShown(arrow.axis)" :key="`arm-${arrow.axis}`">
+    <g v-for="arrow in gizmo.arrows" v-show="armShown(arrow.axis)" :key="`arm-${arrow.axis}`" class="tgizmo__arrow">
       <template v-if="arrow.visible">
         <line
           class="tgizmo__arm"
@@ -698,13 +698,13 @@ function onHandleUp(event) {
   /* Width comes from `GIZMO_SHAFT_WIDTH_PX`, bound on the element, because the
      shaft's gradient line has to span exactly that width (TODO/ui-048). */
   stroke-linecap: butt;
-  filter: drop-shadow(0 1px 1px var(--overlay-drop));
 }
 
-/* Smaller heads (TODO/ui-048) get a tighter shadow than ui-021's 1.5px blur,
-   which smudged a 15px cone into a blob. */
-.tgizmo__head,
-.tgizmo__cone-base {
+/* One shadow for the whole arrow, on its group (TODO/testing-053). With it on the shaft's own
+   `<line>`, Playwright's Firefox drew a flat grey box beside a shaft standing upright on screen, whose
+   own box is (all but) zero wide; the group's box takes in the cone as well. Tighter than ui-021's
+   1.5px blur, which smudged a 15px cone into a blob (TODO/ui-048). */
+.tgizmo__arrow {
   filter: drop-shadow(0 1px 1px var(--overlay-drop));
 }
 

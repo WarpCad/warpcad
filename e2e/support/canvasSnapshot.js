@@ -39,7 +39,8 @@ async function storeSnapshot(page, png, key) {
  * element screenshot of the canvas would otherwise photograph the sheet. `visibility`, not `display`,
  * so nothing reflows between snapshots. `filter` and `backdrop-filter` are switched off on the hidden
  * overlays as well (`TODO/render-007`): Firefox still paints a `visibility:hidden` SVG element's CSS
- * `drop-shadow`, so the selection gizmo's Z arm left two faint grey bars in every Firefox snapshot.
+ * `drop-shadow`, so the selection gizmo's Z arm left two faint grey bars in every Firefox snapshot
+ * (that arm's shadow has since moved to its group, `TODO/testing-053`; `*` still reaches it).
  * Neither property affects layout.
  *
  * @param {import('@playwright/test').Page} page

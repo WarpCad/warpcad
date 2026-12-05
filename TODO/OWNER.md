@@ -16,7 +16,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
 | [2](#2-questions--answer-from-anywhere) | Questions | 151 now (Q16-Q172; Q94-Q172 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
-| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 23 | 75 min total | closes rows |
+| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 24 | 77 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 7 | 48 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 12 + 8 | ~53 + 28 + 18 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 6 | a few minutes, days apart | closes rows |
@@ -2636,6 +2636,16 @@ Each takes 1-5 minutes at this Mac or in a desktop browser. Any order.
 **Pass if:** Cura shows no warning and the layers through the thread look whole. In Other, quote any warning or describe any missing or odd layer.
 
 Since `core-100` (2026-12-03) the app’s export of this cut logs nothing in CuraEngine, so a warning here would be new.
+
+**Answer:** validation
+
+#### M30 · Firefox on screen: no grey band beside the blue move arrow
+
+`testing-053` #2 · Mac · 2 min · filed 2026-12-05
+
+**Steps:** 1. In Terminal: `cd ~/src/@WarpCad/warpcad && npm run build && npm run preview`. 2. Open the printed address in Firefox Developer Edition. 3. Drag a **Cube** from the Library into the view and leave it selected. 4. Look closely (zoom the page to 200% if needed) beside the blue up arrow, above the cube. 5. For comparison do steps 3 and 4 at `https://app.warpcad.com`, if its release is older than this fix.
+
+**Pass if:** In the local build there is only a thin soft shadow, no flat grey band with hard edges about 10 px wide. In Other, say whether the released app showed the band.
 
 **Answer:** validation
 

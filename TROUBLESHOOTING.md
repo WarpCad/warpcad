@@ -639,3 +639,25 @@ mean the turn has taken its copy of the project.
 1. Read the failing runs' `test-results/*/error-context.md`: the move was on the undo stack and there was no banner.
 2. Read `useAgent.send()` for what runs between the chip appearing and the fork.
 3. Delayed the agent module with `page.route`: failed 4 of 4, and passed 4 of 4 with the wait. Removed the delay.
+
+---
+
+### 2026-12-05 — A flat grey box beside an upright SVG line in Playwright's Firefox: a CSS `drop-shadow` on the line
+
+**What happened:** `gizmo-overlay-pixels`' Subtract-versus-redraw check failed 2 or 3 times in 21 on `firefox-tablet`
+under load (`testing-053`). The WebGL canvas alone differed by 0 px; the changed pixels were a grey box about 10 px wide
+beside the move gizmo's vertical Z shaft, present in one picture and shorter or missing in the other.
+
+**Why it happened:** `filter: drop-shadow(...)` sat on the shaft's `<line>`. With the shaft upright (own box 0 px wide;
+0.5 px too at laptop size) Playwright Firefox 157 usually drew the box; at 2 px of lean and more it did not. A bare static
+page with the same shadow did not reproduce it. Desktop Firefox on screen was not checked. The same shadow was behind
+`render-007`'s "two faint grey bars".
+
+**Fix / Prevention:** put the filter on a parent `<g>` that also holds something wide (here the cone). Don't put a CSS
+filter on an SVG line that can stand upright.
+
+**Steps taken to resolve:**
+
+1. Repeated the one test 21 times with 7 workers and saved both snapshots plus a difference mask from each failing copy.
+2. Counted the box over 20 forced redraws with the filter as it was, removed, and moved to the group.
+3. Leaned the line after each redraw (a resize makes Vue rewrite `x2`, which silently undid a first attempt).

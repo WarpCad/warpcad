@@ -6330,3 +6330,16 @@ The unit suite passed 11,543 of 11,543 tests, and the E2E run on the rotating pa
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** default 5 s timeout hit at load average 58 to 62 (2026-12-03) → TODO/done/testing-052 "Problem"; run alone passed → TODO/done/testing-052 "Problem"; six files, 20 s → git diff of this commit; 41 tests in 15 files over 1 s, file parallelism off → TODO/done/testing-052 "What shipped"; 3 of 7 rows timed out at --testTimeout=1000 before, 7 of 7 passed after → this session's run (recorded in TODO/done/testing-052); 11,543 of 11,543 unit passed → this session's run; E2E pair webkit-phone + firefox-tablet 1,427 passed, 0 failed → this session's run
 **To Add:** none
+
+## 2026-12-05T01:42:16Z — Move arrow shadow no longer draws a box in Firefox tests (TODO/testing-053)
+
+**Post:** A pixel test in WarpCad compares the view after a boolean Subtract with the same view after a forced redraw. Under load on Firefox it sometimes failed. The saved pictures showed the 3D canvas was identical; the difference was in the SVG overlay on top of it.
+
+Playwright's Firefox was drawing a flat grey box beside the move gizmo's vertical arrow, from a CSS drop-shadow on the line itself. It appeared in 266 of 280 redraw pictures of a single cube, so the test failed when its two shots disagreed. Moving the shadow to the arrow's SVG group brought that to 0 of 280, and the test's 40-pixel limit stayed where it was. I have not checked whether desktop Firefox shows the box on screen.
+
+Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #CAD #SVG #Testing
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** Subtract left nothing stale, canvas differed by 0 px in three failing copies (81, 137, 198 px in the overlay view) -> this session's firefox-tablet repro, 2026-12-05, and TODO/done/testing-053 "What shipped"; box drawn by Playwright Firefox 157 from the CSS drop-shadow on the Z shaft line -> this session's probe (no box with the shaft filter off) and playwright-core browsers.json; 266 of 280 redraw pictures before, 0 of 280 with the shadow on the group -> this session's probe, 14 copies x 20 redraws, firefox-tablet; test failed when its two pictures disagreed -> saved failing pictures; 40 px limit unchanged -> diff; mutation skipping the redraw still fails (2949 to 6139 px, 3 of 3) -> this session's mutation run; desktop Firefox on screen not checked -> TODO/OWNER.md M30
+**To Add:** a crop of the box beside the arrow, before and after

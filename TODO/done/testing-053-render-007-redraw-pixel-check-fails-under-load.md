@@ -6,8 +6,21 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed 2026-12-04 by testing-050
 depends: []
-status: open
+status: done
 ---
+
+**What shipped.** A small app fix instead of a narrower comparison. The Subtract left nothing stale: in three failing
+copies (81, 137 and 198 px, firefox-tablet) the WebGL canvas alone differed by 0 px, and every changed pixel was in the
+overlay, in a flat grey box about 10 px wide beside the move gizmo's upright Z shaft that one picture had and the other had
+less of or not at all. Playwright's Firefox drew that box for the CSS `drop-shadow` on the shaft's `<line>`: on one
+dropped cube it was there in 266 of 280 pictures after a forced redraw, so the test failed when its two pictures
+disagreed about it. With the shaft's `x2` nudged after each redraw, the box appeared at 0 px of lean (tablet and laptop) and 0.5 px
+(laptop; not tablet), and not at 2, 10 or 30 px. A static page with the same shadow on an SVG line did not reproduce it
+(0 of 336 pictures). `Gizmo.vue` now puts one shadow on each arrow's `<g>`, whose box includes the cone: 0 of 280. The
+40-pixel limit and the comparison are unchanged. A new test in the same spec holds it (RED on firefox-tablet and
+firefox-laptop; the other seven projects passed before the fix too). Not checked: whether desktop Firefox on screen drew
+the box (`TODO/OWNER.md` M30). 21 documentation stills were re-recorded; 40 other screenshot tests already failed without
+this change and are filed as `docs-044`. Checked 2026-12-05.
 
 ## Problem
 

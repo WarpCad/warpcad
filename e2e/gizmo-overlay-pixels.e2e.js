@@ -15,6 +15,11 @@ import { openObjectList } from './support/importModel.js'
  * Inspector sheet), and the Subtract-with-the-bolt's-`tap` path, checked against a forced full
  * redraw (a one-pixel resize and back). All three engines, all three viewports.
  *
+ * **Part 1b — `testing-053`: an upright move arrow's shadow stays a shadow.** With the `drop-shadow` on
+ * the shaft's `<line>`, Playwright's Firefox drew a flat grey box about 10 px wide beside a shaft that is
+ * vertical on screen, and in some pictures left it out, which is what made the Subtract comparison above
+ * fail under load. All three engines, all three viewports.
+ *
  * **Part 2 — `ui-048` #4: the move arrows keep a lit and a dark flank, and X, Y, Z stay red,
  * green, blue.** Pixels sampled across each shaft and cone, in both colour schemes. Laptop only
  * (the arrows are the same drawing at every width; the point is each engine's SVG gradient paint),
@@ -166,6 +171,74 @@ test.describe('Show hidden parts, off again, leaves nothing behind (render-007)'
     await page.setViewportSize(size)
     await nextFrames(page)
     await expectSame(page, 'subtracted', 'redrawn', 'a forced full redraw draws what the Subtract left on screen')
+  })
+})
+
+test.describe('an upright move arrow casts a soft shadow, not a grey box (testing-053)', () => {
+  test('beside the Z shaft the view with its filters stays close to the view without them', async ({ page }, info) => {
+    test.setTimeout(90_000)
+    await start(page)
+    const { press, dragRow } = await pointer(page, info)
+    const point = await viewportPoint(page, 0.45, isPhone(info) ? 0.3 : 0.4)
+    await openLibrary(page, press)
+    await dragRow(page.getByTestId('library-row-primitive.cuboid'), point.x, point.y)
+    await closeLibrary(page, press)
+    await expect(page.getByTestId('gizmo-arm-z')).toHaveCount(1)
+    await page.mouse.move(1, 1)
+    await nextFrames(page)
+
+    const arm = await page.getByTestId('gizmo-arm-z').evaluate((el) => {
+      const m = el.getScreenCTM()
+      const [x1, y1, x2, y2] = ['x1', 'y1', 'x2', 'y2'].map((name) => Number(el.getAttribute(name)))
+      return { x: m.a * x1 + m.c * y1 + m.e, top: m.b * x2 + m.d * y2 + m.f, bottom: m.b * x1 + m.d * y1 + m.f, lean: x2 - x1 }
+    })
+    expect(Math.abs(arm.lean), 'the Z shaft is upright on screen, the case this is about').toBeLessThan(0.01)
+    // The shaft between the cone and the hub, with 12 px either side of it.
+    const clip = { x: Math.round(arm.x) - 12, y: Math.round(arm.top) + 8, width: 24, height: Math.round(arm.bottom - arm.top) - 24 }
+    expect(clip.height, 'there is a length of shaft to look beside').toBeGreaterThan(20)
+
+    // Several full redraws: the box was in most pictures, not in every one.
+    const size = page.viewportSize()
+    const shots = []
+    for (let round = 0; round < 6; round += 1) {
+      await page.setViewportSize({ width: size.width - 1, height: size.height })
+      await nextFrames(page)
+      await page.setViewportSize(size)
+      await nextFrames(page)
+      shots.push((await page.screenshot({ clip, scale: 'css' })).toString('base64'))
+    }
+    await page.addStyleTag({ content: '[data-testid=transform-gizmo] *{filter:none !important}' })
+    await nextFrames(page)
+    const plain = (await page.screenshot({ clip, scale: 'css' })).toString('base64')
+
+    const { shaft, darkened } = await page.evaluate(
+      async ({ shots, plain }) => {
+        const read = async (b64) => {
+          const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: 'image/png' }))
+          const surface = new OffscreenCanvas(bitmap.width, bitmap.height)
+          const context = surface.getContext('2d')
+          context.drawImage(bitmap, 0, 0)
+          return context.getImageData(0, 0, bitmap.width, bitmap.height).data
+        }
+        const base = await read(plain)
+        let shaft = 0
+        for (let i = 0; i < base.length; i += 4) if (base[i + 2] - base[i] > 60) shaft += 1
+        const darkened = []
+        for (const shot of shots) {
+          const data = await read(shot)
+          let count = 0
+          for (let i = 0; i < data.length; i += 4) {
+            // A 1 px blur moves a pixel a little; the box moved a pale one by about 190.
+            if (Math.abs(data[i] - base[i]) + Math.abs(data[i + 1] - base[i + 1]) + Math.abs(data[i + 2] - base[i + 2]) > 90) count += 1
+          }
+          darkened.push(count)
+        }
+        return { shaft, darkened }
+      },
+      { shots, plain },
+    )
+    expect(shaft, 'the blue shaft really is in the strip').toBeGreaterThan(clip.height)
+    expect(Math.max(...darkened), `pixels the filters darken heavily, per redraw: ${darkened.join(', ')}`).toBeLessThan(SAME)
   })
 })
 

@@ -59,6 +59,16 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### testing-053 — The move arrows' shadow, and a grey box in Firefox (2026-12-05 01:41)
+
+The box was seen and removed in Playwright's Firefox 157 screenshots. Those are not the on-screen picture of a desktop
+Firefox, which no agent here can drive.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | Move arrows on one cube in light and dark, default and front view, Chromium, Firefox, WebKit at 1440x900: soft shadow, no box, Z arm drag moves the cube | OK | Playwright drive of the production build, 2026-12-05: Z went 20 to 52 mm (50 in WebKit), X and Y unchanged, no console errors. |
+| 2 | Desktop Firefox on screen: no flat grey band beside the blue up arrow (and whether the released app shows one) | Owner | → `TODO/OWNER.md` M30. |
+
 ### perf-008 — Load times say which browser engine (2026-12-03)
 
 The word is checked against all three real engines by `e2e/load-timings.e2e.js` and on the wire by the wire spec.

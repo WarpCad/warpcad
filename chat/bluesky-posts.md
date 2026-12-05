@@ -4331,3 +4331,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** gear export test timed out at the 5 s default in full unit runs at load average 58 to 62 (2026-12-03) → TODO/done/testing-052 "Problem"; six spec files now have a 20 s timeout → git diff of this commit; 41 tests in 15 files over 1 s with file parallelism off → TODO/done/testing-052 "What shipped" (this session's measurement); 11,543 of 11,543 unit tests passed → this session's run
 **To Add:** none
+
+## 2026-12-05T01:42:16Z — Move arrow shadow no longer draws a box in Firefox tests (TODO/testing-053)
+
+**Post:** A WarpCad pixel test kept tripping on Firefox. The render wasn't stale: in Playwright's Firefox, a CSS drop-shadow on an upright SVG arrow shaft drew a grey box beside it, though not in every shot. One shadow on the arrow's group fixed it. #SVG #CAD Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #SVG #CAD
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** Subtract left nothing stale, canvas differed by 0 px in three failing copies (81, 137, 198 px in the overlay view) -> this session's firefox-tablet repro, 2026-12-05, and TODO/done/testing-053 "What shipped"; box drawn by Playwright Firefox 157 from the CSS drop-shadow on the Z shaft line -> this session's probe (no box with the shaft filter off) and playwright-core browsers.json; 266 of 280 redraw pictures before, 0 of 280 with the shadow on the group -> this session's probe, 14 copies x 20 redraws, firefox-tablet; test failed when its two pictures disagreed -> saved failing pictures; 40 px limit unchanged -> diff; mutation skipping the redraw still fails (2949 to 6139 px, 3 of 3) -> this session's mutation run; desktop Firefox on screen not checked -> TODO/OWNER.md M30
+**To Add:** a crop of the box beside the arrow, before and after
