@@ -6475,9 +6475,9 @@ Built with Claude Code, reviewed by me.
 
 ## 2026-12-05T21:53:34Z — Playwright 1.65 made Firefox file picks look cancelled; holding at 1.64.1 (TODO/testing-059)
 
-**Post:** Updating Playwright to 1.65.2 left 134 Firefox tests in WarpCad unable to open or import a file. A bare page showed why: the file input fired "cancel" the moment the chooser opened, 40 times out of 40, and the app reasonably treated that as a dismissed dialog.
+**Post:** Updating Playwright to 1.65.2 failed 134 Firefox tests in WarpCad, mostly because opening or importing a file loaded nothing. A bare page showed why: the file input fired "cancel" the moment the chooser opened, 40 times out of 40, and the app reasonably treated that as a dismissed dialog.
 
-Before changing product code we checked a real browser. Desktop Firefox Developer Edition 158, with the macOS dialog open, fired no cancel and loaded the picked project. The first attempt had looked like a product bug until we noticed the Mac's screen was locked, and Firefox refuses a file dialog for a window that isn't active.
+Before changing product code we checked a real browser. Desktop Firefox Developer Edition 158, with the macOS dialog open, fired no cancel, and WarpCad loaded the project file our automation handed it. The first attempt had looked like a product bug until we noticed the Mac's screen was locked, and Firefox refuses a file dialog for a window that isn't active.
 
 The upstream report (microsoft/playwright #43994) places the cause in Playwright's own Firefox patch. A 1.66 nightly no longer does it, so we're staying on 1.64.1 until 1.66.0 is released.
 
