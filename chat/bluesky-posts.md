@@ -4416,3 +4416,14 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** 40 mm cubes, 20 mm overlap, 0.001 mm offset, Subtract reads 40 mm -> kernel sweep through src/core/kernel evaluate, this session (at 0.001 mm bbox 40x40x40); skin volume exact -> this session's sweep, volume 32000.8 = 32000 + 20*40*0.001; 0.000001 mm reads 20x40x40 -> this session's sweep; reads 40 on production build -> this session, Inspector Size and dimension lines on the app's Subtract button; post is 291 characters -> counted this session
 **To Add:** none
+
+
+## 2026-12-05T21:23:30Z — Docs screenshot that skipped the movie check (TODO/docs-045)
+
+**Post:** One of our docs screenshots still showed an old orientation control weeks after the swap. It was taken at the end of a movie test, and the screenshot check skips movies. It has its own test, and a guard fails on any still taken in a movie. #OpenSource #CAD Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #OpenSource #CAD
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** still taken at the end of a @movie test -> e2e/docs/primitive-drag-cube.docs.js diff in this commit; screenshot check skips movies -> docs:screenshots passes --grep-invert @movie, scripts/docs-media-check.mjs and .claude/commands/test.md diff; guard fails on a still in a movie -> scripts/docs-media-check.spec.js, this commit; weeks after the swap (replaced 2026-11-22, found 2026-12-05) -> TODO/done/docs-045-movie-spec-stills-go-stale-unnoticed.md text; post is 297 characters -> counted this session
+**To Add:** none
+

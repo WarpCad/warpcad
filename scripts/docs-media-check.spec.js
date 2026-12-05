@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, it, expect } from 'vitest'
-import { findImageRefs, findClaimedStills, checkDocsMedia } from './docs-media-check.mjs'
+import { findImageRefs, findClaimedStills, findMovieStills, checkDocsMedia } from './docs-media-check.mjs'
 
 describe('findImageRefs', () => {
   it('returns the relative target, alt text and 1-based line of each image', () => {
@@ -38,6 +38,70 @@ describe('findClaimedStills', () => {
   })
 })
 
+describe('findMovieStills', () => {
+  it('names the stills a @movie test takes, and not those of an ordinary test beside it', () => {
+    const src = [
+      "test.describe('d', () => {",
+      "  test('plain', async ({ page }) => {",
+      "    await shot(page, 'plain.png')",
+      '  })',
+      "  test('moving', { tag: '@movie' }, async ({ page }) => {",
+      "    await endMovie(page, 'moving')",
+      "    await shot(page, 'moving-end.png')",
+      '  })',
+      "  test('after', async ({ page }) => {",
+      "    await shot(page, 'after.png')",
+      '  })',
+      '})',
+    ].join('\n')
+    expect(findMovieStills(src)).toEqual(['moving-end.png'])
+  })
+
+  it('reads a tag written in the title, test.only, a multi-line header and a tagged describe', () => {
+    const src = [
+      "test('window movie @movie', async ({ page }) => {",
+      "  await expect(page).toHaveScreenshot('title.png')",
+      '})',
+      "test.only(name, { tag: '@movie' }, async ({ page }) => {",
+      "  await shot(page, 'only.png')",
+      '})',
+      'test(',
+      "  'long',",
+      "  { tag: '@movie' },",
+      '  async ({ page }) => {',
+      "    await shot(page, 'long.png')",
+      '  },',
+      ')',
+      "test.describe('movies', { tag: '@movie' }, () => {",
+      "  test('inner', async ({ page }) => {",
+      "    await shot(page, 'inner.png')",
+      '  })',
+      '})',
+    ].join('\n')
+    expect(findMovieStills(src)).toEqual(['title.png', 'only.png', 'long.png', 'inner.png'])
+  })
+
+  it('does not read a test.skip() or describe.configure() line as the start of the movie that follows', () => {
+    const src = [
+      "test.describe.configure({ mode: 'serial' })",
+      "test('still', async ({ page }, info) => {",
+      "  test.skip(info.project.name !== 'docs-phone', 'phone-only')",
+      "  await shot(page, 'still.png')",
+      '})',
+      '',
+      "test('moving', { tag: '@movie' }, async ({ page }) => {",
+      "  await endMovie(page, 'moving')",
+      '})',
+    ].join('\n')
+    expect(findMovieStills(src)).toEqual([])
+  })
+
+  it('finds nothing in a movie with no still, or a one-line test', () => {
+    const src = "test('m', { tag: '@movie' }, async ({ page }) => {\n  await endMovie(page, 'm')\n})\ntest('s', async ({ page }) => shot(page, 's.png'))"
+    expect(findMovieStills(src)).toEqual([])
+  })
+})
+
 describe('checkDocsMedia', () => {
   const base = {
     refs: [{ file: 'docs/a.md', alt: 'A', target: 'docs/screenshots/a.png', line: 3 }],
@@ -49,6 +113,14 @@ describe('checkDocsMedia', () => {
 
   it('passes a consistent set', () => {
     expect(checkDocsMedia(base)).toEqual({ errors: [], warnings: [] })
+  })
+
+  it('fails a still taken inside a @movie test, naming the spec and the picture', () => {
+    const r = checkDocsMedia({ ...base, movieStills: [{ spec: 'e2e/docs/a.docs.js', name: 'a.png' }] })
+    expect(r.errors).toHaveLength(1)
+    expect(r.errors[0]).toContain('e2e/docs/a.docs.js')
+    expect(r.errors[0]).toContain('a.png')
+    expect(r.errors[0]).toContain('docs:screenshots')
   })
 
   it('names the page and line of a dead link', () => {

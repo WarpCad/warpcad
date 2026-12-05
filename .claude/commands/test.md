@@ -151,6 +151,17 @@ Record each hop with `node scripts/todo-progress.mjs step <id> <n> --state=escal
 
 ---
 
+## Which command compares the docs pictures
+
+No scope above runs the `docs-*` projects except `full`. A change to anything a docs page pictures
+also needs **`npm run docs:screenshots`**, which compares every still in `docs/screenshots/`, light
+and dark. It records no movie and rewrites no GIF. It skips `@movie` tests, so a still is never
+taken inside one: the `guards` spec `e2e/docs-media.spec.js`, which every pair run includes, fails
+if one is (`TODO/docs-045`). `npm run docs:movies` runs only the movies and compares no still.
+Dev-only stills need `npm run docs:screenshots:dev`.
+
+---
+
 ## What this runs
 
 Once the test harness is scaffolded, the root `package.json` should chain the suites

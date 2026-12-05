@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, posix, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { checkDocsMedia, findClaimedStills, findImageRefs } from '../scripts/docs-media-check.mjs'
+import { checkDocsMedia, findClaimedStills, findImageRefs, findMovieStills } from '../scripts/docs-media-check.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const toPosix = (p) => p.split('\\').join('/')
@@ -40,6 +40,8 @@ test('docs media: no dead links, no orphans, every picture regenerable', () => {
   const specs = walk(join(root, 'e2e/docs'), (n) => n.endsWith('.docs.js'))
   const claimedStills = new Set(specs.flatMap((s) => [...findClaimedStills(readFileSync(join(root, s), 'utf-8'))]))
 
+  const movieStills = specs.flatMap((spec) => findMovieStills(readFileSync(join(root, spec), 'utf-8')).map((name) => ({ spec, name })))
+
   const manifestPath = join(root, 'docs/media/manifest.json')
   const manifest = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, 'utf-8')) : {}
   const hashes = Object.fromEntries(
@@ -49,7 +51,7 @@ test('docs media: no dead links, no orphans, every picture regenerable', () => {
     ]),
   )
 
-  const { errors, warnings } = checkDocsMedia({ refs, files, claimedStills, manifest, hashes, ci: !!process.env.CI })
+  const { errors, warnings } = checkDocsMedia({ refs, files, claimedStills, movieStills, manifest, hashes, ci: !!process.env.CI })
   for (const w of warnings) console.warn(`docs-media warning: ${w}`)
   expect(errors, errors.join('\n')).toEqual([])
 })

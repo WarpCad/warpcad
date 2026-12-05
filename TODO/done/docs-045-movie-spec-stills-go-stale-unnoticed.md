@@ -6,8 +6,17 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed 2026-12-05 from a full-matrix run
 depends: []
-status: open
+status: done
 ---
+
+**What shipped (2026-12-05):** the one still taken inside a `@movie` test, `primitive-drag-cube-end.png`, now has its
+own untagged test, so `npm run docs:screenshots` compares it; the committed light and dark pictures pass unchanged. So
+that it cannot recur, `e2e/docs-media.spec.js` (in the `guards` project, which every pair run includes) fails on a
+`shot` inside a `@movie` test. Documented in `.claude/commands/test.md` and `CONTRIBUTING.md`. Proof: with a 40x40 red
+box drawn into the light baseline, `npm run docs:screenshots` gave 337 passed, 1 failed (that still, 1599 pixels), 706
+skipped in 3.8 min; the file was then restored, and no GIF or movie changed. No other still was stale. The GIFs were not
+re-recorded: the movie's steps are unchanged, so `primitive-drag-cube.gif` and its dark twin only join the existing
+stale-hash warnings (OWNER.md Q129 and Q131 cover re-recording).
 
 ## Problem
 

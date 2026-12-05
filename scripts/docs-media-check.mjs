@@ -51,10 +51,42 @@ export function findClaimedStills(source) {
 }
 
 /**
+ * Still names taken inside a `@movie` test (or a `@movie` describe). `npm run docs:screenshots` skips those tests,
+ * so such a still goes stale unnoticed (`TODO/docs-045`). Reads this repo's formatting, not JavaScript at large:
+ * a block ends at the first `})` or `)` back at the indent of its `test(` line. A still taken by a helper the
+ * movie calls is not seen.
+ *
+ * @param {string} source contents of an `e2e/docs/*.docs.js` file
+ * @returns {string[]} in order of appearance
+ */
+export function findMovieStills(source) {
+  const lines = source.split('\n')
+  const names = []
+  for (let i = 0; i < lines.length; i++) {
+    // Declarations only: `test.skip(cond)` and `test.describe.configure()` open no block.
+    const opening = /^(\s*)test(?:\.only|\.describe(?:\.(?:only|serial|parallel))?)?\(/.exec(lines[i])
+    if (!opening) continue
+    // The title and tag come before the callback's arrow.
+    let arrow = i
+    while (arrow < lines.length - 1 && !lines[arrow].includes('=>')) arrow++
+    if (!lines.slice(i, arrow + 1).join('\n').split('=>')[0].includes('@movie')) continue
+    const closing = new RegExp(`^${opening[1]}}?\\)`)
+    let end = arrow + 1
+    while (end < lines.length && !closing.test(lines[end])) end++
+    // A one-line test closes on its own line, so no later line at this indent belongs to it.
+    const oneLine = /\)\s*$/.test(lines[arrow]) && !/[{(]\s*$/.test(lines[arrow])
+    names.push(...findClaimedStills(lines.slice(i, oneLine ? arrow + 1 : end + 1).join('\n')))
+    i = oneLine ? arrow : end
+  }
+  return names
+}
+
+/**
  * @param {{
  *   refs: ImageRef[],
  *   files: string[],
  *   claimedStills: Set<string>,
+ *   movieStills?: { spec: string, name: string }[],
  *   manifest: Record<string, { spec: string, specHash: string, theme?: string }>,
  *   hashes: Record<string, string>,
  *   ci?: boolean,
@@ -64,7 +96,7 @@ export function findClaimedStills(source) {
  *   current content hash.
  * @returns {{ errors: string[], warnings: string[] }}
  */
-export function checkDocsMedia({ refs, files, claimedStills, manifest, hashes, ci = false }) {
+export function checkDocsMedia({ refs, files, claimedStills, movieStills = [], manifest, hashes, ci = false }) {
   const errors = []
   const warnings = []
   const present = new Set(files)
@@ -98,6 +130,10 @@ export function checkDocsMedia({ refs, files, claimedStills, manifest, hashes, c
     if (f.endsWith('.gif') && !manifest[name]) {
       errors.push(`${f}: no entry in docs/media/manifest.json — record it with an e2e/docs movie and \`npm run docs:media\``)
     }
+  }
+
+  for (const { spec, name } of movieStills) {
+    errors.push(`${spec}: still ${name} is taken inside a @movie test, which \`npm run docs:screenshots\` skips — take it in a test without the tag`)
   }
 
   for (const [name, entry] of Object.entries(manifest)) {

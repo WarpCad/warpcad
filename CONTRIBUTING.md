@@ -90,6 +90,8 @@ Pictures in `docs/` and `README.md` are test by-products, so they cannot go stal
   `e2e/docs/support.js`. The image lands at `docs/screenshots/<name>.png`; link to that path.
   Put the viewport in the name for phone/tablet shots (`…-phone.png`).
 - **Check:** `npm run docs:screenshots` fails when the UI has drifted from a documented picture.
+  It compares every still, because none is taken inside a movie (see below). It is not part of
+  `npm test` or the rotating e2e pair, so run it after a change to anything a docs page pictures.
   The tolerance is a count of pixels (`STILL_TOLERANCE` in `e2e/docs/support.js`). A still that
   varies between runs of the same build gets its own measured `maxDiffPixels`. First look for
   text that changes, such as a time, and pin it in `pinVolatile`.
@@ -105,11 +107,13 @@ Dynamic actions (a drag, a gizmo pull) are recorded as video and converted to a 
 - **Add a movie:** write a `*.docs.js` test tagged `{ tag: '@movie' }` (see
   `e2e/docs/primitive-drag-cube.docs.js`). Call `openApp`, then `startMovie(page, '<name>')`, drive
   with `humanDrag` (real mouse, eased, with a visible cursor dot), assert the end state, then
-  `endMovie(page, '<name>')` and take a final-frame `shot`. The GIF lands at `docs/media/<name>.gif`.
+  `endMovie(page, '<name>')`. The GIF lands at `docs/media/<name>.gif`.
+- **No stills in a movie.** `npm run docs:screenshots` skips `@movie` tests, so a picture of the
+  end state is a second test without the tag that repeats the steps and calls `shot` (see
+  `primitive-drag-cube.docs.js`). `e2e/docs-media.spec.js` fails on a `shot` inside a `@movie` test.
 - **Record and convert:** `npm run docs:movies` records to `.docs-movies/` (git-ignored),
   `npm run docs:gifs` converts with ffmpeg, and `npm run docs:media` does stills, movies and GIFs.
   Each spec is recorded twice (`docs-<size>` light, `docs-<size>-dark` dark, `x.dark.gif`); a movie's `name` never carries `.dark`.
-  Refresh the final-frame still with `npm run docs:movies -- --update-snapshots`.
 - **Budget:** each GIF is at most 12 s and 1.5 MB; the converter fails and says which knob to turn.
   `docs/media/manifest.json` records the source spec's hash so a stale GIF can be detected.
 - **Repo size:** GIFs are stored in Git LFS (`.gitattributes` routes `docs/media/**/*.gif` to

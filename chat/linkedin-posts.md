@@ -6457,3 +6457,17 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** cubes, skin, 40 vs 20 -> kernel sweep through src/core/kernel evaluate, this session; volume matches skin -> this session's sweep, volume 32000.8 = 32000 + 20*40*0.001; reads 40 on production build -> this session, Inspector Size and dimension lines on Subtract; Help 26.3 MB of 31.9 MB precache, nearly all pictures -> production build of v1.30.0 at 39efca53, sw.js manifest and headless Chromium service-worker install, this session (Help 26,279,779 B of 31,847,985 B; 25,193,144 B pictures); "about 15 MB" -> earlier text of TODO/OWNER.md Q51 (git diff); both written up with options -> TODO/OWNER.md Q51 and Q92 in this session's diff
 **To Add:** none; LinkedIn article not suggested
+
+
+## 2026-12-05T21:23:30Z — A docs picture that the everyday check skipped (TODO/docs-045)
+
+**Post:** WarpCad's documentation pictures are produced by Playwright tests, so a UI change that makes one wrong should fail a check. One picture slipped through. It was captured at the end of a test that records a GIF, and the everyday screenshot command skips those tests. It kept showing an orientation control we had replaced on 22 November until a full test run on 5 December.
+
+The fix is small. The picture now has its own test, and a file-level guard that runs in every normal end-to-end pass fails if anyone takes a still inside a movie test again. To check it, a 40 by 40 pixel red box was drawn into the saved light picture and the ordinary screenshot command was run: 337 passed, 1 failed, and the failure was that picture.
+
+Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** none
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** still at the end of a movie test, screenshot command skips movies -> e2e/docs/primitive-drag-cube.docs.js and docs:screenshots --grep-invert @movie (repo files, this commit); replaced 22 November, found in full run 5 December -> TODO/done/docs-045-movie-spec-stills-go-stale-unnoticed.md text; guard runs in every normal (rotating pair or full) end-to-end pass -> .claude/commands/test.md and CONTRIBUTING.md diff, e2e/docs-media.spec.js; 337 passed, 1 failed, 706 skipped, failure primitive-drag-cube-end.png (1599 pixels) with a 40x40 red box drawn into the light baseline -> this session's docs:screenshots run (226.9 s), file restored afterward
+**To Add:** none; LinkedIn article not suggested

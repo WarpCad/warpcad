@@ -210,8 +210,8 @@ export async function startMovie(page, name, size = { width: 960, height: 600 })
 }
 
 /**
- * Stop recording, remove the cursor overlay (so a final-frame still is clean), and write
- * the sidecar `scripts/docs-gifs.mjs` converts from.
+ * Stop recording, remove the cursor and caption overlays, and write the sidecar
+ * `scripts/docs-gifs.mjs` converts from. A `@movie` test takes no still (`TODO/docs-045`).
  *
  * @param {import('@playwright/test').Page} page
  * @param {string} name must match the `startMovie` name
