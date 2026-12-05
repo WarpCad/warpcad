@@ -1078,6 +1078,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `docs-044` | `npm run docs:screenshots` passes again: 38 of the 40 failing stills came from the newer Chromium in Playwright 1.64.1 drawing `<select>` differently, and `native-help-offline` pictured the release number, now pinned. All 40 re-recorded; the 50 px limit is unchanged. [`done/docs-044`](done/docs-044-forty-docs-screenshot-tests-fail-on-head.md) | Finding | — | none |
 | ✅ `testing-056` | Eleven owner questions that other work had already settled are in OWNER.md **Answered**, and eight more are narrowed to what is still open; 143 remain. [`done/testing-056`](done/testing-056-close-overtaken-owner-questions.md) | Finding | — | none |
 | ✅ `testing-054` | Five owner checks settled by agent tools (four passed; read-only Size boxes failed, filed `ui-170`), seven annotated with what was seen, and a header overflow filed as `ui-169`. [`done/testing-054`](done/testing-054-drive-owner-mac-checks-with-agent-tools.md) | Finding | — | none |
+| ✅ `testing-055` | Owner items answered from Sentry and published drawings and standards: M21 settled, eight more narrowed or annotated, thread pitches checked with no mismatch, four geometry findings and one comment finding filed (`core-107` to `core-110`, `docs-046`). [`done/testing-055`](done/testing-055-answer-owner-items-from-services-and-published-sources.md) | Finding | — | none |
 
 ## M11 — Gears: the `jscad-gears` library, ported and extended
 
@@ -1690,5 +1691,6 @@ convention going forward.
 | `docs-044` | 2026-12-05 02:45 | ~34m (Sonnet; mostly the docs screenshot runs, with an A/B on Chromium 153; `docs:screenshots` twice 330 passed, 690 skipped; pair firefox-phone + chromium-tablet green, 1,460 passed) |
 | `testing-056` | 2026-12-05 14:36 | ~16m (Sonnet; most of it reading the 154 questions against closed tasks and source and driving a production build; tests on Haiku: typecheck, 11,543 unit, roadmap:check and spdx green; no e2e run, no source change) |
 | `testing-054` | 2026-12-05 15:35 | ~55m (Sonnet, including one restart of the session; `claude -p`, Playwright on three engines, a Mac build and a throttled-load recording; tests on Haiku: typecheck, 11,543 unit and guards green; no e2e pair, no source change) |
+| `testing-055` | 2026-12-05 15:48 | ~12m (Sonnet; reading Sentry, GitHub, Raspberry Pi, Apple, Adafruit, ISO and NBS sources and measuring the recipes; tests on Haiku: typecheck, 11,543 unit, roadmap:check, spdx; no e2e, prose only) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

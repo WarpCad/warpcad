@@ -15,8 +15,8 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 143 (numbers between Q16 and Q172, with gaps; 72 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
-| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 25 | 84 min total | closes rows |
+| [2](#2-questions--answer-from-anywhere) | Questions | 146 (numbers between Q16 and Q175, with gaps; 75 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 24 | 77 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 8 | 55 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 13 + 7 | ~53 + 28 + 16 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 6 | a few minutes, days apart | closes rows |
@@ -87,6 +87,54 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q175 · May an agent cause one test error in the released app (testing-055)?
+
+**Question:** Sentry holds no error from any release, so nobody knows whether its stack traces show source file names. May an agent open app.warpcad.com, force one harmless error from the app's own code, and read the result? Recommended: yes.
+
+**Background:** Read 2026-12-05: Sentry has the release for v1.30.0 (`f19df027`), the release run logged `Uploaded 16 source maps`, and a 90-day search of the project found no issue and no error event. The upload uses Sentry's older release-files API, which `docs/decisions/error-reporting.md` records as never exercised against a live project when it was written. The test sends one event to your Sentry project and nothing else.
+
+**Options:**
+- **Yes, one test event (Recommended): a broken upload is found now, and M13 closes or becomes a finding.**
+- **No, wait for a real error: M13 stays until one arrives.**
+- **Explain more**
+- **Defer:** nothing is sent.
+
+**If deferred:** M13 waits for a real error.
+
+**Answer:** question
+
+#### Q174 · Should Camera Module 3 follow the drawing's depth, or your V1 measurement (core-108)?
+
+**Question:** WarpCad's Camera Module 3 is 12.675 mm from the lens front to the back of the display ribbon. Raspberry Pi's drawing says 11.3. V1 made the sensor block 5.7 mm tall and noted that a sticky pad under the sensor adds to the drawn 3.875. Keep your V1 height?
+
+**Background:** Read 2026-12-05 from `camera-module-3-standard-mechanical-drawing.pdf`. The lens diameter also differs (8.1 against 5.75) and `core-108` fixes that either way. If you have the camera, measure from the lens front to the back of the display ribbon and type it in Other.
+
+**Options:**
+- **Keep the V1 height (Recommended): it looks like a measurement of a real part, and it errs on the roomy side.**
+- **Follow the drawing: the model's depth becomes 11.3.**
+- **Explain more**
+- **Defer:** the V1 height stays.
+
+**If deferred:** `core-108` changes the lens diameter only.
+
+**Answer:** question
+
+#### Q173 · Keep the Pi boards' 3.25 mm mounting holes (testing-055)?
+
+**Question:** The Raspberry Pi boards in WarpCad have 3.25 mm mounting holes. Raspberry Pi draws 2.75 ± 0.05 mm (B+, 3B) and ⌀2.7 (4, 5). V1 set 3.25 on purpose. Keep it?
+
+**Background:** Subtract the hole parts from a case or plate and you get 3.25 mm holes (the size `docs/hardware-library.md` gives), a loose fit for an M2.5 screw. The hole positions (58 x 49 mm, 3.5 mm in) match the drawings. The Pi 5's two fan holes are also 3.25, against a drawn ⌀3.
+
+**Options:**
+- **Keep 3.25 (Recommended): existing projects stay as they are, and a screw passes freely.**
+- **Use the drawn size: a small task; holes cut from the boards shrink.**
+- **Explain more**
+- **Defer:** the holes stay 3.25.
+
+**If deferred:** the holes stay 3.25.
+
+**Answer:** question
 
 #### Q172 · Load times are sent with no consent banner (perf-007). Keep it?
 
@@ -374,9 +422,9 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 #### Q150 · Are the thread defaults right (core-074)?
 
-**Question:** `core-074` had to choose: clearance 0.15 mm between rod and hole (measured square to the flank, applied to the hole and nut only), no end chamfer unless asked, its own proportions for the square and buttress forms, and pitches checked against Wikipedia, not the ISO or ASME standards. Assumed these are acceptable until a print says otherwise.
+**Question:** `core-074` had to choose: clearance 0.15 mm between rod and hole (measured square to the flank, applied to the hole and nut only), no end chamfer unless asked, and its own proportions for the square and buttress forms. Assumed these are acceptable until a print says otherwise.
 
-**Background:** The ISO and ACME angles are the usual ones. Nothing has been printed; item X17 prints an M10 rod and nut to test the clearance.
+**Background:** The ISO and ACME angles are the usual ones. Nothing has been printed; item X17 prints an M10 rod and nut to test the clearance. The pitch tables are no longer part of this question: checked 2026-12-05 (`testing-055`) with no mismatch, all 34 metric sizes (34 coarse and 40 fine pitch values) against ISO 261:1998 Table 2 (https://cdn.standards.iteh.ai/samples/4165/ec50482690954e82931c52fdce3bc8bb/ISO-261-1998.pdf) and all 20 Unified sizes (39 threads-per-inch values) against NBS Handbook H28 (1969) Part I, Table 2.7 (https://nvlpubs.nist.gov/nistpubs/Legacy/hb/nbshandbook28-1969p1.pdf). ASME B1.1 itself is a paid document and was not read.
 
 **Options:**
 - **Keep them (Recommended): change the clearance after X17 if the fit is wrong.**
@@ -2058,6 +2106,8 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **Background:** It is faithfully ported and fixture-confirmed; whether a real standoff should print that way needs someone who has handled one (`core-018` #3).
 
+**Checked 2026-12-05 (`testing-055`):** V1 (`hat-standoff.js` at `62a8e3b`) builds a 6.2 mm pad, 10 tall by default, and a 2.8 mm peg 3 mm longer, both centred, so the peg stands 1.5 mm proud at each end; its example and test show the part on its own. Raspberry Pi's HAT board drawing (https://raw.githubusercontent.com/raspberrypi/hats/master/hat-board-mechanical.pdf) has four M2.5 holes drilled 2.75 ± 0.05 mm with a land of at least 6.2 mm: the pad matches the land, and the 2.8 peg is as wide as the largest hole that tolerance allows. The HAT+ specification, chapter 7 (https://datasheets.raspberrypi.com/hat/hat-plus-specification.pdf), asks for at least 15 mm spacers (16 ideal) to leave room for the Active Cooler. Neither draws a standoff. An inference, not from a source: with a peg at each end it could locate in the Pi below and the HAT above. Still yours: the shape, and whether the peg should be thinner (type a size in Other).
+
 **Options:**
 - **Keep V1's shape (Recommended):** it is the original design and changing it needs the hardware in hand.
 - **Stand the peg on the pad:** a shape change from V1.
@@ -2086,6 +2136,8 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **Background:** It is hidden geometry that nothing renders yet (`core-017` #2).
 
+**Checked 2026-12-05 (`testing-055`):** Adafruit's fab print (https://cdn-learn.adafruit.com/assets/assets/000/082/880/original/adafruit_products_fabprint.png, inches) gives the board 1.50 x 0.96, the display 0.98 x 0.58 at 0.34 from the left and 0.32 from the top, and button centres 0.53 and 0.18 up: the recipe matches all of these. It gives no height and no clearance figure. Measured on the kernel's output, the clearance volume is 34.89 x 24.73 mm at its top (display 24.89 x 14.73) and reaches 3.48 mm past one long edge of the board. Still yours: whether that is the room a case needs.
+
 **Options:**
 - **Keep V1's number (Recommended):** nothing consumes it yet; check it against a real Mini PiTFT when an enclosure generator does.
 - **Change it now:** needs the hardware in hand.
@@ -2099,6 +2151,8 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 **Question:** Keep the marker frozen at the stock-board offset?
 
 **Background:** It does not track the header on a non-stock board; a fix would reopen recipe nesting (`docs/decisions/composite-recipe-geometry.md` condition #2) (`core-016` #2).
+
+**Checked 2026-12-05 (`testing-055`):** `touchScreen2` has the dimensions of Raspberry Pi's 5-inch Touch Display 2 (https://pip-assets.raspberrypi.com/categories/1083-raspberry-pi-touch-display-2/documents/RP-010430-MM-3-touch-display-2-5-inch-product-brief.pdf: lens 143.4 x 91.46 x 0.7, back plate 122.74 x 72.96, Pi posts 58 x 49 mm at 33.91 and 11.98, all as the recipe), which that brief says fits every Raspberry Pi from the 1 B+ on except the Zero series. The B+, 3B, 3B+, 4 and 5 mechanical drawings (under https://datasheets.raspberrypi.com/) put the GPIO header's centre 29 mm along from the first mounting hole, and the app's models 2 to 5 have an identical header, so for each of them the frozen marker is where V1's tracking one would be. Still yours: only a carrier board the app does not model.
 
 **Options:**
 - **Keep it frozen (Recommended):** no one has hit the problem and a fix is architectural.
@@ -2286,13 +2340,15 @@ Each takes 1-5 minutes at this Mac or in a desktop browser. Any order.
 
 **Answer:** validation
 
-#### M13 · Sentry shows the release and unminifies
+#### M13 · Sentry unminifies a real stack trace
 
-`build-013` #3 · 3 min · filed 2026-10-18
+`build-013` #3 · 3 min · filed 2026-10-18 · **waits on:** a first error event, or Q175
 
-**Steps:** 1. Open sentry.io → the WarpCad project → Releases. 2. Find the release named by the latest tagged commit's SHA. 3. Open any recent issue in it.
+**Seen 2026-12-05 (`testing-055`, Sentry read only):** the release half passed. The latest tag, v1.30.0, is `f19df0275278d82d8057a5ca9acefcf430824c76`; Sentry has a release of that name (created 2026-12-04 03:27:31 UTC), and release run 47259203787 logged `Uploaded 16 source maps` for it. The stack-trace half could not be read: the project had no issue and no error event in 90 days.
 
-**Pass if:** The release exists and the stack trace shows source file names, not minified `index-*.js` only.
+**Steps:** 1. Open sentry.io → the WarpCad project → Issues. 2. Open any issue from a released build.
+
+**Pass if:** The stack trace shows source file names, not minified `index-*.js` only.
 
 **Answer:** validation
 
@@ -2358,23 +2414,15 @@ Each takes 1-5 minutes at this Mac or in a desktop browser. Any order.
 
 **Answer:** validation
 
-#### M20 · Pi camera models against the real cameras
+#### M20 · The Pi camera v1 model against a real camera
 
-`core-015` #1 · 5 min · filed 2026-09-13
+`core-015` #1 · 3 min · filed 2026-09-13
 
-**Steps:** 1. Open `TODO/owner-media/testing-044-core-015-pi-cameras.png` (V1's own snapshot left, the WarpCad render right, for camera v1, v2 and HQ; regenerated 2026-11-17, light theme, Home view, so the right side includes the app's controls; WarpCad hides V1's red keep-out blocks and paints the uncoloured HQ parts in the default blue where V1 is grey). 2. Compare against what you know of the boards.
+**Narrowed 2026-12-05 (`testing-055`):** cameras v2, 3 and HQ were compared with Raspberry Pi's drawings, which settles them here: v2 agrees within 0.1 mm on the plan dimensions its drawing gives (the drawing has no heights, and WarpCad’s lens ribbon is one block running from the drawn connector to the sensor); 3 differs in lens diameter and depth (`core-108`, Q174); HQ's mounting holes differ (`core-107`). No official v1 drawing was found: `datasheets.raspberrypi.com/camera/camera-module-1-mechanical-drawing.pdf` is a 404 and the product portal's Camera Module 1 page lists none.
 
-**Pass if:** Sensor, lens barrel, ribbon and mount read as the right parts in the right places.
+**Steps:** 1. Open `TODO/owner-media/testing-044-core-015-pi-cameras.png` and look at the camera v1 row (V1's own snapshot left, the WarpCad render right; WarpCad hides V1's red keep-out blocks). 2. Compare against a real v1 camera or what you know of it.
 
-**Answer:** validation
-
-#### M21 · Pi boards against the real boards
-
-`core-014` #1 · 5 min · filed 2026-09-13
-
-**Steps:** 1. Open `TODO/owner-media/testing-044-core-014-pi-boards.png` (V1's own snapshot left, the WarpCad render right, for Pi 2/B+, 3 and 4; regenerated 2026-11-17, light theme, Home view, so the right side includes the app's controls). 2. Compare against a real board or your memory of one.
-
-**Pass if:** Connectors read as the right parts in the right places.
+**Pass if:** Sensor, lens block, ribbon and mount read as the right parts in the right places.
 
 **Answer:** validation
 
@@ -2478,13 +2526,15 @@ Things only your signed-in accounts can do.
 
 **Answer:** action
 
-#### K1 · Confirm the GitHub LFS free limits
+#### K1 · Is Git LFS overage blocked on the WarpCad organization?
 
 `build-012` #4 · 2 min · filed 2026-10-17
 
-**Steps:** 1. github.com → Settings → Billing and plans → Git LFS. 2. Read the storage and bandwidth included.
+**Narrowed 2026-12-05 (`testing-055`):** the figures are settled. GitHub's billing page (https://docs.github.com/en/billing/concepts/product-billing/git-lfs) gives GitHub Free for organizations 10 GiB of storage and 10 GiB of bandwidth a month, and `gh api orgs/WarpCad` reports the plan `free`. The same page says what happens past the quota: with no valid payment method, use is blocked; with one, a $0 budget blocks it, and a deleted budget bills all of it. `hosting.md` had said that no budget meant blocked; it is corrected.
 
-**Pass if:** Both are 10 GiB. If not, type the figures in Other and the runner edits `docs/decisions/hosting.md`.
+**Steps:** 1. github.com → the WarpCad organization's billing settings. 2. See whether a payment method is on file. 3. If one is, open the budgets and look for Git LFS.
+
+**Pass if:** No payment method is on file, or a Git LFS budget of $0 is set. If neither, type what you see in Other.
 
 **Answer:** action
 
@@ -3075,11 +3125,13 @@ Needs printed parts, calipers or a real object. Print the files the item names, 
 
 **Answer:** validation
 
-#### X6 · Phone library item: model, case, enlarge and separate plateau
+#### X6 · Phone library item: plateau width and length, and the case's size
 
 `core-057` #1 · filed 2026-10-15
 
-**Check:** Hold a real phone in its case against the placed stand-in (iPhone 17 Pro, or whichever you own): is the plateau's size and position, and the case's added width and length, within a millimetre or two? Every plateau and every Android size is an estimate; adjust with Case enlarge and note the real caliper numbers here.
+**Narrowed 2026-12-05 (`testing-055`):** Apple's iPhone 17 Pro drawing (https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-17-pro.pdf, sheet 1) settles the body (150.01 x 71.85 x 8.75; WarpCad 150.0 x 71.9 x 8.75) and the depth of the back: plateau face 2.55 mm, camera glass 4.43 mm (2.55 + 1.88) behind the back plate, against the stand-in's single 4 mm block (`core-110`). The lenses it places all fall inside the stand-in's 71.9 x 44 mm plateau. It dimensions no plateau width or length, and no case. Other phone models were not compared.
+
+**Check:** Hold a real phone in its case against the placed stand-in (iPhone 17 Pro, or whichever you own): is the plateau's width and length, and the case's added width and length, within a millimetre or two? Adjust with Case enlarge and note the real caliper numbers here.
 
 **Answer:** validation
 
@@ -3229,6 +3281,7 @@ Reopen any of these by telling an agent "unpark Z<n>".
 
 One line per answered item, newest first: `YYYY-MM-DD · <code> · <answer> · <where it was recorded>`.
 
+- 2026-12-05 · M21 · Settled against Raspberry Pi's drawings (agent, `testing-055`): on the B+, 3B, 3B+, 4 and 5 sheets every dimensioned position of a modelled part agrees within 0.3 mm, and one height is out, the Pi 2/3 HDMI socket (7.4 against 6.5); no separate Pi 2 B sheet was read, and hole diameter is Q173 · VERIFY `core-014` #1 Issue; filed `FIND-core-109`
 - 2026-12-05 · M6 · Pass (agent, `testing-054`): all three prompts listed; `/mcp__warpcad__start` on an empty scratch file said it was empty, asked what to build and left the file byte-identical, 5 of 5 `claude -p` runs (4 Haiku, 1 Sonnet) · VERIFY `ai-029` #1 OK
 - 2026-12-05 · M9 · Fail (agent, `testing-054`): a fresh reader of the Transform fields, not told which are read-only, read Size as probably not editable in dark (medium confidence) and only weakly so in light, "in neither obvious at a glance" · VERIFY `ui-029` #1 Issue; filed `FIND-ui-170`
 - 2026-12-05 · M12 · Pass (agent, `testing-054`): a box-select starts at the canvas's top-left corner through a 12 px margin, nothing and two bodies selected, 1440x900 and 820x1180, three engines; the dead zone is the visible toolbar card (712 x 126 px at laptop, 12 % of the canvas) · VERIFY `ui-083` #1 OK

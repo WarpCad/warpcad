@@ -4368,3 +4368,14 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** five owner rows (M6, M9, M12, M24, E6) closed or annotated 2026-12-05 in TODO/OWNER.md -> git diff of TODO/OWNER.md; M6 all three prompts listed, /mcp__warpcad__start on an empty file asked what to build and left it unchanged, 5 of 5 claude -p runs -> this session's Claude Code 2.1.322 runs; marquee starts at the canvas corner at 1440x900 and 820x1180 in three engines -> this session's Playwright runs; no white frame on throttled loads of the local production build in Chromium, Firefox, WebKit -> this session's video-frame captures; 2,5 shows 2.5 in Size X, Fillet Radius, Split Offset under de-DE in three engines -> this session's Playwright runs; read-only Size boxes read as probably not editable in dark, weakly so in light -> this session's fresh model reader (medium confidence), filed as TODO/FIND-ui-170 -> git diff of TODO/ROADMAP.md; typecheck clean, 11,543 of 11,543 unit tests -> this session's runs
 **To Add:** none
+
+## 2026-12-05T15:50:16Z — Owner items checked against published drawings and standards (testing-055)
+
+**Post:** Checked WarpCad's Pi, camera and phone stand-ins against published drawings. Much agreed. The HQ camera holes, Camera Module 3 lens, a Pi HDMI height and the iPhone 17 Pro plateau did not. Filed, not yet fixed. #CAD #RaspberryPi
+
+Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #CAD #RaspberryPi
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** differences and tolerances -> TODO/done/testing-055 comparison record and TODO/FIND-core-107..110; 34 metric / 20 Unified -> comparison script run this session, recorded in TODO/done/testing-055; Sentry release without events -> read-only Sentry queries this session, recorded in TODO/OWNER.md M13; tests -> this session's /test run
+**To Add:** nothing required

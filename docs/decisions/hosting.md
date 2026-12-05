@@ -136,12 +136,15 @@ What B is, and was verified against the generated `dist/sw.js` (not the plugin's
 checkouts fetched them on every push to `main` (the CI `test` job, both `smoke` matrix legs, the
 Pages build): about 290 MB a push.
 
-**Quota figures, recorded 2026-10-17 from GitHub's public Git LFS billing documentation (not from the
-owner's own billing screen):** GitHub Free personal accounts and Free organizations each include
-**10 GiB of LFS storage and 10 GiB of bandwidth a month**. Beyond that, usage is billed when a budget
-is set and blocked when none is, and the owner's billing page shows no budget, so the quota is a hard
-stop. At 290 MB a push that was roughly 35 pushes a month. **The owner still confirms these figures on
-their own account once the repository is published.**
+**Quota figures, recorded 2026-10-17 and re-read 2026-12-05 (`TODO/testing-055`) from
+[GitHub's Git LFS billing page](https://docs.github.com/en/billing/concepts/product-billing/git-lfs)
+(not from the owner's own billing screen):** GitHub Free personal accounts and Free organizations each
+include **10 GiB of LFS storage and 10 GiB of bandwidth a month**; the `WarpCad` organization's plan
+reads `free`. What happens past the quota depends on payment settings: with no valid payment method,
+use is blocked; with one, a $0 Git LFS budget blocks it and a deleted budget bills all of it. (This
+record had said that having no budget made the quota a hard stop. The page does not support that:
+whether the organization is blocked or billed is `TODO/OWNER.md` K1.) At 290 MB a push the quota was
+roughly 35 pushes a month.
 
 What changed:
 

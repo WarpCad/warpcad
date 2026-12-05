@@ -6385,3 +6385,18 @@ Seven checks stay with the owner: Safari would not start a WebDriver session on 
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** five owner rows (M6, M9, M12, M24, E6) closed or annotated 2026-12-05 in TODO/OWNER.md -> git diff of TODO/OWNER.md; M6 all three prompts listed, start prompt on an empty file asked what to build and left it unchanged, 5 of 5 claude -p runs -> this session's Claude Code 2.1.322 runs; marquee starts at the canvas corner at 1440x900 and 820x1180 in three engines -> this session's Playwright runs; no white frame on throttled loads of the local production build in Chromium, Firefox, WebKit -> this session's video-frame captures; 2,5 shows 2.5 in Size X, Fillet Radius, Split Offset under de-DE in three engines -> this session's Playwright runs; read-only Size boxes judged probably not editable in dark, weakly so in light by a fresh model reader (medium confidence), filed as TODO/FIND-ui-170 -> git diff of TODO/ROADMAP.md; seven checks still open (M2, M8, M16, M23, I14, I15, I16) -> git diff of TODO/OWNER.md and TODO/VERIFY.md; typecheck clean, 11,543 of 11,543 unit tests -> this session's runs
 **To Add:** none
+
+## 2026-12-05T15:50:16Z — Owner items checked against published drawings and standards (testing-055)
+
+**Post:** Some items on the WarpCad to-do list asked me to look up facts that are already published. An agent read them instead: the Sentry project, GitHub's billing page, drawings from Raspberry Pi, Apple and Adafruit, ISO 261 and a 1969 NBS thread handbook.
+
+The thread pitch tables matched: 34 metric sizes against ISO 261:1998 and 20 Unified sizes against NBS Handbook H28. The geometry was less tidy. On the B+, 3B, 3B+, 4 and 5 drawings, every dimensioned position of a modelled Pi part agreed within 0.3 mm, but the Pi 2 and 3 HDMI socket is 0.9 mm too tall. The HQ camera's mounting holes are 29.25 mm apart where the drawing implies 30, the Camera Module 3 lens is 8.1 mm across against a drawn 5.75, and Apple's figures put the iPhone 17 Pro camera glass 4.43 mm behind the back, deeper than the stand-in's 4 mm.
+
+Those four are filed as findings and no product code changed. Some questions stay open, including whether Sentry shows readable stack traces: it has the latest release but no error event yet.
+
+Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #CAD #RaspberryPi
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** differences and tolerances -> TODO/done/testing-055 comparison record and TODO/FIND-core-107..110; 34 metric / 20 Unified -> comparison script run this session, recorded in TODO/done/testing-055; Sentry release without events -> read-only Sentry queries this session, recorded in TODO/OWNER.md M13; tests -> this session's /test run
+**To Add:** nothing required
