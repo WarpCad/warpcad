@@ -15,11 +15,11 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 155 (numbers between Q16 and Q186, with gaps; 86 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
-| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 24 | 77 min total | closes rows |
+| [2](#2-questions--answer-from-anywhere) | Questions | 156 (numbers between Q16 and Q187, with gaps; 87 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 25 | 79 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 9 | 65 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 13 + 7 | ~53 + 28 + 16 min | Gate 1 follow-ups, file types, Live MCP |
-| [6](#6-start-now-check-later) | Start now, check later | 6 | a few minutes, days apart | closes rows |
+| [6](#6-start-now-check-later) | Start now, check later | 7 | a few minutes, days apart | closes rows |
 | [7](#7-at-the-printer-or-bench) | At the printer or bench | 18 | print time | closes rows |
 | [8](#8-older-device-feel-checks) | Older device feel checks | closed (Q1) | none | — |
 | [9](#9-parked--not-asked) | Parked | 19 | none until reopened | — |
@@ -87,6 +87,22 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q187 · Wait for Playwright 1.66.0, or pin its nightly now (testing-059)?
+
+**Question:** Playwright stays at 1.64.1, because 1.65 makes every Firefox file pick in the tests look cancelled. The fix is only in prerelease builds. Assumed waiting for the stable 1.66.0 rather than pinning a nightly. Keep it?
+
+**Background:** WarpCad itself is not affected (desktop Firefox 158 opens a project correctly). The 1.66.0 nightly of 2026-12-05 cleared the failures: on the Firefox projects 2093 passed, 455 skipped, 10 failed, all picture comparisons. A nightly would mean re-recording snapshots now and again at 1.66.0.
+
+**Options:**
+- **Wait for 1.66.0 (Recommended): one re-recording, on a released browser build.**
+- **Pin the nightly now: newer browser builds sooner; the runner takes it as `testing-059`.**
+- **Explain more**
+- **Defer:** it stays on 1.64.1.
+
+**If deferred:** it stays on 1.64.1.
+
+**Answer:** question
 
 #### Q186 · Should the GitLab group get an Also include list (io-045)?
 
@@ -2664,6 +2680,16 @@ Since `core-100` (2026-12-03) the app’s export of this cut logs nothing in Cur
 
 **Answer:** validation
 
+#### M31 · A current Firefox release opens a project file
+
+`testing-059` #2 · Mac · 2 min · filed 2026-12-05 · needs Firefox 159 or later
+
+**Steps:** 1. In a desktop Firefox whose About box shows 159 or later (update one first if you like), open `https://app.warpcad.com`. 2. Add a **Cube**, then **File ▾ → Download copy**. 3. Delete the cube, then **File ▾ → Open…** (confirm the replace question if asked). 4. Leave the file dialog open for about five seconds, then pick the downloaded file.
+
+**Pass if:** The dialog stays open until you choose, and the cube comes back with "Opened … " in the save status. Fail if nothing loads.
+
+**Answer:** validation
+
 ---
 
 ## 4. Accounts and settings
@@ -3246,6 +3272,16 @@ date, and asks for the check when it falls due.
 **Pass if:** The choice is remembered, or the app asks again cleanly. Fail on a broken state.
 
 **Answer:** validation
+
+#### W9 · Playwright 1.66.0 is out
+
+`testing-059` #3 · Mac · 1 min · filed 2026-12-05 · **waits on:** the 1.66.0 release
+
+**Steps:** 1. In Terminal: `cd ~/src/@WarpCad/warpcad && npm view @playwright/test version`. 2. If it prints 1.66.0 or later, run `/fix-todo testing-059`.
+
+**Pass if:** It prints 1.66.0 or later and the task has been started. If it still prints 1.65.x, choose Skip.
+
+**Answer:** action
 
 ---
 

@@ -6471,3 +6471,19 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** still at the end of a movie test, screenshot command skips movies -> e2e/docs/primitive-drag-cube.docs.js and docs:screenshots --grep-invert @movie (repo files, this commit); replaced 22 November, found in full run 5 December -> TODO/done/docs-045-movie-spec-stills-go-stale-unnoticed.md text; guard runs in every normal (rotating pair or full) end-to-end pass -> .claude/commands/test.md and CONTRIBUTING.md diff, e2e/docs-media.spec.js; 337 passed, 1 failed, 706 skipped, failure primitive-drag-cube-end.png (1599 pixels) with a 40x40 red box drawn into the light baseline -> this session's docs:screenshots run (226.9 s), file restored afterward
 **To Add:** none; LinkedIn article not suggested
+
+
+## 2026-12-05T21:53:34Z — Playwright 1.65 made Firefox file picks look cancelled; holding at 1.64.1 (TODO/testing-059)
+
+**Post:** Updating Playwright to 1.65.2 left 134 Firefox tests in WarpCad unable to open or import a file. A bare page showed why: the file input fired "cancel" the moment the chooser opened, 40 times out of 40, and the app reasonably treated that as a dismissed dialog.
+
+Before changing product code we checked a real browser. Desktop Firefox Developer Edition 158, with the macOS dialog open, fired no cancel and loaded the picked project. The first attempt had looked like a product bug until we noticed the Mac's screen was locked, and Firefox refuses a file dialog for a window that isn't active.
+
+The upstream report (microsoft/playwright #43994) places the cause in Playwright's own Firefox patch. A 1.66 nightly no longer does it, so we're staying on 1.64.1 until 1.66.0 is released.
+
+Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** none
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 134 failures and 1.65.2 -> TODO/FIND-testing-059 Problem section; 40 of 40 cancel on a bare page -> bare-page probe this session, TODO/FIND-testing-059 Evidence table; desktop Firefox 158 fired no cancel and loaded the picked project -> desktop drive over WebDriver BiDi this session, TODO/VERIFY.md testing-059 row 1; screen locked and Firefox refusing a picker for an inactive window -> TROUBLESHOOTING.md 2026-12-05 entry; upstream cause in Playwright's Firefox patch, #43994 -> GitHub issue #43994 read this session, TODO/FIND-testing-059 Evidence section; 1.66 nightly no longer does it -> TODO/FIND-testing-059 Evidence table (1.66.0-alpha-2026-12-05 row); staying on 1.64.1 until 1.66.0 -> TODO/FIND-testing-059 held note, TODO/OWNER.md W9
+**To Add:** none; LinkedIn article not suggested

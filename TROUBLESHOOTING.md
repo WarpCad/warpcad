@@ -707,3 +707,29 @@ and re-run one failing spec. Also seen in the same update: TypeScript 7.0.2 brea
 1. Reproduced with `e2e/save-load-ui.e2e.js` on `firefox-laptop`.
 2. Put only Playwright back to 1.64.1: 35 of 35 passed.
 3. Logged the input's events on a bare page under Firefox 159.
+
+---
+
+### 2026-12-05 — Desktop Firefox "fires `cancel` on open" too, when the Mac's screen is locked
+
+**What happened:**
+Checking the entry above on a desktop Firefox 158 (throwaway profile, driven over WebDriver BiDi), the input logged
+`cancel` as soon as it was clicked, exactly like Playwright's 1.65 Firefox. Expected a native dialog and no event. No
+dialog window appeared.
+
+**Why it happened:**
+The screen was locked (`CGSSessionScreenIsLocked`), so the window never had focus, and Firefox refuses a picker for a
+window that is not active, reporting it as `cancel`. With `browser.disable_pickers_background_tabs=false` in the
+throwaway profile the real dialog opened and no `cancel` fired. So desktop Firefox is fine; the 1.65 failure is
+Playwright's Firefox patch (microsoft/playwright #43994), fixed in the 1.66 prereleases and not in 1.65.2.
+
+**Fix / Prevention:**
+Before trusting a picker result from an automated desktop browser, check `document.hasFocus()` and that a dialog window
+really appeared. Two other traps in the same drive: Firefox on macOS relaunches itself, so wait for the debugging port
+rather than the child process's output, and stop it by matching the throwaway profile path; a WebDriver session given
+a `file` prompt handler other than `ignore` replaces the file picker with one that always cancels.
+
+**Steps taken to resolve:**
+1. Listed on-screen windows before and after the click (CoreGraphics, no titles).
+2. Read the dismissal logic out of Firefox's `omni.ja` (`Session.sys.mjs`).
+3. Checked the screen lock, then re-ran with the background-picker preference off.

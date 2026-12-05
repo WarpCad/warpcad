@@ -4427,3 +4427,13 @@ Built with Claude Code, reviewed by me.
 **Evidence:** still taken at the end of a @movie test -> e2e/docs/primitive-drag-cube.docs.js diff in this commit; screenshot check skips movies -> docs:screenshots passes --grep-invert @movie, scripts/docs-media-check.mjs and .claude/commands/test.md diff; guard fails on a still in a movie -> scripts/docs-media-check.spec.js, this commit; weeks after the swap (replaced 2026-11-22, found 2026-12-05) -> TODO/done/docs-045-movie-spec-stills-go-stale-unnoticed.md text; post is 297 characters -> counted this session
 **To Add:** none
 
+
+
+## 2026-12-05T21:53:34Z — Playwright 1.65 made Firefox file picks look cancelled; holding at 1.64.1 (TODO/testing-059)
+
+**Post:** A Playwright update made 134 Firefox tests lose every picked file. The app wasn't at fault: the test browser fired "cancel" as the chooser opened. Desktop Firefox 158 with a real dialog didn't. We're holding at 1.64.1 until 1.66 ships. #OpenSource Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 134 failures and 1.65.2 -> TODO/FIND-testing-059 Problem section; app not at fault, cancel as the chooser opens -> TODO/FIND-testing-059 Problem and Evidence sections, TODO/VERIFY.md testing-059 row 1; desktop Firefox 158 with a real dialog fired no cancel -> desktop drive over WebDriver BiDi this session, TODO/VERIFY.md testing-059 row 1, TROUBLESHOOTING.md 2026-12-05 entry; holding at 1.64.1 until 1.66 ships -> TODO/FIND-testing-059 held note, TODO/OWNER.md W9; post is 287 characters -> counted this session
+**To Add:** none

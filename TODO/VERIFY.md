@@ -59,6 +59,17 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### testing-059 — Playwright 1.65 and the early `cancel` in Firefox (2026-12-05 22:00)
+
+No code changed. The cause is Playwright's own Firefox patch (upstream #43994); the numbers are in
+`TODO/FIND-testing-059-…`. The Mac's screen was locked during the desktop drive.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | Desktop Firefox fires no `cancel` while its file dialog is open, and WarpCad opens the picked file | OK | Developer Edition 158.0, throwaway profile, WebDriver BiDi, production build, `browser.disable_pickers_background_tabs=false` because the screen was locked: native dialog up 5 s, no `cancel`, then "Opened bracket.warpcad · 2 steps". The file was assigned by the driver, not clicked in the dialog. |
+| 2 | The same on a Firefox 159 or later release, by hand | Owner | → `TODO/OWNER.md` M31. |
+| 3 | Playwright 1.66.0 is released, so the held task can run | Owner | → `TODO/OWNER.md` W9 (and Q187). |
+
 ### io-045 — Save and share a project as a GitLab snippet (2026-12-05 20:15)
 
 Everything was built and driven against the fake GitLab (`e2e/support/fakeGitlabApi.js`) with sentinel
