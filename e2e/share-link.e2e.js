@@ -305,6 +305,8 @@ test.describe('share a project by link', () => {
       await expect(other.getByTestId('orientation-gizmo')).toBeVisible()
       await expect(other.getByTestId('shared-copy')).toBeVisible()
       await expect(other.getByTestId('shared-save-file')).toBeVisible()
+      // A long link has no gist behind it, so nothing to view on GitHub (`TODO/ui-171`).
+      await expect(other.getByTestId('shared-gist-link')).toHaveCount(0)
       await expectNoEditorChrome(other)
       // The address bar no longer carries the project.
       expect(new URL(other.url()).hash).toBe('')

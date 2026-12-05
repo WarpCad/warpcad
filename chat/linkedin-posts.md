@@ -6400,3 +6400,16 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** differences and tolerances -> TODO/done/testing-055 comparison record and TODO/FIND-core-107..110; 34 metric / 20 Unified -> comparison script run this session, recorded in TODO/done/testing-055; Sentry release without events -> read-only Sentry queries this session, recorded in TODO/OWNER.md M13; tests -> this session's /test run
 **To Add:** nothing required
+
+## 2026-12-05T16:42:40Z — View on GitHub link in the shared view of a gist link (TODO/ui-171)
+
+**Post:** A WarpCad link to a model saved as a GitHub gist now shows a way back to that gist. Before this change the shared view had no link to it, though the gist holds the README, the published STL files and the revision history.
+
+The header has a View on GitHub link beside About. It opens the gist's page in a new tab, and the model stays open where it was. The address comes from the gist id in the link, never from anything GitHub's response says. A long share link pasted over a gist view also clears the gist's state now, which it did not before.
+
+The change passed typecheck, 11,560 unit tests and 1,500 end-to-end tests on one rotating pair of browser and viewport projects. GitHub was faked in the tests, and no real iPhone was used. Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** gist page holds README, published STL files and revision history -> TODO/done/ui-171 Goal; gist page URL built from validated id, not the response -> src/core/gistLink.js gistPageUrl diff; long link clears gist state -> src/stores/gist.js endLink and src/composables/useShareLink.js diffs; typecheck exit 0 -> this session's run; 11,560 unit passed, 0 failed and 1,500 e2e passed on firefox-tablet + chromium-laptop -> this session's test runs (per the commit brief); GitHub faked, no real iPhone -> TODO/ACCEPTANCE.md scenario 30 "Not driven: a real iPhone" and fake gist API in e2e/support
+**To Add:** nothing required

@@ -34,6 +34,14 @@
  * **View the model** dismisses it; the header's **About** button (`shared-about-open`, only when
  * there is text) opens it again.
  *
+ * ## View on GitHub (`TODO/ui-171`)
+ *
+ * While a gist link is on screen (`gist.linkPhase` `shown` or `own-link`) the header has **View on
+ * GitHub** (`shared-gist-link`) beside **About**, or in its place when there is no description. It
+ * opens the gist's page in a new tab (the system browser in the native shell, `ExternalLink`). The
+ * address is built from the validated id in the hash (`gistPageUrl`), never from the gist's
+ * response. None while the gist is opening, after it failed, or for a long share link.
+ *
  * ## A gist link, `#/gist/<id>` (`TODO/io-017`)
  *
  * The same screen, read through the gist store:
@@ -52,10 +60,12 @@
 import { computed, nextTick, ref } from 'vue'
 
 import BaseButton from '../controls/BaseButton.vue'
+import ExternalLink from '../controls/ExternalLink.vue'
 import SharedAboutPopup from './SharedAboutPopup.vue'
 import SharedExportSheet from './SharedExportSheet.vue'
 import ReplaceConfirmDialog from '../storage/ReplaceConfirmDialog.vue'
 import Viewport from '../viewport/Viewport.vue'
+import { gistPageUrl, isGistId } from '../../core/gistLink.js'
 import { useGistStore } from '../../stores/gist.js'
 import { useShareStore } from '../../stores/share.js'
 import { useSharedExportStore } from '../../stores/sharedExport.js'
@@ -74,6 +84,12 @@ const ownLink = computed(() => share.phase === 'ready' && gist.linkPhase === 'ow
 const description = computed(() => {
   const text = gist.linkDescription
   return text !== '' && text !== share.name ? text : ''
+})
+
+/** The gist's page on GitHub while a gist link is on screen, else `''` (`TODO/ui-171`). */
+const gistPage = computed(() => {
+  const onScreen = gist.linkPhase === 'shown' || gist.linkPhase === 'own-link'
+  return onScreen && isGistId(gist.linkId) ? gistPageUrl(gist.linkId) : ''
 })
 
 /** The header's About button, which gets focus back when the popup closes. */
@@ -112,17 +128,19 @@ async function closeAbout() {
         <h1 class="shared__title" data-testid="shared-title">{{ share.phase === 'ready' ? share.name : 'Opening…' }}</h1>
         <p v-if="share.note" class="shared__note" data-testid="shared-note">{{ share.note }}</p>
         <p v-if="description" class="shared__note" data-testid="shared-description">{{ description }}</p>
-        <BaseButton
-          v-if="hasAbout"
-          ref="aboutButton"
-          variant="link"
-          class="shared__about"
-          data-testid="shared-about-open"
-          aria-haspopup="dialog"
-          @click="share.openAbout()"
-        >
-          About
-        </BaseButton>
+        <div v-if="hasAbout || gistPage" class="shared__links">
+          <BaseButton
+            v-if="hasAbout"
+            ref="aboutButton"
+            variant="link"
+            data-testid="shared-about-open"
+            aria-haspopup="dialog"
+            @click="share.openAbout()"
+          >
+            About
+          </BaseButton>
+          <ExternalLink v-if="gistPage" :href="gistPage" class="shared__link" data-testid="shared-gist-link">View on GitHub</ExternalLink>
+        </div>
         <p v-if="share.phase === 'ready'" class="shared__hint" data-testid="shared-hint">Drag to turn it · pinch or scroll to zoom</p>
       </header>
 
@@ -242,8 +260,31 @@ async function closeAbout() {
   color: var(--text-3);
 }
 
-.shared__head .shared__about {
+/* About and View on GitHub, one row, hung a little left of the title as About always was. */
+.shared__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-5);
   margin: 4px 0 0 -8px;
+}
+
+/* A real link, drawn like `BaseButton`'s `variant="link"` beside it. */
+.shared__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 var(--space-2);
+  color: var(--accent);
+  font-size: var(--text-size-md);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  touch-action: manipulation;
+}
+
+.shared__link:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
 }
 
 .shared__stage {

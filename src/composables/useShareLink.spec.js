@@ -231,7 +231,7 @@ describe('the share route at boot', () => {
   it('a newer link supersedes a read still in flight', async () => {
     const env = fakeEnv('')
     const share = useShareStore()
-    const deps = { env, share, restored: () => Promise.resolve() }
+    const deps = { env, share, gist: useGistStore(), restored: () => Promise.resolve() }
     const first = openShareLink(await linkHash(senderRecords(), 'First'), deps)
     const second = openShareLink(await linkHash(senderRecords(), 'Second'), deps)
     await Promise.all([first, second])
@@ -453,6 +453,43 @@ describe('the gist route at boot (io-017)', () => {
   })
 
   afterEach(() => setGistDependencies(null))
+
+  it('a long share link pasted over a gist link drops the gist’s state (TODO/ui-171)', async () => {
+    const env = fakeEnv(GIST_HASH)
+    const { scope } = await boot(env)
+    const gist = useGistStore()
+    expect(gist.linkPhase).toBe('shown')
+    env.navigate(await linkHash(senderRecords(), 'Long one'))
+    await settle()
+    expect(useShareStore().name).toBe('Long one')
+    expect(gist.linkPhase).toBe('off')
+    expect(gist.linkId).toBe('')
+    expect(gist.linkDescription).toBe('')
+    scope.stop()
+  })
+
+  it('a gist read that lands after a long share link was pasted changes nothing (TODO/ui-171)', async () => {
+    /** @type {() => void} */
+    let release = () => {}
+    const held = new Promise((resolve) => {
+      release = () => resolve(undefined)
+    })
+    const serve = servedAs(publishedText({ extra: true }))
+    gistApi.readGist.mockImplementation(async (/** @type {{ id: string }} */ options) => {
+      await held
+      return serve(options)
+    })
+    const env = fakeEnv(GIST_HASH)
+    const { scope } = await boot(env)
+    env.navigate(await linkHash(senderRecords(), 'Long one'))
+    await settle()
+    release()
+    await settle()
+    expect(useShareStore().phase).toBe('ready')
+    expect(useShareStore().name).toBe('Long one')
+    expect(useGistStore().linkPhase).toBe('off')
+    scope.stop()
+  })
 
   it('reads the gist with no token and shows the Shared view: both bodies, the title, the hash cleared', async () => {
     const env = fakeEnv(GIST_HASH)

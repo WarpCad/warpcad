@@ -406,6 +406,16 @@ export const useGistStore = defineStore('gist', () => {
     linkId.value = ''
   }
 
+  /**
+   * Something else is taking the Shared view (a long share link pasted over a gist link,
+   * `TODO/ui-171`): drop the gist link's state, and outdate a read still in flight so it cannot
+   * write it back.
+   */
+  function endLink() {
+    linkGeneration += 1
+    resetLink()
+  }
+
   // Every way out of the Shared view (Start WarpCad, a copy, a leave) ends the link's state too.
   watch(
     () => share.phase,
@@ -519,6 +529,7 @@ export const useGistStore = defineStore('gist', () => {
     beginLink,
     showLink,
     failLink,
+    endLink,
     openOwnToEdit,
     makeOwnCopy,
   }

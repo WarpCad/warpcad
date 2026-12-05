@@ -74,11 +74,14 @@ function browserEnv() {
  * incomplete screen). Never rejects.
  *
  * @param {string} hash
- * @param {{ env: ShareLinkEnv, share: ReturnType<typeof useShareStore>, restored: () => Promise<void> }} deps
+ * @param {{ env: ShareLinkEnv, share: ReturnType<typeof useShareStore>, gist: ReturnType<typeof useGistStore>,
+ *   restored: () => Promise<void> }} deps
  * @returns {Promise<void>}
  */
-export async function openShareLink(hash, { env, share, restored }) {
+export async function openShareLink(hash, { env, share, gist, restored }) {
   const token = share.begin()
+  // A gist link that was on screen, or still being read, is over (`TODO/ui-171`).
+  gist.endLink()
   const decoded = await decodeShareLink(hash)
   try {
     await restored()
@@ -207,7 +210,7 @@ export function useShareLink(options = {}) {
       return
     }
     if (!isShareLink(hash)) return
-    void openShareLink(hash, { env, share, restored })
+    void openShareLink(hash, { env, share, gist, restored })
   }
 
   // At setup, not on mount: autosave must be suspended before `bootStorage` starts the restore.

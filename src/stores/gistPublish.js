@@ -73,7 +73,7 @@ import { computed, toRaw } from 'vue'
 import { resolveExportScope } from '../core/export.js'
 import { runExport } from '../core/exportClient.js'
 import { noteFileContent } from '../core/gistExtras.js'
-import { gistFileName, gistLink, gistRawFileUrl, gistReadmeCandidates } from '../core/gistLink.js'
+import { gistFileName, gistLink, gistPageUrl, gistRawFileUrl, gistReadmeCandidates } from '../core/gistLink.js'
 import { gistFailureOf, gistMessage, plainGistDescription } from '../core/gistMessages.js'
 import { gistBriefOf, publishReadiness } from '../core/gistReadiness.js'
 import { gistReadme, promptBudget, promptBudgetNote } from '../core/gistReadme.js'
@@ -180,7 +180,7 @@ export function createGistPublisher(options = {}) {
   /** The short link, `https://app.warpcad.com/#/gist/<id>`, or `null`. */
   const shortLink = computed(() => (gistField.value === null ? null : gistLink(gistField.value.id)))
   /** **Open on GitHub**: the gist's own page, or `null`. */
-  const pageUrl = computed(() => (gistField.value === null ? null : `https://gist.github.com/${gistField.value.id}`))
+  const pageUrl = computed(() => (gistField.value === null ? null : gistPageUrl(gistField.value.id)))
 
   /** @param {GistField | null} value */
   function setField(value) {

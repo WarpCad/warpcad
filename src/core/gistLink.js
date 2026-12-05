@@ -60,6 +60,19 @@ export function gistLink(id, options = {}) {
 }
 
 /**
+ * The gist's own page on GitHub (`TODO/ui-171`): its README, published files and history. Built
+ * from a validated id only, never taken from anything a gist response says.
+ *
+ * @param {string} id A gist id ({@link isGistId}).
+ * @returns {string} `https://gist.github.com/<id>`.
+ * @throws {Error} When `id` is not a gist id. The message does not quote the value.
+ */
+export function gistPageUrl(id) {
+  if (!isGistId(id)) throw new Error('Not a GitHub gist id')
+  return `https://gist.github.com/${id}`
+}
+
+/**
  * The hash part of `text` if it is a bare hash, a relative `/#…`, or a full URL on `host`
  * with path `/`, no query and no credentials; otherwise null.
  *

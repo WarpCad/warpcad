@@ -114,3 +114,66 @@ describe('SharedView — Export STL (TODO/ui-166)', () => {
     expect(q('shared-export-empty').textContent).toBe('Nothing to export')
   })
 })
+
+describe('SharedView — View on GitHub (TODO/ui-171)', () => {
+  const ID = 'aa11bb22cc33dd44ee55ff6677889900'
+
+  /** @param {'opening' | 'shown' | 'own-link' | 'failed'} phase */
+  function gistAt(phase) {
+    const gist = useGistStore()
+    gist.linkId = ID
+    gist.linkPhase = phase
+    return gist
+  }
+
+  it.each(['shown', 'own-link'])('a %s gist link has a link to the gist beside About', async (phase) => {
+    showLink('Fan duct', phase === 'own-link')
+    gistAt(phase)
+    mountView()
+    await nextTick()
+    const link = q('shared-gist-link')
+    expect(link).not.toBeNull()
+    expect(link.tagName).toBe('A')
+    expect(link.textContent.trim()).toBe('View on GitHub')
+    expect(link.getAttribute('href')).toBe(`https://gist.github.com/${ID}`)
+    expect(link.getAttribute('target')).toBe('_blank')
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer')
+    expect(link.parentElement).toBe(q('shared-about-open').parentElement)
+    expect(q('shared-about-open').nextElementSibling).toBe(link)
+  })
+
+  it('is there without a description, where About would be', async () => {
+    showLink('')
+    gistAt('shown')
+    mountView()
+    await nextTick()
+    expect(q('shared-about-open')).toBeNull()
+    expect(q('shared-gist-link')).not.toBeNull()
+  })
+
+  it('a long share link has none', async () => {
+    showLink('Fan duct')
+    mountView()
+    await nextTick()
+    expect(q('shared-about-open')).not.toBeNull()
+    expect(q('shared-gist-link')).toBeNull()
+  })
+
+  it('there is none while the gist is opening, although its id is already known', async () => {
+    useShareStore().begin()
+    gistAt('opening')
+    mountView()
+    await nextTick()
+    expect(q('shared-gist-link')).toBeNull()
+  })
+
+  it('there is none when the gist failed to open', async () => {
+    const share = useShareStore()
+    share.fail(share.begin(), 'unreadable')
+    gistAt('failed')
+    mountView()
+    await nextTick()
+    expect(q('shared-view')).not.toBeNull()
+    expect(q('shared-gist-link')).toBeNull()
+  })
+})

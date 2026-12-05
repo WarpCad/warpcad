@@ -4839,6 +4839,7 @@ the link in Messages**, which is the case the whole feature is for):
 
 **Also re-drive**: check by hand (ui-091): the recipient reads the About popup and dismisses it by finger, with no keyboard.
 
+**Last run**: 2026-12-05 16:41 UTC (`ui-171`, uncommitted tree, production build) — **PASS**. Spec: `share-link.e2e.js` green in the full pair run firefox-tablet + chromium-laptop, and its step 1 (now asserting no **View on GitHub** on a long link) and description case green on the three phone projects. Also driven by the ad-hoc script of scenario 30 on webkit 390x844, firefox 820x1180 and chromium 1440x900: a long link pasted over an open gist view shows no **View on GitHub** (it reset the gist's state, which it did not before this change), and a link cut by 30 characters shows the incomplete screen. Not driven: a real iPhone.
 **Last run**: 2026-12-02 19:16 UTC (`ui-166`, uncommitted tree, production build) — **PASS** with one gap. `share-link.e2e.js` green in the pair run, and its six new export cases 18/18 on webkit-laptop, chromium-phone and firefox-tablet. The new step 4 driven by an ad-hoc pointer and touch script on webkit 390x844, firefox 820x1180, chromium 1440x900 and webkit 740x360: drag to turn, open, untick (the other part lights up), close by the backdrop and by Esc, reopen with fresh ticks, double-press **Export** gave one download, no horizontal scroll, no page errors. The 740x360 drive found rows showing under the pinned buttons; fixed and re-driven. One exported Ø40 cylinder sliced with CuraEngine: no errors, 298 layers to z 30.0, outer wall 39.598 mm (40 less one line width). Not driven: a real iPhone (OWNER.md I22).
 **Last run**: 2026-11-21 16:24 UTC (`io-040`, uncommitted tree, covered by spec, not hand-driven) — **PASS**: `e2e/share-link.e2e.js` green (`E2E_DEV=1`) on chromium-laptop + webkit-tablet; the Share sheet's Name now starts from the document's name, and a project with nothing staged behaves as before.
 **Last run**: 2026-11-18 UTC (`ui-128`, uncommitted tree, production build) — **PASS (by spec)**: `share-link` (the empty reason *Add a shape first*, Share in File ▾) and `cold-read-chrome` (Share and Export in the first rows of File ▾) green on firefox-laptop + webkit-phone and chromium-phone + webkit-tablet pair runs.
@@ -4863,7 +4864,8 @@ on GitHub** `share-gist-page`, **Stop sharing** `share-gist-stop` and its confir
 (`share-gist-chip`), **File ▾ → Connect GitHub for gists…** (`gist-connect-open`), the token sheet
 (`gist-connect-dialog`: `gist-connect-token`, **Connect** `gist-connect-submit`, `gist-connect-status`,
 **Disconnect** `gist-disconnect`), and in the Shared view **Open it to edit** (`shared-gist-edit`),
-**Make a copy** (`shared-gist-copy`) and the failed-link message (`shared-gist-message`).
+**Make a copy** (`shared-gist-copy`), **View on GitHub** in the header (`shared-gist-link`, `ui-171`)
+and the failed-link message (`shared-gist-message`).
 
 **Steps** (two browser contexts or two devices, A and B, against the **fake gist API** of
 `e2e/support/fakeGistApi.js` — route interception, sentinel tokens, no real network. A real GitHub
@@ -4900,12 +4902,16 @@ scenario):
   file and its README, named after the project (`<slug>.md`, `io-043`); the README names both bodies and carries the link; the project file is
   byte-identical to step 1's Download copy.
 - Step 4: the Shared view with both bodies, the title, the navigation pad and view box, one **Make my
-  own copy to edit**, and no editor chrome; the address bar no longer carries the id.
+  own copy to edit**, and no editor chrome; the address bar no longer carries the id. **View on
+  GitHub** is under the name, beside **About** or where it would be (`ui-171`): tapping it opens
+  `https://gist.github.com/<id>` in a new tab (the system browser in the native shell) and the model
+  stays up in the old one. A long link, an opening or failed gist, and B's copy have no such link.
 - Step 5: B's copy is its own project: its Share sheet offers to connect or publish, never Update or
   Stop for A's gist.
 - Step 6: *Gist updated*; the same id was patched, and B's reopened link shows three bodies.
 - Step 7: A sees **Open it to edit** and **Make a copy**, not a read-only copy; **Open it to edit**
-  returns to A's editor with all three bodies and A's project still published.
+  returns to A's editor with all three bodies and A's project still published. **View on GitHub** is
+  in the header of A's own link too.
 - Step 8: the confirm says the link stops working and cached copies may remain; afterwards the chip
   is gone, and B sees *Can't show this shared project* / *This shared project can't be found…* with
   **Start WarpCad**, never the editor or a half-loaded project.
@@ -4922,6 +4928,7 @@ scenario):
 - Never: anything sent to GitHub without a tap, the token in a URL, the page, a log or an error,
   opening a gist link that writes to the browser's stored session, a copy that owns the sender's
   gist, or a repository token and a gist token that overwrite each other.
+**Last run**: 2026-12-05 16:41 UTC (`ui-171`, uncommitted tree, production build) — **PASS**. Spec: `gist-share.e2e.js` (with new case 19) green in the full pair run firefox-tablet + chromium-laptop (1500 passed, 0 failed), and case 19 with cases 4, 13 and 18 green on webkit-phone, chromium-phone and firefox-phone. Hand-like drive (ad-hoc Playwright script, jittered pointer and touch, fake gist API, sentinel token, no real network) on webkit 390x844, firefox 820x1180 and chromium 1440x900, steps 1-5, 7, 8 and the rate-limit variant: **View on GitHub** opened `…/gist/<id>` in a new tab with no `opener`, for a visitor with and without a description and for the owner, and the model stayed up; the row is 44 px tall with no horizontal scroll and costs the model 48 px, the same as About alone; Tab from About reaches it and Enter opens it; with the Tauri bridge faked it opens no tab and asks the shell's opener; the copy's editor, a long link pasted over a gist view, a stopped gist and a rate-limited read have no link. Header also checked at 320x568, 640x800 and 740x360. Closed findings re-run: `ui-091` (About reopens, Esc closes, focus returns to its button), `ui-166` (Export STL from the gist link downloads), `io-017` (the reader's IndexedDB identical before and after opening a gist link). Not driven: steps 6, 9 (other than rate limit) and 10 by hand (spec only), real GitHub, a real iPhone.
 **Last run**: 2026-12-02 19:16 UTC (`ui-166`, uncommitted tree, production build) — **PASS by spec**, not hand-driven: `gist-share.e2e.js` green in the pair run, including new case 18 (Export STL from a gist link, cold and on the owner's own link), fake gist API only.
 **Last run**: 2026-12-02 18:25 UTC (`io-043`, uncommitted tree, covered by spec, not hand-driven) — **PASS**: `e2e/gist-share.e2e.js` and `e2e/gist-save-as.e2e.js` 68/68 on firefox-phone, webkit-phone, firefox-laptop and chromium-phone, and green in the pair run on chromium-tablet + webkit-laptop. New cases 16 (two projects, two README names) and 17 (a generated `README.md` becomes `fan-duct.md` on Update; a person's `mine.md` is left). The fake GitHub, not the real one (OWNER.md M28).
 **Last run**: 2026-11-21 16:24 UTC (`io-040`, uncommitted tree, covered by spec, not hand-driven) — **PASS**: `e2e/gist-share.e2e.js` (all cases, plus new case 15: an agent stages a name and an STL, the sheet lists it under Also include, three-plus files publish, an unticked one is dropped on Update) green on firefox-tablet + chromium-laptop (pair run) and webkit-phone, firefox-phone, webkit-tablet. With nothing staged the gist still holds exactly the project file and README.

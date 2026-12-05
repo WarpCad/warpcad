@@ -6,8 +6,15 @@ priority: high
 model: sonnet
 milestone: none — Findings table, owner request 2026-12-05
 depends: []
-status: open
+status: done
 ---
+
+**What shipped (2026-12-05).** As proposed: `gistPageUrl(id)` in `src/core/gistLink.js` (used by
+`gistPublish.js` and `gistBackend.js` too) and **View on GitHub** beside **About** in `SharedView.vue`.
+One thing more than the file asked for, needed for "absent for long links": a long share link pasted
+over a gist view did not reset the gist store, so the old link's phase, id and description stayed (and
+a gist read landing late marked the long link `failed`). `openShareLink` now calls the new
+`gist.endLink()`.
 
 ## Goal
 

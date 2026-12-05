@@ -6,6 +6,7 @@ import {
   MAX_GIST_SLUG_CHARS,
   gistFileName,
   gistLink,
+  gistPageUrl,
   gistRawFileUrl,
   gistReadmeCandidates,
   gistReadmeFileName,
@@ -25,6 +26,27 @@ import { SHARE_HOST, isShareLink } from './shareLink.js'
 
 const ID32 = '0123456789abcdef0123456789abcdef'
 const ID20 = 'aa5a315d61ae9438b18d'
+
+describe('gistPageUrl (TODO/ui-171)', () => {
+  it.each([
+    ['32 characters', ID32],
+    ['20 characters', ID20],
+  ])('is the gist page on GitHub for an id of %s', (_label, id) => {
+    expect(gistPageUrl(id)).toBe(`https://gist.github.com/${id}`)
+  })
+
+  it.each([
+    ['empty', ''],
+    ['too short', 'a'.repeat(19)],
+    ['too long', 'a'.repeat(33)],
+    ['uppercase', ID32.toUpperCase()],
+    ['a path', `${ID32}/../../login`],
+    ['a query', `${ID32}?x=1`],
+    ['not a string', /** @type {any} */ (null)],
+  ])('throws for a bad id (%s) without quoting it', (_label, id) => {
+    expect(() => gistPageUrl(id)).toThrow(/^Not a GitHub gist id$/)
+  })
+})
 
 describe('isGistId', () => {
   it('accepts lowercase hex of 20 to 32 characters, the two shapes GitHub issues', () => {

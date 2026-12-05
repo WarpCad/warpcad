@@ -55,6 +55,10 @@ import { closeLibrary, isPhone, openLibrary, pointer, sleep, viewportPoint } fro
  * from them, lists the file under **Also include**, publishes three files, and an unticked file is
  * left out of the next Update (and removed from the gist).
  *
+ * Case 19 (`TODO/ui-171`): **View on GitHub** in the shared view's header, for a visitor (with and
+ * without a description) and the owner: `href`, `target`, `rel`, the popup it opens (answered by a
+ * route, so nothing leaves the machine), the model still there, and the header measured and pictured.
+ *
  * Driven by hand (not here): `TODO/ACCEPTANCE.md` scenario 30.
  */
 
@@ -1194,6 +1198,124 @@ test.describe('store and share a project as a GitHub gist', () => {
     }, hash)
     await expect(page.getByTestId('shared-gist-edit')).toBeVisible()
     await exportBase(page, input)
+    expect(fake.escaped).toEqual([])
+  })
+
+  test('19. View on GitHub in the shared view opens the gist in a new tab, for a visitor and the owner, with and without a description (ui-171)', async ({ page, browser, baseURL }, info) => {
+    test.setTimeout(150_000)
+    const fake = newFake()
+    await openApp(page, fake)
+    await editorReady(page)
+    const input = await pointer(page, info)
+    const bare = seedGist(fake, await cubeAndSphereText(page))
+    await page.evaluate(async () => {
+      const { useDocumentStore } = await window.__e2eImport('/src/stores/document.js')
+      const store = useDocumentStore()
+      store.append({ id: 'base', op: 'primitive.cuboid', name: 'Base', params: { size: [10, 10, 2], center: [0, 0, 1] } })
+      store.setDescription('Fan duct. Print upright.')
+    })
+    await expectBodyCount(page, 1)
+    await openShareSheet(page, input)
+    await tap(input, page.getByTestId('share-gist-connect'))
+    await connectInDialog(page, input, GIST_TOKEN)
+    await tap(input, page.getByTestId('share-gist-publish'))
+    await expect(page.getByTestId('share-toast')).toHaveText('Published. Link copied')
+    const copied = await page.evaluate(() => /** @type {any} */ (window).__copied.at(-1))
+    const published = /** @type {string} */ (copied).slice(-32)
+    await closeShareSheet(page)
+
+    /**
+     * The link as it is, then pressed: the popup is the gist's page (answered here, so nothing
+     * leaves the machine), and the model is still on screen in the tab it came from.
+     *
+     * @param {import('@playwright/test').Page} on
+     * @param {Awaited<ReturnType<typeof pointer>>} by
+     * @param {string} id
+     * @param {number} bodies
+     */
+    const visitGist = async (on, by, id, bodies) => {
+      await on.context().route('https://gist.github.com/**', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>gist</title>' }))
+      const link = on.getByTestId('shared-gist-link')
+      await expect(link).toHaveText('View on GitHub')
+      await expect(link).toHaveAttribute('href', `https://gist.github.com/${id}`)
+      await expect(link).toHaveAttribute('target', '_blank')
+      await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+      const waiting = on.waitForEvent('popup')
+      await by.press(link)
+      const popup = await waiting
+      await popup.waitForLoadState()
+      await expect(popup).toHaveURL(`https://gist.github.com/${id}`)
+      expect(await popup.evaluate(() => window.opener)).toBeNull()
+      await popup.close()
+      await expect(on.getByTestId('shared-view')).toHaveAttribute('data-state', 'ready')
+      await expectBodyCount(on, bodies)
+    }
+
+    /** The header: its tap targets, no sideways scroll, and a picture of it. @param {import('@playwright/test').Page} on @param {string} name */
+    const measureHeader = async (on, name) => {
+      const head = on.locator('.shared__head')
+      await expectTapTargets(head)
+      await expectNoHorizontalScroll(on)
+      await head.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-shared-header-${name}.png`) })
+    }
+
+    // A visitor, cold, a gist with no description: no About, the link where it would be.
+    const first = await freshContext(browser, info, baseURL)
+    try {
+      const other = await first.newPage()
+      await openApp(other, fake, `/#/gist/${bare}`)
+      await expect(other.getByTestId('shared-view')).toHaveAttribute('data-state', 'ready')
+      await expect(other.getByTestId('shared-about-open')).toHaveCount(0)
+      await measureHeader(other, 'no-about')
+      await visitGist(other, await pointer(other, info), bare, 2)
+      expect(await readAutosave(other)).toBeNull()
+    } finally {
+      await first.close()
+    }
+
+    // A visitor, a gist with a description: the popup first, then About and the link in one row.
+    const second = await freshContext(browser, info, baseURL)
+    try {
+      const other = await second.newPage()
+      await openApp(other, fake, `/#/gist/${published}`)
+      await expect(other.getByTestId('shared-about')).toBeVisible()
+      const reader = await pointer(other, info)
+      await reader.press(other.getByTestId('shared-about-close'))
+      const about = other.getByTestId('shared-about-open')
+      const link = other.getByTestId('shared-gist-link')
+      const aboutBox = await about.boundingBox()
+      const linkBox = await link.boundingBox()
+      if (!aboutBox || !linkBox) throw new Error('missing boxes')
+      expect(Math.abs(aboutBox.y - linkBox.y)).toBeLessThan(1)
+      expect(linkBox.x).toBeGreaterThanOrEqual(aboutBox.x + aboutBox.width)
+      await measureHeader(other, 'with-about')
+      // The link costs the model no height beyond what About alone takes.
+      const stageHeight = () => other.locator('.shared__stage').evaluate((el) => el.getBoundingClientRect().height)
+      const both = await stageHeight()
+      await link.evaluate((el) => {
+        el.style.display = 'none'
+      })
+      expect(await stageHeight()).toBeCloseTo(both, 0)
+      await link.evaluate((el) => {
+        el.style.display = ''
+      })
+      await visitGist(other, reader, published, 1)
+      // About still opens, and focus returns to its button (`ui-091`).
+      await reader.press(about)
+      await expect(other.getByTestId('shared-about')).toBeVisible()
+      await other.keyboard.press('Escape')
+      await expect(about).toBeFocused()
+    } finally {
+      await second.close()
+    }
+
+    // The owner opening their own link has it too.
+    await page.evaluate((next) => {
+      window.location.hash = next
+    }, `#/gist/${published}`)
+    await expect(page.getByTestId('shared-gist-edit')).toBeVisible()
+    await measureHeader(page, 'own-link')
+    await visitGist(page, input, published, 1)
     expect(fake.escaped).toEqual([])
   })
 

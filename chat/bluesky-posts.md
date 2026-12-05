@@ -4379,3 +4379,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** differences and tolerances -> TODO/done/testing-055 comparison record and TODO/FIND-core-107..110; 34 metric / 20 Unified -> comparison script run this session, recorded in TODO/done/testing-055; Sentry release without events -> read-only Sentry queries this session, recorded in TODO/OWNER.md M13; tests -> this session's /test run
 **To Add:** nothing required
+
+## 2026-12-05T16:42:40Z — View on GitHub link in the shared view of a gist link (TODO/ui-171)
+
+**Post:** WarpCad's shared view now has a View on GitHub link beside About when you open a gist link. It opens the gist's README, STL files and revision history in a new tab, and the model stays up. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** gist page holds README, published STL files and revision history -> TODO/done/ui-171 Goal; link beside About, new tab, model stays on screen -> TODO/done/ui-171 Interaction model and src/components/layout/SharedView.vue diff; typecheck exit 0 -> this session's run
+**To Add:** none

@@ -39,7 +39,7 @@
  * @module storage/gistBackend
  */
 
-import { GIST_RAW_HOST, gistReadmeLookups, isGistId, isGistRawUrl } from '../core/gistLink.js'
+import { GIST_RAW_HOST, gistPageUrl, gistReadmeLookups, isGistId, isGistRawUrl } from '../core/gistLink.js'
 import { extraFileNamesOf, isGeneratedReadme } from '../core/gistReadme.js'
 import { LEGACY_PROJECT_EXTENSIONS, PROJECT_EXTENSION, isProjectFileName } from '../core/projectFile.js'
 import { MAX_DECOMPRESSED_BYTES } from '../core/shareLink.js'
@@ -286,7 +286,7 @@ function publishedOf(body, expectedId) {
       if (isFileName(name) && isRecord(file) && isGistRawUrl(file.raw_url)) rawUrls[name] = file.raw_url
     }
   }
-  return { id: body.id, revision, parent: historyAt(body, 1), url: `https://gist.github.com/${body.id}`, rawUrls }
+  return { id: body.id, revision, parent: historyAt(body, 1), url: gistPageUrl(body.id), rawUrls }
 }
 
 /* ------------------------------------------------------------------ public */

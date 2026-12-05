@@ -368,9 +368,18 @@ if the project has a description it opens over the model, **View the model** clo
 at print resolution: the STL files listed at the bottom of a gist's GitHub page are the ones the
 sender chose to publish.
 
+**View on GitHub**, under the name and beside **About**, opens that gist page in a new tab: its
+README, the published files and the history of its changes. The model stays open where you were. A
+long link has no gist behind it, so it has no **View on GitHub**; nor does your copy once you have
+tapped **Make my own copy to edit**.
+
+![The top of the Shared view on a phone, opened from a gist link: the project's name, Fan duct, with About and View on GitHub side by side under it.](./screenshots/shared-gist-header.png)
+
 **Example.** Your daughter texts you a link that starts `https://app.warpcad.com/#/gist/`. Tap it.
-The phone stand appears. Drag to turn it. Tap **Make my own copy to edit** if you want to change it;
-your copy has nothing to do with her gist, and changing it never changes hers.
+The phone stand appears. Drag to turn it. To see what else she published, tap **View on GitHub**
+under the name: the gist opens in a new tab with its README and files. Close that tab and you are
+back at the model. Tap **Make my own copy to edit** if you want to change it; your copy has nothing
+to do with her gist, and changing it never changes hers.
 
 If WarpCad shows **Can't show this shared project**, the line under it says why:
 
