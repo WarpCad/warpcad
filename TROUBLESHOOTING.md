@@ -686,3 +686,24 @@ same code with the old binary: install it with the old `playwright-core`'s `cli.
 2. Ran every docs still on Chromium 153 with the current code: 325 passed, 5 failed (2 version line, 3 gizmo shadow).
 3. Put `Gizmo.vue` back to before `testing-053` for those 3 names on 153: 6 of 6 passed. Restored it.
 4. Pinned the version line in `pinVolatile` and re-recorded the 40.
+
+---
+
+### 2026-12-05 — Playwright 1.65.2: 134 Firefox tests open or import a file and nothing loads
+
+**What happened:** after a dependency update, the full matrix failed 134 Firefox tests, mostly
+`data-body-count` staying `0` after **Open…** or an import. Chromium and WebKit e2e passed.
+
+**Root cause:** under Playwright 1.65.2 (Firefox 159.0), a file input fires `cancel` with no files as soon as the
+chooser opens, and `change` only after `setFiles`. The app treats `cancel` as a dismissed dialog and removes the
+input. A bare page showed the same order. Whether desktop Firefox 159 does it too is not checked (`testing-059`).
+
+**Fix / Prevention:** `@playwright/test` is held at 1.64.1. To tell a package from a browser, put only Playwright back
+and re-run one failing spec. Also seen in the same update: TypeScript 7.0.2 breaks `vue-tsc` 3.3.14
+(`ERR_PACKAGE_PATH_NOT_EXPORTED`, `./lib/tsc`), so TypeScript stays on 6.0.3.
+
+**Steps taken to resolve:**
+
+1. Reproduced with `e2e/save-load-ui.e2e.js` on `firefox-laptop`.
+2. Put only Playwright back to 1.64.1: 35 of 35 passed.
+3. Logged the input's events on a bare page under Firefox 159.
