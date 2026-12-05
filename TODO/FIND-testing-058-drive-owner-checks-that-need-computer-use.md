@@ -32,7 +32,7 @@ terminal run cannot drive them; a Claude desktop session with computer use can (
 | M30 | Desktop Firefox: no grey band beside the blue move arrow |
 | I7, I8, E3, E4, I19 | iOS Simulator: home-screen icon, launch screen, status bar by theme, Help's version line. A Simulator pass is recorded as evidence; an item that names real hardware stays |
 
-Record results as `testing-054` does.
+Record results as `testing-054` does (a passing row becomes `OK` with date and evidence and its item moves to **Answered**; a failure files a finding; an unsettled item stays with a dated line). OWNER.md I14 to I16 were left unsettled there for want of a click in the native window.
 
 ## Effort
 

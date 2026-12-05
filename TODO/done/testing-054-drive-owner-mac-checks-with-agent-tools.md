@@ -6,8 +6,15 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed 2026-12-05 from an owner-queue read at the owner's request
 depends: []
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-05).** Five items left the owner queue: M6, M12, M24 and E6 passed; M9 failed and is filed as
+> `ui-170`. Seven stay with a dated line saying what was seen: M2 (headless `claude -p` does not expand an `@` resource
+> mention), M8 and M23 (`safaridriver` still cannot open a session; M23's geometry passed in Playwright and its text now
+> says view cube), M16 (the DMG step again timed out on Finder, `-1712`), and I14 to I16 (turning access on takes a click
+> in the native window and the macOS firewall is on; only loopback tests ran). Also filed: `ui-169`, the header's History
+> label spilling out of its button at 641 to about 800 px.
 
 ## Problem
 

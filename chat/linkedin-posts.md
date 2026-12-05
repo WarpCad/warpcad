@@ -6372,3 +6372,16 @@ No live product or taste question was answered, so the remaining 143 stay with t
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** 154 questions in OWNER.md section 2 read against closed tasks and source -> TODO/done/testing-056 "Shipped"; 11 closed as overtaken -> TODO/OWNER.md entries dated 2026-12-05; Save label no shift on Chromium, WebKit, Firefox at 1440x900 and 820x1180 -> this session's drive (Q73), recorded in OWNER.md Q73 entry; 8 narrowed -> TODO/done/testing-056 "Shipped"; 143 remain -> TODO/OWNER.md "At a glance"; no live product or taste question answered -> TODO/done/testing-056 "Shipped"; no product code changed -> git diff --stat (no src/ paths); typecheck passed and 11,543 of 11,543 unit tests passed -> this session's run
 **To Add:** none
+
+## 2026-12-05T15:32:53Z — Agent tools settle five owner checks (TODO/testing-054)
+
+**Post:** WarpCad keeps a short list of checks that only its owner could run on real devices. This round gave five of them to agent tools: Claude Code run headless, Playwright across Chromium, Firefox and WebKit, a throttled load of a local production build, and a locale switch to a comma-decimal region.
+
+Four passed. Claude Code listed all three WarpCad prompts, and its start prompt on an empty project file asked what to build without changing the file, in 5 of 5 runs. A marquee selection started from the canvas corner at laptop and tablet sizes. Throttled loads showed no white frame after navigation or on reload. Typing 2,5 into three size fields showed 2.5. The fifth check, whether read-only size boxes look read-only, went to a fresh model reader that judged them probably not editable in dark mode and only weakly so in light, so it became a finding instead of a pass.
+
+Seven checks stay with the owner: Safari would not start a WebDriver session on this Mac, the disk image step still fails at its Finder step, headless Claude Code did not expand the @ attachment, and the native shell's Wi-Fi checks need a click in its window. Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** five owner rows (M6, M9, M12, M24, E6) closed or annotated 2026-12-05 in TODO/OWNER.md -> git diff of TODO/OWNER.md; M6 all three prompts listed, start prompt on an empty file asked what to build and left it unchanged, 5 of 5 claude -p runs -> this session's Claude Code 2.1.322 runs; marquee starts at the canvas corner at 1440x900 and 820x1180 in three engines -> this session's Playwright runs; no white frame on throttled loads of the local production build in Chromium, Firefox, WebKit -> this session's video-frame captures; 2,5 shows 2.5 in Size X, Fillet Radius, Split Offset under de-DE in three engines -> this session's Playwright runs; read-only Size boxes judged probably not editable in dark, weakly so in light by a fresh model reader (medium confidence), filed as TODO/FIND-ui-170 -> git diff of TODO/ROADMAP.md; seven checks still open (M2, M8, M16, M23, I14, I15, I16) -> git diff of TODO/OWNER.md and TODO/VERIFY.md; typecheck clean, 11,543 of 11,543 unit tests -> this session's runs
+**To Add:** none

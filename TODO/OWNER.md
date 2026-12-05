@@ -16,15 +16,15 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
 | [2](#2-questions--answer-from-anywhere) | Questions | 143 (numbers between Q16 and Q172, with gaps; 72 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
-| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 29 | 96 min total | closes rows |
+| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 25 | 84 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 8 | 55 min total | closes rows |
-| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 13 + 8 | ~53 + 28 + 18 min | Gate 1 follow-ups, file types, Live MCP |
+| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 13 + 7 | ~53 + 28 + 16 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 6 | a few minutes, days apart | closes rows |
 | [7](#7-at-the-printer-or-bench) | At the printer or bench | 18 | print time | closes rows |
 | [8](#8-older-device-feel-checks) | Older device feel checks | closed (Q1) | none | — |
 | [9](#9-parked--not-asked) | Parked | 19 | none until reopened | — |
 
-**Next for you:** M7 (2 min, Chrome's local-network prompt wording). M2, M4, M5 and M6 were skipped 2026-11-17.
+**Next for you:** M7 (2 min, Chrome's local-network prompt wording). M2, M4 and M5 were skipped 2026-11-17.
 
 ## How answers work
 
@@ -2216,9 +2216,11 @@ Each takes 1-5 minutes at this Mac or in a desktop browser. Any order.
 
 `ai-028` #2 · 1 min · filed 2026-10-29 · **Skipped 2026-11-17**
 
-**Steps:** 1. Same session. 2. Type `@warpcad:warpcad://guide` and send a message.
+**Steps:** 1. In a terminal run `claude` interactively with the `warpcad` MCP server connected (`npm run mcp:add -- <scratch file>` once). 2. Type `@warpcad:warpcad://guide`, then a question such as "quote the first line of the guide", and send.
 
 **Pass if:** The guide is attached (it shows as an attachment and the model can quote it).
+
+**Seen 2026-12-05 (`testing-054`):** headless mode cannot show this. In 3 `claude -p --model haiku` runs (Claude Code 2.1.322; a plain prompt, and stream-json input sent after the server connected) the `@` mention reached the model as plain text: no attachment in the session transcript, and the model answered NOT ATTACHED. The guide does arrive embedded in the `/mcp__warpcad__start` prompt. Only an interactive session can settle the `@` mention.
 
 **Answer:** validation
 
@@ -2242,16 +2244,6 @@ Each takes 1-5 minutes at this Mac or in a desktop browser. Any order.
 
 **Answer:** validation
 
-#### M6 · Claude Code lists the WarpCad prompts
-
-`ai-029` #1 · 2 min · filed 2026-10-29 · **Skipped 2026-11-17**
-
-**Steps:** 1. In a Claude Code session with the `warpcad` MCP server connected (`npm run mcp:add` once), type `/`. 2. Look for `mcp__warpcad__start`, `build`, `check-print`. 3. Run `/mcp__warpcad__start` on an empty project file.
-
-**Pass if:** All three are listed; `start` says the file is empty, asks what to build, and writes nothing.
-
-**Answer:** validation
-
 #### M7 · Chrome local-network prompt wording
 
 `ai-012` #2 · 2 min · filed 2026-10-14
@@ -2270,15 +2262,7 @@ Each takes 1-5 minutes at this Mac or in a desktop browser. Any order.
 
 **Pass if:** The WebKit note is the right amount of warning (not alarming, not missing).
 
-**Answer:** validation
-
-#### M9 · Read-only Size fields look read-only
-
-`ui-029` #1 · 2 min · filed 2026-09-12
-
-**Steps:** 1. Select any body. 2. Look at the Transform section: the Size x/y/z boxes are read-only, Position is editable.
-
-**Pass if:** You can tell Size is not editable before trying to type in it.
+**Seen 2026-12-05 (`testing-054`):** not driven. `safaridriver` (Safari 27.2) answered ready but `POST /session` failed again with "timed out while connecting to a Safari instance", with your Safari left running. The note is still in `src/components/ai/ConnectClaudeCode.vue`.
 
 **Answer:** validation
 
@@ -2299,16 +2283,6 @@ Each takes 1-5 minutes at this Mac or in a desktop browser. Any order.
 **Steps:** 1. Open the app. 2. File ▾ → Import model… and pick your `6538 RV-8803…` 3MF (the file from the original report). 3. Drop it in the view.
 
 **Pass if:** It appears in the view and in Objects, and My parts is unchanged.
-
-**Answer:** validation
-
-#### M12 · Marquee start under the Operations toolbar
-
-`ui-083` #1 · 3 min · filed 2026-10-24
-
-**Steps:** 1. On the laptop, place two Cubes. 2. Tap **Select** in the nav chrome. 3. Try to start a box-select drag at the very top-left of the canvas, under the toolbar.
-
-**Pass if:** You can start it, or the dead zone is obvious and not annoying. Fail if it feels broken. In Other: would a hint or pan-first fix it?
 
 **Answer:** validation
 
@@ -2349,6 +2323,8 @@ Each takes 1-5 minutes at this Mac or in a desktop browser. Any order.
 **Steps:** 1. Close any Finder dialogs. 2. In Terminal: `cd ~/src/@WarpCad/warpcad-native && npm run mac:build`. 3. If macOS asks whether Terminal may control Finder, click **Allow**.
 
 **Pass if:** A `.dmg` appears under `src-tauri/target/release/bundle/dmg/` with no `-1712` error.
+
+**Seen 2026-12-05 (`testing-054`):** run again from an agent shell: the `.app` (1.30.0) built, then `bundle_dmg.sh` failed with `Finder got an error: AppleEvent timed out. (-1712)` after the AppleScript sat about 2 minutes. An unanswered "control Finder" prompt would look the same; the agent cannot see the screen and granted nothing. If a prompt is still open, this item is where to answer it. `npm run mac:build` also re-stamps six version files in `warpcad-native` (1.25.0 to 1.30.0); the agent restored them.
 
 **Answer:** validation
 
@@ -2418,17 +2394,9 @@ Each takes 1-5 minutes at this Mac or in a desktop browser. Any order.
 
 **Steps:** 1. In desktop Safari drag the window to about 720 px wide. 2. Place two Cubes, select both, press **Combine ▾**. 3. Click outside the pop-out.
 
-**Pass if:** The pop-out opens under the launcher without covering the orientation triad, Union is easy to hit, and the outside click closes it.
+**Pass if:** The pop-out opens under the launcher without covering the view cube, Union is easy to hit, and the outside click closes it.
 
-**Answer:** validation
-
-#### M24 · Safari: no white frame on a slow load
-
-`build-002` #1 · 5 min · filed 2026-10-10
-
-**Steps:** 1. Safari → Develop → Network Conditions (or Web Inspector throttling) on https://app.warpcad.com, a slow profile, hard reload. 2. Watch from navigation until the UI appears. 3. Repeat in Chrome and Firefox DevTools if you like.
-
-**Pass if:** No white frame shows between navigation and the dark UI.
+**Seen 2026-12-05 (`testing-054`):** the text said "orientation triad", which `ui-158` replaced with the view cube; corrected. Real Safari was not driven (same `safaridriver` failure as M8). Playwright WebKit, Chromium and Firefox at 720x900 and 720x600, mouse: the pop-out (168 x 267 px at 83,134) does not overlap the view cube or its Home/Views row (they start at x 396), Union is a 154 x 44 px target on top of its own centre, and a click outside closes it (that click on empty canvas in Select mode also clears the selection). At the same width the header's History label spills out of its button: filed `ui-169`.
 
 **Answer:** validation
 
@@ -2753,6 +2721,8 @@ The agent has already done sizes (Mac build), wry's handling of a killed web vie
 
 **Check:** Mac shell (`npm run mac:dev`) or the iPad: enable access, turn on **Allow devices on this Wi-Fi**. From a second computer on that Wi-Fi: `curl -i http://<address>:5184/mcp -X POST -H 'Content-Type: application/json' -d '{}'` gets 401 without the token.
 
+**Seen 2026-12-05 (`testing-054`):** not driven against a Wi-Fi address. Turning access on takes a click inside the native window (computer use or an Accessibility grant), and the macOS firewall is on, so the agent opened no listener on the LAN. On loopback and with stand-in peers, `cargo test mcp::` in `warpcad-native` ran 58 of 58, and the gate test `a_lan_client_without_the_token_gets_401` passes. `testing-058` (computer use) could drive the real check.
+
 **Answer:** validation
 
 #### I15 · The in-app MCP listener binds one Wi-Fi address, caps requests and does not follow a network change
@@ -2761,6 +2731,8 @@ The agent has already done sizes (Mac build), wry's handling of a killed web vie
 
 **Check:** Same, with `-H "Authorization: Bearer <token>"` and a small valid `initialize` body: the request gets past the gate (not 401, not 413).
 
+**Seen 2026-12-05 (`testing-054`):** not driven against a Wi-Fi address. Turning access on takes a click inside the native window (computer use or an Accessibility grant), and the macOS firewall is on, so the agent opened no listener on the LAN. On loopback and with stand-in peers, `cargo test mcp::` in `warpcad-native` ran 58 of 58, and the gate test `a_lan_client_with_the_token_passes` passes. `testing-058` (computer use) could drive the real check.
+
 **Answer:** validation
 
 #### I16 · The in-app MCP listener binds one Wi-Fi address, caps requests and does not follow a network change
@@ -2768,6 +2740,8 @@ The agent has already done sizes (Mac build), wry's handling of a killed web vie
 `ai-036` #3 · iPad · filed 2026-11-15 · **waits on:** I20 passes
 
 **Check:** Same, with the token and a 2 MiB body (`head -c 2097152 /dev/zero \| tr '\0' a`): the reply is `413`. With `-H 'Transfer-Encoding: chunked'` it is `411`.
+
+**Seen 2026-12-05 (`testing-054`):** not driven against a Wi-Fi address. Turning access on takes a click inside the native window (computer use or an Accessibility grant), and the macOS firewall is on, so the agent opened no listener on the LAN. On loopback and with stand-in peers, `cargo test mcp::` in `warpcad-native` ran 58 of 58, and the host test `a_request_over_the_cap_is_refused_413_before_its_body_is_read` passes (413 over the cap, 411 for chunked). `testing-058` (computer use) could drive the real check.
 
 **Answer:** validation
 
@@ -2924,7 +2898,7 @@ free-form · iPhone · 10 min · added 2026-11-17 by Q1
 
 **Answer:** validation
 
-### 5c. Either device (8 checks, ~18 min)
+### 5c. Either device (7 checks, ~16 min)
 
 Do these on whichever device you are holding at the end of 5a or 5b.
 
@@ -2965,14 +2939,6 @@ Do these on whichever device you are holding at the end of 5a or 5b.
 `render-008` #1 · either · filed 2026-11-14
 
 **Check:** On a real phone or iPad, switch System/Dark/Light in the Help footer with a cube, a cylinder and both selected: the body, amber selection, teal secondary selection and red/green axis lines are distinct and comfortable against the ground in both themes (light-theme axes are now deeper than dark's).
-
-**Answer:** validation
-
-#### E6 · One NumberField for every size field
-
-`ui-115` #2 · either · filed 2026-11-14
-
-**Check:** With the device set to a comma-decimal region, type `2,5` into the same three fields: each shows `2.5`
 
 **Answer:** validation
 
@@ -3263,6 +3229,11 @@ Reopen any of these by telling an agent "unpark Z<n>".
 
 One line per answered item, newest first: `YYYY-MM-DD · <code> · <answer> · <where it was recorded>`.
 
+- 2026-12-05 · M6 · Pass (agent, `testing-054`): all three prompts listed; `/mcp__warpcad__start` on an empty scratch file said it was empty, asked what to build and left the file byte-identical, 5 of 5 `claude -p` runs (4 Haiku, 1 Sonnet) · VERIFY `ai-029` #1 OK
+- 2026-12-05 · M9 · Fail (agent, `testing-054`): a fresh reader of the Transform fields, not told which are read-only, read Size as probably not editable in dark (medium confidence) and only weakly so in light, "in neither obvious at a glance" · VERIFY `ui-029` #1 Issue; filed `FIND-ui-170`
+- 2026-12-05 · M12 · Pass (agent, `testing-054`): a box-select starts at the canvas's top-left corner through a 12 px margin, nothing and two bodies selected, 1440x900 and 820x1180, three engines; the dead zone is the visible toolbar card (712 x 126 px at laptop, 12 % of the canvas) · VERIFY `ui-083` #1 OK
+- 2026-12-05 · M24 · Pass (agent, `testing-054`): throttled loads of the local build, video frames from navigation to UI in Chromium, Firefox and WebKit: no white frame after navigation or on reload · VERIFY `build-002` #1 OK
+- 2026-12-05 · E6 · Pass (agent, `testing-054`): `de-DE` locale, typed `2,5` shows `2.5` in Size X, Fillet Radius and Split Offset, three engines at laptop and phone sizes; all three are text fields, so a device keyboard adds only the comma · VERIFY `ui-115` #2 OK
 - 2026-12-05 · Q165 · Not asked: overtaken, `core-099` closed every remaining row on 2026-12-03, so there was nothing to accept · `done/core-099`; VERIFY `core-094` #1 N/A
 - 2026-12-05 · Q151 · Not asked: overtaken, `core-091`, the task it asked to move up, shipped 2026-11-29 · `done/core-091`; see Q159
 - 2026-12-05 · Q111 · Not asked: overtaken, `ui-158` (your request of 2026-11-22) replaced the triad and its phone picker with the view cube · `done/ui-158`; Q120 asks the live form

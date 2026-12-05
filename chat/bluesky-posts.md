@@ -4359,3 +4359,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** 154 questions in OWNER.md section 2 read against closed tasks and source -> TODO/done/testing-056 "Shipped"; 11 closed as overtaken (Q35, Q73, Q78, Q82, Q89, Q96, Q97, Q98, Q111, Q151, Q165) -> TODO/OWNER.md entries dated 2026-12-05; 8 narrowed (Q47, Q49, Q50, Q77, Q119, Q140, Q144, Q159) -> TODO/done/testing-056 "Shipped"; 143 remain -> TODO/OWNER.md "At a glance"; no live product or taste question answered -> TODO/done/testing-056 "Shipped"; no product code changed -> git diff --stat (no src/ paths); typecheck passed and 11,543 of 11,543 unit tests passed -> this session's run
 **To Add:** none
+
+## 2026-12-05T15:32:53Z — Agent tools settle five owner checks (TODO/testing-054)
+
+**Post:** Agent tools settled 5 of WarpCad's owner checks: 4 passed (Claude Code's prompt list, marquee start, no white frame on a throttled load, comma decimals). The read-only size boxes read weakly as read-only, so that one is now a finding. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** five owner rows (M6, M9, M12, M24, E6) closed or annotated 2026-12-05 in TODO/OWNER.md -> git diff of TODO/OWNER.md; M6 all three prompts listed, /mcp__warpcad__start on an empty file asked what to build and left it unchanged, 5 of 5 claude -p runs -> this session's Claude Code 2.1.322 runs; marquee starts at the canvas corner at 1440x900 and 820x1180 in three engines -> this session's Playwright runs; no white frame on throttled loads of the local production build in Chromium, Firefox, WebKit -> this session's video-frame captures; 2,5 shows 2.5 in Size X, Fillet Radius, Split Offset under de-DE in three engines -> this session's Playwright runs; read-only Size boxes read as probably not editable in dark, weakly so in light -> this session's fresh model reader (medium confidence), filed as TODO/FIND-ui-170 -> git diff of TODO/ROADMAP.md; typecheck clean, 11,543 of 11,543 unit tests -> this session's runs
+**To Add:** none
