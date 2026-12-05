@@ -6375,7 +6375,7 @@ No live product or taste question was answered, so the remaining 143 stay with t
 
 ## 2026-12-05T15:32:53Z — Agent tools settle five owner checks (TODO/testing-054)
 
-**Post:** WarpCad keeps a short list of checks that only its owner could run on real devices. This round gave five of them to agent tools: Claude Code run headless, Playwright across Chromium, Firefox and WebKit, a throttled load of a local production build, and a locale switch to a comma-decimal region.
+**Post:** WarpCad keeps a short list of checks that only its owner could run on real devices. This round drove twelve of them with agent tools, including Claude Code run headless, Playwright across Chromium, Firefox and WebKit, a throttled load of a local production build, and a locale switch to a comma-decimal region, and settled five.
 
 Four passed. Claude Code listed all three WarpCad prompts, and its start prompt on an empty project file asked what to build without changing the file, in 5 of 5 runs. A marquee selection started from the canvas corner at laptop and tablet sizes. Throttled loads showed no white frame after navigation or on reload. Typing 2,5 into three size fields showed 2.5. The fifth check, whether read-only size boxes look read-only, went to a fresh model reader that judged them probably not editable in dark mode and only weakly so in light, so it became a finding instead of a pass.
 
