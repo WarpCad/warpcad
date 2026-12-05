@@ -26,7 +26,7 @@ Some `TODO/OWNER.md` items ask the owner to look up a fact that an agent can rea
 | K1 | GitHub's published Git LFS billing page; correct `docs/decisions/hosting.md` if the figures differ |
 | M20, M21 | Compare the Pi board and camera recipes with Raspberry Pi's published mechanical drawings, dimension by dimension, with tolerances stated |
 | X6 (dimensions only) | Compare the phone stand-in's plateau with Apple's published dimensional drawing. The test fit stays with the owner |
-| Q82, Q83, Q85, Q86 | Check each Pi accessory question against the V1 source and the part's drawing; attach the facts, and close it only where they leave nothing to decide |
+| Q83, Q85, Q86 (Q82 closed by `testing-056`) | Check each Pi accessory question against the V1 source and the part's drawing; attach the facts, and close it only where they leave nothing to decide |
 | Q150 | Check the thread pitch tables against the ISO and ASME values from a primary or two independent sources; fix or file any mismatch. The clearance and form choices stay open |
 
 If the Sentry connector is not available to the run, leave M13 and say so. Put no personal or project data in a web

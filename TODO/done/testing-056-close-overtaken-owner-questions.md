@@ -6,8 +6,17 @@ priority: high
 model: sonnet
 milestone: none — Findings table, filed 2026-12-05 from an owner-queue read at the owner's request
 depends: []
-status: open
+status: done
 ---
+
+> **Shipped 2026-12-05.** All 154 questions in §2 were read against the closed tasks and the source, and a subset
+> was driven on a production build with a scratch Playwright script. Eleven moved to **Answered** as overtaken: Q35,
+> Q73, Q78, Q82, Q89, Q96, Q97, Q98, Q111, Q151 and Q165. Q47, Q49, Q50, Q77, Q119, Q140, Q144 and Q159 were rewritten
+> to what is still open. Background or question text was corrected or re-dated on Q22, Q25, Q38, Q48, Q66, Q68, Q71,
+> Q74, Q75, Q91, Q109, Q112, Q120, Q129, Q131, Q132, Q161, Q169, Q171 and Q172. 143 questions remain; no live product
+> or taste question was answered. Not every remaining question was re-driven: those not named above stand on a source
+> or closed-task read, or have no later work that touches them. No failure was found, so no finding was filed. The
+> measurement and published-source questions stay with `testing-057` and `testing-055`.
 
 ## Problem
 

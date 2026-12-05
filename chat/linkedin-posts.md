@@ -6358,3 +6358,17 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** 40 failed, 290 passed -> this session's docs:screenshots run on 430fec44; 38 over the limit from the browser alone -> run0 vs ab153 pixel counts above (69 px of arrows on the 3 shared stills), 35 passing on 153, TODO/done/testing-053; Playwright 1.63.0 to 1.64.1 -> package-lock.json at 2cb79c97 and HEAD, commit 2934287a; Chromium 153.0.8010.12 vs 156.0.8078.4 -> browsers.json of the playwright-core 1.63.0 package (tarball integrity matched the lockfile at 2cb79c97) and node_modules/playwright-core/browsers.json; 325 passed 5 failed on 153 with current code -> this session's A/B docs run; auto-width select 42 vs 38 CSS px and arrow 4 device px further right at scale 2 -> this session's bare-page probe on both builds; 6 of 6 passed on 153 with Gizmo.vue from 430fec44~1 -> this session's run; release number 1.27.0 in the old picture, 1.30.0 now -> expected and actual pictures this session; all 40 pairs compared, no regression seen -> this session's comparison sheets; docs:screenshots twice 330 passed 690 skipped, unit 11543/11543, pair firefox-phone + chromium-tablet 1460 passed 275 skipped -> this session's verification runs; 50 px limit unchanged -> diff
 **To Add:** an old and new crop of a select arrow
+
+
+## 2026-12-05T14:37:18Z — Owner question list: 11 closed as overtaken (TODO/testing-056)
+
+**Post:** WarpCad's owner question list had 154 questions, and some were settled by later work without anyone updating the list.
+
+This pass read each question against the closed tasks and the source, and drove a subset on a production build. Eleven were closed as overtaken. One example: the Save status label no longer shifts the header buttons between "Saving..." and "Saved" on Chromium, WebKit and Firefox at two viewport sizes. Eight questions were rewritten to the part still open.
+
+No live product or taste question was answered, so the remaining 143 stay with the owner. No product code changed in this pass. Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 154 questions in OWNER.md section 2 read against closed tasks and source -> TODO/done/testing-056 "Shipped"; 11 closed as overtaken -> TODO/OWNER.md entries dated 2026-12-05; Save label no shift on Chromium, WebKit, Firefox at 1440x900 and 820x1180 -> this session's drive (Q73), recorded in OWNER.md Q73 entry; 8 narrowed -> TODO/done/testing-056 "Shipped"; 143 remain -> TODO/OWNER.md "At a glance"; no live product or taste question answered -> TODO/done/testing-056 "Shipped"; no product code changed -> git diff --stat (no src/ paths); typecheck passed and 11,543 of 11,543 unit tests passed -> this session's run
+**To Add:** none

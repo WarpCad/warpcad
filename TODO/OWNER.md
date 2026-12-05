@@ -15,10 +15,10 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 151 now (Q16-Q172; Q94-Q172 sit above the groups), in 7 groups | ~1 min each | the follow-up work each answer files |
-| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 24 | 77 min total | closes rows |
-| [4](#4-accounts-and-settings) | Accounts and settings | 7 | 48 min total | closes rows |
-| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 12 + 8 | ~53 + 28 + 18 min | Gate 1 follow-ups, file types, Live MCP |
+| [2](#2-questions--answer-from-anywhere) | Questions | 143 (numbers between Q16 and Q172, with gaps; 72 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 29 | 96 min total | closes rows |
+| [4](#4-accounts-and-settings) | Accounts and settings | 8 | 55 min total | closes rows |
+| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 13 + 8 | ~53 + 28 + 18 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 6 | a few minutes, days apart | closes rows |
 | [7](#7-at-the-printer-or-bench) | At the printer or bench | 18 | print time | closes rows |
 | [8](#8-older-device-feel-checks) | Older device feel checks | closed (Q1) | none | — |
@@ -84,13 +84,15 @@ All five answered 2026-11-17 (see **Answered**). New ones go here.
 
 The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in 7 groups (`### Q-group:`), each with the recommendation first. Each group offers **Accept all recommendations**.
 
+On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
+
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 #### Q172 · Load times are sent with no consent banner (perf-007). Keep it?
 
 **Question:** The hosted app now sends load timings to Sentry with no consent banner, as page views are sent. Assumed yes; keep it?
 
-**Background:** No project data, address or visitor ID is sent. Do Not Track and Global Privacy Control stop it, and `docs/privacy.md` lists every field. Nothing is sent until a deploy with a Sentry address.
+**Background:** No project data, address or visitor ID is sent. Do Not Track and Global Privacy Control stop it, and `docs/privacy.md` lists every field. It is deployed: loads from v1.29.0 and v1.30.0 have arrived (W7 and W8, 2026-12-03; corrected 2026-12-05).
 
 **Options:**
 - **Keep it (Recommended): same rule as page views.**
@@ -106,7 +108,7 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **Question:** The docs stills check used to allow 1% of the pixels to change, which let about 260 pictures go stale. It now allows 50 pixels, each counted from a smaller colour change. Assumed yes; keep it?
 
-**Background:** Two runs in a row passed on this Mac. Any visible UI change now fails the check until the picture is re-recorded. A macOS or Chromium update that changes how text is drawn would likely fail many stills at once.
+**Background:** Two runs in a row passed on this Mac. Any visible UI change now fails the check until the picture is re-recorded. A macOS or Chromium update that changes how text is drawn would likely fail many stills at once. It happened on 2026-12-05: Playwright's move from Chromium 153 to 156 changed how a `<select>` is drawn, 40 tests failed, and `docs-044` re-recorded the stills after looking at each, keeping the 50-pixel limit.
 
 **Options:**
 - **Keep it (Recommended): a new button fails the check, and the picture gets re-recorded with the change.**
@@ -138,7 +140,7 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **Question:** The timing test that failed most pair runs counted every main-thread pause in the first 1.5 s as the click's. Under load, WebKit pauses 70 to 170 ms about a second in, while it runs none of the app's code, and only when the background worker is busy. The click now ends 250 ms after its job is handed to the worker, and its limit is a flat 50 ms. Assumed yes; keep it?
 
-**Background:** Ten pair runs read 9 to 10 ms and passed. The old slow click, put back for one run, read 242 to 312 ms and failed on all three engines. On your own machine, idle, no pause of that size shows. The landing reading on Chromium still fails under load and is filed as `testing-050`.
+**Background:** Ten pair runs read 9 to 10 ms and passed. The old slow click, put back for one run, read 242 to 312 ms and failed on all three engines. On your own machine, idle, no pause of that size shows. The landing reading, which also failed under load, was fixed by `testing-050` on 2026-12-04 (Q108; corrected 2026-12-05).
 
 **Options:**
 - **Keep it (Recommended): the test measures the click, and the limit is stricter under load than before.**
@@ -165,22 +167,6 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 **If deferred:** it stays as assumed.
 
 **Answer:** question
-
-#### Q165 · Keep core-094 closed with some coarse-weld gear cuts still open (core-099)?
-
-**Question:** `core-094` fixed the planetary gear rows, but four other turned gear cuts and one planetary count still read open edges when a reader welds corners within 1 to 10 µm. Keep it closed with the rest as a low-priority task?
-
-**Background:** All seven exports slice in CuraEngine 5.13.0 with no mesh warning. Closing the rest means redesigning the repair's collapse rules (size L); two simpler attempts made things worse.
-
-**Options:**
-- **Keep it, `core-099` stays queued at low priority (Recommended).**
-- **Park `core-099`** until someone sees a warning or a bad print.
-- **Explain more**
-- **Defer:** `core-099` stays queued.
-
-**If deferred:** `core-099` stays queued.
-
-**Answer:** moot (2026-12-03): `core-099` closed every remaining row, so there is nothing to accept.
 
 #### Q164 · Keep how the shared view's Export STL sheet names and remembers things (ui-166)?
 
@@ -234,7 +220,7 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **Question:** Assumed these, because the plan's fixed numbers conflict for a bolted hinge (an M5 counterbore with the head, a split washer and a plain washer is 7.2 mm deep, more than a 5 mm lug): a bolted hinge's knuckle Ø and lug thickness are worked out from the bolt and its washers (M5 clevis: 15 mm knuckles, 9.5 mm lugs, an M5 × 20 bolt). A butt hinge's bolt head and nut stand proud by default. Radial clearance 0.4 mm, knuckle gap 0.4 mm (butt) and 0.3 mm (clevis). The captive pin is the print-in-place default, with a teardrop bore. The split washer is the default spring washer and goes under the head, with a nut trap. Bolts are metric only, the fit is close or loose, and the keep-outs are hidden parts. Keep all of that?
 
-**Background:** Every combination of op, pin, pin style and nut style builds closed, and the two halves never touch across the range of motion. The PiPiece flow (a box unioned with the clevis, then less `keepOutB`) is closed too. Nothing has been printed yet: a hinge can't be placed from the app until `ui-165` adds the Library rows. The full list is in `TODO/done/core-095-hinges-print-in-place-and-bolted.md`'s retirement note.
+**Background:** Every combination of op, pin, pin style and nut style builds closed, and the two halves never touch across the range of motion. The PiPiece flow (a box unioned with the clevis, then less `keepOutB`) is closed too. Nothing has been printed yet (item X18); `ui-165` has since added the Library rows, so a hinge can be placed from the app (corrected 2026-12-05). The full list is in `TODO/done/core-095-hinges-print-in-place-and-bolted.md`'s retirement note.
 
 **Options:**
 - **Keep (Recommended): the derived sizes and the defaults as listed.**
@@ -258,19 +244,19 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 - **Explain more**
 - **Defer:** it stays as assumed.
 
-#### Q159 · Close the thread-cut export fix with slicer warnings left on some small threads (core-091)?
+#### Q159 · Should the docs say that a few small thread cuts can still draw a slicer warning (core-091)?
 
-**Question:** A block minus a thread now exports with no open edges. CuraEngine still logs "overlapping faces" on 16 of 83 test cuts, mostly M4 and M6, as it did before. Assumed that closes this task, with the docs' open-edge workaround removed and the warnings filed as `core-096`. Keep that?
+**Question:** `docs/threads.md` says nothing about slicer warnings on thread cuts. Leave it that way?
 
-**Background:** All 83 sliced, and none logs "disconnected faces" (before the fix, 28 had one warning or the other). One setting, the M4 square-profile rod, also keeps one edge shared by four triangles in the STL. Whether Cura's window shows the warning has not been checked.
+**Background:** Narrowed 2026-12-05: `core-091` stays closed and its follow-ups ran, `core-096` (2026-12-02) and `core-100` (2026-12-03). CuraEngine 5.13.0 now logs "overlapping faces" on 1 of 83 test cuts, down from 16; M1 and the M3 to M5 fine pitches can still fold on their own corners (`TODO/done/core-100-small-threads-fold-at-a-slicers-weld.md`). What Cura's window shows is item M29.
 
 **Options:**
-- **Keep (Recommended): the open edges are fixed, and `core-096` carries the rest.**
-- **Add a docs note that small thread cuts can still draw a slicer warning.**
+- **Leave the docs as they are (Recommended): the warning is now rare, and the open edges are fixed.**
+- **Add a docs note that some small thread cuts can still draw a slicer warning.**
 - **Explain more**
 - **Defer:** it stays as assumed.
 
-**If deferred:** it stays as assumed.
+**If deferred:** the docs stay as they are.
 
 **Answer:** question
 
@@ -386,22 +372,6 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **Answer:** question
 
-#### Q151 · Should the thread export fix run next (core-091)?
-
-**Question:** Threads are now in the Library (`ui-080`, run by id on 2026-11-28 before its dependency). A block minus a thread cutter can still export with open edges, and WarpCad does not warn. Assumed `docs/threads.md` saying so, with a workaround, is enough until `core-091` takes its turn in the queue. Move `core-091` to the front?
-
-**Background:** An M8 cutter at the default 0.15 mm clearance through a 20 × 20 × 10 mm block exports 3 open edges; at 0.2 mm it exports 0. A lone rod, nut or cutter is closed. Nothing is pushed, so no user has this build yet.
-
-**Options:**
-- **Run core-091 next (Recommended): the fault is now reachable, so fix it before the next release.**
-- **Leave it in its place in the queue: the docs note covers it.**
-- **Explain more**
-- **Defer:** it stays queued.
-
-**If deferred:** it stays queued as Next up row 89.
-
-**Answer:** question
-
 #### Q150 · Are the thread defaults right (core-074)?
 
 **Question:** `core-074` had to choose: clearance 0.15 mm between rod and hole (measured square to the flank, applied to the hole and nut only), no end chamfer unless asked, its own proportions for the square and buttress forms, and pitches checked against Wikipedia, not the ISO or ASME standards. Assumed these are acceptable until a print says otherwise.
@@ -498,11 +468,11 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **Answer:** question
 
-#### Q144 · Should gears get a Backlash field (ui-057)?
+#### Q144 · Should every gear get a Backlash field in the Inspector (ui-057)?
 
-**Question:** A gear pair places with zero backlash (no play between the teeth) and the Inspector has no field to add any, unless an agent set one. Printed gears usually need some play to turn. Add a Backlash field to every gear?
+**Question:** A gear dropped from the Library, a pair included, has zero backlash (no play between the teeth), and the Inspector offers no field to add any unless an agent set one. Printed gears usually need some play to turn. Add a Backlash field to every gear?
 
-**Background:** The recipes already accept `backlashMm`; only the Library defaults and the Inspector leave it out. `ui-057` did not list it among the fields. Printing the pair in X15 shows whether zero play binds. Since `core-088` a set exports as separate pieces, but at zero play the teeth touch, and a slicer may join two small gears (module 1 or less) at a point.
+**Background:** Narrowed 2026-12-05: **Mesh** (`ui-058`) now has a **Backlash (mm)** box that moves two separately placed gears' shafts apart (`docs/gears.md`, meshing two gears), and the Assistant and MCP clients can set `backlashMm` (`ai-054`). The Inspector still shows the field only on a record that already carries it (`CARRIED`, `src/core/gear/catalogue.js`). Printing the pair in X15 shows whether zero play binds. Since `core-088` a set exports as separate pieces, but at zero play the teeth touch, and a slicer may join two small gears (module 1 or less) at a point.
 
 **Options:**
 - **Add a Backlash field, default 0 (Recommended): one small task; nothing placed today changes.**
@@ -562,15 +532,15 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **Answer:** question
 
-#### Q140 · Should the rest of the gear work come off the deferred list (ui-057)?
+#### Q140 · Should the two remaining parked gear rows stay parked (docs-021, testing-002)?
 
-**Question:** You asked for ui-057, so gears are now in the Library; you later asked for planetary sets (core-049), which are built. Assumed everything else gear-related stays parked: the Mesh operation (ui-058), gear docs pictures and porting guide (docs-021), the gear train scenario (testing-002), the herringbone groove (core-062) and bevel hubs (core-087). (core-062, core-087 and ui-058 have since been run by id and are built.) Keep the rest parked?
+**Question:** The gear docs pictures and porting guide (`docs-021`) and the gear train scenario (`testing-002`) are the gear work still deferred. Keep them parked?
 
-**Background:** Screws, threads and gears were deferred on 2026-11-07. `ui-058`, `testing-002` and `docs-021` were waiting on `ui-057`.
+**Background:** Narrowed 2026-12-05: `ui-058`, `core-062`, `core-087` and `core-049`, which the earlier wording also covered, are built and closed (`TODO/done/`). Screws, threads and gears were deferred on 2026-11-07; the two remaining files are `TODO/DEFER-docs-021-…` and `TODO/DEFER-testing-002-…`.
 
 **Options:**
 - **Keep them parked (Recommended): run one by id when you want it.**
-- **Un-park the gear rows: the runner picks them up after its queue.**
+- **Un-park them: the runner picks them up after its queue.**
 - **Explain more**
 - **Defer:** they stay parked.
 
@@ -674,7 +644,7 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **Question:** `cargo deny check advisories` fails on RUSTSEC-2026-0543 ("chrono is unmaintained", no safe upgrade exists). Add it to `[advisories] ignore` in `warpcad-native/src-tauri/deny.toml` with a reason, so `npm run check` and the pre-push hook go green again?
 
-**Background:** Found 2026-11-23 by `testing-037`. The advisory database moved since the last green run. Two real vulnerabilities in the same run (`cookie` RUSTSEC-2026-0594, `url` RUSTSEC-2026-0592) were fixed by `cargo update -p cookie -p url` (committed). `chrono` is the only one left: it is a "no maintainer" notice, not a vulnerability, and it comes only through `rmcp` (the in-app MCP server), so WarpCad cannot drop it without replacing `rmcp`. Ignoring an advisory is a security-gate decision, so the agent did not make it.
+**Background:** Found 2026-11-23 by `testing-037`. The advisory database moved since the last green run. Two real vulnerabilities in the same run (`cookie` RUSTSEC-2026-0594, `url` RUSTSEC-2026-0592) were fixed by `cargo update -p cookie -p url` (committed). `chrono` is the only one left: it is a "no maintainer" notice, not a vulnerability, and it comes only through `rmcp` (the in-app MCP server), so WarpCad cannot drop it without replacing `rmcp`. Ignoring an advisory is a security-gate decision, so the agent did not make it. Re-checked 2026-12-05: `cargo deny --offline check advisories` still fails on RUSTSEC-2026-0543, and `deny.toml` ignores no advisory.
 
 **Options:**
 - **Ignore it with a dated reason and revisit when `rmcp` drops chrono (Recommended):** the gate keeps catching real vulnerabilities.
@@ -688,7 +658,7 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **Question:** `ui-163` added a **⌄** fold button to the open navigation pad (and moved the pad's zoom column 6 px lower to keep it clear of Select). Every docs GIF is a 960x600 whole-window recording, so the pad is in frame in most of the 35 movie specs, and they still show the old pad without the button. I refreshed the 12 stills that frame the pad (plus the new `nav-chrome-folded-tablet` pair) and left every GIF. Re-record them?
 
-**Background:** The button is about 38 px in a 960 px frame, a small mismatch beside the new stills, the same trade as Q129. `docs:gifs` must not be used: it rewrites every tracked GIF. The scoped recipe is in memory `docs:gifs rewrites every GIF`. This can be folded into the same follow-up task as Q129 so the 31 sets are re-recorded once.
+**Background:** The button is about 38 px in a 960 px frame, a small mismatch beside the new stills, the same trade as Q129. `docs:gifs` must not be used: it rewrites every tracked GIF. The scoped recipe is in memory `docs:gifs rewrites every GIF`. This can be folded into the same follow-up task as Q129 so the 31 sets are re-recorded once. Update 2026-12-05: still not done. Only 6 of the 162 tracked GIFs have been written since `ui-163`.
 
 **Options:**
 - **Re-record them in the same follow-up docs task as Q129 (Recommended):** one pass for both the labelled cube and the fold button.
@@ -712,7 +682,7 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **Question:** `ui-162` put names and axis colours on the view cube. Every docs GIF is a 960x600 whole-window recording, so the cube is in frame in all 35 movie specs. I re-recorded the three sets that show or exercise the cube (viewport-navigation incl. `orientation-gizmo-snap`, mobile, print-prep), one spec at a time through a scoped moviesDir. The other 31 specs still show the old plain grey cube, and the automatic permission check refused my attempt to re-record them in one batch, so I left them. Re-record them?
 
-**Background:** The cube is about 55 px in a 960 px frame, so the old cube is a small, harmless mismatch beside the new stills. Each spec takes about 20 to 60 seconds to record and encode. `docs:gifs` must not be used: it rewrites every tracked GIF. The scoped script is the recipe in memory `docs:gifs rewrites every GIF` (record with `--grep @movie` on the six docs projects, copy that spec's fresh `.webm`/`.json` into a scratch folder, call `convertMovies({ moviesDir, outDir: 'docs/media', root })`).
+**Background:** The cube is about 55 px in a 960 px frame, so the old cube is a small, harmless mismatch beside the new stills. Each spec takes about 20 to 60 seconds to record and encode. `docs:gifs` must not be used: it rewrites every tracked GIF. The scoped script is the recipe in memory `docs:gifs rewrites every GIF` (record with `--grep @movie` on the six docs projects, copy that spec's fresh `.webm`/`.json` into a scratch folder, call `convertMovies({ moviesDir, outDir: 'docs/media', root })`). Update 2026-12-05: still not done. 136 of the 162 tracked GIFs have not been written since before `ui-162`; later tasks recorded only their own sets (hinges, threads, box select), and `docs-044` re-recorded stills only.
 
 **Options:**
 - **Re-record them in a follow-up docs task (Recommended):** file a docs task that runs the scoped recipe spec by spec and commits the GIFs in batches.
@@ -836,7 +806,7 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **Question:** On a phone the cube is 55 px a side beside the Operations toolbar. The rewritten `e2e/orientation-tap.e2e.js` measured the scattered-tap wrong-face rate at 12.0 % on chromium-phone and 12.7 % on webkit-phone, so its phone bound is 20 %, not the task's 3 %, which is geometrically out of reach at that size. Keep it?
 
-**Background:** `ui-148` instead opened the Views grid on a touch tap of the phone cube, which never misfires but costs a second tap. Tablet (96 px side) is predicted at 0.9 % and measured separately.
+**Background:** `ui-148` instead opened the Views grid on a touch tap of the phone cube, which never misfires but costs a second tap. On a touch tablet the cube is now 64 px a side (`ui-161`), measured at 9.3 to 11.3 % (Q126; corrected 2026-12-05).
 
 **Options:**
 - **Keep direct taps (Recommended):** nothing changes.
@@ -848,14 +818,14 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **Answer:** question
 
-#### Q119 · Keep the view cube at 55 px a side in a 96 px box on a phone and laptop, and 96 px a side in a 168 px box on a coarse pointer 600 px and wider?
+#### Q119 · Keep the view cube at 55 px a side in a 96 px box on a phone and laptop?
 
-**Question:** These are the sizes `ui-158` settled on. The gizmo block stays inside the 184 px (full) and 150 px (compact) reserves the Operations toolbar leaves it. Keep them?
+**Question:** The phone and laptop view cube is 55 px a side in a 96 px box. The gizmo block stays inside the 184 px (full) and 150 px (compact) reserves the Operations toolbar leaves it. Keep that size?
 
-**Background:** 96 px is WarpCad1's cube. The touch size gives a corner-on face a short diagonal above 44 px.
+**Background:** Narrowed 2026-12-05: this also asked about a 96 px cube on a touch tablet. You asked for a smaller one on 2026-11-23, and `ui-161` made it 64 px a side in a 111 px box (`src/components/viewport/OrientationGizmo.vue`); Q126 and Q127 ask what follows from that. 96 px was WarpCad1's cube.
 
 **Options:**
-- **Keep the sizes (Recommended):** nothing changes.
+- **Keep the size (Recommended):** nothing changes.
 - **Make the phone cube bigger:** it would crowd the Operations toolbar at 390 px; an M task.
 - **Explain more**
 - **Defer**
@@ -958,9 +928,9 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 #### Q112 · May the navigation chrome's mode buttons be 44 px tall with 12 px gaps, and the phone's Operations toolbar one column wider?
 
-**Question:** `ui-149` makes Orbit, Pan, Select and the gear a real 44 px tall with 12 px between them, so a fingertip scattered around one fires a different control on 0.5 to 1.5 % of taps (it was 1.5 to 7 %; the aim is 2 %). The chrome is 14 px taller and about 20 px wider at 390 px (178 by 211, was 164 by 189 to 196). To keep the Operations toolbar clear of it (`ui-043`), the toolbar at phone width now reserves 150 px for the 106 px gizmo instead of 184 px, so it is 216 px wide with five buttons to a row and three rows instead of four. The `ui-084` pad limits moved from 166 by 196 to 179 by 212. Keep that?
+**Question:** `ui-149` makes Orbit, Pan, Select and the gear a real 44 px tall with 12 px between them, so a fingertip scattered around one fires a different control on 0.5 to 1.5 % of taps (it was 1.5 to 7 %; the aim is 2 %). The chrome is 14 px taller and about 20 px wider at 390 px (178 by 211, was 164 by 189 to 196). To keep the Operations toolbar clear of it (`ui-043`), the toolbar at phone width now reserves 150 px for the gizmo instead of 184 px, so it is 216 px wide with five buttons to a row and three rows instead of four. The `ui-084` pad limits moved from 166 by 196 to 179 by 212. Keep that?
 
-**Background:** Assumed yes. The finding authorised moving the `ui-084` limits and asked for the height to be found elsewhere; the toolbar's extra width still ends about 50 px short of the gizmo. A 6 px gap left the middle buttons at 3.75 to 4.75 % wrong, so 12 px was needed.
+**Background:** Assumed yes. The finding authorised moving the `ui-084` limits and asked for the height to be found elsewhere; the toolbar's extra width still ends about 50 px short of the gizmo. A 6 px gap left the middle buttons at 3.75 to 4.75 % wrong, so 12 px was needed. Re-measured 2026-12-05 (390x844 WebKit): Orbit, Pan and Select are 40x44 px and the gear 44x44; the Operations toolbar is 216 px wide, five buttons to a row in three rows. The gizmo beside it is now the 96 px box of the view cube (`ui-158`), not the 106 px triad this first described.
 
 **Options:**
 1. **Keep the 44 px row and the wider toolbar (Recommended)**: meets the 2 % aim with every budget green.
@@ -969,22 +939,6 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 4. **Defer**
 
 **If deferred:** the 44 px row stands.
-
-**Answer:** question
-
-#### Q111 · On a phone, should a tap on the orientation triad open a big view picker?
-
-**Question:** `ui-148` fixes the phone's orientation caps, which were 23 px apart so a fingertip fired a neighbouring cap on 31 % of scattered taps. Of the three designs the finding offered (a collapsed dial that opens to a large picker, a two-row layout in the dial's footprint, or moving the toolbar so a 190 px dial fits) it took the first: on a phone a touch tap on the 96 px triad opens a 3 by 2 picker of six 68 by 64 px buttons (Top, Front, Right, Bottom, Back, Left) plus Home and Close. A mouse or keyboard click on the triad's own caps still snaps directly. Wrong-cap taps fell from 31 % to under 3 %. The cost is one extra tap to change view by touch on a phone.
-
-**Background:** Assumed yes. A two-row layout in the 112 px footprint cannot get cells wider than 32 px, which is still about 20 % wrong; the 190 px dial only fits by shrinking the Operations toolbar and breaking the toolbar and chrome budget (`ui-043`) and the over-20 px gap (`ui-045`). The picker leaves the tablet's 190 px dial, the toolbar and the chrome untouched.
-
-**Options:**
-1. **Keep the picker (Recommended)**: six big targets, no layout change elsewhere on the phone.
-2. **Go back to the compact caps and accept about 31 % wrong taps**: one tap fewer, many mis-taps.
-3. **Explain more**
-4. **Defer**
-
-**If deferred:** the picker stands.
 
 **Answer:** question
 
@@ -1008,7 +962,7 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **Question:** `core-085` asked that a whole-model Subtract of two copies of the `5036 RGB Matrix 2.5mm` 3MF never block the main thread for more than 16 ms at the click or 50 ms when the result lands. After the fix, in Chromium with the Mac's GPU, the click reads 14 ms (worst 17) and the landing 47 ms (worst 48), with no Long Tasks at either moment. In headless Chromium, which draws with a software rasteriser, the landing still reads about 110 ms. Most of that is the rasteriser drawing the 220,000-triangle result: a bare WebGL test of the same size takes 79 to 113 ms per frame there. Count the GPU numbers as meeting the target, and file the headless draw cost as its own finding?
 
-**Background:** Assumed yes. Before the fix the same pair read 208 ms at the click and 119 ms at landing on the GPU, and 210 and 244 ms headless. The app's own work at landing is now about 30 ms (fold, mesh build, normals). Getting the headless number under 50 ms would mean drawing fewer vertices, for example an indexed mesh with flat shading in the material. That is a rendering change with a visual risk, so it is out of this task's scope.
+**Background:** Assumed yes. Before the fix the same pair read 208 ms at the click and 119 ms at landing on the GPU, and 210 and 244 ms headless. The app's own work at landing is now about 30 ms (fold, mesh build, normals). Getting the headless number under 50 ms would mean drawing fewer vertices, for example an indexed mesh with flat shading in the material. That is a rendering change with a visual risk, so it is out of this task's scope. Update 2026-12-05: `core-085` was closed on 2026-11-19. `testing-050` (2026-12-04) then traced the headless frame cost to the software GPU's pixel read-back, with about no main-thread CPU, and took drawing out of the test's landing window (Q108). No separate headless-draw finding was ever filed.
 
 **Options:**
 1. **Count the GPU numbers, file the headless draw separately (Recommended)**: the TODO itself calls software-rasteriser numbers pessimistic.
@@ -1165,45 +1119,6 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **If deferred:** nothing changes.
 
-#### Q98 · Keep `ui-129` split, with the broken History row's layout filed as `ui-146`?
-
-**Question:** `ui-129` had four message fixes and the broken step's layout; I did the messages and filed the layout as `ui-146`. Keep that?
-
-**Background:** Done: the fillet radius, size-field and broken-step messages read as plain sentences at the display boundary (popovers, toolbar, Inspector, History row and strip), replica ids in the Assistant's activity rows read `Cuboid 1`, and the image notice says *billed to your own API key*. Left: one name and one amber treatment for the broken step, and the repair button on the row instead of below a 130 px panel; that is phone-width layout work with its own checks.
-
-**Options:**
-- **Keep the split (Recommended):** `ui-146` is queued and ready.
-- **Fold `ui-146` back into one task:** merge the layout into a single longer run.
-- **Drop the layout work:** the plain message already says what to do.
-
-**If deferred:** the split stays and `ui-146` waits in Next up.
-
-#### Q97 · Keep `docs-036` split, with the five movie re-records filed as `docs-038`?
-
-**Question:** `docs-036` listed six fixes and two additions; I did the sentences and the keep-out picture and filed the movie re-records as `docs-038`. Keep that?
-
-**Background:** Re-recording means editing five docs scripts and re-encoding 15 or more movies through a scoped folder (never `docs:gifs`, which rewrites every GIF), then looking at each result. Done now: the Align button names, the Rotation X step, the kept-Pi and Repeat sentences, the Fit result, the keep-out sentence, and `rpi-keepout.png` now labelled *Keep-out: power connector*.
-
-**Options:**
-- **Keep the split (Recommended):** `docs-038` is queued and ready.
-- **Fold it back into one task:** merge the movie work into a single longer run.
-- **Drop the movie work:** the sentences now say what the movies failed to show.
-
-**If deferred:** the split stays and `docs-038` waits in Next up.
-
-#### Q96 · Keep `ui-128` split in two?
-
-**Question:** `ui-128` listed nine cold-read fixes; I did four (1, 2, 3, 5) and filed the other five as `ui-145`. Keep that split?
-
-**Background:** The file said "items 1, 2, 3 and 5 first" and "split into sub-tasks if the owner prefers". Nine UI changes with their e2e specs, docs and pictures in one commit was too much to review, and two of the five left over (the connector caption, the Align glyphs) need a design choice about phone room. Shipped: Share and Export sit under the Save rows in File ▾ (reason now *Add a shape first*); the folded navigation toggle reads ✥ over the word *View*; each Size bind button carries X, Y or Z and a bound axis keeps its column; the mixed eye is a struck eye with a *1 of 6 parts hidden* tooltip.
-
-**Options:**
-- **Keep the split (Recommended):** `ui-145` is queued and ready.
-- **Fold `ui-145` back into one task:** merge its items into a single longer run.
-- **Drop items 7 to 9:** the connector caption, Align strips and glyphs stay as they are.
-
-**If deferred:** the split stays and `ui-145` waits in Next up.
-
 #### Q95 · Keep the home page on manual deploys, with a release-checklist step?
 
 **Question:** `build-039` assumed you want to keep manual-only deploys of `warpcad.com` (your `b3c72b6` choice); keep that?
@@ -1323,7 +1238,7 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **Question:** Keep the growing toolbar at laptop size, or change it?
 
-**Background:** Pre-existing, found by the drive: once a Line chain is live, the Finish / Undo-point row covers the top ~50 px of the canvas, so a photo's top edge cannot be clicked until you zoom or pan (`sketch-003` #4).
+**Background:** Pre-existing, found by the drive: once a Line chain is live, the Finish / Undo-point row covers the top ~50 px of the canvas, so a photo's top edge cannot be clicked until you zoom or pan (`sketch-003` #4). Re-measured 2026-12-05 (Chromium 1440x900, production build): at rest the Sketch toolbar already wraps **Cancel** to a second row and is 127 px tall; with a chain live it is 194 px and covers about the top 205 px of the 3D view.
 
 **Options:**
 - **Leave it for now (Recommended):** zoom and pan clear it, and `sketch-004` #3 above may change the toolbar anyway; decide both together later.
@@ -1365,7 +1280,7 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **Question:** Put Offset X/Y and Twist on one row so Add image and Set scale stay above the fold at laptop height?
 
-**Background:** On a 900 px tall laptop the Slices card is taller, so **Add image…** and **Set scale** sit below its fold and need a scroll inside the card (`sketch-008` #2).
+**Background:** On a 900 px tall laptop the Slices card is taller, so **Add image…** and **Set scale** sit below its fold and need a scroll inside the card (`sketch-008` #2). Re-checked 2026-12-05 at 1440x900: with two slices and a photo, **Add image…** is still below the visible part of the card.
 
 **Options:**
 - **Put them on one compact row (Recommended):** it recovers the height with no feature lost. An S-size task.
@@ -1503,21 +1418,7 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 ### Q-group: Repeat, groups and parts
 
-7 decisions from `testing-033`, each with the recommendation first. `/owner` offers **Accept all recommendations** for this group.
-
-#### Q35 · Should Repeat refuse a source with a step the Assistant or a merge added?
-
-**Question:** Keep Apply disabled when the first part has a step you did not make, or let Apply copy it?
-
-**Background:** Apply is disabled with "… has a step you didn't make … Cancel and make the part by hand" because `core-061` copies the source's whole lineage. The spec said such a step is listed under *Not part of the repeat* (`ui-069` #1).
-
-**Options:**
-- **Keep the stricter rule (Recommended):** copying a step the user never made would put it in every copy unseen.
-- **Let Apply copy it:** matches the spec wording but changes what every copy contains.
-
-**If deferred:** nothing changes; `ui-069` #1 stay `Owner`.
-
-**Answer:** question
+6 of 7 decisions from `testing-033` still open, each with the recommendation first. `/owner` offers **Accept all recommendations** for this group.
 
 #### Q36 · Should Repeat on a Group's sub-part need a numbered name family?
 
@@ -1551,7 +1452,7 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **Question:** Extend `DRILL_PARTS` to those ops?
 
-**Background:** Only the Pi keeps its part when used to Subtract; the others use their part up, as do the Ethernet jack, a `clearance-*` keep-out and a bolt's `tap`. One line per op in `src/core/kernel/registry.js` switches one on (`core-064` #1).
+**Background:** Of the boards, only the Pi keeps its part when used to Subtract: its holes and, since `ai-047`, its `clearance-*` keep-outs. Thread cutters and hinges keep theirs too (`core-074`, `core-095`). The HAT, Camera Module and touch screens use their part up, as do the Ethernet jack and a bolt's `tap` (text corrected 2026-12-05). One line per op in `src/core/kernel/registry.js` switches one on (`core-064` #1).
 
 **Options:**
 - **Extend it to the HAT, camera and touch-screen mounting holes (Recommended):** it makes mounting holes behave the same across boards. An S-size task.
@@ -1677,14 +1578,14 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **Answer:** question
 
-#### Q47 · Is a conflicted row's fix easy enough to find in History?
+#### Q47 · Is the History action bar roomy enough for fixing a conflicted row?
 
-**Question:** Leave the History action bar as it is at laptop height 900 and on a phone sheet?
+**Question:** Leave the History panel's selected-row buttons as they are at laptop height 900?
 
-**Background:** The selected-row action bar is cramped at the bottom of the panel at 900 px, and on a phone sheet "Roll back to here" sits under the peek bars (`ui-062` #2).
+**Background:** Narrowed 2026-12-05. A broken row now carries **Re-link** on the row itself where it can (`ui-146`), and a merge banner's **Show** scrolls the conflicted row, its reason and **Suppress** into the window (`ui-164`, `e2e/merge-file.e2e.js`). The old phone complaint no longer holds: at 390x844 WebKit every selected-row button, **Roll back to here** included, sits above the peek bars and takes a tap. Still true: the laptop dock is 220 px with 178 px of rows, so a longer list scrolls (Q75 asks about its height) (`ui-062` #2).
 
 **Options:**
-- **Leave it (Recommended):** the controls are all reachable and the cramped case needs a real conflict to meet.
+- **Leave it (Recommended):** every control is reachable and the cramped case needs a long list.
 - **Rework the action bar:** a layout task.
 
 **If deferred:** nothing changes; `ui-062` #2 stay `Owner`.
@@ -1695,7 +1596,7 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **Question:** Keep the strip until dismissed, or let a clean merge auto-dismiss after a few seconds?
 
-**Background:** The strip never times out (`ui-062` #3).
+**Background:** The strip never times out (`ui-062` #3). Re-checked 2026-12-05: neither the clean-merge strip nor the conflict strip times out, and the clean one stays on purpose, because it is where **Undo merge** lives (`src/components/display/MergeToast.vue`). Auto-dismissing it would need another place for that button.
 
 **Options:**
 - **Auto-dismiss clean merges after about 8 s; keep conflicts until dismissed (Recommended):** a lingering success message reads as stale. An XS task.
@@ -1705,25 +1606,25 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **Answer:** question
 
-#### Q49 · Is the merge section's share of a project file small enough to skip `data-012`'s tighter encoding?
+#### Q49 · Should the tighter merge encoding (`data-012`) be built at all?
 
-**Question:** Skip `data-012` (the tighter merge encoding) before `ui-062`?
+**Question:** Skip `data-012` (the tighter merge encoding), still a reserved row with no task file?
 
-**Background:** Measured 2026-11-14 on your own files, saved as version 2: the merge section is 14.2 % of `fan-duct` and 15.0 % of `warpcad-project` (the two largest real projects), 18-23 % of the small ones, and 2-3 % of the three files dominated by user part definitions (`data-011` #2).
+**Background:** Narrowed 2026-12-05: the question first asked whether to skip it *before* `ui-062`, and `ui-062` shipped without it on 2026-10-12. Measured 2026-11-14 on your own files, saved as version 2: the merge section is 14.2 % of `fan-duct` and 15.0 % of `warpcad-project` (the two largest real projects), 18-23 % of the small ones, and 2-3 % of the three files dominated by user part definitions (`data-011` #2).
 
 **Options:**
 - **Skip it (Recommended):** about 15 % of the file does not justify a format change.
-- **Do it first:** worth it only if file size becomes a problem.
+- **Build it:** worth it only if file size becomes a problem.
 
 **If deferred:** nothing changes; `data-011` #2 stay `Owner`.
 
 **Answer:** question
 
-#### Q50 · Should the Shared view get full-size 44 px chrome on phone and tablet?
+#### Q50 · Should the Shared view's pan pad and zoom buttons get full 44 px size?
 
-**Question:** Give the Shared view 44 px controls instead of the editor's compact 28-38 px nav pad and view box?
+**Question:** Give the Shared view 44 px pan, zoom and fold buttons, and 44 px **Home** and **Views** on a phone?
 
-**Background:** The Shared view reuses the editor's compact controls (`--tap-compact`). A first-time visitor with a thumb gets small targets (`io-016` #6). `CLAUDE.md` says tap targets stay at tap size.
+**Background:** Narrowed 2026-12-05 by measuring a share link on a production build (WebKit, 390x844 and 820x1180): Orbit, Pan, the gear and the Shared view's own Copy, Export and Save buttons are now at least 44 px tall (`ui-149`), and the old view box is the view cube (`ui-158`). Still small: the pan pad 38x38, zoom 38x36, fold 38x38, and on a phone **Home** and **Views** 46x32. A first-time visitor with a thumb gets those (`io-016` #6). `CLAUDE.md` says tap targets stay at tap size.
 
 **Options:**
 - **File a follow-up (Recommended):** the Shared view is the first thing a recipient sees. An S-size task.
@@ -1949,13 +1850,13 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 ### Q-group: Layout, toasts and small controls
 
-14 decisions from `testing-033`, each with the recommendation first. `/owner` offers **Accept all recommendations** for this group.
+12 of 14 decisions from `testing-033` still open, each with the recommendation first. `/owner` offers **Accept all recommendations** for this group.
 
 #### Q66 · Should a row drag from a section pop-out suppress text selection?
 
 **Question:** Stop the pop-out text from highlighting during a row drag?
 
-**Background:** Dragging a row from the Raspberry Pi pop-out's text can highlight that text, on all three engines, during a mouse drag (`ui-081` #1).
+**Background:** Dragging a row from the Raspberry Pi pop-out's text can highlight that text, on all three engines, during a mouse drag (`ui-081` #1). Re-checked 2026-12-05 (820 px wide, Chromium, WebKit and Firefox): a mouse drag starting on the pop-out's heading or **Model** label still selects page text; a drag on the row itself does not.
 
 **Options:**
 - **Suppress selection during a row drag (Recommended):** the highlight is noise during a drag and the change is local. An XS task.
@@ -1983,7 +1884,7 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **Question:** Add a button that turns the view square-on to the cut?
 
-**Background:** On an iPad at 820 px the Split sheet covers the orientation cube, so the face can only be turned before opening Split or by dragging (`ui-067` #1).
+**Background:** On an iPad at 820 px the Split sheet covers the orientation cube, so the face can only be turned before opening Split or by dragging (`ui-067` #1). Re-measured 2026-12-05 after the smaller tablet cube (`ui-161`; 820x1180, Chromium and WebKit): the Split sheet still covers the cube's centre and **Views**.
 
 **Options:**
 - **Not yet (Recommended):** dragging works and no one has asked.
@@ -2025,7 +1926,7 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **Question:** Keep the **+** tab visible when the scene is empty?
 
-**Background:** With an empty scene at phone width there is no sheet tab, so + is unreachable until something is placed (`ui-059` #5).
+**Background:** With an empty scene at phone width there is no Inspector sheet tab, so **+** (add a variable) is unreachable until something is placed (`ui-059` #5). Re-checked 2026-12-05 at 390x844 WebKit: only the **Library** tab is shown.
 
 **Options:**
 - **Keep the tab on an empty scene (Recommended):** a new user on a phone would otherwise have nothing to tap. An S-size task.
@@ -2049,25 +1950,11 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **Answer:** question
 
-#### Q73 · Should the save chip have a fixed width?
-
-**Question:** Give the save chip a fixed width so Undo / Redo / History do not shift about 27 px when `Saving…` becomes `Saved · hh:mm`?
-
-**Background:** The cluster is right-aligned and shifts after every edit; a click on Undo during that second can land on the gap (`docs-015` #1).
-
-**Options:**
-- **Fix the chip's width (Recommended):** a mis-tap on Undo is the worst place for a shift. An XS task.
-- **Leave it:** the shift lasts about a second.
-
-**If deferred:** nothing changes; `docs-015` #1 stay `Owner`.
-
-**Answer:** question
-
 #### Q74 · Should the Fillet refusal read as user wording?
 
 **Question:** Replace the engineering message (`modify.filletRim: the solid is not prismatic over the rim band … see the core-003 addendum`) with plain wording, and rewrite scenario 12 step 12?
 
-**Background:** Fillet Top (+Z) 4 on a cube that already has a 5 mm top chamfer is refused with the kernel's message. Scenario 12 step 12 cannot be driven as written (`docs-015` #2).
+**Background:** Fillet Top (+Z) 4 on a cube that already has a 5 mm top chamfer is refused with the kernel's message. Scenario 12 step 12 cannot be driven as written (`docs-015` #2). Re-driven 2026-12-05 (Chromium 1440x900): the popover still shows the whole kernel message, ending `see the core-003 addendum in docs/decisions/geometry-kernel.md`. `ui-129` reworded other kernel messages, not this one.
 
 **Options:**
 - **Reword the refusal and fix the step (Recommended):** a user sees this text. An S-size task.
@@ -2081,7 +1968,7 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **Question:** Leave the fixed ~220 px History dock?
 
-**Background:** A five-step model needs scrolling and an open Edit form is cramped (`docs-015` #3).
+**Background:** A five-step model needs scrolling and an open Edit form is cramped (`docs-015` #3). Re-measured 2026-12-05: still 220 px at 1440x900.
 
 **Options:**
 - **Leave it (Recommended):** the dock scrolls and has not blocked a task.
@@ -2105,31 +1992,17 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **Answer:** question
 
-#### Q77 · Should the 45-entry Spec list be grouped on a phone?
+#### Q77 · Should the longest bolt Size list be grouped on a phone?
 
-**Question:** Split the flat Spec list into `<optgroup>`s?
+**Question:** Split the **Socket cap** bolt's **Size** list into `<optgroup>`s?
 
-**Background:** The list is flat with 45 entries (`core-052` #2).
+**Background:** Narrowed 2026-12-05: `core-060` replaced the flat 45-entry Spec list with **Type** (6 entries) and **Size**. The longest Size list, **Socket cap**, still has 30 entries, metric then inch, with no groups; **Hex head** has 15 and the rest 12 or fewer (read from the running app) (`core-052` #2).
 
 **Options:**
-- **Group it with `<optgroup>`s (Recommended):** a native picker shows the groups and the long list is easier to scan. An S-size task.
+- **Group it with `<optgroup>`s (Recommended):** a native picker shows the groups and the list is easier to scan. An S-size task.
 - **Leave it flat:** it works today.
 
 **If deferred:** nothing changes; `core-052` #2 stay `Owner`.
-
-**Answer:** question
-
-#### Q78 · How should the Library Type dropdown show its longest label?
-
-**Question:** Fix "Wood screw, flat head" clipping to "Wood screw, fla" in the 197 px Library column?
-
-**Background:** The dropdown clips its longest labels (`core-060` #1).
-
-**Options:**
-- **Let the select show the full label (Recommended):** a clipped label hides which screw you are choosing. An XS task.
-- **Leave it:** the value is still selectable.
-
-**If deferred:** nothing changes; `core-060` #1 stay `Owner`.
 
 **Answer:** question
 
@@ -2149,7 +2022,7 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 ### Q-group: Hardware and Pi recipes
 
-10 decisions from `testing-033`, each with the recommendation first. `/owner` offers **Accept all recommendations** for this group.
+8 of 10 decisions from `testing-033` still open, each with the recommendation first. `/owner` offers **Accept all recommendations** for this group.
 
 #### Q80 · Is a legacy bolt's old Spec form in the History Edit acceptable?
 
@@ -2176,20 +2049,6 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 - **Leave it:** the bolt is still listed.
 
 **If deferred:** nothing changes; `core-060` #4 stay `Owner`.
-
-**Answer:** question
-
-#### Q82 · Should `touchDisplay7inch`'s no-go-power marker use V1's 7 mm z-size?
-
-**Question:** Fix the `NO_GO_POWER_MM.sizeMm` z mismatch (1 mm here, 7 mm in V1)?
-
-**Background:** The mismatch is in a hidden marker (`core-033` #1).
-
-**Options:**
-- **Match V1's 7 mm (Recommended):** it removes a known difference from the original. An XS task.
-- **Keep 1 mm:** record the reason.
-
-**If deferred:** nothing changes; `core-033` #1 stay `Owner`.
 
 **Answer:** question
 
@@ -2277,20 +2136,6 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **Answer:** question
 
-#### Q89 · Should the Pi board render drilled?
-
-**Question:** Keep the board solid, with the four mounting holes as hidden parts only?
-
-**Background:** V1 cuts the holes through the combined board; this port carries them as hidden `hole1`-`hole4` parts because no record field reaches `addHole`. "Match V1 exactly" would also carve the micro-USB shell (`core-014` #2).
-
-**Options:**
-- **Keep it solid (Recommended):** nothing needs it drilled, and a drilled board needs its own task either way.
-- **File a task to drill it:** via a record-level hole flag or a `boolean.subtract` in the recipe.
-
-**If deferred:** nothing changes; `core-014` #2 stay `Owner`.
-
-**Answer:** question
-
 ### Q-group: Snap, booleans and tests
 
 4 decisions from `testing-033`, each with the recommendation first. `/owner` offers **Accept all recommendations** for this group.
@@ -2313,7 +2158,7 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **Question:** Show a message (a toast or a refusal) when a boolean leaves a 0 x 0 x 0 body, instead of leaving it silently?
 
-**Background:** Two coincident operands, or a small solid wholly inside the one it is subtracted from, leave a zero-size body in the scene list with no error (`core-020` #2, `ui-042` #2).
+**Background:** Two coincident operands, or a small solid wholly inside the one it is subtracted from, leave a zero-size body in the scene list with no error (`core-020` #2, `ui-042` #2). Since `io-039` (2026-11-20), opening **Export** on such a body says *"Subtract 1" is empty*. Nothing is said at the Subtract itself, which is what this asks (note added 2026-12-05).
 
 **Options:**
 - **Say so with a toast (Recommended):** a silent empty body is confusing and the fix is small. An S-size task.
@@ -2962,7 +2807,7 @@ The agent has already done sizes (Mac build), wry's handling of a killed web vie
 
 **Answer:** validation
 
-### 5b. iPhone session (12 checks, ~28 min)
+### 5b. iPhone session (13 checks, ~28 min)
 
 **Setup (action):** iPhone in hand, Safari on https://app.warpcad.com (or the home-screen app where a check
 says so). Unless a check says otherwise, start each from a fresh project (File ▾ → New).
@@ -3418,6 +3263,17 @@ Reopen any of these by telling an agent "unpark Z<n>".
 
 One line per answered item, newest first: `YYYY-MM-DD · <code> · <answer> · <where it was recorded>`.
 
+- 2026-12-05 · Q165 · Not asked: overtaken, `core-099` closed every remaining row on 2026-12-03, so there was nothing to accept · `done/core-099`; VERIFY `core-094` #1 N/A
+- 2026-12-05 · Q151 · Not asked: overtaken, `core-091`, the task it asked to move up, shipped 2026-11-29 · `done/core-091`; see Q159
+- 2026-12-05 · Q111 · Not asked: overtaken, `ui-158` (your request of 2026-11-22) replaced the triad and its phone picker with the view cube · `done/ui-158`; Q120 asks the live form
+- 2026-12-05 · Q98 · Not asked: overtaken, the split ran in full: `ui-146` shipped the broken row's layout 2026-11-20 · `done/ui-146`, `done/ui-154`
+- 2026-12-05 · Q97 · Not asked: overtaken, the split ran in full: `docs-038` re-recorded the five movies (dated 2026-11-19) · `done/docs-038`; remainders ran as `docs-039` to `-041`, see Q125
+- 2026-12-05 · Q96 · Not asked: overtaken, the split ran in full: `ui-145` shipped all five remaining items, 7 to 9 included, 2026-11-20 · `done/ui-145`; remainders ran as `ui-153`
+- 2026-12-05 · Q89 · Not asked: overtaken, the board already renders drilled: `core-034` (2026-09-30) subtracts the mounting holes from the plate and keeps `hole1`-`hole4` as hidden parts · `src/core/kernel/recipes/raspberrypi.bplus.js:66`; `done/core-034`; VERIFY `core-014` #2 OK
+- 2026-12-05 · Q82 · Not asked: overtaken, there is no mismatch: V1 says `z: 1`, as this port does; "7 mm" was a misreading that `render-005` corrected (2026-10-01) · `src/core/kernel/recipes/raspberrypi.touchDisplay7inch.js:155`; `done/render-005`; VERIFY `core-033` #1 N/A
+- 2026-12-05 · Q78 · Not asked: overtaken, the longest label now reads in full: driven 2026-12-05 at 1440x900 and 820x1180 on Chromium, WebKit and Firefox (select 155 to 175 px) · VERIFY `core-060` #1 OK
+- 2026-12-05 · Q73 · Not asked: overtaken, fixed by `testing-001` (2026-10-15, `min-width: 132px`): driven 2026-12-05, no header button moves between `Saving…` and `Saved` on Chromium, WebKit and Firefox at 1440x900 and 820x1180 · `src/components/display/SaveStatus.vue:95`; VERIFY `docs-015` #1 OK
+- 2026-12-05 · Q35 · Not asked: overtaken, `core-063` (2026-10-17) removed that refusal: **Apply** stays enabled and the foreign step is left out of the copies; it refuses only when that step is the only one aimed at the seed · `src/stores/repeat.js` `applyReason`; `done/core-063`; VERIFY `ui-069` #1 N/A; Q37 asks the live form
 - 2026-12-03 · W8 · Passed: two loads from v1.30.0 in Safari (the owner’s word) arrived with `browser` = `webkit` on all six timings · `VERIFY.md` perf-008 #1
 - 2026-12-03 · W7 · Passed: three loads from v1.29.0 arrived with a release and a `visit`, and no label of ours outside `docs/privacy.md`; the SDK also adds a sequence counter, now listed there. The browser name Sentry was said to add did not arrive · `VERIFY.md` perf-007 #1; `done/perf-008`
 - 2026-12-03 · Q168 · Not asked: overtaken, `core-103` was run by id and the crests are round · `done/core-103`; see Q170
