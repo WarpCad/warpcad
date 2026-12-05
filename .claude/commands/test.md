@@ -92,8 +92,12 @@ when the run is clean and unfiltered. State is in `.todo-progress/_e2e-rotation.
 - **`changed` — test what's changing.** When a task's diff stays inside one area, run only the
   specs that cover it, on the current pair:
   1. List the changed files (`git diff --name-only HEAD`, plus untracked).
-  2. Unit: `npm run test:unit -- related <changed src files>` (Vitest's `related`
-     follows imports), plus any `.spec.js` the TODO's Testing section names.
+  2. Unit: `npx vitest related --run <changed src files>` (Vitest's `related`
+     follows imports), with any `.spec.js` the TODO's Testing section names added to the same
+     list. `related` is a subcommand and has to come straight after `vitest`: passed to the
+     `test:unit` script (`vitest run`) it is read as a file-name filter. Add no `--reporter`
+     flag, so the configured progress reporters record the run (`partial`). If it ran no test
+     files, report that, never `green`.
   3. E2E: the `*.e2e.js` specs the TODO's Testing section names, plus specs whose filename
      or `data-testid`s match the touched `src/components/<category>/` or subsystem (grep
      `e2e/` for the component/store/feature name). Playwright's `--only-changed` does not

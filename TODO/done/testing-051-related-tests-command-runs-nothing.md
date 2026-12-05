@@ -6,8 +6,16 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed 2026-12-03 by core-103
 depends: []
-status: open
+status: done
 ---
+
+**What shipped.** `.claude/commands/test.md` now says `npx vitest related --run <changed src files>`, without the two
+`--reporter` flags proposed below: `vitest.config.js` already loads the progress reporter, and its failures-only console
+view is far shorter than `verbose` over hundreds of files. It also says that a run with no test files is never reported
+`green`. No npm script was added, and no other command file or script used the old spelling.
+`scripts/related-tests-command.spec.js` guards the spelling. Checked 2026-12-05: for `thread.js` and `watertight.js` the
+documented command ran 283 test files (7,179 tests, all passed), stored as `partial`. The old spelling by then ran
+only the new guard spec, whose file name contains `related`, which is the same file-name filter at work.
 
 ## Problem
 

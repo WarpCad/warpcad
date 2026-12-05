@@ -4312,3 +4312,13 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** test failed its 90 ms landing bound on chromium-laptop under a pair run → TODO/done/testing-050-dense-cut-landing-budget-fails-under-load.md "What shipped" and the finding's Problem section; app's own task 30 ms alone, up to 60 ms with seven copies, and frame 55 ms alone, 60 to 150 ms loaded, waiting on the software GPU process → Chromium trace, 2026-12-04 (done file, "What shipped"); test now skips clear and draw calls from the landing and asserts draws were skipped → e2e/import-3mf.e2e.js (staged diff); the app did not get faster → diff only (one test file changed, no src/ change); 90 ms bound unchanged → e2e/import-3mf.e2e.js (staged diff)
 **To Add:** none
+
+## 2026-12-05T00:32:24Z — Changed-files test scope runs its related tests (TODO/testing-051)
+
+**Post:** WarpCad's changed-files test scope ran no tests and exited 0: `npm run test:unit -- related <file>` read "related" as a file-name filter. The documented command now runs the related specs: 283 test files for two kernel modules. #CAD #WebGL Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #CAD #WebGL
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** the old command ran no tests and exited 0 (2026-12-03 output: "No test files found, exiting with code 0" for src/core/kernel/thread.js) → TODO/done/testing-051-related-tests-command-runs-nothing.md "Problem"; "related" read as a file-name filter under test:unit = vitest run → same file, "Problem"; the documented command now runs the related specs, 283 test files for thread.js and watertight.js → this session's run (283 files, 7,179 tests, all passed, stored partial), also TODO/done/testing-051 "What shipped"
+**To Add:** none
+

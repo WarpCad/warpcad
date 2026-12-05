@@ -1072,6 +1072,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `io-042` | A `.step` or `.stp` file, chosen or now also dropped on the view, is refused with a line that names `npx @warpcad/step23mf`; `docs/import.md` makes that converter the main route in the Feather example and keeps FreeCAD as a short alternative. [`done/io-042`](done/io-042-step-refusal-points-to-step23mf.md) | Finding | — | 31 |
 | ✅ `testing-049` | The three `ai-017` tests that edit during a scripted turn now hold the turn: a `hold` flag on a scripted reply, released by the test once its edit is in, and a wait for the reply's text so the turn has taken its copy of the project first. [`done/testing-049`](done/testing-049-ai-conflict-test-races-the-scripted-turn.md) | Finding | — | none |
 | ✅ `testing-050` | The dense-cut landing is now timed without the drawing frame: a trace showed the frame (55 to 150 ms in the software rasteriser) was what grew under load, the app's own task reading 30 to 60 ms. The 90 ms bound is unchanged and a synchronous clone of the operands still fails it. [`done/testing-050`](done/testing-050-dense-cut-landing-budget-fails-under-load.md) | finding | `testing-048` | none |
+| ✅ `testing-051` | `/test`'s changed scope now spells the related-tests command `npx vitest related --run <changed src files>`; the old `test:unit -- related` form was a file-name filter that ran no tests and exited 0. A guard spec under `scripts/` holds the spelling. [`done/testing-051`](done/testing-051-related-tests-command-runs-nothing.md) | Finding | none | none |
 
 ## M11 — Gears: the `jscad-gears` library, ported and extended
 
@@ -1678,5 +1679,6 @@ convention going forward.
 | `io-042` | 2026-12-04 21:57 | ~25m (Sonnet; the drop route for STEP added; Feather example read from step23mf 1.0.0 output in the app; pair firefox-laptop + webkit-phone green, 1,464 passed) |
 | `testing-049` | 2026-12-04 22:24 | ~24m (Sonnet; two races, the second found by the first repeat-each: the working chip shows before the turn forks; `--repeat-each=20` 360 passed, 0 failed, 40 skipped; pair chromium-phone + webkit-tablet green) |
 | `testing-050` | 2026-12-04 23:47 | ~1h20m (Sonnet; about half of it the five required pair runs; cause found by Chromium trace; filed `testing-053`; Q108 rewritten; final pair chromium-tablet + webkit-laptop green, 1,513 passed) |
+| `testing-051` | 2026-12-05 00:32 | ~12m (Sonnet; the documented command ran 283 test files for `thread.js` and `watertight.js`, stored as partial; no reporter flags; pair chromium-laptop + firefox-phone green, 1,490 passed) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

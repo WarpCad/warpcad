@@ -6303,3 +6303,17 @@ The app itself did not get faster, and no automated test covers the frame's cost
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** test failed its 90 ms landing bound on chromium-laptop under a pair run → TODO/done/testing-050-dense-cut-landing-budget-fails-under-load.md "What shipped"; app's task 30 ms alone, up to 60 ms with seven copies; frame 55 ms alone, 60 to 150 ms loaded, nearly all Commit > ReadPixels with about 0 ms main-thread CPU → Chromium trace, 2026-12-04 (done file, "What shipped"); 21 copies seven at a time, chromium-laptop: 10 of 21 at 90 ms or more (58 to 197 ms) before, 21 of 21 after → this session's runs (done file table); firefox-laptop 21 of 21 (35 to 49 ms), webkit-laptop 20 of 21 with one 123 ms → this session's runs (done file table); test skips draws and asserts they were skipped, 90 ms bound unchanged → e2e/import-3mf.e2e.js (staged diff); the app did not get faster → diff only (one test file changed); frame cost not covered by an automated test, bench/evaluation-mainthread.mjs --only whole-model-cut --headed is the hand measure → TODO/OWNER.md Q108 (staged diff)
 **To Add:** none
+
+## 2026-12-05T00:32:24Z — Changed-files test scope runs its related tests (TODO/testing-051)
+
+**Post:** WarpCad's test skill had a quiet failure. Its changed-files scope told the runner to execute `npm run test:unit -- related <files>`. That script is `vitest run`, so Vitest read the word "related" as a file-name filter, matched nothing, and exited 0. A run that followed that step reported no related unit test run.
+
+The documented command is now `npx vitest related --run <changed src files>`, and a small guard spec holds that spelling. For two kernel modules it ran 283 test files and 7,179 tests, all passing, in about 51 seconds. The progress reporters still record the run as partial, so a changed-scope run that ran nothing is no longer silent.
+
+The full suites were green on this change too: typecheck passed, 11,543 unit tests passed, and an end-to-end pair run on Chromium and Firefox finished with 1,490 passed and 0 failed. Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** the changed scope ran no test files and reported green → TODO/done/testing-051-related-tests-command-runs-nothing.md "Problem" (2026-12-03 output); the command is now `npx vitest related --run <changed src files>` → .claude/commands/test.md (staged diff); guard spec holds the spelling → scripts/related-tests-command.spec.js (staged); 283 test files, 7,179 tests, all passed, about 51 s (50.81 s), stored partial, for thread.js and watertight.js → this session's run; typecheck passed → this session's run; 11,543 unit tests passed → this session's run; pair chromium-laptop + firefox-phone 1,490 passed, 0 failed, 243 skipped → this session's run
+**To Add:** none
+
