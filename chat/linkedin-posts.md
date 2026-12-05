@@ -6320,7 +6320,7 @@ The full suites were green on this change too: typecheck passed, 11,543 unit tes
 
 ## 2026-12-05T00:53:26Z — Gear export test gets a 20 s budget (TODO/testing-052)
 
-**Post:** A turned-gear export test in WarpCad hit Vitest's default 5 second timeout during full unit runs, with the machine's load average near 60. Run alone, it passed.
+**Post:** A turned-gear export test in WarpCad hit Vitest's default 5 second timeout in a full unit run, with the Mac's load average near 60. It did so again in a later full run, where the load was not measured. Run alone, it passed.
 
 The fix is test-only. Six spec files now give their slow tests a 20 second timeout. With file parallelism off, 41 tests across 15 files took over a second. Forcing a 1 second limit timed out three of the seven gear rows before the change and passed all seven after it. No assertion or app code changed.
 

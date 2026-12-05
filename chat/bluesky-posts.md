@@ -4325,7 +4325,7 @@ Built with Claude Code, reviewed by me.
 
 ## 2026-12-05T00:53:26Z — Gear export test gets a 20 s budget (TODO/testing-052)
 
-**Post:** The gear export test that timed out under load now has a 20 s budget, across six spec files. Test-only: no assertion or app code changed. Timed one file at a time, 41 tests in 15 files took over 1 s. Unit suite: 11,543 of 11,543 passed. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Post:** A gear export test that hit its 5 s timeout on a loaded Mac now has 20 s, as do slow tests in five other spec files. Timed one file at a time, 41 tests in 15 files took over 1 s. Test-only change. Built with Claude Code, reviewed by me. #CAD #OpenSource
 **Links:** none
 **Hashtags:** #CAD #OpenSource
 **Disclosure:** Built with Claude Code, reviewed by me.
