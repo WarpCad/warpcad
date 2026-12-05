@@ -22,7 +22,8 @@
  *   `updated_at`. There is no precondition: a write always lands on whatever is there.
  *
  * Every request is recorded (`requests`, with the `PRIVATE-TOKEN` and `Authorization` headers) so
- * a spec can assert where the token went.
+ * a spec can assert where the token went. `redirects` (`TODO/io-045`) makes a route answer 302 to
+ * another origin, so a spec can check that nothing follows it.
  *
  * @module e2e/support/fakeGitlabApi
  */
@@ -85,6 +86,15 @@ export function fakeGitLab(options = {}) {
     requests: [],
     /** @type {string[]} */
     escaped: [],
+    /**
+     * `TODO/io-045` (`TODO/VERIFY.md` io-044 #2): answer a matching request with **302** to another
+     * origin, the way a hostile or misconfigured host might. Keyed by `'<METHOD> <path>'` where the
+     * path is under `/api/v4` (`'GET /snippets/4100001'`), or `'<METHOD> *'` for every request of
+     * that method; the value is the `Location`. The client must follow none of them.
+     *
+     * @type {Map<string, string>}
+     */
+    redirects: new Map(),
   }
 }
 
@@ -260,6 +270,8 @@ export function answerGitLab(fake, request) {
   const url = new URL(request.url)
   if (url.origin !== GITLAB || !url.pathname.startsWith(`${API_PREFIX}/`)) return json(404, { message: '404 Not Found' })
   const path = url.pathname.slice(API_PREFIX.length)
+  const location = fake.redirects.get(`${method} ${path}`) ?? fake.redirects.get(`${method} *`)
+  if (location !== undefined) return { status: 302, headers: { ...CORS, location }, body: '' }
   const token = headers['private-token']
   const account = token === undefined ? undefined : fake.tokens[token]
   if (token !== undefined && account === undefined) return json(401, { message: '401 Unauthorized' })
@@ -418,6 +430,8 @@ export async function routeFakeGitLab(target, fake) {
       return
     }
     const answer = answerGitLab(fake, { method: request.method(), url: request.url(), headers: request.headers(), body: request.postData() })
+    // A redirect is fulfilled as one, `Location` and all: the browser, not the fake, decides
+    // whether it is followed (with `redirect: 'manual'` it must not be).
     await route.fulfill({ status: answer.status, headers: answer.headers, body: answer.body })
   })
 }

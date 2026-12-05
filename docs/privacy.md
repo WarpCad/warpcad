@@ -26,6 +26,11 @@ Google Analytics. A copy you build or run yourself has no ID and sends nothing.
 - **Publishing a gist sends your project to GitHub.** **Share → Publish to a gist** uploads the
   whole project file to a gist under your GitHub account; nothing is sent to GitHub until you tap
   it ([Publish a project as a gist](sharing.md#publish-a-project-as-a-gist)).
+- **Saving a snippet sends your project to GitLab.** **File ▾ → Save as snippet…** and **Share →
+  Save as a snippet** upload the whole project file, and any staged files, to a snippet under your
+  account on `gitlab.com`. Connecting a GitLab token also calls `gitlab.com` to check it. Opening a
+  snippet link reads the public snippet from `gitlab.com` without any token. Nothing else is sent
+  there ([Save a project as a GitLab snippet](sharing.md#save-a-project-as-a-gitlab-snippet)).
 - **Nothing is sent from your own machine.** `npm run dev`, a local preview, `localhost`, a page
   served over plain `http`, and automated test browsers all skip it.
 

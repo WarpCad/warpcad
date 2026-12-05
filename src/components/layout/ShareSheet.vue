@@ -30,6 +30,8 @@
  *
  * ## Short link with GitHub (`TODO/io-017`)
  *
+ * Under the gist group, `ShareSnippetGroup.vue` (`TODO/io-045`) does the same for a GitLab snippet.
+ *
  * Under the long-link controls, `ShareGistGroup.vue`: connect a gist token, publish, update, copy
  * the short link, stop sharing. Over the ceiling the sheet points at it as the way to share. A
  * **Published** chip beside the button (`share-gist-chip`) says the open project is published from
@@ -42,6 +44,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, toRaw, watch } fro
 import BaseSheet from './BaseSheet.vue'
 import DescriptionHint from './DescriptionHint.vue'
 import ShareGistGroup from './ShareGistGroup.vue'
+import ShareSnippetGroup from './ShareSnippetGroup.vue'
 import { useGistPublish } from '../../composables/useGistPublish.js'
 import { parseNdjson } from '../../core/ndjson.js'
 import { serializeProject } from '../../core/project.js'
@@ -55,6 +58,8 @@ import { useGistStore } from '../../stores/gist.js'
 import { useOverlaysStore } from '../../stores/overlays.js'
 import { usePersistenceStore } from '../../stores/persistence.js'
 import { useShareStore } from '../../stores/share.js'
+import { useSnippetStore } from '../../stores/snippet.js'
+import { useSnippetMenuStore } from '../../stores/snippetMenu.js'
 import { useToastsStore } from '../../stores/toasts.js'
 import BaseButton from '../controls/BaseButton.vue'
 import BaseChip from '../display/BaseChip.vue'
@@ -252,6 +257,10 @@ watch(
 // the sheet leaves the overlay stack (`:stack` on the BaseSheet) while that dialog is open.
 // `TODO/io-017`: which GitHub account is connected, for the gist group and the chip (no network).
 onMounted(() => void gist.start().catch(() => {}))
+// `TODO/io-045`: and which GitLab account, for the snippet group. The GitLab token dialog leaves
+// the sheet's Escape to the File menu the same way.
+const snippetMenu = useSnippetMenuStore()
+onMounted(() => void useSnippetStore().start().catch(() => {}))
 watch(open, (isOpen) => overlays.setOpen('share-sheet', isOpen))
 onBeforeUnmount(() => {
   overlays.setOpen('share-sheet', false)
@@ -298,7 +307,7 @@ onBeforeUnmount(() => {
       width="360px"
       :top="`${anchor.top}px`"
       :right="`${anchor.right}px`"
-      :stack="!menu.gistConnectOpen"
+      :stack="!menu.gistConnectOpen && !snippetMenu.connectOpen"
       class="share-sheet"
       testid="share-sheet"
       backdrop-testid="share-backdrop"
@@ -383,6 +392,8 @@ onBeforeUnmount(() => {
         </p>
 
         <ShareGistGroup :too-big="tooBig" :name="shareName" @toast="showToast" />
+        <!-- TODO/io-045: GitLab snippets, the second provider, under the gist group. -->
+        <ShareSnippetGroup :name="shareName" @toast="showToast" />
       </template>
     </BaseSheet>
   </div>

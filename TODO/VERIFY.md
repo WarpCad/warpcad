@@ -59,6 +59,19 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### io-045 — Save and share a project as a GitLab snippet (2026-12-05 20:15)
+
+Everything was built and driven against the fake GitLab (`e2e/support/fakeGitlabApi.js`) with sentinel
+tokens. Nothing has been tried against real GitLab: what it answers is assumed (A1-A8), and the token
+steps in `docs/sharing.md` come from GitLab's published pages, not from its screens.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | The token steps in `docs/sharing.md` "Connect GitLab once" match GitLab's screens, and a token with only the Snippet permissions connects, saves, updates and deletes | Owner | → `TODO/OWNER.md` K8. |
+| 2 | The GitLab flow at phone, tablet and laptop widths: no sideways scroll, both providers fit, Escape closes one dialog at a time, a double press makes one snippet | OK | Driven 2026-12-05 on webkit 390x844, firefox 820x1180, chromium 1440x900 (ad-hoc script, fake API). |
+| 3 | A snippet already holding 10 files, with one more staged | Moved | Driven: nothing is sent, but the message does not name the limit. `io-046`. |
+| 4 | **Open it to edit** on your own link with nothing new leaves the save chip alone | Moved | It reads *1 change not saved*, for gists too and on a build before this task. `io-047`. |
+
 ### io-044 — GitLab snippet client (2026-12-05 17:24)
 
 Built and tested only against the fake in `e2e/support/fakeGitlabApi.js`; what GitLab really answers
@@ -68,7 +81,7 @@ an emulated `fetch`, not in a browser engine.
 | # | Check | Status | Notes |
 |---|---|---|---|
 | 1 | With a real fine-grained token: the six unmeasured items in `docs/decisions/snippet-storage.md` and A1-A8 | Owner | → `TODO/OWNER.md` K8. |
-| 2 | In the three engines, a redirect answer on a GitLab route is not followed and the token reaches no other origin | Moved | `io-045`, whose `gitlab-share.e2e.js` drives the fake from `/`. |
+| 2 | In the three engines, a redirect answer on a GitLab route is not followed and the token reaches no other origin | OK | `io-045`, 2026-12-05. Chromium and Firefox: `gitlab-share.e2e.js` case 4 from `/`. WebKit (Playwright cannot fake a redirect status): a real HTTP 302 from a local server in front of the real client module, `gitlab.com` swapped for it by the injected `fetch`, on a page with no content policy; five calls (token check, anonymous and token reads, create, delete) failed as `untrusted-host`, nothing reached the redirect target, and a follow-redirect control did. Same result on Chromium and Firefox. Sentinel token only. Not tried: Safari itself. |
 
 ### testing-053 — The move arrows' shadow, and a grey box in Firefox (2026-12-05 01:41)
 

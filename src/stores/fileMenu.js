@@ -44,6 +44,11 @@
  * when it cannot. The gist is saved only by that item (or the Share sheet): Ctrl/Cmd+S
  * stays local, and the chip says how far behind the gist is instead of pushing.
  *
+ * **File ▾ → Save as snippet… / Save to snippet** (`TODO/io-045`) is the same for a GitLab snippet;
+ * its state is `stores/snippetMenu.js`'s, which {@link anyOpen} and {@link dismissTopmost} include.
+ * {@link requestSaveAsSnippet} and {@link openSnippetConnect} are the menu's rows: they close what
+ * the menu has open, then hand over.
+ *
  * ## Import model… and Import part file… (`TODO/ui-107`)
  *
  * Two items in the "This device" group, right after **Merge file…**: **Import model…** brings an
@@ -96,6 +101,7 @@ import { usePersistenceStore } from './persistence.js'
 import { useProjectSettingsStore } from './projectSettings.js'
 import { useResolutionDialogStore } from './resolutionDialog.js'
 import { useSharedOpenStore } from './sharedOpen.js'
+import { useSnippetMenuStore } from './snippetMenu.js'
 import { IMPORT_PREVIEW_REASON } from './modelImport.js'
 import { useTimelineStore } from './timeline.js'
 import { useToastsStore } from './toasts.js'
@@ -193,6 +199,9 @@ export const useFileMenuStore = defineStore('fileMenu', () => {
       connectOpen.value ||
       gistConnectOpen.value ||
       gistSaveOpen.value ||
+      // `TODO/io-045`: the GitLab snippet dialogs (`stores/snippetMenu.js`). Read lazily: that store
+      // reaches this one inside its actions.
+      useSnippetMenuStore().anyOpen ||
       confirm.value !== null ||
       nameRequest.value !== null ||
       openSheetOpen.value ||
@@ -657,6 +666,22 @@ export const useFileMenuStore = defineStore('fileMenu', () => {
     gistConnectOpen.value = false
   }
 
+  /** **Save as snippet… / Save to snippet** (`TODO/io-045`). A no-op while dimmed. */
+  function requestSaveAsSnippet() {
+    const snippetMenu = useSnippetMenuStore()
+    if (snippetMenu.saveReason !== '') return
+    menuOpen.value = false
+    exportDialog.close()
+    resolutionDialog.close()
+    snippetMenu.requestSave()
+  }
+
+  /** **Connect GitLab for snippets…** (`TODO/io-045`). */
+  function openSnippetConnect() {
+    menuOpen.value = false
+    useSnippetMenuStore().openConnect()
+  }
+
   /**
    * Escape: close the topmost thing this menu owns, if any.
    *
@@ -702,6 +727,7 @@ export const useFileMenuStore = defineStore('fileMenu', () => {
       closeSaveAsGist()
       return true
     }
+    if (useSnippetMenuStore().dismissTopmost()) return true
     if (menuOpen.value) {
       menuOpen.value = false
       return true
@@ -718,6 +744,8 @@ export const useFileMenuStore = defineStore('fileMenu', () => {
     hasContent,
     openMenu,
     closeMenu,
+    requestSaveAsSnippet,
+    openSnippetConnect,
     toggleMenu,
     saveLocal,
     nameRequest,

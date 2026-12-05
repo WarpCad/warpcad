@@ -9,14 +9,15 @@
          `frame-ancestors` or reporting. The part that matters is `connect-src`: script injected
          on this origin cannot post the stored API key anywhere but the two hosts the app already
          talks to, plus `gist.githubusercontent.com` (TODO/io-017: the only way to the full text of
-         a gist file over about 1 MB, docs/decisions/gist-storage.md). `img-src` has no remote host, which closes the image-beacon exfiltration route.
+         a gist file over about 1 MB, docs/decisions/gist-storage.md), and `gitlab.com` (TODO/io-045: GitLab
+         snippets, read and written only under /api/v4, docs/decisions/snippet-storage.md). `img-src` has no remote host, which closes the image-beacon exfiltration route.
          `style-src` allows inline because Vue and Vite emit inline styles (CSS cannot run script);
          `script-src` does not. The dev server relaxes `connect-src` for its HMR websocket only
          (vite.config.js); this tag is the production policy. e2e/csp.e2e.js fails on any
          `securitypolicyviolation` against the running app. -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'self'; connect-src 'self' https://api.anthropic.com https://api.github.com https://gist.githubusercontent.com; img-src 'self' blob: data:; font-src 'self' data:; manifest-src 'self'; worker-src 'self' blob:"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'self'; connect-src 'self' https://api.anthropic.com https://api.github.com https://gist.githubusercontent.com https://gitlab.com; img-src 'self' blob: data:; font-src 'self' data:; manifest-src 'self'; worker-src 'self' blob:"
     />
     <!-- Duplicates `--surface-0` (src/styles/themes/dark.css, and themes/light.css under
          prefers-color-scheme: light) on purpose (TODO/build-002, TODO/ui-112): this value must paint

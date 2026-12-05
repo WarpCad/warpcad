@@ -50,8 +50,9 @@ export function projectIdOfRecords(records) {
 
 /**
  * The same records without the gist they are published as (`TODO/io-017`): the state line's
- * `merge.gist` removed, every other record the same object. Records with no gist come back as
- * they were. The input is never mutated.
+ * `merge.gist` removed, and since `TODO/io-045` its `merge.snippet` too (the GitLab snippet the
+ * sender saved it as), every other record the same object. Records with neither come back as they
+ * were. The input is never mutated.
  *
  * @param {readonly object[]} records
  * @returns {object[]}
@@ -60,8 +61,8 @@ export function withoutGist(records) {
   return records.map((record) => {
     if (!isStateLine(record)) return record
     const merge = /** @type {any} */ (record).merge
-    if (merge === null || typeof merge !== 'object' || !Object.hasOwn(merge, 'gist')) return record
-    const { gist: _dropped, ...rest } = /** @type {Record<string, unknown>} */ (merge)
+    if (merge === null || typeof merge !== 'object' || (!Object.hasOwn(merge, 'gist') && !Object.hasOwn(merge, 'snippet'))) return record
+    const { gist: _dropped, snippet: _droppedSnippet, ...rest } = /** @type {Record<string, unknown>} */ (merge)
     return { ...record, merge: rest }
   })
 }

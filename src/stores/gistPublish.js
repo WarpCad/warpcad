@@ -70,27 +70,23 @@
 
 import { computed, toRaw } from 'vue'
 
-import { resolveExportScope } from '../core/export.js'
-import { runExport } from '../core/exportClient.js'
-import { noteFileContent } from '../core/gistExtras.js'
 import { gistFileName, gistLink, gistPageUrl, gistRawFileUrl, gistReadmeCandidates } from '../core/gistLink.js'
 import { gistFailureOf, gistMessage, plainGistDescription } from '../core/gistMessages.js'
 import { gistBriefOf, publishReadiness } from '../core/gistReadiness.js'
 import { gistReadme, promptBudget, promptBudgetNote } from '../core/gistReadme.js'
-import { relatedness } from '../core/merge/merge.js'
-import { parseProject, serializeProject } from '../core/project.js'
+import { serializeProject } from '../core/project.js'
 import { stripProjectExtension } from '../core/projectFile.js'
 import { DEFAULT_SHARE_NAME } from '../core/shareLink.js'
 import { useDocumentStore } from './document.js'
 import { useGistStore } from './gist.js'
-import { mergeStateOfProject, useMergeStore } from './merge.js'
 import { usePersistenceStore } from './persistence.js'
+import { GIST_PROVIDER, buildStagedExtras, mergeRemoteProject } from './remoteShare.js'
 
 /** The transaction origin the gist field is written under. */
 export const GIST_ORIGIN = 'gist'
 
 /** What the merge strip calls the gist: `Merged 2 steps from the gist` (`TODO/io-019`). */
-export const GIST_MERGE_SOURCE = 'the gist'
+export const GIST_MERGE_SOURCE = GIST_PROVIDER.mergeSource
 
 /**
  * The README's name for one publish (`TODO/io-043`): the first of `<stem>.md`, `<stem>-readme.md`,
@@ -245,44 +241,7 @@ export function createGistPublisher(options = {}) {
    * @returns {Promise<{ files: Record<string, string>, included: { name: string, kind: 'stl' | 'note' }[], dropped: string[] }>}
    */
   async function buildExtras(choice, projectFile, readmeName) {
-    const raw = toRaw(documentStore.raw)
-    /** @type {Record<string, string>} */
-    const files = {}
-    /** @type {{ name: string, kind: 'stl' | 'note' }[]} */
-    const included = []
-    /** @type {string[]} */
-    const dropped = []
-    const live = /** @type {import('../core/export.js').ExportBody[]} */ (/** @type {unknown} */ (raw.bodies()))
-    const wanted = choice.extras === undefined ? null : new Set(choice.extras)
-    for (const extra of raw.gistExtras()) {
-      if (wanted !== null && !wanted.has(extra.name)) continue
-      if (extra.name === readmeName || extra.name === projectFile) {
-        dropped.push(extra.name)
-        continue
-      }
-      if (extra.kind === 'note') {
-        files[extra.name] = noteFileContent(extra.text)
-        included.push({ name: extra.name, kind: 'note' })
-        continue
-      }
-      const here = extra.ids.length === 0 ? live : live.filter((body) => extra.ids.includes(/** @type {any} */ (body).id))
-      if (here.length === 0) {
-        dropped.push(extra.name)
-        continue
-      }
-      try {
-        const { bodies } = resolveExportScope(here, [])
-        const result = await runExport(bodies, 'stl', {
-          ascii: true,
-          loadGltfExporter: () => Promise.reject(new Error('glTF is not a gist file')),
-        })
-        files[extra.name] = new TextDecoder().decode(result.bytes)
-        included.push({ name: extra.name, kind: 'stl' })
-      } catch {
-        dropped.push(extra.name)
-      }
-    }
-    return { files, included, dropped }
+    return buildStagedExtras(toRaw(documentStore.raw), choice, [readmeName, projectFile])
   }
 
   /** The gist's description: the project's name as one plain line. @param {string} name */
@@ -403,19 +362,7 @@ export function createGistPublisher(options = {}) {
    * @returns {Promise<GistFailure | { ok: true, conflicted: boolean }>}
    */
   async function mergeRemote(text) {
-    if (useMergeStore().unavailableReason !== '') return fail('merge-unavailable', 'update')
-    const live = toRaw(documentStore.raw)
-    /** @type {import('../core/merge/state.js').MergeState} */
-    let theirs
-    try {
-      theirs = mergeStateOfProject(parseProject(text), live.foldCache)
-    } catch {
-      return fail('unreadable', 'update')
-    }
-    if (relatedness(live.mergeState(), theirs) === 'unrelated') return fail('different-project', 'update')
-    const outcome = await persistence.mergeText(text, GIST_MERGE_SOURCE)
-    if (!outcome.ok) return fail('merge-failed', 'update')
-    return { ok: true, conflicted: outcome.conflicts.length > 0 }
+    return /** @type {Promise<GistFailure | { ok: true, conflicted: boolean }>} */ (mergeRemoteProject(GIST_PROVIDER, text, toRaw(documentStore.raw)))
   }
 
   /**

@@ -60,6 +60,9 @@ const SURFACES = Object.freeze([
   'src/components/storage/ConnectDialog.vue',
   'src/components/storage/GistConnectDialog.vue',
   'src/components/storage/SaveAsGistDialog.vue',
+  // TODO/io-045: the GitLab snippet dialogs.
+  'src/components/storage/SaveAsSnippetDialog.vue',
+  'src/components/storage/SnippetConnectDialog.vue',
   'src/components/storage/ProjectNameDialog.vue',
   'src/components/storage/NativeOpenSheet.vue',
   'src/components/layout/SharedAboutPopup.vue',

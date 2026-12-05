@@ -74,13 +74,14 @@ export function gistPageUrl(id) {
 
 /**
  * The hash part of `text` if it is a bare hash, a relative `/#…`, or a full URL on `host`
- * with path `/`, no query and no credentials; otherwise null.
+ * with path `/`, no query and no credentials; otherwise null. Shared with `gitlabLink.js`'s
+ * `#/snippet/` route (`TODO/io-045`), so both short links accept exactly the same shapes.
  *
  * @param {string} text
  * @param {string} host
  * @returns {string | null}
  */
-function hashOf(text, host) {
+export function hashOf(text, host) {
   if (text.startsWith('#')) return text
   if (text.startsWith('/#')) return text.slice(1)
   /** @type {URL} */

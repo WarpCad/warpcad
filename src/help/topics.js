@@ -55,6 +55,8 @@ export const TOPICS = Object.freeze({
   // The Shared view's Export STL sheet (`TODO/ui-166`).
   'shared-export': { page: 'sharing', anchor: 'download-parts-to-3d-print', title: 'Export STL' },
   gist: { page: 'sharing', anchor: 'publish-a-project-as-a-gist', title: 'Short link with GitHub' },
+  // The GitLab snippet dialogs (`TODO/io-045`).
+  snippet: { page: 'sharing', anchor: 'save-a-project-as-a-gitlab-snippet', title: 'GitLab snippet' },
   // Sketching.
   sketch: { page: 'sketch-mode', anchor: 'the-four-drawing-tools', title: 'Sketch' },
   slices: { page: 'sketch-mode', anchor: 'slices', title: 'Slices' },

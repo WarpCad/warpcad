@@ -73,7 +73,8 @@
     "mesh",
     "threads",
     "hinges",
-    "shared-export"
+    "shared-export",
+    "snippet"
   ],
   "aliases": {}
 }

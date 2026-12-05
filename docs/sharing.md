@@ -7,7 +7,9 @@ any WarpCad server.
 
 A project that is too big for a link, or one you want to keep updating, can be published as a
 **GitHub gist** instead: a short link to a copy of the project on GitHub. See
-[Publish a project as a gist](#publish-a-project-as-a-gist).
+[Publish a project as a gist](#publish-a-project-as-a-gist). If you use GitLab, you can
+[save a project as a GitLab snippet](#save-a-project-as-a-gitlab-snippet) instead; only a public
+snippet has a link.
 
 ## Send a project
 
@@ -25,7 +27,7 @@ A project that is too big for a link, or one you want to keep updating, can be p
    - **On a computer**, click **Copy link** and paste it into an email or a chat. A note at the
      top says *Link copied* and how big the link is, for example *Link copied, 2.3 KB*.
 
-![The Share sheet on a phone: the Name field reading "Phone stand", a Copy link button, Send the file underneath, and the line about who can open the link, then the Short link with GitHub group with its Connect GitHub for short links button.](./screenshots/share-sheet.png)
+![The Share sheet on a phone: the Name field reading "Phone stand", a Copy link button, Send the file underneath, and the line about who can open the link, then the Short link with GitHub group with its Connect GitHub for short links button, and under it the GitLab snippet group with Connect GitLab for snippets.](./screenshots/share-sheet.png)
 
 ### Tell people what they are looking at
 
@@ -397,6 +399,157 @@ of your own work. **Open it to edit** keeps your project open and brings in anyt
 the gist (with **Undo merge**, as in [Merging](merging.md)). **Make a copy** opens it as a
 separate new project instead.
 
+## Save a project as a GitLab snippet
+
+A **snippet** is GitLab's small page that holds a few files. WarpCad can save your project to a
+snippet on [gitlab.com](https://gitlab.com), save to it again, and delete it. A **public** snippet
+also gets a short link, `https://app.warpcad.com/#/snippet/` followed by the snippet's number, that
+opens the model for anyone.
+
+Read this before you pick it over a gist:
+
+- A snippet is **private** unless you tick **Public**. Only you can open a private snippet, signed in
+  to GitLab, so it has **no share link**. It still keeps a copy of your project away from this
+  device.
+- GitLab **lists public snippets for anyone to browse**, including your project's notes and
+  instructions. GitLab has nothing like a secret gist, where only people with the link can find it.
+  If you want that, [publish a gist](#publish-a-project-as-a-gist).
+
+You need a free GitLab account and a **token**, a password made just for this. WarpCad works with
+gitlab.com only, not with a GitLab server a company or school runs itself.
+
+### Connect GitLab once
+
+You can connect from **File ▾ → Connect GitLab for snippets…**, from **Share → GitLab snippet →
+Connect GitLab for snippets**, or on the way through **File ▾ → Save as snippet…**. All three open
+the same sheet.
+
+1. In the sheet, tap **Open GitLab's token page**, and sign in to GitLab if it asks. (On GitLab
+   itself the way there is: your avatar → **Edit profile** → **Access** → **Personal access
+   tokens**.)
+2. Open **Generate token** and choose **Fine-grained token**.
+3. Type a **Name**, such as *WarpCad snippets*, and pick an **Expiration date**. GitLab uses one
+   year if you leave the date empty.
+4. Under **Add resource permissions**, open the **User** tab, select **Snippet** in the list on the
+   left, and on the right choose **Create**, **Read**, **Update** and **Delete**. Add nothing else.
+   WarpCad needs no group or project access.
+5. Click **Generate token** and copy the token. GitLab shows it only once.
+6. Back in WarpCad, paste it into **GitLab token** and tap **Connect**. WarpCad checks it with
+   GitLab before keeping it. Tap **Done**.
+
+The GitLab steps (1 to 5) follow
+[GitLab's own instructions for fine-grained tokens](https://docs.gitlab.com/auth/tokens/fine_grained_access_tokens/)
+as read in December 2026. They have **not been checked against a real GitLab account** from
+WarpCad, and GitLab may rename or move a button. If what you see differs, GitLab's page is the one
+to follow: the aim is a fine-grained token with only the user **Snippet** permission.
+
+![The Connect GitLab for snippets sheet on a phone: the GitLab token field at the top, filled in and shown as dots, Cancel and Connect buttons, then the link to GitLab's token page, what kind of token to make and what it can do.](./screenshots/snippet-connect.png)
+
+A token with only the Snippet permission may not tell WarpCad your account name or when it expires.
+The sheet then reads **Connected to GitLab** and *no expiry date reported*, and saving works all
+the same. If GitLab does tell, it reads *Connected as* your name.
+
+A **legacy** token is refused with *This is a legacy GitLab token. Make a fine-grained token with
+only the Snippet permission.*, because to write a snippet it would need full access to your account.
+
+The token can create, change and delete any of your snippets. WarpCad keeps it in this browser
+only, sends it only to `gitlab.com`, never shows it again, and keeps it apart from your GitHub
+tokens. **Disconnect**, in the same sheet, deletes it from this browser. To cancel it on GitLab too,
+revoke it on its token page.
+
+### Save, and get a link
+
+1. Open your project. It needs at least one shape.
+2. Choose **File ▾ → Save as snippet…**. If GitLab isn't connected yet, tap **Connect GitLab for
+   snippets** and follow the steps above.
+3. Check the **Name**: it is the snippet's title and its file's name.
+4. Leave **Public** unticked for a private copy, or tick it if you want a link. The note under the
+   box says what each choice means.
+5. Tap **Save**. The save chip reads *Saved to snippet · 14:05* and a note names the snippet. For a
+   public snippet the note offers **Copy link**; for a private one it says there is no share link.
+
+The **Share** sheet does the same under **GitLab snippet**: tick **Public** if you want, then tap
+**Save as a snippet**. It uses the sheet's **Name**.
+
+**Example.** Open your project. Choose **File ▾ → Save as snippet…**. Tap **Connect GitLab for
+snippets**, tap **Open GitLab's token page**, choose **Generate token → Fine-grained token**, name
+it *WarpCad snippets*, add the **User → Snippet** resource with **Create**, **Read**, **Update** and
+**Delete**, click **Generate token**, and copy it. Back in WarpCad paste it, tap **Connect**, then
+**Done**. Type *Phone stand* in **Name**, tick **Public**, tap **Save**. Tap **Copy link** in the
+note. Open a private (incognito) window, paste the link and press Enter: the phone stand appears,
+with **View on GitLab** under its name.
+
+### Save to it again, open it on GitLab, or delete it
+
+Once the project has a snippet, **File ▾ → Save as snippet…** reads **Save to snippet** and saves at
+once, with no dialog. The Share sheet's GitLab group then offers:
+
+- **Copy snippet link**, with the link in a box above it. Public snippets only; a private one shows
+  *Private snippets have no share link: only you can open them, signed in to GitLab. To share a
+  link, save a new public snippet.*
+- **Save to snippet**, the same as the File menu's item. The snippet keeps its title.
+- **Open on GitLab**, the snippet's page on gitlab.com.
+- **Delete snippet**, which asks first. The snippet is deleted from GitLab and a public link stops
+  working. Copies people already opened or saved may remain.
+
+**Ctrl/Cmd+S** still saves only to this browser. Nothing goes to GitLab until you tap one of these.
+
+If the snippet changed since this device last saved it (you saved from another device, or edited it
+on GitLab), **Save to snippet** merges those changes into your project first, the same way
+**File ▾ → Merge file…** does, and then saves both. If a step clashes with one of yours, the merge
+note turns into the conflict banner and nothing is sent: tap **Show**, fix or keep the step, and
+**Save to snippet** again. If the snippet now holds a different project, WarpCad says so and sends
+nothing.
+
+**Example.** On your laptop, save a project as a snippet. Open the same project on your tablet (a
+copy of the file you saved after that first snippet save), connect GitLab there, add a shape and
+choose **File ▾ → Save to snippet**. Back on the laptop, move another shape and choose **File ▾ →
+Save to snippet**: a note says what was merged in from the snippet, and the snippet now holds both
+changes.
+
+### What a snippet can't do here
+
+GitLab's snippets differ from gists, and WarpCad does not paper over it:
+
+- **No unlisted link.** A snippet is private (no link) or public (listed for anyone to browse).
+- **Visibility is chosen once.** WarpCad doesn't change it after the first save. To share a private
+  one, **Delete snippet** and save a new public one.
+- **No check after writing.** GitLab gives no revision history to compare against. WarpCad re-reads
+  the snippet just before saving, but a save from another device that arrives in the moment between
+  that read and the write is replaced without notice. Save from one device at a time.
+- **No README.** The snippet holds your project file, plus any files an agent staged. It has no
+  readable summary page and no **Open in WarpCad** link on GitLab. The title is the project's name.
+- **Staged files are all included, and none is removed.** The GitLab group has no **Also include**
+  list, so every file staged for sharing is saved. A file that is later no longer staged **stays in
+  the snippet**; delete it on GitLab if you don't want it there. GitLab allows 10 files in a snippet.
+- **No renaming from WarpCad.** **Name** is used on the first save. Later saves keep the snippet's
+  title.
+
+## If someone sent you a snippet link
+
+A link that starts `https://app.warpcad.com/#/snippet/` opens like any other WarpCad link: the model
+appears with the snippet's title above it. You don't need a GitLab account, and nothing is saved on
+your device unless you tap **Make my own copy to edit**. **View on GitLab**, under the name, opens
+the snippet's page in a new tab. **Export STL…** works too
+([Download parts to 3D print](#download-parts-to-3d-print)).
+
+![The top of the Shared view on a phone, opened from a snippet link: the project's name, Fan duct, with About and View on GitLab side by side under it.](./screenshots/shared-snippet-header.png)
+
+**Example.** A friend sends you a snippet link. Tap it, drag to turn the model, then tap
+**Export STL…** and **Export** to get the files for your printer.
+
+If WarpCad shows **Can't show this shared project**, the line under it says why:
+
+- *This shared project can't be found. It may have been deleted, made private, or the link may be
+  wrong.* A private snippet always answers this, even to its owner: the link is read without any
+  token.
+- *GitLab is busy. Try again in a few minutes.* GitLab limits how often one internet connection can
+  read without an account.
+- *This shared project can't be opened.* The snippet holds something that isn't a WarpCad project.
+
+**If it's your own link**, opened where your project is, WarpCad offers **Open it to edit** and
+**Make a copy**, as for your own gist link.
+
 ## Where the project goes
 
 The project is packed into the part of the link after `#`. Browsers never send that part to any
@@ -412,5 +565,9 @@ A **gist link** is different: it carries only the gist's id, and the project is 
 gist you published. Opening it reads the gist from GitHub without an account. Publishing, updating
 and stopping are the only times WarpCad sends anything to GitHub, and only when you tap them
 ([Privacy](privacy.md)).
+
+A **snippet link** works the same way with GitLab: it carries only the snippet's number, and opening
+it reads the public snippet from gitlab.com without an account. WarpCad sends anything to GitLab
+only when you connect a token, save, or delete.
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

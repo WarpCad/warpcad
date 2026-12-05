@@ -65,6 +65,9 @@
  *   `''` once cleared. Like `description`, value and stamp travel together in the file's `merge.name`.
  * @property {Lww<unknown> | null} [gistExtras] `TODO/io-040`: the extra files staged for the next gist
  *   publish (`src/core/gistExtras.js`), `[]` once cleared; `merge.gistExtras` in the file.
+ * @property {Lww<unknown> | null} [snippet] `TODO/io-045`: the GitLab snippet this project is saved as
+ *   (`src/core/snippetField.js`), or `null` once cleared. Like `gist`, value and stamp travel together
+ *   in the file's `merge.snippet`.
  */
 
 /**
@@ -104,7 +107,7 @@ export function isLegacyStamp(stamp) {
 }
 
 /** The document-level registers, in their canonical order. */
-export const REGISTER_NAMES = /** @type {const} */ (['rollbackAfter', 'resolution', 'standingInstructions', 'buildVolume', 'gist', 'description', 'aiRecordsPerTurn', 'name', 'gistExtras'])
+export const REGISTER_NAMES = /** @type {const} */ (['rollbackAfter', 'resolution', 'standingInstructions', 'buildVolume', 'gist', 'description', 'aiRecordsPerTurn', 'name', 'gistExtras', 'snippet'])
 
 /**
  * The registers whose **value** is a state-line field and whose stamp alone goes in the file's
@@ -112,8 +115,8 @@ export const REGISTER_NAMES = /** @type {const} */ (['rollbackAfter', 'resolutio
  * know, so a register added later never goes there: `gist` (`TODO/io-017`) is written as its own
  * `merge.gist` key, value and stamp together, which an older build simply ignores; so is
  * `description` (`TODO/io-023`), as `merge.description`; `aiRecordsPerTurn` (`TODO/ai-033`), as
- * `merge.aiRecordsPerTurn`; and `name` and `gistExtras` (`TODO/io-040`), as `merge.name` and
- * `merge.gistExtras`.
+ * `merge.aiRecordsPerTurn`; `name` and `gistExtras` (`TODO/io-040`), as `merge.name` and
+ * `merge.gistExtras`; and `snippet` (`TODO/io-045`), as `merge.snippet`.
  */
 export const SECTION_REGISTER_NAMES = /** @type {const} */ (['rollbackAfter', 'resolution', 'standingInstructions', 'buildVolume'])
 
@@ -128,7 +131,7 @@ export function emptyMergeState(projectId = null) {
     projectId,
     entries: new Map(),
     dead: new Map(),
-    registers: { rollbackAfter: null, resolution: null, standingInstructions: null, buildVolume: null, gist: null, description: null, aiRecordsPerTurn: null, name: null, gistExtras: null },
+    registers: { rollbackAfter: null, resolution: null, standingInstructions: null, buildVolume: null, gist: null, description: null, aiRecordsPerTurn: null, name: null, gistExtras: null, snippet: null },
     parts: new Map(),
     viewHidden: new Map(),
     prompts: new Map(),

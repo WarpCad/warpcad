@@ -451,6 +451,7 @@ import { copyGistExtras, normalizeGistExtras, sameGistExtras } from './gistExtra
 import { cleanProjectName } from './projectName.js'
 import { AI_STEP_LIMIT, isAiStepLimit, normalizeAiStepLimit } from './aiBudget.js'
 import { normalizeGistField, sameGistField } from './gistField.js'
+import { normalizeSnippetField, sameSnippetField } from './snippetField.js'
 import {
   PROMPT_LIMITS,
   isPromptLive,
@@ -895,6 +896,11 @@ export class ReplayRejection extends Error {
  * @property {(value: import('./gistField.js').GistField | null, transaction: TransactionOptions) => void} setGist
  *   `TODO/io-017`: record (or, with `null`, clear) the gist this project is published as. An external
  *   fact: a version bump, never an undo step.
+ * @property {() => import('./snippetField.js').SnippetField | null} snippet `TODO/io-045`: the GitLab
+ *   snippet this project is saved as, a fresh copy, or `null` when it is not.
+ * @property {(value: import('./snippetField.js').SnippetField | null, transaction: TransactionOptions) => void} setSnippet
+ *   `TODO/io-045`: record (or, with `null`, clear) that snippet. Like `setGist`: a version bump, never
+ *   an undo step.
  * @property {() => string} description `TODO/io-023`: the project's description for people
  *   (`src/core/description.js`), `''` when there is none.
  * @property {(text: unknown, transaction: TransactionOptions) => void} setDescription `TODO/io-023`:
@@ -1135,6 +1141,7 @@ const STAMPED_MUTATORS = Object.freeze([
   'setStandingInstructions',
   'setBuildVolume',
   'setGist',
+  'setSnippet',
   'setDescription',
   'setAiRecordsPerTurn',
   'setName',
@@ -1843,6 +1850,12 @@ export function createDocument(options = {}) {
    */
   let gist = null
   /**
+   * `TODO/io-045`: the GitLab snippet this project is saved as (`src/core/snippetField.js`), or
+   * `null`. Project metadata exactly like {@link gist}. Replaced, never mutated in place.
+   * @type {import('./snippetField.js').SnippetField | null}
+   */
+  let snippet = null
+  /**
    * `TODO/io-023`: the project's description for people (`src/core/description.js`), `''` when
    * there is none. Project metadata like {@link standingInstructions} — outside the fold and both
    * undo stacks, a version bump when it changes — because it builds nothing. Stored cleaned.
@@ -1972,7 +1985,7 @@ export function createDocument(options = {}) {
    */
   let dead = new Map()
   /** @type {import('./merge/state.js').MergeRegisters} */
-  let registers = { rollbackAfter: null, resolution: null, standingInstructions: null, buildVolume: null, gist: null, description: null, aiRecordsPerTurn: null, name: null, gistExtras: null }
+  let registers = { rollbackAfter: null, resolution: null, standingInstructions: null, buildVolume: null, gist: null, description: null, aiRecordsPerTurn: null, name: null, gistExtras: null, snippet: null }
   /**
    * The stamp that wrote each user-part definition this project carries, by op.
    * @type {Map<string, import('./replica.js').Stamp>}
@@ -2148,6 +2161,7 @@ export function createDocument(options = {}) {
       standingInstructions,
       buildVolume,
       gist,
+      snippet,
       description,
       aiRecordsPerTurn,
       projectName,
@@ -2249,6 +2263,7 @@ export function createDocument(options = {}) {
     if (mark.standingInstructions !== standingInstructions) written.push('standingInstructions')
     if (!sameVolume(mark.buildVolume, buildVolume)) written.push('buildVolume')
     if (!sameGistField(mark.gist, gist)) written.push('gist')
+    if (!sameSnippetField(mark.snippet, snippet)) written.push('snippet')
     if (mark.description !== description) written.push('description')
     if (mark.aiRecordsPerTurn !== aiRecordsPerTurn) written.push('aiRecordsPerTurn')
     if (mark.projectName !== projectName) written.push('name')
@@ -2351,6 +2366,7 @@ export function createDocument(options = {}) {
         else if (name === 'standingInstructions') registers.standingInstructions = [standingInstructions, stamp]
         else if (name === 'buildVolume') registers.buildVolume = [{ ...buildVolume }, stamp]
         else if (name === 'gist') registers.gist = [gist === null ? null : { ...gist }, stamp]
+        else if (name === 'snippet') registers.snippet = [snippet === null ? null : { ...snippet }, stamp]
         else if (name === 'aiRecordsPerTurn') registers.aiRecordsPerTurn = [aiRecordsPerTurn, stamp]
         else if (name === 'name') registers.name = [projectName, stamp]
         else if (name === 'gistExtras') registers.gistExtras = [copyGistExtras(gistExtras), stamp]
@@ -2399,6 +2415,8 @@ export function createDocument(options = {}) {
       buildVolume: sameVolume(buildVolume, DEFAULT_BUILD_VOLUME) ? null : [{ ...buildVolume }, LEGACY_STAMP],
       // `TODO/io-017`: never derived from a file — its value only ever arrives with its stamp.
       gist: gist === null ? null : [{ ...gist }, LEGACY_STAMP],
+      // `TODO/io-045`: the same for the snippet.
+      snippet: snippet === null ? null : [{ ...snippet }, LEGACY_STAMP],
       // `TODO/io-023`: likewise, never derived from a state-line field.
       description: description === '' ? null : [description, LEGACY_STAMP],
       // `TODO/ai-033`: likewise; at the default it was never set.
@@ -2475,11 +2493,17 @@ export function createDocument(options = {}) {
       aiRecordsPerTurn: registers.aiRecordsPerTurn ?? null,
       name: registers.name ?? null,
       gistExtras: registers.gistExtras ?? null,
+      snippet: registers.snippet ?? null,
     }
     // `TODO/io-017`: the gist travels in the section as value and stamp together.
     if (overlay.gist !== undefined) {
       gist = overlay.gist[0] === null ? null : { ...overlay.gist[0] }
       registers.gist = [gist === null ? null : { ...gist }, overlay.gist[1]]
+    }
+    // `TODO/io-045`: so does the snippet.
+    if (overlay.snippet !== undefined) {
+      snippet = overlay.snippet[0] === null ? null : { ...overlay.snippet[0] }
+      registers.snippet = [snippet === null ? null : { ...snippet }, overlay.snippet[1]]
     }
     // `TODO/io-023`: so does the description.
     if (overlay.description !== undefined) {
@@ -5359,6 +5383,8 @@ export function createDocument(options = {}) {
       viewHidden = loadedViewHidden
       // `TODO/io-017`: the gist arrives only inside a version-2 file's merge section, below.
       gist = null
+      // `TODO/io-045`: and the snippet.
+      snippet = null
       // `TODO/io-023`: likewise the description.
       description = ''
       // `TODO/ai-033`: and the AI step limit.
@@ -5470,6 +5496,29 @@ export function createDocument(options = {}) {
       const next = value === null ? null : normalizeGistField(value)
       if (sameGistField(next, gist)) return
       gist = next
+      document.version += 1
+    },
+
+    snippet() {
+      return snippet === null ? null : { ...snippet }
+    },
+
+    /**
+     * `TODO/io-045`: record the GitLab snippet this project is saved as, or clear it with `null`
+     * (**Delete snippet**). `setGist`'s rules: origin-tagged, validated (only the four fields are
+     * kept), a version bump, **not** an undo step, a no-op for the same value.
+     */
+    setSnippet(value, transaction) {
+      const origin = transaction?.origin
+      if (typeof origin !== 'string' || origin.length === 0) {
+        throw new Error(
+          'document.setSnippet: a transaction origin is required — ' +
+            "every mutation is origin-tagged so undo/redo can be scoped to the local user's own edits"
+        )
+      }
+      const next = value === null ? null : normalizeSnippetField(value)
+      if (sameSnippetField(next, snippet)) return
+      snippet = next
       document.version += 1
     },
 
@@ -7037,6 +7086,7 @@ export function createDocument(options = {}) {
         standingInstructions,
         buildVolume,
         gist,
+        snippet,
         description,
         aiRecordsPerTurn,
         projectName,
@@ -7128,6 +7178,9 @@ export function createDocument(options = {}) {
         // `TODO/io-017`: whichever set or clear of the gist was written last.
         const mergedGist = merged.registers.gist?.[0]
         gist = mergedGist === undefined || mergedGist === null ? null : normalizeGistField(mergedGist)
+        // `TODO/io-045`: and of the snippet.
+        const mergedSnippet = merged.registers.snippet?.[0]
+        snippet = mergedSnippet === undefined || mergedSnippet === null ? null : normalizeSnippetField(mergedSnippet)
         // `TODO/io-023`: whichever set or clear of the description was written last.
         description = cleanDescription(merged.registers.description?.[0] ?? '')
         // `TODO/ai-033`: whichever set of the AI step limit was written last; never set, the default.
@@ -7153,6 +7206,7 @@ export function createDocument(options = {}) {
         standingInstructions = previous.standingInstructions
         buildVolume = previous.buildVolume
         gist = previous.gist
+        snippet = previous.snippet
         description = previous.description
         aiRecordsPerTurn = previous.aiRecordsPerTurn
         projectName = previous.projectName

@@ -22,6 +22,7 @@
  *   only once a person has set it (a project at the default writes nothing);
  * - the **name** and the **staged gist files** (`TODO/io-040`) the same way as the description:
  *   `name: [text, stamp]` (a clear `['', stamp]`) and `gistExtras: [list, stamp]` (a clear `[[], stamp]`);
+ * - the **snippet** register (`TODO/io-045`) exactly as the gist: `snippet: [value | null, stamp]`;
  * - a **view switch** (`TODO/ui-089`) is written as its stamp alone, under `viewStamps` by body
  *   and part, its value being whether the state line's `viewHidden` lists it. A show is
  *   written too (that is what lets a later show beat an earlier hide after a reload); a hide
@@ -129,6 +130,10 @@ export function encodeMergeSection(state, entries, clock, writtenParts, writtenV
   const gistRegister = state.registers.gist
   /** @type {[unknown, [number, string]] | null} */
   const gist = gistRegister === null ? null : [gistRegister[0] ?? null, encodeStamp(gistRegister[1])]
+  // `TODO/io-045`: the snippet, exactly as the gist.
+  const snippetRegister = state.registers.snippet ?? null
+  /** @type {[unknown, [number, string]] | null} */
+  const snippet = snippetRegister === null ? null : [snippetRegister[0] ?? null, encodeStamp(snippetRegister[1])]
   // `TODO/io-023`: the description, the same way; a clear is `['', stamp]`.
   const descriptionRegister = state.registers.description
   /** @type {[string, [number, string]] | null} */
@@ -208,7 +213,8 @@ export function encodeMergeSection(state, entries, clock, writtenParts, writtenV
     description === null &&
     aiRecordsPerTurn === null &&
     projectName === null &&
-    gistExtras === null
+    gistExtras === null &&
+    snippet === null
   if (empty) return null
 
   return {
@@ -218,6 +224,7 @@ export function encodeMergeSection(state, entries, clock, writtenParts, writtenV
     ...(aiRecordsPerTurn !== null ? { aiRecordsPerTurn } : {}),
     ...(projectName !== null ? { name: projectName } : {}),
     ...(gistExtras !== null ? { gistExtras } : {}),
+    ...(snippet !== null ? { snippet } : {}),
     clock,
     ...(Object.keys(pos).length > 0 ? { pos } : {}),
     ...(Object.keys(stamps).length > 0 ? { stamps } : {}),

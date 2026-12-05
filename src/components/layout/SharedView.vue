@@ -42,6 +42,12 @@
  * address is built from the validated id in the hash (`gistPageUrl`), never from the gist's
  * response. None while the gist is opening, after it failed, or for a long share link.
  *
+ * ## A snippet link, `#/snippet/<id>` (`TODO/io-045`)
+ *
+ * The same screen through the snippet store, with **View on GitLab** (`shared-snippet-link`) built
+ * from the validated id (`snippetPageUrl`), the failure sentence `shared-snippet-message`, and the
+ * owner's `shared-snippet-edit` / `shared-snippet-copy`. Whichever link store is not `off` drives it.
+ *
  * ## A gist link, `#/gist/<id>` (`TODO/io-017`)
  *
  * The same screen, read through the gist store:
@@ -66,7 +72,9 @@ import SharedExportSheet from './SharedExportSheet.vue'
 import ReplaceConfirmDialog from '../storage/ReplaceConfirmDialog.vue'
 import Viewport from '../viewport/Viewport.vue'
 import { gistPageUrl, isGistId } from '../../core/gistLink.js'
+import { isSnippetId, snippetPageUrl } from '../../core/gitlabLink.js'
 import { useGistStore } from '../../stores/gist.js'
+import { useSnippetStore } from '../../stores/snippet.js'
 import { useShareStore } from '../../stores/share.js'
 import { useSharedExportStore } from '../../stores/sharedExport.js'
 
@@ -74,23 +82,39 @@ defineEmits(['start'])
 
 const share = useShareStore()
 const gist = useGistStore()
+const snippet = useSnippetStore()
 const sharedExport = useSharedExportStore()
 
-/** The link was a gist and it could not be shown: its own sentence, not the long link's. */
-const gistFailed = computed(() => gist.linkPhase === 'failed' && gist.linkMessage !== '')
+/**
+ * The link store on screen: the snippet's while a `#/snippet/<id>` link is open (`TODO/io-045`),
+ * else the gist's (idle, `off`, for a long share link). Opening one ends the other's state.
+ */
+const remote = computed(() => (snippet.linkPhase !== 'off' ? snippet : gist))
+/** `gist` or `snippet`: the testid prefix and the service the header names. */
+const noun = computed(() => (snippet.linkPhase !== 'off' ? 'snippet' : 'gist'))
+
+/** The link was a gist or snippet and it could not be shown: its own sentence, not the long link's. */
+const remoteFailed = computed(() => remote.value.linkPhase === 'failed' && remote.value.linkMessage !== '')
 /** The person opening the link published it. */
-const ownLink = computed(() => share.phase === 'ready' && gist.linkPhase === 'own-link')
-/** The gist's description, when it adds to the title. */
+const ownLink = computed(() => share.phase === 'ready' && remote.value.linkPhase === 'own-link')
+/** The gist's description or the snippet's title, when it adds to the title. */
 const description = computed(() => {
-  const text = gist.linkDescription
+  const text = remote.value.linkDescription
   return text !== '' && text !== share.name ? text : ''
 })
 
-/** The gist's page on GitHub while a gist link is on screen, else `''` (`TODO/ui-171`). */
-const gistPage = computed(() => {
-  const onScreen = gist.linkPhase === 'shown' || gist.linkPhase === 'own-link'
-  return onScreen && isGistId(gist.linkId) ? gistPageUrl(gist.linkId) : ''
+/**
+ * The gist's page on GitHub (`TODO/ui-171`) or the snippet's on GitLab (`TODO/io-045`) while its
+ * link is on screen, else `''`. Built from the validated id in the hash, never from the response.
+ */
+const remotePage = computed(() => {
+  const onScreen = remote.value.linkPhase === 'shown' || remote.value.linkPhase === 'own-link'
+  if (!onScreen) return ''
+  const id = remote.value.linkId
+  if (noun.value === 'snippet') return isSnippetId(id) ? snippetPageUrl(id) : ''
+  return isGistId(id) ? gistPageUrl(id) : ''
 })
+const remotePageLabel = computed(() => (noun.value === 'snippet' ? 'View on GitLab' : 'View on GitHub'))
 
 /** The header's About button, which gets focus back when the popup closes. */
 const aboutButton = ref(/** @type {HTMLButtonElement | null} */ (null))
@@ -106,10 +130,10 @@ async function closeAbout() {
 
 <template>
   <section class="shared" data-testid="shared-view" :data-state="share.phase" aria-label="Shared project">
-    <div v-if="share.phase === 'incomplete'" class="shared__incomplete" data-testid="shared-incomplete" :data-reason="gistFailed ? gist.linkReason : share.reason">
-      <template v-if="gistFailed">
+    <div v-if="share.phase === 'incomplete'" class="shared__incomplete" data-testid="shared-incomplete" :data-reason="remoteFailed ? remote.linkReason : share.reason">
+      <template v-if="remoteFailed">
         <h1 class="shared__incomplete-title">Can't show this shared project</h1>
-        <p class="shared__incomplete-text" data-testid="shared-gist-message">{{ gist.linkMessage }}</p>
+        <p class="shared__incomplete-text" :data-testid="`shared-${noun}-message`">{{ remote.linkMessage }}</p>
       </template>
       <template v-else>
         <h1 class="shared__incomplete-title">This link looks incomplete</h1>
@@ -128,7 +152,7 @@ async function closeAbout() {
         <h1 class="shared__title" data-testid="shared-title">{{ share.phase === 'ready' ? share.name : 'Opening…' }}</h1>
         <p v-if="share.note" class="shared__note" data-testid="shared-note">{{ share.note }}</p>
         <p v-if="description" class="shared__note" data-testid="shared-description">{{ description }}</p>
-        <div v-if="hasAbout || gistPage" class="shared__links">
+        <div v-if="hasAbout || remotePage" class="shared__links">
           <BaseButton
             v-if="hasAbout"
             ref="aboutButton"
@@ -139,7 +163,7 @@ async function closeAbout() {
           >
             About
           </BaseButton>
-          <ExternalLink v-if="gistPage" :href="gistPage" class="shared__link" data-testid="shared-gist-link">View on GitHub</ExternalLink>
+          <ExternalLink v-if="remotePage" :href="remotePage" class="shared__link" :data-testid="`shared-${noun}-link`">{{ remotePageLabel }}</ExternalLink>
         </div>
         <p v-if="share.phase === 'ready'" class="shared__hint" data-testid="shared-hint">Drag to turn it · pinch or scroll to zoom</p>
       </header>
@@ -151,10 +175,10 @@ async function closeAbout() {
 
       <div class="shared__actions">
         <template v-if="ownLink">
-          <BaseButton size="large" variant="primary" data-testid="shared-gist-edit" @click="gist.openOwnToEdit()">
+          <BaseButton size="large" variant="primary" :data-testid="`shared-${noun}-edit`" @click="remote.openOwnToEdit()">
             Open it to edit
           </BaseButton>
-          <BaseButton size="large" data-testid="shared-gist-copy" @click="gist.makeOwnCopy()">
+          <BaseButton size="large" :data-testid="`shared-${noun}-copy`" @click="remote.makeOwnCopy()">
             Make a copy
           </BaseButton>
         </template>

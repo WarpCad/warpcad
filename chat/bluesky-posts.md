@@ -4397,3 +4397,13 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** client operations and no screen -> TODO/done/io-044-gitlab-snippet-client.md and src/storage/gitlabSnippetBackend.js; follows no redirects -> module comment src/storage/gitlabSnippetBackend.js lines 25-28 and redirect specs in src/storage/gitlabSnippetBackend.spec.js; tested against a fake API only -> TODO/OWNER.md K8; post is 247 characters -> counted this session
 **To Add:** none
+
+## 2026-12-05T20:12:52Z — Save and share a project as a GitLab snippet (TODO/io-045)
+
+**Post:** WarpCad can now save a project to a GitLab snippet, private by default. Tick Public for a link that opens the model in the browser; GitLab lists public snippets for anyone to browse. So far tested only against a fake GitLab. Built with Claude Code. #CAD #OpenSource
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** private by default, public link, View on GitLab, STL export -> TODO/done/io-045-share-a-project-as-a-gitlab-snippet.md and e2e/gitlab-share.e2e.js; public snippets listed, no unlisted -> docs/decisions/snippet-storage.md and docs/sharing.md; visibility once, write window -> docs/decisions/snippet-storage.md and docs/sharing.md; fine-grained token only -> src/storage/gitlabSnippetBackend.js; fake GitLab only, not real -> TODO/OWNER.md K8 and TODO/VERIFY.md io-045; three engines -> this session's runs (new snippet spec on all nine engine-viewport projects, 78 passed, 3 skipped); post is 265 characters -> counted this session
+**To Add:** post only after the commit is pushed and released; owner to review
+

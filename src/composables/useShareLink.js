@@ -32,21 +32,31 @@
  * **Open it to edit** and **Make a copy** instead of a read-only copy of their own work. A pasted
  * value is trimmed before `parseGistHash`, which is strict about everything else.
  *
+ * ## The snippet route, `#/snippet/<id>` (`TODO/io-045`)
+ *
+ * The same way again, through one opener (`openRemoteLink`): a public GitLab snippet read with **no
+ * token** (`stores/snippet.js`'s `readSnippet`), its title as the description, and the owner's own
+ * link when the open project's `snippet` field names it. Opening any one of the three link kinds
+ * ends the others' state.
+ *
  * @module composables/useShareLink
  */
 
 import { getCurrentScope, onScopeDispose, toRaw } from 'vue'
 
 import { isGistLink, parseGistHash } from '../core/gistLink.js'
+import { isSnippetLink, parseSnippetHash } from '../core/gitlabLink.js'
 import { gistFailureOf, plainGistDescription } from '../core/gistMessages.js'
 import { parseNdjson } from '../core/ndjson.js'
 import { stripProjectExtension } from '../core/projectFile.js'
 import { parseProject } from '../core/project.js'
 import { decodeShareLink, isShareLink } from '../core/shareLink.js'
+import { snippetFailureOf } from '../core/snippetMessages.js'
 import { useDocumentStore } from '../stores/document.js'
 import { useGistStore } from '../stores/gist.js'
 import { usePersistenceStore } from '../stores/persistence.js'
 import { useShareStore } from '../stores/share.js'
+import { useSnippetStore } from '../stores/snippet.js'
 
 /**
  * The browser boundary this composable reads and writes; replaced in unit tests.
@@ -75,13 +85,14 @@ function browserEnv() {
  *
  * @param {string} hash
  * @param {{ env: ShareLinkEnv, share: ReturnType<typeof useShareStore>, gist: ReturnType<typeof useGistStore>,
- *   restored: () => Promise<void> }} deps
+ *   restored: () => Promise<void>, snippet?: ReturnType<typeof useSnippetStore> }} deps
  * @returns {Promise<void>}
  */
-export async function openShareLink(hash, { env, share, gist, restored }) {
+export async function openShareLink(hash, { env, share, gist, restored, snippet }) {
   const token = share.begin()
-  // A gist link that was on screen, or still being read, is over (`TODO/ui-171`).
+  // A gist or snippet link that was on screen, or still being read, is over (`TODO/ui-171`).
   gist.endLink()
+  snippet?.endLink()
   const decoded = await decodeShareLink(hash)
   try {
     await restored()
@@ -126,28 +137,56 @@ function isOwnLink(id, field, gist) {
 }
 
 /**
- * Open a gist link: the Shared view's opening state at once, then the gist's project (the
- * owner's own-link choice, or the full-screen message). Never rejects.
+ * The store a gist or snippet link drives: its link state (`stores/remoteShare.js`'s
+ * `createLinkState`) and a stored-credential read for the own-link check.
+ *
+ * @typedef {object} LinkStore
+ * @property {(id: string | null) => number} beginLink
+ * @property {(generation: number, shown: { description: string, own: boolean, text: string, records: object[], name: string }) => boolean} showLink
+ * @property {(generation: number, reason: any) => void} failLink
+ * @property {() => void} endLink
+ * @property {() => Promise<void>} start
+ */
+
+/**
+ * What differs between a `#/gist/<id>` and a `#/snippet/<id>` link when it is opened.
+ *
+ * @typedef {object} RemoteLinkKind
+ * @property {(hash: string) => string | null} parse The strict id reader.
+ * @property {(id: string) => Promise<{ text: string, description: string, fileName: string }>} read
+ *   The anonymous read; never with a token.
+ * @property {(error: unknown) => string} failureKind The failure kind of a thrown read.
+ * @property {(id: string) => boolean} isOwn The open project is the owner's copy of this link.
+ */
+
+/**
+ * Open a gist or snippet link: the Shared view's opening state at once, then the project (the
+ * owner's own-link choice, or the full-screen message). Never rejects. The read is anonymous, its
+ * text goes through `parseProject` — the strict reader **Open…** uses — and is shown through the
+ * same Shared view, so every validator applies and opening never writes.
  *
  * @param {string} hash The hash as it is in the address bar (a pasted value may carry whitespace).
- * @param {{ env: ShareLinkEnv, share: ReturnType<typeof useShareStore>, gist: ReturnType<typeof useGistStore>,
- *   restored: () => Promise<void>, liveGist?: () => import('../core/gistField.js').GistField | null }} deps
+ * @param {RemoteLinkKind} kind
+ * @param {{ env: ShareLinkEnv, share: ReturnType<typeof useShareStore>, store: LinkStore,
+ *   others: LinkStore[], restored: () => Promise<void> }} deps `others` — the other link stores,
+ *   whose link this one replaces.
  * @returns {Promise<void>}
  */
-export async function openGistLink(hash, { env, share, gist, restored, liveGist = liveGistOf }) {
-  const id = parseGistHash(hash.trim())
+async function openRemoteLink(hash, kind, { env, share, store, others, restored }) {
+  const id = kind.parse(hash.trim())
   const token = share.begin()
-  const generation = gist.beginLink(id)
+  for (const other of others) other.endLink()
+  const generation = store.beginLink(id)
 
-  /** @type {import('../storage/gistBackend.js').GistRead | null} */
+  /** @type {{ text: string, description: string, fileName: string } | null} */
   let read = null
-  /** @type {import('../core/gistMessages.js').GistMessageKind | null} */
+  /** @type {string | null} */
   let failure = id === null ? 'invalid-link' : null
   if (id !== null) {
     try {
-      read = await gist.readGist(id)
+      read = await kind.read(id)
     } catch (error) {
-      failure = gistFailureOf(error, 'open').kind
+      failure = kind.failureKind(error)
     }
   }
   try {
@@ -156,10 +195,10 @@ export async function openGistLink(hash, { env, share, gist, restored, liveGist 
     /* the restore reports its own failure on the chip; the link can still be shown */
   }
   // Which account is connected here, for the own-link check: a stored-credential read, no network.
-  await gist.start()
+  await store.start()
   if (read === null) {
     share.fail(token, failure === 'invalid-link' ? 'malformed' : 'unreadable')
-    gist.failLink(generation, failure ?? 'unknown')
+    store.failLink(generation, failure ?? 'unknown')
     return
   }
 
@@ -171,22 +210,73 @@ export async function openGistLink(hash, { env, share, gist, restored, liveGist 
     records = parseNdjson(read.text).records
   } catch {
     share.fail(token, 'unreadable')
-    gist.failLink(generation, 'unreadable')
+    store.failLink(generation, 'unreadable')
     return
   }
   const description = plainGistDescription(read.description)
   const name = description || plainGistDescription(stripProjectExtension(read.fileName))
-  const own = id !== null && isOwnLink(id, liveGist(), gist)
+  const own = id !== null && kind.isOwn(id)
   if (!share.show(token, { ok: true, records, name, note: '' })) {
-    gist.failLink(generation, 'unreadable')
+    store.failLink(generation, 'unreadable')
     return
   }
   // Only the hash this read was for: a newer link pasted meanwhile owns the address bar now.
-  if (gist.showLink(generation, { description, own, text: read.text, records, name })) {
+  if (store.showLink(generation, { description, own, text: read.text, records, name })) {
     // `TODO/ui-091`: the project's description opens over the model, once — not for the owner's own link.
     share.offerAbout(own)
     if (env.hash() === hash) env.clearHash()
   }
+}
+
+/**
+ * Open a gist link (`TODO/io-017`). Never rejects.
+ *
+ * @param {string} hash The hash as it is in the address bar (a pasted value may carry whitespace).
+ * @param {{ env: ShareLinkEnv, share: ReturnType<typeof useShareStore>, gist: ReturnType<typeof useGistStore>,
+ *   restored: () => Promise<void>, liveGist?: () => import('../core/gistField.js').GistField | null,
+ *   snippet?: ReturnType<typeof useSnippetStore> }} deps
+ * @returns {Promise<void>}
+ */
+export function openGistLink(hash, { env, share, gist, restored, liveGist = liveGistOf, snippet }) {
+  return openRemoteLink(
+    hash,
+    {
+      parse: parseGistHash,
+      read: (id) => gist.readGist(id),
+      failureKind: (error) => gistFailureOf(error, 'open').kind,
+      isOwn: (id) => isOwnLink(id, liveGist(), gist),
+    },
+    { env, share, store: gist, others: snippet === undefined ? [] : [snippet], restored },
+  )
+}
+
+/**
+ * Open a snippet link (`TODO/io-045`): read with **no token**, even when a GitLab account is
+ * connected here. A private snippet answers "can't be found" to that read — it has no link to share.
+ * Never rejects.
+ *
+ * @param {string} hash
+ * @param {{ env: ShareLinkEnv, share: ReturnType<typeof useShareStore>, snippet: ReturnType<typeof useSnippetStore>,
+ *   gist: ReturnType<typeof useGistStore>, restored: () => Promise<void> }} deps
+ * @returns {Promise<void>}
+ */
+export function openSnippetLink(hash, { env, share, snippet, gist, restored }) {
+  return openRemoteLink(
+    hash,
+    {
+      parse: parseSnippetHash,
+      read: async (id) => {
+        const read = await snippet.readSnippet(id)
+        return { text: read.text, description: read.title, fileName: read.fileName }
+      },
+      failureKind: (error) => snippetFailureOf(error, 'open').kind,
+      isOwn: (id) => {
+        const field = toRaw(useDocumentStore().raw).snippet()
+        return field !== null && field.id === id && (!snippet.connected || field.owner === snippet.username)
+      },
+    },
+    { env, share, store: snippet, others: [gist], restored },
+  )
 }
 
 /**
@@ -200,17 +290,22 @@ export function useShareLink(options = {}) {
   const env = options.env ?? browserEnv()
   const share = useShareStore()
   const gist = useGistStore()
+  const snippet = useSnippetStore()
   const persistence = usePersistenceStore()
   const restored = () => persistence.start()
 
   function fromHash() {
     const hash = env.hash()
     if (isGistLink(hash)) {
-      void openGistLink(hash, { env, share, gist, restored })
+      void openGistLink(hash, { env, share, gist, restored, snippet })
+      return
+    }
+    if (isSnippetLink(hash)) {
+      void openSnippetLink(hash, { env, share, snippet, gist, restored })
       return
     }
     if (!isShareLink(hash)) return
-    void openShareLink(hash, { env, share, gist, restored })
+    void openShareLink(hash, { env, share, gist, restored, snippet })
   }
 
   // At setup, not on mount: autosave must be suspended before `bootStorage` starts the restore.
@@ -223,7 +318,7 @@ export function useShareLink(options = {}) {
   return {
     leave() {
       const hash = env.hash()
-      if (isShareLink(hash) || isGistLink(hash)) env.clearHash()
+      if (isShareLink(hash) || isGistLink(hash) || isSnippetLink(hash)) env.clearHash()
       share.start()
     },
   }

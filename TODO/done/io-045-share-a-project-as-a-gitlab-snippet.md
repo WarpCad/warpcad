@@ -6,8 +6,14 @@ priority: high
 model: opus
 milestone: none — Findings table, owner request 2026-12-05
 depends: [io-044]
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-05).** As proposed, with these differences: the two providers sit as separate rows and
+> separate Share-sheet groups (they fit at 390 px); the GitLab group has no **Also include** list, so every staged
+> file is saved; a snippet is named only on the first save; visibility is chosen once; there is no README. The
+> choices are `TODO/OWNER.md` Q179 to Q186. Tried only against the fake GitLab; the real one is OWNER.md K8.
+> Follow-ups filed: `io-046`, `io-047`, and `build-043` in `warpcad-native` (the shell's CSP).
 
 ## Goal
 

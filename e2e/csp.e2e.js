@@ -58,13 +58,15 @@ test('the policy is present on the page the browser actually loaded', async ({ p
   expect(content).toContain('https://api.github.com')
   expect(content).not.toMatch(/script-src[^;]*unsafe-inline/)
   // `TODO/build-004`: connect-src is exactly 'self', the two API hosts, the gist raw host
-  // (`TODO/io-017`: a truncated gist file's full text) and — only when the build was given a
+  // (`TODO/io-017`: a truncated gist file's full text), GitLab.com (`TODO/io-045`) and — only when the build was given a
   // Sentry DSN — that DSN's own https host. Nothing broader (no `https:`, no `*`).
   const connect = content.split(';').map((d) => d.trim()).find((d) => d.startsWith('connect-src')) ?? ''
   const sources = connect.split(/\s+/).slice(1).filter((source) => !/^wss?:/.test(source))
   expect(sources).toContain('https://gist.githubusercontent.com')
+  // `TODO/io-045`: GitLab snippets, exactly the one origin the client calls.
+  expect(sources).toContain('https://gitlab.com')
   const extras = sources.filter(
-    (source) => !["'self'", 'https://api.anthropic.com', 'https://api.github.com', 'https://gist.githubusercontent.com'].includes(source),
+    (source) => !["'self'", 'https://api.anthropic.com', 'https://api.github.com', 'https://gist.githubusercontent.com', 'https://gitlab.com'].includes(source),
   )
   expect(sources).not.toContain('https:')
   // `TODO/build-007`: the only wildcards are Google's two single-label Analytics collection hosts,

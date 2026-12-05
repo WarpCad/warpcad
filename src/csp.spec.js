@@ -31,10 +31,15 @@ describe('index.html Content-Security-Policy', () => {
 
   const policy = directives(meta?.[1] ?? '')
 
-  it('limits connect-src to self, the Anthropic API, the GitHub API and the gist raw host — nothing else', () => {
+  it('limits connect-src to self, the Anthropic API, the GitHub API, the gist raw host and GitLab.com — nothing else', () => {
     expect([...policy['connect-src']].sort()).toEqual(
-      ["'self'", 'https://api.anthropic.com', 'https://api.github.com', 'https://gist.githubusercontent.com'].sort(),
+      ["'self'", 'https://api.anthropic.com', 'https://api.github.com', 'https://gist.githubusercontent.com', 'https://gitlab.com'].sort(),
     )
+  })
+
+  it('allows exactly https://gitlab.com for snippets (TODO/io-045): no subdomain, no wildcard', () => {
+    const connect = policy['connect-src']
+    expect(connect.filter((source) => /gitlab/.test(source))).toEqual(['https://gitlab.com'])
   })
 
   it('allows exactly the gist raw host for a truncated gist file (TODO/io-017), never a broad source', () => {

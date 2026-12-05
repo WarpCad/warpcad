@@ -366,10 +366,12 @@ describe('FileMenu — Export… (TODO/ui-034, data-002 §12)', () => {
     // Open…; Share… (TODO/io-016) before Export…, the pair moved up under Save as gist… so Share is
     // not the 11th row of the menu (TODO/ui-128).
     // Import model… and Import part file… (TODO/ui-107) right after Merge file….
+    // Save as snippet… (TODO/io-045) right after Save as gist….
     expect(ids).toEqual([
       'file-new',
       'file-save',
       'file-save-as-gist',
+      'file-save-as-snippet',
       'file-share',
       'file-export',
       'file-open',

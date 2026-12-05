@@ -6426,3 +6426,19 @@ So far it has been tested against a fake API, not a real GitLab token. Built wit
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** client operations and no screen -> TODO/done/io-044-gitlab-snippet-client.md and src/storage/gitlabSnippetBackend.js; browsers drop Authorization but re-send custom headers on cross-origin redirect, so no redirects followed -> module comment src/storage/gitlabSnippetBackend.js lines 25-28 and 284-287, and redirect specs in src/storage/gitlabSnippetBackend.spec.js; review pass caught it before the commit -> TODO/done/io-044-gitlab-snippet-client.md line 15 ("Added after review"); fake API only, no real token -> TODO/OWNER.md K8
 **To Add:** nothing required
+
+## 2026-12-05T20:12:52Z — Save and share a project as a GitLab snippet (TODO/io-045)
+
+**Post:** WarpCad can now save a project to a GitLab snippet as well as a GitHub gist. A snippet is private unless you tick Public. A public one gets a short link that opens the model in a read-only view, with View on GitLab beside it and STL export for printing.
+
+Snippets differ from gists, and the docs say how. There is no unlisted snippet, so public ones are listed for anyone to browse. Visibility is chosen at the first save. A save from another device that lands between WarpCad's last check and its write is replaced without notice. Only a fine-grained token with the Snippet permission is accepted.
+
+The tests run against a fake GitLab on Chromium, Firefox and WebKit. It has not yet been tried with a real GitLab account.
+
+Built with Claude Code.
+**Links:** none
+**Hashtags:** none
+**Disclosure:** Built with Claude Code.
+**Evidence:** private by default, public link, View on GitLab, STL export -> TODO/done/io-045-share-a-project-as-a-gitlab-snippet.md and e2e/gitlab-share.e2e.js; public snippets listed, no unlisted -> docs/decisions/snippet-storage.md and docs/sharing.md; visibility once, write window -> docs/decisions/snippet-storage.md and docs/sharing.md; fine-grained token only -> src/storage/gitlabSnippetBackend.js; fake GitLab only, not real -> TODO/OWNER.md K8 and TODO/VERIFY.md io-045; three engines -> this session's runs (new snippet spec on all nine engine-viewport projects, 78 passed, 3 skipped)
+**To Add:** post only after the commit is pushed and released; owner to review
+

@@ -306,6 +306,12 @@ export const usePersistenceStore = defineStore('persistence', () => {
   const gistSavedAt = ref(0)
   /** The document's version right after that write: the changes since are what the gist lacks. */
   const gistSavedVersion = ref(0)
+  /**
+   * `TODO/io-045`: which service that last write went to — the GitHub gist or the GitLab snippet.
+   * The chip names it; the counters above are shared, since the chip shows one at a time.
+   * @type {import('vue').Ref<'gist' | 'snippet'>}
+   */
+  const remoteSavedKind = ref(/** @type {'gist' | 'snippet'} */ ('gist'))
 
   /**
    * `TODO/ai-009`: what this session last read from, or wrote to, the file it has a handle on —
@@ -445,7 +451,8 @@ export const usePersistenceStore = defineStore('persistence', () => {
   const gistBehind = computed(() => {
     if (gistSavedAt.value === 0) return -1
     const version = documentStore.version
-    if (toRaw(documentStore.raw).gist() === null) return -1
+    const raw = toRaw(documentStore.raw)
+    if ((remoteSavedKind.value === 'snippet' ? raw.snippet() : raw.gist()) === null) return -1
     return Math.max(0, version - gistSavedVersion.value)
   })
 
@@ -453,8 +460,9 @@ export const usePersistenceStore = defineStore('persistence', () => {
   const gistChipText = computed(() => {
     const behind = gistBehind.value
     if (behind < 0) return ''
-    if (behind === 0) return `Saved to gist · ${clock(gistSavedAt.value)}`
-    return `Gist: ${behind} ${behind === 1 ? 'change' : 'changes'} not saved`
+    const noun = remoteSavedKind.value
+    if (behind === 0) return `Saved to ${noun} · ${clock(gistSavedAt.value)}`
+    return `${noun === 'snippet' ? 'Snippet' : 'Gist'}: ${behind} ${behind === 1 ? 'change' : 'changes'} not saved`
   })
 
   /** @type {import('vue').ComputedRef<import('../composables/useStatusSurface.js').StatusTone>} */
@@ -1229,6 +1237,20 @@ export const usePersistenceStore = defineStore('persistence', () => {
    * @param {number} at Epoch ms of the write.
    */
   function noteGistSaved(at) {
+    remoteSavedKind.value = 'gist'
+    gistSavedAt.value = at
+    gistSavedVersion.value = documentStore.version
+  }
+
+  /**
+   * `TODO/io-045`: the open project was just written to its GitLab snippet — called by
+   * `stores/snippetPublish.js` after the field is set. The chip then reads *Saved to snippet · 14:05*
+   * and counts the changes the snippet lacks, as for a gist. Nothing saves to it on its own.
+   *
+   * @param {number} at Epoch ms of the write.
+   */
+  function noteSnippetSaved(at) {
+    remoteSavedKind.value = 'snippet'
     gistSavedAt.value = at
     gistSavedVersion.value = documentStore.version
   }
@@ -1280,6 +1302,7 @@ export const usePersistenceStore = defineStore('persistence', () => {
     reportStorageCleared,
     announce,
     noteGistSaved,
+    noteSnippetSaved,
     projectName,
     autosaveSuspended,
     setAutosaveSuspended,

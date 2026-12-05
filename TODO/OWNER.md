@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 149 (numbers between Q16 and Q178, with gaps; 78 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 157 (numbers between Q16 and Q186, with gaps; 86 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 24 | 77 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 9 | 65 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 13 + 7 | ~53 + 28 + 16 min | Gate 1 follow-ups, file types, Live MCP |
@@ -88,6 +88,134 @@ On 2026-12-05 `testing-056` read every question against the closed tasks and the
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
+#### Q186 · Should the GitLab group get an Also include list (io-045)?
+
+**Question:** The Share sheet's GitHub group lists files an agent staged, each with a tick box. The GitLab group has no list, so every staged file is saved to the snippet. Assumed that is enough. Keep it?
+
+**Background:** At most 5 files can be staged. The docs say the GitLab group saves them all.
+
+**Options:**
+- **Keep it without a list (Recommended): fewer controls in a second provider.**
+- **Add the same Also include list to the GitLab group.**
+- **Explain more**
+- **Defer:** it stays as built.
+
+**If deferred:** it stays as built.
+
+**Answer:** question
+
+#### Q185 · Show GitHub and GitLab as separate rows, with Share one row lower (io-045)?
+
+**Question:** File ▾ now has Save as snippet… under Save as gist…, a second Connect row under Short links, and the Share sheet has a GitLab group under the GitHub one. Share… moved from the 4th row of File ▾ to the 5th. Assumed separate rows rather than one entry with a provider choice. Keep it?
+
+**Background:** The task allowed one grouped entry only if both would not fit at 390 px without sideways scrolling. They fit (checked on all three engines at phone width).
+
+**Options:**
+- **Keep separate rows (Recommended): each is one tap, and the gist rows are unchanged.**
+- **Group them: one row, then choose GitHub or GitLab in a dialog.**
+- **Explain more**
+- **Defer:** it stays as built.
+
+**If deferred:** it stays as built.
+
+**Answer:** question
+
+#### Q184 · Read snippet links only anonymously (io-045)?
+
+**Question:** A #/snippet/ link is read without any token, even when GitLab is connected in that browser, so a private snippet link shows "This shared project can't be found", also to its owner. Assumed that is right, since private snippets are given no link. Keep it?
+
+**Background:** Reading with the token would let the owner open a private snippet by a hand-typed link, but it would send the token because of a link someone else may have sent.
+
+**Options:**
+- **Keep anonymous reads (Recommended): a link never causes the token to be sent.**
+- **When the link is the open project's own snippet, read it with the token.**
+- **Explain more**
+- **Defer:** it stays as built.
+
+**If deferred:** it stays as built.
+
+**Answer:** question
+
+#### Q183 · Should Share-sheet Save to snippet keep the snippet's title (io-045)?
+
+**Question:** After the first save, Save to snippet keeps the snippet's title even if the Share sheet's Name was changed, so WarpCad cannot rename a snippet. Update gist does rename a gist from that field. Assumed the title is kept. Keep it?
+
+**Background:** Renaming would also move the project file inside the snippet to a new name. The publisher supports it; the sheet does not pass the Name on.
+
+**Options:**
+- **Keep the title (Recommended): rename on gitlab.com if wanted.**
+- **Pass the Name on, so Save to snippet renames like Update gist.**
+- **Explain more**
+- **Defer:** it stays as built.
+
+**If deferred:** it stays as built.
+
+**Answer:** question
+
+#### Q182 · Store an unknown GitLab account name as no owner (io-045)?
+
+**Question:** A token that may not read its account name saves the project with no owner name. Any later connection that also has no name is then treated as the same owner. Assumed that is acceptable. Keep it?
+
+**Background:** Such an account opening someone else's project file sees Save to snippet; GitLab refuses the write, so nothing of theirs changes, but the message says the snippet can't be found. Not tried against real GitLab (K8).
+
+**Options:**
+- **Keep it (Recommended) until K8 shows what a real token can read.**
+- **Ask for User: Read in the connect step so every save records an owner.**
+- **Explain more**
+- **Defer:** it stays as built.
+
+**If deferred:** it stays as built.
+
+**Answer:** question
+
+#### Q181 · Fix snippet visibility at the first save (io-045)?
+
+**Question:** Private or Public is chosen at the first save and WarpCad never changes it, although GitLab can. To share a private one a person deletes it and saves a new public one. Assumed fixed, as for gists. Keep it?
+
+**Background:** Changing it later would need a new control and a confirm, since making a snippet public lists it for anyone.
+
+**Options:**
+- **Keep it fixed (Recommended): nothing becomes public without a new save.**
+- **Add Make public, with a confirm.**
+- **Explain more**
+- **Defer:** it stays as built.
+
+**If deferred:** it stays as built.
+
+**Answer:** question
+
+#### Q180 · Never delete files from a snippet (io-045)?
+
+**Question:** A file that was staged earlier and no longer is stays in the snippet. Only a renamed project file is removed (not reachable from the screens today). Assumed WarpCad should never delete other files. Keep it?
+
+**Background:** A gist's README lets WarpCad tell its own files from a person's; a snippet has no such record. GitLab allows 10 files, and past that a save is refused (io-046).
+
+**Options:**
+- **Keep never deleting (Recommended): no file a person added can be lost.**
+- **Record the written file names in the project, and delete the ones no longer staged.**
+- **Explain more**
+- **Defer:** it stays as built.
+
+**If deferred:** it stays as built.
+
+**Answer:** question
+
+#### Q179 · A snippet with no README, titled with the project name (io-045)?
+
+**Question:** A gist gets a README with the description, an Open in WarpCad link and the variables. A snippet gets only the project file and staged files, titled with the project's name, with no description. Assumed that is enough. Keep it?
+
+**Background:** GitLab serves raw snippet files without the browser permission header, so the README's link could not work the same way, and a README would count toward the 10-file limit.
+
+**Options:**
+- **Keep no README (Recommended).**
+- **Write the project description into the snippet description.**
+- **Explain more**
+- **Defer:** it stays as built.
+
+**If deferred:** it stays as built.
+
+**Answer:** question
+
 #### Q178 · When another device changed the snippet, hand it back or raise an error (io-044)?
 
 **Question:** If a GitLab snippet changed since this device last saw it, `updateSnippet` writes nothing and returns `{ stale: true, current }` so the screen (`io-045`) can merge and retry. Assumed: a returned result, not a thrown error. Keep it?
@@ -100,7 +228,7 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 - **Explain more**
 - **Defer:** it stays as built.
 
-**If deferred:** `io-045` builds on the returned result.
+**If deferred:** it stays as built (`io-045` merges from the returned result).
 
 **Answer:** question
 
@@ -116,7 +244,7 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 - **Explain more**
 - **Defer:** it stays as built.
 
-**If deferred:** `io-045` shows the account name only when there is one.
+**If deferred:** it stays as built (the app shows the account name only when there is one).
 
 **Answer:** question
 
@@ -2654,7 +2782,7 @@ Things only your signed-in accounts can do.
 
 **Done lets an agent** read the token from the Keychain without printing it, and run the checks in `docs/decisions/snippet-storage.md` "Not yet measured" and assumptions A1-A8 against your account: create, update, read and delete scratch snippets of its own, including **one public one** (listed in GitLab's Explore until it is deleted) to time the cache, and try one project creation that must be refused. When it finishes, revoke the tokens on the same page and run `security delete-generic-password -s warpcad-gitlab-test -a gitlab` (and `-a gitlab-read`).
 
-Steps 1-4 follow GitLab's published pages (https://docs.gitlab.com/auth/tokens/fine_grained_access_tokens/ and its REST permission table), read 2026-12-05 without signing in. **Not verified:** the screen itself, and whether the form insists on a choice under **Group and project access** when only User permissions are ticked (the page lists no options). A legacy-token check (A1's other half) is not asked for here.
+Steps 1-4 follow GitLab's published pages (https://docs.gitlab.com/auth/tokens/fine_grained_access_tokens/ and its REST permission table), read 2026-12-05 without signing in. Since `io-045` the same steps are in `docs/sharing.md` "Connect GitLab once", marked as not checked against a real account; the agent corrects that section and the connect sheet's wording from what you find. **Not verified:** the screen itself, and whether the form insists on a choice under **Group and project access** when only User permissions are ticked (the page lists no options). A legacy-token check (A1's other half) is not asked for here.
 
 **Pass if:** The Keychain holds the token (`security find-generic-password -s warpcad-gitlab-test -a gitlab` finds it, without `-w`).
 

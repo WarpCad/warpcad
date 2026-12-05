@@ -111,6 +111,12 @@
  * row names the account. The gist store's `start()` (a stored-credential read, no network) runs
  * when this menu mounts, so the Share sheet and the chip know the connection.
  *
+ * ## `Save as snippet…` / `Save to snippet` and `Connect GitLab for snippets…` (`TODO/io-045`)
+ *
+ * Right after the gist item, `file-save-as-snippet` does the same for a GitLab snippet
+ * (`stores/snippetMenu.js`, `SaveAsSnippetDialog.vue`): private unless **Public** is ticked. The
+ * Short links group gains `snippet-connect-open`, which opens `SnippetConnectDialog.vue`.
+ *
  * ## `Save as gist…` / `Save to gist` (`TODO/io-021`)
  *
  * Directly under `Save As…` (under the one `Download copy` where that is all there is):
@@ -151,11 +157,15 @@ import ProjectSettingsDialog from './ProjectSettingsDialog.vue'
 import ReplaceConfirmDialog from './ReplaceConfirmDialog.vue'
 import ResolutionPopover from './ResolutionPopover.vue'
 import SaveAsGistDialog from './SaveAsGistDialog.vue'
+import SaveAsSnippetDialog from './SaveAsSnippetDialog.vue'
+import SnippetConnectDialog from './SnippetConnectDialog.vue'
 import NativeOpenSheet from './NativeOpenSheet.vue'
 import ProjectNameDialog from './ProjectNameDialog.vue'
 import { useResolutionDialogStore } from '../../stores/resolutionDialog.js'
 import { useDocumentStore } from '../../stores/document.js'
 import { useShareStore } from '../../stores/share.js'
+import { useSnippetStore } from '../../stores/snippet.js'
+import { useSnippetMenuStore } from '../../stores/snippetMenu.js'
 
 const menu = useFileMenuStore()
 const merge = useMergeStore()
@@ -174,6 +184,13 @@ const surface = useStatusSurface()
 const documentStore = useDocumentStore()
 const share = useShareStore()
 const gist = useGistStore()
+const snippet = useSnippetStore()
+const snippetMenu = useSnippetMenuStore()
+/** `TODO/io-045`: the GitLab row's words; an account GitLab would not name reads as connected. */
+const snippetConnectLabel = computed(() => {
+  if (!snippet.connected) return 'Connect GitLab for snippets…'
+  return snippet.username === null ? 'GitLab snippets: connected…' : `GitLab snippets: ${snippet.username}…`
+})
 const library = useLibraryStore()
 const modelImport = useModelImportStore()
 
@@ -329,7 +346,7 @@ function onKeydown(event) {
   if (event.altKey) {
     if (event.code === 'KeyN' && !event.shiftKey) {
       event.preventDefault()
-      if (menu.confirm === null && !menu.connectOpen && !menu.gistConnectOpen && !menu.gistSaveOpen && !hosted.conflictOpen) menu.requestNew()
+      if (menu.confirm === null && !menu.connectOpen && !menu.gistConnectOpen && !menu.gistSaveOpen && !snippetMenu.anyOpen && !hosted.conflictOpen) menu.requestNew()
     }
     return
   }
@@ -346,6 +363,7 @@ function onKeydown(event) {
       !menu.connectOpen &&
       !menu.gistConnectOpen &&
       !menu.gistSaveOpen &&
+      !snippetMenu.anyOpen &&
       !hosted.conflictOpen &&
       !persistence.diskPromptOpen
     ) {
@@ -415,6 +433,8 @@ onMounted(() => {
   document.addEventListener('visibilitychange', checkInbound)
   // `TODO/io-017`: restore a stored gist connection (no network) for the menu row and the Share sheet.
   void gist.start().catch(() => {})
+  // `TODO/io-045`: and the GitLab one.
+  void snippet.start().catch(() => {})
   checkInbound()
 })
 onBeforeUnmount(() => {
@@ -531,6 +551,21 @@ onBeforeUnmount(() => {
               <span>{{ menu.gistSaveLabel }}</span>
               <span v-if="menu.gistSaveReason !== ''" id="file-save-as-gist-reason" class="file-menu__reason" data-testid="file-save-as-gist-reason">
                 {{ menu.gistSaveReason }}
+              </span>
+            </button>
+            <!-- TODO/io-045: the same for a GitLab snippet (stores/snippetMenu.js). -->
+            <button
+              type="button"
+              role="menuitem"
+              class="file-menu__item file-menu__item--stacked"
+              data-testid="file-save-as-snippet"
+              :aria-disabled="snippetMenu.saveReason !== '' ? 'true' : undefined"
+              :aria-describedby="snippetMenu.saveReason !== '' ? 'file-save-as-snippet-reason' : undefined"
+              @click="menu.requestSaveAsSnippet()"
+            >
+              <span>{{ snippetMenu.saveLabel }}</span>
+              <span v-if="snippetMenu.saveReason !== ''" id="file-save-as-snippet-reason" class="file-menu__reason" data-testid="file-save-as-snippet-reason">
+                {{ snippetMenu.saveReason }}
               </span>
             </button>
             <button
@@ -750,6 +785,16 @@ onBeforeUnmount(() => {
             >
               {{ gist.connected ? `GitHub gists: ${gist.login}…` : 'Connect GitHub for gists…' }}
             </button>
+            <!-- TODO/io-045: the GitLab credential, its own row; GitLab may not say the username. -->
+            <button
+              type="button"
+              role="menuitem"
+              class="file-menu__item"
+              data-testid="snippet-connect-open"
+              @click="menu.openSnippetConnect()"
+            >
+              {{ snippetConnectLabel }}
+            </button>
           </div>
 
           <div class="file-menu__divider" role="separator">
@@ -774,6 +819,8 @@ onBeforeUnmount(() => {
     <ConnectDialog />
     <SaveAsGistDialog />
     <GistConnectDialog />
+    <SaveAsSnippetDialog />
+    <SnippetConnectDialog />
     <ConflictDialog />
     <DiskChangeDialog />
     <ProjectNameDialog />

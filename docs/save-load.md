@@ -148,11 +148,12 @@ no browser can clear.
 Everything on this page beyond autosave starts at **File ▾**, in the top bar, between
 **Share** and the status light. It works the same on a laptop, a tablet and a phone: tap
 it and a menu opens under it, with four groups: the items for **this device** at the top
-(**New**, the save item, **Open…**, **Merge file…**, **Import model…**, **Import part file…**,
-**Share…**, **Export…**), a **Design** group holding the **Resolution**
+(**New**, the save item, **Save as gist…**, **Save as snippet…**, **Share…**, **Export…**,
+**Open…**, **Merge file…**, **Import model…**, **Import part file…**), a **Design** group holding the **Resolution**
 setting and **Project settings…** (see [Design intent](design-intent.md)), **Hosted storage**,
 and **Short links**, the GitHub token for gist links ([Two GitHub tokens, and how they
-differ](#two-github-tokens-and-how-they-differ)). The first line of the menu repeats the
+differ](#two-github-tokens-and-how-they-differ)) and the GitLab token for
+[snippets](#keeping-a-copy-in-a-gitlab-snippet). The first line of the menu repeats the
 status message in full, which is how you read it on a phone, where the status light in the bar
 is only a dot.
 
@@ -160,7 +161,7 @@ is only a dot.
 **Import part file…** adds the parts in a WarpCad part file to the Library's My parts. Both are
 explained in [Importing a model file](import.md).
 
-![The File menu open: a status line, then New, Download copy, Open…, Merge file…, Import model…, Import part file…, Share… and Export…, a Design group with Resolution: Normal… and Project settings…, a Hosted storage group with Connect repository…, and a Short links group with Connect GitHub for gists…](./screenshots/file-menu.png)
+![The File menu open: a status line, then New, Download copy, Save as gist…, Save as snippet…, Share…, Export…, Open…, Merge file…, Import model… and Import part file…, a Design group with Resolution: Normal… and Project settings…, a Hosted storage group with Connect repository…, and a Short links group with Connect GitHub for gists… and Connect GitLab for snippets…](./screenshots/file-menu.png)
 
 Opening the menu never changes what is selected, and nothing in it is greyed out because of
 what is selected.
@@ -393,6 +394,22 @@ an export, the first line of the File menu says where the file went:
 
 ![The File menu in the iPhone app after an STL export, its first line reading Saved to Files › On My iPhone › WarpCad › Exports › cube-1.stl — 12 triangles](./screenshots/native-export-toast.png)
 
+## Keeping a copy in a GitLab snippet
+
+If you have a GitLab account you can keep a copy of a project in a **snippet** on gitlab.com,
+private unless you choose otherwise. It needs a fine-grained token with only the user **Snippet**
+permission; [Connect GitLab once](sharing.md#connect-gitlab-once) names each click.
+
+**Example.** Open a project with at least one shape. Choose **File ▾ → Save as snippet…**, connect
+GitLab if asked, type *bracket* in **Name**, leave **Public** unticked and tap **Save**. The save
+chip reads *Saved to snippet · 14:05*. Change the model: the chip reads *Snippet: 1 change not
+saved* until you choose **File ▾ → Save to snippet**. **Ctrl/Cmd+S** stays local and never sends
+anything to GitLab.
+
+A snippet is not a replacement for a file you keep: what it can't do is listed under
+[What a snippet can't do here](sharing.md#what-a-snippet-cant-do-here), including that a save from
+two devices at the same moment can lose one of them.
+
 ## Keeping a copy in a GitHub repository
 
 Autosave keeps your work in *this* browser, on *this* device. Connecting a GitHub
@@ -434,7 +451,7 @@ A **fine-grained personal access token**, created at
    token**. It never shows the token again. A small dot appears on the **File** button to show
    the connection, and the menu now offers the rest of the hosted group:
 
-   ![The File menu once connected: Save to janecoder/enclosure-parts, Load from janecoder/enclosure-parts, Auto-push, Replace token… and Disconnect under Hosted storage, then Connect GitHub for gists… under Short links](./screenshots/file-menu-connected.png)
+   ![The File menu once connected: Save to janecoder/enclosure-parts, Load from janecoder/enclosure-parts, Auto-push, Replace token… and Disconnect under Hosted storage; the Short links group is further down the menu](./screenshots/file-menu-connected.png)
 
 WarpCad writes to the repository's **default branch** (usually `main`), and to the one file
 you named. It does not create branches, open pull requests, or touch any other file.

@@ -32,19 +32,15 @@
  */
 
 import { defineStore } from 'pinia'
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 
 import { isGitHubLogin } from '../core/gistLink.js'
 import { BROADER_THAN_NEEDED_MESSAGE, gistFailureOf, gistMessage } from '../core/gistMessages.js'
-import { serializeNdjson } from '../core/ndjson.js'
-import { createProjectId } from '../core/replica.js'
-import { withProjectId } from '../core/shareCopy.js'
 import * as gistClient from '../storage/gistBackend.js'
 import { isWellFormedToken } from '../storage/hostedBackend.js'
 import { GIST_CREDENTIAL_KEY, createCredentialStore } from '../storage/tokenStorage.js'
-import { usePersistenceStore } from './persistence.js'
+import { GIST_PROVIDER, createLinkState } from './remoteShare.js'
 import { useShareStore } from './share.js'
-import { useSharedOpenStore } from './sharedOpen.js'
 
 /** @typedef {import('../core/gistMessages.js').GistMessageKind} GistMessageKind */
 /** @typedef {import('../core/gistMessages.js').GistFailure} GistFailure */
@@ -148,25 +144,11 @@ export const useGistStore = defineStore('gist', () => {
   /** When the last publish or update succeeded (ms since the epoch), for the Published chip. @type {import('vue').Ref<number | null>} */
   const lastPublishedAt = ref(null)
 
-  /** @type {import('vue').Ref<GistLinkPhase>} */
-  const linkPhase = ref('off')
-  /** Why a gist link failed, `''` otherwise. @type {import('vue').Ref<GistMessageKind | ''>} */
-  const linkReason = ref('')
-  /** The full-screen sentence for {@link linkReason}. */
-  const linkMessage = ref('')
-  /** The gist's description, plain text and capped (`plainGistDescription`). */
-  const linkDescription = ref('')
-  /** The link's gist id, `''` when none or invalid. */
-  const linkId = ref('')
-
   /**
-   * The gist's project as read, for the owner's two actions. Plain and non-reactive: records can
-   * be large (`CLAUDE.md`, Performance).
-   *
-   * @type {{ text: string, records: object[], name: string } | null}
+   * The `#/gist/<id>` link's state for the Shared view: phase, reason, message, description, id,
+   * and the owner's two actions. Shared with the snippet store (`stores/remoteShare.js`).
    */
-  let linkProject = null
-  let linkGeneration = 0
+  const link = createLinkState(GIST_PROVIDER, share)
 
   /** Revisions this session wrote, by gist id — see {@link wroteRevision}. @type {Map<string, Set<string>>} */
   const written = new Map()
@@ -395,109 +377,6 @@ export const useGistStore = defineStore('gist', () => {
     }
   }
 
-  /* -------------------------------------------------------------- the link */
-
-  function resetLink() {
-    linkProject = null
-    linkPhase.value = 'off'
-    linkReason.value = ''
-    linkMessage.value = ''
-    linkDescription.value = ''
-    linkId.value = ''
-  }
-
-  /**
-   * Something else is taking the Shared view (a long share link pasted over a gist link,
-   * `TODO/ui-171`): drop the gist link's state, and outdate a read still in flight so it cannot
-   * write it back.
-   */
-  function endLink() {
-    linkGeneration += 1
-    resetLink()
-  }
-
-  // Every way out of the Shared view (Start WarpCad, a copy, a leave) ends the link's state too.
-  watch(
-    () => share.phase,
-    (phase) => {
-      if (phase === 'off') resetLink()
-    },
-    { flush: 'sync' },
-  )
-
-  /**
-   * A gist link is being opened.
-   *
-   * @param {string | null} id The parsed id, or `null` for a link with no valid id.
-   * @returns {number} This read's generation, for {@link showLink} / {@link failLink}.
-   */
-  function beginLink(id) {
-    linkGeneration += 1
-    resetLink()
-    linkPhase.value = 'opening'
-    linkId.value = id ?? ''
-    return linkGeneration
-  }
-
-  /**
-   * The gist is on screen through the Shared view.
-   *
-   * @param {number} generation
-   * @param {{ description: string, own: boolean, text: string, records: object[], name: string }} shown
-   * @returns {boolean} Whether this read is still current.
-   */
-  function showLink(generation, shown) {
-    if (generation !== linkGeneration) return false
-    linkProject = { text: shown.text, records: shown.records, name: shown.name }
-    linkDescription.value = shown.description
-    linkPhase.value = shown.own ? 'own-link' : 'shown'
-    return true
-  }
-
-  /**
-   * @param {number} generation
-   * @param {GistMessageKind} reason
-   */
-  function failLink(generation, reason) {
-    if (generation !== linkGeneration) return
-    linkProject = null
-    linkPhase.value = 'failed'
-    linkReason.value = reason
-    linkMessage.value = gistMessage(reason, 'open')
-  }
-
-  /**
-   * **Open it to edit** — the owner's own link: stay in the current project and merge the gist's
-   * copy in through `mergeIn` (`persistence.mergeText`, with its Undo-merge toast), after leaving
-   * the Shared view so autosave resumes and the merge is the change that saves.
-   *
-   * @returns {Promise<import('./merge.js').MergeResult | { ok: false, message: string } | null>}
-   *   The merge's result; `null` when there is no own link on screen.
-   */
-  async function openOwnToEdit() {
-    if (linkPhase.value !== 'own-link' || linkProject === null) return null
-    const { text, name } = linkProject
-    share.leave()
-    return usePersistenceStore().mergeText(text, name)
-  }
-
-  /**
-   * **Make a copy** — the owner's own link, as a separate new project: the File menu's open flow
-   * with the existing **Replace the project?** question (never Merge: the copy is a new project
-   * with a new id and no gist).
-   */
-  function makeOwnCopy() {
-    if (linkPhase.value !== 'own-link' || linkProject === null) return
-    const { records, text, name } = linkProject
-    useSharedOpenStore().ask({
-      name,
-      copyText: serializeNdjson(withProjectId(records, createProjectId())),
-      theirText: text,
-      projectId: null,
-      leave: () => share.leave(),
-    })
-  }
-
   return {
     login,
     tokenKind,
@@ -509,11 +388,11 @@ export const useGistStore = defineStore('gist', () => {
     lastErrorMessage,
     lastWarning,
     lastPublishedAt,
-    linkPhase,
-    linkReason,
-    linkMessage,
-    linkDescription,
-    linkId,
+    linkPhase: link.linkPhase,
+    linkReason: link.linkReason,
+    linkMessage: link.linkMessage,
+    linkDescription: link.linkDescription,
+    linkId: link.linkId,
     start,
     connect,
     disconnect,
@@ -526,11 +405,11 @@ export const useGistStore = defineStore('gist', () => {
     settleMissed,
     setPublishState,
     noteOutcome,
-    beginLink,
-    showLink,
-    failLink,
-    endLink,
-    openOwnToEdit,
-    makeOwnCopy,
+    beginLink: link.beginLink,
+    showLink: link.showLink,
+    failLink: link.failLink,
+    endLink: link.endLink,
+    openOwnToEdit: link.openOwnToEdit,
+    makeOwnCopy: link.makeOwnCopy,
   }
 })

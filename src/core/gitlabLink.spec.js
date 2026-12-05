@@ -1,7 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
 
-import { GITLAB_ORIGIN, isSnippetId, snippetIdOf, snippetPageUrl } from './gitlabLink.js'
+import { SHARE_HOST } from './shareLink.js'
+import {
+  GITLAB_ORIGIN,
+  SNIPPET_ROUTE,
+  isGitLabUsername,
+  isSnippetId,
+  isSnippetLink,
+  parseSnippetHash,
+  snippetIdOf,
+  snippetLink,
+  snippetPageUrl,
+} from './gitlabLink.js'
+import { isGistLink, parseGistHash } from './gistLink.js'
 
 /**
  * `TODO/io-044` — the GitLab snippet id and page address. A snippet id becomes a URL path segment
@@ -67,5 +79,59 @@ describe('snippetPageUrl', () => {
     } catch (error) {
       if (id !== '') expect(String(error)).not.toContain(id)
     }
+  })
+})
+
+describe('snippetLink and parseSnippetHash — the #/snippet/<id> short link (TODO/io-045)', () => {
+  it("builds the link on io-016's canonical host and parses it back from a hash, a relative path and the full link", () => {
+    expect(SNIPPET_ROUTE).toBe('#/snippet/')
+    const link = snippetLink('4100001')
+    expect(link).toBe(`${SHARE_HOST}/#/snippet/4100001`)
+    expect(parseSnippetHash(link)).toBe('4100001')
+    expect(parseSnippetHash('#/snippet/4100001')).toBe('4100001')
+    expect(parseSnippetHash('/#/snippet/4100001')).toBe('4100001')
+    expect(parseSnippetHash('#/snippet/4100001/')).toBe('4100001')
+    expect(snippetLink('7', { host: 'http://localhost:4173' })).toBe('http://localhost:4173/#/snippet/7')
+  })
+
+  it('refuses to build from anything that is not an id, without echoing it', () => {
+    expect(() => snippetLink('../x')).toThrow()
+    try {
+      snippetLink('SECRET-ish')
+    } catch (error) {
+      expect(String(error)).not.toContain('SECRET')
+    }
+  })
+
+  it.each([
+    '#/snippet/',
+    '#/snippet/0',
+    '#/snippet/12a',
+    '#/snippet/12/extra',
+    '#/snippet/12?x=1',
+    '#/snippet/%31',
+    ' #/snippet/12',
+    'https://evil.example/#/snippet/12',
+    '#/gist/aa11bb22cc33dd44ee55ff6677889900',
+  ])('parses %s as no id', (text) => {
+    expect(parseSnippetHash(text)).toBeNull()
+  })
+
+  it('isSnippetLink sees the route even with a bad id, and the gist and snippet routes are never confused', () => {
+    expect(isSnippetLink('#/snippet/bad')).toBe(true)
+    expect(isSnippetLink('#/gist/aa11bb22cc33dd44ee55ff6677889900')).toBe(false)
+    expect(isSnippetLink('#/share/v1/abc')).toBe(false)
+    expect(isGistLink('#/snippet/12')).toBe(false)
+    expect(parseGistHash('#/snippet/12')).toBeNull()
+    expect(isSnippetLink(/** @type {any} */ (null))).toBe(false)
+  })
+})
+
+describe('isGitLabUsername', () => {
+  it.each(['warpcad-tester', 'a', 'john.doe', 'x_y'])('accepts %s', (name) => {
+    expect(isGitLabUsername(name)).toBe(true)
+  })
+  it.each(['', 'has space', '<b>', '-lead', 'a'.repeat(256), null, 3])('refuses %s', (name) => {
+    expect(isGitLabUsername(name)).toBe(false)
   })
 })

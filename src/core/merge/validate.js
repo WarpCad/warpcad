@@ -28,6 +28,7 @@ import { cleanDescription } from '../description.js'
 import { normalizeGistExtras } from '../gistExtras.js'
 import { cleanProjectName } from '../projectName.js'
 import { normalizeGistField } from '../gistField.js'
+import { normalizeSnippetField } from '../snippetField.js'
 import { PROMPT_LIMITS, validatePromptRecord } from '../prompt.js'
 import { parseKey } from './positionKey.js'
 import { viewKey } from '../visibility.js'
@@ -79,6 +80,8 @@ export const MERGE_LIMITS = Object.freeze({
  *   one capped line (`src/core/projectName.js`), when the file has ever set or cleared it.
  * @property {[import('../gistExtras.js').GistExtra[], Stamp]} [gistExtras] `TODO/io-040`: the staged
  *   gist files register, normalized (`src/core/gistExtras.js`), when the file has ever set or cleared it.
+ * @property {[import('../snippetField.js').SnippetField | null, Stamp]} [snippet] `TODO/io-045`: the
+ *   GitLab snippet register, validated like a `setSnippet` call, when the file has ever set or cleared it.
  * @property {[number, Stamp]} [aiRecordsPerTurn] `TODO/ai-033`: the AI step limit register, when the
  *   file has ever set it and it is valid (`src/core/aiBudget.js`).
  * @property {string} [aiRecordsPerTurnProblem] `TODO/ai-033`: why the file's `aiRecordsPerTurn` was
@@ -318,6 +321,26 @@ export function readMergeSection(raw, recordIds) {
     gistExtras = [normalizeGistExtras(raw.gistExtras[0]), see(readStamp(raw.gistExtras[1], '`gistExtras`'))]
   }
 
+  // `TODO/io-045`: `[value | null, stamp]`, the gist's shape. Untrusted: validated like a setSnippet call.
+  /** @type {MergeOverlay['snippet']} */
+  let snippet
+  if (raw.snippet !== undefined) {
+    if (!Array.isArray(raw.snippet) || raw.snippet.length !== 2) {
+      throw new MergeSectionError('merge: `snippet` must be [value, stamp]')
+    }
+    const stamp = see(readStamp(raw.snippet[1], '`snippet`'))
+    /** @type {import('../snippetField.js').SnippetField | null} */
+    let value = null
+    if (raw.snippet[0] !== null) {
+      try {
+        value = normalizeSnippetField(raw.snippet[0])
+      } catch (error) {
+        throw new MergeSectionError(`merge: \`snippet\` — ${error instanceof Error ? error.message : 'not a snippet'}`)
+      }
+    }
+    snippet = [value, stamp]
+  }
+
   // `TODO/ai-033`: `[n, stamp]`. Untrusted, and dropped rather than refused when it is wrong.
   /** @type {MergeOverlay['aiRecordsPerTurn']} */
   let aiRecordsPerTurn
@@ -405,6 +428,7 @@ export function readMergeSection(raw, recordIds) {
     ...(aiRecordsPerTurnProblem !== undefined ? { aiRecordsPerTurnProblem } : {}),
     ...(name !== undefined ? { name } : {}),
     ...(gistExtras !== undefined ? { gistExtras } : {}),
+    ...(snippet !== undefined ? { snippet } : {}),
     ...(promptsRead !== undefined ? promptsRead : {}),
   }
 }
