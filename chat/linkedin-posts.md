@@ -6308,7 +6308,7 @@ The app itself did not get faster, and no automated test covers the frame's cost
 
 **Post:** WarpCad's test skill had a quiet failure. Its changed-files scope told the runner to execute `npm run test:unit -- related <files>`. That script is `vitest run`, so Vitest read the word "related" as a file-name filter, matched nothing, and exited 0. A run that followed that step reported no related unit test run.
 
-The documented command is now `npx vitest related --run <changed src files>`, and a small guard spec holds that spelling. For two kernel modules it ran 283 test files and 7,179 tests, all passing, in about 51 seconds. The progress reporters still record the run as partial, so a changed-scope run that ran nothing is no longer silent.
+The documented command is now `npx vitest related --run <changed src files>`, and a small guard spec holds that spelling. For two kernel modules it ran 283 test files and 7,179 tests, all passing, in about 51 seconds. The instructions now also say that a run with no test files is never reported green.
 
 The full suites were green on this change too: typecheck passed, 11,543 unit tests passed, and an end-to-end pair run on Chromium and Firefox finished with 1,490 passed and 0 failed. Built with Claude Code, reviewed by me.
 **Links:** none
