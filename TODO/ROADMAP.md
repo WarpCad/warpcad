@@ -89,8 +89,15 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 11 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate (the 11th is the new finding `build-042`). Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 1 queued (ready) + 1 held + 1 running | The runner's queue: `testing-045`. Running in the desktop app: `testing-028`. Held: `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
+| [Findings](#findings-open-rows) | 8 queued (ready) + 2 held + 1 running | The runner's queue: `testing-045`, `testing-056`, `testing-054`, `testing-055`, `testing-057`, `docs-045`, `testing-059`, `testing-060`. Running in the desktop app: `testing-028`. Held: `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
 | 81 | ▶ Ready | `FIND` | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub, with the owner's `gh` login (OWNER.md U1) | sonnet |
+| 113 | ▶ Ready | `FIND` | [`testing-056`](FIND-testing-056-close-overtaken-owner-questions.md) Close the owner questions later work overtook | sonnet |
+| 114 | ▶ Ready | `FIND` | [`testing-054`](FIND-testing-054-drive-owner-mac-checks-with-agent-tools.md) Drive the owner Mac checks agent tools can settle | sonnet |
+| 115 | ▶ Ready | `FIND` | [`testing-055`](FIND-testing-055-answer-owner-items-from-services-and-published-sources.md) Answer owner items from services and published sources | sonnet |
+| 116 | ▶ Ready | `FIND` | [`testing-057`](FIND-testing-057-measure-evidence-for-owner-questions.md) Measure what some owner questions turn on | sonnet |
+| 117 | ▶ Ready | `FIND` | [`docs-045`](FIND-docs-045-movie-spec-stills-go-stale-unnoticed.md) Movie-spec stills go stale unnoticed | sonnet |
+| 118 | ▶ Ready | `FIND` | [`testing-059`](FIND-testing-059-playwright-165-firefox-fires-cancel-when-a-file-chooser-opens.md) Take Playwright 1.65 | sonnet |
+| 119 | ▶ Ready | `FIND` | [`testing-060`](FIND-testing-060-take-vue-tsc-34-and-fix-its-two-type-errors.md) Take vue-tsc 3.4 | sonnet |
 
 ---
 
@@ -103,6 +110,7 @@ yet, to GitHub or to the App Store. The local rows run (owner, 2026-11-15); the 
 **Findings that wait on one owner item** (each is in [`TODO/OWNER.md`](OWNER.md); `/owner` moves the row into the Findings table when the item is answered):
 
 - [`testing-028`](FIND-testing-028-verify-native-dialog-checks-with-computer-use.md) Native dialogs, the Mac app and the iOS Simulator's own screens, with computer use (5 + 19 rows). **Running 2026-11-17** in the Claude desktop app (OWNER.md U2 done); not in the runner's queue
+- [`testing-058`](FIND-testing-058-drive-owner-checks-that-need-computer-use.md) Owner checks that need computer use or the Simulator. Runs in the Claude desktop app, with or after `testing-028`; not in the runner's queue
 - [`testing-027`](FIND-testing-027-verify-ios-safari-checks-in-the-simulator.md) iOS Safari checks in the Simulator (34 rows). iOS 27.2 simulators have no Remote Automation switch; `testing-044` installed the iOS 26.0 runtime; `testing-028` (`build-034` #1) opens its Settings › Safari › Advanced and un-holds this row itself if the switch is there
 
 **Findings that wait on another task** (moved into the Findings table when that task closes):
@@ -169,6 +177,14 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | Task | Kind | Priority | Model | State |
 |---|---|---|---|---|
 | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub (7 of 9 rows settled; `io-011`, `io-035` #4 left) | finding | medium | sonnet | ▶ Ready (Next up row 81) |
+| [`testing-056`](FIND-testing-056-close-overtaken-owner-questions.md) Close the owner questions later work overtook | finding | high | sonnet | ▶ Ready (Next up row 113) |
+| [`testing-054`](FIND-testing-054-drive-owner-mac-checks-with-agent-tools.md) Drive the owner Mac checks agent tools can settle | finding | medium | sonnet | ▶ Ready (Next up row 114) |
+| [`testing-055`](FIND-testing-055-answer-owner-items-from-services-and-published-sources.md) Answer owner items from services and published sources | finding | medium | sonnet | ▶ Ready (Next up row 115) |
+| [`testing-057`](FIND-testing-057-measure-evidence-for-owner-questions.md) Measure what some owner questions turn on | finding | medium | sonnet | ▶ Ready (Next up row 116) |
+| [`docs-045`](FIND-docs-045-movie-spec-stills-go-stale-unnoticed.md) Movie-spec stills go stale unnoticed | finding | medium | sonnet | ▶ Ready (Next up row 117) |
+| [`testing-059`](FIND-testing-059-playwright-165-firefox-fires-cancel-when-a-file-chooser-opens.md) Take Playwright 1.65 | finding | medium | sonnet | ▶ Ready (Next up row 118) |
+| [`testing-060`](FIND-testing-060-take-vue-tsc-34-and-fix-its-two-type-errors.md) Take vue-tsc 3.4 | finding | low | sonnet | ▶ Ready (Next up row 119) |
+| [`testing-058`](FIND-testing-058-drive-owner-checks-that-need-computer-use.md) Owner checks that need computer use or the Simulator | finding | medium | sonnet | Held (desktop app) |
 | [`testing-027`](FIND-testing-027-verify-ios-safari-checks-in-the-simulator.md) Drive the VERIFY.md iOS Safari behaviour checks in the iOS Simulator | finding | high | sonnet | Held (owner first) |
 | [`testing-028`](FIND-testing-028-verify-native-dialog-checks-with-computer-use.md) Drive the VERIFY.md checks blocked on native OS dialogs and private windows, with computer use | finding | medium | sonnet | Running 2026-11-17 in the desktop app |
 | [`build-019`](../../warpcad-native/TODO/M19-build-019-ios-signing-and-testflight.md) Signing and a TestFlight build (M19) | feature | high | sonnet | Held (native) |
@@ -333,6 +349,13 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
 | `testing-045` | Gist and hosted-save checks against real GitHub (9 VERIFY.md rows), with the owner's `gh` login: secret gists and a private `warpcad-scratch` repo, all deleted after. Un-held 2026-11-17 by OWNER.md U1 | Finding | — | none |
+| `testing-056` | Close the owner questions that later work has overtaken | Finding | — | none |
+| `testing-054` | Drive the owner Mac checks that Playwright, safaridriver, claude -p and curl can settle | Finding | — | none |
+| `testing-055` | Answer the owner items that a service query or a published source settles | Finding | — | none |
+| `testing-057` | Settle or inform the owner questions that turn on a measurement | Finding | — | none |
+| `docs-045` | Check the stills taken inside docs movie specs on an ordinary run | Finding | — | none |
+| `testing-059` | Take Playwright 1.65 once its Firefox file chooser no longer drops the picked file | Finding | — | none |
+| `testing-060` | Take vue-tsc 3.4 and fix the two type errors it reports | Finding | — | none |
 
 ---
 
@@ -366,7 +389,7 @@ The four that lacked a row on 2026-10-24 (`ui-079`, `testing-009`, `testing-005`
 
 - Owner steps for `build-016` (Parts 4 and 6), in `TODO/VERIFY.md`.
 - Owner checks for `build-007` (GA) and the M18 close, above.
-- Held rows: the 16 held M19 rows and two findings (`testing-027`, `testing-028`), in [Held](#held--not-run-by-run-todos) and [M19](#m19--native-ios-app-tauri).
+- Held rows: the 16 held M19 rows and three findings (`testing-027`, `testing-028`, `testing-058`), in [Held](#held--not-run-by-run-todos) and [M19](#m19--native-ios-app-tauri).
 - **iPad checks left over from `testing-037`** (closed 2026-11-16, partly run): the eight unrun checks are `TODO/OWNER.md` items I5, I9–I13, W1 and Z1.
 - **Free-form passes:** none owed. The 2026-10-17 decision records the M5–M10, M12, M16 and M17 passes as done.
   The next one falls due when the next milestone completes. M19's is `testing-011` on the iPad and the iPhone.
@@ -426,7 +449,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 
 | Milestone | Open rows | What is left |
 |---|---|---|
-| [Findings](#findings-open-rows) | 1 queued + 1 held | 1 ready for `/run-todos` (`testing-045`); `testing-027` held; `testing-028` running in the desktop app. |
+| [Findings](#findings-open-rows) | 8 queued + 2 held | 8 ready for `/run-todos` (`testing-045`, `testing-056`, `testing-054`, `testing-055`, `testing-057`, `docs-045`, `testing-059`, `testing-060`); `testing-027` and `testing-058` held; `testing-028` running in the desktop app. |
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 11 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |
