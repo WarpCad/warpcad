@@ -66,6 +66,16 @@ don't rebuild the estimation math without one.
   milestone boundary for the five-minute free-form pass. The usage-limit pause/resume rules and the
   heartbeat described in the removed text no longer apply unless you ask for another overnight run.
 
+- **Overnight run, 2026-12-05 (owner):** "Make core-112, ui-174, render-010, ui-175, ui-170, core-107, core-108,
+  core-109, core-110, docs-046 the next ones to run, then loop over them overnight." This overrides the batch size and cap
+  above **for this one run**: one batch of exactly those ten ids, in that order, with a 16-hour cap.
+  - The loop stops when those ten are done, failed or blocked. It does not go on to `core-113`, even if the batch has room.
+  - `ui-175` is held until `render-010` closes. The tick that closes `render-010` moves `ui-175` into both tables, directly
+    before `ui-170` (Next up row 139). If `render-010` fails, `ui-175` is skipped.
+  - **On failure** is *stash and skip*, as above. Two failures in a row stop the loop.
+  - If a usage limit stops an agent, wait for the reset, then resume the same task. It does not count as a failure.
+  - Nothing is pushed. When the run ends, the batch size of 3 and the 3-hour cap apply again.
+
 Edit **Batch size** any time. Everything below this line is a log, not logic the runner
 reads back — treat it as a human-readable history of what ran.
 
@@ -1041,3 +1051,9 @@ Note on the `ui-118` row: the owner answered "Done — continue" to the free-for
 | 2026-12-05 20:53 | | *(batch started)* | Findings queue: `testing-057`, `docs-045`, `testing-059` (`testing-045` skipped, classifier). Rotation pair next: webkit-phone + firefox-tablet. Baseline: BUDGET.md rows from the last batch uncommitted; untracked 'Build a printable air duct…' note (not ours). | |
 | 2026-12-05 20:53 | | `testing-057` | closed (`62a5ee32`; sonnet ~11 min). Q93 closed; Q16, Q17, Q49, Q51, Q92 measured and stay open (Q51 and Q92 premises were wrong). Docs only, no e2e. Loop re-ran typecheck, unit 11898/0, roadmap:check, spdx. Commit carries a Haiku co-author trailer (commit runner), not amended. | |
 | 2026-12-05 20:53 | | `docs-045` | closed (`3294066d`; sonnet ~18 min). The drag-cube movie's end still is its own untagged test and `guards` fails on a still inside a `@movie` test. Unit 11903/0; pair webkit-phone + firefox-tablet 1438/0. Loop re-ran typecheck, unit 11903/0, roadmap:check, spdx, guards 5/5, docs:screenshots on the drag-cube spec (2 passed). Meanwhile the owner decided Q92: filed `core-111`, `ui-172`. | |
+| 2026-12-05 20:53 | | `testing-059` | held, not closed (`3d0212e4`, `fad423cd`; sonnet ~28 min). Playwright 1.65.2 itself fires the early `cancel` (upstream #43994); desktop Firefox 158 does not; staying on 1.64.1 until 1.66.0. No code change. Loop re-ran typecheck, unit 11903/0, roadmap:check, spdx, save-load-ui on webkit-tablet + firefox-laptop (65 passed, 5 skipped). Owner items Q187, M31, W9. | |
+| 2026-12-05 20:53 | 2026-12-05 21:57 | batch closed | task count reached (3 of 3: `testing-057`, `docs-045` closed; `testing-059` held). `testing-045` skipped (classifier). No failures, nothing stashed. Filed `core-111`, `ui-172` (owner decided Q92). Owner items added: Q187, M31, W9. Not pushed. Next: `testing-060`. | no |
+| 2026-12-05 22:23 | | *(batch started)* | Findings queue: `testing-060`, `ui-169`, `ui-170` (`testing-045` skipped, classifier). Rotation pair next: webkit-tablet + firefox-laptop. Baseline: BUDGET.md rows from the last batch uncommitted; untracked 'Build a printable air duct…' note (not ours). | |
+| 2026-12-05 22:23 | | `testing-060` | closed (`45000c01`; sonnet ~13 min). vue-tsc and vue-component-meta 3.4.0; JSDoc type on `frame` in two pop-outs, compiled output unchanged. Unit 11903/0; pair webkit-tablet + firefox-laptop 1478/0. Loop re-ran typecheck, unit 11903/0, roadmap:check, spdx, licenses, pair chromium-phone + webkit-laptop 1527/0. | |
+| 2026-12-05 22:23 | | `ui-169` | closed (`e52cf75d`; sonnet ~50 min before a 5-hour usage limit stopped it at the commit step, resumed 00:23 UTC). Header icons-only at 641-819 px; AI working chip a dot below 1100 px. Unit 11903/0 (one run under heavy load had 2 timing failures, filed `testing-061`); pair firefox-tablet + chromium-laptop 1514/0. Loop re-ran typecheck, unit 11903/0, roadmap:check, spdx, pair firefox-laptop + webkit-phone 1481/0. Scenarios 10 (steps 1-7), 12 PASS. One auto-mode denial (a local script-evaluating driver server), not worked around. Filed `ui-173`, `testing-061`; Q188. | |
+| 2026-12-05 22:23 | 2026-12-06 00:32 | batch closed | wall-clock cap passed (2 of 3: `testing-060`, `ui-169`). No failures, nothing stashed. Owner items added: Q188. Not pushed. Next: `ui-170`. | no |

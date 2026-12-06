@@ -85,6 +85,14 @@ stashes only the failed task's own paths.
 
 **Decided 2026-12-05 (owner):** "It seems that the intent of the subtract should not leave the sliver." Faces within 0.01 mm are treated as flush (`core-111`); thicker skins are kept, and a note will say so (`ui-172`). Both at the bottom of the Findings queue.
 
+**Decided 2026-12-05 (owner, from a screenshot of the `picam-touch` project):** "I know there is an issue with the picase hitting the ethernet port on the rpi5, but I want to be able to visualize this and see it hitting… 1) have the picase be translucent 2) Have a cutting plane slice the model so I can see the insides. It seems that I can't set the alpha channel on a part color. I'd like some tools to look at issues like the case hitting the ethernet port… Write the needed todo's to add these features and schedule them next." Filed as `ui-174` (Opacity in the Color control; the document and renderer already carry `colorAlpha`, only the control is missing), `render-010` and `ui-175` (a section plane in the live viewport, reusing `capture_view`'s offscreen cut and the Split sheet's plane handle), `core-113` and `ui-176` (overlaps between selected bodies drawn in red and named part by part, including hidden `clearance-*` parts), and `ai-056` (the agent gets the same three). Put first in the Findings queue (rows 137, 138 and 140; 139, 141 and 142 are held until their dependency closes, then go next), like the earlier owner requests.
+
+**Decided 2026-12-05 (owner, follow-up):** "The overlap issue is when the pi case is installed over the pi, you have to rotate it in (the case extends below the board) and the mount for the screw on the case hits the Ethernet jack. Unless your overlap shows that kind of hit, it's not helpful right now." A check at the seated pose cannot see a hit that happens on the way in. Filed the install-path chain: `core-114` (sample the motion so no feature is skipped, bisect each hit to 0.01°, return the contact region on the case), `data-015` (save the path in the project), `ui-177` (steps, edge-picked pivot, scrubber and red contact areas in the Overlap panel) and `ai-057` (the agent's `check_install_path`). `core-113` gained temporary poses and moved to the front of the queue so the chain starts first. Open question, logged in `core-114`: steps entered in removal order (recommended) or install order.
+
+**Decided 2026-12-05 (owner, second follow-up):** "this sounds like a complex tool. It may be good for an agent, or an advanced user, but I'd like something easier to use." Offered four simpler ideas; the owner chose **Tilt test only**. The install-path chain is withdrawn before it ran: `data-015` (saved paths) is dropped, `core-114` is now one tilt about one edge (fast per-angle checks and a sweep for slider tick marks), `ui-177` is the Tilt test (select the part, tap the edge it rocks on, drag one slider, hits turn red with the part's name, nothing in the project changes), `ai-057` is a `tilt` option on `check_clearance` and `capture_view`, and `ui-178` (red while you move a body with the gizmo) is added as a small follow-up. The removal-or-install-order question is gone with the steps list.
+
+**Decided 2026-12-05 (owner):** "Make core-112, ui-174, render-010, ui-175, ui-170, core-107, core-108, core-109, core-110, docs-046 the next ones to run, then loop over them overnight." Run in that order; `ui-175` is promoted to directly before `ui-170` when `render-010` closes. The fit-checking chain (`core-113` onward) follows. Batch settings for the night are in `TODO/BUDGET.md` Config.
+
 **Order, and why.** The 2026-11-13 run closed every row from 1 to 35 except `perf-004` (parked on an owner question) and
 `ui-108`; the numbers of the rows that closed are gone. What is left is the three
 follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.md drives filed, in the order they were filed
@@ -95,14 +103,18 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 11 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate (the 11th is the new finding `build-042`). Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 13 queued (ready) + 4 held + 1 running | The runner's queue: `testing-045`, `ui-170`, `core-107`, `core-108`, `core-109`, `core-110`, `docs-046`, `io-046`, `io-047`, `build-043`, `core-111`, `ui-173`, `testing-061`. Running in the desktop app: `testing-028`. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
-| 81 | ▶ Ready | `FIND` | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub, with the owner's `gh` login (OWNER.md U1) | sonnet |
+| [Findings](#findings-open-rows) | 17 queued (ready) + 11 held + 1 running | The runner's queue: `core-112`, `ui-174`, `render-010`, `ui-170`, `core-107`, `core-108`, `core-109`, `core-110`, `docs-046`, `core-113`, `testing-045`, `io-046`, `io-047`, `build-043`, `core-111`, `ui-173`, `testing-061`. Running in the desktop app: `testing-028`. Held until their dependency closes, in this order: `core-114` and `ui-177` (the Tilt test, from `core-113`), `ui-176`, `ui-178`, `ui-175` (on `render-010`), `ai-056`, `ai-057`. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
+| 136 | ▶ Ready | `FIND` | [`core-112`](FIND-core-112-binding-a-plain-variable-is-refused-beside-a-measuring-formula.md) A plain variable cannot be bound beside a measuring formula | sonnet |
+| 137 | ▶ Ready | `FIND` | [`ui-174`](FIND-ui-174-set-a-parts-opacity-from-the-inspector.md) Set a body's or part's opacity from the Inspector's Color control | sonnet |
+| 138 | ▶ Ready | `FIND` | [`render-010`](FIND-render-010-section-plane-in-the-live-viewport.md) Cut the live viewport with a section plane, with filled cut faces | opus |
 | 121 | ▶ Ready | `FIND` | [`ui-170`](FIND-ui-170-read-only-size-fields-read-weakly-as-read-only.md) Read-only Size boxes should look read-only | sonnet |
 | 122 | ▶ Ready | `FIND` | [`core-107`](FIND-core-107-hq-camera-mounting-holes-are-29-25-apart-not-30.md) HQ camera mounting holes are 29.25 mm apart, drawn 30 | sonnet |
 | 123 | ▶ Ready | `FIND` | [`core-108`](FIND-core-108-camera-v3-lens-is-wider-and-deeper-than-the-drawing.md) Camera Module 3 lens is wider and deeper than drawn (depth: OWNER.md Q174) | sonnet |
 | 124 | ▶ Ready | `FIND` | [`core-109`](FIND-core-109-pi-2-and-3-hdmi-socket-is-0-9-mm-too-tall.md) Pi 2 and 3 HDMI socket is 0.9 mm too tall | sonnet |
 | 125 | ▶ Ready | `FIND` | [`core-110`](FIND-core-110-iphone-17-pro-plateau-does-not-match-apples-drawing.md) iPhone 17 Pro plateau does not match Apple's drawing | sonnet |
 | 126 | ▶ Ready | `FIND` | [`docs-046`](FIND-docs-046-source-comments-the-standards-check-made-stale.md) Two source comments the standards check made stale | sonnet |
+| 140 | ▶ Ready | `FIND` | [`core-113`](FIND-core-113-overlap-between-bodies-part-by-part.md) Compute where two bodies overlap, part by part, off the main thread | opus |
+| 81 | ▶ Ready | `FIND` | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub, with the owner's `gh` login (OWNER.md U1) | sonnet |
 | 130 | ▶ Ready | `FIND` | [`io-046`](FIND-io-046-full-snippet-refusal-does-not-name-the-ten-file-limit.md) Name the ten-file limit when a snippet is full | sonnet |
 | 131 | ▶ Ready | `FIND` | [`io-047`](FIND-io-047-open-it-to-edit-marks-the-gist-one-change-behind.md) **Open it to edit** marks the gist or snippet one change behind | sonnet |
 | 132 | ▶ Ready | `M19` | [`build-043`](../../warpcad-native/TODO/M19-build-043-native-csp-allows-gitlab-com.md) The native shell's CSP blocks gitlab.com (local only, never pushed) | sonnet |
@@ -124,6 +136,13 @@ yet, to GitHub or to the App Store. The local rows run (owner, 2026-11-15); the 
 - [`testing-058`](FIND-testing-058-drive-owner-checks-that-need-computer-use.md) Owner checks that need computer use or the Simulator. Runs in the Claude desktop app, with or after `testing-028`; not in the runner's queue
 - [`testing-027`](FIND-testing-027-verify-ios-safari-checks-in-the-simulator.md) iOS Safari checks in the Simulator (34 rows). iOS 27.2 simulators have no Remote Automation switch; `testing-044` installed the iOS 26.0 runtime; `testing-028` (`build-034` #1) opens its Settings › Safari › Advanced and un-holds this row itself if the switch is there
 - [`ui-172`](FIND-ui-172-say-when-a-cut-leaves-a-thin-skin.md) Say when a cut leaves a thin skin (owner request 2026-12-05). Waits on `core-111` (Next up row 133); when it moves, it goes next in the queue
+- [`core-114`](FIND-core-114-tilt-a-body-about-an-edge-and-find-its-hits.md) Tilt a body about one of its edges, check it fast at any angle, and find where it hits (owner request 2026-12-05). Waits on `core-113` (Next up row 140); when it moves, it goes next in the queue, as row 143
+- [`ui-177`](FIND-ui-177-tilt-test.md) **Tilt test**: tap the edge a part rocks on, drag one slider, see what it hits: the owner's case-onto-the-Pi check (owner request 2026-12-05). Waits on `core-114`; when it moves, it goes next in the queue, as row 144
+- [`ui-176`](FIND-ui-176-show-where-selected-bodies-overlap.md) Show where the selected bodies overlap, in red, and name the parts that hit (owner request 2026-12-05). Waits on `core-113` and `ui-177`; when both have closed, it goes next in the queue
+- [`ui-178`](FIND-ui-178-show-collisions-while-moving-a-body.md) Show collisions in red while a body is moved or turned (owner request 2026-12-05). Waits on `core-113` and `ui-177`; when both have closed, it goes after `ui-176`, as row 146
+- [`ui-175`](FIND-ui-175-section-view-control-in-the-viewport-chrome.md) A Section control in the viewport chrome, with a draggable plane (owner request 2026-12-05). Waits on `render-010` (Next up row 138); when it moves, it goes directly before `ui-170`, as row 139 (owner's overnight order, 2026-12-05)
+- [`ai-056`](FIND-ai-056-agent-tools-for-opacity-and-overlap.md) Give the agent opacity, overlap pictures and part-by-part clearance (owner request 2026-12-05). Waits on `core-113` (Next up row 140); when it moves, it goes after `ui-178`
+- [`ai-057`](FIND-ai-057-agent-checks-a-tilt.md) Let the agent check and picture a tilt with the existing tools (owner request 2026-12-05). Waits on `core-114` and `ai-056`; when both have closed, it goes after `ai-056`, as row 145
 
 **Findings that wait on an upstream release:**
 
@@ -193,6 +212,16 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 
 | Task | Kind | Priority | Model | State |
 |---|---|---|---|---|
+| [`core-113`](FIND-core-113-overlap-between-bodies-part-by-part.md) Compute where two bodies overlap, part by part, off the main thread | feature | high | opus | ▶ Ready (Next up row 140) |
+| [`ui-174`](FIND-ui-174-set-a-parts-opacity-from-the-inspector.md) Set a body's or part's opacity from the Inspector's Color control | feature | high | sonnet | ▶ Ready (Next up row 137) |
+| [`render-010`](FIND-render-010-section-plane-in-the-live-viewport.md) Cut the live viewport with a section plane, with filled cut faces | feature | high | opus | ▶ Ready (Next up row 138) |
+| [`ui-175`](FIND-ui-175-section-view-control-in-the-viewport-chrome.md) A Section control in the viewport chrome, with a draggable plane | feature | high | sonnet | ⏳ Waits on `render-010` |
+| [`ui-176`](FIND-ui-176-show-where-selected-bodies-overlap.md) Show where the selected bodies overlap, in red, and name the parts that hit | feature | high | sonnet | ⏳ Waits on `core-113`, `ui-177` |
+| [`ai-056`](FIND-ai-056-agent-tools-for-opacity-and-overlap.md) Give the agent opacity, overlap pictures and part-by-part clearance | feature | medium | sonnet | ⏳ Waits on `core-113` |
+| [`core-114`](FIND-core-114-tilt-a-body-about-an-edge-and-find-its-hits.md) Tilt a body about an edge, check it fast, find where it hits | feature | high | opus | ⏳ Waits on `core-113` |
+| [`ui-177`](FIND-ui-177-tilt-test.md) Tilt test: tap the edge a part rocks on, drag one slider, see what it hits | feature | high | sonnet | ⏳ Waits on `core-114` |
+| [`ui-178`](FIND-ui-178-show-collisions-while-moving-a-body.md) Show collisions in red while a body is moved or turned | feature | medium | sonnet | ⏳ Waits on `core-113`, `ui-177` |
+| [`ai-057`](FIND-ai-057-agent-checks-a-tilt.md) Let the agent check and picture a tilt with the existing tools | feature | medium | sonnet | ⏳ Waits on `core-114`, `ai-056` |
 | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub (7 of 9 rows settled; `io-011`, `io-035` #4 left) | finding | medium | sonnet | ▶ Ready (Next up row 81) |
 | [`ui-170`](FIND-ui-170-read-only-size-fields-read-weakly-as-read-only.md) Read-only Size boxes should look read-only | finding | low | sonnet | ▶ Ready (Next up row 121) |
 | [`core-107`](FIND-core-107-hq-camera-mounting-holes-are-29-25-apart-not-30.md) HQ camera mounting holes are 29.25 mm apart, drawn 30 | finding | medium | sonnet | ▶ Ready (Next up row 122) |
@@ -206,6 +235,7 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | [`core-111`](FIND-core-111-booleans-treat-faces-within-0-01-mm-as-flush.md) Booleans treat faces within 0.01 mm as flush | finding | medium | opus | ▶ Ready (Next up row 133) |
 | [`ui-173`](FIND-ui-173-release-version-label-leaves-history-no-padding-at-820-and-1100.md) History loses its padding at 820 and 1100 px with a release version label | finding | low | sonnet | ▶ Ready (Next up row 134) |
 | [`testing-061`](FIND-testing-061-share-link-specs-count-timer-turns-instead-of-waiting.md) Share-link specs should wait for state, not count timer turns | finding | low | sonnet | ▶ Ready (Next up row 135) |
+| [`core-112`](FIND-core-112-binding-a-plain-variable-is-refused-beside-a-measuring-formula.md) A plain variable cannot be bound beside a measuring formula | finding | medium | sonnet | ▶ Ready (Next up row 136) |
 | [`ui-172`](FIND-ui-172-say-when-a-cut-leaves-a-thin-skin.md) Say when a cut leaves a thin skin | feature | medium | sonnet | ⏳ Waits on `core-111` |
 | [`testing-059`](FIND-testing-059-playwright-165-firefox-fires-cancel-when-a-file-chooser-opens.md) Take Playwright 1.66 | finding | medium | sonnet | Held (upstream release) |
 | [`testing-058`](FIND-testing-058-drive-owner-checks-that-need-computer-use.md) Owner checks that need computer use or the Simulator | finding | medium | sonnet | Held (desktop app) |
@@ -372,13 +402,17 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
-| `testing-045` | Gist and hosted-save checks against real GitHub (9 VERIFY.md rows), with the owner's `gh` login: secret gists and a private `warpcad-scratch` repo, all deleted after. Un-held 2026-11-17 by OWNER.md U1 | Finding | — | none |
+| `core-112` | Bind a plain variable on a step that already reads a measuring formula | Finding | — | none |
+| `ui-174` | Opacity slider and **See-through** chip in the Inspector's Color control, writing `colorAlpha` | Feature | — | 13, 6, 10 |
+| `render-010` | Section plane in the live viewport, sharing `capture_view`'s clip-and-cap code; picking skips the cut-away side | Feature | — | 1, 6, 7 |
 | `ui-170` | Make the Inspector's read-only Size boxes look read-only | Finding | — | none |
 | `core-107` | Put the HQ camera mounting holes where Raspberry Pi draws them | Finding | — | none |
 | `core-108` | Match Camera Module 3's lens to Raspberry Pi's drawing | Finding | — | none |
 | `core-109` | Make the Pi 2 and 3 HDMI socket 6.5 mm tall | Finding | — | none |
 | `core-110` | Use Apple's drawn camera heights for the iPhone 17 Pro stand-in | Finding | — | none |
 | `docs-046` | Correct two source comments about the thread tables and Touchscreen 2 | Finding | — | none |
+| `core-113` | `overlapsOf`: pairwise overlaps, part by part (hidden `clearance-*` parts optional), with temporary poses for the Tilt test (`core-114`), in the kernel worker; `check_clearance` reads it | Feature | — | 3, 33 |
+| `testing-045` | Gist and hosted-save checks against real GitHub (9 VERIFY.md rows), with the owner's `gh` login: secret gists and a private `warpcad-scratch` repo, all deleted after. Un-held 2026-11-17 by OWNER.md U1 | Finding | — | none |
 | `io-046` | Name the ten-file limit when a full snippet refuses a save | Finding | `io-045` | none |
 | `io-047` | Keep the save chip on *Saved* after **Open it to edit** brings in nothing | Finding | `io-045` | 30 |
 | `build-043` | Add `https://gitlab.com` to the native shell's `connect-src`; works in `../warpcad-native`, never pushed | Finding | `io-045` | none |
@@ -478,7 +512,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 
 | Milestone | Open rows | What is left |
 |---|---|---|
-| [Findings](#findings-open-rows) | 13 queued + 4 held | 13 ready for `/run-todos` (`testing-045`, `ui-170`, `core-107`, `core-108`, `core-109`, `core-110`, `docs-046`, `io-046`, `io-047`, `build-043`, `core-111`, `ui-173`, `testing-061`); `testing-059`, `testing-027` and `testing-058` held, `ui-172` waiting on `core-111`; `testing-028` running in the desktop app. |
+| [Findings](#findings-open-rows) | 17 queued + 11 held | 17 ready for `/run-todos` (`core-112`, `ui-174`, `render-010`, `ui-170`, `core-107`, `core-108`, `core-109`, `core-110`, `docs-046`, `core-113`, `testing-045`, `io-046`, `io-047`, `build-043`, `core-111`, `ui-173`, `testing-061`); the Tilt test chain `core-114` → `ui-177`, then `ui-176`, `ui-178`, `ai-056`, `ai-057`, waiting on `core-113`; `ui-175` on `render-010`; `testing-059`, `testing-027` and `testing-058` held, `ui-172` waiting on `core-111`; `testing-028` running in the desktop app. |
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 11 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |
