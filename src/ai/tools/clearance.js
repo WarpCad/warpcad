@@ -30,6 +30,7 @@ import { overlapsOf } from '../../core/overlap.js'
 import { mmText } from './printability.js'
 import { findBody, round, round3 } from './read.js'
 import { objectSchema } from './schema.js'
+import { checkTiltTool, tiltSchema } from './tilt.js'
 
 /** @typedef {import('./index.js').Tool} Tool */
 
@@ -63,7 +64,10 @@ export function createClearanceTool() {
       'or, if they interpenetrate, the volume they share (mm³). Use it for parts that must fit together or slide. ' +
       'aPieces/bPieces narrow a side to named parts of a group, so a and b may be the same body when they name different parts. ' +
       'overlaps lists each overlap by the parts involved (aPart, bPart) with its volume and box; includeHidden also checks ' +
-      'hidden parts such as clearance-ethernet, the space a plug needs.',
+      'hidden parts such as clearance-ethernet, the space a plug needs. ' +
+      'tilt (instead of a and b) turns one body about one of its edges (ids from describe_body) and checks it against everything it can reach: ' +
+      'with angleDeg, that one angle; without, it sweeps ±45° and returns the angle ranges where each part is hit. Use it when a part rocks or rotates into place. ' +
+      'A sweep can take seconds on a detailed project.',
     inputSchema: objectSchema(
       {
         a: { type: 'string', description: 'A body id from describe_scene.' },
@@ -71,11 +75,17 @@ export function createClearanceTool() {
         b: { type: 'string', description: 'Another body id, or the same one with different pieces.' },
         bPieces: { type: 'string', description: 'Optional: comma-separated part names of b.' },
         includeHidden: { type: 'boolean', description: 'Optional: also check hidden parts of a group, such as clearance-* zones (the space a plug or a fan needs).' },
+        tilt: tiltSchema(true, 'Optional: one angle in degrees to check; leave it out to sweep -45° to 45°.'),
       },
-      ['a', 'b']
+      []
     ),
     transports: ['ai', 'mcp'],
     run: (ctx, input) => {
+      if (input.tilt !== undefined) {
+        if (input.a !== undefined || input.b !== undefined) return { error: 'Give either tilt, or a and b; not both.' }
+        return checkTiltTool(ctx.document, { ...input.tilt, includeHidden: input.tilt.includeHidden ?? input.includeHidden })
+      }
+      if (input.a === undefined || input.b === undefined) return { error: 'check_clearance needs a and b (two body ids), or tilt.' }
       if (input.a === input.b && (input.aPieces === undefined || input.bPieces === undefined || input.aPieces === input.bPieces)) {
         return { error: 'check_clearance needs two different bodies, or two different parts of one body (aPieces, bPieces); a and b are the same.' }
       }

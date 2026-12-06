@@ -342,3 +342,35 @@ export function centreOf(document, bodyId) {
   const [min, max] = boundsOf(body.geometry)
   return [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2]
 }
+
+/** @param {string} id @param {string} name @param {number[]} min @param {number[]} max */
+function cuboidRecord(id, name, min, max) {
+  return {
+    id,
+    op: 'primitive.cuboid',
+    name,
+    params: { size: [max[0] - min[0], max[1] - min[1], max[2] - min[2]], center: [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2] },
+  }
+}
+
+/**
+ * `TODO/FIND-core-114`'s owner case: a Pi 5 and a case over it that has to be tilted in. Seated it
+ * overlaps nothing; tilted about {@link PI_CASE_HINGE} it hits the Pi's ethernet jack from about
+ * 3.55° to 13.18° (its clearance zone from 2.91° to 12.60°).
+ *
+ * @returns {import('../document.js').WarpDocument}
+ */
+export function piAndTiltCase() {
+  const document = createDocument()
+  document.append({ id: 'pi', op: 'raspberrypi.bplus', name: 'Pi 5', params: { model: 5 } }, LOCAL)
+  document.append(cuboidRecord('lid', 'Lid', [-14, -10, 20], [96, 66, 22]), LOCAL)
+  document.append(cuboidRecord('far', 'Far wall', [-14, -10, -8], [-12, 66, 22]), LOCAL)
+  document.append(cuboidRecord('near', 'Near wall', [94, -10, -8], [96, 66, 22]), LOCAL)
+  document.append(cuboidRecord('post', 'Post', [86, 4, -8], [94, 16, -5]), LOCAL)
+  document.append({ id: 'shell', op: 'boolean.union', name: 'Shell', target: 'lid', operands: ['far', 'near'], consumes: ['lid', 'far', 'near'] }, LOCAL)
+  document.append({ id: 'case', op: 'boolean.union', name: 'Pi case', target: 'shell', operands: ['post'], consumes: ['shell', 'post'] }, LOCAL)
+  return document
+}
+
+/** The case's far bottom edge, run so a positive angle lifts the jack end. */
+export const PI_CASE_HINGE = Object.freeze({ fromMm: [-14, 66, -8], toMm: [-14, -10, -8] })

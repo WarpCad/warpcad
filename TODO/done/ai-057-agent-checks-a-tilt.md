@@ -6,8 +6,16 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, owner request 2026-12-05
 depends: [core-114, ai-056]
-status: open
+status: done
 ---
+
+> **Shipped as written, with these differences.** The tools are synchronous, so the tilt runs in the
+> page's thread through new `prepareTiltSync`, `checkTiltAngleSync` and `sweepTiltSync` in
+> `core/tilt.js`; the sweep became one generator shared with the worker driver. Edge ids are
+> `e<index>-<check>` (`src/ai/tools/edgeList.js`) so a stale id is detectable. `capture_view` turns the
+> geometry in the tool, so `offscreenCapture.js` needed no change. `check_clearance`'s `a` and `b` are
+> now optional when `tilt` is given. The fit-check wording is in the system prompt and the docs, not
+> the MCP server instructions (they are at their character cap).
 
 ## Goal
 

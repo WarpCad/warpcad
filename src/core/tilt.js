@@ -48,6 +48,10 @@ import {
   TILT_ANGLE_TOLERANCE_DEG,
   TILT_DEFAULT_RANGE_DEG,
   boxesApart,
+  exactTiltCheck,
+  prepareTiltIn,
+  releaseTiltPreparation,
+  sampleTiltHits,
   sweptBoxMm,
   tiltPartsOf,
   tiltPose,
@@ -234,6 +238,67 @@ function boxGapMm(a, b) {
  *   preparation.
  */
 export async function prepareTilt(document, movingId, edge, options = {}) {
+  const plan = planTilt(document, movingId, edge, options)
+  const { id, moving, checked, includeHidden, rangeDeg, plainEdge } = plan
+  // Packed afresh for this one request, so its buffers can be handed over, not copied.
+  const pack = () =>
+    /** @type {EvaluationJob} */ ({
+      kind: 'tiltPrepare',
+      id,
+      moving: { id: moving.id, name: moving.name, geometry: packGeometry(moving.geometry) },
+      fixed: checked.map((body) => ({ id: body.id, name: body.name, geometry: packGeometry(body.geometry) })),
+      edge: plainEdge,
+      rangeDeg,
+      includeHidden,
+    })
+  prepareChannel ??= createEvaluationChannel('tilt-prepare')
+  /** @type {import('./kernel/evaluationJob.js').TiltPrepareResult} */
+  let result
+  try {
+    result = await ask(prepareChannel, pack(), 'tiltPrepare', { signal: options.signal, transfer: true, repack: pack })
+  } catch (error) {
+    if (error instanceof TiltCancelledError) releaseTilt({ id })
+    throw error
+  }
+  return preparationOf(plan, /** @type {import('./kernel/tilt.js').TiltSummary} */ (result.summary))
+}
+
+/**
+ * Prepare a tilt in this thread, with no worker (`TODO/FIND-ai-057`): the agent's tools are
+ * synchronous and read the turn's fork, as `check_clearance` does. Same bodies picked and same
+ * answers as {@link prepareTilt}; blocks until the clip is done. Pair it with {@link releaseTiltSync}.
+ *
+ * @param {WarpDocument} document
+ * @param {string} movingId
+ * @param {TiltEdge} edge
+ * @param {{ rangeDeg?: readonly [number, number], includeHidden?: boolean }} [options]
+ * @returns {TiltPreparation}
+ * @throws {UserFacingError} As {@link prepareTilt}.
+ */
+export function prepareTiltSync(document, movingId, edge, options = {}) {
+  const plan = planTilt(document, movingId, edge, options)
+  const side = (/** @type {{ id: string, name: string, geometry: any }} */ body) => ({ id: body.id, name: body.name, geometry: body.geometry })
+  const summary = prepareTiltIn({
+    id: plan.id,
+    moving: side(plan.moving),
+    fixed: plan.checked.map(side),
+    edge: plan.plainEdge,
+    rangeDeg: plan.rangeDeg,
+    includeHidden: plan.includeHidden,
+  })
+  return preparationOf(plan, summary)
+}
+
+/**
+ * Everything {@link prepareTilt} decides before the kernel is asked: the checks on the request,
+ * the moving body, and which fixed bodies the tilt could reach.
+ *
+ * @param {WarpDocument} document
+ * @param {string} movingId
+ * @param {TiltEdge} edge
+ * @param {{ rangeDeg?: readonly [number, number], includeHidden?: boolean, signal?: AbortSignal }} options
+ */
+function planTilt(document, movingId, edge, options) {
   throwIfAborted(options.signal)
   tiltPose(edge, 0, new Float64Array(16))
   const rangeDeg = /** @type {[number, number]} */ ([...(options.rangeDeg ?? TILT_DEFAULT_RANGE_DEG)])
@@ -258,35 +323,23 @@ export async function prepareTilt(document, movingId, edge, options = {}) {
 
   const id = `tilt-${(nextPreparation += 1)}`
   const plainEdge = { fromMm: [edge.fromMm[0], edge.fromMm[1], edge.fromMm[2]], toMm: [edge.toMm[0], edge.toMm[1], edge.toMm[2]] }
-  // Packed afresh for this one request, so its buffers can be handed over, not copied.
-  const pack = () =>
-    /** @type {EvaluationJob} */ ({
-      kind: 'tiltPrepare',
-      id,
-      moving: { id: moving.id, name: moving.name, geometry: packGeometry(moving.geometry) },
-      fixed: checked.map((body) => ({ id: body.id, name: body.name, geometry: packGeometry(body.geometry) })),
-      edge: plainEdge,
-      rangeDeg,
-      includeHidden,
-    })
-  prepareChannel ??= createEvaluationChannel('tilt-prepare')
-  /** @type {import('./kernel/evaluationJob.js').TiltPrepareResult} */
-  let result
-  try {
-    result = await ask(prepareChannel, pack(), 'tiltPrepare', { signal: options.signal, transfer: true, repack: pack })
-  } catch (error) {
-    if (error instanceof TiltCancelledError) releaseTilt({ id })
-    throw error
-  }
-  const summary = /** @type {import('./kernel/tilt.js').TiltSummary} */ (result.summary)
+  return { id, moving, checked, notChecked, includeHidden, rangeDeg, plainEdge }
+}
+
+/**
+ * @param {ReturnType<typeof planTilt>} plan
+ * @param {import('./kernel/tilt.js').TiltSummary} summary
+ * @returns {TiltPreparation}
+ */
+function preparationOf(plan, summary) {
   return {
-    id,
-    moving: { id: moving.id, name: moving.name },
-    edge: plainEdge,
-    rangeDeg,
-    includeHidden,
-    checked: checked.map((body) => ({ id: body.id, name: body.name })),
-    notChecked,
+    id: plan.id,
+    moving: { id: plan.moving.id, name: plan.moving.name },
+    edge: plan.plainEdge,
+    rangeDeg: plan.rangeDeg,
+    includeHidden: plan.includeHidden,
+    checked: plan.checked.map((body) => ({ id: body.id, name: body.name })),
+    notChecked: plan.notChecked,
     parts: summary.parts,
     seated: summary.seated.map((index) => summary.parts[index]),
     reachMm: summary.reachMm,
@@ -376,6 +429,61 @@ export async function sweepTilt(preparation, options = {}) {
   const { signal, onProgress } = options
   throwIfAborted(signal)
   const channel = createEvaluationChannel('tilt-sweep')
+  const plan = sweepPlan(preparation)
+  let step = plan.next()
+  while (!step.done) {
+    const { anglesDeg, progress } = step.value
+    const result = await ask(channel, { kind: 'tiltSample', id: preparation.id, anglesDeg }, 'tiltSample', { signal })
+    onProgress?.(progress)
+    throwIfAborted(signal)
+    step = plan.next((result.hits ?? []).map((hits) => new Set(hits)))
+  }
+  onProgress?.(1)
+  return step.value
+}
+
+/**
+ * {@link sweepTilt} in this thread, with no worker (`TODO/FIND-ai-057`). Same samples, same
+ * bisection, same answer; blocks until done.
+ *
+ * @param {TiltPreparation} preparation From {@link prepareTiltSync}.
+ * @returns {TiltSweep}
+ */
+export function sweepTiltSync(preparation) {
+  const plan = sweepPlan(preparation)
+  let step = plan.next()
+  while (!step.done) step = plan.next(sampleTiltHits(preparation.id, step.value.anglesDeg).map((hits) => new Set(hits)))
+  return step.value
+}
+
+/**
+ * One angle checked in this thread (`TODO/FIND-ai-057`), as {@link checkTiltAngle}.
+ *
+ * @param {TiltPreparation} preparation From {@link prepareTiltSync}.
+ * @param {number} angleDeg Within the prepared range.
+ * @returns {TiltCheck} Always `exact`: the overlap solids come with it.
+ * @throws {UserFacingError} `tilt/out-of-range`.
+ */
+export function checkTiltAngleSync(preparation, angleDeg) {
+  assertAngle(preparation, angleDeg)
+  const { hits, report } = exactTiltCheck(preparation.id, angleDeg)
+  return { angleDeg, mode: 'exact', hits: hitsOf(preparation, hits), overlaps: report.overlaps, pairs: report.pairs }
+}
+
+/** @param {{ id: string }} preparation */
+export function releaseTiltSync(preparation) {
+  releaseTiltPreparation(preparation.id)
+}
+
+/**
+ * The sweep's algorithm, driver-agnostic: yields each batch of angles to sample and is sent back
+ * the parts hit at each, then returns the sweep. {@link sweepTilt} drives it through the kernel
+ * worker, {@link sweepTiltSync} in this thread.
+ *
+ * @param {TiltPreparation} preparation
+ * @returns {Generator<{ anglesDeg: number[], progress: number }, TiltSweep, Set<number>[]>}
+ */
+function* sweepPlan(preparation) {
   const [fromDeg, toDeg] = preparation.rangeDeg
   const count = Math.max(1, Math.ceil((toDeg - fromDeg) / preparation.stepDeg - 1e-9))
   const stepDeg = (toDeg - fromDeg) / count
@@ -384,20 +492,12 @@ export async function sweepTilt(preparation, options = {}) {
   const total = angles.length + rounds * SWEEP_BATCH
   let done = 0
 
-  /** @param {number[]} batch @returns {Promise<Set<number>[]>} */
-  const sample = async (batch) => {
-    const result = await ask(channel, { kind: 'tiltSample', id: preparation.id, anglesDeg: batch }, 'tiltSample', { signal })
-    return (result.hits ?? []).map((hits) => new Set(hits))
-  }
-
   /** @type {Set<number>[]} */
   const states = []
   for (let start = 0; start < angles.length; start += SWEEP_BATCH) {
     const batch = angles.slice(start, start + SWEEP_BATCH)
-    states.push(...(await sample(batch)))
     done += batch.length
-    onProgress?.(Math.min(done / total, 0.99))
-    throwIfAborted(signal)
+    states.push(...(yield { anglesDeg: batch, progress: Math.min(done / total, 0.99) }))
   }
 
   // Every change between neighbours, per part, then bisected round by round in batches.
@@ -416,14 +516,12 @@ export async function sweepTilt(preparation, options = {}) {
     for (let start = 0; start < open.length; start += SWEEP_BATCH) {
       const batch = open.slice(start, start + SWEEP_BATCH)
       const mids = batch.map((transition) => (transition.lo + transition.hi) / 2)
-      const answers = await sample(mids)
+      done += Math.min(batch.length, SWEEP_BATCH)
+      const answers = yield { anglesDeg: mids, progress: Math.min(done / total, 0.99) }
       batch.forEach((transition, k) => {
         if (answers[k].has(transition.part) === transition.loHit) transition.lo = mids[k]
         else transition.hi = mids[k]
       })
-      done += Math.min(batch.length, SWEEP_BATCH)
-      onProgress?.(Math.min(done / total, 0.99))
-      throwIfAborted(signal)
     }
     if (round > 64) break
   }
@@ -453,7 +551,6 @@ export async function sweepTilt(preparation, options = {}) {
       intervals: intervals.map((interval) => (isSeated && interval.fromDeg <= 0 && interval.toDeg >= 0 ? { ...interval, seated: /** @type {true} */ (true) } : interval)),
     })
   }
-  onProgress?.(1)
   return { rangeDeg: [fromDeg, toDeg], stepDeg, samples: angles.length, parts, seated: preparation.seated, notChecked: preparation.notChecked }
 }
 

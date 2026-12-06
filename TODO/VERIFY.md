@@ -60,6 +60,15 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 ## Queue
 
 
+### ai-057 — The agent checks and pictures a tilt (2026-12-06 20:40)
+
+Covered by unit specs and `webmcp.e2e.js`; the one thing a spec cannot say is how a real agent reads the tilt wording.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | The sweep ran in the page's own thread on the Pi fixture in about a second; a detailed real project takes 17–40 s (`perf-009`), freezing the tab during an agent turn. | Moved | → `perf-009`. |
+| 2 | A tilt is the Tilt test's sweep both ways: the other direction (into the board) also reports hits, and `captureAtDeg` is the hit that starts nearest 0°, so an agent should say which direction it means. | OK | Seen in the fixture: the far-bottom-edge sweep reports the jack at 3.56°–13.18° one way and 2.94°–15.11° the other. |
+
 ### core-114 — Tilt a body about one of its edges (2026-12-06 20:10)
 
 Driven in Node against the owner's `picam-touch.warpcad` (read in place, never copied into the repo). The sweep finds the hit the owner described; the speed on a real project is the open point.

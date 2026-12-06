@@ -24,13 +24,20 @@
  * @module ai/tools/capture
  */
 
+import modeling from '@jscad/modeling'
+
 import { paintColorOf } from '../../core/colorOverride.js'
-import { boundsOf, isGroup } from '../../core/kernel/group.js'
+import { boundsOf, isGroup, mapGeometry } from '../../core/kernel/group.js'
 import { overlapsOf } from '../../core/overlap.js'
+import { checkTiltAngleSync, prepareTiltSync, releaseTiltSync, tiltPose } from '../../core/tilt.js'
+import { UserFacingError } from '../../core/userError.js'
 import { captureSize } from '../image.js'
 import { OVERLAY_MODES, resolveOverlay } from './overlay.js'
 import { bodySummary, findBody, round, round3 } from './read.js'
 import { objectSchema } from './schema.js'
+import { resolveTilt, tiltSchema } from './tilt.js'
+
+const { transforms } = modeling
 
 /** @typedef {import('./index.js').Tool} Tool */
 /** @typedef {[number, number, number]} Vec3 */
@@ -139,7 +146,9 @@ export function createCaptureTool() {
       'ids limits it to some bodies (framed to fit); highlight draws bodies in the selection colour; section cuts the scene at a plane ' +
       '(everything on the + side of axis = offsetMm is removed) to see inside a hollow part. width is in pixels (default 768). ' +
       'Bodies are drawn at the opacity set_color gave them. overlaps lists two to eight body ids and draws where they overlap in red, on top, ' +
-      'so a fit check shows the hit through a see-through case; check_clearance names the parts and sizes. To check a fit: check_clearance, then capture_view with overlaps.',
+      'so a fit check shows the hit through a see-through case; check_clearance names the parts and sizes. To check a fit: check_clearance, then capture_view with overlaps. ' +
+      'tilt draws one body turned angleDeg about one of its edges (ids from describe_body) with whatever it then overlaps in red, for a part that rocks into place: ' +
+      'take the angle from check_clearance’s tilt sweep (captureAtDeg).',
     inputSchema: objectSchema(
       {
         view: { type: 'string', enum: CAPTURE_VIEW_NAMES, description: 'Which way to look: iso is the 3/4 Home view.' },
@@ -154,6 +163,7 @@ export function createCaptureTool() {
           'A section cut.'
         ),
         overlaps: { ...ID_LIST, description: 'Two to eight body ids: draw the regions where they overlap in red. Name every body the check involved.' },
+        tilt: tiltSchema(false, 'The angle in degrees to draw it at.'),
         width: { type: 'integer', description: 'Image width in pixels, 128 to 1568; height is 3/4 of it.' },
         overlay: {
           type: 'string',
@@ -182,8 +192,20 @@ export function createCaptureTool() {
           throw error
         }
       }
-      const wanted = input.ids && input.ids.length > 0 ? new Set(input.ids) : null
-      const bodies = ctx.document.bodies().filter((body) => wanted === null || wanted.has(body.id))
+      /** @type {{ id: string, geometry: any } | null} */
+      let tilted = null
+      if (input.tilt !== undefined) {
+        if (input.overlaps !== undefined) return { error: 'Give tilt or overlaps, not both: a tilt draws its own overlaps in red.' }
+        const tilt = tiltedCopy(ctx.document, input.tilt)
+        if (tilt.error !== undefined) return { error: tilt.error }
+        tilted = { id: tilt.id, geometry: tilt.geometry }
+        overlapSolids = tilt.overlapSolids
+      }
+      const wanted = input.ids && input.ids.length > 0 ? new Set([...input.ids, ...(tilted === null ? [] : [tilted.id])]) : null
+      const bodies = ctx.document
+        .bodies()
+        .filter((body) => wanted === null || wanted.has(body.id))
+        .map((body) => (tilted !== null && body.id === tilted.id ? { ...body, geometry: tilted.geometry } : body))
       const resolved = resolveOverlay(ctx, input)
       if (resolved.error !== undefined) return { error: resolved.error }
       const overlay = resolved.overlay
@@ -219,6 +241,7 @@ export function createCaptureTool() {
         bodies: bodies.map((body) => body.id),
         ...(request.highlightIds.length > 0 ? { highlighted: request.highlightIds } : {}),
         ...(section ? { section } : {}),
+        ...(tilted === null ? {} : { tilted: { id: tilted.id, edge: input.tilt.edge, angleDeg: input.tilt.angleDeg }, overlapsDrawn: overlapSolids.length }),
         ...(input.overlaps !== undefined
           ? {
               overlapsDrawn: overlapSolids.length,
@@ -246,5 +269,34 @@ export function createCaptureTool() {
         image: { mediaType: image.mediaType, data: image.data },
       }
     },
+  }
+}
+
+/**
+ * The tilted copy `capture_view` draws (`TODO/FIND-ai-057`): the body's geometry turned `angleDeg`
+ * about its edge, and the overlap solids that tilt makes with what it can reach (hidden parts such
+ * as `clearance-*` zones left out, as for `overlaps`).
+ *
+ * @param {import('../../core/document.js').WarpDocument} document
+ * @param {import('./tilt.js').TiltInput} tilt
+ * @returns {{ error: string } | { error?: undefined, id: string, geometry: any, overlapSolids: any[] }}
+ */
+function tiltedCopy(document, tilt) {
+  const resolved = resolveTilt(document, tilt)
+  if (resolved.error !== undefined) return { error: resolved.error }
+  const { body, edge } = resolved
+  /** @type {import('../../core/tilt.js').TiltPreparation | undefined} */
+  let preparation
+  try {
+    preparation = prepareTiltSync(document, body.id, edge)
+    const angleDeg = /** @type {number} */ (tilt.angleDeg)
+    const overlapSolids = preparation.checked.length === 0 ? [] : checkTiltAngleSync(preparation, angleDeg).overlaps?.map((overlap) => overlap.geometry) ?? []
+    const pose = /** @type {import('@jscad/modeling').maths.mat4.Mat4} */ (/** @type {unknown} */ (tiltPose(edge, angleDeg, new Float64Array(16))))
+    return { id: body.id, geometry: mapGeometry(body.geometry, (solid) => transforms.transform(pose, solid)), overlapSolids }
+  } catch (error) {
+    if (error instanceof UserFacingError) return { error: error.message }
+    throw error
+  } finally {
+    if (preparation !== undefined) releaseTiltSync(preparation)
   }
 }

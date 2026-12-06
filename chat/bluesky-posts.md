@@ -4508,3 +4508,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** colour and opacity tool, opacity 0.1 to 1 -> src/ai/tools/style.js diff and style.spec.js; overlaps drawn in red over everything -> offscreenCapture.js diff, e2e/ai-capture.e2e.js red-pixel check passing on chromium-laptop, webkit-tablet, firefox-phone this session; names the parts that hit already -> core-113 commit 16001845
 **To Add:** none
+
+## 2026-12-06T20:42:14Z — The agent tilts a part about an edge and names what it hits (TODO/ai-057)
+
+**Post:** WarpCad's agent can now tilt a part about one of its edges. Ask whether a case hits anything as it turns onto a board, and it finds the edge, sweeps 45° each way, names the part it hits, and draws the turned copy with the overlap in red. Built with Claude Code, reviewed by me. #CAD #WebGL
+**Links:** none
+**Hashtags:** #CAD #WebGL
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** lists up to 24 straight edges with ids -> MAX_LISTED_EDGES = 24 in src/ai/tools/edgeList.js; check_clearance takes tilt and sweeps ±45° -> src/ai/tools/tilt.js diff and checkTiltTool; capture_view draws the turned copy with overlaps in red -> src/ai/tools/capture.js diff, this session; names the part it hits (Pi 5 › ethernet on the case fixture) -> e2e/webmcp.e2e.js ai-057 test passing in this session's full e2e run (1503 passed, 0 failed); sweeps 45° each way -> tilt.js description and checkTiltTool sweep
+**To Add:** none

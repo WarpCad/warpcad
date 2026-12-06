@@ -256,6 +256,53 @@ test('a browser agent makes a body see-through with set_color; the viewport draw
   expect(errors).toEqual([])
 })
 
+test('a browser agent finds the case’s edge, sweeps a tilt and names the ethernet jack it hits (ai-057)', async ({ page }) => {
+  test.setTimeout(120_000)
+  /** @type {string[]} */
+  const errors = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await installFakeWebMcp(page)
+  await page.goto('/')
+  await expect(page.getByTestId('viewport')).toBeVisible()
+  await expect.poll(() => registeredNames(page)).toContain('check_clearance')
+
+  // The owner's case: a Pi 5 and a case over it that has to be tilted in about its far bottom edge.
+  await page.evaluate(async () => {
+    const documentModule = await /** @type {any} */ (window).__e2eImport('/src/stores/document.js')
+    const store = documentModule.useDocumentStore()
+    const cuboid = (/** @type {string} */ id, /** @type {string} */ name, /** @type {number[]} */ min, /** @type {number[]} */ max) => ({
+      id,
+      op: 'primitive.cuboid',
+      name,
+      params: { size: [max[0] - min[0], max[1] - min[1], max[2] - min[2]], center: [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2] },
+    })
+    store.append({ id: 'pi', op: 'raspberrypi.bplus', name: 'Pi 5', params: { model: 5 } })
+    store.append(cuboid('lid', 'Lid', [-14, -10, 20], [96, 66, 22]))
+    store.append(cuboid('far', 'Far wall', [-14, -10, -8], [-12, 66, 22]))
+    store.append(cuboid('near', 'Near wall', [94, -10, -8], [96, 66, 22]))
+    store.append(cuboid('post', 'Post', [86, 4, -8], [94, 16, -5]))
+    store.append({ id: 'shell', op: 'boolean.union', name: 'Shell', target: 'lid', operands: ['far', 'near'], consumes: ['lid', 'far', 'near'] })
+    store.append({ id: 'case', op: 'boolean.union', name: 'Pi case', target: 'shell', operands: ['post'], consumes: ['shell', 'post'] })
+  })
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '2')
+
+  const body = await agentCall(page, 'describe_body', { id: 'case' })
+  expect(body.ok, JSON.stringify(body)).toBe(true)
+  // The far bottom edge, (-14, -10, -8) to (-14, 66, -8), whichever way it runs.
+  const edge = body.edges.find((/** @type {any} */ e) => [e.fromMm, e.toMm].every((/** @type {number[]} */ p) => p[0] === -14 && p[2] === -8 && (p[1] === -10 || p[1] === 66)))
+  expect(edge, JSON.stringify(body.edges)).toBeDefined()
+
+  const sweep = await agentCall(page, 'check_clearance', { tilt: { id: 'case', edge: edge.id } })
+  expect(sweep.ok, JSON.stringify(sweep)).toBe(true)
+  expect(sweep.message).toContain('Pi 5 › ethernet from')
+  expect(typeof sweep.captureAtDeg).toBe('number')
+
+  const stale = await agentCall(page, 'check_clearance', { tilt: { id: 'case', edge: 'e0-ffff' } })
+  expect(stale.ok).toBe(false)
+  expect(JSON.stringify(stale)).toContain('describe_body again')
+  expect(errors).toEqual([])
+})
+
 test('without WebMCP nothing is registered, nothing throws, and there is no Browser agents chip', async ({ page }, testInfo) => {
   /** @type {string[]} */
   const errors = []

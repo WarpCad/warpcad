@@ -35,6 +35,7 @@ import { latestIntentOf } from '../../core/intent.js'
 import { currentParamsRecordOf, partRecordsOf } from '../../core/paramEdit.js'
 import { promptsForBody } from '../../core/prompt.js'
 import { objectSchema } from './schema.js'
+import { listedEdgesOf } from './edgeList.js'
 
 /** @typedef {import('../../core/document.js').WarpDocument} WarpDocument */
 /** @typedef {import('../../core/document.js').Body} Body */
@@ -431,7 +432,8 @@ export function createReadTools() {
       name: 'describe_body',
       description:
         'Describe one body by id: everything describe_scene says, plus the params it was built with, its centre position (mm) and rotation (degrees), ' +
-        'and the prompts that produced it (the user’s requests recorded with record_prompt), when there are any.',
+        'and the prompts that produced it (the user’s requests recorded with record_prompt), when there are any. ' +
+        'edges lists its straight edges (id, fromMm, toMm; at most 24 of edgeCount) to turn it about with tilt in check_clearance or capture_view.',
       inputSchema: objectSchema({ id: { type: 'string', description: 'A body id from describe_scene.' } }, ['id']),
       transports: ['ai', 'mcp'],
       run: (ctx, input) => {
@@ -447,6 +449,7 @@ export function createReadTools() {
           params: body.params,
           positionMm: round3([(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2]),
           rotationDeg: round3(body.rotationDeg),
+          ...listedEdgesOf(body.geometry),
           // `TODO/ai-031`: data like intent — the transport wraps every result in <document_data>.
           ...withPrompts(ctx.document, body.id),
         }

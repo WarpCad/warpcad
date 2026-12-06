@@ -6591,3 +6591,16 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** set_color range and opacity-only behaviour -> src/ai/tools/style.js and style.spec.js; capture_view overlaps drawn red on top -> offscreenCapture.js diff and e2e/ai-capture.e2e.js; Undo AI turn reverses it -> e2e/webmcp.e2e.js ai-056 test; instructions one character under cap -> mcpInstructions.spec.js failed at 2,056 with one added phrase against a 2,048 cap, and the unchanged line passed this session
 **To Add:** none; LinkedIn article not suggested
+
+## 2026-12-06T20:42:14Z — The agent tilts a part about an edge and names what it hits (TODO/ai-057)
+
+**Post:** A WarpCad agent can now answer a fit question that a rocking part raises: does this case hit anything when it tilts onto the board? It lists the straight edges of the body with ids, so the agent names the edge to turn about instead of guessing an axis.
+
+check_clearance takes a tilt. It either checks one angle or sweeps 45° each way and returns the angle ranges where the body hits a part, marking hits that are already there when seated. capture_view draws the turned copy with the overlap in red. A stale edge id is refused with a request to read the edges again, and the picture is refused on the file-based MCP path because it needs the viewport.
+
+On the Pi 5 case fixture the sweep reports the case hitting the Pi 5's ethernet jack, and the browser e2e spec for this passes with no failures in the full run. Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** none
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** lists up to 24 edges with ids -> MAX_LISTED_EDGES = 24 in src/ai/tools/edgeList.js; check_clearance tilt, one angle or ±45° sweep, seated hits marked -> src/ai/tools/tilt.js diff, checkTiltTool; capture_view turned copy with overlaps in red -> src/ai/tools/capture.js diff; stale edge refused with describe_body again -> resolveTilt in src/ai/tools/tilt.js and the stale-id assertion in e2e/webmcp.e2e.js; capture refused on MCP path -> capture.js diff, this session; Pi 5 ethernet hit on fixture and no failures -> e2e/webmcp.e2e.js ai-057 test in this session's full e2e run (1503 passed, 0 failed, 272 skipped)
+**To Add:** none; LinkedIn article not suggested

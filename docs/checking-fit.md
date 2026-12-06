@@ -70,6 +70,24 @@ read which parts overlap and by how much, and draw the overlaps in red on a pict
    in its reply.
 6. Press **Undo AI turn** to make the case solid again.
 
+### A part that tilts into place
+
+A case that has to be rocked onto the board can clear it seated and still hit it on the way in. The
+Assistant checks that too, with the same Tilt test you can run by hand.
+
+1. With the Pi 5 and case open, ask: *The Pi case tilts on about its bottom edge away from the
+   jacks. Does it hit anything on the way?*
+2. The Assistant lists the case's edges (`describe_body`) and picks the one you described.
+3. It sweeps the tilt from -45° to 45° (`check_clearance` with `tilt`, no angle) and replies with
+   the part and the angles, for example "The case hits Raspberry Pi › ethernet from 6° to 18°".
+4. It then takes a picture at the worst angle (`capture_view` with `tilt`), the case drawn turned
+   and the overlap in red.
+
+The check reads the project and writes nothing, so there is nothing to undo. A very detailed
+project can take several seconds to sweep. A feature thinner than 0.2 mm can slip between two
+sampled angles. Over MCP the sweep works but the picture does not, since a connected file has no
+viewport.
+
 Nothing the Assistant changes is hidden from you: each change is a row in **History** marked as
 the Assistant's, and a connected agent (see [Connect an agent](mcp.md)) does the same through its
 `set_color`, `check_clearance` and `capture_view` tools.
