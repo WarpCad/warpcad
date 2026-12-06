@@ -6604,3 +6604,16 @@ On the Pi 5 case fixture the sweep reports the case hitting the Pi 5's ethernet 
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** lists up to 24 edges with ids -> MAX_LISTED_EDGES = 24 in src/ai/tools/edgeList.js; check_clearance tilt, one angle or ±45° sweep, seated hits marked -> src/ai/tools/tilt.js diff, checkTiltTool; capture_view turned copy with overlaps in red -> src/ai/tools/capture.js diff; stale edge refused with describe_body again -> resolveTilt in src/ai/tools/tilt.js and the stale-id assertion in e2e/webmcp.e2e.js; capture refused on MCP path -> capture.js diff, this session; Pi 5 ethernet hit on fixture and no failures -> e2e/webmcp.e2e.js ai-057 test in this session's full e2e run (1503 passed, 0 failed, 272 skipped)
 **To Add:** none; LinkedIn article not suggested
+
+## 2026-12-06T22:32:42Z — Assistant stills re-recorded for the 35-tool count
+
+WarpCad's browser-agent toggle now reports 35 tools. It read 34 until the tilt tool landed in ai-057, which left two Assistant screenshots in the docs out of date.
+
+I re-recorded the light and dark stills with Playwright's snapshot update, targeting the laptop docs projects. The new webmcp-chip frame shows the 35 count. Unit tests (12042) and the headless end-to-end pair run passed on this code, with 248 tests skipped.
+
+Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** none
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** chip reads 35 tools -> docs/screenshots/webmcp-chip.png, viewed this session; chip read 34 before -> git show HEAD:docs/screenshots/webmcp-chip.png, viewed this session; ai-057 added src/ai/tools/tilt.js -> git show 6546fdc5 --stat; ai-057 landed 2026-12-06 -> git log 6546fdc5; unit 12042 passed -> npm run test:unit this session (528 files); e2e 248 skipped, 0 failed -> headless pair run this session, exit 0; stills re-recorded on docs-laptop projects -> 4/4 passed in 8.1s (caller's run output)
+**To Add:** none

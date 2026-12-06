@@ -4517,3 +4517,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** lists up to 24 straight edges with ids -> MAX_LISTED_EDGES = 24 in src/ai/tools/edgeList.js; check_clearance takes tilt and sweeps ±45° -> src/ai/tools/tilt.js diff and checkTiltTool; capture_view draws the turned copy with overlaps in red -> src/ai/tools/capture.js diff, this session; names the part it hits (Pi 5 › ethernet on the case fixture) -> e2e/webmcp.e2e.js ai-057 test passing in this session's full e2e run (1503 passed, 0 failed); sweeps 45° each way -> tilt.js description and checkTiltTool sweep
 **To Add:** none
+
+## 2026-12-06T22:32:42Z — Assistant stills re-recorded for the 35-tool count
+
+**Post:** WarpCad's browser-agent chip reads 35 tools now, up from 34 when the tilt tool (ai-057) landed. The two Assistant screenshots in the docs were stale, so I re-recorded them. Built with Claude Code, reviewed by me. #CAD #WebGL
+**Links:** none
+**Hashtags:** #CAD #WebGL
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** chip reads 35 tools now -> docs/screenshots/webmcp-chip.png, viewed this session; chip read 34 before -> git show HEAD:docs/screenshots/webmcp-chip.png, viewed this session; tilt tool added -> git show 6546fdc5 --stat lists src/ai/tools/tilt.js (155 lines); ai-057 landed 2026-12-06 -> git log 6546fdc5; stills re-recorded -> 4/4 passed in 8.1s on docs-laptop and docs-laptop-dark (caller's run output)
+**To Add:** none
