@@ -46,8 +46,9 @@ const detail = computed(() => {
 </template>
 
 <style scoped>
-/* Phone: the dot only — the header has no width to spare (`AppView.vue`'s phone budget). */
-@media (max-width: 640px) {
+/* Below the wide header (1100px) the dot only — the header has no width for the words, which
+   otherwise paint over the save status (`AppView.vue`'s budgets, `TODO/ui-169`). */
+@media (max-width: 1099px) {
   .ai-working.base-chip {
     min-height: 20px;
     padding: 0 var(--space-3);

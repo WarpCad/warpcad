@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 156 (numbers between Q16 and Q187, with gaps; 87 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 157 (numbers between Q16 and Q188, with gaps; 88 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 25 | 79 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 9 | 65 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 13 + 7 | ~53 + 28 + 16 min | Gate 1 follow-ups, file types, Live MCP |
@@ -87,6 +87,22 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q188 · Keep History and Assistant as icons only between 641 and 819 px (ui-169)?
+
+**Question:** In a window 641 to 819 px wide (an iPad in Split View) the header now shows **History** and **Assistant** as icons only, with the version under the title. Keep it?
+
+**Background:** With the words, the header was about 131 px short at 641 px and 52 px short at 720 px: History spilled out of its button and the Assistant button covered the end of the save status. Hiding History's word alone freed nothing, because the button had already been squeezed to its minimum. Both words are back from 820 px, and screen readers still hear both. Below 1100 px the **Assistant working** chip is now a dot as well, because its words covered the save status up to about 950 px.
+
+**Options:**
+- **Keep it (Recommended):** every control keeps a 44 px target and the saved time reads in full.
+- **Keep the word Assistant instead:** another control has to leave the row at these widths (Help or Share, reached through **File ▾**). An S task.
+- **Explain more**
+- **Defer:** it stays as it is.
+
+**If deferred:** it stays as it is.
+
+**Answer:** question
 
 #### Q187 · Wait for Playwright 1.66.0, or pin its nightly now (testing-059)?
 

@@ -29,9 +29,8 @@ const timeline = useTimelineStore()
     @click="timeline.toggle()"
   >
     <span class="timeline-toggle__glyph" aria-hidden="true">☰</span>
-    <!-- Icon + label at ≥641px, icon-only below, per the phone header budget:
-         title ~60px + Undo 44 + Redo 44 + History 44 + File 44 + chip ≈ 320px
-         at 390px wide. The word does not fit and the accessible name above
+    <!-- Icon + label at ≥820px, icon-only below, per the header's width budgets
+         (`AppView.vue`): the word does not fit and the accessible name above
          carries it instead. -->
     <span class="timeline-toggle__label">History</span>
   </button>
@@ -74,7 +73,8 @@ const timeline = useTimelineStore()
   color: var(--accent);
 }
 
-@media (max-width: 640px) {
+/* Phone, and the narrow header up to 819px (`TODO/ui-169`, `AppView.vue`): icon only. */
+@media (max-width: 819px) {
   .timeline-toggle {
     min-width: var(--tap);
     padding: 0;

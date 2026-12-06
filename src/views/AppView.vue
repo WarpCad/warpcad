@@ -500,8 +500,9 @@ function onInspectorClaim() {
   font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 480px) {
-  /* Stacked under the title: the row is full at 390px, but the bar has ~10px of spare height. */
+/* Stacked under the title: the row is full at 390px, and again from 641 to 819px where the Library
+   and the header's own labels return (`TODO/ui-169`); the bar has ~10px of spare height. */
+@media (max-width: 480px), (min-width: 641px) and (max-width: 819px) {
   .app__title-group {
     flex-direction: column;
     align-items: flex-start;
@@ -786,6 +787,38 @@ function onInspectorClaim() {
    Share (44 + 8) does not fit with 8px gaps on any phone, so it steps out of the row at phone width
    and **File ▾ → Share…** is its route (the precedent `HelpEntryButton` set; `ui-078` widened it
    from the dev host to every phone). Each future header control must buy its width here first. */
+/* `TODO/ui-169`: the narrow header, 641 to 819px (a narrow window, an iPad in Split View). The words
+   return above the phone layout, but at 641px the row was ~131px short with them: History spilled out
+   of its button and the Assistant button painted over the save status. So up to 819px History and
+   Assistant are icon-only (their accessible names stay) and the version stacks under the title, which
+   leaves the status its full "Saved · 08:55". The AI-working chip is a dot below 1100px. Measure with
+   a release-length version label, which is wider than a local build's
+   (`e2e/header-width-budget.e2e.js`). Each future header control must buy its width here too. */
+
+/* While the working chip is in the row below the wide header, even the dot-only chip is more than a
+   release build's row has (14px at 641px, about 35px at 820px). For the turn the version stacks under
+   the title (about 100px), the hint steps out with its gap, and the status chip lends 20px of its
+   132px floor ("Saved · 08:55" needs about 95px). */
+@media (min-width: 641px) and (max-width: 1099px) {
+  .app__bar:has(.ai-working) .app__title-group {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+
+  .app__bar:has(.ai-working) .app__version {
+    font-size: var(--text-size-2xs);
+  }
+
+  .app__bar:has(.ai-working) .app__hint {
+    display: none;
+  }
+
+  .app__bar:has(.ai-working) :deep(.save-status) {
+    min-width: 112px;
+  }
+}
+
 @media (max-width: 480px) {
   .app__bar :deep(.share-root) {
     display: none;

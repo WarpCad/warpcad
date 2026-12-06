@@ -220,9 +220,9 @@ own copy of your project, and when it finishes, its changes are merged into your
 in the meantime is lost.
 
 A small **Assistant working** chip in the top bar shows that a turn is running, even with the
-Assistant closed. On a phone it shrinks to a dot. On a phone the Assistant's sheet covers the
-Library, so close the Assistant (**✕**) to drag a shape in. The chip stays, and **Assistant** opens
-the chat again where you left it.
+Assistant closed. On a phone, or in a window narrower than 1,100 px, it shrinks to a dot. On a phone
+the Assistant's sheet covers the Library, so close the Assistant (**✕**) to drag a shape in. The chip
+stays, and **Assistant** opens the chat again where you left it.
 
 ![The top bar with the Assistant working chip beside the Assistant button, while a turn runs](./screenshots/ai-working-chip.png)
 

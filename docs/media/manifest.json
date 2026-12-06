@@ -521,9 +521,9 @@
   "window-shrink.gif": {
     "spec": "e2e/docs/narrow-window.docs.js",
     "theme": "light",
-    "specHash": "568046b4cb23cd7ba9fbe169528a66c57289dbf074a488084cefc35789a07a98",
-    "bytes": 2030449,
-    "seconds": 9.01
+    "specHash": "f880aad9a5c5f2f4ef2243fa6f4e904a4216ffddc11c3d1c17c87241a6068570",
+    "bytes": 2319554,
+    "seconds": 9.38
   },
   "group-merge.gif": {
     "spec": "e2e/docs/groups.docs.js",
@@ -1061,9 +1061,9 @@
   "window-shrink.dark.gif": {
     "spec": "e2e/docs/narrow-window.docs.js",
     "theme": "dark",
-    "specHash": "568046b4cb23cd7ba9fbe169528a66c57289dbf074a488084cefc35789a07a98",
-    "bytes": 2297742,
-    "seconds": 9.88
+    "specHash": "f880aad9a5c5f2f4ef2243fa6f4e904a4216ffddc11c3d1c17c87241a6068570",
+    "bytes": 2316326,
+    "seconds": 9.26
   },
   "repeat-placement.dark.gif": {
     "spec": "e2e/docs/snap-align.docs.js",

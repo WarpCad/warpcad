@@ -13,6 +13,10 @@ import { join } from 'node:path'
  *
  * All three viewports with a snapshot at each, on all three engines: WebKit and Firefox lay out
  * flex gaps and `scrollWidth` differently (`ui-075`). No WebGL/WASM/persistence beyond mounting.
+ *
+ * `TODO/ui-169` — between the phone layout and a tablet (641 to 819 px, an iPad in Split View) every
+ * control's content stays in its own box and no control is painted over another. Those tests set
+ * their own widths, so any one project per engine covers them.
  */
 
 const SNAPSHOT_DIR = join(process.cwd(), 'test-results', 'header-width-budget')
@@ -62,6 +66,125 @@ for (const bridge of ['unavailable', 'idle']) {
       console.log(`[budget ${testInfo.project.name} ${bridge}]`, JSON.stringify(boxes.map((b) => [b.id, Math.round(b.x * 10) / 10, Math.round(b.right * 10) / 10])))
     }
     await page.screenshot({ path: join(SNAPSHOT_DIR, `${testInfo.project.name}-${bridge}.png`) })
+  })
+}
+
+/**
+ * What is wrong with the header row at the current width, as readable strings (empty when nothing
+ * is): a control whose content is wider than its box, two controls painted over each other, a cut
+ * off save status, or a button under tap size.
+ *
+ * @param {import('@playwright/test').Page} page
+ */
+function headerFaults(page) {
+  return page.getByTestId('app-header').evaluate((bar) => {
+    const faults = []
+    const name = (el) => el.getAttribute('data-testid') || el.className
+    const shown = (el) => el.getBoundingClientRect().width > 1
+    const controls = [
+      ...bar.querySelectorAll('.app__title-group, button, a, [data-testid="save-status"], [data-testid="ai-working-chip"]'),
+    ].filter(shown)
+    for (const el of [...controls, ...bar.querySelectorAll('[data-testid="save-status-text"]')]) {
+      if (el.clientWidth > 1 && el.scrollWidth > el.clientWidth) faults.push(`${name(el)} content ${el.scrollWidth} in ${el.clientWidth}`)
+    }
+    for (const el of controls) {
+      const r = el.getBoundingClientRect()
+      if (r.left < -0.5 || r.right > innerWidth + 0.5) faults.push(`${name(el)} outside the window`)
+      if (el.tagName === 'BUTTON' && (r.width < 43.5 || r.height < 43.5)) faults.push(`${name(el)} is ${r.width}x${r.height}`)
+    }
+    for (let i = 0; i < controls.length; i += 1) {
+      for (let j = i + 1; j < controls.length; j += 1) {
+        if (controls[i].contains(controls[j]) || controls[j].contains(controls[i])) continue
+        const a = controls[i].getBoundingClientRect()
+        const b = controls[j].getBoundingClientRect()
+        const over = Math.min(a.right, b.right) - Math.max(a.left, b.left)
+        if (over > 0.5) faults.push(`${name(controls[i])} overlaps ${name(controls[j])} by ${Math.round(over)}`)
+      }
+    }
+    return faults
+  })
+}
+
+/** The widths `ui-169` measured (641 to 800) and the last one before the words return. */
+const SQUEEZED_WIDTHS = [641, 720, 780, 800, 819]
+
+/**
+ * A deployed build's version label (version and commit) is wider than a local build's, so the row is
+ * measured with one that long.
+ *
+ * @param {import('@playwright/test').Page} page
+ */
+function releaseVersionLabel(page) {
+  return page.getByTestId('app-version').evaluate((el) => {
+    el.textContent = 'v1.30.0 · d9f8e8a'
+  })
+}
+
+test('641 to 819 px: every header control keeps its content in its own box', async ({ page }, testInfo) => {
+  await page.goto('/')
+  await expect(page.getByTestId('viewport')).toBeVisible()
+  // A real edit, so the chip carries its longest routine message.
+  await page.evaluate(async () => {
+    const { useDocumentStore } = await window.__e2eImport('/src/stores/document.js')
+    useDocumentStore().append({ id: 'base', op: 'primitive.cuboid', name: 'Base', params: { size: [10, 10, 2], center: [0, 0, 1] } })
+  })
+  await expect(page.getByTestId('save-status-text')).toHaveText(/^Saved · \d\d:\d\d$/, { timeout: 10_000 })
+
+  await releaseVersionLabel(page)
+
+  const history = page.getByTestId('timeline-toggle')
+  const label = history.locator('.timeline-toggle__label')
+  for (const width of SQUEEZED_WIDTHS) {
+    await page.setViewportSize({ width, height: 900 })
+    await expect.poll(() => headerFaults(page), { message: `header at ${width}px` }).toEqual([])
+    await expect(history).toHaveAccessibleName('Open History')
+    await expect(label).toBeHidden()
+    await expect(page.getByTestId('assistant-button')).toHaveAccessibleName(/^Assistant/)
+    await expect(page.getByTestId('app-version')).toBeVisible()
+    const status = page.getByTestId('save-status-text')
+    expect(await status.evaluate((el) => el.scrollWidth <= el.clientWidth), `save status cut off at ${width}px`).toBe(true)
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${testInfo.project.name}-${width}.png`), clip: { x: 0, y: 0, width, height: 120 } })
+  }
+  // The words come back at the tablet width.
+  await page.setViewportSize({ width: 820, height: 900 })
+  await expect(label).toBeVisible()
+  await expect(page.getByTestId('assistant-button').locator('.assistant-button__label')).toHaveCSS('position', 'static')
+
+  // History still opens the panel from the icon-only button.
+  await page.setViewportSize({ width: 720, height: 900 })
+  await history.click()
+  await expect(page.getByTestId('timeline-panel')).toBeVisible()
+  await expect(history).toHaveAccessibleName('Close History')
+  await expect.poll(() => headerFaults(page), { message: 'header at 720px, History open' }).toEqual([])
+  await page.screenshot({ path: join(SNAPSHOT_DIR, `${testInfo.project.name}-720-history.png`) })
+})
+
+// The working chip adds a header item, and spilled over the save status up to about 950 px. Its
+// longest wording is a browser agent's.
+for (const who of ['assistant', 'browser agent']) {
+  test(`641 px and up: the header still fits while the ${who} is working`, async ({ page }, testInfo) => {
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toBeVisible()
+    await page.evaluate(async (value) => {
+      const { useAiChatStore } = await window.__e2eImport('/src/stores/aiChat.js')
+      const chat = useAiChatStore()
+      if (value === 'assistant') chat.running = true
+      else Object.assign(chat, { bridgeWorking: true, workingOrigin: 'webmcp' })
+    }, who)
+    await releaseVersionLabel(page)
+    const chip = page.getByTestId('ai-working-chip')
+    await expect(chip).toHaveAccessibleName(who === 'assistant' ? 'Assistant working' : 'Browser agent working')
+    for (const width of [641, 720, 780, 819, 820, 900, 1099]) {
+      await page.setViewportSize({ width, height: 900 })
+      await expect.poll(() => headerFaults(page), { message: `header at ${width}px, ${who} working` }).toEqual([])
+      await expect(chip.locator('.ai-working__text')).toBeHidden()
+      const status = page.getByTestId('save-status-text')
+      expect(await status.evaluate((el) => el.scrollWidth <= el.clientWidth), `save status cut off at ${width}px`).toBe(true)
+      await page.screenshot({ path: join(SNAPSHOT_DIR, `${testInfo.project.name}-${width}-${who.replace(' ', '-')}.png`), clip: { x: 0, y: 0, width, height: 120 } })
+    }
+    // The words come back at the wide header.
+    await page.setViewportSize({ width: 1100, height: 900 })
+    await expect(chip.locator('.ai-working__text')).toBeVisible()
   })
 }
 

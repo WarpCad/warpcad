@@ -6501,3 +6501,20 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** TS2345 at FormulaInsertList.vue:71 and ParamBindPopover.vue:116 with vue-tsc 3.4.0 -> npm run typecheck run this session, before the fix; 3.4.0 is the newest release on npm -> npm view dist-tags this session; bottom sheet on phone, inline box on wider screens -> the frame computed in FormulaInsertList.vue and ParamBindPopover.vue (this commit's diff); compiled and minified output identical -> compile of HEAD and the new components with @vue/compiler-sfc and vite minify, this session; 156 passed, 6 skipped on the four pop-out specs across all nine projects -> this session's e2e run; one phone-only test skipped on the larger screens -> test.skip at e2e/cold-read-chrome.e2e.js:64; TypeScript 7.0.2 still fails with vue-tsc 3.4.0 -> TODO/done/testing-060-take-vue-tsc-34-and-fix-its-two-type-errors.md text
 **To Add:** none; LinkedIn article not suggested
+
+
+## 2026-12-05T23:26:05Z — Header fix for 641 to 819 px windows (TODO/ui-169)
+
+**Post:** Between its phone layout and tablet width, which is where an iPad in Split View lands, WarpCad's header ran out of room. The History label spilled out of its button, and at 720 px the Assistant button sat on top of the save status.
+
+Hiding one word was not enough: at 641 px the row was about 131 px short. So up to 819 px History and Assistant now show only their icons, with their names kept for screen readers and 44 px touch targets, and the version label stacks under the title. While an AI turn runs below 1100 px, its status chip shrinks to a dot.
+
+The new tests failed on Chromium, WebKit and Firefox before the fix and pass after it.
+
+Built with Claude Code.
+**Links:** none
+**Hashtags:** none
+**Disclosure:** Built with Claude Code.
+**Evidence:** at 720 px History had 42 px of box for 52 px of content (62 in Firefox) and the Assistant button overlapped the save status box by 40 px (118 px at 641) -> measured on a local production build this session, before the change; History also spilled at 780 px (and 800 px in Firefox) -> same measurements; an iPad in Split View lands in that range -> TODO/done/ui-169 text; icon-only History and Assistant and the stacked version from 641 to 819 px -> this commit's diff; the new tests failed on chromium-tablet, webkit-tablet and firefox-tablet before the fix (6 of 6) -> this session's red run; after it, 72 passed and 9 skipped (header-width-budget and app-header-version, all nine projects) -> this session; about 131 px short at 641 px -> the header's document bar measured 307 px of box for 438 px of content, this session
+**To Add:** none; LinkedIn article not suggested
+

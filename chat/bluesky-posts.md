@@ -4448,3 +4448,14 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** TS2345 at FormulaInsertList.vue:71 and ParamBindPopover.vue:116 with vue-tsc 3.4.0 -> npm run typecheck run this session, before the fix; both components compile to the same code as before -> compile of HEAD and the new components with @vue/compiler-sfc and vite minify, this session; post is 253 characters -> counted this session
 **To Add:** none
+
+
+## 2026-12-05T23:26:05Z — Header fix for 641 to 819 px windows (TODO/ui-169)
+
+**Post:** WarpCad's header was cramped in windows between phone and tablet width, where an iPad in Split View lands: History's label spilled out of its button, and at 720 px Assistant covered the save status. Up to 819 px both are now icons. Built with Claude Code. #CAD
+**Links:** none
+**Hashtags:** #CAD
+**Disclosure:** Built with Claude Code.
+**Evidence:** at 720 px History had 42 px of box for 52 px of content (62 in Firefox) and the Assistant button overlapped the save status box by 40 px (118 px at 641) -> measured on a local production build this session, before the change; History also spilled at 780 px (and 800 px in Firefox) -> same measurements; an iPad in Split View lands in that range -> TODO/done/ui-169 text; icon-only History and Assistant and the stacked version from 641 to 819 px -> this commit's diff; the new tests failed on chromium-tablet, webkit-tablet and firefox-tablet before the fix (6 of 6) -> this session's red run; after it, 72 passed and 9 skipped (header-width-budget and app-header-version, all nine projects) -> this session; post is 260 characters -> counted this session
+**To Add:** none
+

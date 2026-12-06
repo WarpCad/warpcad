@@ -165,12 +165,13 @@ describe('layers', () => {
 })
 
 describe('breakpoints', () => {
-  it('exports the three widths and matches the comment block in semantic.css', () => {
+  it('exports the header and layout widths and matches the comment block in semantic.css', () => {
     expect(breakpoints.BREAKPOINT_PHONE_COMPACT).toBe(480)
     expect(breakpoints.BREAKPOINT_PHONE).toBe(640)
+    expect(breakpoints.BREAKPOINT_NARROW_HEADER).toBe(819)
     expect(breakpoints.BREAKPOINT_WIDE_HEADER).toBe(1100)
     const css = readTokenFile('semantic.css')
-    for (const px of [480, 640, 1100]) expect(css).toContain(`${px}px`)
+    for (const px of [480, 640, 819, 1100]) expect(css).toContain(`${px}px`)
   })
 
   it('AiHeaderEntry and TraceTool read their queries from breakpoints.js', () => {

@@ -112,6 +112,9 @@ narrow:
 4. **The Operations toolbar becomes Combine, Arrange and Shape.** Each opens a short labelled
    list of the tools in that group.
 
+The top bar gives up words too: in a window narrower than 820 px, **History** and **Assistant** show
+only their icons, and the version moves under the **WarpCad** title.
+
 Below 641 px the phone layout (sheets) takes over, as described above. The steps animate over
 about a fifth of a second; if your system asks for reduced motion, they happen instantly. Turning
 a panel's form mid-drag never loses the drag: the swap waits until you let go.

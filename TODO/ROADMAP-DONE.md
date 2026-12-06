@@ -1085,6 +1085,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `testing-057` | Five owner questions measured: Q93 closed (test guards stay), Q51's size corrected to 26.3 MB of Help in a 31.9 MB precache, Q92 found to read the uncut size beside a paper-thin skin, Q16, Q17 and Q49 annotated; 156 questions remain. [`done/testing-057`](done/testing-057-measure-evidence-for-owner-questions.md) | Finding | — | none |
 | ✅ `docs-045` | The still taken at the end of the drag-cube docs movie has its own untagged test, so `npm run docs:screenshots` compares it, and the media guard fails on any still taken inside a `@movie` test. [`done/docs-045`](done/docs-045-movie-spec-stills-go-stale-unnoticed.md) | Finding | — | none |
 | ✅ `testing-060` | `vue-tsc` and `vue-component-meta` taken to 3.4.0, with a type on the two Inspector pop-outs' dynamic frame; TypeScript stays on 6. [`done/testing-060`](done/testing-060-take-vue-tsc-34-and-fix-its-two-type-errors.md) | Finding | — | none |
+| ✅ `ui-169` | From 641 to 819 px every header control keeps its content in its box and nothing is painted over: History and Assistant are icon-only, the version stacks under the title, and the **Assistant working** chip is a dot below 1100 px. [`done/ui-169`](done/ui-169-history-label-spills-out-of-the-header-button.md) | Finding | — | 10, 12 |
 
 ## M11 — Gears: the `jscad-gears` library, ported and extended
 
@@ -1704,5 +1705,6 @@ convention going forward.
 | `testing-057` | 2026-12-05 21:01 | ~7m (Sonnet; measurements by script, a production build and one temporary spec copy on all nine projects; one Sonnet reader; prose only, no e2e pair, no source change) |
 | `docs-045` | 2026-12-05 21:22 | ~16m (Sonnet; tests on Haiku: typecheck, 11,903 unit, pair webkit-phone + firefox-tablet 1438 passed / 0 failed, one full `docs:screenshots` with a deliberately altered still) |
 | `testing-060` | 2026-12-05 22:34 | ~11m (Sonnet; tests: typecheck and 11,903 unit on Haiku, build-storybook, licenses, four pop-out specs on all nine projects 156 passed and 6 skipped, pair webkit-tablet + firefox-laptop 1478 passed / 0 failed) |
+| `ui-169` | 2026-12-05 23:32 | ~47m (Sonnet; tests: typecheck and unit on Haiku, 11,903 passed after one load flake, `testing-061`; targeted header specs on all nine projects 72 passed and 9 skipped; pairs firefox-phone + chromium-tablet 1476 passed / 0 failed and firefox-tablet + chromium-laptop 1514 passed / 0 failed; hand drive of scenarios 10 and 12 at 720 and 820 px) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

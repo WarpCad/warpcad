@@ -733,3 +733,27 @@ a `file` prompt handler other than `ignore` replaces the file picker with one th
 1. Listed on-screen windows before and after the click (CoreGraphics, no titles).
 2. Read the dismissal logic out of Firefox's `omni.ja` (`Session.sys.mjs`).
 3. Checked the screen lock, then re-ran with the background-picker preference off.
+
+---
+
+### 2026-12-05 — Two `useShareLink` unit tests fail on a very loaded Mac: `settle()` counts timer turns
+
+**What happened:**
+A full unit run had two failures in `src/composables/useShareLink.spec.js` (the `hostile-merge.ndjson` link, and a long
+share link pasted over a gist link): `expected 'opening' to be 'incomplete'` and `expected 'off' to be 'shown'`.
+Expected green; the same tree's earlier run had passed 11,903 of 11,903. The 1-minute load average was about 127.
+
+**Why it happened:**
+A share link is packed and unpacked with `CompressionStream`/`DecompressionStream` (`src/core/shareLink.js`), which
+finish off the main thread. The spec's `settle()` waits a fixed eight `setTimeout(0)` turns, so on a starved machine
+the assertion runs before the link has been read.
+
+**Fix / Prevention:**
+Read `uptime` and run the file alone (50 of 50, three times) before looking for a code cause. The lasting fix is to
+wait for the state instead of counting turns: `TODO/testing-061`.
+
+**Steps taken to resolve:**
+1. Checked that the diff touched nothing the spec imports.
+2. Ran the file alone three times: 50 of 50 each.
+3. Read `settle()` and `shareLink.js`, then re-ran the full unit suite: 11,903 of 11,903.
+

@@ -6,8 +6,16 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed by testing-054
 depends: []
-status: open
+status: done
 ---
+
+> **Shipped as:** hiding History's label alone would not have been enough: the header was about 131 px short at 641 px
+> and the save status was painted over by the Assistant button. From 641 to 819 px History **and Assistant** are
+> icon-only (accessible names kept) and the version stacks under the title. A related overlap above that range, the
+> **Assistant working** chip covering the save status up to about 950 px, is fixed too: below 1100 px the chip is a dot,
+> and while it shows the version stacks, the hint steps out and the status chip's floor drops to 112 px. 820 px and up
+> is otherwise unchanged. Left over, filed as `ui-173`: with a release build's longer version label, History loses its
+> padding at 820 px and, during a turn, at 1100 px. Owner question Q188.
 
 ## Problem
 

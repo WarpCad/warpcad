@@ -112,6 +112,7 @@
  * (`src/styles/tokens.spec.js` checks the numbers):
  *   480px   compact phone  (`max-width: 480px`)
  *   640px   phone          (`max-width: 640px`)
+ *   819px   narrow header  (`max-width: 819px`, icon-only History and Assistant, version stacked)
  *   900px   wide banner    (`min-width: 900px`, the Trace tool's sliders open by default)
  *   1100px  wide header    (the header has room for words from here)
  */

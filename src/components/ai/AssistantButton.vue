@@ -25,7 +25,7 @@ const assistant = useAssistantStore()
     @click="assistant.open()"
   >
     <span class="assistant-button__glyph" aria-hidden="true">✦</span>
-    <span class="assistant-button__label visually-hidden-phone">Assistant</span>
+    <span class="assistant-button__label visually-hidden-compact">Assistant</span>
     <span v-if="assistant.dotState !== 'none'" class="assistant-button__badge">
       <ConnectionDot :state="assistant.dotState" testid="assistant-dot" />
     </span>
@@ -79,11 +79,11 @@ const assistant = useAssistantStore()
   pointer-events: none;
 }
 
-@media (max-width: 640px) {
+/* Phone, and the narrow header up to 819px (`TODO/ui-169`, `AppView.vue`): the glyph alone. */
+@media (max-width: 819px) {
   .assistant-button {
     width: var(--tap);
     padding: 0;
   }
-
 }
 </style>

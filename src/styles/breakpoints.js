@@ -7,6 +7,8 @@
 export const BREAKPOINT_PHONE_COMPACT = 480
 /** Phone, in CSS px: `(max-width: 640px)`, the switch every sheet in the app uses. */
 export const BREAKPOINT_PHONE = 640
+/** Narrow header, in CSS px: `(max-width: 819px)`, where the header drops words to fit (`TODO/ui-169`). */
+export const BREAKPOINT_NARROW_HEADER = 819
 /** Wide banner, in CSS px: `(min-width: 900px)`, where the Trace tool's sliders open by default. */
 export const BREAKPOINT_WIDE_BANNER = 900
 /** Wide header, in CSS px: from here the header has room for words. */

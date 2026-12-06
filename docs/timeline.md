@@ -25,6 +25,9 @@ Press **History** in the top bar, to the right of Undo and Redo. Press it again 
 
 History starts closed every time you open WarpCad, on every device.
 
+On a phone, and in a window narrower than 820 px (an iPad in Split View, say), the button in the top
+bar shows only its **☰** icon. The **Assistant** button beside it shows only **✦**.
+
 ![The History button in the top bar, to the right of Undo and Redo](./screenshots/timeline-toggle.png)
 
 ![The History panel open along the bottom of the 3D view, listing steps 2 to 5 of a five-step model: Cylinder 1 placed, Subtract Cube 1 + Cylinder 1, Mirror Subtract 1, and a colour change](./screenshots/timeline-panel.png)
