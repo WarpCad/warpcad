@@ -757,3 +757,35 @@ wait for the state instead of counting turns: `TODO/testing-061`.
 2. Ran the file alone three times: 50 of 50 each.
 3. Read `settle()` and `shareLink.js`, then re-ran the full unit suite: 11,903 of 11,903.
 
+---
+
+### 2026-12-05 — A see-through case drew the board inside it on top of the case when seen from the board's side
+
+**What happened:**
+`TODO/ui-174` added an Opacity slider. With a 90 % cube around a Raspberry Pi 5 and the camera under it
+(bottom view), the Pi's translucent green board still read at nearly full strength, as if the case were not there.
+From above the same scene was right. Expected: the case's wall, the nearer surface, dims everything behind it.
+
+**Why it happened:**
+three.js draws translucent meshes farthest first by the depth of each mesh's bounding-sphere **centre**
+(`reversePainterSortStable` in `WebGLRenderLists`). The meshes here are baked in world coordinates, so that centre
+is the middle of the shape. A case's middle is higher than the board's, so from below the board's centre is the
+nearer one and the board is drawn last, over the case. Both materials write no depth (`depthWrite = false`, on
+purpose, `TODO/render-003`), so nothing else corrects the order. A translucent part inside a translucent shell is the
+whole point of the feature, and a box with the same centre as its case ties and happens to draw right, which is
+how a first version of the regression test passed with the fix switched off.
+
+**Fix / Prevention:**
+`src/render/bodyMeshes.js` `orderTranslucent`: each see-through mesh gets a `renderOrder` in [-0.5, 0) by the
+distance from the camera to the nearest point of its bounding box, farthest first (a shell's nearest surface is
+always nearer than anything it encloses). It runs from `renderFrame` but returns at once unless the camera
+moved or a material changed. `e2e/color-opacity.e2e.js` "seen from below" needs the inner box translucent and its
+centre off the case's centre, or it cannot tell the two orders apart.
+
+**Steps taken to resolve:**
+1. Reproduced with a 90 % case and the camera under it, looked at the picture.
+2. Read `WebGLRenderLists.js` for the sort key.
+3. Wrote the unit test (`bodyMeshes.spec.js`) and the pixel test, and saw the pixel test fail with the call
+   removed from `Viewport.vue` before trusting it.
+
+---

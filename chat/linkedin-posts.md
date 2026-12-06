@@ -6532,3 +6532,19 @@ Built with Claude Code.
 **Evidence:** a formula measuring a neighbouring body's width (Base.width) -> repro step 3 in TODO/done/core-112-binding-a-plain-variable-is-refused-beside-a-measuring-formula.md; a second field refused and the message named the working binding -> the same file's Problem section, and the RED run this session (e2e/formula.e2e.js 2 failed, new test got a bind error on New variable from this value); the check supplies the measurement whenever any binding needs it -> bindRevisionOf diff in src/core/variables.js; a later-built part still refused by name -> MCP repro this session (read of a later body and a self-read refused by name); variables.spec.js 151 of 151 and formula.e2e.js 6 of 6 after the fix -> this session
 **To Add:** none; LinkedIn article not suggested
 
+
+
+## 2026-12-06T13:33:00Z — See-through: an Opacity slider and chip in the Inspector (TODO/ui-174)
+
+**Post:** WarpCad can now make a shape see-through from the Inspector. Under the colour swatch there is an Opacity slider, from 10 % to 100 % in 5 % steps, and a See-through chip that sets 30 % in one tap. The shape changes in the 3D view while you drag, and letting go is one step in History and one Undo. It works on a whole shape or on one part you have drilled into.
+
+The reason was fit checking: a case that has to clear a Raspberry Pi's ethernet jack is hard to judge when you cannot see the board inside it. Two details took work. A Pi has parts in several colours, so making the whole board see-through had to keep each part's colour rather than paint them all one. And with a 90 % case seen from below, the board still showed over the case, because the renderer ordered see-through meshes by their centres. Meshes are now ordered by their nearest surface, so the case lies over what it encloses. A pixel test failed without that change and passes with it.
+
+The new page, Checking that parts fit, walks through a Pi 5 under a see-through case.
+
+Built with Claude Code, reviewed by me.
+**Links:** docs/checking-fit.md
+**Hashtags:** none
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** a case can be made 30 % opaque with one tap and the slider runs 10 to 100 % in 5 % steps -> e2e/color-opacity.e2e.js (12 passed on chromium-laptop + firefox-phone) and ColorOpacity.spec.js, this session; a Raspberry Pi keeps each part's own colour -> e2e/color-opacity.e2e.js Pi 5 test and useColorCommands.spec.js 'does not recolour a multi-colour body', this session; draw-order claim (LinkedIn only) -> TROUBLESHOOTING.md 2026-12-05 entry and the pixel test failing with the call removed (redness 93 and 90 against a limit of 60), this session
+**To Add:** docs/screenshots/checking-fit-see-through.png; LinkedIn article not suggested

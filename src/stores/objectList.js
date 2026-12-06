@@ -50,6 +50,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 
+import { colorIntToCssHex, ownOverrideOf } from '../core/colorOverride.js'
 import { formatMmValue } from '../core/units.js'
 import { eyeStateOf, hiddenCountOf, isBodyDrawn, isPartDrawn } from '../core/visibility.js'
 import { useDocumentStore } from './document.js'
@@ -77,9 +78,17 @@ import { useTimelineStore } from './timeline.js'
  *   when the body is shown with some part hidden.
  * @property {string} eyeNote `TODO/ui-128`: the mixed eye's tooltip count, `1 of 6 parts hidden`, or `''`.
  * @property {boolean} viewHidden `TODO/ui-089`: the user hid the whole body (the row dims).
+ * @property {SeeThrough | null} seeThrough `TODO/ui-174`: the user's own whole-body opacity below
+ *   100 %, for the row's swatch, or `null`.
  * @property {string | null} drilledPart The part this body is currently addressed at, or
  *   `null` — shown on the row even while it is collapsed so an address is never invisible.
  *   Only ever set for a body that is in the selection.
+ */
+
+/**
+ * @typedef {object} SeeThrough
+ * @property {string} color `#rrggbb`.
+ * @property {number} percent Opacity, 1 to 99.
  */
 
 /**
@@ -91,11 +100,21 @@ import { useTimelineStore } from './timeline.js'
  * @property {number} order The parent body's 1-based place in the selection when this part
  *   is the addressed one, else 0 — Subtract's base is 1.
  * @property {'base' | 'secondary' | 'none'} role As {@link ObjectRow.role}, for this part.
+ * @property {SeeThrough | null} seeThrough As {@link ObjectRow.seeThrough}, for this part's own.
  * @property {boolean} viewHidden `TODO/ui-089`: the part's own Hide switch — what its eye
  *   shows. Independent of the body's: a part of a hidden body keeps its own switch.
  * @property {boolean} drawn `TODO/ui-089`: whether the part is in the view at all (its body
  *   and it are both shown) — what dims the row.
  */
+
+/**
+ * @param {import('../core/colorOverride.js').ColorOverride | undefined} override
+ * @returns {SeeThrough | null}
+ */
+function seeThroughOf(override) {
+  if (override?.colorAlpha === undefined || override.colorAlpha >= 1) return null
+  return { color: colorIntToCssHex(override.color), percent: Math.round(override.colorAlpha * 100) }
+}
 
 export const useObjectListStore = defineStore('objectList', () => {
   const documentStore = useDocumentStore()
@@ -197,6 +216,7 @@ export const useObjectListStore = defineStore('objectList', () => {
           selected: addressed,
           order: addressed ? index + 1 : 0,
           role: addressed ? role : 'none',
+          seeThrough: seeThroughOf(ownOverrideOf(body.colorOverrides, part.name)),
           viewHidden: (body.viewHiddenParts ?? []).includes(part.name),
           drawn: isPartDrawn(body, part.name),
         }
@@ -218,6 +238,7 @@ export const useObjectListStore = defineStore('objectList', () => {
             ? `${(body.viewHiddenParts ?? []).length} of ${partNames.length} part${partNames.length === 1 ? '' : 's'} hidden`
             : '',
         viewHidden: !isBodyDrawn(body),
+        seeThrough: seeThroughOf(ownOverrideOf(body.colorOverrides, undefined)),
         drilledPart: drilled,
       }
     })

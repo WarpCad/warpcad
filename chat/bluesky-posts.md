@@ -4469,3 +4469,13 @@ Built with Claude Code, reviewed by me.
 **Evidence:** once one field was bound to a measuring formula, a plain variable was refused and the error named the working binding -> TODO/done/core-112-binding-a-plain-variable-is-refused-beside-a-measuring-formula.md Problem section; before the fix variables.spec.js 8 failed with "nothing measures parts" (this session); all five binding orders in the table accepted after the fix -> MCP repro this session, TODO/done/core-112 repro table; both now bind -> variables.spec.js 151 of 151 and formula.e2e.js 6 of 6 after the fix (this session); post is 231 characters -> counted this session
 **To Add:** none
 
+
+
+## 2026-12-06T13:33:00Z — See-through: an Opacity slider and chip in the Inspector (TODO/ui-174)
+
+**Post:** WarpCad's Inspector now has an Opacity slider and a See-through chip. Tap it and a case turns 30 % opaque, so the board and its jacks show through; drag for 10 to 100 %. A Raspberry Pi keeps each part's own colour. Built with Claude Code, reviewed by me. #CAD
+**Links:** none
+**Hashtags:** #CAD
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** a case can be made 30 % opaque with one tap and the slider runs 10 to 100 % in 5 % steps -> e2e/color-opacity.e2e.js (12 passed on chromium-laptop + firefox-phone) and ColorOpacity.spec.js, this session; a Raspberry Pi keeps each part's own colour -> e2e/color-opacity.e2e.js Pi 5 test and useColorCommands.spec.js 'does not recolour a multi-colour body', this session; draw-order claim (LinkedIn only) -> TROUBLESHOOTING.md 2026-12-05 entry and the pixel test failing with the call removed (redness 93 and 90 against a limit of 60), this session
+**To Add:** the docs picture docs/screenshots/checking-fit-see-through.png (a see-through case over a Pi 5)

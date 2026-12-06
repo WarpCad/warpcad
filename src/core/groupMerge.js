@@ -34,7 +34,7 @@
  * @module core/groupMerge
  */
 
-import { effectiveOverrideOf } from './colorOverride.js'
+import { effectiveOverrideOf, overrideColorOn } from './colorOverride.js'
 import { isGroup, partNameProblem, prefixProblem } from './kernel/group.js'
 
 /** @typedef {import('./document.js').WarpDocument} WarpDocument */
@@ -132,7 +132,10 @@ function bakedColorsOf(body, partNames) {
   const colors = {}
   for (const part of partNames) {
     const override = effectiveOverrideOf(body?.colorOverrides, part)
-    if (override) colors[part] = { color: override.color, ...(override.colorAlpha === undefined ? {} : { colorAlpha: override.colorAlpha }) }
+    if (!override) continue
+    // `TODO/ui-174`: an opacity that keeps the parts' colours bakes each one's own.
+    const recipe = isGroup(body?.geometry) ? body.geometry.colors : undefined
+    colors[part] = { color: overrideColorOn(override, recipe, part), ...(override.colorAlpha === undefined ? {} : { colorAlpha: override.colorAlpha }) }
   }
   return colors
 }

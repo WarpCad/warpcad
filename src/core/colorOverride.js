@@ -33,6 +33,15 @@
  * a *user* override and falls through to whatever is beneath it, recipe colour
  * included — it does not, itself, need to know what that colour is).
  *
+ * ## Opacity (`TODO/ui-174`)
+ *
+ * An override's `colorAlpha` is the part's opacity, and a record always carries a colour beside
+ * it. Changing only the opacity therefore writes the colour already on screen ({@link screenPaintOf}).
+ * A whole body whose parts differ in colour (a Pi, a bolt, a coloured group) has no one colour to
+ * write, so its record is marked `keepPartColors`: each part keeps its **recipe** colour at that
+ * opacity, and the record's colour paints only a part with no recipe colour. Without the flag,
+ * making such a body see-through would paint every part the same.
+ *
  * @module core/colorOverride
  */
 
@@ -52,6 +61,27 @@ const RENAME_PART_OP = 'group.renamePart'
  * @property {number} [colorAlpha] `(0, 1]`. Omitted when 1.
  */
 
+/** The lowest opacity the Inspector offers: below it a part is too faint to pick or find again. */
+export const MIN_OPACITY = 0.1
+
+/** The Inspector's Opacity slider step, in percent. */
+export const OPACITY_STEP_PERCENT = 5
+
+/** What the Inspector's one-tap See-through sets. */
+export const SEE_THROUGH_ALPHA = 0.3
+
+/**
+ * The Opacity slider's percentage as a record's alpha, held to what the slider offers. The one
+ * crossing between the control's percent and the document's `(0, 1]`.
+ *
+ * @param {number} percent
+ * @returns {number} In `[MIN_OPACITY, 1]`; `1` for anything that is not a number.
+ */
+export function opacityFromPercent(percent) {
+  if (!Number.isFinite(percent)) return 1
+  return Math.min(100, Math.max(MIN_OPACITY * 100, percent)) / 100
+}
+
 /**
  * Fold a root-to-terminal run of records into the user colour overrides in force
  * (`TODO/data-005`): the newest `style.recolor` record per `subPart` (or per "the
@@ -65,7 +95,7 @@ const RENAME_PART_OP = 'group.renamePart'
  * both must paint the same part. A rename whose new name already has an entry is one the fold
  * left as a no-op (the name was taken), so it moves nothing.
  *
- * @param {Iterable<{ op: string, colorOverride?: number | null, colorAlpha?: number, subPart?: string, params?: any }>} records
+ * @param {Iterable<{ op: string, colorOverride?: number | null, colorAlpha?: number, keepPartColors?: boolean, subPart?: string, params?: any }>} records
  *   Root-first.
  * @returns {ColorOverride[] | undefined} `undefined` when none is in force.
  */
@@ -91,6 +121,7 @@ export function foldColorOverrides(records) {
     bySubPart.set(record.subPart, {
       color: record.colorOverride,
       ...(record.colorAlpha !== undefined ? { colorAlpha: record.colorAlpha } : {}),
+      ...(record.keepPartColors === true ? { keepPartColors: true } : {}),
       ...(record.subPart !== undefined ? { subPart: record.subPart } : {}),
     })
   }
@@ -197,6 +228,64 @@ export function recipeColorOf(recipeColors, partName) {
  */
 export function paintColorOf(overrides, recipeColors, partName) {
   const override = effectiveOverrideOf(overrides, partName)
-  if (override) return { color: override.color, colorAlpha: override.colorAlpha }
+  if (override) return { color: overrideColorOn(override, recipeColors, partName), colorAlpha: override.colorAlpha }
   return recipeColorOf(recipeColors, partName)
+}
+
+/**
+ * The colour an override (or a live preview shaped like one) paints `partName`: its own colour,
+ * unless it is a `keepPartColors` one and the part has a recipe colour to keep.
+ *
+ * @param {{ color: number, keepPartColors?: boolean }} override
+ * @param {Readonly<Record<string, PartColor>> | undefined} recipeColors
+ * @param {string | undefined} partName
+ * @returns {number} `0xRRGGBB`.
+ */
+export function overrideColorOn(override, recipeColors, partName) {
+  if (!override.keepPartColors) return override.color
+  return recipeColorOf(recipeColors, partName)?.color ?? override.color
+}
+
+/**
+ * The paint on screen for what the Color control addresses (one part, or the whole body), in the
+ * shape an override takes (`TODO/ui-174`): what a change of **opacity alone** writes, so that making
+ * something see-through does not also recolour it.
+ *
+ * - A part: {@link paintColorOf}, else the theme colour.
+ * - The whole body with an override of its own: that override.
+ * - Otherwise the one recipe colour its visible parts share (a Washer's gray); the theme colour
+ *   when none has one; and `keepPartColors` when they differ. A part with a user colour of its own
+ *   is left out, because a whole-body entry does not paint it.
+ *
+ * @param {readonly ColorOverride[] | undefined} overrides
+ * @param {object} options
+ * @param {Readonly<Record<string, PartColor>>} [options.recipeColors]
+ * @param {readonly string[]} options.partNames The body's visible parts; `[]` for a bare solid.
+ * @param {number} options.themeColor `0xRRGGBB` the theme draws an uncoloured body in.
+ * @param {string} [options.subPart] The part addressed, or omitted for the whole body.
+ * @returns {{ color: number, colorAlpha?: number, keepPartColors?: boolean }}
+ */
+export function screenPaintOf(overrides, { recipeColors, partNames, themeColor, subPart }) {
+  if (subPart !== undefined) {
+    const paint = paintColorOf(overrides, recipeColors, subPart)
+    return withAlpha(paint?.color ?? themeColor, paint?.colorAlpha)
+  }
+  const own = ownOverrideOf(overrides, undefined)
+  if (own) return { ...withAlpha(own.color, own.colorAlpha), ...(own.keepPartColors ? { keepPartColors: true } : {}) }
+  const paints = partNames.filter((name) => !ownOverrideOf(overrides, name)).map((name) => recipeColorOf(recipeColors, name))
+  const first = paints[0]
+  if (paints.every((paint) => paint === undefined)) return { color: themeColor }
+  if (first !== undefined && paints.every((paint) => paint?.color === first.color)) {
+    return withAlpha(first.color, paints.every((paint) => paint?.colorAlpha === first.colorAlpha) ? first.colorAlpha : undefined)
+  }
+  return { color: themeColor, keepPartColors: true }
+}
+
+/**
+ * @param {number} color
+ * @param {number | undefined} colorAlpha
+ * @returns {PaintColor}
+ */
+function withAlpha(color, colorAlpha) {
+  return colorAlpha === undefined || colorAlpha === 1 ? { color } : { color, colorAlpha }
 }

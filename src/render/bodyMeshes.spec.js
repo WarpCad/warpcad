@@ -190,6 +190,61 @@ describe('createBodyMeshes: body sync', () => {
   })
 })
 
+describe('createBodyMeshes: translucent draw order (TODO/ui-174)', () => {
+  /** An orbit stand-in that reports a camera position. @param {number} z */
+  const camera = (z) => ({ getPosition: (/** @type {any} */ out) => Object.assign(out, { x: 0, y: -300, z }) })
+  /** A see-through shell and a see-through board inside it. */
+  function shellAndBoard() {
+    const shell = body('shell', { geometry: primitives.cuboid({ size: [100, 100, 50], center: [0, 0, 10] }), colorOverrides: [{ color: 0xffffff, colorAlpha: 0.3 }] })
+    const board = body('board', { geometry: primitives.cuboid({ size: [60, 60, 2], center: [0, 0, 1] }), colorOverrides: [{ color: 0x008000, colorAlpha: 0.75 }] })
+    const made = setup({ bodies: [shell, board] })
+    made.controller.createMaterials('dark')
+    made.controller.syncBodies()
+    return made.controller
+  }
+  const order = (/** @type {any} */ controller, /** @type {string} */ id) => /** @type {Mesh} */ (controller.meshes.get(id)).renderOrder
+
+  it('draws what is enclosed before the shell around it, from above and from below', () => {
+    const controller = shellAndBoard()
+    for (const z of [400, -400]) {
+      controller.orderTranslucent(camera(z))
+      expect(order(controller, 'board'), `camera z ${z}`).toBeLessThan(order(controller, 'shell'))
+    }
+  })
+
+  it('keeps every translucent body below the x-ray twins and the placement ghost', () => {
+    const controller = shellAndBoard()
+    controller.orderTranslucent(camera(400))
+    for (const id of ['shell', 'board']) {
+      expect(order(controller, id)).toBeGreaterThanOrEqual(-0.5)
+      expect(order(controller, id)).toBeLessThan(1)
+    }
+  })
+
+  it('leaves an opaque body at the default order, and puts one back when it stops being see-through', () => {
+    const { controller, state } = setup({ bodies: [body('solid'), body('glass', { colorOverrides: [{ color: 0xffffff, colorAlpha: 0.3 }] })] })
+    controller.createMaterials('dark')
+    controller.syncBodies()
+    controller.orderTranslucent(camera(400))
+    expect(order(controller, 'solid')).toBe(0)
+    state.bodies = [body('solid'), body('glass')]
+    controller.syncBodies()
+    controller.orderTranslucent(camera(400))
+    expect(order(controller, 'glass')).toBe(0)
+  })
+
+  it('does not reorder again while the camera and the materials stand still', () => {
+    const controller = shellAndBoard()
+    controller.orderTranslucent(camera(400))
+    const mesh = /** @type {Mesh} */ (controller.meshes.get('board'))
+    mesh.renderOrder = 42
+    controller.orderTranslucent(camera(400))
+    expect(mesh.renderOrder).toBe(42)
+    controller.orderTranslucent(camera(-400))
+    expect(mesh.renderOrder).not.toBe(42)
+  })
+})
+
 describe('createBodyMeshes: selection', () => {
   it('reports base, secondary and none, and Align-to-origin drops the secondary role', () => {
     const { controller, selection, alignReference } = setup()

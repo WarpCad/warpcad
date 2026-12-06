@@ -265,8 +265,12 @@ export function describeRow(record, names) {
     const on = subject === undefined ? '' : ` on ${subject}`
     if (record.colorOverride === null) return `Reset color${on}`
     const part = typeof record.subPart === 'string' ? `${record.subPart} ` : ''
+    // `TODO/ui-174`: the opacity, when the row carries one. A keep-part-colours row changed only
+    // that (at 100 % too), so it claims no colour.
+    const percent = Math.round((typeof record.colorAlpha === 'number' ? record.colorAlpha : 1) * 100)
+    if (record.keepPartColors === true) return `Opacity ${percent} %${on}`
     const value = typeof record.colorOverride === 'number' ? colorIntToCssHex(record.colorOverride) : '?'
-    return `Color ${part}${value}${on}`
+    return `Color ${part}${value}${percent < 100 ? ` at ${percent} %` : ''}${on}`
   }
 
   // A reference photo (`TODO/sketch-003`): a data row, not a body — named by its size.

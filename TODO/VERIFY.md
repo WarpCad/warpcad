@@ -59,6 +59,15 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ui-174 — Set a body's or part's opacity from the Inspector's Color control (2026-12-06 13:31)
+
+Scenarios 13, 6 and 10 and the `ui-098`, `ui-099` and `core-077` reproductions were driven with opacity below 100 % and are recorded in `TODO/ACCEPTANCE.md`. These two are not covered there.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | The Opacity slider and See-through chip under a real finger in a scrolling phone sheet: thumb follows, a vertical swipe scrolls instead, one Undo takes a drag back | Owner | → `TODO/OWNER.md` E9. Chromium touch emulation at 390 and 820 px passed; WebKit and Firefox could not be hand-driven from this shell (no route to localhost), so engine coverage is `e2e/color-opacity.e2e.js` on the pair chromium-laptop + firefox-phone. |
+| 2 | A shown hidden part (Hidden by default ticked, Show hidden parts on) reads the opacity it was given (50 %) in the Inspector while drawn at the fixed 35 %, with the control switched off and a line saying why | OK | Driven 2026-12-06 on the owner's cutter project, laptop Chromium: red 50 % while shown, drawn at 0.35 once ticked, back to 0.5 when unticked. Whether the control should instead be live for a hidden part is OWNER.md Q192. |
+
 ### testing-059 — Playwright 1.65 and the early `cancel` in Firefox (2026-12-05 22:00)
 
 No code changed. The cause is Playwright's own Firefox patch (upstream #43994); the numbers are in

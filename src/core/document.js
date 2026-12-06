@@ -794,6 +794,8 @@ export class ReplayRejection extends Error {
  * @typedef {object} ColorOverride
  * @property {number} color `0xRRGGBB`.
  * @property {number} [colorAlpha] `(0, 1]`. Omitted when 1.
+ * @property {boolean} [keepPartColors] `TODO/ui-174`: a whole-body opacity on a body whose parts
+ *   differ in colour. Each part keeps its recipe colour; `color` paints only a part with none.
  * @property {string} [subPart] The named part this override targets. Absent
  *   means the whole body.
  */
@@ -1017,7 +1019,7 @@ export class ReplayRejection extends Error {
  *   (the assistant's photo tools, the sketch editor) treat every entry as a photo. Never bodies.
  * @property {() => InactiveBody[]} inactiveBodies
  * @property {(id: string) => RowCondition | null} conditionOf
- * @property {(id: string, override: { color: number, colorAlpha?: number, subPart?: string }, transaction: TransactionOptions) => { record: OpRecord, scene: Scene }} setColorOverride
+ * @property {(id: string, override: { color: number, colorAlpha?: number, keepPartColors?: boolean, subPart?: string }, transaction: TransactionOptions) => { record: OpRecord, scene: Scene }} setColorOverride
  * @property {(id: string, target: { subPart?: string }, transaction: TransactionOptions) => { record: OpRecord, scene: Scene }} clearColorOverride
  * @property {(id: string, name: string | null, transaction: TransactionOptions) => { record: OpRecord, scene: Scene }} renameBody
  *   `TODO/core-038`: one undoable `style.rename` record; `null`/blank clears the override.
@@ -6416,8 +6418,12 @@ export function createDocument(options = {}) {
      *
      * Clearing one is {@link WarpDocument.clearColorOverride} (`TODO/ui-037`).
      *
+     * `override.keepPartColors` (`TODO/ui-174`) marks a whole-body opacity change on a body whose
+     * parts differ in colour (`colorOverride.js`'s `screenPaintOf`); it never goes with a
+     * `subPart`, which has one colour to name.
+     *
      * @param {string} id
-     * @param {{ color: number, colorAlpha?: number, subPart?: string }} override
+     * @param {{ color: number, colorAlpha?: number, keepPartColors?: boolean, subPart?: string }} override
      * @param {TransactionOptions} transaction
      */
     setColorOverride(id, override, transaction) {
@@ -6449,6 +6455,10 @@ export function createDocument(options = {}) {
         )
       }
 
+      if (override.keepPartColors === true && override.subPart !== undefined) {
+        throw new Error('document.setColorOverride: `keepPartColors` is for a whole body, not one `subPart`')
+      }
+
       const currentId = document.currentIdOf(id)
       if (currentId === undefined) {
         throw new Error(`document.setColorOverride: no such body "${id}" in this document`)
@@ -6462,6 +6472,7 @@ export function createDocument(options = {}) {
         ...(override.colorAlpha !== undefined && override.colorAlpha !== 1
           ? { colorAlpha: override.colorAlpha }
           : {}),
+        ...(override.keepPartColors === true ? { keepPartColors: true } : {}),
         ...(override.subPart !== undefined ? { subPart: override.subPart } : {}),
       }
       return document.append(record, transaction)

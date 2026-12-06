@@ -179,7 +179,7 @@ const DEFINITION_FIELDS = new Set(['op', 'name', 'version', 'result', 'records',
 const RECORD_FIELDS = new Set(['id', 'op', 'params', 'target', 'operands'])
 /** The op a user colour override is, and the extra fields only it may carry (`TODO/core-054`). */
 const RECOLOR_OP = 'style.recolor'
-const RECOLOR_FIELDS = new Set(['colorOverride', 'colorAlpha', 'subPart'])
+const RECOLOR_FIELDS = new Set(['colorOverride', 'colorAlpha', 'keepPartColors', 'subPart'])
 /** A part rename (`TODO/ui-094`): carried with the recolours so a saved copy keeps a renamed part's colour. */
 const RENAME_PART_OP = 'group.renamePart'
 const PARAM_FIELDS = new Set(['name', 'unit', 'default', 'min', 'max', 'binds'])
@@ -412,7 +412,7 @@ function normalizeDefinition(raw) {
       if (!RECORD_FIELDS.has(key) && !(candidate.op === RECOLOR_OP && RECOLOR_FIELDS.has(key))) {
         throw fail(
           `${label}: unexpected field "${key}" — a part's records hold only id, op, params, target and operands` +
-            ' (and a style.recolor its colour, colorAlpha and subPart)'
+            ' (and a style.recolor its colour, colorAlpha, keepPartColors and subPart)'
         )
       }
     }
@@ -449,7 +449,7 @@ function normalizeDefinition(raw) {
     /** @type {any} */
     const record = { id, op: recordOp, params: JSON.parse(JSON.stringify(candidate.params ?? {})) }
     if (recordOp === RECOLOR_OP) {
-      const { colorOverride, colorAlpha, subPart } = candidate
+      const { colorOverride, colorAlpha, keepPartColors, subPart } = candidate
       const hex = Number.isInteger(colorOverride) && colorOverride >= 0 && colorOverride <= 0xffffff
       if (colorOverride !== undefined && colorOverride !== null && !hex) {
         throw fail(`record "${id}": colorOverride must be a 0xRRGGBB whole number, or null to reset`)
@@ -457,11 +457,15 @@ function normalizeDefinition(raw) {
       if (colorAlpha !== undefined && (typeof colorAlpha !== 'number' || !(colorAlpha > 0 && colorAlpha <= 1))) {
         throw fail(`record "${id}": colorAlpha must be a number above 0 and at most 1`)
       }
+      if (keepPartColors !== undefined && keepPartColors !== true) {
+        throw fail(`record "${id}": keepPartColors must be true when it is there at all`)
+      }
       if (subPart !== undefined && (typeof subPart !== 'string' || subPart === '' || subPart.length > USER_PART_LIMITS.maxNameLength)) {
         throw fail(`record "${id}": subPart must be a part name`)
       }
       if (colorOverride !== undefined) record.colorOverride = colorOverride
       if (colorAlpha !== undefined) record.colorAlpha = colorAlpha
+      if (keepPartColors !== undefined) record.keepPartColors = keepPartColors
       if (subPart !== undefined) record.subPart = subPart
     }
     const checkRef = (/** @type {unknown} */ ref) => {
@@ -1459,6 +1463,7 @@ export function capturePart(document, bodyId, options) {
       // A user colour override lives on the record, beside the lineage (`TODO/core-054`).
       if (record.colorOverride !== undefined) copy.colorOverride = record.colorOverride
       if (record.colorAlpha !== undefined) copy.colorAlpha = record.colorAlpha
+      if (record.keepPartColors !== undefined) copy.keepPartColors = record.keepPartColors
       if (record.subPart !== undefined) copy.subPart = record.subPart
     }
     if (record.target !== undefined && record.target !== null) copy.target = local(record.target)

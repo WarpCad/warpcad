@@ -265,6 +265,12 @@ const { bodyCounts, bodyScene, bodiesGroup, bodyMeshes } = useViewportBodies({
 })
 const { syncBodies, selectionRole, applySelectionMaterial, applyHover, applyRepeatOutlines, paintBodies } = bodyScene
 
+// `TODO/ui-174`: the e2e build only (`TODO/build-015`'s hooks), so a spec can read what a body's
+// meshes are really drawn with. Pruned from the shipped bundle.
+if (import.meta.env.VITE_E2E_HOOKS === '1') {
+  /** @type {any} */ (window).__e2eBodyMaterials = bodyScene.materialsOf
+}
+
 /**
  * The gizmo drag, its template handlers and the toolbar keep-out (`TODO/ui-012`, `ui-131`,
  * `ui-152`): `src/composables/useGizmoHandlers.js`.
@@ -304,6 +310,8 @@ function renderFrame() {
   if (contextRecovery.state !== 'ready') return
   if (viewport) {
     try {
+      // `TODO/ui-174`: the see-through meshes' draw order, which follows the camera.
+      bodyScene.orderTranslucent(orbit)
       viewport.render(orbit)
     } catch (error) {
       webglError.value = `WebGL rendering stopped: ${String(error)}`

@@ -556,6 +556,21 @@ describe('capturePart — user colour overrides (TODO/core-054)', () => {
     expect(fresh.bodies()[0].colorOverrides).toEqual(original.colorOverrides?.filter((entry) => entry.subPart !== undefined))
   })
 
+  it('keeps a keep-part-colours opacity through a saved copy, and refuses a malformed flag (TODO/ui-174)', () => {
+    const doc = sceneDocument()
+    doc.setColorOverride('group-1', { color: 0xcc3322, colorAlpha: 0.3, keepPartColors: true }, LOCAL)
+    const original = bodyOf(doc, 'group-1')
+    expect(original.colorOverrides).toEqual([{ color: 0xcc3322, colorAlpha: 0.3, keepPartColors: true }])
+    const definition = capturePart(doc, 'group-1', { name: 'Standoff' })
+    setLibraryParts([definition])
+    const fresh = createDocument()
+    fresh.appendAll(recordsForDrop(definition.op, { x: 0, y: 0 }, fresh), LOCAL)
+    expect(fresh.bodies()[0].colorOverrides).toEqual(original.colorOverrides)
+    const bad = JSON.parse(JSON.stringify(definition))
+    bad.records.find((/** @type {any} */ record) => record.op === 'style.recolor').keepPartColors = 'yes'
+    expect(validateUserPart(bad).ok).toBe(false)
+  })
+
   it('a renamed part keeps its new name and its colour in a saved copy (TODO/ui-094)', () => {
     const doc = sceneDocument()
     doc.setColorOverride('group-1', { color: 0x2255cc, subPart: 'Cylinder 1' }, LOCAL)

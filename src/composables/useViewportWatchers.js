@@ -175,7 +175,10 @@ export function registerViewportWatchers(deps) {
     // The Inspector's colour picker, while it is open (`TODO/ui-037`): the mesh
     // follows every `input` event with no document write. Repaint only — the
     // selection has not changed, so the twins stay as they are.
-    watch(() => [colorPreview.bodyId, colorPreview.subPart, colorPreview.color], paintBodies),
+    watch(
+      () => [colorPreview.bodyId, colorPreview.subPart, colorPreview.color, colorPreview.colorAlpha, colorPreview.keepPartColors],
+      paintBodies,
+    ),
     // Pick depth changes nothing about *which* body is selected, so it never
     // reaches the watcher above — but it does change what the overlays draw
     // (`TODO/ui-016`: the dimension lines shrink to the part, the gizmo goes).

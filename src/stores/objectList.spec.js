@@ -536,3 +536,26 @@ describe('object list store — part rows (TODO/ui-042)', () => {
     expect(objects.choosePart('pi', 'ethernet')).toBe(true)
   })
 })
+
+describe('object list see-through swatches (TODO/ui-174)', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  it('marks only the body row or part row the user set below 100 %', () => {
+    const doc = useDocumentStore()
+    doc.append({ id: 'shell', op: 'primitive.cuboid', name: 'Shell 1', params: { size: [40, 40, 40], center: [0, 0, 20] } })
+    doc.append({ id: 'bolt-1', op: 'hardware.bolt', name: 'Bolt 1', params: { spec: 'm10 hex', length: 12 } })
+    const objects = useObjectListStore()
+    const row = (/** @type {string} */ id) => /** @type {any} */ (objects.rows.find((entry) => entry.id === id))
+    expect(row('shell').seeThrough).toBeNull()
+    doc.setColorOverride('shell', { color: 0xff0000 }, { origin: 'local' })
+    expect(row('shell').seeThrough).toBeNull()
+    doc.setColorOverride('shell', { color: 0xff0000, colorAlpha: 0.3 }, { origin: 'local' })
+    expect(row('shell').seeThrough).toEqual({ color: '#ff0000', percent: 30 })
+    doc.setColorOverride('bolt-1', { color: 0x00ff00, colorAlpha: 0.5, subPart: 'head' }, { origin: 'local' })
+    expect(row('bolt-1').seeThrough).toBeNull()
+    expect(row('bolt-1').parts.find((/** @type {any} */ part) => part.name === 'head').seeThrough).toEqual({ color: '#00ff00', percent: 50 })
+    expect(row('bolt-1').parts.find((/** @type {any} */ part) => part.name === 'thread').seeThrough).toBeNull()
+  })
+})

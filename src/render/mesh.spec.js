@@ -639,6 +639,62 @@ describe('per-body colour overrides (TODO/ui-037)', () => {
     expect(first.emissive.getHex()).toBe(palette.selected)
   })
 
+  it('a preview with an alpha draws translucent without writing depth, reused per drag (TODO/ui-174)', () => {
+    const materials = shared()
+    const colors = cache()
+    const mesh = createBodyObject(primitives.cuboid({ size: [10, 10, 10] }), materials.body, 'a')
+    const paint = (/** @type {number | undefined} */ colorAlpha) =>
+      paintBodyObject(mesh, { role: 'base', overrides: undefined, preview: { color: 0xff0000, colorAlpha }, shared: materials, cache: colors })
+
+    paint(0.3)
+    const translucent = materialOf(mesh)
+    expect(translucent.transparent).toBe(true)
+    expect(translucent.opacity).toBeCloseTo(0.3, 12)
+    expect(translucent.depthWrite).toBe(false)
+    paint(0.65)
+    expect(materialOf(mesh)).toBe(translucent)
+    expect(translucent.opacity).toBeCloseTo(0.65, 12)
+    // Dragged to 100 %: opaque again, writing depth.
+    paint(1)
+    expect(materialOf(mesh).transparent).toBe(false)
+    expect(materialOf(mesh).opacity).toBe(1)
+    expect(materialOf(mesh).depthWrite).toBe(true)
+    paint(0.2)
+    expect(materialOf(mesh)).toBe(translucent)
+  })
+
+  it('a keep-colours preview leaves each part its recipe colour at the previewed alpha (TODO/ui-174)', () => {
+    const materials = shared()
+    const colors = cache()
+    const object = createBodyObject(boltGroup(), materials.body, 'bolt')
+    const recipeColors = { head: { color: 0x808080, alpha: 1 }, thread: { color: 0xc0c0c0, alpha: 1 } }
+    const byPart = () => Object.fromEntries(object.children.map((child) => [child.userData.partName, materialOf(child)]))
+    paintBodyObject(object, {
+      role: 'none',
+      overrides: undefined,
+      preview: { color: 0x0000ff, colorAlpha: 0.4, keepPartColors: true },
+      shared: materials,
+      cache: colors,
+      recipeColors,
+    })
+    const first = byPart()
+    expect(first.head.color.getHex()).toBe(0x808080)
+    expect(first.thread.color.getHex()).toBe(0xc0c0c0)
+    expect(first.head.opacity).toBeCloseTo(0.4, 12)
+    expect(first.thread.opacity).toBeCloseTo(0.4, 12)
+    paintBodyObject(object, {
+      role: 'none',
+      overrides: undefined,
+      preview: { color: 0x0000ff, colorAlpha: 0.5, keepPartColors: true },
+      shared: materials,
+      cache: colors,
+      recipeColors,
+    })
+    expect(byPart().head).toBe(first.head)
+    expect(byPart().thread).toBe(first.thread)
+    expect(first.head.opacity).toBeCloseTo(0.5, 12)
+  })
+
   it('a whole-body preview does not paint over a part that has its own override', () => {
     const materials = shared()
     const colors = cache()

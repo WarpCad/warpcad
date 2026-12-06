@@ -471,6 +471,19 @@ everything else.
 6. Press **Undo** once and the cube goes back to the default colour. The Undo button's
    tooltip read `Undo: Recolor Cube 1` before you pressed it.
 
+### Making a shape see-through
+
+Under the swatch, the **Color** section has an **Opacity** row: a slider from `10 %` to
+`100 %` in steps of `5 %`, with its number beside it, and a **See-through** chip that sets
+`30 %` in one tap (and goes back to `100 %` the next time you tap it). Dragging the slider
+changes the shape in the 3D view as you go, and letting go is one step in History and one
+**Undo**. Setting the opacity keeps the colour you see, setting a colour keeps the opacity, and
+**Reset** clears both. A part you have drilled into has its own opacity, which the whole shape's
+does not overwrite, and a hidden part is always drawn faint, so its control is off. See
+[Checking that parts fit](checking-fit.md) for a worked example with a case over a Raspberry Pi.
+
+![A see-through cube over a Raspberry Pi 5, with the Opacity slider and the See-through chip in the Inspector](./screenshots/checking-fit-see-through.png)
+
 ### Worked example: a ready-made part keeps its own colour
 
 1. From the Library's **Hardware** section, drag a **Washer** onto the grid. It is

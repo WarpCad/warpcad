@@ -15,10 +15,10 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 157 (numbers between Q16 and Q188, with gaps; 88 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
-| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 25 | 79 min total | closes rows |
+| [2](#2-questions--answer-from-anywhere) | Questions | 161 (numbers between Q16 and Q192, with gaps; 92 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 26 | 84 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 9 | 65 min total | closes rows |
-| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 13 + 7 | ~53 + 28 + 16 min | Gate 1 follow-ups, file types, Live MCP |
+| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 13 + 8 | ~53 + 28 + 18 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 7 | a few minutes, days apart | closes rows |
 | [7](#7-at-the-printer-or-bench) | At the printer or bench | 18 | print time | closes rows |
 | [8](#8-older-device-feel-checks) | Older device feel checks | closed (Q1) | none | — |
@@ -87,6 +87,70 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q192 · Is the Opacity control switched off for a part that is Hidden by default (ui-174)?
+
+**Question:** A part ticked **Hidden by default** is drawn at one fixed faint opacity (`ui-047`). Assumed its Opacity slider and See-through chip are greyed, with a line saying why, because a slider that moves and changes nothing on screen looks broken. Keep it?
+
+**Background:** The alternative is to let a hidden part wear its own opacity when it has one. Then 100 % could not be told from "not set", and the faint look that marks a clearance cutter would be gone as soon as someone set a value. Setting a shown part to 50 %, ticking Hidden by default and unticking it again brings the 50 % back (driven 2026-12-06 on the cutter project).
+
+**Options:**
+- **Keep it off for a hidden part (Recommended):** the faint clearance look stays, and nothing looks live that is not.
+- **Let a hidden part take its own opacity:** a recipe change in the paint rule, a small task.
+- **Explain more**
+- **Defer:** it stays off.
+
+**If deferred:** it stays off.
+
+**Answer:** question
+
+#### Q191 · Does an opacity change on a multi-coloured part use a new `keepPartColors` flag (ui-174)?
+
+**Question:** Making a whole Raspberry Pi, a bolt or a group of coloured shapes see-through would paint every piece one colour, because a `style.recolor` record carries one colour beside its alpha. Assumed the record gets an optional `keepPartColors: true`, so each piece keeps its own colour at that opacity. It stays one record, one Undo step, and Reset clears it. Keep it?
+
+**Background:** An older build opening such a file ignores the flag and paints the pieces in the stored colour at that opacity; nothing else breaks, but a saved **part** (My parts) carrying the record is refused by an older build's checker. The alternative is one record per piece, which writes dozens of History rows and leaves Reset on the whole body with nothing to clear.
+
+**Options:**
+- **Keep the flag (Recommended):** the case you wanted to see through keeps its colours.
+- **Refuse whole-body opacity on a multi-coloured part:** the owner's case from `picam-touch` may be exactly that.
+- **Explain more**
+- **Defer:** the flag stays.
+
+**If deferred:** the flag stays.
+
+**Answer:** question
+
+#### Q190 · Does the Objects list mark only the rows you made see-through (ui-174)?
+
+**Question:** The task said a row's swatch is drawn over a checkerboard below 100 %, but the Objects list has no swatch today. Assumed a small colour swatch over a checkerboard appears only on a row (or part row) whose own opacity you set below 100 %, with its percentage as a tooltip. Keep it?
+
+**Background:** A swatch on every row would crowd a 220 px column and say nothing for most rows. Rows whose opacity comes from a ready-made part's own colour (a Pi's PCB at 75 %) are not marked.
+
+**Options:**
+- **Only on rows you set (Recommended):** it answers "which of these did I make see-through?".
+- **A swatch on every row:** shows every colour, costs width.
+- **Explain more**
+- **Defer:** it stays as it is.
+
+**If deferred:** it stays as it is.
+
+**Answer:** question
+
+#### Q189 · Layout of the Opacity row checked by geometry, not by a baseline picture per project (ui-174)?
+
+**Question:** The task asked for a snapshot of the new row at each viewport. A new baseline fails every rotating pair that has not recorded it, so `e2e/color-opacity.e2e.js` asserts tap size, full width and no sideways scroll instead, and the docs still shows the row on the laptop. Assumed that is enough. Keep it?
+
+**Background:** Every Inspector picture in `docs/screenshots/` was refreshed (35 pictures, light and dark) because the row is in all of them. One e2e baseline moved too: `number-entry-inspector` on firefox-phone was re-recorded; chromium-laptop still matched. The seven other projects' copies may need the same (see M32).
+
+**Options:**
+- **Geometry only (Recommended):** no new per-project files to keep current.
+- **Add a snapshot per project:** nine new files, refreshed whenever the Inspector changes.
+- **Explain more**
+- **Defer:** it stays as it is.
+
+**If deferred:** it stays as it is.
+
+**Answer:** question
 
 #### Q188 · Keep History and Assistant as icons only between 641 and 819 px (ui-169)?
 
@@ -2708,6 +2772,16 @@ Since `core-100` (2026-12-03) the app’s export of this cut logs nothing in Cur
 
 ---
 
+#### M32 · Refresh the Inspector baselines the Opacity row moved on the seven projects the runner did not reach (ui-174)
+
+`ui-174` · Mac · 5 min · filed 2026-12-06
+
+**Steps:** 1. In Terminal: `cd ~/src/@WarpCad/warpcad && npm run test:e2e:full`. 2. Every failure should be a picture of the Inspector (for example `number-entry-inspector`) that now has an **Opacity** row under the swatch. Open one `-diff.png` under `test-results/` and check it is only that row. 3. If so, refresh them: `npx playwright test e2e/number-entry.e2e.js --update-snapshots` for that spec, or the failing spec's name for another.
+
+**Pass if:** The only differences are the new Opacity row and the lines that moved down with it, and a second `npm run test:e2e:full` is green. In Other, name any picture that changed in some other way.
+
+**Answer:** validation
+
 ## 4. Accounts and settings
 
 Things only your signed-in accounts can do.
@@ -3158,7 +3232,7 @@ free-form · iPhone · 10 min · added 2026-11-17 by Q1
 
 **Answer:** validation
 
-### 5c. Either device (7 checks, ~16 min)
+### 5c. Either device (8 checks, ~18 min)
 
 Do these on whichever device you are holding at the end of 5a or 5b.
 
@@ -3219,6 +3293,20 @@ Do these on whichever device you are holding at the end of 5a or 5b.
 **Pass if:** the shared edge is picked within two taps without zooming, a one-finger drag turns the view without picking, and Undo brings both cubes back.
 
 **Recorded under:** `core-098` (VERIFY.md, row 1). Playwright's emulated touch picked the edge on all three engines' phone projects.
+
+**Answer:** validation
+
+---
+
+#### E9 · Opacity slider under a real finger, inside the scrolling Inspector sheet
+
+`ui-174` #1 · either (iPhone best) · filed 2026-12-06
+
+**Check:** 1. Use the current local build; a deployed build does not have this yet. Drag a Cube into the view and tap it so the Inspector sheet opens. 2. In the Color section, tap **See-through**, then drag the **Opacity** slider's thumb left and right with one finger. 3. Start a swipe on the slider that is mostly up or down, so the sheet scrolls. 4. Tap **Undo** once.
+
+**Pass if:** the thumb follows the finger and the cube changes as it moves, a mostly vertical swipe scrolls the sheet and leaves the opacity as it was, and one Undo takes the whole drag back.
+
+**Recorded under:** `ui-174` (VERIFY.md, row 1). Emulated touch on Chromium at 390 and 820 px passed, and the slider drops its preview if a touch is cancelled (`pointercancel`); a real iOS scroll gesture was not driven.
 
 **Answer:** validation
 

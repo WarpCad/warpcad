@@ -305,6 +305,18 @@ describe('planGroupMerge — keeping a body whole', () => {
       expect(group(document, id).colors.Ghost).toEqual({ color: 0x00ff00, alpha: 0.25 })
     })
 
+    it('a keep-part-colours opacity bakes each part its own colour at that alpha (TODO/ui-174)', () => {
+      const document = boardAndClearances()
+      document.append({ id: 'bolt', op: 'hardware.bolt', name: 'Bolt 1', params: { spec: 'm10 hex', length: 20, fit: 'close' } }, LOCAL)
+      cube(document, 'plain', 'Plain', 50)
+      document.setColorOverride('bolt', { color: 0x9fc0e8, colorAlpha: 0.3, keepPartColors: true }, LOCAL)
+      const recipe = /** @type {any} */ (body(document, 'bolt').geometry).colors
+      const id = commit(document, planGroupMerge(document, operandsOf(document, ['bolt', 'plain'])))
+      for (const part of ['head', 'thread']) {
+        expect(group(document, id).colors[part]).toEqual({ color: recipe[part].color, alpha: 0.3 })
+      }
+    })
+
     it('a colour reset before grouping bakes nothing, and writes group.assemble', () => {
       const document = boardAndClearances()
       cube(document, 'red', 'Red', 40)

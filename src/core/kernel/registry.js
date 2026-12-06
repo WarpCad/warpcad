@@ -226,6 +226,9 @@ import { UserFacingError } from '../userError.js'
  *   does not interpret it, exactly as it does not interpret `hidden` or `color`.
  *   `null` is a **reset** of that record's key back to the default (TODO/ui-037's
  *   `document.clearColorOverride`).
+ * @property {boolean} [keepPartColors] On a whole-body `style.recolor` record (`TODO/ui-174`):
+ *   each part keeps its recipe colour at the record's alpha, and `colorOverride` paints only a
+ *   part with none. Only ever `true`.
  * @property {string} [subPart] Narrows a `style.recolor` record's `colorOverride`
  *   to one named part of the superseded body's `Group` (TODO/data-005), mirroring
  *   `ui-016`'s single-part selection address rather than `pieces`'s comma-list

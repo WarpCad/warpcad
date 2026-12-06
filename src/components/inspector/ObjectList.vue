@@ -118,7 +118,7 @@ const absentSteps = computed(() => {
  * scenarios and their specs name them); `parts` mode is one body, so its ids carry just
  * the part name.
  *
- * @param {string} kind `''` (the row button), `check`, `item`, `name`, `hidden` or `eye`.
+ * @param {string} kind `''` (the row button), `check`, `item`, `name`, `hidden`, `swatch` or `eye`.
  * @param {string} bodyId
  * @param {string} partName
  * @returns {string}
@@ -126,6 +126,15 @@ const absentSteps = computed(() => {
 function partTestId(kind, bodyId, partName) {
   if (props.mode === 'parts') return kind ? `inspector-part-${kind}-${partName}` : `inspector-part-${partName}`
   return kind ? `objects-part-${kind}-${bodyId}-${partName}` : `objects-part-${bodyId}-${partName}`
+}
+
+/**
+ * The see-through swatch's colour and strength (`TODO/ui-174`), as the stylesheet reads them.
+ *
+ * @param {{ color: string, percent: number }} seeThrough
+ */
+function swatchStyle(seeThrough) {
+  return { '--layout-swatch-color': seeThrough.color, '--layout-swatch-alpha': String(seeThrough.percent / 100) }
 }
 
 /**
@@ -395,7 +404,19 @@ watch(
             @click="onRowClick($event, row.id)"
           >
             <span class="row__label">
-              <span class="row__name" data-testid="objects-row-name">{{ row.name }}</span>
+              <span class="row__title">
+                <span class="row__name" data-testid="objects-row-name">{{ row.name }}</span>
+                <!-- TODO/ui-174: its colour over a checkerboard, while the user has it see-through. -->
+                <span
+                  v-if="row.seeThrough"
+                  class="row__swatch"
+                  role="img"
+                  :aria-label="`${row.seeThrough.percent} % opaque`"
+                  :title="`${row.seeThrough.percent} % opaque`"
+                  :style="swatchStyle(row.seeThrough)"
+                  :data-testid="`objects-swatch-${row.id}`"
+                ></span>
+              </span>
               <span v-if="row.drilledPart" class="row__drilled" :data-testid="`objects-drilled-${row.id}`"
                 >› {{ row.drilledPart }}</span
               >
@@ -494,6 +515,15 @@ watch(
               @click="onPartClick($event, row.id, part.name)"
             >
               <span class="part__name" :data-testid="partTestId('name', row.id, part.name)">{{ part.name }}</span>
+              <span
+                v-if="part.seeThrough"
+                class="row__swatch"
+                role="img"
+                :aria-label="`${part.seeThrough.percent} % opaque`"
+                :title="`${part.seeThrough.percent} % opaque`"
+                :style="swatchStyle(part.seeThrough)"
+                :data-testid="partTestId('swatch', row.id, part.name)"
+              ></span>
               <span v-if="part.hidden" class="part__hidden" :data-testid="partTestId('hidden', row.id, part.name)"
                 >hidden</span
               >
@@ -592,6 +622,15 @@ watch(
         @click="onPartClick($event, partsRow.id, part.name)"
       >
         <span class="part__name" :data-testid="partTestId('name', partsRow.id, part.name)">{{ part.name }}</span>
+        <span
+          v-if="part.seeThrough"
+          class="row__swatch"
+          role="img"
+          :aria-label="`${part.seeThrough.percent} % opaque`"
+          :title="`${part.seeThrough.percent} % opaque`"
+          :style="swatchStyle(part.seeThrough)"
+          :data-testid="partTestId('swatch', partsRow.id, part.name)"
+        ></span>
         <span v-if="part.hidden" class="part__hidden" :data-testid="partTestId('hidden', partsRow.id, part.name)"
           >hidden</span
         >
@@ -610,6 +649,40 @@ watch(
 </template>
 
 <style scoped>
+/* TODO/ui-174: a see-through row's colour, faded over a checkerboard. */
+.row__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* The name keeps the whole row's width, as it had before the swatch sat beside it. */
+.row__title .row__name {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.row__swatch {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+  width: var(--space-5);
+  height: var(--space-5);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: repeating-conic-gradient(var(--text-3) 0 25%, var(--surface-1) 0 50%) 0 0 / var(--space-4) var(--space-4);
+}
+
+.row__swatch::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--layout-swatch-color);
+  opacity: var(--layout-swatch-alpha);
+}
+
 .list {
   display: flex;
   flex-direction: column;
@@ -896,6 +969,10 @@ watch(
    apart. `anywhere` is only for one long word with nowhere else to break. */
 .part__name {
   overflow-wrap: anywhere;
+}
+
+.part__body .row__swatch {
+  margin-left: var(--space-4);
 }
 
 .part--hidden .part__name {

@@ -32,7 +32,7 @@ import {
   MeshStandardMaterial,
 } from 'three'
 
-import { ownOverrideOf, paintColorOf, recipeColorOf } from '../core/colorOverride.js'
+import { overrideColorOn, ownOverrideOf, paintColorOf, recipeColorOf } from '../core/colorOverride.js'
 import { boundsOf, hasNamedParts, toGeom3 } from '../core/kernel/group.js'
 import { isBodyDrawn, isPartDrawn } from '../core/visibility.js'
 import { SCENE_THEMES } from './theme.js'
@@ -354,10 +354,12 @@ export const HOVER_HIGHLIGHT_INTENSITY = 0.9
  *   body that is deleted, reset, or recoloured releases its old material here.
  * @property {(color: number, colorAlpha: number | undefined, role: SelectionRole, hovered?: boolean) => MeshStandardMaterial} materialFor
  *   The one material for this colour/alpha/role/hover, created on first use.
- * @property {(color: number, role: SelectionRole) => MeshStandardMaterial} previewMaterial
- *   The live picker preview's material, **reused and repainted in place** — a picker
- *   fires `input` at pointer rate, and one material per colour it passes through
- *   would allocate and dispose on every event.
+ * @property {(color: number, role: SelectionRole, colorAlpha?: number, slot?: number) => MeshStandardMaterial} previewMaterial
+ *   The live preview's material, **reused and repainted in place** — a picker or the Opacity
+ *   slider fires `input` at pointer rate, and one material per value it passes through
+ *   would allocate and dispose on every event. One per role, and one apart for translucent
+ *   (changing `transparent` on a live material would recompile its shader). `slot` keeps
+ *   several apart in one preview: a keep-part-colours opacity passes each part's colour.
  * @property {(highlights: { selected: number, secondary: number, hover?: number }) => void} setHighlights
  *   Retint every highlight (a colour-scheme switch). `hover` left out keeps the current one.
  * @property {() => void} dispose Release everything.
@@ -383,6 +385,23 @@ function summedLight(terms) {
   }
   const clamp = (/** @type {number} */ value) => Math.min(255, Math.round(value))
   return (clamp(red) << 16) | (clamp(green) << 8) | clamp(blue)
+}
+
+/**
+ * Draw a body material see-through. Same reasoning as `createGhostMaterial`: a translucent body
+ * material that writes depth can incorrectly occlude or clip whatever draws after it in the
+ * transparent pass — another translucent part, or an opaque one whose fragments still have to blend
+ * underneath this one rather than being depth-tested against it (`TODO/render-003`, the Pi boards'
+ * alpha-0.75 `mb`/`board` parts). An opaque body keeps the default `depthWrite: true`.
+ *
+ * @param {MeshStandardMaterial} material
+ * @param {number} alpha `(0, 1)`.
+ * @returns {void}
+ */
+function makeTranslucent(material, alpha) {
+  material.transparent = true
+  material.opacity = alpha
+  material.depthWrite = false
 }
 
 /**
@@ -414,7 +433,7 @@ export function createColorMaterialCache(highlights) {
   const materials = new Map()
   /** @type {Set<string>} */
   const used = new Set()
-  /** @type {Map<SelectionRole, MeshStandardMaterial>} */
+  /** @type {Map<string, { material: MeshStandardMaterial, role: SelectionRole }>} */
   const previews = new Map()
   let selected = highlights.selected
   let secondary = highlights.secondary
@@ -474,32 +493,25 @@ export function createColorMaterialCache(highlights) {
       const existing = materials.get(key)
       if (existing) return existing.material
       const material = createBodyMaterial(color)
-      if (alpha < 1) {
-        material.transparent = true
-        material.opacity = alpha
-        // Same reasoning as `createGhostMaterial`: a translucent body material
-        // that writes depth can incorrectly occlude or clip whatever draws after
-        // it in the transparent pass — another translucent part, or an opaque
-        // one whose fragments still have to blend underneath this one rather
-        // than being depth-tested against it (`TODO/render-003`, the Pi boards'
-        // alpha-0.75 `mb`/`board` parts). An opaque body keeps the default
-        // `depthWrite: true`, unchanged.
-        material.depthWrite = false
-      }
+      if (alpha < 1) makeTranslucent(material, alpha)
       tint(material, role, hovered)
       materials.set(key, { material, role, hovered })
       return material
     },
 
-    previewMaterial(color, role) {
-      let material = previews.get(role)
-      if (!material) {
-        material = createBodyMaterial(color)
-        previews.set(role, material)
+    previewMaterial(color, role, colorAlpha, slot) {
+      const alpha = colorAlpha ?? 1
+      const key = `${role}:${alpha < 1 ? 'translucent' : 'opaque'}:${slot ?? 'live'}`
+      let entry = previews.get(key)
+      if (!entry) {
+        entry = { material: createBodyMaterial(color), role }
+        if (alpha < 1) makeTranslucent(entry.material, alpha)
+        previews.set(key, entry)
       }
-      material.color.setHex(color)
-      tint(material, role)
-      return material
+      entry.material.color.setHex(color)
+      entry.material.opacity = alpha
+      tint(entry.material, role)
+      return entry.material
     },
 
     setHighlights(next) {
@@ -507,12 +519,12 @@ export function createColorMaterialCache(highlights) {
       secondary = next.secondary
       if (next.hover !== undefined) hover = next.hover
       for (const { material, role, hovered } of materials.values()) tint(material, role, hovered)
-      for (const [role, material] of previews) tint(material, role)
+      for (const { material, role } of previews.values()) tint(material, role)
     },
 
     dispose() {
       for (const { material } of materials.values()) material.dispose()
-      for (const material of previews.values()) material.dispose()
+      for (const { material } of previews.values()) material.dispose()
       materials.clear()
       previews.clear()
       used.clear()
@@ -549,7 +561,7 @@ export function createColorMaterialCache(highlights) {
  * @param {{
  *   role: SelectionRole,
  *   overrides: readonly import('../core/document.js').ColorOverride[] | undefined,
- *   preview: { color: number, subPart?: string } | null,
+ *   preview: { color: number, colorAlpha?: number, keepPartColors?: boolean, subPart?: string } | null,
  *   shared: { body: MeshStandardMaterial, selected: MeshStandardMaterial, secondary: MeshStandardMaterial },
  *   cache: ColorMaterialCache,
  *   recipeColors?: Readonly<Record<string, import('../core/kernel/group.js').PartColor>>,
@@ -581,7 +593,10 @@ export function paintBodyObject(object, { role, overrides, preview, shared, cach
           ? // A whole-body pick: every part except one with a colour of its own.
             !(partName !== undefined && overrides?.some((entry) => entry.subPart === partName))
           : preview.subPart === partName
-      if (previewsThisPart) return cache.previewMaterial(preview.color, role)
+      if (previewsThisPart) {
+        const color = overrideColorOn(preview, recipeColors, partName)
+        return cache.previewMaterial(color, role, preview.colorAlpha, preview.keepPartColors ? color : undefined)
+      }
     }
     const paint = paintColorOf(overrides, recipeColors, partName)
     const hovered = isHovered(partName)

@@ -153,11 +153,13 @@ import { useSketchEditorStore } from '../../stores/sketchEditor.js'
 import { useTransformCommands } from '../../composables/useTransformCommands.js'
 import { useColorCommands } from '../../composables/useColorCommands.js'
 import { useTheme } from '../../composables/useTheme.js'
+import ColorOpacity from './ColorOpacity.vue'
 import { useColorPreviewStore } from '../../stores/colorPreview.js'
 import {
   colorIntToCssHex,
   cssHexToColorInt,
   effectiveOverrideOf,
+  overrideColorOn,
   ownOverrideOf,
 } from '../../core/colorOverride.js'
 import { BODY_COLORS } from '../../render/mesh.js'
@@ -567,6 +569,14 @@ const ownColor = computed(() => ownOverrideOf(bodyColorOverrides.value, colorPar
 /** The override actually painting this part (its own, else the whole body's). */
 const effectiveColor = computed(() => effectiveOverrideOf(bodyColorOverrides.value, colorPart.value))
 
+/** Whether the drilled-into part is a hidden one, which draws at a fixed opacity (`TODO/ui-174`). */
+const colorPartHidden = computed(() => {
+  const id = body.value?.id
+  const part = colorPart.value
+  if (!id || part === undefined) return false
+  return documentStore.bodies.find((candidate) => candidate.id === id)?.hiddenPartNames?.includes(part) === true
+})
+
 /**
  * The recipe's own baked-in colour for this part (`TODO/render-003`), read off
  * `describeBody`/`describeSubPart`'s own precomputed answer (`src/core/inspector.js`)
@@ -600,6 +610,20 @@ const themeBodyColor = computed(() => {
   }
 })
 
+/**
+ * The colour the effective override paints this key: its own, or the part's recipe colour under
+ * an opacity that keeps the parts' colours (`TODO/ui-174`).
+ *
+ * @returns {number | undefined}
+ */
+function overriddenColor() {
+  const override = effectiveColor.value
+  if (!override) return undefined
+  const recipe = recipeColor.value
+  const part = colorPart.value
+  return overrideColorOn(override, recipe && part !== undefined ? { [part]: { color: recipe.color, alpha: 1 } } : undefined, part)
+}
+
 /** The swatch's `#rrggbb`: the live pick while the picker is open, else the truth. */
 const colorSwatchHex = computed(() => {
   const selected = body.value
@@ -611,7 +635,7 @@ const colorSwatchHex = computed(() => {
   ) {
     return colorIntToCssHex(colorPreview.color)
   }
-  return colorIntToCssHex(effectiveColor.value?.color ?? recipeColor.value?.color ?? defaultBodyColor())
+  return colorIntToCssHex(overriddenColor() ?? recipeColor.value?.color ?? defaultBodyColor())
 })
 
 /**
@@ -624,8 +648,11 @@ const colorSwatchHex = computed(() => {
  * anything is currently showing a colour.
  */
 const colorReadout = computed(() => {
+  // `TODO/ui-174`: an opacity that keeps the parts' colours names none of its own.
+  if (ownColor.value?.keepPartColors) return 'Own colours'
+  const overridden = overriddenColor()
   if (ownColor.value) return colorIntToCssHex(ownColor.value.color)
-  if (effectiveColor.value) return `${colorIntToCssHex(effectiveColor.value.color)} (whole body)`
+  if (overridden !== undefined) return `${colorIntToCssHex(overridden)} (whole body)`
   if (recipeColor.value) return colorIntToCssHex(recipeColor.value.color)
   return 'Default'
 })
@@ -894,7 +921,7 @@ watch([() => body.value?.id, colorPart], () => {
         <section
           class="inspector__section"
           data-testid="inspector-color"
-          :data-color="colorIntToCssHex((effectiveColor ?? recipeColor)?.color ?? defaultBodyColor())"
+          :data-color="colorIntToCssHex(overriddenColor() ?? recipeColor?.color ?? defaultBodyColor())"
           :data-own-color="ownColor ? colorIntToCssHex(ownColor.color) : ''"
           :data-color-part="colorPart ?? ''"
           :data-recipe-color="recipeColor ? colorIntToCssHex(recipeColor.color) : ''"
@@ -913,6 +940,14 @@ watch([() => body.value?.id, colorPart], () => {
             <span class="inspector__color-value" data-testid="inspector-color-value">{{ colorReadout }}</span>
             <BaseButton data-testid="inspector-color-reset" :disabled="!ownColor" @click="onColorReset">Reset</BaseButton>
           </div>
+          <ColorOpacity
+            class="inspector__opacity"
+            :body-id="body.id"
+            :sub-part="colorPart"
+            :name="colorPart ?? body.name"
+            :theme-color="defaultBodyColor()"
+            :hidden="colorPartHidden"
+          />
           <p v-if="colorPart" class="inspector__note" data-testid="inspector-color-note">
             This colours only {{ colorPart }}. Step back up to {{ body.subPart?.groupName }} to
             colour the whole part; a colour set here stays on {{ colorPart }} either way.
@@ -1058,6 +1093,10 @@ watch([() => body.value?.id, colorPart], () => {
   display: flex;
   align-items: center;
   gap: var(--space-4h);
+}
+
+.inspector__opacity {
+  margin-top: var(--space-4h);
 }
 
 .inspector__swatch {

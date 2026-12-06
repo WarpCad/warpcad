@@ -74,7 +74,8 @@
     "threads",
     "hinges",
     "shared-export",
-    "snippet"
+    "snippet",
+    "checking-fit"
   ],
   "aliases": {}
 }

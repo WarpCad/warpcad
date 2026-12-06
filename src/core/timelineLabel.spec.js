@@ -229,6 +229,14 @@ describe('colour rows in History (TODO/ui-037)', () => {
     expect(describeRow(recolor, buildNameIndex([cube, recolor]))).toBe('Color #ff0000 on Cube 1')
   })
 
+  it('says the opacity, and claims no colour for a keep-part-colours row (TODO/ui-174)', () => {
+    const base = { id: 'cuboid-1-color-1', op: 'style.recolor', target: 'cuboid-1', supersedes: 'cuboid-1', colorOverride: 0xff0000 }
+    const names = buildNameIndex([cube, base])
+    expect(describeRow({ ...base, colorAlpha: 0.3 }, names)).toBe('Color #ff0000 at 30 % on Cube 1')
+    expect(describeRow({ ...base, colorAlpha: 0.3, keepPartColors: true }, names)).toBe('Opacity 30 % on Cube 1')
+    expect(describeRow({ ...base, keepPartColors: true }, names)).toBe('Opacity 100 % on Cube 1')
+  })
+
   it('names the part when the override targets one', () => {
     const recolor = {
       id: 'cuboid-1-color-1',

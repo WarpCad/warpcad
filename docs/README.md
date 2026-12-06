@@ -65,6 +65,9 @@ nothing to install. The home page, **https://warpcad.com**, links every page her
   Transform section, on desktop and as a phone bottom sheet. Also the Inspector's
   **object list** and **Parts** section, for finding and selecting a shape (or one
   piece of it) you cannot click because it is inside another one.
+- [Checking that parts fit](checking-fit.md) — making a case **see-through** with the
+  Inspector's **Opacity** slider and **See-through** chip, so the board and its connectors
+  inside it show through; a worked example with a Raspberry Pi 5 under a case.
 - [Bill of materials](bill-of-materials.md) — the Inspector's read-only tally of
   the bolts, nuts, washers, bearings, kit parts and Raspberry Pi boards you've
   placed, by size, updating as you add, change or delete them.

@@ -6,8 +6,31 @@ priority: high
 model: sonnet
 milestone: none — Findings table, owner request 2026-12-05
 depends: []
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-06).** The Opacity slider (10 to 100 % in 5 % steps, `color-opacity`) and the **See-through** chip
+> (30 %, then back to 100 %, `color-see-through`) sit under the swatch in the Color section (`ColorOpacity.vue`),
+> for a body or a drilled-into part. They preview through `colorPreview` (now carrying alpha) and write one `style.recolor`
+> record on release (`useColorCommands.setOpacity`). Four things differ from the spec:
+>
+> 1. **A whole body of several colours** (a Pi, a bolt, a group of coloured shapes) has no one colour to write beside the alpha,
+>    so one record would have painted every piece the same. The record carries an optional `keepPartColors: true` instead:
+>    each piece keeps its recipe colour at that opacity (`screenPaintOf`, `core/colorOverride.js`). Still one record, one Undo
+>    step; Reset clears it; a later hue pick drops the flag and keeps the opacity. OWNER.md Q191.
+> 2. **The Objects list has no row swatch**, so there was nothing to put a checkerboard under. A small swatch over a checkerboard
+>    appears on a row (or part row) whose own opacity the user set below 100 %. OWNER.md Q190.
+> 3. **A hidden part has the control switched off**, with a line saying why: a shown hidden part always draws at 35 %. Q192.
+> 4. **Translucent sort order was wrong** (spec step 4): three.js sorts by bounding-sphere centre, so from below a Pi's 75 % board
+>    drew over a 90 % case. `bodyMeshes.orderTranslucent` sets `renderOrder` by the distance to each mesh's nearest surface,
+>    farthest first, when the camera or a material changes. Logged in `TROUBLESHOOTING.md`.
+>
+> Also: History reads `Color #6f8fb8 at 30 % on Union 1` (or `Opacity 30 % on …` for a keep-colours row), a part's own opacity is not
+> overwritten by the whole body's, and the e2e build exposes `window.__e2eBodyMaterials` so a spec can read what a mesh is drawn with.
+> The row's layout is asserted by geometry, not a per-project snapshot (Q189). Docs: `docs/checking-fit.md` (new, in the README
+> index) and "Making a shape see-through" in `docs/selection-and-inspector.md`; 35 Inspector pictures were re-recorded because the row
+> is in every one. Specs: `e2e/color-opacity.e2e.js`, `ColorOpacity.spec.js`, and cases in `useColorCommands`, `colorOverride`, `mesh`,
+> `bodyMeshes`, `objectList`, `userPart`, `groupMerge` and `timelineLabel` specs.
 
 ## Goal
 

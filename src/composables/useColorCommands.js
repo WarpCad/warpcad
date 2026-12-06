@@ -26,6 +26,13 @@
  * is — so the History list shows each pick as its own step on that body, and one
  * Undo steps back exactly one pick. It is never a second, independent body entry.
  *
+ * ## Opacity (`TODO/ui-174`)
+ *
+ * The Opacity slider follows the same two steps: {@link previewOpacity} while it is dragged,
+ * {@link setOpacity} on release. A record holds a colour beside its alpha, so an opacity change
+ * writes the colour already on screen (`core/colorOverride.js`'s `screenPaintOf`), and a hue pick
+ * carries the user's opacity forward.
+ *
  * ## Addressing
  *
  * `subPart` is `ui-016`'s single drilled-in part name, exactly what
@@ -35,13 +42,21 @@
  * @module composables/useColorCommands
  */
 
-import { ownOverrideOf } from '../core/colorOverride.js'
+import { effectiveOverrideOf, ownOverrideOf, screenPaintOf } from '../core/colorOverride.js'
+import { isGroup } from '../core/kernel/group.js'
+import { SCENE_THEMES } from '../render/theme.js'
 import { useColorPreviewStore } from '../stores/colorPreview.js'
 import { useDocumentStore } from '../stores/document.js'
 
 /**
+ * `themeColor` is the `0xRRGGBB` the theme is drawing an uncoloured body in; the dark scheme's
+ * when left out.
+ *
  * @returns {{
  *   preview: (bodyId: string, color: number, subPart?: string) => void,
+ *   screenPaint: (bodyId: string, subPart?: string, themeColor?: number) => { color: number, colorAlpha?: number, keepPartColors?: boolean } | undefined,
+ *   previewOpacity: (bodyId: string, alpha: number, subPart?: string, themeColor?: number) => void,
+ *   setOpacity: (bodyId: string, alpha: number, subPart?: string, themeColor?: number) => void,
  *   cancelPreview: () => void,
  *   setColor: (bodyId: string, color: number, subPart?: string) => void,
  *   resetColor: (bodyId: string, subPart?: string) => void,
@@ -51,20 +66,68 @@ export function useColorCommands() {
   const documentStore = useDocumentStore()
   const colorPreview = useColorPreviewStore()
 
+  /** @param {string} bodyId */
+  const bodyOf = (bodyId) => documentStore.raw.bodies().find((candidate) => candidate.id === bodyId)
+
   /**
    * The override this exact key already has, if any.
    *
    * @param {string} bodyId
    * @param {string | undefined} subPart
    */
-  function ownOf(bodyId, subPart) {
-    const body = documentStore.raw.bodies().find((candidate) => candidate.id === bodyId)
-    return ownOverrideOf(body?.colorOverrides, subPart)
+  const ownOf = (bodyId, subPart) => ownOverrideOf(bodyOf(bodyId)?.colorOverrides, subPart)
+
+  /**
+   * The user's opacity in force on this key (its own, else the whole body's), which a hue pick
+   * keeps: the native picker has no alpha channel, so re-picking a hue must not silently make a
+   * translucent part opaque.
+   *
+   * @param {string} bodyId
+   * @param {string | undefined} subPart
+   */
+  const userAlphaOf = (bodyId, subPart) => effectiveOverrideOf(bodyOf(bodyId)?.colorOverrides, subPart)?.colorAlpha
+
+  /**
+   * @param {string} bodyId
+   * @param {string} [subPart]
+   * @param {number} [themeColor]
+   */
+  function screenPaint(bodyId, subPart, themeColor = SCENE_THEMES.dark.body) {
+    const body = bodyOf(bodyId)
+    if (!body) return undefined
+    const group = isGroup(body.geometry) ? body.geometry : undefined
+    return screenPaintOf(body.colorOverrides, { recipeColors: group?.colors, partNames: group?.names ?? [], themeColor, subPart })
   }
 
   return {
     preview(bodyId, color, subPart) {
-      colorPreview.set(bodyId, color, subPart)
+      colorPreview.set(bodyId, color, subPart, { colorAlpha: userAlphaOf(bodyId, subPart) })
+    },
+
+    screenPaint,
+
+    previewOpacity(bodyId, alpha, subPart, themeColor) {
+      const paint = screenPaint(bodyId, subPart, themeColor)
+      if (!paint) return
+      colorPreview.set(bodyId, paint.color, subPart, { colorAlpha: alpha, keepPartColors: paint.keepPartColors })
+    },
+
+    setOpacity(bodyId, alpha, subPart, themeColor) {
+      colorPreview.clear()
+      const paint = screenPaint(bodyId, subPart, themeColor)
+      // The opacity already in force is not a mutation.
+      if (!paint || (paint.colorAlpha ?? 1) === alpha) return
+      documentStore.setColorOverride(
+        bodyId,
+        {
+          color: paint.color,
+          // The document drops an alpha of 1.
+          colorAlpha: alpha,
+          ...(paint.keepPartColors ? { keepPartColors: true } : {}),
+          ...(subPart !== undefined ? { subPart } : {}),
+        },
+        { origin: 'local' }
+      )
     },
 
     cancelPreview() {
@@ -78,18 +141,18 @@ export function useColorCommands() {
       colorPreview.clear()
       const own = ownOf(bodyId, subPart)
       // Re-picking the colour already in force is not a mutation — the same rule
-      // `translateBy` applies to a zero-length drag.
-      if (own && own.color === color) return
+      // `translateBy` applies to a zero-length drag. Under a keep-part-colours opacity the
+      // stored colour is not what the parts show, so picking it does paint them.
+      if (own && own.color === color && !own.keepPartColors) return
+      const alpha = userAlphaOf(bodyId, subPart)
       // Every mutation goes through the command layer inside an origin-tagged
       // transaction (CLAUDE.md Architecture); `'local'` because this is the
-      // user's own pick. An existing alpha is kept: the native picker has no
-      // alpha channel, so re-picking a hue must not silently make a
-      // translucent part opaque.
+      // user's own pick. The user's opacity is kept (see `userAlphaOf`).
       documentStore.setColorOverride(
         bodyId,
         {
           color,
-          ...(own?.colorAlpha !== undefined ? { colorAlpha: own.colorAlpha } : {}),
+          ...(alpha !== undefined ? { colorAlpha: alpha } : {}),
           ...(subPart !== undefined ? { subPart } : {}),
         },
         { origin: 'local' }

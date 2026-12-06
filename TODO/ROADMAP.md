@@ -103,8 +103,7 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 11 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate (the 11th is the new finding `build-042`). Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 19 queued (ready) + 11 held + 1 running | The runner's queue: `ui-174`, `render-010`, `ui-170`, `core-107`, `core-108`, `core-109`, `core-110`, `docs-046`, `core-113`, `testing-045`, `io-046`, `io-047`, `build-043`, `core-111`, `ui-173`, `testing-061`, `core-115`, `core-116`, `ui-179`. Running in the desktop app: `testing-028`. Held until their dependency closes, in this order: `core-114` and `ui-177` (the Tilt test, from `core-113`), `ui-176`, `ui-178`, `ui-175` (on `render-010`), `ai-056`, `ai-057`. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
-| 137 | ▶ Ready | `FIND` | [`ui-174`](FIND-ui-174-set-a-parts-opacity-from-the-inspector.md) Set a body's or part's opacity from the Inspector's Color control | sonnet |
+| [Findings](#findings-open-rows) | 18 queued (ready) + 11 held + 1 running | The runner's queue: `render-010`, `ui-170`, `core-107`, `core-108`, `core-109`, `core-110`, `docs-046`, `core-113`, `testing-045`, `io-046`, `io-047`, `build-043`, `core-111`, `ui-173`, `testing-061`, `core-115`, `core-116`, `ui-179`. Running in the desktop app: `testing-028`. Held until their dependency closes, in this order: `core-114` and `ui-177` (the Tilt test, from `core-113`), `ui-176`, `ui-178`, `ui-175` (on `render-010`), `ai-056`, `ai-057`. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
 | 138 | ▶ Ready | `FIND` | [`render-010`](FIND-render-010-section-plane-in-the-live-viewport.md) Cut the live viewport with a section plane, with filled cut faces | opus |
 | 121 | ▶ Ready | `FIND` | [`ui-170`](FIND-ui-170-read-only-size-fields-read-weakly-as-read-only.md) Read-only Size boxes should look read-only | sonnet |
 | 122 | ▶ Ready | `FIND` | [`core-107`](FIND-core-107-hq-camera-mounting-holes-are-29-25-apart-not-30.md) HQ camera mounting holes are 29.25 mm apart, drawn 30 | sonnet |
@@ -215,7 +214,6 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | Task | Kind | Priority | Model | State |
 |---|---|---|---|---|
 | [`core-113`](FIND-core-113-overlap-between-bodies-part-by-part.md) Compute where two bodies overlap, part by part, off the main thread | feature | high | opus | ▶ Ready (Next up row 140) |
-| [`ui-174`](FIND-ui-174-set-a-parts-opacity-from-the-inspector.md) Set a body's or part's opacity from the Inspector's Color control | feature | high | sonnet | ▶ Ready (Next up row 137) |
 | [`render-010`](FIND-render-010-section-plane-in-the-live-viewport.md) Cut the live viewport with a section plane, with filled cut faces | feature | high | opus | ▶ Ready (Next up row 138) |
 | [`ui-175`](FIND-ui-175-section-view-control-in-the-viewport-chrome.md) A Section control in the viewport chrome, with a draggable plane | feature | high | sonnet | ⏳ Waits on `render-010` |
 | [`ui-176`](FIND-ui-176-show-where-selected-bodies-overlap.md) Show where the selected bodies overlap, in red, and name the parts that hit | feature | high | sonnet | ⏳ Waits on `core-113`, `ui-177` |
@@ -406,7 +404,6 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
-| `ui-174` | Opacity slider and **See-through** chip in the Inspector's Color control, writing `colorAlpha` | Feature | — | 13, 6, 10 |
 | `render-010` | Section plane in the live viewport, sharing `capture_view`'s clip-and-cap code; picking skips the cut-away side | Feature | — | 1, 6, 7 |
 | `ui-170` | Make the Inspector's read-only Size boxes look read-only | Finding | — | none |
 | `core-107` | Put the HQ camera mounting holes where Raspberry Pi draws them | Finding | — | none |
@@ -518,7 +515,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 
 | Milestone | Open rows | What is left |
 |---|---|---|
-| [Findings](#findings-open-rows) | 19 queued + 11 held | 19 ready for `/run-todos` (`ui-174`, `render-010`, `ui-170`, `core-107`, `core-108`, `core-109`, `core-110`, `docs-046`, `core-113`, `testing-045`, `io-046`, `io-047`, `build-043`, `core-111`, `ui-173`, `testing-061`, `core-115`, `core-116`, `ui-179`); the Tilt test chain `core-114` → `ui-177`, then `ui-176`, `ui-178`, `ai-056`, `ai-057`, waiting on `core-113`; `ui-175` on `render-010`; `testing-059`, `testing-027` and `testing-058` held, `ui-172` waiting on `core-111`; `testing-028` running in the desktop app. |
+| [Findings](#findings-open-rows) | 18 queued + 11 held | 18 ready for `/run-todos` (`render-010`, `ui-170`, `core-107`, `core-108`, `core-109`, `core-110`, `docs-046`, `core-113`, `testing-045`, `io-046`, `io-047`, `build-043`, `core-111`, `ui-173`, `testing-061`, `core-115`, `core-116`, `ui-179`); the Tilt test chain `core-114` → `ui-177`, then `ui-176`, `ui-178`, `ai-056`, `ai-057`, waiting on `core-113`; `ui-175` on `render-010`; `testing-059`, `testing-027` and `testing-058` held, `ui-172` waiting on `core-111`; `testing-028` running in the desktop app. |
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 11 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |

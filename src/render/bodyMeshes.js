@@ -71,7 +71,7 @@ import { hiddenNamesOf, isGroup } from '../core/kernel/group.js'
  * @property {{ originOnly: boolean }} alignReference
  * @property {{ target: { bodyId: string, partName: string | null } | null, many: readonly string[] | null | undefined }} hoverHighlight
  * @property {{ seed: { bodyId: string } | null | undefined, outlined: readonly string[] }} repeatSession
- * @property {{ bodyId: string | null | undefined, color: number, subPart: string | undefined }} colorPreview
+ * @property {{ bodyId: string | null | undefined, color: number, subPart: string | undefined, colorAlpha?: number, keepPartColors?: boolean }} colorPreview
  * @property {() => void} scheduleRender
  * @property {BodyCounts} [counts] Written as twins come and go; a fresh plain object when omitted.
  */
@@ -292,6 +292,7 @@ export function createBodyMeshes(deps) {
     applySelectionMaterial()
     applyHover()
     applyRepeatOutlines()
+    orderDirty = true
     scheduleRender()
   }
 
@@ -509,7 +510,15 @@ export function createBodyMeshes(deps) {
       paintBodyObject(object, {
         role: selectionRole(id),
         overrides: object.userData.colorOverrides,
-        preview: previewId === id ? { color: colorPreview.color, subPart: colorPreview.subPart } : null,
+        preview:
+          previewId === id
+            ? {
+                color: colorPreview.color,
+                colorAlpha: colorPreview.colorAlpha,
+                keepPartColors: colorPreview.keepPartColors,
+                subPart: colorPreview.subPart,
+              }
+            : null,
         shared,
         cache: colorMaterials,
         recipeColors: object.userData.recipeColors,
@@ -517,6 +526,7 @@ export function createBodyMeshes(deps) {
       })
     }
     colorMaterials.endPass()
+    orderDirty = true
     scheduleRender()
   }
 
@@ -575,7 +585,99 @@ export function createBodyMeshes(deps) {
     xraySecondaryMaterial = null
   }
 
+  // --- the order see-through meshes are drawn in (TODO/ui-174) -----------------
+
+  /**
+   * three.js draws translucent meshes farthest first by the depth of each one's **centre**. A
+   * shell's centre is usually farther from the camera than the board inside it when the camera is
+   * on the board's side, so the board was drawn *after* the shell and showed over it undimmed (a case
+   * at 90 % from below still showed the board at full strength). What decides the order for
+   * front-face blending is which surface is nearer: the shell's nearest surface is always nearer than
+   * anything it encloses. So each see-through mesh gets a `renderOrder` by the distance from the
+   * camera to the nearest point of its bounding box, farthest first.
+   *
+   * Done when the camera has moved or the materials have changed, not every frame, and into reused
+   * scratch, so the render path allocates nothing. Held to `[-0.5, 0)`, below the x-ray twins (2), the
+   * placement ghost and sketch preview (1) and above the reference photo (-1).
+   */
+  const TRANSLUCENT_ORDER_FIRST = -0.5
+  const orderScratch = { x: 0, y: 0, z: 0 }
+  const orderedFrom = { x: Number.NaN, y: 0, z: 0 }
+  /** @type {Mesh[]} */
+  const translucentMeshes = []
+  let orderDirty = true
+
+  /**
+   * @param {Mesh} a
+   * @param {Mesh} b
+   * @returns {number} Farthest first.
+   */
+  const byNearestSurfaceFarthestFirst = (a, b) => b.userData.nearestMm - a.userData.nearestMm
+
+  /**
+   * Put the see-through meshes in draw order for a camera. Cheap to call every frame: it returns at
+   * once while neither the camera nor any material has changed.
+   *
+   * @param {{ getPosition: (out: { x: number, y: number, z: number }) => unknown }} orbit
+   * @returns {void}
+   */
+  function orderTranslucent(orbit) {
+    orbit.getPosition(orderScratch)
+    const { x, y, z } = orderScratch
+    if (!orderDirty && x === orderedFrom.x && y === orderedFrom.y && z === orderedFrom.z) return
+    orderDirty = false
+    orderedFrom.x = x
+    orderedFrom.y = y
+    orderedFrom.z = z
+    translucentMeshes.length = 0
+    for (const object of bodyMeshes.values()) {
+      const meshes = /** @type {Mesh[]} */ (object instanceof ThreeGroup ? object.children : [object])
+      for (const mesh of meshes) {
+        const material = /** @type {any} */ (mesh.material)
+        if (!material?.transparent || mesh.userData.hoverTransient) {
+          mesh.renderOrder = 0
+          continue
+        }
+        if (mesh.geometry.boundingBox === null) mesh.geometry.computeBoundingBox()
+        const box = /** @type {import('three').Box3} */ (mesh.geometry.boundingBox)
+        const dx = Math.max(box.min.x - x, 0, x - box.max.x)
+        const dy = Math.max(box.min.y - y, 0, y - box.max.y)
+        const dz = Math.max(box.min.z - z, 0, z - box.max.z)
+        mesh.userData.nearestMm = dx * dx + dy * dy + dz * dz
+        translucentMeshes.push(mesh)
+      }
+    }
+    translucentMeshes.sort(byNearestSurfaceFarthestFirst)
+    const span = -TRANSLUCENT_ORDER_FIRST
+    for (let index = 0; index < translucentMeshes.length; index++) {
+      translucentMeshes[index].renderOrder = TRANSLUCENT_ORDER_FIRST + (span * index) / (translucentMeshes.length + 1)
+    }
+  }
+
+  /**
+   * What a body's meshes are drawn with right now: one entry per mesh, x-ray twins aside. Read by
+   * the e2e hook (`TODO/ui-174`), so a spec can tell a translucent material from a record that
+   * only says it should be one.
+   *
+   * @param {string} id Lineage-root id.
+   * @returns {{ part: string | null, color: string, opacity: number, transparent: boolean, depthWrite: boolean }[]}
+   */
+  function materialsOf(id) {
+    const object = bodyMeshes.get(id)
+    if (!object) return []
+    const meshes = /** @type {any[]} */ (object instanceof ThreeGroup ? object.children : [object])
+    return meshes.map((mesh) => ({
+      part: mesh.userData.partName ?? null,
+      color: colorIntToCssHex(mesh.material.color.getHex()),
+      opacity: mesh.material.opacity,
+      transparent: mesh.material.transparent,
+      depthWrite: mesh.material.depthWrite,
+    }))
+  }
+
   return {
+    materialsOf,
+    orderTranslucent,
     /** The scene group every body object is added to; the viewport adds it to the scene. */
     group: bodiesGroup,
     /** Body objects by lineage-root id. Read-only for callers: picking, the gizmo drag preview. */
