@@ -34,6 +34,7 @@
  * | `copy` | yes | `{ id, part?, name?, positionMm? }` (`TODO/FIND-ai-045`): a new body with the same op and params as a body on screen or one part of a group, standing where the source does unless `positionMm` places it. Independent of the source; Library ops only. Also an `apply_records` step, `{ copy }`. |
  * | `set_params` | yes | `{ id, part?, params }` (`TODO/FIND-ai-046`): resize a body on screen, or one part of a group, directly — the Inspector's Parameters edit. Refused, changing nothing, for an unknown parameter, a value the op rejects, a parameter bound to a variable, or a size a later step could not build at. |
  * | `delete_bodies` | yes | `{ ids, part?, repeats? }` (`TODO/FIND-ai-051`): delete bodies on screen as one change (one tombstone each), or with `part` and one id remove one part of a group. Repeats that follow a deleted body refuse it, listing them, until `repeats` is `'delete'` or `'leave-broken'`. Undo AI turn brings them back. |
+ * | `set_color` | yes | `{ id, color?, opacity?, part? }` (`TODO/FIND-ai-056`): the Inspector's Color control. `color` is `#rrggbb`, `opacity` 0.1–1; opacity alone keeps the colour on screen. One `style.recolor` record; Undo AI turn reverses it. |
  * | `operate` | yes | One operation: `{ op, operands: [{ id, pieces? }], params? }`. Refused by name on a wrong operand count or an id that is not a body on screen. |
  * | `repeat` | yes | `{ source, seedBody, seedPart, targets }`: one linked `pattern.repeat` (`TODO/core-061`) — the source's own steps re-aimed from `seedPart` at each target, as one new body. Refused in core's words; at most 64 targets. |
  * | `apply_records` | yes | `{ steps: [{ create } \| { operate } \| { copy }], prompt? }` as one atomic change; a step names an earlier step's body as `@n`. `prompt` records the request with it (`ai-031`). |
@@ -116,6 +117,7 @@ import { createCaptureTool } from './capture.js'
 import { createClearanceTool } from './clearance.js'
 import { createCopyTool, createCreateTool, creatableOps } from './create.js'
 import { createDeleteBodiesTool } from './delete.js'
+import { createSetColorTool } from './style.js'
 import { createSetDescriptionTool } from './description.js'
 import { createPublishReadinessTool, createStageGistFilesTool } from './gistExtras.js'
 import { createImageTools } from './image.js'
@@ -412,6 +414,7 @@ export function createToolRegistry(options = {}) {
       createCopyTool(apply),
       createSetParamsTool(),
       createDeleteBodiesTool(),
+      createSetColorTool(),
       createOperateTool(ops, apply),
       createApplyRecordsTool(ops),
       createMeasureTool(),

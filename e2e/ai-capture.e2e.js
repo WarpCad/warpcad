@@ -286,6 +286,50 @@ test('capture_view: the model sees a non-blank picture, the user’s camera, sel
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 })
 
+test('capture_view with overlaps draws where two bodies overlap in red, through a see-through body (ai-056)', async ({ page }) => {
+  /** @param {string} body */
+  const idsIn = (body) => [...new Set(body.match(/cuboid-[a-z2-7]{6}-\d+/g) ?? [])].slice(0, 2)
+  await scriptedProvider(page, [
+    {
+      calls: [
+        { name: 'create', input: { ...CUBE, positionMm: [0, 0, 0] } },
+        { name: 'create', input: { ...CUBE, positionMm: [25, 0, 0] } },
+      ],
+    },
+    { text: 'Two cubes.' },
+    (body) => ({ calls: [{ name: 'set_color', input: { id: idsIn(body)[0], opacity: 0.3 } }] }),
+    (body) => ({ calls: [{ name: 'capture_view', input: { view: 'iso', overlaps: idsIn(body) } }] }),
+    { text: 'The overlap is red.' },
+  ])
+  await connect(page)
+  await page.getByTestId('ai-input').fill('two overlapping cubes')
+  await page.getByTestId('ai-send').click()
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '2')
+  await expect(page.getByTestId('ai-assistant-message').last()).toHaveText('Two cubes.')
+  await page.getByTestId('ai-input').fill('make the first see-through, show me where they hit')
+  await page.getByTestId('ai-send').click()
+  await expect(page.getByTestId('ai-assistant-message').last()).toHaveText('The overlap is red.', { timeout: 30_000 })
+
+  const thumbnail = page.getByTestId('ai-activity-thumbnail-img')
+  await expect(thumbnail).toBeVisible()
+  const src = /** @type {string} */ (await thumbnail.getAttribute('src'))
+  const red = await page.evaluate(async (url) => {
+    const img = document.createElement('img')
+    img.src = url
+    await img.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = img.naturalWidth
+    canvas.height = img.naturalHeight
+    const context = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'))
+    context.drawImage(img, 0, 0)
+    const data = context.getImageData(0, 0, canvas.width, canvas.height).data
+    let count = 0
+    for (let i = 0; i < data.length; i += 4) if (data[i] > 170 && data[i + 1] < 120 && data[i + 2] < 120) count += 1
+    return count
+  }, src)
+  expect(red, 'red pixels where the cubes overlap').toBeGreaterThan(200)
+})
+
 test('a failed check reads as a distinct row: a 0.3 mm fin is flagged by check_printability', async ({ page }) => {
   await scriptedProvider(page, [
     {

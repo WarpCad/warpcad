@@ -4499,3 +4499,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code.
 **Evidence:** check_clearance names each overlap's parts, volume and box, and gives the closest gap for non-overlapping pairs -> src/ai/tools/clearance.js diff, this session; up to eight bodies -> MAX_OVERLAP_BODIES = 8 in src/core/kernel/overlap.js; clearance zones checked with includeHidden -> clearance.js tool description and src/core/overlap.spec.js 'clearance-ethernet' test; no app view yet -> brief for this commit (ui-176 not done)
 **To Add:** none
+
+## 2026-12-06T19:10:00Z — The agent can make a case see-through and draw where parts overlap (TODO/ai-056)
+
+**Post:** A WarpCad agent can now set a shape's colour and opacity, then take a picture with the overlaps drawn in red over everything, even through a 30% see-through case. It already named the parts that hit; now it shows them too. Built with Claude Code, reviewed by me. #CAD #WebGL
+**Links:** none
+**Hashtags:** #CAD #WebGL
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** colour and opacity tool, opacity 0.1 to 1 -> src/ai/tools/style.js diff and style.spec.js; overlaps drawn in red over everything -> offscreenCapture.js diff, e2e/ai-capture.e2e.js red-pixel check passing on chromium-laptop, webkit-tablet, firefox-phone this session; names the parts that hit already -> core-113 commit 16001845
+**To Add:** none

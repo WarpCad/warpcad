@@ -6576,3 +6576,18 @@ The same engine runs in a kernel worker as a cancellable job, so a newer questio
 **Disclosure:** Built with Claude Code.
 **Evidence:** names each overlap's parts, volume and box, closest gap for non-overlapping pairs, up to eight bodies -> src/ai/tools/clearance.js diff and MAX_OVERLAP_BODIES = 8 in src/core/kernel/overlap.js; clearance zone checked with includeHidden -> overlap.spec.js 'clearance-ethernet' test; 0.01 mm and 1e-6 mm3 noise floors -> FLUSH_TOLERANCE_MM and OVERLAP_EPSILON_MM3 in src/core/kernel/measure.js diff; 0.005 mm overlap now touching -> brief for this commit, behaviour change; rigid pose without touching the document, scale or shear refused -> src/core/kernel/overlap.js module comment and overlap.spec.js 'refuses a pose that scales, shears or mirrors' test; cancellable worker job, newer request replaces older -> src/core/overlap.js createOverlapChannel doc and src/core/kernel/evaluationJob.js overlaps job; no app view yet -> brief for this commit (ui-176 not done)
 **To Add:** none; LinkedIn article not suggested
+
+## 2026-12-06T19:10:00Z — The agent can make a case see-through and draw where parts overlap (TODO/ai-056)
+
+**Post:** Checking whether a Raspberry Pi case hits the board needs two things: which parts collide, and a picture you can look at. WarpCad's agent had the first from the last change. This one adds the second.
+
+A new set_color tool sets colour and opacity on a shape or one part of a group, from 0.1 to 1. Asking for opacity alone keeps the colour you see. capture_view now draws shapes at their opacity and takes a list of bodies whose overlaps it paints red, on top of everything, so the hit shows through a see-through case. Undo AI turn reverses the colour change like any other agent edit.
+
+The fit-check steps went into the guide the agent reads, not the short server instructions, which were already one character under their 2,048-character cap.
+
+Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** none
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** set_color range and opacity-only behaviour -> src/ai/tools/style.js and style.spec.js; capture_view overlaps drawn red on top -> offscreenCapture.js diff and e2e/ai-capture.e2e.js; Undo AI turn reverses it -> e2e/webmcp.e2e.js ai-056 test; instructions one character under cap -> mcpInstructions.spec.js failed at 2,056 with one added phrase against a 2,048 cap, and the unchanged line passed this session
+**To Add:** none; LinkedIn article not suggested

@@ -56,4 +56,22 @@ All sizes are in millimetres.
 6. To make just the board's ethernet jack see-through, select the board, click it a second time
    to drill into the jack, and set **Opacity** to `50 %`. The rest of the board is unchanged.
 
+## Ask the Assistant
+
+The Assistant can do the same checks, and show you the answer. It can make a shape see-through,
+read which parts overlap and by how much, and draw the overlaps in red on a picture.
+
+1. Open the Pi 5 and case from the worked example above, then open the **Assistant**.
+2. Ask: *Make the Pi case 30 % see-through and show me where it hits the board.*
+3. The Assistant makes the case 30 % opaque. You can see it change in the 3D view.
+4. It checks the clearance, including the hidden space a plug needs, and replies with the parts
+   and the size of each overlap, for example "Pi case × Raspberry Pi › ethernet, 101 mm³".
+5. It then takes a picture with the overlap drawn in red, on top of everything else, and shows it
+   in its reply.
+6. Press **Undo AI turn** to make the case solid again.
+
+Nothing the Assistant changes is hidden from you: each change is a row in **History** marked as
+the Assistant's, and a connected agent (see [Connect an agent](mcp.md)) does the same through its
+`set_color`, `check_clearance` and `capture_view` tools.
+
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

@@ -225,6 +225,37 @@ test('a browser agent deletes a discarded body with delete_bodies; the Delete ro
   expect(errors).toEqual([])
 })
 
+test('a browser agent makes a body see-through with set_color; the viewport draws it translucent and Undo AI turn makes it solid again (ai-056)', async ({ page }) => {
+  test.setTimeout(90_000)
+  /** @type {string[]} */
+  const errors = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await installFakeWebMcp(page)
+  await page.goto('/')
+  await expect(page.getByTestId('viewport')).toBeVisible()
+  await expect.poll(() => registeredNames(page)).toContain('set_color')
+
+  // The person's own cube, so Undo AI turn takes back only what the agent did to it.
+  const id = 'cube-ai056'
+  await page.evaluate(async (bodyId) => {
+    const documentModule = await /** @type {any} */ (window).__e2eImport('/src/stores/document.js')
+    documentModule.useDocumentStore().append({ id: bodyId, op: 'primitive.cuboid', name: 'Cube 1', params: { size: [40, 40, 40], center: [0, 0, 20] } })
+  }, id)
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
+  const drawn = () => page.evaluate((bodyId) => /** @type {any} */ (window).__e2eBodyMaterials(bodyId), id)
+  await expect.poll(async () => (await drawn())[0]?.opacity).toBe(1)
+
+  expect((await agentCall(page, 'set_color', { id, opacity: 0.05 })).ok).toBe(false)
+  const result = await agentCall(page, 'set_color', { id, opacity: 0.3, rationale: 'see through to check the fit' })
+  expect(result.ok, JSON.stringify(result)).toBe(true)
+  await expect.poll(async () => (await drawn())[0]).toMatchObject({ opacity: 0.3, transparent: true })
+
+  await clickAssistant(page)
+  await page.getByTestId('ai-undo-turn').click()
+  await expect.poll(async () => (await drawn())[0]).toMatchObject({ opacity: 1, transparent: false })
+  expect(errors).toEqual([])
+})
+
 test('without WebMCP nothing is registered, nothing throws, and there is no Browser agents chip', async ({ page }, testInfo) => {
   /** @type {string[]} */
   const errors = []

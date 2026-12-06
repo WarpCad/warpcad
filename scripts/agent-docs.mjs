@@ -65,6 +65,7 @@ export const EXAMPLES = Object.freeze({
   rename_variable: { from: 'wall', to: 'wallThickness' },
   repeat: { source: 'bolt-abcdef-4', seedBody: 'bplus-abcdef-2', seedPart: 'hole1', targets: ['hole2', 'hole3', 'hole4'] },
   select: { ids: ['bool-abcdef-4'] },
+  set_color: { id: 'cuboid-abcdef-2', opacity: 0.3, rationale: 'see through the case to check the fit' },
   set_description: { description: 'A box with a lid for the **bench supply**.' },
   set_formula: { name: 'overhang', formula: 'group1.part1.width - group1.part2.width / 3' },
   set_project_name: { name: 'Bench supply box' },

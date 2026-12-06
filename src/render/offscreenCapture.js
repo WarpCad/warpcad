@@ -95,6 +95,9 @@ const SUPERSAMPLE = 2
 /** `TODO/ai-008`: how opaque the model is drawn over a reference image — enough to read the drawing through it. */
 export const OVERLAY_MODEL_OPACITY = 0.55
 
+/** `TODO/ai-056`: how solid overlaps are drawn; their colour is the theme's `overlap`. */
+export const OVERLAP_OPACITY = 0.9
+
 /** Room left around an overlay's framed box. */
 const OVERLAY_MARGIN = 1.04
 
@@ -288,7 +291,28 @@ export function createOffscreenCapture({ renderer, graph, makeCanvas }) {
           front.clippingPlanes = [plane]
           front.side = FrontSide
         }
+        if (body.colorAlpha !== undefined && !overlay) {
+          // `TODO/ai-056`: the opacity `set_color` gave the whole body, as the viewport draws it.
+          front.transparent = true
+          front.opacity = body.colorAlpha
+          front.depthWrite = false
+        }
         const object = createBodyObject(body.geometry, /** @type {any} */ (front), body.id)
+        if (body.partPaints) {
+          object.traverse((child) => {
+            const paint = child instanceof Mesh ? body.partPaints?.[child.userData.partName] : undefined
+            if (!paint) return
+            const own = material(paint.color)
+            own.transparent = true
+            own.opacity = paint.colorAlpha
+            own.depthWrite = false
+            if (plane) {
+              own.clippingPlanes = [plane]
+              own.side = FrontSide
+            }
+            ;/** @type {Mesh} */ (child).material = own
+          })
+        }
         built.push(object)
         group.add(object)
         if (plane) {
@@ -297,6 +321,21 @@ export function createOffscreenCapture({ renderer, graph, makeCanvas }) {
           materials.push(back)
           object.updateMatrixWorld(true)
           group.add(twinWith(object, back))
+        }
+      }
+
+      // `TODO/ai-056`: where the named bodies overlap, in one danger colour, drawn last and without
+      // a depth test so it shows through a see-through case (and through solid walls).
+      if (request.overlapSolids && request.overlapSolids.length > 0) {
+        const danger = new MeshBasicMaterial({ color: colors.overlap, transparent: true, opacity: OVERLAP_OPACITY, depthTest: false, depthWrite: false })
+        materials.push(danger)
+        for (const solid of request.overlapSolids) {
+          const object = createBodyObject(solid, /** @type {any} */ (danger), 'overlap')
+          object.traverse((child) => {
+            child.renderOrder = 10
+          })
+          built.push(object)
+          group.add(object)
         }
       }
 

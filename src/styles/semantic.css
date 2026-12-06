@@ -94,6 +94,8 @@
   --scene-light-fill: var(--steel-300);
   /* The cut faces of the assistant's section capture: the inside of a wall. */
   --scene-section: var(--brick-400);
+  /* Where bodies overlap, in the assistant's capture: the danger colour. */
+  --scene-overlap: var(--brick-400);
   /* A body's colour in an exported .glb. Deliberately not themed: a file is the same whoever
      exports it, whatever their theme. */
   --export-body: var(--pewter-300);

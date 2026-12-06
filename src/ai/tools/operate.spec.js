@@ -56,6 +56,10 @@ describe('operableOps — operations are their own list', () => {
     for (const op of Object.keys(NOT_OFFERED)) expect(registry[op], op).toBeDefined()
   })
 
+  it('points the recolour op at its own tool, set_color (TODO/ai-056)', () => {
+    expect(NOT_OFFERED['style.recolor']).toMatch(/set_color/)
+  })
+
   it('offers only the mapped ops a fake registry has', () => {
     expect(operableOps(fakeRegistry)).toEqual(['boolean.subtract', 'transform.translate'])
   })

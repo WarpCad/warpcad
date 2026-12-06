@@ -108,3 +108,50 @@ describe('capture_view', () => {
     expect(result.error).toMatch(/viewport/)
   })
 })
+
+describe('capture_view — opacity and overlaps (TODO/ai-056)', () => {
+  /** @param {import('../../core/document.js').WarpDocument} document @param {string} id @param {number} x */
+  const cube = (document, id, x) => document.append({ id, op: 'primitive.cuboid', name: id, params: { size: [10, 10, 10], center: [x, 0, 5] } }, { origin: 'local' })
+
+  it('hands the renderer each body’s opacity, whole-body and per part', () => {
+    const document = createDocument()
+    cube(document, 'a-1', 0)
+    cube(document, 'b-1', 40)
+    expect(/** @type {any} */ (tools.run(makeContext({ document }), 'set_color', { id: 'a-1', color: '#336699', opacity: 0.3 })).error).toBeUndefined()
+    const capture = fakeCapture()
+    tools.run({ ...makeContext({ document }), capture }, 'capture_view', { view: 'iso' })
+    const [a, b] = capture.requests[0].bodies
+    expect(a).toMatchObject({ id: 'a-1', color: '#336699', colorAlpha: 0.3 })
+    expect(b.colorAlpha).toBeUndefined()
+  })
+
+  it('draws the overlap of the named bodies, and reports how many regions', () => {
+    const document = createDocument()
+    cube(document, 'a-1', 0)
+    cube(document, 'b-1', 6)
+    cube(document, 'c-1', 80)
+    const capture = fakeCapture()
+    const result = /** @type {any} */ (tools.run({ ...makeContext({ document }), capture }, 'capture_view', { view: 'iso', overlaps: ['a-1', 'b-1'] }))
+    expect(result.error).toBeUndefined()
+    expect(capture.requests[0].overlapSolids).toHaveLength(1)
+    expect(result.overlapsDrawn).toBe(1)
+    const none = /** @type {any} */ (tools.run({ ...makeContext({ document }), capture }, 'capture_view', { view: 'iso', overlaps: ['a-1', 'c-1'] }))
+    expect(none.overlapsDrawn).toBe(0)
+    expect(none.overlapsNote).toMatch(/no red/)
+    expect(capture.requests[1].overlapSolids).toBeUndefined()
+  })
+
+  it('refuses fewer than two ids and an unknown id, rendering nothing', () => {
+    const document = createDocument()
+    cube(document, 'a-1', 0)
+    const capture = fakeCapture()
+    const ctx = { ...makeContext({ document }), capture }
+    expect(/** @type {any} */ (tools.run(ctx, 'capture_view', { view: 'iso', overlaps: ['a-1'] })).error).toMatch(/two or more/)
+    expect(/** @type {any} */ (tools.run(ctx, 'capture_view', { view: 'iso', overlaps: ['a-1', 'zzz'] })).error).toMatch(/zzz/)
+    expect(capture.requests).toEqual([])
+  })
+
+  it('is not offered on the MCP file path, which has no renderer', () => {
+    expect(tools.toolsFor('mcp').map((tool) => tool.name)).not.toContain('capture_view')
+  })
+})

@@ -100,7 +100,7 @@ function buildRecipe(live, request) {
     ...(live ? ['   If the request says "this" or "that one", call get_selection first.'] : []),
     '2. If a size that decides the result is missing and has no default, ask the user once, with zero writes.',
     '3. Build with create, operate or apply_records. Pass the request above, as written, as `request` on every write.',
-    '4. Before you say it is done, check it: measure, check_printability, and check_clearance for bodies that touch.',
+    '4. Before you say it is done, check it: measure, check_printability, and check_clearance for bodies that touch (includeHidden: true for the space a plug needs).',
     '5. Reply with the sizes you read back from the result, not the sizes you intended.',
     '6. Leave it ready to publish, as the guide’s “When you are done” says: set_project_name, set_description, stage_gist_files, then get_publish_readiness, and fix what it lists.',
     `7. ${RECORD_RESPONSE_SENTENCE}`,

@@ -121,6 +121,7 @@ describe('createToolRegistry', () => {
       'rename_variable',
       'repeat',
       // io-023: the project's description for people, on both transports.
+      'set_color',
       'set_description',
       'set_formula',
       'set_params',

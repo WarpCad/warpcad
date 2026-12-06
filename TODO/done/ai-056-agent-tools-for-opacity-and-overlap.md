@@ -6,8 +6,19 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, owner request 2026-12-05
 depends: [core-113]
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-06).** As proposed, with three differences. (1) `style.recolor` stays in
+> `NOT_OFFERED`: the coverage spec requires every operand-taking registry op to be offered through
+> `operate` or declined, so the entry now says it has its own tool, `set_color`. (2) The overlap colour
+> is a new theme token, `--scene-overlap` (`theme.js`, `semantic.css`), because the style guard
+> forbids a hardcoded colour in `src/render/`. (3) The fit-check guidance lives in the guide text
+> (`prompt.js`) and the `build` recipe, not the MCP server instructions, which were already 1 character
+> under their 2,048 cap; the instructions keep the existing pointer to the guide. `capture_view`'s
+> schema changed, so `drawing-board.json` was re-stamped (`npm run ai:stamp`; its calls are unchanged).
+> `capture_view` is browser-only, so on the MCP file path it is not offered at all and `overlaps` needs no
+> separate refusal. The overlaps use `overlapsOf` on the turn's fork, synchronously, like `check_clearance`.
 
 ## Goal
 

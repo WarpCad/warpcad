@@ -564,7 +564,7 @@ export const NOT_OFFERED = Object.freeze({
   'profile.extrudeShaft':
     'A gear’s extrusion with its shaft and hub features (TODO/core-048), a 2D-profile step inside the gear recipes exactly like profile.extrudeLinear. A body on screen is never a 2D profile, so there is nothing for the model to extrude.',
   'style.recolor':
-    'Colour is not geometry, and the UI writes it through document.setColorOverride rather than a plain append. A recolour tool is a later addition, not part of v1.',
+    'Colour is not geometry, and the UI writes it through document.setColorOverride rather than a plain append. It has its own tool, set_color (TODO/ai-056), not an operate op.',
   'group.removePart':
     'Removing a part from a placed group is destructive and is the human’s call from the Inspector; not offered to the model in v1.',
   'import.mesh':

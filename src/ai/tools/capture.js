@@ -24,7 +24,9 @@
  * @module ai/tools/capture
  */
 
-import { boundsOf } from '../../core/kernel/group.js'
+import { paintColorOf } from '../../core/colorOverride.js'
+import { boundsOf, isGroup } from '../../core/kernel/group.js'
+import { overlapsOf } from '../../core/overlap.js'
 import { captureSize } from '../image.js'
 import { OVERLAY_MODES, resolveOverlay } from './overlay.js'
 import { bodySummary, findBody, round, round3 } from './read.js'
@@ -45,6 +47,9 @@ const NEARLY_EMPTY = 0.002
  * @property {import('../../core/document.js').Body['geometry']} geometry Kernel geometry, as
  *   the document reports it; the renderer builds its own meshes from it.
  * @property {string | null} color `#rrggbb` whole-body colour, or `null` for the default.
+ * @property {number} [colorAlpha] `TODO/ai-056`: whole-body opacity in `[0.1, 1)`; omitted when solid.
+ * @property {Record<string, { color: number, colorAlpha: number }>} [partPaints] `TODO/ai-056`:
+ *   parts of a group that are see-through, by part name, with the colour they show.
  */
 
 /**
@@ -54,6 +59,9 @@ const NEARLY_EMPTY = 0.002
  * @property {string[]} highlightIds Drawn in the selection colour.
  * @property {{ axis: 'x' | 'y' | 'z', offsetMm: number } | null} section Cut away everything
  *   on the + side of the plane `axis = offsetMm`.
+ * @property {import('../../core/kernel/transport.js').PackedGeometry[] | any[]} [overlapSolids]
+ *   `TODO/ai-056`: the regions where the named bodies overlap (kernel geometry), drawn in the
+ *   danger colour over everything, so they show through a see-through case.
  * @property {[Vec3, Vec3] | null} boundsMm The box to frame; `null` for an empty scene.
  * @property {number} widthPx
  * @property {number} heightPx
@@ -97,6 +105,29 @@ function unionBox(boxes) {
   return [min, max]
 }
 
+/**
+ * How a body is painted in the picture: its whole-body opacity, and the see-through parts of a
+ * group (`paintColorOf`, so a part's own colour, the whole body's and a recipe's resolve as on
+ * screen). Colour alone is left to `bodySummary`, as before.
+ *
+ * @param {import('../../core/document.js').Body} body
+ * @returns {{ colorAlpha?: number, partPaints?: Record<string, { color: number, colorAlpha: number }> }}
+ */
+function opacityOf(body) {
+  const geometry = body.geometry
+  if (!isGroup(geometry)) {
+    const alpha = paintColorOf(body.colorOverrides, undefined, undefined)?.colorAlpha
+    return alpha !== undefined && alpha < 1 ? { colorAlpha: alpha } : {}
+  }
+  /** @type {Record<string, { color: number, colorAlpha: number }>} */
+  const partPaints = {}
+  for (const name of geometry.names) {
+    const paint = paintColorOf(body.colorOverrides, geometry.colors, name)
+    if (paint?.colorAlpha !== undefined && paint.colorAlpha < 1) partPaints[name] = { color: paint.color, colorAlpha: paint.colorAlpha }
+  }
+  return Object.keys(partPaints).length > 0 ? { partPaints } : {}
+}
+
 const ID_LIST = { type: /** @type {'array'} */ ('array'), items: { type: /** @type {'string'} */ ('string') } }
 
 /** @returns {Tool} */
@@ -106,7 +137,9 @@ export function createCaptureTool() {
     description:
       'Render the scene as you have built it so far, from a named view, and look at the PNG. Does not move the user’s camera. ' +
       'ids limits it to some bodies (framed to fit); highlight draws bodies in the selection colour; section cuts the scene at a plane ' +
-      '(everything on the + side of axis = offsetMm is removed) to see inside a hollow part. width is in pixels (default 768).',
+      '(everything on the + side of axis = offsetMm is removed) to see inside a hollow part. width is in pixels (default 768). ' +
+      'Bodies are drawn at the opacity set_color gave them. overlaps lists two to eight body ids and draws where they overlap in red, on top, ' +
+      'so a fit check shows the hit through a see-through case; check_clearance names the parts and sizes. To check a fit: check_clearance, then capture_view with overlaps.',
     inputSchema: objectSchema(
       {
         view: { type: 'string', enum: CAPTURE_VIEW_NAMES, description: 'Which way to look: iso is the 3/4 Home view.' },
@@ -120,6 +153,7 @@ export function createCaptureTool() {
           ['axis', 'offsetMm'],
           'A section cut.'
         ),
+        overlaps: { ...ID_LIST, description: 'Two to eight body ids: draw the regions where they overlap in red. Name every body the check involved.' },
         width: { type: 'integer', description: 'Image width in pixels, 128 to 1568; height is 3/4 of it.' },
         overlay: {
           type: 'string',
@@ -137,6 +171,17 @@ export function createCaptureTool() {
         const found = findBody(ctx.document, id)
         if (found.reason !== undefined) return { error: found.reason }
       }
+      /** @type {any[]} */
+      let overlapSolids = []
+      if (input.overlaps !== undefined) {
+        if (input.overlaps.length < 2) return { error: 'overlaps needs two or more body ids: overlap is between bodies. Name each body the check involved.' }
+        try {
+          overlapSolids = overlapsOf(ctx.document, input.overlaps).overlaps.filter((overlap) => overlap.a.clearance !== true && overlap.b.clearance !== true).map((overlap) => overlap.geometry)
+        } catch (error) {
+          if (error instanceof Error) return { error: error.message }
+          throw error
+        }
+      }
       const wanted = input.ids && input.ids.length > 0 ? new Set(input.ids) : null
       const bodies = ctx.document.bodies().filter((body) => wanted === null || wanted.has(body.id))
       const resolved = resolveOverlay(ctx, input)
@@ -147,7 +192,8 @@ export function createCaptureTool() {
       /** @type {CaptureRequest} */
       const request = {
         view: input.view,
-        bodies: bodies.map((body) => ({ id: body.id, geometry: body.geometry, color: bodySummary(body).color })),
+        bodies: bodies.map((body) => ({ id: body.id, geometry: body.geometry, color: bodySummary(body).color, ...opacityOf(body) })),
+        ...(overlapSolids.length > 0 ? { overlapSolids } : {}),
         highlightIds: [...new Set(input.highlight ?? [])],
         section,
         boundsMm: unionBox([
@@ -173,6 +219,12 @@ export function createCaptureTool() {
         bodies: bodies.map((body) => body.id),
         ...(request.highlightIds.length > 0 ? { highlighted: request.highlightIds } : {}),
         ...(section ? { section } : {}),
+        ...(input.overlaps !== undefined
+          ? {
+              overlapsDrawn: overlapSolids.length,
+              overlapsNote: overlapSolids.length === 0 ? 'None of the named bodies overlap, so no red is drawn.' : 'Red is where the named bodies overlap; check_clearance names the parts and sizes.',
+            }
+          : {}),
         ...(framed ? { framedMm: [round3(framed[0]), round3(framed[1])] } : {}),
         contentFraction: Math.round(image.contentFraction * 1000) / 1000,
         ...(overlay
