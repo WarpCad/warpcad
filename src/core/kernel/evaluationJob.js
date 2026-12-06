@@ -30,6 +30,7 @@
 import { cachedCombinedOf, createGroup, isGroup } from './group.js'
 import { evaluate, evaluateOp, policyFor, PREBUILT_BOOLEAN_OPS } from './index.js'
 import { measureGeometry } from './measure.js'
+import { overlapsAmong, packOverlapReport } from './overlap.js'
 import { previewSplitFace } from './split.js'
 import { packGeometry, transferablesOf, unpackGeometry } from './transport.js'
 
@@ -131,8 +132,27 @@ import { packGeometry, transferablesOf, unpackGeometry } from './transport.js'
  * @property {string} [error] The kernel's reason when it did not.
  */
 
-/** @typedef {MeasureJob | BuildJob | SplitFaceJob | BooleanJob} EvaluationJob */
-/** @typedef {MeasureResult | BuildResult | SplitFaceResult | BooleanResult} EvaluationResult */
+/**
+ * Where two or more bodies overlap, part by part (`TODO/FIND-core-113`): `./overlap.js`'s
+ * `overlapsAmong` on bodies that crossed the boundary. Its own channel per caller, so a newer
+ * question (a new selection, the next tilt angle) supersedes an older one rather than queueing.
+ *
+ * @typedef {object} OverlapsJob
+ * @property {'overlaps'} kind
+ * @property {{ id: string, name: string, pieces?: string, geometry: PackedGeometry }[]} sides
+ * @property {import('./overlap.js').OverlapOptions} options Plain JSON: `includeHidden`, `poses`.
+ */
+
+/**
+ * @typedef {object} OverlapsResult
+ * @property {'overlaps'} kind
+ * @property {import('./overlap.js').PackedOverlapReport} [report] Each overlap's solid packed, its
+ *   buffers transferred.
+ * @property {string} [error] Why the request was refused or the kernel failed.
+ */
+
+/** @typedef {MeasureJob | BuildJob | SplitFaceJob | BooleanJob | OverlapsJob} EvaluationJob */
+/** @typedef {MeasureResult | BuildResult | SplitFaceResult | BooleanResult | OverlapsResult} EvaluationResult */
 
 /**
  * The geometry the worker keeps between jobs (`TODO/core-086`): what it unpacked for a measure or a
@@ -252,6 +272,14 @@ export function runEvaluationJob(job, cache) {
       return { kind: 'boolean', error: error instanceof Error ? error.message : String(error) }
     }
   }
+  if (job?.kind === 'overlaps') {
+    try {
+      const sides = job.sides.map((side) => ({ ...side, geometry: unpackGeometry(side.geometry) }))
+      return { kind: 'overlaps', report: packOverlapReport(overlapsAmong(sides, job.options)) }
+    } catch (error) {
+      return { kind: 'overlaps', error: error instanceof Error ? error.message : String(error) }
+    }
+  }
   throw new Error(`evaluation job: unknown kind "${/** @type {any} */ (job)?.kind}"`)
 }
 
@@ -267,6 +295,7 @@ export function runEvaluationJob(job, cache) {
 export function resultTransferables(result) {
   if (result?.kind === 'boolean' || result?.kind === 'build') return transferablesOf(result.geometry)
   if (result?.kind === 'measure') return transferablesOf(result.measurements.map((entry) => entry.combined))
+  if (result?.kind === 'overlaps') return transferablesOf(result.report?.overlaps.map((overlap) => overlap.geometry))
   return []
 }
 

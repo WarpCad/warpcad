@@ -6562,3 +6562,17 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** setup is npm install then npm start -> scripts/start.mjs and package.json "start" script, this session; installs mcp/ deps when missing or older than the lockfile -> scripts/start.mjs mcpInstallNeeded and scripts/start.spec.js, unit run stored this session; serves on 127.0.0.1:5183, the port npm run dev uses -> scripts/start.spec.js and vite.config.js dev port comment, this session; three steps on the card -> src/components/ai/ConnectAgentCard.vue and e2e/ai-connect-agent-card.e2e.js 2 of 2 on chromium-laptop, this session; does not open on load and the screenshot and real-agent drive are open -> TODO/OWNER.md Q193 and M33, and the spec's What shipped note
 **To Add:** docs/screenshots/ai-connect-found.png (the card at phone, tablet and laptop)
+
+
+## 2026-12-06T18:25:34Z — Overlaps by part and closest gap between bodies (TODO/core-113)
+
+**Post:** WarpCad's clearance check used to report one volume for two whole bodies. Now it names the parts that collide, with each overlap's volume and box, and gives the closest gap for pairs that don't overlap. It compares up to eight bodies at once, and it can include a part's hidden clearance zone, the space a plug or fan needs.
+
+Two details took care. Contacts thinner than 0.01 mm, or with a volume under 1e-6 mm³, now count as touching, so a 0.005 mm overlap reports as touching where it used to report as an overlap. A rigid pose can also be tried without touching the document, so a tilt can be checked in the same call. A scale or shear in that pose is refused.
+
+The same engine runs in a kernel worker as a cancellable job, so a newer question replaces an older one rather than queueing behind it. The overlap view in the app is not built yet. For now the check is available to the AI agent. Built with Claude Code.
+**Links:** none
+**Hashtags:** none
+**Disclosure:** Built with Claude Code.
+**Evidence:** names each overlap's parts, volume and box, closest gap for non-overlapping pairs, up to eight bodies -> src/ai/tools/clearance.js diff and MAX_OVERLAP_BODIES = 8 in src/core/kernel/overlap.js; clearance zone checked with includeHidden -> overlap.spec.js 'clearance-ethernet' test; 0.01 mm and 1e-6 mm3 noise floors -> FLUSH_TOLERANCE_MM and OVERLAP_EPSILON_MM3 in src/core/kernel/measure.js diff; 0.005 mm overlap now touching -> brief for this commit, behaviour change; rigid pose without touching the document, scale or shear refused -> src/core/kernel/overlap.js module comment and overlap.spec.js 'refuses a pose that scales, shears or mirrors' test; cancellable worker job, newer request replaces older -> src/core/overlap.js createOverlapChannel doc and src/core/kernel/evaluationJob.js overlaps job; no app view yet -> brief for this commit (ui-176 not done)
+**To Add:** none; LinkedIn article not suggested

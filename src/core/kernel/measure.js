@@ -59,7 +59,8 @@ import modeling from '@jscad/modeling'
 import { boundsOf, toGeom3, volumeOf } from './group.js'
 import { TriangleTree, triangleSoup } from './meshQuery.js'
 
-const { booleans, measurements } = modeling
+const { booleans, geometries, measurements } = modeling
+const { geom3 } = geometries
 
 /** @typedef {import('@jscad/modeling').geometries.geom3.Geom3} Geom3 */
 /** @typedef {import('./group.js').Group} Group */
@@ -410,6 +411,63 @@ export function minimumDistance(a, b) {
 }
 
 /** @typedef {import('./meshQuery.js').TriangleSoup} TriangleSoup */
+
+/**
+ * Below this, mm³, two bodies are touching rather than overlapping: kernel noise on a shared face.
+ * The one value `check_clearance` and `overlapsOf` both read (`TODO/FIND-core-113`).
+ */
+export const OVERLAP_EPSILON_MM3 = 1e-6
+
+/**
+ * Faces that miss flush by less than this, mm, count as flush (`TODO/FIND-core-111`, owner decision
+ * 2026-12-05): a skin or a gap that thin is never intended. Stated once, here, so the boolean rule
+ * `core-111` adds and the overlap check (`TODO/FIND-core-113`) cannot disagree about it.
+ */
+export const FLUSH_TOLERANCE_MM = 0.01
+
+/**
+ * @typedef {object} Intersection
+ * @property {Geom3} solid The shared region itself, for drawing.
+ * @property {number} volumeMm3
+ * @property {number} areaMm2 Its surface area, for {@link Intersection.thicknessMm}.
+ * @property {BoundsMm} boundsMm World-axis box.
+ * @property {number} thicknessMm How thick the region is, read two ways and the smaller kept: its
+ *   box's shortest side (exact for an axis-aligned slab), and `2V / A` (a slab of area S and
+ *   thickness t has V = S·t and A ≈ 2S, so this reads t whatever way the slab is turned).
+ */
+
+/**
+ * The region two solids share, as geometry, with its measurements (`TODO/FIND-core-113`): what
+ * {@link overlapVolume} computes, kept rather than reduced to a number, so the viewport can draw it.
+ * `null` when their boxes do not even touch or the intersection is empty: no boolean is run then.
+ *
+ * @param {Geom3} a
+ * @param {Geom3} b
+ * @param {readonly Geom3[]} [minus] Solids taken out of the result (a group's holes:
+ *   `(P − H) ∩ Q = (P ∩ Q) − H`, so a hole is cut from the small result, not from the part).
+ * @returns {Intersection | null}
+ */
+export function intersectionOf(a, b, minus = []) {
+  const [aMin, aMax] = measurements.measureBoundingBox(a)
+  const [bMin, bMax] = measurements.measureBoundingBox(b)
+  for (let axis = 0; axis < 3; axis += 1) {
+    if (aMin[axis] >= bMax[axis] || bMin[axis] >= aMax[axis]) return null
+  }
+  let solid = booleans.intersect(a, b)
+  if (minus.length > 0 && geom3.toPolygons(solid).length > 0) solid = booleans.subtract(solid, ...minus)
+  if (geom3.toPolygons(solid).length === 0) return null
+  const volumeMm3 = Math.max(0, measurements.measureVolume(solid))
+  const areaMm2 = measurements.measureArea(solid)
+  const [min, max] = measurements.measureBoundingBox(solid)
+  /** @type {BoundsMm} */
+  const boundsMm = [
+    [min[0] + 0, min[1] + 0, min[2] + 0],
+    [max[0] + 0, max[1] + 0, max[2] + 0],
+  ]
+  const shortest = Math.min(max[0] - min[0], max[1] - min[1], max[2] - min[2])
+  const thicknessMm = Math.min(shortest, areaMm2 > 0 ? (2 * volumeMm3) / areaMm2 : 0)
+  return { solid, volumeMm3, areaMm2, boundsMm, thicknessMm }
+}
 
 /**
  * The volume two bodies share, mm³: an exact kernel intersection, skipped when their boxes do

@@ -13,19 +13,25 @@
  * parts are flattened by the same `combine` a boolean's `{ id, pieces }` operand is, so what is
  * measured is what a cut would use.
  *
+ * Whether they overlap, which parts hit, and the gap come from `src/core/overlap.js`'s
+ * `overlapsOf` (`TODO/FIND-core-113`), the function the person's overlap view reads too, so the
+ * agent and the person get the same answer. That includes its noise floors: an overlap under
+ * 1e-6 mm³ or thinner than 0.01 mm is a touch. `overlaps` lists each overlap by part
+ * (`aPart`/`bPart`), and `includeHidden` adds a group's hidden `clearance-*` parts, which answers
+ * "does the case block the plug?". `overlapVolumeMm3` stays the exact volume the two sides share,
+ * measured on their unions as before, so parts that overlap each other are not counted twice.
+ *
  * @module ai/tools/clearance
  */
 
 import { combine, isGroup } from '../../core/kernel/group.js'
-import { minimumDistance, overlapVolume } from '../../core/kernel/measure.js'
+import { overlapVolume } from '../../core/kernel/measure.js'
+import { overlapsOf } from '../../core/overlap.js'
 import { mmText } from './printability.js'
 import { findBody, round, round3 } from './read.js'
 import { objectSchema } from './schema.js'
 
 /** @typedef {import('./index.js').Tool} Tool */
-
-/** Below this, mm³, two bodies are touching rather than overlapping (kernel noise on a shared face). */
-const OVERLAP_EPSILON_MM3 = 1e-6
 
 /**
  * One side of the check: a whole body, or the named parts of one.
@@ -55,13 +61,16 @@ export function createClearanceTool() {
     description:
       'Clearance between two bodies by id: the smallest gap between their surfaces (mm) and the closest points, ' +
       'or, if they interpenetrate, the volume they share (mm³). Use it for parts that must fit together or slide. ' +
-      'aPieces/bPieces narrow a side to named parts of a group, so a and b may be the same body when they name different parts.',
+      'aPieces/bPieces narrow a side to named parts of a group, so a and b may be the same body when they name different parts. ' +
+      'overlaps lists each overlap by the parts involved (aPart, bPart) with its volume and box; includeHidden also checks ' +
+      'hidden parts such as clearance-ethernet, the space a plug needs.',
     inputSchema: objectSchema(
       {
         a: { type: 'string', description: 'A body id from describe_scene.' },
         aPieces: { type: 'string', description: 'Optional: comma-separated part names of a, from describe_body, to measure just those parts.' },
         b: { type: 'string', description: 'Another body id, or the same one with different pieces.' },
         bPieces: { type: 'string', description: 'Optional: comma-separated part names of b.' },
+        includeHidden: { type: 'boolean', description: 'Optional: also check hidden parts of a group, such as clearance-* zones (the space a plug or a fan needs).' },
       },
       ['a', 'b']
     ),
@@ -76,28 +85,81 @@ export function createClearanceTool() {
       if (b.error !== undefined) return { error: b.error }
       const named = { a: a.named, b: b.named }
 
-      const overlap = overlapVolume(a.geometry, b.geometry)
-      if (overlap > OVERLAP_EPSILON_MM3) {
+      const report = overlapsOf(
+        ctx.document,
+        [
+          { id: a.named.id, ...(a.named.pieces === undefined ? {} : { pieces: a.named.pieces }) },
+          { id: b.named.id, ...(b.named.pieces === undefined ? {} : { pieces: b.named.pieces }) },
+        ],
+        { includeHidden: input.includeHidden === true }
+      )
+      const [pair] = report.pairs
+      const overlaps = pair.overlaps.map((overlap) => ({
+        ...(overlap.a.part === undefined ? {} : { aPart: overlap.a.part }),
+        ...(overlap.b.part === undefined ? {} : { bPart: overlap.b.part }),
+        volumeMm3: round(overlap.volumeMm3),
+        boundsMm: [round3(overlap.boundsMm[0]), round3(overlap.boundsMm[1])],
+      }))
+      const zones = zoneText(pair.overlaps.filter((overlap) => overlap.a.clearance === true || overlap.b.clearance === true))
+      if (pair.overlapping) {
+        const overlap = overlapVolume(a.geometry, b.geometry)
+        const material = pair.overlaps.filter((entry) => entry.a.clearance !== true && entry.b.clearance !== true)
         return {
           ...named,
           interpenetrating: true,
           overlapVolumeMm3: round(overlap),
           gapMm: 0,
           closestMm: null,
-          message: `They overlap by ${mmText(overlap)} mm³ — the bodies interpenetrate.`,
+          overlaps,
+          message: `They overlap by ${mmText(overlap)} mm³ — the bodies interpenetrate.${partsText(material)}${zones}`,
         }
       }
-      const gap = minimumDistance(a.geometry, b.geometry)
-      if (gap.distanceMm === null) return { error: 'One of the bodies has no surface to measure from.' }
-      const gapMm = round(gap.distanceMm)
+      if (pair.gapMm === null) return { error: 'One of the bodies has no surface to measure from.' }
+      const gapMm = round(pair.gapMm)
       return {
         ...named,
         interpenetrating: false,
         overlapVolumeMm3: 0,
         gapMm,
-        closestMm: { onA: round3(gap.onAMm), onB: round3(gap.onBMm) },
-        message: gapMm === 0 ? 'They touch: no gap and no overlap.' : `${mmText(gapMm)} mm apart at the closest point.`,
+        closestMm: pair.closestMm === null ? null : { onA: round3(pair.closestMm.onA), onB: round3(pair.closestMm.onB) },
+        overlaps,
+        message: (pair.touching ? 'They touch: no gap and no overlap.' : `${mmText(gapMm)} mm apart at the closest point.`) + zones,
       }
     },
   }
+}
+
+/** @typedef {import('../../core/kernel/overlap.js').Overlap} Overlap */
+
+/** @param {import('../../core/kernel/overlap.js').PartRef} ref @returns {string} */
+function partLabel(ref) {
+  return ref.part ?? ref.name
+}
+
+/**
+ * Which parts hit, when either side is a group: ` Parts that hit: ethernet and Cube 1 (40 mm³).`
+ *
+ * @param {readonly Overlap[]} overlaps
+ * @returns {string}
+ */
+function partsText(overlaps) {
+  if (!overlaps.some((overlap) => overlap.a.part !== undefined || overlap.b.part !== undefined)) return ''
+  const list = overlaps.map((overlap) => `${partLabel(overlap.a)} and ${partLabel(overlap.b)} (${mmText(overlap.volumeMm3)} mm³)`)
+  return ` Parts that hit: ${list.join('; ')}.`
+}
+
+/**
+ * The clearance zones entered: space a plug or a fan needs, not material.
+ *
+ * @param {readonly Overlap[]} overlaps
+ * @returns {string}
+ */
+function zoneText(overlaps) {
+  if (overlaps.length === 0) return ''
+  const list = overlaps.map((overlap) => {
+    const zone = overlap.a.clearance === true ? overlap.a : overlap.b
+    const other = zone === overlap.a ? overlap.b : overlap.a
+    return `${partLabel(other)} enters ${zone.part} (${mmText(overlap.volumeMm3)} mm³)`
+  })
+  return ` Clearance zones (space kept clear, not material): ${list.join('; ')}.`
 }

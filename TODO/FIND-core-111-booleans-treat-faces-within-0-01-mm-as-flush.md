@@ -51,4 +51,11 @@ M
 - **Regression surface**: closed findings filed against booleans, keeping parts (`ai-041`) included.
 - **Docs**: the Subtract page states the 0.01 mm rule with the cube example.
 
+## Shared tolerance (note from `core-113`)
+
+`core-113` (overlap between bodies, part by part) landed first and needed the same rule, so the constant
+already exists: `FLUSH_TOLERANCE_MM = 0.01` in `src/core/kernel/measure.js`, read by `src/core/kernel/overlap.js`.
+Use that constant here rather than stating a second one. If this task's new tolerance module is the better home,
+move it there and re-export it from `measure.js`, so the two rules stay one value.
+
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

@@ -4489,3 +4489,13 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** setup is npm install then npm start -> scripts/start.mjs and package.json "start" script, this session; serves on 127.0.0.1:5183 -> scripts/start.spec.js 'serves on 5183 with --strictPort on the IPv4 loopback', unit run stored this session; the Assistant shows the Connect an agent card with a copy setup command -> src/components/ai/ConnectAgentCard.vue and e2e/ai-connect-agent-card.e2e.js 2 of 2 on chromium-laptop, this session
 **To Add:** none
+
+
+## 2026-12-06T18:25:34Z — Overlaps by part and closest gap between bodies (TODO/core-113)
+
+**Post:** check_clearance now names which parts of two bodies overlap, with volume and box, and the closest gap for pairs that don't. Up to eight bodies. Clearance zones, like a plug's space, can be checked. The agent tool has it; the app view is not built yet. Built with Claude Code. #CAD #WebGL
+**Links:** none
+**Hashtags:** #CAD #WebGL
+**Disclosure:** Built with Claude Code.
+**Evidence:** check_clearance names each overlap's parts, volume and box, and gives the closest gap for non-overlapping pairs -> src/ai/tools/clearance.js diff, this session; up to eight bodies -> MAX_OVERLAP_BODIES = 8 in src/core/kernel/overlap.js; clearance zones checked with includeHidden -> clearance.js tool description and src/core/overlap.spec.js 'clearance-ethernet' test; no app view yet -> brief for this commit (ui-176 not done)
+**To Add:** none

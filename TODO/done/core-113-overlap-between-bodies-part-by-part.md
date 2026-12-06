@@ -6,8 +6,10 @@ priority: high
 model: opus
 milestone: none — Findings table, owner request 2026-12-05
 depends: []
-status: open
+status: done
 ---
+
+> **Shipped 2026-12-06.** The pairing and per-part engine is `src/core/kernel/overlap.js` (not `src/core/overlap.js`, which would have made an import cycle with the worker job); `src/core/overlap.js` holds the document-facing `overlapsOf` and a cancellable channel (`OverlapCancelledError`). The worker job kind is `overlaps` in `evaluationJob.js`. The report is `{ pairs, overlaps }`, and `ids` also accepts `{ id, pieces }` so `check_clearance` can compare two parts of one body. Clearance zones (`clearance-*`) count as space, not material: a hit is listed in `overlaps` but the pair is `overlapping` only when material meets material. Empty, flat and zero-volume parts are skipped (JSCAD treats an open sheet as a half-space). `FLUSH_TOLERANCE_MM` and `OVERLAP_EPSILON_MM3` live in `kernel/measure.js`, and `core-111` was told to share them. A 0.005 mm interpenetration now reports *touching* from `check_clearance`; `overlapVolumeMm3` stays the exact union volume. `mcp/tsconfig.json` now includes `src/shims.d.ts` because `check_clearance` reaches `export.js` through the worker transport. Two stale chromium inspector baselines from `ui-174` were refreshed.
 
 ## Goal
 

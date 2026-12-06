@@ -2,6 +2,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { createDocument } from '../../core/document.js'
+import { boundsOf } from '../../core/kernel/group.js'
+import { overlapsOf } from '../../core/overlap.js'
 import { makeContext } from './__fixtures__/context.js'
 import { createToolRegistry } from './index.js'
 
@@ -103,5 +105,59 @@ describe('check_clearance between parts of one group (TODO/FIND-ai-041 gap 4)', 
     expect(refusal({ a: group, aPieces: 'Cube 2', b: group, bPieces: 'Cube 2' })).toMatch(/two different/)
     expect(refusal({ a: group, aPieces: 'Pin', b: lid })).toMatch(/no part named "Pin".*Cube 1, Cube 2/)
     expect(refusal({ a: lid, aPieces: 'Cube 1', b: group })).toMatch(/has no parts/)
+  })
+})
+
+describe('check_clearance reads overlapsOf (TODO/FIND-core-113)', () => {
+  it('two cubes offset 5 mm: the old fields unchanged, and one overlap matching overlapsOf', () => {
+    const document = createDocument()
+    const a = create(document, { op: 'primitive.cuboid', positionMm: [0, 0, 0], params: { size: [10, 10, 10] } })
+    const b = create(document, { op: 'primitive.cuboid', positionMm: [5, 0, 0], params: { size: [10, 10, 10] } })
+    const result = /** @type {any} */ (tools.run(makeContext({ document }), 'check_clearance', { a, b }))
+    expect(result).toMatchObject({ interpenetrating: true, gapMm: 0, closestMm: null })
+    expect(result.overlapVolumeMm3).toBeCloseTo(500, 6)
+    expect(result.a).toEqual({ id: a, name: expect.any(String) })
+    const expected = overlapsOf(document, [a, b]).overlaps
+    expect(result.overlaps).toHaveLength(expected.length)
+    expect(result.overlaps[0].aPart).toBeUndefined()
+    expect(result.overlaps[0].bPart).toBeUndefined()
+    expect(result.overlaps[0].volumeMm3).toBeCloseTo(expected[0].volumeMm3, 6)
+    for (let corner = 0; corner < 2; corner += 1) {
+      for (let axis = 0; axis < 3; axis += 1) expect(result.overlaps[0].boundsMm[corner][axis]).toBeCloseTo(expected[0].boundsMm[corner][axis], 6)
+    }
+    // Plain data an agent can read: no kernel solid in the tool's answer.
+    expect(result.overlaps[0].geometry).toBeUndefined()
+  })
+
+  it('separated cubes: an empty overlaps list beside the old gap fields', () => {
+    const document = createDocument()
+    const a = create(document, { op: 'primitive.cuboid', positionMm: [0, 0, 0], params: { size: [10, 10, 10] } })
+    const b = create(document, { op: 'primitive.cuboid', positionMm: [13, 0, 0], params: { size: [10, 10, 10] } })
+    const result = /** @type {any} */ (tools.run(makeContext({ document }), 'check_clearance', { a, b }))
+    expect(result).toMatchObject({ interpenetrating: false, overlapVolumeMm3: 0, overlaps: [] })
+    expect(result.gapMm).toBeCloseTo(3, 6)
+  })
+
+  it('a box over the Pi 5 Ethernet jack names the part it hits, and includeHidden adds the plug clearance', () => {
+    const document = createDocument({ resolution: 'legacy' })
+    const pi = create(document, { op: 'raspberrypi.bplus', positionMm: [0, 0, 0], params: { model: 5 } })
+    const body = /** @type {any} */ (document.bodies().find((candidate) => candidate.id === pi))
+    const [min, max] = boundsOf(body.geometry.parts.ethernet)
+    const lo = [max[0] - 8, min[1] + 3, min[2] + 3]
+    const hi = [max[0] + 2, max[1] - 3, max[2] - 3]
+    const box = create(document, {
+      op: 'primitive.cuboid',
+      // create's z is where the underside rests.
+      positionMm: [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]],
+      params: { size: [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]] },
+    })
+    const plain = /** @type {any} */ (tools.run(makeContext({ document }), 'check_clearance', { a: pi, b: box }))
+    expect(plain.error).toBeUndefined()
+    expect(plain.interpenetrating).toBe(true)
+    expect(plain.overlaps.map((/** @type {any} */ overlap) => overlap.aPart)).toEqual(['ethernet'])
+    const hidden = /** @type {any} */ (tools.run(makeContext({ document }), 'check_clearance', { a: pi, b: box, includeHidden: true }))
+    expect(hidden.overlaps.map((/** @type {any} */ overlap) => overlap.aPart)).toEqual(['ethernet', 'clearance-ethernet'])
+    expect(hidden.overlaps[1].volumeMm3).toBeCloseTo(2 * (hi[1] - lo[1]) * (hi[2] - lo[2]), 6)
+    expect(hidden.message).toMatch(/clearance-ethernet/)
   })
 })
