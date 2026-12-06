@@ -59,6 +59,16 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+
+### core-114 — Tilt a body about one of its edges (2026-12-06 20:10)
+
+Driven in Node against the owner's `picam-touch.warpcad` (read in place, never copied into the repo). The sweep finds the hit the owner described; the speed on a real project is the open point.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | Tilting the Pi case about its far bottom edge (x = −47 / −50) hits the Pi's `ethernet` | OK | 0.95°–11.19° and 0.95°–18.74° about the x = −47 edge, in the two directions; 0.91°–17.94° and 0.92°–10.83° about x = −50. `usb1`/`usb2`/`usbc` overlap where the case sits, reported as seated. |
+| 2 | Quick check under 30 ms, exact under 150 ms in Chromium on the reference laptop | Moved | Real project measured 41–152 ms quick and 17–40 s per sweep in Node; fixture 0.06–0.13 ms. → `perf-009`. |
+
 ### ai-058 — One command runs WarpCad for a local agent (2026-12-06 17:12)
 
 The card, `npm start` and the setup row are covered by unit specs and `ai-connect-agent-card.e2e.js` (chromium-laptop for the enable and first-call path). What no spec can check is a clean clone and a real Claude Code session.

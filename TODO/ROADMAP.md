@@ -103,7 +103,7 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 11 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate (the 11th is the new finding `build-042`). Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 18 queued (ready) + 9 held + 1 running | The runner's queue: `render-010`, `ui-170`, `core-107`, `core-108`, `core-109`, `core-110`, `docs-046`, `core-114`, `testing-045`, `io-046`, `io-047`, `build-043`, `core-111`, `ui-173`, `testing-061`, `core-115`, `core-116`, `ui-179`, `ai-058`. Running in the desktop app: `testing-028`. Held until their dependency closes, in this order: `ui-177` (the Tilt test, on `core-114`), `ui-176`, `ui-178`, `ui-175` (on `render-010`), `ai-057`. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
+| [Findings](#findings-open-rows) | 20 queued (ready) + 7 held + 1 running | The runner's queue: `render-010`, `ui-170`, `core-107`, `core-108`, `core-109`, `core-110`, `docs-046`, `ui-177`, `testing-045`, `io-046`, `io-047`, `build-043`, `core-111`, `ui-173`, `testing-061`, `core-115`, `core-116`, `ui-179`, `ai-058`, `ai-057`, `perf-009`. Running in the desktop app: `testing-028`. Held until their dependency closes, in this order: `ui-176`, `ui-178`, `ui-175` (on `render-010`). Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
 | 138 | ▶ Ready | `FIND` | [`render-010`](FIND-render-010-section-plane-in-the-live-viewport.md) Cut the live viewport with a section plane, with filled cut faces | opus |
 | 121 | ▶ Ready | `FIND` | [`ui-170`](FIND-ui-170-read-only-size-fields-read-weakly-as-read-only.md) Read-only Size boxes should look read-only | sonnet |
 | 122 | ▶ Ready | `FIND` | [`core-107`](FIND-core-107-hq-camera-mounting-holes-are-29-25-apart-not-30.md) HQ camera mounting holes are 29.25 mm apart, drawn 30 | sonnet |
@@ -111,7 +111,9 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | 124 | ▶ Ready | `FIND` | [`core-109`](FIND-core-109-pi-2-and-3-hdmi-socket-is-0-9-mm-too-tall.md) Pi 2 and 3 HDMI socket is 0.9 mm too tall | sonnet |
 | 125 | ▶ Ready | `FIND` | [`core-110`](FIND-core-110-iphone-17-pro-plateau-does-not-match-apples-drawing.md) iPhone 17 Pro plateau does not match Apple's drawing | sonnet |
 | 126 | ▶ Ready | `FIND` | [`docs-046`](FIND-docs-046-source-comments-the-standards-check-made-stale.md) Two source comments the standards check made stale | sonnet |
-| 143 | ▶ Ready | `FIND` | [`core-114`](FIND-core-114-tilt-a-body-about-an-edge-and-find-its-hits.md) Tilt a body about one of its edges, check it fast at any angle, and find where it hits | opus |
+| 144 | ▶ Ready | `FIND` | [`ui-177`](FIND-ui-177-tilt-test.md) Tilt test: tap the edge a part rocks on, drag one slider, see what it hits | sonnet |
+| 150 | ▶ Ready | `FIND` | [`ai-057`](FIND-ai-057-agent-checks-a-tilt.md) Let the agent check and picture a tilt with the existing tools | sonnet |
+| 151 | ▶ Ready | `FIND` | [`perf-009`](FIND-perf-009-tilt-checks-are-slow-on-a-real-project.md) Tilt checks take 40–150 ms and a sweep 17–40 s on the owner's Pi case | opus |
 | 81 | ▶ Ready | `FIND` | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub, with the owner's `gh` login (OWNER.md U1) | sonnet |
 | 130 | ▶ Ready | `FIND` | [`io-046`](FIND-io-046-full-snippet-refusal-does-not-name-the-ten-file-limit.md) Name the ten-file limit when a snippet is full | sonnet |
 | 131 | ▶ Ready | `FIND` | [`io-047`](FIND-io-047-open-it-to-edit-marks-the-gist-one-change-behind.md) **Open it to edit** marks the gist or snippet one change behind | sonnet |
@@ -137,11 +139,9 @@ yet, to GitHub or to the App Store. The local rows run (owner, 2026-11-15); the 
 - [`testing-058`](FIND-testing-058-drive-owner-checks-that-need-computer-use.md) Owner checks that need computer use or the Simulator. Runs in the Claude desktop app, with or after `testing-028`; not in the runner's queue
 - [`testing-027`](FIND-testing-027-verify-ios-safari-checks-in-the-simulator.md) iOS Safari checks in the Simulator (34 rows). iOS 27.2 simulators have no Remote Automation switch; `testing-044` installed the iOS 26.0 runtime; `testing-028` (`build-034` #1) opens its Settings › Safari › Advanced and un-holds this row itself if the switch is there
 - [`ui-172`](FIND-ui-172-say-when-a-cut-leaves-a-thin-skin.md) Say when a cut leaves a thin skin (owner request 2026-12-05). Waits on `core-111` (Next up row 133); when it moves, it goes next in the queue
-- [`ui-177`](FIND-ui-177-tilt-test.md) **Tilt test**: tap the edge a part rocks on, drag one slider, see what it hits: the owner's case-onto-the-Pi check (owner request 2026-12-05). Waits on `core-114`; when it moves, it goes next in the queue, as row 144
 - [`ui-176`](FIND-ui-176-show-where-selected-bodies-overlap.md) Show where the selected bodies overlap, in red, and name the parts that hit (owner request 2026-12-05). Waits on `ui-177`; when it has closed, it goes next in the queue
 - [`ui-178`](FIND-ui-178-show-collisions-while-moving-a-body.md) Show collisions in red while a body is moved or turned (owner request 2026-12-05). Waits on `ui-177`; when it has closed, it goes after `ui-176`, as row 146
 - [`ui-175`](FIND-ui-175-section-view-control-in-the-viewport-chrome.md) A Section control in the viewport chrome, with a draggable plane (owner request 2026-12-05). Waits on `render-010` (Next up row 138); when it moves, it goes directly before `ui-170`, as row 139 (owner's overnight order, 2026-12-05)
-- [`ai-057`](FIND-ai-057-agent-checks-a-tilt.md) Let the agent check and picture a tilt with the existing tools (owner request 2026-12-05). Waits on `core-114`; when that has closed, it goes after it
 
 **Findings that wait on an upstream release:**
 
@@ -214,9 +214,10 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | [`render-010`](FIND-render-010-section-plane-in-the-live-viewport.md) Cut the live viewport with a section plane, with filled cut faces | feature | high | opus | ▶ Ready (Next up row 138) |
 | [`ui-175`](FIND-ui-175-section-view-control-in-the-viewport-chrome.md) A Section control in the viewport chrome, with a draggable plane | feature | high | sonnet | ⏳ Waits on `render-010` |
 | [`ui-176`](FIND-ui-176-show-where-selected-bodies-overlap.md) Show where the selected bodies overlap, in red, and name the parts that hit | feature | high | sonnet | ⏳ Waits on `ui-177` |
-| [`ui-177`](FIND-ui-177-tilt-test.md) Tilt test: tap the edge a part rocks on, drag one slider, see what it hits | feature | high | sonnet | ⏳ Waits on `core-114` |
+| [`ui-177`](FIND-ui-177-tilt-test.md) Tilt test: tap the edge a part rocks on, drag one slider, see what it hits | feature | high | sonnet | ▶ Ready (Next up row 144) |
 | [`ui-178`](FIND-ui-178-show-collisions-while-moving-a-body.md) Show collisions in red while a body is moved or turned | feature | medium | sonnet | ⏳ Waits on `ui-177` |
-| [`ai-057`](FIND-ai-057-agent-checks-a-tilt.md) Let the agent check and picture a tilt with the existing tools | feature | medium | sonnet | ⏳ Waits on `core-114` |
+| [`ai-057`](FIND-ai-057-agent-checks-a-tilt.md) Let the agent check and picture a tilt with the existing tools | feature | medium | sonnet | ▶ Ready (Next up row 150) |
+| [`perf-009`](FIND-perf-009-tilt-checks-are-slow-on-a-real-project.md) Tilt checks take 40–150 ms and a sweep 17–40 s on the owner's Pi case | finding | medium | opus | ▶ Ready (Next up row 151) |
 | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub (7 of 9 rows settled; `io-011`, `io-035` #4 left) | finding | medium | sonnet | ▶ Ready (Next up row 81) |
 | [`ui-170`](FIND-ui-170-read-only-size-fields-read-weakly-as-read-only.md) Read-only Size boxes should look read-only | finding | low | sonnet | ▶ Ready (Next up row 121) |
 | [`core-107`](FIND-core-107-hq-camera-mounting-holes-are-29-25-apart-not-30.md) HQ camera mounting holes are 29.25 mm apart, drawn 30 | finding | medium | sonnet | ▶ Ready (Next up row 122) |
@@ -227,7 +228,9 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | [`io-046`](FIND-io-046-full-snippet-refusal-does-not-name-the-ten-file-limit.md) Name the ten-file limit when a snippet is full | finding | low | sonnet | ▶ Ready (Next up row 130) |
 | [`io-047`](FIND-io-047-open-it-to-edit-marks-the-gist-one-change-behind.md) **Open it to edit** marks the gist or snippet one change behind | finding | low | sonnet | ▶ Ready (Next up row 131) |
 | [`build-043`](../../warpcad-native/TODO/M19-build-043-native-csp-allows-gitlab-com.md) The native shell's CSP blocks gitlab.com (local only, never pushed) | finding | medium | sonnet | ▶ Ready (Next up row 132) |
-| [`core-114`](FIND-core-114-tilt-a-body-about-an-edge-and-find-its-hits.md) Tilt a body about an edge, check it fast, find where it hits | finding | high | opus | ▶ Ready (Next up row 143) |
+| [`ui-177`](FIND-ui-177-tilt-test.md) Tilt test: tap the edge a part rocks on, drag one slider, see what it hits | finding | high | sonnet | ▶ Ready (Next up row 144) |
+| [`ai-057`](FIND-ai-057-agent-checks-a-tilt.md) Let the agent check and picture a tilt with the existing tools | finding | medium | sonnet | ▶ Ready (Next up row 150) |
+| [`perf-009`](FIND-perf-009-tilt-checks-are-slow-on-a-real-project.md) Tilt checks take 40–150 ms and a sweep 17–40 s on the owner's Pi case | finding | medium | opus | ▶ Ready (Next up row 151) |
 | [`core-111`](FIND-core-111-booleans-treat-faces-within-0-01-mm-as-flush.md) Booleans treat faces within 0.01 mm as flush | finding | medium | opus | ▶ Ready (Next up row 133) |
 | [`ui-173`](FIND-ui-173-release-version-label-leaves-history-no-padding-at-820-and-1100.md) History loses its padding at 820 and 1100 px with a release version label | finding | low | sonnet | ▶ Ready (Next up row 134) |
 | [`testing-061`](FIND-testing-061-share-link-specs-count-timer-turns-instead-of-waiting.md) Share-link specs should wait for state, not count timer turns | finding | low | sonnet | ▶ Ready (Next up row 135) |
@@ -407,12 +410,14 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 | `core-109` | Make the Pi 2 and 3 HDMI socket 6.5 mm tall | Finding | — | none |
 | `core-110` | Use Apple's drawn camera heights for the iPhone 17 Pro stand-in | Finding | — | none |
 | `docs-046` | Correct two source comments about the thread tables and Touchscreen 2 | Finding | — | none |
-| `core-114` | Tilt a body about one of its edges, check it fast at any angle, and find where it hits | Finding | `core-113` (done) | none |
 | `testing-045` | Gist and hosted-save checks against real GitHub (9 VERIFY.md rows), with the owner's `gh` login: secret gists and a private `warpcad-scratch` repo, all deleted after. Un-held 2026-11-17 by OWNER.md U1 | Finding | — | none |
 | `io-046` | Name the ten-file limit when a full snippet refuses a save | Finding | `io-045` | none |
 | `io-047` | Keep the save chip on *Saved* after **Open it to edit** brings in nothing | Finding | `io-045` | 30 |
 | `build-043` | Add `https://gitlab.com` to the native shell's `connect-src`; works in `../warpcad-native`, never pushed | Finding | `io-045` | none |
 | `core-111` | Treat faces within 0.01 mm as flush in a boolean | Finding | — | none |
+| `ui-177` | Tilt test: tap the edge a part rocks on, drag one slider, see what it hits | Finding | `core-114` (done), `core-113` (done) | none |
+| `ai-057` | Let the agent check and picture a tilt with the existing tools | Finding | `core-114` (done), `ai-056` (done) | none |
+| `perf-009` | Make tilt checks and sweeps fast on a real project | Finding | `core-114` (done) | none |
 | `ui-173` | Keep History's padding at 820 and 1100 px with a release build's version label | Finding | — | 12 |
 | `testing-061` | Make the share-link unit specs wait for state instead of counting timer turns | Finding | — | none |
 | `core-115` | Evaluate a condition on a choice when another field of that body is measured | Finding | — | 15, 33 |
@@ -511,7 +516,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 
 | Milestone | Open rows | What is left |
 |---|---|---|
-| [Findings](#findings-open-rows) | 18 queued + 9 held | 18 ready for `/run-todos` (`render-010`, `ui-170`, `core-107`, `core-108`, `core-109`, `core-110`, `docs-046`, `core-114`, `testing-045`, `io-046`, `io-047`, `build-043`, `core-111`, `ui-173`, `testing-061`, `core-115`, `core-116`, `ui-179`); the Tilt test chain `ui-177` → `ui-176`, `ui-178`, `ai-057`, waiting on `core-114` and `ui-177`; `ui-175` on `render-010`; `testing-059`, `testing-027` and `testing-058` held, `ui-172` waiting on `core-111`; `testing-028` running in the desktop app. |
+| [Findings](#findings-open-rows) | 20 queued + 7 held | 20 ready for `/run-todos` (`render-010`, `ui-170`, `core-107`, `core-108`, `core-109`, `core-110`, `docs-046`, `ui-177`, `testing-045`, `io-046`, `io-047`, `build-043`, `core-111`, `ui-173`, `testing-061`, `core-115`, `core-116`, `ui-179`, `ai-057`, `perf-009`); the Tilt test chain `ui-176` and `ui-178` waiting on `ui-177`; `ui-175` on `render-010`; `testing-059`, `testing-027` and `testing-058` held, `ui-172` waiting on `core-111`; `testing-028` running in the desktop app. |
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 11 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |

@@ -6,8 +6,14 @@ priority: high
 model: opus
 milestone: none — Findings table, owner request 2026-12-05
 depends: [core-113]
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-06).** `src/core/tilt.js` (`prepareTilt`, `checkTiltAngle`, `sweepTilt`, `releaseTilt`, `tiltEdgeOf`, `tiltPose`), the geometry in `src/core/kernel/tilt.js`, and four worker jobs in `evaluationJob.js` (`tiltPrepare`, `tiltCheck`, `tiltSample`, `tiltRelease`). 23 unit specs in `src/core/tilt.spec.js` on a Pi 5 fixture; at 0° `core-113` reports no overlap, and the hand-worked `ethernet` interval (3.5539°–13.1782°) matches the sweep to 0.003°. Hidden *bodies* are skipped; `includeHidden` adds hidden *parts*.
+>
+> **Perf, measured informally in Node (no worker), not the Chromium benchmark.** On the test fixture: quick check 0.06–0.13 ms, exact 0.16–0.49 ms, sweep 4–18 ms. On the owner's real `picam-touch.warpcad` (Pi case against the Pi, 24 long edges): quick check 41–152 ms, a sweep 17–40 s (270–390 samples, more with hidden parts). The fixture is far inside the targets; the real project is not. Filed as `perf-009`.
+>
+> **The owner's project.** Tilting the Pi case about its far bottom edges (x = −47 and −50, away from the jacks) hits the Pi 5 `ethernet` from about 0.95° to 11–19° (edge `[-47,28.5,-2.3]→[-47,-26.5,-2.3]`: 0.95°–11.19° one way, 0.95°–18.74° the other; `[-50,-29.5,-2.3]→[-50,31.5,-2.3]`: 0.91°–17.94° / 0.92°–10.83°). The file also overlaps `usb1`, `usb2` and `usbc` where it sits (reported as `seated`). This is the hit the owner described.
 
 ## Goal
 

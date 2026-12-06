@@ -32,6 +32,7 @@ import { evaluate, evaluateOp, policyFor, PREBUILT_BOOLEAN_OPS } from './index.j
 import { measureGeometry } from './measure.js'
 import { overlapsAmong, packOverlapReport } from './overlap.js'
 import { previewSplitFace } from './split.js'
+import { exactTiltCheck, prepareTiltIn, quickTiltHits, releaseTiltPreparation, sampleTiltHits } from './tilt.js'
 import { packGeometry, transferablesOf, unpackGeometry } from './transport.js'
 
 /** @typedef {import('./transport.js').PackedGeometry} PackedGeometry */
@@ -151,8 +152,81 @@ import { packGeometry, transferablesOf, unpackGeometry } from './transport.js'
  * @property {string} [error] Why the request was refused or the kernel failed.
  */
 
-/** @typedef {MeasureJob | BuildJob | SplitFaceJob | BooleanJob | OverlapsJob} EvaluationJob */
-/** @typedef {MeasureResult | BuildResult | SplitFaceResult | BooleanResult | OverlapsResult} EvaluationResult */
+/**
+ * Prepare a tilt (`TODO/FIND-core-114`): `./tilt.js`'s `prepareTiltIn` on bodies that crossed the
+ * boundary. The worker keeps the preparation under `id`, which later `tiltCheck` and `tiltSample`
+ * jobs name instead of sending the bodies again.
+ *
+ * @typedef {object} TiltPrepareJob
+ * @property {'tiltPrepare'} kind
+ * @property {string} id Minted by the page.
+ * @property {{ id: string, name: string, geometry: PackedGeometry }} moving
+ * @property {{ id: string, name: string, geometry: PackedGeometry }[]} fixed
+ * @property {import('./tilt.js').TiltEdge} edge Plain arrays.
+ * @property {[number, number]} rangeDeg
+ * @property {boolean} includeHidden
+ */
+
+/**
+ * @typedef {object} TiltPrepareResult
+ * @property {'tiltPrepare'} kind
+ * @property {import('./tilt.js').TiltSummary} [summary]
+ * @property {string} [error]
+ * @property {string} [code] The `UserFacingError` code, when the refusal had one.
+ */
+
+/**
+ * One angle of a prepared tilt: `quick` (which parts are hit) or `exact` (`core-113`'s report).
+ *
+ * @typedef {object} TiltCheckJob
+ * @property {'tiltCheck'} kind
+ * @property {string} id
+ * @property {number} angleDeg
+ * @property {'quick' | 'exact'} mode
+ */
+
+/**
+ * @typedef {object} TiltCheckResult
+ * @property {'tiltCheck'} kind
+ * @property {number[]} [hits] Indices into the preparation's parts.
+ * @property {import('./overlap.js').PackedOverlapReport} [report] `exact` only; buffers transferred.
+ * @property {string} [error]
+ * @property {string} [code]
+ */
+
+/**
+ * Quick checks at a batch of angles, for a sweep.
+ *
+ * @typedef {object} TiltSampleJob
+ * @property {'tiltSample'} kind
+ * @property {string} id
+ * @property {number[]} anglesDeg
+ */
+
+/**
+ * @typedef {object} TiltSampleResult
+ * @property {'tiltSample'} kind
+ * @property {number[][]} [hits] Per angle, indices into the preparation's parts.
+ * @property {string} [error]
+ * @property {string} [code]
+ */
+
+/**
+ * @typedef {object} TiltReleaseJob
+ * @property {'tiltRelease'} kind
+ * @property {string} id
+ */
+
+/**
+ * @typedef {object} TiltReleaseResult
+ * @property {'tiltRelease'} kind
+ */
+
+/** @typedef {TiltPrepareJob | TiltCheckJob | TiltSampleJob | TiltReleaseJob} TiltJob */
+/** @typedef {TiltPrepareResult | TiltCheckResult | TiltSampleResult | TiltReleaseResult} TiltResult */
+
+/** @typedef {MeasureJob | BuildJob | SplitFaceJob | BooleanJob | OverlapsJob | TiltJob} EvaluationJob */
+/** @typedef {MeasureResult | BuildResult | SplitFaceResult | BooleanResult | OverlapsResult | TiltResult} EvaluationResult */
 
 /**
  * The geometry the worker keeps between jobs (`TODO/core-086`): what it unpacked for a measure or a
@@ -280,7 +354,54 @@ export function runEvaluationJob(job, cache) {
       return { kind: 'overlaps', error: error instanceof Error ? error.message : String(error) }
     }
   }
+  if (job?.kind === 'tiltPrepare' || job?.kind === 'tiltCheck' || job?.kind === 'tiltSample' || job?.kind === 'tiltRelease') return runTiltJob(job)
   throw new Error(`evaluation job: unknown kind "${/** @type {any} */ (job)?.kind}"`)
+}
+
+/**
+ * A tilt job (`TODO/FIND-core-114`). A refusal comes back as `error` with the `UserFacingError`
+ * code, so the page can refuse in the same words.
+ *
+ * @param {TiltJob} job
+ * @returns {TiltResult}
+ */
+function runTiltJob(job) {
+  /** @param {unknown} error */
+  const refusal = (error) => ({
+    error: error instanceof Error ? error.message : String(error),
+    ...(typeof (/** @type {any} */ (error)?.code) === 'string' ? { code: /** @type {string} */ (/** @type {any} */ (error).code) } : {}),
+  })
+  if (job.kind === 'tiltRelease') {
+    releaseTiltPreparation(job.id)
+    return { kind: 'tiltRelease' }
+  }
+  if (job.kind === 'tiltPrepare') {
+    try {
+      const unpack = (/** @type {{ id: string, name: string, geometry: PackedGeometry }} */ side) => ({ id: side.id, name: side.name, geometry: unpackGeometry(side.geometry) })
+      return {
+        kind: 'tiltPrepare',
+        summary: prepareTiltIn({ id: job.id, moving: unpack(job.moving), fixed: job.fixed.map(unpack), edge: job.edge, rangeDeg: job.rangeDeg, includeHidden: job.includeHidden }),
+      }
+    } catch (error) {
+      return { kind: 'tiltPrepare', ...refusal(error) }
+    }
+  }
+  if (job.kind === 'tiltSample') {
+    try {
+      return { kind: 'tiltSample', hits: sampleTiltHits(job.id, job.anglesDeg) }
+    } catch (error) {
+      return { kind: 'tiltSample', ...refusal(error) }
+    }
+  }
+  try {
+    if (job.mode === 'exact') {
+      const { hits, report } = exactTiltCheck(job.id, job.angleDeg)
+      return { kind: 'tiltCheck', hits, report: packOverlapReport(report) }
+    }
+    return { kind: 'tiltCheck', hits: quickTiltHits(job.id, job.angleDeg) }
+  } catch (error) {
+    return { kind: 'tiltCheck', ...refusal(error) }
+  }
 }
 
 /**
@@ -296,6 +417,7 @@ export function resultTransferables(result) {
   if (result?.kind === 'boolean' || result?.kind === 'build') return transferablesOf(result.geometry)
   if (result?.kind === 'measure') return transferablesOf(result.measurements.map((entry) => entry.combined))
   if (result?.kind === 'overlaps') return transferablesOf(result.report?.overlaps.map((overlap) => overlap.geometry))
+  if (result?.kind === 'tiltCheck') return transferablesOf(result.report?.overlaps.map((overlap) => overlap.geometry))
   return []
 }
 

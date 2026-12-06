@@ -852,6 +852,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
+| ✅ `core-114` | Tilt a body about one of its edges: `prepareTilt`, `checkTiltAngle` (quick and exact) and `sweepTilt`, in the kernel worker | Finding | `core-113` (done) | none |
 | ✅ `core-113` | `overlapsOf`: pairwise overlaps between bodies, part by part (hidden `clearance-*` parts optional), with temporary rigid poses for the Tilt test, in the kernel worker as a cancellable request; `check_clearance` reads it and gains `overlaps` and `includeHidden` | Finding | — |
 | ✅ `ai-056` | The agent can set colour and opacity with `set_color` (a body or one part of a group; opacity 0.1–1, opacity alone keeps the colour on screen; one `style.recolor` record that Undo AI turn reverses), `capture_view` draws bodies at their opacity and takes `overlaps: [ids]` to draw where they overlap in red over everything, and the guide and `build` recipe say how to check a fit with `check_clearance` (`includeHidden`) then `capture_view`. Owner request 2026-12-05. [`done/ai-056`](done/ai-056-agent-tools-for-opacity-and-overlap.md) | Finding | `core-113` | 24, 25, 27 (covered by spec, see Completion Log) |
 | ✅ `ai-058` | `npm start` serves WarpCad with the live bridge on 5183, and the Assistant offers a **Connect an agent** card (enable, copy setup command, copy starter prompt) when it finds a local host | Finding | — |
@@ -1716,5 +1717,6 @@ convention going forward.
 | `ai-058` | 2026-12-06 17:12 | ~1h30m (Sonnet; tests on Haiku: typecheck, 11,972 unit, pair webkit-tablet + firefox-laptop and chromium-laptop/phone + webkit-phone for the card spec) |
 | `core-113` | 2026-12-06 18:30 | ~40m (Opus wrote the code and tests via an agent; tests on Haiku: typecheck, 11,993 unit, pair webkit-laptop + chromium-phone 1,549 passed / 0 failed / 220 skipped after refreshing two stale `ui-174` inspector baselines; scenarios 3 and 33 PASS by spec) |
 | `ai-056` | 2026-12-06 19:05 | ~1h (Sonnet; tests on Haiku: typecheck, 12,011 unit, pair firefox-phone + chromium-tablet 16 passed / 0 failed / 6 skipped; the new `set_color` and red-overlap e2e specs also on chromium-laptop, webkit-tablet and firefox-phone; scenarios 24, 25 and 27 PASS by spec; `ai-041` gap 4 and `ai-051` re-run by `check_clearance`, `delete` and `index` specs) |
+| `core-114` | 2026-12-06 20:10 | ~1h20m (Opus wrote the code and tests via an agent; tests on Haiku: typecheck, 12,034 unit, pair firefox-tablet + chromium-laptop 1,535 passed / 0 failed / 238 skipped) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
