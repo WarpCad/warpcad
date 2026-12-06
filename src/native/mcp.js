@@ -26,6 +26,7 @@
 
 import { liveToolResult } from '../ai/bridge/mcpSurface.js'
 import { BRIDGE_EVENT, parseTabMessage } from '../ai/bridge/protocol.js'
+import { claudeMcpAddLine } from '../ai/mcpPrompts.js'
 import { invoke } from './shell.js'
 
 /** The Tauri event carrying host messages (`HOST_EVENT` in the Rust host). */
@@ -158,13 +159,9 @@ export function loopbackClaudeCodeCommand({ url, token, loopbackNeedsToken }) {
   return token ? mcpAddLine(url, token) : ''
 }
 
-/**
- * @param {string} url
- * @param {string} token `''` for no header
- */
+/** @param {string} url @param {string} token `''` for no header */
 function mcpAddLine(url, token) {
-  const line = `claude mcp add --transport http warpcad ${url}`
-  return token ? `${line} --header "Authorization: Bearer ${token}"` : line
+  return claudeMcpAddLine(url, token)
 }
 
 /**

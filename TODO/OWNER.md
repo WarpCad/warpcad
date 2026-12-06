@@ -88,6 +88,22 @@ On 2026-12-05 `testing-056` read every question against the closed tasks and the
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
+#### Q193 · Should the Connect an agent card reach a user with no API key without a detour (ai-058)?
+
+**Question:** Assumed no: the card sits at the top of the Assistant's chat, which a user with a key (or an enabled lease) lands in. With no key the Assistant opens the key sheet, whose **Live MCP access…** button reaches the sheet with the same steps plus the new **Copy setup command** row. Sending a no-key user straight to the chat on a local copy broke 17 native-app specs that expect the key sheet. Keep it?
+
+**Background:** The finding said the panel opens once on discovery. Doing that for a no-key user means changing which sheet the Assistant button opens when a host is found, which the native specs (`native-mcp`, `native-keychain`) pin to the key sheet. A small task that updates those specs.
+
+**Options:**
+- **Keep it: key sheet first, then Live MCP access (Recommended):** no spec churn.
+- **Open the chat on a local copy:** a small follow-up task.
+- **Explain more**
+- **Defer:** it stays as is.
+
+**If deferred:** it stays as is.
+
+**Answer:** question
+
 #### Q192 · Is the Opacity control switched off for a part that is Hidden by default (ui-174)?
 
 **Question:** A part ticked **Hidden by default** is drawn at one fixed faint opacity (`ui-047`). Assumed its Opacity slider and See-through chip are greyed, with a line saying why, because a slider that moves and changes nothing on screen looks broken. Keep it?
@@ -2771,6 +2787,16 @@ Since `core-100` (2026-12-03) the app’s export of this cut logs nothing in Cur
 **Answer:** validation
 
 ---
+
+#### M33 · Clone, `npm install`, `npm start`, and a first cube from a real agent (ai-058)
+
+`ai-058` · Mac · 10 min · filed 2026-12-06
+
+**Steps:** 1. In a scratch folder: `git clone https://github.com/WarpCad/warpcad.git && cd warpcad && npm install && npm start`. 2. Open the address it prints in Safari, then in Firefox. 3. Open **Assistant**, choose **15 minutes**, **Enable access**, then **Copy setup command**, paste it in a terminal. 4. Start Claude Code, **Copy for Claude Code**, paste it, ask *add a 40 mm cube*.
+
+**Pass if:** Every step works with no flags, in both browsers, the card reads **Waiting for an agent…** then the chip says **MCP agent · connected**, and the cube appears. In Other, say the minutes taken and where it stuck.
+
+**Answer:** validation
 
 #### M32 · Refresh the Inspector baselines the Opacity row moved on the seven projects the runner did not reach (ui-174)
 

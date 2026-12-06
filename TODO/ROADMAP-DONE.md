@@ -852,6 +852,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
+| ✅ `ai-058` | `npm start` serves WarpCad with the live bridge on 5183, and the Assistant offers a **Connect an agent** card (enable, copy setup command, copy starter prompt) when it finds a local host | Finding | — |
 | ✅ `core-102` | A body let in flush with a print-in-place butt hinge no longer keeps a sliver in the clearance under the pin: `keepOutB` spares the pin (or the cones) exactly | Finding | `core-097` | 11 |
 | ✅ `core-098` | **Hinge between**: with two bodies selected, tap an edge in the 3D view and one undoable step places a hinge there (bolted clevis pivot by default) and cuts and joins both bodies. [`done/core-098`](done/core-098-hinge-between-two-selected-bodies.md); filed `docs-042`, Q167 | Feature | `core-095`, `ui-165` | 4, 6 |
 | ✅ `core-103` | Right-hand thread crests are as round as left-hand ones (M4: 80.8 → 20.4 µm off round), and the cleanup drops a sliver folded onto itself. | Finding | `core-100` | 11 |
@@ -1710,5 +1711,6 @@ convention going forward.
 | `ui-169` | 2026-12-05 23:32 | ~47m (Sonnet; tests: typecheck and unit on Haiku, 11,903 passed after one load flake, `testing-061`; targeted header specs on all nine projects 72 passed and 9 skipped; pairs firefox-phone + chromium-tablet 1476 passed / 0 failed and firefox-tablet + chromium-laptop 1514 passed / 0 failed; hand drive of scenarios 10 and 12 at 720 and 820 px) |
 | `core-112` | 2026-12-06 02:44 | ~22m (Sonnet, with an interrupted handback in the middle; tests on Haiku: typecheck, 11,916 unit, `formula.e2e.js` 6/6, pair chromium-phone + webkit-tablet 1507 passed / 0 failed / 246 skipped; scenarios 21 and 33 driven at 1440x900, 820x1180 and 390x844 PASS) |
 | `ui-174` | 2026-12-06 13:31 | ~10h34m wall clock, about 2h20m of it working (Sonnet; tests on Haiku: typecheck, 11,956 unit, pair chromium-laptop + firefox-phone 1,522 passed / 0 failed / 243 skipped, `docs:screenshots` 340 passed after re-recording 35 pictures; the rest a 5-hour usage-limit pause; scenarios 13, 6 and 10 and the `ui-098`, `ui-099` and `core-077` repros driven at 1440x900, with 13 also at 820x1180 and 390x844 PASS) |
+| `ai-058` | 2026-12-06 17:12 | ~1h30m (Sonnet; tests on Haiku: typecheck, 11,972 unit, pair webkit-tablet + firefox-laptop and chromium-laptop/phone + webkit-phone for the card spec) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

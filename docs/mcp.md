@@ -383,43 +383,53 @@ In live mode, an MCP client changes the project **open in a WarpCad tab**, and e
 in the viewport as it lands. No project file or API key is needed by WarpCad; the model runs in
 your chosen MCP client, and WarpCad supplies the tools.
 
-**Live mode works only when WarpCad runs on the same computer as the MCP client, with `npm run dev`, or with `npm run preview` from a build made with `VITE_LIVE_BRIDGE=1`.** The hosted app at `app.warpcad.com` cannot use it: its **Live MCP access** sheet says so,
+**Live mode works only when WarpCad runs on the same computer as the MCP client, with `npm start` (or `npm run dev`).** The hosted app at `app.warpcad.com` cannot use it: its **Live MCP access** sheet says so,
 and points you to [Browser agents](webmcp.md) and to working on a project file instead. Phone, tablet, and desktop browsers can all enable access
 to the local endpoint. Access is off by default; while enabled, any local MCP client that can
 reach the loopback endpoint may read and change the open project.
 
 ### Try it: use an MCP agent to add a cube and sphere
 
-1. From your WarpCad folder, install the dependencies (once), register live mode, and
-   start the dev server:
+1. In your WarpCad folder, run:
 
    ```sh
    npm install
-   npm run mcp:install
-   npm run mcp:add -- --dev
-   npm run dev
+   npm start
    ```
 
-    `mcp:add -- --dev` prints the registration details for the live endpoint at
-    `http://127.0.0.1:5183/mcp`. Use those details to register WarpCad with your MCP client. It
-    replaces a closed-file registration: one at a time. To go back, run
-    `npm run mcp:add -- <project-file.warpcad>`.
+   `npm start` installs the MCP server's own dependencies if they are missing, builds WarpCad with
+   the live bridge, serves it on `http://127.0.0.1:5183` and prints the address and the one-time
+   Claude Code setup line. It needs no flags and doesn't change Claude Code's configuration.
 
-2. Open WarpCad at `http://localhost:5183` in a browser on this computer.
+2. Open `http://127.0.0.1:5183` in any browser on this computer (Chrome, Edge, Firefox or Safari).
 
-3. In WarpCad open **Assistant → Live MCP access** (on a phone, tap the **✦** AI button in the
-  header, then **Live MCP access**), choose **15 minutes**, and select **Enable access**. The sheet explains that any local MCP client can use the enabled tab, and shows the
-  endpoint address (`http://127.0.0.1:5183/mcp`) your client should be registered with. Choose a longer
-  lease only when you need it; you can turn access off from the same sheet at any time.
+3. Open the **Assistant**. At the top of its chat it shows **Connect an agent**. (With no API key saved the
+   Assistant opens the key sheet instead: tap **Live MCP access…** there for the same steps.) Choose **15 minutes** and select
+   **Enable access**. Access is off until you do this; WarpCad finding the server never turns it on.
+   Any local MCP client can use the enabled tab, and you can turn access off from the same card.
 
-4. In your MCP client, start the agent: in WarpCad's **Live MCP access** sheet, under **Start the
-  agent**, tap **Copy for Claude Code** (it copies `/mcp__warpcad__start`) and paste it as your
-  first message, or tap **Copy for another agent** for a plain paragraph that works in any MCP
-  client. Neither text contains anything from your project. Then ask *add a 40 mm cube and a 20 mm sphere on top*. The bodies appear in the
-  viewport, and in **History** each row is marked **via mcp**. The Assistant header reports the
-  connected MCP agent.
+4. Select **Copy setup command**, paste it into a terminal and press Return. It runs
+   `claude mcp add --transport http warpcad http://127.0.0.1:5183/mcp` and is needed once per
+   computer: `npm run dev` uses the same address, so it keeps working when you switch.
 
-5. Select a body and move it with the gizmo. Press **Undo AI turn** to remove the agent's changes
+5. Start Claude Code. Select **Copy starter prompt → Copy for Claude Code** (it copies
+   `/mcp__warpcad__start`) and paste it as your first message, or **Copy for another agent** for a
+   plain paragraph that works in any MCP client. Neither text contains anything from your project.
+   The card reads **Waiting for an agent…** until the first call arrives, then the header says
+   **MCP agent · connected**. Ask *add a 40 mm cube and a 20 mm sphere on top*. The bodies appear in
+   the viewport, and in **History** each row is marked **via mcp**.
+
+**Not now** hides the card for the session. It comes back on the next load until an agent has
+connected once in this browser. The same steps stay available under **Assistant → Live MCP access…**.
+
+### Other ways to run it
+
+For contributors. `npm run dev` serves the same endpoint on the same port (`npm run mcp:install`
+first, then `npm run mcp:add -- --dev` to register it from a script). `VITE_LIVE_BRIDGE=1 npm run
+build && npm run preview` serves a flagged build on port 4173, registered with `npm run mcp:add --
+--preview`. To go back to editing a closed project file, run `npm run mcp:add -- <project-file.warpcad>`.
+
+6. Select a body and move it with the gizmo. Press **Undo AI turn** to remove the agent's changes
   in one step. Your own **Undo** is untouched: it never takes back MCP rows, and **Undo AI turn**
   never takes back yours.
 

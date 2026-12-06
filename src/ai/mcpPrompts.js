@@ -168,6 +168,21 @@ export function promptMessages(name, args, { live }) {
   }
 }
 
+/**
+ * The one-time Claude Code registration line (`TODO/ai-058`), shared by the browser card and the
+ * native sheet: `claude mcp add --transport http warpcad <url>`, with the token's `Authorization`
+ * header when the host needs one. `''` when there is no URL yet.
+ *
+ * @param {string} url the server's `/mcp` address
+ * @param {string} [token] `''` or omitted for no header
+ * @returns {string}
+ */
+export function claudeMcpAddLine(url, token = '') {
+  if (!url) return ''
+  const line = `claude mcp add --transport http ${MCP_SERVER_NAME} ${url}`
+  return token ? `${line} --header "Authorization: Bearer ${token}"` : line
+}
+
 /** What **Copy starter** copies for Claude Code: a slash command, alone, because it runs only at the start of a message. */
 export const STARTER_CLAUDE_CODE = `/mcp__${MCP_SERVER_NAME}__start`
 

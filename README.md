@@ -270,10 +270,12 @@ without it the Help pages show broken GIFs.
 git clone https://github.com/WarpCad/warpcad.git
 cd warpcad
 npm install
-npm run dev
+npm start
 ```
 
-This serves the app at `http://localhost:5183` (a dedicated, strict port; see `vite.config.js`).
+`npm start` builds the app and serves it at `http://127.0.0.1:5183`, with the live link to Claude Code
+ready: open it and follow the **Connect an agent** card in the Assistant. For development with hot
+reload use `npm run dev`, which serves the same port (a dedicated, strict port; see `vite.config.js`).
 
 ### Test
 

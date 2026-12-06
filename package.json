@@ -16,6 +16,7 @@
   "scripts": {
     "prepare": "git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks || true",
     "dev": "vite",
+    "start": "node scripts/start.mjs",
     "build": "vite build",
     "build:native": "vite build --mode native && node scripts/assert-release-bundle.mjs dist-native --no-help",
     "preview": "vite preview",

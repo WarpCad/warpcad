@@ -6548,3 +6548,17 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** a case can be made 30 % opaque with one tap and the slider runs 10 to 100 % in 5 % steps -> e2e/color-opacity.e2e.js (12 passed on chromium-laptop + firefox-phone) and ColorOpacity.spec.js, this session; a Raspberry Pi keeps each part's own colour -> e2e/color-opacity.e2e.js Pi 5 test and useColorCommands.spec.js 'does not recolour a multi-colour body', this session; draw-order claim (LinkedIn only) -> TROUBLESHOOTING.md 2026-12-05 entry and the pixel test failing with the call removed (redness 93 and 90 against a limit of 60), this session
 **To Add:** docs/screenshots/checking-fit-see-through.png; LinkedIn article not suggested
+
+
+## 2026-12-06T17:30:41Z — Connect an agent: npm start serves WarpCad for a local agent (TODO/ai-058)
+
+**Post:** Connecting a local AI agent to WarpCad used to take four terminal commands, two of them depending on whether you wanted the dev server or the preview build. Now it takes npm install and npm start. npm start installs the MCP server's dependencies when they are missing or older than their lockfile, builds with the live bridge switched on, and serves on 127.0.0.1:5183, the port npm run dev already used, so one Claude Code registration works for both.
+
+The Assistant now shows a Connect an agent card at the top of its chat. It has three steps: enable access for a set time, copy the one-time claude mcp add line, and copy the starter prompt. The card then waits for the first call from an agent. It does not open by itself on page load yet, and the new docs screenshot and a clone-to-first-cube run with a real agent in Safari and Firefox are still open items.
+
+Built with Claude Code, reviewed by me.
+**Links:** docs/mcp.md
+**Hashtags:** none
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** setup is npm install then npm start -> scripts/start.mjs and package.json "start" script, this session; installs mcp/ deps when missing or older than the lockfile -> scripts/start.mjs mcpInstallNeeded and scripts/start.spec.js, unit run stored this session; serves on 127.0.0.1:5183, the port npm run dev uses -> scripts/start.spec.js and vite.config.js dev port comment, this session; three steps on the card -> src/components/ai/ConnectAgentCard.vue and e2e/ai-connect-agent-card.e2e.js 2 of 2 on chromium-laptop, this session; does not open on load and the screenshot and real-agent drive are open -> TODO/OWNER.md Q193 and M33, and the spec's What shipped note
+**To Add:** docs/screenshots/ai-connect-found.png (the card at phone, tablet and laptop)

@@ -31,7 +31,8 @@ behaviour or a stack trace with unminified source. For everything else, build an
 The live MCP endpoint lets an MCP client edit the project open in the browser tab. It runs on
 both servers, but a build has to be made for it on purpose:
 
-- **Preview (preferred):** build with the flag, then preview. The flag leaves a marker in `dist/`,
+- **`npm start` (preferred, `TODO/ai-058`):** one command builds with the flag and serves on port 5183 (the same port and registration as `npm run dev`). Needs no flags.
+- **Preview (what Playwright uses):** build with the flag, then preview. The flag leaves a marker in `dist/`,
   and the preview server mounts the endpoint only when it finds that marker.
 
   ```bash

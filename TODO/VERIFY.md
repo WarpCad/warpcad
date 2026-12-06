@@ -59,6 +59,16 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ai-058 — One command runs WarpCad for a local agent (2026-12-06 17:12)
+
+The card, `npm start` and the setup row are covered by unit specs and `ai-connect-agent-card.e2e.js` (chromium-laptop for the enable and first-call path). What no spec can check is a clean clone and a real Claude Code session.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | Clone, `npm install`, `npm start`, follow the card in Safari and Firefox with a real Claude Code session | Owner | → `TODO/OWNER.md` M33. |
+| 2 | The new `ai-connect-found.png` doc picture | Moved | → follow-up docs shot, not filed: `docs/mcp.md` embeds no new picture yet. |
+
+
 ### ui-174 — Set a body's or part's opacity from the Inspector's Color control (2026-12-06 13:31)
 
 Scenarios 13, 6 and 10 and the `ui-098`, `ui-099` and `core-077` reproductions were driven with opacity below 100 % and are recorded in `TODO/ACCEPTANCE.md`. These two are not covered there.

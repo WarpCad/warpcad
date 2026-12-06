@@ -4479,3 +4479,13 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** a case can be made 30 % opaque with one tap and the slider runs 10 to 100 % in 5 % steps -> e2e/color-opacity.e2e.js (12 passed on chromium-laptop + firefox-phone) and ColorOpacity.spec.js, this session; a Raspberry Pi keeps each part's own colour -> e2e/color-opacity.e2e.js Pi 5 test and useColorCommands.spec.js 'does not recolour a multi-colour body', this session; draw-order claim (LinkedIn only) -> TROUBLESHOOTING.md 2026-12-05 entry and the pixel test failing with the call removed (redness 93 and 90 against a limit of 60), this session
 **To Add:** the docs picture docs/screenshots/checking-fit-see-through.png (a see-through case over a Pi 5)
+
+
+## 2026-12-06T17:30:41Z — Connect an agent: npm start serves WarpCad for a local agent (TODO/ai-058)
+
+**Post:** WarpCad's local agent setup is down to npm install and npm start. The app serves on 127.0.0.1:5183, and its Assistant shows a Connect an agent card with the one-time Claude Code command to copy. Built with Claude Code, reviewed by me. #CAD #WebGL
+**Links:** none
+**Hashtags:** #CAD #WebGL
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** setup is npm install then npm start -> scripts/start.mjs and package.json "start" script, this session; serves on 127.0.0.1:5183 -> scripts/start.spec.js 'serves on 5183 with --strictPort on the IPv4 loopback', unit run stored this session; the Assistant shows the Connect an agent card with a copy setup command -> src/components/ai/ConnectAgentCard.vue and e2e/ai-connect-agent-card.e2e.js 2 of 2 on chromium-laptop, this session
+**To Add:** none

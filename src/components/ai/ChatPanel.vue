@@ -48,6 +48,8 @@ import HelpButton from '../controls/HelpButton.vue'
 import ConnectionDot from '../display/ConnectionDot.vue'
 import ActivityRow from './ActivityRow.vue'
 import BridgeChip from './BridgeChip.vue'
+import ConnectAgentCard from './ConnectAgentCard.vue'
+import { useConnectCardStore } from '../../stores/connectCard.js'
 import BrowserAgentSetup from './BrowserAgentSetup.vue'
 import WebMcpChip from './WebMcpChip.vue'
 import ConnectButton from './ConnectButton.vue'
@@ -64,6 +66,9 @@ const agent = useAgent()
 const documentStore = useDocumentStore()
 const selection = useSelectionStore()
 const timeline = useTimelineStore()
+
+/** `TODO/ai-058`: the **Connect an agent** card, offered when a local host was found. */
+const connectCard = useConnectCardStore()
 
 const open = computed(() => assistant.view === 'chat')
 useEscapeToClose(() => open.value, () => assistant.close())
@@ -228,6 +233,7 @@ const HEIGHTS = /** @type {const} */ ([
     </header>
 
     <template v-if="!peek">
+      <ConnectAgentCard v-if="connectCard.visible" class="chat__connect-card" @dismiss="connectCard.dismiss()" />
       <div v-show="!linked" class="chat__meta">
         <p class="chat__connection" data-testid="assistant-connection" :data-status="assistant.status">
           <span data-testid="assistant-connection-text">{{ assistant.statusText }}</span>
@@ -478,6 +484,20 @@ const HEIGHTS = /** @type {const} */ ([
 .chat__warn {
   font-size: var(--text-size-sm);
   color: var(--warn);
+}
+
+.chat__connect-card {
+  /* `TODO/ai-058`: the card scrolls inside its share of the panel, so the transcript and composer
+     below it always keep room (the sheet is only 36dvh at half height). */
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 38%;
+  overflow-y: auto;
+}
+
+/* The transcript never collapses to nothing while the card is above it. */
+.chat__connect-card ~ .chat__log {
+  min-height: 4rem;
 }
 
 .chat__log {

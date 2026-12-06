@@ -26,7 +26,7 @@
 import { computed, ref } from 'vue'
 
 import { liveEndpointUrl } from '../../ai/bridge/protocol.js'
-import { STARTER_CLAUDE_CODE, STARTER_OTHER_AGENT } from '../../ai/mcpPrompts.js'
+import { STARTER_CLAUDE_CODE, STARTER_OTHER_AGENT, claudeMcpAddLine } from '../../ai/mcpPrompts.js'
 import { useEscapeToClose } from '../../composables/useEscapeToClose.js'
 import { browserEngine, nativeLiveHost, useLiveBridge } from '../../composables/useLiveBridge.js'
 import { useAiChatStore } from '../../stores/aiChat.js'
@@ -47,6 +47,9 @@ const native = nativeLiveHost()
 /** Where a local MCP client connects: the dev server's port, or the app's server once it listens. */
 const devEndpointUrl = typeof window === 'undefined' ? liveEndpointUrl({ protocol: 'http:', port: '5183' }) : liveEndpointUrl(window.location)
 const endpointUrl = computed(() => (native ? chat.nativeMcp.url : devEndpointUrl))
+
+/** `TODO/ai-058`: the one-time registration line, offered here too so no trip back to a terminal-only script is needed. */
+const setupCommand = computed(() => (native ? '' : claudeMcpAddLine(devEndpointUrl)))
 
 const open = computed(() => assistant.view === 'connect')
 const lease = ref(/** @type {'15m' | '1h' | 'tab' | 'unlimited'} */ ('15m'))
@@ -137,6 +140,11 @@ function close() {
         <template v-if="endpointUrl">Endpoint: <code>{{ endpointUrl }}</code> (this {{ native ? 'device' : 'computer' }} only).</template>
         <template v-else>The endpoint address appears here once access is on.</template>
       </p>
+      <div v-if="setupCommand" class="connect__starter" data-testid="ai-connect-setup-row">
+        <p class="connect__text">Once per computer, paste this into a terminal so Claude Code knows this server:</p>
+        <pre class="connect__command" data-testid="ai-connect-setup-command">{{ setupCommand }}</pre>
+        <StarterCopy :text="setupCommand" label="Copy setup command" testid="ai-connect-copy-setup" />
+      </div>
       <div class="connect__starter" data-testid="ai-connect-starter-row">
         <p class="connect__text">Start the agent: paste one of these as your first message.</p>
         <pre class="connect__command" data-testid="ai-connect-starter">{{ STARTER_CLAUDE_CODE }}</pre>
