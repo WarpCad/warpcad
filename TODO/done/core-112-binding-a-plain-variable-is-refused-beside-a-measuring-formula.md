@@ -6,8 +6,16 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, found converting a JSCAD v1 project over MCP
 depends: []
-status: open
+status: done
 ---
+
+**Closed 2026-12-06 02:44 UTC.** The proposed fix shipped as written, in `bindRevisionOf` (`src/core/variables.js`): the check
+now asks `measuringBindingOf` about the record **as it will be written** and passes `document.formulaReadAt(recordId)` when
+any binding on it measures; a record with none gets no reader, as before. The Inspector refusal this file had only read
+from the code was real: the new e2e test failed with a bind error on **New variable from this value…** before the fix.
+Filed from the checks, all older behaviour: `core-115` (a condition on a choice breaks when another field of that body is
+measured), `core-116` (bind refusals use a renamed body's old name) and `ui-179` (a refused binding's reason sits under the
+**Delete** footer at laptop width).
 
 ## Problem
 

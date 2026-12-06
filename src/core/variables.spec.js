@@ -1131,6 +1131,119 @@ describe('calculated variables — read at the consumer’s row', () => {
   })
 })
 
+describe('binding beside a measuring formula (TODO/FIND-core-112)', () => {
+  /**
+   * Two 20 mm cubes, `meas` = Base's width, `plain` = 10, `double` (measures nothing) and
+   * `through` (measures through `meas`).
+   *
+   * @returns {WarpDocument}
+   */
+  function baseAndBox() {
+    const document = createDocument()
+    document.append(cuboid('base', 'Base', [20, 20, 20]), LOCAL)
+    document.append(cuboid('box', 'Box', [20, 20, 20], [60, 0, 10]), LOCAL)
+    defineFormula(document, { name: 'meas', formula: 'Base.width', unit: 'mm' }, LOCAL)
+    defineVariable(document, { name: 'plain', kind: 'number', value: 10, unit: 'mm' }, LOCAL)
+    defineFormula(document, { name: 'double', formula: 'plain * 2', unit: 'mm' }, LOCAL)
+    defineFormula(document, { name: 'through', formula: 'meas + 1', unit: 'mm' }, LOCAL)
+    return document
+  }
+
+  /** Resolved size, to better than 0.001 mm. @param {WarpDocument} document @param {string} id @param {number[]} size */
+  function expectSizeMm(document, id, size) {
+    const actual = sizeOf(document, id)
+    size.forEach((value, axis) => expect(actual[axis]).toBeCloseTo(value, 3))
+  }
+
+  it.each([
+    { order: 'a measuring formula, then a plain variable', first: 'meas', second: 'plain', size: [20, 10, 20] },
+    { order: 'a measuring formula, then a formula that measures nothing', first: 'meas', second: 'double', size: [20, 20, 20] },
+    { order: 'a formula measuring through another, then a plain variable', first: 'through', second: 'plain', size: [21, 10, 20] },
+    { order: 'a measuring formula, then another measuring formula', first: 'meas', second: 'through', size: [20, 21, 20] },
+    { order: 'a plain variable, then a measuring formula', first: 'plain', second: 'meas', size: [10, 20, 20] },
+  ])('accepts $order', ({ first, second, size }) => {
+    const document = baseAndBox()
+    bindParam(document, 'box', 'size.0', first, LOCAL)
+    bindParam(document, 'box', 'size.1', second, LOCAL)
+    expect(document.recordOf('box')?.params?.size).toEqual([{ $var: first }, { $var: second }, 20])
+    expectSizeMm(document, 'box', size)
+    expect(document.brokenSteps()).toEqual([])
+  })
+
+  it('both bindings keep following: the measured shape, and the plain variable', () => {
+    const document = baseAndBox()
+    bindParam(document, 'box', 'size.0', 'meas', LOCAL)
+    bindParam(document, 'box', 'size.1', 'plain', LOCAL)
+    document.replaceRecord('base', cuboid('base', 'Base', [34, 20, 20]), LOCAL)
+    setVariable(document, 'plain', 7, LOCAL)
+    expectSizeMm(document, 'box', [34, 7, 20])
+    expect(document.brokenSteps()).toEqual([])
+  })
+
+  it('bindParamToNewVariable works on a step with a measuring binding, as one Undo step', () => {
+    const document = baseAndBox()
+    bindParam(document, 'box', 'size.0', 'meas', LOCAL)
+    bindParamToNewVariable(document, 'box', 'size.1', wallVar({ value: 4 }), LOCAL)
+    expectSizeMm(document, 'box', [20, 4, 20])
+    expect(document.brokenSteps()).toEqual([])
+    document.undo()
+    expect(document.recordOf('box')?.params?.size).toEqual([{ $var: 'meas' }, 20, 20])
+    expect(formulaOf(document, 'wall')).toBeUndefined()
+  })
+
+  it.each([
+    { kind: 'that measures nothing', formula: 'plain * 3', expected: 30 },
+    { kind: 'that measures', formula: 'Base.height + 2', expected: 22 },
+  ])('bindParamToNewFormula works on a step with a measuring binding, for a formula $kind', ({ formula, expected }) => {
+    const document = baseAndBox()
+    bindParam(document, 'box', 'size.0', 'meas', LOCAL)
+    bindParamToNewFormula(document, 'box', 'size.1', { name: 'fresh', formula, unit: 'mm' }, LOCAL)
+    expectSizeMm(document, 'box', [20, expected, 20])
+    expect(document.brokenSteps()).toEqual([])
+    document.undo()
+    expect(document.recordOf('box')?.params?.size).toEqual([{ $var: 'meas' }, 20, 20])
+    expect(formulaOf(document, 'fresh')).toBeUndefined()
+  })
+
+  it('a forward read is still refused by name beside a measuring binding, writing nothing', () => {
+    const document = baseAndBox()
+    document.append(cuboid('later', 'Later', [5, 5, 5], [-60, 0, 2.5]), LOCAL)
+    bindParam(document, 'box', 'size.0', 'meas', LOCAL)
+    defineFormula(document, { name: 'late', formula: 'Later.width' }, LOCAL)
+    const length = document.entries.length
+    const refusal = /Box's size\.1 is bound to "late".*reads Later, which is not built until step \d+/
+    expect(() => bindParam(document, 'box', 'size.1', 'late', LOCAL)).toThrow(refusal)
+    expect(() => bindParamToNewFormula(document, 'box', 'size.1', { name: 'late2', formula: 'Later.width' }, LOCAL)).toThrow(
+      /reads Later, which is not built until step \d+/,
+    )
+    expect(document.entries).toHaveLength(length)
+    expect(document.recordOf('box')?.params?.size).toEqual([{ $var: 'meas' }, 20, 20])
+  })
+
+  it('a body reading itself while it is created is still refused by name beside a measuring binding', () => {
+    const document = baseAndBox()
+    bindParam(document, 'box', 'size.0', 'meas', LOCAL)
+    defineFormula(document, { name: 'own', formula: 'Box.height + 1' }, LOCAL)
+    expect(() => bindParam(document, 'box', 'size.2', 'own', LOCAL)).toThrow(/Box's size\.2 is bound to "own".*reads Box, which is not built until step 2/)
+    expect(document.recordOf('box')?.params?.size).toEqual([{ $var: 'meas' }, 20, 20])
+  })
+
+  it('a refusal names the binding being added, not the working measuring one', () => {
+    const document = baseAndBox()
+    defineFormula(document, { name: 'ratio', formula: '100 / (plain - 5)' }, LOCAL)
+    setVariable(document, 'plain', 5, LOCAL)
+    bindParam(document, 'box', 'size.0', 'meas', LOCAL)
+    expect(() => bindParam(document, 'box', 'size.1', 'ratio', LOCAL)).toThrow(/Box's size\.1 is bound to "ratio".*division by zero/)
+  })
+
+  it('beside a measuring binding that has stopped working, the refusal gives its real reason', () => {
+    const document = baseAndBox()
+    bindParam(document, 'box', 'size.0', 'meas', LOCAL)
+    document.deleteBodies(['base'], LOCAL)
+    expect(() => bindParam(document, 'box', 'size.1', 'plain', LOCAL)).toThrow(/Box's size\.0 is bound to "meas".*reads Base, which has been deleted/)
+  })
+})
+
 describe('calculated variables — a read taken before a later change is reported', () => {
   it('a later move reports max.z and not width; the chip uses the row’s value', () => {
     const document = baseThenC()

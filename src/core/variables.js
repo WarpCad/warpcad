@@ -890,7 +890,8 @@ export function formulaValuesAt(names, variables, context = {}) {
 
 /**
  * The first slot of `record` bound to a **measuring** formula, or `null` — what a repeat,
- * which has no row to measure from, refuses by name (`TODO/FIND-core-078`, v1).
+ * which has no row to measure from, refuses by name (`TODO/FIND-core-078`, v1), and what
+ * tells a bind that its check needs a reader.
  *
  * @param {OpRecord} record
  * @param {ReadonlyMap<string, Variable>} variables
@@ -1803,12 +1804,15 @@ function bindRevisionOf(document, recordId, path, name, table) {
     throw new VariableError(`${subject}'s ${path} takes ${slot.kind === 'enum' ? 'a choice' : slot.kind === 'boolean' ? 'a yes/no' : 'a number'}, and "${name}" is ${variable.kind === 'enum' ? 'a choice' : variable.kind === 'boolean' ? 'a yes/no' : 'a number'}`)
   }
   const params = withSlotValue(record.params ?? {}, slot, { [BINDING_KEY]: name })
+  const next = { ...record, params }
   // A measuring formula is checked where it will be read: just above this row, so a forward
-  // read or a body reading itself while it is created is refused here, by name.
-  const read = isFormula(variable) && variable.measuring === true ? document.formulaReadAt(recordId) : undefined
-  const check = resolveRecord({ ...record, params }, table, { recordName: subject, ...(read !== undefined ? { read } : {}) })
+  // read or a body reading itself while it is created is refused here, by name. The check
+  // resolves every binding the row will hold, so a measuring one already on it needs the
+  // reader as much as the one being added (`TODO/FIND-core-112`).
+  const read = measuringBindingOf(next, table) === null ? undefined : document.formulaReadAt(recordId)
+  const check = resolveRecord(next, table, { recordName: subject, ...(read !== undefined ? { read } : {}) })
   if (check.errors.length > 0) throw new VariableError(check.errors[0])
-  return { revision: { id: recordId, record: { ...record, params } }, subject }
+  return { revision: { id: recordId, record: next }, subject }
 }
 
 /**

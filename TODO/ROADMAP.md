@@ -103,8 +103,7 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 11 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate (the 11th is the new finding `build-042`). Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 17 queued (ready) + 11 held + 1 running | The runner's queue: `core-112`, `ui-174`, `render-010`, `ui-170`, `core-107`, `core-108`, `core-109`, `core-110`, `docs-046`, `core-113`, `testing-045`, `io-046`, `io-047`, `build-043`, `core-111`, `ui-173`, `testing-061`. Running in the desktop app: `testing-028`. Held until their dependency closes, in this order: `core-114` and `ui-177` (the Tilt test, from `core-113`), `ui-176`, `ui-178`, `ui-175` (on `render-010`), `ai-056`, `ai-057`. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
-| 136 | ▶ Ready | `FIND` | [`core-112`](FIND-core-112-binding-a-plain-variable-is-refused-beside-a-measuring-formula.md) A plain variable cannot be bound beside a measuring formula | sonnet |
+| [Findings](#findings-open-rows) | 19 queued (ready) + 11 held + 1 running | The runner's queue: `ui-174`, `render-010`, `ui-170`, `core-107`, `core-108`, `core-109`, `core-110`, `docs-046`, `core-113`, `testing-045`, `io-046`, `io-047`, `build-043`, `core-111`, `ui-173`, `testing-061`, `core-115`, `core-116`, `ui-179`. Running in the desktop app: `testing-028`. Held until their dependency closes, in this order: `core-114` and `ui-177` (the Tilt test, from `core-113`), `ui-176`, `ui-178`, `ui-175` (on `render-010`), `ai-056`, `ai-057`. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
 | 137 | ▶ Ready | `FIND` | [`ui-174`](FIND-ui-174-set-a-parts-opacity-from-the-inspector.md) Set a body's or part's opacity from the Inspector's Color control | sonnet |
 | 138 | ▶ Ready | `FIND` | [`render-010`](FIND-render-010-section-plane-in-the-live-viewport.md) Cut the live viewport with a section plane, with filled cut faces | opus |
 | 121 | ▶ Ready | `FIND` | [`ui-170`](FIND-ui-170-read-only-size-fields-read-weakly-as-read-only.md) Read-only Size boxes should look read-only | sonnet |
@@ -121,6 +120,9 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | 133 | ▶ Ready | `FIND` | [`core-111`](FIND-core-111-booleans-treat-faces-within-0-01-mm-as-flush.md) Booleans treat faces within 0.01 mm as flush | opus |
 | 134 | ▶ Ready | `FIND` | [`ui-173`](FIND-ui-173-release-version-label-leaves-history-no-padding-at-820-and-1100.md) History loses its padding at 820 and 1100 px with a release version label | sonnet |
 | 135 | ▶ Ready | `FIND` | [`testing-061`](FIND-testing-061-share-link-specs-count-timer-turns-instead-of-waiting.md) Share-link specs should wait for state, not count timer turns | sonnet |
+| 147 | ▶ Ready | `FIND` | [`core-115`](FIND-core-115-condition-unevaluable-beside-a-measuring-binding.md) A condition on a choice breaks when another field of that body is measured | sonnet |
+| 148 | ▶ Ready | `FIND` | [`core-116`](FIND-core-116-bind-refusals-use-a-renamed-bodys-old-name.md) Bind refusals use a renamed body's old name | sonnet |
+| 149 | ▶ Ready | `FIND` | [`ui-179`](FIND-ui-179-bind-refusal-sits-under-the-delete-footer.md) A refused binding's reason sits under the Delete footer | sonnet |
 
 ---
 
@@ -235,7 +237,9 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | [`core-111`](FIND-core-111-booleans-treat-faces-within-0-01-mm-as-flush.md) Booleans treat faces within 0.01 mm as flush | finding | medium | opus | ▶ Ready (Next up row 133) |
 | [`ui-173`](FIND-ui-173-release-version-label-leaves-history-no-padding-at-820-and-1100.md) History loses its padding at 820 and 1100 px with a release version label | finding | low | sonnet | ▶ Ready (Next up row 134) |
 | [`testing-061`](FIND-testing-061-share-link-specs-count-timer-turns-instead-of-waiting.md) Share-link specs should wait for state, not count timer turns | finding | low | sonnet | ▶ Ready (Next up row 135) |
-| [`core-112`](FIND-core-112-binding-a-plain-variable-is-refused-beside-a-measuring-formula.md) A plain variable cannot be bound beside a measuring formula | finding | medium | sonnet | ▶ Ready (Next up row 136) |
+| [`core-115`](FIND-core-115-condition-unevaluable-beside-a-measuring-binding.md) A condition on a choice breaks when another field of that body is measured | finding | medium | sonnet | ▶ Ready (Next up row 147) |
+| [`core-116`](FIND-core-116-bind-refusals-use-a-renamed-bodys-old-name.md) Bind refusals use a renamed body's old name | finding | low | sonnet | ▶ Ready (Next up row 148) |
+| [`ui-179`](FIND-ui-179-bind-refusal-sits-under-the-delete-footer.md) A refused binding's reason sits under the Delete footer | finding | low | sonnet | ▶ Ready (Next up row 149) |
 | [`ui-172`](FIND-ui-172-say-when-a-cut-leaves-a-thin-skin.md) Say when a cut leaves a thin skin | feature | medium | sonnet | ⏳ Waits on `core-111` |
 | [`testing-059`](FIND-testing-059-playwright-165-firefox-fires-cancel-when-a-file-chooser-opens.md) Take Playwright 1.66 | finding | medium | sonnet | Held (upstream release) |
 | [`testing-058`](FIND-testing-058-drive-owner-checks-that-need-computer-use.md) Owner checks that need computer use or the Simulator | finding | medium | sonnet | Held (desktop app) |
@@ -402,7 +406,6 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
-| `core-112` | Bind a plain variable on a step that already reads a measuring formula | Finding | — | none |
 | `ui-174` | Opacity slider and **See-through** chip in the Inspector's Color control, writing `colorAlpha` | Feature | — | 13, 6, 10 |
 | `render-010` | Section plane in the live viewport, sharing `capture_view`'s clip-and-cap code; picking skips the cut-away side | Feature | — | 1, 6, 7 |
 | `ui-170` | Make the Inspector's read-only Size boxes look read-only | Finding | — | none |
@@ -419,6 +422,9 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 | `core-111` | Treat faces within 0.01 mm as flush in a boolean | Finding | — | none |
 | `ui-173` | Keep History's padding at 820 and 1100 px with a release build's version label | Finding | — | 12 |
 | `testing-061` | Make the share-link unit specs wait for state instead of counting timer turns | Finding | — | none |
+| `core-115` | Evaluate a condition on a choice when another field of that body is measured | Finding | — | 15, 33 |
+| `core-116` | Name a renamed body by its current name in bind and unbind refusals | Finding | — | 33 |
+| `ui-179` | Scroll a refused binding's reason into view in the bind list | Finding | — | 21, 33 |
 
 ---
 
@@ -512,7 +518,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 
 | Milestone | Open rows | What is left |
 |---|---|---|
-| [Findings](#findings-open-rows) | 17 queued + 11 held | 17 ready for `/run-todos` (`core-112`, `ui-174`, `render-010`, `ui-170`, `core-107`, `core-108`, `core-109`, `core-110`, `docs-046`, `core-113`, `testing-045`, `io-046`, `io-047`, `build-043`, `core-111`, `ui-173`, `testing-061`); the Tilt test chain `core-114` → `ui-177`, then `ui-176`, `ui-178`, `ai-056`, `ai-057`, waiting on `core-113`; `ui-175` on `render-010`; `testing-059`, `testing-027` and `testing-058` held, `ui-172` waiting on `core-111`; `testing-028` running in the desktop app. |
+| [Findings](#findings-open-rows) | 19 queued + 11 held | 19 ready for `/run-todos` (`ui-174`, `render-010`, `ui-170`, `core-107`, `core-108`, `core-109`, `core-110`, `docs-046`, `core-113`, `testing-045`, `io-046`, `io-047`, `build-043`, `core-111`, `ui-173`, `testing-061`, `core-115`, `core-116`, `ui-179`); the Tilt test chain `core-114` → `ui-177`, then `ui-176`, `ui-178`, `ai-056`, `ai-057`, waiting on `core-113`; `ui-175` on `render-010`; `testing-059`, `testing-027` and `testing-058` held, `ui-172` waiting on `core-111`; `testing-028` running in the desktop app. |
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 11 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |

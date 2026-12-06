@@ -4459,3 +4459,13 @@ Built with Claude Code, reviewed by me.
 **Evidence:** at 720 px History had 42 px of box for 52 px of content (62 in Firefox) and the Assistant button overlapped the save status box by 40 px (118 px at 641) -> measured on a local production build this session, before the change; History also spilled at 780 px (and 800 px in Firefox) -> same measurements; an iPad in Split View lands in that range -> TODO/done/ui-169 text; icon-only History and Assistant and the stacked version from 641 to 819 px -> this commit's diff; the new tests failed on chromium-tablet, webkit-tablet and firefox-tablet before the fix (6 of 6) -> this session's red run; after it, 72 passed and 9 skipped (header-width-budget and app-header-version, all nine projects) -> this session; post is 260 characters -> counted this session
 **To Add:** none
 
+
+## 2026-12-06T02:44:55Z — Binding a second field beside a measuring formula now works (TODO/core-112)
+
+**Post:** WarpCad fix: once one field of a step was bound to a formula measuring a part, binding another field to a plain variable was refused, and the error blamed the binding that already worked. Both now bind. Built with Claude Code. #CAD
+**Links:** none
+**Hashtags:** #CAD
+**Disclosure:** Built with Claude Code.
+**Evidence:** once one field was bound to a measuring formula, a plain variable was refused and the error named the working binding -> TODO/done/core-112-binding-a-plain-variable-is-refused-beside-a-measuring-formula.md Problem section; before the fix variables.spec.js 8 failed with "nothing measures parts" (this session); all five binding orders in the table accepted after the fix -> MCP repro this session, TODO/done/core-112 repro table; both now bind -> variables.spec.js 151 of 151 and formula.e2e.js 6 of 6 after the fix (this session); post is 231 characters -> counted this session
+**To Add:** none
+

@@ -321,3 +321,44 @@ test('New formula from this value… seeds the field’s number; editing the for
   await expect(page.getByTestId('param-chip-size-y')).toHaveAttribute('data-variable', 'lidY')
   await noHorizontalScroll(page)
 })
+
+test('a measured width does not stop the same shape’s depth taking a new variable (TODO/FIND-core-112)', async ({ page }) => {
+  await placeBaseAndLid(page)
+
+  // Lid is selected. Its Size X is measured: half of Base's width.
+  await page.getByTestId('param-bind-size-x').click()
+  await page.getByTestId('param-bind-new-formula').click()
+  await page.getByTestId('variable-formula-input').fill('Base.width / 2')
+  await expect(page.getByTestId('variable-formula-preview')).toHaveText('= 30 mm')
+  await page.getByTestId('param-bind-new-formula-name').fill('halfBase')
+  await page.getByTestId('param-bind-new-formula-create').click()
+  const width = page.getByTestId('param-chip-size-x')
+  await expect(width).toHaveAttribute('data-variable', 'halfBase')
+  await expect(width.getByTestId('param-chip-value')).toHaveText('30')
+
+  // New variable from this value… on its Size Y, which starts from its own 40.
+  await page.getByTestId('param-bind-size-y').click()
+  await page.getByTestId('param-bind-new').click()
+  await page.getByTestId('param-bind-new-name').fill('lidDepth')
+  await page.getByTestId('param-bind-new-create').click()
+  await expect(page.getByTestId('param-bind-error')).toHaveCount(0)
+  const depth = page.getByTestId('param-chip-size-y')
+  await expect(depth).toHaveAttribute('data-variable', 'lidDepth')
+  await expect(depth.getByTestId('param-chip-value')).toHaveText('40')
+  await expect(width.getByTestId('param-chip-value')).toHaveText('30')
+
+  // A variable that already exists binds beside the measured width too.
+  await page.getByTestId('param-bind-size-z').click()
+  await page.getByTestId('param-bind-option-lidDepth').click()
+  await expect(page.getByTestId('param-bind-error')).toHaveCount(0)
+  await expect(page.getByTestId('param-chip-size-z')).toHaveAttribute('data-variable', 'lidDepth')
+
+  // Both still follow what they read.
+  await selectByName(page, 'Base')
+  await setField(page, 'inspector-param-size-x', '80')
+  await expect(page.getByTestId('inspector-param-size-x')).toHaveValue('80')
+  await selectByName(page, 'Lid')
+  await expect(width.getByTestId('param-chip-value')).toHaveText('40')
+  await expect(depth.getByTestId('param-chip-value')).toHaveText('40')
+  await noHorizontalScroll(page)
+})

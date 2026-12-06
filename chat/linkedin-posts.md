@@ -6518,3 +6518,17 @@ Built with Claude Code.
 **Evidence:** at 720 px History had 42 px of box for 52 px of content (62 in Firefox) and the Assistant button overlapped the save status box by 40 px (118 px at 641) -> measured on a local production build this session, before the change; History also spilled at 780 px (and 800 px in Firefox) -> same measurements; an iPad in Split View lands in that range -> TODO/done/ui-169 text; icon-only History and Assistant and the stacked version from 641 to 819 px -> this commit's diff; the new tests failed on chromium-tablet, webkit-tablet and firefox-tablet before the fix (6 of 6) -> this session's red run; after it, 72 passed and 9 skipped (header-width-budget and app-header-version, all nine projects) -> this session; about 131 px short at 641 px -> the header's document bar measured 307 px of box for 438 px of content, this session
 **To Add:** none; LinkedIn article not suggested
 
+
+## 2026-12-06T02:44:55Z — Binding a second field beside a measuring formula now works (TODO/core-112)
+
+**Post:** WarpCad lets a field of a part be bound to a formula that measures another part, such as the width of a neighbouring body. Once one field of a step was bound that way, binding a second field of the same step to an ordinary variable was refused, and the message named the binding that was already working.
+
+The check resolved every binding on the step, but it could only measure parts when the newest binding needed it. It now supplies the measurement whenever any binding on the step needs it. A formula that reads a part built later in the history is still refused, and the message names that part.
+
+Built with Claude Code.
+**Links:** none
+**Hashtags:** none
+**Disclosure:** Built with Claude Code.
+**Evidence:** a formula measuring a neighbouring body's width (Base.width) -> repro step 3 in TODO/done/core-112-binding-a-plain-variable-is-refused-beside-a-measuring-formula.md; a second field refused and the message named the working binding -> the same file's Problem section, and the RED run this session (e2e/formula.e2e.js 2 failed, new test got a bind error on New variable from this value); the check supplies the measurement whenever any binding needs it -> bindRevisionOf diff in src/core/variables.js; a later-built part still refused by name -> MCP repro this session (read of a later body and a self-read refused by name); variables.spec.js 151 of 151 and formula.e2e.js 6 of 6 after the fix -> this session
+**To Add:** none; LinkedIn article not suggested
+
