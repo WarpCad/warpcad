@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.32.0](https://github.com/WarpCad/warpcad/compare/v1.31.0...v1.32.0) (2026-12-06)
+
+### Features
+
+* **ai:** let the agent check and picture a tilt (TODO/ai-057) ([1f53d85](https://github.com/WarpCad/warpcad/commit/1f53d852f1bb7e0710ab9398def3dc6a5bd97e55))
+* **ai:** let the agent set colour and opacity and draw overlaps in red (TODO/ai-056) ([6917bed](https://github.com/WarpCad/warpcad/commit/6917bed261db64abc955f556377a6e99f88d395b))
+* **ai:** one npm start serves WarpCad for a local agent (TODO/ai-058) ([76690b4](https://github.com/WarpCad/warpcad/commit/76690b437d55bd46eabeacc02e227e0fba3eaba0))
+* **core:** report which parts overlap between bodies, and the closest gap (TODO/core-113) ([122cf87](https://github.com/WarpCad/warpcad/commit/122cf87cb5fa145ac0a787f1bdc1eafd77ffec51))
+* **core:** tilt a body about an edge and find the angles where it hits (TODO/core-114) ([f7522e2](https://github.com/WarpCad/warpcad/commit/f7522e2c0824e920c6d708999b10f229e7631305))
+* **ui:** set a body's or part's opacity from the Inspector's Color control (TODO/ui-174) ([d8f2c86](https://github.com/WarpCad/warpcad/commit/d8f2c86defab0171a1b15859d07e30015c6eed81))
+
+### Bug Fixes
+
+* **core:** bind a second field beside a measuring formula (TODO/core-112) ([939d800](https://github.com/WarpCad/warpcad/commit/939d800a104f69d989746b3d3eca726501a900d1))
+
 ## [1.31.0](https://github.com/WarpCad/warpcad/compare/v1.30.0...v1.31.0) (2026-12-06)
 
 ### Features
