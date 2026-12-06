@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.31.0](https://github.com/WarpCad/warpcad/compare/v1.30.0...v1.31.0) (2026-12-06)
+
+### Features
+
+* **io:** add a GitLab snippet client beside the gist client (TODO/io-044) ([b9dd5d9](https://github.com/WarpCad/warpcad/commit/b9dd5d954c798ea9034de50488973254437e9f40))
+* **io:** save and share a project as a GitLab snippet (TODO/io-045) ([39efca5](https://github.com/WarpCad/warpcad/commit/39efca53ee2d3a88b85aafa19f72ee830548e8fd))
+* **ui:** link back to the gist from the shared view (TODO/ui-171) ([8b6a942](https://github.com/WarpCad/warpcad/commit/8b6a942bc267bb3a116b18459a76f1d3f5d2d678))
+
+### Bug Fixes
+
+* **io:** point STEP refusal at step23mf and route dropped STEP files ([a6ca8e3](https://github.com/WarpCad/warpcad/commit/a6ca8e3efb698ea974b97351e5b407f629e3ead9))
+* **test:** give slow gear and AI spec tests a 20 s timeout (TODO/testing-052) ([b0fa8a7](https://github.com/WarpCad/warpcad/commit/b0fa8a7bdcae07cb66ca04a70dea2f1fba9fd327))
+* **test:** run related tests in the changed scope (TODO/testing-051) ([5aacaf6](https://github.com/WarpCad/warpcad/commit/5aacaf693c5b49ebb28a2b9395fb5d5f037866ff))
+* **ui:** fit the header's controls at 641 to 819 px (TODO/ui-169) ([e52cf75](https://github.com/WarpCad/warpcad/commit/e52cf75def474ef47f4726312284007eda8b1eb9))
+* **viewport:** draw one shadow per move arrow (TODO/testing-053) ([430fec4](https://github.com/WarpCad/warpcad/commit/430fec44ef5d910c50eb3497dce6c38f32c6ef0d))
+
 ## [1.30.0](https://github.com/WarpCad/warpcad/compare/v1.29.0...v1.30.0) (2026-12-04)
 
 ### Features
