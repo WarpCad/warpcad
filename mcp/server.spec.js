@@ -509,6 +509,13 @@ describe('project variables (TODO/ai-014)', () => {
   ]
   const READS = ['evaluate_formula', 'list_variables']
 
+  it('lists set_condition (TODO/FIND-ai-060) as a write tool with `request`', async () => {
+    const { client } = await connect(join(dir, 'p.ndjson'))
+    const { tools } = await client.listTools()
+    const tool = /** @type {any} */ (tools.find((candidate) => candidate.name === 'set_condition'))
+    expect(Object.keys(tool.inputSchema.properties)).toEqual(expect.arrayContaining(['ids', 'when', 'request']))
+  })
+
   it('lists the ten variable tools through the shared registry, each write tool with `request`', async () => {
     const { client } = await connect(join(dir, 'p.ndjson'))
     const { tools } = await client.listTools()

@@ -116,6 +116,10 @@ export function describeCall(name, input, result, nameOf) {
     const subject = `${nameOf?.(id) ?? sceneNameOf(result, id) ?? (id || 'a step')} ${typeof input?.path === 'string' ? input.path : ''}`.trim()
     return name === 'bind_param' ? `Bound ${subject} to ${word(input?.name)}` : `Unbound ${subject}`
   }
+  if (name === 'set_condition') {
+    const count = Array.isArray(input?.ids) ? input.ids.length : 0
+    return `${input?.when === null ? 'Removed the condition from' : 'Set a condition on'} ${count} ${count === 1 ? 'step' : 'steps'}`
+  }
   if (name === 'rename_variable') return `Renamed ${word(input?.from)} to ${word(input?.to)}`
   if (name === 'describe_variable') return `Described variable ${word(input?.name)}`
   if (name === 'delete_variable') return `Deleted variable ${word(input?.name)}`

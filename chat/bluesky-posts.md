@@ -4526,3 +4526,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** chip reads 35 tools now -> docs/screenshots/webmcp-chip.png, viewed this session; chip read 34 before -> git show HEAD:docs/screenshots/webmcp-chip.png, viewed this session; tilt tool added -> git show 6546fdc5 --stat lists src/ai/tools/tilt.js (155 lines); ai-057 landed 2026-12-06 -> git log 6546fdc5; stills re-recorded -> 4/4 passed in 8.1s on docs-laptop and docs-laptop-dark (caller's run output)
 **To Add:** none
+
+## 2026-12-08T21:07:59Z — Agents can set a step condition, so one project holds per-Pi cuts (ai-060)
+
+**Post:** WarpCad's AI agents can now set a step's condition, so one project can hold a port cut for each Raspberry Pi model. Each cut exists only for its own board. Switched through 2, 3, 4, 5 and back to 2: one body, no broken steps. Built with Claude Code, reviewed by me. #CAD #WebGL
+**Links:** none
+**Hashtags:** #CAD #WebGL
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** agents can set a step condition -> set_condition in src/ai/tools/condition.js, this session; get_timeline and describe_step report conditions -> src/ai/tools/read.js diff, this session; per-Pi cut switched 2, 3, 4, 5, 2 gives one body and no broken steps -> MCP run on a scratch file, this session (caller-reported); unit 12050 passed, 4 skipped -> unit run this session (caller-reported)
+**To Add:** none

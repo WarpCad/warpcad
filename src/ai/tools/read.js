@@ -370,6 +370,26 @@ function consumerOf(document, bodyId) {
 }
 
 /**
+ * A conditional row's facts (`TODO/FIND-ai-060`): the condition as plain data (its own, or the one
+ * it inherits from its body's creation step), the History's words for it, and whether it is what
+ * keeps the row out of the model now. Nothing for an unconditional row.
+ *
+ * @param {import('../../core/document.js').TimelineRow} row
+ * @returns {Record<string, any>}
+ */
+function conditionOf(row) {
+  const held = row.condition
+  const inherited = held === null ? undefined : { ...(held.var === undefined ? { ref: held.refId, param: held.param } : { var: held.var }), in: held.values }
+  const when = row.record.when ?? inherited
+  if (when === undefined) return {}
+  return {
+    when,
+    ...(held === null ? {} : { condition: held.sentence }),
+    ...(row.inactiveBy === null ? {} : { excludedByCondition: true }),
+  }
+}
+
+/**
  * `describe_step`'s result for a found step: the step's row facts, its op and params (as
  * stored, bindings included, like `describe_body`), and whether its body is on screen.
  *
@@ -398,7 +418,7 @@ function stepResult(document, { record, bodyId, part, body }) {
     ...(operands === undefined ? {} : { operands }),
     onScreen,
     ...(consumedBy === undefined ? {} : { consumedBy }),
-    ...(row === undefined ? {} : { suppressed: row.suppressed, active: row.active, broken: row.broken }),
+    ...(row === undefined ? {} : { suppressed: row.suppressed, active: row.active, broken: row.broken, ...conditionOf(row) }),
   }
 }
 
@@ -458,7 +478,7 @@ export function createReadTools() {
     {
       name: 'get_timeline',
       description:
-        'List the History: one row per step, in order, with its op, a short label, who wrote it (origin), why it was made (intent, when recorded), and whether it is suppressed, active (before the rollback marker) or broken.',
+        'List the History: one row per step, in order, with its op, a short label, who wrote it (origin), why it was made (intent, when recorded), and whether it is suppressed, active (before the rollback marker) or broken. A conditional row also has when (set it with set_condition), and excludedByCondition while that leaves it out.',
       inputSchema: objectSchema({}),
       transports: ['ai', 'mcp'],
       run: (ctx) => ({
@@ -473,6 +493,7 @@ export function createReadTools() {
           suppressed: row.suppressed,
           active: row.active,
           broken: row.broken,
+          ...conditionOf(row),
         })),
       }),
     },

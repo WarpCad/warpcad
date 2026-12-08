@@ -6617,3 +6617,16 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** chip reads 35 tools -> docs/screenshots/webmcp-chip.png, viewed this session; chip read 34 before -> git show HEAD:docs/screenshots/webmcp-chip.png, viewed this session; ai-057 added src/ai/tools/tilt.js -> git show 6546fdc5 --stat; ai-057 landed 2026-12-06 -> git log 6546fdc5; unit 12042 passed -> npm run test:unit this session (528 files); e2e 248 skipped, 0 failed -> headless pair run this session, exit 0; stills re-recorded on docs-laptop projects -> 4/4 passed in 8.1s (caller's run output)
 **To Add:** none
+
+## 2026-12-08T21:07:59Z — Agents can set a step condition, so one project holds per-Pi cuts (ai-060)
+
+**Post:** WarpCad's AI agents could not read or set a step's condition. A project could not hold per-option features: a Raspberry Pi case needs a different port opening for each board model, and an agent building one had no way to make a cut apply to only one model.
+
+A new set_condition tool sets or clears a step's condition, and get_timeline and describe_step now report it. A per-option cut is conditioned on its Subtract step alone. In an MCP run on a scratch project, a case with two per-board cuts was switched through models 2, 3, 4, 5 and back to 2: it kept one body and no step broke.
+
+The unit suite passed 12,050 tests with 4 skipped, and 30 end-to-end tests passed on Chromium and WebKit. Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #CAD #WebGL
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** agents could not set a step condition -> src/ai/tools/condition.js (new tool), this session; get_timeline and describe_step report conditions -> src/ai/tools/read.js diff; two per-board cuts switched 2, 3, 4, 5, 2 gave one body and no broken steps -> MCP run on a scratch file, this session (caller-reported); 12,050 unit passed, 4 skipped -> unit run this session (caller-reported); 30 e2e passed, 4 skipped on chromium-tablet and webkit-laptop -> e2e run this session (caller-reported)
+**To Add:** none

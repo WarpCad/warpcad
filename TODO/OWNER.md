@@ -88,6 +88,22 @@ On 2026-12-05 `testing-056` read every question against the closed tasks and the
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
+#### Q194 · Is one set_condition tool enough, without a condition argument on create and operate (ai-060)?
+
+**Question:** Agents now set conditions with one tool, `set_condition`, after building the steps. Assumed no `when` argument on `create`, `operate` or `apply_records`. Keep it?
+
+**Background:** One tool also conditions steps that already exist, and adds one definition to the agent's tool list instead of a field on three. The cost is one extra call per condition.
+
+**Options:**
+- **Keep the one tool (Recommended):** nothing to do.
+- **Also add `when` to create and operate:** a small follow-up task.
+- **Explain more**
+- **Defer:** it stays as is.
+
+**If deferred:** it stays as is.
+
+**Answer:** question
+
 #### Q193 · Should the Connect an agent card reach a user with no API key without a detour (ai-058)?
 
 **Question:** Assumed no: the card sits at the top of the Assistant's chat, which a user with a key (or an enabled lease) lands in. With no key the Assistant opens the key sheet, whose **Live MCP access…** button reaches the sheet with the same steps plus the new **Copy setup command** row. Sending a no-key user straight to the chat on a local copy broke 17 native-app specs that expect the key sheet. Keep it?

@@ -106,6 +106,10 @@ one of those values; otherwise it is listed greyed in the object list, and you e
 remove the condition from there. **Edit** on an existing condition has a **Based on** choice
 for switching it between a variable and the part parameter it read.
 
+An AI agent can set the same condition with `set_condition` (see
+[the MCP tools](./mcp.md#example-a-port-cut-for-each-pi)). For a cut that only some options
+have, put the condition on the **Subtract** step and leave the cutting shape alone.
+
 ## Keeping a value in range: Min and Max
 
 Every number variable has two small boxes under its value, **Min** and **Max**. Leave one

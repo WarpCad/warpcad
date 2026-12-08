@@ -122,6 +122,8 @@ describe('createToolRegistry', () => {
       'repeat',
       // io-023: the project's description for people, on both transports.
       'set_color',
+      // ai-060: the Inspector's Condition row.
+      'set_condition',
       'set_description',
       'set_formula',
       'set_params',

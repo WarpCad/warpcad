@@ -1093,6 +1093,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `ui-169` | From 641 to 819 px every header control keeps its content in its box and nothing is painted over: History and Assistant are icon-only, the version stacks under the title, and the **Assistant working** chip is a dot below 1100 px. [`done/ui-169`](done/ui-169-history-label-spills-out-of-the-header-button.md) | Finding | — | 10, 12 |
 | ✅ `core-112` | A step with a field bound to a measuring formula now takes a plain variable, or a formula that measures nothing, on its other fields; forward reads and self-reads stay refused by name. [`done/core-112`](done/core-112-binding-a-plain-variable-is-refused-beside-a-measuring-formula.md) | Finding | — | 21, 33 |
 | ✅ `ui-174` | The Inspector's Color section has an **Opacity** slider (10 to 100 %, 5 % steps) and a **See-through** chip (30 %) for a body or a drilled-into part: live preview, one Undo step, saved with the project; a whole multi-coloured body keeps each piece's colour (`keepPartColors`), the Objects list marks rows set below 100 %, translucent meshes are drawn nearest-surface last, and `docs/checking-fit.md` is new. [`done/ui-174`](done/ui-174-set-a-parts-opacity-from-the-inspector.md) | Feature | — | 13, 6, 10 |
+| ✅ `ai-060` | Let the agent set a step's condition, so one project can hold per-option features | S |
 
 ## M11 — Gears: the `jscad-gears` library, ported and extended
 
@@ -1720,5 +1721,6 @@ convention going forward.
 | `ai-056` | 2026-12-06 19:05 | ~1h (Sonnet; tests on Haiku: typecheck, 12,011 unit, pair firefox-phone + chromium-tablet 16 passed / 0 failed / 6 skipped; the new `set_color` and red-overlap e2e specs also on chromium-laptop, webkit-tablet and firefox-phone; scenarios 24, 25 and 27 PASS by spec; `ai-041` gap 4 and `ai-051` re-run by `check_clearance`, `delete` and `index` specs) |
 | `core-114` | 2026-12-06 20:10 | ~1h20m (Opus wrote the code and tests via an agent; tests on Haiku: typecheck, 12,034 unit, pair firefox-tablet + chromium-laptop 1,535 passed / 0 failed / 238 skipped) |
 | `ai-057` | 2026-12-06 20:40 | ~1h10m (Sonnet; tests on Haiku: typecheck, 12,042 unit, pair firefox-laptop + webkit-phone for `webmcp.e2e.js`, plus its new tilt test on chromium-laptop and webkit-phone) |
+| `ai-060` | 2026-12-08 21:15 | ~25m (Sonnet; tests on Haiku: typecheck, 12,070 unit, `webmcp`, `ai-capture`, `native-mcp`, `formula` e2e on chromium-tablet + webkit-laptop 30 passed / 4 skipped; two per-Pi cuts driven over MCP through every option) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

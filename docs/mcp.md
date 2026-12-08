@@ -94,7 +94,7 @@ Lengths are millimetres, Z is up and angles are in degrees, as in the app.
 | `list_ops` | no | What can be placed (Cube, Sphere, a Bolt, a Raspberry Pi…) and which operations exist, with their sizes and defaults. Claude reads a short list first and looks up the details only for the ops it uses, so a session starts faster and costs less. |
 | `describe_scene` | no | Every shape: id, name, size and position in mm. |
 | `describe_body` | no | One shape in detail. |
-| `get_timeline` | no | The History rows, who made each one, and why. |
+| `get_timeline` | no | The History rows, who made each one, and why. A conditional row also shows its condition, and whether that is leaving it out right now. |
 | `describe_step` | no | One History step in detail: what made it (its op) and its sizes and settings (its params), even for a shape a Subtract or Group has used up. With `part`, the step that made one part of a group, e.g. `{ "id": "group-1", "part": "Pin" }`. |
 | `create` | yes | Place one new shape at a position. |
 | `operate` | yes | One operation on existing shapes by id: Union, Subtract, Fillet, Mirror, Move… |
@@ -112,6 +112,7 @@ Lengths are millimetres, Z is up and angles are in degrees, as in the app.
 | `bind_param` | yes | Tie one size or choice of a shape to a variable, e.g. `{ "id": "pi-1", "path": "model", "name": "piModel" }`. |
 | `unbind_param` | yes | Untie it again, e.g. `{ "id": "pi-1", "path": "model" }`. It keeps the value it has now. |
 | `rename_variable` | yes | Rename a variable everywhere it's used, e.g. `{ "from": "piModel", "to": "boardModel" }`. |
+| `set_condition` | yes | Make steps exist only for some options: `{ "ids": ["subtract-1"], "when": { "var": "piModel", "in": [4] } }`, and `"when": null` removes it. The variable must be a choice or a yes/no (or use `{ "ref", "param", "in" }` to read a shape's choice, such as a Pi's model). For a cut only some options have, name the Subtract step, not the cutting shape. Refused, with nothing changed, for an unknown name or value, or if a step that stays would need one that is left out. **Undo AI turn** reverses it. |
 | `set_color` | yes | Set the colour and/or the opacity of a shape, or of one part of a group: `{ "id": "case-1", "opacity": 0.3 }` makes a case 30 % opaque, `{ "id": "case-1", "color": "#cc3333" }` recolours it, and `part` names one part. Opacity runs from 0.1 to 1. Setting only the opacity keeps the colour you see; setting only the colour keeps the opacity. **Undo AI turn** reverses it. |
 | `delete_bodies` | yes | Delete shapes you no longer need, including your own discarded attempts: `{ "ids": ["b3", "b4"] }`. Several ids are one change, and **Undo AI turn** brings them back. With `part` and one id, it removes one part of a group instead. If a Repeat follows a shape you delete, nothing is deleted and the reply lists the Repeats; call again with `"repeats": "delete"` (delete them too) or `"leave-broken"` (keep their rows, flagged broken). |
 | `delete_variable` | yes | Delete a variable, e.g. `{ "name": "piModel", "keepValues": true }`. Without `keepValues`, it's refused while anything still uses it. |
@@ -274,6 +275,15 @@ server has none. The selection and reference-image tools need the app on screen.
 Every change Claude makes carries **why** it was made: the words of your request, plus Claude's
 own one-line reason. That's what you see on the History row's note, the same as for the in-app
 Assistant ([Design intent](design-intent.md)).
+
+## Example: a port cut for each Pi
+
+Your case needs a USB-C opening on a Pi 4 and a micro-USB opening on a Pi 3.
+
+1. Ask Claude: *"Add a piModel choice (Pi 3, Pi 4), cut both port openings into the case, and make each cut apply only to its own Pi."*
+2. Claude defines `piModel`, places the two cutting shapes and subtracts each from the case.
+3. It calls `set_condition` once per cut, naming the Subtract step: `in: [4]` for the first, `in: [3]` for the second.
+4. In WarpCad, each of those History rows now has an `if piModel = …` chip. Open **Variables** and switch **piModel**: the case keeps one opening, and no row is broken.
 
 ## Slash commands in Claude Code
 
