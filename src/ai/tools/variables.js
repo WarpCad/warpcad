@@ -578,7 +578,7 @@ function createBindParamTool() {
     name: 'bind_param',
     description:
       'Bind one param slot of a step to a variable, so the param follows the variable from now on — e.g. { "id": "pi-1", "path": "model", "name": "piModel" }. ' +
-      'The slot must be one list_variables with that id offers, and the variable’s kind must fit it. Rotations, booleans and groups have no bindable params.',
+      'The slot must be one list_variables with that id offers, and the variable’s kind must fit it. A turn’s angles bind (angles.0–2); its carried rotation never does, nor the centre of a turn made about its body’s own centre. Booleans and groups have no bindable params.',
     inputSchema: withRationale(objectSchema({ id: RECORD_ID, path: PATH, name: NAME }, ['id', 'path', 'name'])),
     transports: ['ai', 'mcp'],
     run: (ctx, input) => {

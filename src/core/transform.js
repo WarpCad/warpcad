@@ -56,7 +56,8 @@
  * @module core/transform
  */
 
-import { boundsOf, isGroup } from './kernel/group.js'
+import { boundsOf, boxCenterOf, isGroup } from './kernel/group.js'
+import { BODY_PIVOT } from './kernel/registry.js'
 import { composeDeg, relativeDeg } from './rotation.js'
 
 /** @typedef {import('./document.js').WarpDocument} WarpDocument */
@@ -106,8 +107,7 @@ function requireVec3(value, label) {
  * @returns {Vec3Mm}
  */
 export function positionOf(document, bodyId) {
-  const [min, max] = boundsOf(bodyOf(document, bodyId).geometry)
-  return [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2]
+  return boxCenterOf(bodyOf(document, bodyId).geometry)
 }
 
 /**
@@ -160,9 +160,16 @@ export function translateRecord(document, bodyId, deltaMm) {
  *
  * About its own centre, not the world origin: a body sitting 300 mm out would
  * otherwise swing across the scene rather than turning on the spot, which is
- * never what dragging a rotate ring means. The centre is baked into the record's
- * params so the document replays identically later, when the body may be
- * somewhere else entirely.
+ * never what dragging a rotate ring means.
+ *
+ * "Its own centre" is the centre **as the step is evaluated** (`TODO/core-118`):
+ * the record carries `pivot: 'body'`, so a body whose position comes from a
+ * project variable — or from a past step edited later — still turns on the spot
+ * rather than swinging about where it happened to be when the turn was made. The
+ * replay stays deterministic: the body's position just before this step is fixed
+ * by the log above it. `center` is still written, as the centre the body had at
+ * commit time: what a build that predates the marker turns about, and the same
+ * point whenever nothing above the turn has changed.
  *
  * @param {WarpDocument} document
  * @param {string} bodyId Lineage root id.
@@ -181,6 +188,7 @@ export function rotateRecord(document, bodyId, deltaDeg) {
     params: {
       angles,
       center: positionOf(document, bodyId),
+      pivot: BODY_PIVOT,
       // Composed, not added (`TODO/core-004`). `transform.rotate` turns the solid
       // about world axes on top of whatever it already is, so the body's true
       // orientation after this record is `R(angles)·R(current)` — and rotations

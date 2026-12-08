@@ -74,7 +74,7 @@ export function useSketchEditorCommands() {
       if (!canEdit(bodyId).editable) return false
       const raw = toRaw(documentStore.raw)
       const params = currentParamsOf(raw, bodyId)
-      editor.open({ bodyId, params: /** @type {any} */ (params), frame: sketchFrameOf(raw.lineageOf(bodyId)) })
+      editor.open({ bodyId, params: /** @type {any} */ (params), frame: sketchFrameOf(raw.builtLineageOf(bodyId)) })
       selection.clear()
       return true
     },

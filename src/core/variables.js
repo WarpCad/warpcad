@@ -79,7 +79,7 @@ import {
   printFormula,
   rewriteFormula,
 } from './formula.js'
-import { lookupEntry, paramOptions } from './kernel/registry.js'
+import { BODY_PIVOT, lookupEntry, paramOptions } from './kernel/registry.js'
 import { isReservedStepParam, stepParamEditability } from './paramEdit.js'
 
 /** @typedef {import('./kernel/registry.js').OpRecord} OpRecord */
@@ -1020,10 +1020,13 @@ export function resolveParams(params, variables) {
 /**
  * Why a record cannot carry bindings at all, or `null` — the refusals inherited from
  * `paramEdit.js` rather than invented: a record with no params of its own (a boolean, a
- * group, a reference photo, an undescribed composite), a variable definition (a binding
- * there would be a variable defined by itself), and a `transform.rotate` row, whose angles
- * produce the absolute rotation every later transform record carries forward — a bound
- * value there would be silently overwritten by the next transform.
+ * group, a reference photo, an undescribed composite) and a variable definition (a binding
+ * there would be a variable defined by itself).
+ *
+ * A `transform.rotate` row is bindable since `TODO/core-118`: the document derives a body's
+ * absolute rotation from the **resolved** angles wherever one is bound (see
+ * `boundRotation.js`), so a later move's carried copy no longer overwrites it. Its carried
+ * `rotation` itself stays refused per slot ({@link slotRefusalOf}).
  *
  * @param {Pick<OpRecord, 'op' | 'params'> & Partial<OpRecord>} record
  * @returns {string | null}
@@ -1031,9 +1034,6 @@ export function resolveParams(params, variables) {
 export function bindabilityError(record) {
   if (record.op === VARIABLE_OP || record.op?.startsWith(VARIABLE_OP_PREFIX)) {
     return 'a variable definition cannot itself read a variable'
-  }
-  if (record.op === 'transform.rotate') {
-    return 'a rotate step\'s angles become the absolute rotation every later move carries, so a bound value would be silently overwritten — rotations are not bindable'
   }
   if (record.consumes !== undefined) {
     return `a ${record.op} step has no params of its own — its geometry is its operands`
@@ -1043,6 +1043,25 @@ export function bindabilityError(record) {
     return lookupEntry(record.op)?.kind === 'composite'
       ? `${record.op} does not describe its params, so none of them can be bound`
       : `a ${record.op} step has no params that can be bound`
+  }
+  return null
+}
+
+/**
+ * Why one top-level param of a bindable record cannot be bound, or `null` — beyond
+ * `paramEdit.js`'s reserved step params, which each caller words itself.
+ *
+ * `TODO/core-118`: a turn that follows its body (`pivot: 'body'`) is made about the body's
+ * own centre as evaluated, and its stored `center` is not read — a binding there would change
+ * nothing on screen, the silent class this module refuses rather than accepts.
+ *
+ * @param {Record<string, unknown>} params The record's params.
+ * @param {string} key
+ * @returns {string | null}
+ */
+export function slotRefusalOf(params, key) {
+  if (key === 'center' && params?.pivot === BODY_PIVOT) {
+    return 'this turn is made about the body\'s own centre, so its stored centre is not read — set the step\'s centre to a point first to pin the turn there'
   }
   return null
 }
@@ -1218,7 +1237,10 @@ function resolveUncached(record, variables, options) {
       errors.push(
         `${subject}'s ${key} cannot be bound — ${key === 'rotation' ? 'it is the absolute rotation every later move carries forward, so a bound value would be silently overwritten' : 'it is a tessellation detail, not a dimension'}`,
       )
+      return
     }
+    const refusal = slotRefusalOf(params, key)
+    if (refusal !== null) errors.push(`${subject}'s ${key} cannot be bound — ${refusal}`)
   })
   if (errors.length > 0) return { record, errors }
 
@@ -1344,7 +1366,7 @@ export function bindableParams(op, params, tables = undefined, variables = undef
   }
   if (replacesLiterals) slots.push(...schemaSlots)
   for (const [key, value] of Object.entries(source)) {
-    if (isReservedStepParam(key) || schema[key] !== undefined) continue
+    if (isReservedStepParam(key) || schema[key] !== undefined || slotRefusalOf(source, key) !== null) continue
     if (replacesLiterals) {
       if (literalKind(value) === 'boolean') slots.push({ path: key, key, kind: 'boolean' })
       continue
@@ -1792,6 +1814,8 @@ function bindRevisionOf(document, recordId, path, name, table) {
   if (isReservedStepParam(key) || isReservedStepParam(path)) {
     throw new VariableError(`${subject}'s ${key} cannot be bound — ${key === 'rotation' ? 'it is carried forward as an absolute rotation by every later move' : 'it is a tessellation detail'}`)
   }
+  const refusal = slotRefusalOf(record.params ?? {}, key)
+  if (refusal !== null) throw new VariableError(`${subject}'s ${key} cannot be bound — ${refusal}`)
   const slots = bindableParams(record.op, record.params ?? {}, undefined, table)
   const slot = slots.find((candidate) => candidate.path === path)
   if (slot === undefined) {

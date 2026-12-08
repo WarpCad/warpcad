@@ -192,7 +192,8 @@ function sketchRecordOf(document, id) {
  */
 function frameOf(document, sketchId, center) {
   try {
-    return sketchFrameOf(document.lineageOf(sketchId))
+    // As the kernel built it (`TODO/core-118`): a bound turn's angle, a turn's own-centre pivot.
+    return sketchFrameOf(document.builtLineageOf(sketchId))
   } catch {
     return frameAtOrigin(Array.isArray(center) ? center : [0, 0, 0])
   }

@@ -136,6 +136,11 @@ the same size. The row's text updates to `Chamfer Top (+Z) 3 mm on Cube 1`.
 
 All numbers are in **millimetres**.
 
+A **Rotate** step made with the gizmo or the Inspector shows only its **Angles**, in degrees. It
+turns the shape about the shape's own centre wherever the steps before it put the shape, so
+there is no centre to type: edit an earlier Move and the turned shape follows it, still turned
+on the spot ([more in Variables](variables.md#a-turned-shape-stays-where-its-earlier-steps-put-it)).
+
 ### Example: rewind to the cube and resize it
 
 1. Drag a **Cube** and then a **Cylinder** into the 3D view, so the cylinder pokes through

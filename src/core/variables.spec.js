@@ -613,7 +613,9 @@ describe('resolveParams / resolveRecord — degenerate and hostile bindings', ()
   it.each([
     ['a boolean (union) row', { id: 'u', op: 'boolean.union', consumes: ['a', 'b'], target: 'a', operands: ['b'], params: { x: { $var: 'wall' } } }, /no params|operands/],
     ['a group row', { id: 'g', op: 'group.assemble', consumes: ['a', 'b'], target: 'a', operands: ['b'], params: { names: [{ $var: 'wall' }] } }, /no params|operands/],
-    ['a transform.rotate row', { id: 't', op: 'transform.rotate', target: 'a', supersedes: 'a', params: { angles: [{ $var: 'wall' }, 0, 0], center: [0, 0, 0], rotation: [0, 0, 0] } }, /rotat/],
+    ['rotation on a rotate row', { id: 't', op: 'transform.rotate', target: 'a', supersedes: 'a', params: { angles: [0, 0, 0], center: [0, 0, 0], rotation: [{ $var: 'wall' }, 0, 0] } }, /rotation/],
+    // `TODO/core-118`: a turn about its body's own centre does not read `center`.
+    ['the centre of a turn that follows its body', { id: 't', op: 'transform.rotate', target: 'a', supersedes: 'a', params: { angles: [0, 0, 0], center: [{ $var: 'wall' }, 0, 0], pivot: 'body', rotation: [0, 0, 0] } }, /own centre/],
     ['rotation on a translate row', { id: 't', op: 'transform.translate', target: 'a', supersedes: 'a', params: { vector: [0, 0, 0], rotation: [{ $var: 'wall' }, 0, 0] } }, /rotation/],
     ['an undescribed composite', { id: 'h', op: 'raspberrypi.hat', name: 'HAT', params: { thickness: { $var: 'wall' } } }, /raspberrypi\.hat/],
     ['a variable bound to itself', { id: 'v', op: VARIABLE_OP, params: { name: 'wall', kind: 'number', value: { $var: 'wall' } } }, /variable/],
@@ -733,8 +735,18 @@ describe('bindableParams — what the bind control may offer, read from the regi
     expect(paths('transform.translate', { vector: [1, 0, 0], rotation: [0, 0, 0] })).toEqual(['vector.0:number', 'vector.1:number', 'vector.2:number'])
   })
 
+  it('a rotate row offers its angles, and its centre only when the turn is pinned to it (TODO/core-118)', () => {
+    const angles = ['angles.0:number', 'angles.1:number', 'angles.2:number']
+    expect(paths('transform.rotate', { angles: [0, 0, 90], center: [0, 0, 0], rotation: [0, 0, 90] })).toEqual([
+      ...angles,
+      'center.0:number',
+      'center.1:number',
+      'center.2:number',
+    ])
+    expect(paths('transform.rotate', { angles: [0, 0, 90], center: [0, 0, 0], pivot: 'body', rotation: [0, 0, 90] })).toEqual(angles)
+  })
+
   it.each([
-    ['transform.rotate', { angles: [0, 0, 90], center: [0, 0, 0], rotation: [0, 0, 90] }],
     ['group.assemble', { names: ['A', 'B'] }],
     ['group.merge', { members: [{}, { prefix: 'x', hidden: true }] }],
     ['boolean.union', {}],

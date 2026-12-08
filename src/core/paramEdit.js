@@ -40,16 +40,18 @@
  * - `rotation`, on any row. `src/core/transform.js` carries a body's
  *   **absolute** rotation forward on every later transform record, so editing
  *   one row's value is silently overwritten by the next one — the "wrong
- *   geometry, no error" class this milestone exists to catch. A consequence
- *   worth stating plainly: a `transform.rotate` row's *only* param is that
- *   value, so such a row is not editable at all today.
+ *   geometry, no error" class this milestone exists to catch. A `transform.rotate`
+ *   row's angles and centre are its own, though, and editable like any other.
+ *   Typing a centre on a turn that follows its body (`pivot: 'body'`,
+ *   `TODO/core-118`) pins the turn to that point: the marker is dropped, or the
+ *   edit would change nothing on screen.
  *
  * Framework-free, per CLAUDE.md's Project Structure: no Vue, no DOM, no three.js.
  *
  * @module core/paramEdit
  */
 
-import { hasEditableParams, lookupEntry, normalizedParams, paramOptions, reconcileParamEdit, structuredParamsOf } from './kernel/registry.js'
+import { BODY_PIVOT, hasEditableParams, lookupEntry, normalizedParams, paramOptions, reconcileParamEdit, structuredParamsOf } from './kernel/registry.js'
 import { REPEAT_OP } from './repeat.js'
 
 /** @typedef {import('./document.js').WarpDocument} WarpDocument */
@@ -583,6 +585,21 @@ export function isReservedStepParam(key) {
 }
 
 /**
+ * Is `key` a param a step-edit form should leave out because it is not a dimension the user
+ * types (`TODO/core-118`)? A turn's `pivot` marker is set by whoever wrote the turn, and the
+ * `center` of a turn that follows its body is not read — offering it would invite an edit
+ * that changes nothing on screen. (Typing one through {@link stepParamEditRecord} anyway pins
+ * the turn there.)
+ *
+ * @param {Readonly<Record<string, unknown>>} params The row's params.
+ * @param {string} key
+ * @returns {boolean}
+ */
+export function isUnshownStepParam(params, key) {
+  return key === 'pivot' || (key === 'center' && params.pivot === BODY_PIVOT)
+}
+
+/**
  * A project-variable binding in a param's slot (`TODO/core-050`): `{ "$var": name }`. Its
  * value is the variable's, checked by `core/variables.js` at fold time, so a schema check
  * of *other* params skips it rather than refusing it as an unknown choice.
@@ -717,6 +734,9 @@ export function stepParamEditRecord(document, recordId, changes) {
     changed = true
   }
   if (!changed) return null
+  // `TODO/core-118`: an explicit centre on a turn about the body's own centre — the kernel
+  // would not read it — means "turn about this point".
+  if (record.op === 'transform.rotate' && Object.hasOwn(changes, 'center') && params.pivot === BODY_PIVOT) delete params.pivot
 
   // A composite row is a catalogue choice: every value has to be one the recipe
   // accepts, or the replay throws inside the recipe instead of saying which field is

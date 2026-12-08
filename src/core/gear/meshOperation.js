@@ -371,7 +371,9 @@ export function readMeshGear(document, operand) {
 
   // 2. The body's lineage, from its creation record on.
   let placed = identity()
-  for (const record of lineage.slice(1)) {
+  // As the kernel built each step (`TODO/core-118`): a bound turn's angle resolved, a turn
+  // about the body's own centre given that centre — never a binding the pose cannot read.
+  for (const record of document.builtLineageOf(rootId).slice(1)) {
     // An old-style param edit (`TODO/ui-029`) appended a fresh creation record: it builds anew.
     if (record.op === root.op) {
       placed = identity()

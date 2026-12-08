@@ -498,6 +498,7 @@ import {
   variableRecordError,
 } from './variables.js'
 import { FORMULA_LIMITS } from './formula.js'
+import { builtRecordOf, derivedRotationAfter } from './boundRotation.js'
 import { formulaReaderOf, quantityOf } from './formulaRead.js'
 import { ASSET_OP, validateImageAsset } from '../sketch/imageAsset.js'
 import { MESH_ASSET_OP, validateMeshAsset } from '../io/meshAsset.js'
@@ -982,6 +983,9 @@ export class ReplayRejection extends Error {
  * @property {(id: string) => string | undefined} currentIdOf
  * @property {(id: string) => string | undefined} rootOf
  * @property {(id: string) => OpRecord[]} lineageOf
+ * @property {(id: string) => OpRecord[]} builtLineageOf `TODO/core-118`: {@link lineageOf}
+ *   with each row as the kernel built it — bindings resolved, and a turn about its body's own
+ *   centre given that centre — for a reader that replays a lineage itself (the sketch frame).
  * @property {(id: string) => import('./repeat.js').RepeatInfo | undefined} repeatOf `TODO/core-061`:
  *   what a `pattern.repeat` row built, by its id.
  * @property {(id: string) => OpRecord | undefined} recordOf
@@ -1790,6 +1794,18 @@ export function createDocument(options = {}) {
    * @type {Set<string>}
    */
   let passedThroughIds = new Set()
+  /**
+   * `TODO/core-118`: each folded row the kernel built differently from how it is written (its
+   * bindings resolved, a turn's own-centre pivot measured), by record id. See `boundRotation.js`.
+   * @type {Map<string, OpRecord>}
+   */
+  let builtById = new Map()
+  /**
+   * `TODO/core-118`: a body's absolute rotation after each row, for the lineages where it is
+   * derived rather than read off the carried literal (one whose turn's angle is bound).
+   * @type {Map<string, [number, number, number]>}
+   */
+  let derivedRotationById = new Map()
   /**
    * `TODO/core-061`: per fold, not per state — set by {@link foldActive} for the rows it folds
    * and cleared after. The roots the active log deletes anywhere (a repeat's source deleted
@@ -2976,6 +2992,9 @@ export function createDocument(options = {}) {
     }
 
     if (record.id !== undefined) {
+      // `TODO/core-118`: before the indexes move on, while `scene` and `terminalByRoot` still
+      // describe the body just above this row.
+      noteBuiltRow(record, foldRecord, passThrough, supersededRoot)
       originById.set(record.id, origin)
       recordById.set(record.id, record)
       const root = supersededRoot ?? record.id
@@ -2992,6 +3011,59 @@ export function createDocument(options = {}) {
     }
     scene = candidate
     if (!isTombstone && !passThrough && isUserPartOp(record.op)) adoptUserPart(record.op)
+  }
+
+  /**
+   * `TODO/core-118`: record how the kernel built one row, and the body's derived rotation after
+   * it, for {@link WarpDocument.builtLineageOf} and `bodies()`'s `rotationDeg`. Called by
+   * {@link ingest} after the trial fold succeeded and before the indexes move on.
+   *
+   * @param {OpRecord} record The row as written.
+   * @param {OpRecord} foldRecord The row with its bindings resolved.
+   * @param {boolean} passThrough
+   * @param {string | undefined} supersededRoot The lineage it continues, if any.
+   */
+  function noteBuiltRow(record, foldRecord, passThrough, supersededRoot) {
+    const id = /** @type {string} */ (record.id)
+    const sourceId = record.supersedes ?? refIdOf(record.target)
+    const built = passThrough ? record : builtRecordOf(foldRecord, sourceId === undefined ? undefined : scene.byId.get(sourceId))
+    if (built !== record) builtById.set(id, built)
+    if (supersededRoot === undefined) return
+    const previousId = terminalByRoot.get(supersededRoot) ?? supersededRoot
+    const derived = derivedRotationAfter({
+      record,
+      foldRecord,
+      passThrough,
+      derivedBefore: derivedRotationById.get(previousId),
+      carriedBefore: carriedRotationOf(previousId, supersededRoot),
+    })
+    if (derived !== undefined) derivedRotationById.set(id, derived)
+  }
+
+  /**
+   * The absolute rotation a row carries, read the way `bodies()` has always read it: the row's
+   * own `rotation`, else its lineage root's, else none.
+   *
+   * @param {string} id
+   * @param {string} rootId
+   * @returns {[number, number, number]}
+   */
+  function carriedRotationOf(id, rootId) {
+    const carried = recordById.get(id)?.params?.rotation ?? recordById.get(rootId)?.params?.rotation
+    return isVec3(carried) ? [carried[0], carried[1], carried[2]] : [0, 0, 0]
+  }
+
+  /**
+   * A body's absolute rotation after row `id`: derived where a bound angle made the carried
+   * literal stale (`TODO/core-118`), else the literal exactly as before.
+   *
+   * @param {string} id
+   * @param {string} rootId
+   * @returns {[number, number, number]}
+   */
+  function rotationAfterRow(id, rootId) {
+    const derived = derivedRotationById.get(id)
+    return derived !== undefined ? [derived[0], derived[1], derived[2]] : carriedRotationOf(id, rootId)
   }
 
   /**
@@ -3165,7 +3237,11 @@ export function createDocument(options = {}) {
       throw new Error(`document.append: ${REPEAT_OP} could not be applied — no member could be built`)
     }
     const paramsRecord = currentParamsRecordOf(lineage) ?? lineage[0]
-    const carried = lineage.at(-1)?.params?.rotation
+    const sourceTerminal = lineage.at(-1)
+    const carried =
+      sourceTerminal?.id !== undefined && derivedRotationById.has(sourceTerminal.id)
+        ? derivedRotationById.get(sourceTerminal.id)
+        : sourceTerminal?.params?.rotation
     /** @type {RepeatStatus} */
     const status = {
       members: outcome.members,
@@ -3226,6 +3302,8 @@ export function createDocument(options = {}) {
       scene,
       repeatStatusById: new Map(repeatStatusById),
       passedThroughIds: new Set(passedThroughIds),
+      builtById: new Map(builtById),
+      derivedRotationById: new Map(derivedRotationById),
     }
   }
 
@@ -3242,6 +3320,8 @@ export function createDocument(options = {}) {
     scene = emptyScene()
     repeatStatusById = new Map()
     passedThroughIds = new Set()
+    builtById = new Map()
+    derivedRotationById = new Map()
     if (!snapshot) return
     for (const [key, value] of snapshot.originById) originById.set(key, value)
     for (const [key, value] of snapshot.rootById) rootById.set(key, value)
@@ -3254,6 +3334,8 @@ export function createDocument(options = {}) {
     scene = snapshot.scene
     repeatStatusById = new Map(snapshot.repeatStatusById)
     passedThroughIds = new Set(snapshot.passedThroughIds)
+    builtById = new Map(snapshot.builtById)
+    derivedRotationById = new Map(snapshot.derivedRotationById)
   }
 
   /**
@@ -6925,6 +7007,10 @@ export function createDocument(options = {}) {
       return chain.reverse()
     },
 
+    builtLineageOf(id) {
+      return document.lineageOf(id).map((record) => (record.id === undefined ? undefined : builtById.get(record.id)) ?? record)
+    },
+
     /**
      * `TODO/core-061`: what a `pattern.repeat` row built — by its record id (its body's id) —
      * or `undefined` for any other id, or a repeat that did not fold.
@@ -6979,8 +7065,6 @@ export function createDocument(options = {}) {
         if (geometry === undefined) continue
         const rootRecord = recordById.get(rootId)
         if (rootRecord === undefined) continue
-        const terminalRecord = recordById.get(terminalId) ?? rootRecord
-        const carried = terminalRecord.params?.rotation ?? rootRecord.params?.rotation
         // Not always the root's params, since `TODO/ui-029`: editing a body's own
         // diameter appends a *fresh creation record* over the lineage's terminal,
         // and that record's params are what the body now is. A `transform.*` in
@@ -7003,7 +7087,9 @@ export function createDocument(options = {}) {
           name: nameOverrideOf(lineage) ?? rootRecord.name ?? rootId,
           op: rootRecord.op,
           params: paramsRecord.params ?? {},
-          rotationDeg: isVec3(carried) ? [carried[0], carried[1], carried[2]] : [0, 0, 0],
+          // `TODO/core-118`: derived from the resolved angles where a turn's angle is bound,
+          // else the terminal's carried copy (or the root's) exactly as before.
+          rotationDeg: rotationAfterRow(terminalId, rootId),
           ...(colorOverrides !== undefined ? { colorOverrides } : {}),
           geometry,
         }))

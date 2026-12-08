@@ -6,8 +6,14 @@ priority: medium
 model: opus
 milestone: none — Findings table, found while rebuilding the picam-touch case (2026-12-08)
 depends: []
-status: open
+status: done
 ---
+
+**Shipped (2026-12-08).** A turn made in the app or by the Assistant now carries `pivot: 'body'` and
+turns about the body's centre as evaluated; older turns keep their stored `center`. A rotate step's
+angles are bindable (through `bind_param`; there is no in-app bind control on a Rotate row), and from
+the first bound turn a body's absolute rotation is derived from the resolved angles
+(`src/core/boundRotation.js`). The carried `rotation` itself stays unbindable.
 
 ## Problem
 

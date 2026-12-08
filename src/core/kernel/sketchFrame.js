@@ -41,8 +41,10 @@ function isVec3(value) {
 }
 
 /**
- * The frame of a sketch body, from its lineage (root first, as `document.lineageOf`
- * returns it).
+ * The frame of a sketch body, from its lineage (root first) **as the kernel built it** —
+ * `document.builtLineageOf`, not `lineageOf` (`TODO/core-118`): a bound angle or a bound
+ * centre is a `{ "$var" }` here otherwise, and a turn about the body's own centre carries
+ * only the centre it had when it was made.
  *
  * @param {readonly OpRecord[]} lineage
  * @returns {FrameMatrix}

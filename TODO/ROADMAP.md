@@ -103,7 +103,7 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 11 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate (the 11th is the new finding `build-042`). Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 21 queued (ready) + 7 held + 1 running | The runner's queue: `render-010`, `ui-170`, `core-107`, `core-108`, `core-109`, `core-110`, `docs-046`, `ui-177`, `testing-045`, `io-046`, `io-047`, `build-043`, `core-111`, `ui-173`, `testing-061`, `core-115`, `core-116`, `ui-179`, `core-118`, `core-119`, `ai-058`, `perf-009`. Running in the desktop app: `testing-028`. Held until their dependency closes, in this order: `ui-176`, `ui-178`, `ui-175` (on `render-010`). Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
+| [Findings](#findings-open-rows) | 20 queued (ready) + 7 held + 1 running | The runner's queue: `render-010`, `ui-170`, `core-107`, `core-108`, `core-109`, `core-110`, `docs-046`, `ui-177`, `testing-045`, `io-046`, `io-047`, `build-043`, `core-111`, `ui-173`, `testing-061`, `core-115`, `core-116`, `ui-179`, `core-119`, `ai-058`, `perf-009`. Running in the desktop app: `testing-028`. Held until their dependency closes, in this order: `ui-176`, `ui-178`, `ui-175` (on `render-010`). Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
 | 138 | ▶ Ready | `FIND` | [`render-010`](FIND-render-010-section-plane-in-the-live-viewport.md) Cut the live viewport with a section plane, with filled cut faces | opus |
 | 121 | ▶ Ready | `FIND` | [`ui-170`](FIND-ui-170-read-only-size-fields-read-weakly-as-read-only.md) Read-only Size boxes should look read-only | sonnet |
 | 122 | ▶ Ready | `FIND` | [`core-107`](FIND-core-107-hq-camera-mounting-holes-are-29-25-apart-not-30.md) HQ camera mounting holes are 29.25 mm apart, drawn 30 | sonnet |
@@ -122,10 +122,8 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | 135 | ▶ Ready | `FIND` | [`testing-061`](FIND-testing-061-share-link-specs-count-timer-turns-instead-of-waiting.md) Share-link specs should wait for state, not count timer turns | sonnet |
 | 147 | ▶ Ready | `FIND` | [`core-115`](FIND-core-115-condition-unevaluable-beside-a-measuring-binding.md) A condition on a choice breaks when another field of that body is measured | sonnet |
 | 148 | ▶ Ready | `FIND` | [`core-116`](FIND-core-116-bind-refusals-use-a-renamed-bodys-old-name.md) Bind refusals use a renamed body's old name | sonnet |
-| [`core-118`](FIND-core-118-rotation-cannot-follow-a-variable.md) A rotation cannot follow a variable | finding | medium | opus | ▶ Ready (Next up row 151) |
 | [`core-119`](FIND-core-119-a-conditioned-cutter-breaks-the-cuts-after-it.md) A condition on a cutting body breaks the cuts after it | finding | low | sonnet | ▶ Ready (Next up row 152) |
 | 149 | ▶ Ready | `FIND` | [`ui-179`](FIND-ui-179-bind-refusal-sits-under-the-delete-footer.md) A refused binding's reason sits under the Delete footer | sonnet |
-| 151 | ▶ Ready | `FIND` | [`core-118`](FIND-core-118-rotation-cannot-follow-a-variable.md) A rotation cannot follow a variable | opus |
 | 152 | ▶ Ready | `FIND` | [`core-119`](FIND-core-119-a-conditioned-cutter-breaks-the-cuts-after-it.md) A condition on a cutting body breaks the cuts after it | sonnet |
 
 ---
@@ -423,7 +421,6 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 | `core-115` | Evaluate a condition on a choice when another field of that body is measured | Finding | — | 15, 33 |
 | `core-116` | Name a renamed body by its current name in bind and unbind refusals | Finding | — | 33 |
 | `ui-179` | Scroll a refused binding's reason into view in the bind list | Finding | — | 21, 33 |
-| `core-118` | Let a rotation follow a variable, and its pivot follow the body | Finding | — | 33 |
 | `core-119` | Let a switched-off cut pass through when its cutting body is switched off too | Finding | — | 15, 33 |
 
 ---
@@ -518,7 +515,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 
 | Milestone | Open rows | What is left |
 |---|---|---|
-| [Findings](#findings-open-rows) | 21 queued + 7 held | 21 ready for `/run-todos` (`render-010`, `ui-170`, `core-107`, `core-108`, `core-109`, `core-110`, `docs-046`, `ui-177`, `testing-045`, `io-046`, `io-047`, `build-043`, `core-111`, `ui-173`, `testing-061`, `core-115`, `core-116`, `ui-179`, `core-118`, `core-119`, `perf-009`); the Tilt test chain `ui-176` and `ui-178` waiting on `ui-177`; `ui-175` on `render-010`; `testing-059`, `testing-027` and `testing-058` held, `ui-172` waiting on `core-111`; `testing-028` running in the desktop app. |
+| [Findings](#findings-open-rows) | 20 queued + 7 held | 20 ready for `/run-todos` (`render-010`, `ui-170`, `core-107`, `core-108`, `core-109`, `core-110`, `docs-046`, `ui-177`, `testing-045`, `io-046`, `io-047`, `build-043`, `core-111`, `ui-173`, `testing-061`, `core-115`, `core-116`, `ui-179`, `core-119`, `perf-009`); the Tilt test chain `ui-176` and `ui-178` waiting on `ui-177`; `ui-175` on `render-010`; `testing-059`, `testing-027` and `testing-058` held, `ui-172` waiting on `core-111`; `testing-028` running in the desktop app. |
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 11 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |

@@ -36,7 +36,7 @@
 
 import { ReplayRejection } from '../core/document.js'
 import { hasEditableParams, lookupEntry, paramOptions } from '../core/kernel/registry.js'
-import { stepParamEditRecord, stepParamEditability } from '../core/paramEdit.js'
+import { isUnshownStepParam, stepParamEditRecord, stepParamEditability } from '../core/paramEdit.js'
 import { RIM_FACE_OPTIONS, buildNameIndex, describeRow } from '../core/timelineLabel.js'
 import { useDocumentStore } from '../stores/document.js'
 import { useRepairDialogStore } from '../stores/repairDialog.js'
@@ -281,7 +281,7 @@ export function useTimelineCommands() {
     /** @type {StepField[]} */
     const fields = []
     for (const [key, value] of Object.entries(record.params ?? {})) {
-      if (RESERVED.has(key)) continue
+      if (RESERVED.has(key) || isUnshownStepParam(record.params ?? {}, key)) continue
       const label = labelForField(key)
       if (typeof value === 'number') {
         fields.push({ key, label, kind: 'number', value })

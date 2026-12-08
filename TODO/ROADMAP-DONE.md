@@ -852,6 +852,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
+| ✅ `core-118` | Let a rotation follow a variable, and its pivot follow the body | Finding | — | none |
 | ✅ `core-114` | Tilt a body about one of its edges: `prepareTilt`, `checkTiltAngle` (quick and exact) and `sweepTilt`, in the kernel worker | Finding | `core-113` (done) | none |
 | ✅ `core-113` | `overlapsOf`: pairwise overlaps between bodies, part by part (hidden `clearance-*` parts optional), with temporary rigid poses for the Tilt test, in the kernel worker as a cancellable request; `check_clearance` reads it and gains `overlaps` and `includeHidden` | Finding | — |
 | ✅ `ai-056` | The agent can set colour and opacity with `set_color` (a body or one part of a group; opacity 0.1–1, opacity alone keeps the colour on screen; one `style.recolor` record that Undo AI turn reverses), `capture_view` draws bodies at their opacity and takes `overlaps: [ids]` to draw where they overlap in red over everything, and the guide and `build` recipe say how to check a fit with `check_clearance` (`includeHidden`) then `capture_view`. Owner request 2026-12-05. [`done/ai-056`](done/ai-056-agent-tools-for-opacity-and-overlap.md) | Finding | `core-113` | 24, 25, 27 (covered by spec, see Completion Log) |
@@ -1722,5 +1723,6 @@ convention going forward.
 | `core-114` | 2026-12-06 20:10 | ~1h20m (Opus wrote the code and tests via an agent; tests on Haiku: typecheck, 12,034 unit, pair firefox-tablet + chromium-laptop 1,535 passed / 0 failed / 238 skipped) |
 | `ai-057` | 2026-12-06 20:40 | ~1h10m (Sonnet; tests on Haiku: typecheck, 12,042 unit, pair firefox-laptop + webkit-phone for `webmcp.e2e.js`, plus its new tilt test on chromium-laptop and webkit-phone) |
 | `ai-060` | 2026-12-08 21:15 | ~25m (Sonnet; tests on Haiku: typecheck, 12,070 unit, `webmcp`, `ai-capture`, `native-mcp`, `formula` e2e on chromium-tablet + webkit-laptop 30 passed / 4 skipped; two per-Pi cuts driven over MCP through every option) |
+| `core-118` | 2026-12-08 21:46 | ~30m (Opus wrote the code and tests via an agent; tests on Haiku: typecheck, 12,087 unit, pair chromium-laptop + firefox-phone 1,535 passed / 0 failed / 244 skipped; six related specs on all nine projects 309 passed / 6 skipped) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

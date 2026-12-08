@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 161 (numbers between Q16 and Q192, with gaps; 92 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 162 (numbers between Q16 and Q195, with gaps; 92 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 26 | 84 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 9 | 65 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 13 + 8 | ~53 + 28 + 18 min | Gate 1 follow-ups, file types, Live MCP |
@@ -87,6 +87,22 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q195 · Should a new turn follow its body, saved as `pivot: 'body'` in the project file (core-118)?
+
+**Question:** Rotations made in the app or by the Assistant now turn about the body's own centre even after an earlier step or a variable moves it. Assumed that is the default, which adds a `pivot: 'body'` field to saved rotate steps. Keep it?
+
+**Background:** Older projects are unchanged. The old centre is still written, so an older WarpCad build opens the file and turns about the point where the body was when it was turned.
+
+**Options:**
+- **Keep it as the default (Recommended):** a turned body stays put when you edit earlier steps.
+- **Only on request:** stop writing the field; a small follow-up task.
+- **Explain more**
+- **Defer:** it stays as is.
+
+**If deferred:** it stays as is.
+
+**Answer:** question
 
 #### Q194 · Is one set_condition tool enough, without a condition argument on create and operate (ai-060)?
 

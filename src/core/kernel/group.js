@@ -311,6 +311,20 @@ export function boundsOf(value) {
 }
 
 /**
+ * The centre of a solid's or group's {@link boundsOf} box, in millimetres — where a body
+ * "is" for the gizmo, the Inspector's Position fields, and a turn about the body's own
+ * centre (`TODO/core-118`'s `pivot: 'body'`). One function, so the centre a turn is
+ * committed with and the centre it is evaluated about can never be measured differently.
+ *
+ * @param {Geom3 | Group} value
+ * @returns {Vec3Mm}
+ */
+export function boxCenterOf(value) {
+  const [min, max] = boundsOf(value)
+  return [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2]
+}
+
+/**
  * Volume of a solid or group, in cubic millimetres.
  *
  * Added by `TODO/ui-027`: `modify.filletRim`/`chamferRim` deliberately leave a

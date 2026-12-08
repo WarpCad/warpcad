@@ -138,7 +138,8 @@ describe('useVariableCommands (TODO/ui-059)', () => {
       { id: 'rot-1', op: 'transform.rotate', target: 'cube-1', supersedes: 'cube-1', params: { angles: [0, 0, 90], center: [0, 0, 0], rotation: [0, 0, 90] } },
       { origin: 'local' },
     )
-    expect(() => commands.bind('rot-1', 'angles.0', 'wall')).toThrow(/rotations are not bindable/)
+    // A turn's angle is bindable since `TODO/core-118`; the absolute rotation it carries is not.
+    expect(() => commands.bind('rot-1', 'rotation.0', 'wall')).toThrow(/carried forward as an absolute rotation/)
   })
 
   it('rename rewrites the bindings with it, in one Undo step', () => {

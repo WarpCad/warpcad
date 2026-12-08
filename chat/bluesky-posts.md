@@ -4535,3 +4535,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** agents can set a step condition -> set_condition in src/ai/tools/condition.js, this session; get_timeline and describe_step report conditions -> src/ai/tools/read.js diff, this session; per-Pi cut switched 2, 3, 4, 5, 2 gives one body and no broken steps -> MCP run on a scratch file, this session (caller-reported); unit 12050 passed, 4 skipped -> unit run this session (caller-reported)
 **To Add:** none
+
+## 2026-12-08T21:46:32Z — A rotation can follow a variable, and its turn stays on the spot (core-118)
+
+**Post:** WarpCad's Rotate steps can follow a variable now. The assistant can bind a turn's angle to a choice, so one part turns one way or the other. A turn also stays on the spot when an earlier move shifts the part. Built with Claude Code, reviewed by me. #CAD #WebGL
+**Links:** none
+**Hashtags:** #CAD #WebGL
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** turn stays on the spot as the step is evaluated (pivot: 'body') -> src/core/kernel/registry.js and src/core/transform.js diff, rotateRecord; a Rotate angle binds through bind_param -> src/ai/tools/variables.spec.js 'binds a rotate step's angle', unit run this session (12,087 passed, caller-reported); the Assistant does the binding, no in-app bind control on a Rotate row -> docs/variables.md diff, caller-reported intent
+**To Add:** none

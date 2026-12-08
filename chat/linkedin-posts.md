@@ -6630,3 +6630,16 @@ The unit suite passed 12,050 tests with 4 skipped, and 30 end-to-end tests passe
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** agents could not set a step condition -> src/ai/tools/condition.js (new tool), this session; get_timeline and describe_step report conditions -> src/ai/tools/read.js diff; two per-board cuts switched 2, 3, 4, 5, 2 gave one body and no broken steps -> MCP run on a scratch file, this session (caller-reported); 12,050 unit passed, 4 skipped -> unit run this session (caller-reported); 30 e2e passed, 4 skipped on chromium-tablet and webkit-laptop -> e2e run this session (caller-reported)
 **To Add:** none
+
+## 2026-12-08T21:46:32Z — A rotation can follow a variable, and its turn stays on the spot (core-118)
+
+WarpCad's rotate step used to store the point it turned about at the moment the step was made. Move the part later, through an earlier step or a variable, and the turn swung around the old point. New turns now record that they turn about the part's own centre, worked out when the step is evaluated. Turns saved before this change keep their stored point.
+
+A turn's angle can also follow a variable. The assistant binds the angle to a choice, and the part's absolute rotation is derived from the resolved angle, so the Inspector's Rotation matches what is on screen. The carried rotation value itself still cannot be bound.
+
+Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** none
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** new turns record pivot 'body' and turn about the body's centre as evaluated -> src/core/kernel/registry.js and src/core/transform.js diff; older turns keep stored center -> registry.js comment "Without the marker nothing changes" and transform.js diff; absolute rotation derived from resolved angles -> src/core/boundRotation.js (new) and src/core/document.js diff; carried rotation stays unbindable -> src/core/variables.js slotRefusalOf diff and variables.spec.js 'rotation on a rotate row'; unit 12,087 passed -> caller-reported run this session; stamp check unit line 2026-12-08T21:36:13Z -> node scripts/todo-progress.mjs stamp check, this session
+**To Add:** none; LinkedIn article not suggested

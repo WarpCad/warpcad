@@ -43,6 +43,7 @@ import {
   add,
   align,
   bisect,
+  boxCenterOf,
   calcCenterWith,
   calcSnap,
   createGroup,
@@ -1666,6 +1667,12 @@ function roundedCuboid(sizeMm, centerMm, roundRadiusMm, roundAxis, segments, pol
 }
 
 /**
+ * `transform.rotate`'s `pivot` value for "about this body's own centre, as evaluated"
+ * (`TODO/core-118`). The only value `pivot` may take.
+ */
+export const BODY_PIVOT = 'body'
+
+/**
  * The op catalogue.
  *
  * @type {Readonly<Record<string, RegistryEntry>>}
@@ -1992,19 +1999,31 @@ export const registry = Object.freeze({
   // body sitting 300 mm out would fling it across the scene instead of turning
   // it on the spot. Translating to the centre, rotating, and translating back is
   // the transform a user means when they drag a rotate ring.
+  //
+  // `pivot: 'body'` (`TODO/core-118`) makes that centre the operand's own
+  // bounding-box centre *as this step is evaluated* — so a body whose centre is
+  // bound to a project variable turns on the spot wherever the variable puts it.
+  // `center` is then not read (`transform.js` still writes the centre the body had
+  // when the turn was made, for a reader that predates the marker). Without the
+  // marker nothing changes: an explicit `center`, else the world origin, which the
+  // recipes' own turns rely on.
   'transform.rotate': wholeGroupNative(1, ({ params, inputs }) => {
     const op = 'transform.rotate'
     const angles = params.angles ?? [0, 0, 0]
     if (!Array.isArray(angles) || angles.length !== 3 || !angles.every(Number.isFinite)) {
       throw new Error(`${op}: angles must be three finite degree values, got ${JSON.stringify(angles)}`)
     }
-    const center = params.center ?? [0, 0, 0]
+    if (params.pivot !== undefined && params.pivot !== BODY_PIVOT) {
+      throw new Error(`${op}: pivot must be "${BODY_PIVOT}" when given, got ${JSON.stringify(params.pivot)}`)
+    }
+    const source = soleOperand(inputs).value
+    const center = params.pivot === BODY_PIVOT ? boxCenterOf(source) : params.center ?? [0, 0, 0]
     if (!Array.isArray(center) || center.length !== 3 || !center.every(Number.isFinite)) {
       throw new Error(`${op}: center must be three finite millimetre values`)
     }
     // One transform, applied to every part — a turn about the *group's* centre,
     // not each part turning about its own. See `mapGeometry`.
-    return mapGeometry(soleOperand(inputs).value, (geometry) => {
+    return mapGeometry(source, (geometry) => {
       const turned = transforms.rotate(
         [degToRad(angles[0]), degToRad(angles[1]), degToRad(angles[2])],
         transforms.translate(

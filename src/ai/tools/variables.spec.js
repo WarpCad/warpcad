@@ -166,12 +166,12 @@ describe('list_variables', () => {
     expect('boundTo' in clearance).toBe(false)
   })
 
-  it('a rotate step offers no slot and says why, in core’s own words', () => {
+  it('a rotate step offers its angles, never its carried rotation (TODO/core-118)', () => {
     const document = piAndCube()
-    document.append({ id: 'turn-1', op: 'transform.rotate', target: 'pi-1-move', supersedes: 'pi-1-move', params: { angles: [0, 0, 90], center: [0, 0, 0], rotation: [0, 0, 90] } }, LOCAL)
+    document.append({ id: 'turn-1', op: 'transform.rotate', target: 'pi-1-move', supersedes: 'pi-1-move', params: { angles: [0, 0, 90], center: [0, 0, 0], pivot: 'body', rotation: [0, 0, 90] } }, LOCAL)
     const result = run(document, 'list_variables', { id: 'turn-1' })
-    expect(result.bindable.slots).toEqual([])
-    expect(result.bindable.reason).toBe(bindabilityError(/** @type {any} */ (document.recordOf('turn-1'))))
+    expect(result.bindable.slots.map((/** @type {any} */ slot) => slot.path)).toEqual(['angles.0', 'angles.1', 'angles.2'])
+    expect(result.bindable.reason).toBeUndefined()
   })
 
   it('an unknown id is refused by name', () => {
@@ -311,15 +311,23 @@ describe('bind_param and unbind_param', () => {
     expect(document.recordOf('pi-1')?.params?.model).toBe(4)
   })
 
-  it('refuses a rotate step, passing bindableParams’ reason through verbatim', () => {
+  it('binds a rotate step’s angle (TODO/core-118)', () => {
     const document = piAndCube()
     document.append({ id: 'turn-1', op: 'transform.rotate', target: 'pi-1-move', supersedes: 'pi-1-move', params: { angles: [0, 0, 90], center: [0, 0, 0], rotation: [0, 0, 90] } }, LOCAL)
+    expect(bindabilityError(/** @type {any} */ (document.recordOf('turn-1')))).toBeNull()
     run(document, 'define_variable', { name: 'angle', kind: 'number', value: 90, unit: 'deg' })
-    const before = text(document)
     const result = run(document, 'bind_param', { id: 'turn-1', path: 'angles.2', name: 'angle' })
-    const reason = /** @type {string} */ (bindabilityError(/** @type {any} */ (document.recordOf('turn-1'))))
-    expect(reason).toMatch(/rotations are not bindable/)
-    expect(result.error).toContain(reason)
+    expect(result.error).toBeUndefined()
+    expect(document.recordOf('turn-1')?.params?.angles).toEqual([0, 0, { $var: 'angle' }])
+  })
+
+  it('refuses the centre of a turn that follows its body, in core’s words', () => {
+    const document = piAndCube()
+    document.append({ id: 'turn-1', op: 'transform.rotate', target: 'pi-1-move', supersedes: 'pi-1-move', params: { angles: [0, 0, 90], center: [0, 0, 0], pivot: 'body', rotation: [0, 0, 90] } }, LOCAL)
+    run(document, 'define_variable', { name: 'x', kind: 'number', value: 5, unit: 'mm' })
+    const before = text(document)
+    const result = run(document, 'bind_param', { id: 'turn-1', path: 'center.0', name: 'x' })
+    expect(result.error).toMatch(/own centre/)
     expect(text(document)).toBe(before)
   })
 

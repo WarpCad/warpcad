@@ -84,18 +84,59 @@ variable**. The sheet switches to **Variables**, the `width` row gets the accent
 *Editing width*, and you can type a new value straight into it.
 
 A field that cannot be bound has no link button at all, rather than a dimmed one. When the
-whole step cannot take a variable (a rotate step, say), each field's label says why when you
+whole step cannot take a variable (a Union, say), each field's label says why when you
 hover or long-press it.
 
 ### What cannot be bound
 
 - **Position and rotation in the Transform section.** Moving or turning a shape with the
   gizmo adds a step that is not a parameter, so the Transform rows never show a link button.
-- **A rotate step's angles.** Each later move carries the shape's *absolute* rotation forward,
-  so a variable there would be silently overwritten by the next move. A rotation is not
-  bindable, and the app says so rather than letting it look like it worked.
+- **The rotation a shape carries.** The Inspector's Rotation is worked out from the Rotate
+  steps, so it is never bound itself. A Rotate step's own *angles* can follow a variable: see
+  [Turning a shape by a variable](#turning-a-shape-by-a-variable).
+- **The centre of a turn made with the gizmo or the Inspector.** That turn is about the shape's
+  own centre, wherever the steps before it put the shape, so there is no fixed point to bind.
 - Text, a combination (Union, Subtract, Intersect, a group), and a ready-made part whose
   options are not described yet.
+
+## Turning a shape by a variable
+
+A Rotate step's angles can be bound, so one choice can turn a part one way or another. The
+Inspector has no link button for a Rotate step, so ask an assistant to do it: it uses
+`bind_param` on the step's `angles.0`, `angles.1` or `angles.2` (X, Y or Z). See
+[the AI partner](ai-partner.md) or [Connect Claude Code](mcp.md).
+
+For example, a camera mount whose ribbon cable has to leave on the same side for two cameras:
+
+1. Place a **Cube** and set its Size to 40 × 10 × 10. Select it and type `90` into
+   **Rotation Z** in the Transform section. The bar now runs along Y.
+2. Ask the assistant: *"Add a choice called camera, Camera Module or HQ Camera. Turn the bar
+   90° for the Camera Module and 180° for the HQ Camera."* It makes the choice, a formula
+   `turn` reading `if(camera == "hq", 180, 90)`, and binds the Rotate step's Z angle to `turn`.
+3. In the **Variables** section, set **camera** to **HQ Camera**. The bar turns to run along X
+   again, and **Rotation Z** in the Inspector reads `180`.
+4. Set it back to **Camera Module**. The bar runs along Y and Rotation Z reads `90`.
+
+Any turn or move you make afterwards builds on whatever angle the variable gives, so the
+Inspector's Rotation always matches what is on screen.
+
+### A turned shape stays where its earlier steps put it
+
+A turn made with the gizmo, the Inspector's Rotation fields or an assistant is about the
+shape's **own centre at that point in the model**, not about the spot where the shape was
+when you turned it. So when a variable, or an edit in [History](timeline.md), moves the shape
+*before* the turn, it still turns on the spot instead of swinging round the old one. For
+example:
+
+1. Place a **Cube**. In the Inspector type `20` into **Position X**, then `90` into
+   **Rotation Z**.
+2. Open **History**, tap the **Move** row and press **Edit**. The first box is how far that
+   move went along X: add `30` to it and press **Apply**.
+3. Select the cube: **Position X** has gone from `20` to `50`, **Position Y** has not changed,
+   and **Rotation Z** still reads `90`.
+
+A Rotate step written before this change, or one an assistant gave an explicit centre, keeps
+turning about that fixed point, exactly as it always did.
 
 ## Using a variable in a condition
 
