@@ -1094,6 +1094,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `ui-169` | From 641 to 819 px every header control keeps its content in its box and nothing is painted over: History and Assistant are icon-only, the version stacks under the title, and the **Assistant working** chip is a dot below 1100 px. [`done/ui-169`](done/ui-169-history-label-spills-out-of-the-header-button.md) | Finding | — | 10, 12 |
 | ✅ `core-112` | A step with a field bound to a measuring formula now takes a plain variable, or a formula that measures nothing, on its other fields; forward reads and self-reads stay refused by name. [`done/core-112`](done/core-112-binding-a-plain-variable-is-refused-beside-a-measuring-formula.md) | Finding | — | 21, 33 |
 | ✅ `ui-174` | The Inspector's Color section has an **Opacity** slider (10 to 100 %, 5 % steps) and a **See-through** chip (30 %) for a body or a drilled-into part: live preview, one Undo step, saved with the project; a whole multi-coloured body keeps each piece's colour (`keepPartColors`), the Objects list marks rows set below 100 %, translucent meshes are drawn nearest-surface last, and `docs/checking-fit.md` is new. [`done/ui-174`](done/ui-174-set-a-parts-opacity-from-the-inspector.md) | Feature | — | 13, 6, 10 |
+| ✅ `ai-064` | WebMCP follows the 8 December 2026 draft: `execute(input, { signal })` is honoured, so a call aborted before it reaches the tab endpoint is refused as a value and a handed-off write finishes. Decision 13 addendum; origin trial left to the owner (Q197). | S |
 | ✅ `ai-060` | Let the agent set a step's condition, so one project can hold per-option features | S |
 | ✅ `ai-063` | The native app's MCP host proven against a sessionless 2026-07-28 client; rmcp 3.13.0 | S |
 | ✅ `ai-062` | The live MCP host (`npm start`, `npm run preview`) serves 2026-07-28 clients with no session id, one link per `peer:<ip>` (plus client name), beside 2025-11-25 sessions | M |
@@ -1732,5 +1733,6 @@ convention going forward.
 | `ai-061` | 2026-12-09 17:45 | ~28m (Opus wrote the code and tests via an agent; tests on Haiku: typecheck, 12,143 unit; e2e not re-run, nothing under `src/` changed; scenario 23 MCP half driven with a real `claude -p`) |
 | `ai-059` | 2026-12-09 17:30 | not measured (code written in an earlier session, closed in this one; tests on Haiku: typecheck, unit, and e2e passed in full on this tree, stamp be623252ff18) |
 | `core-118` | 2026-12-08 21:46 | ~30m (Opus wrote the code and tests via an agent; tests on Haiku: typecheck, 12,087 unit, pair chromium-laptop + firefox-phone 1,535 passed / 0 failed / 244 skipped; six related specs on all nine projects 309 passed / 6 skipped) |
+| `ai-064` | 2026-12-09 18:40 | ~20m (tests on Haiku: typecheck, 12,156 unit, webmcp e2e on pair webkit-phone + firefox-tablet and all three laptop engines, 0 failed) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

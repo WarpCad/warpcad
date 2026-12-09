@@ -5,11 +5,13 @@
  * `navigator.modelContext` to `document.modelContext`), so detection, the registration object,
  * the annotations and the result value are all decided here and nowhere else. Framework-free.
  *
- * Facts this module is written against (re-verified 2026-10-14, Decision 13's table):
+ * Facts this module is written against (re-verified 2026-12-09 against the 8 December 2026 draft, Decision 13's table):
  *
  * - **Entry point** `document.modelContext`; older Chromes had `navigator.modelContext`.
- * - **Register** `registerTool({ name, description, inputSchema, execute, title?, annotations? },
- *   { signal? })`, returning a promise. There is no `unregisterTool`: aborting `signal` unregisters.
+ * - **Register** `registerTool({ name, description, inputSchema, execute, title?, annotations?,
+ *   outputSchema? }, { signal? })`, returning a promise. There is no `unregisterTool`: aborting
+ *   `signal` unregisters. `execute(input, { signal })` gets a call-cancel signal (`register.js`
+ *   honours it before the endpoint hand-off only). Events: `toolactivated`, `toolcancel`, `toolchange`.
  * - **Result** `execute` returns any value and an agent gets its JSON. There is no MCP content
  *   array, so a tool's own failure is a value — `{ ok: false, error }` — never a throw, which a
  *   client would surface as a `DOMException` that ends the agent's loop.
@@ -378,7 +380,7 @@ function withOversizeNote(value) {
  * The registration object for one registry tool.
  *
  * @param {import('../tools/index.js').ToolDefinition} definition
- * @param {(input: unknown) => Promise<Record<string, any>>} execute
+ * @param {(input: unknown, options?: { signal?: AbortSignal }) => Promise<Record<string, any>>} execute
  * @returns {WebMcpTool}
  */
 export function toWebMcpTool(definition, execute) {
@@ -387,6 +389,6 @@ export function toWebMcpTool(definition, execute) {
     description: definition.description,
     inputSchema: schemaFor(definition),
     annotations: annotationsFor(definition.name),
-    execute: (input) => execute(input),
+    execute: (input, options) => execute(input, /** @type {{ signal?: AbortSignal } | undefined} */ (options)),
   }
 }

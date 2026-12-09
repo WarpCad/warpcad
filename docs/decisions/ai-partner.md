@@ -1493,6 +1493,18 @@ Registration still goes through `document.modelContext`. Revisit if an agent sta
 (point 5) is unchanged: it was not the cause.
 
 
+### Decision 13 addendum (2026-12-09, `ai-064`): the 8 December 2026 draft
+
+Re-read the W3C CG draft (8 Dec 2026) and Chrome's imperative-API page (26 Nov 2026). **Unchanged:**
+`document.modelContext`, `registerTool(tool, { signal })`, no `unregisterTool`, JSON results, the three
+hints, `exposedTo`, `allow="tools"`, `Permissions-Policy: tools=()`. **New:** `execute(input, { signal })`
+with a required call signal (a call aborted before the endpoint hand-off is skipped; a handed-off call
+finishes); events `toolactivated`/`toolcancel`/`toolchange` (not used: the AI-working chip already shows
+WebMCP calls through `TabEndpoint`); `outputSchema` (Chrome 159+) and `debugging` (156+), not needed;
+JSON-string input to `executeTool` deprecated in 155 (ours takes an object). `navigator.modelContext` is
+absent from both pages. The 1.5K output budget was not found on the pages read; unchanged pending a
+re-check. **Origin trial** (Chrome 149+): not registered; owner question Q197 in `TODO/OWNER.md`.
+
 ### Decision 14 (2026-11-15, `ai-035`): skills over MCP, by the extension route, no SDK bump
 
 `mcp/server.js` serves WarpCad **skills** (SEP-2640, extension id `io.modelcontextprotocol/skills`) from

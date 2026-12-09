@@ -4571,3 +4571,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** tests added, rmcp 3.9.0 to 3.13.0 -> diff of warpcad-native host_tests.rs and Cargo.toml; npm run check green in warpcad-native this session
 **To Add:** none
+
+## 2026-12-09T18:50:00Z — WebMCP honours a cancelled call (ai-064)
+
+**Post:** WarpCad's WebMCP tools now read the cancel signal the 8 December 2026 draft passes to execute. A call the agent cancels before it reaches the tab queue is refused with a plain message and changes nothing; one already handed over finishes, and Undo AI turn takes it back. #CAD #OpenSource Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** behaviour -> diff of register.js, toolShape.js and the two new register.spec.js cases; draft date and changes -> TODO/done/ai-064 Problem section; unit 12,156 passed and webmcp e2e green this session
+**To Add:** none

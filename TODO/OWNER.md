@@ -88,6 +88,22 @@ On 2026-12-05 `testing-056` read every question against the closed tasks and the
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
+#### Q197 · Should app.warpcad.com join Chrome's WebMCP origin trial (ai-064)?
+
+**Question:** Register `https://app.warpcad.com` for the WebMCP origin trial (Chrome 149+), so WebMCP reaches every Chrome visitor without `chrome://flags/#enable-webmcp-testing`? Assumed no for now.
+
+**Background:** The hosted app carries no `Origin-Trial` token, so only flag-enabled testers see WebMCP (`docs/webmcp.md` says so). Registering needs a Google account, the token expires with the trial and needs renewing, and GitHub Pages can't set a header, so it would go in a meta tag added at build time from an env var.
+
+**Options:**
+- **No, until another agent besides Gemini in Chrome uses WebMCP tools (Recommended):** the flag path serves testers.
+- **Yes, register:** you register on Chrome's WebMCP page; a small follow-up task adds the env-driven meta tag.
+- **Explain more**
+- **Defer:** it stays as is.
+
+**If deferred:** it stays as is.
+
+**Answer:** question
+
 #### Q196 · Is a one-hour cache lifetime right for the MCP server's lists, and is it fine that `server/discover` names only 2026-07-28 (ai-061)?
 
 **Question:** `npm run mcp` now tells a 2026-07-28 client it may keep the tool, prompt and resource lists, the guide and the skill files for one hour, and must not keep `warpcad://scene` or the op catalogue at all. Assumed that. `server/discover` lists only `2026-07-28`, because that field names the versions a client may put in its request `_meta`; 2025-11-25 is still served to any client that opens with `initialize`. Keep both?

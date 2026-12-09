@@ -45,10 +45,13 @@ let callIds = 0
  *
  * @param {string} name
  * @param {CallEndpoint} endpoint
- * @returns {(input: unknown) => Promise<Record<string, any>>}
+ * @returns {(input: unknown, options?: { signal?: AbortSignal }) => Promise<Record<string, any>>}
  */
 function executorFor(name, endpoint) {
-  return async (rawInput) => {
+  return async (rawInput, options) => {
+    // The 8 December 2026 draft hands `execute` a `{ signal }`. Honour it only before the hand-off:
+    // once the endpoint has the call a write finishes (never half-cancelled); Undo AI turn undoes it.
+    if (options?.signal?.aborted) return { ok: false, error: 'Cancelled before it ran; nothing changed.' }
     try {
       const { input, paging, error } = splitPaging(name, rawInput ?? {})
       if (error !== undefined) return toToolResult(name, { error })

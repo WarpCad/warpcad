@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { createDocument } from '../../core/document.js'
 import { serializeProject } from '../../core/project.js'
@@ -295,6 +295,31 @@ describe('execute: through the tab endpoint, origin webmcp, results as JSON valu
     expect(result.ok).toBe(false)
     expect(result.error).toMatch(/create failed inside WarpCad/)
     expect(result.error).not.toContain('secret')
+  })
+
+  it('skips a call whose signal is already aborted: the endpoint never sees it', async () => {
+    const fake = fakeModelContext()
+    const handle = vi.fn(async () => ({ result: { ok: true } }))
+    await registerWebMcpTools({ modelContext: fake.modelContext, endpoint: /** @type {any} */ ({ handle }) })
+    const tool = fake.tools.get('create')
+    const controller = new AbortController()
+    controller.abort()
+    const result = await tool.execute(BOX, { signal: controller.signal })
+    expect(result).toEqual({ ok: false, error: 'Cancelled before it ran; nothing changed.' })
+    expect(handle).not.toHaveBeenCalled()
+  })
+
+  it('finishes a call aborted after the hand-off and returns the endpoint’s result', async () => {
+    const fake = fakeModelContext()
+    const controller = new AbortController()
+    const handle = vi.fn(async () => {
+      controller.abort()
+      return { result: { ok: true, applied: [] } }
+    })
+    await registerWebMcpTools({ modelContext: fake.modelContext, endpoint: /** @type {any} */ ({ handle }) })
+    const result = await fake.tools.get('create').execute(BOX, { signal: controller.signal })
+    expect(handle).toHaveBeenCalledTimes(1)
+    expect(result.ok).toBe(true)
   })
 
   it('withholds capture_view even if an agent calls it by name through the endpoint', async () => {

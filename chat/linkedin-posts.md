@@ -6684,3 +6684,18 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** tests and crate bump -> warpcad-native diff and npm run check this session; differences -> docs/decisions/ai-partner.md diff
 **To Add:** none
+
+## 2026-12-09T18:50:00Z — WebMCP honours a cancelled call (ai-064)
+
+**Post:** The WebMCP draft dated 8 December 2026 gives each tool's execute a second argument, an options object with an abort signal. WarpCad now reads it. If a browser agent cancels a call that is still waiting in the tab's queue, the call is refused with "Cancelled before it ran; nothing changed." and the project is untouched.
+
+Once a call has been handed to the queue it runs to the end. A write is never half-cancelled, and Undo AI turn is how it comes back. A test caught that the registration wrapper was dropping the second argument, so the first version of the check never fired.
+
+Not changed: the origin-trial token for the hosted app. That is parked as a question for the owner.
+
+Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** none
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** same as the BlueSky entry; wrapper dropped the argument -> failing unit run then fix in toolShape.js, this session; token parked -> TODO/OWNER.md Q197
+**To Add:** none
