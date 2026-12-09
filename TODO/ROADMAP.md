@@ -103,8 +103,8 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 11 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate (the 11th is the new finding `build-042`). Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 20 queued (ready) + 9 held + 1 running | The runner's queue: `render-010`, `ui-170`, `core-107`, `core-108`, `core-109`, `core-110`, `docs-046`, `ui-177`, `testing-045`, `io-046`, `io-047`, `build-043`, `core-111`, `ui-173`, `testing-061`, `core-115`, `core-116`, `ui-179`, `core-119`, `ai-058`, `perf-009`. Running in the desktop app: `testing-028`. Held until their dependency closes, in this order: `ui-176`, `ui-178`, `ui-175` (on `render-010`). Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
-| 138 | ▶ Ready | `FIND` | [`render-010`](FIND-render-010-section-plane-in-the-live-viewport.md) Cut the live viewport with a section plane, with filled cut faces | opus |
+| [Findings](#findings-open-rows) | 20 queued (ready) + 8 held + 1 running | The runner's queue: `ui-175`, `ui-170`, `core-107`, `core-108`, `core-109`, `core-110`, `docs-046`, `ui-177`, `testing-045`, `io-046`, `io-047`, `build-043`, `core-111`, `ui-173`, `testing-061`, `core-115`, `core-116`, `ui-179`, `core-119`, `ai-058`, `perf-009`. Running in the desktop app: `testing-028`. Held until their dependency closes, in this order: `ui-176`, `ui-178`. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
+| 138 | ▶ Ready | `FIND` | [`ui-175`](FIND-ui-175-section-view-control-in-the-viewport-chrome.md) A Section control in the viewport chrome, with a draggable plane | sonnet |
 | 121 | ▶ Ready | `FIND` | [`ui-170`](FIND-ui-170-read-only-size-fields-read-weakly-as-read-only.md) Read-only Size boxes should look read-only | sonnet |
 | 122 | ▶ Ready | `FIND` | [`core-107`](FIND-core-107-hq-camera-mounting-holes-are-29-25-apart-not-30.md) HQ camera mounting holes are 29.25 mm apart, drawn 30 | sonnet |
 | 123 | ▶ Ready | `FIND` | [`core-108`](FIND-core-108-camera-v3-lens-is-wider-and-deeper-than-the-drawing.md) Camera Module 3 lens is wider and deeper than drawn (depth: OWNER.md Q174) | sonnet |
@@ -142,7 +142,6 @@ yet, to GitHub or to the App Store. The local rows run (owner, 2026-11-15); the 
 - [`ui-172`](FIND-ui-172-say-when-a-cut-leaves-a-thin-skin.md) Say when a cut leaves a thin skin (owner request 2026-12-05). Waits on `core-111` (Next up row 133); when it moves, it goes next in the queue
 - [`ui-176`](FIND-ui-176-show-where-selected-bodies-overlap.md) Show where the selected bodies overlap, in red, and name the parts that hit (owner request 2026-12-05). Waits on `ui-177`; when it has closed, it goes next in the queue
 - [`ui-178`](FIND-ui-178-show-collisions-while-moving-a-body.md) Show collisions in red while a body is moved or turned (owner request 2026-12-05). Waits on `ui-177`; when it has closed, it goes after `ui-176`, as row 146
-- [`ui-175`](FIND-ui-175-section-view-control-in-the-viewport-chrome.md) A Section control in the viewport chrome, with a draggable plane (owner request 2026-12-05). Waits on `render-010` (Next up row 138); when it moves, it goes directly before `ui-170`, as row 139 (owner's overnight order, 2026-12-05)
 
 **Findings that wait on an upstream release:**
 
@@ -212,8 +211,7 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 
 | Task | Kind | Priority | Model | State |
 |---|---|---|---|---|
-| [`render-010`](FIND-render-010-section-plane-in-the-live-viewport.md) Cut the live viewport with a section plane, with filled cut faces | feature | high | opus | ▶ Ready (Next up row 138) |
-| [`ui-175`](FIND-ui-175-section-view-control-in-the-viewport-chrome.md) A Section control in the viewport chrome, with a draggable plane | feature | high | sonnet | ⏳ Waits on `render-010` |
+| [`ui-175`](FIND-ui-175-section-view-control-in-the-viewport-chrome.md) A Section control in the viewport chrome, with a draggable plane | feature | high | sonnet | ▶ Ready (Next up row 138) |
 | [`ui-176`](FIND-ui-176-show-where-selected-bodies-overlap.md) Show where the selected bodies overlap, in red, and name the parts that hit | feature | high | sonnet | ⏳ Waits on `ui-177` |
 | [`ui-177`](FIND-ui-177-tilt-test.md) Tilt test: tap the edge a part rocks on, drag one slider, see what it hits | feature | high | sonnet | ▶ Ready (Next up row 144) |
 | [`ui-178`](FIND-ui-178-show-collisions-while-moving-a-body.md) Show collisions in red while a body is moved or turned | feature | medium | sonnet | ⏳ Waits on `ui-177` |
@@ -402,7 +400,7 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
-| `render-010` | Section plane in the live viewport, sharing `capture_view`'s clip-and-cap code; picking skips the cut-away side | Feature | — | 1, 6, 7 |
+| `ui-175` | A Section control in the viewport chrome, with a draggable plane | Feature | `render-010` (done) | 1, 6, 7 |
 | `ui-170` | Make the Inspector's read-only Size boxes look read-only | Finding | — | none |
 | `core-107` | Put the HQ camera mounting holes where Raspberry Pi draws them | Finding | — | none |
 | `core-108` | Match Camera Module 3's lens to Raspberry Pi's drawing | Finding | — | none |
@@ -515,7 +513,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 
 | Milestone | Open rows | What is left |
 |---|---|---|
-| [Findings](#findings-open-rows) | 20 queued + 7 held | 20 ready for `/run-todos` (`render-010`, `ui-170`, `core-107`, `core-108`, `core-109`, `core-110`, `docs-046`, `ui-177`, `testing-045`, `io-046`, `io-047`, `build-043`, `core-111`, `ui-173`, `testing-061`, `core-115`, `core-116`, `ui-179`, `core-119`, `perf-009`); the Tilt test chain `ui-176` and `ui-178` waiting on `ui-177`; `ui-175` on `render-010`; `testing-059`, `testing-027` and `testing-058` held, `ui-172` waiting on `core-111`; `testing-028` running in the desktop app. |
+| [Findings](#findings-open-rows) | 20 queued + 6 held | 20 ready for `/run-todos` (`ui-175`, `ui-170`, `core-107`, `core-108`, `core-109`, `core-110`, `docs-046`, `ui-177`, `testing-045`, `io-046`, `io-047`, `build-043`, `core-111`, `ui-173`, `testing-061`, `core-115`, `core-116`, `ui-179`, `core-119`, `perf-009`); the Tilt test chain `ui-176` and `ui-178` waiting on `ui-177`; `testing-059`, `testing-027` and `testing-058` held, `ui-172` waiting on `core-111`; `testing-028` running in the desktop app. |
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 11 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |

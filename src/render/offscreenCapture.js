@@ -38,27 +38,23 @@
  */
 
 import {
-  BackSide,
   DoubleSide,
-  FrontSide,
   Group,
   Mesh,
   MeshBasicMaterial,
-  MeshStandardMaterial,
   OrthographicCamera,
   PerspectiveCamera,
-  Plane,
   PlaneGeometry,
   SRGBColorSpace,
   Texture,
   UnsignedByteType,
-  Vector3,
   WebGLRenderTarget,
 } from 'three'
 
 import { STANDARD_VIEWS, positionFromSpherical, upFromSpherical } from './camera.js'
 import { createBodyMaterial, createBodyObject, disposeBodyObject } from './mesh.js'
 import { referenceImageMatrix } from './referenceImage.js'
+import { clipMaterial, createSectionCapMaterial, createSectionPlane, createSectionTwin } from './sectionPlane.js'
 import { sceneThemeOf } from './theme.js'
 
 /** @typedef {import('../ai/tools/capture.js').CaptureRequest} CaptureRequest */
@@ -195,27 +191,6 @@ function rgbOf(hex) {
 }
 
 /**
- * A copy of a body object's meshes sharing their geometry, with another material — the back
- * faces of a section.
- *
- * @param {import('three').Object3D} object
- * @param {import('three').Material} material
- * @returns {Group}
- */
-function twinWith(object, material) {
-  const twin = new Group()
-  object.traverse((child) => {
-    if (child instanceof Mesh) {
-      const mesh = new Mesh(child.geometry, material)
-      mesh.matrixAutoUpdate = false
-      mesh.matrix.copy(child.matrixWorld)
-      twin.add(mesh)
-    }
-  })
-  return twin
-}
-
-/**
  * @typedef {object} OffscreenCaptureOptions
  * @property {import('three').WebGLRenderer} renderer The viewport's renderer.
  * @property {import('./scene.js').SceneGraph} graph The viewport's scene graph.
@@ -266,12 +241,9 @@ export function createOffscreenCapture({ renderer, graph, makeCanvas }) {
         materials.push(made)
         return made
       }
-      const plane = request.section
-        ? new Plane(
-            new Vector3(request.section.axis === 'x' ? -1 : 0, request.section.axis === 'y' ? -1 : 0, request.section.axis === 'z' ? -1 : 0),
-            request.section.offsetMm
-          )
-        : null
+      // The section plane the live viewport uses too (`TODO/FIND-render-010`): `-axis`, keeping
+      // what is below the offset.
+      const plane = request.section ? createSectionPlane(request.section) : null
       const highlighted = new Set(request.highlightIds)
       const overlay = request.overlay ?? null
       const group = new Group()
@@ -287,10 +259,7 @@ export function createOffscreenCapture({ renderer, graph, makeCanvas }) {
           front.opacity = OVERLAY_MODEL_OPACITY
           front.depthWrite = false
         }
-        if (plane) {
-          front.clippingPlanes = [plane]
-          front.side = FrontSide
-        }
+        if (plane) clipMaterial(front, plane)
         if (body.colorAlpha !== undefined && !overlay) {
           // `TODO/ai-056`: the opacity `set_color` gave the whole body, as the viewport draws it.
           front.transparent = true
@@ -306,10 +275,7 @@ export function createOffscreenCapture({ renderer, graph, makeCanvas }) {
             own.transparent = true
             own.opacity = paint.colorAlpha
             own.depthWrite = false
-            if (plane) {
-              own.clippingPlanes = [plane]
-              own.side = FrontSide
-            }
+            if (plane) clipMaterial(own, plane)
             ;/** @type {Mesh} */ (child).material = own
           })
         }
@@ -317,10 +283,10 @@ export function createOffscreenCapture({ renderer, graph, makeCanvas }) {
         group.add(object)
         if (plane) {
           // The inside of a cut wall: its back faces, in one flat colour, so the section reads.
-          const back = new MeshStandardMaterial({ color: colors.section, side: BackSide, clippingPlanes: [plane], roughness: 1, metalness: 0 })
+          const back = createSectionCapMaterial(colors.section, plane)
           materials.push(back)
           object.updateMatrixWorld(true)
-          group.add(twinWith(object, back))
+          group.add(createSectionTwin(object, back))
         }
       }
 

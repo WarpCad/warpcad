@@ -294,12 +294,21 @@ export function isDrawn(object) {
  * to whatever is behind it, or to empty space. `hits` is a raycaster's result, nearest first.
  * Click-time only, and allocation-free.
  *
- * @template {{ object: Drawable }} Hit
+ * `isCutAway` drops a hit the section plane has cut away (`TODO/FIND-render-010`): a click on a
+ * cut-away case goes through to the board behind it.
+ *
+ * @template {{ object: Drawable, point?: Vec3 }} Hit
  * @param {readonly Hit[]} hits
+ * @param {(object: Hit['object'], pointWorld: Vec3) => boolean} [isCutAway] Whether a hit is on the
+ *   cut-away side of a clipped body.
  * @returns {Hit | null}
  */
-export function firstDrawnHit(hits) {
-  for (const hit of hits) if (isDrawn(hit.object)) return hit
+export function firstDrawnHit(hits, isCutAway) {
+  for (const hit of hits) {
+    if (!isDrawn(hit.object)) continue
+    if (isCutAway && hit.point && isCutAway(hit.object, hit.point)) continue
+    return hit
+  }
   return null
 }
 

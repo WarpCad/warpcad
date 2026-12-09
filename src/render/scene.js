@@ -282,6 +282,8 @@ export function rebuildGpuResources(renderer, scene) {
  * @property {WebGLRenderer} renderer the current renderer; replaced by `replaceRenderer`
  * @property {(widthPx: number, heightPx: number) => void} setSize
  * @property {(orbit: OrbitCamera) => void} render
+ * @property {(on: boolean) => void} setLocalClipping Turn the renderer's per-material clipping on
+ *   while a section plane is set (`TODO/FIND-render-010`). Kept across `replaceRenderer`.
  * @property {() => boolean} isContextLost
  * @property {(canvas: HTMLCanvasElement) => void} replaceRenderer dispose the renderer and draw the
  *   same scene graph through a fresh one on `canvas`; throws, keeping the old one, if WebGL fails
@@ -319,6 +321,9 @@ export function createViewport(canvas, options = {}) {
     return made
   }
   let renderer = makeRenderer(canvas)
+  // `TODO/FIND-render-010`: per-material clipping planes only take effect while this is on, so it
+  // follows the section plane. Off, three.js skips the clipping work in every shader.
+  let localClipping = false
   // The last size asked for, so a replacement renderer on a fresh canvas starts at it.
   let sizeWidthPx = 0
   let sizeHeightPx = 0
@@ -342,6 +347,11 @@ export function createViewport(canvas, options = {}) {
       renderer.render(graph.scene, graph.camera)
     },
 
+    setLocalClipping(on) {
+      localClipping = on
+      renderer.localClippingEnabled = on
+    },
+
     isContextLost() {
       const gl = renderer.getContext()
       return !gl || gl.isContextLost()
@@ -358,6 +368,7 @@ export function createViewport(canvas, options = {}) {
         // Disposing into a lost context deletes nothing; it must not stop the replacement.
       }
       renderer = makeRenderer(nextCanvas)
+      renderer.localClippingEnabled = localClipping
       if (sizeWidthPx > 0 && sizeHeightPx > 0) renderer.setSize(sizeWidthPx, sizeHeightPx, false)
     },
 

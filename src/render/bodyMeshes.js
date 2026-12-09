@@ -12,6 +12,11 @@
  *
  * Nothing here runs per frame: sync runs at document-change rate, selection and hover at
  * change rate, the theme on a colour-scheme switch.
+ *
+ * A section plane (`TODO/FIND-render-010`, `src/render/sectionPlane.js`) cuts the bodies when one
+ * is set: every paint pass ends by putting its clipped materials and cut-face caps on the bodies it
+ * cuts, after the selection, hover and colour materials are chosen, so those never see a clipped
+ * material. Moving the plane rewrites one shared `Plane` and touches no material.
  */
 import { Group as ThreeGroup } from 'three'
 import {
@@ -29,8 +34,9 @@ import {
   paintBodyObject,
   updateBodyObject,
 } from './mesh.js'
-import { sceneThemeOf } from './theme.js'
+import { SCENE_THEMES, sceneThemeOf } from './theme.js'
 import { isDrawn } from './pick.js'
+import { createSectionView } from './sectionPlane.js'
 import { colorIntToCssHex, ownOverrideOf } from '../core/colorOverride.js'
 import { isBodyDrawn, isPartDrawn } from '../core/visibility.js'
 import { hiddenNamesOf, isGroup } from '../core/kernel/group.js'
@@ -165,6 +171,14 @@ export function createBodyMeshes(deps) {
   const repeatTransients = []
 
   /**
+   * The live section plane (`TODO/FIND-render-010`): off until {@link setSection} turns it on.
+   * Built up front so a section set before mount is kept; its cap colour follows the theme.
+   */
+  const section = createSectionView({ capColor: SCENE_THEMES.dark.section })
+  /** Built once, so a paint pass hands the section no fresh closure. */
+  const isSelected = (/** @type {string} */ id) => selection.has(id)
+
+  /**
    * Create the shared materials in a theme's colours. Called once, on mount.
    *
    * @param {Readonly<import('./theme.js').SceneTheme> | import('./mesh.js').MeshTheme} theme the
@@ -180,6 +194,7 @@ export function createBodyMeshes(deps) {
     xraySecondaryMaterial = createXrayMaterial(colors.bodySecondary)
     xrayHoverMaterial = createXrayMaterial(colors.bodyHover)
     colorMaterials = createColorMaterialCache(highlightsOf(colors))
+    section.setCapColor(colors.section)
   }
 
   /**
@@ -481,6 +496,7 @@ export function createBodyMeshes(deps) {
       for (const mesh of meshes) repeatTwins.push(addXrayTwin(mesh, xrayHoverMaterial))
       counts.repeatOutlines += 1
     }
+    applySection()
     scheduleRender()
   }
 
@@ -526,8 +542,52 @@ export function createBodyMeshes(deps) {
       })
     }
     colorMaterials.endPass()
+    applySection()
     orderDirty = true
     scheduleRender()
+  }
+
+  // --- the section plane (TODO/FIND-render-010) --------------------------------
+
+  /**
+   * Put the section's clipped materials and caps on the bodies it cuts and take them off the rest,
+   * after the materials are painted. A no-op while no section is on and none is left to undo.
+   *
+   * @returns {void}
+   */
+  function applySection() {
+    if (!bodyMaterial) return
+    section.apply(bodyMeshes, isSelected)
+  }
+
+  /**
+   * Turn the section on, move it, or (`null`) turn it off. View state only: nothing is written to
+   * the document. A move along the same axis with the same scope only rewrites the shared plane, so
+   * a slider drag rebuilds no material and allocates nothing.
+   *
+   * @param {Readonly<import('./sectionPlane.js').SectionState> | null} state
+   * @returns {boolean} Whether a section is on, so the caller can turn the renderer's local
+   *   clipping on with it.
+   */
+  function setSection(state) {
+    if (section.set(state)) {
+      applySection()
+      orderDirty = true
+    }
+    scheduleRender()
+    return section.on
+  }
+
+  /**
+   * Whether a raycast hit lands on the cut-away side of a body the section clips, so the pick goes
+   * on to whatever is behind it.
+   *
+   * @param {import('three').Object3D} object The hit mesh.
+   * @param {{ x: number, y: number, z: number }} pointWorld The hit point, millimetres.
+   * @returns {boolean}
+   */
+  function isClippedHit(object, pointWorld) {
+    return section.isHitClipped(object, pointWorld)
   }
 
   /**
@@ -554,7 +614,9 @@ export function createBodyMeshes(deps) {
     colorMaterials?.setHighlights(highlightsOf(colors))
     // A hovered body with no colour of its own wears a copy of the palette colour, keyed by
     // that colour: a scheme switch needs a repaint to pick up the new one.
+    section.setCapColor(colors.section)
     if (hoverHighlight.target || hoverHighlight.many) paintBodies()
+    else applySection()
   }
 
   /**
@@ -565,6 +627,7 @@ export function createBodyMeshes(deps) {
   function dispose() {
     removeHoverArtifacts()
     removeRepeatOutlines()
+    section.dispose()
     for (const object of bodyMeshes.values()) disposeBodyObject(object)
     bodyMeshes.clear()
     bodiesGroup.clear()
@@ -678,6 +741,12 @@ export function createBodyMeshes(deps) {
   return {
     materialsOf,
     orderTranslucent,
+    setSection,
+    isClippedHit,
+    /** Whether a section plane is on: the renderer's local clipping follows it. */
+    sectionOn: () => section.on,
+    /** What the e2e hook reports: the active section and its plane, or `null` when off. */
+    sectionInfo: () => section.info(),
     /** The scene group every body object is added to; the viewport adds it to the scene. */
     group: bodiesGroup,
     /** Body objects by lineage-root id. Read-only for callers: picking, the gizmo drag preview. */

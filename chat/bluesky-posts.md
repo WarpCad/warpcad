@@ -4580,3 +4580,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** behaviour -> diff of register.js, toolShape.js and the two new register.spec.js cases; draft date and changes -> TODO/done/ai-064 Problem section; unit 12,156 passed and webmcp e2e green this session
 **To Add:** none
+
+## 2026-12-09T19:30:00Z — A section plane in the live viewport (render-010)
+
+**Post:** WarpCad's viewport can now be sliced by a plane in the renderer, with the cut face filled in the section colour. A click on the cut-away half goes through to whatever is behind it. No button yet, that's the next task. #CAD #WebGL Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #CAD #WebGL
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** clipping, caps and click-through -> diff of sectionPlane.js, picking.js and section-view.e2e.js; no control yet -> TODO/done/render-010 "No user-visible control"; section-view e2e passed on chromium, firefox and webkit this session
+**To Add:** a screenshot of a cube cut at half height, once ui-175 gives it a control

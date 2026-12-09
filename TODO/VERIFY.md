@@ -59,6 +59,14 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### render-010 — Section plane in the live viewport (2026-12-09 19:20)
+
+The plane, caps and picking filter are covered by `section-view.e2e.js` on three engines. One run of it failed once on chromium-phone ("execution context destroyed by navigation", dev server on a cold start) and then passed 3 of 3 alone and 2 of 2 under the same load; cause not proven.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | Orbit with a section on in a 9-body project: frame time within 10 % of the same orbit without it, no per-frame allocation | Moved | → `ui-175`, which adds the control that makes it drivable. |
+
 
 ### ai-057 — The agent checks and pictures a tilt (2026-12-06 20:40)
 

@@ -265,10 +265,23 @@ const { bodyCounts, bodyScene, bodiesGroup, bodyMeshes } = useViewportBodies({
 })
 const { syncBodies, selectionRole, applySelectionMaterial, applyHover, applyRepeatOutlines, paintBodies } = bodyScene
 
+/**
+ * Cut the live view with a section plane, or (`null`) stop (`TODO/FIND-render-010`). View state
+ * only: nothing reaches the document, Undo or an export. No control calls this yet (`TODO/ui-175`).
+ *
+ * @param {import('../../render/sectionPlane.js').SectionState | null} state
+ */
+function setSection(state) {
+  // The renderer's local clipping follows it on the next frame (`renderFrame`).
+  bodyScene.setSection(state)
+}
+
 // `TODO/ui-174`: the e2e build only (`TODO/build-015`'s hooks), so a spec can read what a body's
 // meshes are really drawn with. Pruned from the shipped bundle.
 if (import.meta.env.VITE_E2E_HOOKS === '1') {
   /** @type {any} */ (window).__e2eBodyMaterials = bodyScene.materialsOf
+  // `TODO/FIND-render-010`: set the section plane and read the active one back, until `ui-175`'s control exists.
+  ;/** @type {any} */ (window).__e2eSection = { set: setSection, plane: bodyScene.sectionInfo }
 }
 
 /**
@@ -312,6 +325,8 @@ function renderFrame() {
     try {
       // `TODO/ui-174`: the see-through meshes' draw order, which follows the camera.
       bodyScene.orderTranslucent(orbit)
+      // `TODO/FIND-render-010`: one boolean, so it holds across a mount or a replaced renderer.
+      viewport.setLocalClipping(bodyScene.sectionOn())
       viewport.render(orbit)
     } catch (error) {
       webglError.value = `WebGL rendering stopped: ${String(error)}`
@@ -444,6 +459,7 @@ const pointer = createPointerGestures({
   },
   scheduleRender: () => scheduleRender(),
   edgePick: hingeBetweenView.edgePick,
+  isClippedAway: bodyScene.isClippedHit,
 })
 
 /**

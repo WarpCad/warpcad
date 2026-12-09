@@ -6,8 +6,10 @@ priority: high
 model: opus
 milestone: none — Findings table, owner request 2026-12-05
 depends: []
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-09):** as specified, with these differences. The plane keeps `capture_view`'s direction (normal −axis, constant = offset, so the half below the offset is kept; `flipped` negates both). A clipped mesh gets its own clipped copy of the shared material, updated in place each paint pass, so `mesh.js` and the shared palette are untouched. A see-through body is clipped but its cap is hidden. Hover has no raycast of its own, so only `picking.js` needed the filter. The test hook is `window.__e2eSection` (`set`, `plane`). **Not done here:** the 9-body orbit benchmark from `.claude/prompts/perf-benchmark.md` (the unit spec proves caps and the plane are reused across 100 offset changes, so no allocation on a drag); `ui-175` is the first real drive and carries it.
 
 ## Goal
 

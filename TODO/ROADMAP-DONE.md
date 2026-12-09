@@ -852,6 +852,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
+| ✅ `render-010` | Section plane in the live viewport (`src/render/sectionPlane.js`, shared with `capture_view`): clip, back-face caps, picking skips the cut-away side | Finding | — | 1, 6, 7 |
 | ✅ `core-118` | Let a rotation follow a variable, and its pivot follow the body | Finding | — | none |
 | ✅ `core-114` | Tilt a body about one of its edges: `prepareTilt`, `checkTiltAngle` (quick and exact) and `sweepTilt`, in the kernel worker | Finding | `core-113` (done) | none |
 | ✅ `core-113` | `overlapsOf`: pairwise overlaps between bodies, part by part (hidden `clearance-*` parts optional), with temporary rigid poses for the Tilt test, in the kernel worker as a cancellable request; `check_clearance` reads it and gains `overlaps` and `includeHidden` | Finding | — |
@@ -1734,5 +1735,6 @@ convention going forward.
 | `ai-059` | 2026-12-09 17:30 | not measured (code written in an earlier session, closed in this one; tests on Haiku: typecheck, unit, and e2e passed in full on this tree, stamp be623252ff18) |
 | `core-118` | 2026-12-08 21:46 | ~30m (Opus wrote the code and tests via an agent; tests on Haiku: typecheck, 12,087 unit, pair chromium-laptop + firefox-phone 1,535 passed / 0 failed / 244 skipped; six related specs on all nine projects 309 passed / 6 skipped) |
 | `ai-064` | 2026-12-09 18:40 | ~20m (tests on Haiku: typecheck, 12,156 unit, webmcp e2e on pair webkit-phone + firefox-tablet and all three laptop engines, 0 failed) |
+| `render-010` | 2026-12-09 19:20 | ~55m (Opus wrote the code and tests via an agent; tests on Haiku: typecheck, 12,179 unit, changed-scope e2e 251 passed / 0 failed on chromium-laptop + firefox-tablet + webkit-phone; scratch Playwright config because the installed app holds port 5184) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

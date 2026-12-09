@@ -6699,3 +6699,16 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** same as the BlueSky entry; wrapper dropped the argument -> failing unit run then fix in toolShape.js, this session; token parked -> TODO/OWNER.md Q197
 **To Add:** none
+
+## 2026-12-09T19:30:00Z — A section plane in the live viewport (render-010)
+
+**Post:** The renderer in WarpCad can now cut the live 3D view with a plane, so the inside of a part shows in cross-section. The cut face is drawn as the back faces of the solid in one flat colour, which reads as a filled wall for closed solids. The same module now drives the picture the AI agent gets from capture_view, so the two cannot drift apart.
+
+Picking follows what is drawn: a click on the part that was cut away selects whatever is behind it. Moving the plane rewrites one shared plane object and allocates nothing, which keeps the frame budget intact.
+
+There is no control for it yet; that is the next task. Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #CAD #WebGL #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** shared with capture_view -> diff of offscreenCapture.js using sectionPlane.js; picking and no allocation on offset change -> diff of picking.js and the 100-offset-change unit case in sectionPlane.spec.js; no control yet -> TODO/done/render-010
+**To Add:** screenshot of the cut cube once ui-175 lands

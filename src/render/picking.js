@@ -32,6 +32,9 @@ import { LABEL_PICK_PAD_PX, PICK_OFFSETS_PX, firstDrawnHit, isDrawn, ndcFromClie
  * @property {any} selection The selection store.
  * @property {() => Iterable<any>} documentBodies The live document's bodies, for the marquee.
  * @property {any} marqueeRect The reactive marquee rectangle (`createMarqueeRect`).
+ * @property {(object: import('three').Object3D, pointWorld: { x: number, y: number, z: number }) => boolean} [isClippedAway]
+ *   Whether a hit is on the cut-away side of a body the section plane clips (`TODO/FIND-render-010`);
+ *   such a hit is skipped. Omitted, nothing is clipped.
  */
 
 /**
@@ -97,8 +100,9 @@ export function createPicking(deps) {
       ndcFromClient(clientXPx + dxPx, clientYPx + dyPx, viewportRect, scratchNdc)
       pickNdc.set(scratchNdc.x, scratchNdc.y)
       raycaster.setFromCamera(pickNdc, viewport.graph.camera)
-      // `TODO/ui-089`: the raycaster reports hidden meshes too; a click goes through them.
-      const hit = firstDrawnHit(raycaster.intersectObjects(bodiesGroup.children, true))
+      // `TODO/ui-089`: the raycaster reports hidden meshes too; a click goes through them. So
+      // does a click on what a section plane cut away (`TODO/FIND-render-010`).
+      const hit = firstDrawnHit(raycaster.intersectObjects(bodiesGroup.children, true), deps.isClippedAway)
       if (hit === null) continue
       const object = hit.object
       return { bodyId: object.name, partName: object.userData.partName }

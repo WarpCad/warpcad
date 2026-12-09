@@ -75,6 +75,8 @@ export const CLICK_SLOP_PX = 5
  * @property {{ snap: (pointMm: number[], shiftKey: boolean, touch: boolean) => void, hide: () => void }} sketchSnapper
  * @property {any} referenceImage The reference photo's view (`useReferenceImageView`).
  * @property {any} marqueeRect The reactive marquee rectangle (`createMarqueeRect`).
+ * @property {(object: import('three').Object3D, pointWorld: { x: number, y: number, z: number }) => boolean} [isClippedAway]
+ *   Whether a hit is on the cut-away side of a section (`TODO/FIND-render-010`); picking skips it.
  * @property {(dragging: boolean) => void} setDragging Mirrors "a pointer is down" for `data-dragging`.
  * @property {() => void} scheduleRender
  * @property {import('../composables/useHingeBetweenView.js').EdgePick} [edgePick] Hinge between
