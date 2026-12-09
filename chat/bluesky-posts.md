@@ -4553,3 +4553,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** several sessions share one tab, access opens with the tab, stream reconnects after a restart -> TODO/done/ai-059-live-mcp-needs-nothing-done-in-the-window.md Proposed fix, plus diff of mcp/bridge.js, mcp/liveBridge.js and src/ai/bridge/previewTransport.js; nothing to click first -> owner request quoted in the TODO file's Problem section; stored unit and e2e runs pass in full -> node scripts/todo-progress.mjs stamp check, this session, exit 0
 **To Add:** none
+
+## 2026-12-09T17:35:41Z — MCP server speaks protocol 2026-07-28 with cache hints (ai-061)
+
+**Post:** WarpCad's MCP server now speaks protocol revision 2026-07-28 alongside 2025-11-25. Lists, the guide and skill files are cached for an hour, the live scene gets no cache lifetime, and an unknown warpcad:// URI returns the standard not-found error. Built with Claude Code, reviewed by me. #CAD #WebGL
+**Links:** none
+**Hashtags:** #CAD #WebGL
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** speaks 2026-07-28 alongside 2025-11-25 -> TODO/done/ai-061 'What shipped' (SDK 2.4.0 already served 2026-07-28; 2025-11-25 still served to initialize clients); lists, guide and skill files cached one hour -> mcp/server.js diff (CACHE_TTL_MS) and TODO/done/ai-061 'What shipped'; live scene no cache lifetime -> mcp/server.js diff (ttlMs 0) and TODO/done/ai-061 'What shipped'; unknown URI returns the standard not-found error -> mcp/server.js diff (ResourceNotFoundError) and TODO/done/ai-061 'What shipped'; stored unit and e2e runs pass in full -> node scripts/todo-progress.mjs stamp check, this session, exit 0
+**To Add:** none

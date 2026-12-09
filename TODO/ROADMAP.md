@@ -103,7 +103,7 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 11 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate (the 11th is the new finding `build-042`). Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 20 queued (ready) + 7 held + 1 running | The runner's queue: `render-010`, `ui-170`, `core-107`, `core-108`, `core-109`, `core-110`, `docs-046`, `ui-177`, `testing-045`, `io-046`, `io-047`, `build-043`, `core-111`, `ui-173`, `testing-061`, `core-115`, `core-116`, `ui-179`, `core-119`, `ai-058`, `perf-009`. Running in the desktop app: `testing-028`. Held until their dependency closes, in this order: `ui-176`, `ui-178`, `ui-175` (on `render-010`). Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
+| [Findings](#findings-open-rows) | 22 queued (ready) + 9 held + 1 running | The runner's queue: `render-010`, `ui-170`, `core-107`, `core-108`, `core-109`, `core-110`, `docs-046`, `ui-177`, `testing-045`, `io-046`, `io-047`, `build-043`, `core-111`, `ui-173`, `testing-061`, `core-115`, `core-116`, `ui-179`, `core-119`, `ai-058`, `perf-009`, `ai-061`, `ai-064`. Held until their dependency closes: `ai-062` (on `ai-059`, `ai-061`), then `ai-063` (on `ai-062`). Running in the desktop app: `testing-028`. Held until their dependency closes, in this order: `ui-176`, `ui-178`, `ui-175` (on `render-010`). Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
 | 138 | ▶ Ready | `FIND` | [`render-010`](FIND-render-010-section-plane-in-the-live-viewport.md) Cut the live viewport with a section plane, with filled cut faces | opus |
 | 121 | ▶ Ready | `FIND` | [`ui-170`](FIND-ui-170-read-only-size-fields-read-weakly-as-read-only.md) Read-only Size boxes should look read-only | sonnet |
 | 122 | ▶ Ready | `FIND` | [`core-107`](FIND-core-107-hq-camera-mounting-holes-are-29-25-apart-not-30.md) HQ camera mounting holes are 29.25 mm apart, drawn 30 | sonnet |
@@ -422,6 +422,9 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 | `core-116` | Name a renamed body by its current name in bind and unbind refusals | Finding | — | 33 |
 | `ui-179` | Scroll a refused binding's reason into view in the bind list | Finding | — | 21, 33 |
 | `core-119` | Let a switched-off cut pass through when its cutting body is switched off too | Finding | — | 15, 33 |
+| `ai-062` | Let the live MCP host (`npm start`, `npm run preview`) serve sessionless 2026-07-28 clients | Finding | — | 25 |
+| `ai-063` | Prove the native app's MCP host against a 2026-07-28 client and match the dev host; works in `../warpcad-native`, never pushed | Finding | `ai-062` | 25 |
+| `ai-064` | Bring WebMCP up to the 8 December 2026 draft (honour `execute`'s signal); origin-trial token is an owner question | Finding | — | 27 |
 
 ---
 

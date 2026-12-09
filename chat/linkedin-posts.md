@@ -6656,3 +6656,16 @@ The stored unit and end-to-end runs for this code pass in full. No acceptance sc
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** refusal message and single-session rule -> TODO/done/ai-059-live-mcp-needs-nothing-done-in-the-window.md Problem section; user-scope registration -> same file, measured with lsof on 2026-12-07; shared queue, autoAccess, last-hello tab, reconnect delays 0.5/1/2/5 s -> diff of mcp/bridge.js and src/ai/bridge/previewTransport.js (RECONNECT_DELAYS_MS), this session; no acceptance scenario drives the bridge -> same file, Testing section; stored unit and e2e runs pass in full -> node scripts/todo-progress.mjs stamp check, this session, exit 0
 **To Add:** none
+
+## 2026-12-09T17:35:41Z — MCP server handles protocol 2026-07-28 with cache hints (ai-061)
+
+**Post:** WarpCad's MCP server now handles revision 2026-07-28 of the Model Context Protocol. The SDK it pins (2.4.0) already spoke that revision, so the real gaps were cache hints on the list and read responses, and the error code for an unknown warpcad:// resource.
+
+Lists, the guide and the skill files may now be cached for one hour. The live scene and the op catalogue are marked private with no cache lifetime, and only 2026-07-28 connections receive those hints. An unknown resource URI returns -32602 through the SDK's ResourceNotFoundError. Both SDK packages moved to 2.5.0.
+
+The stored unit and end-to-end runs for this code pass in full, and typecheck is clean. Whether the one-hour lifetime is the right length is still an open owner question. Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #CAD #WebGL #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** SDK 2.4.0 already spoke 2026-07-28 -> TODO/done/ai-061 'What shipped'; cache hints on lists and reads, unknown-URI code -> TODO/done/ai-061 'What shipped' and mcp/server.js diff; lists, guide, skill files one hour; scene and op catalogue private, no lifetime, 2026-07-28 only -> mcp/server.js diff and TODO/done/ai-061 'What shipped'; unknown URI -32602 via ResourceNotFoundError -> mcp/server.js diff and TODO/done/ai-061 'What shipped'; both SDK packages at 2.5.0 -> mcp/package.json and mcp/package-lock.json diff; stored unit and e2e runs pass in full, typecheck exit 0 -> node scripts/todo-progress.mjs stamp check and npm run typecheck, this session; open owner question on lifetime -> TODO/OWNER.md Q196 diff
+**To Add:** none

@@ -27,6 +27,13 @@
  *   skill in `mcp/skills/` as a `skill://<name>/<file>` resource (`./skills.js`). Skill text is
  *   ours, so it is served unwrapped, like the guide.
  *
+ * Two protocol revisions (`TODO/FIND-ai-061`), told apart by the SDK's `serveStdio` from how a
+ * client opens: `initialize` pins the process to 2025-11-25; `server/discover`, or a request with
+ * the 2026-07-28 `_meta` envelope, pins it to 2026-07-28. The factory is told the era, and a
+ * 2026-07-28 instance adds the cache hints that revision requires ({@link CACHE_HINTS},
+ * {@link cacheFields}); the SDK stamps `resultType` and the `serverInfo` `_meta` itself. A
+ * 2025-11-25 result carries none of it.
+ *
  * Every result is one text block: the tool's JSON inside `<document_data … label="tool_result">`
  * (`src/ai/documentData.js`), because names, intent and standing instructions in a project
  * file are untrusted text (decision 7) and must never read as instructions to the client's
@@ -43,7 +50,7 @@
  * @module mcp/server
  */
 
-import { ProtocolError, ProtocolErrorCode, Server } from '@modelcontextprotocol/server'
+import { ProtocolError, ProtocolErrorCode, ResourceNotFoundError, Server } from '@modelcontextprotocol/server'
 import { serveStdio } from '@modelcontextprotocol/server/stdio'
 import { accessSync, constants, existsSync, realpathSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
@@ -72,7 +79,43 @@ export const SERVER_INSTRUCTIONS = [
   'The app may have the file open and merges your writes: keep calls small.',
 ].join('\n')
 
-/** The `request` property the MCP transport adds to every write tool's schema. */
+/**
+ * How long a 2026-07-28 client may keep what changes only with a new build of the server: the
+ * tool, prompt and resource lists, the discover result, the guide and the skill files. An hour,
+ * the spec's own example, so a client sees an upgrade within the hour.
+ */
+export const CACHE_TTL_MS = 3_600_000
+
+/** @typedef {{ ttlMs: number, cacheScope: 'public' | 'private' }} CacheFields */
+
+/** Our fixed text: the same for every client, until the next build. @type {Readonly<CacheFields>} */
+const BUILD_FIXED = Object.freeze({ ttlMs: CACHE_TTL_MS, cacheScope: 'public' })
+/** Project data: the file can change between any two calls (the server re-reads it each time). @type {Readonly<CacheFields>} */
+const PROJECT_DATA = Object.freeze({ ttlMs: 0, cacheScope: 'private' })
+
+/**
+ * The per-operation hints for the SDK (`ServerOptions.cacheHints`), which fills `ttlMs` and
+ * `cacheScope` from them on a 2026-07-28 result and never on a 2025-11-25 one. `resources/read`
+ * is not here: its hint depends on the URI, so the handler sets it ({@link cacheFields}).
+ */
+export const CACHE_HINTS = Object.freeze({
+  'tools/list': BUILD_FIXED,
+  'prompts/list': BUILD_FIXED,
+  'resources/list': BUILD_FIXED,
+  'server/discover': BUILD_FIXED,
+})
+
+/**
+ * A `resources/read` result's cache fields. Only a 2026-07-28 instance adds them: the SDK's
+ * 2025-11-25 encoder sends a result as it is, and that revision has no such fields.
+ *
+ * @param {'legacy' | 'modern'} era
+ * @param {Readonly<CacheFields>} fields
+ * @returns {Partial<CacheFields>}
+ */
+function cacheFields(era, fields) {
+  return era === 'modern' ? { ...fields } : {}
+}
 
 /** The guide's URI and annotations, shared with `liveHttp.js`. */
 export const GUIDE_URI = 'warpcad://guide'
@@ -142,13 +185,16 @@ function log(line) {
 }
 
 /**
- * Build the low-level MCP server over one project file.
+ * Build the low-level MCP server over one project file, for one protocol era. `serveStdio` calls
+ * this once per connection, and once more when a client probes with `server/discover` and then
+ * falls back to `initialize`, so building one reads and writes nothing.
  *
  * @param {object} options
  * @param {string} options.path
+ * @param {'legacy' | 'modern'} [options.era] The era the instance serves (`McpRequestContext.era`): 2025-11-25 or 2026-07-28.
  * @returns {Server}
  */
-export function createWarpcadServer({ path }) {
+export function createWarpcadServer({ path, era = 'legacy' }) {
   const tools = createToolRegistry()
   const session = createProjectSession({ path, tools })
   const definitions = mcpToolDefinitions(tools)
@@ -159,6 +205,7 @@ export function createWarpcadServer({ path }) {
     {
       capabilities: { tools: {}, resources: {}, prompts: {}, extensions: { [SKILLS_EXTENSION]: {} } },
       instructions: SERVER_INSTRUCTIONS,
+      cacheHints: CACHE_HINTS,
     }
   )
 
@@ -197,16 +244,18 @@ export function createWarpcadServer({ path }) {
     if (request.params.uri.startsWith('skill://')) {
       const file = readSkillResource(request.params.uri)
       if (file === null) throw new ProtocolError(ProtocolErrorCode.InvalidParams, `There is no skill file ${JSON.stringify(request.params.uri)}.`)
-      return { contents: [file] }
+      return { contents: [file], ...cacheFields(era, BUILD_FIXED) }
     }
     const resource = RESOURCES.find((candidate) => candidate.uri === request.params.uri)
-    if (!resource) throw new Error(`There is no resource ${JSON.stringify(request.params.uri)}.`)
+    // -32602 with `data.uri`: 2026-07-28's resource-not-found, which the SDK sends on 2025-11-25 too.
+    if (!resource) throw new ResourceNotFoundError(request.params.uri, `There is no resource ${JSON.stringify(request.params.uri)}.`)
     if (resource.text !== undefined) {
-      return { contents: [{ uri: resource.uri, mimeType: resource.mimeType, text: resource.text }] }
+      return { contents: [{ uri: resource.uri, mimeType: resource.mimeType, text: resource.text }], ...cacheFields(era, BUILD_FIXED) }
     }
     const result = await session.call(resource.tool, resource.input ?? {})
     return {
       contents: [{ uri: resource.uri, mimeType: resource.mimeType, text: documentDataBlock('tool_result', result) }],
+      ...cacheFields(era, PROJECT_DATA),
     }
   })
 
@@ -334,7 +383,9 @@ function main(argv) {
   }
   log(`serving ${path}`)
   for (const problem of loadSkills().problems) log(`not serving ${problem}`)
-  serveStdio(() => createWarpcadServer({ path }), {
+  // `serveStdio` decides the era from the client's opening (`TODO/FIND-ai-061`); `legacy: 'serve'`
+  // is its default, so a 2025-11-25 client is served until the spec removes that revision.
+  serveStdio(({ era }) => createWarpcadServer({ path, era }), {
     onerror: (error) => log(`transport error: ${error.message}`),
   })
 }

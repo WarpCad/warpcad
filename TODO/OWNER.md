@@ -88,6 +88,22 @@ On 2026-12-05 `testing-056` read every question against the closed tasks and the
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
+#### Q196 · Is a one-hour cache lifetime right for the MCP server's lists, and is it fine that `server/discover` names only 2026-07-28 (ai-061)?
+
+**Question:** `npm run mcp` now tells a 2026-07-28 client it may keep the tool, prompt and resource lists, the guide and the skill files for one hour, and must not keep `warpcad://scene` or the op catalogue at all. Assumed that. `server/discover` lists only `2026-07-28`, because that field names the versions a client may put in its request `_meta`; 2025-11-25 is still served to any client that opens with `initialize`. Keep both?
+
+**Background:** The lists change only with a new build of the server, so an hour means a client sees an upgrade within the hour. Real Claude Code still falls back to 2025-11-25 until it speaks the new revision, so scenario 23's browser steps have not been driven over 2026-07-28 with it.
+
+**Options:**
+- **Keep both (Recommended):** one hour for fixed text, none for project data; discover as the spec defines it.
+- **Shorter lifetime:** say how long; a one-line change to `CACHE_TTL_MS` in `mcp/server.js`.
+- **Explain more**
+- **Defer:** it stays as is.
+
+**If deferred:** it stays as is.
+
+**Answer:** question
+
 #### Q195 · Should a new turn follow its body, saved as `pivot: 'body'` in the project file (core-118)?
 
 **Question:** Rotations made in the app or by the Assistant now turn about the body's own centre even after an earlier step or a variable moves it. Assumed that is the default, which adds a `pivot: 'body'` field to saved rotate steps. Keep it?

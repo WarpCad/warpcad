@@ -85,6 +85,9 @@ reads and writes whatever file you give it.
 The server edits exactly one file, the one named on the command line. If that file doesn't exist
 yet, it starts an empty project and creates the file on the first change.
 
+It speaks MCP protocol versions **2026-07-28** and **2025-11-25**, and serves each client the
+version that client opens with, so you don't need to set anything.
+
 ## What Claude can do with it
 
 Lengths are millimetres, Z is up and angles are in degrees, as in the app.

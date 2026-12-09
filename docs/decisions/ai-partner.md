@@ -994,6 +994,29 @@ by making the tab the only writer and the AI its client.
 6. **Caps, trust and data rules unchanged** (Decision 7); no subscription token is read,
    stored or sent (Decision 10 point 3).
 
+**Protocol versions** (`ai-061`, 2026-12-09). MCP 2026-07-28 drops the `initialize` handshake:
+each request carries its version in `_meta`, `server/discover` is required, and the list and read
+results carry `ttlMs`/`cacheScope`. Which versions each host serves:
+
+- **Closed-file server** (`npm run mcp`, `mcp/server.js`, `@modelcontextprotocol/server` 2.5.0):
+  **2026-07-28 and 2025-11-25**. The SDK's `serveStdio` pins each process to the era its client
+  opens with: `initialize` selects 2025-11-25; `server/discover` or an enveloped request selects
+  2026-07-28. `server/discover` lists only 2026-07-28, because its `supportedVersions` are the
+  versions a client may put in `_meta`; 2025-11-25 is reached through `initialize`. On 2026-07-28
+  the tool, prompt and resource lists, `server/discover`, the guide and the skill files are
+  `public` for an hour. `warpcad://scene` and the op catalogue are `private` with `ttlMs: 0`,
+  because the file can change between any two calls. `mcp/server.spec.js` and
+  `mcp/skills-protocol.spec.js` run once per version.
+- **Dev and preview live host** (`mcp/liveHttp.js`): **2025-11-25 only**, still keyed on
+  `Mcp-Session-Id`. A 2026-07-28 client reaches it only through the spec's fallback to the
+  handshake. `ai-062` makes it serve session-less clients.
+- **Native app host** (`rmcp` 3.9.0): the crate negotiates both, but no test has run it against a
+  2026-07-28 client yet (`ai-063`).
+
+2025-11-25 stays served by every host until the spec removes it. The spec deprecates Roots,
+Sampling, Logging and HTTP+SSE for removal no earlier than twelve months out, and none of the
+hosts uses them.
+
 ### The native app's host (`ai-026`, 2026-11-11)
 
 The third host. `npm run dev` and `npm run preview` exist only on a computer that runs WarpCad from
