@@ -139,16 +139,15 @@ describe('the preview host (warpcadLivePreviewBridge)', () => {
     expect(plugin).not.toHaveProperty('configureServer')
   })
 
-  it('routes an ordinary MCP client once a tab enables live access, and a tab can drive the call', async () => {
+  it('routes an ordinary MCP client as soon as a tab connects, with nothing done in the tab (TODO/ai-059)', async () => {
     const client = await claudeCode()
     const unpaired = /** @type {any} */ (await client.callTool({ name: 'create', arguments: { op: 'primitive.cuboid', positionMm: [0, 0, 0], request: 'add a 40 mm cube' } }))
     expect(unpaired.isError).toBe(true)
-    expect(textOf(unpaired)).toMatch(/live MCP access is off/i)
+    expect(textOf(unpaired)).toMatch(/no WarpCad tab is connected/i)
 
+    // A second client (another Claude Code session) no longer blocks the first.
+    const other = await claudeCode()
     const browser = await tab()
-    await next(browser.inbox, 'status')
-    browser.inbox.length = 0
-    await browser.send({ type: 'access', lease: 'tab' })
     expect(await next(browser.inbox, 'status')).toMatchObject({ access: 'enabled', connection: 'connected' })
 
     const cube = /** @type {any} */ (await client.callTool({ name: 'create', arguments: { op: 'primitive.cuboid', positionMm: [0, 0, 0], params: { size: [40, 40, 40] }, request: 'a 40 mm cube' } }))
@@ -164,6 +163,20 @@ describe('the preview host (warpcadLivePreviewBridge)', () => {
     expect(serializeProject(browser.doc)).toBe(before)
 
     browser.close()
+    await other.close()
+    await client.close()
+  }, 30_000)
+
+  it('a tab whose stream drops is taken back by saying hello on a new stream', async () => {
+    const client = await claudeCode()
+    const first = await tab()
+    await next(first.inbox, 'status')
+    first.close()
+    const again = await tab()
+    expect(await next(again.inbox, 'status')).toMatchObject({ access: 'enabled', connection: 'connected' })
+    const scene = /** @type {any} */ (await client.callTool({ name: 'describe_scene', arguments: {} }))
+    expect(scene.isError).toBeFalsy()
+    again.close()
     await client.close()
   }, 30_000)
 

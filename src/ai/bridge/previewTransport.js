@@ -6,8 +6,9 @@
  * server's own origin. No WebSocket, no dependency, no new CSP source.
  *
  * - `on(event, fn)` — `warpcad:bridge` delivers each host message; `vite:ws:disconnect` fires
- *   once when the stream drops. The stream is **not** reopened: a dropped tab is told so and the
- *   user reopens it, exactly as the dev host behaves.
+ *   once when the stream drops, and `warpcad:bridge-reconnect` once it is open again. The stream
+ *   reopens on its own (`TODO/ai-059`), so restarting `npm start` needs nothing done in the tab:
+ *   the page says `hello` again on reconnect and the host grants access again.
  * - `send(event, data)` — posts one tab message. Only `warpcad:bridge` is sent; other events are
  *   ignored, so the caller cannot use this as an arbitrary channel.
  *
@@ -28,6 +29,12 @@ export const PREVIEW_TRANSPORT_MARKER = 'x-warpcad-preview-transport'
 /** The event `useLiveBridge` listens for when the stream drops (the dev host's own name). */
 export const PREVIEW_DISCONNECT = 'vite:ws:disconnect'
 
+/** The event `useLiveBridge` listens for when a dropped stream is open again. */
+export const PREVIEW_RECONNECT = 'warpcad:bridge-reconnect'
+
+/** Waits before each reopen attempt, in milliseconds; the last repeats. */
+export const RECONNECT_DELAYS_MS = [500, 1000, 2000, 5000]
+
 /**
  * A tab id: 32 random hex characters from `crypto.getRandomValues`, which exists on every origin
  * (`crypto.randomUUID` needs a secure context, and the preview is sometimes opened over plain
@@ -47,9 +54,10 @@ export function newPreviewTabId(crypto) {
  * @param {string} [options.origin] The page's origin; empty to use same-origin relative URLs.
  * @param {new (url: string) => any} options.EventSourceImpl
  * @param {(url: string, init: { method: string, headers: Record<string, string>, body: string, keepalive: boolean }) => Promise<unknown>} options.fetchImpl
+ * @param {(fn: () => void, ms: number) => unknown} [options.setTimer] `setTimeout` by default.
  * @returns {{ on: (event: string, handler: (data: unknown) => void) => void, send: (event: string, data?: unknown) => void, close: () => void }}
  */
-export function createPreviewTransport({ tabId, origin = '', EventSourceImpl, fetchImpl }) {
+export function createPreviewTransport({ tabId, origin = '', EventSourceImpl, fetchImpl, setTimer = (fn, ms) => setTimeout(fn, ms) }) {
   const query = `?tab=${encodeURIComponent(tabId)}`
   const base = `${origin}${PREVIEW_BRIDGE_PATH}`
   /** @type {Map<string, Set<(data: unknown) => void>>} */
@@ -75,30 +83,55 @@ export function createPreviewTransport({ tabId, origin = '', EventSourceImpl, fe
     }).catch(() => {})
   }
 
-  const stream = new EventSourceImpl(`${base}/events${query}`)
-  stream.onopen = () => {
-    ready = true
-    for (const data of queued.splice(0)) post(data)
-  }
-  /** @param {{ data: string }} event */
-  stream.onmessage = (event) => {
-    if (!open) return
-    let data
-    try {
-      data = JSON.parse(event.data)
-    } catch {
-      return
+  let attempts = 0
+  let dropped = false
+  /** @type {any} */
+  let stream = null
+
+  function connect() {
+    const current = new EventSourceImpl(`${base}/events${query}`)
+    stream = current
+    let failed = false
+    current.onopen = () => {
+      if (!open || stream !== current) return
+      ready = true
+      attempts = 0
+      for (const data of queued.splice(0)) post(data)
+      if (dropped) {
+        dropped = false
+        emit(PREVIEW_RECONNECT, undefined)
+      }
     }
-    emit(BRIDGE_EVENT, data)
+    /** @param {{ data: string }} event */
+    current.onmessage = (event) => {
+      if (!open || stream !== current) return
+      let data
+      try {
+        data = JSON.parse(event.data)
+      } catch {
+        return
+      }
+      emit(BRIDGE_EVENT, data)
+    }
+    current.onerror = () => {
+      if (!open || stream !== current || failed) return
+      failed = true
+      // Close it and open a new one ourselves: the browser gives up for good on an HTTP error
+      // (a restarting server), and the host only knows a stream once the page says hello on it.
+      ready = false
+      current.close()
+      if (!dropped) {
+        dropped = true
+        emit(PREVIEW_DISCONNECT, undefined)
+      }
+      const delay = RECONNECT_DELAYS_MS[Math.min(attempts, RECONNECT_DELAYS_MS.length - 1)]
+      attempts += 1
+      setTimer(() => {
+        if (open && stream === current) connect()
+      }, delay)
+    }
   }
-  stream.onerror = () => {
-    if (!open) return
-    // One drop, no reconnect: the host registers a new tab per stream, and a silent reconnect
-    // would pair it without the user's say. Closing here also stops the browser's own retry.
-    open = false
-    stream.close()
-    emit(PREVIEW_DISCONNECT, undefined)
-  }
+  connect()
 
   return {
     on(event, handler) {
@@ -113,7 +146,7 @@ export function createPreviewTransport({ tabId, origin = '', EventSourceImpl, fe
     },
     close() {
       open = false
-      stream.close()
+      stream?.close()
     },
   }
 }

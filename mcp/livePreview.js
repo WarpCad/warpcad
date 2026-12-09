@@ -28,7 +28,7 @@ import { existsSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { LIVE_MCP_PATH, PREVIEW_BRIDGE_PATH, PREVIEW_TAB_ID } from '../src/ai/bridge/protocol.js'
-import { createBridge, createRequestGate, devAllowList } from './bridge.js'
+import { autoAccessEnabled, createBridge, createRequestGate, devAllowList } from './bridge.js'
 import { liveBridgeEnabled } from './liveBridge.js'
 
 /**
@@ -96,7 +96,7 @@ export function warpcadLivePreviewBridge() {
       if (!existsSync(join(server.config.build.outDir, LIVE_PREVIEW_MARKER))) return
       /** @param {string} line */
       const log = (line) => server.config.logger.info(`warpcad live bridge: ${line}`, { timestamp: true })
-      const bridge = createBridge({ log })
+      const bridge = createBridge({ log, autoAccess: autoAccessEnabled(process.env.WARPCAD_LIVE_ACCESS) })
       /** @type {Map<string, { tab: { send: (message: any) => void }, res: import('node:http').ServerResponse }>} */
       const tabs = new Map()
 

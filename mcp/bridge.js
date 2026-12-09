@@ -12,18 +12,22 @@
  * socket. The standalone `mcp/server.js --live` host Decision 11 also describes is reserved, not
  * built; it would reuse this core unchanged.
  *
- * ## Access lease
+ * ## Access
  *
- * The user enables a lease in the WarpCad tab. Calls route only when exactly one MCP session and
- * one enabled tab exist; otherwise they are refused. Timed leases expire on the host, and closing
- * the tab revokes every lease.
+ * Each tab holds a lease (15 minutes, 1 hour, this tab, unlimited, or off). On the local hosts
+ * (`npm run dev`, `npm start`) a tab gets a `tab` lease the moment it connects (`TODO/ai-059`,
+ * `autoAccess`), so nothing has to be done in the window; it can still turn access off, and
+ * `WARPCAD_LIVE_ACCESS=explicit` restores the off-until-enabled default. Timed leases expire on
+ * the host, and closing the tab revokes its lease.
  *
- * ## One call at a time
+ * ## One writer, any number of clients
  *
- * Each link's calls are queued and sent to its tab one at a time, in order. A call the tab does
- * not answer within {@link CALL_TIMEOUT_MS} is refused in words (it may still have landed; the
- * model is told to check `get_timeline`), and a late answer is dropped. A tab whose socket drops
- * fails its in-flight call the same way and leaves the link waiting for access to be enabled again.
+ * Any number of MCP sessions may be open. Their calls share one queue and go one at a time, in
+ * arrival order, to the enabled tab that said `hello` most recently (it does so on load, when it
+ * gains focus, and when its stream reconnects). A call the tab does not answer within
+ * {@link CALL_TIMEOUT_MS} is refused in words (it may still have landed; the model is told to
+ * check `get_timeline`), and a late answer is dropped. A tab whose socket drops fails its
+ * in-flight call the same way; the next call goes to whichever enabled tab is left.
  *
  * ## The request gate
  *
@@ -31,7 +35,7 @@
  * a request with no `Origin` (Claude Code, a CLI) or the app's own dev origin passes; any other
  * web page — including another local dev server — is refused, and so is a non-loopback `Host`
  * (DNS rebinding). The HMR socket has Vite's own gate (its Host allow-list and token); the
- * explicit access lease is the gate behind both.
+ * access lease is the gate behind both.
  *
  * @module mcp/bridge
  */
@@ -43,6 +47,17 @@ import {
 } from '../src/ai/bridge/protocol.js'
 
 const LEASE_MS = { '15m': 15 * 60_000, '1h': 60 * 60_000 }
+
+/**
+ * Whether a local host grants access without the tab asking (`TODO/ai-059`). On unless
+ * `WARPCAD_LIVE_ACCESS=explicit`, which restores the lease a person turns on in the tab.
+ *
+ * @param {string | undefined} raw The `WARPCAD_LIVE_ACCESS` setting.
+ * @returns {boolean}
+ */
+export function autoAccessEnabled(raw) {
+  return (raw ?? '').trim().toLowerCase() !== 'explicit'
+}
 
 /**
  * @typedef {object} BridgeTab
@@ -62,163 +77,185 @@ const LEASE_MS = { '15m': 15 * 60_000, '1h': 60 * 60_000 }
  */
 
 /**
- * @typedef {object} Link
- * @property {string} id
- * @property {BridgeTab | null} tab
- * @property {Promise<unknown>} queue
- * @property {{ id: number, resolve: (outcome: BridgeOutcome) => void, timer: unknown } | null} inFlight
- */
-
-/**
  * @typedef {object} Bridge
  * @property {(linkId: string) => void} openLink A new MCP session.
- * @property {(linkId: string) => void} closeLink The session ended: its tab is told, its code dies.
+ * @property {(linkId: string) => void} closeLink The session ended.
  * @property {(linkId: string, call: BridgeCall) => Promise<BridgeOutcome>} call
  * @property {(tab: BridgeTab, data: unknown) => void} tabMessage Anything the tab sent.
  * @property {(tab: BridgeTab) => void} tabDisconnected The tab's socket closed.
  * @property {(linkId: string) => 'waiting' | 'paired' | 'closed'} linkState
- * @property {() => void} close The host is going away: every code dies, every call fails.
+ * @property {() => void} close The host is going away: every call fails.
  */
 
 /** @param {string} id A session id — only its first characters ever reach a log line. */
 const short = (id) => id.slice(0, 8)
 
 /**
- * The sentence a call gets when no tab is paired — the only place the code is ever written.
+ * The sentence a call gets when no tab can take it.
  *
- * @param {'off' | 'enabled' | 'expired'} access
- * @param {'idle' | 'ambiguous'} connection
+ * @param {'none' | 'off' | 'expired'} state
  * @param {string} tool
  */
-function routeRefusal(access, connection, tool) {
-  if (connection === 'ambiguous') return `WarpCad refused ${tool}: more than one MCP client or enabled WarpCad tab is connected. Disconnect the extra client or turn off access in the other tab, then retry.`
-  if (access === 'expired') return `WarpCad refused ${tool}: live MCP access expired. Enable it again in WarpCad, then retry.`
-  if (access === 'enabled') return `WarpCad refused ${tool}: there is no unambiguous enabled WarpCad tab. Keep one project tab open with live MCP access enabled, then retry.`
-  return `WarpCad refused ${tool}: live MCP access is off. In WarpCad, open Assistant → Live MCP access and explicitly enable it, then retry.`
+function routeRefusal(state, tool) {
+  if (state === 'none') return `WarpCad refused ${tool}: no WarpCad tab is connected. Open WarpCad in a browser on this computer (the address \`npm start\` printed), then retry.`
+  if (state === 'expired') return `WarpCad refused ${tool}: live MCP access expired. Enable it again in WarpCad, then retry.`
+  return `WarpCad refused ${tool}: live MCP access is off. In WarpCad, open Assistant → Live MCP access and enable it, then retry.`
 }
 
 const DROPPED =
   'The WarpCad tab closed, reloaded or disconnected while this call ran, so it is not known whether it landed. ' +
-  'Once the user reconnects, call get_timeline to check before retrying.'
+  'Once it is back, call get_timeline to check before retrying.'
+
+/** What an enabled tab that is not taking calls is told. */
+const STANDBY = 'Another WarpCad tab is taking the MCP calls. Click in this tab to take them here.'
 
 /**
  * Build the bridge core.
  *
+ * Any number of MCP sessions may be open (`TODO/ai-059`): every Claude Code session on the computer
+ * holds one, so counting them refused everyone. Their calls share **one queue** and run one at a
+ * time on **one tab**, the enabled tab that most recently said `hello` (on load, on focus, on
+ * reconnect), so there is still exactly one writer.
+ *
  * @param {object} [options]
  * @param {() => number} [options.now]
- * @param {() => string} [options.randomCode] A spec's seam; `node:crypto` by default.
+ * @param {boolean} [options.autoAccess] Give each tab a `tab` lease when it first says hello, unless
+ *   it has chosen a lease itself. The local hosts pass {@link autoAccessEnabled}; off by default here.
  * @param {number} [options.callTimeoutMs] {@link CALL_TIMEOUT_MS} by default.
- * @param {(line: string) => void} [options.log] Diagnostics. Never given a code.
+ * @param {(line: string) => void} [options.log] Diagnostics.
  * @param {(fn: () => void, ms: number) => unknown} [options.setTimer]
  * @param {(timer: unknown) => void} [options.clearTimer]
  * @returns {Bridge}
  */
 export function createBridge(options = {}) {
   const now = options.now ?? Date.now
+  const autoAccess = options.autoAccess ?? false
   const callTimeoutMs = options.callTimeoutMs ?? CALL_TIMEOUT_MS
   const log = options.log ?? (() => {})
   const setTimer = options.setTimer ?? ((fn, ms) => setTimeout(fn, ms))
   const clearTimer = options.clearTimer ?? ((timer) => clearTimeout(/** @type {any} */ (timer)))
-  /** @type {Map<string, Link>} */
-  const links = new Map()
-  /** @type {Map<BridgeTab, { lease: '15m' | '1h' | 'tab' | 'unlimited' | null, expiresAt: number | null, expired: boolean, timer: unknown }>} */
+  /** @type {Set<string>} */
+  const links = new Set()
+  /**
+   * @typedef {object} TabState
+   * @property {'15m' | '1h' | 'tab' | 'unlimited' | null} lease
+   * @property {number | null} expiresAt
+   * @property {boolean} expired
+   * @property {unknown} timer
+   * @property {boolean} chosen The tab sent an access message itself; auto access never overrides it.
+   * @property {number} seenAt Order of its last hello: the highest enabled one takes the calls.
+   * @property {number} number For log lines.
+   */
+  /** @type {Map<BridgeTab, TabState>} */
   const tabs = new Map()
+  /** @type {{ id: number, linkId: string, tab: BridgeTab, resolve: (outcome: BridgeOutcome) => void, timer: unknown } | null} */
+  let inFlight = null
+  /** @type {Promise<unknown>} One queue for every session: one writer. */
+  let queue = Promise.resolve()
   let nextCallId = 1
+  let nextSeen = 1
+  let nextTabNumber = 1
+  /** @type {BridgeTab | null} */
+  let lastRouted = null
   let closed = false
 
-  const enabledTabs = () => [...tabs.entries()].filter(([, state]) => state.lease !== null && (state.expiresAt === null || now() < state.expiresAt))
+  /** @param {TabState} state */
+  const isEnabled = (state) => state.lease !== null && (state.expiresAt === null || now() < state.expiresAt)
 
+  /** The tab calls go to: the enabled tab that said hello last. */
   function route() {
-    const active = enabledTabs()
-    return !closed && links.size === 1 && active.length === 1 ? { link: [...links.values()][0], tab: active[0][0] } : null
+    if (closed) return null
+    /** @type {BridgeTab | null} */
+    let best = null
+    let bestSeen = -1
+    for (const [tab, state] of tabs) {
+      if (isEnabled(state) && state.seenAt > bestSeen) {
+        best = tab
+        bestSeen = state.seenAt
+      }
+    }
+    return best
   }
 
-  /** @param {Link} link @param {BridgeOutcome} outcome */
-  function settle(link, outcome) {
-    const flight = link.inFlight
+  /** @param {BridgeOutcome} outcome */
+  function settle(outcome) {
+    const flight = inFlight
     if (flight === null) return
-    link.inFlight = null
+    inFlight = null
     clearTimer(flight.timer)
     flight.resolve(outcome)
   }
 
+  /** Fail the in-flight call if it went to `tab`. @param {BridgeTab} tab */
+  function dropCallOn(tab) {
+    if (inFlight?.tab === tab) settle({ kind: 'refused', text: DROPPED })
+  }
+
   function refreshStatus() {
-    const active = enabledTabs()
-    const ambiguous = active.length > 1 || (active.length === 1 && links.size > 1)
     const routed = route()
-    for (const link of links.values()) {
-      const nextTab = routed?.link === link ? routed.tab : null
-      if (link.tab !== null && link.tab !== nextTab) settle(link, { kind: 'refused', text: DROPPED })
-      link.tab = nextTab
+    if (routed !== lastRouted) {
+      const state = routed === null ? undefined : tabs.get(routed)
+      log(state === undefined ? 'no tab is taking calls' : `tab ${state.number} takes the calls`)
+      lastRouted = routed
     }
     for (const [tab, state] of tabs) {
-      const access = state.expired ? 'expired' : state.lease === null ? 'off' : 'enabled'
-      const reason = ambiguous
-        ? 'More than one MCP client or enabled tab is connected; calls are refused until there is only one.'
-        : access === 'expired'
-          ? 'Live MCP access expired.'
-          : access === 'off'
-            ? 'Live MCP access is off.'
-            : ''
+      const access = state.expired ? 'expired' : isEnabled(state) ? 'enabled' : 'off'
+      const reason = access === 'expired' ? 'Live MCP access expired.' : access === 'off' ? 'Live MCP access is off.' : tab === routed ? '' : STANDBY
       try {
-        tab.send({ type: 'status', access, expiresAt: state.expiresAt, connection: ambiguous ? 'ambiguous' : routed?.tab === tab ? 'connected' : 'idle', reason })
+        tab.send({ type: 'status', access, expiresAt: state.expiresAt, connection: tab === routed && links.size > 0 ? 'connected' : 'idle', reason })
       } catch {
-        // A disconnected HMR client is removed by the socket close event.
+        // A disconnected client is removed by its socket's close event.
       }
     }
   }
 
-  /** @param {Link} link @param {string} reason */
-  function unpair(link, reason) {
-    if (link.tab === null) return
-    link.tab = null
-    settle(link, { kind: 'refused', text: DROPPED })
-    log(`session ${short(link.id)}: route closed (${reason})`)
-  }
-
   /**
-   * @param {Link} link
+   * @param {string} linkId
    * @param {BridgeCall} call
    * @returns {Promise<BridgeOutcome>}
    */
-  function forward(link, call) {
-    if (closed) return Promise.resolve({ kind: 'refused', text: 'The WarpCad dev server is shutting down.' })
-    const routed = route()
-    const active = enabledTabs()
-    const access = active.length > 0 ? 'enabled' : [...tabs.values()].some((state) => state.expired) ? 'expired' : 'off'
-    const ambiguous = active.length > 1 || (active.length > 0 && links.size > 1)
-    if (routed === null || routed.link !== link) {
-      return Promise.resolve({ kind: 'refused', text: routeRefusal(access, ambiguous ? 'ambiguous' : 'idle', call.name) })
+  function forward(linkId, call) {
+    if (closed) return Promise.resolve({ kind: 'refused', text: 'The WarpCad server is shutting down.' })
+    if (!links.has(linkId)) return Promise.resolve({ kind: 'refused', text: 'This MCP session ended before its call ran.' })
+    const tab = route()
+    if (tab === null) {
+      const state = tabs.size === 0 ? 'none' : [...tabs.values()].some((candidate) => candidate.expired) ? 'expired' : 'off'
+      return Promise.resolve({ kind: 'refused', text: routeRefusal(state, call.name) })
     }
-    const tab = routed.tab
     const id = nextCallId++
     return new Promise((resolve) => {
       const timer = setTimer(() => {
-        if (link.inFlight?.id !== id) return
-        log(`session ${short(link.id)}: ${call.name} timed out`)
-        settle(link, {
+        if (inFlight?.id !== id) return
+        log(`session ${short(linkId)}: ${call.name} timed out`)
+        settle({
           kind: 'refused',
           text: `WarpCad did not answer within ${Math.round(callTimeoutMs / 1000)} s, so it is not known whether ${call.name} landed. Call get_timeline to check before retrying.`,
         })
       }, callTimeoutMs)
-      link.inFlight = { id, resolve, timer }
+      inFlight = { id, linkId, tab, resolve, timer }
       try {
         tab.send({ type: 'call', id, name: call.name, input: call.input, ...(call.request === undefined ? {} : { request: call.request }) })
       } catch {
-        settle(link, { kind: 'refused', text: DROPPED })
+        settle({ kind: 'refused', text: DROPPED })
       }
     })
   }
 
-  /** @param {BridgeTab} tab @param {'15m' | '1h' | 'tab' | 'unlimited' | 'off'} lease */
-  function setAccess(tab, lease) {
+  /**
+   * @param {BridgeTab} tab
+   * @param {'15m' | '1h' | 'tab' | 'unlimited' | 'off'} lease
+   * @param {boolean} chosen The tab asked for it (false: auto access).
+   */
+  function setAccess(tab, lease, chosen) {
     const state = tabs.get(tab)
     if (state === undefined || closed || !ACCESS_LEASES.includes(lease)) return
     clearTimer(state.timer)
     state.timer = null
     state.expired = false
+    state.chosen = state.chosen || chosen
     state.lease = lease === 'off' ? null : lease
     state.expiresAt = lease === '15m' ? now() + LEASE_MS['15m'] : lease === '1h' ? now() + LEASE_MS['1h'] : null
+    if (state.lease === null) dropCallOn(tab)
     if (state.expiresAt !== null) {
       const expectedExpiry = state.expiresAt
       state.timer = setTimer(() => {
@@ -226,39 +263,35 @@ export function createBridge(options = {}) {
         state.lease = null
         state.expired = true
         state.timer = null
-        const activeLink = [...links.values()].find((link) => link.tab === tab)
-        if (activeLink !== undefined) unpair(activeLink, 'Live MCP access expired.')
+        dropCallOn(tab)
         refreshStatus()
       }, Math.max(0, state.expiresAt - now()))
     }
-    log(`tab access ${state.lease === null ? 'disabled' : `enabled (${lease})`}`)
+    log(`tab ${state.number} access ${state.lease === null ? 'off' : `on (${lease}${chosen ? '' : ', automatic'})`}`)
     refreshStatus()
   }
 
   return {
     openLink(linkId) {
       if (links.has(linkId)) return
-      links.set(linkId, { id: linkId, tab: null, queue: Promise.resolve(), inFlight: null })
+      links.add(linkId)
       log(`session ${short(linkId)}: opened`)
       refreshStatus()
     },
 
     closeLink(linkId) {
-      const link = links.get(linkId)
-      if (link === undefined) return
-      unpair(link, 'Claude Code ended this session.')
-      links.delete(linkId)
+      if (!links.delete(linkId)) return
+      if (inFlight?.linkId === linkId) settle({ kind: 'refused', text: 'This MCP session ended while its call ran.' })
       log(`session ${short(linkId)}: closed`)
       refreshStatus()
     },
 
     call(linkId, call) {
-      const link = links.get(linkId)
-      if (link === undefined) {
+      if (!links.has(linkId)) {
         return Promise.resolve({ kind: 'refused', text: 'This MCP session is not known to the WarpCad bridge. Reconnect the WarpCad MCP server.' })
       }
-      const next = link.queue.then(() => forward(link, call))
-      link.queue = next.catch(() => undefined)
+      const next = queue.then(() => forward(linkId, call))
+      queue = next.catch(() => undefined)
       return next
     },
 
@@ -266,47 +299,51 @@ export function createBridge(options = {}) {
       const message = parseTabMessage(data)
       if (message === null) return
       if (message.type === 'hello') {
-        if (!tabs.has(tab)) tabs.set(tab, { lease: null, expiresAt: null, expired: false, timer: null })
+        let state = tabs.get(tab)
+        if (state === undefined) {
+          state = { lease: null, expiresAt: null, expired: false, timer: null, chosen: false, seenAt: 0, number: nextTabNumber++ }
+          tabs.set(tab, state)
+          log(`tab ${state.number} connected`)
+        }
+        state.seenAt = nextSeen++
+        if (autoAccess && !state.chosen && state.lease === null && !state.expired) {
+          setAccess(tab, 'tab', false)
+          return
+        }
         refreshStatus()
         return
       }
       if (message.type === 'access') {
-        setAccess(tab, message.lease)
+        setAccess(tab, message.lease, true)
         return
       }
       if (message.type === 'result') {
-        const link = [...links.values()].find((candidate) => candidate.tab === tab)
-        if (link === undefined || link.inFlight?.id !== message.id) return
-        settle(link, { kind: 'result', result: message.result })
+        if (inFlight === null || inFlight.tab !== tab || inFlight.id !== message.id) return
+        settle({ kind: 'result', result: message.result })
       }
     },
 
     tabDisconnected(tab) {
       const state = tabs.get(tab)
-      if (state !== undefined) clearTimer(state.timer)
+      if (state === undefined) return
+      clearTimer(state.timer)
       tabs.delete(tab)
-      for (const link of links.values()) {
-        if (link.tab !== tab) continue
-        link.tab = null
-        log(`session ${short(link.id)}: its WarpCad tab disconnected`)
-        settle(link, { kind: 'refused', text: DROPPED })
-      }
+      log(`tab ${state.number} disconnected`)
+      dropCallOn(tab)
       refreshStatus()
     },
 
     linkState(linkId) {
-      const link = links.get(linkId)
-      if (link === undefined) return 'closed'
-      return link.tab === null ? 'waiting' : 'paired'
+      if (!links.has(linkId)) return 'closed'
+      return route() === null ? 'waiting' : 'paired'
     },
 
     close() {
       closed = true
-      for (const link of links.values()) {
-        unpair(link, 'The WarpCad dev server stopped.')
-      }
+      settle({ kind: 'refused', text: DROPPED })
       for (const state of tabs.values()) clearTimer(state.timer)
       tabs.clear()
+      links.clear()
       log('bridge closed')
     },
   }

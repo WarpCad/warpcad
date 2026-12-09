@@ -6643,3 +6643,16 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** new turns record pivot 'body' and turn about the body's centre as evaluated -> src/core/kernel/registry.js and src/core/transform.js diff; older turns keep stored center -> registry.js comment "Without the marker nothing changes" and transform.js diff; absolute rotation derived from resolved angles -> src/core/boundRotation.js (new) and src/core/document.js diff; carried rotation stays unbindable -> src/core/variables.js slotRefusalOf diff and variables.spec.js 'rotation on a rotate row'; unit 12,087 passed -> caller-reported run this session; stamp check unit line 2026-12-08T21:36:13Z -> node scripts/todo-progress.mjs stamp check, this session
 **To Add:** none; LinkedIn article not suggested
+
+## 2026-12-09T17:21:32Z — Live MCP works from npm start alone, with no click in the app (ai-059)
+
+**Post:** WarpCad's live AI bridge refused every call from Claude Code while the app was open, including read-only ones. The error said more than one MCP client or enabled WarpCad tab was connected. Claude Code registers the endpoint at user scope, so every session on the machine held a connection, and the bridge allowed only one. Access also stayed off until someone enabled a lease in the tab, and the preview server never reconnected after a restart.
+
+The fix, on the local dev and preview hosts only, lets any number of sessions share one queue to one tab. A tab gets access when it opens, unless WARPCAD_LIVE_ACCESS=explicit is set. If several tabs are open, the one that said hello last takes calls. The preview stream reopens with backoff at 0.5, 1, 2 and 5 seconds, so restarting npm start no longer leaves the tab disconnected.
+
+The stored unit and end-to-end runs for this code pass in full. No acceptance scenario drives the live bridge, so the automated suites carry this check. Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #CAD #WebGL
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** refusal message and single-session rule -> TODO/done/ai-059-live-mcp-needs-nothing-done-in-the-window.md Problem section; user-scope registration -> same file, measured with lsof on 2026-12-07; shared queue, autoAccess, last-hello tab, reconnect delays 0.5/1/2/5 s -> diff of mcp/bridge.js and src/ai/bridge/previewTransport.js (RECONNECT_DELAYS_MS), this session; no acceptance scenario drives the bridge -> same file, Testing section; stored unit and e2e runs pass in full -> node scripts/todo-progress.mjs stamp check, this session, exit 0
+**To Add:** none

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { BRIDGE_EVENT } from './protocol.js'
-import { createPreviewTransport, newPreviewTabId, PREVIEW_DISCONNECT } from './previewTransport.js'
+import { createPreviewTransport, newPreviewTabId, PREVIEW_DISCONNECT, PREVIEW_RECONNECT, RECONNECT_DELAYS_MS } from './previewTransport.js'
 
 /** A stand-in EventSource: the test pushes messages and errors by hand. */
 class FakeEventSource {
@@ -73,19 +73,66 @@ describe('the preview tab transport', () => {
     ])
   })
 
-  it('reports one drop, closes the stream and never reconnects', () => {
+  it('reports one drop, then reopens the stream on its own and says it is back (TODO/ai-059)', () => {
     FakeEventSource.instances.length = 0
     const { fetchImpl } = recorder()
-    const transport = createPreviewTransport({ tabId: 'tab-abc12345', EventSourceImpl: FakeEventSource, fetchImpl })
+    /** @type {{ fn: () => void, ms: number }[]} */
+    const timers = []
+    const transport = createPreviewTransport({ tabId: 'tab-abc12345', EventSourceImpl: FakeEventSource, fetchImpl, setTimer: (fn, ms) => timers.push({ fn, ms }) })
     let drops = 0
+    let backs = 0
     transport.on(PREVIEW_DISCONNECT, () => {
       drops += 1
     })
-    const stream = FakeEventSource.instances[0]
-    stream.onerror?.()
-    stream.onerror?.()
+    transport.on(PREVIEW_RECONNECT, () => {
+      backs += 1
+    })
+    const first = FakeEventSource.instances[0]
+    first.open()
+    first.onerror?.()
+    first.onerror?.()
     expect(drops).toBe(1)
-    expect(stream.closed).toBe(true)
+    expect(first.closed).toBe(true)
+    expect(timers).toHaveLength(1)
+    expect(timers[0].ms).toBe(RECONNECT_DELAYS_MS[0])
+
+    // The server is still down: the next attempt fails too, and waits longer.
+    timers.shift()?.fn()
+    const second = FakeEventSource.instances[1]
+    expect(second.url).toBe(first.url)
+    second.onerror?.()
+    expect(drops).toBe(1)
+    expect(timers[0].ms).toBe(RECONNECT_DELAYS_MS[1])
+
+    timers.shift()?.fn()
+    FakeEventSource.instances[2].open()
+    expect(backs).toBe(1)
+  })
+
+  it('posts what was sent while the stream was down once it is back', () => {
+    FakeEventSource.instances.length = 0
+    const { calls, fetchImpl } = recorder()
+    /** @type {(() => void)[]} */
+    const timers = []
+    const transport = createPreviewTransport({ tabId: 'tab-abc12345', EventSourceImpl: FakeEventSource, fetchImpl, setTimer: (fn) => timers.push(fn) })
+    FakeEventSource.instances[0].open()
+    FakeEventSource.instances[0].onerror?.()
+    transport.send(BRIDGE_EVENT, { type: 'hello' })
+    expect(calls).toHaveLength(0)
+    timers.shift()?.()
+    FakeEventSource.instances[1].open()
+    expect(calls.map((call) => JSON.parse(call.init.body))).toEqual([{ type: 'hello' }])
+  })
+
+  it('stops trying once closed', () => {
+    FakeEventSource.instances.length = 0
+    const { fetchImpl } = recorder()
+    /** @type {(() => void)[]} */
+    const timers = []
+    const transport = createPreviewTransport({ tabId: 'tab-abc12345', EventSourceImpl: FakeEventSource, fetchImpl, setTimer: (fn) => timers.push(fn) })
+    FakeEventSource.instances[0].onerror?.()
+    transport.close()
+    timers.shift()?.()
     expect(FakeEventSource.instances).toHaveLength(1)
   })
 
@@ -100,7 +147,7 @@ describe('the preview tab transport', () => {
     expect(calls.map((call) => JSON.parse(call.init.body))).toEqual([{ type: 'hello' }, { type: 'access', lease: 'tab' }])
   })
 
-  it('posts a bridge message as JSON to the tab’s message route, and sends nothing after a drop', () => {
+  it('posts a bridge message as JSON to the tab’s message route, and holds posts while the stream is down', () => {
     FakeEventSource.instances.length = 0
     const { calls, fetchImpl } = recorder()
     const transport = createPreviewTransport({ tabId: 'tab-abc12345', origin: 'http://localhost:4173', EventSourceImpl: FakeEventSource, fetchImpl })

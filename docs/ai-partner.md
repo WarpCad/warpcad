@@ -70,16 +70,15 @@ If you run WarpCad yourself with `npm run dev`, or with `npm run preview` from a
 a file, and you watch each change land. The hosted app and the default build have no live endpoint.
 WarpCad and the MCP client must run on the same computer. On the hosted app the **Live MCP access**
 sheet says it isn't available there and points you to [Browser agents](webmcp.md) and to
-[working on a project file](mcp.md#three-ways-in). Access is off by default; the Assistant's
-**Live MCP access** sheet offers timed leases, tab lifetime, or access until manually turned off.
-While enabled, any local MCP client that reaches the loopback endpoint may request access.
+[working on a project file](mcp.md#three-ways-in). Access is on as soon as the tab is open, and
+any local MCP client that reaches the loopback endpoint may use it. Several agents can be connected
+at once. The Assistant's **Live MCP access** sheet turns it off, or limits it to a timed lease.
 
-1. From your WarpCad folder run `npm run mcp:add -- --dev`, then `npm run dev` and register the
-  printed `http://127.0.0.1:5183/mcp` endpoint with your MCP client.
-2. Open WarpCad at `http://localhost:5183`, then choose **Assistant → Live MCP access** and enable
-  access for the time you need. On a phone, tap the **⇄** button in the header, left of
-  **Assistant**, pick **15 minutes**, tap **Enable access**, and copy the endpoint the sheet shows
-  into your MCP client.
+1. From your WarpCad folder run `npm start`. The first time, register the printed
+  `http://127.0.0.1:5183/mcp` endpoint with your MCP client.
+2. Open WarpCad at `http://127.0.0.1:5183`. There is nothing to enable: the tab connects to the
+  server and access is on. On a phone, the **⇄** button in the header, left of **Assistant**,
+  opens the sheet that shows the endpoint and turns access off.
 3. In your MCP client, ask *add a 40 mm cube*. It appears in the viewport, marked **via mcp** in
   History. Tap **Undo AI turn** to take it back.
 

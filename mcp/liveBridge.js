@@ -24,7 +24,7 @@
  */
 
 import { BRIDGE_EVENT } from '../src/ai/bridge/protocol.js'
-import { createBridge, devAllowList } from './bridge.js'
+import { autoAccessEnabled, createBridge, devAllowList } from './bridge.js'
 
 /**
  * Whether the live bridge is registered, from the server-side `WARPCAD_LIVE_BRIDGE` setting. On
@@ -62,7 +62,7 @@ export function warpcadLiveBridge() {
     async configureServer(server) {
       /** @param {string} line */
       const log = (line) => server.config.logger.info(`warpcad live bridge: ${line}`, { timestamp: true })
-      const bridge = createBridge({ log })
+      const bridge = createBridge({ log, autoAccess: autoAccessEnabled(process.env.WARPCAD_LIVE_ACCESS) })
 
       /** @type {WeakMap<object, import('./bridge.js').BridgeTab>} */
       const tabs = new WeakMap()

@@ -28,7 +28,7 @@
 
 import { BRIDGE_EVENT, parseHostMessage } from '../ai/bridge/protocol.js'
 import { nativeSurface } from '../ai/bridge/mcpSurface.js'
-import { createPreviewTransport, newPreviewTabId } from '../ai/bridge/previewTransport.js'
+import { PREVIEW_RECONNECT, createPreviewTransport, newPreviewTabId } from '../ai/bridge/previewTransport.js'
 import { createNativeLink, rotateNativeToken } from '../native/mcp.js'
 import { isNativeShell, probeShell } from '../native/shell.js'
 import { useAiChatStore } from '../stores/aiChat.js'
@@ -38,6 +38,9 @@ let started = false
 
 /** How long the chip says MCP was paused after the app returns from the background. */
 export const PAUSED_NOTICE_MS = 4_000
+
+/** What the status line says while the connection to the local server is down (`TODO/ai-059`). */
+export const DISCONNECTED_NOTICE = 'The connection to the WarpCad server dropped. It reconnects on its own once the server is running again.'
 
 /** The chip's words after a return from the background with a client connected (`TODO/ai-026`). */
 export const PAUSED_NOTICE = 'MCP paused while WarpCad was in the background'
@@ -197,10 +200,21 @@ export function startLiveBridge() {
   hot.on('vite:ws:disconnect', () => {
     if (chat.bridge === 'connected' || chat.bridge === 'enabled' || chat.bridge === 'ambiguous') {
       chat.bridge = 'disconnected'
-      chat.bridgeMessage = 'The connection to the WarpCad dev server dropped. Reopen this tab to restore the live MCP connection.'
+      chat.bridgeMessage = DISCONNECTED_NOTICE
     }
   })
-  hot.send(BRIDGE_EVENT, { type: 'hello' })
+  const hello = () => hot.send(BRIDGE_EVENT, { type: 'hello' })
+  // `TODO/ai-059`: a restarted `npm start` comes back on its own; say hello on the new stream.
+  hot.on(PREVIEW_RECONNECT, hello)
+  // The local hosts send calls to the tab that said hello last, so the tab in front takes them.
+  // The native app has one page and its own host, so it keeps the single hello.
+  if (!nativeHost && typeof window !== 'undefined') {
+    window.addEventListener('focus', hello)
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') hello()
+    })
+  }
+  hello()
 }
 
 /**

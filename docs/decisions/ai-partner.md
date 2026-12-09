@@ -921,6 +921,25 @@ Decision 8 (the credential never leaves the credential store).
 > standalone `--live` host, the native app (`warpcad-native`) serves the endpoint itself, in Rust. It is a relay
 > with no document and no tool, like the other two; its authorization policy is the lease, plus a bearer token
 > for any peer off the device. See [The native app's host](#the-native-apps-host-ai-026-2026-11-11) below.
+>
+> **Amended 2026-12-07 at the user's direction (`ai-059`): the local hosts need nothing done in the
+> window.** The owner asked for `npm start` (or `npm run preview`) to give an agent a working endpoint
+> with no step in WarpCad. Three rules stood in the way, and all three were seen failing on one machine:
+> (a) access stayed off until a person enabled a lease in the tab; (b) calls were refused as "ambiguous"
+> whenever more than one MCP session was open, and the endpoint is registered at user scope, so **every**
+> Claude Code session on the computer holds a session (two VS Code sessions 43 s apart were enough to
+> refuse everything); (c) a preview tab whose stream dropped never reconnected, so every restart of
+> `npm start` needed a reload. What changes, on the dev and preview hosts only (`mcp/bridge.js`):
+> a tab gets a `tab` lease the moment it says `hello` (`autoAccess`), unless it chose a lease itself or
+> turned access off; any number of MCP sessions may be open, and their calls share **one queue** to
+> **one tab**, so point 4's single writer holds without counting clients; with several enabled tabs the
+> one that said `hello` last takes the calls (the page says it on load, on focus and on reconnect; a call
+> already sent stays with its tab); the preview transport reopens its stream with backoff and says `hello`
+> again. `WARPCAD_LIVE_ACCESS=explicit` restores off-until-enabled, and the shared Playwright servers run
+> with it so parallel projects never take each other's calls. Point 5's "running `npm run dev` alone is
+> not consent" is withdrawn for these two hosts: the scope was already any local process that reaches
+> the loopback endpoint, which the Origin/Host gate still limits to this computer. The native app's
+> host is unchanged (lease off by default, bearer token off the device).
 
 **The question.** Decision 6 reserved `ai-012`: let Claude Code (on the user's own
 subscription, Decision 10 option B) edit the project the user has **open**, without a

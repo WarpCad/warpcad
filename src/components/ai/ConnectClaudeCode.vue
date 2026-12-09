@@ -16,8 +16,9 @@
  *   only on the dev host — a hosted copy gets the Browser agents block in every engine).
  * - Chromium: may show its local-network-access prompt; the sheet says to choose Allow.
  *
- * The same control is available at phone and tablet widths. Access is disabled by default and
- * closes automatically when this tab disconnects, including for the unlimited lease.
+ * The same control is available at phone and tablet widths. Under `npm run dev` and `npm start`
+ * access is on as soon as the tab connects (`TODO/ai-059`), and this sheet is where it is turned
+ * off; inside the native app it is off by default. Access closes when this tab disconnects.
  *
  * `TODO/ai-026`: inside the native app the host is the app's own MCP server. The sheet then says
  * "device", shows that server's address once it listens, says **Works while WarpCad is open on
@@ -72,6 +73,8 @@ const engineNote = computed(() => {
 const status = computed(() => {
   if (chat.bridge === 'ambiguous') return chat.bridgeMessage || 'More than one MCP client or enabled tab is connected; calls are refused.'
   if (chat.bridge === 'connected') return 'An MCP client is connected to this tab.'
+  // `TODO/ai-059`: another tab took the calls (it was focused last); the host says so.
+  if (chat.bridge === 'enabled' && chat.bridgeMessage) return chat.bridgeMessage
   if (chat.bridge === 'off') return 'Live MCP access is off.'
   if (chat.bridge === 'paused') return chat.bridgeMessage
   if (chat.bridge === 'enabled') {
@@ -80,7 +83,7 @@ const status = computed(() => {
       : `Live MCP access is enabled until ${new Date(chat.bridgeExpiresAt).toLocaleTimeString()}.`
   }
   if (chat.bridge === 'expired') return 'Live MCP access expired. Enable it again to reconnect.'
-  if (chat.bridge === 'disconnected') return 'The dev-server connection dropped. Reload this tab before enabling access again.'
+  if (chat.bridge === 'disconnected') return chat.bridgeMessage || 'The connection to the WarpCad server dropped. It reconnects on its own once the server is running again.'
   return chat.bridgeMessage
 })
 
@@ -134,7 +137,8 @@ function close() {
       <p class="connect__text" data-testid="ai-connect-explain">
         When enabled, <strong>any MCP client on this {{ native ? 'device' : 'computer' }}</strong> that can reach the local WarpCad
         endpoint can read and change the project open in {{ native ? 'WarpCad' : 'this tab' }}. Changes appear in History as
-        <em>via mcp</em>; <strong>Undo AI turn</strong> can take them back. Access is off by default.
+        <em>via mcp</em>; <strong>Undo AI turn</strong> can take them back.
+        {{ native ? 'Access is off by default.' : 'On this computer access is on as soon as WarpCad opens; turn it off here.' }}
       </p>
       <p class="connect__note" data-testid="ai-connect-endpoint" :data-endpoint="endpointUrl">
         <template v-if="endpointUrl">Endpoint: <code>{{ endpointUrl }}</code> (this {{ native ? 'device' : 'computer' }} only).</template>

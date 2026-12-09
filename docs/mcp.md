@@ -24,7 +24,7 @@ limits, and mark what they add in History. With your own API key, you can also t
 | Way in | What it needs | Where it works | Changes appear |
 |---|---|---|---|
 | **Claude Code on a project file** (this page) | Claude Code, a WarpCad checkout with Node.js 24+, a saved `.warpcad` file | Any computer. Chrome or Edge merge the changes into the open project when you switch back; other browsers use **File ▾ → Merge file…** | In the file, marked **via mcp** |
-| **[Live mode](#live-mode-an-mcp-agent-edits-the-project-you-have-open)** | An MCP client and WarpCad running under `npm run dev` or as a preview build (`VITE_LIVE_BRIDGE=1`); access explicitly enabled in WarpCad | Any browser on the same computer as the local MCP client | In the open tab as they land, marked **via mcp** |
+| **[Live mode](#live-mode-an-mcp-agent-edits-the-project-you-have-open)** | An MCP client and WarpCad running under `npm run dev` or as a preview build (`VITE_LIVE_BRIDGE=1`); access is on once the tab is open | Any browser on the same computer as the local MCP client | In the open tab as they land, marked **via mcp** |
 | **[Browser agents (WebMCP)](webmcp.md)** | Chrome with the WebMCP flag, and an agent that runs in the browser | Any copy of WarpCad, hosted or local, on desktop Chrome | In the open tab as they land, marked **via webmcp** |
 
 **Which one to pick:**
@@ -396,8 +396,10 @@ your chosen MCP client, and WarpCad supplies the tools.
 
 **Live mode works only when WarpCad runs on the same computer as the MCP client, with `npm start` (or `npm run dev`).** The hosted app at `app.warpcad.com` cannot use it: its **Live MCP access** sheet says so,
 and points you to [Browser agents](webmcp.md) and to working on a project file instead. Phone, tablet, and desktop browsers can all enable access
-to the local endpoint. Access is off by default; while enabled, any local MCP client that can
-reach the loopback endpoint may read and change the open project.
+to the local endpoint. Access is on as soon as WarpCad opens in a browser on this computer: any
+local MCP client that can reach the loopback endpoint may read and change the open project, with
+nothing to click first. Turn it off under **Assistant → Live MCP access**. To keep it off until you
+turn it on, start the server with `WARPCAD_LIVE_ACCESS=explicit npm start`.
 
 ### Try it: use an MCP agent to add a cube and sphere
 
@@ -414,10 +416,9 @@ reach the loopback endpoint may read and change the open project.
 
 2. Open `http://127.0.0.1:5183` in any browser on this computer (Chrome, Edge, Firefox or Safari).
 
-3. Open the **Assistant**. At the top of its chat it shows **Connect an agent**. (With no API key saved the
-   Assistant opens the key sheet instead: tap **Live MCP access…** there for the same steps.) Choose **15 minutes** and select
-   **Enable access**. Access is off until you do this; WarpCad finding the server never turns it on.
-   Any local MCP client can use the enabled tab, and you can turn access off from the same card.
+3. Open the **Assistant**. At the top of its chat it shows **Connect an agent**. Its first step,
+   access, is already ticked: the tab turned it on when it connected to the server. Any local MCP
+   client can use the tab, and you can turn access off from the same card.
 
 4. Select **Copy setup command**, paste it into a terminal and press Return. It runs
    `claude mcp add --transport http warpcad http://127.0.0.1:5183/mcp` and is needed once per
@@ -459,8 +460,7 @@ off, the full chat comes back exactly as it was.
 To use your own API key instead, open **Live MCP access** (tap the chip) and choose **Key and
 model…**.
 
-Example: run `npm run dev`, enable a lease from **Assistant → Live MCP access**, then ask your MCP
-agent for a change in its own window. The panel shows **MCP agent · connected** in its header. To
+Example: run `npm start`, open WarpCad, then ask your MCP agent for a change in its own window. The panel shows **MCP agent · connected** in its header. To
 go back to the chat, choose **Turn off** in the **Live MCP access** sheet, then **Key and
 model…**, and save a key.
 
@@ -505,12 +505,12 @@ and there is no pairing code to copy between the agent and WarpCad.
 
 1. Register the endpoint with your agent, using the details `npm run mcp:add -- --dev` prints
    (for example, as an HTTP server named `warpcad` at `http://127.0.0.1:5183/mcp`).
-2. In WarpCad, open **Assistant → Live MCP access** and enable access for **15 minutes**.
+2. Open WarpCad in a browser on this computer. Access is on once the tab is open.
 3. In your agent, ask it to connect to WarpCad and add a part. The Assistant header reports
    **MCP agent · connected**.
 
-If the agent says access is off or expired, enable it again in WarpCad. If it says routing is
-ambiguous, close the second client or tab (see below).
+If the agent says no WarpCad tab is connected, open WarpCad in a browser. If it says access is off
+or expired, someone turned it off in WarpCad: turn it on again under **Assistant → Live MCP access**.
 
 ### How it behaves
 
@@ -531,16 +531,20 @@ ambiguous, close the second client or tab (see below).
   box is greyed out with that reason. Ask the MCP agent in its own client; changes appear in the
   viewport and History as they land. To type in
   the panel instead, add an API key under **Key and model…**.
-- **The lease controls access.** The timed options expire after 15 minutes or 1 hour; **This tab**
-  ends when the tab closes; **Until turned off** remains active until manually revoked or the tab
-  closes. Expiry, turning access off, or a tab reload revokes the route. If more than one MCP
-  client or enabled tab makes routing ambiguous, WarpCad refuses calls until only one remains.
-- **A client that vanishes stops counting.** A client that sends the protocol's close is dropped at
-  once. One that exits or is killed without it (a one-shot `claude -p` run, say) is dropped about 5 to 7
-  seconds after its connection ends, so the next `claude -p` started ten seconds later is not
-  refused as "more than one client". A client whose connection is still open is never dropped by this,
-  and one that holds its connection open but goes silent is dropped after five minutes without a
-  request. A client that is merely quiet reconnects on its next call.
+- **Access is on until you turn it off.** Each tab gets access for as long as it is open, the
+  moment it connects. **Turn off** in the **Live MCP access** sheet refuses every call to that tab
+  until you turn it on again or reload the page, which connects it afresh. You can also pick a timed lease there
+  (15 minutes or 1 hour, which then expires), **This tab**, or **Until turned off**.
+- **Several agents at once.** Any number of MCP clients can be connected, such as two Claude Code
+  sessions. Their changes run one at a time, in the order they arrive, so one never lands on top of
+  another.
+- **Several tabs.** With WarpCad open in more than one tab, the tab you clicked in last takes the
+  changes. The others say *Another WarpCad tab is taking the MCP calls*; click in one to move them
+  there. A change already running finishes in the tab it started in.
+- **Restarting the server.** Stop and rerun `npm start` and the tab reconnects by itself within a
+  few seconds; there is nothing to reload. A change that was running when the server stopped is
+  reported to the agent as unknown, so it checks History before trying again. Under `npm run dev`,
+  Vite reloads the page instead, with the same result.
 - **Where the control is.** On a laptop, **Live MCP access…** sits beside **Key and model…** in the
   Assistant panel. On a phone it is the **⇄** button in the header, left of **Assistant**, hidden on a
   hosted copy. On a tablet it is on the Assistant's no-key sheet (the half-height panel keeps room

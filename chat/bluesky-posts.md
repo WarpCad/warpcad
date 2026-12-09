@@ -4544,3 +4544,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** turn stays on the spot as the step is evaluated (pivot: 'body') -> src/core/kernel/registry.js and src/core/transform.js diff, rotateRecord; a Rotate angle binds through bind_param -> src/ai/tools/variables.spec.js 'binds a rotate step's angle', unit run this session (12,087 passed, caller-reported); the Assistant does the binding, no in-app bind control on a Rotate row -> docs/variables.md diff, caller-reported intent
 **To Add:** none
+
+## 2026-12-09T17:21:32Z — Live MCP works from npm start alone, with no click in the app (ai-059)
+
+**Post:** Live MCP in WarpCad now works from npm start alone. Several Claude Code sessions share one tab, access turns on when the tab opens, and the preview server's stream reconnects after a restart. Nothing to click in the app first. Built with Claude Code, reviewed by me. #CAD #WebGL
+**Links:** none
+**Hashtags:** #CAD #WebGL
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** several sessions share one tab, access opens with the tab, stream reconnects after a restart -> TODO/done/ai-059-live-mcp-needs-nothing-done-in-the-window.md Proposed fix, plus diff of mcp/bridge.js, mcp/liveBridge.js and src/ai/bridge/previewTransport.js; nothing to click first -> owner request quoted in the TODO file's Problem section; stored unit and e2e runs pass in full -> node scripts/todo-progress.mjs stamp check, this session, exit 0
+**To Add:** none

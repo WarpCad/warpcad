@@ -47,9 +47,11 @@ both servers, but a build has to be made for it on purpose:
 A default build (`npm run build` with no flag) carries no endpoint, and `npm run preview` after it
 serves none. So for a live-editing task, always rebuild with `VITE_LIVE_BRIDGE=1`.
 
-In WarpCad, the user must enable access first: **Assistant → Live MCP access** → a lease (for
-example **15 minutes**) → **Enable access**. Until then, MCP calls are refused with
-"live MCP access is off". Do not enable access on the user's behalf.
+Access is on as soon as a WarpCad tab is open (`TODO/ai-059`): nothing needs doing in the window,
+and any number of MCP sessions may be connected. Calls are refused with "no WarpCad tab is
+connected" until a tab is open (open it), and with "live MCP access is off" only if the user turned
+it off in the tab (leave it off; ask). After restarting the server the tab reconnects on its own.
+`WARPCAD_LIVE_ACCESS=explicit` restores off-until-enabled.
 
 `WARPCAD_LIVE_BRIDGE=0` turns the endpoint off on either server.
 

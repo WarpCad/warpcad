@@ -2,7 +2,7 @@
 import { request as httpRequest, createServer } from 'node:http'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { createBridge, createRequestGate, devAllowList } from './bridge.js'
+import { autoAccessEnabled, createBridge, createRequestGate, devAllowList } from './bridge.js'
 
 /**
  * The live bridge's host core (`TODO/ai-012`, Decision 11): timed access, origin gate, the call queue,
@@ -96,17 +96,10 @@ describe('createBridge: explicit access leases', () => {
     expect(await h.bridge.call('s1', { name: 'create', input: {} })).toMatchObject({ kind: 'refused', text: expect.stringMatching(/expired/i) })
   })
 
-  it('refuses when more than one MCP session or enabled tab makes routing ambiguous', async () => {
+  it('says no tab is connected when none is, rather than that access is off', async () => {
     const h = harness()
     h.bridge.openLink('s1')
-    const tab = fakeTab()
-    enable(h, tab)
-    h.bridge.openLink('s2')
-    expect(await h.bridge.call('s1', { name: 'create', input: {} })).toMatchObject({ kind: 'refused', text: expect.stringMatching(/more than one MCP client/i) })
-    h.bridge.closeLink('s2')
-    const secondTab = fakeTab()
-    enable(h, secondTab)
-    expect(await h.bridge.call('s1', { name: 'create', input: {} })).toMatchObject({ kind: 'refused', text: expect.stringMatching(/more than one MCP client or enabled WarpCad tab/i) })
+    expect(await h.bridge.call('s1', { name: 'describe_scene', input: {} })).toMatchObject({ kind: 'refused', text: expect.stringMatching(/no WarpCad tab is connected/i) })
   })
 
   it('ignores a result from a tab that has not introduced itself', () => {
@@ -154,8 +147,10 @@ describe('createBridge: one call at a time', () => {
     expect(/** @type {any} */ (outcome).text).toMatch(/closed|reloaded|disconnected/i)
     expect(/** @type {any} */ (outcome).text).toMatch(/get_timeline/)
     expect(bridge.linkState('s1')).toBe('waiting')
-    expect(await bridge.call('s1', { name: 'create', input: {} })).toMatchObject({ kind: 'refused', text: expect.stringMatching(/access is off/i) })
+    expect(await bridge.call('s1', { name: 'create', input: {} })).toMatchObject({ kind: 'refused', text: expect.stringMatching(/no WarpCad tab is connected/i) })
     const reloaded = fakeTab()
+    bridge.tabMessage(reloaded, { type: 'hello' })
+    expect(await bridge.call('s1', { name: 'create', input: {} })).toMatchObject({ kind: 'refused', text: expect.stringMatching(/access is off/i) })
     enable({ bridge }, reloaded)
     expect(bridge.linkState('s1')).toBe('paired')
   })
@@ -171,14 +166,133 @@ describe('createBridge: one call at a time', () => {
     expect(() => bridge.tabMessage(tab, { type: 'result', id: tab.inbox[0].id, result: {} })).not.toThrow()
   })
 
-  it('refuses multiple MCP sessions and restores the route when the extra session closes', async () => {
+  it('takes calls from any number of MCP sessions, one at a time on the one tab', async () => {
     const { bridge, tab } = await paired()
     bridge.openLink('s2')
-    expect(bridge.linkState('s2')).toBe('waiting')
-    expect(bridge.linkState('s1')).toBe('waiting')
-    expect(await bridge.call('s1', { name: 'create', input: {} })).toMatchObject({ kind: 'refused', text: expect.stringMatching(/more than one MCP client/i) })
+    bridge.openLink('s3')
+    expect(bridge.linkState('s2')).toBe('paired')
+    const fromS1 = bridge.call('s1', { name: 'create', input: { n: 1 } })
+    const fromS2 = bridge.call('s2', { name: 'create', input: { n: 2 } })
+    await flush()
+    expect(tab.inbox.filter((m) => m.type === 'call')).toHaveLength(1)
+    bridge.tabMessage(tab, { type: 'result', id: tab.inbox.at(-1).id, result: { ok: 1 } })
+    expect(await fromS1).toEqual({ kind: 'result', result: { ok: 1 } })
+    await flush()
+    const second = tab.inbox.filter((m) => m.type === 'call').at(-1)
+    expect(second.input).toEqual({ n: 2 })
+    bridge.tabMessage(tab, { type: 'result', id: second.id, result: { ok: 2 } })
+    expect(await fromS2).toEqual({ kind: 'result', result: { ok: 2 } })
+  })
+
+  it('ending one session fails only its own in-flight call', async () => {
+    const { bridge, tab } = await paired()
+    bridge.openLink('s2')
+    const fromS2 = bridge.call('s2', { name: 'create', input: {} })
+    await flush()
     bridge.closeLink('s2')
-    expect(bridge.linkState('s1')).toBe('paired')
+    expect(await fromS2).toMatchObject({ kind: 'refused', text: expect.stringMatching(/session ended/i) })
+    const fromS1 = bridge.call('s1', { name: 'describe_scene', input: {} })
+    await flush()
+    bridge.tabMessage(tab, { type: 'result', id: tab.inbox.at(-1).id, result: { count: 0 } })
+    expect(await fromS1).toEqual({ kind: 'result', result: { count: 0 } })
+  })
+})
+
+describe('createBridge: several tabs', () => {
+  it('sends calls to the enabled tab that said hello last, and tells the other it is on standby', async () => {
+    const { bridge, tab } = await paired()
+    const second = fakeTab()
+    enable({ bridge }, second)
+    expect(second.inbox.at(-1)).toMatchObject({ type: 'status', connection: 'connected', reason: '' })
+    expect(tab.inbox.at(-1)).toMatchObject({ type: 'status', access: 'enabled', connection: 'idle', reason: expect.stringMatching(/another WarpCad tab/i) })
+    const pending = bridge.call('s1', { name: 'describe_scene', input: {} })
+    await flush()
+    expect(second.inbox.at(-1)).toMatchObject({ type: 'call' })
+    bridge.tabMessage(second, { type: 'result', id: second.inbox.at(-1).id, result: { from: 'second' } })
+    expect(await pending).toEqual({ kind: 'result', result: { from: 'second' } })
+    // Focus returns to the first tab: it says hello again and takes the next call.
+    bridge.tabMessage(tab, { type: 'hello' })
+    const next = bridge.call('s1', { name: 'describe_scene', input: {} })
+    await flush()
+    expect(tab.inbox.at(-1)).toMatchObject({ type: 'call' })
+    bridge.tabMessage(tab, { type: 'result', id: tab.inbox.at(-1).id, result: { from: 'first' } })
+    expect(await next).toEqual({ kind: 'result', result: { from: 'first' } })
+  })
+
+  it('a call already sent keeps its tab when another tab takes focus', async () => {
+    const { bridge, tab } = await paired()
+    const second = fakeTab()
+    bridge.tabMessage(second, { type: 'hello' })
+    bridge.tabMessage(second, { type: 'access', lease: 'tab' })
+    const pending = bridge.call('s1', { name: 'create', input: {} })
+    await flush()
+    const sent = second.inbox.at(-1)
+    bridge.tabMessage(tab, { type: 'hello' })
+    bridge.tabMessage(second, { type: 'result', id: sent.id, result: { ok: true } })
+    expect(await pending).toEqual({ kind: 'result', result: { ok: true } })
+  })
+
+  it('skips a tab whose access is off', async () => {
+    const { bridge, tab } = await paired()
+    const second = fakeTab()
+    enable({ bridge }, second)
+    bridge.tabMessage(second, { type: 'access', lease: 'off' })
+    const pending = bridge.call('s1', { name: 'describe_scene', input: {} })
+    await flush()
+    expect(tab.inbox.at(-1)).toMatchObject({ type: 'call' })
+    bridge.tabMessage(tab, { type: 'result', id: tab.inbox.at(-1).id, result: {} })
+    await pending
+  })
+})
+
+describe('createBridge: automatic access on the local hosts (TODO/ai-059)', () => {
+  it('gives a tab a this-tab lease when it says hello, with nothing done in the window', async () => {
+    const h = harness({ autoAccess: true })
+    h.bridge.openLink('s1')
+    const tab = fakeTab()
+    h.bridge.tabMessage(tab, { type: 'hello' })
+    expect(tab.inbox.at(-1)).toMatchObject({ type: 'status', access: 'enabled', connection: 'connected' })
+    const pending = h.bridge.call('s1', { name: 'describe_scene', input: {} })
+    await flush()
+    h.bridge.tabMessage(tab, { type: 'result', id: tab.inbox.at(-1).id, result: { count: 0 } })
+    expect(await pending).toEqual({ kind: 'result', result: { count: 0 } })
+  })
+
+  it('keeps a tab off once it turned access off, through later hellos', async () => {
+    const h = harness({ autoAccess: true })
+    h.bridge.openLink('s1')
+    const tab = fakeTab()
+    h.bridge.tabMessage(tab, { type: 'hello' })
+    h.bridge.tabMessage(tab, { type: 'access', lease: 'off' })
+    h.bridge.tabMessage(tab, { type: 'hello' })
+    expect(tab.inbox.at(-1)).toMatchObject({ type: 'status', access: 'off' })
+    expect(await h.bridge.call('s1', { name: 'create', input: {} })).toMatchObject({ kind: 'refused', text: expect.stringMatching(/access is off/i) })
+  })
+
+  it('does not replace a lease the tab chose', () => {
+    const h = harness({ autoAccess: true })
+    const tab = fakeTab()
+    h.bridge.tabMessage(tab, { type: 'hello' })
+    h.bridge.tabMessage(tab, { type: 'access', lease: '15m' })
+    h.bridge.tabMessage(tab, { type: 'hello' })
+    expect(tab.inbox.at(-1)).toMatchObject({ type: 'status', access: 'enabled', expiresAt: expect.any(Number) })
+  })
+
+  it('is off without the option, so a fresh tab starts with access off', () => {
+    const h = harness()
+    const tab = fakeTab()
+    h.bridge.tabMessage(tab, { type: 'hello' })
+    expect(tab.inbox.at(-1)).toMatchObject({ type: 'status', access: 'off' })
+  })
+
+  it.each([
+    [undefined, true],
+    ['', true],
+    ['auto', true],
+    ['explicit', false],
+    [' EXPLICIT ', false],
+  ])('autoAccessEnabled(%j) is %s', (raw, expected) => {
+    expect(autoAccessEnabled(raw)).toBe(expected)
   })
 })
 

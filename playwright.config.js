@@ -201,7 +201,10 @@ export default defineConfig({
     ['html', { outputFolder: 'playwright-report', open: 'never' }],
   ],
   webServer: [{
-    command: PREVIEW ? `VITE_E2E_HOOKS=1 npx vite build --outDir ${E2E_OUT} && npx vite preview --outDir ${E2E_OUT} --port 5184 --strictPort --bypass-lock` : 'VITE_E2E_HOOKS=1 npm run dev',
+    // `WARPCAD_LIVE_ACCESS=explicit` (`TODO/ai-059`): the shared dev host keeps live access off until
+    // a spec turns it on, so specs in parallel projects never take each other's calls. The automatic
+    // access a person gets from `npm run dev` is proved on a server of its own, `ai-live-bridge-preview.e2e.js`.
+    command: PREVIEW ? `VITE_E2E_HOOKS=1 npx vite build --outDir ${E2E_OUT} && npx vite preview --outDir ${E2E_OUT} --port 5184 --strictPort --bypass-lock` : 'WARPCAD_LIVE_ACCESS=explicit VITE_E2E_HOOKS=1 npm run dev',
     url: ORIGIN,
     // A preview server serves whatever `dist/` it was started on, so reusing one risks a stale
     // build; the command above rebuilds, so only reuse it when asked (`E2E_REUSE=1`).
@@ -224,7 +227,8 @@ export default defineConfig({
     ? [{
         // `--bypass-lock`: Vite's command lock refuses a second `vite preview` of the same project,
         // and the app preview above is one, so both can't run in one Playwright run without it.
-        command: `VITE_E2E_HOOKS=1 VITE_LIVE_BRIDGE=1 npx vite build --outDir ${LIVE_OUT} && npx vite preview --outDir ${LIVE_OUT} --host 127.0.0.1 --port 5185 --strictPort --bypass-lock`,
+        // Explicit access here too (`TODO/ai-059`), for the same reason as the dev host above.
+        command: `VITE_E2E_HOOKS=1 VITE_LIVE_BRIDGE=1 npx vite build --outDir ${LIVE_OUT} && WARPCAD_LIVE_ACCESS=explicit npx vite preview --outDir ${LIVE_OUT} --host 127.0.0.1 --port 5185 --strictPort --bypass-lock`,
         url: LIVE_ORIGIN,
         reuseExistingServer: !process.env.CI && process.env.E2E_REUSE === '1',
         timeout: 180_000,

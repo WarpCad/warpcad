@@ -119,17 +119,16 @@ describe('the Vite dev host (warpcadLiveBridge)', () => {
     await client.close()
   })
 
-  it('routes an ordinary MCP client after the user enables live access in WarpCad', async () => {
+  it('routes an ordinary MCP client as soon as a tab connects, with nothing done in the tab (TODO/ai-059)', async () => {
     const client = await claudeCode()
     const unpaired = /** @type {any} */ (await client.callTool({ name: 'create', arguments: { op: 'primitive.cuboid', positionMm: [0, 0, 0], request: 'add a 40 mm cube' } }))
     expect(unpaired.isError).toBe(true)
-    expect(textOf(unpaired)).toMatch(/live MCP access is off/i)
+    expect(textOf(unpaired)).toMatch(/no WarpCad tab is connected/i)
     expect(textOf(unpaired)).not.toMatch(/[A-Z2-9]{4}-[A-Z2-9]{4}/)
 
+    // A second client (another Claude Code session) no longer blocks the first.
+    const other = await claudeCode()
     const browser = await tab()
-    await next(browser.inbox, 'status')
-    browser.inbox.length = 0
-    browser.send({ type: 'access', lease: 'tab' })
     expect(await next(browser.inbox, 'status')).toMatchObject({ access: 'enabled', connection: 'connected' })
 
     const cube = /** @type {any} */ (await client.callTool({ name: 'create', arguments: { op: 'primitive.cuboid', positionMm: [0, 0, 0], params: { size: [40, 40, 40] }, request: 'a 40 mm cube with a 20 mm sphere on top' } }))
@@ -153,6 +152,7 @@ describe('the Vite dev host (warpcadLiveBridge)', () => {
     expect(logged.join('\n')).not.toMatch(/[A-Z2-9]{4}-[A-Z2-9]{4}/)
 
     browser.close()
+    await other.close()
     await client.close()
   }, 30_000)
 

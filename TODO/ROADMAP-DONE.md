@@ -1095,6 +1095,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `core-112` | A step with a field bound to a measuring formula now takes a plain variable, or a formula that measures nothing, on its other fields; forward reads and self-reads stay refused by name. [`done/core-112`](done/core-112-binding-a-plain-variable-is-refused-beside-a-measuring-formula.md) | Finding | — | 21, 33 |
 | ✅ `ui-174` | The Inspector's Color section has an **Opacity** slider (10 to 100 %, 5 % steps) and a **See-through** chip (30 %) for a body or a drilled-into part: live preview, one Undo step, saved with the project; a whole multi-coloured body keeps each piece's colour (`keepPartColors`), the Objects list marks rows set below 100 %, translucent meshes are drawn nearest-surface last, and `docs/checking-fit.md` is new. [`done/ui-174`](done/ui-174-set-a-parts-opacity-from-the-inspector.md) | Feature | — | 13, 6, 10 |
 | ✅ `ai-060` | Let the agent set a step's condition, so one project can hold per-option features | S |
+| ✅ `ai-059` | Live MCP works from `npm start` alone: any number of sessions share one queue to one tab, access is on once the tab opens, and the preview stream reconnects | M |
 
 ## M11 — Gears: the `jscad-gears` library, ported and extended
 
@@ -1723,6 +1724,7 @@ convention going forward.
 | `core-114` | 2026-12-06 20:10 | ~1h20m (Opus wrote the code and tests via an agent; tests on Haiku: typecheck, 12,034 unit, pair firefox-tablet + chromium-laptop 1,535 passed / 0 failed / 238 skipped) |
 | `ai-057` | 2026-12-06 20:40 | ~1h10m (Sonnet; tests on Haiku: typecheck, 12,042 unit, pair firefox-laptop + webkit-phone for `webmcp.e2e.js`, plus its new tilt test on chromium-laptop and webkit-phone) |
 | `ai-060` | 2026-12-08 21:15 | ~25m (Sonnet; tests on Haiku: typecheck, 12,070 unit, `webmcp`, `ai-capture`, `native-mcp`, `formula` e2e on chromium-tablet + webkit-laptop 30 passed / 4 skipped; two per-Pi cuts driven over MCP through every option) |
+| `ai-059` | 2026-12-09 17:30 | not measured (code written in an earlier session, closed in this one; tests on Haiku: typecheck, unit, and e2e passed in full on this tree, stamp be623252ff18) |
 | `core-118` | 2026-12-08 21:46 | ~30m (Opus wrote the code and tests via an agent; tests on Haiku: typecheck, 12,087 unit, pair chromium-laptop + firefox-phone 1,535 passed / 0 failed / 244 skipped; six related specs on all nine projects 309 passed / 6 skipped) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
