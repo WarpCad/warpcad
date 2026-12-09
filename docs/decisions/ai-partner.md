@@ -1010,8 +1010,14 @@ results carry `ttlMs`/`cacheScope`. Which versions each host serves:
 - **Dev and preview live host** (`mcp/liveHttp.js`): **2025-11-25 only**, still keyed on
   `Mcp-Session-Id`. A 2026-07-28 client reaches it only through the spec's fallback to the
   handshake. `ai-062` makes it serve session-less clients.
-- **Native app host** (`rmcp` 3.9.0): the crate negotiates both, but no test has run it against a
-  2026-07-28 client yet (`ai-063`).
+- **Native app host** (`rmcp` 3.13.0, `ai-063`, 2026-12-09): negotiates both, and `host_tests.rs` now
+  drives it with a sessionless 2026-07-28 client on real loopback sockets (`server/discover` lists
+  2026-07-28, `tools/list` and `tools/call` relay to the page, no `Mcp-Session-Id`, the idle sweep
+  closes the `peer:<ip>` link, the iOS/Android bearer rule and the Origin gate still apply). **Intended
+  differences from the dev host:** native counts one link per peer address, where the dev host adds
+  `clientInfo.name` (`ai-062`); native's lists are `private` with `ttlMs: 0` (rmcp's default, and the
+  page's tool list can change), where the dev host's are `public` for an hour; with access off native
+  has no listener at all, so a client sees a refused connection rather than the dev host's refusal text.
 
 2025-11-25 stays served by every host until the spec removes it. The spec deprecates Roots,
 Sampling, Logging and HTTP+SSE for removal no earlier than twelve months out, and none of the

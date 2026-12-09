@@ -4562,3 +4562,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** speaks 2026-07-28 alongside 2025-11-25 -> TODO/done/ai-061 'What shipped' (SDK 2.4.0 already served 2026-07-28; 2025-11-25 still served to initialize clients); lists, guide and skill files cached one hour -> mcp/server.js diff (CACHE_TTL_MS) and TODO/done/ai-061 'What shipped'; live scene no cache lifetime -> mcp/server.js diff (ttlMs 0) and TODO/done/ai-061 'What shipped'; unknown URI returns the standard not-found error -> mcp/server.js diff (ResourceNotFoundError) and TODO/done/ai-061 'What shipped'; stored unit and e2e runs pass in full -> node scripts/todo-progress.mjs stamp check, this session, exit 0
 **To Add:** none
+
+## 2026-12-09T18:25:00Z — Native MCP host tested against a 2026-07-28 client (ai-063)
+
+**Post:** WarpCad's native app now has tests that drive its MCP host with a session-less 2026-07-28 client: discover, list, call, idle sweep, and the mobile token rule. The Rust MCP crate moved from 3.9.0 to 3.13.0 with no API change. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** tests added, rmcp 3.9.0 to 3.13.0 -> diff of warpcad-native host_tests.rs and Cargo.toml; npm run check green in warpcad-native this session
+**To Add:** none

@@ -6669,3 +6669,18 @@ The stored unit and end-to-end runs for this code pass in full, and typecheck is
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** SDK 2.4.0 already spoke 2026-07-28 -> TODO/done/ai-061 'What shipped'; cache hints on lists and reads, unknown-URI code -> TODO/done/ai-061 'What shipped' and mcp/server.js diff; lists, guide, skill files one hour; scene and op catalogue private, no lifetime, 2026-07-28 only -> mcp/server.js diff and TODO/done/ai-061 'What shipped'; unknown URI -32602 via ResourceNotFoundError -> mcp/server.js diff and TODO/done/ai-061 'What shipped'; both SDK packages at 2.5.0 -> mcp/package.json and mcp/package-lock.json diff; stored unit and e2e runs pass in full, typecheck exit 0 -> node scripts/todo-progress.mjs stamp check and npm run typecheck, this session; open owner question on lifetime -> TODO/OWNER.md Q196 diff
 **To Add:** none
+
+## 2026-12-09T18:25:00Z — Native MCP host tested against a 2026-07-28 client (ai-063)
+
+**Post:** The native WarpCad app serves MCP from inside the shell. Until now every host test used a client with a session id; none had run the session-less 2026-07-28 protocol.
+
+Four new Rust tests send that client's requests over real loopback sockets: discover, tools/list, a call relayed to the page, the idle sweep closing the link, the bearer-token rule on mobile, and the foreign-Origin refusal. They passed on the first run after I corrected two guesses about the response shape. The MCP crate went from 3.9.0 to 3.13.0 with no code change.
+
+Two differences from the dev host are now written down: native lists are private with no cache lifetime, and native counts clients by address only.
+
+Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #MCP #Rust #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** tests and crate bump -> warpcad-native diff and npm run check this session; differences -> docs/decisions/ai-partner.md diff
+**To Add:** none
