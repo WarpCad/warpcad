@@ -198,6 +198,34 @@ describe('createBridge: one call at a time', () => {
   })
 })
 
+describe('createBridge: sessionless links (TODO/FIND-ai-062)', () => {
+  it('opens a peer link once however often it is named, routes its calls, and logs it whole', async () => {
+    const h = harness()
+    const link = 'peer:127.0.0.1 claude-code'
+    h.bridge.openLink(link)
+    h.bridge.openLink(link) // every 2026-07-28 request names the link again
+    expect(h.logs.filter((line) => line.endsWith(': opened'))).toEqual([`session ${link}: opened`])
+    const tab = fakeTab()
+    enable(h, tab)
+    expect(tab.inbox.at(-1)).toMatchObject({ type: 'status', connection: 'connected' })
+    const pending = h.bridge.call(link, { name: 'describe_scene', input: {} })
+    await flush()
+    const sent = tab.inbox.find((message) => message.type === 'call')
+    h.bridge.tabMessage(tab, { type: 'result', id: sent.id, result: { bodies: [] } })
+    expect(await pending).toEqual({ kind: 'result', result: { bodies: [] } })
+
+    h.bridge.closeLink(link)
+    expect(h.logs).toContain(`session ${link}: closed`)
+    expect(tab.inbox.at(-1)).toMatchObject({ type: 'status', connection: 'idle' })
+  })
+
+  it('still shortens a session id in its log lines', () => {
+    const h = harness()
+    h.bridge.openLink('0123456789abcdef-secretish')
+    expect(h.logs).toContain('session 01234567: opened')
+  })
+})
+
 describe('createBridge: several tabs', () => {
   it('sends calls to the enabled tab that said hello last, and tells the other it is on standby', async () => {
     const { bridge, tab } = await paired()

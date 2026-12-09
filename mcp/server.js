@@ -88,8 +88,8 @@ export const CACHE_TTL_MS = 3_600_000
 
 /** @typedef {{ ttlMs: number, cacheScope: 'public' | 'private' }} CacheFields */
 
-/** Our fixed text: the same for every client, until the next build. @type {Readonly<CacheFields>} */
-const BUILD_FIXED = Object.freeze({ ttlMs: CACHE_TTL_MS, cacheScope: 'public' })
+/** Our fixed text: the same for every client, until the next build. Shared with `liveHttp.js`. @type {Readonly<CacheFields>} */
+export const BUILD_FIXED = Object.freeze({ ttlMs: CACHE_TTL_MS, cacheScope: 'public' })
 /** Project data: the file can change between any two calls (the server re-reads it each time). @type {Readonly<CacheFields>} */
 const PROJECT_DATA = Object.freeze({ ttlMs: 0, cacheScope: 'private' })
 
@@ -107,13 +107,14 @@ export const CACHE_HINTS = Object.freeze({
 
 /**
  * A `resources/read` result's cache fields. Only a 2026-07-28 instance adds them: the SDK's
- * 2025-11-25 encoder sends a result as it is, and that revision has no such fields.
+ * 2025-11-25 encoder sends a result as it is, and that revision has no such fields. Shared with
+ * `liveHttp.js`.
  *
  * @param {'legacy' | 'modern'} era
  * @param {Readonly<CacheFields>} fields
  * @returns {Partial<CacheFields>}
  */
-function cacheFields(era, fields) {
+export function cacheFields(era, fields) {
   return era === 'modern' ? { ...fields } : {}
 }
 

@@ -541,6 +541,9 @@ or expired, someone turned it off in WarpCad: turn it on again under **Assistant
 - **Several agents at once.** Any number of MCP clients can be connected, such as two Claude Code
   sessions. Their changes run one at a time, in the order they arrive, so one never lands on top of
   another.
+- **Protocol versions.** The live endpoint speaks MCP **2026-07-28** and **2025-11-25**, whichever
+  the client opens with. A 2026-07-28 client has no session to end, so it shows as connected until
+  about five minutes after its last call.
 - **Several tabs.** With WarpCad open in more than one tab, the tab you clicked in last takes the
   changes. The others say *Another WarpCad tab is taking the MCP calls*; click in one to move them
   there. A change already running finishes in the tab it started in.

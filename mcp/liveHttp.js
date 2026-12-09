@@ -1,12 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * The live bridge's MCP face under `npm run dev` (`TODO/ai-012`, Decision 11 "Two hosts, one
- * bridge core"): Streamable HTTP at `/mcp`, served by `@modelcontextprotocol/server` 2.3.1's
- * `WebStandardStreamableHTTPServerTransport` (Request in, Response out) — no new dependency.
+ * The live bridge's MCP face under `npm start` and `npm run dev` (`TODO/ai-012`, Decision 11 "Two
+ * hosts, one bridge core"): Streamable HTTP at `/mcp`, served by `@modelcontextprotocol/server` 2.5.0
+ * (Request in, Response out) — no new dependency.
  *
- * Each MCP session is tracked by the bridge (`mcp/bridge.js`); calls route only when one client
- * and one enabled tab are unambiguous. Every request passes the Origin/Host gate first
- * (`createRequestGate`).
+ * Two protocol revisions (`TODO/FIND-ai-062`), told apart per request by the SDK's
+ * `isLegacyRequest`, after the Origin/Host gate (`createRequestGate`) has passed it:
+ *
+ * - **2025-11-25** (`initialize`, then `Mcp-Session-Id`): one `WebStandardStreamableHTTPServerTransport`
+ *   per session. The link is the session id; it ends on DELETE, on the idle sweep, or once its
+ *   connections are gone (`TODO/ai-023`, `TODO/ai-038`).
+ * - **2026-07-28** (no handshake, no session; version and client info in each request's `_meta`):
+ *   `createMcpHandler` with a fresh server per request. The link is {@link sessionlessLinkId},
+ *   the same `peer:<address>` rule as the native app's host plus the client's name. It opens when
+ *   its first request passes the SDK's checks and, with no DELETE in that revision, ends only on
+ *   the idle sweep.
+ *
+ * The bridge (`mcp/bridge.js`) sees only links, so both kinds share its one queue and one tab.
  *
  * The tools are the registry's `mcp` list with `{ live: true }` (the browser tool set on top) and
  * the same `request` property and `document_data` wrapping as the closed-file server
@@ -19,7 +29,7 @@
  * @module mcp/liveHttp
  */
 
-import { Server, WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/server'
+import { CLIENT_INFO_META_KEY, ResourceNotFoundError, Server, WebStandardStreamableHTTPServerTransport, createMcpHandler, isLegacyRequest } from '@modelcontextprotocol/server'
 import { randomUUID } from 'node:crypto'
 
 import { guideFor } from '../src/ai/prompt.js'
@@ -27,9 +37,13 @@ import { LIVE_SERVER_INSTRUCTIONS, liveToolResult, mcpToolDefinitions, splitRequ
 import { createToolRegistry } from '../src/ai/tools/index.js'
 import { createRequestGate } from './bridge.js'
 import { writeToolNames } from './projectFile.js'
-import { GUIDE_ANNOTATIONS, GUIDE_URI, registerPromptHandlers } from './server.js'
+import { BUILD_FIXED, CACHE_HINTS, GUIDE_ANNOTATIONS, GUIDE_URI, cacheFields, registerPromptHandlers } from './server.js'
 
-/** How long a session may be silent before the bridge stops counting it (see `createLiveHttpHandler`). */
+/**
+ * How long a session may be silent before the bridge stops counting it (see `createLiveHttpHandler`).
+ * A 2026-07-28 client sends no DELETE, so this is also how long one shows as connected after its
+ * last call.
+ */
 export const SESSION_IDLE_MS = 5 * 60_000
 
 /**
@@ -48,18 +62,57 @@ export const SWEEP_EVERY_MS = 2_000
 /** `TODO/ai-026`: moved to the framework-free `src/ai/bridge/mcpSurface.js`, which the native app's page also uses. */
 export { LIVE_SERVER_INSTRUCTIONS, liveToolResult }
 
+/** The longest client name kept in a link id; the rest is dropped. */
+const CLIENT_NAME_MAX = 64
+
 /**
- * One session's MCP server: lists the live tools, relays calls through the bridge.
+ * The link a 2026-07-28 client counts as (`TODO/FIND-ai-062`): it has no session, so it is named by
+ * where it connects from, as the native app's host names one (`peer:<ip>`), plus the
+ * `clientInfo.name` it sends in `_meta`, so two agents on one computer count as two. An
+ * IPv4-mapped IPv6 address is written as plain IPv4, as the native host writes it.
+ *
+ * @param {string | undefined} remoteAddress The socket's peer address.
+ * @param {unknown} clientName `_meta["io.modelcontextprotocol/clientInfo"].name`, if sent.
+ * @returns {string} e.g. `peer:127.0.0.1 claude-code`, or `peer:127.0.0.1` with no name.
+ */
+export function sessionlessLinkId(remoteAddress, clientName) {
+  const address = (remoteAddress ?? '').replace(/^::ffff:(?=\d+\.\d+\.\d+\.\d+$)/i, '') || 'unknown'
+  const name = typeof clientName === 'string' ? clientName.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, CLIENT_NAME_MAX) : ''
+  return name === '' ? `peer:${address}` : `peer:${address} ${name}`
+}
+
+/**
+ * The `clientInfo.name` a 2026-07-28 request carries in `params._meta`, if any.
+ *
+ * @param {unknown} body The parsed JSON-RPC body.
+ * @returns {unknown}
+ */
+function clientNameOf(body) {
+  if (body === null || typeof body !== 'object' || Array.isArray(body)) return undefined
+  const meta = /** @type {{ params?: { _meta?: Record<string, any> } }} */ (body).params?._meta
+  return meta?.[CLIENT_INFO_META_KEY]?.name
+}
+
+/**
+ * One MCP server instance: lists the live tools, relays calls through the bridge. A 2025-11-25
+ * session keeps one for its lifetime; a 2026-07-28 request gets a fresh one.
  *
  * @param {import('./bridge.js').Bridge} bridge
- * @param {() => string | undefined} linkId The session id, once the transport has one.
+ * @param {() => string | undefined} linkId The link the calls go out on: the session id once the
+ *   transport has one, or the sessionless link, known from the start.
+ * @param {'legacy' | 'modern'} [era] Which revision the instance serves: only 2026-07-28 results carry cache hints.
  * @returns {Server}
  */
-function createLiveServer(bridge, linkId) {
+function createLiveServer(bridge, linkId, era = 'legacy') {
   const tools = createToolRegistry()
   const definitions = mcpToolDefinitions(tools, { live: true })
   const writers = writeToolNames(tools)
-  const server = new Server({ name: 'warpcad-live', version: '0.0.0' }, { capabilities: { tools: {}, resources: {}, prompts: {} }, instructions: LIVE_SERVER_INSTRUCTIONS })
+  // The tool, prompt and resource lists and the discover result are fixed per build (`TODO/FIND-ai-061`):
+  // the SDK adds the hints on a 2026-07-28 result and never on a 2025-11-25 one.
+  const server = new Server(
+    { name: 'warpcad-live', version: '0.0.0' },
+    { capabilities: { tools: {}, resources: {}, prompts: {} }, instructions: LIVE_SERVER_INSTRUCTIONS, cacheHints: CACHE_HINTS }
+  )
 
   server.setRequestHandler('tools/list', async () => ({
     tools: definitions.map((definition) => ({
@@ -84,8 +137,9 @@ function createLiveServer(bridge, linkId) {
     ],
   }))
   server.setRequestHandler('resources/read', async (request) => {
-    if (request.params.uri !== GUIDE_URI) throw new Error(`There is no resource ${JSON.stringify(request.params.uri)}.`)
-    return { contents: [{ uri: GUIDE_URI, mimeType: 'text/markdown', text: guide }] }
+    // -32602 with `data.uri`, as the file server answers (`TODO/FIND-ai-061`).
+    if (request.params.uri !== GUIDE_URI) throw new ResourceNotFoundError(request.params.uri, `There is no resource ${JSON.stringify(request.params.uri)}.`)
+    return { contents: [{ uri: GUIDE_URI, mimeType: 'text/markdown', text: guide }], ...cacheFields(era, BUILD_FIXED) }
   })
 
   // The recipes (`TODO/ai-029`): static text and the caller's arguments, so no lease either.
@@ -105,10 +159,10 @@ function createLiveServer(bridge, linkId) {
 }
 
 /**
- * Read a Node request into a web `Request`.
+ * Read a Node request into a web `Request`, and its body parsed as JSON when it is JSON.
  *
  * @param {import('node:http').IncomingMessage} req
- * @returns {Promise<Request>}
+ * @returns {Promise<{ request: Request, parsed: unknown }>}
  */
 async function toWebRequest(req) {
   const headers = new Headers()
@@ -122,7 +176,15 @@ async function toWebRequest(req) {
   if (method !== 'GET' && method !== 'HEAD') for await (const chunk of req) chunks.push(/** @type {Buffer} */ (chunk))
   // Connect strips the mount path from `url` and keeps the original as `originalUrl`.
   const url = new URL(/** @type {{ originalUrl?: string }} */ (req).originalUrl ?? req.url ?? '/mcp', `http://${req.headers.host ?? '127.0.0.1'}`)
-  return new Request(url, { method, headers, ...(chunks.length > 0 ? { body: Buffer.concat(chunks) } : {}) })
+  const body = chunks.length > 0 ? Buffer.concat(chunks) : undefined
+  /** @type {unknown} */
+  let parsed
+  try {
+    parsed = body === undefined ? undefined : JSON.parse(body.toString('utf8'))
+  } catch {
+    // Not JSON: the SDK answers it (a parse error, or the legacy transport's own reply).
+  }
+  return { request: new Request(url, { method, headers, ...(body === undefined ? {} : { body }) }), parsed }
 }
 
 /**
@@ -171,7 +233,7 @@ function refuse(res, status, message) {
 }
 
 /**
- * The `/mcp` middleware for the Vite dev server.
+ * The `/mcp` middleware for the Vite dev server and the preview server (`npm start`).
  *
  * @param {object} options
  * @param {import('./bridge.js').Bridge} options.bridge
@@ -179,19 +241,54 @@ function refuse(res, status, message) {
  *   only once the server listens).
  * @param {(line: string) => void} [options.log]
  * @param {() => number} [options.now] Clock, injectable for tests.
- * @param {number} [options.idleMs] A session with no request for this long is closed. A client that
- *   dies without sending the protocol's DELETE would otherwise stay counted forever, and the
- *   one-client rule would then refuse every later call.
- * @param {number} [options.endedMs] A session with no open socket or stream, silent for this long, is closed
- *   (`TODO/ai-038`). A client that is still connected is never closed by this, only by `idleMs`.
+ * @param {number} [options.idleMs] A link with no request for this long is closed. A 2025-11-25 client
+ *   that dies without sending the protocol's DELETE would otherwise stay counted forever, and a
+ *   2026-07-28 client never sends one.
+ * @param {number} [options.endedMs] A 2025-11-25 session with no open socket or stream, silent for this
+ *   long, is closed (`TODO/ai-038`). A client that is still connected is never closed by this, only
+ *   by `idleMs`. A 2026-07-28 link holds no connection between calls, so only `idleMs` ends it.
  * @param {number} [options.sweepEveryMs] Period of the background sweep.
  * @returns {{ handle: (req: import('node:http').IncomingMessage, res: import('node:http').ServerResponse) => Promise<void>, close: () => Promise<void> }}
  */
 export function createLiveHttpHandler({ bridge, allow, log = () => {}, now = Date.now, idleMs = SESSION_IDLE_MS, endedMs = SESSION_ENDED_MS, sweepEveryMs = SWEEP_EVERY_MS }) {
-  /** @type {Map<string, { transport: WebStandardStreamableHTTPServerTransport, server: Server, lastSeen: number, sockets: Set<import('node:net').Socket>, inflight: number }>} */
+  /** 2025-11-25 sessions, by `Mcp-Session-Id`. @type {Map<string, { transport: WebStandardStreamableHTTPServerTransport, server: Server, lastSeen: number, sockets: Set<import('node:net').Socket>, inflight: number }>} */
   const sessions = new Map()
+  /** 2026-07-28 links ({@link sessionlessLinkId}): when each was last heard from. @type {Map<string, number>} */
+  const peers = new Map()
+  /** Requests still being answered, per 2026-07-28 link: the sweep never ends a link mid-call. @type {Map<string, number>} */
+  const busy = new Map()
+  /** Which link each 2026-07-28 request is, for the per-request server the SDK builds. @type {WeakMap<Request, string>} */
+  const linkOf = new WeakMap()
 
-  /** Close every session that has been quiet for `idleMs`, before the next request is routed. */
+  /**
+   * A 2026-07-28 request passed the SDK's checks and is about to be served: count its client.
+   *
+   * @param {string} link
+   */
+  function touchPeer(link) {
+    if (!peers.has(link)) {
+      bridge.openLink(link)
+      log(`client ${link}: counted (MCP 2026-07-28, no session)`)
+    }
+    peers.set(link, now())
+  }
+
+  // Strict: 2025-era traffic is routed to the session path below by `isLegacyRequest` and never
+  // reaches this handler. The SDK calls the factory only once a request has passed its checks
+  // (version, `Mcp-Method`, capabilities), so a refused request counts no client.
+  const modern = createMcpHandler(
+    (context) => {
+      const link = context.requestInfo === undefined ? undefined : linkOf.get(context.requestInfo)
+      if (link !== undefined) touchPeer(link)
+      return createLiveServer(bridge, () => link, 'modern')
+    },
+    {
+      legacy: 'reject',
+      onerror: (error) => log(`a 2026-07-28 /mcp request was refused or failed: ${error.message}`),
+    }
+  )
+
+  /** Close every link that has been quiet for `idleMs`, and every ended session, before the next request is routed. */
   function sweepIdle() {
     const cutoff = now() - idleMs
     for (const [id, entry] of sessions) {
@@ -202,10 +299,82 @@ export function createLiveHttpHandler({ bridge, allow, log = () => {}, now = Dat
       log(ended ? `session ${id.slice(0, 8)}: closed, its connection ended without a DELETE` : `session ${id.slice(0, 8)}: closed after ${Math.round(idleMs / 1000)}s without a request`)
       void entry.server.close().catch(() => {})
     }
+    for (const [link, lastSeen] of peers) {
+      if (lastSeen > cutoff || (busy.get(link) ?? 0) > 0) continue
+      peers.delete(link)
+      bridge.closeLink(link)
+      log(`client ${link}: closed after ${Math.round(idleMs / 1000)}s without a request`)
+    }
   }
 
   const timer = setInterval(sweepIdle, sweepEveryMs)
   timer.unref()
+
+  /**
+   * A 2025-11-25 request: the session path, unchanged since `TODO/ai-038`.
+   *
+   * @param {import('node:http').IncomingMessage} req
+   * @param {import('node:http').ServerResponse} res
+   * @param {Request} request
+   */
+  async function serveLegacy(req, res, request) {
+    const sessionId = req.headers['mcp-session-id']
+    const known = typeof sessionId === 'string' ? sessions.get(sessionId) : undefined
+    if (typeof sessionId === 'string' && known === undefined) {
+      refuse(res, 404, 'Session not found. Reconnect the warpcad server.')
+      return
+    }
+    let entry = known
+    if (entry === undefined) {
+      /** @type {WebStandardStreamableHTTPServerTransport} */
+      const transport = new WebStandardStreamableHTTPServerTransport({
+        sessionIdGenerator: () => randomUUID(),
+        onsessioninitialized: (id) => {
+          sessions.set(id, /** @type {any} */ (entry))
+          bridge.openLink(id)
+        },
+        onsessionclosed: (id) => {
+          sessions.delete(id)
+          bridge.closeLink(id)
+        },
+      })
+      const server = createLiveServer(bridge, () => transport.sessionId)
+      await server.connect(transport)
+      entry = { transport, server, lastSeen: now(), sockets: new Set(), inflight: 0 }
+    }
+    entry.lastSeen = now()
+    const live = entry
+    const socket = req.socket
+    live.sockets.add(socket)
+    live.inflight += 1
+    socket.once('close', () => live.sockets.delete(socket))
+    res.once('close', () => {
+      live.inflight -= 1
+      live.lastSeen = now()
+    })
+    await writeResponse(res, await entry.transport.handleRequest(request), req)
+  }
+
+  /**
+   * A 2026-07-28 request: no session, so the link is where it came from and who it says it is.
+   *
+   * @param {import('node:http').IncomingMessage} req
+   * @param {import('node:http').ServerResponse} res
+   * @param {Request} request
+   * @param {unknown} parsed
+   */
+  async function serveModern(req, res, request, parsed) {
+    const link = sessionlessLinkId(req.socket.remoteAddress, clientNameOf(parsed))
+    linkOf.set(request, link)
+    busy.set(link, (busy.get(link) ?? 0) + 1)
+    res.once('close', () => {
+      const left = (busy.get(link) ?? 1) - 1
+      if (left > 0) busy.set(link, left)
+      else busy.delete(link)
+      if (peers.has(link)) peers.set(link, now())
+    })
+    await writeResponse(res, await modern.fetch(request, parsed === undefined ? {} : { parsedBody: parsed }), req)
+  }
 
   return {
     async handle(req, res) {
@@ -217,42 +386,12 @@ export function createLiveHttpHandler({ bridge, allow, log = () => {}, now = Dat
       }
       try {
         sweepIdle()
-        const request = await toWebRequest(req)
-        const sessionId = req.headers['mcp-session-id']
-        const known = typeof sessionId === 'string' ? sessions.get(sessionId) : undefined
-        if (typeof sessionId === 'string' && known === undefined) {
-          refuse(res, 404, 'Session not found. Reconnect the warpcad server.')
-          return
-        }
-        let entry = known
-        if (entry === undefined) {
-          /** @type {WebStandardStreamableHTTPServerTransport} */
-          const transport = new WebStandardStreamableHTTPServerTransport({
-            sessionIdGenerator: () => randomUUID(),
-            onsessioninitialized: (id) => {
-              sessions.set(id, /** @type {any} */ (entry))
-              bridge.openLink(id)
-            },
-            onsessionclosed: (id) => {
-              sessions.delete(id)
-              bridge.closeLink(id)
-            },
-          })
-          const server = createLiveServer(bridge, () => transport.sessionId)
-          await server.connect(transport)
-          entry = { transport, server, lastSeen: now(), sockets: new Set(), inflight: 0 }
-        }
-        entry.lastSeen = now()
-        const live = entry
-        const socket = req.socket
-        live.sockets.add(socket)
-        live.inflight += 1
-        socket.once('close', () => live.sockets.delete(socket))
-        res.once('close', () => {
-          live.inflight -= 1
-          live.lastSeen = now()
-        })
-        await writeResponse(res, await entry.transport.handleRequest(request), req)
+        const { request, parsed } = await toWebRequest(req)
+        // The SDK's own routing rule (`TODO/FIND-ai-062`): only a request with no 2026-07-28
+        // `_meta` claim is legacy; everything else, its refusals included, is the modern path's.
+        const legacy = parsed === undefined ? await isLegacyRequest(request) : await isLegacyRequest(request, parsed)
+        if (legacy) await serveLegacy(req, res, request)
+        else await serveModern(req, res, request, parsed)
       } catch (error) {
         log(`a /mcp request failed: ${error instanceof Error ? error.message : String(error)}`)
         if (!res.headersSent) refuse(res, 500, 'The WarpCad live bridge failed to handle this request.')
@@ -266,6 +405,9 @@ export function createLiveHttpHandler({ bridge, allow, log = () => {}, now = Dat
         bridge.closeLink(id)
         await server.close().catch(() => {})
       }
+      for (const link of peers.keys()) bridge.closeLink(link)
+      peers.clear()
+      await modern.close().catch(() => {})
     },
   }
 }

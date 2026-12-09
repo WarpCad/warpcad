@@ -6,8 +6,10 @@
  * registry on the live document (`src/ai/bridge/tabEndpoint.js`), and hands back the JSON. It
  * never parses a project and never writes a file.
  *
- * Framework-free and transport-free: no HTTP, no WebSocket, no Vite. A *link* is one MCP session
- * (`openLink(sessionId)`); a *tab* is any object with a `send(message)`. The Vite plugin
+ * Framework-free and transport-free: no HTTP, no WebSocket, no Vite. A *link* is one MCP client:
+ * a 2025-11-25 session (`openLink(sessionId)`), or for a sessionless 2026-07-28 client the host's
+ * `peer:<address> <client name>` (`TODO/FIND-ai-062`; opening it again is a no-op). A *tab* is any
+ * object with a `send(message)`. The Vite plugin
  * (`mcp/liveBridge.js`) is the thin host that connects these to Streamable HTTP and Vite's HMR
  * socket. The standalone `mcp/server.js --live` host Decision 11 also describes is reserved, not
  * built; it would reuse this core unchanged.
@@ -87,8 +89,13 @@ export function autoAccessEnabled(raw) {
  * @property {() => void} close The host is going away: every call fails.
  */
 
-/** @param {string} id A session id — only its first characters ever reach a log line. */
-const short = (id) => id.slice(0, 8)
+/**
+ * A link id as a log line shows it: a session id only by its first characters; a sessionless
+ * link (`peer:<address> <client name>`, `TODO/FIND-ai-062`) whole, since it names no secret.
+ *
+ * @param {string} id
+ */
+const short = (id) => (id.startsWith('peer:') ? id : id.slice(0, 8))
 
 /**
  * The sentence a call gets when no tab can take it.

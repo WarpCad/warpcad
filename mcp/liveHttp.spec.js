@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
+import { CLIENT_CAPABILITIES_META_KEY, CLIENT_INFO_META_KEY, Client, PROTOCOL_VERSION_META_KEY, StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
 import { Agent, createServer, request as httpRequest } from 'node:http'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { guideFor } from '../src/ai/prompt.js'
 import { devAllowList } from './bridge.js'
-import { LIVE_SERVER_INSTRUCTIONS, createLiveHttpHandler } from './liveHttp.js'
+import { LIVE_SERVER_INSTRUCTIONS, createLiveHttpHandler, sessionlessLinkId } from './liveHttp.js'
 
 /**
  * Session lifetime on the dev host's `/mcp` (`TODO/ai-023`): a client that vanishes without the
@@ -21,6 +21,8 @@ let clock = 0
 let opened
 /** @type {string[]} */
 let closed
+/** @type {{ linkId: string, call: { name: string, input: unknown, request?: string } }[]} */
+let calls
 /** @type {{ handle: Function, close: () => Promise<void> }} */
 let handler
 /** @type {import('node:net').Socket[]} */
@@ -30,11 +32,15 @@ beforeEach(async () => {
   clock = 1_000
   opened = []
   closed = []
+  calls = []
   /** @type {any} */
   const bridge = {
     openLink: (/** @type {string} */ id) => opened.push(id),
     closeLink: (/** @type {string} */ id) => closed.push(id),
-    call: async () => ({ kind: 'refused', text: 'n/a' }),
+    call: async (/** @type {string} */ linkId, /** @type {any} */ call) => {
+      calls.push({ linkId, call })
+      return { kind: 'result', result: { ran: call.name } }
+    },
   }
   http = createServer((req, res) => void handler.handle(req, res))
   await new Promise((resolve) => http.listen(0, '127.0.0.1', () => resolve(undefined)))
@@ -192,8 +198,9 @@ describe('live /mcp guide resource (TODO/ai-028)', () => {
     expect(resources.map((resource) => resource.uri)).toEqual(['warpcad://guide'])
     expect(resources[0]).toMatchObject({ name: 'guide', mimeType: 'text/markdown', annotations: { audience: ['assistant'], priority: 1 } })
 
-    // The allow-list is the lease: this spec's bridge refuses every call, and the read still works.
+    // The read never reaches the bridge, so it needs no lease and no tab.
     const guide = /** @type {any} */ (await client.readResource({ uri: 'warpcad://guide' }))
+    expect(calls).toEqual([])
     expect(guide.contents[0].text).toBe(guideFor({ live: true }))
     expect(guide.contents[0].text).toMatch(/get_selection/)
     expect(guide.contents[0].text).not.toMatch(/^<document_data/)
@@ -216,5 +223,193 @@ describe('live /mcp prompts (TODO/ai-029)', () => {
     expect(got.messages[0].content.resource.text).toBe(guideFor({ live: true }))
     expect(got.messages[1].content.text).toMatch(/get_selection/)
     await client.close()
+  })
+})
+
+/**
+ * `TODO/FIND-ai-062`: MCP 2026-07-28 has no `initialize` and no `Mcp-Session-Id`. Each POST
+ * carries its version in `_meta` and names its method in `Mcp-Method`. The host routes it with
+ * the SDK's `isLegacyRequest` to a per-request server, and counts the client as one link per
+ * `peer:<address>` plus its `clientInfo.name`, as the native app's host does.
+ */
+const MODERN = '2026-07-28'
+/** A list or fixed text is cacheable by anyone for at least an hour: it changes only with a new build. */
+const LONG_LIVED = { cacheScope: 'public', ttlMs: expect.toSatisfy((/** @type {number} */ ttl) => Number.isInteger(ttl) && ttl >= 3_600_000) }
+
+/**
+ * A 2026-07-28 client, pinned so that a host which cannot speak it fails the connect instead of
+ * falling back to `initialize`. `sent` collects every request's headers, to show no session id.
+ *
+ * @param {string} [name] Its `clientInfo.name`.
+ */
+async function connectModern(name = 'live-http-spec') {
+  /** @type {Headers[]} */
+  const sent = []
+  /** @type {typeof fetch} */
+  const spy = async (input, init) => {
+    sent.push(new Headers(init?.headers))
+    return fetch(input, init)
+  }
+  const client = new Client({ name, version: '0.0.0' }, { versionNegotiation: { mode: { pin: MODERN } } })
+  const transport = new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${port}/mcp`), { fetch: spy })
+  await client.connect(transport)
+  expect(client.getNegotiatedProtocolVersion()).toBe(MODERN)
+  return { client, transport, sent }
+}
+
+/**
+ * One hand-built 2026-07-28 POST, so a header can be left out on purpose.
+ *
+ * @param {{ method?: string, name?: string, clientName?: string }} [options] `method` defaults to
+ *   `tools/list`; leave `name` out to send no `Mcp-Method` header.
+ */
+async function rawModern({ method = 'tools/list', name = method, clientName } = {}) {
+  /** @type {Record<string, unknown>} */
+  const meta = { [PROTOCOL_VERSION_META_KEY]: MODERN, [CLIENT_CAPABILITIES_META_KEY]: {} }
+  if (clientName !== undefined) meta[CLIENT_INFO_META_KEY] = { name: clientName, version: '0' }
+  /** @type {Record<string, string>} */
+  const headers = { ...HEADERS, 'mcp-protocol-version': MODERN }
+  if (name !== '') headers['mcp-method'] = name
+  const response = await fetch(`http://127.0.0.1:${port}/mcp`, { method: 'POST', headers, body: JSON.stringify({ jsonrpc: '2.0', id: 7, method, params: { _meta: meta } }) })
+  return { status: response.status, body: /** @type {any} */ (await response.json().catch(() => null)) }
+}
+
+describe('live /mcp over 2026-07-28, sessionless (TODO/FIND-ai-062)', () => {
+  it('serves server/discover, tools/list, a read call and a write call with no session id, one link per peer and client name', async () => {
+    const { client, transport, sent } = await connectModern()
+    const link = 'peer:127.0.0.1 live-http-spec'
+
+    const discovered = /** @type {any} */ (client.getDiscoverResult())
+    expect(discovered.supportedVersions).toContain(MODERN)
+    expect(discovered.instructions).toBe(LIVE_SERVER_INSTRUCTIONS)
+    expect(await client.discover()).toMatchObject(LONG_LIVED)
+
+    const listed = /** @type {any} */ (await client.listTools())
+    expect(listed.tools.map((/** @type {any} */ tool) => tool.name)).toEqual(expect.arrayContaining(['describe_scene', 'create', 'get_selection']))
+    expect(listed).toMatchObject(LONG_LIVED)
+
+    const read = /** @type {any} */ (await client.callTool({ name: 'describe_scene', arguments: {} }))
+    expect(read.isError).not.toBe(true)
+    expect(read.content[0].text).not.toMatch(/not finished initialising/)
+    const write = /** @type {any} */ (await client.callTool({ name: 'create', arguments: { op: 'primitive.cuboid', request: 'a cube' } }))
+    expect(write.isError).not.toBe(true)
+
+    expect(calls).toEqual([
+      { linkId: link, call: { name: 'describe_scene', input: {} } },
+      { linkId: link, call: { name: 'create', input: { op: 'primitive.cuboid' }, request: 'a cube' } },
+    ])
+    expect(opened).toEqual([link])
+    expect(transport.sessionId).toBeUndefined()
+    expect(sent.length).toBeGreaterThan(0)
+    for (const headers of sent) expect(headers.get('mcp-session-id')).toBeNull()
+    await client.close()
+    expect(closed).toEqual([]) // no DELETE in 2026-07-28: only the idle sweep ends it
+  })
+
+  it('serves the guide and the prompt list as public, cacheable for at least an hour', async () => {
+    const { client } = await connectModern()
+    const guide = /** @type {any} */ (await client.readResource({ uri: 'warpcad://guide' }))
+    expect(guide.contents[0].text).toBe(guideFor({ live: true }))
+    expect(guide).toMatchObject(LONG_LIVED)
+    expect(await client.listResources()).toMatchObject(LONG_LIVED)
+    expect(await client.listPrompts()).toMatchObject(LONG_LIVED)
+    await client.close()
+  })
+
+  it('serves a 2025-11-25 client alongside, on its own session, and its DELETE closes only that session', async () => {
+    const modern = await connectModern()
+    const transport = new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${port}/mcp`))
+    const legacy = new Client({ name: 'live-http-spec', version: '0.0.0' })
+    await legacy.connect(transport)
+    expect(legacy.getNegotiatedProtocolVersion()).toBe('2025-11-25')
+
+    await modern.client.callTool({ name: 'describe_scene', arguments: {} })
+    await legacy.callTool({ name: 'describe_scene', arguments: {} })
+    const result = /** @type {any} */ (await legacy.listTools())
+    expect(result.ttlMs).toBeUndefined()
+    expect(result.cacheScope).toBeUndefined()
+
+    const sessionId = String(transport.sessionId)
+    expect(opened).toEqual(expect.arrayContaining(['peer:127.0.0.1 live-http-spec', sessionId]))
+    expect(opened).toHaveLength(2)
+    expect(calls.map((entry) => entry.linkId)).toEqual(['peer:127.0.0.1 live-http-spec', sessionId])
+
+    await transport.terminateSession()
+    expect(closed).toEqual([sessionId])
+    await legacy.close()
+    await modern.client.close()
+  })
+
+  it('tells two clients on one address apart by clientInfo.name, and counts a client that sends none by its address', async () => {
+    const first = await connectModern('claude-code')
+    const second = await connectModern('another-agent')
+    await first.client.callTool({ name: 'describe_scene', arguments: {} })
+    await second.client.callTool({ name: 'describe_scene', arguments: {} })
+    expect((await rawModern()).status).toBe(200)
+    expect(opened).toEqual(['peer:127.0.0.1 claude-code', 'peer:127.0.0.1 another-agent', 'peer:127.0.0.1'])
+    await first.client.close()
+    await second.client.close()
+  })
+
+  it('answers a modern request missing Mcp-Method with the SDK’s error, not a 500, and counts no client for it', async () => {
+    const control = await rawModern({ clientName: 'raw' })
+    expect(control.status).toBe(200)
+    expect(control.body.result.tools.length).toBeGreaterThan(0)
+    opened.length = 0
+
+    const refused = await rawModern({ name: '', clientName: 'unnamed-method' })
+    expect(refused.status).toBeGreaterThanOrEqual(400)
+    expect(refused.status).toBeLessThan(500)
+    expect(refused.body).toMatchObject({ jsonrpc: '2.0', error: { code: expect.any(Number), message: expect.stringMatching(/mcp-method/i) } })
+    expect(opened).toEqual([])
+  })
+
+  it('closes a sessionless link on the idle sweep, not on the short ended window, and reopens it on the next request', async () => {
+    const { client } = await connectModern()
+    await client.callTool({ name: 'describe_scene', arguments: {} })
+    const link = 'peer:127.0.0.1 live-http-spec'
+    expect(opened).toEqual([link])
+
+    clock += 30_000 // past the 10 s ended window: a sessionless client holds no connection to lose
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(closed).toEqual([])
+
+    clock += 31_000 // 61 s silent, past the 60 s idle window
+    await until(() => closed.includes(link))
+    expect(closed).toEqual([link])
+
+    await client.callTool({ name: 'describe_scene', arguments: {} })
+    expect(opened).toEqual([link, link])
+    expect(calls.at(-1)?.linkId).toBe(link)
+    await client.close()
+  })
+
+  it('keeps a sessionless link while it keeps making requests', async () => {
+    const { client } = await connectModern()
+    for (let i = 0; i < 3; i += 1) {
+      clock += 40_000
+      await client.callTool({ name: 'describe_scene', arguments: {} })
+    }
+    expect(closed).toEqual([])
+    await client.close()
+  })
+
+  it('still refuses a foreign page on the modern path (the Origin/Host gate runs first)', async () => {
+    const response = await fetch(`http://127.0.0.1:${port}/mcp`, {
+      method: 'POST',
+      headers: { ...HEADERS, origin: 'http://evil.example', 'mcp-protocol-version': MODERN, 'mcp-method': 'tools/list' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: { _meta: { [PROTOCOL_VERSION_META_KEY]: MODERN, [CLIENT_CAPABILITIES_META_KEY]: {} } } }),
+    })
+    expect(response.status).toBe(403)
+    expect(opened).toEqual([])
+  })
+})
+
+describe('sessionlessLinkId', () => {
+  it('is peer:<address>, plus the client name when one is sent, with IPv4-mapped addresses unwrapped', () => {
+    expect(sessionlessLinkId('127.0.0.1', undefined)).toBe('peer:127.0.0.1')
+    expect(sessionlessLinkId('::ffff:127.0.0.1', 'claude-code')).toBe('peer:127.0.0.1 claude-code')
+    expect(sessionlessLinkId('::1', '  ')).toBe('peer:::1')
+    expect(sessionlessLinkId(undefined, 'x')).toBe('peer:unknown x')
   })
 })
