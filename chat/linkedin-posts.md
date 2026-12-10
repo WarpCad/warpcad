@@ -6712,3 +6712,18 @@ There is no control for it yet; that is the next task. Built with Claude Code, r
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** shared with capture_view -> diff of offscreenCapture.js using sectionPlane.js; picking and no allocation on offset change -> diff of picking.js and the 100-offset-change unit case in sectionPlane.spec.js; no control yet -> TODO/done/render-010
 **To Add:** screenshot of the cut cube once ui-175 lands
+
+## 2026-12-10T18:29:35Z — Section control in the viewport chrome (ui-175)
+
+**Post:** WarpCad's 3D viewport can now be cut open with a section plane. A Section button sits under the view cube. Turning it on opens a small panel where you choose X, Y or Z, flip the side that is kept, and move the plane with a slider, a number field, or a handle dragged in the model itself.
+
+The cut can be limited to the selected bodies. It lasts for the session and does not change the document. On a phone the panel is a compact sheet anchored under the button, because the inspector sheet that rises on selection would otherwise cover it.
+
+The section-view end-to-end spec passed 45 of 45 across all nine engine and viewport projects. With nine bodies in the scene, orbit frame time was 16.67 ms mean with the section on and with it off, measured headless in Chromium at laptop size.
+
+Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #CAD #WebGL #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** button, panel and controls -> diff of SectionControl.vue and SectionOverlay.vue; limited to selected bodies, session state -> TODO/done/ui-175 Goal and Shipped notes; phone sheet anchored under the button because the inspector sheet covered the bottom position -> TODO/done/ui-175 Shipped note; section-view e2e 45/45 on nine engine-viewport projects -> run this session (scratch config, port 5195); orbit frame time 16.67 ms mean, 9 bodies, chromium-laptop headless, section on and off -> bench run this session
+**To Add:** screenshot docs/screenshots/checking-fit-section.png (generated); drag movie not made (OWNER Q198)

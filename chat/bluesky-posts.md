@@ -4589,3 +4589,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** clipping, caps and click-through -> diff of sectionPlane.js, picking.js and section-view.e2e.js; no control yet -> TODO/done/render-010 "No user-visible control"; section-view e2e passed on chromium, firefox and webkit this session
 **To Add:** a screenshot of a cube cut at half height, once ui-175 gives it a control
+
+## 2026-12-10T18:29:35Z — Section control in the viewport chrome (ui-175)
+
+**Post:** WarpCad's viewport has a Section button under the view cube. Pick X, Y or Z, flip the side kept, then drag the plane with a handle, a slider or a number field. It can cut only the selected bodies. The cut lasts the session, not the file. #CAD #WebGL Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #CAD #WebGL
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** Section button, panel, X/Y/Z, flip, slider and number field -> diff of SectionControl.vue, SectionOverlay.vue and sectionView.js; cut is session state, not document state -> TODO/done/ui-175 Goal section; section-view e2e 45/45 across nine engine-viewport projects -> run this session (scratch config, port 5195); orbit frame time 16.67 ms mean with section on and off, 9 bodies -> bench run this session, chromium-laptop headless
+**To Add:** the drag movie asked for by the TODO was not made (OWNER Q198); screenshot docs/screenshots/checking-fit-section.png

@@ -33,6 +33,7 @@ import {
  *   rulerAnnotation: ReturnType<typeof createRulerAnnotation>,
  *   dimensionAnnotations: ReturnType<typeof createDimensionAnnotation>[],
  *   cutPlaneAnnotation: ReturnType<typeof createCutPlaneAnnotation>,
+ *   sectionAnnotation: ReturnType<typeof createCutPlaneAnnotation>,
  *   marqueeRect: ReturnType<typeof createMarqueeRect>,
  *   snapGuides: ReturnType<typeof createSnapGuideAnnotations>,
  *   sketchPaths: any[],
@@ -73,6 +74,8 @@ export function useViewportOverlays() {
    * stays on the body while the camera moves.
    */
   const cutPlaneAnnotation = reactive(createCutPlaneAnnotation())
+  /** The Section control's plane (`TODO/ui-175`), projected by the same code as the Split sheet's. */
+  const sectionAnnotation = reactive(createCutPlaneAnnotation())
 
   /**
    * The marquee-select rectangle's screen geometry (`TODO/ui-024`). Written directly from the
@@ -133,6 +136,7 @@ export function useViewportOverlays() {
     rulerAnnotation,
     dimensionAnnotations,
     cutPlaneAnnotation,
+    sectionAnnotation,
     marqueeRect,
     snapGuides,
     sketchPaths,

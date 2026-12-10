@@ -15,6 +15,7 @@ describe('useViewportOverlays', () => {
         'rulerAnnotation',
         'dimensionAnnotations',
         'cutPlaneAnnotation',
+        'sectionAnnotation',
         'marqueeRect',
         'snapGuides',
         'sketchPaths',

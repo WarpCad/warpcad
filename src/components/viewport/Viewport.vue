@@ -34,6 +34,10 @@ import { useTheme } from '../../composables/useTheme.js'
 import VertexHandles from '../sketch/VertexHandles.vue'
 import SnapGuides from './SnapGuides.vue'
 import CutPlaneOverlay from './CutPlaneOverlay.vue'
+import SectionOverlay from './SectionOverlay.vue'
+import SectionControl from './SectionControl.vue'
+import { useSectionViewStore } from '../../stores/sectionView.js'
+import { drawnBoundsOf } from '../../render/mesh.js'
 import SplitSheet from '../features/SplitSheet.vue'
 import RepeatSheet from './RepeatSheet.vue'
 import HingeBetweenPanel from './HingeBetweenPanel.vue'
@@ -196,6 +200,7 @@ const {
   rulerAnnotation,
   dimensionAnnotations,
   cutPlaneAnnotation,
+  sectionAnnotation,
   marqueeRect,
   snapGuides,
   sketchPaths,
@@ -206,6 +211,7 @@ const {
   sketchSnap,
 } = useViewportOverlays()
 const splitSheet = useSplitSheetStore()
+const sectionView = useSectionViewStore()
 
 /**
  * Whether the sketch editor is open (`TODO/sketch-001`). Read everywhere the old sketch
@@ -351,6 +357,8 @@ const overlaySync = createOverlaySync({
   ruler: rulerAnnotation,
   dimensions: dimensionAnnotations,
   cutPlane: cutPlaneAnnotation,
+  sectionPlane: sectionAnnotation,
+  sectionView,
   selectedBody: () => selected.value.body,
   bodyView: (id) => bodyMeshes.get(id)?.userData.view,
   splitSheet,
@@ -363,6 +371,36 @@ function syncOverlay() {
   overlaySync.sync()
   syncSketchPaths()
 }
+
+// The Section control (`TODO/ui-175`): the store's state drives the renderer, the scene's bounds
+// and the selection feed the store, and opening the Split sheet turns the cut off.
+watch(
+  () => sectionView.state,
+  (next) => {
+    bodyScene.setSection(next ? { ...next } : null)
+    scheduleRender()
+  },
+  { deep: true, immediate: true },
+)
+watch(
+  announcedBodies,
+  () => sectionView.setBounds(/** @type {any} */ (drawnBoundsOf(/** @type {any} */ (renderSource().bodies())))),
+  { immediate: true },
+)
+watch(
+  () => selection.ids.length,
+  (count) => {
+    sectionView.setSelectedCount(count)
+    if (sectionView.on && sectionView.selectedOnly) scheduleRender()
+  },
+  { immediate: true },
+)
+watch(
+  () => splitSheet.isOpen,
+  (open) => {
+    if (open) sectionView.turnOffForSplit()
+  },
+)
 
 // The plane moves when the sheet's numbers do, not only when the camera does.
 watch(
@@ -787,6 +825,7 @@ useViewportLifecycle({
     <template v-if="!presentation">
       <SnapGuides :guides="snapGuides" />
       <CutPlaneOverlay :annotation="cutPlaneAnnotation" />
+      <SectionOverlay :annotation="sectionAnnotation" />
       <SplitSheet />
       <!-- The Repeat panel (TODO/ui-069): open for a whole Repeat session, no backdrop. -->
       <RepeatSheet />
@@ -813,6 +852,8 @@ useViewportLifecycle({
       :disabled="sketchMode"
       @snap="navigation.snapView"
     />
+    <!-- The Section button, panel and chip (TODO/ui-175): navigation chrome under the view cube. -->
+    <SectionControl v-if="!presentation" :disabled="sketchMode" />
     <!-- The Sketch toolbar (TODO/sketch-001): mounted only while the editor is open,
          in the top-left slot the Operations toolbar yields. Its Slices / Extrude panels
          open in the sheet below — a bottom sheet on a narrow viewport. -->

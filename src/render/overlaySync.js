@@ -79,6 +79,9 @@ const DIMENSION_ARROW_PX = 9
  * @property {{ visible: boolean }} ruler The translate ruler (`TODO/ui-065`), hidden with no body.
  * @property {any[]} dimensions Three dimension annotations, X, Y, Z. Mutated in place.
  * @property {any} cutPlane The cut-plane annotation (`createCutPlaneAnnotation`). Mutated in place.
+ * @property {any} [sectionPlane] The Section control's plane annotation (`TODO/ui-175`), same shape.
+ * @property {{ on: boolean, bounds: [number[], number[]] | null, axis: string, offsetMm: number }} [sectionView]
+ *   The Section store, read each frame.
  * @property {() => (OverlayBody | null | undefined)} selectedBody The one selected body, or none.
  * @property {(id: string) => (import('../core/visibility.js').BodyView | undefined)} bodyView
  *   The drawn mesh's view state for a body, or `undefined` with no mesh yet.
@@ -110,6 +113,8 @@ export function createOverlaySync(deps) {
     ruler: rulerAnnotation,
     dimensions: dimensionAnnotations,
     cutPlane: cutPlaneAnnotation,
+    sectionPlane: sectionAnnotation,
+    sectionView,
     selectedBody,
     bodyView,
     splitSheet,
@@ -139,6 +144,19 @@ export function createOverlaySync(deps) {
 
   /** Project the Split sheet's cut plane for the frame just drawn, or hide it. */
   function syncCutPlane() {
+    if (sectionAnnotation && sectionView?.on && sectionView.bounds) {
+      updateCutPlaneAnnotation(
+        orbit,
+        /** @type {any} */ (sectionView.bounds),
+        ['x', 'y', 'z'].indexOf(sectionView.axis),
+        sectionView.offsetMm,
+        deps.widthPx(),
+        deps.heightPx(),
+        sectionAnnotation,
+      )
+    } else if (sectionAnnotation) {
+      sectionAnnotation.visible = false
+    }
     if (!splitSheet.isOpen) {
       cutPlaneAnnotation.visible = false
       return

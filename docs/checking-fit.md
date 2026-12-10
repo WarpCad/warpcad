@@ -56,6 +56,30 @@ All sizes are in millimetres.
 6. To make just the board's ethernet jack see-through, select the board, click it a second time
    to drill into the jack, and set **Opacity** to `50 %`. The rest of the board is unchanged.
 
+## Cut the model open
+
+**Section** slices the live view with a plane so you can look inside a closed case. It changes only
+what you see: nothing is added to History, Undo or an export.
+
+1. Put a Pi 5 and a case over it in the scene, then tap **Section** under the view cube (or press
+   **Shift+S** on a laptop). The button needs at least one body; with none it stays disabled.
+2. Choose **Z** (the default, which looks down into a case from above), **X** or **Y**. **Flip** keeps
+   the other side.
+3. Drag the round handle in the 3D view down until the plane passes through the ethernet jack (about
+   10 mm above the board's underside), or move the slider, or type an offset in mm. All three change
+   the same number, and the chip at the top of the view reads `Section Z = 10 mm`.
+4. Tick **Only selected** with the case selected, so the case is sliced and the board stays whole.
+   With nothing selected the chip reads `Section: nothing selected`.
+5. Orbit to look at the cut. Where the case wall crosses the jack's orange body, the two overlap.
+6. Tap **Off** (or press **Esc**) to put the model back. Opening the **Split** sheet also turns
+   Section off, and the chip says so.
+
+![A Z section through a case over a Raspberry Pi 5 at 10 mm: the case is cut open, the cut faces are filled in the section colour, and the panel shows Z, Flip, the offset slider and field, and Only selected.](./screenshots/checking-fit-section.png)
+
+On a phone the panel opens as a compact sheet under the Section button; **Fold** shrinks it to just
+the slider so the model stays visible. A click on the cut-away part of a body goes through to what is
+behind it.
+
 ## Ask the Assistant
 
 The Assistant can do the same checks, and show you the answer. It can make a shape see-through,

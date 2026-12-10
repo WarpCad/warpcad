@@ -59,6 +59,15 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ui-175 — Section control in the viewport chrome (2026-12-10 18:55)
+
+The control, panel, plane handle and chip are covered by `e2e/section-view.e2e.js` on nine projects. What it does not cover is feel.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | At 390 px the panel is a compact sheet under the Section button, not a bottom sheet above the nav pad as the TODO asked: the Inspector sheet that rises on a selection covered the bottom position and made Only selected untappable | OK | Driven at chromium-phone: with a body selected the panel sits clear above the sheet. Owner may prefer a bottom sheet; say so and it is a CSS change. |
+| 2 | The drag movie `docs/media/checking-fit-section.webm` the TODO asked for was not made; only the still | Owner | → `TODO/OWNER.md` Q198. |
+
 ### ui-180 — Install the Claude desktop extension from the Live MCP access sheet (2026-12-10 18:02)
 
 The page side (button, states, hidden on iPad) and the Rust command's file checks are tested. Only a built Mac app with a real Claude desktop app can show that Claude accepts the bundled file.
@@ -73,7 +82,7 @@ The plane, caps and picking filter are covered by `section-view.e2e.js` on three
 
 | # | Check | Status | Notes |
 |---|---|---|---|
-| 1 | Orbit with a section on in a 9-body project: frame time within 10 % of the same orbit without it, no per-frame allocation | Moved | → `ui-175`, which adds the control that makes it drivable. |
+| 1 | Orbit with a section on in a 9-body project: frame time within 10 % of the same orbit without it, no per-frame allocation | OK | Driven in `ui-175` (2026-12-10, chromium-laptop headless): 16.7 ms mean / 16.8 ms worst with the section on and off, 237 frames each. Vsync-bound, so it shows no regression, not headroom. Allocation was not profiled. |
 
 
 ### ai-057 — The agent checks and pictures a tilt (2026-12-06 20:40)

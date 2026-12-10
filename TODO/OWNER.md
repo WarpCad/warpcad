@@ -88,6 +88,17 @@ On 2026-12-05 `testing-056` read every question against the closed tasks and the
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
+#### Q198 · Do you want a movie of the Section handle being dragged for the docs (ui-175)?
+
+**Question:** Add `docs/media/checking-fit-section.webm`, a short movie of dragging the Section handle? Assumed no for now: the docs page has a still and numbered steps.
+
+**Background:** `ui-175` shipped the still `docs/screenshots/checking-fit-section.png`; the TODO also asked for a movie, encoded through a scoped `moviesDir` (never `docs:gifs`, which rewrites every GIF).
+
+**Options:**
+- **No, the still is enough (Recommended):** no work.
+- **Yes, make it:** a small follow-up task records and encodes it.
+- **Explain more**
+
 #### Q197 · Should app.warpcad.com join Chrome's WebMCP origin trial (ai-064)?
 
 **Question:** Register `https://app.warpcad.com` for the WebMCP origin trial (Chrome 149+), so WebMCP reaches every Chrome visitor without `chrome://flags/#enable-webmcp-testing`? Assumed no for now.

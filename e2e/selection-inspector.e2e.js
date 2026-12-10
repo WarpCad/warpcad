@@ -545,13 +545,15 @@ test('a real (trusted) touch tap still selects a body after a trusted tap on emp
   test.skip(!hasTouch, 'no touch emulation in this project')
 
   await openLibrary(page)
+  // `TODO/ui-175`: the Section button sits under the orientation gizmo (to about 30% down at the phone
+  // height), so the cube is dropped at 40%, below it.
   // Both bodies land on the right two-thirds of the canvas, between 20% and
   // 45% down: clear of the top-left Operations toolbar, the top-right
   // orientation gizmo, the left-anchored navigation chrome even once it
   // insets above an open sheet, and the bottom-anchored Inspector/Library
   // sheets. `closeLibrary` below keeps the canvas's rect from moving between
   // the drop and the first tap.
-  await dragRowIntoViewport(page, { op: 'primitive.cuboid', fx: 0.85, fy: 0.25 })
+  await dragRowIntoViewport(page, { op: 'primitive.cuboid', fx: 0.85, fy: 0.4 })
   await dragRowIntoViewport(page, { op: 'primitive.cylinder', fx: 0.6, fy: 0.3 })
   await closeLibrary(page)
   const [cube, cylinder] = await sceneBodies(page)
@@ -568,7 +570,7 @@ test('a real (trusted) touch tap still selects a body after a trusted tap on emp
   if (!opsBox || !gizmoBox) throw new Error('no toolbar or gizmo box')
   expect(gizmoBox.x - (opsBox.x + opsBox.width)).toBeGreaterThan(20)
   const empty = { x: (opsBox.x + opsBox.width + gizmoBox.x) / 2, y: point(0.5, 0.06).y }
-  const cubePoint = point(0.85, 0.25)
+  const cubePoint = point(0.85, 0.4)
   const cylinderPoint = point(0.6, 0.3)
 
   // A trusted tap on empty canvas space clears the selection.

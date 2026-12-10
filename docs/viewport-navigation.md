@@ -250,6 +250,11 @@ choice tap **Views** and pick from the large buttons.
 Zoom and the point you are looking at are left alone by a snap — only the
 direction changes — so you can line up a view without losing your place.
 
+### Section (under the cube)
+
+The **Section** button under the cube cuts the model open with a plane you can drag. See
+[Cut the model open](checking-fit.md#cut-the-model-open).
+
 ## Touch gestures
 
 | Gesture | Result |

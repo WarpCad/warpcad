@@ -228,3 +228,132 @@ test('a z section at half height cuts the top off a cube, shows the cut face and
   expect(cutFace.r - cutFace.g).toBeGreaterThan(30)
   expect(topFace.b - topFace.r, `top face ${JSON.stringify(topFace)} reads as the body`).toBeGreaterThan(cutFace.b - cutFace.r + 40)
 })
+
+// --- the Section control (`TODO/FIND-ui-175`) -----------------------------------------------
+
+/**
+ * Seed a board and a case over it, both real bodies in the document. The case is hollow in spirit
+ * only (a cube): the spec is about the control, not the cut's geometry.
+ *
+ * @param {import('@playwright/test').Page} page
+ */
+async function seedBoardAndCase(page) {
+  await withStores(page, ({ documentStore }) => {
+    documentStore.append({ id: 'board', op: 'primitive.cuboid', name: 'Board', params: { size: [60, 40, 6], center: [0, 0, 3] } })
+    documentStore.append({ id: 'case', op: 'primitive.cuboid', name: 'Case', params: { size: [70, 50, 30], center: [0, 0, 21] } })
+  })
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '2')
+}
+
+test('the Section button needs a body, then opens a panel whose axis, offset, flip and Off drive the cut', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+  const toggle = page.getByTestId('section-toggle')
+  await expect(toggle).toBeDisabled()
+  await expect(toggle).toHaveAttribute('title', /Add a body/)
+
+  await seedBoardAndCase(page)
+  await expect(toggle).toBeEnabled()
+  await expect(page.getByTestId('section-panel')).toHaveCount(0)
+
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByTestId('section-panel')).toBeVisible()
+  // Z by default, at the centre of the scene (0..36 mm tall): 18 mm.
+  await expect(page.getByTestId('section-axis-z')).toHaveAttribute('aria-checked', 'true')
+  await expect(page.getByTestId('section-chip')).toHaveText('Section Z = 18 mm')
+  await expect.poll(() => sectionPlane(page)).toMatchObject({ axis: 'z', offsetMm: 18, flipped: false, scope: 'all' })
+
+  // A typed offset moves the plane and the chip.
+  const field = page.getByTestId('section-offset-mm')
+  await field.fill('12.5')
+  await field.press('Enter')
+  await expect(page.getByTestId('section-chip')).toHaveText('Section Z = 12.5 mm')
+  await expect.poll(() => sectionPlane(page)).toMatchObject({ offsetMm: 12.5 })
+
+  await page.getByTestId('section-flip').click()
+  await expect.poll(() => sectionPlane(page)).toMatchObject({ flipped: true })
+
+  await page.getByTestId('section-axis-x').click()
+  await expect(page.getByTestId('section-chip')).toHaveText('Section X = 0 mm')
+  await expect.poll(() => sectionPlane(page)).toMatchObject({ axis: 'x', offsetMm: 0 })
+
+  // Off removes the cut and the panel.
+  await page.getByTestId('section-off').click()
+  await expect(page.getByTestId('section-panel')).toHaveCount(0)
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+  expect(await sectionPlane(page)).toBeNull()
+
+  // Esc does the same from the keyboard, and Shift+S turns it back on.
+  await page.keyboard.press('Shift+S')
+  await expect(page.getByTestId('section-panel')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('section-panel')).toHaveCount(0)
+  expect(await sectionPlane(page)).toBeNull()
+})
+
+test('Only selected cuts the selected body and leaves the board whole; nothing selected says so', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+  await seedBoardAndCase(page)
+  await page.getByTestId('section-toggle').click()
+  await page.getByTestId('section-selected-only').check()
+  await expect(page.getByTestId('section-chip')).toHaveText('Section: nothing selected')
+
+  await withStores(page, ({ selection }) => selection.select('case'))
+  await expect(page.getByTestId('section-chip')).toHaveText('Section Z = 18 mm')
+  await expect.poll(() => sectionPlane(page)).toMatchObject({ scope: 'selected' })
+  await page.getByTestId('section-selected-only').uncheck()
+  await expect.poll(() => sectionPlane(page)).toMatchObject({ scope: 'all' })
+})
+
+test('dragging the handle moves the plane and the offset field follows, by touch pointers alone', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+  await seedBoardAndCase(page)
+  await snapViaGizmo(page, 'front')
+  await settleCamera(page)
+  await page.getByTestId('section-toggle').click()
+  const handle = page.getByTestId('section-handle')
+  await expect(handle).toBeVisible()
+  const before = Number(await page.getByTestId('section-plane').getAttribute('data-section-mm'))
+
+  // A finger: pointer events with pointerType touch, never the mouse or the keyboard.
+  const moved = await handle.evaluate((el) => {
+    const box = el.getBoundingClientRect()
+    const x = box.x + box.width / 2
+    const y = box.y + box.height / 2
+    const fire = (type, dy) =>
+      el.dispatchEvent(
+        new PointerEvent(type, { pointerId: 7, pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true, clientX: x, clientY: y + dy }),
+      )
+    fire('pointerdown', 0)
+    for (let step = 1; step <= 6; step += 1) fire('pointermove', -step * 4)
+    fire('pointerup', -24)
+    return true
+  })
+  expect(moved).toBe(true)
+  // Front view, Z is up the screen: dragging up raises the plane.
+  await expect
+    .poll(async () => Number(await page.getByTestId('section-plane').getAttribute('data-section-mm')))
+    .toBeGreaterThan(before + 1)
+  const after = Number(await page.getByTestId('section-plane').getAttribute('data-section-mm'))
+  const typed = Number(await page.getByTestId('section-offset-mm').inputValue())
+  expect(typed).toBeCloseTo(after, 1)
+})
+
+test('opening the Split sheet turns Section off and says so', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+  await seedBoardAndCase(page)
+  await page.getByTestId('section-toggle').click()
+  await expect(page.getByTestId('section-panel')).toBeVisible()
+  await withStores(page, async ({ selection }) => {
+    selection.select('case')
+    const split = await window.__e2eImport('/src/stores/splitSheet.js')
+    await split.useSplitSheetStore().open()
+  })
+  await expect(page.getByTestId('section-panel')).toHaveCount(0)
+  await expect(page.getByTestId('section-chip')).toHaveText('Section off while Split is open')
+  await expect(page.getByTestId('section-toggle')).toBeDisabled()
+})

@@ -26,4 +26,15 @@ test.describe('docs media: checking fit', () => {
     expect(drawn[0]).toMatchObject({ transparent: true })
     await shot(page, 'checking-fit-see-through.png')
   })
+
+  test('checking-fit-section still', async ({ page }) => {
+    await openApp(page)
+    await loadScene(page, 'pi-5-case.ndjson', 2)
+    await page.getByTestId('section-toggle').click()
+    await expect(page.getByTestId('section-panel')).toBeVisible()
+    await page.getByTestId('section-offset-mm').fill('10')
+    await page.getByTestId('section-offset-mm').press('Enter')
+    await expect(page.getByTestId('section-chip')).toHaveText('Section Z = 10 mm')
+    await shot(page, 'checking-fit-section.png')
+  })
 })
