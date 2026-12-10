@@ -1,0 +1,47 @@
+{
+  "manifest_version": "0.3",
+  "name": "warpcad",
+  "display_name": "WarpCad",
+  "version": "1.0.0",
+  "description": "Let Claude read and edit the project open in the WarpCad Mac app.",
+  "long_description": "Connects Claude Desktop to the WarpCad Mac app's live MCP endpoint on this computer. Open WarpCad, choose Assistant → Live MCP access and turn it on, then ask Claude to build or change the open project. Nothing leaves your computer: the extension only talks to WarpCad on 127.0.0.1.",
+  "author": { "name": "WarpCad", "url": "https://warpcad.com" },
+  "homepage": "https://warpcad.com",
+  "documentation": "https://app.warpcad.com/help/",
+  "support": "https://github.com/WarpCad/warpcad/issues",
+  "repository": { "type": "git", "url": "https://github.com/WarpCad/warpcad.git" },
+  "license": "AGPL-3.0-or-later",
+  "keywords": ["cad", "3d-printing", "parametric"],
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/server/index.js"],
+      "env": {
+        "WARPCAD_MCP_ENDPOINT": "${user_config.endpoint}",
+        "WARPCAD_MCP_TOKEN": "${user_config.token}"
+      }
+    }
+  },
+  "tools_generated": true,
+  "compatibility": {
+    "platforms": ["darwin", "win32"],
+    "runtimes": { "node": ">=18.0.0" }
+  },
+  "user_config": {
+    "endpoint": {
+      "type": "string",
+      "title": "WarpCad address (optional)",
+      "description": "Leave empty to find the WarpCad app on this computer automatically. Set it only to reach WarpCad on another device, for example http://192.168.1.20:5184/mcp.",
+      "required": false
+    },
+    "token": {
+      "type": "string",
+      "title": "Access token (optional)",
+      "description": "Needed only with a WarpCad address on another device. Copy it from Assistant → Live MCP access in WarpCad.",
+      "sensitive": true,
+      "required": false
+    }
+  }
+}

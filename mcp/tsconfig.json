@@ -12,5 +12,5 @@
     "skipLibCheck": true,
     "resolveJsonModule": true
   },
-  "include": ["*.js", "../src/shims.d.ts"]
+  "include": ["*.js", "desktop-extension/server/*.js","../src/shims.d.ts"]
 }

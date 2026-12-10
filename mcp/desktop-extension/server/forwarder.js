@@ -1,0 +1,259 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+/**
+ * The stdio → HTTP forwarder inside the WarpCad Claude Desktop extension (`.mcpb`).
+ *
+ * Claude Desktop starts MCP servers as child processes and talks to them in newline-delimited
+ * JSON-RPC over stdin/stdout. The WarpCad Mac app serves MCP over HTTP on loopback
+ * (`http://127.0.0.1:5184/mcp`, `docs/mcp.md` "From the iOS app"). This module is the translation,
+ * with no dependencies, so it runs on the Node that ships inside Claude Desktop — the user needs
+ * no npm and no Node of their own.
+ *
+ * Kept free of `process` and stdio so a unit test can drive it with a fake `fetch`;
+ * `index.js` wires it to stdin and stdout.
+ *
+ * ## What it does
+ *
+ * - **Finds the app.** The app serves on 5184 or the next free port, so the forwarder tries
+ *   5184…5199 and keeps the first that answers `initialize` as a WarpCad server. An explicit
+ *   `endpoint` (the extension's optional setting) skips the search.
+ * - **Carries the session.** The `mcp-session-id` the app returns is sent on every later call.
+ *   When the app restarts and forgets it (HTTP 404), the forwarder initialises again and retries
+ *   once, so the user need not restart Claude Desktop.
+ * - **Reads both reply shapes.** The app answers a POST as JSON or as a short event stream; both
+ *   come out as one JSON-RPC message per line.
+ * - **Says what is wrong in plain words** when WarpCad is not open or access is off, as a
+ *   JSON-RPC error the model can relay.
+ *
+ * @module mcp/desktop-extension/server/forwarder
+ */
+
+/** First port the Mac app tries (`docs/mcp.md`). */
+export const FIRST_PORT = 5184
+/** How many ports from {@link FIRST_PORT} the app may have moved up. */
+export const PORT_SPAN = 16
+
+/** JSON-RPC error code for "the app is not reachable" (server-defined range). */
+export const NOT_REACHABLE = -32001
+
+const NOT_OPEN_MESSAGE =
+  'WarpCad is not reachable. Open the WarpCad app on this Mac, then turn on Assistant → Live MCP access, and try again.'
+
+/**
+ * @typedef {object} JsonRpcMessage
+ * @property {string} [jsonrpc]
+ * @property {string|number|null} [id]
+ * @property {string} [method]
+ * @property {unknown} [params]
+ * @property {any} [result]
+ * @property {{ code: number, message: string }} [error]
+ */
+
+/**
+ * Read the JSON-RPC messages out of an HTTP reply body, JSON or event stream.
+ *
+ * @param {string} contentType The reply's `content-type` header.
+ * @param {string} body The reply body.
+ * @returns {JsonRpcMessage[]} The messages, in order; an empty array for an empty body.
+ */
+export function parseReply(contentType, body) {
+  if (!body.trim()) return []
+  if (contentType.includes('text/event-stream')) {
+    /** @type {JsonRpcMessage[]} */
+    const messages = []
+    for (const event of body.split(/\r?\n\r?\n/)) {
+      const data = event
+        .split(/\r?\n/)
+        .filter((line) => line.startsWith('data:'))
+        .map((line) => line.slice(5).replace(/^ /, ''))
+        .join('\n')
+      if (!data.trim()) continue
+      try {
+        messages.push(JSON.parse(data))
+      } catch {
+        // A partial or non-JSON event carries no message; skip it.
+      }
+    }
+    return messages
+  }
+  const parsed = JSON.parse(body)
+  return Array.isArray(parsed) ? parsed : [parsed]
+}
+
+/**
+ * Treat an unset setting as absent. Claude Desktop passes an unfilled optional setting through as
+ * an empty string, or leaves the `${user_config.…}` placeholder as it was.
+ *
+ * @param {string|undefined} value
+ * @returns {string|undefined} The trimmed value, or undefined when it is empty or a placeholder.
+ */
+export function settingOrUndefined(value) {
+  const trimmed = (value ?? '').trim()
+  if (!trimmed || trimmed.startsWith('${')) return undefined
+  return trimmed
+}
+
+/**
+ * Build a forwarder.
+ *
+ * @param {object} [options]
+ * @param {string} [options.endpoint] A full MCP URL; skips the port search.
+ * @param {string} [options.token] A bearer token, for an endpoint that needs one (a phone, or the
+ *   Wi-Fi address).
+ * @param {typeof fetch} [options.fetch] The HTTP client; a test passes a fake.
+ * @param {(line: string) => void} [options.log] Diagnostics; Claude Desktop writes stderr to its log.
+ * @returns {{ forward: (message: JsonRpcMessage) => Promise<JsonRpcMessage[]> }}
+ *   `forward` sends one client message to the app and returns the replies to write back
+ *   (none for a notification).
+ */
+export function createForwarder(options = {}) {
+  const doFetch = options.fetch ?? fetch
+  const log = options.log ?? (() => {})
+  const fixedEndpoint = settingOrUndefined(options.endpoint)
+  const token = settingOrUndefined(options.token)
+
+  /** @type {string|undefined} */
+  let endpoint = fixedEndpoint
+  /** @type {string|undefined} */
+  let sessionId
+  /** @type {JsonRpcMessage|undefined} */
+  let initializeMessage
+  /** @type {Promise<void>} Serialises initialize so concurrent calls wait for the session. */
+  let sessionReady = Promise.resolve()
+
+  /**
+   * POST one message to one URL.
+   *
+   * @param {string} url
+   * @param {JsonRpcMessage} message
+   * @returns {Promise<{ status: number, headers: Headers, messages: JsonRpcMessage[] }>}
+   */
+  async function post(url, message) {
+    /** @type {Record<string, string>} */
+    const headers = {
+      'content-type': 'application/json',
+      accept: 'application/json, text/event-stream',
+    }
+    if (sessionId) headers['mcp-session-id'] = sessionId
+    if (token) headers.authorization = `Bearer ${token}`
+    const response = await doFetch(url, { method: 'POST', headers, body: JSON.stringify(message) })
+    const body = await response.text()
+    /** @type {JsonRpcMessage[]} */
+    let messages = []
+    if (response.ok) {
+      try {
+        messages = parseReply(response.headers.get('content-type') ?? '', body)
+      } catch {
+        messages = []
+      }
+    }
+    return { status: response.status, headers: response.headers, messages }
+  }
+
+  /**
+   * @param {JsonRpcMessage} message The request being answered.
+   * @param {string} text
+   * @returns {JsonRpcMessage[]} One error reply, or none for a notification.
+   */
+  function errorReply(message, text) {
+    if (message.id === undefined || message.id === null) return []
+    return [{ jsonrpc: '2.0', id: message.id, error: { code: NOT_REACHABLE, message: text } }]
+  }
+
+  /**
+   * Find the WarpCad endpoint by sending `initialize` to each candidate port.
+   *
+   * @param {JsonRpcMessage} message The client's `initialize`.
+   * @returns {Promise<JsonRpcMessage[]|undefined>} The reply, or undefined when nothing answered.
+   */
+  async function discover(message) {
+    for (let port = FIRST_PORT; port < FIRST_PORT + PORT_SPAN; port += 1) {
+      const url = `http://127.0.0.1:${port}/mcp`
+      try {
+        const reply = await post(url, message)
+        const name = reply.messages[0]?.result?.serverInfo?.name
+        if (reply.status === 200 && typeof name === 'string' && name.startsWith('warpcad')) {
+          endpoint = url
+          sessionId = reply.headers.get('mcp-session-id') ?? undefined
+          log(`found WarpCad at ${url}`)
+          return reply.messages
+        }
+      } catch {
+        // Nothing listening on this port; try the next.
+      }
+    }
+    return undefined
+  }
+
+  /**
+   * Initialise (or re-initialise) the session, then send `notifications/initialized`.
+   *
+   * @param {JsonRpcMessage} message The client's `initialize`.
+   * @returns {Promise<JsonRpcMessage[]>}
+   */
+  async function initialize(message) {
+    initializeMessage = message
+    sessionId = undefined
+    /** @type {JsonRpcMessage[]|undefined} */
+    let messages
+    if (endpoint) {
+      try {
+        const reply = await post(endpoint, message)
+        if (reply.status === 200) {
+          sessionId = reply.headers.get('mcp-session-id') ?? undefined
+          messages = reply.messages
+        }
+      } catch {
+        messages = undefined
+      }
+      // A fixed endpoint is never re-searched; a found one may have moved to another port.
+      if (!messages && !fixedEndpoint) endpoint = undefined
+    }
+    if (!messages && !endpoint && !fixedEndpoint) messages = await discover(message)
+    return messages ?? errorReply(message, NOT_OPEN_MESSAGE)
+  }
+
+  /**
+   * @param {JsonRpcMessage} message
+   * @returns {Promise<JsonRpcMessage[]>}
+   */
+  async function send(message) {
+    if (!endpoint) return errorReply(message, NOT_OPEN_MESSAGE)
+    let reply
+    try {
+      reply = await post(endpoint, message)
+    } catch {
+      if (!fixedEndpoint) endpoint = undefined
+      return errorReply(message, NOT_OPEN_MESSAGE)
+    }
+    if (reply.status === 404 && initializeMessage && message.method !== 'initialize') {
+      // The app restarted and forgot the session: start another and retry once.
+      const again = await initialize(initializeMessage)
+      if (again[0]?.error || !endpoint) return errorReply(message, NOT_OPEN_MESSAGE)
+      await post(endpoint, { jsonrpc: '2.0', method: 'notifications/initialized' }).catch(() => {})
+      reply = await post(endpoint, message).catch(() => undefined)
+      if (!reply) return errorReply(message, NOT_OPEN_MESSAGE)
+    }
+    if (reply.status === 401 || reply.status === 403) {
+      return errorReply(
+        message,
+        'WarpCad refused the request: it needs its access token. Copy it from Assistant → Live MCP access and set it in the extension settings.',
+      )
+    }
+    if (reply.status >= 400 && reply.messages.length === 0) {
+      return errorReply(message, `WarpCad answered HTTP ${reply.status}. Check Assistant → Live MCP access is on.`)
+    }
+    return reply.messages
+  }
+
+  return {
+    async forward(message) {
+      if (message.method === 'initialize') {
+        const run = initialize(message)
+        sessionReady = run.then(() => undefined, () => undefined)
+        return run
+      }
+      await sessionReady
+      return send(message)
+    },
+  }
+}

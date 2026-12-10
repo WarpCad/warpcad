@@ -712,6 +712,32 @@ that is a case this page does not know about yet.
 - **No discovery.** The app doesn't advertise itself on the network; you copy the address from the
   sheet.
 
+## From the Claude desktop app
+
+The Claude desktop app (`Claude.app`) can't use the Mac app's address directly: it starts
+extensions as programs on your Mac, and its connectors are called from Anthropic's servers, which
+can't reach `127.0.0.1`. The WarpCad extension (`warpcad.mcpb`) is the bridge. It runs on the Node
+that ships inside Claude, so you need no Node and no npm, and it talks only to WarpCad on this
+Mac.
+
+### Try it: add a cube from the Claude desktop app
+
+1. Build the extension once, from your WarpCad folder: `npm run mcpb:build`. It writes
+   `dist/warpcad.mcpb`.
+2. Double-click `dist/warpcad.mcpb`. Claude opens an install sheet for **WarpCad**; choose
+   **Install**. Leave both settings empty.
+3. Open the WarpCad Mac app, choose **Assistant → Live MCP access…**, and turn access on.
+4. In Claude, start a new chat and ask *add a 40 mm cube*. The cube appears in WarpCad, and
+   **History** marks the row **via mcp**.
+
+If WarpCad is closed or access is off, Claude gets *WarpCad is not reachable. Open the WarpCad app
+on this Mac, then turn on Assistant → Live MCP access, and try again.* Open the app and ask again;
+nothing needs restarting. The extension finds the app by itself even when it moved off port 5184.
+
+To reach WarpCad on another device (an iPad with **Allow devices on this Wi-Fi** on), open the
+extension's settings in Claude and fill in **WarpCad address** and **Access token** from the
+**Live MCP access** sheet.
+
 ## Safety
 
 - **Only one file.** The server reads and writes the file it was started with and nothing else.
