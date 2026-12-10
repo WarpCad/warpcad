@@ -59,6 +59,15 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ai-065 — An agent-made project records its request and says when the reply is missing (2026-12-10 20:50)
+
+Scenarios 23, 25, 29 and 30 were driven (a real `claude -p` on the file path; the SDK client on the live bridge). Not driven: whether the Claude desktop app, which may not show server instructions to the model, acts on `replyOwed`.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | The Claude desktop app builds a part, the Share sheet notes no reply or none, and Claude records its reply when told | Owner | → `TODO/OWNER.md` M35. |
+| 2 | `e2e/prompt-record.e2e.js` live-bridge case (port 5188, chromium-laptop) did not run in the verification pair, because the pair held no chromium-laptop | OK | The implementing agent ran it green earlier; the scenario 25 drive covered the same path on a `VITE_LIVE_BRIDGE=1` build. |
+
 ### ui-175 — Section control in the viewport chrome (2026-12-10 18:55)
 
 The control, panel, plane handle and chip are covered by `e2e/section-view.e2e.js` on nine projects. What it does not cover is feel.

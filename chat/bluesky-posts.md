@@ -4607,3 +4607,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** token split → TODO/done/ui-112 (shipped 2026-11-13); stale text → git blame of the greenfield block, 2026-09-05 kickoff
 **To Add:** none
+
+## 2026-12-10T21:09:07Z — Agent requests recorded, and a warning before an agent-made project publishes (ai-065)
+
+**Post:** WarpCad's MCP writes now record the request as the prompt when none was saved, and results remind the agent a reply is owed. The Share sheet warns about a missing prompt but still publishes. #CAD #OpenSource Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** project published with no prompt section, request on two writes, no record_prompt -> TODO/done/ai-065 Problem, read 2026-12-10; write request records the prompt when none is bound -> TODO/done/ai-065 Proposed fix 1 (shipped per session record); replyOwed once per prompt -> staged diff (20 added lines mention replyOwed), driven run where only the first write carried it; Share note blocks nothing -> ACCEPTANCE.md Last run note, staged (chromium laptop, webkit phone); changed-scope 43 passed; pair run 30 failed, 28 identical at HEAD b592111b
+**To Add:** screenshot docs/screenshots/share-gist-prompts-missing.png (in the diff)

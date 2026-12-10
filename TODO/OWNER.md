@@ -16,7 +16,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
 | [2](#2-questions--answer-from-anywhere) | Questions | 162 (numbers between Q16 and Q195, with gaps; 92 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
-| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 27 | 88 min total | closes rows |
+| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 28 | 92 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 9 | 65 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 13 + 8 | ~53 + 28 + 18 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 7 | a few minutes, days apart | closes rows |
@@ -2890,6 +2890,16 @@ Since `core-100` (2026-12-03) the app’s export of this cut logs nothing in Cur
 **Steps:** 1. In Terminal: `cd ~/src/@WarpCad/warpcad-native && npm run mac:build` (builds the app with `warpcad.mcpb` inside), then `open src-tauri/target/release/bundle/macos/WarpCad.app`. 2. In WarpCad choose **Assistant → Live MCP access…**, then **Enable access**. 3. Click **Install for Claude desktop**. Claude should show its install sheet for **WarpCad**; choose **Install** and leave both settings empty. 4. In a new Claude chat ask *add a 40 mm cube*.
 
 **Pass if:** Claude's install sheet opens after step 3, and the cube appears in WarpCad with the History row marked "via mcp". In Other, say where it stopped (no sheet, Claude opened but would not install, WarpCad said it could not open the extension, no cube).
+
+**Answer:** validation
+
+#### M35 · Claude desktop records the request and the reply (ai-065)
+
+`ai-065` · Mac · 4 min · filed 2026-12-10
+
+**Steps:** 1. With Claude desktop connected to the open WarpCad project (see M34), start a new chat and ask *build a toy tugboat, 6 inches long*. 2. When Claude finishes, in WarpCad open **Share**. 3. Read the note above **Publish to a gist**. 4. If it says the reply isn't recorded, tell Claude *record your final message in WarpCad*, then reopen **Share**.
+
+**Pass if:** After step 1 the Share sheet has no "request isn't recorded" note, because the request was saved from the build calls. Either there is no note at all (Claude called `record_response` itself), or the note says the latest request has no reply, and step 4 clears it. In Other, say which, and whether Claude mentioned `record_response` unprompted.
 
 **Answer:** validation
 

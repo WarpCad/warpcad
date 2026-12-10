@@ -6740,3 +6740,16 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** token split → TODO/done/ui-112 (shipped 2026-11-13); greenfield text → git blame, kickoff 2026-09-05; align finding → TODO/FIND-core-117 text
 **To Add:** none
+
+## 2026-12-10T21:09:07Z — Agent requests recorded, and a warning before an agent-made project publishes (ai-065)
+
+**Post:** A project built by an AI agent over MCP published to a GitHub gist with no "How this was made" section. The agent had passed the request on its write calls but never recorded it as a prompt, and nothing warned anyone that the reply was missing.
+
+The fix makes a write's request bind the prompt when none is bound, puts a fixed reminder in the tool result once per prompt, and has readiness report agent-made history with no prompt. The Share sheet now shows a note in that case. It blocks nothing, so publishing still works.
+
+The change also brings the server's native instruction text under the 2,048-character cap, so the trust-model line is no longer cut off. Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** project published with no prompt section, request on two writes, no record_prompt -> TODO/done/ai-065 Problem, read 2026-12-10; write request records the prompt when none is bound -> TODO/done/ai-065 Proposed fix 1 (shipped per session record); replyOwed once per prompt -> staged diff (20 added lines mention replyOwed); Share note blocks nothing -> ACCEPTANCE.md Last run note, staged; native text under the cap -> NATIVE_SERVER_INSTRUCTIONS length 2048 printed this session against a 2,048 cap; changed-scope 43 passed; pair run 30 failed, 28 identical at HEAD b592111b
+**To Add:** screenshot docs/screenshots/share-gist-prompts-missing.png (in the diff)

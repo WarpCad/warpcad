@@ -258,3 +258,143 @@ describe('record_response', () => {
     expect(description).toMatch(/Problems met/)
   })
 })
+
+/**
+ * `TODO/FIND-ai-065`: a write's `request` records the prompt when none is bound, so an agent that
+ * never called `record_prompt` still leaves its request in the project; and the result of the
+ * first write says a reply is owed.
+ */
+describe('a write’s request records the prompt (ai-065)', () => {
+  const REPLY_OWED = 'replyOwed'
+
+  /** One transport context carried across calls, the way the tab endpoint does, with `request` set per call. */
+  function sequence() {
+    const ctx = mcpContext()
+    /** @param {string} name @param {any} input @param {string | undefined} [request] */
+    const call = (name, input, request) => {
+      if (request === undefined) delete ctx.request
+      else ctx.request = request
+      return /** @type {any} */ (tools.run(ctx, name, input))
+    }
+    return { ctx, call }
+  }
+
+  it('a write with request and no binding stores one prompt, linked to what the write produced', () => {
+    const { ctx, call } = sequence()
+    const made = call('create', { ...CUBE, rationale: 'the shell' }, DUCT)
+    expect(made.error).toBeUndefined()
+    expect(ctx.document.prompts()).toEqual([{ id: expect.stringMatching(/^prompt-/), text: DUCT, produced: made.applied[0].recordIds }])
+    expect(ctx.prompt).toEqual({ id: ctx.document.prompts()[0].id, text: DUCT })
+    expect(promptsForBody(ctx.document, made.applied[0].bodyId).map((p) => p.text)).toEqual([DUCT])
+  })
+
+  it('apply_records with request and no prompt property records it too', () => {
+    const { ctx, call } = sequence()
+    const made = call('apply_records', { steps: [{ create: CUBE }, { create: SPHERE }] }, DUCT)
+    expect(made.error).toBeUndefined()
+    expect(ctx.document.prompts()).toHaveLength(1)
+    expect(ctx.document.prompts()[0].produced).toEqual(ctx.document.entries.map((entry) => entry.record.id).sort())
+  })
+
+  it('a second write with the same request, differing only in whitespace, links to that prompt and adds none', () => {
+    const { ctx, call } = sequence()
+    call('create', CUBE, DUCT)
+    const second = call('create', SPHERE, `\n  ${DUCT}  \n`)
+    expect(second.error).toBeUndefined()
+    expect(ctx.document.prompts()).toHaveLength(1)
+    expect(ctx.document.prompts()[0].produced).toHaveLength(2)
+  })
+
+  it('a different request starts a second prompt', () => {
+    const { ctx, call } = sequence()
+    call('create', CUBE, DUCT)
+    const sphere = call('create', SPHERE, 'now add a ball')
+    expect(ctx.document.prompts().map((p) => p.text)).toEqual([DUCT, 'now add a ball'])
+    expect(ctx.document.prompts()[1].produced).toEqual(sphere.applied[0].recordIds)
+    expect(ctx.document.prompts()[0].produced).toHaveLength(1)
+  })
+
+  it('a write with request that adds nothing stores none: a refused one, a read, a blank request', () => {
+    const { ctx, call } = sequence()
+    expect(call('create', { op: 'no.such.op', positionMm: [0, 0, 0] }, DUCT).error).toBeDefined()
+    call('describe_scene', {}, DUCT)
+    call('create', CUBE, '   ')
+    call('delete_bodies', { ids: ['nope'] }, DUCT)
+    expect(ctx.document.entries.filter((entry) => entry.record.op !== undefined && entry.origin === 'mcp')).toHaveLength(1)
+    expect(ctx.document.prompts()).toEqual([])
+  })
+
+  it('record_prompt followed by writes with the same request stays one prompt', () => {
+    const { ctx, call } = sequence()
+    const recorded = call('record_prompt', { prompt: DUCT })
+    call('create', CUBE, DUCT)
+    call('create', SPHERE, DUCT)
+    expect(ctx.document.prompts()).toHaveLength(1)
+    expect(ctx.document.prompts()[0].id).toBe(recorded.prompt.id)
+    expect(ctx.document.prompts()[0].produced).toHaveLength(2)
+  })
+
+  it('the in-app chat and WebMCP are unchanged', () => {
+    // ai: the chat binds the user's message itself; request equal to it records nothing twice.
+    const document = createDocument()
+    const chat = { ...makeContext({ document, request: DUCT }), prompt: { id: null, text: DUCT } }
+    tools.run(chat, 'create', CUBE)
+    tools.run(chat, 'create', SPHERE)
+    expect(document.prompts()).toHaveLength(1)
+    // webmcp: `request` is a summary of the call's own arguments, never the user's words.
+    const web = { ...makeContext({ document: createDocument(), origin: 'webmcp' }), request: 'create {"op":"primitive.cuboid"}' }
+    tools.run(web, 'create', CUBE)
+    expect(web.document.prompts()).toEqual([])
+  })
+
+  describe('replyOwed', () => {
+    it('is on the first landed write only', () => {
+      const { call } = sequence()
+      const first = call('create', CUBE, DUCT)
+      expect(first[REPLY_OWED]).toMatch(/record_response/)
+      expect(first[REPLY_OWED]).not.toContain(DUCT)
+      expect(call('create', SPHERE, DUCT)[REPLY_OWED]).toBeUndefined()
+    })
+
+    it('after record_prompt it is still on the first landed write, and not on the next', () => {
+      const { call } = sequence()
+      expect(call('record_prompt', { prompt: DUCT })[REPLY_OWED]).toBeUndefined()
+      expect(call('create', CUBE, DUCT)[REPLY_OWED]).toMatch(/record_response/)
+      expect(call('create', SPHERE, DUCT)[REPLY_OWED]).toBeUndefined()
+    })
+
+    it('a new prompt owes its own reply on its first write', () => {
+      const { call } = sequence()
+      call('create', CUBE, DUCT)
+      expect(call('create', SPHERE, 'a ball')[REPLY_OWED]).toMatch(/record_response/)
+    })
+
+    it('not after record_response, and not for a write that landed nothing or a read', () => {
+      const { call } = sequence()
+      call('record_prompt', { prompt: DUCT })
+      expect(call('record_response', { response: 'Done.' })[REPLY_OWED]).toBeUndefined()
+      expect(call('create', CUBE, DUCT)[REPLY_OWED]).toBeUndefined()
+      const other = sequence()
+      expect(other.call('create', { op: 'no.such.op', positionMm: [0, 0, 0] }, DUCT)[REPLY_OWED]).toBeUndefined()
+      expect(other.call('describe_body', { id: 'nope' }, DUCT)[REPLY_OWED]).toBeUndefined()
+    })
+
+    it('describe_scene and get_publish_readiness carry it while the latest prompt has no reply', () => {
+      const { call } = sequence()
+      expect(call('describe_scene', {})[REPLY_OWED]).toBeUndefined()
+      call('create', CUBE, DUCT)
+      expect(call('describe_scene', {})[REPLY_OWED]).toMatch(/record_response/)
+      expect(call('get_publish_readiness', {})[REPLY_OWED]).toMatch(/record_response/)
+      call('record_response', { response: 'Built it.' })
+      expect(call('describe_scene', {})[REPLY_OWED]).toBeUndefined()
+      expect(call('get_publish_readiness', {})[REPLY_OWED]).toBeUndefined()
+    })
+
+    it('the in-app chat never gets it: it saves its own reply', () => {
+      const document = createDocument()
+      const chat = { ...makeContext({ document, request: DUCT }), prompt: { id: null, text: DUCT } }
+      expect(/** @type {any} */ (tools.run(chat, 'create', CUBE))[REPLY_OWED]).toBeUndefined()
+      expect(/** @type {any} */ (tools.run(chat, 'describe_scene', {}))[REPLY_OWED]).toBeUndefined()
+    })
+  })
+})

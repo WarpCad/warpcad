@@ -280,6 +280,39 @@ describe('ShareGistGroup', () => {
     expect(q('share-gist-prompts-note').textContent).toBe('1 prompt — the request and the reply — will be in the README. The project file has them either way.')
   })
 
+  it('names a missing request or reply beside where Include prompts would sit, and blocks nothing (ai-065)', async () => {
+    await useGistStore().connect(TOKEN)
+    const documentStore = useDocumentStore()
+    const document = toRaw(documentStore.raw)
+    render()
+    await flush()
+    // Local history, no prompt: nothing to say.
+    expect(document.entries.every((entry) => entry.origin === 'local')).toBe(true)
+    expect(q('share-gist-prompts-missing')).toBeNull()
+
+    // Agent-made history and no recorded request.
+    document.append({ id: 'ball', op: 'primitive.sphere', name: 'Ball', params: { diameter: 10 } }, { origin: 'mcp' })
+    documentStore.refresh()
+    await flush()
+    expect(q('share-gist-prompts-missing').textContent).toContain("An agent made this project but its request isn't recorded, so the README won't say how it was made.")
+    expect(q('share-gist-prompts')).toBeNull()
+    expect(q('share-gist-publish').disabled).toBe(false)
+
+    // A request with no reply.
+    const prompt = document.recordPrompt({ text: 'a ball', produced: ['ball'] }, { origin: 'mcp' })
+    documentStore.refresh()
+    await flush()
+    expect(q('share-gist-prompts-missing').textContent).toContain('The latest request has no reply recorded.')
+    expect(q('share-gist-prompts-missing').textContent).toContain('Add reply…')
+    expect(q('share-gist-prompts')).not.toBeNull()
+
+    // Once the reply exists, the note goes away.
+    document.addPromptResponse(prompt.id, 'Made a ball.', { origin: 'mcp' })
+    documentStore.refresh()
+    await flush()
+    expect(q('share-gist-prompts-missing')).toBeNull()
+  })
+
   it('unticking it publishes without the prompts in the README, and the project file keeps them', async () => {
     await useGistStore().connect(TOKEN)
     const documentStore = useDocumentStore()

@@ -11,6 +11,9 @@ import { loadScene, openApp, shot } from './support.js'
  * Chromium only. GitHub is the e2e fake (`e2e/support/fakeGistApi.js`): no real network and no
  * real token. The clock in the status pill is pinned to the docs' 14:05 (UTC, the context's zone).
  *
+ * `share-gist-prompts-missing.png` (`TODO/FIND-ai-065`) is the note for an agent-made project whose request
+ * was never recorded.
+ *
  * Not an acceptance check: scenario 30 is driven by hand.
  */
 const TOKEN = 'github_pat_DOCS_SENTINEL_not_a_real_token'
@@ -98,6 +101,43 @@ test.describe('docs media: the Share sheet gist group', () => {
     await expect(page.getByTestId('share-gist-prompts')).toBeChecked()
     await expect(page.getByTestId('share-gist-prompts-note')).toHaveText('1 prompt — the request and the reply — will be in the README. The project file has them either way.')
     await shot(page, 'gist-prompts.png')
+  })
+
+  /**
+   * `TODO/FIND-ai-065`: the note in the gist group when an agent made the project and its request
+   * was never recorded. The agent's body is added through the document's own setter with origin
+   * `mcp`, as an agent's write lands; no prompt exists, so Include prompts in the README is absent.
+   */
+  test('share-gist-prompts-missing.png: the note for an agent-made project with no recorded request', async ({ page }) => {
+    await routeFakeGitHub(page, fakeGitHub({ tokens: { [TOKEN]: { login: 'janecoder', kind: 'fine-grained', expiry: '2026-11-27 14:05:00 UTC' } } }))
+    await openApp(page)
+    await loadScene(page, 'cube-and-sphere.ndjson', 2)
+    await page.evaluate(async () => {
+      const { useDocumentStore } = await window.__e2eImport('/src/stores/document.js')
+      const store = useDocumentStore()
+      store.raw.append({ id: 'agent-ball', op: 'primitive.sphere', name: 'Ball', params: { diameter: 10 } }, { origin: 'mcp' })
+      store.refresh()
+    })
+
+    await page.getByTestId('file-menu-button').click()
+    await page.getByTestId('gist-connect-open').scrollIntoViewIfNeeded()
+    await page.getByTestId('gist-connect-open').click()
+    await page.getByTestId('gist-connect-token').fill(TOKEN)
+    await page.getByTestId('gist-connect-submit').click()
+    await expect(page.getByTestId('gist-connect-status')).toContainText('Connected as janecoder')
+    await page.getByTestId('gist-connect-done').click()
+
+    const button = page.getByTestId('share-open')
+    if (await button.isVisible()) {
+      await button.click()
+    } else {
+      await page.getByTestId('file-menu-button').click()
+      await page.getByTestId('file-share').click()
+    }
+    await expect(page.getByTestId('share-sheet')).toBeVisible()
+    await expect(page.getByTestId('share-gist-prompts-missing')).toContainText("An agent made this project but its request isn't recorded")
+    await page.getByTestId('share-gist-prompts-missing').scrollIntoViewIfNeeded()
+    await shot(page, 'share-gist-prompts-missing.png')
   })
 
   /**

@@ -54,14 +54,16 @@ describe('the MCP session and record_prompt', () => {
     expect(promptsForBody(saved, made.applied[0].bodyId).map((p) => p.text)).toEqual([DUCT])
   })
 
-  it('a client’s own request still wins for intent, and the write is still linked', async () => {
+  it('a client’s own, different request still wins for intent, and (ai-065) is recorded as its own prompt', async () => {
     const file = join(dir, 'duct.ndjson')
     const session = createProjectSession({ path: file, tools: createToolRegistry() })
     await session.call('record_prompt', { prompt: DUCT })
     const made = await session.call('create', CUBE, { request: 'just the base' })
     const saved = loadProjectText(readFileSync(file, 'utf8'), 'duct.ndjson')
     expect(saved.entries[0].intent).toBe('just the base')
-    expect(saved.prompts()[0].produced).toEqual(made.applied[0].recordIds)
+    // Before ai-065 the write linked to the recorded prompt; a different request is now a second prompt.
+    expect(saved.prompts().map((p) => p.text)).toEqual([DUCT, 'just the base'])
+    expect(saved.prompts()[1].produced).toEqual(made.applied[0].recordIds)
   })
 
   it('a refused record_prompt writes nothing', async () => {
@@ -80,6 +82,37 @@ describe('the MCP session and record_prompt', () => {
     const definition = mcpToolDefinitions(tools).find((d) => d.name === 'record_prompt')
     expect(definition).toBeDefined()
     expect(Object.keys(definition?.inputSchema.properties ?? {})).not.toContain('request')
+  })
+})
+
+describe('the MCP session records a write’s request as the prompt (TODO/FIND-ai-065)', () => {
+  it('separate calls, each re-reading the file, end with one prompt in merge.prompts', async () => {
+    const file = join(dir, 'duct.ndjson')
+    const session = createProjectSession({ path: file, tools: createToolRegistry() })
+    const first = await session.call('create', CUBE, { request: DUCT })
+    expect(first.error).toBeUndefined()
+    expect(first.replyOwed).toMatch(/record_response/)
+    // The app (or another client) saves the file between calls: the session re-reads it.
+    const other = createProjectSession({ path: file, tools: createToolRegistry() })
+    await other.call('set_description', { description: 'A duct.' })
+    const second = await session.call('create', { ...CUBE, positionMm: [40, 0, 0] }, { request: `${DUCT}  ` })
+    expect(second.replyOwed).toBeUndefined()
+    const third = await session.call('create', { ...CUBE, positionMm: [80, 0, 0] }, { request: DUCT })
+    expect(third.error).toBeUndefined()
+    const saved = loadProjectText(readFileSync(file, 'utf8'), 'duct.ndjson')
+    expect(saved.prompts()).toHaveLength(1)
+    expect(saved.prompts()[0].text).toBe(DUCT)
+    expect(saved.prompts()[0].produced).toHaveLength(3)
+    expect(readFileSync(file, 'utf8')).toMatch(/"prompts"/)
+  })
+
+  it('a refused write with a request leaves no prompt in the file', async () => {
+    const file = join(dir, 'duct.ndjson')
+    const session = createProjectSession({ path: file, tools: createToolRegistry() })
+    await session.call('create', CUBE)
+    const refused = await session.call('create', { op: 'no.such.op', positionMm: [0, 0, 0] }, { request: DUCT })
+    expect(refused.error).toBeDefined()
+    expect(loadProjectText(readFileSync(file, 'utf8'), 'duct.ndjson').prompts()).toEqual([])
   })
 })
 

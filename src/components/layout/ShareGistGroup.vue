@@ -364,6 +364,22 @@ async function stop() {
       </BaseButton>
     </template>
 
+    <!-- `TODO/FIND-ai-065`: where Include prompts would sit, said while the README cannot tell how the project was made. Blocks nothing. -->
+    <p
+      v-if="gist.connected && publisher.promptsMissing.value !== null"
+      class="share-gist__note share-gist__note--warn"
+      role="note"
+      data-testid="share-gist-prompts-missing"
+    >
+      <template v-if="publisher.promptsMissing.value === 'no-prompt'">
+        An agent made this project but its request isn't recorded, so the README won't say how it was made. Ask the
+        agent to record the request and its reply in WarpCad.
+      </template>
+      <template v-else>
+        The latest request has no reply recorded. Ask the agent to record its final message in WarpCad, or use
+        Add reply… in the Inspector's Prompts view.
+      </template>
+    </p>
     <template v-if="gist.connected && publisher.promptCount.value > 0">
       <label class="share-gist__check">
         <input v-model="includePrompts" type="checkbox" data-testid="share-gist-prompts" :disabled="busy" />

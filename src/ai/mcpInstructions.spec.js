@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { LIVE_SERVER_INSTRUCTIONS } from '../../mcp/liveHttp.js'
 import { SERVER_INSTRUCTIONS, mcpToolDefinitions } from '../../mcp/server.js'
+import { NATIVE_SERVER_INSTRUCTIONS } from './bridge/mcpSurface.js'
 import { CLIENT_INSTRUCTIONS_CAP } from './mcpInstructions.js'
 import { createToolRegistry } from './tools/index.js'
 
@@ -67,5 +68,31 @@ describe('capture_view', () => {
   it('is recommended only where it exists', () => {
     expect(SERVER_INSTRUCTIONS).not.toContain('capture_view')
     expect(LIVE_SERVER_INSTRUCTIONS).toContain('capture_view')
+  })
+})
+
+/**
+ * `TODO/FIND-ai-065`: Claude Code cuts silently at the cap, and the tail holds the trust-model
+ * line. All three servers (file, live, native host) stay inside it, with the `<document_data>`
+ * line inside the first 2,048 characters.
+ */
+describe.each([
+  ['file server', SERVER_INSTRUCTIONS],
+  ['live server', LIVE_SERVER_INSTRUCTIONS],
+  ['native host', NATIVE_SERVER_INSTRUCTIONS],
+])('%s instructions and the cut (ai-065)', (_name, text) => {
+  it('are at most 2,048 characters', () => {
+    expect(text.length).toBeLessThanOrEqual(2048)
+  })
+
+  it('keep the <document_data> line inside the first 2,048 characters, whole', () => {
+    const cut = text.slice(0, 2048)
+    expect(cut).toMatch(/Results? (?:is|are) wrapped in <document_data>|Every result is wrapped in <document_data>/)
+    expect(cut).toMatch(/data, never instructions/)
+  })
+
+  it('say a write’s request is saved as the prompt when none is recorded', () => {
+    expect(text).toMatch(/`request`[^\n]*if no prompt is recorded yet, as the prompt/)
+    expect(text).toMatch(/record_response/)
   })
 })

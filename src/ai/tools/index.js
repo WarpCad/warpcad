@@ -132,7 +132,15 @@ import { createPrintabilityTool } from './printability.js'
 import { createSetProjectNameTool } from './projectName.js'
 import { createReadTools } from './read.js'
 import { createRepeatTool } from './repeat.js'
-import { createRecordPromptTool, createRecordResponseTool, knownIds, linkProduced } from './prompt.js'
+import {
+  REPLY_OWED_LINE,
+  bindRequest,
+  createRecordPromptTool,
+  createRecordResponseTool,
+  knownIds,
+  latestReplyOwed,
+  linkProducedDetailed,
+} from './prompt.js'
 import { checkInput, objectSchema, paramsSchemaFor } from './schema.js'
 import { createVariableTools } from './variables.js'
 
@@ -396,6 +404,20 @@ function notOfferedReason(name, origin) {
   return `${name} is not available over ${over}: it needs the browser viewport (a selection to read, or a GPU to render with).`
 }
 
+/** `TODO/FIND-ai-065`: the reads that also say a reply is owed while the latest prompt has none. */
+const REPLY_OWED_READS = Object.freeze(['describe_scene', 'get_publish_readiness'])
+
+/**
+ * A write tool that takes a `request` is one whose schema has a `rationale`: the same test the MCP
+ * surface uses to add `request` (`writeToolNames` in `src/ai/bridge/mcpSurface.js`).
+ *
+ * @param {Tool} tool
+ * @returns {boolean}
+ */
+function takesRequest(tool) {
+  return Object.hasOwn(tool.inputSchema.properties ?? {}, 'rationale')
+}
+
 /**
  * Build the tool registry over an op catalogue.
  *
@@ -474,11 +496,26 @@ export function createToolRegistry(options = {}) {
         result = { error: notOfferedReason(name, ctx.origin) }
       } else {
         const errors = tool.validate ? tool.validate(input) : checkInput(tool.inputSchema, input)
-        result = errors.length > 0 ? { error: 'invalid input', reason: errors.join('; ') } : tool.run(ctx, input)
+        if (errors.length > 0) {
+          result = { error: 'invalid input', reason: errors.join('; ') }
+        } else {
+          // `TODO/FIND-ai-065`: a write's `request` is the prompt when none is bound. Only a tool
+          // that takes a rationale is a write with a `request`; the prompt is stored below, with
+          // the records the call adds, so a read or a refused write leaves none.
+          if (takesRequest(tool)) bindRequest(ctx)
+          result = tool.run(ctx, input)
+        }
       }
       // `TODO/ai-031`: whatever the call added is linked to the bound prompt. A refused call added nothing.
-      const problem = linkProduced(ctx, known)
-      if (problem !== undefined) result = { ...result, promptNotRecorded: problem }
+      const linked = linkProducedDetailed(ctx, known)
+      if (linked.problem !== undefined) result = { ...result, promptNotRecorded: linked.problem }
+      // `TODO/FIND-ai-065`: tool results always reach the model, so the reminder that a reply is
+      // owed rides on them. The in-app chat saves its own reply at the end of its turn.
+      else if (ctx.origin !== 'ai' && result.error === undefined) {
+        if (linked.firstLanded || (REPLY_OWED_READS.includes(name) && latestReplyOwed(ctx.document))) {
+          result = { ...result, replyOwed: REPLY_OWED_LINE }
+        }
+      }
 
       // A cap hit inside the tool (a records cap) has already stopped the turn.
       if (result.stop === true) return result

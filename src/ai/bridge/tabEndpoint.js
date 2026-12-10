@@ -87,6 +87,7 @@
 
 import { diffStates } from '../../core/merge/merge.js'
 import { applyMergeUndo, mergeSnapshotOf, planMergeUndo } from '../../core/mergeUndo.js'
+import { preparePrompt } from '../../core/prompt.js'
 import { LIMITS, createToolRegistry, createTurn, recordsPerTurnHit } from '../tools/index.js'
 import { EDITING_REFUSAL, GESTURE_WAIT_MS, GROUP_IDLE_MS, STALE_REFUSAL } from './protocol.js'
 
@@ -204,6 +205,21 @@ function inLogOrder(entries, ids) {
 }
 
 /**
+ * `TODO/FIND-ai-065`: two requests are the same one when they prepare to the same prompt text, so
+ * whitespace never splits an Undo AI turn the way it never splits a prompt.
+ *
+ * @param {string} a
+ * @param {string} b
+ * @returns {boolean}
+ */
+function sameRequest(a, b) {
+  if (a === b) return true
+  const left = preparePrompt(a)
+  const right = preparePrompt(b)
+  return left.ok && right.ok && left.text === right.text
+}
+
+/**
  * Build the tab's endpoint over the live document.
  *
  * @param {TabEndpointOptions} options
@@ -241,7 +257,7 @@ export function createTabEndpoint(options) {
   function openGroupFor(request, via, promptId) {
     const last = groups.at(-1)
     if (last === undefined || last.origin !== via.origin || now() - last.lastAt > GROUP_IDLE_MS) return null
-    if (via.groupBy === 'request' && last.request !== request) return null
+    if (via.groupBy === 'request' && sameRequest(last.request, request) === false) return null
     // A new prompt is a new request, whatever the transport groups by.
     if (last.promptId !== promptId) return null
     return last

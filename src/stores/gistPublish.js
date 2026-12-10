@@ -72,7 +72,7 @@ import { computed, toRaw } from 'vue'
 
 import { gistFileName, gistLink, gistPageUrl, gistRawFileUrl, gistReadmeCandidates } from '../core/gistLink.js'
 import { gistFailureOf, gistMessage, plainGistDescription } from '../core/gistMessages.js'
-import { gistBriefOf, publishReadiness } from '../core/gistReadiness.js'
+import { gistBriefOf, missingPromptOf, publishReadiness } from '../core/gistReadiness.js'
 import { gistReadme, promptBudget, promptBudgetNote } from '../core/gistReadme.js'
 import { serializeProject } from '../core/project.js'
 import { stripProjectExtension } from '../core/projectFile.js'
@@ -153,6 +153,14 @@ export function createGistPublisher(options = {}) {
   const promptCount = computed(() => {
     void documentStore.version
     return toRaw(documentStore.raw).prompts().length
+  })
+  /**
+   * `TODO/FIND-ai-065`: what the README cannot say about how the project was made, for the Share
+   * sheet's note: `'no-prompt'`, `'no-reply'` or `null`.
+   */
+  const promptsMissing = computed(() => {
+    void documentStore.version
+    return missingPromptOf(toRaw(documentStore.raw))
   })
   /**
    * The staged extra files (`TODO/io-040`) as the Share sheet's **Also include** list shows them:
@@ -569,5 +577,5 @@ export function createGistPublisher(options = {}) {
     return shortLink.value
   }
 
-  return { gistField, published, busy, canPublish, canUpdate, promptCount, promptBudgetFor, extraFiles, suggestedName, shortLink, pageUrl, publish, update, stop, link }
+  return { gistField, published, busy, canPublish, canUpdate, promptCount, promptsMissing, promptBudgetFor, extraFiles, suggestedName, shortLink, pageUrl, publish, update, stop, link }
 }

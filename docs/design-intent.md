@@ -98,7 +98,12 @@ note icon on each new row: each one says what you asked for, and why that step i
 
 When you ask an agent that is connected to WarpCad to build something (an agent working through
 [your browser](webmcp.md), or [Claude Code](mcp.md)), it records your request in the project.
-The in-app Assistant does this on its own from the message you type.
+The in-app Assistant does this on its own from the message you type. If an agent skips the
+recording step but passes your words as the `request` on a write, WarpCad saves those words as the
+request itself, so a project built that way still shows where its parts came from. The agent's
+reply is the part only the agent can supply; see
+[Include prompts in the README](sharing.md#what-the-gists-readme-says) for what **Share** says
+when it is missing.
 
 **Example.** Ask your agent *a 140 × 250 mm fan duct, 1.6 mm walls*. Select the duct in WarpCad:
 the Inspector's **Prompt** row shows the request's first line as a link. Download the project: the words are in the file,

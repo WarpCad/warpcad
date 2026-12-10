@@ -1018,6 +1018,67 @@ test.describe('store and share a project as a GitHub gist', () => {
     expect(String(file?.[1])).toContain('a 140 × 250 mm fan duct')
   })
 
+  test('20. the Share sheet says when an agent-made project has no recorded request or reply, blocks nothing, and the note goes away once they exist (FIND-ai-065)', async ({ page }, info) => {
+    // Chromium only: no WebGL, canvas or persistence path beyond what the cases above already run on every engine.
+    test.skip(!info.project.name.startsWith('chromium'), 'a note in the sheet; the engines are covered by the cases around it')
+    test.setTimeout(120_000)
+    const fake = newFake()
+    await openApp(page, fake)
+    await editorReady(page)
+    const input = await pointer(page, info)
+    await page.evaluate(async () => {
+      const { useDocumentStore } = await window.__e2eImport('/src/stores/document.js')
+      const store = useDocumentStore()
+      store.append({ id: 'base', op: 'primitive.cuboid', name: 'Base', params: { size: [10, 10, 2], center: [0, 0, 1] } })
+    })
+    await expectBodyCount(page, 1)
+    await openShareSheet(page, input)
+    await tap(input, page.getByTestId('share-gist-connect'))
+    await connectInDialog(page, input, GIST_TOKEN)
+    // Made by hand: nothing to say.
+    await expect(page.getByTestId('share-gist-publish')).toBeVisible()
+    await expect(page.getByTestId('share-gist-prompts-missing')).toHaveCount(0)
+
+    // An agent adds a body and never records its request: the note sits where Include prompts would.
+    await page.evaluate(async () => {
+      const { useDocumentStore } = await window.__e2eImport('/src/stores/document.js')
+      const store = useDocumentStore()
+      store.raw.append({ id: 'ball', op: 'primitive.sphere', name: 'Ball', params: { diameter: 10 } }, { origin: 'mcp' })
+      store.refresh()
+    })
+    const note = page.getByTestId('share-gist-prompts-missing')
+    await expect(note).toContainText("An agent made this project but its request isn't recorded, so the README won't say how it was made.")
+    await expect(page.getByTestId('share-gist-prompts')).toHaveCount(0)
+    await expect(page.getByTestId('share-gist-group')).toHaveScreenshot('gist-prompts-missing.png', { maxDiffPixelRatio: 0.02 })
+    // Phone width: the note wraps inside the sheet and the page does not scroll sideways.
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+
+    // The request lands, its reply does not: the note changes to the reply version, Include prompts shows.
+    await page.evaluate(async () => {
+      const { useDocumentStore } = await window.__e2eImport('/src/stores/document.js')
+      const store = useDocumentStore()
+      store.raw.recordPrompt({ text: 'a 10 mm ball', produced: ['ball'] }, { origin: 'mcp' })
+      store.refresh()
+    })
+    await expect(note).toContainText('The latest request has no reply recorded.')
+    await expect(page.getByTestId('share-gist-prompts')).toBeChecked()
+    await expect(page.getByTestId('share-gist-group')).toHaveScreenshot('gist-prompts-no-reply.png', { maxDiffPixelRatio: 0.02 })
+
+    // The note blocks nothing: publishing still works with it showing.
+    await tap(input, page.getByTestId('share-gist-publish'))
+    await expect(page.getByTestId('share-toast')).toHaveText('Published. Link copied')
+
+    // The reply is recorded: the note goes, and the update's README carries both.
+    await page.evaluate(async () => {
+      const { useDocumentStore } = await window.__e2eImport('/src/stores/document.js')
+      const store = useDocumentStore()
+      store.raw.addPromptResponse(store.raw.prompts()[0].id, 'Made a 10 mm ball.', { origin: 'mcp' })
+      store.refresh()
+    })
+    await expect(note).toHaveCount(0)
+    await expect(page.getByTestId('share-gist-prompts')).toBeChecked()
+  })
+
   test('12. the README is the project\'s brief: description, request and reply, variables with ranges; unticking keeps the description and variables (io-023)', async ({ page }, info) => {
     test.setTimeout(120_000)
     const fake = newFake()

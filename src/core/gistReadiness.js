@@ -161,6 +161,35 @@ function asciiStlBytes(solids) {
  * @property {string[]} gaps What is blank or weak, each a plain sentence naming the tool to fix it.
  */
 
+/** The entry origins that mean an agent, not a person, made a step. */
+const AGENT_ORIGINS = Object.freeze(['mcp', 'ai', 'webmcp'])
+
+/**
+ * `TODO/FIND-ai-065`: true when any step of the history was made by an agent (`mcp`, `ai` or
+ * `webmcp`) and the project holds no prompt, so its README could not say how it was made. The
+ * Share sheet shows its note from the same test.
+ *
+ * @param {WarpDocument} document
+ * @returns {boolean}
+ */
+export function agentMadeWithoutPrompt(document) {
+  return document.prompts().length === 0 && document.entries.some((entry) => AGENT_ORIGINS.includes(entry.origin))
+}
+
+/**
+ * `TODO/FIND-ai-065`: what the README cannot say about how the project was made, for the Share
+ * sheet's note: `'no-prompt'` (agent-made history, no request recorded), `'no-reply'` (the latest
+ * request has no reply), or `null`. Fixed, so the sheet never shows prompt text in the note.
+ *
+ * @param {WarpDocument} document
+ * @returns {'no-prompt' | 'no-reply' | null}
+ */
+export function missingPromptOf(document) {
+  if (agentMadeWithoutPrompt(document)) return 'no-prompt'
+  const latest = document.prompts().at(-1)
+  return latest !== undefined && responseTextOf(latest) === '' ? 'no-reply' : null
+}
+
 /**
  * What the next gist publish would contain, and what is still blank or weak.
  *
@@ -200,6 +229,9 @@ export function publishReadiness(document, options = {}) {
   }
   const prompts = document.prompts()
   const latest = prompts.at(-1)
+  if (agentMadeWithoutPrompt(document)) {
+    gaps.push('Agent-made steps have no recorded request: call record_prompt with the user’s words, then record_response with your final message.')
+  }
   if (latest !== undefined && responseTextOf(latest) === '') {
     gaps.push('No reply is recorded for the latest request: call record_response with your final message (the in-app Assistant saves its reply itself when the turn ends).')
   }

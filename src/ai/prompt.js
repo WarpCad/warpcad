@@ -161,7 +161,7 @@ export const SYSTEM_PROMPT = [
 /** MCP only: what a request is, since an MCP server cannot see the conversation. */
 const GUIDE_INTRO = `# WarpCad modelling guide
 You are driving a WarpCad project from outside the app, over MCP. The tools are the ones in your tool list; each write is saved in the project's History with the design intent you give it.
-Besides rationale, every write tool takes request: the user's own words for what they asked, as received. Pass it on every write. Call record_prompt first with that request, before any write.
+Besides rationale, every write tool takes request: the user's own words for what they asked, as received. Pass it on every write: if you skipped record_prompt, the first write's request is saved as the prompt, and its result says a reply is owed. Calling record_prompt first, with that request before any write, is still better: it keeps a long request whole.
 ${RECORD_RESPONSE_SENTENCE}`
 
 /** MCP only: how the project's text reaches an MCP client (no confirmed / unconfirmed note). */

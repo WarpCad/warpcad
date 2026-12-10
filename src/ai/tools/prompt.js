@@ -23,7 +23,7 @@
  * @module ai/tools/prompt
  */
 
-import { PROMPT_LIMITS, preparePrompt, prepareResponse } from '../../core/prompt.js'
+import { PROMPT_LIMITS, preparePrompt, prepareResponse, responseTextOf } from '../../core/prompt.js'
 import { assertWriteOrigin } from './limits.js'
 import { objectSchema } from './schema.js'
 
@@ -70,35 +70,94 @@ export function knownIds(document) {
 }
 
 /**
+ * `TODO/FIND-ai-065`: the one fixed line a tool result carries while the agent still owes the
+ * reply. Never prompt text: the result goes straight back to the model.
+ */
+export const REPLY_OWED_LINE = 'When this request is done, call record_response with your final message.'
+
+/**
+ * The outcome of {@link linkProducedDetailed}.
+ *
+ * @typedef {object} LinkOutcome
+ * @property {string} [problem] Why the prompt could not be stored, when it could not.
+ * @property {boolean} firstLanded True when this call's records are the first ones the bound
+ *   prompt was made for, and it has no reply: the moment to say a reply is owed.
+ */
+
+/**
  * After a call: link the records it added to the bound prompt, storing the prompt first when the
  * binding has no id yet (or names one the document does not hold — the MCP session re-reads its
  * file, and an earlier attempt's store may not have been written). Never fails the call that
  * already landed: a prompt that cannot be stored (the project's prompt cap) is reported beside
- * the result instead.
+ * the result instead. Also says whether these were the prompt's first records and it still has
+ * no reply (`TODO/FIND-ai-065`), which needs no state beyond the document itself.
+ *
+ * @param {ToolContext} ctx
+ * @param {ReadonlySet<string | undefined>} known {@link knownIds} from before the call.
+ * @returns {LinkOutcome}
+ */
+export function linkProducedDetailed(ctx, known) {
+  const binding = ctx.prompt
+  if (binding === undefined) return { firstLanded: false }
+  const added = addedIds(ctx.document, known)
+  if (added.length === 0) return { firstLanded: false }
+  try {
+    const stored = binding.id !== null ? ctx.document.promptOf(binding.id) : undefined
+    if (stored !== undefined && binding.id !== null) {
+      const firstLanded = stored.produced.length === 0 && responseTextOf(stored) === ''
+      ctx.document.addPromptProduced(binding.id, added, { origin: ctx.origin })
+      return { firstLanded }
+    }
+    const created = ctx.document.recordPrompt(
+      { ...(binding.id !== null ? { id: binding.id } : {}), text: binding.text, produced: added },
+      { origin: ctx.origin }
+    )
+    binding.id = created.id
+    return { firstLanded: true }
+  } catch (error) {
+    return { problem: error instanceof Error ? error.message.replace(/^document\.\w+: /, '') : String(error), firstLanded: false }
+  }
+}
+
+/**
+ * {@link linkProducedDetailed} for a caller that wants only the problem.
  *
  * @param {ToolContext} ctx
  * @param {ReadonlySet<string | undefined>} known {@link knownIds} from before the call.
  * @returns {string | undefined} Why the prompt could not be stored, when it could not.
  */
 export function linkProduced(ctx, known) {
-  const binding = ctx.prompt
-  if (binding === undefined) return undefined
-  const added = addedIds(ctx.document, known)
-  if (added.length === 0) return undefined
-  try {
-    if (binding.id !== null && ctx.document.promptOf(binding.id) !== undefined) {
-      ctx.document.addPromptProduced(binding.id, added, { origin: ctx.origin })
-    } else {
-      const stored = ctx.document.recordPrompt(
-        { ...(binding.id !== null ? { id: binding.id } : {}), text: binding.text, produced: added },
-        { origin: ctx.origin }
-      )
-      binding.id = stored.id
-    }
-  } catch (error) {
-    return error instanceof Error ? error.message.replace(/^document\.\w+: /, '') : String(error)
-  }
-  return undefined
+  return linkProducedDetailed(ctx, known).problem
+}
+
+/**
+ * True while the project's latest prompt has no reply: what `describe_scene` and
+ * `get_publish_readiness` carry {@link REPLY_OWED_LINE} for.
+ *
+ * @param {import('../../core/document.js').WarpDocument} document
+ * @returns {boolean}
+ */
+export function latestReplyOwed(document) {
+  const latest = document.prompts().at(-1)
+  return latest !== undefined && responseTextOf(latest) === ''
+}
+
+/**
+ * `TODO/FIND-ai-065`: a write's `request` records the prompt when none is bound. Called by the
+ * registry before a write tool runs. Only an MCP agent's `request` is the user's own words: the
+ * in-app chat binds its message itself (so the same text is a no-op), and WebMCP's `request` is a
+ * summary of the call's own arguments. The comparison is on prepared text, so whitespace never
+ * splits a prompt. Nothing is stored here: {@link linkProducedDetailed} stores it with the first
+ * records the call adds, so a read or a refused write leaves no prompt.
+ *
+ * @param {ToolContext} ctx
+ * @returns {void}
+ */
+export function bindRequest(ctx) {
+  if (ctx.origin !== 'mcp' || typeof ctx.request !== 'string') return
+  const prepared = preparePrompt(ctx.request)
+  if (!prepared.ok) return
+  bindPrompt(ctx, prepared.text)
 }
 
 /**
@@ -123,6 +182,7 @@ export function createRecordPromptTool() {
       'Record the user’s request in the project, so whoever opens it later (a person or another model) can see why its parts exist. ' +
       'Call it once per request, first, before any write — with all of the user’s words as you received them, not a paraphrase; a long request goes in one call, never split across calls. ' +
       'Every body and step you build afterwards is linked to it and its text becomes their design intent. ' +
+      'If you skip this, a write’s `request` records the prompt, but this is the better path for a long request. ' +
       `At most ${PROMPT_LIMITS.maxTextLength} characters are kept; the result echoes the stored text and its id, and says when it was cut.`,
     inputSchema: objectSchema({ prompt: PROMPT_PROPERTY }, ['prompt']),
     // The in-app chat records the user's message itself; this is for agents connected from outside.
@@ -200,7 +260,7 @@ export function createRecordResponseTool() {
     name: RECORD_RESPONSE,
     description:
       'Save your final reply in the project, under the request you recorded with `record_prompt`, so whoever opens it later sees what was asked and what you answered. ' +
-      'Call it last, immediately before your final message, with the same text — ending with a **Problems met** section listing every deviation from the request, workaround, refused call and failed check, and how you resolved it. ' +
+      'Nothing else records your reply: a write result that says `replyOwed` is this reminder. Call it last, immediately before your final message, with the same text — ending with a **Problems met** section listing every deviation from the request, workaround, refused call and failed check, and how you resolved it. ' +
       `A second call appends. At most ${PROMPT_LIMITS.maxResponseLength} characters are kept across all calls; the result echoes the stored text and says when it was cut.`,
     inputSchema: objectSchema(
       { response: { type: 'string', description: 'Your final message to the user, as you will send it, including a Problems met section.' } },

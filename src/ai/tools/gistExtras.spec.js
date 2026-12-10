@@ -252,7 +252,10 @@ describe('get_publish_readiness', () => {
   it('a finished project has no gaps, and lists its files with approximate sizes', () => {
     const ctx = contextFor()
     const tools = createToolRegistry()
+    // `TODO/FIND-ai-065`: an agent-made project is only finished once its request and reply are recorded.
+    tools.run(ctx, 'record_prompt', { prompt: 'a clip for desk cables' })
     placeCube(ctx)
+    tools.run(ctx, 'record_response', { response: 'Made a clip.' })
     tools.run(ctx, 'set_project_name', { name: 'Cable clip' })
     tools.run(ctx, 'set_description', { description: 'A clip for desk cables.' })
     tools.run(ctx, 'stage_gist_files', { files: [{ kind: 'stl' }, { kind: 'note', name: 'notes', text: 'PETG.' }] })

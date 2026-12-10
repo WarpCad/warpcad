@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
+import { loadProjectText } from '../../../mcp/projectFile.js'
 import { createDocument } from '../../core/document.js'
+import { publishReadiness } from '../../core/gistReadiness.js'
 import { promptsForBody } from '../../core/prompt.js'
 import { requestFor } from '../webmcp/toolShape.js'
 import { createTabEndpoint } from './tabEndpoint.js'
@@ -95,5 +98,79 @@ describe('the tab endpoint remembers the recorded prompt', () => {
     endpoint.reset()
     await endpoint.handle(webmcpCall(2, 'create', BOX), WEBMCP)
     expect(doc.entries[0].intent).toMatch(/^create /)
+  })
+})
+
+/**
+ * `TODO/FIND-ai-065`: over the live bridge (`mcp` origin) a write's `request` records the prompt
+ * when `record_prompt` was skipped, and the binding is carried to the next call.
+ */
+describe('the tab endpoint records a write’s request as the prompt (ai-065)', () => {
+  /** @param {number} id @param {string} name @param {any} input @param {string} [request] */
+  const bridgeCall = (id, name, input, request) => ({ type: /** @type {const} */ ('call'), id, name, input, ...(request === undefined ? {} : { request }) })
+
+  it('one prompt across separate calls, whitespace aside, and one Undo AI turn for them', async () => {
+    const { doc, endpoint } = setup()
+    const first = (await endpoint.handle(bridgeCall(1, 'create', BOX, DUCT))).result
+    expect(first.replyOwed).toMatch(/record_response/)
+    const second = (await endpoint.handle(bridgeCall(2, 'create', SPHERE, `  ${DUCT}\n`))).result
+    expect(second.replyOwed).toBeUndefined()
+    expect(doc.prompts()).toHaveLength(1)
+    expect(doc.prompts()[0].produced).toHaveLength(2)
+    expect(endpoint.turns).toHaveLength(1)
+  })
+
+  it('a different request is a second prompt and a second Undo AI turn', async () => {
+    const { doc, endpoint } = setup()
+    await endpoint.handle(bridgeCall(1, 'create', BOX, DUCT))
+    await endpoint.handle(bridgeCall(2, 'create', SPHERE, 'now a ball'))
+    expect(doc.prompts().map((p) => p.text)).toEqual([DUCT, 'now a ball'])
+    expect(endpoint.turns).toHaveLength(2)
+  })
+
+  it('record_prompt first and the same request on the writes stays one prompt', async () => {
+    const { doc, endpoint } = setup()
+    await endpoint.handle(bridgeCall(1, 'record_prompt', { prompt: DUCT }))
+    await endpoint.handle(bridgeCall(2, 'create', BOX, DUCT))
+    await endpoint.handle(bridgeCall(3, 'create', SPHERE, DUCT))
+    expect(doc.prompts()).toHaveLength(1)
+    expect(endpoint.turns).toHaveLength(1)
+  })
+
+  it('a read that carries a request records nothing', async () => {
+    const { doc, endpoint } = setup()
+    await endpoint.handle(bridgeCall(1, 'describe_scene', {}, DUCT))
+    expect(doc.prompts()).toEqual([])
+  })
+
+  it('WebMCP keeps its rule: the args summary is never recorded as a prompt', async () => {
+    const { doc, endpoint } = setup()
+    await endpoint.handle(webmcpCall(1, 'create', BOX), WEBMCP)
+    expect(doc.prompts()).toEqual([])
+  })
+})
+
+describe('the owner’s tugboat project (TODO/FIND-ai-065 regression)', () => {
+  const text = readFileSync(new URL('../__fixtures__/tugboat.warpcad', import.meta.url), 'utf8')
+
+  it('is agent-made with no prompt, and readiness names the missing request', () => {
+    const tug = loadProjectText(text, 'toy-tugboat-bath-toy.warpcad')
+    expect(tug.entries.length).toBeGreaterThan(10)
+    expect(new Set(tug.entries.map((entry) => entry.origin))).toEqual(new Set(['mcp']))
+    expect(tug.prompts()).toEqual([])
+    const readiness = publishReadiness(tug)
+    expect(readiness.gaps.some((gap) => /no recorded request/.test(gap) && /record_prompt/.test(gap) && /record_response/.test(gap))).toBe(true)
+  })
+
+  it('replaying its first request on an empty document records one prompt', async () => {
+    const tug = loadProjectText(text, 'toy-tugboat-bath-toy.warpcad')
+    const request = /** @type {string} */ (tug.entries[0].intent).split('\n— ')[0]
+    expect(request).toMatch(/^Build a toy tugboat/)
+    const { doc, endpoint } = setup()
+    const steps = [{ create: { ...BOX, params: { size: [128, 46, 20] } } }]
+    const result = (await endpoint.handle({ type: 'call', id: 1, name: 'apply_records', input: { steps, rationale: 'hull' }, request })).result
+    expect(result.error).toBeUndefined()
+    expect(doc.prompts()).toEqual([{ id: expect.any(String), text: request, produced: expect.any(Array) }])
+    expect(doc.prompts()[0].produced.length).toBeGreaterThan(0)
   })
 })

@@ -281,6 +281,23 @@ is shortened.
 
 ![The Share sheet on a phone before publishing: Short link with GitHub has Make it public unticked and Publish to a gist, then Include prompts in the README ticked, with the note 1 prompt — the request and the reply — will be in the README, the README text limit field at 6000 characters with the line All 1 request and reply fit, and the line about who can read a secret gist.](./screenshots/gist-prompts.png)
 
+When an agent made the project but its request was never recorded, or the latest request has no
+reply, a note sits above that box (it replaces the box when there is no request at all). It reads
+*An agent made this project but its request isn't recorded, so the README won't say how it was
+made*, or *The latest request has no reply recorded*. It blocks nothing: **Publish to a gist** still
+works, and the README just leaves out **How this was made**. There are two ways to clear it.
+
+- **Ask the agent.** Tell it to *record your final message in WarpCad*. The agent saves its reply
+  with `record_response`. A write the agent made with a `request` has already saved your words as
+  the request, so for most projects the reply is the only part still missing.
+- **Add the reply yourself.** When the note says the reply is missing, select a part, tap the
+  Inspector's **Prompt** row, expand the request in the **Prompts** view and tap **Add reply…**.
+
+The note goes away as soon as the request and reply exist, and **Include prompts in the README**
+appears.
+
+![The Share sheet on a phone, Short link with GitHub: Make it public unticked and Publish to a gist, then the note An agent made this project but its request isn't recorded, so the README won't say how it was made, with a line asking the agent to record the request and its reply, and the line about who can read a secret gist.](./screenshots/share-gist-prompts-missing.png)
+
 A **public** gist is listed on GitHub for anyone to read, and that includes the requests and the
 replies. Untick the box before you publish a project whose conversation you would not show to
 strangers.
@@ -290,6 +307,12 @@ strangers.
 the agent's answer. Under **Variables** is a table with `inlet_diameter`, its value and
 *40–120 mm*. Untick **Include prompts in the README** and tap **Update gist** to leave the request
 and the answer out; the variables stay.
+
+**Example: a reply that was never recorded.** Ask Claude in the desktop app to build a part over
+[Live MCP access](mcp.md). Open **Share**. If the note says the reply isn't recorded, go back to
+Claude and say *record your final message in WarpCad*. Then reopen **Share**: the note is gone and
+**Include prompts in the README** is ticked. Press **Publish to a gist**. The gist's README now has
+**How this was made** with your request and Claude's reply.
 
 **Example: a long session.** After three long turns with your agent, open **Share**, connect, and
 read the line under **README text limit**: *Over the limit: 1 request is cut. Raise the limit to

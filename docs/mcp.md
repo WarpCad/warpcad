@@ -124,7 +124,7 @@ Lengths are millimetres, Z is up and angles are in degrees, as in the app.
 | `set_formula` | yes | Change a formula, e.g. `{ "name": "overhang", "formula": "group1.part1.width" }`. Like `set_variable`, nothing changes if the new value would break something, and the result names what would break. `set_variable` refuses a formula. |
 | `set_project_name` | yes | Set the project's name, e.g. `{ "name": "Cable clip" }`. The [Share sheet and **Save as gist…**](sharing.md#when-an-agent-built-it) start from it when you have not typed one. It never renames a file on disk. An empty string clears it. |
 | `stage_gist_files` | yes | Stage extra files for the next gist publish, e.g. `{ "files": [{ "kind": "stl", "name": "cable-clip" }, { "kind": "note", "name": "print-notes", "text": "Print flat, 0.2 mm layers." }] }`. `kind` is `stl` (published as ASCII STL; `ids` picks bodies, none means all) or `note` (Markdown text). At most 5 files; it replaces the list and `[]` clears it. Nothing is published. |
-| `get_publish_readiness` | no | Show what the next gist publish would contain: the name, the description, the README, the staged files with sizes, and a `gaps` list in plain sentences (no name, no description, a variable with no range, no reply recorded). Fix each gap, then call `record_response`. |
+| `get_publish_readiness` | no | Show what the next gist publish would contain: the name, the description, the README, the staged files with sizes, and a `gaps` list in plain sentences (no name, no description, a variable with no range, no recorded request or reply). Fix each gap, then call `record_response`. |
 | `set_description` | yes | Set the project's [description for people](design-intent.md#describe-your-project-for-people), e.g. `{ "description": "A **wall-mounted** fan duct for a closet." }`. Bold, italic, `code` and `- ` lists only; an empty string clears it. |
 
 **Example: switch the board.** In a case design where the Pi's model is tied to a `piModel`
@@ -783,8 +783,19 @@ what came back.
 
 - **One request, one call.** A long request goes in one `record_prompt` call, in full, up to 20,000
   characters. Claude is not meant to split it across calls. Past 20,000 characters the text is cut.
-- **It refuses without a request.** If Claude never called `record_prompt`, `record_response`
-  writes nothing and tells it to record the request first.
+- **A write's `request` records the prompt too.** If Claude skipped `record_prompt` but passed your
+  words as `request` on a write, WarpCad saves them as the prompt with the first change that lands,
+  and links every later write with the same words to it. A different `request` starts a second
+  prompt (and a second **Undo AI turn**). A question that changes nothing leaves no prompt behind.
+  `record_prompt` is still the better path: it keeps a long request whole and records it before any
+  write.
+- **The first write says a reply is owed.** Its result carries one fixed line, `replyOwed`, telling
+  Claude to call `record_response` with its final message when the request is done. It appears once
+  per request, and again in `describe_scene` and `get_publish_readiness` while the latest request
+  has no reply. Nothing else can record the reply: the server cannot see the conversation.
+- **It refuses without a request.** If there is no request recorded yet (no `record_prompt`, and no
+  write has passed a `request`), `record_response` writes nothing and tells Claude to record the
+  request first.
 - **A second call adds to the reply** rather than replacing it. At most 20,000 characters are
   kept; Claude is told if its reply was cut.
 - **The reply is text, never a command.** WarpCad shows it as plain text, and a model only ever

@@ -2,7 +2,9 @@
 import { test, expect } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { preview } from 'vite'
 
+import { connectMcpClient } from '../mcp/claudeCodeStandIn.js'
 import { agentCall, installFakeWebMcp, registeredNames } from './support/fakeWebMcp.js'
 
 /**
@@ -23,6 +25,11 @@ import { agentCall, installFakeWebMcp, registeredNames } from './support/fakeWeb
  * where the text must wrap and never scroll the page sideways — with a snapshot at each. All three
  * engines: the prompt is document state persisted through IndexedDB and read back after a reload,
  * and the fake WebMCP API works in each.
+ *
+ * `TODO/FIND-ai-065`: the last case drives the live bridge as an MCP client (`mcp` origin) that
+ * writes with `request` and never calls `record_prompt`. Chromium at laptop width only: it is a
+ * plain same-origin HTTP route (`ai-live-bridge-preview.e2e.js` states the same), and the row it
+ * ends in is the one the cases above already prove at all three viewports.
  */
 
 const SNAPSHOT_DIR = join(process.cwd(), 'test-results', 'prompt-record-snapshots')
@@ -146,4 +153,58 @@ test('a browser agent records the prompt, builds a body, and the Inspector shows
   await selectFromList(page, shellId)
   await expect(page.getByTestId('inspector-prompt')).toContainText(DUCT)
   expect(errors).toEqual([])
+})
+
+/** @param {import('vite').PreviewServer} server */
+const stopServer = (server) => server.close()
+
+test('an MCP agent that writes with request and never calls record_prompt leaves a row in the Prompts view (TODO/FIND-ai-065)', async ({ page }, testInfo) => {
+  test.skip(process.env.E2E_PREVIEW !== '1', 'the preview bridge exists only in the flagged preview build: E2E_PREVIEW=1')
+  test.skip(testInfo.project.name !== 'chromium-laptop', 'The live HTTP route is verified once, at the laptop target in Chromium.')
+  test.setTimeout(120_000)
+  const port = 5188
+  const origin = `http://127.0.0.1:${port}`
+  delete process.env.WARPCAD_LIVE_ACCESS
+  const server = await preview({
+    configFile: 'vite.config.js',
+    logLevel: 'silent',
+    build: { outDir: 'dist-live-bridge' },
+    preview: { host: '127.0.0.1', port, strictPort: true },
+  })
+  /** @type {Awaited<ReturnType<typeof connectMcpClient>> | null} */
+  let client = null
+  try {
+    /** @type {string[]} */
+    const errors = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.goto(`${origin}/`)
+    await expect(page.getByTestId('viewport')).toBeVisible()
+    client = await connectMcpClient(`${origin}/mcp`)
+
+    // A write with `request`, and no record_prompt anywhere. Its result says a reply is owed.
+    const first = await client.call('create', { op: 'primitive.cuboid', positionMm: [0, 0, 0], params: { size: [140, 250, 30] }, rationale: 'the outer shell', request: `  ${DUCT}  ` })
+    expect(first.isError, first.text).toBe(false)
+    expect(first.text).toContain('replyOwed')
+    expect(first.text).toContain('record_response')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
+    // The same request on the next write is the same prompt, and says nothing more about a reply.
+    const second = await client.call('create', { op: 'primitive.sphere', positionMm: [0, 0, 40], request: DUCT })
+    expect(second.isError, second.text).toBe(false)
+    expect(second.text).not.toContain('replyOwed')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '2')
+
+    const bodyId = /"bodyId":\s*"([^"]+)"/.exec(first.text)?.[1]
+    expect(bodyId, first.text).toBeTruthy()
+    await selectFromList(page, /** @type {string} */ (bodyId))
+    const row = page.getByTestId('inspector-prompt')
+    await expect(row).toContainText(DUCT)
+    await row.getByTestId('inspector-prompt-link').click()
+    await expect(page.getByTestId('prompts-view')).toBeVisible()
+    await expect(page.getByTestId('prompts-item')).toHaveCount(1)
+    await expect(page.getByTestId('prompts-row-full')).toHaveText(DUCT)
+    expect(errors).toEqual([])
+  } finally {
+    await client?.close().catch(() => {})
+    await stopServer(server)
+  }
 })
