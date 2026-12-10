@@ -852,6 +852,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
+| ✅ `ui-180` | Install for Claude desktop: a button in the Mac app's Live MCP access sheet opens the bundled `warpcad.mcpb` (shell command `open_claude_extension`) | Finding | — | none |
 | ✅ `render-010` | Section plane in the live viewport (`src/render/sectionPlane.js`, shared with `capture_view`): clip, back-face caps, picking skips the cut-away side | Finding | — | 1, 6, 7 |
 | ✅ `core-118` | Let a rotation follow a variable, and its pivot follow the body | Finding | — | none |
 | ✅ `core-114` | Tilt a body about one of its edges: `prepareTilt`, `checkTiltAngle` (quick and exact) and `sweepTilt`, in the kernel worker | Finding | `core-113` (done) | none |
@@ -1736,5 +1737,6 @@ convention going forward.
 | `core-118` | 2026-12-08 21:46 | ~30m (Opus wrote the code and tests via an agent; tests on Haiku: typecheck, 12,087 unit, pair chromium-laptop + firefox-phone 1,535 passed / 0 failed / 244 skipped; six related specs on all nine projects 309 passed / 6 skipped) |
 | `ai-064` | 2026-12-09 18:40 | ~20m (tests on Haiku: typecheck, 12,156 unit, webmcp e2e on pair webkit-phone + firefox-tablet and all three laptop engines, 0 failed) |
 | `render-010` | 2026-12-09 19:20 | ~55m (Opus wrote the code and tests via an agent; tests on Haiku: typecheck, 12,179 unit, changed-scope e2e 251 passed / 0 failed on chromium-laptop + firefox-tablet + webkit-phone; scratch Playwright config because the installed app holds port 5184) |
+| `ui-180` | 2026-12-10 18:02 | ~1h (Sonnet; typecheck, 12,196 unit, Rust 99 passed, clippy clean, new e2e spec and the three native MCP specs on all nine projects in dev mode, 102 passed / 6 skipped / 0 failed; dev server on 5183 because the installed app holds 5184) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

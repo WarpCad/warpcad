@@ -10,7 +10,9 @@ import {
   claudeCodeCommand,
   loopbackClaudeCodeCommand,
   createNativeLink,
+  OPEN_CLAUDE_EXTENSION_COMMAND,
   listenNative,
+  openClaudeExtension,
   setNativeAccess,
 } from './mcp.js'
 
@@ -169,5 +171,27 @@ describe('createNativeLink: the live bridge’s second transport', () => {
       { port: 5184, url: 'http://127.0.0.1:5184/mcp', lanUrl: 'http://10.0.0.7:5184/mcp', token: 'ab', lanError: '', loopbackNeedsToken: false },
       { port: 5184, url: 'http://127.0.0.1:5184/mcp', lanUrl: '', token: '', lanError: 'gone', loopbackNeedsToken: false },
     ])
+  })
+})
+
+describe('openClaudeExtension (TODO/ui-180)', () => {
+  it('invokes open_claude_extension with reveal false by default, and true when asked', async () => {
+    const bridge = fakeBridge()
+    await openClaudeExtension(undefined, /** @type {any} */ (bridge.global))
+    await openClaudeExtension({ reveal: true }, /** @type {any} */ (bridge.global))
+    expect(OPEN_CLAUDE_EXTENSION_COMMAND).toBe('open_claude_extension')
+    expect(bridge.calls).toEqual([
+      { cmd: 'open_claude_extension', args: { reveal: false } },
+      { cmd: 'open_claude_extension', args: { reveal: true } },
+    ])
+  })
+
+  it('rejects with the shell’s reason, and with no shell at all', async () => {
+    const bridge = fakeBridge()
+    bridge.global.__TAURI_INTERNALS__.invoke = vi.fn(async () => {
+      throw 'warpcad.mcpb was not bundled in this build'
+    })
+    await expect(openClaudeExtension(undefined, /** @type {any} */ (bridge.global))).rejects.toBe('warpcad.mcpb was not bundled in this build')
+    await expect(openClaudeExtension(undefined, /** @type {any} */ ({}))).rejects.toThrow(/native shell/)
   })
 })

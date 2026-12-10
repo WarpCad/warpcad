@@ -42,6 +42,7 @@ function installInPage(commands, createFs, desktop) {
   /** @type {Map<string, unknown>} */
   const table = new Map(Object.entries(commands))
   const fs = createFs({ desktop })
+  const extension = { /** @type {string | null} */ fail: null }
   /**
    * The fake Keychain (`TODO/ai-025`): account to string, in the page, so a reload starts it empty.
    * @type {Map<string, string>}
@@ -131,6 +132,11 @@ function installInPage(commands, createFs, desktop) {
         setTimeout(() => emit('warpcad-mcp-host', mcpStatus()), 0)
         return Promise.resolve(mcpEndpoint())
       }
+      // `TODO/ui-180`: the desktop shell opens its bundled `warpcad.mcpb`; `extension.fail` makes it refuse.
+      if (cmd === 'open_claude_extension') {
+        if (extension.fail !== null) return Promise.reject(extension.fail)
+        return Promise.resolve(null)
+      }
       if (cmd === 'keychain_get') return Promise.resolve(keychain.get(args.account) ?? null)
       if (cmd === 'keychain_set') return Promise.resolve(void keychain.set(args.account, args.value))
       if (cmd === 'keychain_delete') return Promise.resolve(void keychain.delete(args.account))
@@ -160,6 +166,10 @@ function installInPage(commands, createFs, desktop) {
     /** @param {string} name @param {unknown} value */
     set: (name, value) => table.set(name, value),
     names: () => [...table.keys()].sort(),
+    /** `TODO/ui-180`: the next opens of the Claude extension reject with `reason` (`null` lets them succeed). @param {string | null} reason */
+    failExtension(reason) {
+      extension.fail = reason
+    },
     /** The fake MCP host (`TODO/ai-026`). */
     mcp: {
       state: () => JSON.parse(JSON.stringify(mcp)),

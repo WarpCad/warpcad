@@ -18,15 +18,23 @@
  * the token beside the loopback address (`ai-connect-loopback-row`), with **Copy token** and a
  * `claude mcp add` line that carries the `Authorization` header. On a Mac or PC it shows nothing new.
  *
+ * `TODO/ui-180`: on a Mac or Windows the sheet also has **Install for Claude desktop**
+ * (`mcp-install-claude-desktop`). The Claude desktop app cannot call `127.0.0.1` through a connector,
+ * so the shell ships `warpcad.mcpb` and this button opens it: Claude shows its install sheet and the
+ * status line (`mcp-install-claude-desktop-status`) says to choose Install there. If the open fails
+ * the reason shows as an alert with **Show in Finder** (`mcp-install-claude-desktop-reveal`). Hidden
+ * on iOS and Android, which have no Claude desktop app, and on the web.
+ *
  * The address and token are the server's, never project text. They wrap rather than scroll.
  * The server is plain HTTP, so the sheet says the token crosses the Wi-Fi unencrypted
  * (`ai-connect-lan-unencrypted`, `TODO/ai-036`), before the switch is turned on. If the device
  * changes network the host sends a new endpoint and the address here follows it.
  */
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 
 import { useLiveBridge } from '../../composables/useLiveBridge.js'
-import { claudeCodeCommand, loopbackClaudeCodeCommand } from '../../native/mcp.js'
+import { claudeCodeCommand, loopbackClaudeCodeCommand, openClaudeExtension } from '../../native/mcp.js'
+import { loadShellDetails, probeShell } from '../../native/shell.js'
 import { useAiChatStore } from '../../stores/aiChat.js'
 import StarterCopy from './StarterCopy.vue'
 
@@ -57,6 +65,27 @@ watch(() => chat.nativeMcp, () => {
   asked.value = null
 })
 
+/** `TODO/ui-180`: the shell is a desktop one, where the Claude desktop app can run. */
+const desktop = ref(false)
+/** @type {import('vue').Ref<'idle' | 'opened' | 'failed'>} */
+const install = ref('idle')
+const installError = ref('')
+onMounted(async () => {
+  const { platform } = await loadShellDetails(probeShell())
+  desktop.value = platform === 'macos' || platform === 'windows'
+})
+
+/** @param {boolean} reveal */
+async function installExtension(reveal) {
+  try {
+    await openClaudeExtension({ reveal })
+    install.value = 'opened'
+  } catch (error) {
+    installError.value = error instanceof Error ? error.message : String(error)
+    install.value = 'failed'
+  }
+}
+
 /** @param {Event} event */
 function toggle(event) {
   const input = /** @type {HTMLInputElement} */ (event.target)
@@ -68,6 +97,15 @@ function toggle(event) {
 
 <template>
   <div class="native">
+    <div v-if="desktop" class="lan" data-testid="mcp-install-claude-desktop-row">
+      <button type="button" class="lan__button" data-testid="mcp-install-claude-desktop" @click="installExtension(false)">Install for Claude desktop</button>
+      <p v-if="install === 'opened'" class="lan__note" role="status" data-testid="mcp-install-claude-desktop-status">Opened in Claude: choose Install there, then ask Claude to change this project.</p>
+      <template v-else-if="install === 'failed'">
+        <p class="lan__error" role="alert" data-testid="mcp-install-claude-desktop-status">Could not open the Claude extension: {{ installError }}</p>
+        <button type="button" class="lan__button" data-testid="mcp-install-claude-desktop-reveal" @click="installExtension(true)">Show in Finder</button>
+      </template>
+      <p v-else class="lan__note">Adds WarpCad to the Claude desktop app on this computer. Turn on Live MCP access above, then ask Claude to add a cube.</p>
+    </div>
     <div v-if="loopbackShown" class="lan" data-testid="ai-connect-loopback-row">
       <p class="lan__note">An app on this device needs this token too: on a phone or tablet any other app could reach this address.</p>
       <dl class="lan__values">

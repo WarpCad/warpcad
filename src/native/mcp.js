@@ -45,6 +45,14 @@ export const NATIVE_MCP_ENDPOINT_EVENT = 'warpcad-mcp-endpoint'
 export const MCP_COMMANDS = Object.freeze({ setAccess: 'mcp_set_access', reply: 'mcp_reply', rotateToken: 'mcp_rotate_token' })
 
 /**
+ * The command that opens the `warpcad.mcpb` the shell ships, so the Claude desktop app shows its
+ * install sheet (`TODO/ui-180`, `docs/mcp.md` "From the Claude desktop app"). With `reveal` it shows
+ * the file in Finder (Explorer) instead. Desktop shells only; it is not one of {@link MCP_COMMANDS}
+ * because it touches no server state.
+ */
+export const OPEN_CLAUDE_EXTENSION_COMMAND = 'open_claude_extension'
+
+/**
  * The bridge as this module reads it: `invoke`, and `transformCallback` for event handlers.
  *
  * @typedef {{ __TAURI_INTERNALS__?: { invoke?: (cmd: string, args?: any) => Promise<unknown>, transformCallback?: (fn: (event: any) => void, once?: boolean) => number } }} EventGlobal
@@ -132,6 +140,18 @@ export function replyNative(id, result, global = defaultGlobal()) {
  */
 export async function rotateNativeToken(global = defaultGlobal()) {
   return readEndpoint(await invoke(MCP_COMMANDS.rotateToken, {}, /** @type {any} */ (global)))
+}
+
+/**
+ * Open the bundled Claude desktop extension, or show it in Finder when `reveal` is true. Rejects with
+ * the shell's reason (for example, the file was not bundled), or when there is no shell.
+ *
+ * @param {{ reveal?: boolean }} [options]
+ * @param {EventGlobal} [global]
+ * @returns {Promise<void>}
+ */
+export async function openClaudeExtension({ reveal = false } = {}, global = defaultGlobal()) {
+  await invoke(OPEN_CLAUDE_EXTENSION_COMMAND, { reveal }, /** @type {any} */ (global))
 }
 
 /**

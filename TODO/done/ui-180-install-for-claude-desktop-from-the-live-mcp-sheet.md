@@ -6,8 +6,10 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, owner request 2026-12-10
 depends: []
-status: open
+status: done
 ---
+
+> **Shipped 2026-12-10.** Filed as `ui-178` by mistake: that id was already taken by "Show collisions in red while a body is moved", so this is `ui-180`. Built as written, with two differences. The Rust command is one command, `open_claude_extension(reveal)`, that opens the file or shows it in Finder. And the button also shows on Windows, where the Claude desktop app also runs. The bundle is built by `warpcad-native/scripts/build-web.mjs` into the gitignored `src-tauri/resources/`; `build.rs` leaves an empty placeholder so `cargo check` works, and the command refuses an empty file with a reason. The extension version is still `1.0.0` and is not tied to the app version.
 
 ## Goal
 

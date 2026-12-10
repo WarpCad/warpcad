@@ -49,4 +49,19 @@ test.describe('docs media: MCP from the iOS app', () => {
     await page.getByTestId('ai-connect-lan-row').scrollIntoViewIfNeeded()
     await shot(page, 'native-mcp-wifi-refused.png', { locator: page.getByTestId('ai-connect-sheet'), mask: [page.getByTestId('ai-connect-status')] })
   })
+
+  // TODO/ui-180: the Mac app's Install for Claude desktop button, for docs/mcp.md "From the Claude desktop app".
+  test('native-mcp-install-claude-desktop still', async ({ page, viewport: size }) => {
+    test.skip(size?.width !== 1440, 'laptop-only: the button is on the Mac app')
+    await installNativeShell(page, { platform: 'macos', version: '1.32.0' })
+    await openApp(page)
+    await clickAssistant(page)
+    await page.getByTestId('ai-key-connect').click()
+    await expect(page.getByTestId('ai-connect-sheet')).toBeVisible()
+    await page.getByTestId('ai-connect-enable').click()
+    await expect(page.getByTestId('ai-connect-status')).toHaveAttribute('data-state', 'enabled')
+    await page.getByTestId('mcp-install-claude-desktop').click()
+    await expect(page.getByTestId('mcp-install-claude-desktop-status')).toContainText('choose Install')
+    await shot(page, 'native-mcp-install-claude-desktop.png', { locator: page.getByTestId('ai-connect-sheet'), mask: [page.getByTestId('ai-connect-status')] })
+  })
 })

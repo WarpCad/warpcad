@@ -59,6 +59,14 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ui-180 — Install the Claude desktop extension from the Live MCP access sheet (2026-12-10 18:02)
+
+The page side (button, states, hidden on iPad) and the Rust command's file checks are tested. Only a built Mac app with a real Claude desktop app can show that Claude accepts the bundled file.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | The button opens `warpcad.mcpb` and Claude's install sheet appears; Claude then adds a cube | Owner | → `TODO/OWNER.md` M34. |
+
 ### render-010 — Section plane in the live viewport (2026-12-09 19:20)
 
 The plane, caps and picking filter are covered by `section-view.e2e.js` on three engines. One run of it failed once on chromium-phone ("execution context destroyed by navigation", dev server on a cold start) and then passed 3 of 3 alone and 2 of 2 under the same load; cause not proven.

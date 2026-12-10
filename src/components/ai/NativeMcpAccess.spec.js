@@ -2,8 +2,8 @@
 // @vitest-environment jsdom
 // @ts-nocheck — DOM test doubles.
 import { createPinia, setActivePinia } from 'pinia'
-import { enableAutoUnmount, mount } from '@vue/test-utils'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 
 import { useAiChatStore } from '../../stores/aiChat.js'
@@ -104,5 +104,64 @@ describe('the token on this device (loopback)', () => {
   it('shows nothing while the server is closed, even under the mobile rule', () => {
     const wrapper = mountSheet({ loopbackNeedsToken: true, url: '', token: '' })
     expect(wrapper.find('[data-testid="ai-connect-loopback-row"]').exists()).toBe(false)
+  })
+})
+
+describe('Install for Claude desktop (TODO/ui-180)', () => {
+  /** @type {Array<{ cmd: string, args: any }>} */
+  let calls
+  /** @param {string} platform @param {(cmd: string, args: any) => unknown} [answer] */
+  function bridge(platform, answer = () => null) {
+    calls = []
+    Object.assign(globalThis, {
+      __TAURI_INTERNALS__: {
+        invoke: vi.fn(async (/** @type {string} */ cmd, /** @type {any} */ args) => {
+          calls.push({ cmd, args })
+          if (cmd === 'shell_info') return { platform, version: '1.0.0' }
+          return answer(cmd, args)
+        }),
+      },
+    })
+  }
+  afterEach(() => {
+    delete (/** @type {any} */ (globalThis).__TAURI_INTERNALS__)
+  })
+
+  const button = (/** @type {any} */ wrapper) => wrapper.find('[data-testid="mcp-install-claude-desktop"]')
+
+  it('shows on a Mac and on Windows, not on an iPad or an Android tablet', async () => {
+    for (const [platform, shown] of [['macos', true], ['windows', true], ['ios', false], ['android', false]]) {
+      bridge(platform)
+      const wrapper = mountSheet()
+      await flushPromises()
+      expect(button(wrapper).exists(), platform).toBe(shown)
+      wrapper.unmount()
+    }
+  })
+
+  it('opens the bundle and then says to choose Install in Claude', async () => {
+    bridge('macos')
+    const wrapper = mountSheet()
+    await flushPromises()
+    await button(wrapper).trigger('click')
+    await flushPromises()
+    expect(calls.filter((c) => c.cmd === 'open_claude_extension')).toEqual([{ cmd: 'open_claude_extension', args: { reveal: false } }])
+    expect(wrapper.find('[data-testid="mcp-install-claude-desktop-status"]').text()).toMatch(/choose Install/i)
+  })
+
+  it('on failure shows the reason and offers Show in Finder, which reveals the file', async () => {
+    bridge('macos', (cmd) => {
+      if (cmd === 'open_claude_extension') throw 'warpcad.mcpb was not bundled in this build'
+      return null
+    })
+    const wrapper = mountSheet()
+    await flushPromises()
+    await button(wrapper).trigger('click')
+    await flushPromises()
+    const status = wrapper.find('[data-testid="mcp-install-claude-desktop-status"]')
+    expect(status.attributes('role')).toBe('alert')
+    expect(status.text()).toMatch(/not bundled/)
+    await wrapper.find('[data-testid="mcp-install-claude-desktop-reveal"]').trigger('click')
+    expect(calls.filter((c) => c.cmd === 'open_claude_extension').at(-1)?.args).toEqual({ reveal: true })
   })
 })
