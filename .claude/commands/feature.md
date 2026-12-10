@@ -85,11 +85,10 @@ Read the relevant existing code before designing anything:
 - Check `CLAUDE.md` for project standards
 - Note the coordinate spaces and units involved, and where the conversions happen
 - Note the test framework: **Vitest** for unit/component; the E2E/component-workshop
-  tooling per `CLAUDE.md`'s Stack table (carried-forward defaults, not yet
-  re-confirmed at project start). Test files: `.spec.js` (unit), `.e2e.js` (E2E)
+  tooling per `CLAUDE.md`'s Stack table (Playwright and Storybook, both in use). Test files: `.spec.js` (unit), `.e2e.js` (E2E)
 
 Summarize what you found in a short paragraph, then describe the approach you plan to take.
-Ask: "Does this approach sound right before I write any tests?"
+State the approach in a short paragraph, then continue to the tests.
 
 ---
 
@@ -117,7 +116,7 @@ Rules:
   Responsive Layout section) via Playwright viewport projects, with a snapshot at each.
 
 After writing the tests, **run them** and show the failure output.
-Confirm with the user: "Tests are red — failing as expected. Ready to implement?"
+Show the failure output, say the tests fail for the expected reason, and continue.
 
 ---
 
@@ -157,7 +156,7 @@ After writing the implementation, run the `test` skill (`/test`) and show the ou
 
 All tests must pass before continuing. If any fail, fix them before moving on.
 
-Confirm: "All tests are green. Moving on to acceptance-scenario check, cleanup, and docs."
+Say the tests are green and move on to the acceptance-scenario check, cleanup, and docs.
 
 ---
 

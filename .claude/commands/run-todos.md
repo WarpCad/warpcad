@@ -74,8 +74,9 @@ it.
 
 The e2e stage rotates through pairs of engine-viewport projects (see `.claude/commands/test.md`,
 "Scope"). Run `npm run test:e2e:next` once and quote the pair in the first Runner Log line. There
-is nothing to ask: a clean pair run is a green run. Tell each fix-todo agent in its brief to use
-the default `npm run test:e2e:headless` and to report the pair that ran. Use `test:e2e:full` for a
+is nothing to ask: a clean pair run is a green run. Tell each fix-todo agent to use `/test`'s
+default scope (`changed` when the task stays in one area, else the rotating pair) and to report
+the scope and pair that ran. Use `test:e2e:full` for a
 milestone's last task, and for any `force` verification that needs all nine.
 
 If a stale `.test-fast` marker file exists from the retired fast mode, delete it; the config no

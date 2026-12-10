@@ -99,7 +99,7 @@ Collect candidates from these sources, then keep only the real questions:
 Merge duplicates. Drop any question that a `TODO/done/` retirement note already answers.
 
 Rank the questions in this order:
-1. Blocks the goal the roadmap names under "Today's goal".
+1. Blocks the first row of the roadmap's **Next up** table.
 2. Blocks a task that is ready to run.
 3. Everything else.
 
@@ -110,7 +110,7 @@ Rank the questions in this order:
 Use these sections, in this order. Keep the tables tight. Put the depth in the questions.
 
 ### Where things stand
-One or two sentences: the current goal from the roadmap, and how many milestones are complete.
+One or two sentences: what heads the roadmap's **Next up** table, and how many milestones are complete.
 Then a table of the milestones that are still open: milestone, done/total, and one line on what
 remains. Then one line on the repo: branch, uncommitted files, unpushed commits.
 

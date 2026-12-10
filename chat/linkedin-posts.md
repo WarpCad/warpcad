@@ -6727,3 +6727,16 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** button, panel and controls -> diff of SectionControl.vue and SectionOverlay.vue; limited to selected bodies, session state -> TODO/done/ui-175 Goal and Shipped notes; phone sheet anchored under the button because the inspector sheet covered the bottom position -> TODO/done/ui-175 Shipped note; section-view e2e 45/45 on nine engine-viewport projects -> run this session (scratch config, port 5195); orbit frame time 16.67 ms mean, 9 bodies, chromium-laptop headless, section on and off -> bench run this session
 **To Add:** screenshot docs/screenshots/checking-fit-section.png (generated); drag movie not made (OWNER Q198)
+
+## 2026-12-10T19:13Z — Prompt and command files brought back in line with the repo
+
+**Post:** WarpCad's Claude Code prompts had gone stale. They still described the project as greenfield, and they named a token file that was split into several on 13 November.
+
+I checked each claim against the file it names and corrected twelve files. The same commit also files a finding from a real project built over MCP, where an align on one axis moved the body on the others.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>)
+**Hashtags:** #CAD #WebGL #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** token split → TODO/done/ui-112 (shipped 2026-11-13); greenfield text → git blame, kickoff 2026-09-05; align finding → TODO/FIND-core-117 text
+**To Add:** none

@@ -43,8 +43,8 @@ than anything expected in real use — and record the exact generation parameter
 
 **Operation cost** (the things that can blow the budget):
 - Tessellation / re-tessellation after a parameter change.
-- Boolean and other kernel operations, per operand complexity (whichever geometry
-  library `CLAUDE.md`'s Library-decisions process lands on).
+- Boolean and other kernel operations, per operand complexity (the geometry
+  library, `@jscad/modeling`, through `src/core/kernel/`).
 - Hit-testing/picking, especially as element count grows — this is where a missing
   spatial index shows up as a superlinear curve.
 - Undo and redo of a large operation.
@@ -58,7 +58,7 @@ than anything expected in real use — and record the exact generation parameter
 
 ### Method
 
-Use Playwright (or whichever E2E tool `CLAUDE.md`'s Stack table settles on) to drive
+Use Playwright to drive
 the built app, and the browser's own instrumentation for the numbers:
 `performance.measure`, `requestAnimationFrame` deltas for frame timing,
 `performance.memory` or CDP `Runtime.getHeapUsage` for heap, and the CDP tracing/profile

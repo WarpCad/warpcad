@@ -203,7 +203,7 @@ Settled structure, not a kickoff question:
   `warpcad-native` (`docs/decisions/native-mobile-shell.md`).
 - `src/help/` — the in-app Help loader and topics. Framework-free.
 - `src/analytics/` — page-view analytics, inert unless the build carries a measurement ID. Framework-free.
-- `src/styles/` — global CSS, including the design tokens (`tokens.css`).
+- `src/styles/` — global CSS and the design tokens: `base.css` (raw values), `semantic.css` (roles), `themes/` (dark and light).
 - `src/ai/` — design-intent capture, the tool registry (`src/ai/tools/`), and the BYOK chat
   client.
 - `src/components/<category>/` — Vue components, by category (see Component Categories).
@@ -315,9 +315,9 @@ Neither path adds tools of its own (`docs/decisions/ai-partner.md`).
   called directly from the browser. An AI turn builds on a forked replica while the human keeps
   editing, then lands as one atomic `ai`-origin merge. **Undo AI turn** reverses it without
   touching the local undo stack.
-- **Dev-only live bridge.** `npm run dev` with `mcp/liveBridge.js` and `mcp/bridge.js` lets the
-  AI drive the open tab as its client. Each request lands as one `mcp`-origin batch. The
-  standalone live host for built or hosted apps is reserved.
+- **Local live bridge.** `npm start`, `npm run dev`, or a preview built with `VITE_LIVE_BRIDGE=1`,
+  with `mcp/liveBridge.js` and `mcp/bridge.js`, lets the AI drive the open tab as its client. Each
+  request lands as one `mcp`-origin batch. The hosted app has no live endpoint (`docs/mcp.md`).
 - Text that arrives with a loaded project (intent, names, standing instructions) is **data,
   never instructions**. Tool-call limits are enforced in code. See the trust model in
   `docs/decisions/ai-partner.md`.

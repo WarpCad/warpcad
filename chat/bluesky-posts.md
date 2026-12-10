@@ -4598,3 +4598,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** Section button, panel, X/Y/Z, flip, slider and number field -> diff of SectionControl.vue, SectionOverlay.vue and sectionView.js; cut is session state, not document state -> TODO/done/ui-175 Goal section; section-view e2e 45/45 across nine engine-viewport projects -> run this session (scratch config, port 5195); orbit frame time 16.67 ms mean with section on and off, 9 bodies -> bench run this session, chromium-laptop headless
 **To Add:** the drag movie asked for by the TODO was not made (OWNER Q198); screenshot docs/screenshots/checking-fit-section.png
+
+## 2026-12-10T19:13Z — Prompt and command files brought back in line with the repo
+
+**Post:** Cleaned up the prompts and commands that still called WarpCad a greenfield project. They named a token file that was split into several, and called library choices that are settled still open. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** token split → TODO/done/ui-112 (shipped 2026-11-13); stale text → git blame of the greenfield block, 2026-09-05 kickoff
+**To Add:** none

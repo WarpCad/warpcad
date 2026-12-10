@@ -45,7 +45,7 @@ Requirements:
 The new test must fail. Show the exact failure output.
 If the test passes without any implementation changes, stop and ask the user — the behavior may already exist or the test may not be testing the right thing.
 
-Confirm with the user: "Test is red — failing as expected. Ready to implement?"
+Show the failure output and continue; stop only if the test passes without implementation.
 
 ---
 
@@ -59,7 +59,7 @@ Do not add anything the tests don't require.
 Show the output. All tests (new and existing) must pass.
 If any previously passing test now fails, fix the regression before continuing.
 
-Confirm: "All green. Done."
+Report that all tests are green.
 
 ---
 

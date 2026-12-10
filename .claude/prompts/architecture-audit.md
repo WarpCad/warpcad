@@ -49,7 +49,7 @@ should, and does it hold to that boundary? Things to check:
 - circular imports, dead modules, and exports nothing uses;
 - the same responsibility split across modules that don't know about each other.
 
-**2. Code reuse, Vue components first.** There are about 125 `.vue` files. Look for markup,
+**2. Code reuse, Vue components first.** There are over 150 `.vue` files. Look for markup,
 styling, or behavior written more than once that should be one shared component or composable:
 
 - sheets, popovers, dialogs, toasts, banners, chips;
@@ -66,7 +66,7 @@ across `src/` counts too.
 **3. Themability.** The owner wants to restyle the whole UI by editing a small, known set of files.
 Treat this area as a design, not just a hunt for hardcoded values. Work out:
 
-- **The current state.** What `src/styles/tokens.css` defines, and every place that styles outside
+- **The current state.** What `src/styles/base.css`, `semantic.css` and `themes/` define, and every place that styles outside
   it. That includes colour literals in `<style>` blocks, inline `:style` bindings, SVG `fill` and
   `stroke`, and one-off spacing, radius, font, shadow, z-index, and motion values. It also includes
   colours set in JavaScript in `src/render/`: scene background, grid, gizmos, selection highlight,
@@ -138,7 +138,7 @@ covers. Look for browser APIs and assumptions the shell won't honour:
 - `BASE_PATH` and asset URLs in `build:native`, and URL-hash handling under `tauri://`;
 - cross-origin `fetch` to the Messages API and GitHub from a non-https origin;
 - IndexedDB eviction and storage quotas on iOS, and memory ceilings for workers and large meshes;
-- WebGL context loss when the app goes to the background (`M19-render-006` exists, so extend it
+- WebGL context loss when the app goes to the background (check `warpcad-native/TODO/` and its `ROADMAP-DONE.md` for the earlier context-loss work, and extend it
   rather than duplicate it);
 - safe-area insets, the on-screen keyboard resizing the viewport, hover-only affordances, and
   clipboard permissions.

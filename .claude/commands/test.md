@@ -164,19 +164,8 @@ Dev-only stills need `npm run docs:screenshots:dev`.
 
 ## What this runs
 
-Once the test harness is scaffolded, the root `package.json` should chain the suites
-with `run-s` (or equivalent), something like:
-
-```
-typecheck  →  test:unit  →  test:browser -- --run  →  test:storybook -- --run  →  test:e2e:headless
-```
-
-So a full run is up to five stages in order: **typecheck, unit, browser, component
-workshop, e2e**. The component-workshop and e2e stages assume Storybook and Playwright
-respectively — both are carried-forward defaults from the previous attempt, not yet
-re-confirmed for this one (see `CLAUDE.md`'s Stack table). If a different tool gets
-picked at kickoff, update this table to match, and prefer that `webServer`/equivalent
-auto-starts its server and any workshop tool — never start those manually first.
+A full run is three stages in order: **typecheck, unit, e2e**. Storybook projects ride along
+inside the e2e stage (see Scope).
 
 **The e2e stage runs against the production build** (`npm run build` + `vite preview`, port
 5184), not the dev server (`TODO/build-015`): the first run pays a one-off build, every spec
@@ -187,11 +176,7 @@ scripted mode, the live-MCP-access paths in `webmcp`, `library-remember-params`'
 test), which report themselves skipped in the default run. The production service worker is **blocked on every engine** by default (its "ready to work offline" strip resizes the canvas under snapshots at an unpredictable moment); the specs that exercise it (`pwa-update`, `help`) opt in with `test.use({ serviceWorkers: 'allow' })`. Specs that read the app's stores call `window.__e2eImport('/src/…')` (`src/e2eHooks.js`), present only in the e2e build (`VITE_E2E_HOOKS=1`), because a bundle has no `/src` URLs. A preview server is not reused
 between runs (it would serve a stale `dist/`); set `E2E_REUSE=1` to reuse one you know is fresh.
 
-> **This project is greenfield — none of this exists yet.** If `package.json` doesn't
-> yet define a stage listed below, skip it and say so in the report rather than
-> inventing a command. Update this file's table once the build/scaffold task actually
-> defines each stage, including real warm-baseline timings measured on this machine —
-> don't carry forward numbers from a different project's build.
+Re-measure each stage's warm baseline here when you notice it has drifted.
 
 ---
 
@@ -204,10 +189,8 @@ avoid re-running stages that already passed.
 
 | Stage | Command | Warm baseline | Abort timeout |
 |---|---|---|---|
-| Typecheck | `npm run typecheck` | ~1s (2026-09-06, ui-010) | 30s |
-| Unit | `npm run test:unit` | ~1s / 223 tests (2026-09-06, ui-010) | 60s |
-| Browser | `npm run test:browser -- --run` | *(stage not defined in package.json)* | 90s |
-| Component workshop | `npm run test:storybook -- --run` | *(stage not defined in package.json)* | 90s |
+| Typecheck | `npm run typecheck` | re-measure | 30s |
+| Unit | `npm run test:unit` | re-measure (about 9,900 tests) | 60s |
 | E2E | `npm run test:e2e:headless` (the rotating pair; `test:e2e:full` for all nine, see Scope) | *(re-measure a pair run; the old 9-way number was ~31s / 225 tests, 2026-09-06, ui-010)* | 180s |
 
 **Record the warm baseline for each stage in this file the first time you measure it**
@@ -242,8 +225,7 @@ detected automatically instead of blocking the session indefinitely.
 
 ## Step 3 — A failing test is a real failure
 
-There is no known-flaky suite in this project (none exists yet). Do not dismiss a
-failure as flaky, and do not re-run a stage hoping for green — investigate it.
+Treat every failure as real: do not dismiss it as flaky, and do not re-run a stage hoping for green. Investigate it.
 
 If you do establish that a failure is genuinely nondeterministic (it passes in
 isolation and fails only under parallel load, and you've found the mechanism), that is
@@ -278,7 +260,7 @@ workflow (commit, feature, TDD, fix-todo, refactor-ui) proceeds.
   too:
   - Playwright: `--reporter=line,./scripts/test-progress/playwright.mjs`
   - Vitest: `--reporter=verbose --reporter=./scripts/test-progress/vitest.mjs`
-- Never pipe e2e output to `tail` — Playwright (or whichever E2E tool is chosen) prints
+- Never pipe e2e output to `tail` — Playwright prints
   failures at the top and the summary at the bottom; `tail -N` hides failures and can
   make a red run look green.
 - Never run a bare headed E2E invocation (may open a headed browser, producing

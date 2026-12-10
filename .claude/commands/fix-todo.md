@@ -56,8 +56,8 @@ re-read files you just wrote, and read only the part of a big file you need.
 ## Step 1 — Locate the TODO
 
 Resolve the id to a file:
-- Match `TODO/*-<id>-*.md`: open files carry a milestone prefix (`M19-`, `M20-`, `M18-`, `M05-`, `M11-`,
-  `FIND-`, `DEFER-`), so `core-013` → `TODO/FIND-core-013-cache-tessellation-results.md`. Closed files in
+- Match `TODO/*-<id>-*.md`: open files carry `FIND-` or `DEFER-` (a milestone prefix such as `M19-`
+  marks a `warpcad-native/TODO/` file), so `core-013` → `TODO/FIND-core-013-cache-tessellation-results.md`. Closed files in
   `TODO/done/` have no prefix.
 - If it's not in `TODO/`, check `TODO/done/`. If found there, tell the user it's
   already marked `done` and ask whether they want it redone or if they meant a
@@ -172,9 +172,7 @@ Follow the TODO's **Testing** section as the spec for what to write first:
 5. **If this task's Documentation section applies**, write or update the
    `docs/<page>.md` page it names now, with the concrete example it
    specifies — not deferred to a later `/docs` pass. This is a condition of
-   Step 4 being done, exactly like sub-step 4 above. If the end-user docs
-   site doesn't exist yet, stop and ask the user how to proceed rather than
-   skipping the page silently.
+   Step 4 being done, exactly like sub-step 4 above.
 
 **If this invocation is itself running inside an agent spawned by `/run-todos`
 Step 4,** skip this whole sub-step and do Step 4 directly. `/run-todos` Step 4 already

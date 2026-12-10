@@ -13,8 +13,7 @@ work the way a human expects. This audit does not replace driving
 a different, earlier class of gap (never wired up, never tested, never documented),
 which is real and worth catching on its own standing cadence, just not the whole job.
 
-**Run this on a standing cadence, not only when manually invoked.** Once the app has a
-real root view, set up a recurring run (a `/loop` interval, or a scheduled routine via
+**Run this on a standing cadence, not only when manually invoked.** Set up a recurring run (a `/loop` interval, or a scheduled routine via
 the `schedule` skill) that includes sections 4 and 7 below every time — the first
 attempt at this project went 24 UI tasks deep before anyone checked whether the
 features it built were actually mounted anywhere the app rendered, and the second
@@ -36,10 +35,9 @@ overrun what a human can actually review.
 You are doing a senior-engineer code audit of this project — a browser-based CAD
 application (2D sketching and 3D modeling) running entirely client-side, built with
 Vue 3 + Vite, with a framework-free geometry kernel in `src/core/` and canvas/WebGL
-rendering in `src/render/`. Which specific geometry-kernel and rendering libraries sit
-underneath those two directories may still be an open decision this early in the
-project (see `CLAUDE.md`'s Stack table) — audit against the architectural boundary
-(framework-free core, worker-isolated kernel), not against any specific library name.
+rendering in `src/render/`. The kernel is `@jscad/modeling` behind `src/core/kernel/` and the
+renderer is three.js (`CLAUDE.md`'s Stack table). Audit against the architectural boundary
+(framework-free core, worker-isolated kernel).
 
 Read `README.md`, `CLAUDE.md`, and `TROUBLESHOOTING.md` first, so your suggestions
 respect decisions that were already made deliberately. Don't recommend reinventing
@@ -218,9 +216,6 @@ section 4 confirms is reachable —
 - If a capability is reachable, tested, *and* documented, but the site navigation
   doesn't link to its page, that's still a finding — a page nobody can navigate to is
   barely better than no page (`.claude/commands/docs.md` Step 4).
-- If the end-user documentation site doesn't exist at all yet, file (or point to) a
-  single `build`-category finding for scaffolding it rather than one finding per
-  missing page — the missing site is the actual blocker, not each individual page.
 
 File gaps as `category: docs` findings. Treat a reachable-but-undocumented control as
 comparably high-priority to a reachable-but-untested one from section 6 — both are

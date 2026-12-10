@@ -73,8 +73,7 @@ Update if any of the following changed:
 - Architecture (new modules, workers, data flows, undo/history contract)
 - Conventions (naming patterns, component categories, testing rules)
 - The performance budget or how it's measured
-- A Library-decisions outcome — e.g. one of `CLAUDE.md`'s Stack table rows moving from
-  "open" or "default — reconsider" to a confirmed choice
+- A Library-decisions outcome that adds or changes a row in `CLAUDE.md`'s Stack table
 
 `CLAUDE.md` is the source of truth the other skills read. A stale entry there
 propagates into every future session, so treat this step as load-bearing, not
