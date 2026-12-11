@@ -34,6 +34,7 @@ import { gistMessage } from '../core/gistMessages.js'
 import { relatedness } from '../core/merge/merge.js'
 import { serializeNdjson } from '../core/ndjson.js'
 import { parseProject } from '../core/project.js'
+import { stripProjectExtension } from '../core/projectFile.js'
 import { createProjectId } from '../core/replica.js'
 import { withProjectId } from '../core/shareCopy.js'
 import { snippetMessage } from '../core/snippetMessages.js'
@@ -112,6 +113,18 @@ export function stlQualityOf(raw, choice) {
 }
 
 /**
+ * The project file's stem among the reserved names, or `''` (`TODO/io-049`): what a generated STL's
+ * name leads with so the README stays the first file GitHub lists.
+ *
+ * @param {readonly (string | null)[]} reserved
+ * @returns {string}
+ */
+function projectStemOf(reserved) {
+  const file = reserved.find((name) => typeof name === 'string' && /\.(warpcad|ndjson)$/i.test(name))
+  return typeof file === 'string' ? stripProjectExtension(file) : ''
+}
+
+/**
  * The extra files one publish would write, as a plan with no geometry yet: the staged ones the choice
  * keeps, in staged order, then — with **Include STL files** — one STL per visible body, named around
  * every staged name, the `reserved` names and the `avoid` names (`TODO/FIND-io-048`).
@@ -128,7 +141,7 @@ export function planExtras(raw, choice, reserved, avoid = []) {
   const staged = raw.gistExtras().filter((extra) => wanted === null || wanted.has(extra.name))
   const own =
     choice.includeStl === true
-      ? bodyStlExtras(/** @type {any} */ (raw.bodies()), [...staged.map((extra) => extra.name), ...reserved, ...avoid])
+      ? bodyStlExtras(/** @type {any} */ (raw.bodies()), [...staged.map((extra) => extra.name), ...reserved, ...avoid], projectStemOf(reserved))
       : []
   return { staged, own }
 }

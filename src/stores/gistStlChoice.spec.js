@@ -119,7 +119,7 @@ describe('measure — the size at every level, before the tap', () => {
     expect(choice.estimating).toBe(false)
     expect(Object.keys(choice.sizes)).toEqual(['draft', 'normal', 'fine', 'print'])
     for (const level of ['draft', 'normal', 'fine', 'print']) {
-      expect(choice.sizes[level].files.map((file) => file.name)).toEqual(['box.stl', 'cylinder.stl'])
+      expect(choice.sizes[level].files.map((file) => file.name)).toEqual(['project_box.stl', 'project_cylinder.stl'])
     }
     const cylinder = (level) => choice.sizes[level].files[1].bytes
     expect(cylinder('draft')).toBeLessThan(cylinder('normal'))

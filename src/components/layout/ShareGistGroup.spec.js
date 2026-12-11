@@ -454,8 +454,8 @@ describe('ShareGistGroup — Include STL files (io-048)', () => {
     q('share-gist-publish').click()
     await flush()
     await vi.waitFor(() => expect(backend.createGist).toHaveBeenCalledTimes(1))
-    expect(Object.keys(backend.createGist.mock.calls[0][0].files)).toContain('base.stl')
-    await vi.waitFor(() => expect(q('share-gist-stl-result')?.textContent).toBe('STL files at Normal: base.stl'))
+    expect(Object.keys(backend.createGist.mock.calls[0][0].files)).toContain('project_base.stl')
+    await vi.waitFor(() => expect(q('share-gist-stl-result')?.textContent).toBe('STL files at Normal: project_base.stl'))
   })
 
   it('a level too fine for GitHub\'s file limit is refused before the tap: Publish is disabled and the refusal names the level that fits', async () => {

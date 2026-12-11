@@ -399,10 +399,11 @@ files will be. The line under the list says how many files, at which level, and 
 2. Choose **File ▾ → Save as gist…** and type **Part** as the name.
 3. Tick **Include STL files**, set **Quality** to **Fine**, and read the size line: *2 STL files at
    Fine, about … in all*.
-4. Tap **Save**. The note reads *Saved to gist: Part with 4 files (STL at Fine: cube-1.stl,
-   cylinder-1.stl)*.
-5. Open the gist on GitHub. It holds `part.warpcad`, its README `part.md`, `cube-1.stl` and
-   `cylinder-1.stl`. The README's **Files** line says each STL is *ASCII STL at Fine resolution, for
+4. Tap **Save**. The note reads *Saved to gist: Part with 4 files (STL at Fine: part_cube-1.stl,
+   part_cylinder-1.stl)*.
+5. Open the gist on GitHub. It holds `part.md` (the README, listed first),
+   `part.warpcad`, `part_cube-1.stl` and `part_cylinder-1.stl`. Each STL's name starts with the
+   project's, because GitHub lists a gist's files in alphabetical order and this keeps the README on top. The README's **Files** line says each STL is *ASCII STL at Fine resolution, for
    printing*.
 
 ![The Save as gist dialog on a phone: the name Part, Secret chosen, Include STL files ticked, Quality set to Fine with its size, the line saying 2 STL files at Fine and the total, and Cancel and Save buttons.](./screenshots/gist-stl-option.png)

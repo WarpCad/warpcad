@@ -57,6 +57,20 @@ describe('bodyStlExtras — one STL per body, named from the body', () => {
     ])
   })
 
+  it('io-049: with a project stem every STL sorts after <stem>.md and <stem>.warpcad, in byte order', () => {
+    const names = bodyStlExtras([{ id: 'a', name: 'Subtract 1' }, { id: 'b', name: 'Z' }], [], 'toy-tugboat-sonnet').map((entry) => entry.name)
+    expect(names).toEqual(['toy-tugboat-sonnet_subtract-1.stl', 'toy-tugboat-sonnet_z.stl'])
+    for (const stem of ['a', 'toy-tugboat-sonnet', 'z']) {
+      const stls = bodyStlExtras([{ id: 'x', name: 'subtract-1' }, { id: 'y', name: 'A' }], [], stem).map((entry) => entry.name)
+      expect([`${stem}.md`, `${stem}.warpcad`, ...stls].sort().slice(0, 2)).toEqual([`${stem}.md`, `${stem}.warpcad`])
+    }
+  })
+
+  it('io-049: a numbered duplicate keeps the stem prefix', () => {
+    const names = bodyStlExtras([{ id: 'a', name: 'Leg' }, { id: 'b', name: 'Leg' }], [], 'p').map((entry) => entry.name)
+    expect(names).toEqual(['p_leg.stl', 'p_leg-2.stl'])
+  })
+
   it('no bodies, no entries', () => {
     expect(bodyStlExtras([])).toEqual([])
   })

@@ -1033,13 +1033,15 @@ test.describe('store and share a project as a GitHub gist', () => {
     await tap(input, page.getByTestId('save-gist-submit'))
     await expect(dialog).toHaveCount(0, { timeout: 30_000 })
     await expect(page.getByTestId('save-gist-toast')).toContainText('Saved to gist: Part')
-    await expect(page.getByTestId('save-gist-toast')).toContainText('STL at Fine: box.stl, cylinder.stl')
+    await expect(page.getByTestId('save-gist-toast')).toContainText('STL at Fine: part_box.stl, part_cylinder.stl')
     const [id, gist] = [...fake.gists.entries()].at(-1) ?? []
-    expect(Object.keys(gist?.files ?? {}).sort()).toEqual(['box.stl', 'cylinder.stl', 'part.md', 'part.warpcad'])
-    expect(gist?.files['box.stl']).toMatch(/^solid /)
-    expect(gist?.files['cylinder.stl']).toContain('facet normal')
-    expect(readmeText(gist)).toContain('- Files: box\\.stl (ASCII STL at Fine resolution, for printing), cylinder\\.stl (ASCII STL at Fine resolution, for printing)')
-    const fineCylinder = String(gist?.files['cylinder.stl'])
+    expect(Object.keys(gist?.files ?? {}).sort()).toEqual(['part.md', 'part.warpcad', 'part_box.stl', 'part_cylinder.stl'])
+    // io-049: GitHub lists a gist's files in byte order of their names, so the README must come first.
+    expect(Object.keys(gist?.files ?? {}).sort()[0]).toBe('part.md')
+    expect(gist?.files['part_box.stl']).toMatch(/^solid /)
+    expect(gist?.files['part_cylinder.stl']).toContain('facet normal')
+    expect(readmeText(gist)).toContain('- Files: part\\_box\\.stl (ASCII STL at Fine resolution, for printing), part\\_cylinder\\.stl (ASCII STL at Fine resolution, for printing)')
+    const fineCylinder = String(gist?.files['part_cylinder.stl'])
 
     // File ▾ → Save to gist asks nothing: the remembered choice still writes both STLs, at Fine.
     await page.evaluate(async () => {
@@ -1050,10 +1052,10 @@ test.describe('store and share a project as a GitHub gist', () => {
     await openFileMenu(page, input)
     await expect(page.getByTestId('file-save-as-gist')).toContainText('Save to gist')
     await tap(input, page.getByTestId('file-save-as-gist'))
-    await expect(page.getByTestId('save-gist-toast')).toContainText('STL at Fine: box.stl, cylinder.stl, peg.stl', { timeout: 30_000 })
+    await expect(page.getByTestId('save-gist-toast')).toContainText('STL at Fine: part_box.stl, part_cylinder.stl, part_peg.stl', { timeout: 30_000 })
     const saved = fake.gists.get(/** @type {string} */ (id))
-    expect(Object.keys(saved?.files ?? {}).sort()).toEqual(['box.stl', 'cylinder.stl', 'part.md', 'part.warpcad', 'peg.stl'])
-    expect(saved?.files['cylinder.stl']).toBe(fineCylinder)
+    expect(Object.keys(saved?.files ?? {}).sort()).toEqual(['part.md', 'part.warpcad', 'part_box.stl', 'part_cylinder.stl', 'part_peg.stl'])
+    expect(saved?.files['part_cylinder.stl']).toBe(fineCylinder)
 
     // Unticked in the Share sheet, Update gist removes the STLs the earlier publishes wrote.
     await openShareSheet(page, input)

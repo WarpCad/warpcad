@@ -273,10 +273,10 @@ describe('publish — Include STL files (io-048)', () => {
     buildProject()
     const { scope, api } = mount()
     const result = await api.publish({ includeStl: true, stlQuality: 'draft' })
-    expect(result).toMatchObject({ ok: true, extras: ['base.stl', 'back-plate.stl'] })
+    expect(result).toMatchObject({ ok: true, extras: ['phone-stand_base.stl', 'phone-stand_back-plate.stl'] })
     const files = onlySnippet().files
-    expect(Object.keys(files).sort()).toEqual(['back-plate.stl', 'base.stl', 'phone-stand.warpcad'])
-    expect(files['base.stl']).toMatch(/^solid /)
+    expect(Object.keys(files).sort()).toEqual(['phone-stand.warpcad', 'phone-stand_back-plate.stl', 'phone-stand_base.stl'])
+    expect(files['phone-stand_base.stl']).toMatch(/^solid /)
     scope.stop()
   })
 

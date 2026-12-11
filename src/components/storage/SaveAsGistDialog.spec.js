@@ -214,8 +214,8 @@ describe('SaveAsGistDialog — Include STL files (io-048)', () => {
     await flush()
     await vi.waitFor(() => expect(q('save-gist-dialog')).toBeNull())
     const files = backend.createGist.mock.calls[0][0].files
-    expect(Object.keys(files)).toContain('base.stl')
-    expect(q('save-gist-toast')?.textContent).toContain('STL at Fine: base.stl')
+    expect(Object.keys(files)).toContain('untitled_base.stl')
+    expect(q('save-gist-toast')?.textContent).toContain('STL at Fine: untitled_base.stl')
   })
 
   it('Save is disabled while the chosen level is too large for GitHub', async () => {

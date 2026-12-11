@@ -400,9 +400,13 @@ export function normalizeGistStlChoice(value) {
  *
  * @param {readonly { id: string, name?: string, viewHidden?: boolean }[]} bodies Every body on screen.
  * @param {Iterable<string | null>} [taken] Names already used: staged files, the project file, the README.
+ * @param {string} [projectStem] The project file's stem (`TODO/io-049`). When given, each name is
+ *   `<stem>_<body>.stl`: GitHub lists a gist's files in byte order of their names, and `_` sorts after
+ *   `.`, so `<stem>.md` (the README) and `<stem>.warpcad` stay ahead of every STL. A `-` would not.
  * @returns {{ kind: 'stl', name: string, ids: string[] }[]}
  */
-export function bodyStlExtras(bodies, taken = []) {
+export function bodyStlExtras(bodies, taken = [], projectStem = '') {
+  const lead = projectStem === '' ? '' : `${projectStem}_`
   /** @type {Set<string>} */
   const used = new Set()
   for (const name of taken) if (typeof name === 'string') used.add(name.toLowerCase())
@@ -410,7 +414,7 @@ export function bodyStlExtras(bodies, taken = []) {
   const extras = []
   bodies.forEach((body, index) => {
     if (!isBodyDrawn(/** @type {any} */ (body))) return
-    const base = gistExtraFileName('stl', body.name ?? '', `body-${index + 1}`)
+    const base = `${lead}${gistExtraFileName('stl', body.name ?? '', `body-${index + 1}`)}`
     const stem = base.slice(0, -GIST_EXTRA_EXTENSIONS.stl.length)
     let name = base
     for (let n = 2; used.has(name.toLowerCase()); n += 1) name = `${stem}-${n}${GIST_EXTRA_EXTENSIONS.stl}`

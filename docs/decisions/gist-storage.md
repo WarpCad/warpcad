@@ -253,6 +253,15 @@ publishes, asks for a token, or flips **Include prompts in the README**.
   would print with, call `get_publish_readiness` and fix what it lists, then record the reply.
   Never ask for a GitHub token, and never try to publish.
 
+## Generated STLs are named `<project>_<body>.stl` (`TODO/io-049`, 2026-12-11)
+
+- **Why.** GitHub lists a gist's files in byte order of their names, and WarpCad cannot set another order.
+  The README is `<project>.md`, so a body called `subtract-1` put `subtract-1.stl` first and gave the gist that title.
+- **The name.** `bodyStlExtras(bodies, taken, projectStem)`: `<stem>_<body>.stl`. `_` (0x5F) sorts after `.`
+  (0x2E), so `<stem>.md` and `<stem>.warpcad` stay ahead of every STL; `-` would not, since it sorts before `.`.
+- **Old gists.** An Update writes the new names and removes the old ones through the README's **Files** line,
+  the way an extra no longer staged is removed. Agent-staged files keep the names the agent chose.
+
 ## The README is named after the project (`TODO/io-043`, 2026-12-02)
 
 - **Why.** GitHub titles a gist with its first file. Every gist held `README.md`, and its capital `R`
