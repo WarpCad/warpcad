@@ -97,6 +97,8 @@ const UNNAMED = '(unnamed)'
  * @typedef {object} GistReadmeFile
  * @property {string} name Its file name in the gist.
  * @property {'stl' | 'note'} kind
+ * @property {string} [quality] An STL's level, as the Quality picker names it (`Fine`), when **Include
+ *   STL files** chose one (`TODO/FIND-io-048`); the Files line then says what it was built at.
  */
 
 /**
@@ -584,8 +586,9 @@ function bodiesLine(bodies) {
 const EXTRA_KIND_LABELS = Object.freeze({ stl: 'ASCII STL, for printing', note: 'notes' })
 
 /**
- * The **Files** line (`TODO/io-040`): each extra file by name and what it is. Names are escaped
- * like every other piece of project text. Empty when there are none.
+ * The **Files** line (`TODO/io-040`): each extra file by name and what it is, and an STL's quality
+ * when one was chosen (`TODO/FIND-io-048`). Names are escaped like every other piece of project text.
+ * Empty when there are none.
  *
  * @param {readonly GistReadmeFile[]} files
  * @returns {string}
@@ -594,7 +597,10 @@ function extraFilesLine(files) {
   const listed = files
     .filter((file) => file !== null && typeof file === 'object' && typeof file.name === 'string' && file.name !== '')
     .map((file) => {
-      const label = file.kind === 'stl' || file.kind === 'note' ? EXTRA_KIND_LABELS[file.kind] : null
+      // A level's name (`Fine`): letters, digits and spaces only, so it can never be markup or leave its parentheses.
+      const quality = file.kind === 'stl' && typeof file.quality === 'string' ? cap(oneLine(file.quality).replace(/[^\p{L}\p{N} ]/gu, ''), 20).trim() : ''
+      const label =
+        quality !== '' ? `ASCII STL at ${quality} resolution, for printing` : file.kind === 'stl' || file.kind === 'note' ? EXTRA_KIND_LABELS[file.kind] : null
       const name = escapeMarkdownText(cap(oneLine(file.name), MAX_BODY_NAME_CHARS))
       return label === null ? name : `${name} (${label})`
     })

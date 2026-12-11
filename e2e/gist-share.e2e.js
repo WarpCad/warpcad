@@ -55,6 +55,11 @@ import { closeLibrary, isPhone, openLibrary, pointer, sleep, viewportPoint } fro
  * from them, lists the file under **Also include**, publishes three files, and an unticked file is
  * left out of the next Update (and removed from the gist).
  *
+ * Case 21 (`TODO/FIND-io-048`): **Include STL files**, no agent: ticked in **File ▾ → Save as gist…** with
+ * Quality Fine, the gist gets `box.stl` and `cylinder.stl` and the README says Fine; **Save to gist**
+ * (which asks nothing) keeps the remembered choice; unticked in the Share sheet, **Update gist** removes
+ * them. Compared against a baseline at each project (`gist-stl-option.png`).
+ *
  * Case 19 (`TODO/ui-171`): **View on GitHub** in the shared view's header, for a visitor (with and
  * without a description) and the owner: `href`, `target`, `rel`, the popup it opens (answered by a
  * route, so nothing leaves the machine), the model still there, and the header measured and pictured.
@@ -976,6 +981,93 @@ test.describe('store and share a project as a GitHub gist', () => {
     expect(readmeText(fake.gists.get(id))).not.toContain('stl (ASCII')
     await expect(page.getByTestId('share-gist-extras')).toBeVisible()
     await expect(page.getByTestId('share-gist-group')).toHaveScreenshot('gist-extras.png', { maxDiffPixelRatio: 0.02 })
+  })
+
+  test('21. Include STL files: a person ticks it in Save as gist…, picks Fine, and the gist gets one STL per body; Save to gist keeps them; unticked, Update removes them (FIND-io-048)', async ({ page }, info) => {
+    // All three engines and viewports: the export worker builds the STLs, the choice is remembered in
+    // storage, and the dialog's select and estimate must stack at 390 px with tap-size targets.
+    test.setTimeout(180_000)
+    const fake = newFake()
+    await openApp(page, fake)
+    await editorReady(page)
+    const input = await pointer(page, info)
+    await page.evaluate(async () => {
+      const { useDocumentStore } = await window.__e2eImport('/src/stores/document.js')
+      const store = useDocumentStore()
+      store.append({ id: 'box', op: 'primitive.cuboid', name: 'Box', params: { size: [20, 20, 20], center: [0, 0, 10] } })
+      store.append({ id: 'cyl', op: 'primitive.cylinder', name: 'Cylinder', params: { diameter: 22, height: 30, center: [40, 0, 15] } })
+    })
+    await expectBodyCount(page, 2)
+    await connectFromMenu(page, input)
+
+    // File ▾ → Save as gist…: the option is there, unticked, with no Quality until ticked.
+    await openFileMenu(page, input)
+    await tap(input, page.getByTestId('file-save-as-gist'))
+    const dialog = page.getByTestId('save-gist-dialog')
+    await expect(dialog).toBeVisible()
+    await page.getByTestId('save-gist-name').fill('Part')
+    const include = page.getByTestId('save-gist-stl-include')
+    await expect(include).not.toBeChecked()
+    await expect(page.getByTestId('save-gist-stl-quality')).toHaveCount(0)
+    await tap(input, include)
+    await expect(include).toBeChecked()
+    const quality = page.getByTestId('save-gist-stl-quality')
+    await expect(quality).toBeVisible()
+    // The design resolution (Normal) is preselected; each level carries its size once measured.
+    await expect(quality).toHaveValue('normal')
+    await expect(page.getByTestId('save-gist-stl-estimate')).toHaveText(/^2 STL files at Normal, about .* in all\./, { timeout: 20_000 })
+    await quality.selectOption('fine')
+    await expect(page.getByTestId('save-gist-stl-estimate')).toHaveText(/^2 STL files at Fine, about .* in all\. ASCII STL, since a gist holds text\.$/, { timeout: 20_000 })
+    await expect(quality.locator('option[value="fine"]')).toHaveText(/^Fine — about /)
+    await expect(page.getByTestId('save-gist-stl-refusal')).toHaveCount(0)
+
+    // Small screen: the select and the estimate stack under the checkbox, nothing scrolls sideways, tap size kept.
+    const checkBox = await include.locator('xpath=..').boundingBox()
+    const selectBox = await quality.boundingBox()
+    expect(selectBox && checkBox && selectBox.y >= checkBox.y + checkBox.height - 1).toBe(true)
+    expect(selectBox?.height ?? 0).toBeGreaterThanOrEqual(44)
+    await expectTapTargets(page.getByTestId('save-gist-stl'))
+    await expectNoHorizontalScroll(page)
+    await expect(page.getByTestId('save-gist-stl')).toHaveScreenshot('gist-stl-option.png', { maxDiffPixelRatio: 0.02 })
+
+    await tap(input, page.getByTestId('save-gist-submit'))
+    await expect(dialog).toHaveCount(0, { timeout: 30_000 })
+    await expect(page.getByTestId('save-gist-toast')).toContainText('Saved to gist: Part')
+    await expect(page.getByTestId('save-gist-toast')).toContainText('STL at Fine: box.stl, cylinder.stl')
+    const [id, gist] = [...fake.gists.entries()].at(-1) ?? []
+    expect(Object.keys(gist?.files ?? {}).sort()).toEqual(['box.stl', 'cylinder.stl', 'part.md', 'part.warpcad'])
+    expect(gist?.files['box.stl']).toMatch(/^solid /)
+    expect(gist?.files['cylinder.stl']).toContain('facet normal')
+    expect(readmeText(gist)).toContain('- Files: box\\.stl (ASCII STL at Fine resolution, for printing), cylinder\\.stl (ASCII STL at Fine resolution, for printing)')
+    const fineCylinder = String(gist?.files['cylinder.stl'])
+
+    // File ▾ → Save to gist asks nothing: the remembered choice still writes both STLs, at Fine.
+    await page.evaluate(async () => {
+      const { useDocumentStore } = await window.__e2eImport('/src/stores/document.js')
+      useDocumentStore().append({ id: 'peg', op: 'primitive.cuboid', name: 'Peg', params: { size: [5, 5, 5], center: [-30, 0, 2.5] } })
+    })
+    await expectBodyCount(page, 3)
+    await openFileMenu(page, input)
+    await expect(page.getByTestId('file-save-as-gist')).toContainText('Save to gist')
+    await tap(input, page.getByTestId('file-save-as-gist'))
+    await expect(page.getByTestId('save-gist-toast')).toContainText('STL at Fine: box.stl, cylinder.stl, peg.stl', { timeout: 30_000 })
+    const saved = fake.gists.get(/** @type {string} */ (id))
+    expect(Object.keys(saved?.files ?? {}).sort()).toEqual(['box.stl', 'cylinder.stl', 'part.md', 'part.warpcad', 'peg.stl'])
+    expect(saved?.files['cylinder.stl']).toBe(fineCylinder)
+
+    // Unticked in the Share sheet, Update gist removes the STLs the earlier publishes wrote.
+    await openShareSheet(page, input)
+    await expect(page.getByTestId('share-gist-stl-include')).toBeChecked()
+    await tap(input, page.getByTestId('share-gist-stl-include'))
+    await expect(page.getByTestId('share-gist-stl-include')).not.toBeChecked()
+    // The sheet's own Name titles an Update (as in every case here), so give it the gist's title.
+    await page.getByTestId('share-name').fill('Part')
+    await page.getByTestId('share-name').blur()
+    await tap(input, page.getByTestId('share-gist-update'))
+    await expect(page.getByTestId('share-toast')).toContainText('Gist updated', { timeout: 30_000 })
+    const updated = fake.gists.get(/** @type {string} */ (id))
+    expect(Object.keys(updated?.files ?? {}).sort()).toEqual(['part.md', 'part.warpcad'])
+    expect(readmeText(updated)).not.toContain('Files:')
   })
 
   test('10. the prompts that made the project are in the README under How this was made, until the box is unticked (io-022)', async ({ page }, info) => {

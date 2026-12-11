@@ -722,6 +722,20 @@ describe('the Files line (io-040)', () => {
     expect(extraFileNamesOf(gistReadme(input()))).toEqual([])
     expect(extraFileNamesOf(null)).toEqual([])
   })
+
+  it('names the quality an STL was built at, when Include STL files chose one (FIND-io-048), and still reads back', () => {
+    const files = [{ name: 'box.stl', kind: 'stl', quality: 'Fine' }, { name: 'notes.md', kind: 'note', quality: 'Fine' }]
+    const readme = gistReadme(input({ files: /** @type {any} */ (files) }))
+    expect(readme).toContain('- Files: box\\.stl (ASCII STL at Fine resolution, for printing), notes\\.md (notes)')
+    expect(extraFileNamesOf(readme)).toEqual(['box.stl', 'notes.md'])
+  })
+
+  it('a quality is text, never markup or a way out of the parentheses', () => {
+    const readme = gistReadme(input({ files: [{ name: 'box.stl', kind: 'stl', quality: 'Fine) [x](https://evil) <b>' }] }))
+    const line = readme.split('\n').find((text) => text.startsWith('- Files: '))
+    expect(line).toBe('- Files: box\\.stl (ASCII STL at Fine xhttpsevil b resolution, for printing)')
+    expect(extraFileNamesOf(readme)).toEqual(['box.stl'])
+  })
 })
 
 describe('isGeneratedReadme — only a README WarpCad wrote (TODO/io-043)', () => {

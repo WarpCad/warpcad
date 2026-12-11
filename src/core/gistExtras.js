@@ -33,13 +33,25 @@
  * A note's text is data, never markup and never instructions: control and bidi characters are
  * removed and it is capped, on store and on load. The publish escapes it as it does the README.
  *
+ * ## A person's own STLs (`TODO/FIND-io-048`)
+ *
+ * **Include STL files** in the Share sheet and the Save-as-gist dialog adds one STL per visible body
+ * ({@link bodyStlExtras}), named from the body, beside whatever an agent staged; the names step around
+ * every name already taken. The person picks a **quality** — the Export popover's levels
+ * ({@link GIST_STL_QUALITIES}, `core-035`) — and one level builds every STL in that publish, staged ones
+ * too. The choice is a per-project preference on this device ({@link normalizeGistStlChoice}), never
+ * document state. {@link checkGistStlLevel} refuses, before the tap, a level whose files would be over
+ * the service's limits ({@link SHARE_FILE_LIMITS}) and names the level that would fit.
+ *
  * Pure and framework-free.
  *
  * @module core/gistExtras
  */
 
 import { gistFileName, gistReadmeFileName } from './gistLink.js'
+import { CHOOSABLE_RESOLUTIONS, resolutionLabel } from './kernel/tessellation.js'
 import { stripProjectExtension } from './projectFile.js'
+import { isBodyDrawn } from './visibility.js'
 
 /** The kinds a staged file can be, in the order a tool lists them. */
 export const GIST_EXTRA_KINDS = Object.freeze(/** @type {const} */ (['stl', 'note']))
@@ -340,4 +352,237 @@ export function prepareGistExtras(files, context) {
 export function noteFileContent(text) {
   const safe = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/@/g, '&#64;')
   return safe.endsWith('\n') ? safe : `${safe}\n`
+}
+
+/**
+ * The levels **Include STL files** offers, coarse to fine: the Export popover's own (`TODO/core-035`),
+ * Draft, Normal, Fine and Print. `legacy` is never offered: it is only ever inherited by old files.
+ */
+export const GIST_STL_QUALITIES = CHOOSABLE_RESOLUTIONS
+
+/**
+ * @param {unknown} value
+ * @returns {value is string} Whether `value` is a level {@link GIST_STL_QUALITIES} offers.
+ */
+export function isGistStlQuality(value) {
+  return typeof value === 'string' && GIST_STL_QUALITIES.includes(value)
+}
+
+/**
+ * The level preselected when the person has not chosen one: the design's resolution, or Normal for a
+ * Legacy design (whose fixed 32 segments are not a level the picker offers).
+ *
+ * @param {unknown} designResolution
+ * @returns {string}
+ */
+export function defaultGistStlQuality(designResolution) {
+  return isGistStlQuality(designResolution) ? designResolution : 'normal'
+}
+
+/**
+ * The per-project choice as stored: `{ includeStl, stlQuality }`, from anything (an unreadable stored
+ * value is the default, off). `stlQuality: null` means "not chosen": the design's level is used.
+ *
+ * @param {unknown} value
+ * @returns {{ includeStl: boolean, stlQuality: string | null }}
+ */
+export function normalizeGistStlChoice(value) {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return { includeStl: false, stlQuality: null }
+  const { includeStl, stlQuality } = /** @type {Record<string, unknown>} */ (value)
+  return { includeStl: includeStl === true, stlQuality: isGistStlQuality(stlQuality) ? stlQuality : null }
+}
+
+/**
+ * One STL entry per visible body, in scene order, each naming only that body: what **Include STL
+ * files** adds to a publish. A name is the body's, slugged as a staged STL's is; a body whose name
+ * leaves no slug is `body-<n>` (its 1-based place in the scene). A name already taken — in `taken`, or
+ * by an earlier body — gets `-2`, `-3`… (compared without letter case), so no file is written twice.
+ *
+ * @param {readonly { id: string, name?: string, viewHidden?: boolean }[]} bodies Every body on screen.
+ * @param {Iterable<string | null>} [taken] Names already used: staged files, the project file, the README.
+ * @returns {{ kind: 'stl', name: string, ids: string[] }[]}
+ */
+export function bodyStlExtras(bodies, taken = []) {
+  /** @type {Set<string>} */
+  const used = new Set()
+  for (const name of taken) if (typeof name === 'string') used.add(name.toLowerCase())
+  /** @type {{ kind: 'stl', name: string, ids: string[] }[]} */
+  const extras = []
+  bodies.forEach((body, index) => {
+    if (!isBodyDrawn(/** @type {any} */ (body))) return
+    const base = gistExtraFileName('stl', body.name ?? '', `body-${index + 1}`)
+    const stem = base.slice(0, -GIST_EXTRA_EXTENSIONS.stl.length)
+    let name = base
+    for (let n = 2; used.has(name.toLowerCase()); n += 1) name = `${stem}-${n}${GIST_EXTRA_EXTENSIONS.stl}`
+    used.add(name.toLowerCase())
+    extras.push({ kind: 'stl', name, ids: [body.id] })
+  })
+  return extras
+}
+
+/**
+ * What a service can carry, for the refusal before the tap. `maxFileBytes`: the largest one file
+ * (GitHub's raw link serves a gist file whole up to 10 MB, `docs/decisions/gist-storage.md`); `maxFiles`:
+ * the most files (a gist's file list is cut at 300; a GitLab snippet holds 10, `TODO/io-046`);
+ * `maxTotalBytes`: everything together (a GitLab snippet, 50 MB). `null` is no limit known.
+ *
+ * @typedef {{ service: string, container: string, maxFileBytes: number | null, maxFiles: number, maxTotalBytes: number | null }} ShareFileLimits
+ */
+
+/** @type {Readonly<{ gist: Readonly<ShareFileLimits>, snippet: Readonly<ShareFileLimits> }>} */
+export const SHARE_FILE_LIMITS = Object.freeze({
+  gist: Object.freeze({ service: 'GitHub', container: 'a gist', maxFileBytes: 10_000_000, maxFiles: 300, maxTotalBytes: null }),
+  snippet: Object.freeze({ service: 'GitLab', container: 'a snippet', maxFileBytes: null, maxFiles: 10, maxTotalBytes: 50_000_000 }),
+})
+
+/**
+ * A size as a person would say it: `512 bytes`, `12 KB`, `1.3 MB`.
+ *
+ * @param {number} bytes
+ * @returns {string}
+ */
+export function formatFileSize(bytes) {
+  if (bytes >= 1_000_000) return `${(bytes / 1_000_000).toFixed(1)} MB`
+  if (bytes >= 1000) return `${Math.round(bytes / 1000)} KB`
+  return `${Math.max(0, Math.round(bytes))} bytes`
+}
+
+/** `about 1.3 MB`, but `900 bytes` exactly. @param {number} bytes */
+const approx = (bytes) => (bytes >= 1000 ? `about ${formatFileSize(bytes)}` : formatFileSize(bytes))
+
+/**
+ * The STL files one level would write, as measured (`runGistStlJob` with `measure`): each built file's
+ * name and approximate size, and the names that would not build (no solid).
+ *
+ * @typedef {{ files: { name: string, bytes: number }[], failed: string[] }} GistStlLevelSizes
+ */
+
+/**
+ * Sizes by level; a level not yet measured is absent.
+ *
+ * @typedef {Partial<Record<string, GistStlLevelSizes>>} GistStlSizes
+ */
+
+/**
+ * @param {GistStlLevelSizes | undefined} level
+ * @returns {number}
+ */
+const totalOf = (level) => (level === undefined ? 0 : level.files.reduce((sum, file) => sum + file.bytes, 0))
+
+/**
+ * The first rule a level breaks, or `null`: one file over `maxFileBytes`, or all of them over
+ * `maxTotalBytes`.
+ *
+ * @param {GistStlLevelSizes} level
+ * @param {ShareFileLimits} limits
+ * @param {number} otherBytes
+ * @returns {{ kind: 'file', name: string, bytes: number } | { kind: 'total', bytes: number } | null}
+ */
+function breach(level, limits, otherBytes) {
+  if (limits.maxFileBytes !== null) {
+    const largest = level.files.reduce((/** @type {{ name: string, bytes: number } | null} */ top, file) => (top === null || file.bytes > top.bytes ? file : top), null)
+    if (largest !== null && largest.bytes > limits.maxFileBytes) return { kind: 'file', name: largest.name, bytes: largest.bytes }
+  }
+  if (limits.maxTotalBytes !== null) {
+    const total = totalOf(level) + otherBytes
+    if (total > limits.maxTotalBytes) return { kind: 'total', bytes: total }
+  }
+  return null
+}
+
+/**
+ * Whether **Include STL files** at `quality` fits the service, checked before the tap: the file count
+ * first (a GitLab snippet's ten, `TODO/io-046`), then the sizes measured for that level. A refusal names
+ * the file, its size and the limit, and the finest coarser level that fits (`fits`, `null` when none
+ * measured does). A level not yet measured passes: the publish checks the files it built.
+ *
+ * @param {object} input
+ * @param {GistStlSizes} input.sizes
+ * @param {string} input.quality
+ * @param {ShareFileLimits} input.limits
+ * @param {number} input.otherFiles The files besides the STLs: the project file, a README, staged notes.
+ * @param {number} input.stlFiles How many STL files the publish would write.
+ * @param {number} [input.otherBytes] The size of those other files, for a total limit.
+ * @returns {{ ok: true } | { ok: false, reason: 'too-many-files' | 'too-large', message: string, fits: string | null, file?: string, bytes?: number }}
+ */
+export function checkGistStlLevel({ sizes, quality, limits, otherFiles, stlFiles, otherBytes = 0 }) {
+  const count = otherFiles + stlFiles
+  if (count > limits.maxFiles) {
+    return {
+      ok: false,
+      reason: 'too-many-files',
+      fits: null,
+      message: `That would be ${count} files, and ${limits.service === 'GitLab' ? 'a GitLab snippet' : 'a GitHub gist'} holds at most ${limits.maxFiles}. Untick Include STL files, or stage fewer files.`,
+    }
+  }
+  const level = sizes[quality]
+  if (level === undefined) return { ok: true }
+  const broken = breach(level, limits, otherBytes)
+  if (broken === null) return { ok: true }
+  const coarser = GIST_STL_QUALITIES.slice(0, Math.max(0, GIST_STL_QUALITIES.indexOf(quality))).reverse()
+  let fits = null
+  let unmeasured = false
+  for (const candidate of coarser) {
+    const measured = sizes[candidate]
+    if (measured === undefined) {
+      unmeasured = true
+      continue
+    }
+    if (breach(measured, limits, otherBytes) === null) {
+      fits = candidate
+      break
+    }
+  }
+  const label = resolutionLabel(quality)
+  const what =
+    broken.kind === 'file'
+      ? `${broken.name} would be ${approx(broken.bytes)} at ${label}, over ${limits.service}'s ${formatFileSize(/** @type {number} */ (limits.maxFileBytes))} limit for one file.`
+      : `The STL files would be ${approx(broken.bytes)} in all at ${label}, over ${limits.service}'s ${formatFileSize(/** @type {number} */ (limits.maxTotalBytes))} limit for ${limits.container}.`
+  /** @param {string} level */
+  const sizeAt = (level) => {
+    const measured = /** @type {GistStlLevelSizes} */ (sizes[level])
+    return broken.kind === 'file' ? Math.max(0, ...measured.files.map((file) => file.bytes)) : totalOf(measured) + otherBytes
+  }
+  const advice =
+    fits !== null
+      ? ` ${resolutionLabel(fits)} fits: ${approx(sizeAt(fits))}.`
+      : unmeasured
+        ? ' Choose a coarser level.'
+        : ` Even ${resolutionLabel(GIST_STL_QUALITIES[0])} is too large. Untick Include STL files, or hide the largest body.`
+  return {
+    ok: false,
+    reason: 'too-large',
+    fits,
+    message: `${what}${advice}`,
+    ...(broken.kind === 'file' ? { file: broken.name } : {}),
+    bytes: broken.bytes,
+  }
+}
+
+/**
+ * One Quality option's words: the level, and its one-line size estimate once measured.
+ *
+ * @param {string} quality
+ * @param {GistStlSizes} sizes
+ * @returns {string} e.g. `Fine — about 1.2 MB`.
+ */
+export function gistStlOptionLabel(quality, sizes) {
+  const level = sizes[quality]
+  return level === undefined ? resolutionLabel(quality) : `${resolutionLabel(quality)} — ${approx(totalOf(level))}`
+}
+
+/**
+ * The estimate line under the picker: how many files, at which level, how large in all, and any body
+ * that would be left out because it has no solid.
+ *
+ * @param {string} quality
+ * @param {GistStlSizes} sizes
+ * @returns {string}
+ */
+export function gistStlEstimateLine(quality, sizes) {
+  const level = sizes[quality]
+  if (level === undefined) return 'Estimating sizes…'
+  const count = level.files.length
+  const files = `${count} STL ${count === 1 ? 'file' : 'files'} at ${resolutionLabel(quality)}, ${approx(totalOf(level))} in all. ASCII STL, since a gist holds text.`
+  return level.failed.length === 0 ? files : `${files} Left out (no solid to export): ${level.failed.join(', ')}.`
 }

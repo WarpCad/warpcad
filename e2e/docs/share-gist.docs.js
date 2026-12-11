@@ -14,6 +14,10 @@ import { loadScene, openApp, shot } from './support.js'
  * `share-gist-prompts-missing.png` (`TODO/FIND-ai-065`) is the note for an agent-made project whose request
  * was never recorded.
  *
+ * `gist-stl-option.png` (`TODO/FIND-io-048`) is **File ▾ → Save as gist…** with **Include STL files**
+ * ticked and **Quality** at Fine, the size line under it. A native select's open list is drawn by the
+ * operating system, outside the page, so the picture shows the chosen level rather than the list open.
+ *
  * Not an acceptance check: scenario 30 is driven by hand.
  */
 const TOKEN = 'github_pat_DOCS_SENTINEL_not_a_real_token'
@@ -235,5 +239,30 @@ test.describe('docs media: the Share sheet gist group', () => {
       document.body.append(pre)
     }, readme)
     await shot(page, 'gist-readme-brief.png', { locator: page.getByTestId('docs-readme') })
+  })
+
+  test('gist-stl-option.png: Include STL files ticked in Save as gist…, Quality Fine, with the size line', async ({ page }) => {
+    await routeFakeGitHub(page, fakeGitHub({ tokens: { [TOKEN]: { login: 'janecoder', kind: 'fine-grained', expiry: '2026-11-27 14:05:00 UTC' } } }))
+    await openApp(page)
+    await loadScene(page, 'cube-and-cylinder.ndjson', 2)
+
+    await page.getByTestId('file-menu-button').click()
+    await page.getByTestId('gist-connect-open').scrollIntoViewIfNeeded()
+    await page.getByTestId('gist-connect-open').click()
+    await page.getByTestId('gist-connect-token').fill(TOKEN)
+    await page.getByTestId('gist-connect-submit').click()
+    await expect(page.getByTestId('gist-connect-status')).toContainText('Connected as janecoder')
+    await page.getByTestId('gist-connect-done').click()
+
+    await page.getByTestId('file-menu-button').click()
+    await page.getByTestId('file-save-as-gist').scrollIntoViewIfNeeded()
+    await page.getByTestId('file-save-as-gist').click()
+    await expect(page.getByTestId('save-gist-dialog')).toBeVisible()
+    await page.getByTestId('save-gist-name').fill('Part')
+    await page.getByTestId('save-gist-stl-include').check()
+    await page.getByTestId('save-gist-stl-quality').selectOption('fine')
+    await expect(page.getByTestId('save-gist-stl-estimate')).toHaveText(/^2 STL files at Fine, about .* in all\./, { timeout: 20_000 })
+    await page.getByTestId('save-gist-name').blur()
+    await shot(page, 'gist-stl-option.png', { locator: page.getByTestId('save-gist-dialog') })
   })
 })

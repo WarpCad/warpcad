@@ -22,16 +22,23 @@
  *   (`share-gist-busy`). Failures are `gistMessages.js`'s fixed sentences (`share-gist-error`).
  * - **`tooBig`**: the long link cannot carry this project, so the gist's button is the sheet's
  *   primary action — the way to share it.
+ * - **Include STL files** (`TODO/FIND-io-048`, `GistStlOption.vue`, `share-gist-stl-*`): one ASCII STL
+ *   per visible body at a chosen Quality, remembered per project. A level too large for GitHub
+ *   disables Publish and Update before the tap; after a publish the result row
+ *   (`share-gist-stl-result`) names each STL written.
  *
  * Feedback that outlives the sheet is a toast, emitted to `ShareSheet.vue` (`toast`).
  */
 import { computed, nextTick, ref, watch } from 'vue'
 
 import { MAX_PROMPT_CHARS } from '../../core/gistReadme.js'
+import { resolutionLabel } from '../../core/kernel/tessellation.js'
 
 import { useGistPublish } from '../../composables/useGistPublish.js'
 import { useFileMenuStore } from '../../stores/fileMenu.js'
 import { useGistStore } from '../../stores/gist.js'
+import { useGistStlChoiceStore } from '../../stores/gistStlChoice.js'
+import GistStlOption from '../storage/GistStlOption.vue'
 import ExternalLink from '../controls/ExternalLink.vue'
 import BaseButton from '../controls/BaseButton.vue'
 
@@ -94,6 +101,18 @@ const unticked = ref(/** @type {string[]} */ ([]))
 const extraFiles = computed(() => publisher.extraFiles.value)
 /** The names to include, or `undefined` (all) when nothing is unticked. */
 const chosenExtras = computed(() => (unticked.value.length === 0 ? undefined : extraFiles.value.map((file) => file.name).filter((name) => !unticked.value.includes(name))))
+/** `TODO/FIND-io-048`: **Include STL files** — its refusal before the tap, for the ticked extras. */
+const stlChoice = useGistStlChoiceStore()
+const stlRefusal = computed(() => stlChoice.refusalFor(chosenExtras.value === undefined ? {} : { extras: chosenExtras.value }))
+/** The last publish's STL files and level, for the result row; `''` before one. */
+const stlResult = ref('')
+/** @param {{ stlFiles?: string[], stlQuality?: string }} result */
+function noteStlResult(result) {
+  stlResult.value =
+    result.stlFiles !== undefined && result.stlFiles.length > 0 && result.stlQuality !== undefined
+      ? `STL files at ${resolutionLabel(result.stlQuality)}: ${result.stlFiles.join(', ')}`
+      : ''
+}
 const confirmingStop = ref(false)
 /** The last action's fixed-wording failure, for this opening of the sheet. */
 const errorText = ref('')
@@ -211,8 +230,9 @@ function toggleExtra(name) {
 }
 
 async function publish() {
-  if (!publisher.canPublish.value) return
+  if (!publisher.canPublish.value || stlRefusal.value !== '') return
   errorText.value = ''
+  stlResult.value = ''
   manualLink.value = ''
   /** @type {(value: string | null) => void} */
   let deliver = () => {}
@@ -224,6 +244,7 @@ async function publish() {
     errorText.value = result.message
     return
   }
+  noteStlResult(result)
   const landed = await copied
   if (result.warning === 'project-changed') {
     emit('toast', 'Published, but another project is open now, so it is not marked as published here')
@@ -240,13 +261,15 @@ async function publish() {
 }
 
 async function update() {
-  if (!publisher.canUpdate.value) return
+  if (!publisher.canUpdate.value || stlRefusal.value !== '') return
   errorText.value = ''
+  stlResult.value = ''
   const result = await publisher.update({ name: props.name, prompts: includePrompts.value, promptChars: promptChars.value, extras: chosenExtras.value })
   if (!result.ok) {
     errorText.value = result.message
     return
   }
+  noteStlResult(result)
   emit('toast', result.warning === 'project-changed' ? 'Gist updated, but another project is open now' : `Gist updated${filesWords(result)}`)
 }
 
@@ -308,7 +331,7 @@ async function stop() {
         size="large"
         class="share-gist__wide"
         data-testid="share-gist-publish"
-        :disabled="!publisher.canPublish.value"
+        :disabled="!publisher.canPublish.value || stlRefusal !== ''"
         @click="publish()"
       >
         {{ gist.publishState === 'publishing' ? 'Publishing…' : 'Publish to a gist' }}
@@ -328,7 +351,7 @@ async function stop() {
         Copy gist link
       </BaseButton>
       <div class="share-gist__row">
-        <BaseButton size="large" fill data-testid="share-gist-update" :disabled="!publisher.canUpdate.value" @click="update()">
+        <BaseButton size="large" fill data-testid="share-gist-update" :disabled="!publisher.canUpdate.value || stlRefusal !== ''" @click="update()">
           {{ gist.publishState === 'updating' ? 'Updating…' : 'Update gist' }}
         </BaseButton>
         <ExternalLink
@@ -419,6 +442,10 @@ async function stop() {
         <span class="share-gist__extra-name">{{ file.name }} <span class="share-gist__extra-size">{{ sizeWords(file.approxBytes) }}</span></span>
       </label>
     </fieldset>
+
+    <!-- TODO/FIND-io-048: a person's own STLs, no agent needed. Signed in, as publishing is. -->
+    <GistStlOption v-if="gist.connected" testid-prefix="share-gist-stl" :disabled="busy" :extras="chosenExtras" :refusal="stlRefusal" />
+    <p v-if="stlResult" class="share-gist__note" role="status" data-testid="share-gist-stl-result">{{ stlResult }}</p>
 
     <p v-if="busyText" class="share-gist__busy" role="status" data-testid="share-gist-busy">{{ busyText }}</p>
     <p v-if="errorText" class="share-gist__error" role="alert" data-testid="share-gist-error">{{ errorText }}</p>

@@ -854,6 +854,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 |---|---|---|---|---|
 | ✅ `ui-175` | A Section control in the viewport chrome: button under the view cube, axis, flip, offset slider and field, draggable plane handle, Only selected, chip, Shift+S | Finding | `render-010` | 1, 6, 7 |
 | ✅ `ai-065` | Record an MCP agent's request without `record_prompt`, and stop a project publishing without its reply unnoticed | Finding | — | 23, 25, 29, 30 |
+| ✅ `io-048` | Offer **Include STL files** when saving a gist, and ask for the quality level | Finding | — | 30 |
 | ✅ `ui-180` | Install for Claude desktop: a button in the Mac app's Live MCP access sheet opens the bundled `warpcad.mcpb` (shell command `open_claude_extension`) | Finding | — | none |
 | ✅ `render-010` | Section plane in the live viewport (`src/render/sectionPlane.js`, shared with `capture_view`): clip, back-face caps, picking skips the cut-away side | Finding | — | 1, 6, 7 |
 | ✅ `core-118` | Let a rotation follow a variable, and its pivot follow the body | Finding | — | none |
@@ -1742,5 +1743,6 @@ convention going forward.
 | `ui-180` | 2026-12-10 18:02 | ~1h (Sonnet; typecheck, 12,196 unit, Rust 99 passed, clippy clean, new e2e spec and the three native MCP specs on all nine projects in dev mode, 102 passed / 6 skipped / 0 failed; dev server on 5183 because the installed app holds 5184) |
 | `ui-175` | 2026-12-10 18:55 | ~2h (Sonnet; typecheck, 12,204 unit, section-view e2e 45/45 on all nine projects, regression specs 209 passed / 0 failed on chromium-phone + webkit-laptop + firefox-tablet; scratch Playwright config on port 5195 because the installed app holds 5184) |
 | `ai-065` | 2026-12-10 20:50 | ~35m (Sonnet via Opus session; typecheck, 12,242 unit, changed e2e 43 passed on webkit-laptop + chromium-phone with `E2E_DEV=1` because the installed app holds 5184; scenarios 23, 25, 29, 30 and closed findings ai-031, ai-032 driven) |
+| `io-048` | 2026-12-11 20:35 | ~1h02m (Opus wrote the code via a Sonnet session; typecheck, 12,298 unit, gist-share and export/share specs on all nine projects, docs:media; the rotating pair shows only the 28 known `testing-062` failures, run with `E2E_DEV=1` because the installed app holds 5184) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

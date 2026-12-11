@@ -76,6 +76,7 @@
  * @module core/export
  */
 
+import modeling from '@jscad/modeling'
 import stlSerializer from '@jscad/stl-serializer'
 import objSerializer from '@jscad/obj-serializer'
 
@@ -361,4 +362,65 @@ export function exportBodies(bodies, format, options = {}) {
     throw new ExportError('empty-geometry', 'Cannot export: the result has no triangles, so the file would be empty')
   }
   return { bytes, filename: exportFilename(bodies, format), mimeType: info.mimeType, triangleCount }
+}
+
+/** `solid JSCAD\n` and `\nendsolid JSCAD\n`: the ASCII STL serializer's frame. */
+const ASCII_STL_FRAME_BYTES = 'solid JSCAD\n'.length + '\nendsolid JSCAD\n'.length
+/**
+ * One ASCII facet's fixed text: `facet normal `, `\nouter loop\n`, three `vertex ` with the two breaks
+ * between them, and `\nendloop\nendfacet` — everything but the four number triples.
+ */
+const ASCII_STL_FACET_FIXED_BYTES = 'facet normal '.length + '\nouter loop\n'.length + 3 * 'vertex '.length + 2 + '\nendloop\nendfacet'.length
+/** Polygons formatted for the average facet length; the rest are counted, not formatted. */
+const ASCII_SAMPLE_POLYGONS = 2000
+
+/** @param {ArrayLike<number>} vector `x y z`, as the serializer writes it. */
+const tripleLength = (vector) => `${vector[0]} ${vector[1]} ${vector[2]}`.length
+
+/**
+ * About how large the ASCII STL of `bodies` is, without writing it (`TODO/FIND-io-048`): the same
+ * `solidsForExport` → `makeWatertight` → snap-and-triangulate the file goes through, every triangle
+ * counted, and an evenly
+ * spaced sample of polygons formatted exactly as `@jscad/stl-serializer` formats them (its own facet
+ * normal, `poly3.plane`) for the average facet length. Under the sample size it is exact.
+ *
+ * @param {readonly ExportBody[]} bodies
+ * @returns {{ bytes: number, triangles: number }}
+ * @throws {ExportError} What {@link exportBodies} would throw for the same bodies.
+ */
+export function estimateAsciiStl(bodies) {
+  // The serializer snaps and triangulates before it writes (`@jscad/stl-serializer`'s `generalize`),
+  // which shortens most numbers: measure what it would write, not the repaired solid.
+  // The typings describe `modifiers.generalize` as its module; at run time it is the function the
+  // serializer calls.
+  const generalize = /** @type {(options: object, solid: Geom3) => Geom3} */ (/** @type {any} */ (modeling.modifiers).generalize)
+  const lists = solidsForExport(bodies).map((entry) =>
+    modeling.geometries.geom3.toPolygons(generalize({ snap: true, triangulate: true }, makeWatertight(entry.solid)))
+  )
+  const polygonCount = lists.reduce((sum, list) => sum + list.length, 0)
+  const step = Math.max(1, Math.ceil(polygonCount / ASCII_SAMPLE_POLYGONS))
+  let triangles = 0
+  let sampledTriangles = 0
+  let sampledBytes = 0
+  let index = 0
+  for (const list of lists) {
+    for (const polygon of list) {
+      const count = Math.max(0, polygon.vertices.length - 2)
+      triangles += count
+      if (count > 0 && (index % step === 0 || sampledTriangles === 0)) {
+        const normal = tripleLength(modeling.geometries.poly3.plane(polygon))
+        const first = tripleLength(polygon.vertices[0])
+        for (let i = 0; i < count; i += 1) {
+          sampledBytes += ASCII_STL_FACET_FIXED_BYTES + normal + first + tripleLength(polygon.vertices[i + 1]) + tripleLength(polygon.vertices[i + 2])
+        }
+        sampledTriangles += count
+      }
+      index += 1
+    }
+  }
+  if (triangles === 0) {
+    throw new ExportError('empty-geometry', 'Cannot export: the result has no triangles, so the file would be empty')
+  }
+  // Facets are joined by one line break each.
+  return { bytes: ASCII_STL_FRAME_BYTES + Math.round((sampledBytes / sampledTriangles) * triangles) + (triangles - 1), triangles }
 }

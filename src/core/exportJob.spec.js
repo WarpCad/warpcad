@@ -15,7 +15,7 @@ import chamferErrorProject from '../../examples/chamfer error.ndjson?raw'
 
 import { createDocument } from './document.js'
 import { ExportError } from './export.js'
-import { refoldRequestOf, runExportJob, runPartsJob, runPrintPiecesJob } from './exportJob.js'
+import { refoldRequestOf, runExportJob, runGistStlJob, runPartsJob, runPrintPiecesJob } from './exportJob.js'
 import { packBodies, unpackSolids } from './kernel/transport.js'
 import { readZip } from './zip.js'
 import { recordsForDrop } from './library.js'
@@ -525,5 +525,110 @@ describe('runPrintPiecesJob — at another resolution (TODO/ui-166)', () => {
     const atDesign = runPrintPiecesJob({ bodies: packBodies(document.bodies()) })
     const atPrint = runPrintPiecesJob({ bodies: [], refold: refoldRequestOf(document, 'print', ['a']) })
     expect(atPrint.files[0].triangleCount).toBeGreaterThan(atDesign.files[0].triangleCount)
+  })
+})
+
+/**
+ * `TODO/FIND-io-048`: the gist's STL files, built or measured in one job. A re-fold at the chosen
+ * quality runs once for every file; each file is a group of body ids (`[]` = every body), so a
+ * person's one-per-body files and an agent's staged ones go through the same pass.
+ */
+describe('runGistStlJob — the gist\'s ASCII STL files, built or measured (TODO/FIND-io-048)', () => {
+  /** A box and a Ø50 cylinder, plus a body a subtract emptied. */
+  function scene() {
+    const document = design()
+    document.append({ id: 'b', op: 'primitive.cuboid', name: 'Swallowed', params: { size: [4, 4, 4], center: [200, 0, 5] } }, local)
+    document.append({ id: 'c', op: 'primitive.cuboid', name: 'Cutter', params: { size: [8, 8, 8], center: [200, 0, 5] } }, local)
+    document.append({ id: 's', op: 'boolean.subtract', name: 'Swallowed', target: 'b', operands: ['c'] }, local)
+    return document
+  }
+  const groups = [
+    { name: 'cube-1.stl', ids: ['cube-1'] },
+    { name: 'cylinder-1.stl', ids: ['cyl-1'] },
+  ]
+
+  it('builds one ASCII STL per group, each holding only its own bodies', () => {
+    const document = design()
+    const result = runGistStlJob({ bodies: packBodies(document.bodies()), groups })
+    expect(result.files.map((file) => file.name)).toEqual(['cube-1.stl', 'cylinder-1.stl'])
+    for (const file of result.files) {
+      expect(file.ok).toBe(true)
+      if (!file.ok) continue
+      expect(file.text?.startsWith('solid ')).toBe(true)
+      expect(file.bytes).toBe(file.text?.length)
+      expect(file.triangles).toBe((file.text ?? '').split('facet normal').length - 1)
+    }
+    // A cube is 12 triangles; the cylinder file has none of the cube's corners.
+    expect(result.files[0].ok && result.files[0].triangles).toBe(12)
+    expect(result.files[1].ok && result.files[1].text).not.toContain('vertex 20 20 20')
+  })
+
+  it('an empty id list is every body; an id that is not on screen leaves the group out, named', () => {
+    const document = design()
+    const result = runGistStlJob({
+      bodies: packBodies(document.bodies()),
+      groups: [{ name: 'all.stl', ids: [] }, { name: 'gone.stl', ids: ['no-such-body'] }],
+    })
+    expect(result.files[0]).toMatchObject({ name: 'all.stl', ok: true })
+    expect(result.files[1]).toMatchObject({ name: 'gone.stl', ok: false })
+  })
+
+  it('a body with no solid fails its own file, by name, and the others still build', () => {
+    const document = scene()
+    const result = runGistStlJob({
+      bodies: packBodies(document.bodies()),
+      groups: [...groups, { name: 'swallowed.stl', ids: ['s'] }],
+    })
+    expect(result.files.map((file) => file.ok)).toEqual([true, true, false])
+    const failed = result.files[2]
+    expect(!failed.ok && failed.reason).toMatch(/Swallowed/)
+  })
+
+  it('re-folds once at the chosen quality: Print is finer than the design, Draft coarser', () => {
+    const document = design()
+    const at = (/** @type {string} */ level) =>
+      runGistStlJob({ bodies: [], refold: refoldRequestOf(document, level, []), groups }).files[1]
+    const design_ = runGistStlJob({ bodies: packBodies(document.bodies()), groups }).files[1]
+    const print = at('print')
+    const draft = at('draft')
+    if (!design_.ok || !print.ok || !draft.ok) throw new Error('expected every file to build')
+    expect(print.triangles).toBeGreaterThan(design_.triangles)
+    expect(draft.triangles).toBeLessThan(design_.triangles)
+    expect(document.resolution()).toBe('normal')
+  })
+
+  it('measuring writes no text, and each estimate is within 5% of the file a build writes, at every level', () => {
+    const document = design()
+    for (const level of ['draft', 'normal', 'fine', 'print']) {
+      const request = { bodies: [], refold: refoldRequestOf(document, level, []), groups }
+      const built = runGistStlJob(request)
+      const measured = runGistStlJob({ ...request, measure: true })
+      for (const [index, file] of measured.files.entries()) {
+        const real = built.files[index]
+        if (!file.ok || !real.ok) throw new Error(`expected ${file.name} to build at ${level}`)
+        expect('text' in file && file.text !== undefined).toBe(false)
+        expect(file.triangles).toBe(real.triangles)
+        expect(Math.abs(file.bytes - real.bytes) / real.bytes).toBeLessThan(0.05)
+      }
+    }
+  })
+
+  it('a big scene is estimated from a sample and still lands within 5%', () => {
+    const document = createDocument({ resolution: 'print' })
+    // A sphere at Print has thousands of facets: more than the sample, so the rest are counted.
+    document.append({ id: 'ball', op: 'primitive.sphere', name: 'Ball', params: { diameter: 120 } }, local)
+    const request = { bodies: packBodies(document.bodies()), groups: [{ name: 'ball.stl', ids: ['ball'] }] }
+    const real = runGistStlJob(request).files[0]
+    const measured = runGistStlJob({ ...request, measure: true }).files[0]
+    if (!real.ok || !measured.ok) throw new Error('expected the ball to build')
+    expect(real.triangles).toBeGreaterThan(2000)
+    expect(Math.abs(measured.bytes - real.bytes) / real.bytes).toBeLessThan(0.05)
+  })
+
+  it('a re-fold that cannot fold fails every file, named, rather than throwing', () => {
+    const request = refoldRequestOf(design(), 'fine', [])
+    request.entries.push({ record: /** @type {any} */ ({ id: 'bad', op: 'no.such.op', params: {} }), origin: 'local' })
+    const result = runGistStlJob({ bodies: [], refold: request, groups })
+    expect(result.files.every((file) => !file.ok)).toBe(true)
   })
 })

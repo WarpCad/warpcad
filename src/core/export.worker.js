@@ -32,15 +32,20 @@
  * @module core/export.worker
  */
 
-import { packError, runExportJob, runPartsJob, runPrintPiecesJob } from './exportJob.js'
+import { packError, runExportJob, runGistStlJob, runPartsJob, runPrintPiecesJob } from './exportJob.js'
 
 // `self` inside a worker is a `DedicatedWorkerGlobalScope`, whose `postMessage` takes a
 // transfer list; the project's DOM typings describe the window one, which does not.
 const scope = /** @type {any} */ (self)
 
 scope.addEventListener('message', (/** @type {MessageEvent} */ event) => {
-  const { id, format, bodies, refold, mode, ascii, zipStem } = event.data ?? {}
+  const { id, format, bodies, refold, mode, ascii, zipStem, groups, measure } = event.data ?? {}
   try {
+    if (mode === 'gist-stl') {
+      // TODO/FIND-io-048: the gist's STL files, as text (or sizes only), each file failing alone.
+      scope.postMessage({ id, ok: true, result: runGistStlJob({ bodies, refold, groups, measure }) })
+      return
+    }
     if (mode === 'print-pieces' || mode === 'parts') {
       const zip = mode === 'parts' ? runPartsJob({ bodies, refold, zipStem }) : runPrintPiecesJob({ bodies, refold })
       scope.postMessage({ id, ok: true, result: zip }, [zip.bytes.buffer])

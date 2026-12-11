@@ -43,6 +43,7 @@
 
 import { computed, toRaw } from 'vue'
 
+import { SHARE_FILE_LIMITS, checkGistStlLevel } from '../core/gistExtras.js'
 import { gistFileName } from '../core/gistLink.js'
 import { plainGistDescription } from '../core/gistMessages.js'
 import { snippetLink, snippetPageUrl } from '../core/gitlabLink.js'
@@ -52,7 +53,7 @@ import { DEFAULT_SHARE_NAME } from '../core/shareLink.js'
 import { snippetFailureOf, snippetMessage } from '../core/snippetMessages.js'
 import { useDocumentStore } from './document.js'
 import { usePersistenceStore } from './persistence.js'
-import { SNIPPET_PROVIDER, buildStagedExtras, mergeRemoteProject } from './remoteShare.js'
+import { SNIPPET_PROVIDER, buildStagedExtras, mergeRemoteProject, planExtras } from './remoteShare.js'
 import { useSnippetStore } from './snippet.js'
 
 /** The transaction origin the snippet field is written under. */
@@ -144,6 +145,33 @@ export function createSnippetPublisher(options = {}) {
     return outcome
   }
 
+  /**
+   * **Include STL files** (`TODO/FIND-io-048`) against GitLab's limits (`TODO/io-046`): at most ten
+   * files, checked before building, and 50 MB in all, checked on what was built. Asked for explicitly
+   * only — a snippet has no remembered choice. `null` when it fits.
+   *
+   * @param {{ extras?: readonly string[], includeStl?: boolean, stlQuality?: string }} choice
+   * @param {string} fileName
+   * @param {{ stl: { quality: string | null, built: { name: string, bytes: number }[] } } | null} built `null` before building.
+   * @param {number} [otherBytes] The project file's size.
+   * @returns {SnippetFailure | null}
+   */
+  function overLimits(choice, fileName, built, otherBytes = 0) {
+    if (choice.includeStl !== true) return null
+    const { staged, own } = planExtras(toRaw(documentStore.raw), choice, [fileName])
+    const notes = staged.filter((extra) => extra.kind === 'note').length
+    const quality = built?.stl.quality ?? 'draft'
+    const check = checkGistStlLevel({
+      sizes: built === null ? {} : { [quality]: { files: built.stl.built, failed: [] } },
+      quality,
+      limits: SHARE_FILE_LIMITS.snippet,
+      otherFiles: 1 + notes,
+      stlFiles: staged.length - notes + own.length,
+      otherBytes,
+    })
+    return check.ok ? null : /** @type {SnippetFailure} */ ({ ok: false, kind: 'too-large', message: check.message })
+  }
+
   /** @param {{ included: { name: string }[], dropped: string[] }} built */
   const extrasOutcome = (built) => ({
     ...(built.included.length === 0 ? {} : { extras: built.included.map((file) => file.name) }),
@@ -154,9 +182,10 @@ export function createSnippetPublisher(options = {}) {
    * **Save as snippet**: a new snippet with the project file and any staged extra files, private
    * unless `public` is exactly `true`.
    *
-   * @param {{ public?: boolean, name?: string, extras?: readonly string[] }} [choice] `name` — the
+   * @param {{ public?: boolean, name?: string, extras?: readonly string[], includeStl?: boolean, stlQuality?: string }} [choice] `name` — the
    *   title and file name; without it the document's name, then the file name it was saved under.
-   *   `extras` — the staged files to include, by name; without it all of them.
+   *   `extras` — the staged files to include, by name; without it all of them. `includeStl` /
+   *   `stlQuality` — one STL per visible body at that level (`TODO/FIND-io-048`), within GitLab's limits.
    * @returns {Promise<SnippetPublishOk | SnippetFailure>}
    */
   async function publish(choice = {}) {
@@ -171,7 +200,11 @@ export function createSnippetPublisher(options = {}) {
     const fileName = gistFileName(name)
     const isPublic = choice.public === true
     const publishedAt = now()
+    const crowded = overLimits(choice, fileName, null)
+    if (crowded !== null) return done(crowded)
     const built = await buildStagedExtras(raw, choice, [fileName])
+    const oversized = overLimits(choice, fileName, built, text.length)
+    if (oversized !== null) return done(oversized)
 
     await snippet.start()
     const client = snippet.authorized()
@@ -213,8 +246,9 @@ export function createSnippetPublisher(options = {}) {
    * anything another device saved to it (see the module note). A merge that is refused or leaves
    * conflicted rows writes nothing.
    *
-   * @param {{ name?: string, extras?: readonly string[] }} [choice] `name` — the Share sheet's Name, a
+   * @param {{ name?: string, extras?: readonly string[], includeStl?: boolean, stlQuality?: string }} [choice] `name` — the Share sheet's Name, a
    *   new title (and file name); without it (**File ▾ → Save to snippet**) the snippet keeps its title.
+   *   `includeStl` / `stlQuality` as for {@link publish}.
    * @returns {Promise<SnippetPublishOk | SnippetFailure>}
    */
   async function update(choice = {}) {
@@ -255,7 +289,11 @@ export function createSnippetPublisher(options = {}) {
       // Read after any merge: what is written is the merged project.
       const text = serializeProject(raw)
       const publishedAt = now()
+      const crowded = overLimits(choice, fileName, null)
+      if (crowded !== null) return done(crowded)
       const built = await buildStagedExtras(raw, choice, [fileName])
+      const oversized = overLimits(choice, fileName, built, text.length)
+      if (oversized !== null) return done(oversized)
       /** @type {Record<string, string | null>} */
       const files = { [fileName]: text, ...built.files }
       // Renamed in the Share sheet: remove the old project file rather than leave two projects.

@@ -10,7 +10,8 @@
  * - {@link mergeRemoteProject}: merge the remote copy into the open project before writing over it
  *   (`TODO/io-019`): checked first, changing nothing when refused, then the same `mergeIn` as
  *   **Merge file…**, with its toast or conflict banner and **Undo merge**.
- * - {@link buildStagedExtras}: the staged extra files (`TODO/io-040`), built at the tap.
+ * - {@link buildStagedExtras}: the staged extra files (`TODO/io-040`) and a person's **Include STL
+ *   files** (`TODO/FIND-io-048`), built at the tap; {@link measureStlLevels}, their sizes by level.
  * - {@link createLinkState}: a shared link's state for the Shared view (`#/gist/<id>`,
  *   `#/snippet/<id>`): opening, shown, the owner's own link, failed with a reason; and the owner's
  *   **Open it to edit** and **Make a copy**.
@@ -25,9 +26,10 @@
 
 import { ref, watch } from 'vue'
 
-import { resolveExportScope } from '../core/export.js'
-import { runExport } from '../core/exportClient.js'
-import { noteFileContent } from '../core/gistExtras.js'
+import { runGistStlExport } from '../core/exportClient.js'
+import { refoldRequestOf } from '../core/exportJob.js'
+import { GIST_STL_QUALITIES, bodyStlExtras, defaultGistStlQuality, isGistStlQuality, noteFileContent } from '../core/gistExtras.js'
+import { resolutionLabel } from '../core/kernel/tessellation.js'
 import { gistMessage } from '../core/gistMessages.js'
 import { relatedness } from '../core/merge/merge.js'
 import { serializeNdjson } from '../core/ndjson.js'
@@ -89,31 +91,118 @@ export async function mergeRemoteProject(provider, text, live) {
 }
 
 /**
- * The staged extra files (`TODO/io-040`) as one publish writes them: each STL built from the live
- * timeline in the export worker (ASCII, since a gist's and a snippet's file content is text), each
- * note as Markdown. Built at the tap, never stored. `choice.extras` — the names to include; without
- * it all staged files (nothing is written back to the document).
+ * What a publish's extra files are chosen from (`TODO/io-040`, `TODO/FIND-io-048`). `extras` — the staged
+ * files to include, by name; absent, all of them. `includeStl` — **Include STL files**: one STL per
+ * visible body besides; `stlQuality` — the level every STL in this publish is built at (absent or
+ * unknown, the design's; `includeStl` off, staged STLs are built at the design resolution as before).
  *
- * An STL whose staged bodies are all gone is left out and named in `dropped`; one that lost some
- * exports the rest. A file that will not build (an empty body, a failed worker) is `dropped` too.
- * A staged file named like one in `reserved` (the project file, the README) is dropped.
+ * @typedef {{ extras?: readonly string[], includeStl?: boolean, stlQuality?: string }} ExtrasChoice
+ */
+
+/**
+ * The level this publish builds its STLs at, or `null` for the design's own fold (the option off).
+ *
+ * @param {import('../core/document.js').WarpDocument} raw
+ * @param {ExtrasChoice} choice
+ * @returns {string | null}
+ */
+export function stlQualityOf(raw, choice) {
+  if (choice.includeStl !== true) return null
+  return isGistStlQuality(choice.stlQuality) ? /** @type {string} */ (choice.stlQuality) : defaultGistStlQuality(raw.resolution())
+}
+
+/**
+ * The extra files one publish would write, as a plan with no geometry yet: the staged ones the choice
+ * keeps, in staged order, then — with **Include STL files** — one STL per visible body, named around
+ * every staged name, the `reserved` names and the `avoid` names (`TODO/FIND-io-048`).
+ *
+ * @param {import('../core/document.js').WarpDocument} raw
+ * @param {ExtrasChoice} choice
+ * @param {readonly (string | null)[]} reserved Names no extra may take (the project file, the README).
+ * @param {readonly string[]} [avoid] Names a person's STL steps around but a staged file may still
+ *   overwrite (files in the gist WarpCad did not write).
+ * @returns {{ staged: import('../core/gistExtras.js').GistExtra[], own: { kind: 'stl', name: string, ids: string[] }[] }}
+ */
+export function planExtras(raw, choice, reserved, avoid = []) {
+  const wanted = choice.extras === undefined ? null : new Set(choice.extras)
+  const staged = raw.gistExtras().filter((extra) => wanted === null || wanted.has(extra.name))
+  const own =
+    choice.includeStl === true
+      ? bodyStlExtras(/** @type {any} */ (raw.bodies()), [...staged.map((extra) => extra.name), ...reserved, ...avoid])
+      : []
+  return { staged, own }
+}
+
+/**
+ * The STL groups built in one job — at `quality`, re-folded in the export worker when that is not the
+ * design's, never on the main thread. A worker that fails outright fails every group.
+ *
+ * @param {import('../core/document.js').WarpDocument} raw
+ * @param {readonly { name: string, ids: readonly string[] }[]} groups
+ * @param {string | null} quality `null`: the design's own fold.
+ * @param {boolean} [measure]
+ * @returns {Promise<import('../core/exportJob.js').GistStlFile[]>}
+ */
+async function runStlGroups(raw, groups, quality, measure = false) {
+  const live = /** @type {import('../core/export.js').ExportBody[]} */ (/** @type {unknown} */ (raw.bodies()))
+  const refold = quality === null || quality === raw.resolution() ? undefined : refoldRequestOf(raw, quality, [])
+  try {
+    const result = await runGistStlExport(live, { groups, ...(refold === undefined ? {} : { refold }), measure })
+    return result.files
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error)
+    return groups.map((group) => ({ name: group.name, ok: /** @type {const} */ (false), reason }))
+  }
+}
+
+/**
+ * The staged extra files (`TODO/io-040`), and with **Include STL files** one STL per visible body
+ * (`TODO/FIND-io-048`), as one publish writes them: every STL built from the live timeline in one
+ * export-worker job (ASCII, since a gist's and a snippet's file content is text) at the chosen level,
+ * each note as Markdown. Built at the tap, never stored; nothing is written back to the document.
+ *
+ * An STL whose bodies are all gone is left out and named in `dropped`; one that lost some exports the
+ * rest. A file that will not build (an empty body, a failed worker) is `dropped` too. A staged file
+ * named like one in `reserved` (the project file, the README) is dropped.
  *
  * @param {import('../core/document.js').WarpDocument} raw The live document.
- * @param {{ extras?: readonly string[] }} choice
+ * @param {ExtrasChoice} choice
  * @param {readonly (string | null)[]} reserved Names no extra may take.
- * @returns {Promise<{ files: Record<string, string>, included: { name: string, kind: 'stl' | 'note' }[], dropped: string[] }>}
+ * @param {readonly string[]} [avoid] Names a person's STL steps around (see {@link planExtras}).
+ * @returns {Promise<{ files: Record<string, string>, included: { name: string, kind: 'stl' | 'note', quality?: string }[], dropped: string[], stl: { quality: string | null, groups: number, built: { name: string, bytes: number }[] } }>}
  */
-export async function buildStagedExtras(raw, choice, reserved) {
+export async function buildStagedExtras(raw, choice, reserved, avoid = []) {
   /** @type {Record<string, string>} */
   const files = {}
-  /** @type {{ name: string, kind: 'stl' | 'note' }[]} */
+  /** @type {{ name: string, kind: 'stl' | 'note', quality?: string }[]} */
   const included = []
   /** @type {string[]} */
   const dropped = []
-  const live = /** @type {import('../core/export.js').ExportBody[]} */ (/** @type {unknown} */ (raw.bodies()))
-  const wanted = choice.extras === undefined ? null : new Set(choice.extras)
-  for (const extra of raw.gistExtras()) {
-    if (wanted !== null && !wanted.has(extra.name)) continue
+  /** @type {{ name: string, bytes: number }[]} */
+  const built = []
+  const quality = stlQualityOf(raw, choice)
+  const label = quality === null ? undefined : resolutionLabel(quality)
+  const { staged, own } = planExtras(raw, choice, reserved, avoid)
+  /** @type {{ name: string, ids: string[] }[]} */
+  const groups = []
+  for (const extra of staged) {
+    if (extra.kind === 'stl' && !reserved.includes(extra.name)) groups.push({ name: extra.name, ids: extra.ids })
+  }
+  groups.push(...own.map((entry) => ({ name: entry.name, ids: entry.ids })))
+  const results = new Map((groups.length === 0 ? [] : await runStlGroups(raw, groups, quality)).map((file) => [file.name, file]))
+
+  /** @param {string} name */
+  const takeStl = (name) => {
+    const result = results.get(name)
+    if (result === undefined || !result.ok || result.text === undefined) {
+      dropped.push(name)
+      return
+    }
+    files[name] = result.text
+    built.push({ name, bytes: result.bytes })
+    included.push(label === undefined ? { name, kind: 'stl' } : { name, kind: 'stl', quality: label })
+  }
+  for (const extra of staged) {
     if (reserved.includes(extra.name)) {
       dropped.push(extra.name)
       continue
@@ -123,24 +212,50 @@ export async function buildStagedExtras(raw, choice, reserved) {
       included.push({ name: extra.name, kind: 'note' })
       continue
     }
-    const here = extra.ids.length === 0 ? live : live.filter((body) => extra.ids.includes(/** @type {any} */ (body).id))
-    if (here.length === 0) {
-      dropped.push(extra.name)
-      continue
-    }
-    try {
-      const { bodies } = resolveExportScope(here, [])
-      const result = await runExport(bodies, 'stl', {
-        ascii: true,
-        loadGltfExporter: () => Promise.reject(new Error('glTF is not a text file')),
-      })
-      files[extra.name] = new TextDecoder().decode(result.bytes)
-      included.push({ name: extra.name, kind: 'stl' })
-    } catch {
-      dropped.push(extra.name)
+    takeStl(extra.name)
+  }
+  for (const entry of own) takeStl(entry.name)
+  return { files, included, dropped, stl: { quality, groups: groups.length, built } }
+}
+
+/**
+ * The size each STL of a publish would be at each level (`TODO/FIND-io-048`), for the Quality picker's
+ * estimates and the refusal before the tap: one measuring job per level, in the export worker, re-folding
+ * every level but the design's. Never on the main thread (bar the no-worker fallback).
+ *
+ * @param {import('../core/document.js').WarpDocument} raw
+ * @param {readonly { name: string, ids: readonly string[] }[]} groups
+ * @param {readonly string[]} [levels] Which levels; all four by default.
+ * @returns {Promise<import('../core/gistExtras.js').GistStlSizes>}
+ */
+export async function measureStlLevels(raw, groups, levels = GIST_STL_QUALITIES) {
+  /** @type {import('../core/gistExtras.js').GistStlSizes} */
+  const sizes = {}
+  for (const level of levels) {
+    const results = groups.length === 0 ? [] : await runStlGroups(raw, groups, level, true)
+    sizes[level] = {
+      files: results.flatMap((file) => (file.ok ? [{ name: file.name, bytes: file.bytes }] : [])),
+      failed: results.flatMap((file) => (file.ok ? [] : [file.name])),
     }
   }
-  return { files, included, dropped }
+  return sizes
+}
+
+/**
+ * The STL groups a publish with this choice would build, for {@link measureStlLevels}.
+ *
+ * @param {import('../core/document.js').WarpDocument} raw
+ * @param {ExtrasChoice} choice
+ * @param {readonly (string | null)[]} reserved
+ * @param {readonly string[]} [avoid]
+ * @returns {{ name: string, ids: string[] }[]}
+ */
+export function stlGroupsOf(raw, choice, reserved, avoid = []) {
+  const { staged, own } = planExtras(raw, choice, reserved, avoid)
+  return [
+    ...staged.flatMap((extra) => (extra.kind === 'stl' && !reserved.includes(extra.name) ? [{ name: extra.name, ids: [...extra.ids] }] : [])),
+    ...own.map((entry) => ({ name: entry.name, ids: [...entry.ids] })),
+  ]
 }
 
 /**

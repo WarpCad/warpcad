@@ -8,10 +8,12 @@ import { effectScope, toRaw } from 'vue'
 import { createDocument } from '../core/document.js'
 import { gistLink, isGistRawUrl } from '../core/gistLink.js'
 import { GIST_BUSY_MESSAGE, gistMessage } from '../core/gistMessages.js'
+import { extraFileNamesOf } from '../core/gistReadme.js'
 import { parseProject, serializeProject } from '../core/project.js'
 import { defineVariable } from '../core/variables.js'
 import { GistError } from '../storage/gistBackend.js'
 import { useDocumentStore } from '../stores/document.js'
+import { useGistStlChoiceStore } from '../stores/gistStlChoice.js'
 import { setGistDependencies, useGistStore } from '../stores/gist.js'
 import { useMergeStore } from '../stores/merge.js'
 import { setPersistenceDependencies, usePersistenceStore } from '../stores/persistence.js'
@@ -1270,6 +1272,152 @@ describe('the README named after the project (io-043)', () => {
     expect(files['README.md']).toBeNull()
     expect(files['readme.md']).toContain('# README')
     expect(typeof files['readme.warpcad']).toBe('string')
+    scope.stop()
+  })
+})
+
+/**
+ * `TODO/FIND-io-048` — **Include STL files**: a person's option, no agent. One ASCII STL per visible
+ * body at the chosen quality, added to (never replacing) any staged ones; remembered per project, so
+ * **File ▾ → Save to gist** (an update with no choice) honours it too.
+ */
+describe('Include STL files — a person\'s option (io-048)', () => {
+  const doc = () => toRaw(useDocumentStore().raw)
+  const filesOf = (fn) => fn.mock.calls.at(-1)[0].files
+  const trianglesIn = (text) => text.split('facet normal').length - 1
+
+  it('off by default: a plain publish writes only the project and its README, exactly as before', async () => {
+    buildProject()
+    const { scope, api } = mount()
+    const result = await api.publish()
+    expect(result.ok).toBe(true)
+    expect(result.extras).toBeUndefined()
+    expect(Object.keys(backend.createGist.mock.calls[0][0].files).sort()).toEqual(['phone-stand.md', 'phone-stand.warpcad'])
+    scope.stop()
+  })
+
+  it('on: one ASCII STL per body, named from the body, listed with its quality on the README\'s Files line', async () => {
+    buildProject()
+    const { scope, api } = mount()
+    const result = await api.publish({ includeStl: true, stlQuality: 'fine' })
+    expect(result).toMatchObject({ ok: true, extras: ['base.stl', 'back-plate.stl'] })
+    const created = backend.createGist.mock.calls[0][0].files
+    expect(Object.keys(created).sort()).toEqual(['back-plate.stl', 'base.stl', 'phone-stand.md', 'phone-stand.warpcad'])
+    expect(created['base.stl']).toMatch(/^solid /)
+    expect(trianglesIn(created['base.stl'])).toBe(12)
+    // The cube's file holds the cube only.
+    expect(trianglesIn(created['back-plate.stl'])).toBeGreaterThan(12)
+    const readme = readmeOf(backend.updateGist)
+    expect(readme).toContain('- Files: base\\.stl (ASCII STL at Fine resolution, for printing), back\\-plate\\.stl (ASCII STL at Fine resolution, for printing)')
+    expect(extraFileNamesOf(readme)).toEqual(['base.stl', 'back-plate.stl'])
+    scope.stop()
+  })
+
+  it('the quality is the level the files are built at: Print writes more triangles than Draft, and the design is untouched', async () => {
+    buildProject()
+    const first = mount()
+    await first.api.publish({ includeStl: true, stlQuality: 'draft' })
+    const draft = trianglesIn(backend.createGist.mock.calls[0][0].files['back-plate.stl'])
+    first.scope.stop()
+    doc().setGist(null, { origin: 'gist' })
+    useDocumentStore().refresh()
+    const second = mount()
+    await second.api.publish({ includeStl: true, stlQuality: 'print' })
+    const print = trianglesIn(backend.createGist.mock.calls[1][0].files['back-plate.stl'])
+    expect(print).toBeGreaterThan(draft)
+    expect(useDocumentStore().resolution).toBe('normal')
+    second.scope.stop()
+  })
+
+  it('the remembered choice is used when the call names none (File ▾ → Save to gist), on Create and on Update', async () => {
+    buildProject()
+    const choice = useGistStlChoiceStore()
+    choice.setIncludeStl(true)
+    choice.setStlQuality('draft')
+    const { scope, api } = mount()
+    await api.publish()
+    expect(Object.keys(backend.createGist.mock.calls[0][0].files)).toContain('base.stl')
+    backend.updateGist.mockClear()
+    backend.readGist.mockResolvedValue({ id: ID, description: 'Phone stand', text: '', revision: REV2, updatedAt: null, fileName: 'phone-stand.warpcad' })
+    await api.update()
+    expect(Object.keys(filesOf(backend.updateGist))).toEqual(expect.arrayContaining(['base.stl', 'back-plate.stl']))
+    expect(readmeOf(backend.updateGist)).toContain('at Draft resolution')
+    scope.stop()
+  })
+
+  it('adds to agent-staged STLs, never replaces them, with no two files of one name; the staged one is built at the same level', async () => {
+    buildProject()
+    doc().setGistExtras([{ kind: 'stl', name: 'base.stl', ids: [] }, { kind: 'note', name: 'notes.md', text: 'hi' }], { origin: 'mcp' })
+    const { scope, api } = mount()
+    const result = await api.publish({ includeStl: true, stlQuality: 'print' })
+    expect(result.extras).toEqual(['base.stl', 'notes.md', 'base-2.stl', 'back-plate.stl'])
+    const created = backend.createGist.mock.calls[0][0].files
+    // The staged one is every body (ids: []), so it is the cube and the cylinder together.
+    expect(trianglesIn(created['base.stl'])).toBe(trianglesIn(created['base-2.stl']) + trianglesIn(created['back-plate.stl']))
+    expect(doc().gistExtras()).toHaveLength(2)
+    scope.stop()
+  })
+
+  it('Update with the option turned off removes the STLs the earlier publish wrote, named by its README', async () => {
+    buildProject()
+    const { scope, api } = mount()
+    await api.publish({ includeStl: true, stlQuality: 'normal' })
+    const written = readmeOf(backend.updateGist)
+    backend.updateGist.mockClear()
+    backend.readGist.mockResolvedValue({
+      id: ID,
+      description: 'Phone stand',
+      text: '',
+      revision: REV2,
+      updatedAt: null,
+      fileName: 'phone-stand.warpcad',
+      fileNames: ['phone-stand.warpcad', 'phone-stand.md', 'base.stl', 'back-plate.stl', 'mine.stl'],
+      readmeFile: 'phone-stand.md',
+      extraFiles: extraFileNamesOf(written),
+    })
+    await api.update({ includeStl: false })
+    const patched = filesOf(backend.updateGist)
+    expect(patched['base.stl']).toBeNull()
+    expect(patched['back-plate.stl']).toBeNull()
+    expect('mine.stl' in patched).toBe(false)
+    expect(patched['phone-stand.md']).not.toContain('Files:')
+    scope.stop()
+  })
+
+  it('a body with no solid is left out and named in dropped; the rest still publish', async () => {
+    buildProject()
+    const documentStore = useDocumentStore()
+    documentStore.append({ id: 'b', op: 'primitive.cuboid', name: 'Swallowed', params: { size: [4, 4, 4], center: [200, 0, 5] } })
+    documentStore.append({ id: 'c', op: 'primitive.cuboid', name: 'Cutter', params: { size: [8, 8, 8], center: [200, 0, 5] } })
+    documentStore.append({ id: 's', op: 'boolean.subtract', name: 'Emptied', target: 'b', operands: ['c'] })
+    const { scope, api } = mount()
+    const result = await api.publish({ includeStl: true, stlQuality: 'normal' })
+    expect(result).toMatchObject({ ok: true, dropped: ['emptied.stl'] })
+    expect(result.extras).toEqual(expect.arrayContaining(['base.stl', 'back-plate.stl']))
+    expect(result.extras).not.toContain('emptied.stl')
+    expect(Object.keys(backend.createGist.mock.calls[0][0].files)).not.toContain('emptied.stl')
+    expect(Object.keys(backend.createGist.mock.calls[0][0].files)).toContain('phone-stand.warpcad')
+    scope.stop()
+  })
+
+  it('a level too fine for the file limit is refused before anything is sent, naming the file, its size and the level', async () => {
+    buildProject()
+    const scope = effectScope()
+    const api = scope.run(() => useGistPublish({ now: () => NOW, limits: { gist: { service: 'GitHub', maxFiles: 300, maxFileBytes: 20_000, maxTotalBytes: null } } }))
+    const result = await api.publish({ includeStl: true, stlQuality: 'print' })
+    expect(result).toMatchObject({ ok: false, kind: 'too-large' })
+    expect(result.message).toMatch(/^back-plate\.stl would be about .* at Print, over GitHub's 20 KB limit for one file\./)
+    expect(backend.createGist).not.toHaveBeenCalled()
+    expect(api.busy.value).toBe(false)
+    scope.stop()
+  })
+
+  it('reports which STL files the publish wrote, so the result row can list them by name', async () => {
+    buildProject()
+    const { scope, api } = mount()
+    const result = await api.publish({ includeStl: true, stlQuality: 'normal' })
+    expect(result.stlFiles).toEqual(['base.stl', 'back-plate.stl'])
+    expect(result.stlQuality).toBe('normal')
     scope.stop()
   })
 })

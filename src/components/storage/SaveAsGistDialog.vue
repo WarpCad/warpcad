@@ -14,6 +14,10 @@
  * - **Save to gist refused** (`update`, e.g. `different-project` or `merge-conflict` — a gist
  *   changed elsewhere is merged in first, `TODO/io-019`): the reason and **Save to gist** again —
  *   nothing else to ask, since the gist keeps its title and visibility.
+ * - **Include STL files** (`TODO/FIND-io-048`, `GistStlOption.vue`, `save-gist-stl-*`) on both the
+ *   first save and a refused Save to gist: one ASCII STL per visible body at the chosen Quality,
+ *   remembered per project, so a later **Save to gist** (which asks nothing) builds them too. A level
+ *   too large for GitHub disables Save before the tap.
  * - **The toast** (`save-gist-toast`) is raised by `stores/fileMenu.js` on the toast queue and drawn by
  *   `ToastHost.vue`: it names the gist and carries **Copy link** (`save-gist-toast-copy`), a new tap,
  *   so the clipboard write has its own activation.
@@ -24,7 +28,9 @@
 import { computed, ref, watch } from 'vue'
 
 import { useFileMenuStore } from '../../stores/fileMenu.js'
+import { useGistStlChoiceStore } from '../../stores/gistStlChoice.js'
 import DescriptionHint from '../layout/DescriptionHint.vue'
+import GistStlOption from './GistStlOption.vue'
 import BaseDialog from '../layout/BaseDialog.vue'
 import BaseButton from '../controls/BaseButton.vue'
 
@@ -32,6 +38,7 @@ const SECRET_NOTE = 'A secret gist is not private: anyone with the link can read
 const PUBLIC_NOTE = "Anyone can find a public gist on GitHub. Saving sends the whole project to GitHub. This can't be changed later."
 
 const menu = useFileMenuStore()
+const stlChoice = useGistStlChoiceStore()
 
 const name = ref('')
 /** @type {import('vue').Ref<'secret' | 'public'>} */
@@ -51,7 +58,7 @@ watch(
 )
 
 function submit() {
-  if (menu.gistSaveBusy) return
+  if (menu.gistSaveBusy || stlChoice.refusal !== '') return
   void menu.saveAsGist({ name: name.value, public: visibility.value === 'public' })
 }
 
@@ -83,12 +90,13 @@ function submit() {
         <p class="save-gist__note" data-testid="save-gist-disclosure">{{ note }}</p>
       </template>
       <!-- TODO/ui-091: the description is the gist README's lead; Edit… / Add… open Project settings. -->
+      <GistStlOption testid-prefix="save-gist-stl" :disabled="menu.gistSaveBusy" :refusal="stlChoice.refusal" />
       <DescriptionHint @edit="menu.closeSaveAsGist()" />
       <p v-if="menu.gistSaveBusy" class="save-gist__note" role="status" data-testid="save-gist-busy">Saving to GitHub…</p>
       <p v-if="menu.gistSaveError" class="save-gist__error" role="alert" data-testid="save-gist-error">{{ menu.gistSaveError }}</p>
       <div class="save-gist__actions">
         <BaseButton data-testid="save-gist-cancel" @click="menu.closeSaveAsGist()">Cancel</BaseButton>
-        <BaseButton variant="primary" type="submit" data-testid="save-gist-submit" :disabled="menu.gistSaveBusy">
+        <BaseButton variant="primary" type="submit" data-testid="save-gist-submit" :disabled="menu.gistSaveBusy || stlChoice.refusal !== ''">
           {{ menu.gistSaveStep === 'update' ? 'Save to gist' : 'Save' }}
         </BaseButton>
       </div>

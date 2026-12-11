@@ -263,6 +263,39 @@ describe('publish', () => {
   })
 })
 
+/** `TODO/FIND-io-048`: **Include STL files** goes through the same builder, within GitLab's ten files (io-046). */
+describe('publish — Include STL files (io-048)', () => {
+  beforeEach(async () => {
+    await useSnippetStore().connect(TOKEN)
+  })
+
+  it('one ASCII STL per body beside the project file, at the level asked for', async () => {
+    buildProject()
+    const { scope, api } = mount()
+    const result = await api.publish({ includeStl: true, stlQuality: 'draft' })
+    expect(result).toMatchObject({ ok: true, extras: ['base.stl', 'back-plate.stl'] })
+    const files = onlySnippet().files
+    expect(Object.keys(files).sort()).toEqual(['back-plate.stl', 'base.stl', 'phone-stand.warpcad'])
+    expect(files['base.stl']).toMatch(/^solid /)
+    scope.stop()
+  })
+
+  it('more than ten files is refused before anything is sent, saying so', async () => {
+    const documentStore = useDocumentStore()
+    for (let i = 0; i < 10; i += 1) {
+      documentStore.append({ id: `cube-${i}`, op: 'primitive.cuboid', name: `Block ${i}`, params: { size: [5, 5, 5], center: [i * 10, 0, 2.5] } })
+    }
+    usePersistenceStore().projectName = 'Blocks'
+    const { scope, api } = mount()
+    const result = await api.publish({ includeStl: true, stlQuality: 'draft' })
+    expect(result).toMatchObject({ ok: false, kind: 'too-large' })
+    expect(result.message).toBe('That would be 11 files, and a GitLab snippet holds at most 10. Untick Include STL files, or stage fewer files.')
+    expect(fake.snippets.size).toBe(0)
+    expect(api.busy.value).toBe(false)
+    scope.stop()
+  })
+})
+
 describe('update', () => {
   beforeEach(async () => {
     await useSnippetStore().connect(TOKEN)

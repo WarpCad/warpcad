@@ -380,6 +380,51 @@ changed only by the File menu or the Share sheet.
 If the item is dimmed, the reason is printed under it: a project with no shapes has nothing to put in
 a gist yet.
 
+### Include STL files in a gist
+
+A gist can carry STL files of your parts beside the project, so someone can print them without
+opening WarpCad. Tick **Include STL files** under the Share sheet's **Short link with GitHub** group,
+or in the **File ▾ → Save as gist…** dialog. You need to be connected to GitHub and to have at least
+one shape on screen. With none, or with every shape hidden, the box is greyed out and the reason is
+printed under it.
+
+Ticking it shows a **Quality** list and a line with the size. The levels are the ones
+[Export](export.md) offers: **Draft**, **Normal**, **Fine** and **Print**. The one that matches your
+design's [resolution](resolution.md) is chosen to start with, and each level shows about how big its
+files will be. The line under the list says how many files, at which level, and the total.
+
+**Example.**
+
+1. Add a cube and a cylinder from the Library. They are named *Cube 1* and *Cylinder 1*.
+2. Choose **File ▾ → Save as gist…** and type **Part** as the name.
+3. Tick **Include STL files**, set **Quality** to **Fine**, and read the size line: *2 STL files at
+   Fine, about … in all*.
+4. Tap **Save**. The note reads *Saved to gist: Part with 4 files (STL at Fine: cube-1.stl,
+   cylinder-1.stl)*.
+5. Open the gist on GitHub. It holds `part.warpcad`, its README `part.md`, `cube-1.stl` and
+   `cylinder-1.stl`. The README's **Files** line says each STL is *ASCII STL at Fine resolution, for
+   printing*.
+
+![The Save as gist dialog on a phone: the name Part, Secret chosen, Include STL files ticked, Quality set to Fine with its size, the line saying 2 STL files at Fine and the total, and Cancel and Save buttons.](./screenshots/gist-stl-option.png)
+
+- **One STL per shape you can see**, named after the shape. A shape you hid with its eye is left out.
+  Two shapes with the same name get `leg.stl` and `leg-2.stl`, and a shape whose name has no letters
+  or digits is called `body-1.stl` (its place in the list).
+- **Your choice is remembered for this project** on this device. The next **File ▾ → Save to gist**,
+  which asks nothing, writes the STL files again at the same level. Another project starts with the
+  box unticked.
+- **Untick it and update** (**Update gist** in the Share sheet) and the STL files the earlier save
+  wrote are removed from the gist. A file you added yourself on github.com is never touched.
+- **Files an assistant staged stay.** Your STL files are added next to them, never in their place,
+  and a name already taken gets a number. Every STL in that save is built at the level you chose.
+- **ASCII only.** A gist holds text, so the STL files are ASCII STL, about five times the size of
+  the binary STL that **Export** writes. Every slicer reads them.
+- **Too big is refused before you tap.** GitHub serves one gist file whole up to 10 MB. If a file
+  would be bigger at the level you chose, the dialog says which file, how big, and which coarser
+  level fits, and **Save** (or **Publish**, **Update gist**) stays greyed out until you pick it.
+- **A shape that can't be exported** (one a subtract emptied, say) is left out, and the note names
+  its file.
+
 ## If someone sent you a gist link
 
 It opens exactly like a long link: tap it and the model appears, with its name above it. You

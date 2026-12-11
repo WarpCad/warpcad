@@ -11,6 +11,7 @@ import { GistError } from '../../storage/gistBackend.js'
 import { useDocumentStore } from '../../stores/document.js'
 import { useFileMenuStore } from '../../stores/fileMenu.js'
 import { setGistDependencies, useGistStore } from '../../stores/gist.js'
+import { useGistStlChoiceStore } from '../../stores/gistStlChoice.js'
 import { useProjectSettingsStore } from '../../stores/projectSettings.js'
 import { setPersistenceDependencies, usePersistenceStore } from '../../stores/persistence.js'
 import ToastHost from '../layout/ToastHost.vue'
@@ -189,5 +190,42 @@ describe('SaveAsGistDialog — the form', () => {
     expect(q('save-gist-dialog')).not.toBeNull()
     expect(toRaw(useDocumentStore().raw).gist()).toBeNull()
     expect(document.body.innerHTML).not.toContain(TOKEN)
+  })
+})
+
+/** `TODO/FIND-io-048` — **Include STL files** in **File ▾ → Save as gist…**. */
+describe('SaveAsGistDialog — Include STL files (io-048)', () => {
+  beforeEach(async () => {
+    await useGistStore().connect(TOKEN)
+  })
+
+  it('the option sits in the form, unticked; ticking it shows Quality and the estimate, and Save writes the STL', async () => {
+    await open()
+    expect(q('save-gist-stl-include').checked).toBe(false)
+    expect(q('save-gist-stl-quality')).toBeNull()
+    q('save-gist-stl-include').click()
+    await flush()
+    const select = q('save-gist-stl-quality')
+    expect(select.tagName).toBe('SELECT')
+    select.value = 'fine'
+    select.dispatchEvent(new Event('change'))
+    await vi.waitFor(() => expect(q('save-gist-stl-estimate').textContent).toMatch(/^1 STL file at Fine, .* in all\./))
+    q('save-gist-submit').click()
+    await flush()
+    await vi.waitFor(() => expect(q('save-gist-dialog')).toBeNull())
+    const files = backend.createGist.mock.calls[0][0].files
+    expect(Object.keys(files)).toContain('base.stl')
+    expect(q('save-gist-toast')?.textContent).toContain('STL at Fine: base.stl')
+  })
+
+  it('Save is disabled while the chosen level is too large for GitHub', async () => {
+    await open()
+    q('save-gist-stl-include').click()
+    await flush()
+    await vi.waitFor(() => expect(q('save-gist-stl-estimate').textContent).toMatch(/in all/))
+    useGistStlChoiceStore().sizes = { normal: { files: [{ name: 'base.stl', bytes: 11_000_000 }], failed: [] } }
+    await flush()
+    expect(q('save-gist-stl-refusal')).not.toBeNull()
+    expect(q('save-gist-submit').disabled).toBe(true)
   })
 })

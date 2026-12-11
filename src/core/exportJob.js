@@ -39,7 +39,7 @@
  */
 
 import { createDocument } from './document.js'
-import { EXPORT_FORMATS, ExportError, exportBodies, exportFilename, resolveExportScope, slugifyName, solidsForExport } from './export.js'
+import { EXPORT_FORMATS, ExportError, estimateAsciiStl, exportBodies, exportFilename, resolveExportScope, slugifyName, solidsForExport } from './export.js'
 import { resolutionLabel } from './kernel/tessellation.js'
 import { makeWatertight } from './kernel/watertight.js'
 import { packSolids, unpackBodies } from './kernel/transport.js'
@@ -291,4 +291,48 @@ export function unpackError(packedError) {
     packedError.message,
     packedError.bodyName
   )
+}
+
+/**
+ * One gist STL file as {@link runGistStlJob} answers it: built (`text`, its exact `bytes`), measured
+ * (`bytes` estimated, no `text`), or not buildable, with the reason.
+ *
+ * @typedef {{ name: string, ok: true, bytes: number, triangles: number, text?: string } | { name: string, ok: false, reason: string }} GistStlFile
+ */
+
+/**
+ * The gist's ASCII STL files (`TODO/FIND-io-048`), built or measured in one job: each `group` is a
+ * file name and the body ids it holds (`[]` = every body). A `refold` folds the records **once** at
+ * the chosen quality for every file, here in the export worker, never on the main thread. `measure`
+ * writes no text and returns each file's estimated size ({@link estimateAsciiStl}), for the Quality
+ * picker's estimates and the refusal before the tap.
+ *
+ * Never throws: a group whose bodies are gone, or that has no solid, fails alone and is named; a
+ * re-fold that cannot fold fails every group with its reason.
+ *
+ * @param {{ bodies: PackedBody[], refold?: RefoldRequest, groups: readonly { name: string, ids: readonly string[] }[], measure?: boolean }} request
+ * @returns {{ kind: 'gist-stl', files: GistStlFile[] }}
+ */
+export function runGistStlJob({ bodies: packed, refold, groups, measure }) {
+  const reasonOf = (/** @type {unknown} */ error) => (error instanceof Error ? error.message : String(error))
+  /** @type {import('./export.js').ExportBody[]} */
+  let bodies
+  try {
+    bodies = refold ? bodiesAtResolution(refold) : unpackBodies(packed)
+  } catch (error) {
+    const reason = reasonOf(error)
+    return { kind: 'gist-stl', files: groups.map((group) => ({ name: group.name, ok: false, reason })) }
+  }
+  const files = groups.map((group) => {
+    const here = group.ids.length === 0 ? bodies : bodies.filter((body) => group.ids.includes(body.id))
+    if (here.length === 0) return { name: group.name, ok: /** @type {const} */ (false), reason: 'its bodies are no longer in the scene' }
+    try {
+      if (measure === true) return { name: group.name, ok: /** @type {const} */ (true), ...estimateAsciiStl(here) }
+      const result = exportBodies(here, 'stl', { ascii: true })
+      return { name: group.name, ok: /** @type {const} */ (true), text: new TextDecoder().decode(result.bytes), bytes: result.bytes.byteLength, triangles: result.triangleCount }
+    } catch (error) {
+      return { name: group.name, ok: /** @type {const} */ (false), reason: reasonOf(error) }
+    }
+  })
+  return { kind: 'gist-stl', files }
 }

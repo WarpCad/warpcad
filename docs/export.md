@@ -39,7 +39,9 @@ Looking at a model someone shared with you? You can download its parts without m
    - **Resolution** is **Same as design (Normal)**: the file's curves have exactly as many
      sides as the 3D view shows. Pick **Fine** or **Print** to export smoother curves for this
      file only. The design itself is not changed, and a note says so. See
-     [Resolution](resolution.md) for what each setting means for how holes and pegs fit.
+     [Resolution](resolution.md) for what each setting means for how holes and pegs fit. The same
+     four levels are offered when you put STL files in a gist
+     ([Include STL files](sharing.md#include-stl-files-in-a-gist)).
    - The line underneath spells out exactly what you will get, name included:
      `Exports Union 1 as union-1.stl`.
 4. Press **Export**. The panel closes, your browser downloads the file, and the status light at

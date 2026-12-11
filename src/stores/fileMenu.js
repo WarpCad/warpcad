@@ -86,6 +86,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef, toRaw, watch } from 'vue'
 
+import { resolutionLabel } from '../core/kernel/tessellation.js'
 import { parseNdjson } from '../core/ndjson.js'
 import { projectIdOfRecords } from '../core/shareCopy.js'
 import { DEFAULT_SHARE_NAME } from '../core/shareLink.js'
@@ -612,7 +613,12 @@ export const useFileMenuStore = defineStore('fileMenu', () => {
     const extras = result.extras?.length ?? 0
     const files = extras === 0 ? '' : ` with ${extras + 2} files`
     const left = (result.dropped ?? []).length === 0 ? '' : ` (left out: ${(result.dropped ?? []).join(', ')})`
-    showGistToast(`Saved to gist: ${result.name}${files}${left}${elsewhere}`, result.link)
+    // `TODO/FIND-io-048`: Include STL files names each STL written and the level.
+    const stl =
+      result.stlFiles !== undefined && result.stlFiles.length > 0 && result.stlQuality !== undefined
+        ? ` (STL at ${resolutionLabel(result.stlQuality)}: ${result.stlFiles.join(', ')})`
+        : ''
+    showGistToast(`Saved to gist: ${result.name}${files}${stl}${left}${elsewhere}`, result.link)
     return result
   }
 

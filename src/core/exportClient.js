@@ -50,7 +50,7 @@
  */
 
 import { EXPORT_FORMATS, exportBodies, exportFilename } from './export.js'
-import { runExportJob, runPartsJob, runPrintPiecesJob, unpackError } from './exportJob.js'
+import { runExportJob, runGistStlJob, runPartsJob, runPrintPiecesJob, unpackError } from './exportJob.js'
 import { packBodies, unpackSolids } from './kernel/transport.js'
 
 /** @typedef {import('./export.js').ExportBody} ExportBody */
@@ -282,7 +282,7 @@ export async function runExport(bodies, format, options) {
 }
 
 /**
- * Run one zip-producing job in the worker, or on the main thread when there is no worker —
+ * Run one job (a zip, or the gist's STL files) in the worker, or on the main thread when there is no worker —
  * with {@link runExport}'s refusal rule: an `ExportError` or a cancel is an answer, not a
  * broken worker.
  *
@@ -334,6 +334,26 @@ export async function runPartsExport(bodies, { zipStem, refold }) {
   // Packed on each use: a buffer the worker was handed is not assumed to still be whole.
   const request = () => (refold === undefined ? { bodies: packBodies(bodies), zipStem } : { bodies: [], refold, zipStem })
   return runZipJob({ mode: 'parts', ...request() }, () => runPartsJob(request()))
+}
+
+/**
+ * The gist's ASCII STL files (`TODO/FIND-io-048`), built or measured off the main thread when possible:
+ * one job for every file, and at most one re-fold. See `exportJob.js`'s `runGistStlJob`.
+ *
+ * @param {readonly ExportBody[]} bodies Every body on screen, at the design resolution; unused with a `refold`.
+ * @param {{ groups: readonly { name: string, ids: readonly string[] }[], refold?: import('./exportJob.js').RefoldRequest, measure?: boolean }} options
+ *   `groups`: each file's name and body ids (`[]` = every body). `refold`: at another resolution than the
+ *   design's. `measure`: sizes only, no text.
+ * @returns {Promise<{ kind: 'gist-stl', files: import('./exportJob.js').GistStlFile[] }>}
+ */
+export async function runGistStlExport(bodies, { groups, refold, measure }) {
+  // Plain copies: the groups may be reactive proxies, and the request must cross `postMessage`.
+  const plainGroups = groups.map((group) => ({ name: group.name, ids: [...group.ids] }))
+  const request = () =>
+    refold === undefined
+      ? { bodies: packBodies(bodies), groups: plainGroups, measure: measure === true }
+      : { bodies: [], refold, groups: plainGroups, measure: measure === true }
+  return runZipJob({ mode: 'gist-stl', ...request() }, () => runGistStlJob(request()))
 }
 
 /**

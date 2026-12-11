@@ -70,6 +70,7 @@
 
 import { computed, toRaw } from 'vue'
 
+import { GIST_STL_QUALITIES, SHARE_FILE_LIMITS, checkGistStlLevel } from '../core/gistExtras.js'
 import { gistFileName, gistLink, gistPageUrl, gistRawFileUrl, gistReadmeCandidates } from '../core/gistLink.js'
 import { gistFailureOf, gistMessage, plainGistDescription } from '../core/gistMessages.js'
 import { gistBriefOf, missingPromptOf, publishReadiness } from '../core/gistReadiness.js'
@@ -79,8 +80,9 @@ import { stripProjectExtension } from '../core/projectFile.js'
 import { DEFAULT_SHARE_NAME } from '../core/shareLink.js'
 import { useDocumentStore } from './document.js'
 import { useGistStore } from './gist.js'
+import { useGistStlChoiceStore } from './gistStlChoice.js'
 import { usePersistenceStore } from './persistence.js'
-import { GIST_PROVIDER, buildStagedExtras, mergeRemoteProject } from './remoteShare.js'
+import { GIST_PROVIDER, buildStagedExtras, measureStlLevels, mergeRemoteProject, planExtras, stlGroupsOf } from './remoteShare.js'
 
 /** The transaction origin the gist field is written under. */
 export const GIST_ORIGIN = 'gist'
@@ -116,8 +118,17 @@ function chooseReadmeName(projectFile, taken) {
  * was not set on the new one. `name` is the gist's title as written (`TODO/io-021`'s toast names it).
  *
  * `extras` names the extra files written and `dropped` the staged ones left out (`TODO/io-040`).
+ * With **Include STL files** (`TODO/FIND-io-048`), `stlFiles` names every STL written and
+ * `stlQuality` the level they were built at, for the Share sheet's result row.
  *
- * @typedef {{ ok: true, id: string, link: string, revision: string, name: string, warning?: 'readme' | 'project-changed', extras?: string[], dropped?: string[] }} GistPublishOk
+ * @typedef {{ ok: true, id: string, link: string, revision: string, name: string, warning?: 'readme' | 'project-changed', extras?: string[], dropped?: string[], stlFiles?: string[], stlQuality?: string }} GistPublishOk
+ */
+
+/**
+ * A publish's choices: the Share sheet's or the Save-as-gist dialog's. `includeStl` / `stlQuality`
+ * (`TODO/FIND-io-048`): absent, the project's remembered choice (`stores/gistStlChoice.js`).
+ *
+ * @typedef {{ public?: boolean, name?: string, prompts?: boolean, promptChars?: number, extras?: readonly string[], includeStl?: boolean, stlQuality?: string }} GistPublishChoice
  */
 
 /**
@@ -132,13 +143,16 @@ function fail(kind, context) {
 /**
  * The Share sheet's gist group, as state and three actions.
  *
- * @param {{ now?: () => number }} [options] `now` — the clock the README's "Last published" reads.
+ * @param {{ now?: () => number, limits?: { gist: import('../core/gistExtras.js').ShareFileLimits } }} [options] `now` — the clock the
+ *   README's "Last published" reads. `limits` — what a gist can carry (`TODO/FIND-io-048`); GitHub's by default.
  */
 export function createGistPublisher(options = {}) {
   const now = options.now ?? (() => Date.now())
+  const limits = options.limits?.gist ?? SHARE_FILE_LIMITS.gist
   const documentStore = useDocumentStore()
   const persistence = usePersistenceStore()
   const gist = useGistStore()
+  const stlChoice = useGistStlChoiceStore()
 
   /** The document's gist field; follows every change (the store's `version` moves on each). */
   const gistField = computed(() => {
@@ -199,7 +213,7 @@ export function createGistPublisher(options = {}) {
    *
    * @param {{ prompts?: boolean, promptChars?: number }} choice `promptChars` (`TODO/io-041`): the README's
    *   request-and-reply limit, the Share sheet's field; clamped in core, the default when absent.
-   * @param {readonly { name: string, kind: 'stl' | 'note' }[]} [files] The extra files this publish adds.
+   * @param {readonly import('../core/gistReadme.js').GistReadmeFile[]} [files] The extra files this publish adds.
    */
   function briefOf(choice, files = []) {
     return gistBriefOf(toRaw(documentStore.raw), { prompts: choice.prompts, promptChars: choice.promptChars, files })
@@ -243,13 +257,81 @@ export function createGistPublisher(options = {}) {
    * exports the rest. A file that will not build (an empty body, a failed worker) is `dropped` too:
    * the project and README still publish.
    *
-   * @param {{ extras?: readonly string[] }} choice `extras`: the names to include; absent = all staged.
+   * @param {GistPublishChoice} choice `extras`: the names to include; absent = all staged. `includeStl` /
+   *   `stlQuality`: **Include STL files** (`TODO/FIND-io-048`), the remembered choice when absent.
    * @param {string} projectFile The project file's name in the gist; no extra may take it.
    * @param {string | null} readmeName The README's name this publish; no extra may take it either.
-   * @returns {Promise<{ files: Record<string, string>, included: { name: string, kind: 'stl' | 'note' }[], dropped: string[] }>}
+   * @param {readonly string[]} [avoid] Files in the gist WarpCad did not write: a person's STL steps around them.
+   * @returns {ReturnType<typeof buildStagedExtras>}
    */
-  async function buildExtras(choice, projectFile, readmeName) {
-    return buildStagedExtras(toRaw(documentStore.raw), choice, [readmeName, projectFile])
+  async function buildExtras(choice, projectFile, readmeName, avoid = []) {
+    return buildStagedExtras(toRaw(documentStore.raw), withStl(choice), [readmeName, projectFile], avoid)
+  }
+
+  /**
+   * The choice with **Include STL files** filled in (`TODO/FIND-io-048`): the call's own when it names
+   * one, else the project's remembered choice — so **File ▾ → Save to gist**, which asks nothing,
+   * honours it too.
+   *
+   * @param {GistPublishChoice} choice
+   * @returns {GistPublishChoice}
+   */
+  function withStl(choice) {
+    if (choice.includeStl !== undefined) return choice
+    return { ...choice, includeStl: stlChoice.includeStl, stlQuality: stlChoice.stlQuality }
+  }
+
+  /**
+   * Refused before anything is sent (`TODO/FIND-io-048`): more files than a gist holds, checked before
+   * building. `null` when it fits.
+   *
+   * @param {GistPublishChoice} choice
+   * @param {readonly (string | null)[]} reserved
+   * @param {readonly string[]} avoid
+   * @returns {GistFailure | null}
+   */
+  function tooManyFiles(choice, reserved, avoid) {
+    const full = withStl(choice)
+    if (full.includeStl !== true) return null
+    const { staged, own } = planExtras(toRaw(documentStore.raw), full, reserved, avoid)
+    const notes = staged.filter((extra) => extra.kind === 'note').length
+    const check = checkGistStlLevel({ sizes: {}, quality: 'draft', limits, otherFiles: 2 + notes, stlFiles: staged.length - notes + own.length })
+    return check.ok ? null : { ok: false, kind: 'too-large', message: check.message }
+  }
+
+  /**
+   * The built STLs checked against the gist's limits (`TODO/FIND-io-048`) — the backstop for a publish
+   * that asked nothing (**File ▾ → Save to gist**) or a size the estimate missed. Over the limit, the
+   * coarser levels are measured so the refusal names one that fits. `null` when it fits.
+   *
+   * @param {GistPublishChoice} choice
+   * @param {Awaited<ReturnType<typeof buildExtras>>} built
+   * @param {readonly (string | null)[]} reserved
+   * @param {readonly string[]} avoid
+   * @returns {Promise<GistFailure | null>}
+   */
+  async function tooLarge(choice, built, reserved, avoid) {
+    const quality = built.stl.quality
+    if (quality === null) return null
+    const input = { quality, limits, otherFiles: 0, stlFiles: 0 }
+    const first = checkGistStlLevel({ ...input, sizes: { [quality]: { files: built.stl.built, failed: [] } } })
+    if (first.ok) return null
+    const raw = toRaw(documentStore.raw)
+    const coarser = GIST_STL_QUALITIES.slice(0, Math.max(0, GIST_STL_QUALITIES.indexOf(quality)))
+    const measured = await measureStlLevels(raw, stlGroupsOf(raw, withStl(choice), reserved, avoid), coarser)
+    const check = checkGistStlLevel({ ...input, sizes: { ...measured, [quality]: { files: built.stl.built, failed: [] } } })
+    return { ok: false, kind: 'too-large', message: check.ok ? first.message : check.message }
+  }
+
+  /**
+   * What a result says about **Include STL files**: every STL written and the level (`TODO/FIND-io-048`).
+   *
+   * @param {Awaited<ReturnType<typeof buildExtras>>} built
+   * @returns {{ stlFiles?: string[], stlQuality?: string }}
+   */
+  function stlOutcome(built) {
+    if (built.stl.quality === null) return {}
+    return { stlFiles: built.included.filter((file) => file.kind === 'stl').map((file) => file.name), stlQuality: built.stl.quality }
   }
 
   /** The gist's description: the project's name as one plain line. @param {string} name */
@@ -281,7 +363,7 @@ export function createGistPublisher(options = {}) {
    * **Publish to a gist**: a new gist with the project file and its README, secret unless
    * `public` is exactly `true`.
    *
-   * @param {{ public?: boolean, name?: string, prompts?: boolean, promptChars?: number, extras?: readonly string[] }} [choice] `promptChars` — the README's request-and-reply limit (`TODO/io-041`). `name` — the Share sheet's
+   * @param {GistPublishChoice} [choice] `promptChars` — the README's request-and-reply limit (`TODO/io-041`). `name` — the Share sheet's
    *   Name, the gist's title; without it the document's name (an agent's `set_project_name`), then the
    *   file name the project was saved under (`TODO/io-040`). `extras` — the staged extra files to
    *   include, by name; without it all of them. `prompts: false` leaves the
@@ -302,13 +384,18 @@ export function createGistPublisher(options = {}) {
     const publishedAt = now()
     // A new gist holds only what this publish writes, so only the staged extras can take a name.
     const readmeName = chooseReadmeName(fileName, wantedExtraNames(choice))
+    const crowded = tooManyFiles(choice, [readmeName, fileName], [])
+    if (crowded !== null) return done(crowded)
     const built = await buildExtras(choice, fileName, readmeName)
+    const oversized = await tooLarge(choice, built, [readmeName, fileName], [])
+    if (oversized !== null) return done(oversized)
     const readme = { name, ...briefOf(choice, built.included), publishedAt }
     const isPublic = choice.public === true
     // Only what there is to say: a publish with nothing staged answers exactly as it always did.
     const outcome = {
       ...(built.included.length === 0 ? {} : { extras: built.included.map((file) => file.name) }),
       ...(built.dropped.length === 0 ? {} : { dropped: built.dropped }),
+      ...stlOutcome(built),
     }
 
     await gist.start()
@@ -417,7 +504,7 @@ export function createGistPublisher(options = {}) {
    * replaced it. It is remembered, read by its sha, merged, and the merged project written once
    * more. If that cannot finish in this tap, the next **Update gist** merges it first.
    *
-   * @param {{ name?: string, prompts?: boolean, promptChars?: number, extras?: readonly string[] }} [choice] `promptChars` (`TODO/io-041`). `name` — the Share sheet's Name (see
+   * @param {GistPublishChoice} [choice] `promptChars` (`TODO/io-041`). `name` — the Share sheet's Name (see
    *   {@link publish}); without it (**File ▾ → Save to gist**, `TODO/io-021`) the gist keeps its own
    *   title, and only a gist with none takes the document's name, then the project's file name. `prompts` and
    *   `extras` as for {@link publish}. A staged extra no longer staged is removed from the gist.
@@ -469,6 +556,8 @@ export function createGistPublisher(options = {}) {
     // Exact names: GitHub keeps them case-sensitively, so `README.md` (ours) and `readme.md` differ.
     const foreign = (remote.fileNames ?? []).filter((name) => name !== remote.readmeFile && !previousExtras.has(name))
     const readmeName = chooseReadmeName(fileName, [...wantedExtraNames(choice), ...foreign])
+    const crowded = tooManyFiles(choice, [readmeName, fileName], foreign)
+    if (crowded !== null) return done(crowded)
     /** The README the last publish wrote under another name, to remove on the first write only. */
     let oldReadme = remote.readmeFile ?? null
     /** The project file the gist holds now; after a first write, `fileName`. */
@@ -484,7 +573,12 @@ export function createGistPublisher(options = {}) {
       // Read after the merge: what is published is the merged project.
       const text = serializeProject(toRaw(documentStore.raw))
       const publishedAt = now()
-      const built = await buildExtras(choice, fileName, readmeName)
+      // A person's STL never takes the name of a file in the gist WarpCad did not write.
+      const built = await buildExtras(choice, fileName, readmeName, foreign)
+      const oversized = await tooLarge(choice, built, [readmeName, fileName], foreign)
+      if (oversized !== null) return done(oversized)
+      /** With **Include STL files**, the files written and any body left out, for the result row. */
+      const stlNote = { ...stlOutcome(built), ...(built.stl.quality !== null && built.dropped.length > 0 ? { dropped: built.dropped } : {}) }
       /** @type {Record<string, string | null>} */
       const files = {
         [fileName]: text,
@@ -526,13 +620,13 @@ export function createGistPublisher(options = {}) {
       existingFile = fileName
       oldReadme = null
       if (documentStore.loadRevision !== loadAt) {
-        return done({ ok: true, id: current.id, link, revision: updated.revision, name, warning: 'project-changed' }, { publishedAt })
+        return done({ ok: true, id: current.id, link, revision: updated.revision, name, warning: 'project-changed', ...stlNote }, { publishedAt })
       }
       setField({ ...current, lastRevision: updated.revision })
       const parent = updated.parent ?? null
       if (parent === null || held.has(parent) || gist.wroteRevision(current.id, parent)) {
         persistence.noteGistSaved(publishedAt)
-        return done({ ok: true, id: current.id, link, revision: updated.revision, name }, { publishedAt })
+        return done({ ok: true, id: current.id, link, revision: updated.revision, name, ...stlNote }, { publishedAt })
       }
       // Another device's revision, written after the read, that this write replaced.
       gist.noteMissed(current.id, parent)

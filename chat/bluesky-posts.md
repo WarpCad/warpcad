@@ -4616,3 +4616,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** project published with no prompt section, request on two writes, no record_prompt -> TODO/done/ai-065 Problem, read 2026-12-10; write request records the prompt when none is bound -> TODO/done/ai-065 Proposed fix 1 (shipped per session record); replyOwed once per prompt -> staged diff (20 added lines mention replyOwed), driven run where only the first write carried it; Share note blocks nothing -> ACCEPTANCE.md Last run note, staged (chromium laptop, webkit phone); changed-scope 43 passed; pair run 30 failed, 28 identical at HEAD b592111b
 **To Add:** screenshot docs/screenshots/share-gist-prompts-missing.png (in the diff)
+
+## 2026-12-11T20:36Z — Gist publish can include the project's STL files (io-048)
+
+**Post:** Saving a WarpCad project as a gist can now include its STL files. Tick Include STL files, pick Draft, Normal, Fine or Print, and see the size before you publish. Too large for GitHub's 10 MB file limit is refused before upload. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** Include STL files in Save as gist and the Share sheet -> diff of src/components/storage/GistStlOption.vue, SaveAsGistDialog.vue, ShareGistGroup.vue; Draft, Normal, Fine, Print levels -> src/core/gistExtras.js (quality list) and GistStlOption.vue Quality select; refusal over 10 MB per file -> SHARE_FILE_LIMITS.gist in src/core/gistExtras.js; unit 12,298 passed in 536 files and gist-share e2e 174 passed on nine projects -> session runs on this tree (E2E_DEV=1)
+**To Add:** docs/screenshots/gist-stl-option.png (in the diff)

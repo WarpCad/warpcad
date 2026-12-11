@@ -88,6 +88,17 @@ On 2026-12-05 `testing-056` read every question against the closed tasks and the
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
+#### Q199 · Is the gist STL option's behaviour right (io-048)?
+
+**Question:** Keep what `io-048` assumed: STLs only for bodies not hidden with the eye, one STL per body, the chosen level applied to agent-staged STLs while the option is ticked, the choice remembered per project on this device only, a gist limit of 10 MB a file and 300 files, and a GitLab snippet limit of 10 files and 50 MB in all? Assumed yes for now.
+
+**Background:** The task file left some choices open. The 50 MB snippet total is a guess about GitLab.com's limit, not read from its documentation, and the snippet publisher has no Save-as-snippet screen yet, so only the code path honours it. Library shapes are named `Cube 1`, so the docs example publishes `cube-1.stl`, not `box.stl`.
+
+**Options:**
+- **Keep all of it (Recommended):** no work.
+- **Change one:** say which in Other; a small follow-up task changes it.
+- **Explain more**
+
 #### Q198 · Do you want a movie of the Section handle being dragged for the docs (ui-175)?
 
 **Question:** Add `docs/media/checking-fit-section.webm`, a short movie of dragging the Section handle? Assumed no for now: the docs page has a still and numbered steps.

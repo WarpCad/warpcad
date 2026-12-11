@@ -13,6 +13,7 @@ import { parseProject, serializeProject } from '../../core/project.js'
 import { useDocumentStore } from '../../stores/document.js'
 import { useFileMenuStore } from '../../stores/fileMenu.js'
 import { setGistDependencies, useGistStore } from '../../stores/gist.js'
+import { useGistStlChoiceStore } from '../../stores/gistStlChoice.js'
 import { setPersistenceDependencies, usePersistenceStore } from '../../stores/persistence.js'
 import ShareGistGroup from './ShareGistGroup.vue'
 
@@ -401,5 +402,94 @@ describe('ShareGistGroup', () => {
       const readme = readmeIn(backend.updateGist.mock.calls.at(-1)[0].files)
       expect(readme).toContain('Reply omitted, see project file.')
     })
+  })
+})
+
+/** `TODO/FIND-io-048` — **Include STL files** in the Share sheet: a person's option, no agent. */
+describe('ShareGistGroup — Include STL files (io-048)', () => {
+  beforeEach(async () => {
+    await useGistStore().connect(TOKEN)
+  })
+
+  it('is unticked by default, with no Quality picker until ticked', async () => {
+    render()
+    await flush()
+    expect(q('share-gist-stl-include').checked).toBe(false)
+    expect(q('share-gist-stl-include').disabled).toBe(false)
+    expect(q('share-gist-stl-quality')).toBeNull()
+    expect(q('share-gist-stl-estimate')).toBeNull()
+  })
+
+  it('ticking it reveals a native Quality select with the four levels, the design\'s preselected, each with a size once measured', async () => {
+    render()
+    await flush()
+    q('share-gist-stl-include').click()
+    await flush()
+    const select = q('share-gist-stl-quality')
+    expect(select.tagName).toBe('SELECT')
+    expect([...select.options].map((option) => option.value)).toEqual(['draft', 'normal', 'fine', 'print'])
+    expect(select.value).toBe('normal')
+    await vi.waitFor(() => expect(q('share-gist-stl-estimate').textContent).toMatch(/^1 STL file at Normal, .* in all\./))
+    expect([...select.options].every((option) => / — /.test(option.textContent))).toBe(true)
+    select.value = 'fine'
+    select.dispatchEvent(new Event('change'))
+    await flush()
+    expect(q('share-gist-stl-estimate').textContent).toMatch(/^1 STL file at Fine/)
+    expect(useGistStlChoiceStore().stlQuality).toBe('fine')
+  })
+
+  it('with every body hidden the checkbox is disabled and says why', async () => {
+    useDocumentStore().setViewHidden('cube-1', { hidden: true })
+    render()
+    await flush()
+    expect(q('share-gist-stl-include').disabled).toBe(true)
+    expect(q('share-gist-stl-why').textContent).toBe('Every body is hidden: show one to export it as STL.')
+  })
+
+  it('publishes the STL beside the project and README, and the result row names it', async () => {
+    render()
+    await flush()
+    q('share-gist-stl-include').click()
+    await flush()
+    q('share-gist-publish').click()
+    await flush()
+    await vi.waitFor(() => expect(backend.createGist).toHaveBeenCalledTimes(1))
+    expect(Object.keys(backend.createGist.mock.calls[0][0].files)).toContain('base.stl')
+    await vi.waitFor(() => expect(q('share-gist-stl-result')?.textContent).toBe('STL files at Normal: base.stl'))
+  })
+
+  it('a level too fine for GitHub\'s file limit is refused before the tap: Publish is disabled and the refusal names the level that fits', async () => {
+    render()
+    await flush()
+    q('share-gist-stl-include').click()
+    await flush()
+    await vi.waitFor(() => expect(q('share-gist-stl-estimate').textContent).toMatch(/in all/))
+    const choice = useGistStlChoiceStore()
+    choice.sizes = {
+      draft: { files: [{ name: 'base.stl', bytes: 4_000_000 }], failed: [] },
+      normal: { files: [{ name: 'base.stl', bytes: 12_000_000 }], failed: [] },
+      fine: { files: [{ name: 'base.stl', bytes: 20_000_000 }], failed: [] },
+      print: { files: [{ name: 'base.stl', bytes: 30_000_000 }], failed: [] },
+    }
+    await flush()
+    expect(q('share-gist-stl-refusal').textContent).toBe(
+      "base.stl would be about 12.0 MB at Normal, over GitHub's 10.0 MB limit for one file. Draft fits: about 4.0 MB."
+    )
+    expect(q('share-gist-publish').disabled).toBe(true)
+    q('share-gist-publish').click()
+    await flush()
+    expect(backend.createGist).not.toHaveBeenCalled()
+  })
+
+  it('is remembered for the project: the next opening of the sheet starts ticked', async () => {
+    const first = render()
+    await flush()
+    q('share-gist-stl-include').click()
+    await flush()
+    first.unmount()
+    render()
+    await flush()
+    expect(q('share-gist-stl-include').checked).toBe(true)
+    expect(q('share-gist-stl-quality')).not.toBeNull()
   })
 })
