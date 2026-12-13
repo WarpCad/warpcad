@@ -52,7 +52,7 @@
  * {@link chain}'s `midlineTo` for that quirk, which `raspberrypi.bplus` documents at
  * length.
  *
- * ## Three deliberate departures from V1
+ * ## Four deliberate departures from V1
  *
  * **Keep-out volumes are hidden.** V1 is inconsistent: `camera-module-v3.js:107,116`
  * hides both `-nogo` parts, while v1/v2 and both HQ variants leave them visible, so a
@@ -72,6 +72,11 @@
  * subparts (`jscad-utils/src/group.js:83-100`). This port has no grouping construct
  * between a record and the document, so it emits the leaves flat as `mount0`-`mount3`
  * and skips the combined entries.
+ *
+ * **The `hq` mounting holes are Raspberry Pi's, not V1's** (`TODO/core-107`). The
+ * CS-mount mechanical drawing dimensions ⌀2.5 holes 4 mm in from the edges of the 38 mm
+ * board (30 mm apart); V1 draws them 3.25 across, 29.25 apart. `arducam-hq` keeps V1's
+ * numbers, because no Arducam drawing has been read.
  *
  * @module core/kernel/recipes/raspberrypi.cameraModule
  */
@@ -462,6 +467,7 @@ function addHqFamily(builder, model, flipTripodMount) {
           mountHeightMm: 10.2,
           ribbonThicknessMm: 3.55 - 1.1,
           tripodMount: true,
+          holeDiameterMm: 2.5,
         }
       : {
           thicknessMm: 1.6,
@@ -470,12 +476,15 @@ function addHqFamily(builder, model, flipTripodMount) {
           mountHeightMm: 13,
           ribbonThicknessMm: 4.25 - 1.6,
           tripodMount: false,
+          holeDiameterMm: 3.25,
         }
 
   const board = roundedCubePart('board.plate', 38, 38, spec.thicknessMm, 1.4, 'centred')
   builder.place(board, null)
 
-  const hole1 = cylinderPart('hole1', 3.25, 10)
+  // V1's chain, kept for both. The centre lands at 19 - radius + 1.25 - 4, so `hq`'s
+  // 1.25 radius puts it at 15 (4 mm in from the edge) and V1's 1.625 at 14.625.
+  const hole1 = cylinderPart('hole1', spec.holeDiameterMm, 10)
   chain(hole1).snap(board, 'xy', 'inside+', 1.25).translate([-4, -4, -5])
   // V1 `.color('red')` on the shared `hole` in both files
   // (`hq_camera-module.js:55`, `arducam_hq_camera-module.js:54`) — TODO/core-033.

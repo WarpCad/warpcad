@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import modeling from '@jscad/modeling'
 import { describe, expect, it } from 'vitest'
 
 import { v1ColorToRecord } from '../colors.js'
@@ -19,6 +20,11 @@ import v1ReferenceJson from './__fixtures__/raspberrypi.cameraModule.v1-referenc
  * @type {{ models: Record<string, { names: string[], parts: Record<string, number[][]> }> }}
  */
 const v1Reference = v1ReferenceJson
+
+const { intersect } = modeling.booleans
+const { measureVolume } = modeling.measurements
+const { cuboid } = modeling.primitives
+const { translate } = modeling.transforms
 
 /** @typedef {import('@jscad/modeling').geometries.geom3.Geom3} Geom3 */
 /** @typedef {import('../group.js').Group} Group */
@@ -238,9 +244,40 @@ describe('the HQ variants’ four holes are rotated copies, measured not trusted
     expect(new Set(centres.map(([x, y]) => `${x.toFixed(6)},${y.toFixed(6)}`)).size).toBe(4)
   })
 
-  it.each(HQ_MODELS)('%s keeps every hole the same size through the rotation', (model) => {
+  // The `hq` numbers are Raspberry Pi's, not V1's (TODO/core-107): the CS-mount mechanical
+  // drawing gives ⌀2.5 holes 4 mm in from the edges of the 38 mm board, which is a 30 mm
+  // square. `arducam-hq` keeps V1's numbers; no Arducam drawing has been read.
+  /** @type {[string, number, number][]} model, half the hole pitch, hole diameter. */
+  const hqFamilyHoles = [
+    ['hq', 15, 2.5],
+    ['arducam-hq', 14.625, 3.25],
+  ]
+
+  it.each(hqFamilyHoles)('%s puts the hole centres at ±%f mm, %f mm across', (model, half, diameter) => {
     const group = camera(model)
-    for (let n = 1; n <= 4; n += 1) expectSize(group.parts[`hole${n}`], [3.25, 3.25, 10])
+    const expected = [
+      [half, half],
+      [-half, half],
+      [-half, -half],
+      [half, -half],
+    ]
+    expected.forEach(([x, y], index) => {
+      const hole = group.parts[`hole${index + 1}`]
+      expect(midline(hole, 0), `${model} hole${index + 1} x`).toBeCloseTo(x, 3)
+      expect(midline(hole, 1), `${model} hole${index + 1} y`).toBeCloseTo(y, 3)
+      expectSize(hole, [diameter, diameter, 10])
+    })
+  })
+
+  it('hq drills the board at those centres: material right up to the 2.5 mm rim', () => {
+    const board = /** @type {Geom3} */ (camera('hq').parts.board)
+    const material = (/** @type {number} */ x, /** @type {number} */ y) =>
+      measureVolume(intersect(board, translate([x, y, 0.55], cuboid({ size: [0.2, 0.2, 4] }))))
+    for (const [sx, sy] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) {
+      expect(material(15 * sx, 15 * sy)).toBeCloseTo(0, 6)
+      // 0.2 mm outside the rim, toward the centre. V1's wider, inboard hole ate this.
+      expect(material(13.55 * sx, 15 * sy)).toBeCloseTo(0.2 * 0.2 * 1.1, 6)
+    }
   })
 })
 
@@ -445,9 +482,24 @@ describe('every part, diffed against the real V1 library’s own output', () => 
     ['arducam-hq', 'arducam-hq', false],
   ]
 
+  /**
+   * The parts whose bounding box deliberately differs from V1's, per fixture key.
+   * TODO/core-107: V1's `hq` holes sit 29.25 mm apart and are 3.25 mm across, where
+   * Raspberry Pi draws 30 mm and 2.5 mm. The drilled `board` changes with them, but its
+   * bounding box does not, so it is not listed.
+   *
+   * @type {Record<string, string[]>}
+   */
+  const departures = {
+    hq: ['hole1', 'hole2', 'hole3', 'hole4'],
+    'hq-flipped': ['hole1', 'hole2', 'hole3', 'hole4'],
+  }
+
   it.each(cases)('reproduces every V1 part’s bounding box on %s', (key, model, flip) => {
     const reference = v1Reference.models[key]
     const group = camera(model, flip)
+    /** @type {string[]} */
+    const differing = []
     let checked = 0
 
     for (const v1Name of Object.keys(reference.parts)) {
@@ -457,14 +509,15 @@ describe('every part, diffed against the real V1 library’s own output', () => 
       expect(part, `${key}: V1 part ${v1Name} has no counterpart named ${portName}`).toBeDefined()
       const [min, max] = boundsOf(part)
       const [v1Min, v1Max] = reference.parts[v1Name]
-      for (const axis of [0, 1, 2]) {
-        // 9 decimal places: the two kernels tessellate independently, so agreeing to
-        // a nanometre is agreement, not a shared rounding.
-        expect(min[axis], `${key} ${v1Name} min[${axis}]`).toBeCloseTo(v1Min[axis], 9)
-        expect(max[axis], `${key} ${v1Name} max[${axis}]`).toBeCloseTo(v1Max[axis], 9)
-      }
+      // 9 decimal places: the two kernels tessellate independently, so agreeing to
+      // a nanometre is agreement, not a shared rounding.
+      const matches = [0, 1, 2].every(
+        (axis) => Math.abs(min[axis] - v1Min[axis]) < 5e-10 && Math.abs(max[axis] - v1Max[axis]) < 5e-10
+      )
+      if (!matches) differing.push(portName)
       checked += 1
     }
+    expect(differing.sort()).toEqual(departures[key] ?? [])
     expect(checked).toBeGreaterThanOrEqual(10)
   })
 

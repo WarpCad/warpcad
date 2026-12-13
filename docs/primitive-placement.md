@@ -255,7 +255,9 @@ Projects saved before this row existed, when each screen had its own row, open u
 
 Boards come with their mounting holes **drilled through**, so you can see the grid through
 them. A Raspberry Pi has four 3.25 mm holes (a Pi 5 also has two fan-mount holes), and the
-HAT, PiTFT and Camera Module boards carry theirs too.
+HAT, PiTFT and Camera Module boards carry theirs too. The camera holes are smaller: 2.2 mm on
+Camera v1, v2 and v3, 2.5 mm on the HQ Camera (30 mm apart, centre to centre) and 3.25 mm on the
+Arducam HQ.
 
 Each hole is also kept as a hidden part, so you can snap to it or cut with it:
 

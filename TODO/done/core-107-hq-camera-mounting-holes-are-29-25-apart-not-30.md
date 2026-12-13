@@ -6,8 +6,14 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed by testing-055
 depends: []
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-13).** One value: the `hq` hole diameter is now 2.5 mm. V1's placement chain already offsets the
+> hole by 1.25 mm, the radius of a 2.5 mm hole, so the centres land at exactly ±15 mm with no other change. The drawing was
+> read again before the fix. `arducam-hq` is unchanged at ±14.625 mm and 3.25 mm (no Arducam drawing has been read). One
+> tessellation golden digest moved (`raspberrypi.cameraModule:hq`), and `docs/primitive-placement.md` now gives the camera
+> boards' hole sizes.
 
 ## Problem
 

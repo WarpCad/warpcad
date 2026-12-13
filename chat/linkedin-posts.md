@@ -6792,3 +6792,18 @@ Three documentation screenshots that show these rows were re-recorded. A new end
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** Size drawn like the editable boxes -> TODO/done/ui-170 Problem; one rule for every readonly box -> diff of src/components/inspector/Inspector.vue; fresh AI reader read Size as not editable (medium confidence) -> TODO/done/ui-170 Shipped, this session's subagent check; three stills re-recorded -> diff of docs/screenshots; unit 12,322 passed and pair run webkit-laptop + chromium-phone 1581 passed, 1 failed (testing-062) -> test output this session
 **To Add:** docs/screenshots/rpi-keepout.png (in the diff)
+
+## 2026-12-13T18:04:14Z — HQ camera mounting holes now match Raspberry Pi's drawing (core-107)
+
+**Post:** WarpCad's model of the Raspberry Pi HQ Camera had its four mounting holes 29.25 mm apart and 3.25 mm across, carried over from the old V1 library. Raspberry Pi's CS-mount mechanical drawing puts them 30 mm apart, 2.5 mm across.
+
+The fix changed one value, the hole diameter. The placement code already offsets each hole by its radius, so a 2.5 mm hole lands its centre at ±15 mm with no other change. The Arducam HQ keeps its old numbers, because no Arducam drawing has been read. A project saved with the old holes will move them 0.375 mm outward and cut them 2.5 mm instead of 3.25 mm when it rebuilds.
+
+In the production build on Chromium and WebKit, dragging the HQ camera from the Library and reading the Inspector shows hole centres at ±15.00 mm from the board centre. The unit suite (12,323 tests) passed. Nothing has been printed or fitted to a real camera yet.
+
+Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 29.25 mm apart, 3.25 mm across -> diff of raspberrypi.cameraModule.js and TODO/done/core-107 Problem; 30 mm, ⌀2.5 -> Raspberry Pi CS-mount mechanical drawing, re-read this session; placement offset by hole radius -> raspberrypi.cameraModule.js hole1 chain (snap 1.25); ±15.00 mm and 2.5 mm -> Inspector read, production build, Chromium and WebKit, laptop viewport, this session; Arducam ±14.63 mm, 3.25 mm -> Chromium drive this session; 0.375 mm move -> arithmetic on 15 - 14.625 (both sides of the change); unit 12,323 passed in 536 files -> test output this session
+**To Add:** none

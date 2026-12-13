@@ -4643,3 +4643,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** Size drawn like the editable boxes, dimmer text and fainter border -> TODO/done/ui-170 Problem; one rule for every readonly box in the panel -> diff of src/components/inspector/Inspector.vue; fresh AI reader read Size as not editable (medium confidence) -> TODO/done/ui-170 Shipped, this session's subagent check
 **To Add:** none
+
+## 2026-12-13T18:04:14Z — HQ camera mounting holes now match Raspberry Pi's drawing (core-107)
+
+**Post:** WarpCad's HQ camera holes were 29.25 mm apart and 3.25 mm across. Raspberry Pi's drawing says 30 mm apart and 2.5 mm across, and the model now matches it. In the Inspector the centres read ±15 mm. Not checked on a printed board yet. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** holes were 29.25 mm apart, 3.25 mm across -> diff of src/core/kernel/recipes/raspberrypi.cameraModule.js (hole1 diameter 3.25 before) and TODO/done/core-107 Problem; drawing says 30 mm apart, ⌀2.5 -> Raspberry Pi CS-mount mechanical drawing, re-read this session; ±15 mm in the Inspector -> driven in the production build, Chromium and WebKit, laptop viewport, this session; unit 12,323 passed in 536 files -> test output this session
+**To Add:** none
