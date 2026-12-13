@@ -103,6 +103,7 @@ describe.skipIf(!existsSync(NATIVE_CONF))('warpcad-native tauri.conf.json Conten
         'https://api.anthropic.com',
         'https://api.github.com',
         'https://gist.githubusercontent.com',
+        'https://gitlab.com',
         HELP_HOST,
       ].sort(),
     )
