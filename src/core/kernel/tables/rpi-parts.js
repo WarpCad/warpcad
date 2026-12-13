@@ -155,10 +155,12 @@ export const rpiParts = Object.freeze({
     frame: 'corner',
   }),
 
-  /** `Hdmi()` — the full-size receptacle models 2/3 carry one of. */
+  /** `Hdmi()` — the full-size receptacle models 2/3 carry one of. The height is Raspberry Pi's
+   * `Z-Height=6.5` from the B+, 3B and 3B+ mechanical drawings, not V1's 7.4 (`TODO/core-109`);
+   * the drawings do not dimension the footprint, so that stays V1's. */
   hdmi: Object.freeze({
     op: 'primitive.cuboid',
-    params: Object.freeze({ size: Object.freeze([15, 11.57, 7.4]) }),
+    params: Object.freeze({ size: Object.freeze([15, 11.57, 6.5]) }),
     frame: 'corner',
   }),
 

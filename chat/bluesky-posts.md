@@ -4662,3 +4662,13 @@ Built with Claude Code, reviewed by me.
 **Evidence:** lens 8.1 mm across (V1's number) -> src/core/kernel/recipes/raspberrypi.cameraModule.js comment ("V1 draws 8.1") and TODO/done/core-108 Problem table; drawing gives ⌀5.75 -> TODO/done/core-108 Problem table; model now 5.75 -> diff of raspberrypi.cameraModule.js (cylinderPart('lens', 5.75, ...)); depth 11.3 vs 12.675 and heights kept -> TODO/done/core-108 Problem table and What shipped note; depth still open -> TODO/OWNER.md Q174; unit 12,324 passed in 536 files -> test output for this commit
 **To Add:** none
 
+
+## 2026-12-13T19:14:17Z — Pi 2 and 3 HDMI socket now 6.5 mm tall, as Raspberry Pi draws it (core-109)
+
+**Post:** WarpCad's Pi 2 and 3 HDMI socket was 7.4 mm tall, V1's number. Raspberry Pi's drawings for the B+, 3B and 3B+ give 6.5, and the model now uses that. A case cut from the old block got an opening 0.9 mm too tall. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** HDMI block was 7.4 mm tall on models 2 and 3, V1's number -> TODO/done/core-109 Problem and the diff of src/core/kernel/tables/rpi-parts.js (hdmi size 7.4 before); B+, 3B and 3B+ drawings give Z-Height=6.5, read 2026-12-05 -> TODO/done/core-109 Problem; now 6.5 -> diff of rpi-parts.js; case cut from the old block got a taller opening than needed -> TODO/done/core-109 Problem; 0.9 mm -> arithmetic on 7.4 - 6.5; unit 12,326 passed -> stored unit run for this code (stamp check, 2026-12-13T18:42Z)
+**To Add:** none
+

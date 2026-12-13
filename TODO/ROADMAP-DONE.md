@@ -860,6 +860,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `ui-180` | Install for Claude desktop: a button in the Mac app's Live MCP access sheet opens the bundled `warpcad.mcpb` (shell command `open_claude_extension`) | Finding | — | none |
 | ✅ `core-107` | Put the HQ camera mounting holes where Raspberry Pi draws them: ⌀2.5 on a 30 mm square (`arducam-hq` unchanged) | Finding | — | none |
 | ✅ `core-108` | Match Camera Module 3's lens to Raspberry Pi's drawing: ⌀5.75 (V1's heights kept, OWNER.md Q174) | Finding | — | 3 |
+| ✅ `core-109` | Make the Pi 2 and 3 HDMI socket 6.5 mm tall, as Raspberry Pi draws it | Finding | — | none |
 | ✅ `render-010` | Section plane in the live viewport (`src/render/sectionPlane.js`, shared with `capture_view`): clip, back-face caps, picking skips the cut-away side | Finding | — | 1, 6, 7 |
 | ✅ `core-118` | Let a rotation follow a variable, and its pivot follow the body | Finding | — | none |
 | ✅ `core-114` | Tilt a body about one of its edges: `prepareTilt`, `checkTiltAngle` (quick and exact) and `sweepTilt`, in the kernel worker | Finding | `core-113` (done) | none |
@@ -1754,5 +1755,6 @@ convention going forward.
 | `ui-170` | 2026-12-13 17:37 | ~44m (Sonnet; typecheck, 12,322 unit, rotating pair webkit-laptop + chromium-phone 1581 passed with one known `testing-062` failure) |
 | `core-107` | 2026-12-13 18:02 | ~14m (Sonnet; typecheck, 12,323 unit, rotating pair webkit-laptop + chromium-phone 1581 passed with one known `testing-062` failure; HQ camera driven in the production build on Chromium and WebKit) |
 | `core-108` | 2026-12-13 18:26 | ~12m (Sonnet; typecheck, 12,324 unit, rotating pair webkit-laptop + chromium-phone 1581 passed with one known `testing-062` failure; scenario 3 driven at 1440, 820 and 720 px on Chromium and WebKit) |
+| `core-109` | 2026-12-13 19:05 | ~26m (Sonnet; typecheck, 12,326 unit, rotating pair webkit-laptop + chromium-phone 1581 passed with one known `testing-062` failure; docs screenshots failed the same 150 as HEAD, `docs-047`; Pi 2 and 3 driven in the production build) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

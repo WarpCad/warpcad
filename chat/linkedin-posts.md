@@ -6821,3 +6821,17 @@ Built with Claude Code, reviewed by me.
 **Evidence:** lens 8.1 mm across (V1's number) -> src/core/kernel/recipes/raspberrypi.cameraModule.js comment ("V1 draws 8.1") and TODO/done/core-108 Problem table; drawing gives ⌀5.75 -> TODO/done/core-108 Problem table; model now uses 5.75 -> diff of raspberrypi.cameraModule.js (cylinderPart('lens', 5.75, ...)); 11.3 vs 12.675 -> TODO/done/core-108 Problem table; sticky pad under the sensor in V1's comment on the 5.7 mm sensor block -> TODO/done/core-108 Problem table; depth still open -> TODO/OWNER.md Q174; includes a model of the Camera Module 3 -> recipe header in raspberrypi.cameraModule.js; unit 12,324 passed in 536 files and e2e pair run 1,581 passed, 1 failed (testing-062) -> test output for this commit
 **To Add:** none
 
+
+## 2026-12-13T19:14:17Z — Pi 2 and 3 HDMI socket now 6.5 mm tall, as Raspberry Pi draws it (core-109)
+
+**Post:** WarpCad's model of the Raspberry Pi 2 and 3 gave the HDMI socket a height of 7.4 mm. That number came from V1 of the jscad-raspberrypi library, which the port's tests compare against. Raspberry Pi's mechanical drawings for the B+, 3B and 3B+ all give 6.5 mm, so the model now uses 6.5 mm and keeps the 15 by 11.57 mm footprint, because the drawings do not dimension it.
+
+The old height mattered for cases. A case cut from the old block got an opening taller than the socket needs, by 0.9 mm. A saved project that uses a Pi 2 or 3 picks up the shorter block when it rebuilds, so a case cut from it now gets an opening 0.9 mm lower.
+
+Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 7.4 mm, V1's number -> TODO/done/core-109 Problem and the diff of src/core/kernel/tables/rpi-parts.js (hdmi size 7.4 before); V1 comparison -> spec comment and diff of src/core/kernel/recipes/raspberrypi.bplus.spec.js ("every part, diffed against the real V1 library's own output"); B+, 3B, 3B+ give 6.5 mm, read 2026-12-05 -> TODO/done/core-109 Problem; now 6.5 mm and footprint 15 x 11.57 unchanged -> diff of rpi-parts.js; drawings do not dimension the footprint -> TODO/done/core-109 Proposed fix; case cut taller than needed -> TODO/done/core-109 Problem; 0.9 mm -> arithmetic on 7.4 - 6.5; saved project rebuilds with the shorter block -> task brief fact for this commit (the rpi-parts.js hdmi table is what a rebuild reads); unit 12,326 passed -> stored unit run for this code (stamp check, 2026-12-13T18:42Z)
+**To Add:** none
+

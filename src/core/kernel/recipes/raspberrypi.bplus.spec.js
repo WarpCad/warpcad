@@ -211,7 +211,7 @@ describe('model 2 — the B+/A+/Pi 2 connector set', () => {
     expect(midline(group.parts.microusb, 0)).toBeCloseTo(10.6, 6)
     expect(boundsOf(group.parts.microusb)[0][1]).toBeCloseTo(-2, 6)
 
-    expectSize(group.parts.hdmi, [15, 11.57, 7.4])
+    expectSize(group.parts.hdmi, [15, 11.57, 6.5])
     expect(midline(group.parts.hdmi, 0)).toBeCloseTo(32, 6)
     expect(boundsOf(group.parts.hdmi)[0][1]).toBeCloseTo(-2, 6)
 
@@ -223,6 +223,13 @@ describe('model 2 — the B+/A+/Pi 2 connector set', () => {
     expect(boundsOf(group.parts.avjack)[0][1]).toBeLessThan(
       boundsOf(group.parts['avjack-block'])[0][1]
     )
+  })
+
+  it.each([2, 3])('model %i: the HDMI socket stands 6.5 mm above the board (TODO/core-109)', (model) => {
+    // Raspberry Pi's B+, 3B and 3B+ mechanical drawings give `Z-Height=6.5`; V1's 7.4 was wrong.
+    const [min, max] = boundsOf(board(model).parts.hdmi)
+    expect(min[2]).toBeCloseTo(BOARD_TOP_Z_MM, 3)
+    expect(max[2] - min[2]).toBeCloseTo(6.5, 3)
   })
 
   it('places the camera and display ribbons', () => {
@@ -444,6 +451,16 @@ describe('every part, diffed against the real V1 library’s own output', () => 
     avjackcylinder: 'avjack-barrel',
   })
 
+  /**
+   * Where this port leaves V1 on purpose, because Raspberry Pi's own drawing disagrees with it.
+   * The fixture stays V1's output; each entry names the model, part and the one coordinate that
+   * moved. `core-109`: the Pi 2/3 HDMI socket is 6.5 mm tall, not V1's 7.4.
+   */
+  const CORRECTED_MAX_Z_MM = Object.freeze({
+    '2:hdmi': BOARD_TOP_Z_MM + 6.5,
+    '3:hdmi': BOARD_TOP_Z_MM + 6.5,
+  })
+
   /** @param {string} v1Name */
   const v3NameOf = (v1Name) => RENAMED_IN_V3[v1Name] ?? v1Name
 
@@ -457,7 +474,9 @@ describe('every part, diffed against the real V1 library’s own output', () => 
       const part = group.parts[v3NameOf(v1Name)]
       expect(part, `model ${model}: V1 part ${v1Name} has no V3 counterpart`).toBeDefined()
       const [min, max] = boundsOf(part)
-      const [v1Min, v1Max] = reference.parts[v1Name]
+      const [v1Min, referenceMax] = reference.parts[v1Name]
+      const corrected = /** @type {Record<string, number>} */ (CORRECTED_MAX_Z_MM)[`${model}:${v1Name}`]
+      const v1Max = corrected === undefined ? referenceMax : [referenceMax[0], referenceMax[1], corrected]
       for (const axis of [0, 1, 2]) {
         // 9 decimal places: the two kernels tessellate independently, so agreeing to
         // a nanometre is agreement, not a shared rounding.

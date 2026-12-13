@@ -6,8 +6,14 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed by testing-055
 depends: []
-status: open
+status: done
 ---
+
+> **Retirement note (2026-12-13):** shipped as proposed: `hdmi` on models 2 and 3 is 15 x 11.57 x 6.5 mm. The V1
+> fixture is V1's own output, so it was not edited; `raspberrypi.bplus.spec.js` names the two departures
+> (`CORRECTED_MAX_Z_MM`). Two digests in `tessellation-legacy-golden.json` (`raspberrypi.bplus:2` and `:3`) were
+> regenerated. No acceptance scenario names a model 2 or 3 Pi. The app was driven by hand-written script: a Pi 2 and
+> then a Pi 3 read 6.5 on the HDMI part, and a Pi 2 drilled a plate with `hole1` and `hole2` (`core-064`).
 
 ## Problem
 
