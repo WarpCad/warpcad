@@ -1176,6 +1176,7 @@ boolean-intersect volume ≈ 0 test with a wrong-phase negative control, not by 
 | ✅ `core-087` | Bevel gears take a `hub`, `setScrew` and `nutTrap` behind the large end, closed with no 3D boolean; the Inspector offers all three | Creation | `core-048` | 1, 3, 6 (by spec) |
 | ✅ `ui-058` | **Mesh** on the Operations toolbar: with exactly two gears selected, the second moves to the first at the right centre distance and tooth phase in one undo step, or the popover says why not; spur, helical, ring, rack and set parts. Fixes a `mesh.js` sign error that refused every rack pair | Operation | `ui-057`, `core-044` | 1, 3, 6, 7, 10, 16 (by spec and drive) |
 | ✅ `core-110` | Use Apple's drawn camera heights for the iPhone 17 Pro stand-in | Finding | — | none |
+| ✅ `docs-046` | Correct two source comments about the thread tables and Touchscreen 2 | Finding | — | none |
 ---
 
 ## Status history (verbatim through 2026-10-11)
@@ -1758,5 +1759,6 @@ convention going forward.
 | `core-108` | 2026-12-13 18:26 | ~12m (Sonnet; typecheck, 12,324 unit, rotating pair webkit-laptop + chromium-phone 1581 passed with one known `testing-062` failure; scenario 3 driven at 1440, 820 and 720 px on Chromium and WebKit) |
 | `core-109` | 2026-12-13 19:05 | ~26m (Sonnet; typecheck, 12,326 unit, rotating pair webkit-laptop + chromium-phone 1581 passed with one known `testing-062` failure; docs screenshots failed the same 150 as HEAD, `docs-047`; Pi 2 and 3 driven in the production build) |
 | `core-110` | 2026-12-13 20:08 | ~43m (Sonnet; typecheck, unit, rotating pair webkit-laptop + chromium-phone with one known `testing-062` failure; 4.43 mm checked against the drawing; filed `core-120`) |
+| `docs-046` | 2026-12-13 21:15 | ~5m (Sonnet; comments only; typecheck and 12,333 unit passed; no e2e run) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

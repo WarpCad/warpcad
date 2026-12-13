@@ -6848,3 +6848,16 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** 4 mm estimate -> diff of phoneModels.js (old height 4, status estimate); 2.55 mm + 1.88 mm = 4.43 mm -> TODO/done/core-110 Problem (Apple iPhone 17 Pro sheet 1, dated 2025-09-09, read 2026-12-13); label mismatch and 17 Pro Max label -> TODO/done/core-110 Problem; 4.43 mm pocket in the running app -> app driven in the production build on Chromium and WebKit at laptop and phone widths this session (caller-supplied run evidence); other iPhone rows shallower -> TODO/FIND-core-120 table
 **To Add:** none
+
+## 2026-12-13T21:15:16Z — Thread-pitch table source comment now records the 5 December check (docs-046)
+
+**Post:** WarpCad's kernel has a table of thread pitches for its fastener library. Its source comment said the values came from Wikipedia and that the standards had not been consulted. A check on 5 December compared the metric pitches with ISO 261:1998 Table 2, and the Unified pitches with NBS Handbook H28 (1969), with no mismatch. The source comment now records that, and says ISO 262 and ASME B1.1 have not been read. ISO 261 also lists fine pitches the app does not offer.
+
+A second comment called one screen part a HyperPixel 4. Its dimensions match Raspberry Pi's 5-inch Touch Display 2, so the comment now says that. Only comments changed, so no size or behaviour moved.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](https://github.com/WarpCad/warpcad)
+**Hashtags:** none
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** Wikipedia-only provenance and ISO 261 / ASME B1.1 not consulted -> pre-change comment in src/core/kernel/tables/thread-pitches.js (diff); check run 2026-12-05, metric vs ISO 261:1998 Table 2, Unified vs NBS H28 (1969) Part I Table 2.7, no mismatch -> TODO/done/testing-055 (Comparison record); ISO 262 and ASME B1.1 not read, ISO 261 extra fine pitches -> TODO/done/testing-055 and the new comment in thread-pitches.js; HyperPixel 4 wording, dimensions of 5-inch Touch Display 2 -> TODO/done/docs-046 Problem and the diff of src/core/kernel/recipes/raspberrypi.touchScreen2.js; comments only -> diff, no code lines changed
+**To Add:** none

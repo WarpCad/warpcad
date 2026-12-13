@@ -4682,3 +4682,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** 4 mm plateau, an estimate -> diff of src/core/kernel/recipes/phoneModels.js (old height 4, status estimate); 4.43 mm behind the back (2.55 + 1.88) -> TODO/done/core-110 Problem (Apple iPhone 17 Pro sheet 1, read 2026-12-13); pocket from the old one left the phone on its lenses -> TODO/done/core-110 Problem (0.43 mm shallower than the lenses); Fixed (plateau now 4.43 mm) -> diff of phoneModels.js and the new kit.phone.spec.js case "protrudes 4.43 mm"; unit 12,333 passed -> stored unit run for this code (stamp check, this session)
 **To Add:** none
+
+## 2026-12-13T21:15:16Z — Thread-pitch table source comment now records the 5 December check (docs-046)
+
+**Post:** WarpCad's thread table was checked against ISO 261 and a 1969 NBS handbook, with no mismatch. The source comment now says so, and says ISO 262 is still unread. Comments only. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** metric pitches checked against ISO 261:1998 Table 2 and Unified against NBS Handbook H28 (1969) Part I Table 2.7, no mismatch, check run 2026-12-05 -> TODO/done/testing-055 (What shipped and Comparison record, "no mismatch"); source comment now records that -> diff of src/core/kernel/tables/thread-pitches.js; ISO 262 and ASME B1.1 not read -> same diff and TODO/done/docs-046 Problem; comments only -> diff, no code lines changed
+**To Add:** none

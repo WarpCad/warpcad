@@ -9,7 +9,9 @@
  * `size: 'm5'` here means the M5 the fastener Library means. A custom `pitchMm` on a record
  * always wins over this table.
  *
- * ## Sources (read 2026-11-28, both checked row by row against the values below)
+ * ## Sources
+ *
+ * The values were taken from two Wikipedia tables (read 2026-11-28):
  *
  * - Metric: Wikipedia, "ISO metric screw thread", the preferred-sizes table (ISO 262 subset),
  *   <https://en.wikipedia.org/wiki/ISO_metric_screw_thread>. Coarse pitch, then the fine
@@ -19,9 +21,15 @@
  *   <https://en.wikipedia.org/wiki/Unified_Thread_Standard>. Stored as the standard states
  *   them — inches and threads per inch — and converted here, once. `#0` has no UNC pitch.
  *
- * Wikipedia is a secondary source; the standards themselves (ISO 261/262, ASME B1.1) were not
- * consulted. These pitches are the long-settled common values and agree with every machinist's
- * chart the author knows, but that is the honest provenance.
+ * Every pitch below was then checked on 2026-12-05 (`TODO/testing-055`), with no mismatch:
+ *
+ * - Metric: ISO 261:1998, Table 2,
+ *   <https://cdn.standards.iteh.ai/samples/4165/ec50482690954e82931c52fdce3bc8bb/ISO-261-1998.pdf>.
+ *   ISO 261 lists further fine pitches that this table leaves out.
+ * - Unified: NBS Handbook H28 (1969), Part I, Table 2.7,
+ *   <https://nvlpubs.nist.gov/nistpubs/Legacy/hb/nbshandbook28-1969p1.pdf>.
+ *
+ * ISO 262 and ASME B1.1 themselves have not been read.
  *
  * @module core/kernel/tables/thread-pitches
  */

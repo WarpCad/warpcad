@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * The `raspberrypi.touchScreen2` composite recipe — the HyperPixel 4 rectangular
- * display, expanded **standalone**.
+ * The `raspberrypi.touchScreen2` composite recipe — a display with the dimensions of
+ * Raspberry Pi's 5-inch Touch Display 2, expanded **standalone**. V1's doc comment calls it
+ * "the HyperPixel 4 rectangular display", which the dimensions do not bear out; that part is
+ * `raspberrypi.hyperPixel4Rectangular`. Product brief, compared 2026-12-05
+ * (`TODO/testing-055`):
+ * <https://pip-assets.raspberrypi.com/categories/1083-raspberry-pi-touch-display-2/documents/RP-010430-MM-3-touch-display-2-5-inch-product-brief.pdf>.
  *
  * ## What it reproduces, and the one thing it deliberately does not
  *

@@ -2689,12 +2689,11 @@ export const registry = Object.freeze({
   // `bplus`/`cameraModule` shape one level up. Unlike those two it merges no geometry:
   // recipes/raspberrypi.screen.js dispatches to the screen's own recipe unchanged.
   //
-  // The labels are the six old rows' own. `touchScreen2` keeps V1's factory name rather
-  // than the product name its module doc quotes: that doc calls it "the HyperPixel 4
-  // rectangular display", which is also what `hyperPixel4Rectangular` is called, and the
-  // two are measurably different parts (143 x 91 x 15 mm against 98 x 58 x 24).
-  // Labelling both "HyperPixel 4" would put two indistinguishable options in the list,
-  // so the ambiguity is left where V1 put it instead of being resolved by guess.
+  // The labels are the six old rows' own. `touchScreen2`'s is V1's factory name. Its
+  // dimensions are those of Raspberry Pi's 5-inch Touch Display 2
+  // (https://pip-assets.raspberrypi.com/categories/1083-raspberry-pi-touch-display-2/documents/RP-010430-MM-3-touch-display-2-5-inch-product-brief.pdf),
+  // not of a HyperPixel 4, which is what V1's doc comment called it and what
+  // `hyperPixel4Rectangular` actually is.
   //
   // A drop is named after the screen chosen ("Touchscreen 2 1"), not after the row, so
   // the Inspector and every saved operand label read exactly as they did when each

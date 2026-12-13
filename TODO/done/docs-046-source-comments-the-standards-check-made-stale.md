@@ -6,8 +6,11 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed by testing-055
 depends: []
-status: open
+status: done
 ---
+
+Shipped 2026-12-13 as proposed, comments only. The new `thread-pitches.js` comment also says that ISO 261 lists further
+fine pitches the table leaves out (recorded by `testing-055`), and that ISO 262 has not been read.
 
 ## Problem
 
