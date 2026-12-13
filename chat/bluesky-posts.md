@@ -4652,3 +4652,13 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** holes were 29.25 mm apart, 3.25 mm across -> diff of src/core/kernel/recipes/raspberrypi.cameraModule.js (hole1 diameter 3.25 before) and TODO/done/core-107 Problem; drawing says 30 mm apart, ⌀2.5 -> Raspberry Pi CS-mount mechanical drawing, re-read this session; ±15 mm in the Inspector -> driven in the production build, Chromium and WebKit, laptop viewport, this session; unit 12,323 passed in 536 files -> test output this session
 **To Add:** none
+
+## 2026-12-13T18:27:21Z — Camera Module 3 lens diameter now matches Raspberry Pi's drawing (core-108)
+
+**Post:** WarpCad's Camera Module 3 lens was 8.1 mm across. Raspberry Pi's drawing says 5.75, and the model now matches. The depth still differs from the drawing: I left the heights alone. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** lens 8.1 mm across (V1's number) -> src/core/kernel/recipes/raspberrypi.cameraModule.js comment ("V1 draws 8.1") and TODO/done/core-108 Problem table; drawing gives ⌀5.75 -> TODO/done/core-108 Problem table; model now 5.75 -> diff of raspberrypi.cameraModule.js (cylinderPart('lens', 5.75, ...)); depth 11.3 vs 12.675 and heights kept -> TODO/done/core-108 Problem table and What shipped note; depth still open -> TODO/OWNER.md Q174; unit 12,324 passed in 536 files -> test output for this commit
+**To Add:** none
+

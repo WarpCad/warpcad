@@ -6807,3 +6807,17 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** 29.25 mm apart, 3.25 mm across -> diff of raspberrypi.cameraModule.js and TODO/done/core-107 Problem; 30 mm, ⌀2.5 -> Raspberry Pi CS-mount mechanical drawing, re-read this session; placement offset by hole radius -> raspberrypi.cameraModule.js hole1 chain (snap 1.25); ±15.00 mm and 2.5 mm -> Inspector read, production build, Chromium and WebKit, laptop viewport, this session; Arducam ±14.63 mm, 3.25 mm -> Chromium drive this session; 0.375 mm move -> arithmetic on 15 - 14.625 (both sides of the change); unit 12,323 passed in 536 files -> test output this session
 **To Add:** none
+
+## 2026-12-13T18:27:21Z — Camera Module 3 lens diameter now matches Raspberry Pi's drawing (core-108)
+
+**Post:** WarpCad includes a model of the Raspberry Pi Camera Module 3, and its lens barrel was 8.1 mm across. Raspberry Pi's mechanical drawing gives 5.75 mm. The model now uses the drawing's number.
+
+The depth is a different story. The drawing says 11.3 mm from lens front to ribbon back and the model says 12.675. The original library's comment says a sticky pad sits under the sensor, which may account for some of the gap. I left the heights as they were until that is settled.
+
+Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** none
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** lens 8.1 mm across (V1's number) -> src/core/kernel/recipes/raspberrypi.cameraModule.js comment ("V1 draws 8.1") and TODO/done/core-108 Problem table; drawing gives ⌀5.75 -> TODO/done/core-108 Problem table; model now uses 5.75 -> diff of raspberrypi.cameraModule.js (cylinderPart('lens', 5.75, ...)); 11.3 vs 12.675 -> TODO/done/core-108 Problem table; sticky pad under the sensor in V1's comment on the 5.7 mm sensor block -> TODO/done/core-108 Problem table; depth still open -> TODO/OWNER.md Q174; includes a model of the Camera Module 3 -> recipe header in raspberrypi.cameraModule.js; unit 12,324 passed in 536 files and e2e pair run 1,581 passed, 1 failed (testing-062) -> test output for this commit
+**To Add:** none
+

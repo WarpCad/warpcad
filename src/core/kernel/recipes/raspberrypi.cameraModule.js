@@ -52,7 +52,7 @@
  * {@link chain}'s `midlineTo` for that quirk, which `raspberrypi.bplus` documents at
  * length.
  *
- * ## Four deliberate departures from V1
+ * ## Five deliberate departures from V1
  *
  * **Keep-out volumes are hidden.** V1 is inconsistent: `camera-module-v3.js:107,116`
  * hides both `-nogo` parts, while v1/v2 and both HQ variants leave them visible, so a
@@ -77,6 +77,11 @@
  * CS-mount mechanical drawing dimensions ⌀2.5 holes 4 mm in from the edges of the 38 mm
  * board (30 mm apart); V1 draws them 3.25 across, 29.25 apart. `arducam-hq` keeps V1's
  * numbers, because no Arducam drawing has been read.
+ *
+ * **The `v3` lens barrel is Raspberry Pi's, not V1's** (`TODO/core-108`). The Camera Module 3
+ * standard mechanical drawing gives ⌀5.75; V1 draws 8.1. Only the diameter departs: the
+ * sensor block and lens keep V1's heights, so lens front to ribbon back stays 12.675 mm
+ * where the drawing says 11.3 (`TODO/OWNER.md` Q174).
  *
  * @module core/kernel/recipes/raspberrypi.cameraModule
  */
@@ -383,7 +388,8 @@ function addClassicFamily(builder, model) {
     // V1 `camera-module-v2.js:85` — `.color('gray')` (TODO/core-033).
     builder.place(lensribbon, 'lensribbon', v1ColorToRecord('gray'))
   } else {
-    const lens = cylinderPart('lens', 8.1, 6.98 - 3.875)
+    // ⌀5.75 is the drawing's (TODO/core-108); the height is still V1's.
+    const lens = cylinderPart('lens', 5.75, 6.98 - 3.875)
     chain(lens).align(sensor, 'xy').snap(sensor, 'z', 'outside-')
     // V1 `camera-module-v3.js:76` — `.color('gray')` (TODO/core-033).
     builder.place(lens, 'lens', v1ColorToRecord('gray'))

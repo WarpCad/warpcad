@@ -410,7 +410,21 @@ describe('per-variant details worth naming', () => {
     expect(v1[0]).toBeCloseTo(8.5, 9)
     expect(v1[1]).toBeCloseTo(8.5, 9)
     expectSize(camera('v2').parts.lens, [7.3, 7.3, 1.6])
-    expectSize(camera('v3').parts.lens, [8.1, 8.1, 6.98 - 3.875])
+    expectSize(camera('v3').parts.lens, [5.75, 5.75, 6.98 - 3.875])
+  })
+
+  it('v3’s lens barrel is the 5.75 mm Raspberry Pi draws, at V1’s height and centre', () => {
+    // TODO/core-108: the Camera Module 3 standard mechanical drawing gives ⌀5.75; V1
+    // has 8.1. The height stays V1's (OWNER.md Q174).
+    const group = camera('v3')
+    const { lens, sensor } = group.parts
+    const [width, depth, height] = sizeOf(lens)
+    expect(Math.abs(width - 5.75)).toBeLessThan(0.001)
+    expect(Math.abs(depth - 5.75)).toBeLessThan(0.001)
+    expect(Math.abs(height - (6.98 - 3.875))).toBeLessThan(0.001)
+    expect(midline(lens, 0)).toBeCloseTo(midline(sensor, 0), 6)
+    expect(midline(lens, 1)).toBeCloseTo(midline(sensor, 1), 6)
+    expect(boundsOf(lens)[0][2]).toBeCloseTo(boundsOf(sensor)[1][2], 6)
   })
 
   it('v3’s pins are 1.1 mm long inside a 1.12 mm board, so they float', () => {
@@ -487,10 +501,13 @@ describe('every part, diffed against the real V1 library’s own output', () => 
    * TODO/core-107: V1's `hq` holes sit 29.25 mm apart and are 3.25 mm across, where
    * Raspberry Pi draws 30 mm and 2.5 mm. The drilled `board` changes with them, but its
    * bounding box does not, so it is not listed.
+   * TODO/core-108: V1's `v3` lens barrel is 8.1 mm across, where Raspberry Pi draws
+   * 5.75. Its height and every other `v3` part stay V1's.
    *
    * @type {Record<string, string[]>}
    */
   const departures = {
+    v3: ['lens'],
     hq: ['hole1', 'hole2', 'hole3', 'hole4'],
     'hq-flipped': ['hole1', 'hole2', 'hole3', 'hole4'],
   }

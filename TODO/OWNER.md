@@ -493,7 +493,7 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **Question:** WarpCad's Camera Module 3 is 12.675 mm from the lens front to the back of the display ribbon. Raspberry Pi's drawing says 11.3. V1 made the sensor block 5.7 mm tall and noted that a sticky pad under the sensor adds to the drawn 3.875. Keep your V1 height?
 
-**Background:** Read 2026-12-05 from `camera-module-3-standard-mechanical-drawing.pdf`. The lens diameter also differs (8.1 against 5.75) and `core-108` fixes that either way. If you have the camera, measure from the lens front to the back of the display ribbon and type it in Other.
+**Background:** Read 2026-12-05 from `camera-module-3-standard-mechanical-drawing.pdf`. The lens diameter also differed (8.1 against 5.75); `core-108` made it 5.75 on 2026-12-13 and left the heights alone. If you have the camera, measure from the lens front to the back of the display ribbon and type it in Other.
 
 **Options:**
 - **Keep the V1 height (Recommended): it looks like a measurement of a real part, and it errs on the roomy side.**
@@ -501,7 +501,7 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 - **Explain more**
 - **Defer:** the V1 height stays.
 
-**If deferred:** `core-108` changes the lens diameter only.
+**If deferred:** nothing more changes: `core-108` changed the lens diameter only. Choosing the drawing files a new finding.
 
 **Answer:** question
 
@@ -2781,7 +2781,7 @@ Each takes 1-5 minutes at this Mac or in a desktop browser. Any order.
 
 `core-015` #1 · 3 min · filed 2026-09-13
 
-**Narrowed 2026-12-05 (`testing-055`):** cameras v2, 3 and HQ were compared with Raspberry Pi's drawings, which settles them here: v2 agrees within 0.1 mm on the plan dimensions its drawing gives (the drawing has no heights, and WarpCad’s lens ribbon is one block running from the drawn connector to the sensor); 3 differs in lens diameter and depth (`core-108`, Q174); HQ's mounting holes differ (`core-107`). No official v1 drawing was found: `datasheets.raspberrypi.com/camera/camera-module-1-mechanical-drawing.pdf` is a 404 and the product portal's Camera Module 1 page lists none.
+**Narrowed 2026-12-05 (`testing-055`):** cameras v2, 3 and HQ were compared with Raspberry Pi's drawings, which settles them here: v2 agrees within 0.1 mm on the plan dimensions its drawing gives (the drawing has no heights, and WarpCad’s lens ribbon is one block running from the drawn connector to the sensor); 3's lens diameter is fixed (`core-108`) and its depth still differs from the drawing (Q174); HQ's mounting holes differ (`core-107`). No official v1 drawing was found: `datasheets.raspberrypi.com/camera/camera-module-1-mechanical-drawing.pdf` is a 404 and the product portal's Camera Module 1 page lists none.
 
 **Steps:** 1. Open `TODO/owner-media/testing-044-core-015-pi-cameras.png` and look at the camera v1 row (V1's own snapshot left, the WarpCad render right; WarpCad hides V1's red keep-out blocks). 2. Compare against a real v1 camera or what you know of it.
 

@@ -6,8 +6,13 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed by testing-055
 depends: []
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-13).** The diameter only: the `v3` lens barrel is 5.75 mm across, still 3.105 mm tall and
+> centred on the sensor block. Q174 (depth) is not answered, so V1's heights stay and lens front to ribbon back is still
+> 12.675 mm. The V1 fixture diff names `v3`'s `lens` as its one departure, and one tessellation golden digest moved
+> (`raspberrypi.cameraModule:v3`). If Q174 is answered "follow the drawing", that change needs a new finding.
 
 ## Problem
 

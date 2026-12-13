@@ -103,8 +103,7 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 11 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate (the 11th is the new finding `build-042`). Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 19 queued (ready) + 8 held + 1 running | The runner's queue: `core-108`, `core-109`, `core-110`, `docs-046`, `ui-177`, `testing-045`, `io-046`, `io-047`, `build-043`, `core-111`, `ui-173`, `testing-061`, `core-115`, `core-116`, `ui-179`, `core-119`, `testing-062`, `ai-058`, `perf-009`, `docs-047`. Running in the desktop app: `testing-028`. Held until their dependency closes, in this order: `ui-176`, `ui-178`. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
-| 123 | ▶ Ready | `FIND` | [`core-108`](FIND-core-108-camera-v3-lens-is-wider-and-deeper-than-the-drawing.md) Camera Module 3 lens is wider and deeper than drawn (depth: OWNER.md Q174) | sonnet |
+| [Findings](#findings-open-rows) | 18 queued (ready) + 8 held + 1 running | The runner's queue: `core-109`, `core-110`, `docs-046`, `ui-177`, `testing-045`, `io-046`, `io-047`, `build-043`, `core-111`, `ui-173`, `testing-061`, `core-115`, `core-116`, `ui-179`, `core-119`, `testing-062`, `ai-058`, `perf-009`, `docs-047`. Running in the desktop app: `testing-028`. Held until their dependency closes, in this order: `ui-176`, `ui-178`. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
 | 124 | ▶ Ready | `FIND` | [`core-109`](FIND-core-109-pi-2-and-3-hdmi-socket-is-0-9-mm-too-tall.md) Pi 2 and 3 HDMI socket is 0.9 mm too tall | sonnet |
 | 125 | ▶ Ready | `FIND` | [`core-110`](FIND-core-110-iphone-17-pro-plateau-does-not-match-apples-drawing.md) iPhone 17 Pro plateau does not match Apple's drawing | sonnet |
 | 126 | ▶ Ready | `FIND` | [`docs-046`](FIND-docs-046-source-comments-the-standards-check-made-stale.md) Two source comments the standards check made stale | sonnet |
@@ -217,7 +216,6 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | [`ui-178`](FIND-ui-178-show-collisions-while-moving-a-body.md) Show collisions in red while a body is moved or turned | feature | medium | sonnet | ⏳ Waits on `ui-177` |
 | [`perf-009`](FIND-perf-009-tilt-checks-are-slow-on-a-real-project.md) Tilt checks take 40–150 ms and a sweep 17–40 s on the owner's Pi case | finding | medium | opus | ▶ Ready (Next up row 151) |
 | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub (7 of 9 rows settled; `io-011`, `io-035` #4 left) | finding | medium | sonnet | ▶ Ready (Next up row 81) |
-| [`core-108`](FIND-core-108-camera-v3-lens-is-wider-and-deeper-than-the-drawing.md) Camera Module 3 lens is wider and deeper than drawn (depth: OWNER.md Q174) | finding | medium | sonnet | ▶ Ready (Next up row 123) |
 | [`core-109`](FIND-core-109-pi-2-and-3-hdmi-socket-is-0-9-mm-too-tall.md) Pi 2 and 3 HDMI socket is 0.9 mm too tall | finding | low | sonnet | ▶ Ready (Next up row 124) |
 | [`core-110`](FIND-core-110-iphone-17-pro-plateau-does-not-match-apples-drawing.md) iPhone 17 Pro plateau does not match Apple's drawing | finding | medium | sonnet | ▶ Ready (Next up row 125) |
 | [`docs-046`](FIND-docs-046-source-comments-the-standards-check-made-stale.md) Two source comments the standards check made stale | finding | low | sonnet | ▶ Ready (Next up row 126) |
@@ -398,7 +396,6 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
-| `core-108` | Match Camera Module 3's lens to Raspberry Pi's drawing | Finding | — | none |
 | `core-109` | Make the Pi 2 and 3 HDMI socket 6.5 mm tall | Finding | — | none |
 | `core-110` | Use Apple's drawn camera heights for the iPhone 17 Pro stand-in | Finding | — | none |
 | `docs-046` | Correct two source comments about the thread tables and Touchscreen 2 | Finding | — | none |
@@ -510,7 +507,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 
 | Milestone | Open rows | What is left |
 |---|---|---|
-| [Findings](#findings-open-rows) | 19 queued + 6 held | 19 ready for `/run-todos` (`core-108`, `core-109`, `core-110`, `docs-046`, `ui-177`, `testing-045`, `io-046`, `io-047`, `build-043`, `core-111`, `ui-173`, `testing-061`, `core-115`, `core-116`, `ui-179`, `core-119`, `testing-062`, `perf-009`, `docs-047`); the Tilt test chain `ui-176` and `ui-178` waiting on `ui-177`; `testing-059`, `testing-027` and `testing-058` held, `ui-172` waiting on `core-111`; `testing-028` running in the desktop app. |
+| [Findings](#findings-open-rows) | 18 queued + 6 held | 18 ready for `/run-todos` (`core-109`, `core-110`, `docs-046`, `ui-177`, `testing-045`, `io-046`, `io-047`, `build-043`, `core-111`, `ui-173`, `testing-061`, `core-115`, `core-116`, `ui-179`, `core-119`, `testing-062`, `perf-009`, `docs-047`); the Tilt test chain `ui-176` and `ui-178` waiting on `ui-177`; `testing-059`, `testing-027` and `testing-058` held, `ui-172` waiting on `core-111`; `testing-028` running in the desktop app. |
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 11 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |
