@@ -4634,3 +4634,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** hidden body got no STL with no notice -> TODO/done/io-050 Problem table (evidence from the owner's published project, replayed); per-body Parts tick list -> diff of src/components/storage/GistStlOption.vue; hidden bodies named in the result -> hiddenNoStlWords in src/core/gistExtras.js, used by src/stores/fileMenu.js and src/components/layout/ShareGistGroup.vue; unit 12,322 passed in 536 files and gist-share e2e 174 passed, 6 skipped on nine projects -> test output this session
 **To Add:** docs/screenshots/gist-stl-option.png (in the diff)
+
+## 2026-12-13T17:37:47Z — Read-only Inspector boxes drawn as plain text (ui-170)
+
+**Post:** WarpCad's Size boxes looked like fields you could type in. Read-only boxes in the Inspector now have no border and no fill, so they read as plain text next to the fields you can edit. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** Size drawn like the editable boxes, dimmer text and fainter border -> TODO/done/ui-170 Problem; one rule for every readonly box in the panel -> diff of src/components/inspector/Inspector.vue; fresh AI reader read Size as not editable (medium confidence) -> TODO/done/ui-170 Shipped, this session's subagent check
+**To Add:** none

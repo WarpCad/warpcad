@@ -1389,11 +1389,6 @@ watch([() => body.value?.id, colorPart], () => {
   font-size: var(--text-size-sm);
 }
 
-.inspector__input:read-only {
-  color: var(--text-2);
-  cursor: default;
-}
-
 /* An editable field has to *look* editable, or a user will assume the whole
    panel is still the read-only display `ui-011` shipped and never try typing. */
 .inspector__input--editable {
@@ -1403,6 +1398,26 @@ watch([() => body.value?.id, colorPart], () => {
 
 .inspector__input--editable:focus-visible {
   outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/*
+ * `TODO/ui-170`: one rule for "you cannot type here", for every read-only text box in the panel:
+ * Size, a frozen pose, a drilled-into part's choices, a frozen parameter. No border and no field
+ * fill, so it reads as a readout without comparing it with the fields above. The box keeps its
+ * size, so the columns do not move. `:deep` reaches the sections that are their own components,
+ * and outranks each one's field styling.
+ */
+.inspector__sheet :deep(input[type='text']:read-only) {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-2);
+  cursor: default;
+}
+
+/* With no border left to change, the ring is what says where the keyboard is. */
+.inspector__sheet :deep(input[type='text']:read-only:focus-visible) {
+  outline: var(--focus-ring);
   outline-offset: 1px;
 }
 

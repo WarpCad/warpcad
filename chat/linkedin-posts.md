@@ -6779,3 +6779,16 @@ The unit suite passed, and the gist-sharing end-to-end spec passed on all nine e
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** hidden body got no STL with no notice -> TODO/done/io-050 Problem table (owner's published project, replayed in Node); Parts list with per-body tick and hidden tag -> diff of src/components/storage/GistStlOption.vue; hidden bodies named in the result -> hiddenNoStlWords in src/core/gistExtras.js, used by src/stores/fileMenu.js; unit 12,322 passed in 536 files and gist-share e2e 174 passed, 6 skipped on nine projects -> test output this session
 **To Add:** docs/screenshots/gist-stl-option.png (in the diff)
+
+## 2026-12-13T17:37:47Z — Read-only Inspector boxes drawn as plain text (ui-170)
+
+**Post:** In WarpCad's Inspector, the Size boxes for a cube were drawn like the Position and Rotation boxes you can type into. Only the text was dimmer and the border fainter. A fresh AI reader, shown only crops of those rows, read Size as probably not editable, with medium confidence.
+
+The fix is one CSS rule. Every read-only text box in the panel now has no border and no field fill, so it reads as plain text beside the fields you can edit. The box keeps its size so the columns line up. It also keeps a focus ring, because WebKit showed no outline on a focused read-only box.
+
+Three documentation screenshots that show these rows were re-recorded. A new end-to-end spec covers the Inspector's read-only look. The unit suite passed, and the end-to-end run on two of the nine engine and viewport projects passed apart from one known failure in a sketch test, filed as testing-062. Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** Size drawn like the editable boxes -> TODO/done/ui-170 Problem; one rule for every readonly box -> diff of src/components/inspector/Inspector.vue; fresh AI reader read Size as not editable (medium confidence) -> TODO/done/ui-170 Shipped, this session's subagent check; three stills re-recorded -> diff of docs/screenshots; unit 12,322 passed and pair run webkit-laptop + chromium-phone 1581 passed, 1 failed (testing-062) -> test output this session
+**To Add:** docs/screenshots/rpi-keepout.png (in the diff)

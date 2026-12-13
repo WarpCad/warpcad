@@ -1038,6 +1038,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `ui-167` | An open design-intent toggle in History shows the accent colour again, through a new `expanded` state on `IconButton`. [`done/ui-167`](done/ui-167-open-intent-toggle-lost-its-highlight.md) | Finding | none | none (8 step 5 re-driven, History part) |
 | ✅ `ui-168` | The camera stays still until a drag is decided, so a box-select or a wobbly click no longer turns the view; an orbit or pan catches up from the press point. [`done/ui-168`](done/ui-168-box-select-nudges-the-camera.md) | Finding | none | 7 |
 | ✅ `perf-008` | Each load time now carries a `browser` word (`chromium`, `firefox`, `webkit`, `unknown`) worked out in the page; the privacy page no longer says Sentry works it out. [`done/perf-008`](done/perf-008-load-times-by-browser-engine.md) | Finding | `perf-007` | none |
+| ✅ `ui-170` | Read-only boxes in the Inspector are drawn as plain text, with no border or field fill. [`done/ui-170`](done/ui-170-read-only-size-fields-read-weakly-as-read-only.md) | Finding | — | none |
 
 ---
 ---
@@ -1748,5 +1749,6 @@ convention going forward.
 | `io-048` | 2026-12-11 20:35 | ~1h02m (Opus wrote the code via a Sonnet session; typecheck, 12,298 unit, gist-share and export/share specs on all nine projects, docs:media; the rotating pair shows only the 28 known `testing-062` failures, run with `E2E_DEV=1` because the installed app holds 5184) |
 | `io-049` | 2026-12-11 21:30 | ~50m (Sonnet; typecheck, 9,517 unit in the touched areas, gist-share and gitlab-share e2e 46 passed on webkit-laptop + chromium-phone) |
 | `io-050` | 2026-12-13 16:36 | ~22m (Sonnet; typecheck, 12,322 unit, gist-share on all nine projects; rotating pair webkit-laptop + chromium-phone 1577 passed with one known `testing-062` failure) |
+| `ui-170` | 2026-12-13 17:37 | ~44m (Sonnet; typecheck, 12,322 unit, rotating pair webkit-laptop + chromium-phone 1581 passed with one known `testing-062` failure) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

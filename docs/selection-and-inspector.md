@@ -150,7 +150,8 @@ in millimetres):
 **Inside a group.** A Cube that is already a part of a group has the same **Corner
 radius** and **Rounded axis** fields. Changing them rebuilds just that part: it keeps its
 name, its colour and **Hidden by default**, and the group's other parts do not move. Its
-Position and Rotation stay read-only, because a part moves with its group. For example
+Position and Rotation stay read-only, drawn as plain text, because a part moves with its
+group. For example
 (all values in millimetres):
 
 1. Open a project with a group that has a Cube in it, and click the group.
@@ -173,6 +174,15 @@ shapes (a Union) still has no fields to change here, and the Inspector says why.
 - **Size X/Y/Z** — the same three numbers the dimension lines are showing, in case you
   would rather read them in the panel. Read-only: this is a *measurement* of the shape,
   not a setting. To change how big a shape is you change its parameters above.
+
+**A box you can type in has a border and a filled background. A number you can only read
+is plain text on the panel.** That holds everywhere in the Inspector. For example:
+
+1. Drag a **Cube** into the view and select it.
+2. Under **Transform**, **Position** and **Rotation** are boxes, and **Size** reads
+   `40` `40` `40` as plain text.
+3. To make the cube 60 mm wide, go up to **Parameters**, type `60` into **Size** X and
+   press **Enter**. The **Size** row under **Transform** now reads `60` `40` `40`.
 
 ## Resizing a shape
 

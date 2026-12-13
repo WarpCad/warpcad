@@ -899,11 +899,6 @@ function onEnumChange(event, field) {
   font-size: var(--text-size-sm);
 }
 
-.params__input:read-only {
-  color: var(--text-2);
-  cursor: default;
-}
-
 .params__input--editable {
   border-color: var(--border-strong);
   color: var(--text-1);

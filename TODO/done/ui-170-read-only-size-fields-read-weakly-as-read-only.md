@@ -6,8 +6,14 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed by testing-054
 depends: []
-status: open
+status: done
 ---
+
+**Shipped:** no border and no field fill on every `readonly` text box in the Inspector, by one rule in
+`Inspector.vue` (the `NumberField.vue` and token changes the proposal allowed for were not needed), plus a focus ring
+on those boxes, which WebKit otherwise showed none of. A fresh reader of the three rows alone (four crops: dark and
+light, laptop and phone, Chromium) read Size as not editable (medium) and Position and Rotation as editable (high),
+"obvious at a glance". Three docs stills moved and were re-recorded; the other drift found is `docs-047`.
 
 ## Problem
 

@@ -25,6 +25,11 @@ key setup in the AI specs), or for `assistant-button`, which the 390 px header r
 It is not known whether these also fail against the production preview (the default run), on another pair, or only with
 the dev server. The runs above could not tell, because port 5184 was taken.
 
+**2026-12-13 (`ui-170`):** on the production preview (port 5184 free), full pair runs on webkit-laptop +
+chromium-phone failed only one of these, `sketch-primitive.e2e.js:548` on chromium-phone (canvas share 0.66 against
+0.69): 1581 passed, 1 failed, 225 skipped. The same single failure was stored for the unchanged source earlier that
+day. So the rest did not reproduce on the preview on this pair.
+
 ## Affected files
 
 - `e2e/ai-chat.e2e.js`, `e2e/ai-capture.e2e.js`, `e2e/ai-drawing.e2e.js`, `e2e/ai-starter-copy.e2e.js`,
