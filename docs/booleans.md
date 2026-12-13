@@ -123,6 +123,35 @@ the cylinder, with the cube bitten out of it. The movie names the base on the ca
 
 ![The same cube and cylinder subtracted in both orders: Cube first gives a cube with a round hole, Cylinder first leaves two cylinder ends; the two results end side by side](./media/boolean-subtract-order.gif)
 
+## Faces that miss flush by less than 0.01 mm
+
+Union, Subtract and Intersect treat two faces that miss each other by **less than 0.01 mm** as
+flush. A skin that thin is never intended, so the boolean does not leave one.
+
+- **Subtract and Intersect** cut through instead of leaving a thin skin, and drop a sliver
+  thinner than 0.01 mm.
+- **Union** lays a step of less than 0.01 mm level. A hairline **gap** between two faces that
+  face each other stays.
+- Anything **0.01 mm or thicker** stays exactly as entered, so a sacrificial layer or a living
+  hinge is safe.
+
+Only the result changes. The sizes and positions you typed are not rewritten, and the project
+file is not changed. A saved project rebuilds under this rule when you open it, so a result that
+had a skin or step this thin can show a different Size and different dimension lines.
+
+**Example: a cut that misses by 0.001 mm**
+
+1. Drag two **Cubes** into the 3D view.
+2. Select the first cube. In the Inspector set Size to **40**, **40**, **40** and Position to
+   X **0**, Y **0**, Z **20**.
+3. Select the second cube. Set the same Size, and Position to X **20**, Y **0.001**, Z **20**.
+   It overlaps the first by 20 mm and sits 0.001 mm off it in Y. The Y field shows **0**,
+   because it shows two decimals, but the value you typed is kept.
+4. Click the first cube, then Shift-click the second (on a touch screen, tick it in the Objects
+   list), and press **− Subtract**.
+5. Size reads **20 × 40 × 40**. Without the rule, a 0.001 mm skin would run the full width and
+   Size would read **40 × 40 × 40**.
+
 ## Cutting with just one part of a multi-part shape
 
 Most Library parts are a single solid, but the hardware and Raspberry Pi parts are

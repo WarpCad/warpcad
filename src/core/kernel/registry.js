@@ -38,6 +38,7 @@ import modeling from '@jscad/modeling'
 const { booleans, extrusions, geometries, maths, measurements, primitives, transforms } = modeling
 
 import { chamferRim, filletRim } from './fillet.js'
+import { flushOperands, snapToFlush } from './flush.js'
 import { offset } from './offset.js'
 import {
   add,
@@ -260,6 +261,8 @@ import { UserFacingError } from '../userError.js'
  * @property {import('./tessellation.js').TessellationPolicy} [policy] The design's
  *   resolution (`TODO/core-035`). A curve whose record carries no explicit `segments`
  *   takes its count from this; absent means `legacy`, the old fixed 32.
+ * @property {boolean} [exactBooleans] Set inside a built-in recipe's expansion: the three
+ *   booleans skip the flush rule (`TODO/FIND-core-111`) and run on their operands as built.
  */
 
 /** @typedef {(params: any, tables: any) => OpRecord[]} Recipe */
@@ -608,6 +611,16 @@ function requireAxes(axes, op) {
 }
 
 /**
+ * The flush rule's name for a registry boolean (`TODO/FIND-core-111`).
+ *
+ * @param {string} op `boolean.union`, `boolean.subtract` or `boolean.intersect`.
+ * @returns {import('./flush.js').FlushOp}
+ */
+function flushOpOf(op) {
+  return /** @type {import('./flush.js').FlushOp} */ (op.slice('boolean.'.length))
+}
+
+/**
  * A boolean's result when its record sets `params.keepParts` (`TODO/FIND-ai-041`): the base
  * group with each named part run through `apply` against the other operands, the rest kept.
  * `undefined` when the flag is off, so the caller builds the flat result it always has.
@@ -616,10 +629,11 @@ function requireAxes(axes, op) {
  * @param {Record<string, any>} params
  * @param {ResolvedOperand | undefined} base The first operand un-combined, from the fold.
  * @param {Geom3[]} inputs Every operand flattened, base first.
+ * @param {boolean | undefined} exactBooleans Skip the flush rule (inside a built-in recipe).
  * @param {(part: Geom3, others: Geom3[]) => Geom3} apply
  * @returns {Group | undefined}
  */
-function keepingParts(op, params, base, inputs, apply) {
+function keepingParts(op, params, base, inputs, exactBooleans, apply) {
   if (params.keepParts === undefined || params.keepParts === false) return undefined
   if (params.keepParts !== true) throw new Error(`${op}: keepParts must be true or false, got ${JSON.stringify(params.keepParts)}`)
   if (base === undefined || base.pieces === undefined || !isGroup(base.value)) {
@@ -634,7 +648,9 @@ function keepingParts(op, params, base, inputs, apply) {
   // drilled one gear at a time still exports as separate pieces. A union may grow a part into
   // another, so it keeps today's behaviour: the marks go and the set is unioned.
   const clearance = op === 'boolean.union' ? {} : { clearance: /** @type {const} */ ('keep') }
-  return mapParts(base.value, base.pieces, (part) => apply(part, others), clearance)
+  // TODO/FIND-core-111: each named part is the base its cut is flush against.
+  const against = (/** @type {Geom3} */ part) => (exactBooleans === true ? others : others.map((other) => snapToFlush(flushOpOf(op), part, other)))
+  return mapParts(base.value, base.pieces, (part) => apply(part, against(part)), clearance)
 }
 
 /**
@@ -2173,12 +2189,24 @@ export const registry = Object.freeze({
   // the other operands join. An opt-in flag rather than a new default, so a saved document's
   // boolean evaluates exactly as it did; the AI `operate` tool writes it whenever the base
   // names parts. It is refused, by name, on a base that names no parts.
-  'boolean.union': subPartNative('2+', ({ inputs, params, base }) =>
-    keepingParts('boolean.union', params, base, inputs, (part, others) => booleans.union(part, ...others)) ?? booleans.union(inputs)
+  //
+  // ### Faces within 0.01 mm count as flush (TODO/FIND-core-111)
+  //
+  // Each operand after the base is snapped to it first (`flush.js`): a face that misses a
+  // parallel base face by under `FLUSH_TOLERANCE_MM`, and would leave a thin artifact, is moved
+  // onto it: a Subtract cuts through instead of leaving a skin as thin as the miss, a Union lays
+  // a hairline step level (a hairline gap stays), and an Intersect of a hairline sliver is empty.
+  // Only derived geometry changes, never the record.
+  // A built-in recipe's own `boolean.*` records get `exactBooleans` from the fold (index.js), and
+  // splits and groups call `booleans.*` directly, so all of those keep the exact kernel answer.
+  'boolean.union': subPartNative('2+', ({ inputs, params, base, exactBooleans }) =>
+    keepingParts('boolean.union', params, base, inputs, exactBooleans, (part, others) => booleans.union(part, ...others)) ??
+      booleans.union(exactBooleans === true ? inputs : flushOperands('union', inputs))
   ),
 
-  'boolean.subtract': subPartNative('2+', ({ inputs, params, base }) =>
-    keepingParts('boolean.subtract', params, base, inputs, (part, others) => booleans.subtract(part, ...others)) ?? booleans.subtract(inputs)
+  'boolean.subtract': subPartNative('2+', ({ inputs, params, base, exactBooleans }) =>
+    keepingParts('boolean.subtract', params, base, inputs, exactBooleans, (part, others) => booleans.subtract(part, ...others)) ??
+      booleans.subtract(exactBooleans === true ? inputs : flushOperands('subtract', inputs))
   ),
 
   // The third of §6's Operation rows (TODO/ui-014). `subtract` and `intersect`
@@ -2186,8 +2214,9 @@ export const registry = Object.freeze({
   // fold puts `target` there before any `operands` (see `index.js`'s
   // `inputRefs`) — which is what lets the Operations toolbar map "first
   // selected" onto "base" without the document layer knowing about selection.
-  'boolean.intersect': subPartNative('2+', ({ inputs, params, base }) =>
-    keepingParts('boolean.intersect', params, base, inputs, (part, others) => booleans.intersect(part, ...others)) ?? booleans.intersect(inputs)
+  'boolean.intersect': subPartNative('2+', ({ inputs, params, base, exactBooleans }) =>
+    keepingParts('boolean.intersect', params, base, inputs, exactBooleans, (part, others) => booleans.intersect(part, ...others)) ??
+      booleans.intersect(exactBooleans === true ? inputs : flushOperands('intersect', inputs))
   ),
 
   // The fourth Operations-toolbar button (TODO/ui-015), placed beside the booleans

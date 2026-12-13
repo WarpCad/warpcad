@@ -83,7 +83,7 @@ stashes only the failed task's own paths.
 
 **Decided 2026-12-05 (owner):** "I'd also like to support gitlab snippets (if they will work). Also research other similar storage methods", then "Make a todo to do this, then schedule it to run". Research is in `docs/decisions/snippet-storage.md`; filed as `io-044` and `io-045`, queued after `ui-171`. Both closed 2026-12-05.
 
-**Decided 2026-12-05 (owner):** "It seems that the intent of the subtract should not leave the sliver." Faces within 0.01 mm are treated as flush (`core-111`); thicker skins are kept, and a note will say so (`ui-172`). Both at the bottom of the Findings queue.
+**Decided 2026-12-05 (owner):** "It seems that the intent of the subtract should not leave the sliver." Faces within 0.01 mm are treated as flush (`core-111`); thicker skins are kept, and a note will say so (`ui-172`). Both at the bottom of the Findings queue. *(`core-111` closed 2026-12-13; `ui-172` took its place in the queue.)*
 
 **Decided 2026-12-05 (owner, from a screenshot of the `picam-touch` project):** "I know there is an issue with the picase hitting the ethernet port on the rpi5, but I want to be able to visualize this and see it hitting… 1) have the picase be translucent 2) Have a cutting plane slice the model so I can see the insides. It seems that I can't set the alpha channel on a part color. I'd like some tools to look at issues like the case hitting the ethernet port… Write the needed todo's to add these features and schedule them next." Filed as `ui-174` (Opacity in the Color control; the document and renderer already carry `colorAlpha`, only the control is missing), `render-010` and `ui-175` (a section plane in the live viewport, reusing `capture_view`'s offscreen cut and the Split sheet's plane handle), `core-113` and `ui-176` (overlaps between selected bodies drawn in red and named part by part, including hidden `clearance-*` parts), and `ai-056` (the agent gets the same three). Put first in the Findings queue (rows 137, 138 and 140; 139, 141 and 142 are held until their dependency closes, then go next), like the earlier owner requests.
 
@@ -103,11 +103,11 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 11 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate (the 11th is the new finding `build-042`). Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 16 queued (ready) + 8 held + 1 running | The runner's queue: `ui-177`, `testing-045`, `core-111`, `ui-173`, `testing-061`, `core-115`, `core-116`, `ui-179`, `core-119`, `testing-062`, `ai-058`, `perf-009`, `docs-047`, `core-120`, `io-051`, `ui-181`, `build-044`. Running in the desktop app: `testing-028`. Held until their dependency closes, in this order: `ui-176`, `ui-178`. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
+| [Findings](#findings-open-rows) | 16 queued (ready) + 7 held + 1 running | The runner's queue: `ui-177`, `testing-045`, `ui-172`, `ui-173`, `testing-061`, `core-115`, `core-116`, `ui-179`, `core-119`, `testing-062`, `ai-058`, `perf-009`, `docs-047`, `core-120`, `io-051`, `ui-181`, `build-044`. Running in the desktop app: `testing-028`. Held until their dependency closes, in this order: `ui-176`, `ui-178`. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
 | 144 | ▶ Ready | `FIND` | [`ui-177`](FIND-ui-177-tilt-test.md) Tilt test: tap the edge a part rocks on, drag one slider, see what it hits | sonnet |
 | 151 | ▶ Ready | `FIND` | [`perf-009`](FIND-perf-009-tilt-checks-are-slow-on-a-real-project.md) Tilt checks take 40–150 ms and a sweep 17–40 s on the owner's Pi case | opus |
 | 81 | ▶ Ready | `FIND` | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub, with the owner's `gh` login (OWNER.md U1) | sonnet |
-| 133 | ▶ Ready | `FIND` | [`core-111`](FIND-core-111-booleans-treat-faces-within-0-01-mm-as-flush.md) Booleans treat faces within 0.01 mm as flush | opus |
+| 159 | ▶ Ready | `FIND` | [`ui-172`](FIND-ui-172-say-when-a-cut-leaves-a-thin-skin.md) Say when a cut leaves a thin skin | sonnet |
 | 134 | ▶ Ready | `FIND` | [`ui-173`](FIND-ui-173-release-version-label-leaves-history-no-padding-at-820-and-1100.md) History loses its padding at 820 and 1100 px with a release version label | sonnet |
 | 135 | ▶ Ready | `FIND` | [`testing-061`](FIND-testing-061-share-link-specs-count-timer-turns-instead-of-waiting.md) Share-link specs should wait for state, not count timer turns | sonnet |
 | 147 | ▶ Ready | `FIND` | [`core-115`](FIND-core-115-condition-unevaluable-beside-a-measuring-binding.md) A condition on a choice breaks when another field of that body is measured | sonnet |
@@ -137,7 +137,6 @@ yet, to GitHub or to the App Store. The local rows run (owner, 2026-11-15); the 
 - [`testing-028`](FIND-testing-028-verify-native-dialog-checks-with-computer-use.md) Native dialogs, the Mac app and the iOS Simulator's own screens, with computer use (5 + 19 rows). **Running 2026-11-17** in the Claude desktop app (OWNER.md U2 done); not in the runner's queue
 - [`testing-058`](FIND-testing-058-drive-owner-checks-that-need-computer-use.md) Owner checks that need computer use or the Simulator. Runs in the Claude desktop app, with or after `testing-028`; not in the runner's queue
 - [`testing-027`](FIND-testing-027-verify-ios-safari-checks-in-the-simulator.md) iOS Safari checks in the Simulator (34 rows). iOS 27.2 simulators have no Remote Automation switch; `testing-044` installed the iOS 26.0 runtime; `testing-028` (`build-034` #1) opens its Settings › Safari › Advanced and un-holds this row itself if the switch is there
-- [`ui-172`](FIND-ui-172-say-when-a-cut-leaves-a-thin-skin.md) Say when a cut leaves a thin skin (owner request 2026-12-05). Waits on `core-111` (Next up row 133); when it moves, it goes next in the queue
 - [`ui-176`](FIND-ui-176-show-where-selected-bodies-overlap.md) Show where the selected bodies overlap, in red, and name the parts that hit (owner request 2026-12-05). Waits on `ui-177`; when it has closed, it goes next in the queue
 - [`ui-178`](FIND-ui-178-show-collisions-while-moving-a-body.md) Show collisions in red while a body is moved or turned (owner request 2026-12-05). Waits on `ui-177`; when it has closed, it goes after `ui-176`, as row 146
 
@@ -216,13 +215,12 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub (7 of 9 rows settled; `io-011`, `io-035` #4 left) | finding | medium | sonnet | ▶ Ready (Next up row 81) |
 | [`ui-177`](FIND-ui-177-tilt-test.md) Tilt test: tap the edge a part rocks on, drag one slider, see what it hits | finding | high | sonnet | ▶ Ready (Next up row 144) |
 | [`perf-009`](FIND-perf-009-tilt-checks-are-slow-on-a-real-project.md) Tilt checks take 40–150 ms and a sweep 17–40 s on the owner's Pi case | finding | medium | opus | ▶ Ready (Next up row 151) |
-| [`core-111`](FIND-core-111-booleans-treat-faces-within-0-01-mm-as-flush.md) Booleans treat faces within 0.01 mm as flush | finding | medium | opus | ▶ Ready (Next up row 133) |
 | [`ui-173`](FIND-ui-173-release-version-label-leaves-history-no-padding-at-820-and-1100.md) History loses its padding at 820 and 1100 px with a release version label | finding | low | sonnet | ▶ Ready (Next up row 134) |
 | [`testing-061`](FIND-testing-061-share-link-specs-count-timer-turns-instead-of-waiting.md) Share-link specs should wait for state, not count timer turns | finding | low | sonnet | ▶ Ready (Next up row 135) |
 | [`core-115`](FIND-core-115-condition-unevaluable-beside-a-measuring-binding.md) A condition on a choice breaks when another field of that body is measured | finding | medium | sonnet | ▶ Ready (Next up row 147) |
 | [`core-116`](FIND-core-116-bind-refusals-use-a-renamed-bodys-old-name.md) Bind refusals use a renamed body's old name | finding | low | sonnet | ▶ Ready (Next up row 148) |
 | [`ui-179`](FIND-ui-179-bind-refusal-sits-under-the-delete-footer.md) A refused binding's reason sits under the Delete footer | finding | low | sonnet | ▶ Ready (Next up row 149) |
-| [`ui-172`](FIND-ui-172-say-when-a-cut-leaves-a-thin-skin.md) Say when a cut leaves a thin skin | feature | medium | sonnet | ⏳ Waits on `core-111` |
+| [`ui-172`](FIND-ui-172-say-when-a-cut-leaves-a-thin-skin.md) Say when a cut leaves a thin skin | feature | medium | sonnet | ▶ Ready (Next up row 159) |
 | [`testing-059`](FIND-testing-059-playwright-165-firefox-fires-cancel-when-a-file-chooser-opens.md) Take Playwright 1.66 | finding | medium | sonnet | Held (upstream release) |
 | [`testing-058`](FIND-testing-058-drive-owner-checks-that-need-computer-use.md) Owner checks that need computer use or the Simulator | finding | medium | sonnet | Held (desktop app) |
 | [`testing-027`](FIND-testing-027-verify-ios-safari-checks-in-the-simulator.md) Drive the VERIFY.md iOS Safari behaviour checks in the iOS Simulator | finding | high | sonnet | Held (owner first) |
@@ -393,7 +391,7 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
 | `testing-045` | Gist and hosted-save checks against real GitHub (9 VERIFY.md rows), with the owner's `gh` login: secret gists and a private `warpcad-scratch` repo, all deleted after. Un-held 2026-11-17 by OWNER.md U1 | Finding | — | none |
-| `core-111` | Treat faces within 0.01 mm as flush in a boolean | Finding | — | none |
+| `ui-172` | Say after a Subtract that it left a thin skin, with the thickness | Feature | `core-111` (done) | none |
 | `ui-177` | Tilt test: tap the edge a part rocks on, drag one slider, see what it hits | Finding | `core-114` (done), `core-113` (done) | none |
 | `perf-009` | Make tilt checks and sweeps fast on a real project | Finding | `core-114` (done) | none |
 | `ui-173` | Keep History's padding at 820 and 1100 px with a release build's version label | Finding | — | 12 |
@@ -501,7 +499,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 
 | Milestone | Open rows | What is left |
 |---|---|---|
-| [Findings](#findings-open-rows) | 16 queued + 6 held | 16 ready for `/run-todos` (`ui-177`, `testing-045`, `core-111`, `ui-173`, `testing-061`, `core-115`, `core-116`, `ui-179`, `core-119`, `testing-062`, `perf-009`, `docs-047`, `core-120`, `io-051`, `ui-181`, `build-044`); the Tilt test chain `ui-176` and `ui-178` waiting on `ui-177`; `testing-059`, `testing-027` and `testing-058` held, `ui-172` waiting on `core-111`; `testing-028` running in the desktop app. |
+| [Findings](#findings-open-rows) | 16 queued + 5 held | 16 ready for `/run-todos` (`ui-177`, `testing-045`, `ui-172`, `ui-173`, `testing-061`, `core-115`, `core-116`, `ui-179`, `core-119`, `testing-062`, `perf-009`, `docs-047`, `core-120`, `io-051`, `ui-181`, `build-044`); the Tilt test chain `ui-176` and `ui-178` waiting on `ui-177`; `testing-059`, `testing-027` and `testing-058` held; `testing-028` running in the desktop app. |
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 11 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |

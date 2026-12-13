@@ -418,12 +418,9 @@ export function minimumDistance(a, b) {
  */
 export const OVERLAP_EPSILON_MM3 = 1e-6
 
-/**
- * Faces that miss flush by less than this, mm, count as flush (`TODO/FIND-core-111`, owner decision
- * 2026-12-05): a skin or a gap that thin is never intended. Stated once, here, so the boolean rule
- * `core-111` adds and the overlap check (`TODO/FIND-core-113`) cannot disagree about it.
- */
-export const FLUSH_TOLERANCE_MM = 0.01
+// The flush rule's tolerance lives with the rule (`flush.js`, `TODO/FIND-core-111`); it is
+// re-exported here so the overlap check (`TODO/FIND-core-113`) and `tilt.js` read the same value.
+export { FLUSH_TOLERANCE_MM } from './flush.js'
 
 /**
  * @typedef {object} Intersection

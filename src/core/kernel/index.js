@@ -61,6 +61,11 @@ import { LEGACY_POLICY } from './tessellation.js'
  *   (TODO/core-035), handed to each native build and carried into every composite's
  *   expansion. Omitted: `legacy`, the old fixed 32 — so every caller that predates it
  *   folds byte-identically.
+ * @property {boolean} [exactBooleans] Run the three `boolean.*` ops on their operands exactly
+ *   as built, without the flush rule (`TODO/FIND-core-111`, `flush.js`). The fold sets it on a
+ *   built-in recipe's expansion, whose records are the recipe author's own geometry at exact
+ *   dimensions (a hinge pin's 4.3 µm facet clearance is deliberate). A user part's expansion
+ *   is the user's own records, so it inherits the caller's setting. Omitted: the rule applies.
  */
 
 /**
@@ -325,6 +330,7 @@ export function evaluate(records, options = {}) {
   let group = options.initial?.group ?? createGroup(options.name ?? '')
   const cache = options.cache ?? null
   const policy = options.policy ?? LEGACY_POLICY
+  const exactBooleans = options.exactBooleans === true
 
   for (const record of records) {
     const entry = lookupEntry(record.op, ops)
@@ -449,11 +455,14 @@ export function evaluate(records, options = {}) {
       // every document append takes (`src/core/replay.js`'s applyAction).
       // `policy` does cross (TODO/core-035): a bolt's clearance hole is a curve like any
       // other, and a recipe expansion is the same fold, one level down.
+      // TODO/FIND-core-111: a built-in recipe's own booleans keep the exact kernel answer; a user
+      // part replays the user's records, so it folds under the same rule its source body did.
       const expansion = evaluate(entry.recipe(record.params ?? {}, tables), {
         registry: ops,
         tables,
         name: record.op,
         policy,
+        exactBooleans: entry.resultId === undefined ? true : exactBooleans,
       })
       if (entry.resultId === undefined) {
         // TODO/FIND-core-088: an assembly the recipe declares clear of itself (the gear sets) is
@@ -481,7 +490,7 @@ export function evaluate(records, options = {}) {
       // `params.keepParts` can cut the named parts and keep the rest (TODO/FIND-ai-041).
       const baseValue = acceptsPieces && !wantsRaw && inputRefs.length > 0 ? byId.get(inputRefs[0].id) : undefined
       const base = baseValue === undefined ? undefined : { value: baseValue, pieces: inputRefs[0].pieces }
-      value = prebuilt ?? /** @type {Geom3 | Group} */ (entry.build({ params: record.params ?? {}, inputs, policy, ...(base === undefined ? {} : { base }) }))
+      value = prebuilt ?? /** @type {Geom3 | Group} */ (entry.build({ params: record.params ?? {}, inputs, policy, ...(base === undefined ? {} : { base }), ...(exactBooleans ? { exactBooleans } : {}) }))
     }
 
     /** @type {CachedBuild | undefined} */

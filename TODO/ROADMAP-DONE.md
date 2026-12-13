@@ -853,6 +853,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
+| ✅ `core-111` | Booleans treat faces within 0.01 mm as flush: a Subtract or Intersect cuts through or drops a sliver that thin, a Union lays a step level and keeps a hairline gap. [`done/core-111`](done/core-111-booleans-treat-faces-within-0-01-mm-as-flush.md) | Finding | — | 4, 5 |
 | ✅ `ui-175` | A Section control in the viewport chrome: button under the view cube, axis, flip, offset slider and field, draggable plane handle, Only selected, chip, Shift+S | Finding | `render-010` | 1, 6, 7 |
 | ✅ `ai-065` | Record an MCP agent's request without `record_prompt`, and stop a project publishing without its reply unnoticed | Finding | — | 23, 25, 29, 30 |
 | ✅ `io-048` | Offer **Include STL files** when saving a gist, and ask for the quality level | Finding | — | 30 |
@@ -1766,5 +1767,6 @@ convention going forward.
 | `io-046` | 2026-12-13 21:54 | ~18m (Sonnet; tests: typecheck, 12,334 unit, rotating pair webkit-laptop + chromium-phone 1,583 passed, 225 skipped, with one known `testing-062` failure) |
 | `io-047` | 2026-12-13 22:35 | ~29m (Sonnet; tests: typecheck, 12,341 unit, rotating pair webkit-laptop + chromium-phone 1,583 passed, 225 skipped, with one known `testing-062` failure; the two share specs on firefox-laptop 24 passed, 1 skipped) |
 | `build-043` | 2026-12-13 22:49 | ~10m (Sonnet; `warpcad-native` only: `npm run check`, two iOS Simulator builds; no web `src/` change) |
+| `core-111` | 2026-12-13 23:46 | ~52m (from the batch start; Opus wrote the code and tests via an agent, Sonnet finished; typecheck, 12,389 unit, rotating pair webkit-laptop + chromium-phone 1,585 passed, 225 skipped, with one known `testing-062` failure; `boolean-flush` and `hinges` 81/81 on all nine projects; scenarios 4 and 5 PASS) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

@@ -789,3 +789,23 @@ centre off the case's centre, or it cannot tell the two orders apart.
    removed from `Viewport.vue` before trusting it.
 
 ---
+
+### 2026-12-13 — Moving vertices of a boolean result cracked it: 53 open edges and +234 mm³ on a hinge leaf
+
+**What happened:**
+`TODO/core-111` snaps a near-flush operand face onto the base's plane before a boolean, by moving that face's
+corners. On plain boxes it was exact. On the Library's `hinge.butt` leaf, itself a boolean result, a Union with a
+body 0.005 mm off its top came out with 53 open edges and 234 mm³ of extra volume. Expected: a closed solid.
+
+**Why it happened:**
+A JSCAD boolean result is full of T-junctions: one polygon's corner lies partway along a neighbour's side. It is
+closed only because that corner is exactly on the side. Move one end of the side and not the corner, or the corner
+and not the ends, and there is a crack, which the next boolean turns into wrong volume. A test on primitives cannot
+see it, because they have no T-junctions.
+
+**Fix / Prevention:**
+`src/core/kernel/flush.js` first inserts every corner that lies on a side a move touches into that side, then moves,
+and ear-clips any polygon the move left non-planar or concave. Test any vertex-editing pass on a boolean result, not
+only on primitives: `flush.spec.js` counts open seams strictly, because `makeWatertight` can hide a crack.
+
+---

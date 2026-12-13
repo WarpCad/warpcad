@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 163 (numbers between Q16 and Q200, with gaps; 92 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 164 (numbers between Q16 and Q201, with gaps; 92 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 28 | 92 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 9 | 65 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 13 + 8 | ~53 + 28 + 18 min | Gate 1 follow-ups, file types, Live MCP |
@@ -87,6 +87,17 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q201 · Should Union keep a hairline gap under 0.01 mm between facing faces (core-111)?
+
+**Question:** Assumed Union keeps a hairline gap (under 0.01 mm) between facing faces; keep it?
+
+**Background:** `core-111` treats faces that miss flush by under 0.01 mm as flush. Subtract and Intersect cut through or drop the sliver, and Union lays a near-flush step level. Union does not close a gap between two faces that face each other: closing gaps broke the print-in-place hinge, whose captive pin sits 4.3 µm clear of a flush body (`core-097`, `core-102`).
+
+**Options:**
+- **Keep the gap (Recommended):** no work.
+- **Close it:** a follow-up task that closes the gap without touching a recipe's own clearances.
+- **Explain more**
 
 #### Q200 · With every part hidden, should Save to gist still save the project (io-050)?
 

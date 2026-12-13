@@ -4718,3 +4718,15 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** shell connect-src lacked gitlab.com, now has it -> diff of src-tauri/tauri.conf.json in warpcad-native commit 298d87f; the web app reads and saves snippets from gitlab.com -> commit 298d87f message; a snippet link said "No network" before the fix -> commit 298d87f message (iOS 26.0 Simulator, old policy); a missing snippet now says the project can't be found -> commit 298d87f message (scripted probe run by the AI agent, iOS 26.0 Simulator debug build); not published or released -> TODO/ROADMAP.md M19 row, "Never push warpcad-native"
 **To Add:** none
+
+## 2026-12-13T23:48:00Z — Booleans treat faces within 0.01 mm as flush
+
+**Post:** WarpCad fix: two cubes 0.001 mm off flush used to leave a 0.001 mm skin after Subtract. Faces within 0.01 mm now count as flush, so the cut goes through. 0.01 mm or thicker stays as entered.
+
+Built with Claude Code, reviewed by me. #CAD #OpenSource
+
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** Skin left, Size 40 instead of 20 -> TODO/done/core-111 Problem section; 0.01 mm rule, base never moves, gap kept -> the diff (src/core/kernel/flush.js); 4.3 micron hinge clearance -> src/core/kernel/flush.js module doc; 53 open edges, +234 mm3 -> src/core/kernel/flush.spec.js comment and TROUBLESHOOTING.md 2026-12-13
+**To Add:** none

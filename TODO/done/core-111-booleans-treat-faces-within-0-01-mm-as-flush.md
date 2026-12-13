@@ -6,8 +6,16 @@ priority: medium
 model: opus
 milestone: none — Findings table, owner decision 2026-12-05 (OWNER.md Q92)
 depends: []
-status: open
+status: done
 ---
+
+**What shipped (2026-12-13):** `src/core/kernel/flush.js` moves an operand's near-flush face onto the base's plane
+before `boolean.union`, `boolean.subtract` and `boolean.intersect` run (the base never moves), and holds
+`FLUSH_TOLERANCE_MM`, which `measure.js` re-exports. Subtract and Intersect cut through or drop slivers. Union levels
+near-flush steps and keeps a hairline gap between facing faces, because closing gaps broke the hinge (`core-097`,
+`core-102`; the owner can overturn this, OWNER.md Q201). Built-in recipes' own booleans keep the exact answer, through
+an `exactBooleans` flag set in `index.js`. Moving corners cracked boolean-result operands at T-junctions
+(`TROUBLESHOOTING.md`, 2026-12-13), so corners on a touched side are inserted before the move.
 
 ## Problem
 

@@ -6901,3 +6901,19 @@ The shell repository is not pushed and nothing is released. Connecting a token a
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** web app saves and reads snippets from gitlab.com, and its CSP allows it -> web index.html policy and commit 298d87f message; shell policy lacked gitlab.com, now has exactly that origin -> diff of src-tauri/tauri.conf.json in warpcad-native 298d87f; wildcard refusal and web-to-shell origin check -> diff of scripts/release-config.test.mjs in 298d87f; "No network" before, "project can't be found" for a missing snippet after -> commit 298d87f message (scripted probe run by the AI agent, iOS 26.0 Simulator debug build); npm run check passed (13 Node, 99 Rust) -> commit 298d87f message, a run record from the calling session, not re-run here; shell not pushed, nothing released -> TODO/ROADMAP.md M19 row, "Never push warpcad-native"
 **To Add:** none
+
+## 2026-12-13T23:48:00Z — Booleans treat faces within 0.01 mm as flush
+
+**Post:** A cut that misses by a thousandth of a millimetre is still a miss to a geometry kernel. In WarpCad, subtracting one 40 mm cube from another 0.001 mm off flush left a skin that thin, and the part still measured 40 mm instead of 20.
+
+Booleans now treat faces within 0.01 mm as flush. The tool's face moves onto the base's plane before the kernel runs, and the base never moves. One exception is deliberate: a Union keeps a hairline gap between facing faces, because closing gaps broke a print-in-place hinge that depends on a 4.3 micron clearance. Anything 0.01 mm or thicker stays exactly as entered.
+
+The catch along the way: moving corners on a boolean result cracked it at T-junctions, leaving 53 open edges and 234 mm³ of extra volume on a hinge leaf. Adding the missing corners to each affected side before the move fixed it.
+
+Built with Claude Code, reviewed by me.
+
+**Links:** none
+**Hashtags:** #CAD #Geometry #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** Skin left, Size 40 instead of 20 -> TODO/done/core-111 Problem section; 0.01 mm rule, base never moves, gap kept -> the diff (src/core/kernel/flush.js); 4.3 micron hinge clearance -> src/core/kernel/flush.js module doc; 53 open edges, +234 mm3 -> src/core/kernel/flush.spec.js comment and TROUBLESHOOTING.md 2026-12-13
+**To Add:** none
