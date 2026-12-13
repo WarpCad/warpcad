@@ -438,12 +438,33 @@ describe('ShareGistGroup — Include STL files (io-048)', () => {
     expect(useGistStlChoiceStore().stlQuality).toBe('fine')
   })
 
-  it('with every body hidden the checkbox is disabled and says why', async () => {
+  it('a hidden body starts unticked and says so; with nothing ticked Publish is disabled (io-050)', async () => {
     useDocumentStore().setViewHidden('cube-1', { hidden: true })
     render()
     await flush()
-    expect(q('share-gist-stl-include').disabled).toBe(true)
-    expect(q('share-gist-stl-why').textContent).toBe('Every body is hidden: show one to export it as STL.')
+    q('share-gist-stl-include').click()
+    await flush()
+    const part = q('share-gist-stl-part-cube-1')
+    expect(part.checked).toBe(false)
+    expect(part.closest('label').textContent).toContain('hidden in the view')
+    expect(q('share-gist-stl-refusal').textContent).toBe('Tick a part to include')
+    expect(q('share-gist-publish').disabled).toBe(true)
+    part.click()
+    await flush()
+    expect(q('share-gist-stl-refusal')).toBeNull()
+    expect(q('share-gist-publish').disabled).toBe(false)
+  })
+
+  it('the result row names a hidden body left out (io-050)', async () => {
+    useDocumentStore().append({ id: 'cyl-1', op: 'primitive.cylinder', name: 'Lid', params: { diameter: 16, height: 20, center: [-40, 0, 10] } })
+    useDocumentStore().setViewHidden('cyl-1', { hidden: true })
+    render()
+    await flush()
+    q('share-gist-stl-include').click()
+    await flush()
+    q('share-gist-publish').click()
+    await flush()
+    await vi.waitFor(() => expect(q('share-gist-stl-result')?.textContent).toBe('STL files at Normal: project_base.stl (hidden, no STL: Lid)'))
   })
 
   it('publishes the STL beside the project and README, and the result row names it', async () => {

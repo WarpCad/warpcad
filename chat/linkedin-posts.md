@@ -6732,7 +6732,7 @@ Built with Claude Code, reviewed by me.
 
 **Post:** WarpCad's Claude Code prompts had gone stale. They still described the project as greenfield, and they named a token file that was split into several on 13 November.
 
-I checked each claim against the file it names and corrected twelve files. The same commit also files a finding from a real project built over MCP, where an align on one axis moved the body on the others.
+I checked each claim against the file it names and corrected eleven files. The same commit also files a finding from a real project built over MCP, where an align on one axis moved the body on the others.
 
 Built with Claude Code, reviewed by me.
 **Links:** [Repo](<repo-url>) | [Docs](<docs-url>)
@@ -6753,3 +6753,29 @@ The change also brings the server's native instruction text under the 2,048-char
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** project published with no prompt section, request on two writes, no record_prompt -> TODO/done/ai-065 Problem, read 2026-12-10; write request records the prompt when none is bound -> TODO/done/ai-065 Proposed fix 1 (shipped per session record); replyOwed once per prompt -> staged diff (20 added lines mention replyOwed); Share note blocks nothing -> ACCEPTANCE.md Last run note, staged; native text under the cap -> NATIVE_SERVER_INSTRUCTIONS length 2048 printed this session against a 2,048 cap; changed-scope 43 passed; pair run 30 failed, 28 identical at HEAD b592111b
 **To Add:** screenshot docs/screenshots/share-gist-prompts-missing.png (in the diff)
+
+## 2026-12-11T20:36Z — Gist publish can include the project's STL files (io-048)
+
+**Post:** A WarpCad gist used to carry only the project file and a README. An agent could stage STL files, but a person had no control over them. Now the Share sheet and Save as gist both have an Include STL files option, with a Quality picker for Draft, Normal, Fine and Print.
+
+The picker shows the size each level would publish at before the tap. A level that breaks GitHub's 10 MB per-file limit or 300-file limit is refused before any upload, and it names the finest level that fits. The choice is remembered per project on this device, and one export-worker job builds every file, so the main thread does not wait on the geometry.
+
+Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** Share sheet and Save as gist option -> diff of GistStlOption.vue, SaveAsGistDialog.vue, ShareGistGroup.vue; levels and estimate -> src/core/gistExtras.js and GistStlOption.vue; refusal before upload and limits -> SHARE_FILE_LIMITS in src/core/gistExtras.js and checkGistStlLevel; per-project choice -> src/stores/gistStlChoice.js header; one worker job -> runGistStlJob in src/core/exportJob.js; unit 12,298 passed in 536 files and gist-share e2e 174 passed on nine projects -> session runs on this tree
+**To Add:** docs/screenshots/gist-stl-option.png (in the diff)
+
+## 2026-12-13T16:44Z — Gist STL export names the hidden bodies it leaves out (io-050)
+
+**Post:** A WarpCad project published to a gist with STL files came back one part short. The bottom piece of a duct had been hidden in the 3D view, so it got no STL file, and nothing on screen said so.
+
+Include STL files now opens a Parts list with one tick box per body. A visible body starts ticked. A hidden one starts unticked and is marked as hidden in the view, and the result of a save names any hidden body it left out.
+
+The unit suite passed, and the gist-sharing end-to-end spec passed on all nine engine and viewport projects. Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** hidden body got no STL with no notice -> TODO/done/io-050 Problem table (owner's published project, replayed in Node); Parts list with per-body tick and hidden tag -> diff of src/components/storage/GistStlOption.vue; hidden bodies named in the result -> hiddenNoStlWords in src/core/gistExtras.js, used by src/stores/fileMenu.js; unit 12,322 passed in 536 files and gist-share e2e 174 passed, 6 skipped on nine projects -> test output this session
+**To Add:** docs/screenshots/gist-stl-option.png (in the diff)

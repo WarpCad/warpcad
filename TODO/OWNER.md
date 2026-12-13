@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 162 (numbers between Q16 and Q195, with gaps; 92 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 163 (numbers between Q16 and Q200, with gaps; 92 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 28 | 92 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 9 | 65 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 13 + 8 | ~53 + 28 + 18 min | Gate 1 follow-ups, file types, Live MCP |
@@ -88,9 +88,20 @@ On 2026-12-05 `testing-056` read every question against the closed tasks and the
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
+#### Q200 · With every part hidden, should Save to gist still save the project (io-050)?
+
+**Question:** Keep it: **File ▾ → Save to gist** with **Include STL files** remembered and every part hidden or unticked saves the project and README, removes the STLs an earlier save wrote, and names the hidden parts in the note? Assumed yes for now.
+
+**Background:** `io-050` greys out **Save** and **Update gist** in the dialog and the Share sheet with *Tick a part to include*. **Save to gist** opens no dialog, so refusing there would stop the project itself being saved.
+
+**Options:**
+- **Keep it (Recommended):** no work.
+- **Refuse and open the dialog:** a small follow-up task.
+- **Explain more**
+
 #### Q199 · Is the gist STL option's behaviour right (io-048)?
 
-**Question:** Keep what `io-048` assumed: STLs only for bodies not hidden with the eye, one STL per body, the chosen level applied to agent-staged STLs while the option is ticked, the choice remembered per project on this device only, a gist limit of 10 MB a file and 300 files, and a GitLab snippet limit of 10 files and 50 MB in all? Assumed yes for now.
+**Question:** Keep what `io-048` assumed: STLs only for bodies not hidden with the eye (since `io-050` a **Parts** list lets you tick a hidden one, and names it when left out), one STL per body, the chosen level applied to agent-staged STLs while the option is ticked, the choice remembered per project on this device only, a gist limit of 10 MB a file and 300 files, and a GitLab snippet limit of 10 files and 50 MB in all? Assumed yes for now.
 
 **Background:** The task file left some choices open. The 50 MB snippet total is a guess about GitLab.com's limit, not read from its documentation, and the snippet publisher has no Save-as-snippet screen yet, so only the code path honours it. Library shapes are named `Cube 1`, so the docs example publishes `cube-1.stl`, not `box.stl`.
 

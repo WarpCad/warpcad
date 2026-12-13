@@ -218,6 +218,18 @@ describe('SaveAsGistDialog — Include STL files (io-048)', () => {
     expect(q('save-gist-toast')?.textContent).toContain('STL at Fine: untitled_base.stl')
   })
 
+  it('the toast names a hidden body left out (io-050)', async () => {
+    useDocumentStore().append({ id: 'cyl-1', op: 'primitive.cylinder', name: 'Lid', params: { diameter: 16, height: 20, center: [-40, 0, 10] } })
+    useDocumentStore().setViewHidden('cyl-1', { hidden: true })
+    await open()
+    q('save-gist-stl-include').click()
+    await flush()
+    expect(q('save-gist-stl-part-cyl-1').checked).toBe(false)
+    q('save-gist-submit').click()
+    await flush()
+    await vi.waitFor(() => expect(q('save-gist-toast')?.textContent).toContain('(hidden, no STL: Lid)'))
+  })
+
   it('Save is disabled while the chosen level is too large for GitHub', async () => {
     await open()
     q('save-gist-stl-include').click()

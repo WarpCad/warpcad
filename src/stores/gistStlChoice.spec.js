@@ -94,16 +94,17 @@ describe('the choice, per project', () => {
 })
 
 describe('the precondition', () => {
-  it('with no visible solid body the option cannot be ticked, and says why', () => {
+  it('with no body the option cannot be ticked, and says why', () => {
     const choice = useGistStlChoiceStore()
     expect(choice.canInclude).toBe(false)
     expect(choice.whyNot).toBe('Add a body first: there is nothing to export as STL.')
     useDocumentStore().append(CUBE)
     expect(choice.canInclude).toBe(true)
     expect(choice.whyNot).toBe('')
+    // io-050: a hidden body can be ticked, so it still counts.
     useDocumentStore().setViewHidden('cube-1', { hidden: true })
-    expect(choice.canInclude).toBe(false)
-    expect(choice.whyNot).toBe('Every body is hidden: show one to export it as STL.')
+    expect(choice.canInclude).toBe(true)
+    expect(choice.whyNot).toBe('')
   })
 })
 
@@ -136,5 +137,80 @@ describe('measure — the size at every level, before the tap', () => {
     expect(choice.sizes.normal.files).toHaveLength(1)
     documentStore.append(CYLINDER)
     expect(choice.sizes).toEqual({})
+  })
+})
+
+describe('parts (io-050)', () => {
+  const build = () => {
+    useDocumentStore().append(CUBE)
+    useDocumentStore().append(CYLINDER)
+    const choice = useGistStlChoiceStore()
+    choice.setIncludeStl(true)
+    return choice
+  }
+  const stored = () => JSON.parse(storage.get(`${GIST_STL_KEY_PREFIX}${projectIdOf()}`))
+  const rowsOf = (choice) => choice.partRows.map((row) => [row.name, row.hidden, row.ticked])
+
+  it('a visible body starts ticked and a hidden one unticked', () => {
+    const choice = build()
+    useDocumentStore().setViewHidden('cyl-1', { hidden: true })
+    expect(rowsOf(choice)).toEqual([['Box', false, true], ['Cylinder', true, false]])
+    expect(choice.hiddenNames).toEqual(['Cylinder'])
+  })
+
+  it('remembers only what differs from the eye, across a reload', () => {
+    const choice = build()
+    useDocumentStore().setViewHidden('cyl-1', { hidden: true })
+    choice.setPart('cyl-1', true)
+    choice.setPart('cube-1', false)
+    expect(stored().parts).toEqual({ 'cyl-1': true, 'cube-1': false })
+    const parsed = parseProject(serializeProject(toRaw(useDocumentStore().raw)))
+    setActivePinia(createPinia())
+    useDocumentStore().load(parsed.entries, parsed.rollbackAt, parsed.resolution, parsed)
+    useDocumentStore().setViewHidden('cyl-1', { hidden: true })
+    const again = useGistStlChoiceStore()
+    expect(rowsOf(again)).toEqual([['Box', false, false], ['Cylinder', true, true]])
+    again.setPart('cube-1', true)
+    again.setPart('cyl-1', false)
+    expect(stored().parts).toBeUndefined()
+  })
+
+  it('drops an id that is gone from the scene', () => {
+    build()
+    storage.set(`${GIST_STL_KEY_PREFIX}${projectIdOf()}`, JSON.stringify({ includeStl: true, parts: { 'gone-1': true } }))
+    setActivePinia(createPinia())
+    useDocumentStore().append(CUBE)
+    const again = useGistStlChoiceStore()
+    again.setPart('cube-1', false)
+    expect(Object.keys(again.parts)).not.toContain('gone-1')
+  })
+
+  it('with nothing ticked, the publish is refused', () => {
+    const choice = build()
+    expect(choice.refusal).toBe('')
+    choice.setPart('cube-1', false)
+    choice.setPart('cyl-1', false)
+    expect(choice.refusal).toBe('Tick a part to include')
+    useDocumentStore().setViewHidden('cyl-1', { hidden: true })
+    choice.setPart('cyl-1', true)
+    expect(choice.refusal).toBe('')
+  })
+
+  it('sizes follow the ticks without measuring again, and a body with no solid says so', async () => {
+    const choice = build()
+    const documentStore = useDocumentStore()
+    documentStore.append({ id: 'b', op: 'primitive.cuboid', name: 'Swallowed', params: { size: [4, 4, 4], center: [200, 0, 5] } })
+    documentStore.append({ id: 'c', op: 'primitive.cuboid', name: 'Cutter', params: { size: [8, 8, 8], center: [200, 0, 5] } })
+    documentStore.append({ id: 's', op: 'boolean.subtract', name: 'Emptied', target: 'b', operands: ['c'] })
+    documentStore.setViewHidden('cyl-1', { hidden: true })
+    await choice.measure()
+    const names = () => choice.sizes.normal.files.map((file) => file.name)
+    expect(names()).toContain('project_box.stl')
+    expect(names()).not.toContain('project_cylinder.stl')
+    const empty = choice.partRows.find((row) => row.name === 'Emptied')
+    expect(empty).toMatchObject({ empty: true, ticked: false })
+    choice.setPart('cyl-1', true)
+    expect(names()).toContain('project_cylinder.stl')
+    expect(choice.sizes.normal.failed).toEqual(['project_emptied.stl'])
   })
 })

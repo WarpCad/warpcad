@@ -72,6 +72,8 @@ const UNNAMED = '(unnamed)'
  * The README's whole input. Nothing else is read, so nothing else can leak into it.
  *
  * @typedef {object} GistReadmeInput
+ * @property {readonly string[]} [noStl] `TODO/io-050`: the bodies **Include STL files** wrote no file
+ *   for, by name; none omits the line.
  * @property {string} [name] The project's name; blank becomes `Untitled`.
  * @property {string} [description] `TODO/io-023`: the project's description for people, in its
  *   Markdown subset (`src/core/description.js`); blank omits it.
@@ -608,6 +610,24 @@ function extraFilesLine(files) {
 }
 
 /**
+ * The **No STL for** line (`TODO/io-050`): the bodies left out of the STL files, so a reader knows a
+ * piece is missing. Its own line, never part of **Files**, which an Update parses to decide what to
+ * remove. Empty when there are none.
+ *
+ * @param {readonly unknown[]} bodies
+ * @returns {string}
+ */
+function noStlLine(bodies) {
+  if (bodies.length === 0) return ''
+  const names = bodies.slice(0, MAX_LISTED_BODIES).map((body) => {
+    const name = cap(oneLine(body), MAX_BODY_NAME_CHARS)
+    return name === '' ? UNNAMED : escapeMarkdownText(name)
+  })
+  const more = bodies.length - names.length
+  return `- No STL for: ${names.join(', ')}${more > 0 ? `, and ${more} more` : ''}`
+}
+
+/**
  * The extra file names a README's **Files** line lists (`TODO/io-040`): what the last publish
  * wrote beside the project file, so an Update removes exactly those no longer staged and never a
  * file a person added on github.com. Names are the slugs `gistExtraFileName` makes, so unescaping
@@ -652,7 +672,7 @@ export function isGeneratedReadme(text) {
  */
 export function gistReadme(input) {
   // Destructure exactly the documented fields: nothing else on `input` is ever read.
-  const { name, description, bodies, prompts, promptChars, variables, publishedAt, id, rawUrl, fileName, files } = input
+  const { name, description, bodies, prompts, promptChars, variables, publishedAt, id, rawUrl, fileName, files, noStl } = input
   const title = cap(oneLine(name), MAX_NAME_CHARS) || DEFAULT_SHARE_NAME
   const list = Array.isArray(bodies) ? bodies : []
 
@@ -671,6 +691,8 @@ export function gistReadme(input) {
   }
   const filesLine = extraFilesLine(Array.isArray(files) ? files : [])
   if (filesLine !== '') lines.push(filesLine)
+  const leftOut = noStlLine(Array.isArray(noStl) ? noStl : [])
+  if (leftOut !== '') lines.push(leftOut)
   for (const section of SECTIONS) {
     const sectionLines = section({ prompts, promptChars, variables, publishedAt })
     if (sectionLines.length > 0) lines.push('', ...sectionLines)

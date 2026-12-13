@@ -25,12 +25,13 @@
  * - **Include STL files** (`TODO/FIND-io-048`, `GistStlOption.vue`, `share-gist-stl-*`): one ASCII STL
  *   per visible body at a chosen Quality, remembered per project. A level too large for GitHub
  *   disables Publish and Update before the tap; after a publish the result row
- *   (`share-gist-stl-result`) names each STL written.
+ *   (`share-gist-stl-result`) names each STL written and any hidden body left out.
  *
  * Feedback that outlives the sheet is a toast, emitted to `ShareSheet.vue` (`toast`).
  */
 import { computed, nextTick, ref, watch } from 'vue'
 
+import { hiddenNoStlWords } from '../../core/gistExtras.js'
 import { MAX_PROMPT_CHARS } from '../../core/gistReadme.js'
 import { resolutionLabel } from '../../core/kernel/tessellation.js'
 
@@ -106,12 +107,13 @@ const stlChoice = useGistStlChoiceStore()
 const stlRefusal = computed(() => stlChoice.refusalFor(chosenExtras.value === undefined ? {} : { extras: chosenExtras.value }))
 /** The last publish's STL files and level, for the result row; `''` before one. */
 const stlResult = ref('')
-/** @param {{ stlFiles?: string[], stlQuality?: string }} result */
+/** @param {{ stlFiles?: string[], stlQuality?: string, stlHidden?: string[] }} result */
 function noteStlResult(result) {
-  stlResult.value =
+  const written =
     result.stlFiles !== undefined && result.stlFiles.length > 0 && result.stlQuality !== undefined
       ? `STL files at ${resolutionLabel(result.stlQuality)}: ${result.stlFiles.join(', ')}`
       : ''
+  stlResult.value = `${written}${hiddenNoStlWords(result.stlHidden ?? [])}`.trim()
 }
 const confirmingStop = ref(false)
 /** The last action's fixed-wording failure, for this opening of the sheet. */
@@ -206,15 +208,16 @@ async function showManual(link) {
  * README count), and any staged file left out (its bodies gone, or it would not build), named so
  * the person is not surprised on GitHub. Nothing extra: `''`, the toast as it always was.
  *
- * @param {{ name?: string, extras?: string[], dropped?: string[] }} result
+ * @param {{ name?: string, extras?: string[], dropped?: string[], stlHidden?: string[] }} result
  * @returns {string}
  */
 function filesWords(result) {
   const count = result.extras?.length ?? 0
   const left = result.dropped ?? []
-  if (count === 0 && left.length === 0) return ''
+  const unseen = hiddenNoStlWords(result.stlHidden ?? [])
+  if (count === 0 && left.length === 0) return unseen
   const words = count === 0 ? '' : ` ${result.name ?? ''} with ${count + 2} files`.replace('  ', ' ')
-  return left.length === 0 ? words : `${words} (left out: ${left.join(', ')})`
+  return `${words}${unseen}${left.length === 0 ? '' : ` (left out: ${left.join(', ')})`}`
 }
 
 /** @param {number} bytes */

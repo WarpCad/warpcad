@@ -761,3 +761,19 @@ describe('isGeneratedReadme — only a README WarpCad wrote (TODO/io-043)', () =
     expect(isGeneratedReadme(42)).toBe(false)
   })
 })
+
+describe('No STL for (io-050)', () => {
+  const base = { name: 'Duct', bodies: ['Duct 1', 'Duct 2'], publishedAt: 0 }
+
+  it('names the bodies with no STL on its own line, escaped, and never on the Files line', () => {
+    const text = gistReadme({ ...base, files: [{ name: 'duct-2.stl', kind: 'stl' }], noStl: ['Duct 1 (bottom)', '[x](javascript:1)'] })
+    const lines = text.split('\n')
+    const at = lines.findIndex((line) => line.startsWith('- Files: '))
+    expect(lines[at + 1]).toBe('- No STL for: Duct 1 \\(bottom\\), \\[x\\]\\(javascript:1\\)')
+    expect(extraFileNamesOf(text)).toEqual(['duct-2.stl'])
+  })
+
+  it('writes no line when nothing is left out', () => {
+    expect(gistReadme({ ...base, noStl: [] })).not.toContain('No STL for')
+  })
+})

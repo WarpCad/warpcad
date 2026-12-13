@@ -16,7 +16,10 @@ import {
   formatFileSize,
   gistStlEstimateLine,
   gistStlOptionLabel,
+  hiddenNoStlWords,
+  isStlPartTicked,
   normalizeGistStlChoice,
+  stlPartsLeftOut,
 } from './gistExtras.js'
 
 describe('the quality levels are the Export popover\'s (core-035)', () => {
@@ -173,5 +176,63 @@ describe('the Quality picker\'s words', () => {
       '1 STL file at Draft, 900 bytes in all. ASCII STL, since a gist holds text. Left out (no solid to export): swallowed.stl.'
     )
     expect(gistStlEstimateLine('fine', {})).toBe('Estimating sizes…')
+  })
+})
+
+describe('the Parts choice (io-050)', () => {
+  const box = { id: 'box-1', name: 'Box' }
+  const hiddenDuct = { id: 'duct-1', name: 'Duct 1', viewHidden: true }
+
+  it('a body with no entry follows its eye; an entry wins either way', () => {
+    expect(isStlPartTicked(box, {})).toBe(true)
+    expect(isStlPartTicked(hiddenDuct, {})).toBe(false)
+    expect(isStlPartTicked(box, { 'box-1': false })).toBe(false)
+    expect(isStlPartTicked(hiddenDuct, { 'duct-1': true })).toBe(true)
+  })
+
+  it('an id that is an Object property name is not an entry', () => {
+    expect(isStlPartTicked({ id: 'constructor' }, {})).toBe(true)
+  })
+
+  it('a hidden body ticked gets its file and a visible one unticked does not', () => {
+    const extras = bodyStlExtras([box, hiddenDuct], [], '', { 'duct-1': true, 'box-1': false })
+    expect(extras).toEqual([{ kind: 'stl', name: 'duct-1.stl', ids: ['duct-1'] }])
+  })
+
+  it('names are given over every body, so ticking one never renames another', () => {
+    const a = { id: 'a', name: 'Leg', viewHidden: true }
+    const b = { id: 'b', name: 'Leg' }
+    expect(bodyStlExtras([a, b]).map((entry) => entry.name)).toEqual(['leg-2.stl'])
+    expect(bodyStlExtras([a, b], [], '', { a: true }).map((entry) => entry.name)).toEqual(['leg.stl', 'leg-2.stl'])
+  })
+
+  it('left out: hidden bodies apart from the ones the person unticked', () => {
+    const bodies = [box, hiddenDuct, { id: 'r', name: 'Ref', viewHidden: true }]
+    expect(stlPartsLeftOut(bodies, {})).toEqual({ hidden: ['Duct 1', 'Ref'], omitted: ['Duct 1', 'Ref'] })
+    expect(stlPartsLeftOut(bodies, { 'box-1': false, r: true })).toEqual({ hidden: ['Duct 1'], omitted: ['Box', 'Duct 1'] })
+    expect(stlPartsLeftOut(bodies, { 'duct-1': true, r: true })).toEqual({ hidden: [], omitted: [] })
+  })
+
+  it('normalizes a stored map: booleans by id only, and no empty map', () => {
+    expect(normalizeGistStlChoice({ includeStl: true, stlQuality: 'fine', parts: { a: true, b: false, c: 'yes', d: 1 } })).toEqual({
+      includeStl: true,
+      stlQuality: 'fine',
+      parts: { a: true, b: false },
+    })
+    for (const parts of [null, 'x', 7, [true], {}, { a: 'true' }]) {
+      expect(normalizeGistStlChoice({ includeStl: true, parts })).toEqual({ includeStl: true, stlQuality: null })
+    }
+  })
+
+  it('the estimate line names the hidden parts left out', () => {
+    expect(gistStlEstimateLine('draft', { draft: { files: [{ name: 'box.stl', bytes: 900 }], failed: [] } }, ['Duct 1 (bottom, vents)', 'NF-F12 reference'])).toBe(
+      '1 STL file at Draft, 900 bytes in all. ASCII STL, since a gist holds text. Not included (hidden in the view): Duct 1 (bottom, vents), NF-F12 reference.'
+    )
+  })
+
+  it('the result words cap a long list at three names', () => {
+    expect(hiddenNoStlWords([])).toBe('')
+    expect(hiddenNoStlWords(['A'])).toBe(' (hidden, no STL: A)')
+    expect(hiddenNoStlWords(['A', 'B', 'C', 'D', 'E'])).toBe(' (hidden, no STL: A, B, C, and 2 more)')
   })
 })

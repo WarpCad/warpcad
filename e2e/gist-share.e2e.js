@@ -983,7 +983,7 @@ test.describe('store and share a project as a GitHub gist', () => {
     await expect(page.getByTestId('share-gist-group')).toHaveScreenshot('gist-extras.png', { maxDiffPixelRatio: 0.02 })
   })
 
-  test('21. Include STL files: a person ticks it in Save as gist…, picks Fine, and the gist gets one STL per body; Save to gist keeps them; unticked, Update removes them (FIND-io-048)', async ({ page }, info) => {
+  test('21. Include STL files: a person ticks it in Save as gist…, picks Fine, and the gist gets one STL per body; Save to gist keeps them; a hidden body is left out by name and can be ticked; unticked, Update removes them (FIND-io-048, io-050)', async ({ page }, info) => {
     // All three engines and viewports: the export worker builds the STLs, the choice is remembered in
     // storage, and the dialog's select and estimate must stack at 390 px with tap-size targets.
     test.setTimeout(180_000)
@@ -1057,11 +1057,42 @@ test.describe('store and share a project as a GitHub gist', () => {
     expect(Object.keys(saved?.files ?? {}).sort()).toEqual(['part.md', 'part.warpcad', 'part_box.stl', 'part_cylinder.stl', 'part_peg.stl'])
     expect(saved?.files['part_cylinder.stl']).toBe(fineCylinder)
 
-    // Unticked in the Share sheet, Update gist removes the STLs the earlier publishes wrote.
+    // io-050: hide one part. Save to gist asks nothing, so the toast is where it is named, and its STL goes.
+    await page.evaluate(async () => {
+      const { useDocumentStore } = await window.__e2eImport('/src/stores/document.js')
+      useDocumentStore().setViewHidden('cyl', { hidden: true })
+    })
+    await openFileMenu(page, input)
+    await tap(input, page.getByTestId('file-save-as-gist'))
+    await expect(page.getByTestId('save-gist-toast')).toContainText('STL at Fine: part_box.stl, part_peg.stl) (hidden, no STL: Cylinder)', { timeout: 30_000 })
+    expect(Object.keys(fake.gists.get(/** @type {string} */ (id))?.files ?? {}).sort()).toEqual(['part.md', 'part.warpcad', 'part_box.stl', 'part_peg.stl'])
+    expect(readmeText(fake.gists.get(/** @type {string} */ (id)))).toContain('- No STL for: Cylinder')
+
+    // The sheet's Parts list shows it unticked, and the line names it. Ticking it sends the file again.
     await openShareSheet(page, input)
     await expect(page.getByTestId('share-gist-stl-include')).toBeChecked()
+    const hiddenPart = page.getByTestId('share-gist-stl-part-cyl')
+    await expect(hiddenPart).not.toBeChecked()
+    await expect(page.getByTestId('share-gist-stl-part-box')).toBeChecked()
+    await expect(page.getByTestId('share-gist-stl-parts')).toContainText('hidden in the view')
+    const estimate = page.getByTestId('share-gist-stl-estimate')
+    await expect(estimate).toHaveText(/^2 STL files at Fine, about .* Not included \(hidden in the view\): Cylinder\.$/, { timeout: 20_000 })
+    await expectTapTargets(page.getByTestId('share-gist-stl'))
+    await expectNoHorizontalScroll(page)
+    await expect(page.getByTestId('share-gist-stl')).toHaveScreenshot('gist-stl-parts-hidden.png', { maxDiffPixelRatio: 0.02 })
+    await tap(input, hiddenPart)
+    await expect(hiddenPart).toBeChecked()
+    await expect(estimate).toHaveText(/^3 STL files at Fine, about [^:]*\.$/)
+    await page.getByTestId('share-name').fill('Part')
+    await page.getByTestId('share-name').blur()
+    await tap(input, page.getByTestId('share-gist-update'))
+    await expect(page.getByTestId('share-gist-stl-result')).toHaveText('STL files at Fine: part_box.stl, part_cylinder.stl, part_peg.stl', { timeout: 30_000 })
+    expect(Object.keys(fake.gists.get(/** @type {string} */ (id))?.files ?? {}).sort()).toEqual(['part.md', 'part.warpcad', 'part_box.stl', 'part_cylinder.stl', 'part_peg.stl'])
+
+    // Unticked in the Share sheet, Update gist removes the STLs the earlier publishes wrote.
     await tap(input, page.getByTestId('share-gist-stl-include'))
     await expect(page.getByTestId('share-gist-stl-include')).not.toBeChecked()
+    await expect(page.getByTestId('share-gist-stl-parts')).toHaveCount(0)
     // The sheet's own Name titles an Update (as in every case here), so give it the gist's title.
     await page.getByTestId('share-name').fill('Part')
     await page.getByTestId('share-name').blur()

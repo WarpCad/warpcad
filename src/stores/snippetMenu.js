@@ -23,6 +23,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef, toRaw } from 'vue'
 
+import { hiddenNoStlWords } from '../core/gistExtras.js'
 import { DEFAULT_SHARE_NAME } from '../core/shareLink.js'
 import { useDocumentStore } from './document.js'
 import { usePersistenceStore } from './persistence.js'
@@ -117,7 +118,7 @@ export const useSnippetMenuStore = defineStore('snippetMenu', () => {
     const files = extras === 0 ? '' : ` with ${extras + 1} files`
     const left = (result.dropped ?? []).length === 0 ? '' : ` (left out: ${(result.dropped ?? []).join(', ')})`
     const privately = result.link === null ? '. Private: no share link' : ''
-    showToast(`Saved to snippet: ${result.name}${files}${left}${elsewhere}${privately}`, result.link)
+    showToast(`Saved to snippet: ${result.name}${files}${hiddenNoStlWords(result.stlHidden ?? [])}${left}${elsewhere}${privately}`, result.link)
     return result
   }
 

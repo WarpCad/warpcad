@@ -86,6 +86,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef, toRaw, watch } from 'vue'
 
+import { hiddenNoStlWords } from '../core/gistExtras.js'
 import { resolutionLabel } from '../core/kernel/tessellation.js'
 import { parseNdjson } from '../core/ndjson.js'
 import { projectIdOfRecords } from '../core/shareCopy.js'
@@ -618,7 +619,9 @@ export const useFileMenuStore = defineStore('fileMenu', () => {
       result.stlFiles !== undefined && result.stlFiles.length > 0 && result.stlQuality !== undefined
         ? ` (STL at ${resolutionLabel(result.stlQuality)}: ${result.stlFiles.join(', ')})`
         : ''
-    showGistToast(`Saved to gist: ${result.name}${files}${stl}${left}${elsewhere}`, result.link)
+    // `TODO/io-050`: **Save to gist** opens no dialog, so this is its only notice of a hidden body left out.
+    const unseen = hiddenNoStlWords(result.stlHidden ?? [])
+    showGistToast(`Saved to gist: ${result.name}${files}${stl}${unseen}${left}${elsewhere}`, result.link)
     return result
   }
 

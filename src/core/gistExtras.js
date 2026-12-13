@@ -379,33 +379,98 @@ export function defaultGistStlQuality(designResolution) {
   return isGistStlQuality(designResolution) ? designResolution : 'normal'
 }
 
+/** Most bodies a stored **Parts** map names (`TODO/io-050`): a body list longer than this is not ticked by hand. */
+const MAX_STORED_PARTS = 500
+
 /**
- * The per-project choice as stored: `{ includeStl, stlQuality }`, from anything (an unreadable stored
- * value is the default, off). `stlQuality: null` means "not chosen": the design's level is used.
+ * What the person changed in **Parts** (`TODO/io-050`): body id → ticked. A body with no entry
+ * follows its eye.
+ *
+ * @typedef {Readonly<Record<string, boolean>>} GistStlParts
+ */
+
+/**
+ * The per-project choice as stored: `{ includeStl, stlQuality, parts }`, from anything (an unreadable
+ * stored value is the default, off). `stlQuality: null` means "not chosen": the design's level is used.
+ * `parts` is absent when nothing was changed.
  *
  * @param {unknown} value
- * @returns {{ includeStl: boolean, stlQuality: string | null }}
+ * @returns {{ includeStl: boolean, stlQuality: string | null, parts?: Record<string, boolean> }}
  */
 export function normalizeGistStlChoice(value) {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return { includeStl: false, stlQuality: null }
-  const { includeStl, stlQuality } = /** @type {Record<string, unknown>} */ (value)
-  return { includeStl: includeStl === true, stlQuality: isGistStlQuality(stlQuality) ? stlQuality : null }
+  const { includeStl, stlQuality, parts } = /** @type {Record<string, unknown>} */ (value)
+  const choice = { includeStl: includeStl === true, stlQuality: isGistStlQuality(stlQuality) ? stlQuality : null }
+  if (parts === null || typeof parts !== 'object' || Array.isArray(parts)) return choice
+  const entries = Object.entries(parts).filter(([, ticked]) => typeof ticked === 'boolean').slice(0, MAX_STORED_PARTS)
+  return entries.length === 0 ? choice : { ...choice, parts: /** @type {Record<string, boolean>} */ (Object.fromEntries(entries)) }
 }
 
 /**
- * One STL entry per visible body, in scene order, each naming only that body: what **Include STL
+ * Whether a body gets an STL (`TODO/io-050`): what the person ticked, else whether it is drawn.
+ *
+ * @param {{ id: string, viewHidden?: boolean }} body
+ * @param {GistStlParts} [parts]
+ * @returns {boolean}
+ */
+export function isStlPartTicked(body, parts = {}) {
+  return Object.hasOwn(parts, body.id) ? parts[body.id] : isBodyDrawn(/** @type {any} */ (body))
+}
+
+/**
+ * The bodies that get no STL, by name in scene order (`TODO/io-050`). `omitted` is every one, for the
+ * README. `hidden` is those left out only because they are hidden, which the person may not know: the
+ * one the result warns about. A body the person unticked is their own choice.
+ *
+ * @param {readonly { id: string, name?: string, viewHidden?: boolean }[]} bodies Every body on screen.
+ * @param {GistStlParts} [parts]
+ * @returns {{ hidden: string[], omitted: string[] }}
+ */
+export function stlPartsLeftOut(bodies, parts = {}) {
+  /** @type {string[]} */
+  const hidden = []
+  /** @type {string[]} */
+  const omitted = []
+  for (const body of bodies) {
+    if (isStlPartTicked(body, parts)) continue
+    omitted.push(body.name ?? '')
+    if (!Object.hasOwn(parts, body.id)) hidden.push(body.name ?? '')
+  }
+  return { hidden, omitted }
+}
+
+/** The most names a result line spells out before counting the rest. */
+const MAX_NAMED_HIDDEN = 3
+
+/**
+ * What a result adds about hidden bodies left out (`TODO/io-050`): ` (hidden, no STL: A, B)`, or `''`.
+ *
+ * @param {readonly string[]} names
+ * @returns {string}
+ */
+export function hiddenNoStlWords(names) {
+  if (names.length === 0) return ''
+  const more = names.length - MAX_NAMED_HIDDEN
+  return ` (hidden, no STL: ${names.slice(0, MAX_NAMED_HIDDEN).join(', ')}${more > 0 ? `, and ${more} more` : ''})`
+}
+
+/**
+ * One STL entry per ticked body, in scene order, each naming only that body: what **Include STL
  * files** adds to a publish. A name is the body's, slugged as a staged STL's is; a body whose name
  * leaves no slug is `body-<n>` (its 1-based place in the scene). A name already taken — in `taken`, or
  * by an earlier body — gets `-2`, `-3`… (compared without letter case), so no file is written twice.
+ * Names are given over **every** body, ticked or not, so ticking or hiding one never renames another
+ * (`TODO/io-050`).
  *
  * @param {readonly { id: string, name?: string, viewHidden?: boolean }[]} bodies Every body on screen.
  * @param {Iterable<string | null>} [taken] Names already used: staged files, the project file, the README.
  * @param {string} [projectStem] The project file's stem (`TODO/io-049`). When given, each name is
  *   `<stem>_<body>.stl`: GitHub lists a gist's files in byte order of their names, and `_` sorts after
  *   `.`, so `<stem>.md` (the README) and `<stem>.warpcad` stay ahead of every STL. A `-` would not.
+ * @param {GistStlParts} [parts] What the person ticked or unticked; a body not named follows its eye.
  * @returns {{ kind: 'stl', name: string, ids: string[] }[]}
  */
-export function bodyStlExtras(bodies, taken = [], projectStem = '') {
+export function bodyStlExtras(bodies, taken = [], projectStem = '', parts = {}) {
   const lead = projectStem === '' ? '' : `${projectStem}_`
   /** @type {Set<string>} */
   const used = new Set()
@@ -413,13 +478,12 @@ export function bodyStlExtras(bodies, taken = [], projectStem = '') {
   /** @type {{ kind: 'stl', name: string, ids: string[] }[]} */
   const extras = []
   bodies.forEach((body, index) => {
-    if (!isBodyDrawn(/** @type {any} */ (body))) return
     const base = `${lead}${gistExtraFileName('stl', body.name ?? '', `body-${index + 1}`)}`
     const stem = base.slice(0, -GIST_EXTRA_EXTENSIONS.stl.length)
     let name = base
     for (let n = 2; used.has(name.toLowerCase()); n += 1) name = `${stem}-${n}${GIST_EXTRA_EXTENSIONS.stl}`
     used.add(name.toLowerCase())
-    extras.push({ kind: 'stl', name, ids: [body.id] })
+    if (isStlPartTicked(body, parts)) extras.push({ kind: 'stl', name, ids: [body.id] })
   })
   return extras
 }
@@ -577,16 +641,19 @@ export function gistStlOptionLabel(quality, sizes) {
 
 /**
  * The estimate line under the picker: how many files, at which level, how large in all, and any body
- * that would be left out because it has no solid.
+ * that would be left out because it has no solid or is hidden (`TODO/io-050`).
  *
  * @param {string} quality
  * @param {GistStlSizes} sizes
+ * @param {readonly string[]} [hidden] The hidden bodies getting no file.
  * @returns {string}
  */
-export function gistStlEstimateLine(quality, sizes) {
+export function gistStlEstimateLine(quality, sizes, hidden = []) {
   const level = sizes[quality]
   if (level === undefined) return 'Estimating sizes…'
   const count = level.files.length
   const files = `${count} STL ${count === 1 ? 'file' : 'files'} at ${resolutionLabel(quality)}, ${approx(totalOf(level))} in all. ASCII STL, since a gist holds text.`
-  return level.failed.length === 0 ? files : `${files} Left out (no solid to export): ${level.failed.join(', ')}.`
+  const failed = level.failed.length === 0 ? '' : ` Left out (no solid to export): ${level.failed.join(', ')}.`
+  const unseen = hidden.length === 0 ? '' : ` Not included (hidden in the view): ${hidden.join(', ')}.`
+  return `${files}${failed}${unseen}`
 }

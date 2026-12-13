@@ -280,6 +280,15 @@ describe('publish — Include STL files (io-048)', () => {
     scope.stop()
   })
 
+  it('a hidden body gets no file and is named; a ticked one gets its file (io-050)', async () => {
+    buildProject()
+    useDocumentStore().setViewHidden('cyl-1', { hidden: true })
+    const { scope, api } = mount()
+    const result = await api.publish({ includeStl: true, stlQuality: 'draft' })
+    expect(result).toMatchObject({ ok: true, extras: ['phone-stand_base.stl'], stlHidden: ['Back plate'] })
+    scope.stop()
+  })
+
   it('more than ten files is refused before anything is sent, saying so', async () => {
     const documentStore = useDocumentStore()
     for (let i = 0; i < 10; i += 1) {

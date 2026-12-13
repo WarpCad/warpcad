@@ -1421,3 +1421,69 @@ describe('Include STL files — a person\'s option (io-048)', () => {
     scope.stop()
   })
 })
+
+describe('Include STL files — hidden bodies are named and can be ticked (io-050)', () => {
+  const filesOf = (fn) => fn.mock.calls.at(-1)[0].files
+  const hide = () => useDocumentStore().setViewHidden('cyl-1', { hidden: true })
+
+  it('a publish with a hidden body names it in the result and the README', async () => {
+    buildProject()
+    hide()
+    const { scope, api } = mount()
+    const result = await api.publish({ includeStl: true, stlQuality: 'draft' })
+    expect(result).toMatchObject({ ok: true, stlHidden: ['Back plate'] })
+    expect(result.dropped).toBeUndefined()
+    expect(readmeOf(backend.updateGist)).toContain('- No STL for: Back plate')
+    scope.stop()
+  })
+
+  it('a remembered tick writes the hidden body; a remembered untick leaves a visible one to the README only', async () => {
+    buildProject()
+    hide()
+    const choice = useGistStlChoiceStore()
+    choice.setIncludeStl(true)
+    choice.setPart('cyl-1', true)
+    choice.setPart('cube-1', false)
+    const { scope, api } = mount()
+    const result = await api.publish()
+    expect(result.stlFiles).toEqual(['phone-stand_back-plate.stl'])
+    expect(result.stlHidden).toBeUndefined()
+    expect(readmeOf(backend.updateGist)).toContain('- No STL for: Base')
+    scope.stop()
+  })
+
+  it('hiding a body after the first save removes its STL on update and names it', async () => {
+    buildProject()
+    const { scope, api } = mount()
+    await api.publish({ includeStl: true, stlQuality: 'draft' })
+    const written = readmeOf(backend.updateGist)
+    backend.updateGist.mockClear()
+    backend.readGist.mockResolvedValue({
+      id: ID,
+      description: 'Phone stand',
+      text: '',
+      revision: REV2,
+      updatedAt: null,
+      fileName: 'phone-stand.warpcad',
+      fileNames: ['phone-stand.warpcad', 'phone-stand.md', 'phone-stand_base.stl', 'phone-stand_back-plate.stl'],
+      readmeFile: 'phone-stand.md',
+      extraFiles: extraFileNamesOf(written),
+    })
+    hide()
+    const result = await api.update({ includeStl: true, stlQuality: 'draft' })
+    expect(filesOf(backend.updateGist)['phone-stand_back-plate.stl']).toBeNull()
+    expect(result).toMatchObject({ ok: true, stlHidden: ['Back plate'] })
+    scope.stop()
+  })
+
+  it('every body hidden: the update still saves the project and names them', async () => {
+    buildProject()
+    hide()
+    useDocumentStore().setViewHidden('cube-1', { hidden: true })
+    const { scope, api } = mount()
+    const result = await api.publish({ includeStl: true, stlQuality: 'draft' })
+    expect(result).toMatchObject({ ok: true, stlFiles: [], stlHidden: ['Base', 'Back plate'] })
+    expect(Object.keys(backend.createGist.mock.calls[0][0].files).sort()).toEqual(['phone-stand.md', 'phone-stand.warpcad'])
+    scope.stop()
+  })
+})

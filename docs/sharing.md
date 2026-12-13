@@ -385,34 +385,43 @@ a gist yet.
 A gist can carry STL files of your parts beside the project, so someone can print them without
 opening WarpCad. Tick **Include STL files** under the Share sheet's **Short link with GitHub** group,
 or in the **File ▾ → Save as gist…** dialog. You need to be connected to GitHub and to have at least
-one shape on screen. With none, or with every shape hidden, the box is greyed out and the reason is
-printed under it.
+one shape. With none, the box is greyed out and the reason is printed under it.
 
 Ticking it shows a **Quality** list and a line with the size. The levels are the ones
 [Export](export.md) offers: **Draft**, **Normal**, **Fine** and **Print**. The one that matches your
 design's [resolution](resolution.md) is chosen to start with, and each level shows about how big its
-files will be. The line under the list says how many files, at which level, and the total.
+files will be.
+
+Under it, **Parts** lists every shape with a tick box. A shape you can see starts ticked. A shape you
+hid with its eye starts unticked and says *hidden in the view*, and a shape with nothing to export
+(one a subtract emptied, say) says *nothing to export*. The line under the list says how many files,
+at which level, and the total, and names any hidden shape that is not included.
 
 **Example.**
 
 1. Add a cube and a cylinder from the Library. They are named *Cube 1* and *Cylinder 1*.
-2. Choose **File ▾ → Save as gist…** and type **Part** as the name.
-3. Tick **Include STL files**, set **Quality** to **Fine**, and read the size line: *2 STL files at
-   Fine, about … in all*.
-4. Tap **Save**. The note reads *Saved to gist: Part with 4 files (STL at Fine: part_cube-1.stl,
+2. Hide *Cylinder 1* with its eye.
+3. Choose **File ▾ → Save as gist…**, type **Part** as the name, tick **Include STL files** and set
+   **Quality** to **Fine**. *Cylinder 1* is unticked and says *hidden in the view*, and the size line
+   reads *1 STL file at Fine, about … in all … Not included (hidden in the view): Cylinder 1*.
+4. Tick *Cylinder 1*. The size line now says *2 STL files*.
+5. Tap **Save**. The note reads *Saved to gist: Part with 4 files (STL at Fine: part_cube-1.stl,
    part_cylinder-1.stl)*.
-5. Open the gist on GitHub. It holds `part.md` (the README, listed first),
+6. Open the gist on GitHub. It holds `part.md` (the README, listed first),
    `part.warpcad`, `part_cube-1.stl` and `part_cylinder-1.stl`. Each STL's name starts with the
    project's, because GitHub lists a gist's files in alphabetical order and this keeps the README on top. The README's **Files** line says each STL is *ASCII STL at Fine resolution, for
    printing*.
 
-![The Save as gist dialog on a phone: the name Part, Secret chosen, Include STL files ticked, Quality set to Fine with its size, the line saying 2 STL files at Fine and the total, and Cancel and Save buttons.](./screenshots/gist-stl-option.png)
+![The Save as gist dialog on a phone: the name Part, Secret chosen, Include STL files ticked, Quality set to Fine with its size, a Parts list with Cube 1 ticked and Cylinder 1 unticked and marked hidden in the view, the line saying 1 STL file at Fine and naming Cylinder 1 as not included, and Cancel and Save buttons.](./screenshots/gist-stl-option.png)
 
-- **One STL per shape you can see**, named after the shape. A shape you hid with its eye is left out.
+- **One STL per ticked shape**, named after the shape. A shape you hid with its eye is left out
+  unless you tick it, and you are told: the size line names it, the note after saving says
+  *(hidden, no STL: …)*, and the README says *No STL for: …*.
   Two shapes with the same name get `leg.stl` and `leg-2.stl`, and a shape whose name has no letters
   or digits is called `body-1.stl` (its place in the list).
-- **Your choice is remembered for this project** on this device. The next **File ▾ → Save to gist**,
-  which asks nothing, writes the STL files again at the same level. Another project starts with the
+- **Your choice is remembered for this project** on this device, including any tick you changed. The
+  next **File ▾ → Save to gist**, which asks nothing, writes the STL files again at the same level. If
+  you have hidden a shape since, its STL is removed from the gist and the note names it. Another project starts with the
   box unticked.
 - **Untick it and update** (**Update gist** in the Share sheet) and the STL files the earlier save
   wrote are removed from the gist. A file you added yourself on github.com is never touched.
@@ -425,6 +434,7 @@ files will be. The line under the list says how many files, at which level, and 
   level fits, and **Save** (or **Publish**, **Update gist**) stays greyed out until you pick it.
 - **A shape that can't be exported** (one a subtract emptied, say) is left out, and the note names
   its file.
+- **With nothing ticked**, the dialog says *Tick a part to include* and **Save** stays greyed out.
 
 ## If someone sent you a gist link
 

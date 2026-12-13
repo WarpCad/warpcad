@@ -241,10 +241,16 @@ test.describe('docs media: the Share sheet gist group', () => {
     await shot(page, 'gist-readme-brief.png', { locator: page.getByTestId('docs-readme') })
   })
 
-  test('gist-stl-option.png: Include STL files ticked in Save as gist…, Quality Fine, with the size line', async ({ page }) => {
+  test('gist-stl-option.png: Include STL files ticked in Save as gist…, Quality Fine, one part hidden, with the Parts list and the size line', async ({ page }) => {
     await routeFakeGitHub(page, fakeGitHub({ tokens: { [TOKEN]: { login: 'janecoder', kind: 'fine-grained', expiry: '2026-11-27 14:05:00 UTC' } } }))
     await openApp(page)
     await loadScene(page, 'cube-and-cylinder.ndjson', 2)
+    // `TODO/io-050`: the second part is hidden, as its eye would leave it.
+    await page.evaluate(async () => {
+      const { useDocumentStore } = await window.__e2eImport('/src/stores/document.js')
+      const store = useDocumentStore()
+      store.setViewHidden(store.bodies[1].id, { hidden: true })
+    })
 
     await page.getByTestId('file-menu-button').click()
     await page.getByTestId('gist-connect-open').scrollIntoViewIfNeeded()
@@ -261,7 +267,7 @@ test.describe('docs media: the Share sheet gist group', () => {
     await page.getByTestId('save-gist-name').fill('Part')
     await page.getByTestId('save-gist-stl-include').check()
     await page.getByTestId('save-gist-stl-quality').selectOption('fine')
-    await expect(page.getByTestId('save-gist-stl-estimate')).toHaveText(/^2 STL files at Fine, about .* in all\./, { timeout: 20_000 })
+    await expect(page.getByTestId('save-gist-stl-estimate')).toHaveText(/^1 STL file at Fine, about .* in all\./, { timeout: 20_000 })
     await page.getByTestId('save-gist-name').blur()
     await shot(page, 'gist-stl-option.png', { locator: page.getByTestId('save-gist-dialog') })
   })

@@ -6,13 +6,16 @@
  * `stores/gistStlChoice.js`'s; the publish reads the same store, so what is ticked here is what is
  * published (and what **Save to gist** publishes later, since the choice is remembered per project).
  *
- * - **Precondition** — at least one visible body. With none the checkbox is disabled and the reason
- *   is under it (`<prefix>-why`).
+ * - **Precondition** — at least one body. With none the checkbox is disabled and the reason is under
+ *   it (`<prefix>-why`).
  * - **Trigger** — the checkbox (`<prefix>-include`), unticked by default. Ticking it reveals a native
  *   **Quality** select (`<prefix>-quality`: Draft, Normal, Fine, Print, the design's preselected) and
- *   the estimate line (`<prefix>-estimate`).
+ *   the estimate line (`<prefix>-estimate`). Under **Quality**, **Parts** (`<prefix>-parts`,
+ *   `TODO/io-050`): one checkbox a body (`<prefix>-part-<id>`). A visible one starts ticked, a hidden
+ *   one unticked and marked *hidden in the view*; one with no solid is disabled, *nothing to export*.
+ *   It scrolls past about five rows.
  * - **Feedback** — each level's option carries its size once measured, and the estimate line names the
- *   count, the level, the total and any body that will be left out. A level over GitHub's file limit
+ *   count, the level, the total and any body that will be left out, hidden ones by name. A level over GitHub's file limit
  *   shows the refusal (`<prefix>-refusal`) and the parent disables its publish button.
  *
  * Sizes are measured in the export worker a moment after the option is ticked or the project changes,
@@ -69,6 +72,14 @@ function toggle(event) {
   choice.setIncludeStl(/** @type {HTMLInputElement} */ (event.target).checked)
 }
 
+/**
+ * @param {string} id
+ * @param {Event} event
+ */
+function togglePart(id, event) {
+  choice.setPart(id, /** @type {HTMLInputElement} */ (event.target).checked)
+}
+
 /** @param {Event} event */
 function chooseLevel(event) {
   choice.setStlQuality(/** @type {HTMLSelectElement} */ (event.target).value)
@@ -105,8 +116,29 @@ function chooseLevel(event) {
           <option v-for="level in GIST_STL_QUALITIES" :key="level" :value="level">{{ gistStlOptionLabel(level, choice.sizes) }}</option>
         </select>
       </div>
+      <fieldset class="gist-stl__parts" :data-testid="`${props.testidPrefix}-parts`">
+        <legend class="gist-stl__label">Parts</legend>
+        <ul class="gist-stl__list">
+          <li v-for="row in choice.partRows" :key="row.id">
+            <label class="gist-stl__check">
+              <input
+                type="checkbox"
+                :checked="row.ticked"
+                :disabled="props.disabled || row.empty"
+                :data-testid="`${props.testidPrefix}-part-${row.id}`"
+                @change="togglePart(row.id, $event)"
+              />
+              <span class="gist-stl__part">
+                {{ row.name }}
+                <span v-if="row.empty" class="gist-stl__tag">nothing to export</span>
+                <span v-else-if="row.hidden" class="gist-stl__tag">hidden in the view</span>
+              </span>
+            </label>
+          </li>
+        </ul>
+      </fieldset>
       <p class="gist-stl__note" aria-live="polite" :data-testid="`${props.testidPrefix}-estimate`">
-        {{ gistStlEstimateLine(choice.stlQuality, choice.sizes) }}
+        {{ gistStlEstimateLine(choice.stlQuality, choice.sizes, choice.hiddenNames) }}
       </p>
       <p v-if="props.refusal" class="gist-stl__refusal" role="alert" :data-testid="`${props.testidPrefix}-refusal`">{{ props.refusal }}</p>
     </template>
@@ -180,6 +212,42 @@ function chooseLevel(event) {
 .gist-stl__select:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+.gist-stl__check input {
+  flex: none;
+}
+
+.gist-stl__parts {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+/* A legend's own padding would indent it past the Quality label. */
+.gist-stl__parts legend {
+  padding: 0;
+}
+
+/* About five rows, then the list scrolls, so Save stays reachable on a phone. */
+.gist-stl__list {
+  max-height: calc(var(--tap) * 5.5);
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gist-stl__part {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.gist-stl__tag {
+  margin-left: var(--space-2);
+  font-size: var(--text-size-sm);
+  color: var(--text-2);
 }
 
 .gist-stl__note,

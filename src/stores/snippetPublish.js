@@ -73,7 +73,7 @@ const MAX_WRITES = 3
  * the field was not set on it. `extras` names the staged files written, `dropped` those left out.
  *
  * @typedef {{ ok: true, id: string, public: boolean, link: string | null, name: string,
- *   warning?: 'project-changed', extras?: string[], dropped?: string[] }} SnippetPublishOk
+ *   warning?: 'project-changed', extras?: string[], dropped?: string[], stlHidden?: string[] }} SnippetPublishOk
  */
 
 /**
@@ -172,10 +172,11 @@ export function createSnippetPublisher(options = {}) {
     return check.ok ? null : /** @type {SnippetFailure} */ ({ ok: false, kind: 'too-large', message: check.message })
   }
 
-  /** @param {{ included: { name: string }[], dropped: string[] }} built */
+  /** @param {{ included: { name: string }[], dropped: string[], hidden: string[] }} built */
   const extrasOutcome = (built) => ({
     ...(built.included.length === 0 ? {} : { extras: built.included.map((file) => file.name) }),
     ...(built.dropped.length === 0 ? {} : { dropped: built.dropped }),
+    ...(built.hidden.length === 0 ? {} : { stlHidden: built.hidden }),
   })
 
   /**
@@ -185,7 +186,7 @@ export function createSnippetPublisher(options = {}) {
    * @param {{ public?: boolean, name?: string, extras?: readonly string[], includeStl?: boolean, stlQuality?: string }} [choice] `name` — the
    *   title and file name; without it the document's name, then the file name it was saved under.
    *   `extras` — the staged files to include, by name; without it all of them. `includeStl` /
-   *   `stlQuality` — one STL per visible body at that level (`TODO/FIND-io-048`), within GitLab's limits.
+   *   `stlQuality` — one STL per visible body at that level (`TODO/FIND-io-048`, `TODO/io-050`), within GitLab's limits.
    * @returns {Promise<SnippetPublishOk | SnippetFailure>}
    */
   async function publish(choice = {}) {

@@ -28,7 +28,7 @@ import { ref, watch } from 'vue'
 
 import { runGistStlExport } from '../core/exportClient.js'
 import { refoldRequestOf } from '../core/exportJob.js'
-import { GIST_STL_QUALITIES, bodyStlExtras, defaultGistStlQuality, isGistStlQuality, noteFileContent } from '../core/gistExtras.js'
+import { GIST_STL_QUALITIES, bodyStlExtras, defaultGistStlQuality, isGistStlQuality, noteFileContent, stlPartsLeftOut } from '../core/gistExtras.js'
 import { resolutionLabel } from '../core/kernel/tessellation.js'
 import { gistMessage } from '../core/gistMessages.js'
 import { relatedness } from '../core/merge/merge.js'
@@ -96,8 +96,9 @@ export async function mergeRemoteProject(provider, text, live) {
  * files to include, by name; absent, all of them. `includeStl` — **Include STL files**: one STL per
  * visible body besides; `stlQuality` — the level every STL in this publish is built at (absent or
  * unknown, the design's; `includeStl` off, staged STLs are built at the design resolution as before).
+ * `parts` — the bodies ticked or unticked by hand (`TODO/io-050`); the rest follow their eye.
  *
- * @typedef {{ extras?: readonly string[], includeStl?: boolean, stlQuality?: string }} ExtrasChoice
+ * @typedef {{ extras?: readonly string[], includeStl?: boolean, stlQuality?: string, parts?: Readonly<Record<string, boolean>> }} ExtrasChoice
  */
 
 /**
@@ -126,24 +127,24 @@ function projectStemOf(reserved) {
 
 /**
  * The extra files one publish would write, as a plan with no geometry yet: the staged ones the choice
- * keeps, in staged order, then — with **Include STL files** — one STL per visible body, named around
- * every staged name, the `reserved` names and the `avoid` names (`TODO/FIND-io-048`).
+ * keeps, in staged order, then — with **Include STL files** — one STL per ticked body, named around
+ * every staged name, the `reserved` names and the `avoid` names (`TODO/FIND-io-048`). `hidden` and
+ * `omitted` name the bodies that get none ({@link stlPartsLeftOut}, `TODO/io-050`).
  *
  * @param {import('../core/document.js').WarpDocument} raw
  * @param {ExtrasChoice} choice
  * @param {readonly (string | null)[]} reserved Names no extra may take (the project file, the README).
  * @param {readonly string[]} [avoid] Names a person's STL steps around but a staged file may still
  *   overwrite (files in the gist WarpCad did not write).
- * @returns {{ staged: import('../core/gistExtras.js').GistExtra[], own: { kind: 'stl', name: string, ids: string[] }[] }}
+ * @returns {{ staged: import('../core/gistExtras.js').GistExtra[], own: { kind: 'stl', name: string, ids: string[] }[], hidden: string[], omitted: string[] }}
  */
 export function planExtras(raw, choice, reserved, avoid = []) {
   const wanted = choice.extras === undefined ? null : new Set(choice.extras)
   const staged = raw.gistExtras().filter((extra) => wanted === null || wanted.has(extra.name))
-  const own =
-    choice.includeStl === true
-      ? bodyStlExtras(/** @type {any} */ (raw.bodies()), [...staged.map((extra) => extra.name), ...reserved, ...avoid], projectStemOf(reserved))
-      : []
-  return { staged, own }
+  if (choice.includeStl !== true) return { staged, own: [], hidden: [], omitted: [] }
+  const bodies = /** @type {any} */ (raw.bodies())
+  const own = bodyStlExtras(bodies, [...staged.map((extra) => extra.name), ...reserved, ...avoid], projectStemOf(reserved), choice.parts)
+  return { staged, own, ...stlPartsLeftOut(bodies, choice.parts) }
 }
 
 /**
@@ -169,7 +170,7 @@ async function runStlGroups(raw, groups, quality, measure = false) {
 }
 
 /**
- * The staged extra files (`TODO/io-040`), and with **Include STL files** one STL per visible body
+ * The staged extra files (`TODO/io-040`), and with **Include STL files** one STL per ticked body
  * (`TODO/FIND-io-048`), as one publish writes them: every STL built from the live timeline in one
  * export-worker job (ASCII, since a gist's and a snippet's file content is text) at the chosen level,
  * each note as Markdown. Built at the tap, never stored; nothing is written back to the document.
@@ -182,7 +183,7 @@ async function runStlGroups(raw, groups, quality, measure = false) {
  * @param {ExtrasChoice} choice
  * @param {readonly (string | null)[]} reserved Names no extra may take.
  * @param {readonly string[]} [avoid] Names a person's STL steps around (see {@link planExtras}).
- * @returns {Promise<{ files: Record<string, string>, included: { name: string, kind: 'stl' | 'note', quality?: string }[], dropped: string[], stl: { quality: string | null, groups: number, built: { name: string, bytes: number }[] } }>}
+ * @returns {Promise<{ files: Record<string, string>, included: { name: string, kind: 'stl' | 'note', quality?: string }[], dropped: string[], hidden: string[], omitted: string[], stl: { quality: string | null, groups: number, built: { name: string, bytes: number }[] } }>}
  */
 export async function buildStagedExtras(raw, choice, reserved, avoid = []) {
   /** @type {Record<string, string>} */
@@ -195,7 +196,7 @@ export async function buildStagedExtras(raw, choice, reserved, avoid = []) {
   const built = []
   const quality = stlQualityOf(raw, choice)
   const label = quality === null ? undefined : resolutionLabel(quality)
-  const { staged, own } = planExtras(raw, choice, reserved, avoid)
+  const { staged, own, hidden, omitted } = planExtras(raw, choice, reserved, avoid)
   /** @type {{ name: string, ids: string[] }[]} */
   const groups = []
   for (const extra of staged) {
@@ -228,7 +229,7 @@ export async function buildStagedExtras(raw, choice, reserved, avoid = []) {
     takeStl(extra.name)
   }
   for (const entry of own) takeStl(entry.name)
-  return { files, included, dropped, stl: { quality, groups: groups.length, built } }
+  return { files, included, dropped, hidden, omitted, stl: { quality, groups: groups.length, built } }
 }
 
 /**

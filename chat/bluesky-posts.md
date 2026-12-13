@@ -4625,3 +4625,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** Include STL files in Save as gist and the Share sheet -> diff of src/components/storage/GistStlOption.vue, SaveAsGistDialog.vue, ShareGistGroup.vue; Draft, Normal, Fine, Print levels -> src/core/gistExtras.js (quality list) and GistStlOption.vue Quality select; refusal over 10 MB per file -> SHARE_FILE_LIMITS.gist in src/core/gistExtras.js; unit 12,298 passed in 536 files and gist-share e2e 174 passed on nine projects -> session runs on this tree (E2E_DEV=1)
 **To Add:** docs/screenshots/gist-stl-option.png (in the diff)
+
+## 2026-12-13T16:44Z — Gist STL export names the hidden bodies it leaves out (io-050)
+
+**Post:** A WarpCad gist could leave out a hidden part of a model with no word about it. Now each body gets a tick in the gist's STL options, and the publish result names any hidden part it skipped. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** hidden body got no STL with no notice -> TODO/done/io-050 Problem table (evidence from the owner's published project, replayed); per-body Parts tick list -> diff of src/components/storage/GistStlOption.vue; hidden bodies named in the result -> hiddenNoStlWords in src/core/gistExtras.js, used by src/stores/fileMenu.js and src/components/layout/ShareGistGroup.vue; unit 12,322 passed in 536 files and gist-share e2e 174 passed, 6 skipped on nine projects -> test output this session
+**To Add:** docs/screenshots/gist-stl-option.png (in the diff)

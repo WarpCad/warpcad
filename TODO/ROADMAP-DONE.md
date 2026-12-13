@@ -856,6 +856,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `ai-065` | Record an MCP agent's request without `record_prompt`, and stop a project publishing without its reply unnoticed | Finding | — | 23, 25, 29, 30 |
 | ✅ `io-048` | Offer **Include STL files** when saving a gist, and ask for the quality level | Finding | — | 30 |
 | ✅ `io-049` | Keep a gist's README first by naming generated STLs `<project>_<body>.stl` | Finding | `io-043`, `io-048` | 30 |
+| ✅ `io-050` | Name the hidden bodies a gist's STL files leave out, and let a person tick them | Finding | `io-048` | 30 |
 | ✅ `ui-180` | Install for Claude desktop: a button in the Mac app's Live MCP access sheet opens the bundled `warpcad.mcpb` (shell command `open_claude_extension`) | Finding | — | none |
 | ✅ `render-010` | Section plane in the live viewport (`src/render/sectionPlane.js`, shared with `capture_view`): clip, back-face caps, picking skips the cut-away side | Finding | — | 1, 6, 7 |
 | ✅ `core-118` | Let a rotation follow a variable, and its pivot follow the body | Finding | — | none |
@@ -1746,5 +1747,6 @@ convention going forward.
 | `ai-065` | 2026-12-10 20:50 | ~35m (Sonnet via Opus session; typecheck, 12,242 unit, changed e2e 43 passed on webkit-laptop + chromium-phone with `E2E_DEV=1` because the installed app holds 5184; scenarios 23, 25, 29, 30 and closed findings ai-031, ai-032 driven) |
 | `io-048` | 2026-12-11 20:35 | ~1h02m (Opus wrote the code via a Sonnet session; typecheck, 12,298 unit, gist-share and export/share specs on all nine projects, docs:media; the rotating pair shows only the 28 known `testing-062` failures, run with `E2E_DEV=1` because the installed app holds 5184) |
 | `io-049` | 2026-12-11 21:30 | ~50m (Sonnet; typecheck, 9,517 unit in the touched areas, gist-share and gitlab-share e2e 46 passed on webkit-laptop + chromium-phone) |
+| `io-050` | 2026-12-13 16:36 | ~22m (Sonnet; typecheck, 12,322 unit, gist-share on all nine projects; rotating pair webkit-laptop + chromium-phone 1577 passed with one known `testing-062` failure) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

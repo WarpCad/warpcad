@@ -119,16 +119,17 @@ function chooseReadmeName(projectFile, taken) {
  *
  * `extras` names the extra files written and `dropped` the staged ones left out (`TODO/io-040`).
  * With **Include STL files** (`TODO/FIND-io-048`), `stlFiles` names every STL written and
- * `stlQuality` the level they were built at, for the Share sheet's result row.
+ * `stlQuality` the level they were built at, for the Share sheet's result row. `stlHidden`
+ * (`TODO/io-050`) names the hidden bodies that got none.
  *
- * @typedef {{ ok: true, id: string, link: string, revision: string, name: string, warning?: 'readme' | 'project-changed', extras?: string[], dropped?: string[], stlFiles?: string[], stlQuality?: string }} GistPublishOk
+ * @typedef {{ ok: true, id: string, link: string, revision: string, name: string, warning?: 'readme' | 'project-changed', extras?: string[], dropped?: string[], stlFiles?: string[], stlQuality?: string, stlHidden?: string[] }} GistPublishOk
  */
 
 /**
  * A publish's choices: the Share sheet's or the Save-as-gist dialog's. `includeStl` / `stlQuality`
  * (`TODO/FIND-io-048`): absent, the project's remembered choice (`stores/gistStlChoice.js`).
  *
- * @typedef {{ public?: boolean, name?: string, prompts?: boolean, promptChars?: number, extras?: readonly string[], includeStl?: boolean, stlQuality?: string }} GistPublishChoice
+ * @typedef {{ public?: boolean, name?: string, prompts?: boolean, promptChars?: number, extras?: readonly string[], includeStl?: boolean, stlQuality?: string, parts?: Readonly<Record<string, boolean>> }} GistPublishChoice
  */
 
 /**
@@ -278,7 +279,7 @@ export function createGistPublisher(options = {}) {
    */
   function withStl(choice) {
     if (choice.includeStl !== undefined) return choice
-    return { ...choice, includeStl: stlChoice.includeStl, stlQuality: stlChoice.stlQuality }
+    return { ...choice, includeStl: stlChoice.includeStl, stlQuality: stlChoice.stlQuality, parts: stlChoice.parts }
   }
 
   /**
@@ -324,14 +325,19 @@ export function createGistPublisher(options = {}) {
   }
 
   /**
-   * What a result says about **Include STL files**: every STL written and the level (`TODO/FIND-io-048`).
+   * What a result says about **Include STL files**: every STL written and the level
+   * (`TODO/FIND-io-048`), and the hidden bodies that got none (`TODO/io-050`).
    *
    * @param {Awaited<ReturnType<typeof buildExtras>>} built
-   * @returns {{ stlFiles?: string[], stlQuality?: string }}
+   * @returns {{ stlFiles?: string[], stlQuality?: string, stlHidden?: string[] }}
    */
   function stlOutcome(built) {
     if (built.stl.quality === null) return {}
-    return { stlFiles: built.included.filter((file) => file.kind === 'stl').map((file) => file.name), stlQuality: built.stl.quality }
+    return {
+      stlFiles: built.included.filter((file) => file.kind === 'stl').map((file) => file.name),
+      stlQuality: built.stl.quality,
+      ...(built.hidden.length === 0 ? {} : { stlHidden: built.hidden }),
+    }
   }
 
   /** The gist's description: the project's name as one plain line. @param {string} name */
@@ -389,7 +395,7 @@ export function createGistPublisher(options = {}) {
     const built = await buildExtras(choice, fileName, readmeName)
     const oversized = await tooLarge(choice, built, [readmeName, fileName], [])
     if (oversized !== null) return done(oversized)
-    const readme = { name, ...briefOf(choice, built.included), publishedAt }
+    const readme = { name, ...briefOf(choice, built.included), noStl: built.omitted, publishedAt }
     const isPublic = choice.public === true
     // Only what there is to say: a publish with nothing staged answers exactly as it always did.
     const outcome = {
@@ -589,6 +595,7 @@ export function createGistPublisher(options = {}) {
               [readmeName]: gistReadme({
                 name,
                 ...briefOf(choice, built.included),
+                noStl: built.omitted,
                 publishedAt,
                 id: current.id,
                 rawUrl: gistRawFileUrl(current.owner, current.id, fileName),
