@@ -23,7 +23,9 @@ import { pointer } from './support/humanInput.js'
  *      or private snippet's link, a rate-limited read;
  *   4. a GitLab route answering **302 to another origin** (`TODO/VERIFY.md` io-044 #2): nothing
  *      reaches that origin, with or without a token, and the screen says so in fixed words. Chromium
- *      and Firefox only: Playwright's WebKit cannot fulfill a route with a redirect status.
+ *      and Firefox only: Playwright's WebKit cannot fulfill a route with a redirect status;
+ *   5. a snippet already holding 10 files refuses one more with a sentence naming the limit, and
+ *      saves once a file is deleted on GitLab (`io-046`).
  *
  * ## Engines and viewports
  *
@@ -438,5 +440,50 @@ test.describe('save and share a project as a GitLab snippet', () => {
     }
     expect(reached).toEqual([])
     expect(fake.escaped.filter((url) => url.startsWith(ELSEWHERE))).toEqual([])
+  })
+
+  test("5. a full snippet names GitLab's 10-file limit, and saves once a file is deleted (io-046)", async ({ page }, info) => {
+    test.setTimeout(120_000)
+    const fake = newFake()
+    await openApp(page, fake)
+    await editorReady(page)
+    const input = await pointer(page, info)
+    await twoBodies(page)
+
+    await openFileMenu(page)
+    await tap(input, page.getByTestId('snippet-connect-open'))
+    await connectInDialog(page, input)
+    await openFileMenu(page)
+    await tap(input, page.getByTestId('file-save-as-snippet'))
+    await tap(input, page.getByTestId('save-snippet-submit'))
+    await expect(page.getByTestId('save-snippet-toast')).toContainText('Saved to snippet')
+
+    // Files added on gitlab.com until the snippet holds 10, then one more note is staged here.
+    const snippet = latest(fake)
+    writeAsAnotherDevice(fake, snippet.id, Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`added-${i}.md`, 'x'])))
+    await page.evaluate(async () => {
+      const { useDocumentStore } = await window.__e2eImport('/src/stores/document.js')
+      useDocumentStore().raw.setGistExtras([{ kind: 'note', name: 'print-notes', text: 'Print flat.' }], { origin: 'local' })
+    })
+    const writes = () => fake.requests.filter((request) => request.method === 'PUT').length
+    const before = writes()
+    await openFileMenu(page)
+    await tap(input, page.getByTestId('file-save-as-snippet'))
+    await expect(page.getByTestId('save-snippet-error')).toHaveText(
+      "This snippet would hold more than GitLab's 10 files, so nothing was sent. Delete files you don't need on GitLab, then save again.",
+    )
+    await expectNoHorizontalScroll(page)
+    expect(writes()).toBe(before)
+    expect(Object.keys(latest(fake).files)).toHaveLength(10)
+
+    // Doing what it says works.
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('save-snippet-dialog')).toHaveCount(0)
+    writeAsAnotherDevice(fake, snippet.id, { 'added-0.md': null })
+    await openFileMenu(page)
+    await tap(input, page.getByTestId('file-save-as-snippet'))
+    await expect(page.getByTestId('save-snippet-toast')).toContainText('Saved to snippet')
+    expect(Object.keys(latest(fake).files)).toContain('print-notes.md')
+    expect(fake.escaped).toEqual([])
   })
 })

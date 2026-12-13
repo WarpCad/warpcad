@@ -134,13 +134,16 @@ const VISIBILITIES = Object.freeze(['private', 'public', 'internal'])
 
 /**
  * `invalid`: refused before any request, or a body GitLab called not valid (400, 422).
+ * `too-many-files`: the write would pass {@link MAX_SNIPPET_FILES}, refused before anything is
+ * written (`TODO/io-046`).
  * `legacy-token`: a legacy personal access token, refused. `empty`, `no-project-file`, `ambiguous`,
  * `too-large`, `untrusted-host`: a readable snippet that does not hold one readable project;
  * `untrusted-host` is also any answer that redirects, on any request. The rest are
  * `hostedBackend.js`'s kinds with the same meaning.
  *
  * @typedef {'unauthorized' | 'forbidden' | 'rate-limited' | 'not-found' | 'conflict' | 'offline'
- *   | 'server' | 'malformed' | 'invalid' | 'legacy-token' | 'empty' | 'no-project-file' | 'ambiguous'
+ *   | 'server' | 'malformed' | 'invalid' | 'too-many-files'
+ *   | 'legacy-token' | 'empty' | 'no-project-file' | 'ambiguous'
  *   | 'too-large' | 'untrusted-host'} SnippetFailureKind
  */
 
@@ -155,6 +158,7 @@ const MESSAGES = {
   server: 'GitLab is having trouble right now',
   malformed: "GitLab's answer could not be read",
   invalid: 'That request is not valid',
+  'too-many-files': 'A GitLab snippet holds at most 10 files',
   'legacy-token': 'This is a legacy GitLab token. Make a fine-grained token with only the Snippet permission',
   empty: 'That snippet is empty',
   'no-project-file': 'That snippet has no WarpCad project file',
@@ -218,7 +222,7 @@ function checkFiles(files, allowDelete) {
   if (!isRecord(files)) throw fail('invalid', { message: 'There are no files to publish' })
   const entries = Object.entries(files)
   if (entries.length === 0) throw fail('invalid', { message: 'There are no files to publish' })
-  if (entries.length > MAX_SNIPPET_FILES) throw fail('invalid', { message: 'A GitLab snippet holds at most 10 files' })
+  if (entries.length > MAX_SNIPPET_FILES) throw fail('too-many-files')
   /** @type {Array<[string, string | null]>} */
   const out = []
   for (const [name, content] of entries) {
@@ -554,7 +558,7 @@ export async function updateSnippet({ token, id, files, base, title, description
     }
   }
   if (actions.length === 0 || count < 1) throw fail('invalid', { message: 'There are no files to publish' })
-  if (count > MAX_SNIPPET_FILES) throw fail('invalid', { message: 'A GitLab snippet holds at most 10 files' })
+  if (count > MAX_SNIPPET_FILES) throw fail('too-many-files')
 
   const response = await send(fetchImpl, snippetUrl(snippetId), {
     method: 'PUT',

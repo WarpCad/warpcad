@@ -370,7 +370,6 @@ describe('createSnippet', () => {
   it.each([
     ['no files', {}],
     ['not an object', 'x'],
-    ['more than 10 files', Object.fromEntries(Array.from({ length: 11 }, (_, i) => [`f${i}.md`, 'x']))],
     ['a path', { 'dir/a.warpcad': PROJECT }],
     ['a backslash', { 'dir\\a.warpcad': PROJECT }],
     ['dot-dot', { '..': PROJECT }],
@@ -675,10 +674,17 @@ describe('updateSnippet — files[] actions, and no write over a change this dev
     expect(fetchImpl).not.toHaveBeenCalled()
   })
 
+  it('refuses a create of more than 10 files as too-many-files, before any request (io-046)', async () => {
+    const fetchImpl = fakeFetch([])
+    const files = Object.fromEntries(Array.from({ length: 11 }, (_, i) => [`f${i}.md`, 'x']))
+    expect((await rejectionOf(() => createSnippet({ token: TOKEN, files, fetch: fetchImpl }))).kind).toBe('too-many-files')
+    expect(fetchImpl).not.toHaveBeenCalled()
+  })
+
   it('refuses more than 10 files given, before any request', async () => {
     const fetchImpl = fakeFetch([])
     const files = Object.fromEntries(Array.from({ length: 11 }, (_, i) => [`f${i}.md`, 'x']))
-    expect((await rejectionOf(() => updateSnippet({ token: TOKEN, id: ID, base: { updatedAt: null, text: PROJECT }, files, fetch: fetchImpl }))).kind).toBe('invalid')
+    expect((await rejectionOf(() => updateSnippet({ token: TOKEN, id: ID, base: { updatedAt: null, text: PROJECT }, files, fetch: fetchImpl }))).kind).toBe('too-many-files')
     expect(fetchImpl).not.toHaveBeenCalled()
   })
 
@@ -687,7 +693,7 @@ describe('updateSnippet — files[] actions, and no write over a change this dev
     const { fake, snippet, base } = published(existing)
     const fetchImpl = recorded(fake)
     const error = await rejectionOf(() => updateSnippet({ token: TOKEN, id: String(snippet.id), base, files: { 'phone-stand.warpcad': PROJECT, 'new.stl': 'solid' }, fetch: fetchImpl }))
-    expect(error.kind).toBe('invalid')
+    expect(error.kind).toBe('too-many-files')
     expect(fetchImpl.calls.some((call) => call.method === 'PUT')).toBe(false)
   })
 

@@ -4691,3 +4691,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** metric pitches checked against ISO 261:1998 Table 2 and Unified against NBS Handbook H28 (1969) Part I Table 2.7, no mismatch, check run 2026-12-05 -> TODO/done/testing-055 (What shipped and Comparison record, "no mismatch"); source comment now records that -> diff of src/core/kernel/tables/thread-pitches.js; ISO 262 and ASME B1.1 not read -> same diff and TODO/done/docs-046 Problem; comments only -> diff, no code lines changed
 **To Add:** none
+
+## 2026-12-13T21:55:11Z — Save to snippet names GitLab's 10-file limit (TODO/io-046)
+
+**Post:** A GitLab snippet holds 10 files at most. WarpCad refused an 11th with "GitLab did not accept this project" and no reason. Now it names the limit, sends nothing, and saves once a file is deleted. Checked on a fake GitLab, not gitlab.com. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** GitLab snippet holds 10 files at most -> diff of src/storage/gitlabSnippetBackend.js (MAX_SNIPPET_FILES check) and TODO/done/io-046 Problem; old message "GitLab did not accept this project" -> TODO/done/io-046 Problem; names the limit and says nothing was sent -> diff of src/core/snippetMessages.js ('too-many-files' sentence); refused before any request -> unit test in src/storage/gitlabSnippetBackend.spec.js (fetch not called); saves once a file is deleted -> hand drive 2026-12-13 on fake GitLab (webkit iPhone 13, chromium 1440x900) and e2e/gitlab-share.e2e.js item 5; checked against a fake GitLab, not gitlab.com -> diff of the e2e spec (fakeGitlabApi) and this session's run record
+**To Add:** none

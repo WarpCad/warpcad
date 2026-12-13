@@ -6861,3 +6861,16 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** Wikipedia-only provenance and ISO 261 / ASME B1.1 not consulted -> pre-change comment in src/core/kernel/tables/thread-pitches.js (diff); check run 2026-12-05, metric vs ISO 261:1998 Table 2, Unified vs NBS H28 (1969) Part I Table 2.7, no mismatch -> TODO/done/testing-055 (Comparison record); ISO 262 and ASME B1.1 not read, ISO 261 extra fine pitches -> TODO/done/testing-055 and the new comment in thread-pitches.js; HyperPixel 4 wording, dimensions of 5-inch Touch Display 2 -> TODO/done/docs-046 Problem and the diff of src/core/kernel/recipes/raspberrypi.touchScreen2.js; comments only -> diff, no code lines changed
 **To Add:** none
+
+## 2026-12-13T21:55:11Z — Save to snippet names GitLab's 10-file limit (TODO/io-046)
+
+**Post:** WarpCad can save a project as a GitLab snippet, and a GitLab snippet holds at most 10 files. Before this change, a save that would pass that limit was refused with "GitLab did not accept this project", which named neither the limit nor a fix.
+
+The refusal now reads: "This snippet would hold more than GitLab's 10 files, so nothing was sent. Delete files you don't need on GitLab, then save again." Nothing is sent when it refuses. Unit tests and an end-to-end spec cover the refusal, and the case was driven by hand against a fake GitLab at a phone width and a laptop width, not on gitlab.com. On a snippet holding 10 files, the save worked once one file was deleted.
+
+Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #CAD
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** snippet holds at most 10 files -> diff of src/storage/gitlabSnippetBackend.js (MAX_SNIPPET_FILES) and TODO/done/io-046 Problem; old message -> TODO/done/io-046 Problem; new sentence -> diff of src/core/snippetMessages.js; nothing sent on refusal -> unit test (fetch not called) in src/storage/gitlabSnippetBackend.spec.js; unit and e2e coverage -> diff of src/core/snippetMessages.spec.js, src/storage/gitlabSnippetBackend.spec.js and e2e/gitlab-share.e2e.js item 5; phone and laptop width, save after one file deleted -> hand drive 2026-12-13 (webkit iPhone 13, chromium 1440x900; fake GitLab), caller-supplied run evidence; not gitlab.com -> same
+**To Add:** none

@@ -600,7 +600,14 @@ GitLab's snippets differ from gists, and WarpCad does not paper over it:
   readable summary page and no **Open in WarpCad** link on GitLab. The title is the project's name.
 - **Staged files are all included, and none is removed.** The GitLab group has no **Also include**
   list, so every file staged for sharing is saved. A file that is later no longer staged **stays in
-  the snippet**; delete it on GitLab if you don't want it there. GitLab allows 10 files in a snippet.
+  the snippet**; delete it on GitLab if you don't want it there.
+- **10 files at most.** That is GitLab's limit, and it counts every file in the snippet: the project,
+  staged files, ones left from earlier saves and ones you added on GitLab. A save that would pass it
+  says *This snippet would hold more than GitLab's 10 files, so nothing was sent. Delete files you
+  don't need on GitLab, then save again.* **Example:** your snippet holds the project and nine notes
+  you added on GitLab, and an agent stages one more. Choose **File ▾ → Save to snippet**: the message
+  appears and the snippet is unchanged. Open the snippet on GitLab, delete one of the notes, then
+  choose **File ▾ → Save to snippet** again.
 - **No renaming from WarpCad.** **Name** is used on the first save. Later saves keep the snippet's
   title.
 

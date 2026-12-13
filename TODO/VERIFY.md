@@ -152,7 +152,7 @@ steps in `docs/sharing.md` come from GitLab's published pages, not from its scre
 |---|---|---|---|
 | 1 | The token steps in `docs/sharing.md` "Connect GitLab once" match GitLab's screens, and a token with only the Snippet permissions connects, saves, updates and deletes | Owner | → `TODO/OWNER.md` K8. |
 | 2 | The GitLab flow at phone, tablet and laptop widths: no sideways scroll, both providers fit, Escape closes one dialog at a time, a double press makes one snippet | OK | Driven 2026-12-05 on webkit 390x844, firefox 820x1180, chromium 1440x900 (ad-hoc script, fake API). |
-| 3 | A snippet already holding 10 files, with one more staged | Moved | Driven: nothing is sent, but the message does not name the limit. `io-046`. |
+| 3 | A snippet already holding 10 files, with one more staged | OK | Fixed by `io-046` and driven 2026-12-13 (webkit iPhone 13 and chromium 1440x900, fake GitLab): the message names the limit, nothing is sent, and the save works after one file is deleted. |
 | 4 | **Open it to edit** on your own link with nothing new leaves the save chip alone | Moved | It reads *1 change not saved*, for gists too and on a build before this task. `io-047`. |
 
 ### io-044 — GitLab snippet client (2026-12-05 17:24)

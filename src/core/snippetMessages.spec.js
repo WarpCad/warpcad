@@ -34,6 +34,15 @@ describe('snippetMessage', () => {
     expect(snippetMessage('forbidden', 'connect')).toMatch(/Snippet/)
   })
 
+  it('names the 10-file limit and what to do, for a first save and a later one (io-046)', () => {
+    for (const context of /** @type {const} */ (['publish', 'update'])) {
+      expect(snippetMessage('too-many-files', context)).toBe(
+        "This snippet would hold more than GitLab's 10 files, so nothing was sent. Delete files you don't need on GitLab, then save again.",
+      )
+    }
+    expect(snippetFailureOf(new SnippetError('too-many-files', 'x'), 'update').kind).toBe('too-many-files')
+  })
+
   it('a missing snippet reads differently to a recipient and to its owner', () => {
     expect(snippetMessage('not-found', 'open')).toMatch(/can't be found/)
     expect(snippetMessage('not-found', 'update')).toMatch(/deleted on GitLab/)

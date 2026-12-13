@@ -6,8 +6,12 @@ priority: low
 model: sonnet
 milestone: none — Findings table
 depends: [io-045]
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-13).** As proposed: the client's kind is `too-many-files`, with the proposed sentence for
+> both a first save and a later one. A first save cannot reach it from the app today (at most five staged files, and
+> **Include STL files** has `io-048`'s own refusal).
 
 > Filed 2026-12-05 by `io-045`'s Step 6 drive (fake GitLab, sentinel token).
 
