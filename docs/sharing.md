@@ -476,7 +476,8 @@ Tap **Start WarpCad** to go to the app anyway.
 **If it's your own link**, opened where your project is, WarpCad doesn't offer a read-only copy
 of your own work. **Open it to edit** keeps your project open and brings in anything newer from
 the gist (with **Undo merge**, as in [Merging](merging.md)). **Make a copy** opens it as a
-separate new project instead.
+separate new project instead. When the gist has nothing new, nothing is merged and the save chip
+keeps what it said before: *Saved to gist · 14:05*, or the count of changes you haven't saved there.
 
 ## Save a project as a GitLab snippet
 

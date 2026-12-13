@@ -1112,6 +1112,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `ai-061` | The file MCP server (`npm run mcp`) runs on SDK 2.5.0 and serves 2026-07-28 and 2025-11-25, with cache hints and `-32602` for an unknown resource | M |
 | ✅ `ai-059` | Live MCP works from `npm start` alone: any number of sessions share one queue to one tab, access is on once the tab opens, and the preview stream reconnects | M |
 | ✅ `io-046` | A snippet that would pass GitLab's 10 files now says so and what to do, instead of *GitLab did not accept this project*; nothing is sent. [`done/io-046`](done/io-046-full-snippet-refusal-does-not-name-the-ten-file-limit.md) | Finding | `io-045` | none |
+| ✅ `io-047` | **Open it to edit** with nothing new leaves the save chip as it was, instead of *1 change not saved*; so does any merge that leaves the project file unchanged. [`done/io-047`](done/io-047-open-it-to-edit-marks-the-gist-one-change-behind.md) | Finding | `io-045` | 30 |
 
 ## M11 — Gears: the `jscad-gears` library, ported and extended
 
@@ -1762,5 +1763,6 @@ convention going forward.
 | `core-110` | 2026-12-13 20:08 | ~43m (Sonnet; typecheck, unit, rotating pair webkit-laptop + chromium-phone with one known `testing-062` failure; 4.43 mm checked against the drawing; filed `core-120`) |
 | `docs-046` | 2026-12-13 21:15 | ~5m (Sonnet; comments only; typecheck and 12,333 unit passed; no e2e run) |
 | `io-046` | 2026-12-13 21:54 | ~18m (Sonnet; tests: typecheck, 12,334 unit, rotating pair webkit-laptop + chromium-phone 1,583 passed, 225 skipped, with one known `testing-062` failure) |
+| `io-047` | 2026-12-13 22:35 | ~29m (Sonnet; tests: typecheck, 12,341 unit, rotating pair webkit-laptop + chromium-phone 1,583 passed, 225 skipped, with one known `testing-062` failure; the two share specs on firefox-laptop 24 passed, 1 skipped) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

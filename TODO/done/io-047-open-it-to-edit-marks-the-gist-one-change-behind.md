@@ -6,8 +6,14 @@ priority: low
 model: sonnet
 milestone: none — Findings table
 depends: [io-045]
-status: open
+status: done
 ---
+
+> **Shipped:** the suspected cause held. `WarpDocument.mergeFrom` moves the document's version whatever a merge
+> brings, and the chip counts versions. The core keeps doing that (autosave and restore tokens rely on it);
+> `stores/persistence.js` now leaves the count alone when a merge leaves the project file byte for byte as it was,
+> which covers **Open it to edit**, **Merge file…** and a change to the open file on disk. A merge that does bring
+> something in is still counted, filed as `io-051`.
 
 > Filed 2026-12-05 by `io-045`'s Step 6 drive. The gist half reproduces on a build of `b9dd5d95`, before `io-045`;
 > the snippet half inherits it.

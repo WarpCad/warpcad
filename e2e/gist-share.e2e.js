@@ -585,6 +585,10 @@ test.describe('store and share a project as a GitHub gist', () => {
       await editorReady(page)
       await expectBodyCount(page, 3)
       expect((await gistFieldOf(page))?.id).toBe(id)
+      // io-047: the gist held nothing new, so once the merge notice leaves the chip it is still level.
+      const chip = page.getByTestId('save-status')
+      await expect(chip).toContainText("has nothing this project doesn't already have")
+      await expect(chip).toHaveText(/Saved to gist · \d\d:\d\d/, { timeout: 10_000 })
 
       // 5. Stop sharing: asks first, then deletes; the link then says it can't be found.
       await openShareSheet(page, input)

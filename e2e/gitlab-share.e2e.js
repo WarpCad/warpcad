@@ -352,6 +352,31 @@ test.describe('save and share a project as a GitLab snippet', () => {
     } finally {
       await context.close()
     }
+
+    // io-047: the owner opens their own link. Nothing comes in, so the chip stays level.
+    await closeShareSheet(page)
+    const chip = page.getByTestId('save-status')
+    const openOwnLinkToEdit = async () => {
+      await page.evaluate((next) => {
+        window.location.hash = next
+      }, `#/snippet/${snippet.id}`)
+      await expect(page.getByTestId('shared-view')).toHaveAttribute('data-state', 'ready')
+      await tap(input, page.getByTestId('shared-snippet-edit'))
+      await editorReady(page)
+      await expect(chip).toContainText("has nothing this project doesn't already have")
+    }
+    await expect(chip).toHaveText(/Saved to snippet · \d\d:\d\d/, { timeout: 10_000 })
+    await openOwnLinkToEdit()
+    await expect(chip).toHaveText(/Saved to snippet · \d\d:\d\d/, { timeout: 10_000 })
+    // A change the snippet lacks, made before the link is opened, is still counted once.
+    await page.evaluate(async () => {
+      const { useDocumentStore } = await window.__e2eImport('/src/stores/document.js')
+      useDocumentStore().append({ id: 'unsaved', op: 'primitive.cuboid', name: 'Unsaved', params: { size: [4, 4, 4], center: [20, 0, 2] } })
+    })
+    await expect(chip).toHaveText(/Snippet: 1 change not saved/)
+    await openOwnLinkToEdit()
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '3')
+    await expect(chip).toHaveText(/Snippet: 1 change not saved/, { timeout: 10_000 })
     expect(fake.escaped).toEqual([])
   })
 

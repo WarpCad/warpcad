@@ -4700,3 +4700,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** GitLab snippet holds 10 files at most -> diff of src/storage/gitlabSnippetBackend.js (MAX_SNIPPET_FILES check) and TODO/done/io-046 Problem; old message "GitLab did not accept this project" -> TODO/done/io-046 Problem; names the limit and says nothing was sent -> diff of src/core/snippetMessages.js ('too-many-files' sentence); refused before any request -> unit test in src/storage/gitlabSnippetBackend.spec.js (fetch not called); saves once a file is deleted -> hand drive 2026-12-13 on fake GitLab (webkit iPhone 13, chromium 1440x900) and e2e/gitlab-share.e2e.js item 5; checked against a fake GitLab, not gitlab.com -> diff of the e2e spec (fakeGitlabApi) and this session's run record
 **To Add:** none
+
+## [2026-12-13T22:35:36Z] — The save chip stopped counting a no-op merge as an unsaved change (TODO/io-047)
+
+**Post:** The save chip said "1 change not saved" after opening your own gist link with nothing new in it. A merge bumps the document version even when it adds nothing. Now a merge that leaves the project file unchanged doesn't count. Fake GitHub and GitLab only. Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** "1 change not saved" after an own-link Open it to edit with nothing new -> TODO/done/io-047-open-it-to-edit-marks-the-gist-one-change-behind.md Problem (reproduced 2026-12-05); chip counts document-version bumps -> docs/decisions/gist-storage.md (Save as gist section); a merge bumps the version whatever it brings -> TODO/done/io-047 Shipped note; a merge that leaves the file unchanged is not counted -> diff of src/stores/persistence.js (countingOnlyChanges); fake GitHub and GitLab only -> TODO/ACCEPTANCE.md Last run line for scenario 30 (the drive used fake APIs)
+**To Add:** none

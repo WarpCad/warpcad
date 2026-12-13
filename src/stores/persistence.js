@@ -35,7 +35,8 @@
  *   dropped), `''` when it has none; the Share sheet's default title (`TODO/io-016`).
  * - `noteGistSaved(at)` — `TODO/io-021`: the project was just written to its gist. The chip's
  *   resting text becomes `Saved to gist · 14:05`, then `Gist: 2 changes not saved` as the project
- *   moves on (a count of document changes since, by the document's version). Nothing is pushed:
+ *   moves on (a count of document changes since, by the document's version;
+ *   a merge that leaves the project file as it was is not one, `TODO/io-047`). Nothing is pushed:
  *   the gist is saved only by **File ▾ → Save to gist** or the Share sheet. This session only —
  *   a reload or another project forgets it, and the chip goes back to autosave's words.
  *
@@ -493,6 +494,33 @@ export const usePersistenceStore = defineStore('persistence', () => {
   })
 
   /**
+   * `TODO/io-047`: run a merge without counting it against the gist or snippet when it leaves the
+   * project file as it was. A merge moves the document's version whatever it brings, and the chip
+   * counts versions; what was already unsaved stays counted.
+   *
+   * @template T
+   * @param {() => T} run The merge, synchronous.
+   * @returns {T}
+   */
+  function countingOnlyChanges(run) {
+    if (gistSavedAt.value === 0) return run()
+    const version = documentStore.version
+    const before = writableText()
+    const result = run()
+    if (before !== null && writableText() === before) gistSavedVersion.value += documentStore.version - version
+    return result
+  }
+
+  /** The project file as it would be written now, or `null` for one too large to write (`ui-092`). */
+  function writableText() {
+    try {
+      return serializeProject(documentStore.raw)
+    } catch {
+      return null
+    }
+  }
+
+  /**
    * Parse, then load — the two-stage "fully validated before anything is
    * replaced" of section 10. Nothing is changed unless both stages pass.
    *
@@ -921,7 +949,7 @@ export const usePersistenceStore = defineStore('persistence', () => {
       } catch (error) {
         return { ok: /** @type {const} */ (false), unreadable: reasonOf(error) }
       }
-      return merge.mergeIn(state, name)
+      return countingOnlyChanges(() => merge.mergeIn(state, name))
     })
     if ('unreadable' in outcome) {
       clearNotice()
@@ -1055,10 +1083,12 @@ export const usePersistenceStore = defineStore('persistence', () => {
         const origins = new Map(parsed.entries.map((entry) => [entry.record.id, entry.origin]))
         const outcome = await announced(`Merging ${pending.name}…`, () => {
           try {
-            return mergeStore.mergeIn(state, pending.name, (change) => {
-              const incoming = [...change.added, ...change.revised]
-              return incoming.length > 0 && incoming.every((id) => origins.get(id) === 'mcp') ? MCP_SOURCE_NAME : pending.name
-            })
+            return countingOnlyChanges(() =>
+              mergeStore.mergeIn(state, pending.name, (change) => {
+                const incoming = [...change.added, ...change.revised]
+                return incoming.length > 0 && incoming.every((id) => origins.get(id) === 'mcp') ? MCP_SOURCE_NAME : pending.name
+              }),
+            )
           } catch (error) {
             return { ok: /** @type {const} */ (false), text: reasonOf(error), unrelated: error instanceof UnrelatedProjectError }
           }

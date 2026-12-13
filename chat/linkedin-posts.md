@@ -6874,3 +6874,16 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** snippet holds at most 10 files -> diff of src/storage/gitlabSnippetBackend.js (MAX_SNIPPET_FILES) and TODO/done/io-046 Problem; old message -> TODO/done/io-046 Problem; new sentence -> diff of src/core/snippetMessages.js; nothing sent on refusal -> unit test (fetch not called) in src/storage/gitlabSnippetBackend.spec.js; unit and e2e coverage -> diff of src/core/snippetMessages.spec.js, src/storage/gitlabSnippetBackend.spec.js and e2e/gitlab-share.e2e.js item 5; phone and laptop width, save after one file deleted -> hand drive 2026-12-13 (webkit iPhone 13, chromium 1440x900; fake GitLab), caller-supplied run evidence; not gitlab.com -> same
 **To Add:** none
+
+## 2026-12-13T22:35:36Z — The save chip ignores a merge that brings nothing in (TODO/io-047)
+
+**Post:** WarpCad's share sheet has a link you can open to edit your own gist or snippet. With nothing new in the gist, the save chip then read "1 change not saved", although the remote copy was level. The chip counts document versions since the last save, and a merge moves the version whatever it brings in, so a merge that brought nothing still counted.
+
+The fix sits in the persistence store. A merge that leaves the project file byte for byte the same is no longer counted, and any change made before the merge stays counted. A merge that does bring something in is still counted. That case, a newer copy from your own gist, is filed as its own finding rather than fixed here.
+
+Checked with a unit spec that failed five of seven cases before the fix, the unit suite (12,341 passed), and a scripted Playwright drive on Chromium, WebKit and Firefox at three viewports against fake GitHub and GitLab APIs, not the real services. Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** chip read "1 change not saved" after an own-link Open it to edit -> TODO/done/io-047 Problem (reproduced 2026-12-05); counts document-version bumps since the last save -> docs/decisions/gist-storage.md; merge moves the version whatever it brings -> TODO/done/io-047 Shipped note; no-op merge not counted, pre-merge changes still counted -> diff of src/stores/persistence.js and src/stores/gistChipMerge.spec.js; new spec red first, 5 of 7 failing -> test output this session (caller-supplied); unit suite 12,341 passed -> test output this session (caller-supplied); scripted drive on chromium 1440x900, webkit 390x844, firefox 820x1180 against fake APIs -> TODO/ACCEPTANCE.md Last run line for scenario 30; newer-copy merge filed as io-051 -> TODO/FIND-io-051-a-merge-from-the-gist-counts-as-a-change-the-gist-lacks.md
+**To Add:** none
