@@ -103,7 +103,7 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 11 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate (the 11th is the new finding `build-042`). Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 14 queued (ready) + 8 held + 1 running | The runner's queue: `ui-177`, `testing-045`, `core-111`, `ui-173`, `testing-061`, `core-115`, `core-116`, `ui-179`, `core-119`, `testing-062`, `ai-058`, `perf-009`, `docs-047`, `core-120`, `io-051`. Running in the desktop app: `testing-028`. Held until their dependency closes, in this order: `ui-176`, `ui-178`. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
+| [Findings](#findings-open-rows) | 16 queued (ready) + 8 held + 1 running | The runner's queue: `ui-177`, `testing-045`, `core-111`, `ui-173`, `testing-061`, `core-115`, `core-116`, `ui-179`, `core-119`, `testing-062`, `ai-058`, `perf-009`, `docs-047`, `core-120`, `io-051`, `ui-181`, `build-044`. Running in the desktop app: `testing-028`. Held until their dependency closes, in this order: `ui-176`, `ui-178`. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
 | 144 | ▶ Ready | `FIND` | [`ui-177`](FIND-ui-177-tilt-test.md) Tilt test: tap the edge a part rocks on, drag one slider, see what it hits | sonnet |
 | 151 | ▶ Ready | `FIND` | [`perf-009`](FIND-perf-009-tilt-checks-are-slow-on-a-real-project.md) Tilt checks take 40–150 ms and a sweep 17–40 s on the owner's Pi case | opus |
 | 81 | ▶ Ready | `FIND` | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub, with the owner's `gh` login (OWNER.md U1) | sonnet |
@@ -121,6 +121,8 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | 154 | ▶ Ready | `FIND` | [`docs-047`](FIND-docs-047-docs-stills-no-longer-match-head.md) About 150 docs stills no longer match HEAD | sonnet |
 | 155 | ▶ Ready | `FIND` | [`core-120`](FIND-core-120-other-iphone-plateaus-are-shallower-than-apples-drawings.md) The other iPhone stand-ins' plateaus are shallower than Apple's drawings | sonnet |
 | 156 | ▶ Ready | `FIND` | [`io-051`](FIND-io-051-a-merge-from-the-gist-counts-as-a-change-the-gist-lacks.md) Bringing in a newer copy from your gist or snippet reads as one change not saved | sonnet |
+| 157 | ▶ Ready | `FIND` | [`ui-181`](FIND-ui-181-header-buttons-shift-when-the-ai-working-chip-comes-and-goes.md) Header buttons move sideways when the AI working chip comes and goes | sonnet |
+| 158 | ▶ Ready | `FIND` | [`build-044`](FIND-build-044-shared-view-error-screen-stops-short-in-the-native-shell.md) The shared-view error screen stops short of the bottom in the iOS shell | sonnet |
 
 ---
 
@@ -244,6 +246,8 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | `ai-019` Standalone live-bridge host: `mcp/server.js --live` over a loopback WebSocket | reserved | — | — | 📝 no file yet |
 | `ai-018` Relax `ai-012`'s one-writer refusals now that a merge exists | reserved | — | — | 📝 no file yet |
 | [`io-051`](FIND-io-051-a-merge-from-the-gist-counts-as-a-change-the-gist-lacks.md) Bringing in a newer copy from your gist or snippet reads as one change not saved | finding | low | sonnet | ▶ Ready (Next up row 156) |
+| [`ui-181`](FIND-ui-181-header-buttons-shift-when-the-ai-working-chip-comes-and-goes.md) Header buttons move sideways when the AI working chip comes and goes | finding | low | sonnet | ▶ Ready (Next up row 157) |
+| [`build-044`](FIND-build-044-shared-view-error-screen-stops-short-in-the-native-shell.md) The shared-view error screen stops short of the bottom in the iOS shell | finding | low | sonnet | ▶ Ready (Next up row 158) |
 
 ---
 
@@ -402,6 +406,8 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 | `docs-047` | Re-record or fix the docs stills that no longer match what the app renders | Finding | — | none |
 | `core-120` | Use Apple's drawn camera heights for the other iPhone stand-ins | Finding | — | none |
 | `io-051` | Keep the save chip on *Saved* after bringing in a newer copy from your own gist or snippet | Finding | `io-047` | 30 |
+| `ui-181` | Keep the header buttons still when the AI working chip appears or disappears | Finding | — | live-bridge scenario |
+| `build-044` | Fill the screen with the shared-view error screen in the iOS shell (likely `warpcad-native`; cause unconfirmed) | Finding | — | 30 |
 
 ---
 
@@ -495,7 +501,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 
 | Milestone | Open rows | What is left |
 |---|---|---|
-| [Findings](#findings-open-rows) | 14 queued + 6 held | 14 ready for `/run-todos` (`ui-177`, `testing-045`, `core-111`, `ui-173`, `testing-061`, `core-115`, `core-116`, `ui-179`, `core-119`, `testing-062`, `perf-009`, `docs-047`, `core-120`, `io-051`); the Tilt test chain `ui-176` and `ui-178` waiting on `ui-177`; `testing-059`, `testing-027` and `testing-058` held, `ui-172` waiting on `core-111`; `testing-028` running in the desktop app. |
+| [Findings](#findings-open-rows) | 16 queued + 6 held | 16 ready for `/run-todos` (`ui-177`, `testing-045`, `core-111`, `ui-173`, `testing-061`, `core-115`, `core-116`, `ui-179`, `core-119`, `testing-062`, `perf-009`, `docs-047`, `core-120`, `io-051`, `ui-181`, `build-044`); the Tilt test chain `ui-176` and `ui-178` waiting on `ui-177`; `testing-059`, `testing-027` and `testing-058` held, `ui-172` waiting on `core-111`; `testing-028` running in the desktop app. |
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 11 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |
