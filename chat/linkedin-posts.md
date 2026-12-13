@@ -6887,3 +6887,17 @@ Checked with a unit spec that failed five of seven cases before the fix, the uni
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** chip read "1 change not saved" after an own-link Open it to edit -> TODO/done/io-047 Problem (reproduced 2026-12-05); counts document-version bumps since the last save -> docs/decisions/gist-storage.md; merge moves the version whatever it brings -> TODO/done/io-047 Shipped note; no-op merge not counted, pre-merge changes still counted -> diff of src/stores/persistence.js and src/stores/gistChipMerge.spec.js; new spec red first, 5 of 7 failing -> test output this session (caller-supplied); unit suite 12,341 passed -> test output this session (caller-supplied); scripted drive on chromium 1440x900, webkit 390x844, firefox 820x1180 against fake APIs -> TODO/ACCEPTANCE.md Last run line for scenario 30; newer-copy merge filed as io-051 -> TODO/FIND-io-051-a-merge-from-the-gist-counts-as-a-change-the-gist-lacks.md
 **To Add:** none
+
+## 2026-12-13T22:51:00Z — The native iOS shell's security policy now lets WarpCad reach GitLab snippets (TODO/build-043)
+
+WarpCad's web app reads and saves GitLab snippets from gitlab.com, and its own content security policy allows that origin. The native iOS shell packages the same app with a separate policy, and that policy left gitlab.com out. A snippet link opened in the shell said "No network".
+
+The fix adds that one origin to the shell's policy. The release config tests now refuse wildcards, and they fail when any https origin the web policy connects to is missing from the shell's policy. In an iOS 26.0 Simulator debug build, a link to a snippet that does not exist now reports that the project can't be found, where the old policy reported the refused request.
+
+The shell repository is not pushed and nothing is released. Connecting a token and saving a snippet from the shell were not run. Built with Claude Code, reviewed by me.
+
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** web app saves and reads snippets from gitlab.com, and its CSP allows it -> web index.html policy and commit 298d87f message; shell policy lacked gitlab.com, now has exactly that origin -> diff of src-tauri/tauri.conf.json in warpcad-native 298d87f; wildcard refusal and web-to-shell origin check -> diff of scripts/release-config.test.mjs in 298d87f; "No network" before, "project can't be found" for a missing snippet after -> commit 298d87f message (scripted probe run by the AI agent, iOS 26.0 Simulator debug build); npm run check passed (13 Node, 99 Rust) -> commit 298d87f message, a run record from the calling session, not re-run here; shell not pushed, nothing released -> TODO/ROADMAP.md M19 row, "Never push warpcad-native"
+**To Add:** none

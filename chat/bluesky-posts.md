@@ -4709,3 +4709,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** "1 change not saved" after an own-link Open it to edit with nothing new -> TODO/done/io-047-open-it-to-edit-marks-the-gist-one-change-behind.md Problem (reproduced 2026-12-05); chip counts document-version bumps -> docs/decisions/gist-storage.md (Save as gist section); a merge bumps the version whatever it brings -> TODO/done/io-047 Shipped note; a merge that leaves the file unchanged is not counted -> diff of src/stores/persistence.js (countingOnlyChanges); fake GitHub and GitLab only -> TODO/ACCEPTANCE.md Last run line for scenario 30 (the drive used fake APIs)
 **To Add:** none
+
+## 2026-12-13T22:51:00Z — The native shell's policy now lets the page reach gitlab.com (TODO/build-043)
+
+**Post:** The WarpCad native shell's security policy did not allow gitlab.com, so a GitLab snippet link said "No network". The policy now allows it. In an iOS Simulator probe, a link to a missing snippet says the project can't be found. Not published or released. Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** shell connect-src lacked gitlab.com, now has it -> diff of src-tauri/tauri.conf.json in warpcad-native commit 298d87f; the web app reads and saves snippets from gitlab.com -> commit 298d87f message; a snippet link said "No network" before the fix -> commit 298d87f message (iOS 26.0 Simulator, old policy); a missing snippet now says the project can't be found -> commit 298d87f message (scripted probe run by the AI agent, iOS 26.0 Simulator debug build); not published or released -> TODO/ROADMAP.md M19 row, "Never push warpcad-native"
+**To Add:** none
