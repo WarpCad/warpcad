@@ -103,8 +103,7 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 11 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate (the 11th is the new finding `build-042`). Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 17 queued (ready) + 8 held + 1 running | The runner's queue: `core-110`, `docs-046`, `ui-177`, `testing-045`, `io-046`, `io-047`, `build-043`, `core-111`, `ui-173`, `testing-061`, `core-115`, `core-116`, `ui-179`, `core-119`, `testing-062`, `ai-058`, `perf-009`, `docs-047`. Running in the desktop app: `testing-028`. Held until their dependency closes, in this order: `ui-176`, `ui-178`. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
-| 125 | ▶ Ready | `FIND` | [`core-110`](FIND-core-110-iphone-17-pro-plateau-does-not-match-apples-drawing.md) iPhone 17 Pro plateau does not match Apple's drawing | sonnet |
+| [Findings](#findings-open-rows) | 17 queued (ready) + 8 held + 1 running | The runner's queue: `docs-046`, `ui-177`, `testing-045`, `io-046`, `io-047`, `build-043`, `core-111`, `ui-173`, `testing-061`, `core-115`, `core-116`, `ui-179`, `core-119`, `testing-062`, `ai-058`, `perf-009`, `docs-047`, `core-120`. Running in the desktop app: `testing-028`. Held until their dependency closes, in this order: `ui-176`, `ui-178`. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
 | 126 | ▶ Ready | `FIND` | [`docs-046`](FIND-docs-046-source-comments-the-standards-check-made-stale.md) Two source comments the standards check made stale | sonnet |
 | 144 | ▶ Ready | `FIND` | [`ui-177`](FIND-ui-177-tilt-test.md) Tilt test: tap the edge a part rocks on, drag one slider, see what it hits | sonnet |
 | 151 | ▶ Ready | `FIND` | [`perf-009`](FIND-perf-009-tilt-checks-are-slow-on-a-real-project.md) Tilt checks take 40–150 ms and a sweep 17–40 s on the owner's Pi case | opus |
@@ -124,6 +123,7 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | 152 | ▶ Ready | `FIND` | [`core-119`](FIND-core-119-a-conditioned-cutter-breaks-the-cuts-after-it.md) A condition on a cutting body breaks the cuts after it | sonnet |
 | 153 | ▶ Ready | `FIND` | [`testing-062`](FIND-testing-062-twenty-eight-e2e-specs-fail-on-head-under-the-dev-server.md) 28 e2e tests fail at HEAD on webkit-laptop + chromium-phone under the dev server | sonnet |
 | 154 | ▶ Ready | `FIND` | [`docs-047`](FIND-docs-047-docs-stills-no-longer-match-head.md) About 150 docs stills no longer match HEAD | sonnet |
+| 155 | ▶ Ready | `FIND` | [`core-120`](FIND-core-120-other-iphone-plateaus-are-shallower-than-apples-drawings.md) The other iPhone stand-ins' plateaus are shallower than Apple's drawings | sonnet |
 
 ---
 
@@ -215,7 +215,6 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | [`ui-178`](FIND-ui-178-show-collisions-while-moving-a-body.md) Show collisions in red while a body is moved or turned | feature | medium | sonnet | ⏳ Waits on `ui-177` |
 | [`perf-009`](FIND-perf-009-tilt-checks-are-slow-on-a-real-project.md) Tilt checks take 40–150 ms and a sweep 17–40 s on the owner's Pi case | finding | medium | opus | ▶ Ready (Next up row 151) |
 | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub (7 of 9 rows settled; `io-011`, `io-035` #4 left) | finding | medium | sonnet | ▶ Ready (Next up row 81) |
-| [`core-110`](FIND-core-110-iphone-17-pro-plateau-does-not-match-apples-drawing.md) iPhone 17 Pro plateau does not match Apple's drawing | finding | medium | sonnet | ▶ Ready (Next up row 125) |
 | [`docs-046`](FIND-docs-046-source-comments-the-standards-check-made-stale.md) Two source comments the standards check made stale | finding | low | sonnet | ▶ Ready (Next up row 126) |
 | [`io-046`](FIND-io-046-full-snippet-refusal-does-not-name-the-ten-file-limit.md) Name the ten-file limit when a snippet is full | finding | low | sonnet | ▶ Ready (Next up row 130) |
 | [`io-047`](FIND-io-047-open-it-to-edit-marks-the-gist-one-change-behind.md) **Open it to edit** marks the gist or snippet one change behind | finding | low | sonnet | ▶ Ready (Next up row 131) |
@@ -232,6 +231,7 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | [`testing-059`](FIND-testing-059-playwright-165-firefox-fires-cancel-when-a-file-chooser-opens.md) Take Playwright 1.66 | finding | medium | sonnet | Held (upstream release) |
 | [`testing-058`](FIND-testing-058-drive-owner-checks-that-need-computer-use.md) Owner checks that need computer use or the Simulator | finding | medium | sonnet | Held (desktop app) |
 | [`testing-027`](FIND-testing-027-verify-ios-safari-checks-in-the-simulator.md) Drive the VERIFY.md iOS Safari behaviour checks in the iOS Simulator | finding | high | sonnet | Held (owner first) |
+| [`core-120`](FIND-core-120-other-iphone-plateaus-are-shallower-than-apples-drawings.md) Use Apple's drawn camera heights for the other iPhone stand-ins | finding | medium | sonnet | ▶ Ready (Next up row 155) |
 | [`testing-028`](FIND-testing-028-verify-native-dialog-checks-with-computer-use.md) Drive the VERIFY.md checks blocked on native OS dialogs and private windows, with computer use | finding | medium | sonnet | Running 2026-11-17 in the desktop app |
 | [`build-019`](../../warpcad-native/TODO/M19-build-019-ios-signing-and-testflight.md) Signing and a TestFlight build (M19) | feature | high | sonnet | Held (native) |
 | [`testing-011`](../../warpcad-native/TODO/M19-testing-011-acceptance-scenario-28-ios-app.md) Scenario 28 on the device, then the free-form pass (M19) | feature | high | sonnet | Held (native) |
@@ -394,7 +394,6 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
-| `core-110` | Use Apple's drawn camera heights for the iPhone 17 Pro stand-in | Finding | — | none |
 | `docs-046` | Correct two source comments about the thread tables and Touchscreen 2 | Finding | — | none |
 | `testing-045` | Gist and hosted-save checks against real GitHub (9 VERIFY.md rows), with the owner's `gh` login: secret gists and a private `warpcad-scratch` repo, all deleted after. Un-held 2026-11-17 by OWNER.md U1 | Finding | — | none |
 | `io-046` | Name the ten-file limit when a full snippet refuses a save | Finding | `io-045` | none |
@@ -411,6 +410,7 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 | `core-119` | Let a switched-off cut pass through when its cutting body is switched off too | Finding | — | 15, 33 |
 | `testing-062` | Find out why 28 e2e tests fail at HEAD under the dev server, and fix or mark them | Finding | — | none |
 | `docs-047` | Re-record or fix the docs stills that no longer match what the app renders | Finding | — | none |
+| `core-120` | Use Apple's drawn camera heights for the other iPhone stand-ins | Finding | — | none |
 
 ---
 
@@ -504,7 +504,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 
 | Milestone | Open rows | What is left |
 |---|---|---|
-| [Findings](#findings-open-rows) | 17 queued + 6 held | 17 ready for `/run-todos` (`core-110`, `docs-046`, `ui-177`, `testing-045`, `io-046`, `io-047`, `build-043`, `core-111`, `ui-173`, `testing-061`, `core-115`, `core-116`, `ui-179`, `core-119`, `testing-062`, `perf-009`, `docs-047`); the Tilt test chain `ui-176` and `ui-178` waiting on `ui-177`; `testing-059`, `testing-027` and `testing-058` held, `ui-172` waiting on `core-111`; `testing-028` running in the desktop app. |
+| [Findings](#findings-open-rows) | 17 queued + 6 held | 17 ready for `/run-todos` (`docs-046`, `ui-177`, `testing-045`, `io-046`, `io-047`, `build-043`, `core-111`, `ui-173`, `testing-061`, `core-115`, `core-116`, `ui-179`, `core-119`, `testing-062`, `perf-009`, `docs-047`, `core-120`); the Tilt test chain `ui-176` and `ui-178` waiting on `ui-177`; `testing-059`, `testing-027` and `testing-058` held, `ui-172` waiting on `core-111`; `testing-028` running in the desktop app. |
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 11 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |

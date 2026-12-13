@@ -109,7 +109,7 @@ describe('the phone recipe refuses what cannot be built', () => {
 // TODO/core-057: the handset table, the case presets, the enlarge params, named parts.
 // ---------------------------------------------------------------------------------------
 
-import { buildPhone, phoneDisplayName } from './kit.phone.js'
+import { buildPhone, phoneDisplayName, resolvePhone } from './kit.phone.js'
 import { PHONE_MODELS, phoneModelById } from './phoneModels.js'
 
 /**
@@ -143,6 +143,33 @@ describe('a model with no case is exactly the handset', () => {
   }
 })
 
+describe('the iPhone 17 Pro plateau reaches as far as its camera glass (TODO/core-110)', () => {
+  /** How far the plateau part protrudes below the body part, millimetres. */
+  const protrusion = (/** @type {Record<string, any>} */ params) => {
+    const value = /** @type {any} */ (evaluateOp('kit.phone', params))
+    const [bodyMin] = measurements.measureBoundingBox(value.parts.body)
+    const [plateauMin] = measurements.measureBoundingBox(value.parts.plateau)
+    return bodyMin[2] - plateauMin[2]
+  }
+
+  for (const caseId of ['none', 'slim', 'protective']) {
+    it(`protrudes 4.43 mm with the ${caseId} case`, () => {
+      expect(protrusion({ model: 'iphone-17-pro', case: caseId })).toBeCloseTo(4.43, 3)
+    })
+  }
+
+  it('leaves TechWeave’s own 4 mm plateau alone, and does not call it verified', () => {
+    expect(protrusion({ model: 'iphone-17-pro' })).toBeCloseTo(4, 3)
+    const [plateau] = resolvePhone({ model: 'iphone-17-pro', case: 'techweave' }).plateaus
+    expect(plateau.heightStatus).toBe('estimate')
+  })
+
+  it('leaves a record with no model or case at its old 13 mm', () => {
+    const [min, max] = boundsOfPhone()
+    expect(max[2] - min[2]).toBeCloseTo(13, 3)
+  })
+})
+
 describe('a case preset adds exactly its margins', () => {
   const cases = {
     slim: [3, 3, 1.5],
@@ -157,7 +184,10 @@ describe('a case preset adds exactly its margins', () => {
       const cased = sizeOf({ model: 'iphone-17-pro', case: id }).size
       expect(cased[0] - bare[0]).toBeCloseTo(dx, 3)
       expect(cased[1] - bare[1]).toBeCloseTo(dy, 3)
-      expect(cased[2] - bare[2]).toBeCloseTo(dz, 3)
+      // TechWeave brings its own 4 mm plateau (the original estimate); the bare handset's is
+      // Apple's drawn 4.43 mm (TODO/core-110), so that difference is taken out of the total.
+      const plateauDelta = id === 'techweave' ? 4 - 4.43 : 0
+      expect(cased[2] - bare[2]).toBeCloseTo(dz + plateauDelta, 3)
     })
   }
 

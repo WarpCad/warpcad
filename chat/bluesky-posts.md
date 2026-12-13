@@ -4672,3 +4672,13 @@ Built with Claude Code, reviewed by me.
 **Evidence:** HDMI block was 7.4 mm tall on models 2 and 3, V1's number -> TODO/done/core-109 Problem and the diff of src/core/kernel/tables/rpi-parts.js (hdmi size 7.4 before); B+, 3B and 3B+ drawings give Z-Height=6.5, read 2026-12-05 -> TODO/done/core-109 Problem; now 6.5 -> diff of rpi-parts.js; case cut from the old block got a taller opening than needed -> TODO/done/core-109 Problem; 0.9 mm -> arithmetic on 7.4 - 6.5; unit 12,326 passed -> stored unit run for this code (stamp check, 2026-12-13T18:42Z)
 **To Add:** none
 
+
+## 2026-12-13T20:09:50Z — iPhone 17 Pro plateau reaches Apple's drawn camera glass (TODO/core-110)
+
+**Post:** WarpCad's iPhone 17 Pro stand-in had a 4 mm camera plateau, an estimate. Apple's drawing puts the lens glass 4.43 mm behind the back, so a pocket cut from the old one left the phone on its lenses. Fixed. #CAD #3DPrinting
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](https://github.com/WarpCad/warpcad)
+**Hashtags:** #CAD #3DPrinting
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 4 mm plateau, an estimate -> diff of src/core/kernel/recipes/phoneModels.js (old height 4, status estimate); 4.43 mm behind the back (2.55 + 1.88) -> TODO/done/core-110 Problem (Apple iPhone 17 Pro sheet 1, read 2026-12-13); pocket from the old one left the phone on its lenses -> TODO/done/core-110 Problem (0.43 mm shallower than the lenses); Fixed (plateau now 4.43 mm) -> diff of phoneModels.js and the new kit.phone.spec.js case "protrudes 4.43 mm"; unit 12,333 passed -> stored unit run for this code (stamp check, this session)
+**To Add:** none

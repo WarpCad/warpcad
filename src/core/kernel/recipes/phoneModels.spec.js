@@ -60,10 +60,30 @@ describe('the handset table is honest about where every number came from', () =>
     }
   })
 
-  it('never calls a plateau verified: no manufacturer publishes one', () => {
+  it('keeps every plateau footprint an estimate: no drawing read here dimensions its width or length', () => {
     for (const row of PHONE_MODELS) {
       for (const plateau of row.plateaus) expect(plateau.status, row.id).toBe('estimate')
     }
+  })
+
+  it('gives every plateau height its own status and source', () => {
+    for (const row of PHONE_MODELS) {
+      for (const plateau of row.plateaus) {
+        expect(STATUSES, row.id).toContain(plateau.heightStatus)
+        expect(plateau.heightSource, row.id).toMatch(/\S/)
+      }
+    }
+  })
+
+  // TODO/core-110: Apple's iPhone 17 Pro dimensional drawing, sheet 1: 2.55 mm from the back
+  // plate to the plateau face, then 1.88 mm from that face to the rear camera glass.
+  it('takes the iPhone 17 Pro plateau height from Apple’s drawing, and only the height', () => {
+    const [plateau] = /** @type {import('./phoneModels.js').PhoneModel} */ (phoneModelById('iphone-17-pro')).plateaus
+    expect(plateau.heightMm).toBeCloseTo(2.55 + 1.88, 3)
+    expect(plateau.heightStatus).toBe('verified')
+    expect(plateau.heightSource).toMatch(/Apple.*dimensional drawing/)
+    expect(plateau.status).toBe('estimate')
+    expect([plateau.widthMm, plateau.lengthMm, plateau.cornerRadiusMm]).toEqual([71.9, 44, 10])
   })
 
   it('matches Apple’s published outer sizes, and marks them verified', () => {

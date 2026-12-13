@@ -295,7 +295,15 @@ export function resolvePhone(params, models = PHONE_MODELS) {
     : Math.min(model.cornerRadiusMm + preset.addWidthMm / 2, shortSide / 2 - 0.01)
   const cornerRadius = overrides.cornerRadius ?? derivedRadius
 
-  const principal = twill ? { ...model.plateaus[0], ...TECHWEAVE_IPHONE_17_PRO.plateau } : model.plateaus[0]
+  // TechWeave's numbers replace the table's, so the table's height provenance goes with them.
+  const principal = twill
+    ? {
+        ...model.plateaus[0],
+        ...TECHWEAVE_IPHONE_17_PRO.plateau,
+        heightStatus: /** @type {const} */ ('estimate'),
+        heightSource: PHONE_CASES[LEGACY_PHONE_CASE].source,
+      }
+    : model.plateaus[0]
   const plateaus = [
     {
       ...principal,

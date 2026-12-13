@@ -10,10 +10,14 @@
  *   publishes it (Apple's compare page, retrieved 2026-10-15). It is `estimate` when it
  *   came from a third-party database, or from a manufacturer page that could not be read
  *   on the retrieval date.
- * - A **plateau** (camera island) size, position and height is **always** `estimate`: no
- *   manufacturer publishes one. They are the author's reading of product photography and
- *   must be calipered before a printed pocket is trusted. The same warning the recipe's
- *   module comment has always carried.
+ * - A **plateau** (camera island) width, length, position and corner radius are **always**
+ *   `estimate`: the drawings read here dimension no plateau width or length. They are the
+ *   author's reading of product photography and must be calipered before a printed pocket is
+ *   trusted.
+ * - A plateau's **height** carries its own `heightStatus`. Apple's dimensional drawings
+ *   (developer.apple.com, read 2026-12-13) give camera heights for every iPhone row but the
+ *   SE, which has no drawing there. Only `iphone-17-pro` takes its height from one so far;
+ *   the rest are `estimate` until `TODO/core-120` applies them.
  * - A **case** margin is `estimate` except Rugged, which is the one manufacturer-published
  *   case size found (OtterBox Defender Pro for iPhone 17 Pro).
  *
@@ -24,7 +28,12 @@
  */
 
 const APPLE_SOURCE = 'apple.com/iphone/compare (outer size, mm)'
-const ESTIMATE_PLATEAU = 'estimate: no manufacturer publishes a plateau size; read from product photos'
+const ESTIMATE_PLATEAU = 'estimate: read from product photos, not from a manufacturer drawing'
+// Sheet 1 labels the 1.88 span "back plate to rear camera glass" but draws it from the plateau
+// face; the 17 Pro Max sheet labels the same span "camera plateau to rear camera glass".
+const APPLE_17_PRO_HEIGHT =
+  'Apple iPhone 17 Pro dimensional drawing, sheet 1 (2025-09-09), read 2026-12-13: ' +
+  '2.55 mm back plate to plateau face + 1.88 mm to the rear camera glass'
 const RETRIEVED = '2026-10-15'
 
 /**
@@ -39,8 +48,10 @@ const RETRIEVED = '2026-10-15'
  * @property {number} cornerRadiusMm
  * @property {number} xMm Centre's X offset from the handset's centre line (negative = -X).
  * @property {number} fromTopMm Gap between the +Y edge of the handset and the +Y edge of the plateau.
- * @property {'verified' | 'estimate'} status
+ * @property {'verified' | 'estimate'} status Status of the width, length, radius and position.
  * @property {string} source
+ * @property {'verified' | 'estimate'} heightStatus Status of `heightMm` alone.
+ * @property {string} heightSource
  */
 
 /**
@@ -65,9 +76,10 @@ const RETRIEVED = '2026-10-15'
  * @param {number} cornerRadiusMm
  * @param {number} xMm
  * @param {number} fromTopMm
+ * @param {string} [drawnHeightSource] Set when `heightMm` comes from a manufacturer drawing.
  * @returns {PhonePlateau}
  */
-function plateau(name, widthMm, lengthMm, heightMm, cornerRadiusMm, xMm, fromTopMm) {
+function plateau(name, widthMm, lengthMm, heightMm, cornerRadiusMm, xMm, fromTopMm, drawnHeightSource) {
   return Object.freeze({
     name,
     widthMm,
@@ -78,6 +90,8 @@ function plateau(name, widthMm, lengthMm, heightMm, cornerRadiusMm, xMm, fromTop
     fromTopMm,
     status: /** @type {const} */ ('estimate'),
     source: ESTIMATE_PLATEAU,
+    heightStatus: drawnHeightSource ? /** @type {const} */ ('verified') : /** @type {const} */ ('estimate'),
+    heightSource: drawnHeightSource ?? ESTIMATE_PLATEAU,
   })
 }
 
@@ -129,7 +143,7 @@ function android(id, label, size, cornerRadiusMm, principal, source) {
  * @type {readonly PhoneModel[]}
  */
 export const PHONE_MODELS = Object.freeze([
-  apple('iphone-17-pro', 'iPhone 17 Pro', [150.0, 71.9, 8.75], 9.45, plateau('plateau', 71.9, 44, 4, 10, 0, 0)),
+  apple('iphone-17-pro', 'iPhone 17 Pro', [150.0, 71.9, 8.75], 9.45, plateau('plateau', 71.9, 44, 4.43, 10, 0, 0, APPLE_17_PRO_HEIGHT)),
   apple('iphone-17-pro-max', 'iPhone 17 Pro Max', [163.4, 78.0, 8.75], 10, plateau('plateau', 78.0, 47, 4, 10, 0, 0)),
   apple('iphone-17', 'iPhone 17', [149.6, 71.5, 7.95], 9.5, plateau('plateau', 71.5, 24, 2.5, 8, 0, 0)),
   apple('iphone-air', 'iPhone Air', [156.2, 74.7, 5.64], 9.5, plateau('plateau', 74.7, 24, 5.2, 8, 0, 0)),

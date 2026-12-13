@@ -6835,3 +6835,16 @@ Built with Claude Code, reviewed by me.
 **Evidence:** 7.4 mm, V1's number -> TODO/done/core-109 Problem and the diff of src/core/kernel/tables/rpi-parts.js (hdmi size 7.4 before); V1 comparison -> spec comment and diff of src/core/kernel/recipes/raspberrypi.bplus.spec.js ("every part, diffed against the real V1 library's own output"); B+, 3B, 3B+ give 6.5 mm, read 2026-12-05 -> TODO/done/core-109 Problem; now 6.5 mm and footprint 15 x 11.57 unchanged -> diff of rpi-parts.js; drawings do not dimension the footprint -> TODO/done/core-109 Proposed fix; case cut taller than needed -> TODO/done/core-109 Problem; 0.9 mm -> arithmetic on 7.4 - 6.5; saved project rebuilds with the shorter block -> task brief fact for this commit (the rpi-parts.js hdmi table is what a rebuild reads); unit 12,326 passed -> stored unit run for this code (stamp check, 2026-12-13T18:42Z)
 **To Add:** none
 
+
+## 2026-12-13T20:09:50Z — iPhone 17 Pro plateau reaches Apple's drawn camera glass (TODO/core-110)
+
+**Post:** WarpCad's phone stand-in is something you subtract from a plate, so a phone can lie flat despite its camera bump. Its iPhone 17 Pro plateau was a 4 mm estimate. Apple's dimensional drawing gives 2.55 mm to the plateau face and another 1.88 mm to the camera glass, 4.43 mm in all.
+
+The sheet's label says the 1.88 mm runs from the back plate, but its extension lines start at the plateau face, and the 17 Pro Max sheet labels the same figure plateau to glass. Subtracting the plateau from a plate in the running app now leaves a 4.43 mm pocket. The other iPhone rows are shallower than Apple's figures too; that is filed as a follow-up.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](https://github.com/WarpCad/warpcad)
+**Hashtags:** none
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 4 mm estimate -> diff of phoneModels.js (old height 4, status estimate); 2.55 mm + 1.88 mm = 4.43 mm -> TODO/done/core-110 Problem (Apple iPhone 17 Pro sheet 1, dated 2025-09-09, read 2026-12-13); label mismatch and 17 Pro Max label -> TODO/done/core-110 Problem; 4.43 mm pocket in the running app -> app driven in the production build on Chromium and WebKit at laptop and phone widths this session (caller-supplied run evidence); other iPhone rows shallower -> TODO/FIND-core-120 table
+**To Add:** none

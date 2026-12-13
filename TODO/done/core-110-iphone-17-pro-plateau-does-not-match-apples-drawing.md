@@ -6,8 +6,13 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed by testing-055
 depends: []
-status: open
+status: done
 ---
+
+**Shipped 2026-12-13.** As proposed for `iphone-17-pro`: a 4.43 mm plateau, with `heightStatus` and `heightSource` on every
+plateau. The reading holds: the sheet's extension lines start the 1.88 span at the plateau face, and the 17 Pro Max sheet
+labels the same span "camera plateau to rear camera glass". The other iPhone drawings were read and the wording corrected,
+but their heights are not applied; that is `core-120`. TechWeave keeps its 4 mm.
 
 ## Problem
 

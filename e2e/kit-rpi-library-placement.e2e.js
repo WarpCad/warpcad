@@ -225,8 +225,9 @@ test('dragging the Phone stand-in drops a slab whose camera plateau sits below i
   const [x, y, z] = centerParts(phone.center)
   expect(Math.hypot(x, y)).toBeGreaterThan(1)
   // Resting on the grid: the default iPhone 17 Pro in a Slim case is 8.75 + 1.5 mm thick plus
-  // a 4 mm plateau, so the centre of that 14.25 mm tall body is 7.125 mm up.
-  expect(z).toBeCloseTo(7.125, 1)
+  // Apple's drawn 4.43 mm camera height (TODO/core-110), so the centre of that 14.68 mm tall
+  // body is 7.34 mm up.
+  expect(z).toBeCloseTo(7.34, 1)
   await expect(viewport).toHaveAttribute('data-selected-id', phone.id)
 })
 

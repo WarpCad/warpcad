@@ -283,7 +283,8 @@ group in place, and the plateau keeps its name, so a Subtract that uses `plateau
 | Number | Where it comes from |
 |---|---|
 | Handset width, length, depth | The manufacturer's published outer size. Apple's rows were read from apple.com/iphone/compare on 2026-10-15 and are marked **verified**; the Android rows could not be read from Samsung's or Google's own pages that day, so they come from third-party listings and are marked **estimate**. |
-| Plateau size, position and height | **Always an estimate.** No manufacturer publishes them; they were read from product photos. Measure yours with calipers. |
+| Plateau width, length, position and corner radius | **Always an estimate.** The drawings read do not dimension the plateau's width or length, so these were read from product photos. Measure yours with calipers. |
+| Plateau height | The **iPhone 17 Pro** is **verified**: 4.43 mm from the back to the rear camera glass, from [Apple's dimensional drawing](https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-17-pro.pdf) (2.55 mm to the plateau face, then 1.88 mm to the glass). Every other row is still an **estimate**, and some are shallower than their lenses: Apple publishes drawings with camera heights for the other iPhones except the SE, and they are not applied yet. Check yours before printing a pocket. The `TechWeave` case on an iPhone 17 Pro keeps its own 4 mm. A selected `plateau` part reads 1 mm taller than these figures (5.43 mm), because it reaches into the slab to overlap it. |
 | Case margins | **Estimates**, except `Rugged`, which is OtterBox's own published size for the Defender Pro for iPhone 17 Pro (161.75 × 84.65 × 16.73 mm). `Slim` adds about 1.5 mm a side, `Protective` about 3 mm. |
 
 Every row carries its source, the date it was read and its `verified` or `estimate` status in
