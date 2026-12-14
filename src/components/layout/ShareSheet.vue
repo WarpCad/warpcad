@@ -107,6 +107,9 @@ let typedFor = -1
 const buttonRef = ref(/** @type {HTMLButtonElement | null} */ (null))
 const nameInput = ref(/** @type {HTMLInputElement | null} */ (null))
 const manualField = ref(/** @type {HTMLTextAreaElement | null} */ (null))
+/** The popover's width from 641px, and the gap it keeps from the window's edges. */
+const POPOVER_WIDTH = 360
+const POPOVER_GAP = 8
 /** The popover's position under the button from 641px (the phone sheet ignores it). */
 const anchor = ref({ top: 56, right: 8 })
 
@@ -149,7 +152,11 @@ async function rebuildLink() {
 function placePopover() {
   const rect = buttonRef.value?.getBoundingClientRect()
   if (!rect) return
-  anchor.value = { top: Math.round(rect.bottom + 6), right: Math.max(8, Math.round(window.innerWidth - rect.right)) }
+  // A long save status pushes the button left, so the right edges line up only while the popover
+  // still fits on screen; past that it stops at the left edge.
+  const widest = window.innerWidth - POPOVER_WIDTH - POPOVER_GAP
+  const right = Math.min(Math.round(window.innerWidth - rect.right), widest)
+  anchor.value = { top: Math.round(rect.bottom + 6), right: Math.max(POPOVER_GAP, right) }
 }
 
 async function openSheet() {
@@ -304,7 +311,7 @@ onBeforeUnmount(() => {
       modal
       scrim="clear"
       card
-      width="360px"
+      :width="`${POPOVER_WIDTH}px`"
       :top="`${anchor.top}px`"
       :right="`${anchor.right}px`"
       :stack="!menu.gistConnectOpen && !snippetMenu.connectOpen"

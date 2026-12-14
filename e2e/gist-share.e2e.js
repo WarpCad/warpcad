@@ -481,6 +481,10 @@ test.describe('store and share a project as a GitHub gist', () => {
     await page.getByTestId('share-name').blur()
     await expectTapTargets(group)
     await expectNoHorizontalScroll(page)
+    // The popover hangs from the header button, which a long save status pushes left: it stays on screen.
+    const sheetBox = /** @type {{ x: number, width: number }} */ (await page.getByTestId('share-sheet').boundingBox())
+    expect(sheetBox.x).toBeGreaterThanOrEqual(0)
+    expect(sheetBox.x + sheetBox.width).toBeLessThanOrEqual(/** @type {{ width: number }} */ (page.viewportSize()).width)
     // The Download-copy toast can still be up over the popover's corner at laptop width: masked.
     await expect(page.getByTestId('share-sheet')).toHaveScreenshot('gist-share-sheet.png', {
       animations: 'disabled',
