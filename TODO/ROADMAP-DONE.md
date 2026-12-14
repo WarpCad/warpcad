@@ -853,6 +853,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
+| ✅ `core-115` | A condition on a choice holds while another field of that body is bound to a measuring formula; only the field read, and those its choices follow, must resolve. [`done/core-115`](done/core-115-condition-unevaluable-beside-a-measuring-binding.md) | Finding | — | 15, 33 |
 | ✅ `perf-009` | Make the exact tilt check fast on a real project (125–138 ms to 36–39 ms with every body shown); the quick check's shortfall is `perf-010`. [`done/perf-009`](done/perf-009-tilt-checks-are-slow-on-a-real-project.md) | Finding | `core-114` (done) | none |
 | ✅ `ui-178` | Show collisions: while a shape is dragged, turned or typed into place, whatever it runs into turns red, and the release names it; a ⚙ switch, on by default. Also fixes a finger's gizmo drag being cut short. [`done/ui-178`](done/ui-178-show-collisions-while-moving-a-body.md) | Feature | `ui-177` (done) | 1, 3, 7 |
 | ✅ `ui-176` | Overlap: select 2 to 8 shapes and every place they hit is drawn red through the model and listed by part with its volume and size, or the closest gap; it follows a move and writes nothing. [`done/ui-176`](done/ui-176-show-where-selected-bodies-overlap.md) | Feature | `ui-177` (done) | none |
@@ -1780,5 +1781,6 @@ convention going forward.
 | `perf-009` | 2026-12-14 04:15 | ~1h00m (Opus wrote the change and benchmark via an agent, Sonnet finished; typecheck, 12,475 unit, rotating pair webkit-laptop + chromium-phone with the known `testing-062` failure and one `testing-063` load failure; `tilt-test` and the scenario 3, 4, 6 and 7 specs on all nine projects) |
 | `ui-172` | 2026-12-14 05:19 | ~45m (Sonnet; typecheck, 12,508 unit, rotating pair webkit-laptop + chromium-phone 1,615 passed, 225 skipped, with one known `testing-062` failure; `thin-skin`, `boolean-operations` and `boolean-flush` on all nine projects; scenarios 4 and 5 PASS) |
 | `ui-173` | 2026-12-14 06:00 | ~22m (Sonnet; typecheck and unit on Haiku, 12,508 passed; `header-width-budget` on all nine projects 54 passed, 9 skipped; rotating pair webkit-laptop + chromium-phone with only the known `testing-062` failure; scenario 12 specs on the three tablet projects 51 passed, 3 skipped; 12 tablet docs pictures regenerated) |
+| `core-115` | 2026-12-14 06:53 | ~18m (Sonnet; tests on Haiku: typecheck, 12,523 unit, rotating pair webkit-laptop + chromium-phone 1,617 passed, 225 skipped, with one known `testing-062` failure; `formula`, `variables`, `composite-param-edit` 20/20 on chromium-tablet; the repro driven in the built app on Chromium 1440, Firefox 820 and WebKit 390) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

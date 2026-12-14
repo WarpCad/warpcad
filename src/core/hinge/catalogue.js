@@ -108,6 +108,18 @@ export const HINGE_FIELDS = Object.freeze([
 ])
 
 /**
+ * The choices that decide whether a hinge field applies (`TODO/core-115`): none for a field
+ * every hinge has, otherwise the hinge's other choices (its pin, nut and washers).
+ *
+ * @param {string} param
+ * @returns {string[]}
+ */
+export function hingeChoiceDependencies(param) {
+  if (HINGE_FIELDS.every((field) => field.param !== param || field.when === undefined)) return []
+  return HINGE_FIELDS.filter((field) => field.kind === 'enum' && field.param !== param).map((field) => field.param)
+}
+
+/**
  * The fields that apply to a record, each with the value it builds with.
  *
  * @param {'hinge.butt' | 'hinge.clevis'} op

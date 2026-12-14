@@ -7003,3 +7003,17 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** release label is longer than the local one, and History was about 65 px wide (63 px clientWidth) at 820 px before the fix -> TODO/done/ui-173-release-version-label-leaves-history-no-padding-at-820-and-1100.md (Problem, measured 2026-12-05); lost padding at 1100 px during a turn with a longer save message, not with "Saved · HH:MM" -> TODO/done/ui-173-release-version-label-leaves-history-no-padding-at-820-and-1100.md (Shipped as); flex flag -> diff (src/components/timeline/TimelineToggle.vue); breakpoints 819 to 859 px and 1099 to 1139 px -> diff (src/views/AppView.vue); about 85 px at 820 px and at 1100 px during a turn on Chromium, WebKit and Firefox -> this session's header-width-budget run (measurements reported for this session); 820 to 1120 px spec -> diff (e2e/header-width-budget.e2e.js)
 **To Add:** none
+
+## 2026-12-14T00:52:03-06:00 — Conditions survive a measured sibling field (core-115)
+
+**Post:** A condition in WarpCad decides whether a body shows by reading one of its fields. That field was not the only thing that had to resolve, though. Bind a sibling field, such as a bolt's Length, to a formula that measures a part, and any condition on the bolt's Spec turned into a broken History row, and its body disappeared.
+
+The condition now needs only the field it reads, plus the fields that field's choices follow, such as a bolt's Size and Fit. A condition on the measured field itself is still refused, and the refusal names the field.
+
+Built with Claude Code, reviewed by me.
+
+**Links:** none
+**Hashtags:** #CAD #Geometry #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** condition on a bolt's Spec, bolt Length bound to a formula measuring a part, body kept -> unit spec in src/core/condition.spec.js, and the same repro in the built app on three engines this session; condition reads only its field and the fields that field's choices follow -> diff (src/core/condition.js, choiceDependencies in src/core/kernel/registry.js); the measured field itself still refused by name -> same unit spec; the field names a choice follows (bolt Size and Fit, thread Series, hinge fields) -> diff (src/core/kernel/registry.js, src/core/hinge/catalogue.js)
+**To Add:** none

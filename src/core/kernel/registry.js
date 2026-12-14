@@ -109,7 +109,7 @@ import { HINGE_DRILL_PARTS } from './recipes/hinge.common.js'
 import { buildThread } from './thread.js'
 import { GearAliasError } from '../gear/aliases.js'
 import { GEAR_ADDABLE_PARAMS, GEAR_OPS, GEAR_STRUCTURED_PARAMS, GEAR_UI, canonicalGearParams, gearParamSchema, reconcileGearEdit } from '../gear/catalogue.js'
-import { HINGE_OPS, HINGE_UI, hingeParamSchema } from '../hinge/catalogue.js'
+import { HINGE_OPS, HINGE_UI, hingeChoiceDependencies, hingeParamSchema } from '../hinge/catalogue.js'
 import { THREAD_OPS, THREAD_UI, normalizeThreadParams, reconcileThreadEdit, threadParamSchema } from '../thread/catalogue.js'
 import { bevelConeDimensions, bevelProfile } from '../gear/bevel.js'
 import { GearParameterError, gearDimensions } from '../gear/dimensions.js'
@@ -3176,6 +3176,8 @@ function choiceOptionsOf(op) {
  * @property {(params: Record<string, any>, changedKeys: readonly string[], tables: ParamTables) => Record<string, any>} [reconcile]
  *   After an edit, bring the params the edit did not name back in line with the ones it
  *   did — see {@link reconcileParamEdit}.
+ * @property {(param: string) => readonly string[]} [dependsOn] The other params a choice
+ *   field follows — see {@link choiceDependencies}.
  */
 
 /** A Cube's `roundAxis` choices (`TODO/core-080`), labelled as the axis it names. */
@@ -3247,6 +3249,7 @@ const PARAM_SCHEMAS = Object.freeze({
   'hardware.bolt': {
     normalize: normalizeBoltParams,
     reconcile: reconcileBoltEdit,
+    dependsOn: (/** @type {string} */ param) => (param === 'spec' ? ['type'] : param === 'fit' ? ['type', 'spec'] : []),
     params: (params, tables) => {
       if (params.type === undefined) {
         // `fit` follows `spec`: `tables.boltSpecs[spec].fitDiameterMm` is what the recipe
@@ -3316,12 +3319,16 @@ const PARAM_SCHEMAS = Object.freeze({
         normalize: (/** @type {Record<string, any>} */ params) => normalizeThreadParams(op, params),
         reconcile: (/** @type {Record<string, any>} */ params, /** @type {readonly string[]} */ changedKeys) =>
           reconcileThreadEdit(op, params, changedKeys),
+        dependsOn: (/** @type {string} */ param) => (param === 'series' ? ['size'] : []),
       },
     ])
   ),
   // TODO/ui-165: a hinge's fields, only those its pin, nut and base use, at the value it builds with.
   ...Object.fromEntries(
-    HINGE_OPS.map((op) => [op, { params: (/** @type {Record<string, any>} */ params) => hingeParamSchema(op, params) }])
+    HINGE_OPS.map((op) => [
+      op,
+      { params: (/** @type {Record<string, any>} */ params) => hingeParamSchema(op, params), dependsOn: hingeChoiceDependencies },
+    ])
   ),
 })
 
@@ -3341,6 +3348,19 @@ export function paramOptions(op, params = {}, tables = PARAM_TABLES) {
   const entry = PARAM_SCHEMAS[op]
   if (!entry) return runtimeParamSchema(op)
   return Object.freeze(entry.params(params ?? {}, tables))
+}
+
+/**
+ * The other params that decide whether a choice field exists and what it offers (a bolt's
+ * Size follows its Type). What a condition on `param` needs resolved besides `param` itself
+ * (`TODO/core-115`).
+ *
+ * @param {string} op
+ * @param {string} param
+ * @returns {readonly string[]}
+ */
+export function choiceDependencies(op, param) {
+  return PARAM_SCHEMAS[op]?.dependsOn?.(param) ?? []
 }
 
 /**

@@ -2,6 +2,9 @@
 import { describe, expect, it } from 'vitest'
 
 import { conditionContextOf, describeCondition, evaluateCondition } from './condition.js'
+import { createDocument } from './document.js'
+import { parseProject, serializeProject } from './project.js'
+import { bindParam, defineFormula } from './variables.js'
 
 /** @typedef {import('./kernel/registry.js').OpRecord} OpRecord */
 
@@ -168,5 +171,101 @@ describe('`{ var, in }` — a condition that reads a project variable (TODO/core
     const text = describeCondition(/** @type {any} */ ({ var: 'piModel', in: [4] }), conditionContextOf(entries, entries.length))
     expect(text.sentence).toBe('Only when Pi model is Pi 4')
     expect(text.chip).toBe('if piModel = Pi 4')
+  })
+})
+
+describe('another field of the target is measured (TODO/core-115)', () => {
+  const LOCAL = { origin: 'local' }
+  const bolt = { id: 'bolt', op: 'hardware.bolt', name: 'Bolt', params: { spec: 'm3 socket', length: 8 } }
+  const gated = {
+    id: 'c',
+    op: 'primitive.cuboid',
+    name: 'C',
+    params: { size: [5, 5, 5], center: [40, 0, 0] },
+    when: { ref: 'bolt', param: 'spec', in: ['m3 socket'] },
+  }
+
+  /** @param {ReturnType<typeof createDocument>} document */
+  const measureLength = (document) => {
+    defineFormula(document, { name: 'len', formula: 'Base.width', unit: 'mm' }, LOCAL)
+    bindParam(document, 'bolt', 'length', 'len', LOCAL)
+  }
+
+  /** @param {{ measuredFirst: boolean }} order */
+  function scene({ measuredFirst }) {
+    const document = createDocument()
+    document.append({ id: 'base', op: 'primitive.cuboid', name: 'Base', params: { size: [20, 20, 20] } }, LOCAL)
+    document.append(bolt, LOCAL)
+    if (measuredFirst) measureLength(document)
+    document.append(gated, LOCAL)
+    if (!measuredFirst) measureLength(document)
+    return document
+  }
+
+  /** @param {ReturnType<typeof createDocument>} document */
+  const ids = (document) => document.bodies().map((body) => body.id)
+
+  it.each([
+    ['after', false],
+    ['before', true],
+  ])('a condition on the Spec holds with the length binding added %s it', (_when, measuredFirst) => {
+    const document = scene({ measuredFirst })
+    expect(document.brokenSteps()).toEqual([])
+    expect(ids(document)).toEqual(['base', 'bolt', 'c'])
+  })
+
+  it('loads from the saved file with the same bodies', () => {
+    const document = scene({ measuredFirst: false })
+    const parsed = parseProject(serializeProject(document))
+    const reloaded = createDocument()
+    reloaded.loadEntries(parsed.entries, parsed.rollbackAt, parsed.resolution, { merge: parsed.merge })
+    expect(reloaded.brokenSteps()).toEqual([])
+    expect(ids(reloaded)).toEqual(ids(document))
+    expect(ids(reloaded)).toContain('c')
+  })
+
+  it('a condition on the measured field itself is still refused, by name', () => {
+    const document = scene({ measuredFirst: false })
+    const context = conditionContextOf(document.entries, document.entries.length)
+    const result = evaluateCondition({ ref: 'bolt', param: 'length', in: [8] }, context)
+    expect(result.state).toBe('invalid')
+    expect(result.reason).toMatch(/Bolt's length is bound to "len"/)
+  })
+
+  /**
+   * @param {string} op
+   * @param {Record<string, any>} params
+   * @param {string} param
+   * @param {any} value
+   */
+  const read = (op, params, param, value) =>
+    verdict([{ id: 't', op, name: 'T', params }, cube], { ref: 't', param, in: [value] })
+
+  it('a param whose own binding cannot resolve is refused, by name', () => {
+    const result = read('hardware.bolt', { type: 'socket', spec: { $var: 'size' }, length: 8 }, 'spec', 'm3')
+    expect(result.state).toBe('invalid')
+    expect(result.reason).toMatch(/T's spec is bound to "size"/)
+  })
+
+  it.each([
+    ['a bolt Size on its Type', 'hardware.bolt', { type: { $var: 'x' }, spec: 'm3', length: 8 }, 'spec', 'm3', 'type'],
+    ['a bolt Fit on its Type', 'hardware.bolt', { type: { $var: 'x' }, spec: 'm3', fit: 'loose' }, 'fit', 'loose', 'type'],
+    ['a bolt Fit on its Size', 'hardware.bolt', { type: 'socket', spec: { $var: 'x' }, fit: 'loose' }, 'fit', 'loose', 'spec'],
+    ['an old bolt Fit on its Spec', 'hardware.bolt', { spec: { $var: 'x' }, fit: 'loose' }, 'fit', 'loose', 'spec'],
+    ['a thread Series on its Size', 'thread.rod', { size: { $var: 'x' }, series: 'coarse' }, 'series', 'coarse', 'size'],
+    ['a hinge Bolt on its Pin', 'hinge.butt', { pin: { $var: 'x' }, boltSize: 'm5' }, 'boltSize', 'm5', 'pin'],
+  ])('refuses %s, which its choices depend on', (_label, op, params, param, value, culprit) => {
+    const result = read(op, params, param, value)
+    expect(result.state).toBe('invalid')
+    expect(result.reason).toContain(`T's ${culprit} is bound to "x"`)
+  })
+
+  it.each([
+    ['a bolt Size beside its Fit', 'hardware.bolt', { type: 'socket', spec: 'm3', fit: { $var: 'x' } }, 'spec', 'm3'],
+    ['a bolt Type beside its Size', 'hardware.bolt', { type: 'socket', spec: { $var: 'x' } }, 'type', 'socket'],
+    ['a thread Size beside its Series', 'thread.rod', { size: 'm6', series: { $var: 'x' } }, 'size', 'm6'],
+    ['a hinge Pin beside a number', 'hinge.butt', { pin: 'bolt', angleDeg: { $var: 'x' } }, 'pin', 'bolt'],
+  ])('reads %s', (_label, op, params, param, value) => {
+    expect(read(op, params, param, value)).toEqual({ state: 'active' })
   })
 })

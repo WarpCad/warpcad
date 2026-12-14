@@ -4785,3 +4785,12 @@ Built with Claude Code, reviewed by me. #CAD #OpenSource
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** release label `v1.30.0 · d9f8e8a` is longer than the local `v1.30.0 · dev` and History was about 65 px wide (63 px clientWidth) at 820 px before the fix -> TODO/done/ui-173-release-version-label-leaves-history-no-padding-at-820-and-1100.md (Problem, measured 2026-12-05); about 85 px after, on Chromium, WebKit and Firefox at 820 px and during a turn at 1100 px -> this session's header-width-budget run (measurements reported for this session; the spec asserts History stays at its 900 px width); save status cuts its text off -> diff (src/components/timeline/TimelineToggle.vue, `flex: none`)
 **To Add:** none
+
+## 2026-12-14T00:52:03-06:00 — Conditions survive a measured sibling field (core-115)
+
+**Post:** WarpCad conditions now survive a measured sibling field. A cube shown only while its bolt is m3 socket now stays in view after the bolt's Length was bound to a formula that measures a part. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** cube conditioned on a bolt's Spec stays after the bolt's Length is bound to a measuring formula, no broken row -> unit spec "another field of the target is measured (TODO/core-115)" in src/core/condition.spec.js, 12,523 of 12,523 unit tests passed this session; the same repro driven in the built app on Chromium 1440x900, Firefox 820x1180 and WebKit 390x844, all 3 bodies kept before and after reload -> this session's drive (recorded in TODO/done/core-115-condition-unevaluable-beside-a-measuring-binding.md); a condition on the measured field is refused by name -> same unit spec; choice fields the condition now follows (bolt Size/Fit, thread Series, hinge fields) -> diff (src/core/kernel/registry.js, src/core/hinge/catalogue.js)
+**To Add:** none

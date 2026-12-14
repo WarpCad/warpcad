@@ -35,6 +35,13 @@
  * rule out cycles; reading a *param* rules them out anyway, because no condition can
  * change a param — a condition only ever decides whether a record takes part in the fold.
  *
+ * ## Only what the condition reads has to resolve (`TODO/core-115`)
+ *
+ * A binding on the target that cannot be resolved here — a formula that measures a part, say,
+ * which only has a value at the step that uses it — stops a condition only when it is on the
+ * param the condition reads, or on one that param's choices depend on (a bolt's Type and
+ * Size). The body's other fields are none of the condition's business.
+ *
  * ## A condition that cannot be evaluated is reported, never guessed
  *
  * A deleted or absent ref, a param the ref's op does not have, a value no longer in the
@@ -50,7 +57,7 @@
 
 import { currentParamsRecordOf } from './paramEdit.js'
 import { nameOverrideOf } from './naming.js'
-import { paramOptions } from './kernel/registry.js'
+import { choiceDependencies, paramOptions } from './kernel/registry.js'
 import { readVariables, resolveParams, variableValueLabel } from './variables.js'
 
 /** @typedef {import('./document.js').DocumentEntry} DocumentEntry */
@@ -91,9 +98,10 @@ import { readVariables, resolveParams, variableValueLabel } from './variables.js
  * @property {string} name Display name — the record's `name`, else its id.
  * @property {string} [op]
  * @property {Record<string, any>} [params] The lineage's current params, with any
- *   project-variable binding resolved (`TODO/core-050`).
- * @property {string} [unresolved] Why a bound param could not be resolved, when one could
- *   not — the condition then cannot be evaluated either.
+ *   project-variable binding resolved (`TODO/core-050`). A param whose binding could not be
+ *   resolved is left out.
+ * @property {ReadonlyMap<string, string>} [unresolved] For each such param, why — a condition
+ *   that reads it, or a choice that depends on it, cannot be evaluated (`TODO/core-115`).
  */
 
 /** The tombstone `document.js` appends for a deleted body (`TODO/ui-051`). */
@@ -174,14 +182,16 @@ export function conditionContextOf(entries, activeCount, variables = undefined) 
       // "only on a Pi 4" still means the board the Pi actually is.
       const raw = currentParamsRecordOf(lineage)?.params ?? {}
       const { params, errors } = resolveParams(raw, variablesOf())
-      return {
-        exists: true,
-        deleted,
-        name,
-        op: root.op,
-        params,
-        ...(errors.length > 0 ? { unresolved: `${name}'s ${errors[0].path} is bound to "${errors[0].name}": ${errors[0].reason}` } : {}),
+      if (errors.length === 0) return { exists: true, deleted, name, op: root.op, params }
+      /** @type {Map<string, string>} Param → why its binding could not be resolved. */
+      const unresolved = new Map()
+      for (const { path, name: variableName, reason } of errors) {
+        const key = path.split('.')[0]
+        if (!unresolved.has(key)) unresolved.set(key, `${name}'s ${path} is bound to "${variableName}": ${reason}`)
       }
+      // Left out rather than passed on as `{ $var }`: the schema then reads them at their defaults.
+      const known = Object.fromEntries(Object.entries(params).filter(([key]) => !unresolved.has(key)))
+      return { exists: true, deleted, name, op: root.op, params: known, unresolved }
     },
     variable(name) {
       return variablesOf().get(name)
@@ -237,7 +247,13 @@ export function evaluateCondition(when, context) {
     return { state: 'invalid', reason: `the body it reads ("${condition.ref}") is not in the document` }
   }
   if (facts.deleted) return { state: 'invalid', reason: `${facts.name} has been deleted` }
-  if (facts.unresolved !== undefined) return { state: 'invalid', reason: facts.unresolved }
+  if (facts.unresolved !== undefined) {
+    const read = /** @type {string} */ (condition.param)
+    for (const key of [read, ...choiceDependencies(/** @type {string} */ (facts.op), read)]) {
+      const reason = facts.unresolved.get(key)
+      if (reason !== undefined) return { state: 'invalid', reason }
+    }
+  }
 
   const field = paramOptions(/** @type {string} */ (facts.op), facts.params ?? {})[/** @type {string} */ (condition.param)]
   if (field === undefined) {

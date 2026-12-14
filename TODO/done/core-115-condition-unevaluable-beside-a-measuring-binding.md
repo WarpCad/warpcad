@@ -6,8 +6,14 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, found while fixing core-112
 depends: []
-status: open
+status: done
 ---
+
+**Shipped as proposed**, with two details. The registry now says which params a choice follows
+(`choiceDependencies`: a bolt's Size and Fit, a thread's Series, a hinge's conditional fields), and
+`conditionContextOf` leaves an unresolved param out of what it hands the schema, so the schema reads it at
+its default. The same repro was driven in the built app on three engines, binding the Length from the
+Inspector.
 
 ## Problem
 
