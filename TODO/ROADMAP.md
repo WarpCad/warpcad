@@ -103,7 +103,7 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 11 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate (the 11th is the new finding `build-042`). Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 10 queued (ready) + 5 held + 1 running | The runner's queue: `testing-045`, `core-119`, `testing-062`, `ai-058`, `docs-047`, `core-120`, `io-051`, `ui-181`, `build-044`, `testing-063`, `testing-064`. Running in the desktop app: `testing-028`. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
+| [Findings](#findings-open-rows) | 11 queued (ready) + 5 held + 1 running | The runner's queue: `testing-045`, `core-119`, `testing-062`, `ai-058`, `docs-047`, `core-120`, `io-051`, `ui-181`, `build-044`, `testing-063`, `testing-064`, `core-121`. Running in the desktop app: `testing-028`. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
 | 81 | ▶ Ready | `FIND` | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub, with the owner's `gh` login (OWNER.md U1) | sonnet |
 | 135 | ⚠ Failed 2026-12-14, stash "run-todos testing-061 failed: commit refused by permission check (work finished and verified)" | `FIND` | [`testing-061`](FIND-testing-061-share-link-specs-count-timer-turns-instead-of-waiting.md) Share-link specs should wait for state, not count timer turns | sonnet |
 | [`core-119`](FIND-core-119-a-conditioned-cutter-breaks-the-cuts-after-it.md) A condition on a cutting body breaks the cuts after it | finding | low | sonnet | ▶ Ready (Next up row 152) |
@@ -111,6 +111,7 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | [`docs-047`](FIND-docs-047-docs-stills-no-longer-match-head.md) About 150 docs stills no longer match HEAD | finding | medium | sonnet | ▶ Ready (Next up row 154) |
 | [`testing-063`](FIND-testing-063-dense-cut-timing-budgets-still-fail-under-load-on-webkit.md) The dense-cut timing test still fails under load on webkit-laptop | finding | low | sonnet | ▶ Ready (Next up row 160) |
 | [`testing-064`](FIND-testing-064-multi-part-cutter-pending-line-spec-is-load-flaky.md) The multi-part cutter's pending-line spec fails under load | finding | low | sonnet | ▶ Ready (Next up row 161) |
+| [`core-121`](FIND-core-121-history-creation-row-keeps-a-renamed-bodys-old-name.md) A renamed body's History creation row keeps the old name | finding | low | sonnet | ▶ Ready (Next up row 162) |
 | 152 | ▶ Ready | `FIND` | [`core-119`](FIND-core-119-a-conditioned-cutter-breaks-the-cuts-after-it.md) A condition on a cutting body breaks the cuts after it | sonnet |
 | 153 | ▶ Ready | `FIND` | [`testing-062`](FIND-testing-062-twenty-eight-e2e-specs-fail-on-head-under-the-dev-server.md) 28 e2e tests fail at HEAD on webkit-laptop + chromium-phone under the dev server | sonnet |
 | 154 | ▶ Ready | `FIND` | [`docs-047`](FIND-docs-047-docs-stills-no-longer-match-head.md) About 150 docs stills no longer match HEAD | sonnet |
@@ -120,6 +121,7 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | 158 | ▶ Ready | `FIND` | [`build-044`](FIND-build-044-shared-view-error-screen-stops-short-in-the-native-shell.md) The shared-view error screen stops short of the bottom in the iOS shell | sonnet |
 | 160 | ▶ Ready | `FIND` | [`testing-063`](FIND-testing-063-dense-cut-timing-budgets-still-fail-under-load-on-webkit.md) The dense-cut timing test still fails under load on webkit-laptop | sonnet |
 | 161 | ▶ Ready | `FIND` | [`testing-064`](FIND-testing-064-multi-part-cutter-pending-line-spec-is-load-flaky.md) The multi-part cutter's pending-line spec fails under load | sonnet |
+| 162 | ▶ Ready | `FIND` | [`core-121`](FIND-core-121-history-creation-row-keeps-a-renamed-bodys-old-name.md) A renamed body's History creation row keeps the old name | sonnet |
 
 ---
 
@@ -386,6 +388,7 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 | `build-044` | Fill the screen with the shared-view error screen in the iOS shell (likely `warpcad-native`; cause unconfirmed) | Finding | — | 30 |
 | `testing-063` | Make the dense-cut timing test hold under load on webkit-laptop, or isolate it | Finding | `testing-050` (done) | none |
 | `testing-064` | Make the multi-part cutter's pending-line unit spec wait for state, so it holds under load | Finding | — | none |
+| `core-121` | Name a renamed body by its current name on its History creation row | Finding | — | none |
 
 ---
 
@@ -481,7 +484,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 
 | Milestone | Open rows | What is left |
 |---|---|---|
-| [Findings](#findings-open-rows) | 10 queued + 3 held | 10 ready for `/run-todos` (`testing-045`, `core-119`, `testing-062`, `docs-047`, `core-120`, `io-051`, `ui-181`, `build-044`, `testing-063`, `testing-064`); `testing-059`, `testing-027` and `testing-058` held; `testing-028` running in the desktop app. |
+| [Findings](#findings-open-rows) | 11 queued + 3 held | 11 ready for `/run-todos` (`testing-045`, `core-119`, `testing-062`, `docs-047`, `core-120`, `io-051`, `ui-181`, `build-044`, `testing-063`, `testing-064`, `core-121`); `testing-059`, `testing-027` and `testing-058` held; `testing-028` running in the desktop app. |
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 11 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |
