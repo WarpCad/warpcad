@@ -42,6 +42,7 @@ import SplitSheet from '../features/SplitSheet.vue'
 import RepeatSheet from './RepeatSheet.vue'
 import HingeBetweenPanel from './HingeBetweenPanel.vue'
 import TiltTestPanel from './TiltTestPanel.vue'
+import OverlapResults from './OverlapResults.vue'
 import ModelImportStatus from './ModelImportStatus.vue'
 import PlacementSession from './PlacementSession.vue'
 import ViewportContextBanner from './ViewportContextBanner.vue'
@@ -66,6 +67,7 @@ import { useViewportLifecycle } from '../../composables/useViewportLifecycle.js'
 import { useHingeBetweenView } from '../../composables/useHingeBetweenView.js'
 import { combineEdgePicks, useTiltTestView } from '../../composables/useTiltTestView.js'
 import { useTiltTestStore } from '../../stores/tiltTest.js'
+import { useOverlapCheckView } from '../../composables/useOverlapCheckView.js'
 import { applyViewVisibility } from '../../render/mesh.js'
 import { sceneThemeOf } from '../../render/theme.js'
 import { createSceneThemeSync } from '../../render/sceneThemeSync.js'
@@ -480,6 +482,17 @@ const tiltTestView = useTiltTestView({
   scheduleRender: () => scheduleRender(),
   applyVisibility: () => applySketchBodyVisibility(),
 })
+/** The Overlap check's red solids and a tapped row's frame (`TODO/ui-176`): `src/composables/useOverlapCheckView.js`. */
+const overlapCheckView = useOverlapCheckView({
+  scene: () => viewport?.graph.scene ?? null,
+  theme: () => sceneTheme.read(),
+  scheduleRender: () => scheduleRender(),
+  widthPx: () => widthPx,
+  frame: (min, max) => {
+    orbit.frameBounds(min, max, heightPx > 0 ? widthPx / heightPx : 1)
+    scheduleRender()
+  },
+})
 // The sketch editor takes the view over.
 watch(sketchMode, (on) => {
   if (on) tiltTest.cancel()
@@ -637,6 +650,7 @@ function onThemeChange() {
   sceneTheme.onThemeChange()
   hingeBetweenView.recolor()
   tiltTestView.recolor()
+  overlapCheckView.recolor()
 }
 
 function cancelFrame() {
@@ -867,6 +881,8 @@ useViewportLifecycle({
       <HingeBetweenPanel />
       <!-- The Tilt test (TODO/ui-177): its banner and panel, open while it runs. -->
       <TiltTestPanel />
+      <!-- The Overlap check (TODO/ui-176): where the selected bodies hit, listed. -->
+      <OverlapResults />
     </template>
     <!-- The sketch editor's outlines (TODO/sketch-001): the draft's profiles, the
          live drag, and the revolve axis. Pointer-transparent, so the canvas keeps every

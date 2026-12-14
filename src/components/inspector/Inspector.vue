@@ -168,6 +168,7 @@ import { formatDeg, formatMmValue } from '../../core/units.js'
 import { useSplitSheetStore } from '../../stores/splitSheet.js'
 import { useHingeBetweenStore } from '../../stores/hingeBetween.js'
 import { useTiltTestStore } from '../../stores/tiltTest.js'
+import { useOverlapCheckStore } from '../../stores/overlapCheck.js'
 import { useVariablesUiStore } from '../../stores/variablesUi.js'
 import SectionHeading from '../display/SectionHeading.vue'
 
@@ -442,6 +443,16 @@ watch(
 // swing, so the sheet folds to its tab as it starts.
 watch(
   () => tiltTest.step !== 'off',
+  (on) => {
+    if (on) setOpen(false)
+  },
+)
+
+// The Overlap check (`TODO/ui-176`) lists what it found along the bottom at phone width, so the
+// sheet folds to its tab as it opens. The tab still opens it, over the list.
+const overlapCheck = useOverlapCheckStore()
+watch(
+  () => overlapCheck.open,
   (on) => {
     if (on) setOpen(false)
   },

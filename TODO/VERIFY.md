@@ -59,6 +59,14 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ui-176 — Overlap (2026-12-14 02:15)
+
+The gate, the red through both cubes, the list, the re-check after a typed move and Undo, clearance zones, a tapped row, every way of closing, and the phone sheet are covered by `e2e/overlap.e2e.js` on all nine projects (45/45). On the owner's `picam-touch.warpcad`, **Pi case** against **Pi** listed `usb2` and `usb1` (6.9 mm³ each, 0.4 mm deep) and `usbc` (0.75 mm³, 0.05 mm deep) in 165 ms, and not `ethernet`, which is only hit on the way in.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | Do the three hits on the Pi case match the printed case on the bench | Owner | → `TODO/OWNER.md` M37. |
+
 ### ui-177 — Tilt test (2026-12-13 23:58)
 
 The button, edge tap, slider, tint, exact overlap, marks, exits and the toast are covered by `e2e/tilt-test.e2e.js` on all nine projects (45/45), and the run on the owner's `picam-touch.warpcad` was driven: the screw mount hits `ethernet` from 0.9° to 10.8° about the far bottom edge. What no scripted drive covers is how it feels in the owner's hand.

@@ -1138,15 +1138,29 @@
   "checking-fit-tilt-test.dark.gif": {
     "spec": "e2e/docs/checking-fit.docs.js",
     "theme": "dark",
-    "specHash": "c32028e2ad4ac47ea88664ac63a6578a3766183c0df58f2a9d086e5aa8bb00a0",
-    "bytes": 2037761,
-    "seconds": 16.5
+    "specHash": "785ca978ed3c0bb42ebd1392dbbf0ecb75659d6f83d1bb8fbdf8da1cf176b7cf",
+    "bytes": 2125636,
+    "seconds": 16.7
   },
   "checking-fit-tilt-test.gif": {
     "spec": "e2e/docs/checking-fit.docs.js",
     "theme": "light",
-    "specHash": "c32028e2ad4ac47ea88664ac63a6578a3766183c0df58f2a9d086e5aa8bb00a0",
-    "bytes": 1654136,
-    "seconds": 16.5
+    "specHash": "785ca978ed3c0bb42ebd1392dbbf0ecb75659d6f83d1bb8fbdf8da1cf176b7cf",
+    "bytes": 1804529,
+    "seconds": 17.4
+  },
+  "checking-fit-overlap.dark.gif": {
+    "spec": "e2e/docs/checking-fit.docs.js",
+    "theme": "dark",
+    "specHash": "785ca978ed3c0bb42ebd1392dbbf0ecb75659d6f83d1bb8fbdf8da1cf176b7cf",
+    "bytes": 1616919,
+    "seconds": 16.9
+  },
+  "checking-fit-overlap.gif": {
+    "spec": "e2e/docs/checking-fit.docs.js",
+    "theme": "light",
+    "specHash": "785ca978ed3c0bb42ebd1392dbbf0ecb75659d6f83d1bb8fbdf8da1cf176b7cf",
+    "bytes": 1560902,
+    "seconds": 16.9
   }
 }

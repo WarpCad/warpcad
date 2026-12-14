@@ -18,6 +18,7 @@ enableAutoUnmount(afterEach)
 
 import OperationsToolbar from './OperationsToolbar.vue'
 import { useDocumentStore } from '../../stores/document.js'
+import { useOverlapCheckStore } from '../../stores/overlapCheck.js'
 import { useSelectionStore } from '../../stores/selection.js'
 import { useObjectListStore } from '../../stores/objectList.js'
 import { usePanelLayoutStore } from '../../stores/panelLayout.js'
@@ -1417,7 +1418,8 @@ describe('OperationsToolbar — the groups tier (TODO/ui-082)', () => {
     expect(launcher(wrapper, 'shape').attributes('disabled')).toBeDefined()
     expect(launcher(wrapper, 'shape').attributes('title')).toBe('Select exactly 1 solid')
     expect(badge(wrapper, 'shape').exists()).toBe(false)
-    expect(badge(wrapper, 'arrange').text()).toBe('1')
+    // Align and Overlap (`TODO/ui-176`).
+    expect(badge(wrapper, 'arrange').text()).toBe('2')
   })
 
   it('opening Combine shows its four members, labelled, with their own test ids and live enablement', async () => {
@@ -1746,5 +1748,59 @@ describe('OperationsToolbar — Hinge between (TODO/core-098)', () => {
     await button(wrapper).trigger('click')
     expect(hinge.armed).toBe(false)
     expect(documentStore.raw.records).toHaveLength(2)
+  })
+})
+
+/** **Overlap** (`TODO/ui-176`): a multi-operand tool, 2 to 8 selected. */
+describe('OperationsToolbar — Overlap (TODO/ui-176)', () => {
+  beforeEach(() => setActivePinia(createPinia()))
+
+  /** @param {number} count */
+  function cubes(count) {
+    const documentStore = useDocumentStore()
+    for (let index = 0; index < count; index += 1) {
+      documentStore.append({ id: `c${index}`, op: 'primitive.cuboid', name: `Cube ${index}`, params: { size: [10, 10, 10], center: [index * 5, 0, 0] } }, { origin: 'local' })
+    }
+  }
+
+  /** @param {number} count */
+  function select(count) {
+    const selection = useSelectionStore()
+    selection.clear()
+    for (let index = 0; index < count; index += 1) selection.toggle(`c${index}`)
+  }
+
+  it('is disabled below 2 and above 8, saying why, and enabled from 2 to 8', async () => {
+    cubes(9)
+    const wrapper = mount(OperationsToolbar)
+    const button = wrapper.get('[data-testid="op-overlap"]')
+    for (const [count, reason] of /** @type {const} */ ([
+      [0, 'Select 2 or more solids'],
+      [1, 'Select 2 or more solids'],
+      [9, 'Select at most 8'],
+    ])) {
+      select(count)
+      await nextTick()
+      expect(button.attributes('disabled'), `${count} selected`).toBeDefined()
+      expect(button.attributes('title')).toBe(reason)
+    }
+    for (const count of [2, 8]) {
+      select(count)
+      await nextTick()
+      expect(button.attributes('disabled'), `${count} selected`).toBeUndefined()
+    }
+  })
+
+  it('opens the check on the selected bodies, and a second press closes it', async () => {
+    cubes(2)
+    const wrapper = mount(OperationsToolbar)
+    select(2)
+    await nextTick()
+    const check = useOverlapCheckStore()
+    await wrapper.get('[data-testid="op-overlap"]').trigger('click')
+    expect(check.open).toBe(true)
+    expect(wrapper.get('[data-testid="op-overlap"]').attributes('aria-expanded')).toBe('true')
+    await wrapper.get('[data-testid="op-overlap"]').trigger('click')
+    expect(check.open).toBe(false)
   })
 })

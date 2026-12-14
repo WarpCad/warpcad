@@ -853,6 +853,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
+| ✅ `ui-176` | Overlap: select 2 to 8 shapes and every place they hit is drawn red through the model and listed by part with its volume and size, or the closest gap; it follows a move and writes nothing. [`done/ui-176`](done/ui-176-show-where-selected-bodies-overlap.md) | Feature | `ui-177` (done) | none |
 | ✅ `ui-177` | Tilt test: select the part, tap the edge it rocks on, drag one slider; what it hits turns red, with its name, the angles marked under the slider, and nothing in the project changes. [`done/ui-177`](done/ui-177-tilt-test.md) | Finding | `core-114` (done), `core-113` (done) | 3, 4, 6, 7 |
 | ✅ `core-111` | Booleans treat faces within 0.01 mm as flush: a Subtract or Intersect cuts through or drops a sliver that thin, a Union lays a step level and keeps a hairline gap. [`done/core-111`](done/core-111-booleans-treat-faces-within-0-01-mm-as-flush.md) | Finding | — | 4, 5 |
 | ✅ `ui-175` | A Section control in the viewport chrome: button under the view cube, axis, flip, offset slider and field, draggable plane handle, Only selected, chip, Shift+S | Finding | `render-010` | 1, 6, 7 |
@@ -1770,5 +1771,6 @@ convention going forward.
 | `build-043` | 2026-12-13 22:49 | ~10m (Sonnet; `warpcad-native` only: `npm run check`, two iOS Simulator builds; no web `src/` change) |
 | `core-111` | 2026-12-13 23:46 | ~52m (from the batch start; Opus wrote the code and tests via an agent, Sonnet finished; typecheck, 12,389 unit, rotating pair webkit-laptop + chromium-phone 1,585 passed, 225 skipped, with one known `testing-062` failure; `boolean-flush` and `hinges` 81/81 on all nine projects; scenarios 4 and 5 PASS) |
 | `ui-177` | 2026-12-14 01:05 | ~1h10m (Sonnet; typecheck, 12,420 unit, rotating pair webkit-laptop + chromium-phone, `tilt-test` 45/45 on all nine projects; scenarios 3, 4, 6 and 7; driven on the owner's `picam-touch.warpcad`) |
+| `ui-176` | 2026-12-14 02:15 | ~1h00m (Sonnet; typecheck, 12,445 unit, rotating pair webkit-laptop + chromium-phone 1,605 passed, `overlap.e2e.js` 45/45 on all nine projects; scenarios 3, 4 and 6 and the `ui-041` and `ui-168` steps; driven on the owner's project) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

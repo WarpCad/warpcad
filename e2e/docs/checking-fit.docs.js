@@ -4,8 +4,8 @@ import { openApp, loadScene, shot, startMovie, endMovie, setCaption, humanDrag }
 
 /**
  * Docs media for `docs/checking-fit.md`: a see-through case over a Raspberry Pi 5 (`TODO/ui-174`), a
- * section cut, and the Tilt test (`TODO/ui-177`) on a case with a screw post under the ethernet
- * jack. Laptop only.
+ * section cut, the Tilt test (`TODO/ui-177`) on a case with a screw post under the ethernet jack,
+ * and Overlap (`TODO/ui-176`) on a cube through that jack. Laptop only.
  *
  * The still asserts its end state first (the readout reads 30 % and the cube is drawn translucent),
  * so a tap that silently did nothing fails instead of publishing a picture of a solid case.
@@ -50,6 +50,43 @@ test.describe('docs media: checking fit', () => {
     await shot(page, 'checking-fit-tilt-test.png')
   })
 
+  test('checking-fit-overlap still', async ({ page }) => {
+    await openApp(page)
+    await loadScene(page, 'overlap-pi.ndjson', 2)
+    await selectBoth(page)
+    await page.getByTestId('op-overlap').click()
+    await expect(page.getByTestId('overlap-row')).toContainText('Cube 1 × Raspberry Pi 1 › ethernet')
+    await expect(page.getByTestId('overlap-row')).toContainText('336 mm³')
+    await shot(page, 'checking-fit-overlap.png')
+  })
+
+  test('@movie checking-fit-overlap movie', async ({ page }) => {
+    await openApp(page)
+    await loadScene(page, 'overlap-pi.ndjson', 2)
+    await selectBoth(page)
+    await startMovie(page, 'checking-fit-overlap')
+    await setCaption(page, 'Select both, then Overlap')
+    await page.waitForTimeout(1200)
+    await clickAt(page, await centreOf(page.getByTestId('op-overlap')))
+    await expect(page.getByTestId('overlap-row')).toContainText('336 mm³')
+    await setCaption(page, 'Red: where they hit, named in the list')
+    await page.waitForTimeout(2500)
+    await setCaption(page, 'Select the cube alone and drag it clear')
+    await clickAt(page, await centreOf(page.getByTestId('objects-row-cube-1')))
+    const arm = await centreOf(page.getByTestId('gizmo-grab-arm-x'))
+    const [from, to] = await page.evaluate(async () => {
+      const { useTiltTestStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/tiltTest.js')
+      const at = useTiltTestStore().screenPointOf
+      return [at([88, 10, 8]), at([93, 10, 8])]
+    })
+    await page.mouse.move(arm.x, arm.y, { steps: 15 })
+    await humanDrag(page, arm, { x: arm.x + to.x - from.x, y: arm.y + to.y - from.y }, { steps: 30, ms: 2000 })
+    await expect(page.getByTestId('overlap-summary')).toHaveText('No overlaps')
+    await setCaption(page, 'No overlaps: the closest gap is listed')
+    await page.waitForTimeout(3000)
+    await endMovie(page, 'checking-fit-overlap', { fps: 10, width: 640 })
+  })
+
   test('@movie checking-fit-tilt-test movie', async ({ page }) => {
     await openApp(page)
     await loadScene(page, 'tilt-pi-case.ndjson', 2)
@@ -77,6 +114,17 @@ test.describe('docs media: checking fit', () => {
     await endMovie(page, 'checking-fit-tilt-test', { fps: 10, width: 640 })
   })
 })
+
+/** The cube first, then the Pi: the order the list names them in. @param {import('@playwright/test').Page} page */
+async function selectBoth(page) {
+  await page.evaluate(async () => {
+    const { useSelectionStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/selection.js')
+    const selection = useSelectionStore()
+    selection.select('cube-1')
+    selection.toggle('pi')
+  })
+  await expect(page.getByTestId('op-overlap')).toBeEnabled()
+}
 
 /** @param {import('@playwright/test').Page} page */
 async function selectCase(page) {

@@ -6,8 +6,19 @@ priority: high
 model: sonnet
 milestone: none — Findings table, owner request 2026-12-05
 depends: [core-113, ui-177]
-status: open
+status: done
 ---
+
+> **Shipped 2026-12-14.** As proposed, with these differences. The check stays open while the
+> selection narrows to one of the checked bodies, so it can be picked alone and moved; selecting
+> anything else, or nothing, closes it (read literally, "selection changes" would have made the
+> live update unreachable, since a numeric edit and the gizmo need a single selection). In the
+> icons-only toolbar (phone, tablet pane) **⧉** shares **Mirror**'s slot, which keeps the phone
+> toolbar at three rows. The worked example cuts the jack with a 4 × 14 × 12 mm cube, not a
+> 95 × 67 × 25 mm one (a solid that size over the board lists every part). The movie is a GIF like
+> the others, not a `.webm`. `core/kernel/overlap.js` also gained `closestParts`, so "closest gap"
+> can name the part. A tapped row is framed from further back on a narrow view, so the list does not
+> cover it.
 
 ## Goal
 

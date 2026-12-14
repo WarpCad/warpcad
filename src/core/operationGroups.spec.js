@@ -11,7 +11,7 @@ describe('OPERATION_GROUPS (TODO/ui-082)', () => {
   it('is the hand-written table: Combine, Arrange, Shape, in that order, with their members', () => {
     expect(OPERATION_GROUPS.map((group) => [group.id, group.label, [...group.members]])).toEqual([
       ['combine', 'Combine', ['union', 'subtract', 'intersect', 'group', 'hinge']],
-      ['arrange', 'Arrange', ['align', 'mesh', 'repeat', 'mirror', 'tilt']],
+      ['arrange', 'Arrange', ['align', 'overlap', 'mesh', 'repeat', 'mirror', 'tilt']],
       ['shape', 'Shape', ['fillet', 'chamfer', 'enlarge', 'fit', 'bisect', 'split']],
     ])
   })
@@ -85,7 +85,7 @@ describe('groupStates (TODO/ui-082)', () => {
   it('maps the real table: two solids enable all five Combine members (Hinge between too) and no Shape member', () => {
     /** @type {Record<string, { enabled: boolean, reason: string }>} */
     const twoSelected = {}
-    for (const key of ['union', 'subtract', 'intersect', 'group', 'hinge', 'align']) twoSelected[key] = { enabled: true, reason: '' }
+    for (const key of ['union', 'subtract', 'intersect', 'group', 'hinge', 'align', 'overlap']) twoSelected[key] = { enabled: true, reason: '' }
     twoSelected.repeat = { enabled: false, reason: 'Drill into a part' }
     // Two solids that are not gears: Mesh (`TODO/ui-058`) stays disabled.
     twoSelected.mesh = { enabled: false, reason: 'Select two gears' }
@@ -94,7 +94,7 @@ describe('groupStates (TODO/ui-082)', () => {
     }
     const byId = Object.fromEntries(groupStates(OPERATION_GROUPS, twoSelected).map((state) => [state.id, state]))
     expect(byId.combine.enabledCount).toBe(5)
-    expect(byId.arrange.enabledCount).toBe(1)
+    expect(byId.arrange.enabledCount).toBe(2)
     expect(byId.shape.disabled).toBe(true)
     expect(byId.shape.reason).toBe('Select exactly 1 solid')
   })

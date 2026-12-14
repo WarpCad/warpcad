@@ -9,11 +9,12 @@
  * Non-modal, so the view still orbits and pans. From tablet width up both sit under the Operations
  * toolbar; on a phone the panel is a short sheet along the bottom, above the Library tab.
  */
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import BaseButton from '../controls/BaseButton.vue'
 import NumberField from '../controls/NumberField.vue'
 import BaseSheet from '../layout/BaseSheet.vue'
+import { useBelowToolbar } from '../../composables/useBelowToolbar.js'
 import { formatDeg } from '../../core/tiltReadout.js'
 import { useTiltTestStore } from '../../stores/tiltTest.js'
 
@@ -57,44 +58,14 @@ function onTyped(value) {
   tilt.release()
 }
 
-// --- under the toolbar (tablet and laptop) ----------------------------------
-
-/** The toolbar's lower left corner, where the banner and the panel hang from. */
-const anchor = ref({ '--layout-tilt-top': '64px', '--layout-tilt-left': '12px' })
-/** @type {ResizeObserver | null} */
-let observer = null
-
-function measure() {
-  const toolbar = document.querySelector('[data-testid="operations-toolbar"]')
-  if (!toolbar) return
-  const box = toolbar.getBoundingClientRect()
-  anchor.value = { '--layout-tilt-top': `${Math.round(box.bottom + 8)}px`, '--layout-tilt-left': `${Math.round(box.left)}px` }
-}
-
-function unwatchToolbar() {
-  observer?.disconnect()
-  observer = null
-  window.removeEventListener('resize', measure)
-}
-
+// Under the toolbar (tablet and laptop).
+const anchor = useBelowToolbar(() => tilt.step !== 'off')
 watch(
   () => tilt.step,
-  (step) => {
+  () => {
     unfolded.value = false
-    if (step === 'off') {
-      unwatchToolbar()
-      return
-    }
-    measure()
-    const toolbar = document.querySelector('[data-testid="operations-toolbar"]')
-    if (observer === null && toolbar && typeof ResizeObserver !== 'undefined') {
-      observer = new ResizeObserver(measure)
-      observer.observe(toolbar)
-      window.addEventListener('resize', measure)
-    }
   },
 )
-onBeforeUnmount(unwatchToolbar)
 </script>
 
 <template>
@@ -192,11 +163,11 @@ onBeforeUnmount(unwatchToolbar)
 /* Tablet and laptop: hung under the Operations toolbar, at the view's left. */
 body :global(.sheet.tilt-banner),
 body :global(.sheet.tilt-panel) {
-  top: var(--layout-tilt-top);
+  top: var(--layout-below-top);
   right: auto;
   bottom: auto;
-  left: var(--layout-tilt-left);
-  max-height: calc(100dvh - var(--layout-tilt-top) - 8px);
+  left: var(--layout-below-left);
+  max-height: calc(100dvh - var(--layout-below-top) - 8px);
   border-radius: var(--radius-lg);
   background: var(--surface-1);
   padding: var(--space-3) var(--space-4);

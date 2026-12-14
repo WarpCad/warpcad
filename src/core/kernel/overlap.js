@@ -43,6 +43,7 @@ import modeling from '@jscad/modeling'
 import { UserFacingError } from '../userError.js'
 import { combine, hiddenNamesOf, isGroup, mapGeometry } from './group.js'
 import { FLUSH_TOLERANCE_MM, OVERLAP_EPSILON_MM3, intersectionOf, memoBoundsOf, minimumDistance } from './measure.js'
+import { TriangleTree, triangleSoup } from './meshQuery.js'
 import { packGeometry, unpackGeometry } from './transport.js'
 
 export { FLUSH_TOLERANCE_MM, OVERLAP_EPSILON_MM3 }
@@ -125,6 +126,8 @@ export const CLEARANCE_PREFIX = 'clearance-'
  * @property {number | null} gapMm The closest gap between material; `null` when overlapping or
  *   either side is empty; `0` when a touch shared a sliver.
  * @property {{ onA: Vec3Mm, onB: Vec3Mm } | null} closestMm Where, when a gap was measured.
+ * @property {{ a?: string, b?: string }} [closestParts] The group part each end of the gap is on
+ *   (`TODO/ui-176`); absent for plain solids.
  */
 
 /** @typedef {OverlapPairOf<Geom3>} OverlapPair */
@@ -320,6 +323,32 @@ function materialOf(side) {
 }
 
 /**
+ * Which of a side's material parts a point of its surface is on; `undefined` for a plain solid.
+ *
+ * @param {PreparedSide} side
+ * @param {Vec3Mm} point
+ * @returns {string | undefined}
+ */
+function partAt(side, point) {
+  let best = Infinity
+  /** @type {string | undefined} */
+  let name
+  const on = new Float64Array(3)
+  for (const part of side.parts) {
+    if (!part.material || part.part === undefined) continue
+    // Nothing in a box farther than the best so far can be nearer.
+    const outside = Math.hypot(...point.map((value, axis) => Math.max(part.box[0][axis] - value, 0, value - part.box[1][axis])))
+    if (outside >= best) continue
+    const distance = new TriangleTree(triangleSoup(part.solid)).closestPoint(point[0], point[1], point[2], best, on)
+    if (distance < best) {
+      best = distance
+      name = part.part
+    }
+  }
+  return name
+}
+
+/**
  * @param {PreparedSide} a
  * @param {PreparedSide} b
  * @returns {OverlapPair}
@@ -369,7 +398,11 @@ function pairOf(a, b) {
     }
   }
   const touching = !overlapping && gapMm !== null && gapMm <= FLUSH_TOLERANCE_MM
-  return { a: a.ref, b: b.ref, overlapping, touching, overlaps, touches, gapMm, closestMm }
+  const onA = closestMm === null ? undefined : partAt(a, closestMm.onA)
+  const onB = closestMm === null ? undefined : partAt(b, closestMm.onB)
+  const closestParts =
+    onA === undefined && onB === undefined ? {} : { closestParts: { ...(onA === undefined ? {} : { a: onA }), ...(onB === undefined ? {} : { b: onB }) } }
+  return { a: a.ref, b: b.ref, overlapping, touching, overlaps, touches, gapMm, closestMm, ...closestParts }
 }
 
 /**

@@ -4739,3 +4739,13 @@ Built with Claude Code, reviewed by me. #CAD #OpenSource
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** Tilt test, tap the edge, one slider, red hit with part name -> the diff (src/composables/useTiltTestView.js, src/core/tiltReadout.js); Pi case screw mount hits the Ethernet jack -> TODO/done/ui-177-tilt-test.md owner quote
 **To Add:** none
+
+## 2026-12-13T20:08:59-06:00 — Overlap check shows where selected solids hit
+
+**Post:** WarpCad now has an Overlap check. Select 2 to 8 solids and tap Overlap: every spot where they share space turns red on the model, and a list names the part, volume and size. Nudge a part and the list re-checks. Nothing in the file changes. Built with Claude Code, reviewed by me. #CAD #OpenSource
+
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** Overlap button gated on 2 to 8 selected, "select 2 or more solids" / "select at most 8" -> diff (src/components/viewport/OperationsToolbar.vue) and TODO/done/ui-176-show-where-selected-bodies-overlap.md Interaction model; overlaps drawn red and listed by part, volume and size -> diff (src/render/overlapOverlay.js, src/components/viewport/OverlapResults.vue); re-checks after a committed move or Undo -> TODO/done/ui-176 Live update section; nothing written to the document -> TODO/done/ui-176 Dismissal section and the diff (src/stores/overlapCheck.js)
+**To Add:** none

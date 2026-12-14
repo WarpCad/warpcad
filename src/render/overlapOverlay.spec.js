@@ -70,3 +70,53 @@ describe('createOverlapOverlay', () => {
     expect(scene.children).toEqual([])
   })
 })
+
+describe('createOverlapOverlay for the Overlap check (TODO/ui-176)', () => {
+  function makeOutlined() {
+    const scene = new Scene()
+    const overlay = createOverlapOverlay({ scene: () => scene, colors: () => ({ overlap: 0xe06c75 }), scheduleRender: vi.fn() }, { fillOpacity: 0.6, outline: true })
+    return { scene, overlay }
+  }
+
+  it('draws a lighter fill and a solid outline, both through everything, neither taking a click', () => {
+    const { scene, overlay } = makeOutlined()
+    overlay.setSolids([cube(0), cube(10)])
+    const fills = meshes(scene, 'overlap-solid')
+    const outlines = meshes(scene, 'overlap-outline')
+    expect([fills.length, outlines.length]).toEqual([2, 2])
+    for (const [object, opacity] of [[fills[0], 0.6], [outlines[0], 1]]) {
+      const material = /** @type {any} */ (object).material
+      expect(material.depthTest).toBe(false)
+      expect(material.opacity).toBe(opacity)
+      expect(material.clippingPlanes).toBeNull()
+    }
+    const caster = new Raycaster(new Vector3(0, 0, 100), new Vector3(0, 0, -1))
+    expect(caster.intersectObjects(scene.children, true)).toEqual([])
+    overlay.setSolids([])
+    expect(scene.children).toEqual([])
+  })
+
+  it('dims while a newer answer is on its way, and comes back at full strength', () => {
+    const { scene, overlay } = makeOutlined()
+    overlay.setSolids([cube(0)])
+    const opacity = () => [...meshes(scene, 'overlap-solid'), ...meshes(scene, 'overlap-outline')].map((object) => /** @type {any} */ (object).material.opacity)
+    overlay.setDimmed(true)
+    expect(opacity().every((value) => value < 0.5)).toBe(true)
+    overlay.setDimmed(false)
+    expect(opacity()).toEqual([0.6, 1])
+  })
+
+  it('flashes one overlap off and on, and leaves it shown', () => {
+    vi.useFakeTimers()
+    const { scene, overlay } = makeOutlined()
+    overlay.setSolids([cube(0), cube(10)])
+    const [first, second] = scene.children.filter((child) => child.name === 'overlap-solid')
+    overlay.flash(1)
+    vi.advanceTimersByTime(1)
+    expect(second.visible).toBe(false)
+    expect(first.visible).toBe(true)
+    vi.advanceTimersByTime(2000)
+    expect(second.visible).toBe(true)
+    vi.useRealTimers()
+  })
+})

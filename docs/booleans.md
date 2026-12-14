@@ -23,6 +23,7 @@ you press anything.
 | **∩ Intersect** | Keeps only the volume that all the selected solids share, and discards the rest. |
 | **⊞ Group** | Combines the selected solids into one selectable body, keeping each one's own geometry intact — see [Combining shapes into a group](groups.md). |
 | **⇤ Align** | Moves one selected solid to a precise position against the other — flush against a side, or centred — or onto the origin, without combining or discarding either one. See [Precise placement: Align](snap-align.md). |
+| **⧉ Overlap** | Draws in red where 2 to 8 selected solids hit each other, and lists the parts. Changes nothing. See [Find where parts hit](checking-fit.md#find-where-parts-hit). |
 
 ## You need at least two shapes selected
 
@@ -300,7 +301,7 @@ button per operation. It folds into three **group launchers** and the **To libra
 | Launcher | Holds |
 |---|---|
 | **Combine ▾** | Union, Subtract, Intersect, Group, Hinge between |
-| **Arrange ▾** | Align, Mesh (once the project has a [gear](gears.md#meshing-two-gears)), Repeat, Mirror |
+| **Arrange ▾** | Align, Overlap, Mesh (once the project has a [gear](gears.md#meshing-two-gears)), Repeat, Mirror, Tilt test |
 | **Shape ▾** | Fillet, Chamfer, Enlarge, Fit, Bisect, Split |
 
 A small number on a launcher says how many of its operations can run with what you have
@@ -321,7 +322,7 @@ each enabled or greyed out on its own, with the reason shown under a greyed one.
    "Select 2 or more solids".
 
 Only one list is open at a time: opening a Library list, or another launcher, closes it, and so
-does a tap outside it or **Esc**. Operations that need settings (Align, Repeat, Fillet,
+does a tap outside it or **Esc**. Operations that need settings (Align, Overlap, Repeat, Fillet,
 Chamfer, Enlarge, Fit, Bisect, Split, Mirror) close the list first, then open their usual
 panel. On a phone the toolbar keeps its rows of icons; see [Phone and tablet](mobile.md).
 

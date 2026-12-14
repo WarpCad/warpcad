@@ -65,7 +65,8 @@ nothing to install. The home page, **https://warpcad.com**, links every page her
   Transform section, on desktop and as a phone bottom sheet. Also the Inspector's
   **object list** and **Parts** section, for finding and selecting a shape (or one
   piece of it) you cannot click because it is inside another one.
-- [Checking that parts fit](checking-fit.md) — the **Tilt test** (tap the edge a part rocks on,
+- [Checking that parts fit](checking-fit.md) — **Overlap** (select two shapes and see in red where
+  they hit, part by part), the **Tilt test** (tap the edge a part rocks on,
   drag one slider, see what it hits), making a case **see-through** with the Inspector's
   **Opacity** slider and **See-through** chip, and cutting it open with **Section**; worked
   examples with a Raspberry Pi 5 under a case.

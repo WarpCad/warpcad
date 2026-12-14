@@ -60,6 +60,7 @@ import { usePanelLayoutStore } from '../stores/panelLayout.js'
 import { usePersistenceStore } from '../stores/persistence.js'
 import { useRepeatStore } from '../stores/repeat.js'
 import { useTiltTestStore } from '../stores/tiltTest.js'
+import { useOverlapCheckStore } from '../stores/overlapCheck.js'
 import { useShareStore } from '../stores/share.js'
 import { useSketchEditorStore } from '../stores/sketchEditor.js'
 import { useTimelineStore } from '../stores/timeline.js'
@@ -189,7 +190,11 @@ const sheetSlotClaimed = computed(() => libraryOpen.value || timeline.open)
  */
 /** The Tilt test (`TODO/ui-177`): its phone panel is a bottom sheet the chrome has to lift over. */
 const tiltTest = useTiltTestStore()
-const navRaised = computed(() => inspectorSheet.value === 'open' || timeline.open || chatSheet.value !== 'none' || tiltTest.step === 'tilt')
+/** The Overlap check (`TODO/ui-176`): its phone list is a bottom sheet too. */
+const overlapCheck = useOverlapCheckStore()
+const navRaised = computed(
+  () => inspectorSheet.value === 'open' || timeline.open || chatSheet.value !== 'none' || tiltTest.step === 'tilt' || overlapCheck.open,
+)
 
 watch(
   () => timeline.open,
@@ -395,6 +400,7 @@ function onInspectorClaim() {
       :style="bodyStyle"
       :data-repeat-bar="repeat.armed && repeat.minimized ? 'true' : 'false'"
       :data-tilt-panel="tiltTest.step === 'tilt' ? 'true' : 'false'"
+      :data-overlap-panel="overlapCheck.open ? 'true' : 'false'"
       @transitionend="onBodyTransitionEnd"
     >
       <LibraryPanel
@@ -727,6 +733,12 @@ function onInspectorClaim() {
       var(--layout-library-tab-height) + var(--layout-repeat-bar-height) + var(--layout-inspector-tab-height) +
         var(--layout-inspector-sheet-height) + 12px
     );
+  }
+
+  /* The Overlap list (TODO/ui-176) sits on the Library and Inspector tabs: the view's chrome lifts
+     over it. With the Inspector's sheet open, its own rule below wins. */
+  .app__body[data-overlap-panel='true'][data-inspector-sheet='tab'] {
+    --layout-viewport-bottom-inset: calc(var(--layout-library-tab-height) + var(--layout-inspector-tab-height) + 248px);
   }
 
   /* The Tilt test's panel (TODO/ui-177) sits on the Library tab: the view's chrome lifts over it.

@@ -177,6 +177,25 @@ describe('overlapsOf: part by part', () => {
   })
 })
 
+describe('overlapsOf: which part is nearest (TODO/ui-176)', () => {
+  it('names the group part at each end of the closest gap, so the list can say which part to move from', () => {
+    const document = createDocument()
+    document.append({ id: 'pi', op: 'raspberrypi.bplus', name: 'Pi 5', params: { model: 5 } }, LOCAL)
+    const [, max] = boundsOf(document.bodies()[0].geometry.parts.ethernet)
+    document.append({ id: 'plug', op: 'primitive.cuboid', name: 'Plug', params: { size: [2, 4, 4], center: [max[0] + 1.4, 10, 8] } }, LOCAL)
+    const [pair] = overlapsOf(document, ['pi', 'plug']).pairs
+    expect(pair.gapMm).toBeCloseTo(0.4, 6)
+    expect(pair.closestParts).toEqual({ a: 'ethernet' })
+    const [swapped] = overlapsOf(document, ['plug', 'pi']).pairs
+    expect(swapped.closestParts).toEqual({ b: 'ethernet' })
+  })
+
+  it('names no parts for two plain solids', () => {
+    const [pair] = overlapsOf(cubes([0, 0, 0], [13, 0, 0]), ['c1', 'c2']).pairs
+    expect(pair.closestParts).toBeUndefined()
+  })
+})
+
 describe('overlapsOf: pairing and pruning', () => {
   it('three bodies make three pairs, and a pair whose boxes are apart never reaches the kernel', () => {
     const report = overlapsOf(cubes([0, 0, 0], [5, 0, 0], [100, 0, 0]), ['c1', 'c2', 'c3'])

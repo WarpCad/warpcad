@@ -1,8 +1,57 @@
 # Checking that parts fit
 
 When a case has to clear a board, or a lid has to clear a connector, you want to know whether it
-fits, both where it ends up and on the way there. This page starts with the **Tilt test**, for a
-part you rock into place, and then shows how to look through or into a shape and check by eye.
+fits, both where it ends up and on the way there. **Overlap** shows where parts hit as they stand,
+the **Tilt test** covers a part you rock into place, and the rest of this page shows how to look
+through or into a shape and check by eye.
+
+## Find where parts hit
+
+**Overlap** answers "do these hit each other, and where?" Everywhere they share space is drawn red,
+on top of the model, and listed by part with its volume and size. It checks the shapes **where they
+are now**, which is the right check for a part that drops straight into place. A case that has to be
+rocked on can clear once seated and still hit on the way in: use
+[Check a part that tilts into place](#check-a-part-that-tilts-into-place) for that.
+
+![A cube through the Ethernet jack of a Raspberry Pi 5: the shared part of the jack is drawn red, and the list reads "1 overlap, Cube 1 × Raspberry Pi 1 › ethernet, 336 mm³, 2.0 × 14.0 × 12.0 mm".](./screenshots/checking-fit-overlap.png)
+
+1. Select **2 to 8** shapes. A group counts as one shape, and its parts are listed by name.
+2. Tap **Overlap** in the toolbar. On a narrow window it is in the **Arrange** group. Where the
+   toolbar shows icons only (a phone or a tablet), **⧉** takes the place of **Mirror** once two
+   shapes are selected.
+3. Read the list: each line names the two shapes and the part that is hit, then the volume and the
+   size along X, Y and Z. Tap a line to bring that spot to the middle of the view; it blinks.
+4. Move things until it is clear. Select **one** of the checked shapes, move it with the arrows or
+   type a position, and the check runs again. Selecting anything else, or nothing, closes it.
+5. With nothing hit, the list says **No overlaps** and how close they come, for example
+   **closest gap 0.4 mm, Cube 1 to Raspberry Pi 1 › usb1**.
+6. Tap **Done**, press **Esc**, or tap **Overlap** again.
+
+**Include clearance zones** also checks the hidden space a plug needs, such as a Raspberry Pi's
+`clearance-ethernet`. Those lines are marked **plug clearance**: nothing solid touches there, but a
+cable would not go in. Faces that only touch, or miss flush by less than 0.01 mm, are not an overlap
+(see [Combining shapes](booleans.md#faces-that-miss-flush-by-less-than-001-mm)). The red also shows
+through a [Section](#cut-the-model-open) cut, so an overlap on the cut-away side is not lost.
+Nothing is added to History or Undo.
+
+![Overlap on a cube through the Ethernet jack turns the shared part red; the cube is then selected alone and dragged along X until the red clears and the list reads No overlaps.](./media/checking-fit-overlap.gif)
+
+### Worked example: move a wall off the Ethernet jack
+
+All sizes and positions are in millimetres. The cube stands for a piece of a case wall.
+
+1. Open the **Library**, find **Raspberry Pi**, set the board to **Pi 5** and drag it into the 3D
+   view. In the Inspector set **Position** to X `42.75`, Y `27.5`, Z `8`.
+2. Drag a **Cube** in. Set its **Size** to X `4`, Y `14`, Z `12` and its **Position** to X `88`,
+   Y `10`, Z `8`, so it cuts into the outer end of the Ethernet jack.
+3. Select the cube, then tick the Pi's row in **Objects**, so both are selected.
+4. Tap **Overlap**. The end of the jack turns red, and the list reads
+   **Cube 1 × Raspberry Pi 1 › ethernet**, **336 mm³**.
+5. Tick **Include clearance zones**. A second line, marked **plug clearance**, shows the cube is in
+   the plug's way too.
+6. Tap the cube's row in **Objects** and set **Position** X to `91`. The list now shows only the
+   plug clearance line: the jack is clear, the plug is not. Untick **Include clearance zones** and
+   it says **No overlaps**, with a closest gap of 1 mm to the jack.
 
 ## Check a part that tilts into place
 

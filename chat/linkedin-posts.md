@@ -6933,3 +6933,17 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** Hit from 0.9 to 10.8 degrees about the far bottom edge -> scripted drive this session, Raspberry Pi 4 case project; 16.7 ms median, 16.8 ms worst while dragging -> same drive, headless Chromium on a Mac, production build; select, tap edge, slider, red with name, overlap size, marks, nothing written -> the diff (src/composables/useTiltTestView.js, src/core/tiltReadout.js, src/stores/tiltTest.js); case under the board, check at seated position misses it -> TODO/done/ui-177-tilt-test.md owner quote
 **To Add:** none
+
+## 2026-12-13T20:08:59-06:00 — Overlap check shows where selected solids hit
+
+**Post:** A part can clear its neighbours when it sits in its final position and still hit them on the way there. A check at the seated position never sees that, which is what the Tilt test is for. The new Overlap check covers the other case: parts that already stand where they go. Select two to eight solids and tap Overlap, and every place they share space turns red through the model, listed by part with its volume and size.
+
+The list re-checks after each committed move or Undo, so a part can be nudged until the red clears. If nothing overlaps, it reports the closest gap and names the part it sits on. Nothing is written to the document. In the icons-only toolbar the button shares Mirror's slot, so the phone toolbar stays three rows.
+
+The check looks at bodies where they stand, so it suits parts that drop into place. The Checking fit help page walks through a worked example: a 4 × 14 × 12 mm cube that runs through a jack. Built with Claude Code, reviewed by me.
+
+**Links:** none
+**Hashtags:** #CAD #Geometry #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** Overlap button gated on 2 to 8 selected -> diff (src/components/viewport/OperationsToolbar.vue) and TODO/done/ui-176 Interaction model; red overlay and part listing -> diff (src/render/overlapOverlay.js, src/components/viewport/OverlapResults.vue); re-check after committed move or Undo -> TODO/done/ui-176 Live update; nothing written to the document -> TODO/done/ui-176 Dismissal; shares Mirror's slot in the icons-only toolbar, phone toolbar stays three rows -> TODO/done/ui-176 status note; checks bodies where they stand, not the rotation into place -> TODO/done/ui-176 Goal section; worked example, 4 × 14 × 12 mm cube -> TODO/done/ui-176 status note and docs/checking-fit.md
+**To Add:** none

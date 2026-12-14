@@ -332,6 +332,8 @@ import { useSelectionStore } from '../../stores/selection.js'
 import { useSplitSheetStore } from '../../stores/splitSheet.js'
 import { useHingeBetweenStore } from '../../stores/hingeBetween.js'
 import { useTiltTestStore } from '../../stores/tiltTest.js'
+import { useOverlapCheckStore } from '../../stores/overlapCheck.js'
+import { MAX_OVERLAP_BODIES } from '../../core/overlap.js'
 import { isHingeSummary } from '../../core/hinge/between.js'
 import { RIM_FACE_OPTIONS } from '../../core/timelineLabel.js'
 import { useTimelineStore } from '../../stores/timeline.js'
@@ -620,6 +622,50 @@ const ALIGN_DISABLED_HINT = 'Select 1 or 2 solids'
 /** @returns {string} */
 function alignTitle() {
   return alignDisabled.value ? ALIGN_DISABLED_HINT : `${ALIGN_OPERATION.label} — ${ALIGN_OPERATION.hint}`
+}
+
+// --- Overlap (TODO/ui-176) --------------------------------------------------
+
+/**
+ * **Overlap**, beside Align: two to eight selected. It writes nothing: it opens the check
+ * (`stores/overlapCheck.js`), whose list (`OverlapResults.vue`) and red solids in the 3D view do
+ * the rest.
+ */
+const OVERLAP_OPERATION = Object.freeze({
+  op: 'overlap.check',
+  label: 'Overlap',
+  glyph: '⧉',
+  hint: 'Show in red where the selected solids hit each other',
+})
+const overlapCheck = useOverlapCheckStore()
+
+const tooMany = computed(() => selection.count > MAX_OVERLAP_BODIES)
+
+/** Never disabled while open, so the same button puts it away. */
+const overlapDisabled = computed(
+  () => !overlapCheck.open && (disabled.value || tooMany.value || pendingLabel.value !== null),
+)
+
+/** @returns {string} */
+function overlapTitle() {
+  if (overlapCheck.open) return 'Overlap — close the list'
+  if (tooMany.value) return `Select at most ${MAX_OVERLAP_BODIES}`
+  if (overlapDisabled.value) return DISABLED_HINT
+  return `${OVERLAP_OPERATION.label} — ${OVERLAP_OPERATION.hint}`
+}
+
+function toggleOverlapCheck() {
+  if (overlapCheck.open) {
+    overlapCheck.close()
+    return
+  }
+  if (overlapDisabled.value) return
+  closePopover()
+  splitSheet.close()
+  hingeBetween.cancel()
+  tiltTest.cancel()
+  runError.value = null
+  overlapCheck.start([...selection.ids])
 }
 
 // --- Mesh (TODO/ui-058) -----------------------------------------------------
@@ -1482,6 +1528,11 @@ function toggleTiltTest() {
   tiltTest.arm(selection.onlyId)
 }
 
+// A surface that needs the view takes over from the Overlap check.
+watch([() => tiltTest.step !== 'off', () => splitSheet.isOpen, () => repeat.armed, () => hingeBetween.armed], (surfaces) => {
+  if (surfaces.some(Boolean)) overlapCheck.close()
+})
+
 // Another of this toolbar's surfaces takes over from the test.
 watch([openPopover, () => splitSheet.isOpen, () => repeat.armed], ([popover, split, repeating]) => {
   if (popover !== null || split || repeating) tiltTest.cancel()
@@ -1570,6 +1621,17 @@ const groupMembers = computed(() => {
     title: alignTitle(),
     expanded: openPopover.value === 'align',
     action: toggleAlignPopover,
+  }
+  members.overlap = {
+    key: 'overlap',
+    testid: 'op-overlap',
+    op: OVERLAP_OPERATION.op,
+    label: OVERLAP_OPERATION.label,
+    glyph: OVERLAP_OPERATION.glyph,
+    disabled: overlapDisabled.value,
+    title: overlapTitle(),
+    expanded: overlapCheck.open,
+    action: toggleOverlapCheck,
   }
   members.mesh = {
     key: 'mesh',
@@ -1897,6 +1959,23 @@ onBeforeUnmount(() => closeGroup())
       >
         <span class="ops__glyph" aria-hidden="true">{{ ALIGN_OPERATION.glyph }}</span>
         <span class="ops__label">{{ ALIGN_OPERATION.label }}</span>
+      </button>
+
+      <!-- Overlap (TODO/ui-176): 2 to 8 selected. It draws where they hit and writes nothing. -->
+      <button
+        type="button"
+        class="ops__btn"
+        :disabled="overlapDisabled"
+        data-testid="op-overlap"
+        :data-op="OVERLAP_OPERATION.op"
+        :data-busy="overlapCheck.status === 'running' ? 'true' : undefined"
+        :aria-expanded="overlapCheck.open"
+        :title="overlapTitle()"
+        :aria-label="overlapTitle()"
+        @click="toggleOverlapCheck"
+      >
+        <span class="ops__glyph" aria-hidden="true">{{ OVERLAP_OPERATION.glyph }}</span>
+        <span class="ops__label">{{ OVERLAP_OPERATION.label }}</span>
       </button>
 
       <!-- Mesh (TODO/ui-058): beside Align, once the project has a gear; exactly two gears
@@ -2935,6 +3014,35 @@ onBeforeUnmount(() => closeGroup())
 .ops[data-ops-tier='icons'][data-selected-count='1'] .ops__btn[data-op='hinge.between'],
 .ops[data-ops-tier='icons']:not([data-selected-count='1']) .ops__btn[data-op='tilt.test'] {
   display: none;
+}
+
+/*
+ * Overlap and Mirror share one slot the same way (`TODO/ui-176`): Overlap needs two or more
+ * selected, Mirror exactly one. So Mirror shows up to one selected and Overlap from two.
+ */
+.ops[data-ops-tier='icons'][data-selected-count='0'] .ops__btn[data-op='overlap.check'],
+.ops[data-ops-tier='icons'][data-selected-count='1'] .ops__btn[data-op='overlap.check'],
+.ops[data-ops-tier='icons']:not([data-selected-count='0'], [data-selected-count='1']) .ops__btn[data-op='transform.mirror'] {
+  display: none;
+}
+
+/* Working: the glyph turns until the worker answers. */
+.ops__btn[data-busy='true'] .ops__glyph {
+  display: inline-block;
+  animation: ops-busy 900ms linear infinite;
+}
+
+@keyframes ops-busy {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ops__btn[data-busy='true'] .ops__glyph {
+    animation: none;
+    opacity: 0.5;
+  }
 }
 
 @media (max-width: 640px) {

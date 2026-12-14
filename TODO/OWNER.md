@@ -15,8 +15,8 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 166 (numbers between Q16 and Q203, with gaps; 92 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
-| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 29 | 97 min total | closes rows |
+| [2](#2-questions--answer-from-anywhere) | Questions | 168 (numbers between Q16 and Q205, with gaps; 92 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 30 | 100 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 9 | 65 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 13 + 9 | ~53 + 28 + 20 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 7 | a few minutes, days apart | closes rows |
@@ -1644,6 +1644,28 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 - **0° to 45° only:** a small follow-up task; a "Flip" button covers the other way.
 - **Explain more**
 
+#### Q204 · Should Overlap stay open while you pick one of the checked parts to move it (ui-176)?
+
+**Question:** Keep it: the Overlap list stays open when the selection narrows to one of the parts being checked, so you can pick the case alone, move it, and watch the red change. Selecting anything else, or nothing, closes it. Assumed yes for now.
+
+**Background:** The task said a selection change clears the red. Taken literally, the live update could never happen, because the move arrows and the position fields need a single selection.
+
+**Options:**
+- **Keep it (Recommended):** no work.
+- **Close on any selection change:** a small follow-up task; you would tap **Overlap** again after each move.
+- **Explain more**
+
+#### Q205 · Is it right that Overlap takes Mirror's place on the phone toolbar once two are selected (ui-176)?
+
+**Question:** On a phone and tablet the toolbar shows icons only, and a sixteenth button would add a row under the view controls. So **⧉ Overlap** appears where **Mirror** was once two parts are selected (Mirror needs exactly one, so it cannot be used then). Keep it? Assumed yes for now.
+
+**Background:** Tilt test and Hinge between already share one place the same way. On a laptop both buttons are always shown.
+
+**Options:**
+- **Keep it (Recommended):** no work.
+- **Put it in an overflow menu:** a follow-up task that adds one to the phone toolbar.
+- **Explain more**
+
 ### Q-group: Sketch editor
 
 17 decisions from `testing-033`, each with the recommendation first. `/owner` offers **Accept all recommendations** for this group.
@@ -2965,6 +2987,16 @@ Since `core-100` (2026-12-03) the app’s export of this cut logs nothing in Cur
 **Steps:** 1. In `~/src/@WarpCad/warpcad` run `npm start`, open the app, then **File ▾ → Open** `~/src/jscad/picam-touch/picam-touch.warpcad`. 2. In **Objects**, close the eye on everything except **Pi** and **Pi case**. 3. Select **Pi case**, tap **Tilt test**, and tap the bottom edge you really rock it on (the far one, away from the jacks). 4. Drag **Tilt** and try other edges; then whatever you like for the rest of the five minutes.
 
 **Pass if:** The screw mount's hit on `ethernet` shows about where you feel it on the bench (the agent measured the `ethernet` hit from 0.9° to 10.8° about the outer far bottom edge, and `usb1`, `usb2` and `usbc` already overlap where the case sits). In Other, say anything that was awkward or wrong.
+
+**Answer:** validation
+
+#### M37 · Do Overlap's three hits on the Pi case match the printed case (ui-176)?
+
+`ui-176` · Mac · 3 min · filed 2026-12-14
+
+**Steps:** 1. In `~/src/@WarpCad/warpcad` run `npm start`, open the app, then **File ▾ → Open** `~/src/jscad/picam-touch/picam-touch.warpcad`. 2. In **Objects**, tick **Pi case** and **Pi** so both are selected, and close the eye on the rest. 3. Tap **Overlap**, then tap each line of the list to go to it.
+
+**Pass if:** It lists `usb2` and `usb1` (6.9 mm³ each, 0.4 mm deep) and `usbc` (a 0.05 mm sliver), and the case in your hand really is that tight at those three places. In Other, say what did not match.
 
 **Answer:** validation
 
