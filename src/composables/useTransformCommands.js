@@ -25,6 +25,7 @@ import {
   withAxis,
 } from '../core/transform.js'
 import { repeatMoveRefusal } from '../core/repeat.js'
+import { useCollisionWatchStore } from '../stores/collisionWatch.js'
 import { useDocumentStore } from '../stores/document.js'
 
 /** @typedef {[number, number, number]} Vec3 */
@@ -41,6 +42,7 @@ import { useDocumentStore } from '../stores/document.js'
  */
 export function useTransformCommands() {
   const documentStore = useDocumentStore()
+  const collisionWatch = useCollisionWatchStore()
 
   /**
    * Every mutation goes through the command layer inside an origin-tagged
@@ -48,10 +50,13 @@ export function useTransformCommands() {
    * this user's own hands — a programmatic or remote edit would say so, which is
    * what lets a future undo stack stay scoped to the local user.
    *
+   * @param {string} bodyId The body the record moves.
    * @param {import('../core/kernel/registry.js').OpRecord} record
    */
-  function commit(record) {
+  function commit(bodyId, record) {
     documentStore.append(record, { origin: 'local' })
+    // `TODO/ui-178`: what the body now runs into.
+    void collisionWatch.moved([bodyId])
   }
 
   /**
@@ -77,14 +82,14 @@ export function useTransformCommands() {
     translateBy(bodyId, deltaMm) {
       if (deltaMm.every((value) => value === 0)) return
       assertMovable(bodyId)
-      commit(translateRecord(documentStore.raw, bodyId, deltaMm))
+      commit(bodyId, translateRecord(documentStore.raw, bodyId, deltaMm))
     },
 
     /** Turn a body by a degree delta — the gizmo rotate-ring drag's commit. */
     rotateBy(bodyId, deltaDeg) {
       if (deltaDeg.every((value) => value === 0)) return
       assertMovable(bodyId)
-      commit(rotateRecord(documentStore.raw, bodyId, deltaDeg))
+      commit(bodyId, rotateRecord(documentStore.raw, bodyId, deltaDeg))
     },
 
     /** Commit one typed Position field: an absolute millimetre value on one axis. */
@@ -92,7 +97,7 @@ export function useTransformCommands() {
       const current = positionOf(documentStore.raw, bodyId)
       if (current[axisIndex] === valueMm) return
       assertMovable(bodyId)
-      commit(moveToRecord(documentStore.raw, bodyId, withAxis(current, axisIndex, valueMm)))
+      commit(bodyId, moveToRecord(documentStore.raw, bodyId, withAxis(current, axisIndex, valueMm)))
     },
 
     /** Commit one typed Rotation field: an absolute degree value on one axis. */
@@ -100,7 +105,7 @@ export function useTransformCommands() {
       const current = rotationOf(documentStore.raw, bodyId)
       if (current[axisIndex] === valueDeg) return
       assertMovable(bodyId)
-      commit(rotateToRecord(documentStore.raw, bodyId, withAxis(current, axisIndex, valueDeg)))
+      commit(bodyId, rotateToRecord(documentStore.raw, bodyId, withAxis(current, axisIndex, valueDeg)))
     },
 
     /**
@@ -116,7 +121,7 @@ export function useTransformCommands() {
     alignToOrigin(bodyId, spec) {
       assertMovable(bodyId)
       const record = alignToOriginRecord(documentStore.raw, bodyId, spec)
-      if (record) commit(record)
+      if (record) commit(bodyId, record)
     },
   }
 }

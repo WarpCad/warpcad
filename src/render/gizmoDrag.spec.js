@@ -76,7 +76,11 @@ function setup({ centre = [0, 0, 0] } = {}) {
   const preview = makePreview()
   const orbit = { state: { azimuthDeg: 30, elevationDeg: 20 }, getMmPerPixel: vi.fn(() => MM_PER_PX) }
   const scheduleRender = vi.fn()
+  const onPose = vi.fn()
+  const onPoseEnd = vi.fn()
   const drag = createGizmoDrag({
+    onPose,
+    onPoseEnd,
     meshes,
     preview,
     gizmo,
@@ -90,7 +94,7 @@ function setup({ centre = [0, 0, 0] } = {}) {
     now: () => Date.now(),
   })
   const body = { id: 'b1', positionMm: centre }
-  return { drag, gizmo, dial, ruler, mesh, meshes, preview, orbit, scheduleRender, body }
+  return { drag, gizmo, dial, ruler, mesh, meshes, preview, orbit, scheduleRender, onPose, onPoseEnd, body }
 }
 
 /** Viewport px → client px. */
@@ -168,6 +172,26 @@ describe('createGizmoDrag: begin', () => {
     ctx.drag.end({ cancelled: true })
     ctx.drag.begin({ kind: 'translate', axisIndex: 0, ...client(HUB_X, HUB_Y + RING_PX) }, ctx.body)
     expect(ctx.drag.state.startParamDeg).toBe(0)
+  })
+})
+
+describe('createGizmoDrag: the pose it reports (TODO/ui-178)', () => {
+  it("hands each move's rigid 4×4 to onPose, in the mesh's own matrix, then says when it ends", () => {
+    const ctx = setup()
+    armDrag(ctx, 2000, { steps: 10 })
+    expect(ctx.onPose).toHaveBeenLastCalledWith('b1', ctx.mesh.matrix.elements)
+    expect(ctx.mesh.matrix.elements[12]).toBeCloseTo(ctx.preview.txMm, 9)
+    expect(ctx.preview.txMm).toBeGreaterThan(0)
+    expect(ctx.onPoseEnd).not.toHaveBeenCalled()
+    ctx.drag.end({ cancelled: false })
+    expect(ctx.onPoseEnd).toHaveBeenCalledTimes(1)
+  })
+
+  it('reports no pose for a press that never moved', () => {
+    const ctx = setup()
+    ctx.drag.begin({ kind: 'translate', axisIndex: 0, ...client(HUB_X, HUB_Y) }, ctx.body)
+    ctx.drag.end({ cancelled: false })
+    expect(ctx.onPose).not.toHaveBeenCalled()
   })
 })
 

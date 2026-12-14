@@ -54,6 +54,9 @@ const GHOST_ORIGIN = Object.freeze({ x: 0, y: 0 })
  * @property {(snapped: boolean) => void} onSnapChange Called only when the snap flag flips.
  * @property {(visible: boolean) => void} onVisibleChange Called only when visibility flips.
  * @property {number} color The ghost's colour for the current scheme, as a hex number.
+ * @property {(solid: any, xMm: number, yMm: number, zMm: number) => void} [onPose] The previewed
+ *   shape (built at the origin, one object per shape) and where it is shown (`TODO/ui-178`).
+ * @property {() => void} [onPoseEnd] The preview is hidden.
  */
 
 /**
@@ -80,6 +83,8 @@ export function createPlacementGhost(deps) {
    * @type {Map<string, any>}
    */
   const geometryCache = new Map()
+  /** The kernel geometry each of those was made from, for `onPose` (`TODO/ui-178`). */
+  const solidCache = new Map()
   /**
    * The ghost's *box*, cached per variant alongside its geometry (`TODO/ui-013`). The snap needs
    * the dragged shape's bounding box on every `pointermove`, and measuring one means evaluating the
@@ -132,9 +137,9 @@ export function createPlacementGhost(deps) {
     if (!geometry) {
       // `drawnSolidOf`, not `toGeom3`: a group's parts side by side, never a union in the pointer
       // path (TODO/io-024).
-      geometry = geom3ToBufferGeometry(
-        drawnSolidOf(evaluateOp(op, paramsForDrop(op, GHOST_ORIGIN, overrides), { policy: policyFor(resolution) })),
-      )
+      const solid = evaluateOp(op, paramsForDrop(op, GHOST_ORIGIN, overrides), { policy: policyFor(resolution) })
+      solidCache.set(cacheKey, solid)
+      geometry = geom3ToBufferGeometry(drawnSolidOf(solid))
       geometryCache.set(cacheKey, geometry)
     }
     return geometry
@@ -265,12 +270,14 @@ export function createPlacementGhost(deps) {
       const point = resolve(key, op, overrides, clientXPx, clientYPx)
       if (!point) {
         setVisible(false)
+        deps.onPoseEnd?.()
         return
       }
       // The snapped point, plus the composite offset, so the preview is where the drop lands.
       const offset = offsetFor(key, op, overrides)
       mesh.position.set(point.x + offset[0], point.y + offset[1], offset[2])
       setVisible(true)
+      if (deps.onPose) deps.onPose(solidCache.get(`${key}@${deps.resolution()}`), mesh.position.x, mesh.position.y, mesh.position.z)
     },
 
     dropPoint(op, key, overrides, clientXPx, clientYPx) {
@@ -280,6 +287,7 @@ export function createPlacementGhost(deps) {
     clear() {
       setVisible(false)
       clearSnapFeedback()
+      deps.onPoseEnd?.()
     },
 
     setColor(hex) {
@@ -289,6 +297,7 @@ export function createPlacementGhost(deps) {
     dispose() {
       for (const geometry of geometryCache.values()) geometry.dispose()
       geometryCache.clear()
+      solidCache.clear()
       boxCache.clear()
       offsetCache.clear()
       neighbours.length = 0

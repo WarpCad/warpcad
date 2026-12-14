@@ -73,6 +73,9 @@ import { snapMm, translateSpeedStepMm, translateStepMm } from './translateSnap.j
  *   readout must stay clear of (the operations toolbar), viewport pixels; the same object each
  *   call. `TODO/ui-131`.
  * @property {() => void} scheduleRender
+ * @property {(bodyId: string, matrix: ArrayLike<number>) => void} [onPose] Each preview pose, as the
+ *   mesh's own 4×4, column-major (`TODO/ui-178`). Called on the pointer path: copy, don't keep.
+ * @property {() => void} [onPoseEnd] The preview is gone: released, cancelled, or never moved.
  * @property {() => number} now Monotonic clock, ms (`() => performance.now()` in the app).
  * @property {{ setTimeout: (fn: () => void, ms: number) => any, clearTimeout: (id: any) => void }} [timers]
  *   Defaults to the global timers, looked up on every call.
@@ -236,6 +239,10 @@ export function createGizmoDrag(deps) {
       gizmoDrag.centreYMm - previewCentre.y + preview.tyMm,
       gizmoDrag.centreZMm - previewCentre.z + preview.tzMm,
     )
+    if (deps.onPose) {
+      mesh.updateMatrix()
+      deps.onPose(gizmoDrag.bodyId, mesh.matrix.elements)
+    }
     scheduleRender()
   }
 
@@ -247,6 +254,7 @@ export function createGizmoDrag(deps) {
       mesh.quaternion.identity()
     }
     preview.clear()
+    deps.onPoseEnd?.()
     gizmoDrag.active = false
     gizmoDrag.bodyId = ''
     gizmoDrag.moved = false

@@ -1,9 +1,47 @@
 # Checking that parts fit
 
 When a case has to clear a board, or a lid has to clear a connector, you want to know whether it
-fits, both where it ends up and on the way there. **Overlap** shows where parts hit as they stand,
-the **Tilt test** covers a part you rock into place, and the rest of this page shows how to look
-through or into a shape and check by eye.
+fits, both where it ends up and on the way there. **Show collisions** turns red whatever a shape runs
+into while you move it, **Overlap** shows where parts hit as they stand, the **Tilt test** covers a
+part you rock into place, and the rest of this page shows how to look through or into a shape and
+check by eye.
+
+## See collisions while you move a part
+
+Move a shape and whatever it runs into turns red, so you can test a fit the way you would move real
+parts, and **Undo** puts the shape back. This is **Show collisions**, on unless you switch it off.
+
+- **While you drag** an arrow or a ring, each shape or part the moving shape touches is tinted red,
+  whole. The same happens while you drag a new shape out of the Library. It follows the pointer a
+  few times a second, so on a detailed model it can trail a little.
+- **When you let go**, or type a new **Position** or **Rotation**, the space the two share is drawn
+  red on top of the model, and a note above the moved shape names what it hits.
+- **The red goes** when you select something else, change the model (**Undo** included), or switch
+  Show collisions off.
+
+Faces that only touch are not a hit, hidden shapes and parts are left out, and nothing is added to
+History. This suits a part that drops or slides into place. For one you rock in about an edge, use
+the [Tilt test](#check-a-part-that-tilts-into-place). While the Tilt test is open it draws its own
+red and this one stays off; while **Overlap** is open, the hits it already draws are left to it.
+When more than seven shapes are near the one you move, the nearest seven are checked.
+
+![A small cube lowered into the first USB jack of a Raspberry Pi 5: the shared part is drawn red and a note above the cube reads "Hits Raspberry Pi 1 › usb1".](./screenshots/checking-fit-collisions.png)
+
+### Worked example: lower a cube onto a USB jack
+
+All sizes and positions are in millimetres.
+
+1. Open the **Library**, find **Raspberry Pi**, set the board to **Pi 5** and drag it into the 3D
+   view. In the Inspector set **Position** to X `42.75`, Y `27.5`, Z `8`.
+2. Drag a **Cube** in. Set its **Size** to X `8`, Y `8`, Z `8` and its **Position** to X `79`,
+   Y `29`, Z `28`. It hangs above the first USB jack.
+3. With the cube selected, drag the blue **Z** arrow downwards. As the cube reaches the jack, the
+   jack turns red.
+4. Let go about 10 mm down. The space they share stays red and the note reads
+   **Hits Raspberry Pi 1 › usb1**.
+5. Press **Undo**. The cube jumps back up and the red is gone.
+6. To switch this off, open the gear menu (**⚙**) on the navigation pad and turn off
+   **Show collisions**. It stays off on this device until you turn it on again.
 
 ## Find where parts hit
 

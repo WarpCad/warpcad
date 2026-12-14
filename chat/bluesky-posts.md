@@ -4749,3 +4749,12 @@ Built with Claude Code, reviewed by me. #CAD #OpenSource
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** Overlap button gated on 2 to 8 selected, "select 2 or more solids" / "select at most 8" -> diff (src/components/viewport/OperationsToolbar.vue) and TODO/done/ui-176-show-where-selected-bodies-overlap.md Interaction model; overlaps drawn red and listed by part, volume and size -> diff (src/render/overlapOverlay.js, src/components/viewport/OverlapResults.vue); re-checks after a committed move or Undo -> TODO/done/ui-176 Live update section; nothing written to the document -> TODO/done/ui-176 Dismissal section and the diff (src/stores/overlapCheck.js)
 **To Add:** none
+
+## 2026-12-13T21:21:04-06:00 — Show collisions in red while a body is moved or turned
+
+**Post:** Drag or turn a part in WarpCad and whatever it hits turns red as you move. Let go and the exact overlap stays drawn, with a chip naming the part. Gizmo drag p99 on a 9-body project: 18.7 ms check off, 18.6 ms on. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** red tint while dragging or turning a body, switch in the navigation pad menu (default on) -> diff (src/composables/useCollisionView.js, src/components/viewport/NavigationChrome.vue, src/stores/collisionWatch.js); exact overlap and "Hits ..." chip on release -> diff (src/components/viewport/CollisionChip.vue, src/core/collision.js); gizmo p99 18.7 off vs 18.6 on, 9-body project, Apple M4 Pro, headless Chromium, production build -> bench/results/2026-12-13-show-collisions.md
+**To Add:** none

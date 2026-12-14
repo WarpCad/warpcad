@@ -606,6 +606,11 @@ function onHandleUp(event) {
      bodies the user clicks to select, and swallowing those clicks would break
      the very trigger it is the feedback for. Only the hit targets below opt in. */
   pointer-events: none;
+  /* TODO/ui-178: a finger's drag that starts on a handle is the gizmo's. Without this the browser
+     takes it for a scroll after a few moves and fires `pointercancel`, which ends the drag
+     part-way. It goes on the `<svg>`: Chromium does not read it from a shape inside one. A touch
+     anywhere else never hits this element. */
+  touch-action: none;
 }
 
 .tgizmo__grab {

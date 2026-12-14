@@ -5,6 +5,7 @@ import { openApp, loadScene, shot, startMovie, endMovie, setCaption, humanDrag }
 /**
  * Docs media for `docs/checking-fit.md`: a see-through case over a Raspberry Pi 5 (`TODO/ui-174`), a
  * section cut, the Tilt test (`TODO/ui-177`) on a case with a screw post under the ethernet jack,
+ * Show collisions (`TODO/ui-178`) on a cube lowered into a USB jack,
  * and Overlap (`TODO/ui-176`) on a cube through that jack. Laptop only.
  *
  * The still asserts its end state first (the readout reads 30 % and the cube is drawn translucent),
@@ -48,6 +49,20 @@ test.describe('docs media: checking fit', () => {
     await page.getByTestId('tilt-degrees').press('Enter')
     await expect(page.getByTestId('tilt-hits')).toContainText(/At 10°: Raspberry Pi 1 › ethernet \(\d+ mm³\)/)
     await shot(page, 'checking-fit-tilt-test.png')
+  })
+
+  test('checking-fit-collisions still', async ({ page }) => {
+    await openApp(page)
+    await loadScene(page, 'pi-and-cube-above-usb.ndjson', 2)
+    await page.evaluate(async () => {
+      const { useSelectionStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/selection.js')
+      useSelectionStore().select('cube-1')
+    })
+    const z = page.getByTestId('inspector-position-z')
+    await z.fill('18')
+    await z.press('Enter')
+    await expect(page.getByTestId('collision-chip')).toHaveText('Hits Raspberry Pi 1 › usb1')
+    await shot(page, 'checking-fit-collisions.png')
   })
 
   test('checking-fit-overlap still', async ({ page }) => {

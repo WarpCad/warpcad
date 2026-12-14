@@ -59,6 +59,14 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ui-178 — Show collisions (2026-12-14 03:00)
+
+The gizmo drag (pointer and trusted touch), the release, a typed position, Undo, a Library drop, the ⚙ switch and its memory, and the chip staying off the navigation pad are covered by `e2e/show-collisions.e2e.js` on all nine projects. Frame cost was measured with `bench/show-collisions-frame.mjs` (`bench/results/2026-12-13-show-collisions.md`). What emulated touch cannot show is a real finger on real glass, which matters here because a finger's gizmo drag used to be cancelled by the browser part-way.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | A real finger drags a gizmo arrow the whole way and what it touches turns red under it | Owner | → `TODO/OWNER.md` E11. |
+
 ### ui-176 — Overlap (2026-12-14 02:15)
 
 The gate, the red through both cubes, the list, the re-check after a typed move and Undo, clearance zones, a tapped row, every way of closing, and the phone sheet are covered by `e2e/overlap.e2e.js` on all nine projects (45/45). On the owner's `picam-touch.warpcad`, **Pi case** against **Pi** listed `usb2` and `usb1` (6.9 mm³ each, 0.4 mm deep) and `usbc` (0.75 mm³, 0.05 mm deep) in 165 ms, and not `ethernet`, which is only hit on the way in.

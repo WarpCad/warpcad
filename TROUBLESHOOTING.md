@@ -808,4 +808,30 @@ see it, because they have no T-junctions.
 and ear-clips any polygon the move left non-planar or concave. Test any vertex-editing pass on a boolean result, not
 only on primitives: `flush.spec.js` counts open seams strictly, because `makeWatertight` can hide a crack.
 
+### 2026-12-13 — A finger's drag on a transform-gizmo arm stopped part-way, and every gizmo spec passed
+
+**What happened:**
+
+While testing `TODO/ui-178` with trusted touch, a drag down the Z arm moved a cube 7 mm of the 11 mm dragged. The
+release looked ordinary: one `transform.translate`, at the wrong distance. A mouse, and specs that dispatch
+`PointerEvent`s at the handle, never showed it.
+
+**Why it happened:**
+
+The gizmo's `<svg>` had no `touch-action`. Chromium took the gesture for a scroll after a few moves and fired
+`pointercancel`; `Gizmo.vue` treats cancel like release (`clientX = 0` reads as plenty of travel), so it committed
+the preview reached so far. Putting `touch-action: none` on the grab `<line>` / `<polygon>` changes nothing: Chromium
+does not read it from a shape inside an `<svg>`. The same trap as the 2026-10-10 entry, on an older handle.
+
+**Fix / Prevention:**
+
+`touch-action: none` on `.tgizmo` itself. It takes no pointer, so only a touch that starts on a handle is affected.
+A new SVG drag handle needs it on the `<svg>`, and a spec that drags it with trusted touch and asserts something
+**while the finger is still down** (`e2e/show-collisions.e2e.js`).
+
+**Steps taken to resolve:**
+
+Drove the drag with `Input.dispatchTouchEvent` and logged pointer events on `window`: `pointercancel` at about
+300 ms, `touchend` a second later.
+
 ---

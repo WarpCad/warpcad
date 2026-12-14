@@ -24,6 +24,7 @@ import { libraryRow, recordsForDrop, variantKey } from '../core/library.js'
  * @property {{ raw: any, appendAll: (records: any[], options: { origin: string }) => void }} documentStore
  * @property {{ select: (id: string) => void }} selection
  * @property {() => void} syncBodies
+ * @property {(id: string) => void} [placed] A drop landed and is selected (`TODO/ui-178`).
  * @property {(x: number, y: number) => (Element | null)} [elementFromPoint] Defaults to `document.elementFromPoint`.
  */
 
@@ -80,6 +81,7 @@ export function createViewportDropTarget(deps) {
         if (deps.isPreviewing()) return null
         const placedId = place({ x: point.x, y: point.y })
         deps.syncBodies()
+        if (placedId) deps.placed?.(placedId)
         return placedId
       }
       // Every document mutation goes through the command layer, inside a transaction with an
@@ -113,6 +115,7 @@ export function createViewportDropTarget(deps) {
       const rootId = records[0].id ?? null
       if (rootId) selection.select(rootId)
       deps.syncBodies()
+      if (rootId) deps.placed?.(rootId)
       return rootId
     },
   }

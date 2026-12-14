@@ -30,7 +30,7 @@
 import { cachedCombinedOf, createGroup, isGroup } from './group.js'
 import { evaluate, evaluateOp, policyFor, PREBUILT_BOOLEAN_OPS } from './index.js'
 import { measureGeometry } from './measure.js'
-import { overlapsAmong, packOverlapReport } from './overlap.js'
+import { hitsBetween, overlapsAmong, packOverlapReport } from './overlap.js'
 import { previewSplitFace } from './split.js'
 import { exactTiltCheck, prepareTiltIn, quickTiltHits, releaseTiltPreparation, sampleTiltHits } from './tilt.js'
 import { packGeometry, transferablesOf, unpackGeometry } from './transport.js'
@@ -153,6 +153,37 @@ import { packGeometry, transferablesOf, unpackGeometry } from './transport.js'
  */
 
 /**
+ * One body of a {@link CollisionJob}: its geometry only when the worker may not hold it under `key`.
+ *
+ * @typedef {object} CollisionSide
+ * @property {string} id
+ * @property {string} name
+ * @property {string} [pieces]
+ * @property {string} key What the page calls this geometry.
+ * @property {PackedGeometry} [geometry]
+ */
+
+/**
+ * What a moving body runs into (`TODO/FIND-ui-178`): `./overlap.js`'s `hitsBetween`. The worker
+ * keeps each body under its key, so a drag sends a pose and no geometry.
+ *
+ * @typedef {object} CollisionJob
+ * @property {'collision'} kind
+ * @property {CollisionSide[]} moving
+ * @property {CollisionSide[]} others
+ * @property {Record<string, number[]>} [poses]
+ * @property {boolean} [geometry] Return the shared solids.
+ */
+
+/**
+ * @typedef {object} CollisionResult
+ * @property {'collision'} kind
+ * @property {string[]} [missing] Keys sent without geometry that are not held: send them again.
+ * @property {{ a: import('./overlap.js').PartRef, b: import('./overlap.js').PartRef, volumeMm3: number, geometry?: PackedGeometry }[]} [hits]
+ * @property {string} [error]
+ */
+
+/**
  * Prepare a tilt (`TODO/FIND-core-114`): `./tilt.js`'s `prepareTiltIn` on bodies that crossed the
  * boundary. The worker keeps the preparation under `id`, which later `tiltCheck` and `tiltSample`
  * jobs name instead of sending the bodies again.
@@ -225,8 +256,8 @@ import { packGeometry, transferablesOf, unpackGeometry } from './transport.js'
 /** @typedef {TiltPrepareJob | TiltCheckJob | TiltSampleJob | TiltReleaseJob} TiltJob */
 /** @typedef {TiltPrepareResult | TiltCheckResult | TiltSampleResult | TiltReleaseResult} TiltResult */
 
-/** @typedef {MeasureJob | BuildJob | SplitFaceJob | BooleanJob | OverlapsJob | TiltJob} EvaluationJob */
-/** @typedef {MeasureResult | BuildResult | SplitFaceResult | BooleanResult | OverlapsResult | TiltResult} EvaluationResult */
+/** @typedef {MeasureJob | BuildJob | SplitFaceJob | BooleanJob | OverlapsJob | CollisionJob | TiltJob} EvaluationJob */
+/** @typedef {MeasureResult | BuildResult | SplitFaceResult | BooleanResult | OverlapsResult | CollisionResult | TiltResult} EvaluationResult */
 
 /**
  * The geometry the worker keeps between jobs (`TODO/core-086`): what it unpacked for a measure or a
@@ -279,10 +310,12 @@ export function createGeometryCache(limit = 8) {
  * @param {EvaluationJob} job
  * @param {GeometryCache} [cache] What the worker keeps between jobs. The main-thread fallback passes
  *   none: it runs only jobs packed whole, and a named operand then comes back `missing`.
+ * @param {GeometryCache} [bodies] The bodies kept for `collision` jobs, apart from `cache` so a drag
+ *   never pushes a boolean's operands out. The main-thread fallback passes none.
  * @returns {EvaluationResult}
  * @throws {Error} For a job kind this build does not know — a programming error, so loud.
  */
-export function runEvaluationJob(job, cache) {
+export function runEvaluationJob(job, cache, bodies) {
   if (job?.kind === 'measure') {
     return {
       kind: 'measure',
@@ -354,8 +387,33 @@ export function runEvaluationJob(job, cache) {
       return { kind: 'overlaps', error: error instanceof Error ? error.message : String(error) }
     }
   }
+  if (job?.kind === 'collision') return runCollisionJob(job, bodies)
   if (job?.kind === 'tiltPrepare' || job?.kind === 'tiltCheck' || job?.kind === 'tiltSample' || job?.kind === 'tiltRelease') return runTiltJob(job)
   throw new Error(`evaluation job: unknown kind "${/** @type {any} */ (job)?.kind}"`)
+}
+
+/**
+ * @param {CollisionJob} job
+ * @param {GeometryCache} [bodies]
+ * @returns {CollisionResult}
+ */
+function runCollisionJob(job, bodies) {
+  try {
+    const sides = [...job.moving, ...job.others]
+    const missing = sides.filter((side) => side.geometry === undefined && bodies?.get(side.key) === undefined).map((side) => side.key)
+    // Keep what did come, so the resend is only of what did not.
+    const resolved = sides.map(({ geometry, key, ...side }) => {
+      if (geometry === undefined) return { ...side, geometry: bodies?.get(key) }
+      const unpacked = unpackGeometry(geometry)
+      bodies?.set(key, unpacked)
+      return { ...side, geometry: unpacked }
+    })
+    if (missing.length > 0) return { kind: 'collision', missing }
+    const hits = hitsBetween(resolved.slice(0, job.moving.length), resolved.slice(job.moving.length), { poses: job.poses, geometry: job.geometry })
+    return { kind: 'collision', hits: hits.map(({ geometry, ...hit }) => (geometry === undefined ? hit : { ...hit, geometry: packGeometry(geometry) })) }
+  } catch (error) {
+    return { kind: 'collision', error: error instanceof Error ? error.message : String(error) }
+  }
 }
 
 /**
@@ -417,6 +475,7 @@ export function resultTransferables(result) {
   if (result?.kind === 'boolean' || result?.kind === 'build') return transferablesOf(result.geometry)
   if (result?.kind === 'measure') return transferablesOf(result.measurements.map((entry) => entry.combined))
   if (result?.kind === 'overlaps') return transferablesOf(result.report?.overlaps.map((overlap) => overlap.geometry))
+  if (result?.kind === 'collision') return transferablesOf(result.hits?.map((hit) => hit.geometry))
   if (result?.kind === 'tiltCheck') return transferablesOf(result.report?.overlaps.map((overlap) => overlap.geometry))
   return []
 }

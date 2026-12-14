@@ -30,6 +30,8 @@ import { createViewportDropTarget } from './useViewportDropTarget.js'
  * @property {any} selection
  * @property {() => void} syncBodies
  * @property {() => void} scheduleRender
+ * @property {{ previewPose: (solid: any, x: number, y: number, z: number) => void, dragEnd: () => void, moved: (ids: string[]) => unknown }} [collisions]
+ *   **Show collisions** (`TODO/ui-178`): told where the ghost is, and what a drop placed.
  */
 
 /**
@@ -58,6 +60,8 @@ export function useViewportPlacement(deps) {
       ghostVisible.value = value
     },
     color: deps.color,
+    onPose: (solid, x, y, z) => deps.collisions?.previewPose(solid, x, y, z),
+    onPoseEnd: () => deps.collisions?.dragEnd(),
   })
 
   const dropTarget = createViewportDropTarget({
@@ -72,6 +76,7 @@ export function useViewportPlacement(deps) {
     documentStore,
     selection: deps.selection,
     syncBodies: deps.syncBodies,
+    placed: (id) => void deps.collisions?.moved([id]),
   })
 
   return { snapped, ghostVisible, placementGhost, dropTarget }

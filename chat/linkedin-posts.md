@@ -6947,3 +6947,17 @@ The check looks at bodies where they stand, so it suits parts that drop into pla
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** Overlap button gated on 2 to 8 selected -> diff (src/components/viewport/OperationsToolbar.vue) and TODO/done/ui-176 Interaction model; red overlay and part listing -> diff (src/render/overlapOverlay.js, src/components/viewport/OverlapResults.vue); re-check after committed move or Undo -> TODO/done/ui-176 Live update; nothing written to the document -> TODO/done/ui-176 Dismissal; shares Mirror's slot in the icons-only toolbar, phone toolbar stays three rows -> TODO/done/ui-176 status note; checks bodies where they stand, not the rotation into place -> TODO/done/ui-176 Goal section; worked example, 4 × 14 × 12 mm cube -> TODO/done/ui-176 status note and docs/checking-fit.md
 **To Add:** none
+
+## 2026-12-13T21:21:04-06:00 — Show collisions in red while a body is moved or turned
+
+**Post:** WarpCad now tints a moving part red wherever it runs into something. Drag or turn a body with the gizmo and the parts it touches show red while the pointer is down. On release, after a typed position, or after a Library drop, the exact overlap is drawn in full with a chip that names what it hits.
+
+The check runs in the geometry worker, which keeps each body's geometry, so a drag only sends a pose. One check is in flight at a time. On an Apple M4 Pro, headless Chromium with a production build and nine bodies on screen, gizmo-drag p99 was 18.7 ms with the switch off and 18.6 ms with it on.
+
+A switch in the navigation pad's settings menu turns the tint off if it gets in the way. The benchmark script and its output are in the repository under bench/. Built with Claude Code, reviewed by me.
+
+**Links:** none
+**Hashtags:** #CAD #Geometry #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** red tint during gizmo drag or turn, switch in the navigation pad menu (default on) -> diff (src/composables/useCollisionView.js, src/components/viewport/NavigationChrome.vue, src/stores/collisionWatch.js); one check in flight, worker keeps geometry, drag sends only a pose -> diff (src/core/kernel/evaluation.worker.js, src/core/kernel/evaluationJob.js); p99 18.7 off vs 18.6 on, Apple M4 Pro, headless Chromium, production build, 9 bodies, 5 runs of 5 s -> bench/results/2026-12-13-show-collisions.md
+**To Add:** none

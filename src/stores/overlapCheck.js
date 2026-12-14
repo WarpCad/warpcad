@@ -161,6 +161,9 @@ export const useOverlapCheckStore = defineStore('overlapCheck', () => {
   /** @returns {any[]} The overlap solids, world space, index-aligned with {@link rows}. */
   const solids = () => solidList
 
+  /** @returns {readonly string[]} The bodies being checked; empty while closed. */
+  const operands = () => operandIds
+
   /** @param {((row: number) => void) | null} listener The view's frame-and-flash. */
   function setRowListener(listener) {
     rowListener = listener
@@ -209,6 +212,7 @@ export const useOverlapCheckStore = defineStore('overlapCheck', () => {
     close,
     setIncludeHidden,
     solids,
+    operands,
     setRowListener,
     focusRow,
   }

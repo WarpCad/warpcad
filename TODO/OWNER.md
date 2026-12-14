@@ -15,10 +15,10 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 168 (numbers between Q16 and Q205, with gaps; 92 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 169 (numbers between Q16 and Q206, with gaps; 93 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 30 | 100 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 9 | 65 min total | closes rows |
-| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 13 + 9 | ~53 + 28 + 20 min | Gate 1 follow-ups, file types, Live MCP |
+| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 13 + 10 | ~53 + 28 + 23 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 7 | a few minutes, days apart | closes rows |
 | [7](#7-at-the-printer-or-bench) | At the printer or bench | 18 | print time | closes rows |
 | [8](#8-older-device-feel-checks) | Older device feel checks | closed (Q1) | none | — |
@@ -1664,6 +1664,17 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 **Options:**
 - **Keep it (Recommended):** no work.
 - **Put it in an overflow menu:** a follow-up task that adds one to the phone toolbar.
+- **Explain more**
+
+#### Q206 · Should Show collisions ignore the hidden space a plug needs (ui-178)?
+
+**Question:** **Show collisions** turns red only where solid parts meet. Moving a case wall into the space in front of a Pi's Ethernet jack, where the cable goes, shows nothing; **Overlap** with **Include clearance zones** does report it. Keep it that way? Assumed yes for now.
+
+**Background:** The hidden `clearance-*` zones are large keep-out boxes around every socket. Counting them would turn a board red for shapes that are only near it.
+
+**Options:**
+- **Solid parts only (Recommended):** no work.
+- **Count clearance zones too:** a small follow-up task, with the zone drawn see-through red and named "plug clearance".
 - **Explain more**
 
 ### Q-group: Sketch editor
@@ -3450,7 +3461,7 @@ free-form · iPhone · 10 min · added 2026-11-17 by Q1
 
 **Answer:** validation
 
-### 5c. Either device (9 checks, ~20 min)
+### 5c. Either device (10 checks, ~23 min)
 
 Do these on whichever device you are holding at the end of 5a or 5b.
 
@@ -3535,6 +3546,18 @@ Do these on whichever device you are holding at the end of 5a or 5b.
 `ui-177` #2 · either · filed 2026-12-13
 
 **Check:** On the live app, put a Pi and a cube beside it, select the cube, tap **Tilt test**, tap one of its bottom edges and drag **Tilt** slowly with your finger. The edge is easy to hit, the thumb follows without lagging or scrolling the page, red appears as the finger moves, and at iPhone width the panel leaves the model visible.
+
+**Answer:** validation
+
+---
+
+#### E11 · Show collisions with a finger on real glass (ui-178)
+
+`ui-178` #1 · either · 3 min · filed 2026-12-13
+
+**Steps:** 1. Use the current local build or the live app once it is deployed. Put a Raspberry Pi 5 in the view, then a Cube beside it, and tap the cube. 2. Drag one of its arrows with one finger, slowly, all the way over the board, and keep the finger down for a moment. 3. Lift. 4. Tap **Undo**.
+
+**Pass if:** the cube follows the finger the whole way (it does not stop part-way), the parts it touches turn red while the finger is still down, a note above it names what it hits after you lift, the page never scrolls, and Undo puts it back with the red gone.
 
 **Answer:** validation
 

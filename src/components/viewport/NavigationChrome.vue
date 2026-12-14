@@ -25,6 +25,7 @@ import BaseButton from '../controls/BaseButton.vue'
 import IconButton from '../controls/IconButton.vue'
 import { MOUSE_NAV_PRESETS, useSettingsStore } from '../../stores/settings.js'
 import { usePanelLayoutStore } from '../../stores/panelLayout.js'
+import { useCollisionWatchStore } from '../../stores/collisionWatch.js'
 
 /**
  * The chrome tier (`TODO/ui-084`): `compact` when the computed viewport pane is narrow (the
@@ -105,6 +106,8 @@ const verb = computed(() => (props.sketching || props.dragMode === 'pan' ? 'Pan'
 // outside this store cares which preset is active except `Viewport.vue`'s own
 // `effectiveDragMode()`, which reads the same store directly.
 const settings = useSettingsStore()
+/** `TODO/ui-178`: the ⚙ menu's **Show collisions** switch. */
+const collisions = useCollisionWatchStore()
 const settingsOpen = ref(false)
 
 function toggleSettings() {
@@ -228,7 +231,7 @@ const STEPS = Object.freeze([
           bordered
           size="compact"
           class="chrome__gear"
-          label="Mouse navigation settings"
+          label="View settings"
           :aria-expanded="settingsOpen"
           data-testid="nav-settings-gear"
           @click="toggleSettings"
@@ -237,25 +240,35 @@ const STEPS = Object.freeze([
         </IconButton>
       </div>
 
-      <div
-        v-if="settingsOpen"
-        class="chrome__presets"
-        role="group"
-        aria-label="Mouse navigation preset"
-        data-testid="nav-settings-panel"
-      >
+      <div v-if="settingsOpen" class="chrome__presets" data-testid="nav-settings-panel">
+        <div class="chrome__preset-list" role="group" aria-label="Mouse navigation preset">
+          <BaseButton
+            v-for="preset in MOUSE_NAV_PRESETS"
+            :key="preset.id"
+            size="compact"
+            align="start"
+            class="chrome__preset"
+            :variant="settings.mouseNavPreset === preset.id ? 'primary' : 'default'"
+            :aria-pressed="settings.mouseNavPreset === preset.id"
+            :data-testid="`nav-preset-${preset.id}`"
+            @click="choosePreset(preset.id)"
+          >
+            {{ preset.label }}
+          </BaseButton>
+        </div>
+        <!-- TODO/ui-178. Not in the Shared view, where nothing can be moved. The menu stays open, so
+             the switch is seen to change. -->
         <BaseButton
-          v-for="preset in MOUSE_NAV_PRESETS"
-          :key="preset.id"
+          v-if="canSelect"
           size="compact"
-          align="start"
-          class="chrome__preset"
-          :variant="settings.mouseNavPreset === preset.id ? 'primary' : 'default'"
-          :aria-pressed="settings.mouseNavPreset === preset.id"
-          :data-testid="`nav-preset-${preset.id}`"
-          @click="choosePreset(preset.id)"
+          class="chrome__switch"
+          role="switch"
+          :aria-checked="collisions.on"
+          data-testid="show-collisions"
+          @click="collisions.setOn(!collisions.on)"
         >
-          {{ preset.label }}
+          <span>Show collisions</span>
+          <span aria-hidden="true">{{ collisions.on ? 'On' : 'Off' }}</span>
         </BaseButton>
       </div>
     </div>
@@ -428,7 +441,24 @@ const STEPS = Object.freeze([
   box-shadow: var(--shadow-overlay);
 }
 
+.chrome__preset-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
 .chrome .chrome__preset {
+  min-height: var(--tap);
+  padding: 0 var(--space-4h);
+  font-size: var(--text-size-sm);
+}
+
+/* TODO/ui-178: a full 44 px row at every width, with its state at the far end. */
+.chrome .chrome__switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
   min-height: var(--tap);
   padding: 0 var(--space-4h);
   font-size: var(--text-size-sm);

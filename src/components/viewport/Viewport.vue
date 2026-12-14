@@ -68,6 +68,9 @@ import { useHingeBetweenView } from '../../composables/useHingeBetweenView.js'
 import { combineEdgePicks, useTiltTestView } from '../../composables/useTiltTestView.js'
 import { useTiltTestStore } from '../../stores/tiltTest.js'
 import { useOverlapCheckView } from '../../composables/useOverlapCheckView.js'
+import { useCollisionView } from '../../composables/useCollisionView.js'
+import { useCollisionWatchStore } from '../../stores/collisionWatch.js'
+import CollisionChip from './CollisionChip.vue'
 import { applyViewVisibility } from '../../render/mesh.js'
 import { sceneThemeOf } from '../../render/theme.js'
 import { createSceneThemeSync } from '../../render/sceneThemeSync.js'
@@ -219,6 +222,8 @@ const splitSheet = useSplitSheetStore()
 const sectionView = useSectionViewStore()
 /** The Tilt test (`TODO/ui-177`): its see-through copy stands in for the body it tilts. */
 const tiltTest = useTiltTestStore()
+/** **Show collisions** (`TODO/ui-178`): told each drag pose and drop. */
+const collisionWatch = useCollisionWatchStore()
 
 /**
  * Whether the sketch editor is open (`TODO/sketch-001`). Read everywhere the old sketch
@@ -319,6 +324,8 @@ const { gizmoDrag, onGizmoHandleDown, onGizmoHandleMove, onGizmoHandleUp, onGizm
     heightPx: () => heightPx,
     scheduleRender,
     now: () => performance.now(),
+    onPose: collisionWatch.dragPose,
+    onPoseEnd: collisionWatch.dragEnd,
   },
 })
 
@@ -493,6 +500,12 @@ const overlapCheckView = useOverlapCheckView({
     scheduleRender()
   },
 })
+/** **Show collisions**' tints and exact solids (`TODO/ui-178`): `src/composables/useCollisionView.js`. */
+const collisionView = useCollisionView({
+  scene: () => viewport?.graph.scene ?? null,
+  theme: () => sceneTheme.read(),
+  scheduleRender: () => scheduleRender(),
+})
 // The sketch editor takes the view over.
 watch(sketchMode, (on) => {
   if (on) tiltTest.cancel()
@@ -615,6 +628,7 @@ const { snapped, ghostVisible, placementGhost, dropTarget } = useViewportPlaceme
   selection,
   syncBodies: () => syncBodies(),
   scheduleRender: () => scheduleRender(),
+  collisions: collisionWatch,
 })
 
 // --- chrome + gizmo input (same camera model as the drags above) ----------
@@ -651,6 +665,7 @@ function onThemeChange() {
   hingeBetweenView.recolor()
   tiltTestView.recolor()
   overlapCheckView.recolor()
+  collisionView.recolor()
 }
 
 function cancelFrame() {
@@ -861,6 +876,8 @@ useViewportLifecycle({
       @handle-up="onGizmoHandleUp"
       @handle-click="onGizmoHandleClick"
     />
+    <!-- Show collisions (TODO/ui-178): what the last move runs into, named above the gizmo. -->
+    <CollisionChip v-if="!presentation" :gizmo="gizmoAnnotation" />
     <!-- TODO/ui-153: names the red ghost a shown clearance draws, in the view itself. -->
     <ClearanceTag v-if="!presentation" />
     <!-- The marquee-select rectangle (TODO/ui-024): drawn only while a

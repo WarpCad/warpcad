@@ -6,8 +6,21 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, owner request 2026-12-05
 depends: [core-113, ui-177]
-status: open
+status: done
 ---
+
+> **What shipped.** As proposed, with these differences.
+>
+> - **Placement is included.** Dragging a shape out of the Library tints what it is over, and the drop draws the exact
+>   overlap: the check runs in the worker, and placement frames measured the same with it on or off.
+> - **The quick check is its own worker job** (`collision`), not `core-113`'s `overlaps` job: the worker keeps each body's
+>   geometry, so a drag sends only a pose. It uses `core-113`'s part and noise rules (`hitsBetween`) and measures no gaps.
+> - **One check is out at a time.** The next is asked when it answers, for the latest pose.
+> - **The chip names the real parts** (`usb1`, not `usb`), and lists two before counting the rest.
+> - **With another check open:** nothing is drawn here during a Tilt test; while Overlap is open, the solids it already
+>   draws are not drawn twice.
+> - **Also fixed:** a finger's drag on a gizmo arm was cancelled by the browser after a few moves and committed
+>   part-way (`Gizmo.vue` had no `touch-action`). `TROUBLESHOOTING.md`, 2026-12-13.
 
 ## Goal
 

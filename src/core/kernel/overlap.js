@@ -349,11 +349,14 @@ function partAt(side, point) {
 }
 
 /**
+ * Every part of one side against every part of the other: the one intersection rule, for the
+ * overlap report and for {@link hitsBetween}.
+ *
  * @param {PreparedSide} a
  * @param {PreparedSide} b
- * @returns {OverlapPair}
+ * @returns {{ overlaps: Overlap[], touches: Touch[], overlapping: boolean, touchedMaterial: boolean }}
  */
-function pairOf(a, b) {
+function intersectPair(a, b) {
   /** @type {Overlap[]} */
   const overlaps = []
   /** @type {Touch[]} */
@@ -378,6 +381,50 @@ function pairOf(a, b) {
       }
     }
   }
+  return { overlaps, touches, overlapping, touchedMaterial }
+}
+
+/**
+ * @typedef {object} Hit
+ * @property {PartRef} a The moving body's part.
+ * @property {PartRef} b The part it runs into.
+ * @property {number} volumeMm3
+ * @property {Geom3} [geometry] The shared solid, with `geometry: true`.
+ */
+
+/**
+ * What the moving bodies run into (`TODO/FIND-ui-178`): each moving side against each of the others,
+ * by the same part and noise rules as {@link overlapsAmong}, and nothing else: no gaps are measured,
+ * and moving bodies are not compared with each other.
+ *
+ * @param {readonly OverlapSide[]} moving
+ * @param {readonly OverlapSide[]} others
+ * @param {{ poses?: Record<string, ArrayLike<number>>, geometry?: boolean }} [options] `poses` turns
+ *   or moves a side before comparing; `geometry` returns each shared solid.
+ * @returns {Hit[]}
+ */
+export function hitsBetween(moving, others, options = {}) {
+  const fixed = others.map((side) => prepare(side, options))
+  /** @type {Hit[]} */
+  const hits = []
+  for (const side of moving) {
+    const a = prepare(side, options)
+    for (const b of fixed) {
+      for (const overlap of intersectPair(a, b).overlaps) {
+        hits.push({ a: overlap.a, b: overlap.b, volumeMm3: overlap.volumeMm3, ...(options.geometry === true ? { geometry: overlap.geometry } : {}) })
+      }
+    }
+  }
+  return hits
+}
+
+/**
+ * @param {PreparedSide} a
+ * @param {PreparedSide} b
+ * @returns {OverlapPair}
+ */
+function pairOf(a, b) {
+  const { overlaps, touches, overlapping, touchedMaterial } = intersectPair(a, b)
   /** @type {number | null} */
   let gapMm = null
   /** @type {{ onA: Vec3Mm, onB: Vec3Mm } | null} */

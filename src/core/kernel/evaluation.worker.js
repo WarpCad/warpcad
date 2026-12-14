@@ -39,13 +39,15 @@ const queue = createLatestOnlyQueue()
 let draining = false
 /** What the worker keeps between jobs (`TODO/core-086`): operands a later cut names instead of being sent. */
 const cache = createGeometryCache()
+/** The bodies a drag is checked against (`TODO/FIND-ui-178`): sent once, then only poses cross. */
+const bodies = createGeometryCache(24)
 
 function drain() {
   draining = false
   for (let request = queue.take(); request; request = queue.take()) {
     const { id, channel, generation, job } = request
     try {
-      const result = runEvaluationJob(job, cache)
+      const result = runEvaluationJob(job, cache, bodies)
       // TODO/core-085: the result's buffers are handed over, not cloned — the main thread's
       // first read of a 220 k-triangle answer cost 80 ms when it was nested arrays.
       scope.postMessage({ id, channel, generation, ok: true, result }, resultTransferables(result))
@@ -59,6 +61,7 @@ scope.addEventListener('message', (/** @type {MessageEvent} */ event) => {
   // A different document was opened: nothing it names is among what is held (`TODO/core-086`).
   if (event.data?.forget === true) {
     cache.clear()
+    bodies.clear()
     return
   }
   const dropped = queue.enqueue(event.data)

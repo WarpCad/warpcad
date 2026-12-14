@@ -40,11 +40,12 @@ const noRaycast = () => {}
 
 /**
  * @param {OverlapOverlayDeps} deps
- * @param {{ fillOpacity?: number, outline?: boolean }} [style] How the exact solids are drawn:
- *   solid by default.
+ * @param {{ fillOpacity?: number, outline?: boolean, name?: string }} [style] How the exact solids
+ *   are drawn (solid by default), and what its meshes are named after (`overlap`).
  */
 export function createOverlapOverlay(deps, style = {}) {
   const fillOpacity = style.fillOpacity ?? 1
+  const prefix = style.name ?? 'overlap'
   /** @type {Map<string, Mesh>} */
   const tints = new Map()
   /** @type {Mesh[]} */
@@ -122,7 +123,7 @@ export function createOverlapOverlay(deps, style = {}) {
           let mesh = tints.get(part.key)
           if (mesh === undefined) {
             const material = part.clearance ? shared().clearance : shared().tint
-            mesh = meshOf(part.solid, material, 'overlap-tint', 8)
+            mesh = meshOf(part.solid, material, `${prefix}-tint`, 8)
             tints.set(part.key, mesh)
             scene.add(mesh)
           }
@@ -138,12 +139,12 @@ export function createOverlapOverlay(deps, style = {}) {
       const scene = deps.scene()
       if (scene) {
         for (const solid of next) {
-          const mesh = meshOf(solid, shared().solid, 'overlap-solid', 20)
+          const mesh = meshOf(solid, shared().solid, `${prefix}-solid`, 20)
           solids.push(mesh)
           scene.add(mesh)
           if (style.outline !== true) continue
           const outline = new LineSegments(new EdgesGeometry(mesh.geometry, 20), shared().line)
-          outline.name = 'overlap-outline'
+          outline.name = `${prefix}-outline`
           outline.renderOrder = 21
           outline.raycast = noRaycast
           outlines.push(outline)

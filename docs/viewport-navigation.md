@@ -172,7 +172,14 @@ direction pad, and every touch gesture on this page work exactly the same
 regardless of which preset is chosen, since there is no Shift key or right
 mouse button on a touchscreen to remap.
 
-![The gear's list open above the navigation pad, with "Shift+Left or Right-drag pans" marked as the current choice.](./screenshots/nav-mouse-mapping.png)
+![The gear's list open above the navigation pad, with "Shift+Left or Right-drag pans" marked as the current choice and the Show collisions switch on below it.](./screenshots/nav-mouse-mapping.png)
+
+### Show collisions (the gear icon)
+
+The same **⚙** list has one more switch, **Show collisions**, on to begin with. While it is on,
+whatever a shape runs into turns red as you move it. Tap the switch to turn it off; the choice is
+remembered in your browser. See
+[Checking that parts fit](checking-fit.md#see-collisions-while-you-move-a-part).
 
 ## The view cube (top-right)
 

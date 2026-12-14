@@ -1,0 +1,2 @@
+{"id":"pi","op":"raspberrypi.bplus","name":"Raspberry Pi 1","params":{"model":5}}
+{"id":"cube-1","op":"primitive.cuboid","name":"Cube 1","params":{"size":[8,8,8],"center":[79,29,28]}}
