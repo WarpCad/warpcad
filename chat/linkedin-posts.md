@@ -7010,6 +7010,13 @@ Built with Claude Code, reviewed by me.
 
 The condition now needs only the field it reads, plus the fields that field's choices follow, such as a bolt's Size and Fit. A condition on the measured field itself is still refused, and the refusal names the field.
 
+## 2026-12-14T00:33:52-06:00 — Share-link tests wait for the read, not timer ticks (testing-061)
+
+**Post:** WarpCad's share-link unit tests failed now and then on a busy machine. The helper they used to wait for a link counted eight zero-delay timer turns. Reading a share link decompresses it off the main thread, so no fixed count of turns is enough, and a read left running could leak into the next test.
+
+The fix waits for the share phase to leave "opening" before a test goes on. No assertion changed. With the decompression output held back 100 ms, the old file failed 19 of its 50 tests; the new one passed 50 of 50 at 100 ms, at 600 ms, and in three runs with no delay.
+
+
 Built with Claude Code, reviewed by me.
 
 **Links:** none
@@ -7077,4 +7084,9 @@ Built with Claude Code.
 **Hashtags:** #CAD #OpenSource
 **Disclosure:** Built with Claude Code.
 **Evidence:** 28 failing tests, 21 from the header Assistant button -> TODO/done/testing-062-twenty-eight-e2e-specs-fail-on-head-under-the-dev-server.md (Problem, What shipped); no gate runs dev-only specs -> TODO/FIND-testing-065-dev-only-specs-and-stills-run-in-no-gate.md (title); focus, card, transcript and Section fixes -> diff (src/components/ai/AiHeaderEntry.vue, src/components/ai/ChatPanel.vue, src/components/viewport/SectionControl.vue); sketch threshold unchanged -> diff only (e2e/sketch-primitive.e2e.js not in the threshold change); 1573 passed, 0 failed on the dev-server pair -> TODO/done/testing-062 (What shipped); 1620 passed, 225 skipped, 0 failed on the production pair and 12,537 unit passed -> test output reported with this commit task
+
+**Hashtags:** #OpenSource #CAD
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** failures on a busy machine, reported on 2026-12-05 -> TODO/done/testing-061-share-link-specs-count-timer-turns-instead-of-waiting.md (Problem); eight setTimeout(0) turns -> diff (src/composables/useShareLink.spec.js, old settle()); decompression off the main thread -> TODO/done/testing-061-share-link-specs-count-timer-turns-instead-of-waiting.md (Problem); a read left running leaks into the next test -> TROUBLESHOOTING.md (2026-12-14 entry, in this commit); wait for the share phase to leave "opening" -> diff (linkRead()); 19 of 50 failed at 100 ms, 50 of 50 at 100 ms, 600 ms and three runs with no delay -> test output this session
+
 **To Add:** none

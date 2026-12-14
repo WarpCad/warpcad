@@ -4839,4 +4839,13 @@ Built with Claude Code, reviewed by me. #CAD #OpenSource
 **Hashtags:** #CAD #OpenSource
 **Disclosure:** Built with Claude Code.
 **Evidence:** 28 failures under E2E_DEV=1 -> TODO/done/testing-062-twenty-eight-e2e-specs-fail-on-head-under-the-dev-server.md (Problem); 21 from the header Assistant button -> same file (What shipped); no gate runs dev-only specs -> TODO/FIND-testing-065-dev-only-specs-and-stills-run-in-no-gate.md (title); focus, card, transcript and Section fixes -> diff (src/components/ai/AiHeaderEntry.vue, src/components/ai/ChatPanel.vue, src/components/viewport/SectionControl.vue)
+
+## 2026-12-14T00:33:52-06:00 — Share-link tests wait for the read, not timer ticks (testing-061)
+
+**Post:** WarpCad's share-link unit tests waited for a link to open by counting eight timer ticks. Decompressing the link finishes off the main thread, so under load the ticks could run out first. The tests now wait for the read itself. Built with Claude Code, reviewed by me. #OpenSource #CAD
+**Links:** none
+**Hashtags:** #OpenSource #CAD
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** tests counted eight setTimeout(0) turns before the link read finished -> diff (src/composables/useShareLink.spec.js, old settle()); link decompression finishes off the main thread -> TODO/done/testing-061-share-link-specs-count-timer-turns-instead-of-waiting.md (Problem); tests now wait for the read itself -> diff (linkRead() in src/composables/useShareLink.spec.js)
+
 **To Add:** none

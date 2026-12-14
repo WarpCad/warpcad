@@ -105,7 +105,6 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 11 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate (the 11th is the new finding `build-042`). Never push `warpcad-native`; nothing to App Store Connect. |
 | [Findings](#findings-open-rows) | 11 queued (ready) + 5 held + 1 running | The runner's queue: `testing-045`, `ai-058`, `docs-047`, `core-120`, `io-051`, `ui-181`, `build-044`, `testing-063`, `testing-064`, `core-121`, `ui-182`, `testing-065`. Running in the desktop app: `testing-028`. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
 | 81 | ▶ Ready | `FIND` | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub, with the owner's `gh` login (OWNER.md U1) | sonnet |
-| 135 | ⚠ Failed 2026-12-14, stash "run-todos testing-061 failed: commit refused by permission check (work finished and verified)" | `FIND` | [`testing-061`](FIND-testing-061-share-link-specs-count-timer-turns-instead-of-waiting.md) Share-link specs should wait for state, not count timer turns | sonnet |
 | [`docs-047`](FIND-docs-047-docs-stills-no-longer-match-head.md) About 150 docs stills no longer match HEAD | finding | medium | sonnet | ▶ Ready (Next up row 154) |
 | [`testing-063`](FIND-testing-063-dense-cut-timing-budgets-still-fail-under-load-on-webkit.md) The dense-cut timing test still fails under load on webkit-laptop | finding | low | sonnet | ▶ Ready (Next up row 160) |
 | [`testing-064`](FIND-testing-064-multi-part-cutter-pending-line-spec-is-load-flaky.md) The multi-part cutter's pending-line spec fails under load | finding | low | sonnet | ▶ Ready (Next up row 161) |
@@ -206,7 +205,6 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | Task | Kind | Priority | Model | State |
 |---|---|---|---|---|
 | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub (7 of 9 rows settled; `io-011`, `io-035` #4 left) | finding | medium | sonnet | ▶ Ready (Next up row 81) |
-| ⚠ [`testing-061`](FIND-testing-061-share-link-specs-count-timer-turns-instead-of-waiting.md) Share-link specs should wait for state, not count timer turns | finding | low | sonnet | ▶ Ready (Next up row 135) |
 | [`testing-059`](FIND-testing-059-playwright-165-firefox-fires-cancel-when-a-file-chooser-opens.md) Take Playwright 1.66 | finding | medium | sonnet | Held (upstream release) |
 | [`testing-058`](FIND-testing-058-drive-owner-checks-that-need-computer-use.md) Owner checks that need computer use or the Simulator | finding | medium | sonnet | Held (desktop app) |
 | [`testing-027`](FIND-testing-027-verify-ios-safari-checks-in-the-simulator.md) Drive the VERIFY.md iOS Safari behaviour checks in the iOS Simulator | finding | high | sonnet | Held (owner first) |
@@ -378,7 +376,6 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
 | `testing-045` | Gist and hosted-save checks against real GitHub (9 VERIFY.md rows), with the owner's `gh` login: secret gists and a private `warpcad-scratch` repo, all deleted after. Un-held 2026-11-17 by OWNER.md U1 | Finding | — | none |
-| ⚠ `testing-061` | Make the share-link unit specs wait for state instead of counting timer turns | Finding | — | none |
 | `docs-047` | Re-record or fix the docs stills that no longer match what the app renders | Finding | — | none |
 | `core-120` | Use Apple's drawn camera heights for the other iPhone stand-ins | Finding | — | none |
 | `io-051` | Keep the save chip on *Saved* after bringing in a newer copy from your own gist or snippet | Finding | `io-047` | 30 |

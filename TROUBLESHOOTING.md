@@ -851,3 +851,19 @@ Drove the drag with `Input.dispatchTouchEvent` and logged pointer events on `win
 300 ms, `touchend` a second later.
 
 ---
+
+### 2026-12-14 — A spec that counts timer turns fails under load, and takes a later test down with it
+
+**What happened:** under load, `useShareLink.spec.js` failed with `expected 'opening' to be 'incomplete'`, and a later
+gist test with `expected 'off' to be 'shown'` (`testing-061`). Delaying `DecompressionStream`'s output by 100 ms failed
+19 of its 50 tests, some showing an earlier test's project name.
+
+**Why it happened:** `settle()` waited eight `setTimeout(0)` turns, but `DecompressionStream` finishes off the main
+thread, so no number of turns is enough. The abandoned read then went on into the next test. A Pinia action calls
+`setActivePinia` with its own store's Pinia, so the old `share.show` made the old stores active, and the new test's
+`useGistStore()` returned the previous test's store.
+
+**Fix / Prevention:** wait for the state the test is about (`vi.waitFor`), and let every read a test starts finish
+before the test ends. In a run with several failures, read the first one first: later ones can be spill-over. To show
+such a race, preload a delayed `DecompressionStream` with `NODE_OPTIONS="--import <file>"`; no repo change is needed.
+

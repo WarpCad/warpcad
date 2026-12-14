@@ -108,12 +108,27 @@ function senderRecords(projectId = 'senderproject0001') {
 /** @param {readonly object[]} records @param {string} [name] */
 const linkHash = async (records, name = 'Phone stand') => new URL(await encodeShareLink(records, { name, note: 'For Dad' })).hash
 
-/** Let every queued promise and Vue watcher run. */
+/**
+ * Let queued promises, zero-delay timers and Vue watchers run. Not enough for a link read: see
+ * {@link linkRead}.
+ */
 async function settle() {
   for (let i = 0; i < 8; i += 1) {
     await new Promise((resolve) => setTimeout(resolve, 0))
     await nextTick()
   }
+}
+
+/**
+ * Wait until the link read has finished: the Shared view shows it, or says why not. A share link is
+ * decompressed off the main thread, so no number of timer turns is enough under load
+ * (`TODO/testing-061`). A read left in flight also lands in the next test.
+ */
+async function linkRead() {
+  const share = useShareStore()
+  // Under the test's own 5 s limit, so a read that never ends fails here, naming the phase.
+  await vi.waitFor(() => expect(share.phase).not.toBe('opening'), { timeout: 4000, interval: 5 })
+  await settle()
 }
 
 /** The live document's project id, read without minting one. */
@@ -137,15 +152,17 @@ afterEach(() => {
  * What the root view does: wire the route at setup, then boot storage.
  *
  * @param {ReturnType<typeof fakeEnv>} env
+ * @param {{ read?: () => Promise<void> }} [options] `read` — what to wait for; a test that holds
+ *   the read back itself cannot wait for it to finish.
  */
-async function boot(env) {
+async function boot(env, { read = linkRead } = {}) {
   // The app's File menu exists from the first render; it is what takes a "make my own copy" request
   // (`TODO/ui-109`: the stores reach it through `stores/sharedOpen.js`).
   useFileMenuStore()
   const scope = effectScope()
   const route = scope.run(() => useShareLink({ env }))
   await usePersistenceStore().start()
-  await settle()
+  await read()
   return { scope, route: /** @type {NonNullable<typeof route>} */ (route) }
 }
 
@@ -173,7 +190,7 @@ describe('the share route at boot', () => {
     scope.run(() => useShareLink({ env }))
     expect(usePersistenceStore().autosaveSuspended).toBe(true)
     expect(useShareStore().phase).toBe('opening')
-    await settle()
+    await linkRead()
     scope.stop()
   })
 
@@ -222,7 +239,7 @@ describe('the share route at boot', () => {
     await settle()
     expect(useShareStore().phase).toBe('off')
     env.navigate(await linkHash(senderRecords()))
-    await settle()
+    await linkRead()
     expect(useShareStore().phase).toBe('ready')
     scope.stop()
     expect(env.listenerCount()).toBe(0)
@@ -460,7 +477,7 @@ describe('the gist route at boot (io-017)', () => {
     const gist = useGistStore()
     expect(gist.linkPhase).toBe('shown')
     env.navigate(await linkHash(senderRecords(), 'Long one'))
-    await settle()
+    await linkRead()
     expect(useShareStore().name).toBe('Long one')
     expect(gist.linkPhase).toBe('off')
     expect(gist.linkId).toBe('')
@@ -480,9 +497,9 @@ describe('the gist route at boot (io-017)', () => {
       return serve(options)
     })
     const env = fakeEnv(GIST_HASH)
-    const { scope } = await boot(env)
+    const { scope } = await boot(env, { read: settle })
     env.navigate(await linkHash(senderRecords(), 'Long one'))
-    await settle()
+    await linkRead()
     release()
     await settle()
     expect(useShareStore().phase).toBe('ready')
@@ -516,7 +533,7 @@ describe('the gist route at boot (io-017)', () => {
     expect(usePersistenceStore().autosaveSuspended).toBe(true)
     expect(useShareStore().phase).toBe('opening')
     expect(useGistStore().linkPhase).toBe('opening')
-    await settle()
+    await linkRead()
     scope.stop()
   })
 
@@ -613,7 +630,7 @@ describe('the gist route at boot (io-017)', () => {
     expect(useShareStore().phase).toBe('off')
     expect(env.current).toBe('#/help/booleans')
     env.navigate(GIST_HASH)
-    await settle()
+    await linkRead()
     expect(useShareStore().phase).toBe('ready')
     expect(useGistStore().linkPhase).toBe('shown')
     // The gist route owns `#/gist/`: a help hash arriving afterwards is not something it clears.

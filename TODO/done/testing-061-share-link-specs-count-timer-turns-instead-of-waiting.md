@@ -6,8 +6,15 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed by ui-169
 depends: []
-status: open
+status: done
 ---
+
+**Shipped (2026-12-14):** `linkRead()` waits for the share phase to leave `opening`; `boot()` and every test that
+opens a link use it, and no assertion changed. The `settle()` calls left in the file follow steps that finish on
+microtasks and zero-delay timers. The second failure was not a slow read: a read abandoned by the first one ran a
+Pinia action, which made the earlier test's stores active again (`TROUBLESHOOTING.md`, 2026-12-14). The 2026-12-05
+entry cited below was never written. `useShareLinkSnippet.spec.js` opens no share link and passed under the same
+delay, so it is unchanged.
 
 ## Problem
 
