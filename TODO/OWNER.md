@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 169 (numbers between Q16 and Q206, with gaps; 93 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 170 (numbers between Q16 and Q207, with gaps; 94 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 30 | 100 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 9 | 65 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 13 + 10 | ~53 + 28 + 23 min | Gate 1 follow-ups, file types, Live MCP |
@@ -1676,6 +1676,19 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 - **Solid parts only (Recommended):** no work.
 - **Count clearance zones too:** a small follow-up task, with the zone drawn see-through red and named "plug clearance".
 - **Explain more**
+
+#### Q207 · Is it worth making the quick tilt check faster with every body shown (perf-010)?
+
+**Question:** While you drag the Tilt test's slider on your Pi case project with all eight other bodies shown, each quick answer takes about 30 ms, and 35 to 40 ms one time in twenty; the target was under 30 ms. With only the Pi shown it is under 15 ms. Leave it as it is? Assumed yes for now.
+
+**Background:** `perf-009` fixed the answer shown when the slider is let go (now 36 to 39 ms, was 125 to 138). The rest needs changes inside or around the geometry library's boolean. The tick marks under the slider also stay slow with everything shown (27 to 30 s), for the same reason.
+
+**Options:**
+- **Leave it (Recommended):** no work. Hide the bodies you are not testing if the slider lags.
+- **Do it:** `perf-010` joins the queue, an Opus task inside the geometry code.
+- **Explain more**
+
+**Answer:** question
 
 ### Q-group: Sketch editor
 

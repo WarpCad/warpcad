@@ -349,14 +349,27 @@ function partAt(side, point) {
 }
 
 /**
+ * A smaller solid to intersect in place of one of side `a`'s parts, against one of side `b`'s
+ * parts: it must hold every point of `a`'s part that could lie in `b`'s, posed as `a` is, so the
+ * intersection is the same. `undefined` keeps the part itself. Kernel-internal (`TODO/FIND-perf-009`:
+ * the tilt's exact check hands over each fixed part's piece of the moving body).
+ *
+ * @callback StandIn
+ * @param {PartRef} a
+ * @param {PartRef} b
+ * @returns {Geom3 | undefined}
+ */
+
+/**
  * Every part of one side against every part of the other: the one intersection rule, for the
  * overlap report and for {@link hitsBetween}.
  *
  * @param {PreparedSide} a
  * @param {PreparedSide} b
+ * @param {StandIn} [standIn]
  * @returns {{ overlaps: Overlap[], touches: Touch[], overlapping: boolean, touchedMaterial: boolean }}
  */
-function intersectPair(a, b) {
+function intersectPair(a, b, standIn) {
   /** @type {Overlap[]} */
   const overlaps = []
   /** @type {Touch[]} */
@@ -368,7 +381,7 @@ function intersectPair(a, b) {
       for (const partB of b.parts) {
         if (apart(partA.box, partB.box)) continue
         const minus = [...(partA.material ? a.holes : []), ...(partB.material ? b.holes : [])]
-        const hit = intersectionOf(partA.solid, partB.solid, minus)
+        const hit = intersectionOf(standIn?.(partRef(a, partA), partRef(b, partB)) ?? partA.solid, partB.solid, minus)
         if (hit === null) continue
         const material = partA.material && partB.material
         if (hit.volumeMm3 <= OVERLAP_EPSILON_MM3 || hit.thicknessMm < FLUSH_TOLERANCE_MM) {
@@ -421,10 +434,11 @@ export function hitsBetween(moving, others, options = {}) {
 /**
  * @param {PreparedSide} a
  * @param {PreparedSide} b
+ * @param {StandIn} [standIn]
  * @returns {OverlapPair}
  */
-function pairOf(a, b) {
-  const { overlaps, touches, overlapping, touchedMaterial } = intersectPair(a, b)
+function pairOf(a, b, standIn) {
+  const { overlaps, touches, overlapping, touchedMaterial } = intersectPair(a, b, standIn)
   /** @type {number | null} */
   let gapMm = null
   /** @type {{ onA: Vec3Mm, onB: Vec3Mm } | null} */
@@ -458,18 +472,20 @@ function pairOf(a, b) {
  *
  * @param {readonly OverlapSide[]} sides Two to {@link MAX_OVERLAP_BODIES}.
  * @param {OverlapOptions} [options]
+ * @param {StandIn} [standIn] Kernel-internal: a smaller solid to intersect for a part pair. Gaps
+ *   are still measured from the whole side.
  * @returns {OverlapReport}
  * @throws {UserFacingError} For a request {@link overlapRequestProblem} refuses, or a `pieces` name
  *   the group does not have.
  */
-export function overlapsAmong(sides, options = {}) {
+export function overlapsAmong(sides, options = {}, standIn = undefined) {
   const problem = overlapRequestProblem(sides, options)
   if (problem !== undefined) throw new UserFacingError(problem.code, problem.message)
   const prepared = sides.map((side) => prepare(side, options))
   /** @type {OverlapPair[]} */
   const pairs = []
   for (let i = 0; i < prepared.length; i += 1) {
-    for (let j = i + 1; j < prepared.length; j += 1) pairs.push(pairOf(prepared[i], prepared[j]))
+    for (let j = i + 1; j < prepared.length; j += 1) pairs.push(pairOf(prepared[i], prepared[j], standIn))
   }
   return { pairs, overlaps: pairs.flatMap((pair) => pair.overlaps) }
 }

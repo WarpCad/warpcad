@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @ts-nocheck — FakeWorker duck-types only the slice of `Worker` the client uses. The code under
 // test is typechecked.
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import modeling from '@jscad/modeling'
 
 import { LOCAL } from './__fixtures__/piScenes.js'
@@ -10,7 +10,7 @@ import { bodyPolygonsOf, featureEdgesOf } from './hinge/edges.js'
 import { setEvaluationWorkerFactory } from './kernel/evaluationClient.js'
 import { runEvaluationJob } from './kernel/evaluationJob.js'
 import { overlapsOf } from './overlap.js'
-import { TiltCancelledError, checkTiltAngle, prepareTilt, sweepTilt, tiltPose } from './tilt.js'
+import { TiltCancelledError, checkTiltAngle, checkTiltAngleSync, prepareTilt, prepareTiltSync, releaseTiltSync, sweepTilt, tiltPose } from './tilt.js'
 
 /**
  * `TODO/FIND-core-114`: tilt a body about one of its edges, check it fast at any angle, and find
@@ -272,6 +272,65 @@ describe('sampling: no tunnelling', () => {
     expect(interval.fromDeg).toBeLessThan(10.5 - 0.2)
     expect(interval.toDeg).toBeLessThan(10.5 + 0.31)
     expect(interval.toDeg).toBeGreaterThan(10.5 + 0.2)
+  })
+})
+
+describe('perf-009: the exact check intersects each part with its own piece', () => {
+  /**
+   * A bar hinged at x = 0 with a 64-segment ball on its far end, a block just over the bar near the
+   * hinge and another out past the ball. The far block's reach keeps the ball in the clipped body;
+   * the near block can only ever meet the first ~18 mm of the bar, so its piece holds no ball.
+   */
+  function barWithBall() {
+    const document = createDocument()
+    document.append(cuboid('bar', 'Bar', [0, 0, 0], [100, 10, 5]), LOCAL)
+    document.append({ id: 'ball', op: 'primitive.sphere', name: 'Ball', params: { diameter: 10, center: [92, 5, 5], segments: 64 } }, LOCAL)
+    document.append({ id: 'arm', op: 'boolean.union', name: 'Arm', target: 'bar', operands: ['ball'], consumes: ['bar', 'ball'] }, LOCAL)
+    document.append(cuboid('near', 'Near block', [8, 0, 7], [14, 10, 11]), LOCAL)
+    document.append(cuboid('far', 'Far block', [85, 0, 20], [100, 10, 24]), LOCAL)
+    return document
+  }
+  const BAR_HINGE = { fromMm: [0, 10, 0], toMm: [0, 0, 0] }
+  const NEAR_BOX = [
+    [8, 0, 7],
+    [14, 10, 11],
+  ]
+  const polygonsOf = (solid) => modeling.geometries.geom3.toPolygons(solid).length
+  const isNear = (solid) => {
+    const box = modeling.measurements.measureBoundingBox(solid)
+    return box.every((corner, i) => corner.every((value, axis) => Math.abs(value - NEAR_BOX[i][axis]) < 1e-9))
+  }
+
+  it('never hands a boolean the whole clipped body for a part whose piece is smaller, and answers as core-113 does', () => {
+    const document = barWithBall()
+    const arm = document.bodies().find((body) => body.id === 'arm')
+    expect(polygonsOf(arm.geometry)).toBeGreaterThan(500)
+    const preparation = prepareTiltSync(document, 'arm', BAR_HINGE)
+    expect(preparation.checked.map((body) => body.id).sort()).toEqual(['far', 'near'])
+
+    const intersect = vi.spyOn(modeling.booleans, 'intersect')
+    let exact
+    let calls
+    try {
+      exact = checkTiltAngleSync(preparation, 20)
+    } finally {
+      calls = [...intersect.mock.calls]
+      intersect.mockRestore()
+    }
+    const nearCalls = calls.filter((args) => isNear(args[1]))
+    expect(nearCalls.length).toBeGreaterThan(0)
+    for (const args of nearCalls) expect(polygonsOf(args[0])).toBeLessThan(50)
+
+    // The same overlaps, volumes and gaps as core-113 asked directly with the same pose.
+    const direct = overlapsOf(document, ['arm', 'near', 'far'], { poses: { arm: tiltPose(BAR_HINGE, 20, new Array(16)) } })
+    const barPairs = direct.pairs.filter((pair) => pair.a.id === 'arm')
+    expect(hitNames(exact)).toEqual(['Near block'])
+    expect(exact.overlaps.map((overlap) => overlap.b.id)).toEqual(barPairs.flatMap((pair) => pair.overlaps.map((overlap) => overlap.b.id)))
+    exact.overlaps.forEach((overlap, i) => expect(overlap.volumeMm3).toBeCloseTo(barPairs.flatMap((pair) => pair.overlaps)[i].volumeMm3, 6))
+    expect(exact.pairs.map((pair) => [pair.b.id, pair.overlapping, pair.gapMm === null ? null : Number(pair.gapMm.toFixed(6))])).toEqual(
+      barPairs.map((pair) => [pair.b.id, pair.overlapping, pair.gapMm === null ? null : Number(pair.gapMm.toFixed(6))]),
+    )
+    releaseTiltSync(preparation)
   })
 })
 

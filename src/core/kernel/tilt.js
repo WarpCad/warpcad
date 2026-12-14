@@ -40,7 +40,11 @@
  *   fixed part is turned, not the moving body, so nothing is rebuilt per angle but what is tested.
  *   Names only, no geometry.
  * - **Exact** ({@link exactTiltCheck}): `core-113`'s `overlapsAmong` on the clipped moving body
- *   posed at the angle against each fixed body, with the overlap solids and volumes.
+ *   posed at the angle against each fixed body, with the overlap solids and volumes. Each fixed
+ *   part is intersected with its own piece, posed, not the whole clipped body (`TODO/FIND-perf-009`):
+ *   the piece holds all of the body that part can reach, so the overlap is the same solid, and a
+ *   part wrapped round one corner of a detailed body no longer pays for the rest of it. Gaps are
+ *   still measured from the whole clipped body.
  *
  * Both count a hit by `core-113`'s rule: an intersection of at least {@link OVERLAP_EPSILON_MM3}
  * and at least {@link FLUSH_TOLERANCE_MM} thick (2V/A, which no rotation changes).
@@ -313,8 +317,8 @@ export function tiltPartsOf(geometry, includeHidden) {
  * @property {Geom3} solid World space.
  * @property {BoundsMm} box World space.
  * @property {readonly Geom3[]} holes The fixed body's holes, taken out of a material part's hits.
- * @property {{ solid: Geom3, box: BoundsMm }[]} pieces The moving body cut to where this part can
- *   reach, moving frame; empty when it never can.
+ * @property {{ part?: string, solid: Geom3, box: BoundsMm }[]} pieces The moving body's parts
+ *   (`part` names which) cut to where this part can reach, moving frame; empty when it never can.
  */
 
 /**
@@ -363,13 +367,13 @@ export function prepareTiltIn(request) {
     for (const part of tiltPartsOf(side.geometry, includeHidden)) {
       // Where the part sits, seen from the moving body as it turns: the opposite turn.
       const reach = sweptBoxMm(part.box, edge, -toDeg, -fromDeg, TILT_CLIP_PAD_MM)
-      /** @type {{ solid: Geom3, box: BoundsMm }[]} */
+      /** @type {FixedPart['pieces']} */
       const pieces = []
       for (const moving of movingParts) {
         if (boxesApart(moving.box, reach)) continue
         const piece = clipToBox(moving.solid, reach)
         if (piece === null) continue
-        pieces.push({ solid: piece, box: memoBoundsOf(piece) })
+        pieces.push({ ...(moving.part === undefined ? {} : { part: moving.part }), solid: piece, box: memoBoundsOf(piece) })
       }
       if (pieces.length > 0) regions.push(reach)
       /** @type {PartRef} */
@@ -634,12 +638,19 @@ export function exactTiltCheck(id, angleDeg) {
   const preparation = preparationOf(id)
   assertInRange(preparation, angleDeg)
   const pose = Array.from(tiltPose(preparation.edge, angleDeg, scratchPose))
+  const matrix = /** @type {any} */ (pose)
+  /** @type {import('./overlap.js').StandIn} */
+  const standIn = (a, b) => {
+    const index = preparation.index.get(partKey(b.id, b.part))
+    const piece = index === undefined ? undefined : preparation.parts[index].pieces.find((candidate) => candidate.part === a.part)
+    return piece === undefined ? undefined : transforms.transform(matrix, piece.solid)
+  }
   const reachable = new Set(preparation.parts.filter((part) => part.pieces.length > 0).map((part) => part.body))
   /** @type {OverlapReport} */
   const report = { pairs: [], overlaps: [] }
   preparation.fixed.forEach((side, body) => {
     if (!reachable.has(body)) return
-    const answer = overlapsAmong([preparation.moving, side], { includeHidden: preparation.includeHidden, poses: { [preparation.moving.id]: pose } })
+    const answer = overlapsAmong([preparation.moving, side], { includeHidden: preparation.includeHidden, poses: { [preparation.moving.id]: pose } }, standIn)
     report.pairs.push(...answer.pairs)
     report.overlaps.push(...answer.overlaps)
   })

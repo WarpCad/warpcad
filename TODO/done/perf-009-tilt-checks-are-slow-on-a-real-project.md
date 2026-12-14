@@ -6,8 +6,18 @@ priority: medium
 model: opus
 milestone: none — Findings table, filed by core-114
 depends: []
-status: open
+status: done
 ---
+
+> **Closed 2026-12-14: the exact check is fixed; the quick check still misses its target.** Each fixed part is now
+> intersected with its own piece of the moving body instead of the whole clipped body. In headless Chromium with the real
+> worker on the owner's project, all eight bodies shown, the exact check went from 125–138 ms to 36–39 ms at the median and
+> from 171–177 ms to 50–56 ms at p95 (target under 150 ms); with only the Pi shown, 29–40 ms became 2–4 ms. Answers are
+> unchanged over 52 exact checks on that project, and over 960 before-and-after checks on random multi-part scenes. The quick
+> check is 28–30 ms at the median and 35–40 ms at p95 with all bodies shown (target under 30 ms; 7–14 ms at p95 with only
+> the Pi), and the sweep is still 27–30 s with all bodies shown, 2.6–4.3 s with the Pi alone. The quick-check remainder is
+> [`perf-010`](../DEFER-perf-010-quick-tilt-check-over-30-ms-with-every-body-shown.md), deferred (OWNER.md Q207). Full
+> numbers: [`bench/results/2026-12-13-perf-009.md`](../../bench/results/2026-12-13-perf-009.md).
 
 ## Problem
 

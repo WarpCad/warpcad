@@ -853,6 +853,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
+| ✅ `perf-009` | Make the exact tilt check fast on a real project (125–138 ms to 36–39 ms with every body shown); the quick check's shortfall is `perf-010`. [`done/perf-009`](done/perf-009-tilt-checks-are-slow-on-a-real-project.md) | Finding | `core-114` (done) | none |
 | ✅ `ui-178` | Show collisions: while a shape is dragged, turned or typed into place, whatever it runs into turns red, and the release names it; a ⚙ switch, on by default. Also fixes a finger's gizmo drag being cut short. [`done/ui-178`](done/ui-178-show-collisions-while-moving-a-body.md) | Feature | `ui-177` (done) | 1, 3, 7 |
 | ✅ `ui-176` | Overlap: select 2 to 8 shapes and every place they hit is drawn red through the model and listed by part with its volume and size, or the closest gap; it follows a move and writes nothing. [`done/ui-176`](done/ui-176-show-where-selected-bodies-overlap.md) | Feature | `ui-177` (done) | none |
 | ✅ `ui-177` | Tilt test: select the part, tap the edge it rocks on, drag one slider; what it hits turns red, with its name, the angles marked under the slider, and nothing in the project changes. [`done/ui-177`](done/ui-177-tilt-test.md) | Finding | `core-114` (done), `core-113` (done) | 3, 4, 6, 7 |
@@ -1774,5 +1775,6 @@ convention going forward.
 | `ui-177` | 2026-12-14 01:05 | ~1h10m (Sonnet; typecheck, 12,420 unit, rotating pair webkit-laptop + chromium-phone, `tilt-test` 45/45 on all nine projects; scenarios 3, 4, 6 and 7; driven on the owner's `picam-touch.warpcad`) |
 | `ui-176` | 2026-12-14 02:15 | ~1h00m (Sonnet; typecheck, 12,445 unit, rotating pair webkit-laptop + chromium-phone 1,605 passed, `overlap.e2e.js` 45/45 on all nine projects; scenarios 3, 4 and 6 and the `ui-041` and `ui-168` steps; driven on the owner's project) |
 | `ui-178` | 2026-12-14 03:20 | ~1h05m (Sonnet; typecheck, 12,474 unit, rotating pair webkit-laptop + chromium-phone 1,613 passed, 225 skipped, with one known `testing-062` failure; `show-collisions.e2e.js` 36/36 on all nine projects; scenarios 1, 3 and 7 and the `ui-168` and `ui-041` steps; frame time measured on an M4 Pro) |
+| `perf-009` | 2026-12-14 04:15 | ~1h00m (Opus wrote the change and benchmark via an agent, Sonnet finished; typecheck, 12,475 unit, rotating pair webkit-laptop + chromium-phone with the known `testing-062` failure and one `testing-063` load failure; `tilt-test` and the scenario 3, 4, 6 and 7 specs on all nine projects) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

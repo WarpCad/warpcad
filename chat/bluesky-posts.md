@@ -4758,3 +4758,12 @@ Built with Claude Code, reviewed by me. #CAD #OpenSource
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** red tint while dragging or turning a body, switch in the navigation pad menu (default on) -> diff (src/composables/useCollisionView.js, src/components/viewport/NavigationChrome.vue, src/stores/collisionWatch.js); exact overlap and "Hits ..." chip on release -> diff (src/components/viewport/CollisionChip.vue, src/core/collision.js); gizmo p99 18.7 off vs 18.6 on, 9-body project, Apple M4 Pro, headless Chromium, production build -> bench/results/2026-12-13-show-collisions.md
 **To Add:** none
+
+## 2026-12-13T22:23:48-06:00 — Tilt test exact check: each part intersected with its own piece
+
+**Post:** WarpCad's Tilt test now answers faster when you let go of the slider. On an eight-body project the exact check went from 125-138 ms to 36-39 ms at the median, by cutting the moving part down to what each other part can reach. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** exact check runs on slider release -> TODO/done/ui-177-tilt-test.md (exact check on release); each fixed part intersected with its own posed piece, gaps from the whole body -> diff (src/core/kernel/overlap.js, src/core/kernel/tilt.js); 125.3/138.2 ms before and 36.0/39.1 ms after at the median, eight bodies besides the case, headless Chromium with the real worker -> bench/results/2026-12-13-perf-009.md
+**To Add:** none

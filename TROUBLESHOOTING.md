@@ -570,6 +570,22 @@ edit is faster. A failure here with no banner at all is this race; a banner nami
 
 -->
 
+### 2026-12-14 — The dense-cut timing test fails only when the machine is busy
+
+**What happened:**
+`e2e/import-3mf.e2e.js`, "a dense 3MF as the whole-model cutter" (`core-085`), failed in a rotating-pair run on
+`webkit-laptop`: landing gap 98 ms, limit 90. Alone it passed 5 of 5 (click 9–10 ms, landing 35–39 ms). With
+`--repeat-each=14 --workers=7` it failed 2 of 14, on the click this time (123 and 167 ms, limit 50).
+
+**Why it happened:**
+On WebKit the test reads the longest gap between timers, not long tasks, so time the page waits to be scheduled on a
+loaded machine counts against the app. The change under test was not on this test's path.
+
+**Fix / Prevention:**
+Before blaming a diff, run it alone and then with `--workers=7`:
+`npm run test:e2e:headless -- e2e/import-3mf.e2e.js -g "dense 3MF" --project=webkit-laptop --repeat-each=14 --workers=7`.
+The test itself is `TODO/FIND-testing-063`.
+
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
 
 ---

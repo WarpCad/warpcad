@@ -6961,3 +6961,17 @@ A switch in the navigation pad's settings menu turns the tint off if it gets in 
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** red tint during gizmo drag or turn, switch in the navigation pad menu (default on) -> diff (src/composables/useCollisionView.js, src/components/viewport/NavigationChrome.vue, src/stores/collisionWatch.js); one check in flight, worker keeps geometry, drag sends only a pose -> diff (src/core/kernel/evaluation.worker.js, src/core/kernel/evaluationJob.js); p99 18.7 off vs 18.6 on, Apple M4 Pro, headless Chromium, production build, 9 bodies, 5 runs of 5 s -> bench/results/2026-12-13-show-collisions.md
 **To Add:** none
+
+## 2026-12-13T22:23:48-06:00 — Tilt test exact check: each part intersected with its own piece
+
+**Post:** WarpCad's Tilt test rocks a part on an edge and shows what it would hit on the way in. Letting go of the slider runs an exact check, and on a detailed case with eight bodies around it that took 125 to 138 ms at the median.
+
+The waste was that every neighbouring part was intersected with the whole moving case. Each part now gets only the piece of the case it can reach, so the overlap comes out as the same solid for much less work: 36 to 39 ms at the median in headless Chromium.
+
+Built with Claude Code, reviewed by me.
+
+**Links:** none
+**Hashtags:** #CAD #Geometry #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** rocks a part on an edge and shows hits on the way in -> TODO/done/ui-177-tilt-test.md and commit bda979f8; exact check on slider release -> TODO/done/ui-177-tilt-test.md; every part intersected with the whole case before -> diff (src/core/kernel/tilt.js, removed overlapsAmong call on the whole clipped body); 125.3 and 138.2 ms before, 36.0 and 39.1 ms after, median, eight bodies besides the case, headless Chromium with the real worker -> bench/results/2026-12-13-perf-009.md
+**To Add:** none
