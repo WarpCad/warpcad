@@ -149,7 +149,9 @@ for switching it between a variable and the part parameter it read.
 
 An AI agent can set the same condition with `set_condition` (see
 [the MCP tools](./mcp.md#example-a-port-cut-for-each-pi)). For a cut that only some options
-have, put the condition on the **Subtract** step and leave the cutting shape alone.
+have, put the condition on the **Subtract** step and leave the cutting shape alone. A cutting shape that
+already has the same condition is fine too: while it is switched off, the cut leaves its base
+whole.
 
 ## Keeping a value in range: Min and Max
 

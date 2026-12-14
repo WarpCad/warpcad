@@ -3,9 +3,9 @@
  * The `set_condition` tool (`TODO/FIND-ai-060`): the Inspector's Condition row, for an agent, so one
  * project can hold a cut or a body per option (`core/condition.js`).
  *
- * For a per-option cut the condition belongs on the **boolean step alone**: switched off, it passes
- * its base through and still uses up the cutter. Conditioning the cutter too leaves any later cut in
- * the chain with nothing to build on once the option changes (`TODO/FIND-core-119`).
+ * For a per-option cut the condition belongs on the **boolean step**: switched off, it passes its
+ * base through and still uses up the cutter. The cutting body needs no condition of its own, though
+ * it may share the boolean's (`TODO/core-119`).
  *
  * Unlike the Inspector, it refuses rather than leaving a row broken, and it refuses a condition
  * that cannot be evaluated instead of writing one.
@@ -29,7 +29,7 @@ export function createSetConditionTool() {
     description:
       'Make steps exist only for some options, e.g. { "ids": ["subtract-abcdef-1"], "when": { "var": "piModel", "in": [4] } }, or remove the condition with "when": null. ' +
       'when reads a choice or yes/no variable ({ var, in }), or a choice param of a body ({ ref, param, in }); it never reads a number. ' +
-      'For a cut or a union that only some options have, give the BOOLEAN step’s id only: switched off, it leaves its first operand as it was and the other bodies stay used up. Do not also condition the cutting body, which breaks later steps. ' +
+      'For a cut or a union that only some options have, give the BOOLEAN step’s id only: switched off, it leaves its first operand as it was and the other bodies stay used up. The cutting body needs no condition of its own; never condition it without the boolean. ' +
       'An id is a body id (its creation step, which covers its later moves too) or a step id from get_timeline. Build the steps first, then call this. ' +
       'get_timeline and describe_step report it. The user can undo it with Undo AI turn. ' +
       'Refused, changing nothing, for an unknown id or variable, a value the variable cannot hold, or when a step that stays would need one that is left out.',

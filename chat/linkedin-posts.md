@@ -7048,3 +7048,17 @@ An end-to-end test covers the case where enough variables push the list past the
 **Evidence:** reason sat under the Delete row at Chromium 1440x900 -> TODO/done/ui-179-bind-refusal-sits-under-the-delete-footer.md (Repro, step 4); scroll margin 96 px and scroll in the refusal's catch -> diff (src/components/inspector/ParamBindPopover.vue); Inspector scrolls its param errors the same way -> TODO/done/ui-179-bind-refusal-sits-under-the-delete-footer.md (Proposed fix, citing ParamFields.vue); the test covers the past-the-fold case -> diff (e2e/formula.e2e.js, new ui-179 test)
 **To Add:** none
 
+
+## 2026-12-14T02:19:05-06:00 — A switched-off cut passes its base through when its cutter is off too (core-119)
+
+**Post:** WarpCad lets one project hold a different part for each option. A cut that only some options have can carry the condition on its Subtract step. Putting the same condition on the cutting shape as well broke every step after the cut once the option switched off. The cut still consumed a cutter that was never built, so later steps reported a missing body.
+
+The fix lets a cut switched off by its own condition pass its base through, ignoring the bodies that condition also left out. A switched-off base still leaves the cut out, and rows broken for other reasons behave as before. The agent tool's description and its generated reference now say the cutting body may share the boolean's condition.
+
+I checked a two-cut case in the built app at laptop and phone widths, switching the option back and forth. One body remained each time, with no broken rows and no page errors. Built with Claude Code, reviewed by me.
+
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** cut passes its base through when its cutter is off too -> diff (src/core/document.js, src/core/condition.spec.js); agent tool text and generated reference corrected -> diff (src/ai/tools/condition.js, docs/agent-prompting.md, public/llms-full.txt); the same case failed before the fix with "needs cut-4, which only exists when piModel is Pi 4" -> this session's unit run (12,533 passed, 0 failed); two-cut case, one body and no broken rows at laptop and phone widths -> this session's drive in the built app (Chromium 1440x900, WebKit 390x844)
+**To Add:** none

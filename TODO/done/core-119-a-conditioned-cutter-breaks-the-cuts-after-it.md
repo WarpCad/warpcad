@@ -6,8 +6,12 @@ priority: low
 model: sonnet
 milestone: none — Findings table, found while fixing ai-060
 depends: []
-status: open
+status: done
 ---
+
+Shipped as proposed: the pass-through of a row switched off by its own condition ignores the consumed
+bodies a condition also left out (`ingest`'s `isLeftOut`). Also corrected: the `set_condition` tool text
+(and its generated reference), which warned against this, and one sentence in `docs/variables.md`.
 
 ## Problem
 

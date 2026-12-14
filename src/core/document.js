@@ -2835,8 +2835,10 @@ export function createDocument(options = {}) {
    *   record with its project-variable bindings resolved by {@link foldActive}. This is the
    *   **one** place a record's params reach the kernel, so it is the one place resolution
    *   is handed over; every index below still keeps `record`, the binding the user wrote.
+   * @param {(id: string) => boolean} [isLeftOut] `TODO/core-119`: with `passThrough`, the consumed
+   *   ids to ignore — bodies a condition has also left out, which there is nothing to retire.
    */
-  function ingest(record, origin, passThrough = false, foldRecord = record) {
+  function ingest(record, origin, passThrough = false, foldRecord = record, isLeftOut = undefined) {
     if (typeof origin !== 'string' || origin.length === 0) {
       throw new Error(
         'document.append: a transaction origin is required — ' +
@@ -2943,6 +2945,7 @@ export function createDocument(options = {}) {
       }
       const seen = new Set()
       for (const consumed of record.consumes) {
+        if (isLeftOut?.(consumed)) continue
         const root = resolveLiveRoot(consumed, 'consumes')
         if (seen.has(root)) {
           throw new Error(
@@ -3882,12 +3885,21 @@ export function createDocument(options = {}) {
     let bindingsSeen = 0
 
     /**
+     * A body a condition took out of the fold. A cut switched off with its cutting body has
+     * nothing of it to use up, so it passes its base through without it (`TODO/core-119`).
+     *
+     * @param {string} id
+     */
+    const switchedOff = (id) => inactive.has(skipped.get(id) ?? '')
+
+    /**
      * @param {DocumentEntry} entry
      * @param {string} key
+     * @param {(id: string) => boolean} [isLeftOut] See {@link ingest}.
      */
-    const passThroughOrSkip = (entry, key) => {
+    const passThroughOrSkip = (entry, key, isLeftOut) => {
       try {
-        ingest(entry.record, entry.origin, true)
+        ingest(entry.record, entry.origin, true, entry.record, isLeftOut)
       } catch {
         // Nothing to stand in for (its own input is missing too): out of the fold,
         // and whatever builds on it is judged as building on a skipped body.
@@ -3945,7 +3957,7 @@ export function createDocument(options = {}) {
           if (creates) {
             if (record.id !== undefined) skipped.set(record.id, key)
           } else {
-            passThroughOrSkip(entry, key)
+            passThroughOrSkip(entry, key, verdict.state === 'inactive' ? switchedOff : undefined)
           }
           continue
         }

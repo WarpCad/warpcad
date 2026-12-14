@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest'
 import { conditionContextOf, describeCondition, evaluateCondition } from './condition.js'
 import { createDocument } from './document.js'
 import { parseProject, serializeProject } from './project.js'
-import { bindParam, defineFormula } from './variables.js'
+import { volumeOf } from './kernel/group.js'
+import { bindParam, defineFormula, setVariable } from './variables.js'
 
 /** @typedef {import('./kernel/registry.js').OpRecord} OpRecord */
 
@@ -267,5 +268,104 @@ describe('another field of the target is measured (TODO/core-115)', () => {
     ['a hinge Pin beside a number', 'hinge.butt', { pin: 'bolt', angleDeg: { $var: 'x' } }, 'pin', 'bolt'],
   ])('reads %s', (_label, op, params, param, value) => {
     expect(read(op, params, param, value)).toEqual({ state: 'active' })
+  })
+})
+
+describe('a cut switched off along with its cutting body passes its base through (TODO/core-119)', () => {
+  const LOCAL = { origin: 'local' }
+  const ON_PI4 = { var: 'piModel', in: [4] }
+  const piModel = {
+    id: 'var-1',
+    op: 'var.define',
+    params: { name: 'piModel', kind: 'enum', value: 4, options: [{ value: 3, label: 'Pi 3' }, { value: 4, label: 'Pi 4' }] },
+  }
+
+  /** @param {string} id @param {number[]} size @param {number[]} center @param {any} [when] */
+  const box = (id, size, center, when) => ({
+    id,
+    op: 'primitive.cuboid',
+    name: id,
+    params: { size, center },
+    ...(when === undefined ? {} : { when }),
+  })
+
+  /** @param {string} id @param {string} op @param {string[]} operands @param {any} [when] */
+  const boolean = (id, op, operands, when) => ({
+    id,
+    op,
+    operands,
+    consumes: operands,
+    ...(when === undefined ? {} : { when }),
+  })
+
+  const CASE = box('case', [60, 40, 20], [0, 0, 10])
+  const A = box('a', [10, 10, 5], [-15, -20, 10], ON_PI4)
+  const B = box('b', [8, 10, 4], [15, -20, 10])
+  const CUT4 = boolean('cut-4', 'boolean.subtract', ['case', 'a'], ON_PI4)
+  const CUT3 = boolean('cut-3', 'boolean.subtract', ['cut-4', 'b'])
+
+  const WHOLE = 60 * 40 * 20
+  const IN_A = 10 * 5 * 5 // half of each cutter is inside the case
+  const IN_B = 8 * 5 * 4
+
+  /** @param {import('./kernel/registry.js').OpRecord[]} records */
+  function documentOf(records) {
+    const document = createDocument()
+    for (const record of [piModel, ...records]) document.append(record, LOCAL)
+    return document
+  }
+
+  /** @param {ReturnType<typeof createDocument>} document */
+  const solids = (document) => document.bodies().map((body) => [body.id, Math.round(volumeOf(body.geometry))])
+
+  it('keeps one body and no broken row at both values, live and after a reload', () => {
+    const document = documentOf([CASE, A, CUT4, B, CUT3])
+    for (const value of [3, 4, 3]) {
+      setVariable(document, 'piModel', value, LOCAL)
+      const expected = [['cut-3', WHOLE - IN_B - (value === 4 ? IN_A : 0)]]
+      expect(document.brokenSteps()).toEqual([])
+      expect(solids(document)).toEqual(expected)
+
+      const parsed = parseProject(serializeProject(document))
+      const reloaded = createDocument()
+      reloaded.loadEntries(parsed.entries, parsed.rollbackAt, parsed.resolution, { merge: parsed.merge })
+      expect(reloaded.brokenSteps()).toEqual([])
+      expect(solids(reloaded)).toEqual(expected)
+    }
+  })
+
+  it('passes through when a later step of the switched-off cutting body is what the cut consumes', () => {
+    const recolor = { id: 'paint', op: 'style.recolor', target: 'a', supersedes: 'a', params: { color: [1, 0, 0] } }
+    const cut = boolean('cut-4', 'boolean.subtract', ['case', 'paint'], ON_PI4)
+    const document = documentOf([CASE, A, recolor, cut, B, CUT3])
+    setVariable(document, 'piModel', 3, LOCAL)
+    expect(document.brokenSteps()).toEqual([])
+    expect(solids(document)).toEqual([['cut-3', WHOLE - IN_B]])
+  })
+
+  it('does the same for a union with a switched-off second body', () => {
+    const union = boolean('cut-4', 'boolean.union', ['case', 'a'], ON_PI4)
+    const document = documentOf([CASE, A, union, B, CUT3])
+    setVariable(document, 'piModel', 3, LOCAL)
+    expect(document.brokenSteps()).toEqual([])
+    expect(solids(document)).toEqual([['cut-3', WHOLE - IN_B]])
+  })
+
+  it('still leaves the cut out when its base is switched off', () => {
+    const base = { ...CASE, when: ON_PI4 }
+    const cutter = box('a', [10, 10, 5], [-15, -20, 10])
+    const document = documentOf([base, cutter, CUT4])
+    setVariable(document, 'piModel', 3, LOCAL)
+    expect(document.brokenSteps()).toEqual([])
+    expect(solids(document)).toEqual([['a', 500]])
+  })
+
+  it('does not overlook a cutting body left out because it is broken', () => {
+    const unreadable = { ...A, when: { var: 'nothing', in: [4] } }
+    const document = createDocument()
+    const off = { ...piModel, params: { ...piModel.params, value: 3 } }
+    document.loadEntries(entriesOf([off, CASE, unreadable, CUT4]))
+    expect(document.brokenSteps().map((step) => step.id)).toEqual(['a'])
+    expect(solids(document)).toEqual([['case', WHOLE]])
   })
 })

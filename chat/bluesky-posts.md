@@ -4822,3 +4822,12 @@ Built with Claude Code, reviewed by me. #CAD #OpenSource
 **Evidence:** reason could sit under the pinned Delete row at Chromium 1440x900 -> TODO/done/ui-179-bind-refusal-sits-under-the-delete-footer.md (Repro, step 4); reason now scrolled into view with a 96 px scroll margin -> diff (src/components/inspector/ParamBindPopover.vue); scroll runs in the refusal's catch, not a watcher -> diff (attempt())
 **To Add:** none
 
+
+## 2026-12-14T02:19:05-06:00 — A switched-off cut passes its base through when its cutter is off too (core-119)
+
+**Post:** In WarpCad, a cut stays correct when its cutting body carries the same condition as the cut. Switched off, the cut now passes its base through, and the steps after it still build. Built with Claude Code. #CAD #OpenSource
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** a switched-off cut passes its base through, later steps build -> diff (src/core/document.js, passThroughOrSkip with isLeftOut); the new cases in src/core/condition.spec.js failed before the fix with "needs cut-4, which only exists when piModel is Pi 4" -> this session's unit run (12,533 passed, 0 failed); the two-cut case with one body and no broken row -> this session's drive in the built app (Chromium 1440x900, WebKit 390x844)
+**To Add:** none
