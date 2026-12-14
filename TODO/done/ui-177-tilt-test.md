@@ -6,8 +6,20 @@ priority: high
 model: sonnet
 milestone: none — Findings table, owner request 2026-12-05
 depends: [core-114]
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-13).** The Tilt test as described, with these differences. (1) The marks under
+> the slider are one bar per stretch of angles where anything is hit, not one per part: with ±45° the side
+> that pushes a case down into a board hits a dozen parts. (2) The edge is run so a positive angle lifts the
+> part. (3) Where the toolbar shows icons only (phone, a narrow pane), Tilt test and Hinge between share one
+> slot (Tilt test with one body selected), because a sixteenth button made a fourth phone row that ran under
+> the navigation chrome. (4) The Inspector sheet folds as the test starts, as for Hinge between. (5) Of a thin
+> wall's two parallel edges, a tap takes the outside one. (6) The edges are drawn 3 px wide. (7) The movie
+> is `docs/media/checking-fit-tilt-test.gif`, like every other docs movie, not a `.webm`. (8) `sweepTilt`
+> sends the worker about 60 ms of samples at a time, so a check is never queued behind a long batch. The
+> "14°" in Documentation and Testing was written before the fixture: its `ethernet` hit ends at 13.18°
+> (`core-114`'s own figure, unchanged by `core-111`), so the specs and the docs use 10°.
 
 ## Goal
 

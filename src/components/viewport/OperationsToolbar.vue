@@ -331,6 +331,7 @@ import { useRepeatStore } from '../../stores/repeat.js'
 import { useSelectionStore } from '../../stores/selection.js'
 import { useSplitSheetStore } from '../../stores/splitSheet.js'
 import { useHingeBetweenStore } from '../../stores/hingeBetween.js'
+import { useTiltTestStore } from '../../stores/tiltTest.js'
 import { isHingeSummary } from '../../core/hinge/between.js'
 import { RIM_FACE_OPTIONS } from '../../core/timelineLabel.js'
 import { useTimelineStore } from '../../stores/timeline.js'
@@ -1439,6 +1440,53 @@ function commitMirror() {
   closePopover()
 }
 
+// --- Tilt test (TODO/ui-177) ------------------------------------------------
+
+/**
+ * **Tilt test**: exactly one body selected, and something else shown to check it against. It
+ * writes nothing: it arms the session (`stores/tiltTest.js`), whose banner, panel
+ * (`TiltTestPanel.vue`) and 3D view do the rest.
+ */
+const TILT_OPERATION = Object.freeze({
+  op: 'tilt.test',
+  label: 'Tilt test',
+  glyph: '∠',
+  hint: 'Rock the selected part on one of its edges and see what it hits',
+})
+const tiltTest = useTiltTestStore()
+
+/** Whether any body but the selected one is shown. */
+const somethingToCheck = computed(() => documentStore.bodies.some((body) => body.id !== selection.onlyId && !body.viewHidden))
+
+const tiltDisabled = computed(() => exactOneDisabled.value || !somethingToCheck.value || pendingLabel.value !== null)
+
+/** @returns {string} */
+function tiltTitle() {
+  if (selection.count !== 1) return 'Select the one part that tilts'
+  if (!somethingToCheck.value) return 'Show another body to check it against'
+  if (tiltDisabled.value) return exactOneTitleFor(TILT_OPERATION)
+  return `${TILT_OPERATION.label} — ${TILT_OPERATION.hint}`
+}
+
+/** Start the test on the selected body; a second press ends it. */
+function toggleTiltTest() {
+  if (tiltTest.step !== 'off') {
+    tiltTest.cancel()
+    return
+  }
+  if (tiltDisabled.value || selection.onlyId === null) return
+  closePopover()
+  splitSheet.close()
+  hingeBetween.cancel()
+  runError.value = null
+  tiltTest.arm(selection.onlyId)
+}
+
+// Another of this toolbar's surfaces takes over from the test.
+watch([openPopover, () => splitSheet.isOpen, () => repeat.armed], ([popover, split, repeating]) => {
+  if (popover !== null || split || repeating) tiltTest.cancel()
+})
+
 // --- To library (TODO/ui-055) -------------------------------------------------
 
 /** The Save to library button's title, shared by the flat row and the groups tier's row. */
@@ -1583,6 +1631,17 @@ const groupMembers = computed(() => {
       expanded: openPopover.value === operation.op,
       action: () => toggleResizePopover(operation.op),
     }
+  }
+  members.tilt = {
+    key: 'tilt',
+    testid: 'op-tilt-test',
+    op: TILT_OPERATION.op,
+    label: TILT_OPERATION.label,
+    glyph: TILT_OPERATION.glyph,
+    disabled: tiltDisabled.value,
+    title: tiltTitle(),
+    expanded: tiltTest.step !== 'off',
+    action: toggleTiltTest,
   }
   members.split = {
     key: 'split',
@@ -1965,6 +2024,23 @@ onBeforeUnmount(() => closeGroup())
       >
         <span class="ops__glyph" aria-hidden="true">{{ MIRROR_OPERATION.glyph }}</span>
         <span class="ops__label">{{ MIRROR_OPERATION.label }}</span>
+      </button>
+
+      <!-- Tilt test (TODO/ui-177): exactly 1 selected and something to check it against. It arms
+           an edge pick in the 3D view and writes nothing. -->
+      <button
+        type="button"
+        class="ops__btn"
+        :disabled="tiltDisabled"
+        data-testid="op-tilt-test"
+        :data-op="TILT_OPERATION.op"
+        :aria-expanded="tiltTest.step !== 'off'"
+        :title="tiltTitle()"
+        :aria-label="tiltTitle()"
+        @click="toggleTiltTest"
+      >
+        <span class="ops__glyph" aria-hidden="true">{{ TILT_OPERATION.glyph }}</span>
+        <span class="ops__label">{{ TILT_OPERATION.label }}</span>
       </button>
     </div>
 
@@ -2848,6 +2924,17 @@ onBeforeUnmount(() => closeGroup())
  */
 .ops[data-error='true'] {
   z-index: calc(var(--z-canvas-overlay) + 2);
+}
+
+/*
+ * Tilt test and Hinge between share one slot in the icons tier (`TODO/ui-177`). One needs exactly
+ * one body and the other exactly two, so they can never both run, and fifteen icon buttons are
+ * three rows on a phone where sixteen are four, which reached under the navigation chrome. With one
+ * body selected the slot is Tilt test's, otherwise Hinge between's. Labels and groups show both.
+ */
+.ops[data-ops-tier='icons'][data-selected-count='1'] .ops__btn[data-op='hinge.between'],
+.ops[data-ops-tier='icons']:not([data-selected-count='1']) .ops__btn[data-op='tilt.test'] {
+  display: none;
 }
 
 @media (max-width: 640px) {

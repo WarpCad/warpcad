@@ -59,6 +59,7 @@ import { useLibraryStore } from '../stores/library.js'
 import { usePanelLayoutStore } from '../stores/panelLayout.js'
 import { usePersistenceStore } from '../stores/persistence.js'
 import { useRepeatStore } from '../stores/repeat.js'
+import { useTiltTestStore } from '../stores/tiltTest.js'
 import { useShareStore } from '../stores/share.js'
 import { useSketchEditorStore } from '../stores/sketchEditor.js'
 import { useTimelineStore } from '../stores/timeline.js'
@@ -186,7 +187,9 @@ const sheetSlotClaimed = computed(() => libraryOpen.value || timeline.open)
  * `≤640px` media query, so this flag being true at laptop width (the History dock is
  * "open" there too) changes nothing.
  */
-const navRaised = computed(() => inspectorSheet.value === 'open' || timeline.open || chatSheet.value !== 'none')
+/** The Tilt test (`TODO/ui-177`): its phone panel is a bottom sheet the chrome has to lift over. */
+const tiltTest = useTiltTestStore()
+const navRaised = computed(() => inspectorSheet.value === 'open' || timeline.open || chatSheet.value !== 'none' || tiltTest.step === 'tilt')
 
 watch(
   () => timeline.open,
@@ -391,6 +394,7 @@ function onInspectorClaim() {
       :data-chat-sheet="chatSheet"
       :style="bodyStyle"
       :data-repeat-bar="repeat.armed && repeat.minimized ? 'true' : 'false'"
+      :data-tilt-panel="tiltTest.step === 'tilt' ? 'true' : 'false'"
       @transitionend="onBodyTransitionEnd"
     >
       <LibraryPanel
@@ -723,6 +727,12 @@ function onInspectorClaim() {
       var(--layout-library-tab-height) + var(--layout-repeat-bar-height) + var(--layout-inspector-tab-height) +
         var(--layout-inspector-sheet-height) + 12px
     );
+  }
+
+  /* The Tilt test's panel (TODO/ui-177) sits on the Library tab: the view's chrome lifts over it.
+     Three rows of the panel, the list's one line and its padding. */
+  .app__body[data-tilt-panel='true'][data-inspector-sheet] {
+    --layout-viewport-bottom-inset: calc(var(--layout-library-tab-height) + 200px);
   }
 
   .app__body[data-timeline-sheet='open'] {

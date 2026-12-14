@@ -1134,5 +1134,19 @@
     "specHash": "ac7f9420f0e9abfd201e03991b0751d3381bf39439b15644f6c9bbd8ad0b8bfe",
     "bytes": 1010472,
     "seconds": 8.5
+  },
+  "checking-fit-tilt-test.dark.gif": {
+    "spec": "e2e/docs/checking-fit.docs.js",
+    "theme": "dark",
+    "specHash": "c32028e2ad4ac47ea88664ac63a6578a3766183c0df58f2a9d086e5aa8bb00a0",
+    "bytes": 2037761,
+    "seconds": 16.5
+  },
+  "checking-fit-tilt-test.gif": {
+    "spec": "e2e/docs/checking-fit.docs.js",
+    "theme": "light",
+    "specHash": "c32028e2ad4ac47ea88664ac63a6578a3766183c0df58f2a9d086e5aa8bb00a0",
+    "bytes": 1654136,
+    "seconds": 16.5
   }
 }

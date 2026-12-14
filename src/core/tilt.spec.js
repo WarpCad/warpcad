@@ -401,6 +401,19 @@ describe('in the kernel worker', () => {
     expect(fake.posted).toHaveLength(postedAtAbort)
   })
 
+  it('a slow sweep goes to the worker in small batches, so a check can get in between, with the same answer', async () => {
+    const preparation = await prepareTilt(piAndCase(), 'case', HINGE, { rangeDeg: [0, 20] })
+    const expected = await sweepTilt(preparation)
+    const before = fake.posted.length
+    let clock = 0
+    // Every request seems to take 240 ms, four times the 60 ms a chunk aims at.
+    const sweep = await sweepTilt(preparation, { now: () => (clock += 240) })
+    const sizes = fake.posted.slice(before).map((message) => message.job.anglesDeg.length)
+    expect(sizes[0]).toBeLessThanOrEqual(4)
+    expect(Math.max(...sizes.slice(1))).toBe(1)
+    expect(sweep).toEqual(expected)
+  })
+
   it('an aborted check rejects as cancelled', async () => {
     const preparation = await prepareTilt(piAndCase(), 'case', HINGE, { rangeDeg: [0, 45] })
     const controller = new AbortController()

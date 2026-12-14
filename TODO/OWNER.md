@@ -15,10 +15,10 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 164 (numbers between Q16 and Q201, with gaps; 92 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
-| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 28 | 92 min total | closes rows |
+| [2](#2-questions--answer-from-anywhere) | Questions | 166 (numbers between Q16 and Q203, with gaps; 92 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 29 | 97 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 9 | 65 min total | closes rows |
-| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 13 + 8 | ~53 + 28 + 18 min | Gate 1 follow-ups, file types, Live MCP |
+| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 13 + 9 | ~53 + 28 + 20 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 7 | a few minutes, days apart | closes rows |
 | [7](#7-at-the-printer-or-bench) | At the printer or bench | 18 | print time | closes rows |
 | [8](#8-older-device-feel-checks) | Older device feel checks | closed (Q1) | none | — |
@@ -1622,6 +1622,28 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **Answer:** question
 
+#### Q202 · Keep the Tilt test's own choices (ui-177)?
+
+**Question:** Keep what `ui-177` assumed: a positive angle always lifts the part; the marks under the slider are one red bar for each stretch of angles where anything is hit (the line above names the parts); **Include plug clearance** adds only the `clearance-*` zones, not other hidden parts such as mounting holes; and a tap between a thin wall's two edges takes the outside one? Assumed yes for now.
+
+**Background:** With one bar per part, tilting the wrong way (which pushes a case down into the board) stacked about twenty bars on top of each other.
+
+**Options:**
+- **Keep all of it (Recommended):** no work.
+- **Change one:** say which in Other; a small follow-up task changes it.
+- **Explain more**
+
+#### Q203 · Should the Tilt slider stop at 0° on the side that pushes the part into what is under it (ui-177)?
+
+**Question:** The slider runs from -45° to 45°, as the task asked. One side lifts the part; the other pushes it into whatever is below, so that side is mostly red. Keep both sides?
+
+**Background:** The test does not know which way is "off the board": it picks the positive direction as the one that lifts. A part tilted about a top edge has no impossible side.
+
+**Options:**
+- **Keep -45° to 45° (Recommended):** no work.
+- **0° to 45° only:** a small follow-up task; a "Flip" button covers the other way.
+- **Explain more**
+
 ### Q-group: Sketch editor
 
 17 decisions from `testing-033`, each with the recommendation first. `/owner` offers **Accept all recommendations** for this group.
@@ -2936,6 +2958,16 @@ Since `core-100` (2026-12-03) the app’s export of this cut logs nothing in Cur
 
 **Answer:** validation
 
+#### M36 · Five free minutes with the Tilt test on the Pi case (ui-177)
+
+`ui-177` · Mac · 5 min · filed 2026-12-13
+
+**Steps:** 1. In `~/src/@WarpCad/warpcad` run `npm start`, open the app, then **File ▾ → Open** `~/src/jscad/picam-touch/picam-touch.warpcad`. 2. In **Objects**, close the eye on everything except **Pi** and **Pi case**. 3. Select **Pi case**, tap **Tilt test**, and tap the bottom edge you really rock it on (the far one, away from the jacks). 4. Drag **Tilt** and try other edges; then whatever you like for the rest of the five minutes.
+
+**Pass if:** The screw mount's hit on `ethernet` shows about where you feel it on the bench (the agent measured the `ethernet` hit from 0.9° to 10.8° about the outer far bottom edge, and `usb1`, `usb2` and `usbc` already overlap where the case sits). In Other, say anything that was awkward or wrong.
+
+**Answer:** validation
+
 ## 4. Accounts and settings
 
 Things only your signed-in accounts can do.
@@ -3386,7 +3418,7 @@ free-form · iPhone · 10 min · added 2026-11-17 by Q1
 
 **Answer:** validation
 
-### 5c. Either device (8 checks, ~18 min)
+### 5c. Either device (9 checks, ~20 min)
 
 Do these on whichever device you are holding at the end of 5a or 5b.
 
@@ -3465,6 +3497,14 @@ Do these on whichever device you are holding at the end of 5a or 5b.
 **Answer:** validation
 
 ---
+
+#### E10 · Tilt test with a finger on real glass (ui-177)
+
+`ui-177` #2 · either · filed 2026-12-13
+
+**Check:** On the live app, put a Pi and a cube beside it, select the cube, tap **Tilt test**, tap one of its bottom edges and drag **Tilt** slowly with your finger. The edge is easy to hit, the thumb follows without lagging or scrolling the page, red appears as the finger moves, and at iPhone width the panel leaves the model visible.
+
+**Answer:** validation
 
 ## 6. Start now, check later
 

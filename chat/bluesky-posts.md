@@ -4730,3 +4730,12 @@ Built with Claude Code, reviewed by me. #CAD #OpenSource
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** Skin left, Size 40 instead of 20 -> TODO/done/core-111 Problem section; 0.01 mm rule, base never moves, gap kept -> the diff (src/core/kernel/flush.js); 4.3 micron hinge clearance -> src/core/kernel/flush.js module doc; 53 open edges, +234 mm3 -> src/core/kernel/flush.spec.js comment and TROUBLESHOOTING.md 2026-12-13
 **To Add:** none
+
+## 2026-12-13T19:05:30-06:00 — Tilt test shows what a part hits as it rocks in
+
+**Post:** WarpCad has a Tilt test now. Select the part you rock into place, tap the edge it turns on, drag one slider: whatever it hits turns red, with its name. Made for a Pi case whose screw mount catches the Ethernet jack. Built with Claude Code, reviewed by me. #CAD #3DPrinting
+**Links:** none
+**Hashtags:** #CAD #3DPrinting
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** Tilt test, tap the edge, one slider, red hit with part name -> the diff (src/composables/useTiltTestView.js, src/core/tiltReadout.js); Pi case screw mount hits the Ethernet jack -> TODO/done/ui-177-tilt-test.md owner quote
+**To Add:** none

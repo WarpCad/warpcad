@@ -6917,3 +6917,19 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** Skin left, Size 40 instead of 20 -> TODO/done/core-111 Problem section; 0.01 mm rule, base never moves, gap kept -> the diff (src/core/kernel/flush.js); 4.3 micron hinge clearance -> src/core/kernel/flush.js module doc; 53 open edges, +234 mm3 -> src/core/kernel/flush.spec.js comment and TROUBLESHOOTING.md 2026-12-13
 **To Add:** none
+
+## 2026-12-13T19:05:30-06:00 — Tilt test shows what a part hits as it rocks in
+
+A case that reaches below its circuit board can't be lowered straight on. You hook one edge and rock it into place, and it can hit something on the way even though it clears once seated. A check at the final position never sees that.
+
+WarpCad now has a Tilt test for it. Select the part, tap the edge it rocks on and drag one slider. A see-through copy swings on that edge, whatever it hits turns red with the part's name and the size of the overlap, and the slider marks the angles where something is in the way. It only looks: nothing in the project changes.
+
+In a scripted drive of the Raspberry Pi case project that prompted it, the case hit the Ethernet jack from 0.9 to 10.8 degrees about its far bottom edge. Frames held a 16.7 ms median and a 16.8 ms worst while dragging, in headless Chromium on a Mac, production build.
+
+Built with Claude Code, reviewed by me.
+
+**Links:** none
+**Hashtags:** #CAD #Geometry #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** Hit from 0.9 to 10.8 degrees about the far bottom edge -> scripted drive this session, Raspberry Pi 4 case project; 16.7 ms median, 16.8 ms worst while dragging -> same drive, headless Chromium on a Mac, production build; select, tap edge, slider, red with name, overlap size, marks, nothing written -> the diff (src/composables/useTiltTestView.js, src/core/tiltReadout.js, src/stores/tiltTest.js); case under the board, check at seated position misses it -> TODO/done/ui-177-tilt-test.md owner quote
+**To Add:** none

@@ -1,7 +1,68 @@
 # Checking that parts fit
 
-When a case has to clear a board, or a lid has to clear a connector, you want to see the
-parts inside it. These pages show how to look through a shape and check the fit.
+When a case has to clear a board, or a lid has to clear a connector, you want to know whether it
+fits, both where it ends up and on the way there. This page starts with the **Tilt test**, for a
+part you rock into place, and then shows how to look through or into a shape and check by eye.
+
+## Check a part that tilts into place
+
+A case that reaches below the board cannot be lowered straight on. You hook one edge and rock it
+into place, and it can hit something on the way even though it clears once it is seated. The
+**Tilt test** does the same move on screen: you pick the edge, drag one slider, and whatever the
+part hits turns red. It only looks. Nothing in your project changes, and there is nothing to undo.
+
+![The Tilt test on a case over a Raspberry Pi 5, tilted 10 degrees: the case is a see-through copy standing on its far edge, the ethernet jack is red where the screw post runs into it, and the panel shows the Tilt slider, the red marks, and "At 10°: Raspberry Pi 1 › ethernet" with the size of the overlap.](./screenshots/checking-fit-tilt-test.png)
+
+1. Select the **one** part that tilts. Everything else you can see is what it is checked against, so
+   hide whatever would not be there when you fit it (the eye beside its row in **Objects**).
+2. Tap **Tilt test** in the toolbar. On a narrow window it is in the **Arrange** group.
+3. Tap the edge the part rocks on. The straight edges are drawn over the part, and a tap near one
+   takes it.
+4. Drag **Tilt**, or type the angle. A curved arrow at the edge shows which way is positive: it
+   lifts the part. What it hits turns red while you drag. When you let go, the overlap itself is
+   drawn in red and the list names each part with its size, for example
+   **At 10°: Raspberry Pi 1 › ethernet (138 mm³)**.
+5. Read the marks under the slider. Red bars show every angle at which something is hit; tap one to
+   jump to the middle of it. A dashed bar is something the part already overlaps where it sits. They
+   take a moment to appear on a detailed project.
+6. Tap **Done**, or press **Esc**.
+
+The slider goes both ways, and tilting the wrong way pushes the part down into whatever is under it,
+so expect red on that side. Look at the side you lift towards.
+
+**Include plug clearance** also checks the hidden space a plug needs, such as a Raspberry Pi's
+`clearance-ethernet`. **Change edge** goes back to step 3. If the model changes while the test is
+open (a connected agent edits it, say), the test ends and says so.
+
+The marks come from checking the range in small steps, so that no point of the part moves more than
+0.2 mm from one step to the next. A rib or lip thinner than that can slip between two steps unseen.
+
+![Choosing Tilt test on the selected case, tapping its far bottom edge and dragging the Tilt slider until the ethernet jack turns red, then Done.](./media/checking-fit-tilt-test.gif)
+
+### Worked example: fit a case past the ethernet jack
+
+All sizes and positions are in millimetres. The case is a lid, two walls and a screw post.
+
+1. Open the **Library**, find **Raspberry Pi**, set the board to **Pi 5** and drag it into the 3D
+   view. In the Inspector set **Position** to X `42.75`, Y `27.5`, Z `8`.
+2. Drag four **Cube**s in and give each a **Size** and **Position**:
+
+   | Cube | Size X, Y, Z | Position X, Y, Z |
+   |---|---|---|
+   | Lid | `110`, `76`, `2` | `41`, `28`, `21` |
+   | Far wall | `2`, `76`, `30` | `-13`, `28`, `7` |
+   | Near wall (jack end) | `2`, `76`, `30` | `95`, `28`, `7` |
+   | Screw post | `8`, `12`, `3` | `90`, `10`, `-6.5` |
+
+3. Select all four, the lid first (tick them in **Objects**, or Shift-click), and tap **Union**. This is the case. Seated, it touches nothing.
+4. With the case selected, tap **Tilt test**. Tap the bottom edge of the far wall, the end away
+   from the jacks, on its outer side.
+5. Drag **Tilt** slowly towards `10`. Near 4° the ethernet jack turns red, and on release the list
+   names it. The red bar right of the middle runs from about 4° to 13°: that is where the post hits.
+6. Tap **Done**, then **Undo** to take the Union apart. Select the screw post, set **Size** X to `3`
+   and **Position** X to `92.5`, so it is a short boss against the wall, and **Union** the four again.
+7. Run the **Tilt test** on the same edge. The list reads clear all the way up, and there is no red
+   bar right of the middle.
 
 ## See through a case
 

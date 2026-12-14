@@ -74,8 +74,15 @@ export { MAX_TILT_FIXED_BODIES, TILT_ANGLE_TOLERANCE_DEG, TILT_DEFAULT_RANGE_DEG
 /** @typedef {import('./kernel/evaluationClient.js').EvaluationChannel} EvaluationChannel */
 /** @typedef {import('./hinge/edges.js').FeatureEdge} FeatureEdge */
 
-/** Angles per sweep request: small enough that progress moves and a cancel lands soon. */
+/** Angles per sweep request at most: small enough that progress moves and a cancel lands soon. */
 const SWEEP_BATCH = 24
+/** Angles in a sweep's first request, before anything is known about how long one takes. */
+const SWEEP_FIRST_CHUNK = 4
+/**
+ * How long one sweep request should hold the worker, ms (`TODO/ui-177`): a check the slider asks
+ * for waits behind at most one of them, so on a detailed model the sweep goes an angle at a time.
+ */
+const SWEEP_CHUNK_MS = 60
 
 /**
  * A tilt request a newer one replaced, or that its caller aborted. Not a failure.
@@ -419,24 +426,39 @@ export async function checkTiltAngle(preparation, angleDeg, options = {}) {
  * {@link TILT_ANGLE_TOLERANCE_DEG} and reported at the midpoint of what is left.
  *
  * @param {TiltPreparation} preparation From {@link prepareTilt}.
- * @param {{ signal?: AbortSignal, onProgress?: (fraction: number) => void }} [options]
- *   `onProgress` hears a fraction from 0 to 1 after each request to the kernel.
+ * The samples go to the worker in requests sized to hold it about {@link SWEEP_CHUNK_MS}, so checks
+ * on the same preparation are answered while the sweep runs.
+ *
+ * @param {{ signal?: AbortSignal, onProgress?: (fraction: number) => void, now?: () => number }} [options]
+ *   `onProgress` hears a fraction from 0 to 1 after each request to the kernel. `now` is the clock
+ *   the requests are sized by, in ms.
  * @returns {Promise<TiltSweep>}
  * @throws {UserFacingError} `tilt/unknown-preparation`. Rejects with {@link TiltCancelledError}
  *   when aborted; no request is posted after that.
  */
 export async function sweepTilt(preparation, options = {}) {
   const { signal, onProgress } = options
+  const now = options.now ?? (() => performance.now())
   throwIfAborted(signal)
   const channel = createEvaluationChannel('tilt-sweep')
   const plan = sweepPlan(preparation)
   let step = plan.next()
+  let chunk = SWEEP_FIRST_CHUNK
   while (!step.done) {
     const { anglesDeg, progress } = step.value
-    const result = await ask(channel, { kind: 'tiltSample', id: preparation.id, anglesDeg }, 'tiltSample', { signal })
-    onProgress?.(progress)
-    throwIfAborted(signal)
-    step = plan.next((result.hits ?? []).map((hits) => new Set(hits)))
+    /** @type {Set<number>[]} */
+    const answers = []
+    while (answers.length < anglesDeg.length) {
+      const part = anglesDeg.slice(answers.length, answers.length + chunk)
+      const started = now()
+      const result = await ask(channel, { kind: 'tiltSample', id: preparation.id, anglesDeg: part }, 'tiltSample', { signal })
+      const perAngleMs = (now() - started) / part.length
+      for (const hits of result.hits ?? []) answers.push(new Set(hits))
+      chunk = Math.max(1, Math.min(SWEEP_BATCH, Math.floor(SWEEP_CHUNK_MS / Math.max(perAngleMs, 0.01))))
+      onProgress?.(progress)
+      throwIfAborted(signal)
+    }
+    step = plan.next(answers)
   }
   onProgress?.(1)
   return step.value

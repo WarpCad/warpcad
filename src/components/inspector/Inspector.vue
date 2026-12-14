@@ -167,6 +167,7 @@ import { readSceneTheme } from '../../render/theme.js'
 import { formatDeg, formatMmValue } from '../../core/units.js'
 import { useSplitSheetStore } from '../../stores/splitSheet.js'
 import { useHingeBetweenStore } from '../../stores/hingeBetween.js'
+import { useTiltTestStore } from '../../stores/tiltTest.js'
 import { useVariablesUiStore } from '../../stores/variablesUi.js'
 import SectionHeading from '../display/SectionHeading.vue'
 
@@ -300,6 +301,7 @@ watch(() => body.value?.id, () => {
 const isOpen = ref(false)
 const splitSheet = useSplitSheetStore()
 const hingeBetween = useHingeBetweenStore()
+const tiltTest = useTiltTestStore()
 
 // --- the object list (TODO/ui-049) -----------------------------------------
 
@@ -433,6 +435,15 @@ watch(
   () => hingeBetween.armed,
   (armed) => {
     if (armed) setOpen(false)
+  },
+)
+
+// The Tilt test (`TODO/ui-177`) needs the whole view, for its edge tap and then to watch the copy
+// swing, so the sheet folds to its tab as it starts.
+watch(
+  () => tiltTest.step !== 'off',
+  (on) => {
+    if (on) setOpen(false)
   },
 )
 

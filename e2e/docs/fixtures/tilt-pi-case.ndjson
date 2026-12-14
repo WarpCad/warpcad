@@ -1,0 +1,7 @@
+{"id":"pi","op":"raspberrypi.bplus","name":"Raspberry Pi 1","params":{"model":5}}
+{"id":"lid","op":"primitive.cuboid","name":"Lid","params":{"size":[110,76,2],"center":[41,28,21]}}
+{"id":"far","op":"primitive.cuboid","name":"Far wall","params":{"size":[2,76,30],"center":[-13,28,7]}}
+{"id":"near","op":"primitive.cuboid","name":"Near wall","params":{"size":[2,76,30],"center":[95,28,7]}}
+{"id":"post","op":"primitive.cuboid","name":"Post","params":{"size":[8,12,3],"center":[90,10,-6.5]}}
+{"id":"shell","op":"boolean.union","name":"Shell","target":"lid","operands":["far","near"],"consumes":["lid","far","near"]}
+{"id":"case","op":"boolean.union","name":"Pi case","target":"shell","operands":["post"],"consumes":["shell","post"]}

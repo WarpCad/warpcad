@@ -24,6 +24,13 @@ test fixture the engine is far inside them. On the owner's real `~/src/jscad/pic
 `ui-177`'s slider calls the quick check per drag event, so 40–150 ms is a visible stutter, and a 17–40 s
 sweep for tick marks is too long to wait for.
 
+**Measured again by `ui-177` (2026-12-13), in Chromium with the real worker** on the same project
+(a Pi 4; only the Pi and the Pi case shown, about the far bottom edge): first answer 96 ms after the
+edge tap, a quick check back 62 ms after the thumb stopped while the sweep ran and 3 ms after it,
+a ±45° sweep in 4.5 s, frames 16.7 ms median and 16.8 ms worst while dragging, no long tasks. The
+sweep now goes to the worker in requests of about 60 ms. The Node figures above overstate what a
+person sees; re-measure in the browser before spending on this, and measure with more bodies shown.
+
 ## Proposed fix
 
 Profile first (`.claude/prompts/perf-benchmark.md`, in Chromium with the real worker). Likely levers: a

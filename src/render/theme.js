@@ -37,7 +37,7 @@
  * @property {number} bodyGhost the placement preview
  * @property {number} bodyHover the object list's hover tint (`--hover-highlight`)
  * @property {number} section a section capture's cut faces
- * @property {number} overlap where bodies overlap, drawn in a capture (`TODO/ai-056`)
+ * @property {number} overlap where bodies overlap, the danger colour (`TODO/ai-056`, `ui-177`)
  * @property {number} lightSky hemisphere light, sky colour
  * @property {number} lightGround hemisphere light, ground colour
  * @property {number} lightFill the fill directional light
@@ -73,7 +73,6 @@ const COLOR_KEYS = /** @type {SceneColorKey[]} */ (Object.keys(SCENE_TOKENS))
 /** The roles that are the same in both themes (`semantic.css`). */
 const SHARED = {
   section: 0xd9534f,
-  overlap: 0xd9534f,
   lightSky: 0xc8dcff,
   lightGround: 0x20262f,
   lightFill: 0x9fb6d4,
@@ -101,6 +100,7 @@ export const SCENE_THEMES = Object.freeze({
     bodySecondary: 0x66d9c0,
     bodyGhost: 0xffc46b,
     bodyHover: 0xb69cff,
+    overlap: 0xe06c75,
     ...SHARED,
   }),
   light: Object.freeze({
@@ -115,6 +115,7 @@ export const SCENE_THEMES = Object.freeze({
     bodySecondary: 0x0f8a72,
     bodyGhost: 0xd4802a,
     bodyHover: 0x6d3fd6,
+    overlap: 0xb3261e,
     ...SHARED,
   }),
 })

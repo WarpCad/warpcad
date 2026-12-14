@@ -59,6 +59,15 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ui-177 — Tilt test (2026-12-13 23:58)
+
+The button, edge tap, slider, tint, exact overlap, marks, exits and the toast are covered by `e2e/tilt-test.e2e.js` on all nine projects (45/45), and the run on the owner's `picam-touch.warpcad` was driven: the screw mount hits `ethernet` from 0.9° to 10.8° about the far bottom edge. What no scripted drive covers is how it feels in the owner's hand.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | Five free minutes on the Pi case in `picam-touch.warpcad`: does it show the hit the owner meets on the bench | Owner | → `TODO/OWNER.md` M36. |
+| 2 | Finger on real glass: edge tap, slider feel, the phone sheet | Owner | → `TODO/OWNER.md` E10. |
+
 ### ai-065 — An agent-made project records its request and says when the reply is missing (2026-12-10 20:50)
 
 Scenarios 23, 25, 29 and 30 were driven (a real `claude -p` on the file path; the SDK client on the live bridge). Not driven: whether the Claude desktop app, which may not show server instructions to the model, acts on `replyOwed`.

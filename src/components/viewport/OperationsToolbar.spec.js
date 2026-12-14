@@ -1409,8 +1409,8 @@ describe('OperationsToolbar — the groups tier (TODO/ui-082)', () => {
     selection.select('cube-1')
     const wrapper = mount(OperationsToolbar)
     expect(badge(wrapper, 'shape').text()).toBe('6')
-    // Arrange: Align and Mirror can run on one solid; Repeat needs a drilled-into part.
-    expect(badge(wrapper, 'arrange').text()).toBe('2')
+    // Arrange: Align, Mirror and Tilt test can run on one solid; Repeat needs a drilled-into part.
+    expect(badge(wrapper, 'arrange').text()).toBe('3')
 
     selection.toggle('cube-2')
     await wrapper.vm.$nextTick()

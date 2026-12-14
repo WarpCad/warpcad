@@ -41,6 +41,7 @@ import { drawnBoundsOf } from '../../render/mesh.js'
 import SplitSheet from '../features/SplitSheet.vue'
 import RepeatSheet from './RepeatSheet.vue'
 import HingeBetweenPanel from './HingeBetweenPanel.vue'
+import TiltTestPanel from './TiltTestPanel.vue'
 import ModelImportStatus from './ModelImportStatus.vue'
 import PlacementSession from './PlacementSession.vue'
 import ViewportContextBanner from './ViewportContextBanner.vue'
@@ -63,6 +64,8 @@ import { useViewportContext } from '../../composables/useViewportContext.js'
 import { useViewportPlacement } from '../../composables/useViewportPlacement.js'
 import { useViewportLifecycle } from '../../composables/useViewportLifecycle.js'
 import { useHingeBetweenView } from '../../composables/useHingeBetweenView.js'
+import { combineEdgePicks, useTiltTestView } from '../../composables/useTiltTestView.js'
+import { useTiltTestStore } from '../../stores/tiltTest.js'
 import { applyViewVisibility } from '../../render/mesh.js'
 import { sceneThemeOf } from '../../render/theme.js'
 import { createSceneThemeSync } from '../../render/sceneThemeSync.js'
@@ -212,6 +215,8 @@ const {
 } = useViewportOverlays()
 const splitSheet = useSplitSheetStore()
 const sectionView = useSectionViewStore()
+/** The Tilt test (`TODO/ui-177`): its see-through copy stands in for the body it tilts. */
+const tiltTest = useTiltTestStore()
 
 /**
  * Whether the sketch editor is open (`TODO/sketch-001`). Read everywhere the old sketch
@@ -261,7 +266,7 @@ const navigation = createCameraNavigation({
 const { bodyCounts, bodyScene, bodiesGroup, bodyMeshes } = useViewportBodies({
   bodies: () => renderSource().bodies(),
   isHiddenShown: (id) => hiddenPartVisibility.isShown(id),
-  isSketched: isSketchedBody,
+  isSketched: isSuppressedBody,
   selection,
   alignReference,
   hoverHighlight,
@@ -465,6 +470,22 @@ const hingeBetweenView = useHingeBetweenView({
 })
 
 /**
+ * The Tilt test's edges, copy, overlaps and edge pick (`TODO/ui-177`): `src/composables/useTiltTestView.js`.
+ */
+const tiltTestView = useTiltTestView({
+  scene: () => viewport?.graph.scene ?? null,
+  camera: () => viewport?.graph.camera ?? null,
+  viewportRect,
+  theme: () => sceneTheme.read(),
+  scheduleRender: () => scheduleRender(),
+  applyVisibility: () => applySketchBodyVisibility(),
+})
+// The sketch editor takes the view over.
+watch(sketchMode, (on) => {
+  if (on) tiltTest.cancel()
+})
+
+/**
  * The pointer gestures (`TODO/ui-108`, extraction 5b): the gesture-kind decision, orbit, pan and
  * pinch, raycast picking, the marquee, the sketch hover and Shift re-snap, and Set scale's and
  * Auto-trace's taps and drags. `src/render/pointerGestures.js`. The canvas's pointer events are
@@ -496,7 +517,7 @@ const pointer = createPointerGestures({
     isDragging.value = dragging
   },
   scheduleRender: () => scheduleRender(),
-  edgePick: hingeBetweenView.edgePick,
+  edgePick: combineEdgePicks(hingeBetweenView.edgePick, tiltTestView.edgePick),
   isClippedAway: bodyScene.isClippedHit,
 })
 
@@ -518,7 +539,7 @@ function applySketchBodyVisibility() {
   for (const [id, object] of bodyMeshes) {
     // `TODO/ui-089`: through the user's Hide / Show too, so closing the editor brings back
     // only what the user had not hidden.
-    applyViewVisibility(object, object.userData.view ?? {}, isSketchedBody(id))
+    applyViewVisibility(object, object.userData.view ?? {}, isSuppressedBody(id))
   }
   scheduleRender()
 }
@@ -531,6 +552,16 @@ function applySketchBodyVisibility() {
  */
 function isSketchedBody(id) {
   return sketchEditor.active && sketchEditor.bodyId === id
+}
+
+/**
+ * Is this body's mesh stood in for: by the sketch preview, or by the Tilt test's copy?
+ *
+ * @param {string} id
+ * @returns {boolean}
+ */
+function isSuppressedBody(id) {
+  return isSketchedBody(id) || tiltTest.hides(id)
 }
 
 function measure() {
@@ -605,6 +636,7 @@ const readCurrentSceneTheme = sceneTheme.read
 function onThemeChange() {
   sceneTheme.onThemeChange()
   hingeBetweenView.recolor()
+  tiltTestView.recolor()
 }
 
 function cancelFrame() {
@@ -798,12 +830,14 @@ useViewportLifecycle({
     <!-- The selection *response* (TODO/ui-011): dimension lines under the
          gizmo, both attached to whatever is selected right now, both
          non-interactive so neither can swallow the click that selects. -->
-    <DimensionLines v-if="!presentation" :annotations="dimensionAnnotations" />
+    <!-- Neither while the Tilt test is open (TODO/ui-177): the selection is locked, and a drag on
+         the gizmo would change the model under the test. -->
+    <DimensionLines v-if="!presentation && tiltTest.step === 'off'" :annotations="dimensionAnnotations" />
     <!-- Not while an import waits to be placed (TODO/ui-107): the gizmo is stacked above the
          session layer, so a press on a selected body's ring would turn that body instead of
          moving the ghost. It comes back on the placed model, which the commit selects. -->
     <Gizmo
-      v-if="!timeline.previewing && !presentation && !placement.armed"
+      v-if="!timeline.previewing && !presentation && !placement.armed && tiltTest.step === 'off'"
       :annotation="gizmoAnnotation"
       :dial="dialAnnotation"
       :ruler="rulerAnnotation"
@@ -831,6 +865,8 @@ useViewportLifecycle({
       <RepeatSheet />
       <!-- Hinge between (TODO/core-098): open while it waits for an edge, no backdrop. -->
       <HingeBetweenPanel />
+      <!-- The Tilt test (TODO/ui-177): its banner and panel, open while it runs. -->
+      <TiltTestPanel />
     </template>
     <!-- The sketch editor's outlines (TODO/sketch-001): the draft's profiles, the
          live drag, and the revolve axis. Pointer-transparent, so the canvas keeps every

@@ -19,12 +19,16 @@
  */
 
 import { BufferAttribute, BufferGeometry, LineBasicMaterial, LineSegments, Matrix4, Mesh, Vector3 } from 'three'
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js'
+import { LineSegments2 } from 'three/addons/lines/LineSegments2.js'
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js'
 
 import { createGhostMaterial, geom3ToBufferGeometry } from './mesh.js'
 
 /** @typedef {import('../core/hinge/edges.js').FeatureEdge} FeatureEdge */
 /** @typedef {import('../core/hinge/between.js').HingeFrame} HingeFrame */
 /** @typedef {{ bodyId: string, index: number }} EdgeRef */
+/** @typedef {LineSegments | LineSegments2} LineObject */
 
 /** How far from an edge a tap still picks it, CSS pixels. A finger is less exact than a mouse. */
 export const EDGE_PICK_TOLERANCE_PX = Object.freeze({ mouse: 10, touch: 24 })
@@ -39,6 +43,14 @@ const TIE_PX = 3
  * @property {{ left: number, top: number, width: number, height: number }} viewportRect
  * @property {() => { edge: number, highlight: number, ghost: number }} colors
  * @property {() => void} scheduleRender
+ * @property {Readonly<{ mouse: number, touch: number }>} [tolerancePx] How far from an edge a tap
+ *   picks it; {@link EDGE_PICK_TOLERANCE_PX} when omitted. The Tilt test (`ui-177`) asks a wider band.
+ * @property {{ withinPx: Readonly<{ mouse: number, touch: number }>,
+ *   prefers: (candidate: FeatureEdge, picked: FeatureEdge) => boolean }} [twin] After the nearest
+ *   edge is found, another that `prefers` it and lies within `withinPx` as near takes the tap
+ *   instead: the Tilt test's choice of a thin wall's outside edge.
+ * @property {number} [lineWidthPx] How wide the edges are drawn, CSS pixels; a hairline when
+ *   omitted. The Tilt test draws them wide, to be seen on the selected body and tapped.
  */
 
 /**
@@ -83,11 +95,11 @@ export function createHingeEdgeView(deps) {
   const { viewportRect } = deps
   /** @type {ReadonlyArray<{ bodyId: string, edges: readonly FeatureEdge[] }>} */
   let sets = []
-  /** @type {LineSegments | null} */
+  /** @type {LineObject | null} */
   let lines = null
-  /** @type {LineSegments | null} */
+  /** @type {LineObject | null} */
   let hoverLine = null
-  /** @type {LineSegments | null} */
+  /** @type {LineObject | null} */
   let pickedLine = null
   /** @type {Mesh | null} */
   let preview = null
@@ -99,7 +111,7 @@ export function createHingeEdgeView(deps) {
   const scratchB = new Vector3()
   const scratchMatrix = new Matrix4()
 
-  /** @param {LineSegments | null} object */
+  /** @param {LineObject | null} object */
   function remove(object) {
     if (object === null) return
     object.parent?.remove(object)
@@ -121,14 +133,23 @@ export function createHingeEdgeView(deps) {
    * @param {number} color
    * @param {number} opacity
    * @param {number} renderOrder
-   * @returns {LineSegments}
+   * @returns {LineObject}
    */
   function lineObject(positions, color, opacity, renderOrder) {
-    const geometry = new BufferGeometry()
-    geometry.setAttribute('position', new BufferAttribute(positions, 3))
     // Drawn over the bodies, so an edge on the far side still shows where it is.
-    const material = new LineBasicMaterial({ color, transparent: true, opacity, depthTest: false, depthWrite: false })
-    const object = new LineSegments(geometry, material)
+    const look = { color, transparent: true, opacity, depthTest: false, depthWrite: false }
+    let object
+    if (deps.lineWidthPx === undefined) {
+      const geometry = new BufferGeometry()
+      geometry.setAttribute('position', new BufferAttribute(positions, 3))
+      object = new LineSegments(geometry, new LineBasicMaterial(look))
+    } else {
+      // WebGL lines are one pixel wide whatever they ask for, so a wide one is drawn as triangles.
+      const geometry = new LineSegmentsGeometry().setPositions(positions)
+      object = new LineSegments2(geometry, new LineMaterial({ ...look, linewidth: deps.lineWidthPx }))
+      // It has its own raycast, and nothing here is picked by ray.
+      object.raycast = () => {}
+    }
     object.renderOrder = renderOrder
     object.frustumCulled = false
     object.userData.hingeBetween = true
@@ -137,10 +158,10 @@ export function createHingeEdgeView(deps) {
 
   /**
    * @param {FeatureEdge | null} edge
-   * @param {LineSegments | null} current
+   * @param {LineObject | null} current
    * @param {number} color
    * @param {number} renderOrder
-   * @returns {LineSegments | null}
+   * @returns {LineObject | null}
    */
   function single(edge, current, color, renderOrder) {
     remove(current)
@@ -149,6 +170,28 @@ export function createHingeEdgeView(deps) {
     const object = lineObject(new Float32Array([...edge.startMm, ...edge.endMm]), color, 1, renderOrder)
     scene.add(object)
     return object
+  }
+
+  /**
+   * @param {FeatureEdge} edge
+   * @param {number} clientXPx
+   * @param {number} clientYPx
+   * @param {any} camera
+   * @returns {number} The edge's screen distance from the point, or Infinity out of view.
+   */
+  function edgeDistancePx(edge, clientXPx, clientYPx, camera) {
+    scratchA.set(edge.startMm[0], edge.startMm[1], edge.startMm[2]).project(camera)
+    scratchB.set(edge.endMm[0], edge.endMm[1], edge.endMm[2]).project(camera)
+    if (Math.abs(scratchA.z) > 1 || Math.abs(scratchB.z) > 1) return Infinity
+    const { left, top, width, height } = viewportRect
+    return distanceToSegmentPx(
+      clientXPx,
+      clientYPx,
+      left + ((scratchA.x + 1) / 2) * width,
+      top + ((1 - scratchA.y) / 2) * height,
+      left + ((scratchB.x + 1) / 2) * width,
+      top + ((1 - scratchB.y) / 2) * height,
+    )
   }
 
   return {
@@ -211,7 +254,8 @@ export function createHingeEdgeView(deps) {
     hitTest(clientXPx, clientYPx, touch, out) {
       const camera = deps.camera()
       if (!camera) return false
-      const tolerance = touch ? EDGE_PICK_TOLERANCE_PX.touch : EDGE_PICK_TOLERANCE_PX.mouse
+      const band = deps.tolerancePx ?? EDGE_PICK_TOLERANCE_PX
+      const tolerance = touch ? band.touch : band.mouse
       const { left, top, width, height } = viewportRect
       let found = false
       let bestPx = Infinity
@@ -237,6 +281,15 @@ export function createHingeEdgeView(deps) {
           found = true
           bestPx = distancePx
           bestDepth = depth
+        }
+      }
+      if (found && deps.twin !== undefined) {
+        const reach = bestPx + (touch ? deps.twin.withinPx.touch : deps.twin.withinPx.mouse)
+        const picked = sets.find((set) => set.bodyId === out.bodyId)?.edges[out.index]
+        const edges = sets.find((set) => set.bodyId === out.bodyId)?.edges ?? []
+        for (let index = 0; picked !== undefined && index < edges.length; index += 1) {
+          if (!deps.twin.prefers(edges[index], picked)) continue
+          if (edgeDistancePx(edges[index], clientXPx, clientYPx, camera) <= reach) out.index = index
         }
       }
       return found

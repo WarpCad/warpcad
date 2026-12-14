@@ -563,9 +563,15 @@ test('Hinge between is disabled for one and for three bodies, enabled for two', 
   await closeLibrary(page)
   const button = page.getByTestId('operation-hinge-between')
   const combine = page.getByTestId('ops-group-combine')
+  const toolbar = page.getByTestId('operations-toolbar')
   /** Disabled, whether on the row or folded away in a disabled Combine. */
   const expectDisabled = async () => {
-    if (await button.isVisible()) await expect(button).toBeDisabled()
+    // Icons only (phone, a narrow pane), one body: the slot is Tilt test's (`TODO/ui-177`).
+    const iconsWithOne = (await toolbar.getAttribute('data-ops-tier')) === 'icons' && (await toolbar.getAttribute('data-selected-count')) === '1'
+    if (iconsWithOne) {
+      await expect(button).toBeHidden()
+      await expect(button).toBeDisabled()
+    } else if (await button.isVisible()) await expect(button).toBeDisabled()
     else if (await combine.isEnabled()) {
       await input.press(combine)
       await expect(button).toBeDisabled()
