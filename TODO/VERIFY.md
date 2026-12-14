@@ -59,6 +59,15 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ui-172 — Say when a cut leaves a thin skin (2026-12-14 05:19)
+
+The note was driven at laptop Chromium, phone WebKit and tablet Firefox (it reads and wraps, and goes when the skin
+does). Only the limit and the wording, which the task file left for you, are open.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | Is under 0.4 mm the right meaning of "thin", and is "This cut leaves a skin 0.2 mm thick." the right wording? | Owner | → `TODO/OWNER.md` Q208. |
+
 ### ui-178 — Show collisions (2026-12-14 03:00)
 
 The gizmo drag (pointer and trusted touch), the release, a typed position, Undo, a Library drop, the ⚙ switch and its memory, and the chip staying off the navigation pad are covered by `e2e/show-collisions.e2e.js` on all nine projects. Frame cost was measured with `bench/show-collisions-frame.mjs` (`bench/results/2026-12-13-show-collisions.md`). What emulated touch cannot show is a real finger on real glass, which matters here because a finger's gizmo drag used to be cancelled by the browser part-way.

@@ -6,8 +6,15 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, owner request 2026-12-05
 depends: [core-111]
-status: open
+status: done
 ---
+
+**Shipped 2026-12-13.** As proposed, with these limits. The check runs in the evaluation worker only when a Subtract
+result is selected, so the evaluation itself does no new work. It pairs a tool's face with a parallel face of the base,
+or of another tool (the web between two cuts), and confirms the material on the finished solid. It says nothing for
+tapered or doubly curved skins, or between two faces of one tool. Moving or turning the result keeps the note; a later
+reshaping step removes it. "Set Y back to 0" is Undo, set Y, Subtract again. The 0.4 mm limit and the wording are
+OWNER.md Q208.
 
 ## Goal
 

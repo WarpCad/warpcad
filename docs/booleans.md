@@ -153,6 +153,36 @@ had a skin or step this thin can show a different Size and different dimension l
 5. Size reads **20 × 40 × 40**. Without the rule, a 0.001 mm skin would run the full width and
    Size would read **40 × 40 × 40**.
 
+## A note when a cut leaves a thin skin
+
+A **Subtract** can leave a wall or floor too thin to print, often because two faces that were meant
+to be flush are a little off. When the result of a Subtract has a skin **from 0.01 mm up to
+0.4 mm** thick (one common nozzle width), selecting it shows a note in the Inspector:
+
+> This cut leaves a skin 0.2 mm thick.
+
+The shape is not changed. If you meant the skin, such as a sacrificial layer, leave it. If not, fix
+the sizes or positions and the note goes with the skin. When there is more than one, the note gives
+the thinnest.
+
+**Example: a cube cut 0.2 mm off flush**
+
+1. Drag two **Cubes** into the 3D view. Each is 40 mm on a side.
+2. Select the first cube. In the Inspector set Position to X **0**, Y **0**, Z **20**.
+3. Select the second cube. Set Position to X **20**, Y **0.2**, Z **20**. It overlaps the first by
+   20 mm and sits 0.2 mm off it in Y.
+4. Click the first cube, then Shift-click the second (on a touch screen, tick it in the Objects
+   list), and press **− Subtract**.
+5. Select the result. Under its size, the Inspector reads **This cut leaves a skin 0.2 mm thick.**
+6. Press **Undo**, set the second cube's Y back to **0**, and Subtract again. There is no note.
+
+![The Inspector for a Subtract result, with the note "This cut leaves a skin 0.2 mm thick." under its size.](./screenshots/thin-skin-note.png)
+
+The note is about the cut itself. Moving or turning the result keeps it. A later step that reshapes
+the result, such as a Fillet, a Split or another boolean, removes it. It also says nothing where it
+can't be sure of a thickness: a skin that tapers or is curved on both faces, for example, or one
+between two faces of the same cutting shape.
+
 ## Cutting with just one part of a multi-part shape
 
 Most Library parts are a single solid, but the hardware and Raspberry Pi parts are

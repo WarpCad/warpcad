@@ -140,6 +140,26 @@ test.describe('docs media: booleans', () => {
     await shot(page, 'operations-toolbar-enabled.png', { locator: page.getByTestId('operations-toolbar') })
   })
 
+  test('thin-skin-note still', async ({ page }) => {
+    // TODO/ui-172: two 40 mm cubes overlapping 20 mm, the second 0.2 mm off in Y, then Subtract.
+    await openScene(page, 'cubes-thin-skin.ndjson')
+    const openList = async () => {
+      if (!(await page.getByTestId('object-list').isVisible())) await page.getByTestId('inspector-objects-header').click()
+      await expect(page.getByTestId('object-list')).toBeVisible()
+    }
+    await openList()
+    await page.getByTestId('objects-row-base').click()
+    await openList()
+    await page.getByTestId('objects-check-tool').click()
+    await page.getByTestId('operation-subtract').click()
+    const cut = page.locator('[data-testid="scene-bodies"] li[data-body-op="boolean.subtract"]')
+    await expect(cut).toHaveCount(1)
+    await openList()
+    await page.getByTestId(`objects-row-${await cut.getAttribute('data-body-id')}`).click()
+    await expect(page.getByTestId('inspector-thin-skin')).toHaveText('This cut leaves a skin 0.2 mm thick.')
+    await shot(page, 'thin-skin-note.png', { locator: page.getByTestId('inspector') })
+  })
+
   test('boolean-union', { tag: '@movie' }, async ({ page }) => {
     await openScene(page, 'cube-and-cylinder.ndjson')
     await startMovie(page, 'boolean-union')

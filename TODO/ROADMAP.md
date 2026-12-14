@@ -83,7 +83,7 @@ stashes only the failed task's own paths.
 
 **Decided 2026-12-05 (owner):** "I'd also like to support gitlab snippets (if they will work). Also research other similar storage methods", then "Make a todo to do this, then schedule it to run". Research is in `docs/decisions/snippet-storage.md`; filed as `io-044` and `io-045`, queued after `ui-171`. Both closed 2026-12-05.
 
-**Decided 2026-12-05 (owner):** "It seems that the intent of the subtract should not leave the sliver." Faces within 0.01 mm are treated as flush (`core-111`); thicker skins are kept, and a note will say so (`ui-172`). Both at the bottom of the Findings queue. *(`core-111` closed 2026-12-13; `ui-172` took its place in the queue.)*
+**Decided 2026-12-05 (owner):** "It seems that the intent of the subtract should not leave the sliver." Faces within 0.01 mm are treated as flush (`core-111`); thicker skins are kept, and a note will say so (`ui-172`). Both at the bottom of the Findings queue. *(`core-111` closed 2026-12-13; `ui-172` took its place in the queue and closed 2026-12-13.)*
 
 **Decided 2026-12-05 (owner, from a screenshot of the `picam-touch` project):** "I know there is an issue with the picase hitting the ethernet port on the rpi5, but I want to be able to visualize this and see it hitting… 1) have the picase be translucent 2) Have a cutting plane slice the model so I can see the insides. It seems that I can't set the alpha channel on a part color. I'd like some tools to look at issues like the case hitting the ethernet port… Write the needed todo's to add these features and schedule them next." Filed as `ui-174` (Opacity in the Color control; the document and renderer already carry `colorAlpha`, only the control is missing), `render-010` and `ui-175` (a section plane in the live viewport, reusing `capture_view`'s offscreen cut and the Split sheet's plane handle), `core-113` and `ui-176` (overlaps between selected bodies drawn in red and named part by part, including hidden `clearance-*` parts), and `ai-056` (the agent gets the same three). Put first in the Findings queue (rows 137, 138 and 140; 139, 141 and 142 are held until their dependency closes, then go next), like the earlier owner requests.
 
@@ -103,9 +103,8 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 11 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate (the 11th is the new finding `build-042`). Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 15 queued (ready) + 5 held + 1 running | The runner's queue: `testing-045`, `ui-172`, `ui-173`, `testing-061`, `core-115`, `core-116`, `ui-179`, `core-119`, `testing-062`, `ai-058`, `docs-047`, `core-120`, `io-051`, `ui-181`, `build-044`, `testing-063`. Running in the desktop app: `testing-028`. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
+| [Findings](#findings-open-rows) | 14 queued (ready) + 5 held + 1 running | The runner's queue: `testing-045`, `ui-173`, `testing-061`, `core-115`, `core-116`, `ui-179`, `core-119`, `testing-062`, `ai-058`, `docs-047`, `core-120`, `io-051`, `ui-181`, `build-044`, `testing-063`. Running in the desktop app: `testing-028`. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
 | 81 | ▶ Ready | `FIND` | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub, with the owner's `gh` login (OWNER.md U1) | sonnet |
-| 159 | ▶ Ready | `FIND` | [`ui-172`](FIND-ui-172-say-when-a-cut-leaves-a-thin-skin.md) Say when a cut leaves a thin skin | sonnet |
 | 134 | ▶ Ready | `FIND` | [`ui-173`](FIND-ui-173-release-version-label-leaves-history-no-padding-at-820-and-1100.md) History loses its padding at 820 and 1100 px with a release version label | sonnet |
 | 135 | ▶ Ready | `FIND` | [`testing-061`](FIND-testing-061-share-link-specs-count-timer-turns-instead-of-waiting.md) Share-link specs should wait for state, not count timer turns | sonnet |
 | 147 | ▶ Ready | `FIND` | [`core-115`](FIND-core-115-condition-unevaluable-beside-a-measuring-binding.md) A condition on a choice breaks when another field of that body is measured | sonnet |
@@ -212,7 +211,6 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | [`core-115`](FIND-core-115-condition-unevaluable-beside-a-measuring-binding.md) A condition on a choice breaks when another field of that body is measured | finding | medium | sonnet | ▶ Ready (Next up row 147) |
 | [`core-116`](FIND-core-116-bind-refusals-use-a-renamed-bodys-old-name.md) Bind refusals use a renamed body's old name | finding | low | sonnet | ▶ Ready (Next up row 148) |
 | [`ui-179`](FIND-ui-179-bind-refusal-sits-under-the-delete-footer.md) A refused binding's reason sits under the Delete footer | finding | low | sonnet | ▶ Ready (Next up row 149) |
-| [`ui-172`](FIND-ui-172-say-when-a-cut-leaves-a-thin-skin.md) Say when a cut leaves a thin skin | feature | medium | sonnet | ▶ Ready (Next up row 159) |
 | [`testing-059`](FIND-testing-059-playwright-165-firefox-fires-cancel-when-a-file-chooser-opens.md) Take Playwright 1.66 | finding | medium | sonnet | Held (upstream release) |
 | [`testing-058`](FIND-testing-058-drive-owner-checks-that-need-computer-use.md) Owner checks that need computer use or the Simulator | finding | medium | sonnet | Held (desktop app) |
 | [`testing-027`](FIND-testing-027-verify-ios-safari-checks-in-the-simulator.md) Drive the VERIFY.md iOS Safari behaviour checks in the iOS Simulator | finding | high | sonnet | Held (owner first) |
@@ -384,7 +382,6 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
 | `testing-045` | Gist and hosted-save checks against real GitHub (9 VERIFY.md rows), with the owner's `gh` login: secret gists and a private `warpcad-scratch` repo, all deleted after. Un-held 2026-11-17 by OWNER.md U1 | Finding | — | none |
-| `ui-172` | Say after a Subtract that it left a thin skin, with the thickness | Feature | `core-111` (done) | none |
 | `ui-173` | Keep History's padding at 820 and 1100 px with a release build's version label | Finding | — | 12 |
 | `testing-061` | Make the share-link unit specs wait for state instead of counting timer turns | Finding | — | none |
 | `core-115` | Evaluate a condition on a choice when another field of that body is measured | Finding | — | 15, 33 |
@@ -493,7 +490,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 
 | Milestone | Open rows | What is left |
 |---|---|---|
-| [Findings](#findings-open-rows) | 15 queued + 3 held | 15 ready for `/run-todos` (`testing-045`, `ui-172`, `ui-173`, `testing-061`, `core-115`, `core-116`, `ui-179`, `core-119`, `testing-062`, `docs-047`, `core-120`, `io-051`, `ui-181`, `build-044`, `testing-063`); `testing-059`, `testing-027` and `testing-058` held; `testing-028` running in the desktop app. |
+| [Findings](#findings-open-rows) | 14 queued + 3 held | 14 ready for `/run-todos` (`testing-045`, `ui-173`, `testing-061`, `core-115`, `core-116`, `ui-179`, `core-119`, `testing-062`, `docs-047`, `core-120`, `io-051`, `ui-181`, `build-044`, `testing-063`); `testing-059`, `testing-027` and `testing-058` held; `testing-028` running in the desktop app. |
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 11 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |

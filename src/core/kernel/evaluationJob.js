@@ -27,10 +27,11 @@
  * @module core/kernel/evaluationJob
  */
 
-import { cachedCombinedOf, createGroup, isGroup } from './group.js'
+import { cachedCombinedOf, combine, createGroup, isGroup, toGeom3 } from './group.js'
 import { evaluate, evaluateOp, policyFor, PREBUILT_BOOLEAN_OPS } from './index.js'
 import { measureGeometry } from './measure.js'
 import { hitsBetween, overlapsAmong, packOverlapReport } from './overlap.js'
+import { thinSkinMm } from './skin.js'
 import { previewSplitFace } from './split.js'
 import { exactTiltCheck, prepareTiltIn, quickTiltHits, releaseTiltPreparation, sampleTiltHits } from './tilt.js'
 import { packGeometry, transferablesOf, unpackGeometry } from './transport.js'
@@ -253,11 +254,28 @@ import { packGeometry, transferablesOf, unpackGeometry } from './transport.js'
  * @property {'tiltRelease'} kind
  */
 
+/**
+ * @typedef {object} SkinJob The thin skin a Subtract left (`TODO/FIND-ui-172`, `./skin.js`).
+ * @property {'skin'} kind
+ * @property {(PackedGeometry | CachedOperand)[]} operands The Subtract's operands, base first; one
+ *   the worker already holds is named, as a {@link BooleanJob}'s is.
+ * @property {(string | undefined)[]} [pieces] Index-aligned: the named parts an operand cuts with.
+ * @property {PackedGeometry} result What the Subtract made.
+ */
+
+/**
+ * @typedef {object} SkinResult
+ * @property {'skin'} kind
+ * @property {number | null} [skinMm] `null` when there is no skin to say.
+ * @property {string[]} [missing] Named operands the worker no longer holds; send them whole.
+ * @property {string} [error]
+ */
+
 /** @typedef {TiltPrepareJob | TiltCheckJob | TiltSampleJob | TiltReleaseJob} TiltJob */
 /** @typedef {TiltPrepareResult | TiltCheckResult | TiltSampleResult | TiltReleaseResult} TiltResult */
 
-/** @typedef {MeasureJob | BuildJob | SplitFaceJob | BooleanJob | OverlapsJob | CollisionJob | TiltJob} EvaluationJob */
-/** @typedef {MeasureResult | BuildResult | SplitFaceResult | BooleanResult | OverlapsResult | CollisionResult | TiltResult} EvaluationResult */
+/** @typedef {MeasureJob | BuildJob | SplitFaceJob | BooleanJob | SkinJob | OverlapsJob | CollisionJob | TiltJob} EvaluationJob */
+/** @typedef {MeasureResult | BuildResult | SplitFaceResult | BooleanResult | SkinResult | OverlapsResult | CollisionResult | TiltResult} EvaluationResult */
 
 /**
  * The geometry the worker keeps between jobs (`TODO/core-086`): what it unpacked for a measure or a
@@ -377,6 +395,21 @@ export function runEvaluationJob(job, cache, bodies) {
       return { kind: 'boolean', geometry: packGeometry(/** @type {any} */ (folded.byId.get('result')), { planes: true }) }
     } catch (error) {
       return { kind: 'boolean', error: error instanceof Error ? error.message : String(error) }
+    }
+  }
+  if (job?.kind === 'skin') {
+    try {
+      const missing = job.operands.flatMap((operand) => ('cached' in operand && cache?.get(operand.cached) === undefined ? [operand.cached] : []))
+      if (missing.length > 0) return { kind: 'skin', missing }
+      const [base, ...tools] = job.operands.map((operand, index) => {
+        const geometry = 'cached' in operand ? /** @type {any} */ (cache?.get(operand.cached)) : unpackGeometry(operand)
+        const pieces = job.pieces?.[index]
+        return pieces !== undefined && isGroup(geometry) ? combine(geometry, pieces) : toGeom3(geometry)
+      })
+      if (base === undefined) throw new Error('a skin job needs a base')
+      return { kind: 'skin', skinMm: thinSkinMm(base, tools, toGeom3(unpackGeometry(job.result))) }
+    } catch (error) {
+      return { kind: 'skin', error: error instanceof Error ? error.message : String(error) }
     }
   }
   if (job?.kind === 'overlaps') {

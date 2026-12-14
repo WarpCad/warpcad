@@ -604,7 +604,7 @@ function distanceToSegment(point, start, end) {
  * goes on a short list every search reads. A search spanning more cells than there are boxes
  * reads every box instead. Callers still test each box returned: the grid only narrows.
  */
-class BoxGrid {
+export class BoxGrid {
   /**
    * @param {Box[]} boxes
    * @param {number} minCellMm No cell is smaller than this along any axis.
@@ -719,7 +719,7 @@ class BoxGrid {
  * @param {Vec3[]} vertices
  * @returns {Plane | null}
  */
-function planeOf(vertices) {
+export function planeOf(vertices) {
   let nx = 0
   let ny = 0
   let nz = 0
@@ -754,7 +754,7 @@ function samePlane(a, b) {
  * @param {ArrayLike<number>} b
  * @returns {number}
  */
-function dot(a, b) {
+export function dot(a, b) {
   return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
 
@@ -780,7 +780,7 @@ function unit(a) {
  * @param {Vec3[]} vertices
  * @returns {Box}
  */
-function boxOf(vertices) {
+export function boxOf(vertices) {
   /** @type {Vec3} */
   const min = [Infinity, Infinity, Infinity]
   /** @type {Vec3} */
@@ -833,7 +833,7 @@ function grow(box, other) {
  * @param {number} padMm
  * @returns {boolean}
  */
-function boxesWithin(a, b, padMm) {
+export function boxesWithin(a, b, padMm) {
   for (let axis = 0; axis < 3; axis += 1) {
     if (a.min[axis] > b.max[axis] + padMm || b.min[axis] > a.max[axis] + padMm) return false
   }

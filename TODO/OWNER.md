@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 170 (numbers between Q16 and Q207, with gaps; 94 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 171 (numbers between Q16 and Q208, with gaps; 94 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 30 | 100 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 9 | 65 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 13 + 10 | ~53 + 28 + 23 min | Gate 1 follow-ups, file types, Live MCP |
@@ -2662,7 +2662,7 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 ### Q-group: Snap, booleans and tests
 
-2 decisions from `testing-033`, each with the recommendation first. `/owner` offers **Accept all recommendations** for this group.
+2 decisions from `testing-033` and 1 from `ui-172`, each with the recommendation first. `/owner` offers **Accept all recommendations** for this group.
 
 #### Q90 · Should an overlapping drop snap to a face rather than centre-on-centre?
 
@@ -2689,6 +2689,22 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 - **Leave it:** Undo removes the result.
 
 **If deferred:** nothing changes; `core-020` #2, `ui-042` #2 stay `Owner`.
+
+**Answer:** question
+
+---
+
+#### Q208 · Is 0.4 mm the right limit for the thin-skin note, and is its wording right?
+
+**Question:** Keep the note for a Subtract's skin from 0.01 mm up to under 0.4 mm, worded "This cut leaves a skin 0.2 mm thick."?
+
+**Background:** `ui-172` shipped the limit and wording the task file proposed for you to correct (0.4 mm is one common nozzle width). The limit is `THIN_SKIN_LIMIT_MM` in `src/core/kernel/skin.js`; the wording is `thinSkinText` in `src/core/thinSkin.js`.
+
+**Options:**
+- **Keep both (Recommended):** a skin of 0.4 mm or more prints as a wall with a common nozzle, so it needs no warning.
+- **Change the limit or the wording:** say which in Other. An S-size task.
+
+**If deferred:** the note stays as shipped.
 
 **Answer:** question
 

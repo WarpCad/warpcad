@@ -134,6 +134,7 @@ import IntentLine from './IntentLine.vue'
 import PromptRow from './PromptRow.vue'
 import NameField from './NameField.vue'
 import FitBadge from './FitBadge.vue'
+import ThinSkinNote from './ThinSkinNote.vue'
 import SaveToLibraryButton from '../layout/SaveToLibraryButton.vue'
 import ParamFields from './ParamFields.vue'
 import DerivedReadouts from '../display/DerivedReadouts.vue'
@@ -930,6 +931,8 @@ watch([() => body.value?.id, colorPart], () => {
         <PromptRow v-if="!body.subPart" :body-ids="[body.id]" />
         <!-- TODO/io-007: its size, and whether it fits the printer — per print piece. -->
         <FitBadge v-if="!body.subPart" :body-id="body.id" />
+        <!-- TODO/ui-172: a Subtract that left a skin under 0.4 mm thick says so. -->
+        <ThinSkinNote v-if="!body.subPart" :body-id="body.id" />
         <!-- A breakage committed with Leave broken (TODO/ui-052): on the body whose parts
              went missing and on the dependent, each with Resolve…. -->
         <DependentsBanner v-if="!body.subPart" :body="body" />

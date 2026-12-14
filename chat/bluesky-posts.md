@@ -4767,3 +4767,12 @@ Built with Claude Code, reviewed by me. #CAD #OpenSource
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** exact check runs on slider release -> TODO/done/ui-177-tilt-test.md (exact check on release); each fixed part intersected with its own posed piece, gaps from the whole body -> diff (src/core/kernel/overlap.js, src/core/kernel/tilt.js); 125.3/138.2 ms before and 36.0/39.1 ms after at the median, eight bodies besides the case, headless Chromium with the real worker -> bench/results/2026-12-13-perf-009.md
 **To Add:** none
+
+## 2026-12-13T23:20:07-06:00 — Thin-skin note on a Subtract result (ui-172)
+
+**Post:** WarpCad now tells you when a Subtract leaves a thin skin: "This cut leaves a skin 0.2 mm thick." It covers 0.01 mm up to 0.4 mm, one common nozzle width, and never changes your geometry. Tapered skins get no note. #CAD #3DPrinting Built with Claude Code, reviewed by me.
+**Links:** none
+**Hashtags:** #CAD #3DPrinting
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** note says "This cut leaves a skin 0.2 mm thick." and the 0.01 mm to 0.4 mm range -> TODO/done/ui-172-say-when-a-cut-leaves-a-thin-skin.md (Goal, Proposed); 0.4 mm as one common nozzle width -> TODO/done/ui-172-say-when-a-cut-leaves-a-thin-skin.md (Proposed); geometry never changed -> TODO/done/ui-172-say-when-a-cut-leaves-a-thin-skin.md (Goal); no note for tapered skins -> TODO/done/ui-172-say-when-a-cut-leaves-a-thin-skin.md (Shipped paragraph)
+**To Add:** none

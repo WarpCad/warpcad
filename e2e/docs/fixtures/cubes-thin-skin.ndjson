@@ -1,0 +1,2 @@
+{"id":"base","op":"primitive.cuboid","name":"Cube 1","params":{"size":[40,40,40],"center":[0,0,20]}}
+{"id":"tool","op":"primitive.cuboid","name":"Cube 2","params":{"size":[40,40,40],"center":[20,0.2,20]}}

@@ -6975,3 +6975,17 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** rocks a part on an edge and shows hits on the way in -> TODO/done/ui-177-tilt-test.md and commit bda979f8; exact check on slider release -> TODO/done/ui-177-tilt-test.md; every part intersected with the whole case before -> diff (src/core/kernel/tilt.js, removed overlapsAmong call on the whole clipped body); 125.3 and 138.2 ms before, 36.0 and 39.1 ms after, median, eight bodies besides the case, headless Chromium with the real worker -> bench/results/2026-12-13-perf-009.md
 **To Add:** none
+
+## 2026-12-13T23:20:07-06:00 — Thin-skin note on a Subtract result (ui-172)
+
+**Post:** In WarpCad, two cubes meant to be flush can be 0.2 mm off, and a Subtract then leaves a wall that thin. Selecting the result now says so in the Inspector: "This cut leaves a skin 0.2 mm thick." The limit is 0.4 mm, one common nozzle width, and the geometry is never changed.
+
+The check works from the shapes that went into the cut: a cut face sitting just behind a parallel face is a candidate, and it counts only if the finished solid really has material between the two. It stays quiet where it cannot name one thickness, such as a tapered skin. It runs in a Web Worker, only for the result you select; on two nested 4,608-polygon spheres the check took 38 ms against a 1,252 ms cut (measured in Node).
+
+Built with Claude Code, reviewed by me.
+
+**Links:** none
+**Hashtags:** #CAD #Geometry #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** two 40 mm cubes with one set 0.2 mm off as the example case -> TODO/done/ui-172-say-when-a-cut-leaves-a-thin-skin.md (Documentation); 0.4 mm limit, one common nozzle width -> TODO/done/ui-172-say-when-a-cut-leaves-a-thin-skin.md (Proposed); geometry never changed -> TODO/done/ui-172-say-when-a-cut-leaves-a-thin-skin.md (Goal); cut face behind a parallel face, confirmed on the finished solid -> diff (src/core/kernel/skin.js) and TODO/done/ui-172-say-when-a-cut-leaves-a-thin-skin.md (Shipped paragraph); no note for tapered skins -> TODO/done/ui-172-say-when-a-cut-leaves-a-thin-skin.md (Shipped paragraph); worker only for the selected result -> diff (src/core/kernel/evaluationJob.js, skin job); 38 ms check against 1,252 ms cut, two nested 4,608-polygon spheres -> kernel benchmark in Node, this session
+**To Add:** none
