@@ -1,5 +1,50 @@
 # Changelog
 
+## [1.33.0](https://github.com/WarpCad/warpcad/compare/v1.32.0...v1.33.0) (2026-12-14)
+
+### Features
+
+* **ai:** add MCP 2026-07-28 cache hints and unknown-URI error (TODO/ai-061) ([f5c73e5](https://github.com/WarpCad/warpcad/commit/f5c73e51b6c4e3f0c713bbac28fc374db2c722b4))
+* **ai:** honour WebMCP execute signal before the endpoint hand-off (TODO/ai-064) ([6b1ab2d](https://github.com/WarpCad/warpcad/commit/6b1ab2d22b6989eabbd5237c79c9da0264e09fef))
+* **ai:** let the agent set a step's condition (TODO/ai-060) ([1abe5df](https://github.com/WarpCad/warpcad/commit/1abe5dffc39f9e9ada6e0b2ebf12e1e6298b06a1))
+* **ai:** live MCP host serves sessionless 2026-07-28 clients (TODO/ai-062) ([e3c0ebe](https://github.com/WarpCad/warpcad/commit/e3c0ebe2879e053a602cf0d42db07f56d74f3a0d))
+* **ai:** live MCP works from npm start alone (TODO/ai-059) ([2b0d3e4](https://github.com/WarpCad/warpcad/commit/2b0d3e45feb66f9918788e341b461a5496deb109))
+* **core:** let a rotation follow a variable (TODO/core-118) ([4a68b3e](https://github.com/WarpCad/warpcad/commit/4a68b3e3ddf5d799073c2b41a1318b6cb1fa183e))
+* **io:** offer Include STL files when publishing a gist ([3d3bf48](https://github.com/WarpCad/warpcad/commit/3d3bf48780553384351247860541072e1fc6f236)), references [#3](https://github.com/WarpCad/warpcad/issues/3)
+* **mcp:** add a Claude desktop extension for the Mac app's live MCP endpoint ([7d6308e](https://github.com/WarpCad/warpcad/commit/7d6308ede667eba0c18df72967f11a6fb5154a10))
+* **render:** cut the live viewport with a section plane (TODO/render-010) ([6f01b68](https://github.com/WarpCad/warpcad/commit/6f01b684450b760df9d518f9fbaa64b008cd1a49))
+* **ui:** add a Section control to the viewport chrome (TODO/ui-175) ([9886bf9](https://github.com/WarpCad/warpcad/commit/9886bf98877ac1ef3f02c90e7d0e795ccf0dce6a))
+* **ui:** add a Tilt test that shows what a part hits as it rocks in ([bda979f](https://github.com/WarpCad/warpcad/commit/bda979f848de3aeb04285b34541fd02f41c91bf3)), references [#3](https://github.com/WarpCad/warpcad/issues/3)
+* **ui:** add an Overlap check that shows where selected solids hit ([79eb2ca](https://github.com/WarpCad/warpcad/commit/79eb2ca3a9bbe4a2724aef711e3679a3af7a84e5)), references [#3](https://github.com/WarpCad/warpcad/issues/3)
+* **ui:** Install for Claude desktop in the Live MCP access sheet (TODO/ui-180) ([d2035ab](https://github.com/WarpCad/warpcad/commit/d2035abc44103a9b60704a54cda83e2064311fb5))
+* **ui:** say when a cut leaves a thin skin (TODO/ui-172) ([a1de954](https://github.com/WarpCad/warpcad/commit/a1de954c9e26cf391994b77b41af5d9db6af4c89)), references [#3](https://github.com/WarpCad/warpcad/issues/3)
+* **ui:** show collisions in red while a body is moved or turned (TODO/ui-178) ([8f7e2db](https://github.com/WarpCad/warpcad/commit/8f7e2db8c6a8dfabd24ae0caea8d0b330e62f8a6)), references [#3](https://github.com/WarpCad/warpcad/issues/3)
+
+### Bug Fixes
+
+* **ai:** stop agent-made projects publishing with no request or reply ([4891961](https://github.com/WarpCad/warpcad/commit/4891961ada7e525fe74ddc39c2cc840c774b9c89))
+* **core:** deepen the iPhone 17 Pro plateau to Apple's camera glass ([99a4953](https://github.com/WarpCad/warpcad/commit/99a495383f567eb23a7f37e51d7862b37c2fe12c)), references [#3](https://github.com/WarpCad/warpcad/issues/3)
+* **core:** give Camera Module 3 the lens diameter Raspberry Pi draws ([9e0d068](https://github.com/WarpCad/warpcad/commit/9e0d068e602b8fdd2a4b4b917cb5f08cbd1e1f94)), references [#3](https://github.com/WarpCad/warpcad/issues/3)
+* **core:** let a condition on one param ignore its body's other measured fields ([70d93dd](https://github.com/WarpCad/warpcad/commit/70d93dd4599aef6ff7a3b8975bff185fdd59f7b3)), references [#3](https://github.com/WarpCad/warpcad/issues/3)
+* **core:** make the Pi 2 and 3 HDMI socket 6.5 mm tall, as Raspberry Pi draws it ([7448f8f](https://github.com/WarpCad/warpcad/commit/7448f8fe147df12ddc68b95c9bc2718f3cca839d)), references [#3](https://github.com/WarpCad/warpcad/issues/3)
+* **core:** name a renamed body by its current name in refusals (TODO/core-116) ([524154d](https://github.com/WarpCad/warpcad/commit/524154d565a661c7dfec3bc3cf6cf008458d4410))
+* **core:** pass a switched-off cut through when its cutter is off too (TODO/core-119) ([430e3cb](https://github.com/WarpCad/warpcad/commit/430e3cb386dd63ffa9593b68a8f82c52223ddbf3)), references [#3](https://github.com/WarpCad/warpcad/issues/3)
+* **core:** put HQ camera mounting holes where Raspberry Pi draws them ([c66436d](https://github.com/WarpCad/warpcad/commit/c66436dd5c6d55f4d3b6f56f540d60a231260710)), references [#3](https://github.com/WarpCad/warpcad/issues/3)
+* **core:** treat faces within 0.01 mm as flush in a boolean (TODO/core-111) ([a2c8d2e](https://github.com/WarpCad/warpcad/commit/a2c8d2e52b40a898ce60f07013b1efb0656bd959))
+* **inspector:** draw read-only boxes as plain text (TODO/ui-170) ([b595176](https://github.com/WarpCad/warpcad/commit/b5951760220fb901a3ed1bb0663a7e7742fe4797)), references [#3](https://github.com/WarpCad/warpcad/issues/3)
+* **io:** keep a gist's README first by naming generated STLs <project>_<body>.stl (TODO/io-049) ([9e9511b](https://github.com/WarpCad/warpcad/commit/9e9511b85bf80e275e968654f439bd507e14b45c))
+* **io:** keep the save chip level after a no-op merge (TODO/io-047) ([29b9fe7](https://github.com/WarpCad/warpcad/commit/29b9fe7bbe955b6b90724310616cfaabf9e4e474)), references [#3](https://github.com/WarpCad/warpcad/issues/3)
+* **io:** name GitLab's 10-file limit when a snippet is full (TODO/io-046) ([a5553fe](https://github.com/WarpCad/warpcad/commit/a5553fec32f72aee7dea3918645aad090414dee5)), references [#3](https://github.com/WarpCad/warpcad/issues/3)
+* **io:** name hidden bodies a gist's STL files leave out ([1b7ed29](https://github.com/WarpCad/warpcad/commit/1b7ed29aae00fc6c33016e4cccce15a62452610b)), references [#3](https://github.com/WarpCad/warpcad/issues/3)
+* **ui:** fix the 28 dev-server e2e failures and the product bugs behind them (TODO/testing-062) ([7246946](https://github.com/WarpCad/warpcad/commit/7246946a321922696dbd22da2bc097ffab5a16a0))
+* **ui:** keep History's padding with a release version label (TODO/ui-173) ([3afbf5c](https://github.com/WarpCad/warpcad/commit/3afbf5c37330ac6b60a949e90dbd32cf81b94de2)), references [#3](https://github.com/WarpCad/warpcad/issues/3)
+* **ui:** keep the Share sheet on screen and refresh tablet screenshots ([7d10a5b](https://github.com/WarpCad/warpcad/commit/7d10a5b2a3c1443e34c9b81efafb43e38fd58297))
+* **ui:** scroll a refused binding's reason into view (TODO/ui-179) ([1b5c16a](https://github.com/WarpCad/warpcad/commit/1b5c16a1e28c0a07740ae49f646ae1ee2f168ca7)), references [#3](https://github.com/WarpCad/warpcad/issues/3)
+
+### Performance Improvements
+
+* **core:** intersect each part with its own piece in the exact tilt check (TODO/perf-009) ([baa363a](https://github.com/WarpCad/warpcad/commit/baa363a89e3cdbb00b6906700b496c654ac088e2)), references [#3](https://github.com/WarpCad/warpcad/issues/3)
+
 ## [1.32.0](https://github.com/WarpCad/warpcad/compare/v1.31.0...v1.32.0) (2026-12-06)
 
 ### Features
