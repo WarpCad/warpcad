@@ -103,10 +103,9 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 11 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate (the 11th is the new finding `build-042`). Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 11 queued (ready) + 5 held + 1 running | The runner's queue: `testing-045`, `core-116`, `ui-179`, `core-119`, `testing-062`, `ai-058`, `docs-047`, `core-120`, `io-051`, `ui-181`, `build-044`, `testing-063`. Running in the desktop app: `testing-028`. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
+| [Findings](#findings-open-rows) | 10 queued (ready) + 5 held + 1 running | The runner's queue: `testing-045`, `ui-179`, `core-119`, `testing-062`, `ai-058`, `docs-047`, `core-120`, `io-051`, `ui-181`, `build-044`, `testing-063`. Running in the desktop app: `testing-028`. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
 | 81 | ▶ Ready | `FIND` | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub, with the owner's `gh` login (OWNER.md U1) | sonnet |
 | 135 | ⚠ Failed 2026-12-14, stash "run-todos testing-061 failed: commit refused by permission check (work finished and verified)" | `FIND` | [`testing-061`](FIND-testing-061-share-link-specs-count-timer-turns-instead-of-waiting.md) Share-link specs should wait for state, not count timer turns | sonnet |
-| 148 | ▶ Ready | `FIND` | [`core-116`](FIND-core-116-bind-refusals-use-a-renamed-bodys-old-name.md) Bind refusals use a renamed body's old name | sonnet |
 | [`core-119`](FIND-core-119-a-conditioned-cutter-breaks-the-cuts-after-it.md) A condition on a cutting body breaks the cuts after it | finding | low | sonnet | ▶ Ready (Next up row 152) |
 | [`testing-062`](FIND-testing-062-twenty-eight-e2e-specs-fail-on-head-under-the-dev-server.md) 28 e2e tests fail at HEAD on webkit-laptop + chromium-phone under the dev server | finding | medium | sonnet | ▶ Ready (Next up row 153) |
 | [`docs-047`](FIND-docs-047-docs-stills-no-longer-match-head.md) About 150 docs stills no longer match HEAD | finding | medium | sonnet | ▶ Ready (Next up row 154) |
@@ -205,7 +204,6 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 |---|---|---|---|---|
 | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub (7 of 9 rows settled; `io-011`, `io-035` #4 left) | finding | medium | sonnet | ▶ Ready (Next up row 81) |
 | ⚠ [`testing-061`](FIND-testing-061-share-link-specs-count-timer-turns-instead-of-waiting.md) Share-link specs should wait for state, not count timer turns | finding | low | sonnet | ▶ Ready (Next up row 135) |
-| [`core-116`](FIND-core-116-bind-refusals-use-a-renamed-bodys-old-name.md) Bind refusals use a renamed body's old name | finding | low | sonnet | ▶ Ready (Next up row 148) |
 | [`ui-179`](FIND-ui-179-bind-refusal-sits-under-the-delete-footer.md) A refused binding's reason sits under the Delete footer | finding | low | sonnet | ▶ Ready (Next up row 149) |
 | [`testing-059`](FIND-testing-059-playwright-165-firefox-fires-cancel-when-a-file-chooser-opens.md) Take Playwright 1.66 | finding | medium | sonnet | Held (upstream release) |
 | [`testing-058`](FIND-testing-058-drive-owner-checks-that-need-computer-use.md) Owner checks that need computer use or the Simulator | finding | medium | sonnet | Held (desktop app) |
@@ -379,7 +377,6 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 |---|---|---|---|---|
 | `testing-045` | Gist and hosted-save checks against real GitHub (9 VERIFY.md rows), with the owner's `gh` login: secret gists and a private `warpcad-scratch` repo, all deleted after. Un-held 2026-11-17 by OWNER.md U1 | Finding | — | none |
 | ⚠ `testing-061` | Make the share-link unit specs wait for state instead of counting timer turns | Finding | — | none |
-| `core-116` | Name a renamed body by its current name in bind and unbind refusals | Finding | — | 33 |
 | `ui-179` | Scroll a refused binding's reason into view in the bind list | Finding | — | 21, 33 |
 | `core-119` | Let a switched-off cut pass through when its cutting body is switched off too | Finding | — | 15, 33 |
 | `testing-062` | Find out why 28 e2e tests fail at HEAD under the dev server, and fix or mark them | Finding | — | none |
@@ -484,7 +481,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 
 | Milestone | Open rows | What is left |
 |---|---|---|
-| [Findings](#findings-open-rows) | 11 queued + 3 held | 11 ready for `/run-todos` (`testing-045`, `core-116`, `ui-179`, `core-119`, `testing-062`, `docs-047`, `core-120`, `io-051`, `ui-181`, `build-044`, `testing-063`); `testing-059`, `testing-027` and `testing-058` held; `testing-028` running in the desktop app. |
+| [Findings](#findings-open-rows) | 10 queued + 3 held | 10 ready for `/run-todos` (`testing-045`, `ui-179`, `core-119`, `testing-062`, `docs-047`, `core-120`, `io-051`, `ui-181`, `build-044`, `testing-063`); `testing-059`, `testing-027` and `testing-058` held; `testing-028` running in the desktop app. |
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 11 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |

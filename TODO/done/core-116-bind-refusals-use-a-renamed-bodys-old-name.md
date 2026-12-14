@@ -6,8 +6,12 @@ priority: low
 model: sonnet
 milestone: none — Findings table, found while fixing core-112
 depends: []
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-14).** `displayNameOf` now reads `timelineLabel.js`'s `buildNameIndex`, the History's own walk, so there is no
+> second name walk. It covers the delete-variable refusal too. History's creation row (`Cube 2 — placed`) still shows the name a body
+> was created with; that is `describeRow`, unchanged here.
 
 ## Problem
 

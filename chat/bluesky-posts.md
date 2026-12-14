@@ -4794,3 +4794,21 @@ Built with Claude Code, reviewed by me. #CAD #OpenSource
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** cube conditioned on a bolt's Spec stays after the bolt's Length is bound to a measuring formula, no broken row -> unit spec "another field of the target is measured (TODO/core-115)" in src/core/condition.spec.js, 12,523 of 12,523 unit tests passed this session; the same repro driven in the built app on Chromium 1440x900, Firefox 820x1180 and WebKit 390x844, all 3 bodies kept before and after reload -> this session's drive (recorded in TODO/done/core-115-condition-unevaluable-beside-a-measuring-binding.md); a condition on the measured field is refused by name -> same unit spec; choice fields the condition now follows (bolt Size/Fit, thread Series, hinge fields) -> diff (src/core/kernel/registry.js, src/core/hinge/catalogue.js)
 **To Add:** none
+
+## 2026-12-14T01:17:55-0600 — A renamed body is named by its new name in refusals (core-116)
+
+**Post:** WarpCad's bind and unbind refusals now use a body's new name. A cube renamed Box used to still say "Cube 2" in the refusal, its Undo label and the delete-variable dialog. #CAD #OpenSource Built with Claude Code.
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** refusal, Undo label and delete dialog said "Box" for a cube renamed from "Cube 2" -> this session's drive in the built app on Chromium 1440x900 and WebKit 390x844, and the four new specs in src/core/variables.spec.js that failed with "Cube 2" before the fix (153 passed) and pass after it (unit 12528 passed, 0 failed); the fix reads names through buildNameIndex -> diff (src/core/variables.js, displayNameOf)
+**To Add:** none
+
+## 2026-12-14T01:17:55-0600 — History's creation row keeps the creation name (core-116)
+
+**Post:** One thing this fix does not change: WarpCad's History still shows a renamed cube as "Cube 2 — placed", the name it was created with. Only the refusals and Undo labels follow the rename. Built with Claude Code.
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** creation row still shows the creation name -> diff only (describeRow untouched) and TODO/done/core-116-bind-refusals-use-a-renamed-bodys-old-name.md (What shipped)
+**To Add:** none

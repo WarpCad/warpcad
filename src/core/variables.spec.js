@@ -1256,6 +1256,68 @@ describe('binding beside a measuring formula (TODO/FIND-core-112)', () => {
   })
 })
 
+describe('a renamed body is named as it is called now (TODO/FIND-core-116)', () => {
+  /**
+   * `Base`, then a cuboid created as `Cube 2`.
+   *
+   * @returns {WarpDocument}
+   */
+  function baseAndCube() {
+    const document = createDocument()
+    document.append(cuboid('base', 'Base', [20, 20, 20]), LOCAL)
+    document.append(cuboid('box', 'Cube 2', [20, 20, 20], [60, 0, 10]), LOCAL)
+    defineVariable(document, { name: 'plain', kind: 'number', value: 10, unit: 'mm' }, LOCAL)
+    return document
+  }
+
+  it('a bind refusal and an unbind refusal use the new name', () => {
+    const document = baseAndCube()
+    document.renameBody('box', 'Box', LOCAL)
+    defineFormula(document, { name: 'own', formula: 'Box.height + 1' }, LOCAL)
+    expect(() => bindParam(document, 'box', 'size.2', 'own', LOCAL)).toThrow(
+      'Box\'s size.2 is bound to "own", whose formula can\'t be used: reads Box, which is not built until step 2',
+    )
+    expect(() => unbindParam(document, 'box', 'size.0', LOCAL)).toThrow(/^Box's size\.0 is not bound/)
+    expect(() => bindParam(document, 'box', 'size.9', 'plain', LOCAL)).toThrow(/^Box has no bindable param/)
+  })
+
+  it('the bind, unbind and define-and-bind Undo labels use the new name', () => {
+    const document = baseAndCube()
+    document.renameBody('box', 'Box', LOCAL)
+    bindParam(document, 'box', 'size.0', 'plain', LOCAL)
+    expect(document.pendingUndo()?.label).toBe('Bind Box size.0 to plain')
+    unbindParam(document, 'box', 'size.0', LOCAL)
+    expect(document.pendingUndo()?.label).toBe('Unbind Box size.0')
+    bindParamToNewVariable(document, 'box', 'size.1', wallVar({ value: 4 }), LOCAL)
+    expect(document.pendingUndo()?.label).toBe('Define wall and bind Box size.1')
+  })
+
+  it('the delete-variable refusal lists the body by its new name', () => {
+    const document = baseAndCube()
+    bindParam(document, 'box', 'size.0', 'plain', LOCAL)
+    document.renameBody('box', 'Box', LOCAL)
+    expect(() => deleteVariable(document, 'plain', LOCAL)).toThrow(/^"plain" is used by Box —/)
+  })
+
+  it('a body never renamed, or renamed back to blank, reads by the name it was created with', () => {
+    const document = baseAndCube()
+    bindParam(document, 'box', 'size.0', 'plain', LOCAL)
+    expect(document.pendingUndo()?.label).toBe('Bind Cube 2 size.0 to plain')
+    document.renameBody('box', 'Box', LOCAL)
+    document.renameBody('box', null, LOCAL)
+    unbindParam(document, 'box', 'size.0', LOCAL)
+    expect(document.pendingUndo()?.label).toBe('Unbind Cube 2 size.0')
+  })
+
+  it('a transform row with no name of its own reads as its body, renamed or not', () => {
+    const document = baseAndCube()
+    document.append({ id: 'box-move', op: 'transform.translate', target: 'box', supersedes: 'box', params: { vector: [5, 0, 0], rotation: [0, 0, 0] } }, LOCAL)
+    expect(() => unbindParam(document, 'box-move', 'vector.0', LOCAL)).toThrow(/^Cube 2's vector\.0 is not bound/)
+    document.renameBody('box', 'Box', LOCAL)
+    expect(() => unbindParam(document, 'box-move', 'vector.0', LOCAL)).toThrow(/^Box's vector\.0 is not bound/)
+  })
+})
+
 describe('calculated variables — a read taken before a later change is reported', () => {
   it('a later move reports max.z and not width; the chip uses the row’s value', () => {
     const document = baseThenC()

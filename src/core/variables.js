@@ -81,6 +81,7 @@ import {
 } from './formula.js'
 import { BODY_PIVOT, lookupEntry, paramOptions } from './kernel/registry.js'
 import { isReservedStepParam, stepParamEditability } from './paramEdit.js'
+import { buildNameIndex } from './timelineLabel.js'
 
 /** @typedef {import('./kernel/registry.js').OpRecord} OpRecord */
 /** @typedef {import('./kernel/registry.js').ParamSchema} ParamSchema */
@@ -1507,18 +1508,17 @@ function requireRecord(document, id) {
 }
 
 /**
- * A record's display name, the way the History names it — the lineage root's name for a
- * transform that carries none of its own.
+ * A record's display name, the way the History names it: the lineage's latest rename, else
+ * the record's own name, else that of the nearest row it supersedes (a transform that carries
+ * none of its own).
  *
  * @param {WarpDocument} document
  * @param {OpRecord} record
  * @returns {string}
  */
 function displayNameOf(document, record) {
-  if (typeof record.name === 'string' && record.name.length > 0) return record.name
-  const root = record.id === undefined ? undefined : document.rootOf(record.id)
-  const rootName = root === undefined ? undefined : document.recordOf(root)?.name
-  return rootName ?? record.id ?? record.op
+  if (record.id === undefined) return record.name ?? record.op
+  return buildNameIndex(document.records).get(record.id) ?? record.id
 }
 
 /**

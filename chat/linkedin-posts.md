@@ -7017,3 +7017,19 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** condition on a bolt's Spec, bolt Length bound to a formula measuring a part, body kept -> unit spec in src/core/condition.spec.js, and the same repro in the built app on three engines this session; condition reads only its field and the fields that field's choices follow -> diff (src/core/condition.js, choiceDependencies in src/core/kernel/registry.js); the measured field itself still refused by name -> same unit spec; the field names a choice follows (bolt Size and Fit, thread Series, hinge fields) -> diff (src/core/kernel/registry.js, src/core/hinge/catalogue.js)
 **To Add:** none
+
+## 2026-12-14T01:17:55-0600 — A renamed body is named by its new name in refusals (core-116)
+
+**Post:** Renaming a body in WarpCad did not carry through to every message. When a bind or unbind was refused, or the delete dialog listed the variable's users, the text still used the name the cube was created with. A cube renamed Box was called Cube 2 there.
+
+The fix reads names through the same walk the History panel uses, so the refusal, the Undo label and the delete dialog now agree with the History's naming. The History's creation row still shows the creation name, and this change leaves that row as it was.
+
+I drove the renamed cube in the built app on Chromium at 1440 by 900 and on WebKit at 390 by 844. The refusal, the Undo label and the delete dialog all said Box, with no page errors.
+
+Built with Claude Code.
+
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** refusals, Undo labels and delete dialog used the creation name before the fix -> the four new specs in src/core/variables.spec.js failed with "Cube 2" (153 passed) before the fix; they pass after it (unit 12528 passed, 0 failed, 548 files) -> this session's test output; Box in all three places on Chromium 1440x900 and WebKit 390x844, no page errors -> this session's drive, recorded in TODO/ACCEPTANCE.md; fix reads buildNameIndex from timelineLabel.js, no second walk -> diff (src/core/variables.js); creation row unchanged -> diff only (describeRow not touched) and TODO/done/core-116-bind-refusals-use-a-renamed-bodys-old-name.md (What shipped)
+**To Add:** none
