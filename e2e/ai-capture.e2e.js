@@ -2,6 +2,7 @@
 import { test, expect } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { clickAssistant } from './support/assistantEntry.js'
 
 /**
  * `TODO/ai-007` — the assistant looks at its own work: `capture_view` against the real app at `/`,
@@ -100,7 +101,7 @@ test.beforeEach(async ({ page }) => {
 
 /** Connect a key through the real key sheet, then land in the chat. */
 async function connect(/** @type {import('@playwright/test').Page} */ page) {
-  await page.getByTestId('assistant-button').click()
+  await clickAssistant(page)
   await page.getByTestId('ai-key-input').fill(KEY)
   await page.getByTestId('ai-key-save').click()
   await expect(page.getByTestId('ai-key-status-text')).toContainText('Connected')

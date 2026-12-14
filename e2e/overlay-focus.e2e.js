@@ -38,6 +38,9 @@ function focusIsIn(page, testId) {
 test('Tab never leaves the Key sheet, and Escape returns focus to the Assistant button', async ({ page }, info) => {
   await page.goto('/')
   const opener = await revealAssistantButton(page)
+  // Grouped (a phone of a dev host, `ui-078`): the row closes with its menu, so focus returns to the
+  // menu's trigger.
+  const grouped = await page.getByTestId('ai-menu-button').isVisible()
   await opener.focus()
   await page.keyboard.press('Enter')
   const sheet = page.getByTestId('ai-key-sheet')
@@ -56,7 +59,7 @@ test('Tab never leaves the Key sheet, and Escape returns focus to the Assistant 
 
   await page.keyboard.press('Escape')
   await expect(sheet).toHaveCount(0)
-  await expect(page.getByTestId('assistant-button')).toBeFocused()
+  await expect(page.getByTestId(grouped ? 'ai-menu-button' : 'assistant-button')).toBeFocused()
 })
 
 test('Escape closes only the Help sheet when a popover is open under it', async ({ page }, info) => {

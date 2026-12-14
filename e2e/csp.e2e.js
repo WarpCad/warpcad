@@ -2,6 +2,7 @@
 import { test, expect } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { clickAssistant } from './support/assistantEntry.js'
 
 /**
  * `TODO/ai-004`, `docs/decisions/ai-partner.md` decision 8 — the Content-Security-Policy
@@ -120,7 +121,7 @@ test('the running app violates nothing: scene load, STL export, File menu and As
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers })
     return route.fulfill({ status: 200, headers: { ...headers, 'content-type': 'application/json' }, body: '{"input_tokens":8}' })
   })
-  await page.getByTestId('assistant-button').click()
+  await clickAssistant(page)
   await page.getByTestId('ai-key-input').fill('sk-ant-api03-csp-sentinel-0123456789')
   await page.getByTestId('ai-key-save').click()
   await expect(page.getByTestId('ai-key-status-text')).toContainText('Connected')

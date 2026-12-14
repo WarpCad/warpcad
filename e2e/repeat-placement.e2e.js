@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test'
 import { withRowSettings } from './support/libraryRow.js'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { clickAssistant } from './support/assistantEntry.js'
 
 /**
  * `TODO/ui-069`: **⟳ Repeat** — place a part once against one target, then apply the same steps
@@ -380,7 +381,7 @@ async function assistantLiftsBolt(page, bolt) {
     if (step === undefined) return route.fulfill({ status: 500, headers: CORS, body: '{}' })
     return route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'text/event-stream' }, body: sse(step, requests) })
   })
-  await page.getByTestId('assistant-button').click()
+  await clickAssistant(page)
   await page.getByTestId('ai-key-input').fill(ASSISTANT_KEY)
   await page.getByTestId('ai-key-save').click()
   await expect(page.getByTestId('ai-key-status-text')).toContainText('Connected')

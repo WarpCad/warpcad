@@ -76,6 +76,7 @@ const range = computed(() => section.range ?? [0, 0])
     <button
       type="button"
       class="section__btn"
+      :class="{ 'section__btn--sketching': disabled && !section.on }"
       data-testid="section-toggle"
       :aria-pressed="section.on ? 'true' : 'false'"
       :disabled="blockedReason !== '' && !section.on"
@@ -253,6 +254,10 @@ const range = computed(() => section.range ?? [0, 0])
    from the bottom edge when a body is selected never covers it. Anchored from the top for the same
    reason. Fold shrinks it to the slider so the model stays visible. */
 @container viewport (max-width: 640px) {
+  /* While sketching the button can do nothing, and it sat on the drawing area (`TODO/testing-062`). */
+  .section__btn--sketching {
+    display: none;
+  }
   .section__panel {
     position: fixed;
     left: 12px;

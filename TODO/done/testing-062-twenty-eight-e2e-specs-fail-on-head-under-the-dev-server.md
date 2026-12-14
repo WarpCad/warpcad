@@ -6,8 +6,26 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed by ai-065
 depends: []
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-14).** All resolved; a full `E2E_DEV=1` run on webkit-laptop + chromium-phone passed (1573
+> passed, 0 failed). On the production preview only `sketch-primitive` failed. Causes, per failure:
+>
+> - **`assistant-button` never found (21).** Under the dev server the phone header groups the Assistant into the AI menu
+>   (`ui-078`, intended). The specs clicked the header button directly; they now use `clickAssistant`.
+> - **`appearance.e2e.js:198`.** Its `**/help/**` route also aborted the app's own `/src/help/*.js` under the dev server.
+> - **`overlay-focus.e2e.js:38`, a product bug.** The chosen menu row is removed as its sheet opens, so closing the sheet
+>   dropped focus to `<body>`. `AiHeaderEntry` now focuses the menu's trigger first.
+> - **`ai-half-sheet.e2e.js:66` and `:81`, two product bugs.** `ai-058`'s connect card left the transcript 64 px in
+>   Half, too little for the activity row and its reply; the card now gives up height first once there is a
+>   conversation. After Fold and Half (or close and reopen) the transcript came back at its oldest line.
+> - **`ai-step-limit.e2e.js:76` and `:158`, a load race in the spec.** A click before the fake WebMCP's tools were
+>   registered opened the Key sheet. The spec now waits for them.
+> - **`sketch-primitive.e2e.js` (0.66 against 0.69), both servers.** `ui-175`'s Section button, disabled while
+>   sketching, sat on the drawing area. It is now hidden there at phone width. The threshold is unchanged.
+>
+> Follow-ups: `ui-182` (short phones), `testing-065` (nothing runs the dev-only specs; five stale dev-only stills).
 
 ## Problem
 

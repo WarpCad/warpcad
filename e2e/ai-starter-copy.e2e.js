@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { STARTER_CLAUDE_CODE } from '../src/ai/mcpPrompts.js'
+import { clickAssistant } from './support/assistantEntry.js'
 
 /**
  * `TODO/ai-029`: **Copy starter for Claude Code** in the subscription sheet, on every engine.
@@ -29,7 +30,7 @@ const stubClipboard = (/** @type {boolean} */ ok) => {
 async function openSubscriptionSheet(page) {
   await page.goto('/')
   await expect(page.getByTestId('viewport')).toBeVisible()
-  await page.getByTestId('assistant-button').click()
+  await clickAssistant(page)
   await page.getByTestId('ai-key-subscription').click()
   await expect(page.getByTestId('ai-subscription-sheet')).toBeVisible()
 }
@@ -74,7 +75,7 @@ test('with a hostile project open the copied text is still the constant', async 
   await chooser.setFiles({ name: 'from-a-stranger.ndjson', mimeType: 'text/plain', buffer: HOSTILE })
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '2')
 
-  await page.getByTestId('assistant-button').click()
+  await clickAssistant(page)
   await page.getByTestId('ai-key-subscription').click()
   await page.getByTestId('ai-subscription-copy-starter').click()
   expect(await page.evaluate(() => /** @type {any} */ (window).__copied)).toEqual([STARTER_CLAUDE_CODE])

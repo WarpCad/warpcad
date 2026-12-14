@@ -2710,6 +2710,22 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 ---
 
+#### Q209 · Keep the Section button hidden on a phone while sketching?
+
+**Question:** At phone width the **Section** button now disappears while the Sketch editor is open (it was shown disabled). Keep it that way?
+
+**Background:** `testing-062` assumed yes. Section cannot be used while sketching, and the disabled button took 3 of the 100 canvas sample points at 390 px, which put the drawing area under its 69 % floor. Tablet and laptop widths still show it disabled.
+
+**Options:**
+- **Keep it hidden on phones (Recommended):** the drawing area gets the space back; the Operations toolbar already hides while sketching.
+- **Show it again:** it then has to move elsewhere in sketch mode. An S-size task.
+
+**If deferred:** it stays hidden on phones.
+
+**Answer:** question
+
+---
+
 ## 3. Quick checks at the Mac
 
 Each takes 1-5 minutes at this Mac or in a desktop browser. Any order.

@@ -211,6 +211,7 @@ what you see: nothing is added to History, Undo or an export.
 
 1. Put a Pi 5 and a case over it in the scene, then tap **Section** under the view cube (or press
    **Shift+S** on a laptop). The button needs at least one body; with none it stays disabled.
+   It does not work while sketching, and on a phone it is hidden then, to leave room to draw.
 2. Choose **Z** (the default, which looks down into a case from above), **X** or **Y**. **Flip** keeps
    the other side.
 3. Drag the round handle in the 3D view down until the plane passes through the ethernet jack (about

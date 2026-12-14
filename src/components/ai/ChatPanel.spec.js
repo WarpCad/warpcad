@@ -119,3 +119,50 @@ describe('ChatPanel with Browser agents and no key (ai-024)', () => {
     expect(mountKeyless({ webMcp: 'off', webMcpTools: 0 }).find('[data-testid="ai-webmcp-copy-setup"]').exists()).toBe(false)
   })
 })
+
+describe('the transcript comes back at its newest line (testing-062)', () => {
+  // jsdom has no layout: give every element a height to scroll to, and remember where it was scrolled.
+  const tops = new WeakMap()
+  const own = ['scrollTop', 'scrollHeight'].map((name) => [name, Object.getOwnPropertyDescriptor(HTMLElement.prototype, name)])
+  beforeEach(() => {
+    Object.defineProperty(HTMLElement.prototype, 'scrollHeight', { configurable: true, get: () => 500 })
+    Object.defineProperty(HTMLElement.prototype, 'scrollTop', {
+      configurable: true,
+      get() {
+        return tops.get(this) ?? 0
+      },
+      set(value) {
+        tops.set(this, value)
+      },
+    })
+  })
+  afterEach(() => {
+    for (const [name, descriptor] of own) {
+      if (descriptor) Object.defineProperty(HTMLElement.prototype, name, descriptor)
+      else delete HTMLElement.prototype[name]
+    }
+  })
+
+  const log = (wrapper) => wrapper.get('[data-testid="ai-transcript"]').element
+
+  it('after Fold and Half', async () => {
+    const wrapper = mountPanel('unavailable')
+    const chat = useAiChatStore()
+    chat.setSheet('peek')
+    await nextTick()
+    expect(wrapper.find('[data-testid="ai-transcript"]').exists()).toBe(false)
+    chat.setSheet('half')
+    await nextTick()
+    expect(log(wrapper).scrollTop).toBe(500)
+  })
+
+  it('after closing and reopening the Assistant', async () => {
+    const wrapper = mountPanel('unavailable')
+    const assistant = useAssistantStore()
+    assistant.view = 'closed'
+    await nextTick()
+    assistant.view = 'chat'
+    await nextTick()
+    expect(log(wrapper).scrollTop).toBe(500)
+  })
+})

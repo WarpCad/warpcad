@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test, expect } from '@playwright/test'
 import { withRowSettings } from './support/libraryRow.js'
+import { clickAssistant } from './support/assistantEntry.js'
 
 /**
  * The Library remembers each part's last-used params, and the next drag uses them
@@ -255,7 +256,7 @@ test.describe('Chromium only', () => {
     await page.goto('/')
     await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
 
-    await page.getByTestId('assistant-button').click()
+    await clickAssistant(page)
     await page.getByTestId('ai-input').fill('add a screw')
     await page.getByTestId('ai-send').click()
     await expect(page.getByTestId('assistant-panel')).toHaveAttribute('data-running', 'false', { timeout: 30_000 })

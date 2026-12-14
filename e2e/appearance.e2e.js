@@ -196,7 +196,9 @@ test.describe('Appearance sheet', () => {
 
 test.describe('the picker in Help', () => {
   test('still works when the Help page cannot be fetched', async ({ page }) => {
-    await page.route('**/help/**', (route) => route.abort())
+    // By path prefix, not a glob: under `E2E_DEV=1` a `**/help/**` glob also aborts the app's own
+    // `/src/help/*.js` modules, and the app never boots.
+    await page.route((url) => url.pathname.startsWith('/help/'), (route) => route.abort())
     await openApp(page)
     await page.getByTestId('file-menu-button').click()
     await page.getByTestId('file-help').click()

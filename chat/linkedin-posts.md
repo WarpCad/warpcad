@@ -7062,3 +7062,19 @@ I checked a two-cut case in the built app at laptop and phone widths, switching 
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** cut passes its base through when its cutter is off too -> diff (src/core/document.js, src/core/condition.spec.js); agent tool text and generated reference corrected -> diff (src/ai/tools/condition.js, docs/agent-prompting.md, public/llms-full.txt); the same case failed before the fix with "needs cut-4, which only exists when piModel is Pi 4" -> this session's unit run (12,533 passed, 0 failed); two-cut case, one body and no broken rows at laptop and phone widths -> this session's drive in the built app (Chromium 1440x900, WebKit 390x844)
 **To Add:** none
+
+## 2026-12-14T03:15:39-06:00 — The dev-server e2e failures and the four product bugs behind them (testing-062)
+
+**Post:** WarpCad's Playwright suite had 28 failing tests that only appeared under the dev server, and no gate ran that mode. Most of them clicked a header button that a 390 px phone groups into an AI menu, so the specs now use a helper that finds the control in either layout.
+
+The rest were product bugs, and each is fixed in its component. Focus fell to the page body when a sheet opened from that menu closed. A connect card pushed the newest activity row out of the half-height chat sheet. The transcript reopened at its oldest line after a fold. A disabled Section button sat over the phone sketch canvas, and it is now hidden while sketching. The sketch coverage threshold is unchanged.
+
+After the change, a full dev-server run on webkit-laptop and chromium-phone passed 1573 tests with none failing. The production pair run passed 1620, with 225 skipped and none failing, and the unit suite passed 12,537 tests.
+
+Built with Claude Code.
+
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** 28 failing tests, 21 from the header Assistant button -> TODO/done/testing-062-twenty-eight-e2e-specs-fail-on-head-under-the-dev-server.md (Problem, What shipped); no gate runs dev-only specs -> TODO/FIND-testing-065-dev-only-specs-and-stills-run-in-no-gate.md (title); focus, card, transcript and Section fixes -> diff (src/components/ai/AiHeaderEntry.vue, src/components/ai/ChatPanel.vue, src/components/viewport/SectionControl.vue); sketch threshold unchanged -> diff only (e2e/sketch-primitive.e2e.js not in the threshold change); 1573 passed, 0 failed on the dev-server pair -> TODO/done/testing-062 (What shipped); 1620 passed, 225 skipped, 0 failed on the production pair and 12,537 unit passed -> test output reported with this commit task
+**To Add:** none

@@ -45,6 +45,9 @@ const cubes = (count, row) =>
 
 /** @param {import('@playwright/test').Page} page */
 async function openAssistant(page) {
+  // The fake WebMCP's tools are registered after a lazy import. Until then the app does not know a
+  // browser agent is present, and with no key the click opens the Key sheet, not the panel.
+  await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__webmcp.tools.size)).toBeGreaterThan(0)
   await clickAssistant(page)
   await expect(page.getByTestId('assistant-panel')).toBeVisible()
   const tall = page.getByTestId('ai-sheet-full')

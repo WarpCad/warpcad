@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { FIXTURE, PART_NAME, SUB_PARTS, scriptedDrawingProvider } from './support/drawingProvider.js'
+import { clickAssistant } from './support/assistantEntry.js'
 
 /**
  * `TODO/ai-008` — from a drawing to a library group, against the real app at `/`, with the
@@ -48,7 +49,7 @@ test.beforeEach(async ({ page }) => {
 
 /** @param {import('@playwright/test').Page} page */
 async function connect(page) {
-  await page.getByTestId('assistant-button').click()
+  await clickAssistant(page)
   await page.getByTestId('ai-key-input').fill(KEY)
   await page.getByTestId('ai-key-save').click()
   await expect(page.getByTestId('ai-key-status-text')).toContainText('Connected')

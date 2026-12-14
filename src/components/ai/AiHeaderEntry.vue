@@ -43,6 +43,7 @@ function onQuery(e) {
 const grouped = computed(() => phone.value && chat.bridge !== 'unavailable')
 const open = ref(false)
 const root = ref(/** @type {HTMLElement | null} */ (null))
+const trigger = ref(/** @type {HTMLElement | null} */ (null))
 // A press outside the menu, or Escape, closes it (`TODO/ui-110`); the trigger lives inside `root`.
 useOutsideClick(root, () => open.value, () => (open.value = false))
 useOverlayStack(() => open.value, () => (open.value = false))
@@ -59,6 +60,9 @@ const liveLabel = computed(() => {
 /** @param {'assistant' | 'connect'} which */
 function choose(which) {
   open.value = false
+  // The row is about to be removed: hand focus to the trigger first, so the sheet's focus trap has
+  // something to return it to on close (`TODO/testing-062`).
+  trigger.value?.focus()
   if (which === 'assistant') assistant.open()
   else assistant.openConnect()
 }
@@ -77,6 +81,7 @@ onBeforeUnmount(() => {
 <template>
   <div v-if="grouped" ref="root" class="ai-entry">
     <button
+      ref="trigger"
       type="button"
       class="ai-entry__trigger"
       data-testid="ai-menu-button"

@@ -4831,3 +4831,12 @@ Built with Claude Code, reviewed by me. #CAD #OpenSource
 **Disclosure:** Built with Claude Code.
 **Evidence:** a switched-off cut passes its base through, later steps build -> diff (src/core/document.js, passThroughOrSkip with isLeftOut); the new cases in src/core/condition.spec.js failed before the fix with "needs cut-4, which only exists when piModel is Pi 4" -> this session's unit run (12,533 passed, 0 failed); the two-cut case with one body and no broken row -> this session's drive in the built app (Chromium 1440x900, WebKit 390x844)
 **To Add:** none
+
+## 2026-12-14T03:15:39-06:00 — The dev-server e2e failures and the four product bugs behind them (testing-062)
+
+**Post:** 28 WarpCad e2e tests failed under dev server, a mode no gate ran. Most clicked a header button a 390 px phone folds into a menu. Four were real bugs: focus lost on close, a card pushing a row out of view, a transcript reopening at its top, a disabled button over the sketch. Built with Claude Code.
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** 28 failures under E2E_DEV=1 -> TODO/done/testing-062-twenty-eight-e2e-specs-fail-on-head-under-the-dev-server.md (Problem); 21 from the header Assistant button -> same file (What shipped); no gate runs dev-only specs -> TODO/FIND-testing-065-dev-only-specs-and-stills-run-in-no-gate.md (title); focus, card, transcript and Section fixes -> diff (src/components/ai/AiHeaderEntry.vue, src/components/ai/ChatPanel.vue, src/components/viewport/SectionControl.vue)
+**To Add:** none

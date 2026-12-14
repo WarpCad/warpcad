@@ -2,6 +2,7 @@
 import { test, expect } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { clickAssistant } from './support/assistantEntry.js'
 
 /**
  * `TODO/ai-013` — the two ways to use the Assistant, against the real app at `/`:
@@ -71,7 +72,7 @@ test.beforeEach(async ({ page, context }) => {
 })
 
 test('no key: the subscription route is offered, shows the command and copies it', async ({ page }, info) => {
-  await page.getByTestId('assistant-button').click()
+  await clickAssistant(page)
   await expect(page.getByTestId('ai-key-sheet')).toBeVisible()
   await expect(page.getByTestId('ai-key-billing')).toContainText('billed as API usage')
 
@@ -102,7 +103,7 @@ test('no key: the subscription route is offered, shows the command and copies it
 })
 
 test('with a key: a turn shows tokens, an estimated cost and the session total', async ({ page }) => {
-  await page.getByTestId('assistant-button').click()
+  await clickAssistant(page)
   await page.getByTestId('ai-key-input').fill(KEY)
   await page.getByTestId('ai-key-save').click()
   await expect(page.getByTestId('ai-key-status-text')).toContainText('Connected')

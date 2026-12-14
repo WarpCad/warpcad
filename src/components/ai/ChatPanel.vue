@@ -160,6 +160,9 @@ watch(
     if (log.value) log.value.scrollTop = log.value.scrollHeight
   }
 )
+// And when the transcript is mounted again (Fold then Half, close then reopen): a new element
+// starts at the oldest line (`TODO/testing-062`).
+watch(log, (el) => el && (el.scrollTop = el.scrollHeight), { flush: 'post' })
 
 // The on-screen keyboard: lift the sheet by the part of the layout viewport the visual viewport
 // no longer covers. Zero everywhere the keyboard does not behave this way.
@@ -498,6 +501,19 @@ const HEIGHTS = /** @type {const} */ ([
 /* The transcript never collapses to nothing while the card is above it. */
 .chat__connect-card ~ .chat__log {
   min-height: 4rem;
+}
+
+/*
+ * Once there is a conversation, the card gives up its height first, so the newest activity row and
+ * the line under it stay in view (`TODO/ui-142`, `TODO/testing-062`). A flex basis, not a bigger
+ * minimum: on a phone too short to hold both, the log still falls back to the minimum above.
+ */
+.chat__connect-card:has(~ .chat__log > li + li) {
+  flex-shrink: 999;
+}
+
+.chat__connect-card ~ .chat__log:has(> li + li) {
+  flex-basis: 5.5rem;
 }
 
 .chat__log {

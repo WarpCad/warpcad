@@ -103,15 +103,15 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 11 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate (the 11th is the new finding `build-042`). Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 10 queued (ready) + 5 held + 1 running | The runner's queue: `testing-045`, `testing-062`, `ai-058`, `docs-047`, `core-120`, `io-051`, `ui-181`, `build-044`, `testing-063`, `testing-064`, `core-121`. Running in the desktop app: `testing-028`. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
+| [Findings](#findings-open-rows) | 11 queued (ready) + 5 held + 1 running | The runner's queue: `testing-045`, `ai-058`, `docs-047`, `core-120`, `io-051`, `ui-181`, `build-044`, `testing-063`, `testing-064`, `core-121`, `ui-182`, `testing-065`. Running in the desktop app: `testing-028`. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
 | 81 | ▶ Ready | `FIND` | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub, with the owner's `gh` login (OWNER.md U1) | sonnet |
 | 135 | ⚠ Failed 2026-12-14, stash "run-todos testing-061 failed: commit refused by permission check (work finished and verified)" | `FIND` | [`testing-061`](FIND-testing-061-share-link-specs-count-timer-turns-instead-of-waiting.md) Share-link specs should wait for state, not count timer turns | sonnet |
-| [`testing-062`](FIND-testing-062-twenty-eight-e2e-specs-fail-on-head-under-the-dev-server.md) 28 e2e tests fail at HEAD on webkit-laptop + chromium-phone under the dev server | finding | medium | sonnet | ▶ Ready (Next up row 153) |
 | [`docs-047`](FIND-docs-047-docs-stills-no-longer-match-head.md) About 150 docs stills no longer match HEAD | finding | medium | sonnet | ▶ Ready (Next up row 154) |
 | [`testing-063`](FIND-testing-063-dense-cut-timing-budgets-still-fail-under-load-on-webkit.md) The dense-cut timing test still fails under load on webkit-laptop | finding | low | sonnet | ▶ Ready (Next up row 160) |
 | [`testing-064`](FIND-testing-064-multi-part-cutter-pending-line-spec-is-load-flaky.md) The multi-part cutter's pending-line spec fails under load | finding | low | sonnet | ▶ Ready (Next up row 161) |
 | [`core-121`](FIND-core-121-history-creation-row-keeps-a-renamed-bodys-old-name.md) A renamed body's History creation row keeps the old name | finding | low | sonnet | ▶ Ready (Next up row 162) |
-| 153 | ▶ Ready | `FIND` | [`testing-062`](FIND-testing-062-twenty-eight-e2e-specs-fail-on-head-under-the-dev-server.md) 28 e2e tests fail at HEAD on webkit-laptop + chromium-phone under the dev server | sonnet |
+| [`ui-182`](FIND-ui-182-connect-card-pushes-the-composer-off-short-phones.md) On a short phone the connect-agent card pushes the Assistant's composer off screen | finding | low | sonnet | ▶ Ready (Next up row 163) |
+| [`testing-065`](FIND-testing-065-dev-only-specs-and-stills-run-in-no-gate.md) The dev-only specs and docs stills run in no gate, and five stills are stale | finding | medium | sonnet | ▶ Ready (Next up row 164) |
 | 154 | ▶ Ready | `FIND` | [`docs-047`](FIND-docs-047-docs-stills-no-longer-match-head.md) About 150 docs stills no longer match HEAD | sonnet |
 | 155 | ▶ Ready | `FIND` | [`core-120`](FIND-core-120-other-iphone-plateaus-are-shallower-than-apples-drawings.md) The other iPhone stand-ins' plateaus are shallower than Apple's drawings | sonnet |
 | 156 | ▶ Ready | `FIND` | [`io-051`](FIND-io-051-a-merge-from-the-gist-counts-as-a-change-the-gist-lacks.md) Bringing in a newer copy from your gist or snippet reads as one change not saved | sonnet |
@@ -120,6 +120,8 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | 160 | ▶ Ready | `FIND` | [`testing-063`](FIND-testing-063-dense-cut-timing-budgets-still-fail-under-load-on-webkit.md) The dense-cut timing test still fails under load on webkit-laptop | sonnet |
 | 161 | ▶ Ready | `FIND` | [`testing-064`](FIND-testing-064-multi-part-cutter-pending-line-spec-is-load-flaky.md) The multi-part cutter's pending-line spec fails under load | sonnet |
 | 162 | ▶ Ready | `FIND` | [`core-121`](FIND-core-121-history-creation-row-keeps-a-renamed-bodys-old-name.md) A renamed body's History creation row keeps the old name | sonnet |
+| 163 | ▶ Ready | `FIND` | [`ui-182`](FIND-ui-182-connect-card-pushes-the-composer-off-short-phones.md) On a short phone the connect-agent card pushes the Assistant's composer off screen | sonnet |
+| 164 | ▶ Ready | `FIND` | [`testing-065`](FIND-testing-065-dev-only-specs-and-stills-run-in-no-gate.md) The dev-only specs and docs stills run in no gate, and five stills are stale | sonnet |
 
 ---
 
@@ -377,7 +379,6 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 |---|---|---|---|---|
 | `testing-045` | Gist and hosted-save checks against real GitHub (9 VERIFY.md rows), with the owner's `gh` login: secret gists and a private `warpcad-scratch` repo, all deleted after. Un-held 2026-11-17 by OWNER.md U1 | Finding | — | none |
 | ⚠ `testing-061` | Make the share-link unit specs wait for state instead of counting timer turns | Finding | — | none |
-| `testing-062` | Find out why 28 e2e tests fail at HEAD under the dev server, and fix or mark them | Finding | — | none |
 | `docs-047` | Re-record or fix the docs stills that no longer match what the app renders | Finding | — | none |
 | `core-120` | Use Apple's drawn camera heights for the other iPhone stand-ins | Finding | — | none |
 | `io-051` | Keep the save chip on *Saved* after bringing in a newer copy from your own gist or snippet | Finding | `io-047` | 30 |
@@ -386,6 +387,8 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 | `testing-063` | Make the dense-cut timing test hold under load on webkit-laptop, or isolate it | Finding | `testing-050` (done) | none |
 | `testing-064` | Make the multi-part cutter's pending-line unit spec wait for state, so it holds under load | Finding | — | none |
 | `core-121` | Name a renamed body by its current name on its History creation row | Finding | — | none |
+| `ui-182` | Keep the Assistant's composer on screen on a short phone while the connect-agent card shows | Finding | — | 25 |
+| `testing-065` | Give the dev-only specs a standing run and re-record the five stale dev-only stills | Finding | — | none |
 
 ---
 
@@ -481,7 +484,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 
 | Milestone | Open rows | What is left |
 |---|---|---|
-| [Findings](#findings-open-rows) | 10 queued + 3 held | 10 ready for `/run-todos` (`testing-045`, `testing-062`, `docs-047`, `core-120`, `io-051`, `ui-181`, `build-044`, `testing-063`, `testing-064`, `core-121`); `testing-059`, `testing-027` and `testing-058` held; `testing-028` running in the desktop app. |
+| [Findings](#findings-open-rows) | 11 queued + 3 held | 11 ready for `/run-todos` (`testing-045`, `docs-047`, `core-120`, `io-051`, `ui-181`, `build-044`, `testing-063`, `testing-064`, `core-121`, `ui-182`, `testing-065`); `testing-059`, `testing-027` and `testing-058` held; `testing-028` running in the desktop app. |
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 11 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |
