@@ -6989,3 +6989,17 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** two 40 mm cubes with one set 0.2 mm off as the example case -> TODO/done/ui-172-say-when-a-cut-leaves-a-thin-skin.md (Documentation); 0.4 mm limit, one common nozzle width -> TODO/done/ui-172-say-when-a-cut-leaves-a-thin-skin.md (Proposed); geometry never changed -> TODO/done/ui-172-say-when-a-cut-leaves-a-thin-skin.md (Goal); cut face behind a parallel face, confirmed on the finished solid -> diff (src/core/kernel/skin.js) and TODO/done/ui-172-say-when-a-cut-leaves-a-thin-skin.md (Shipped paragraph); no note for tapered skins -> TODO/done/ui-172-say-when-a-cut-leaves-a-thin-skin.md (Shipped paragraph); worker only for the selected result -> diff (src/core/kernel/evaluationJob.js, skin job); 38 ms check against 1,252 ms cut, two nested 4,608-polygon spheres -> kernel benchmark in Node, this session
 **To Add:** none
+
+## 2026-12-14T00:06:42-06:00 — History keeps its padding with a release version label (ui-173)
+
+**Post:** A release build's header label is longer than a local build's, and WarpCad's History button paid for the difference. At 820 px the button was squeezed from about 85 px wide to 65, and with a longer save message it lost its padding at 1100 px during an AI turn.
+
+The fix is a flex flag plus wider breakpoints. History no longer gives up width, so the save status cuts its own text off. The version now stacks under the title up to 859 px, and up to 1139 px while the working indicator shows. A new header spec runs the release-length label from 820 to 1120 px, and History measures about 85 px at 820 px and during a turn at 1100 px on Chromium, WebKit and Firefox.
+
+Built with Claude Code, reviewed by me.
+
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** release label is longer than the local one, and History was about 65 px wide (63 px clientWidth) at 820 px before the fix -> TODO/done/ui-173-release-version-label-leaves-history-no-padding-at-820-and-1100.md (Problem, measured 2026-12-05); lost padding at 1100 px during a turn with a longer save message, not with "Saved · HH:MM" -> TODO/done/ui-173-release-version-label-leaves-history-no-padding-at-820-and-1100.md (Shipped as); flex flag -> diff (src/components/timeline/TimelineToggle.vue); breakpoints 819 to 859 px and 1099 to 1139 px -> diff (src/views/AppView.vue); about 85 px at 820 px and at 1100 px during a turn on Chromium, WebKit and Firefox -> this session's header-width-budget run (measurements reported for this session); 820 to 1120 px spec -> diff (e2e/header-width-budget.e2e.js)
+**To Add:** none

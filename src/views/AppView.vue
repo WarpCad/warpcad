@@ -510,9 +510,10 @@ function onInspectorClaim() {
   font-variant-numeric: tabular-nums;
 }
 
-/* Stacked under the title: the row is full at 390px, and again from 641 to 819px where the Library
-   and the header's own labels return (`TODO/ui-169`); the bar has ~10px of spare height. */
-@media (max-width: 480px), (min-width: 641px) and (max-width: 819px) {
+/* Stacked under the title: the row is full at 390px, and again from 641px, where the Library and the
+   header's own labels return, up to 859px (`TODO/ui-169`, and `TODO/ui-173`: a release build's label
+   is wider than a local one's and left the row 19px short at 820px). The bar has ~10px of spare height. */
+@media (max-width: 480px), (min-width: 641px) and (max-width: 859px) {
   .app__title-group {
     flex-direction: column;
     align-items: flex-start;
@@ -817,11 +818,10 @@ function onInspectorClaim() {
    a release-length version label, which is wider than a local build's
    (`e2e/header-width-budget.e2e.js`). Each future header control must buy its width here too. */
 
-/* While the working chip is in the row below the wide header, even the dot-only chip is more than a
-   release build's row has (14px at 641px, about 35px at 820px). For the turn the version stacks under
-   the title (about 100px), the hint steps out with its gap, and the status chip lends 20px of its
-   132px floor ("Saved · 08:55" needs about 95px). */
-@media (min-width: 641px) and (max-width: 1099px) {
+/* While the working chip is in the row, the version stacks under the title up to 1139px (about 90px):
+   from 1100px the chip has its words again, and a status longer than "Saved · 08:55" was cut off to
+   pay for them (`TODO/ui-173`). */
+@media (min-width: 641px) and (max-width: 1139px) {
   .app__bar:has(.ai-working) .app__title-group {
     flex-direction: column;
     align-items: flex-start;
@@ -831,7 +831,12 @@ function onInspectorClaim() {
   .app__bar:has(.ai-working) .app__version {
     font-size: var(--text-size-2xs);
   }
+}
 
+/* Below the wide header even the dot-only chip is more than a release build's row has (14px at
+   641px, about 35px at 820px): for the turn the hint also steps out with its gap, and the status
+   chip lends 20px of its 132px floor ("Saved · 08:55" needs about 95px). */
+@media (min-width: 641px) and (max-width: 1099px) {
   .app__bar:has(.ai-working) .app__hint {
     display: none;
   }

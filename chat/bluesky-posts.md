@@ -4776,3 +4776,12 @@ Built with Claude Code, reviewed by me. #CAD #OpenSource
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** note says "This cut leaves a skin 0.2 mm thick." and the 0.01 mm to 0.4 mm range -> TODO/done/ui-172-say-when-a-cut-leaves-a-thin-skin.md (Goal, Proposed); 0.4 mm as one common nozzle width -> TODO/done/ui-172-say-when-a-cut-leaves-a-thin-skin.md (Proposed); geometry never changed -> TODO/done/ui-172-say-when-a-cut-leaves-a-thin-skin.md (Goal); no note for tapered skins -> TODO/done/ui-172-say-when-a-cut-leaves-a-thin-skin.md (Shipped paragraph)
 **To Add:** none
+
+## 2026-12-14T00:06:42-06:00 — History keeps its padding with a release version label (ui-173)
+
+**Post:** WarpCad's History button keeps its padding with a release build's longer version label. At 820 px the button went from 65 px wide to about 85. The save status cuts its text off instead. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** release label `v1.30.0 · d9f8e8a` is longer than the local `v1.30.0 · dev` and History was about 65 px wide (63 px clientWidth) at 820 px before the fix -> TODO/done/ui-173-release-version-label-leaves-history-no-padding-at-820-and-1100.md (Problem, measured 2026-12-05); about 85 px after, on Chromium, WebKit and Firefox at 820 px and during a turn at 1100 px -> this session's header-width-budget run (measurements reported for this session; the spec asserts History stays at its 900 px width); save status cuts its text off -> diff (src/components/timeline/TimelineToggle.vue, `flex: none`)
+**To Add:** none

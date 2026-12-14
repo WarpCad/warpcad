@@ -1120,6 +1120,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `ai-059` | Live MCP works from `npm start` alone: any number of sessions share one queue to one tab, access is on once the tab opens, and the preview stream reconnects | M |
 | ✅ `io-046` | A snippet that would pass GitLab's 10 files now says so and what to do, instead of *GitLab did not accept this project*; nothing is sent. [`done/io-046`](done/io-046-full-snippet-refusal-does-not-name-the-ten-file-limit.md) | Finding | `io-045` | none |
 | ✅ `io-047` | **Open it to edit** with nothing new leaves the save chip as it was, instead of *1 change not saved*; so does any merge that leaves the project file unchanged. [`done/io-047`](done/io-047-open-it-to-edit-marks-the-gist-one-change-behind.md) | Finding | `io-045` | 30 |
+| ✅ `ui-173` | With a release build's version label History keeps its padding at 820 px and during an AI turn at 1100 px: it never shrinks, and the version stacks under the title up to 859 px (1139 px during a turn). [`done/ui-173`](done/ui-173-release-version-label-leaves-history-no-padding-at-820-and-1100.md) | Finding | — | 12 |
 
 ## M11 — Gears: the `jscad-gears` library, ported and extended
 
@@ -1778,5 +1779,6 @@ convention going forward.
 | `ui-178` | 2026-12-14 03:20 | ~1h05m (Sonnet; typecheck, 12,474 unit, rotating pair webkit-laptop + chromium-phone 1,613 passed, 225 skipped, with one known `testing-062` failure; `show-collisions.e2e.js` 36/36 on all nine projects; scenarios 1, 3 and 7 and the `ui-168` and `ui-041` steps; frame time measured on an M4 Pro) |
 | `perf-009` | 2026-12-14 04:15 | ~1h00m (Opus wrote the change and benchmark via an agent, Sonnet finished; typecheck, 12,475 unit, rotating pair webkit-laptop + chromium-phone with the known `testing-062` failure and one `testing-063` load failure; `tilt-test` and the scenario 3, 4, 6 and 7 specs on all nine projects) |
 | `ui-172` | 2026-12-14 05:19 | ~45m (Sonnet; typecheck, 12,508 unit, rotating pair webkit-laptop + chromium-phone 1,615 passed, 225 skipped, with one known `testing-062` failure; `thin-skin`, `boolean-operations` and `boolean-flush` on all nine projects; scenarios 4 and 5 PASS) |
+| `ui-173` | 2026-12-14 06:00 | ~22m (Sonnet; typecheck and unit on Haiku, 12,508 passed; `header-width-budget` on all nine projects 54 passed, 9 skipped; rotating pair webkit-laptop + chromium-phone with only the known `testing-062` failure; scenario 12 specs on the three tablet projects 51 passed, 3 skipped; 12 tablet docs pictures regenerated) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

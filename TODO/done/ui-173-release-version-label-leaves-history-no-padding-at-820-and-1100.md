@@ -6,8 +6,14 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed by ui-169
 depends: []
-status: open
+status: done
 ---
+
+> **Shipped as:** History was the only header button allowed to shrink, so it is now `flex: none` and the save status
+> cuts its text off instead. The version stacks under the title up to 859 px (was 819), and up to 1139 px while the
+> working chip shows (was 1099). The 820 px shortfall reproduced as described (63 px of box). The 1100 px one did not
+> with a "Saved · HH:MM" status (History measured 84 px); it reproduced with a longer message, such as
+> `Exported union-1.stl — 278 triangles` (80 px). Tablet pictures in `docs/` were regenerated.
 
 ## Problem
 

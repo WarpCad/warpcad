@@ -17,6 +17,9 @@ import { join } from 'node:path'
  * `TODO/ui-169` — between the phone layout and a tablet (641 to 819 px, an iPad in Split View) every
  * control's content stays in its own box and no control is painted over another. Those tests set
  * their own widths, so any one project per engine covers them.
+ *
+ * `TODO/ui-173` — with a release build's longer version label, History keeps its padding at 820 to
+ * 1120 px: the version stacks under the title, and History never gives width to the save status.
  */
 
 const SNAPSHOT_DIR = join(process.cwd(), 'test-results', 'header-width-budget')
@@ -187,6 +190,60 @@ for (const who of ['assistant', 'browser agent']) {
     await expect(chip.locator('.ai-working__text')).toBeVisible()
   })
 }
+
+/** A routine status message longer than "Saved · 08:55": the chip may cut it off, History must not pay for it. */
+const LONG_STATUS = 'Exported union-1.stl — 278 triangles'
+
+/**
+ * `TODO/ui-173`: with a release build's version label History keeps the box it has at 900 px, at
+ * 820 and 840 px idle and at 1100 and 1120 px during an AI turn, with a short or a long save status.
+ */
+test('820 to 1120 px: a release version label leaves History its padding', async ({ page }, testInfo) => {
+  await page.goto('/')
+  await expect(page.getByTestId('viewport')).toBeVisible()
+  await page.evaluate(async () => {
+    const { useDocumentStore } = await window.__e2eImport('/src/stores/document.js')
+    useDocumentStore().append({ id: 'base', op: 'primitive.cuboid', name: 'Base', params: { size: [10, 10, 2], center: [0, 0, 1] } })
+  })
+  const status = page.getByTestId('save-status-text')
+  await expect(status).toHaveText(/^Saved · \d\d:\d\d$/, { timeout: 10_000 })
+  await releaseVersionLabel(page)
+
+  const history = page.getByTestId('timeline-toggle')
+  const historyWidth = async () => (await history.boundingBox()).width
+  await page.setViewportSize({ width: 900, height: 900 })
+  const full = await historyWidth()
+
+  /** @param {number} width @param {string} state */
+  async function check(width, state) {
+    await page.setViewportSize({ width, height: 900 })
+    await expect.poll(() => headerFaults(page), { message: `header at ${width}px, ${state}` }).toEqual([])
+    await expect.poll(historyWidth, { message: `History at ${width}px, ${state}` }).toBeGreaterThan(full - 1)
+    await expect(history.locator('.timeline-toggle__label')).toBeVisible()
+    await expect(page.getByTestId('app-version')).toBeVisible()
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${testInfo.project.name}-${width}-${state}.png`), clip: { x: 0, y: 0, width, height: 120 } })
+  }
+
+  for (const width of [820, 840]) await check(width, 'idle')
+
+  await page.evaluate(async () => {
+    const { useAiChatStore } = await window.__e2eImport('/src/stores/aiChat.js')
+    useAiChatStore().running = true
+  })
+  await expect(page.getByTestId('ai-working-chip')).toBeAttached()
+  for (const width of [1100, 1120]) await check(width, 'working')
+
+  // A longer message is cut off inside the status chip instead of squeezing History.
+  await status.evaluate((el, text) => {
+    el.textContent = text
+  }, LONG_STATUS)
+  for (const width of [820, 860, 1100, 1120]) {
+    await page.setViewportSize({ width, height: 900 })
+    await expect.poll(historyWidth, { message: `History at ${width}px, long status, working` }).toBeGreaterThan(full - 1)
+    const assistant = await page.getByTestId('assistant-button').boundingBox()
+    expect(assistant.x + assistant.width).toBeLessThanOrEqual(width)
+  }
+})
 
 test('phone (dev host): the AI menu opens both entries', async ({ page }, testInfo) => {
   test.skip(process.env.E2E_PREVIEW === '1', 'the grouped menu exists only on the dev host: E2E_DEV=1 npx playwright test e2e/header-width-budget.e2e.js')

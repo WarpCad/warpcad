@@ -42,6 +42,9 @@ const timeline = useTimelineStore()
      also the one where this is the only way in (CLAUDE.md Responsive Layout). */
   min-width: var(--tap);
   height: var(--tap);
+  /* Never gives width to the row (`TODO/ui-173`): as the one button that could shrink, it lost its
+     padding to a long save status. The status chip cuts its text off instead. */
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
