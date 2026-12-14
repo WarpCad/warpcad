@@ -15,7 +15,7 @@
  * sheet that Escape closes, `TODO/ui-116`); wider, it opens inline under the field. Every refusal is core's own
  * reason string, shown as-is — nothing about what may be bound is decided here.
  */
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 
 import { formulaPreviewLine, seedDefinition, seedFormulaText, suggestVariableName } from '../../composables/variableEntry.js'
 import { useMediaQuery } from '../../composables/useMediaQuery.js'
@@ -61,6 +61,7 @@ const frameProps = computed(() =>
 const naming = ref(false)
 const name = ref('')
 const error = ref('')
+const errorLine = ref(/** @type {HTMLElement | null} */ (null))
 /** **New formula from this value…** is open (`TODO/FIND-core-078`). */
 const formulaMode = ref(false)
 const formulaText = ref('')
@@ -84,7 +85,13 @@ function startNew() {
   error.value = ''
 }
 
-/** @param {() => void} action */
+/**
+ * A refusal's line sits under the whole list, which can leave it below the fold or behind the
+ * Inspector's pinned Delete row, so it is scrolled into view (`TODO/ui-179`). Done here, not in
+ * a watcher on `error`: a second tap with the same reason does not change the value.
+ *
+ * @param {() => void} action
+ */
 function attempt(action) {
   error.value = ''
   try {
@@ -92,6 +99,7 @@ function attempt(action) {
     ui.popoverKey = ''
   } catch (failure) {
     error.value = failure instanceof Error ? failure.message : String(failure)
+    void nextTick(() => errorLine.value?.scrollIntoView?.({ block: 'nearest' }))
   }
 }
 
@@ -149,7 +157,7 @@ function create() {
       </li>
       <li v-if="compatible.length === 0" class="bind__empty" data-testid="param-bind-empty">No variable of this kind yet.</li>
     </ul>
-    <p v-if="error" class="bind__error" role="alert" data-testid="param-bind-error">{{ error }}</p>
+    <p v-if="error" ref="errorLine" class="bind__error" role="alert" data-testid="param-bind-error">{{ error }}</p>
     <BaseButton align="start" class="bind__btn" data-testid="param-bind-close" @click="ui.popoverKey = ''">Close</BaseButton>
   </component>
 </template>
@@ -241,6 +249,8 @@ function create() {
 }
 
 .bind__error {
+  /* The pinned Delete row's height, as on `ParamFields`' param errors, so `nearest` stops short of it. */
+  scroll-margin-bottom: 96px;
   margin: 0;
   font-size: var(--text-size-sm);
   color: var(--danger);

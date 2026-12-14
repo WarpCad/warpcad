@@ -4812,3 +4812,13 @@ Built with Claude Code, reviewed by me. #CAD #OpenSource
 **Disclosure:** Built with Claude Code.
 **Evidence:** creation row still shows the creation name -> diff only (describeRow untouched) and TODO/done/core-116-bind-refusals-use-a-renamed-bodys-old-name.md (What shipped)
 **To Add:** none
+
+## 2026-12-14T01:53:30-0600 — A refused binding's reason scrolls into view (ui-179)
+
+**Post:** In WarpCad, a refused variable binding now scrolls its reason into view. At laptop width that reason could sit behind the Inspector's Delete row, so a tap looked like it did nothing. #CAD #OpenSource Built with Claude Code.
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** reason could sit under the pinned Delete row at Chromium 1440x900 -> TODO/done/ui-179-bind-refusal-sits-under-the-delete-footer.md (Repro, step 4); reason now scrolled into view with a 96 px scroll margin -> diff (src/components/inspector/ParamBindPopover.vue); scroll runs in the refusal's catch, not a watcher -> diff (attempt())
+**To Add:** none
+

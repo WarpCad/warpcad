@@ -7033,3 +7033,18 @@ Built with Claude Code.
 **Disclosure:** Built with Claude Code.
 **Evidence:** refusals, Undo labels and delete dialog used the creation name before the fix -> the four new specs in src/core/variables.spec.js failed with "Cube 2" (153 passed) before the fix; they pass after it (unit 12528 passed, 0 failed, 548 files) -> this session's test output; Box in all three places on Chromium 1440x900 and WebKit 390x844, no page errors -> this session's drive, recorded in TODO/ACCEPTANCE.md; fix reads buildNameIndex from timelineLabel.js, no second walk -> diff (src/core/variables.js); creation row unchanged -> diff only (describeRow not touched) and TODO/done/core-116-bind-refusals-use-a-renamed-bodys-old-name.md (What shipped)
 **To Add:** none
+
+## 2026-12-14T01:53:30-0600 — A refused binding's reason scrolls into view (ui-179)
+
+**Post:** In WarpCad, a refused variable binding writes its reason in a line under the list of choices. At laptop width that line could land behind the Inspector's pinned Delete row, so a tap seemed to do nothing.
+
+The fix scrolls that line into view on the tap that refuses it, with a bottom margin that clears the Delete row. The Inspector already handles its parameter errors the same way. It runs on the tap itself rather than on a watcher, so a second tap for the same reason still brings the line into view.
+
+An end-to-end test covers the case where enough variables push the list past the fold. Built with Claude Code.
+
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** reason sat under the Delete row at Chromium 1440x900 -> TODO/done/ui-179-bind-refusal-sits-under-the-delete-footer.md (Repro, step 4); scroll margin 96 px and scroll in the refusal's catch -> diff (src/components/inspector/ParamBindPopover.vue); Inspector scrolls its param errors the same way -> TODO/done/ui-179-bind-refusal-sits-under-the-delete-footer.md (Proposed fix, citing ParamFields.vue); the test covers the past-the-fold case -> diff (e2e/formula.e2e.js, new ui-179 test)
+**To Add:** none
+

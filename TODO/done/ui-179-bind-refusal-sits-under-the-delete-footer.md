@@ -6,8 +6,14 @@ priority: low
 model: sonnet
 milestone: none — Findings table, found while driving core-112
 depends: []
-status: open
+status: done
 ---
+
+> **What shipped** (2026-12-14, Sonnet). As proposed, with one difference: the scroll is made in the refusal's `catch`
+> (`ParamBindPopover.vue`), not in a watcher on the message, because a second tap with the same reason does not change the
+> value. The 96 px scroll margin is the one `ParamFields.vue` uses. No docs edit: `docs/variables.md` already says the
+> list gives the reason. The new spec in `e2e/formula.e2e.js` puts the refused option flush above the Delete row first,
+> so it failed on Chromium laptop, tablet and phone before the fix; Playwright's own scroll-into-view did not reproduce it.
 
 ## Problem
 

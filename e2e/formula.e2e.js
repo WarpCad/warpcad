@@ -362,3 +362,56 @@ test('a measured width does not stop the same shape’s depth taking a new varia
   await expect(depth.getByTestId('param-chip-value')).toHaveText('40')
   await noHorizontalScroll(page)
 })
+
+test('a refused binding’s reason is scrolled into view, clear of the Delete footer (TODO/ui-179)', async ({ page }) => {
+  await placeCube(page, 0.3, 1)
+  await placeCube(page, 0.7, 2)
+  await renameSelected(page, 'Later')
+
+  // Enough variables to push the list past the fold, then one the first cube cannot read: it
+  // measures a shape added after that cube.
+  await clearSelection(page)
+  await showVariables(page)
+  for (let i = 1; i <= 14; i++) {
+    await page.getByTestId('variable-add').click()
+    await page.getByTestId('variable-add-name').fill(`v${i}`)
+    await page.getByTestId('variable-add-create').click()
+    await expect(page.getByTestId(`variable-row-v${i}`)).toBeVisible()
+  }
+  await page.getByTestId('variable-add').click()
+  await page.getByTestId('variable-add-kind').selectOption('formula')
+  await page.getByTestId('variable-add-name').fill('late')
+  await page.getByTestId('variable-formula-input').fill('Later.width')
+  await page.getByTestId('variable-add-create').click()
+  await expect(page.getByTestId('variable-row-late')).toBeVisible()
+
+  await selectByName(page, 'Cube 1')
+  await page.getByTestId('param-bind-size-y').click()
+  const option = page.getByTestId('param-bind-option-late')
+  // Put the option at the lowest uncovered spot, so the reason under it starts below the fold.
+  // At phone width the list is its own sheet, over the Delete row.
+  const phone = (page.viewportSize()?.width ?? 0) <= 640
+  const floor = phone ? (page.viewportSize()?.height ?? 0) : ((await page.getByTestId('inspector-delete-row').boundingBox())?.y ?? 0)
+  await option.evaluate((el, floorY) => {
+    let pane = el.parentElement
+    while (pane && !(pane.scrollHeight > pane.clientHeight && /auto|scroll/.test(getComputedStyle(pane).overflowY))) pane = pane.parentElement
+    if (!pane) throw new Error('the bind list is not inside a scrolling pane')
+    pane.scrollTop += el.getBoundingClientRect().bottom - (floorY - 2)
+  }, floor)
+  expect(Math.round((await option.boundingBox())?.y ?? 0)).toBeGreaterThan(floor - 60)
+  await option.click()
+
+  const reason = page.getByTestId('param-bind-error')
+  await expect(reason).toContainText('Later')
+  // Uncovered and on screen: the line is the top element just inside its top and bottom edges.
+  await expect
+    .poll(() =>
+      reason.evaluate((el) => {
+        const box = el.getBoundingClientRect()
+        const x = box.left + box.width / 2
+        return [box.top + 2, box.bottom - 2].every((y) => el.contains(document.elementFromPoint(x, y)))
+      }),
+    )
+    .toBe(true)
+  await noHorizontalScroll(page)
+})
