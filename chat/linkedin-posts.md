@@ -7196,3 +7196,18 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** reproduction on three engines -> TODO/done/io-051 Problem; new two-device e2e cases for a gist and a snippet failed before and pass after -> e2e/gist-share.e2e.js case 22, e2e/gitlab-share.e2e.js case 6; unsaved step still counted and Merge file… still counted -> src/stores/gistChipMerge.spec.js; unit 12,592 and rotating pair 1,544 passed -> test runs this session
 **To Add:** repo URL once public
+
+## 2026-12-17T23:00:00Z — Layout that moves under the pointer (TODO/ui-181)
+
+An agent driving WarpCad over its live bridge kept missing the File button: it read x = 898, 846 and 1004 px in one session, and two clicks aimed at File hit Help. A person could mis-click the same way.
+
+The cause was order, not CSS. The right-aligned button cluster had the save status after the buttons, and the "agent working" chip sat beyond the cluster, so each appearing or changing item pushed every button left. I measured first (the undo button moved 22 px and 158 px), then moved both items to the left end of the cluster. The buttons are anchored to the right edge and the hint text on the left absorbs the width. A new end-to-end spec reads each button's position before, during and after a working chip and a long status, and holds it within 1 px at phone, tablet and laptop sizes.
+
+The cost was honest: 191 documentation pictures and nine snapshots had to be regenerated because the status moved, and three older specs asserted the old order.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](https://github.com/WarpCad/warpcad)
+**Hashtags:** none
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** button movement measured before the fix -> e2e/header-buttons-still.e2e.js (red then green); header budgets at 641 to 1100 px still green -> e2e/header-width-budget.e2e.js; unit 12,592 and two rotating pairs (1,590 and 1,636) passed -> test runs this session
+**To Add:** repo URL once public

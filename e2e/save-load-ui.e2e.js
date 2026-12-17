@@ -391,9 +391,9 @@ test.describe('the File ▾ menu is mounted in the header and stays reachable (a
     expect(box.width).toBeGreaterThanOrEqual(43.5)
     expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize().width)
 
-    // The cluster order the Q&A fixes: Undo, Redo, History, File ▾, chip — none displaced.
+    // The cluster order (TODO/ui-181 moved the chip to the left end so the buttons stay put): chip, Undo, Redo, History, File ▾.
     const order = await page.evaluate(() =>
-      ['undo-button', 'redo-button', 'timeline-toggle', 'file-menu-button', 'save-status'].map(
+      ['save-status', 'undo-button', 'redo-button', 'timeline-toggle', 'file-menu-button'].map(
         (id) => document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect().left ?? -1,
       ),
     )

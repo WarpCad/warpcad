@@ -854,13 +854,13 @@ test('layout, measured: the menu row and the popover fit, are tappable at 44px, 
   await placeTwoCubes(page)
   await unionTheCubes(page)
 
-  // Header order (ui-033's contract, untouched): Undo, Redo, History, File, chip.
+  // Header order (ui-181: the chip leads the cluster so the buttons never move): chip, Undo, Redo, History, File.
   const order = await page.evaluate(() =>
     Array.from(document.querySelectorAll('[data-testid="document-bar"] > *, [data-testid="document-bar"] button'))
       .map((el) => el.getAttribute('data-testid'))
-      .filter((id) => ['undo-button', 'redo-button', 'timeline-toggle', 'file-menu-button', 'save-status'].includes(id ?? '')),
+      .filter((id) => ['save-status', 'undo-button', 'redo-button', 'timeline-toggle', 'file-menu-button'].includes(id ?? '')),
   )
-  expect(order).toEqual(['undo-button', 'redo-button', 'timeline-toggle', 'file-menu-button', 'save-status'])
+  expect(order).toEqual(['save-status', 'undo-button', 'redo-button', 'timeline-toggle', 'file-menu-button'])
 
   await openFileMenu(page)
   for (const id of ['file-save', 'file-open', 'file-export', 'hosted-connect']) {

@@ -4915,3 +4915,13 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** chip read "1 change not saved" after the merge notice left -> new e2e cases gist-share 22 and gitlab-share 6 failed before the fix on webkit-phone and firefox-tablet; both pass after; unit 12,592 passed and pair 1,544 passed -> test runs for this code (this session)
 **To Add:** none
+
+## 2026-12-17T23:00:00Z — The header buttons hold still while the AI works (TODO/ui-181)
+
+**Post:** In WarpCad, an agent driving the app saw the File button at x = 898, then 846, then 1004. Its clicks landed on Help twice. Cause: the "agent working" chip and the save status sat to the right of the buttons, so each one appearing pushed them left. They now sit at the left end, and the buttons stay put. Measured within 1 px. #CAD #OpenSource
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](https://github.com/WarpCad/warpcad)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** undo button moved 22 and 158 px when the chip mounted -> new spec e2e/header-buttons-still.e2e.js failed before the fix, passes after on chromium x3, webkit x2 and two rotating pairs; unit 12,592 passed -> test runs this session
+**To Add:** none

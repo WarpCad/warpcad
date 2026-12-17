@@ -94,7 +94,7 @@ saved copy rather than relying on Undo.
 than you at the keyboard — an AI assistant driving the model, or a change pulled in from
 shared storage — pressing Undo will never silently remove it. Those changes are visible in
 the model's history like any other. If one of them builds on a change of yours, Undo refuses
-and says so in the status chip at the top right, in words rather than step ids: you place a cube
+and says so in the status chip at the top, just left of the History and File buttons, in words rather than step ids: you place a cube
 by hand, a browser agent then moves it, and you press Undo. The cube stays put, Undo stays
 available, and the chip shows
 

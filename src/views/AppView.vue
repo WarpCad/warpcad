@@ -355,17 +355,20 @@ function onInspectorClaim() {
            the last; the History toggle (`ui-032`) and File ▾ (`ui-033`, which
            `ui-034`'s Export… joins) sit in between without moving either. -->
       <div class="app__document-bar" data-testid="document-bar">
+        <!-- TODO/ui-181: the two status items that change width (the working chip and the save status)
+             sit at the cluster's LEFT end, so the buttons, anchored to the right edge, never move when
+             one appears or its words change; the hint on the left absorbs the difference. -->
+        <!-- While an Assistant turn runs (TODO/ai-017): visible with the panel closed, since the
+             user keeps editing during a turn. -->
+        <AiWorkingChip />
+        <SaveStatus />
         <HistoryControls />
         <TimelineToggle />
         <!-- TODO/io-016: send the whole project as a link, left of File ▾. -->
         <ShareSheet />
         <FileMenu />
         <HelpEntryButton />
-        <SaveStatus />
       </div>
-      <!-- While an Assistant turn runs (TODO/ai-017): visible with the panel closed, since the
-           user keeps editing during a turn. Beside the button that opens the turn's controls. -->
-      <AiWorkingChip />
       <!-- App-level, not document-level (`TODO/ai-004`): always present, never gated on a
            selection or a key; with no key it opens the key sheet. -->
       <!-- Phone on a dev host (TODO/ui-075, ui-078): one grouped AI menu (Assistant, Live MCP access);

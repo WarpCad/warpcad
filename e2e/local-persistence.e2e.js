@@ -639,12 +639,12 @@ test.describe('the save-status chip in the header bar', () => {
     // The 390px budget data-003 measured (right edge 380 of 390): the chip must not
     // push the cluster's right edge outward or wrap the header.
     expect((bar?.x ?? 0) + (bar?.width ?? 0)).toBeLessThanOrEqual((viewport?.width ?? 0) - 8)
-    // Undo/Redo keep their 44px tap targets, and the chip never overlaps them.
+    // Undo/Redo keep their 44px tap targets, and the chip never overlaps them (it sits left of them, TODO/ui-181).
     // (0.01px of slack for float error only: Firefox's boundingBox reports a 44px box at a fractional x
     // as 43.99998, while the DOM's own width is exactly 44.)
     expect(undo?.width).toBeGreaterThanOrEqual(44 - 0.01)
     expect(redo?.width).toBeGreaterThanOrEqual(44 - 0.01)
-    expect((chipBox?.x ?? 0)).toBeGreaterThanOrEqual((redo?.x ?? 0) + (redo?.width ?? 0) - 1)
+    expect((chipBox?.x ?? 0) + (chipBox?.width ?? 0)).toBeLessThanOrEqual((undo?.x ?? 0) + 1)
     expect((dot?.width ?? 0)).toBeGreaterThanOrEqual(9)
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

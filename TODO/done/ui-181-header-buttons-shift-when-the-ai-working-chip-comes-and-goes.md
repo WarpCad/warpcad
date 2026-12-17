@@ -6,8 +6,10 @@ priority: low
 model: sonnet
 milestone: none — Findings table
 depends: []
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-17):** measured first: `undo-button` moved 22 px and 158 px when the chip mounted. Cause as suspected, plus the save status, which sat after the buttons in the cluster. Fix: `AiWorkingChip` and `SaveStatus` now sit at the left end of `.app__document-bar`, before History, so the right-anchored buttons never move and the hint absorbs the width; no CSS change. New `e2e/header-buttons-still.e2e.js`; three older specs' order assertions (`export-ui`, `save-load-ui`, `local-persistence`) and the header snapshots and docs stills updated for the new order.
 
 > Filed 2026-12-13 from a `/run-todos` batch drive.
 
