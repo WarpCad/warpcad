@@ -6,8 +6,15 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed by ui-170
 depends: []
-status: open
+status: done
 ---
+
+**What shipped (2026-12-17):** nothing to change. `npm run docs:screenshots` already passes on HEAD with no update flag
+(356 passed, 742 skipped by design, 0 failed, exit 0, twice), and the run leaves the working tree untouched. The finding
+was filed against `1b7ed29a`; the Tilt-test and Overlap-check commits that followed (`bda979f8`, 186 files, and
+`79eb2ca3`, 119 files, both 2026-12-13) re-recorded about 300 stills, so the drift closed as a side effect of those
+features. This is inferred from the git history rather than reproduced, since the 150 drifting pictures no longer exist to
+compare. Nothing points at the rendering machine (no fonts or GPU settings changed) and no threshold was touched.
 
 ## Problem
 

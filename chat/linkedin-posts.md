@@ -7154,3 +7154,19 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** `src/sketch/imageClient.js`, `src/sketch/imageClient.spec.js`, `e2e/ai-chat.e2e.js`, `TODO/done/io-052-crashed-image-worker-leaves-import-pending.md`
 **To Add:** repo URL once public, docs site URL once it exists
+
+## 2026-12-17T19:55:00Z — Check whether a failure is still there before fixing it (docs-047)
+
+**Post:**
+On 2026-12-13 the docs-picture check for WarpCad reported about 150 help screenshots that no longer matched what the app draws. Pixel differences only, cause unknown, so the filed plan was to find what changed and re-record.
+
+I ran the comparison first, on current code, and it passed: 356 passed, none failed, and a second run said the same, with the working tree untouched. In the history, two feature commits made after the finding was filed, the Tilt test and the Overlap check, had re-recorded about 300 stills between them (186 and 119 files). The drift closed as a side effect of work that was touching those pictures anyway.
+
+So the task changed no pictures and no code, and loosened no threshold. It retired the finding and wrote down how it closed. Not shown: which change first caused the 150, because the old pictures are gone and I only inferred the rest from the history.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #Testing #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** `TODO/done/docs-047-docs-stills-no-longer-match-head.md`, `git show --stat bda979f8 79eb2ca3`, two `npm run docs:screenshots` runs this session
+**To Add:** repo URL once public, docs site URL once it exists

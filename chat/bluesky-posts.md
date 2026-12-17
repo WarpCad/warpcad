@@ -4886,3 +4886,12 @@ Built with Claude Code, reviewed by me. #CAD #OpenSource
 **Disclosure:** Built with Claude Code.
 **Evidence:** Send stayed disabled and the panel stuck after a worker death -> TODO/done/io-052-crashed-image-worker-leaves-import-pending.md Problem (reproduced there with a fake worker, import still pending after 500 ms); requests now rejected on error and messageerror -> diff (outstanding map in src/sketch/imageClient.js) and 5 new specs in imageClient.spec.js, all timing out before the fix and passing after; message shown and Send works with the worker script blocked -> new test in e2e/ai-chat.e2e.js, red then green on chromium-laptop and firefox-phone, green on webkit-laptop and webkit-phone
 **To Add:** none
+
+## 2026-12-17T19:55:00Z — The docs pictures were already back in step with the app (docs-047)
+
+**Post:** A check had flagged about 150 of WarpCad's help pictures as out of step with the app. Before re-recording anything I re-ran the comparison on current code: 356 passed, none failed, twice. Two later feature commits had already re-recorded about 300 stills. Closed with no picture changed. Built with Claude Code. #CAD #OpenSource
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** 150 drifting stills filed on 2026-12-13 -> TODO/done/docs-047-docs-stills-no-longer-match-head.md Problem; 356 passed, 0 failed, exit 0 on two runs of npm run docs:screenshots, working tree unchanged -> this session's runs; about 300 stills re-recorded later -> git show --stat of bda979f8 (186 files) and 79eb2ca3 (119 files)
+**To Add:** none
