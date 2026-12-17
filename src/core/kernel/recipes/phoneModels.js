@@ -16,8 +16,10 @@
  *   trusted.
  * - A plateau's **height** carries its own `heightStatus`. Apple's dimensional drawings
  *   (developer.apple.com, read 2026-12-13) give camera heights for every iPhone row but the
- *   SE, which has no drawing there. Only `iphone-17-pro` takes its height from one so far;
- *   the rest are `estimate` until `TODO/core-120` applies them.
+ *   SE, which has no drawing there. Every iPhone row with a drawing takes its height from it
+ *   (`TODO/core-110`, `TODO/core-120`) as the distance from the back to the rear camera glass,
+ *   so a pocket cut from the stand-in clears the lenses. The SE, the Android rows and the
+ *   TechWeave case keep an `estimate`.
  * - A **case** margin is `estimate` except Rugged, which is the one manufacturer-published
  *   case size found (OtterBox Defender Pro for iPhone 17 Pro).
  *
@@ -34,6 +36,41 @@ const ESTIMATE_PLATEAU = 'estimate: read from product photos, not from a manufac
 const APPLE_17_PRO_HEIGHT =
   'Apple iPhone 17 Pro dimensional drawing, sheet 1 (2025-09-09), read 2026-12-13: ' +
   '2.55 mm back plate to plateau face + 1.88 mm to the rear camera glass'
+// The other sheets (read 2026-12-17, sheet 1) draw the camera-glass figure from the back glass,
+// checked on each sheet's extension lines. The 16 Pro Max and 16 Plus sheets carry the 16 Pro's
+// and 16's figures; the 16e sheet has one camera and no plateau figure, only back glass to camera glass.
+/**
+ * @param {string} sheet
+ * @param {string} date
+ * @param {string} span
+ * @returns {string}
+ */
+const appleHeight = (sheet, date, span) =>
+  `Apple ${sheet} dimensional drawing, sheet 1 (${date}), read 2026-12-17: ${span}`
+const APPLE_17_PRO_MAX_HEIGHT = appleHeight(
+  'iPhone 17 Pro Max',
+  '2025-09-09',
+  '2.55 mm back plate to plateau face + 1.88 mm camera plateau to the rear camera glass',
+)
+const APPLE_17_HEIGHT = appleHeight('iPhone 17', '2025-09-09', '3.45 mm back glass to camera glass')
+const APPLE_AIR_HEIGHT = appleHeight('iPhone Air', '2025-09-09', '5.68 mm back glass to rear camera glass')
+const APPLE_16_PRO_HEIGHT = appleHeight('iPhone 16 Pro', '2024-09-19', '4.28 mm back glass to rear camera glass')
+const APPLE_16_PRO_MAX_HEIGHT = appleHeight(
+  'iPhone 16 Pro Max',
+  '2024-09-19',
+  '4.28 mm back glass to rear camera glass (the sheet carries the 16 Pro figure)',
+)
+const APPLE_16_HEIGHT = appleHeight('iPhone 16', '2024-09-19', '3.48 mm back glass to camera glass')
+const APPLE_16_PLUS_HEIGHT = appleHeight(
+  'iPhone 16 Plus',
+  '2024-09-19',
+  '3.48 mm back glass to camera glass (the sheet carries the 16 figure)',
+)
+const APPLE_16E_HEIGHT = appleHeight(
+  'iPhone 16e',
+  '2025-03-17',
+  '1.68 mm back glass to camera glass (single camera, no plateau figure)',
+)
 const RETRIEVED = '2026-10-15'
 
 /**
@@ -144,14 +181,14 @@ function android(id, label, size, cornerRadiusMm, principal, source) {
  */
 export const PHONE_MODELS = Object.freeze([
   apple('iphone-17-pro', 'iPhone 17 Pro', [150.0, 71.9, 8.75], 9.45, plateau('plateau', 71.9, 44, 4.43, 10, 0, 0, APPLE_17_PRO_HEIGHT)),
-  apple('iphone-17-pro-max', 'iPhone 17 Pro Max', [163.4, 78.0, 8.75], 10, plateau('plateau', 78.0, 47, 4, 10, 0, 0)),
-  apple('iphone-17', 'iPhone 17', [149.6, 71.5, 7.95], 9.5, plateau('plateau', 71.5, 24, 2.5, 8, 0, 0)),
-  apple('iphone-air', 'iPhone Air', [156.2, 74.7, 5.64], 9.5, plateau('plateau', 74.7, 24, 5.2, 8, 0, 0)),
-  apple('iphone-16-pro', 'iPhone 16 Pro', [149.6, 71.5, 8.25], 9.5, plateau('plateau', 37, 37, 3.5, 9, -14.25, 3)),
-  apple('iphone-16-pro-max', 'iPhone 16 Pro Max', [163.0, 77.6, 8.25], 10, plateau('plateau', 37, 37, 3.5, 9, -17.3, 3)),
-  apple('iphone-16', 'iPhone 16', [147.6, 71.6, 7.8], 9.5, plateau('plateau', 22, 38, 1.5, 8, -21.8, 3)),
-  apple('iphone-16-plus', 'iPhone 16 Plus', [160.9, 77.8, 7.8], 10, plateau('plateau', 22, 38, 1.5, 8, -24.9, 3)),
-  apple('iphone-16e', 'iPhone 16e', [146.7, 71.5, 7.8], 9.5, plateau('plateau', 14, 14, 1.5, 5, -25.75, 3)),
+  apple('iphone-17-pro-max', 'iPhone 17 Pro Max', [163.4, 78.0, 8.75], 10, plateau('plateau', 78.0, 47, 4.43, 10, 0, 0, APPLE_17_PRO_MAX_HEIGHT)),
+  apple('iphone-17', 'iPhone 17', [149.6, 71.5, 7.95], 9.5, plateau('plateau', 71.5, 24, 3.45, 8, 0, 0, APPLE_17_HEIGHT)),
+  apple('iphone-air', 'iPhone Air', [156.2, 74.7, 5.64], 9.5, plateau('plateau', 74.7, 24, 5.68, 8, 0, 0, APPLE_AIR_HEIGHT)),
+  apple('iphone-16-pro', 'iPhone 16 Pro', [149.6, 71.5, 8.25], 9.5, plateau('plateau', 37, 37, 4.28, 9, -14.25, 3, APPLE_16_PRO_HEIGHT)),
+  apple('iphone-16-pro-max', 'iPhone 16 Pro Max', [163.0, 77.6, 8.25], 10, plateau('plateau', 37, 37, 4.28, 9, -17.3, 3, APPLE_16_PRO_MAX_HEIGHT)),
+  apple('iphone-16', 'iPhone 16', [147.6, 71.6, 7.8], 9.5, plateau('plateau', 22, 38, 3.48, 8, -21.8, 3, APPLE_16_HEIGHT)),
+  apple('iphone-16-plus', 'iPhone 16 Plus', [160.9, 77.8, 7.8], 10, plateau('plateau', 22, 38, 3.48, 8, -24.9, 3, APPLE_16_PLUS_HEIGHT)),
+  apple('iphone-16e', 'iPhone 16e', [146.7, 71.5, 7.8], 9.5, plateau('plateau', 14, 14, 1.68, 5, -25.75, 3, APPLE_16E_HEIGHT)),
   apple('iphone-se-3', 'iPhone SE (3rd gen)', [138.4, 67.3, 7.3], 8, plateau('plateau', 12, 12, 1.5, 4, -24.65, 3)),
   android(
     'galaxy-s25-ultra',

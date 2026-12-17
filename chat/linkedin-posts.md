@@ -7170,3 +7170,16 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** `TODO/done/docs-047-docs-stills-no-longer-match-head.md`, `git show --stat bda979f8 79eb2ca3`, two `npm run docs:screenshots` runs this session
 **To Add:** repo URL once public, docs site URL once it exists
+
+## 2026-12-17T21:40:08Z — Every iPhone stand-in reaches Apple's drawn camera glass (TODO/core-120)
+
+**Post:** WarpCad's Phone stand-in is something you subtract from a plate so a phone can lie flat despite its camera bump. Only the iPhone 17 Pro had Apple's drawn camera height; the other eight iPhone rows were estimates, 0.18 to 1.98 mm shallower than the glass. A pocket cut from one left the phone resting on its lenses.
+
+Each row now takes Apple's back-to-camera-glass figure from its dimensional drawing: 4.43 mm on the 17 Pro Max, 3.45 on the 17, 5.68 on the Air, 4.28 on the 16 Pro and Pro Max, 3.48 on the 16 and 16 Plus, 1.68 on the 16e. I read every sheet's extension lines rather than its labels, since the 17 Pro sheet labels a span differently from where it draws it. Width, length and position are still estimates and are marked that way, and the SE has no Apple drawing, so it stays an estimate too.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](https://github.com/WarpCad/warpcad)
+**Hashtags:** none
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** eight other rows, 0.18 to 1.98 mm shallower -> diff of phoneModels.js (old and new heights); Apple figures and extension lines -> TODO/done/core-120 (sheet 1 of each drawing, read 2026-12-17); footprint still estimate, SE unchanged -> phoneModels.spec.js cases "leaves the SE, the Android rows and every other height an estimate"; phone-library spec green on chromium, firefox and webkit -> e2e/phone-library.e2e.js run this session (12 passed); unit 12,586 passed -> unit run for this code
+**To Add:** none

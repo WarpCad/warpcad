@@ -6,8 +6,20 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed by core-110
 depends: []
-status: open
+status: done
 ---
+
+**Shipped 2026-12-17.** Every iPhone row with a drawing now takes its plateau height from Apple's sheet 1 and
+marks it `verified` for height only; width, length, position and radius stay `estimate`. The figure built in is the
+**back-to-camera-glass** distance (the one `iphone-17-pro` already uses, so a pocket clears the lenses), not the
+back-to-plateau-face figure the table's "plateau" wording could be read as. All eight sheets were re-rendered and their
+extension lines checked: every one draws its camera-glass span from the back glass, and the 17 Pro Max draws 2.55 back plate
+to plateau then 1.88 plateau to glass. Final heights: `iphone-17-pro-max` 4.43 (was 4), `iphone-17` 3.45 (2.5),
+`iphone-air` 5.68 (5.2), `iphone-16-pro` and `iphone-16-pro-max` 4.28 (3.5), `iphone-16` and `iphone-16-plus` 3.48 (1.5),
+`iphone-16e` 1.68 (1.5). The 16e has one camera and no plateau figure, so its 1.68 is back glass to camera glass, labelled so.
+No sheet disagreed with the table's figures; the 1.78, 2.05, 1.85 and 3.03 plateau-face figures are not built in. Eight
+golden digests moved (`kit.phone:<row>`), recomputed with the repo's own `tessellationCases`/`digestOf`/`evaluate`, since no
+regeneration script exists. The SE, the Android rows and TechWeave are unchanged.
 
 ## Problem
 

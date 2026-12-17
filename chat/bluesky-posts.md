@@ -4895,3 +4895,13 @@ Built with Claude Code, reviewed by me. #CAD #OpenSource
 **Disclosure:** Built with Claude Code.
 **Evidence:** 150 drifting stills filed on 2026-12-13 -> TODO/done/docs-047-docs-stills-no-longer-match-head.md Problem; 356 passed, 0 failed, exit 0 on two runs of npm run docs:screenshots, working tree unchanged -> this session's runs; about 300 stills re-recorded later -> git show --stat of bda979f8 (186 files) and 79eb2ca3 (119 files)
 **To Add:** none
+
+## 2026-12-17T21:40:08Z — Every iPhone stand-in reaches Apple's drawn camera glass (TODO/core-120)
+
+**Post:** WarpCad's Phone stand-in had camera plateaus 0.2 to 2 mm shallower than Apple's drawings on every iPhone but the 17 Pro, so a pocket cut from it left the phone resting on its lenses. All eight rows now use Apple's drawn figure. #CAD #3DPrinting
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](https://github.com/WarpCad/warpcad)
+**Hashtags:** #CAD #3DPrinting
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** shallower by 0.18 to 1.98 mm -> diff of src/core/kernel/recipes/phoneModels.js (old heights 4, 2.5, 5.2, 3.5, 3.5, 1.5, 1.5, 1.5 against 4.43, 3.45, 5.68, 4.28, 4.28, 3.48, 3.48, 1.68); Apple's drawn figure -> TODO/done/core-120 (sheet 1 of each dimensional drawing, read 2026-12-17, extension lines checked); eight rows -> new phoneModels.spec.js and kit.phone.spec.js cases; unit 12,586 passed -> unit run for this code (this session)
+**To Add:** none

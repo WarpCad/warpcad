@@ -1198,6 +1198,7 @@ boolean-intersect volume ≈ 0 test with a wrong-phase negative control, not by 
 | ✅ `core-087` | Bevel gears take a `hub`, `setScrew` and `nutTrap` behind the large end, closed with no 3D boolean; the Inspector offers all three | Creation | `core-048` | 1, 3, 6 (by spec) |
 | ✅ `ui-058` | **Mesh** on the Operations toolbar: with exactly two gears selected, the second moves to the first at the right centre distance and tooth phase in one undo step, or the popover says why not; spur, helical, ring, rack and set parts. Fixes a `mesh.js` sign error that refused every rack pair | Operation | `ui-057`, `core-044` | 1, 3, 6, 7, 10, 16 (by spec and drive) |
 | ✅ `core-110` | Use Apple's drawn camera heights for the iPhone 17 Pro stand-in | Finding | — | none |
+| ✅ `core-120` | Use Apple's drawn camera heights for the other iPhone stand-ins | Finding | — | none |
 | ✅ `docs-046` | Correct two source comments about the thread tables and Touchscreen 2 | Finding | — | none |
 ---
 
@@ -1804,5 +1805,6 @@ convention going forward.
 | `ai-066` | 2026-12-17 19:20 | ~62m (Sonnet; tests on Haiku: typecheck, 12,564 unit, pair chromium-tablet + webkit-laptop red twice under machine load 28-35 with 23 then 6 different 30 s timeouts, each green alone, then green at load 3: 1,629 passed 0 failed). Acceptance 25 and `ui-180` by spec. |
 | `io-052` | 2026-12-17 19:31 | ~30m (Sonnet; tests on Haiku: typecheck, 12,569 unit, ai-chat + sketch-auto-trace + sketch-reference-image on chromium-laptop + firefox-phone and on webkit-laptop + webkit-phone, ai-drawing on chromium-laptop + webkit-tablet + firefox-phone) |
 | `docs-047` | 2026-12-17 19:50 | ~25m (Sonnet; no code change; `npm run docs:screenshots` run twice, 356 passed, 0 failed, exit 0, no picture changed) |
+| `core-120` | 2026-12-17 21:39 | ~25m (Sonnet; tests on Haiku: typecheck, 12,586 unit, rotating pair chromium-laptop + firefox-phone 1,608 passed, phone-library e2e on chromium, firefox and webkit; all eight sheets read for their extension lines) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

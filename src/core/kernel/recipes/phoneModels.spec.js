@@ -86,6 +86,40 @@ describe('the handset table is honest about where every number came from', () =>
     expect([plateau.widthMm, plateau.lengthMm, plateau.cornerRadiusMm]).toEqual([71.9, 44, 10])
   })
 
+  // TODO/core-120: the other iPhone sheets, sheet 1, read 2026-12-17. Every one draws its camera
+  // figure from the back glass (checked on each sheet's extension lines), except the 17 Pro Max,
+  // which draws 2.55 back plate to plateau then 1.88 plateau to camera glass.
+  /** @type {Record<string, number>} */
+  const SHEET_CAMERA_GLASS_MM = {
+    'iphone-17-pro-max': 2.55 + 1.88,
+    'iphone-17': 3.45,
+    'iphone-air': 5.68,
+    'iphone-16-pro': 4.28,
+    'iphone-16-pro-max': 4.28,
+    'iphone-16': 3.48,
+    'iphone-16-plus': 3.48,
+    'iphone-16e': 1.68,
+  }
+
+  for (const [id, glass] of Object.entries(SHEET_CAMERA_GLASS_MM)) {
+    it(`takes the ${id} plateau height from Apple’s drawing, and only the height`, () => {
+      const before = /** @type {import('./phoneModels.js').PhoneModel} */ (phoneModelById(id))
+      const [plateau] = before.plateaus
+      expect(plateau.heightMm).toBeCloseTo(glass, 3)
+      expect(plateau.heightStatus).toBe('verified')
+      expect(plateau.heightSource).toMatch(/Apple.*dimensional drawing/)
+      expect(plateau.status).toBe('estimate')
+      expect(plateau.source).toMatch(/estimate/)
+    })
+  }
+
+  it('leaves the SE, the Android rows and every other height an estimate', () => {
+    for (const row of PHONE_MODELS) {
+      if (row.id in SHEET_CAMERA_GLASS_MM || row.id === 'iphone-17-pro') continue
+      for (const plateau of row.plateaus) expect(plateau.heightStatus, row.id).toBe('estimate')
+    }
+  })
+
   it('matches Apple’s published outer sizes, and marks them verified', () => {
     for (const [id, [height, width, depth]] of Object.entries(APPLE_ORACLE)) {
       const row = /** @type {import('./phoneModels.js').PhoneModel} */ (phoneModelById(id))

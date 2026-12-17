@@ -143,6 +143,28 @@ describe('a model with no case is exactly the handset', () => {
   }
 })
 
+describe('every other iPhone with a drawing reaches its camera glass too (TODO/core-120)', () => {
+  /** @type {Record<string, number>} */
+  const GLASS = {
+    'iphone-17-pro-max': 4.43,
+    'iphone-17': 3.45,
+    'iphone-air': 5.68,
+    'iphone-16-pro': 4.28,
+    'iphone-16-pro-max': 4.28,
+    'iphone-16': 3.48,
+    'iphone-16-plus': 3.48,
+    'iphone-16e': 1.68,
+  }
+  for (const [model, glass] of Object.entries(GLASS)) {
+    it(`${model}: the bare plateau protrudes ${glass} mm`, () => {
+      const value = /** @type {any} */ (evaluateOp('kit.phone', { model, case: 'none' }))
+      const [bodyMin] = measurements.measureBoundingBox(value.parts.body)
+      const [plateauMin] = measurements.measureBoundingBox(value.parts.plateau)
+      expect(bodyMin[2] - plateauMin[2]).toBeCloseTo(glass, 3)
+    })
+  }
+})
+
 describe('the iPhone 17 Pro plateau reaches as far as its camera glass (TODO/core-110)', () => {
   /** How far the plateau part protrudes below the body part, millimetres. */
   const protrusion = (/** @type {Record<string, any>} */ params) => {
