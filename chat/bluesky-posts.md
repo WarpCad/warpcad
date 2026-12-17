@@ -4905,3 +4905,13 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** shallower by 0.18 to 1.98 mm -> diff of src/core/kernel/recipes/phoneModels.js (old heights 4, 2.5, 5.2, 3.5, 3.5, 1.5, 1.5, 1.5 against 4.43, 3.45, 5.68, 4.28, 4.28, 3.48, 3.48, 1.68); Apple's drawn figure -> TODO/done/core-120 (sheet 1 of each dimensional drawing, read 2026-12-17, extension lines checked); eight rows -> new phoneModels.spec.js and kit.phone.spec.js cases; unit 12,586 passed -> unit run for this code (this session)
 **To Add:** none
+
+## 2026-12-17T22:10:00Z — Bringing in your own gist's newer copy no longer reads as an unsaved change (TODO/io-051)
+
+**Post:** In WarpCad, open your own gist link on a device that was level with it, tap Open it to edit, and the step from your other device came in. Then the save chip said "Gist: 1 change not saved". It was counting the gist's own step. Now it reads Saved. #CAD #OpenSource
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](https://github.com/WarpCad/warpcad)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** chip read "1 change not saved" after the merge notice left -> new e2e cases gist-share 22 and gitlab-share 6 failed before the fix on webkit-phone and firefox-tablet; both pass after; unit 12,592 passed and pair 1,544 passed -> test runs for this code (this session)
+**To Add:** none

@@ -122,6 +122,55 @@ describe.each(['gist', 'snippet'])('the %s chip after a merge (TODO/io-047)', (k
   })
 })
 
+/** The written project, opened on another device and taken one step further, as that device would save it to the gist. */
+async function newerCopy(written) {
+  const mine = getActivePinia()
+  setActivePinia(createPinia())
+  env.disk.text = written
+  await settle(usePersistenceStore().openFile())
+  useDocumentStore().append(cube('cube-3', 40))
+  const newer = serializeProject(useDocumentStore().raw)
+  setActivePinia(mine)
+  return newer
+}
+
+describe.each(['gist', 'snippet'])('the %s chip after merging its own newer copy (TODO/io-051)', (kind) => {
+  const noun = kind === 'gist' ? 'Gist' : 'Snippet'
+
+  it('level with the copy, merging it in leaves the chip on Saved to …', async () => {
+    const newer = await newerCopy(published(kind))
+    const persistence = usePersistenceStore()
+    expect(persistence.chipText).toMatch(new RegExp(`^Saved to ${kind} · `))
+
+    const result = await settle(persistence.mergeText(newer, `the ${kind}`, { remoteCopy: true }))
+
+    expect(result).toMatchObject({ ok: true })
+    expect(useDocumentStore().raw.entries).toHaveLength(3)
+    expect(persistence.chipText).toMatch(new RegExp(`^Saved to ${kind} · \\d\\d:\\d\\d$`))
+    expect(persistence.chipTone).toBe('saved')
+  })
+
+  it('with a step unsaved before the merge, that step is still counted', async () => {
+    const newer = await newerCopy(published(kind))
+    useDocumentStore().append(cube('cube-4', 60))
+    const persistence = usePersistenceStore()
+
+    await settle(persistence.mergeText(newer, `the ${kind}`, { remoteCopy: true }))
+
+    expect(useDocumentStore().raw.entries).toHaveLength(4)
+    expect(persistence.chipText).toMatch(new RegExp(`^${noun}: \\d+ changes? not saved$`))
+  })
+
+  it('a Merge file… of a file that is not the copy is still counted', async () => {
+    const newer = await newerCopy(published(kind))
+    const persistence = usePersistenceStore()
+
+    await settle(persistence.mergeText(newer, 'a-file.ndjson'))
+
+    expect(persistence.chipText).toBe(`${noun}: 1 change not saved`)
+  })
+})
+
 describe('the file on disk (TODO/io-047)', () => {
   it('a rewrite that brings nothing in does not move the gist chip', async () => {
     const text = published('gist')

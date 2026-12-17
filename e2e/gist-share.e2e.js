@@ -712,6 +712,63 @@ test.describe('store and share a project as a GitHub gist', () => {
     }
   })
 
+  test('22. the owner opens their own link after another device saved: the step comes in and the chip is level (io-051)', async ({ page, browser, baseURL }, info) => {
+    test.setTimeout(150_000)
+    const fake = newFake()
+    await openApp(page, fake)
+    await editorReady(page)
+    const input = await pointer(page, info)
+
+    // A: connect, two shapes, publish.
+    await connectFromMenu(page, input)
+    await placeShapes(page, input, info)
+    await openShareSheet(page, input)
+    await tap(input, page.getByTestId('share-gist-publish'))
+    await expect(page.getByTestId('share-toast')).toHaveText('Published. Link copied')
+    const id = /** @type {string} */ (await page.evaluate(() => /** @type {any} */ (window).__copied.at(-1))).slice(-32)
+    await closeShareSheet(page)
+    const file = await downloadCopy(page, input)
+    if (await page.getByTestId('share-sheet').isVisible()) await closeShareSheet(page)
+
+    const context = await freshContext(browser, info, baseURL)
+    try {
+      // B: open the file, add a body, save to the same gist.
+      const phone = await context.newPage()
+      await phone.addInitScript(() => Object.defineProperty(window, 'showOpenFilePicker', { value: undefined, configurable: true }))
+      await openApp(phone, fake)
+      await editorReady(phone)
+      const pinput = await pointer(phone, info)
+      await openFileMenu(phone, pinput)
+      const chooserEvent = phone.waitForEvent('filechooser')
+      await phone.getByTestId('file-open').click()
+      const chooser = await chooserEvent
+      await chooser.setFiles({ name: 'untitled.ndjson', mimeType: 'text/plain', buffer: Buffer.from(file) })
+      await expectBodyCount(phone, 2)
+      await connectFromMenu(phone, pinput)
+      await placeShapes(phone, pinput, info, ['primitive.cylinder'])
+      await openShareSheet(phone, pinput)
+      await tap(pinput, phone.getByTestId('share-gist-update'))
+      await expect(phone.getByTestId('share-toast')).toHaveText('Gist updated')
+      await closeShareSheet(phone)
+    } finally {
+      await context.close()
+    }
+
+    // A, nothing unsaved, opens the link and taps Open it to edit: B's step comes in, and the chip is level.
+    const chip = page.getByTestId('save-status')
+    await expect(chip).toHaveText(/Saved to gist · \d\d:\d\d/)
+    await page.evaluate((next) => {
+      window.location.hash = next
+    }, `#/gist/${id}`)
+    await expect(page.getByTestId('shared-view')).toHaveAttribute('data-state', 'ready')
+    await input.press(page.getByTestId('shared-gist-edit'))
+    await editorReady(page)
+    await expectBodyCount(page, 3)
+    await expect(chip).toContainText('Merged 1 step from')
+    await expect(chip).toHaveText(/Saved to gist · \d\d:\d\d/, { timeout: 10_000 })
+    expect(fake.escaped).toEqual([])
+  })
+
   test('4. opening a gist link never writes; a file over the inline limit is read from the raw host', async ({ browser, baseURL }, info) => {
     const fake = newFake()
     const context = await freshContext(browser, info, baseURL)

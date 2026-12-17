@@ -7183,3 +7183,16 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** eight other rows, 0.18 to 1.98 mm shallower -> diff of phoneModels.js (old and new heights); Apple figures and extension lines -> TODO/done/core-120 (sheet 1 of each drawing, read 2026-12-17); footprint still estimate, SE unchanged -> phoneModels.spec.js cases "leaves the SE, the Android rows and every other height an estimate"; phone-library spec green on chromium, firefox and webkit -> e2e/phone-library.e2e.js run this session (12 passed); unit 12,586 passed -> unit run for this code
 **To Add:** none
+
+## 2026-12-17T22:10:00Z — Bringing in your own gist's newer copy no longer reads as an unsaved change (TODO/io-051)
+
+**Post:** WarpCad can save a project to a GitHub gist or a GitLab snippet and show a chip that counts what the copy there lacks. I found a case where it counted the copy's own content. Save from one device, add a body and save again from a second, then on the first open the short link and tap Open it to edit. The step comes in, the notice goes, and the chip reads "1 change not saved" although nothing the gist lacks exists.
+
+The chip counts document versions, and a merge moves the version whatever it brings. An earlier fix covered a merge that changes nothing. This one covers a merge that starts level with the remote copy and ends holding exactly that copy's content. If you had a step of your own unsaved first, the result differs from the copy and that step is still counted.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](https://github.com/WarpCad/warpcad)
+**Hashtags:** none
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** reproduction on three engines -> TODO/done/io-051 Problem; new two-device e2e cases for a gist and a snippet failed before and pass after -> e2e/gist-share.e2e.js case 22, e2e/gitlab-share.e2e.js case 6; unsaved step still counted and Merge file… still counted -> src/stores/gistChipMerge.spec.js; unit 12,592 and rotating pair 1,544 passed -> test runs this session
+**To Add:** repo URL once public

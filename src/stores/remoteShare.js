@@ -86,7 +86,7 @@ export async function mergeRemoteProject(provider, text, live) {
     return fail('unreadable')
   }
   if (relatedness(live.mergeState(), theirs) === 'unrelated') return fail('different-project')
-  const outcome = await usePersistenceStore().mergeText(text, provider.mergeSource)
+  const outcome = await usePersistenceStore().mergeText(text, provider.mergeSource, { remoteCopy: true })
   if (!outcome.ok) return fail('merge-failed')
   return { ok: true, conflicted: outcome.conflicts.length > 0 }
 }
@@ -388,7 +388,7 @@ export function createLinkState(provider, share) {
     if (linkPhase.value !== 'own-link' || linkProject === null) return null
     const { text, name } = linkProject
     share.leave()
-    return usePersistenceStore().mergeText(text, name)
+    return usePersistenceStore().mergeText(text, name, { remoteCopy: true })
   }
 
   /**

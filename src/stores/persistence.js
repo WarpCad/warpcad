@@ -88,6 +88,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, shallowRef, toRaw, watch } from 'vue'
 
 import { ReplayRejection } from '../core/document.js'
+import { canonicalJSON } from '../core/merge/state.js'
 import { DEFAULT_RESOLUTION } from '../core/kernel/tessellation.js'
 import { ProjectFormatError, parseProject, serializeProject } from '../core/project.js'
 import { stripProjectExtension } from '../core/projectFile.js'
@@ -498,17 +499,41 @@ export const usePersistenceStore = defineStore('persistence', () => {
    * project file as it was. A merge moves the document's version whatever it brings, and the chip
    * counts versions; what was already unsaved stays counted.
    *
+   * `TODO/io-051`: a merge of the gist's or snippet's own copy (`remote`) that starts level with it
+   * and ends holding exactly that copy's content brings nothing the remote lacks, so it is not
+   * counted either. With something unsaved before it, the result differs from the copy and the
+   * count stands.
+   *
    * @template T
    * @param {() => T} run The merge, synchronous.
+   * @param {import('../core/merge/state.js').MergeState | null} [remote] The remote copy's state, when the merge is of that copy.
    * @returns {T}
    */
-  function countingOnlyChanges(run) {
+  function countingOnlyChanges(run, remote = null) {
     if (gistSavedAt.value === 0) return run()
     const version = documentStore.version
+    const level = gistBehind.value === 0
     const before = writableText()
     const result = run()
-    if (before !== null && writableText() === before) gistSavedVersion.value += documentStore.version - version
+    const unchanged = before !== null && writableText() === before
+    const becameTheCopy =
+      level && remote !== null && sameButForSaveField(toRaw(documentStore.raw).mergeState(), remote)
+    if (unchanged || becameTheCopy) gistSavedVersion.value += documentStore.version - version
     return result
+  }
+
+  /**
+   * Whether two merge states hold the same content, leaving out the gist and snippet fields: a copy
+   * written by the very save that created the field cannot carry it (`TODO/io-051`).
+   *
+   * @param {import('../core/merge/state.js').MergeState} a
+   * @param {import('../core/merge/state.js').MergeState} b
+   * @returns {boolean}
+   */
+  function sameButForSaveField(a, b) {
+    /** @param {import('../core/merge/state.js').MergeState} state */
+    const bare = (state) => ({ ...state, registers: { ...state.registers, gist: null, snippet: null } })
+    return canonicalJSON(bare(a)) === canonicalJSON(bare(b))
   }
 
   /** The project file as it would be written now, or `null` for one too large to write (`ui-092`). */
@@ -936,9 +961,10 @@ export const usePersistenceStore = defineStore('persistence', () => {
    *
    * @param {string} text
    * @param {string} name
+   * @param {{ remoteCopy?: boolean }} [options] `remoteCopy`: the text is the gist's or snippet's own copy (`TODO/io-051`).
    * @returns {Promise<import('./merge.js').MergeResult | { ok: false, message: string }>}
    */
-  async function mergeText(text, name) {
+  async function mergeText(text, name, options = {}) {
     if (loading.value) return { ok: false, message: 'Another file is still opening' }
     const merge = useMergeStore()
     const outcome = await announced(`Merging ${name}…`, () => {
@@ -949,7 +975,7 @@ export const usePersistenceStore = defineStore('persistence', () => {
       } catch (error) {
         return { ok: /** @type {const} */ (false), unreadable: reasonOf(error) }
       }
-      return countingOnlyChanges(() => merge.mergeIn(state, name))
+      return countingOnlyChanges(() => merge.mergeIn(state, name), options.remoteCopy === true ? state : null)
     })
     if ('unreadable' in outcome) {
       clearNotice()

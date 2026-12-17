@@ -6,10 +6,12 @@ priority: low
 model: sonnet
 milestone: none — Findings table
 depends: [io-047]
-status: open
+status: done
 ---
 
 > Filed 2026-12-13 by `io-047`'s Step 6 drive.
+
+> **What shipped:** `persistence.mergeText` takes `{ remoteCopy: true }` (passed by the gist/snippet Update, Save and **Open it to edit** paths). A merge of that copy that starts level and ends with the same merge state as the copy (the gist and snippet fields left out, since the first save cannot carry the field it creates) is not counted; anything unsaved before it, or a **Merge file…**, still is.
 
 ## Problem
 

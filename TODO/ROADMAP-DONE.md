@@ -853,6 +853,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
+| ✅ `io-051` | Keep the save chip on *Saved* after bringing in a newer copy from your own gist or snippet. [`done/io-051`](done/io-051-a-merge-from-the-gist-counts-as-a-change-the-gist-lacks.md) | Finding | `io-047` | 30 |
 | ✅ `docs-047` | The ~150 docs stills reported as drifting from HEAD no longer drift: `npm run docs:screenshots` passes with no update flag (356 passed, 742 skipped by design, exit 0, no picture changed). The Tilt-test and Overlap-check commits (`bda979f8`, `79eb2ca3`) re-recorded 305 stills after the finding was filed, which is what closed it; nothing to re-record here | Finding | — | none |
 | ✅ `io-052` | A crashed image worker no longer leaves a photo import pending forever: the image client rejects every request in flight when the worker fires `error` or `messageerror`, so the Assistant's Send, the sketch photo panel and Auto-trace recover with "That image could not be read" | Finding | — | 18, 20 |
 | ✅ `ai-066` | The Claude desktop extension finds WarpCad again after a call made while the app was closed, after a timed lease closed the listener, or when Claude started first: it re-runs its `initialize` (searching the ports), shared by concurrent calls, and resends once after a refused connection but never after another failure (extension 1.0.2). Filed `testing-068`. [`done/ai-066`](done/ai-066-desktop-extension-never-reconnects.md) | Finding | — | 25 (covered by spec: `forwarder.spec.js`; not hand-driven), `ui-180` repro re-run by spec |
@@ -1806,5 +1807,6 @@ convention going forward.
 | `io-052` | 2026-12-17 19:31 | ~30m (Sonnet; tests on Haiku: typecheck, 12,569 unit, ai-chat + sketch-auto-trace + sketch-reference-image on chromium-laptop + firefox-phone and on webkit-laptop + webkit-phone, ai-drawing on chromium-laptop + webkit-tablet + firefox-phone) |
 | `docs-047` | 2026-12-17 19:50 | ~25m (Sonnet; no code change; `npm run docs:screenshots` run twice, 356 passed, 0 failed, exit 0, no picture changed) |
 | `core-120` | 2026-12-17 21:39 | ~25m (Sonnet; tests on Haiku: typecheck, 12,586 unit, rotating pair chromium-laptop + firefox-phone 1,608 passed, phone-library e2e on chromium, firefox and webkit; all eight sheets read for their extension lines) |
+| `io-051` | 2026-12-17 22:09 | ~28m (Sonnet; tests on Haiku: typecheck, 12,592 unit, rotating pair webkit-phone + firefox-tablet 1,544 passed, the three share specs on webkit-laptop, chromium-phone and chromium-laptop 94 passed; a first snippet-spec failure fixed on the way) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

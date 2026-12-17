@@ -380,6 +380,41 @@ test.describe('save and share a project as a GitLab snippet', () => {
     expect(fake.escaped).toEqual([])
   })
 
+  test('6. the owner opens their own public link after another device saved: the step comes in and the chip is level (io-051)', async ({ page }, info) => {
+    test.setTimeout(150_000)
+    const fake = newFake()
+    await openApp(page, fake)
+    await editorReady(page)
+    const input = await pointer(page, info)
+    await twoBodies(page)
+
+    await openShareSheet(page, input)
+    await tap(input, page.getByTestId('share-snippet-connect'))
+    await connectInDialog(page, input)
+    await tap(input, page.getByTestId('share-snippet-public'))
+    await tap(input, page.getByTestId('share-snippet-publish'))
+    await expect(page.getByTestId('share-snippet-group')).toHaveAttribute('data-state', 'published')
+    const snippet = latest(fake)
+    await closeShareSheet(page)
+
+    // Another device adds a body and saves to the same snippet.
+    const [fileName, text] = projectEntry(snippet)
+    writeAsAnotherDevice(fake, snippet.id, { [fileName]: await withAnotherBody(page, text) })
+
+    const chip = page.getByTestId('save-status')
+    await expect(chip).toHaveText(/Saved to snippet · \d\d:\d\d/, { timeout: 10_000 })
+    await page.evaluate((next) => {
+      window.location.hash = next
+    }, `#/snippet/${snippet.id}`)
+    await expect(page.getByTestId('shared-view')).toHaveAttribute('data-state', 'ready')
+    await tap(input, page.getByTestId('shared-snippet-edit'))
+    await editorReady(page)
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '3')
+    await expect(chip).toContainText('Merged 1 step from')
+    await expect(chip).toHaveText(/Saved to snippet · \d\d:\d\d/, { timeout: 10_000 })
+    expect(fake.escaped).toEqual([])
+  })
+
   test('3. each failure says so in plain words naming GitLab', async ({ page, browser, baseURL }, info) => {
     test.setTimeout(150_000)
     const fake = newFake()

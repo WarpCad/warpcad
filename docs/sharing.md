@@ -478,6 +478,9 @@ of your own work. **Open it to edit** keeps your project open and brings in anyt
 the gist (with **Undo merge**, as in [Merging](merging.md)). **Make a copy** opens it as a
 separate new project instead. When the gist has nothing new, nothing is merged and the save chip
 keeps what it said before: *Saved to gist · 14:05*, or the count of changes you haven't saved there.
+A step that comes in from the gist is not counted as unsaved: if you had nothing unsaved, the chip
+goes back to *Saved to gist · 14:05* once the *Merged 1 step* note goes. A step you had made and not
+saved still shows as *Gist: 1 change not saved*.
 
 ## Save a project as a GitLab snippet
 
