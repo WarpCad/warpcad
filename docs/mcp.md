@@ -679,6 +679,13 @@ that is a case this page does not know about yet.
 
 ### How it behaves in the app
 
+- **The guide and the three prompts are served too.** The app answers `warpcad://guide` and the
+  `start`, `build` and `check-print` prompts exactly as live mode does, and its first message tells
+  Claude to read the guide before its first change. To see it work, run the command above on your
+  Mac, start Claude Code and type `@warpcad:warpcad://guide` at the start of a message (or type
+  `/mcp__warpcad__start`): the guide's text, or *Start work on this WarpCad project*, is attached
+  from the app. The app serves only the guide as a resource, not `warpcad://scene` or
+  `warpcad://op-catalogue`; call `describe_scene` and `list_ops` for those.
 - **It works while WarpCad is open on screen.** iOS pauses an app in the background, so the app
   closes its endpoint when you switch away and reopens it when you come back, if your lease is still
   on. A call that was running then is refused, and the agent is told to check `get_timeline` before

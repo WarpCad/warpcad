@@ -15,6 +15,8 @@
 
 import { documentDataBlock } from '../documentData.js'
 import { RECORD_PROMPT_LINE, sharedInstructionLines } from '../mcpInstructions.js'
+import { BODY_MAX_CHARS, REQUEST_MAX_CHARS, PROMPT_DEFINITIONS, promptMessages } from '../mcpPrompts.js'
+import { guideFor } from '../prompt.js'
 import { SET_DESCRIPTION } from '../tools/description.js'
 import { STAGE_GIST_FILES } from '../tools/gistExtras.js'
 import { SET_PROJECT_NAME } from '../tools/projectName.js'
@@ -146,14 +148,124 @@ export const NATIVE_SERVER_INSTRUCTIONS = [
   ...LIVE_INSTRUCTION_TAIL,
 ].join('\n')
 
+/** The guide's URI, which `GUIDE_POINTER` names and every live host serves. */
+export const GUIDE_URI = 'warpcad://guide'
+
+/** The guide as `resources/list` shows it on the live hosts (`mcp/liveHttp.js`) and the native one. */
+export const LIVE_GUIDE_RESOURCE = Object.freeze({
+  uri: GUIDE_URI,
+  name: 'guide',
+  title: 'Modelling guide',
+  description:
+    'How to model in WarpCad: conventions, operand rules, a worked example, printing defaults, the working method, and the live connection.',
+  mimeType: 'text/markdown',
+  annotations: Object.freeze({ audience: /** @type {Array<'user' | 'assistant'>} */ (['assistant']), priority: 1 }),
+})
+
+/**
+ * One resource as the page hands it over: the list entry and the text `resources/read` returns.
+ *
+ * @typedef {typeof LIVE_GUIDE_RESOURCE & { text: string }} SurfaceResource
+ */
+
+/**
+ * One prompt argument as the host needs it: the listed fields, the limit, and the words of each
+ * refusal, taken from {@link promptMessages} so the host copies none of them. `{length}` and
+ * `{max}` stand for numbers the host fills in.
+ *
+ * @typedef {object} SurfacePromptArgument
+ * @property {string} name
+ * @property {string} description
+ * @property {boolean} required
+ * @property {number} maxChars
+ * @property {string} [missing] the refusal for a required argument left out
+ * @property {string} notString
+ * @property {string} tooLong
+ */
+
+/**
+ * One prompt: `messages` when it needs no argument (or has none given), else a `template` whose
+ * text messages hold `{<argument>}`, which the host replaces with the argument as a JSON string,
+ * as the web hosts' `JSON.stringify` does.
+ *
+ * @typedef {object} SurfacePrompt
+ * @property {string} name
+ * @property {string} title
+ * @property {string} description
+ * @property {SurfacePromptArgument[]} arguments
+ * @property {import('../mcpPrompts.js').PromptMessage[]} [messages] with no argument given
+ * @property {import('../mcpPrompts.js').PromptMessage[]} [template] with every given argument as `{name}`
+ */
+
+/** The longest each prompt argument may be, by `<prompt>.<argument>`. */
+const PROMPT_ARGUMENT_MAX = { 'build.request': REQUEST_MAX_CHARS, 'check-print.body': BODY_MAX_CHARS }
+
+/**
+ * @param {import('../mcpPrompts.js').PromptDefinition} definition
+ * @returns {SurfacePrompt}
+ */
+function surfacePrompt(definition) {
+  const live = { live: true }
+  /** @param {string} name @param {Record<string, unknown>} args @returns {string} */
+  const refusal = (name, args) => {
+    const result = promptMessages(name, args, live)
+    return 'error' in result ? result.error : ''
+  }
+  const args = definition.arguments.map((argument) => {
+    const key = `${definition.name}.${argument.name}`
+    const maxChars = PROMPT_ARGUMENT_MAX[/** @type {keyof typeof PROMPT_ARGUMENT_MAX} */ (key)]
+    return {
+      ...argument,
+      maxChars,
+      ...(argument.required ? { missing: refusal(definition.name, {}) } : {}),
+      notString: refusal(definition.name, { [argument.name]: 0 }),
+      tooLong: refusal(definition.name, { [argument.name]: 'x'.repeat(maxChars + 1) })
+        .replace(` ${maxChars + 1} characters`, ' {length} characters')
+        .replace(`limit is ${maxChars}`, 'limit is {max}'),
+    }
+  })
+  const sentinels = Object.fromEntries(definition.arguments.map((argument) => [argument.name, `@@${argument.name}@@`]))
+  const withArguments = promptMessages(definition.name, sentinels, live)
+  const without = promptMessages(definition.name, {}, live)
+  return {
+    name: definition.name,
+    title: definition.title,
+    description: definition.description,
+    arguments: args,
+    ...('messages' in without ? { messages: without.messages } : {}),
+    ...(definition.arguments.length > 0 && 'messages' in withArguments
+      ? {
+          template: withArguments.messages.map((message) =>
+            message.content.type === 'text'
+              ? {
+                  ...message,
+                  content: {
+                    type: 'text',
+                    text: definition.arguments.reduce(
+                      (text, argument) => text.replaceAll(JSON.stringify(`@@${argument.name}@@`), `{${argument.name}}`),
+                      message.content.text
+                    ),
+                  },
+                }
+              : message
+          ),
+        }
+      : {}),
+  }
+}
+
 /**
  * What the page hands the native host with `mcp_set_access`: the live tool list, the write tools'
- * names (whose `request` the host splits off, as `mcp/liveHttp.js` does) and the instructions.
+ * names (whose `request` the host splits off, as `mcp/liveHttp.js` does), the instructions, the
+ * guide resource and the prompts (`TODO/ai-069`), which the host relays as `resources/*` and
+ * `prompts/*` and never writes itself.
  *
  * @typedef {object} NativeSurface
  * @property {string} instructions
  * @property {import('../tools/index.js').ToolDefinition[]} tools
  * @property {string[]} writers
+ * @property {SurfaceResource[]} resources
+ * @property {SurfacePrompt[]} prompts
  */
 
 /**
@@ -165,5 +277,7 @@ export function nativeSurface(tools) {
     instructions: NATIVE_SERVER_INSTRUCTIONS,
     tools: mcpToolDefinitions(tools, { live: true }),
     writers: [...writeToolNames(tools)].sort(),
+    resources: [{ ...LIVE_GUIDE_RESOURCE, text: guideFor({ live: true }) }],
+    prompts: PROMPT_DEFINITIONS.map(surfacePrompt),
   }
 }

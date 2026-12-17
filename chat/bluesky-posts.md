@@ -4925,3 +4925,13 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** undo button moved 22 and 158 px when the chip mounted -> new spec e2e/header-buttons-still.e2e.js failed before the fix, passes after on chromium x3, webkit x2 and two rotating pairs; unit 12,592 passed -> test runs this session
 **To Add:** none
+
+## 2026-12-17T23:58:00Z — The Mac and iPhone app now hands agents the guide it tells them to read (TODO/ai-069)
+
+**Post:** WarpCad's first line to a connected AI agent is "read warpcad://guide before your first write." The native app's MCP server did not serve it, so the very first instruction failed, and the agent never got the working method or the printing defaults. The app now serves the guide and the three prompts, with the text kept in one place. #CAD #MCP
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](https://github.com/WarpCad/warpcad)
+**Hashtags:** #CAD #MCP
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** seven new Rust host tests failed with "method not found" before the change, 109 pass after; web surface spec 9 passed; unit 12,601 and a rotating pair 1,579 passed -> test runs this session
+**To Add:** none

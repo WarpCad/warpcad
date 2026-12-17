@@ -93,6 +93,9 @@ test('enable a lease and Wi-Fi access, a create lands via mcp, Undo AI turn remo
   expect(enabled.surface.tools.map((/** @type {{ name: string }} */ t) => t.name)).toEqual(expect.arrayContaining(['create', 'describe_scene', 'get_timeline']))
   expect(enabled.surface.writers).toContain('create')
   expect(enabled.surface.instructions).toContain('WarpCad app')
+  // `TODO/ai-069`: the guide the instructions point at, and the prompts, go to the host with the tools.
+  expect(enabled.surface.resources.map((/** @type {{ uri: string }} */ r) => r.uri)).toContain('warpcad://guide')
+  expect(enabled.surface.prompts.map((/** @type {{ name: string }} */ p) => p.name)).toEqual(['start', 'build', 'check-print'])
 
   // The Wi-Fi switch: address, token, copy controls.
   await expect(page.getByTestId('ai-connect-lan')).toBeEnabled()

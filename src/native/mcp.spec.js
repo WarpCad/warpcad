@@ -70,8 +70,8 @@ describe('the native MCP host commands (ai-026)', () => {
 
   it('reads the endpoint back, with every field a string or empty', async () => {
     const bridge = fakeBridge({ mcp_set_access: { port: 5184, url: 'http://127.0.0.1:5184/mcp', lanUrl: 'http://192.168.1.20:5184/mcp', token: 'ab', lanError: null } })
-    const endpoint = await setNativeAccess({ lease: '1h', lan: true, surface: { instructions: 'i', tools: [], writers: [] } }, bridge.global)
-    expect(bridge.calls[0]).toEqual({ cmd: 'mcp_set_access', args: { lease: '1h', lan: true, surface: { instructions: 'i', tools: [], writers: [] } } })
+    const endpoint = await setNativeAccess({ lease: '1h', lan: true, surface: { instructions: 'i', tools: [], writers: [], resources: [], prompts: [] } }, bridge.global)
+    expect(bridge.calls[0]).toEqual({ cmd: 'mcp_set_access', args: { lease: '1h', lan: true, surface: { instructions: 'i', tools: [], writers: [], resources: [], prompts: [] } } })
     expect(endpoint).toEqual({ port: 5184, url: 'http://127.0.0.1:5184/mcp', lanUrl: 'http://192.168.1.20:5184/mcp', token: 'ab', lanError: '', loopbackNeedsToken: false })
   })
 
@@ -107,7 +107,7 @@ describe('the native MCP host commands (ai-026)', () => {
 describe('createNativeLink: the live bridge’s second transport', () => {
   it('turns hello into access off (a reload starts with access off), after the listener is in place', async () => {
     const bridge = fakeBridge({ mcp_set_access: { port: null, url: null, lanUrl: null, token: null, lanError: null } })
-    const link = createNativeLink({ global: bridge.global, surface: async () => ({ instructions: '', tools: [], writers: [] }) })
+    const link = createNativeLink({ global: bridge.global, surface: async () => ({ instructions: '', tools: [], writers: [], resources: [], prompts: [] }) })
     link.on('warpcad:bridge', () => {})
     link.send('warpcad:bridge', { type: 'hello' })
     await flush()
@@ -129,7 +129,7 @@ describe('createNativeLink: the live bridge’s second transport', () => {
 
   it('answers a call with mcp_reply, the result already wrapped as an MCP tool result', async () => {
     const bridge = fakeBridge()
-    const link = createNativeLink({ global: bridge.global, surface: async () => ({ instructions: '', tools: [], writers: [] }) })
+    const link = createNativeLink({ global: bridge.global, surface: async () => ({ instructions: '', tools: [], writers: [], resources: [], prompts: [] }) })
     link.on('warpcad:bridge', () => {})
     link.send('warpcad:bridge', { type: 'result', id: 4, result: { applied: [{ bodyId: 'b1' }] } })
     await flush()
@@ -141,7 +141,7 @@ describe('createNativeLink: the live bridge’s second transport', () => {
 
   it('drops a tab message of the wrong shape', async () => {
     const bridge = fakeBridge()
-    const link = createNativeLink({ global: bridge.global, surface: async () => ({ instructions: '', tools: [], writers: [] }) })
+    const link = createNativeLink({ global: bridge.global, surface: async () => ({ instructions: '', tools: [], writers: [], resources: [], prompts: [] }) })
     link.on('warpcad:bridge', () => {})
     link.send('warpcad:bridge', { type: 'result', id: '4', result: {} })
     link.send('warpcad:bridge', { type: 'access', lease: 'forever' })
@@ -152,7 +152,7 @@ describe('createNativeLink: the live bridge’s second transport', () => {
   it('passes the paused event on', async () => {
     const bridge = fakeBridge()
     const onPaused = vi.fn()
-    const link = createNativeLink({ global: bridge.global, surface: async () => ({ instructions: '', tools: [], writers: [] }), onPaused })
+    const link = createNativeLink({ global: bridge.global, surface: async () => ({ instructions: '', tools: [], writers: [], resources: [], prompts: [] }), onPaused })
     link.on('warpcad:bridge', () => {})
     await flush()
     bridge.emit(NATIVE_MCP_PAUSED_EVENT, {})
@@ -162,7 +162,7 @@ describe('createNativeLink: the live bridge’s second transport', () => {
   it('passes an endpoint the host found on its own (ai-036: the Wi-Fi address changed or went away) to onEndpoint', async () => {
     const bridge = fakeBridge()
     const endpoints = /** @type {any[]} */ ([])
-    const link = createNativeLink({ global: bridge.global, surface: async () => ({ instructions: '', tools: [], writers: [] }), onEndpoint: (e) => endpoints.push(e) })
+    const link = createNativeLink({ global: bridge.global, surface: async () => ({ instructions: '', tools: [], writers: [], resources: [], prompts: [] }), onEndpoint: (e) => endpoints.push(e) })
     link.on('warpcad:bridge', () => {})
     await flush()
     bridge.emit(NATIVE_MCP_ENDPOINT_EVENT, { port: 5184, url: 'http://127.0.0.1:5184/mcp', lanUrl: 'http://10.0.0.7:5184/mcp', token: 'ab', lanError: null })

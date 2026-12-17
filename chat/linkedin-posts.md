@@ -7211,3 +7211,16 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** button movement measured before the fix -> e2e/header-buttons-still.e2e.js (red then green); header budgets at 641 to 1100 px still green -> e2e/header-width-budget.e2e.js; unit 12,592 and two rotating pairs (1,590 and 1,636) passed -> test runs this session
 **To Add:** repo URL once public
+
+## 2026-12-17T23:58:00Z — An instruction the server could not keep (TODO/ai-069)
+
+WarpCad tells every AI agent that connects: "Before your first write, read the resource warpcad://guide." On the web hosts that works. In the native app, whose server is written in Rust, the line pointed at nothing: the server answered tools only, so agents started without the working method, the worked example or the printing defaults, and the three ready-made prompts were missing too.
+
+The fix keeps one copy of the text. The page already hands the Rust server its tool list; it now hands it the guide and the prompts as well, and the server relays them through the four standard methods. Prompts with an argument arrive as templates the server fills, quoting the argument the way the web hosts do, and a test holds the two readings equal. The instruction text itself did not grow: it sits 3 characters under a 2,048 cut that Claude Code applies without saying so.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](https://github.com/WarpCad/warpcad)
+**Hashtags:** none
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** Rust host tests on real loopback HTTP failed before, pass after (109); web spec compares the host's prompt reading with the web hosts'; unit 12,601 and pair 1,579 passed -> test runs this session
+**To Add:** repo URL once public
