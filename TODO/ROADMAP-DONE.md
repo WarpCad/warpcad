@@ -853,6 +853,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
+| ✅ `build-044` | The iOS shell's web view no longer insets the page by the safe areas, so every screen reaches the bottom of the screen (the shared-view error screen had a dark band 96 pt, 288 px, tall under it; the editor had the same band). Fixed in `warpcad-native`, no web `src/` change. [`done/build-044`](../done/build-044-shared-view-error-screen-stops-short-in-the-native-shell.md) | Finding | — | 30 |
 | ✅ `ui-181` | The header buttons stay where they are when the AI working chip comes and goes or the save status changes its words: the chip and the status moved to the left end of the document-bar cluster, so the buttons are anchored to the right edge and the hint on the left absorbs the width. [`done/ui-181`](done/ui-181-header-buttons-shift-when-the-ai-working-chip-comes-and-goes.md) | Finding | — | live-bridge scenario |
 | ✅ `io-051` | Keep the save chip on *Saved* after bringing in a newer copy from your own gist or snippet. [`done/io-051`](done/io-051-a-merge-from-the-gist-counts-as-a-change-the-gist-lacks.md) | Finding | `io-047` | 30 |
 | ✅ `docs-047` | The ~150 docs stills reported as drifting from HEAD no longer drift: `npm run docs:screenshots` passes with no update flag (356 passed, 742 skipped by design, exit 0, no picture changed). The Tilt-test and Overlap-check commits (`bda979f8`, `79eb2ca3`) re-recorded 305 stills after the finding was filed, which is what closed it; nothing to re-record here | Finding | — | none |
@@ -1810,5 +1811,6 @@ convention going forward.
 | `core-120` | 2026-12-17 21:39 | ~25m (Sonnet; tests on Haiku: typecheck, 12,586 unit, rotating pair chromium-laptop + firefox-phone 1,608 passed, phone-library e2e on chromium, firefox and webkit; all eight sheets read for their extension lines) |
 | `io-051` | 2026-12-17 22:09 | ~28m (Sonnet; tests on Haiku: typecheck, 12,592 unit, rotating pair webkit-phone + firefox-tablet 1,544 passed, the three share specs on webkit-laptop, chromium-phone and chromium-laptop 94 passed; a first snippet-spec failure fixed on the way) |
 | `ui-181` | 2026-12-17 22:58 | ~48m (Sonnet; tests on Haiku: typecheck, 12,592 unit, rotating pairs webkit-tablet + firefox-laptop 1,590 and webkit-laptop + chromium-phone 1,636 passed, the new spec and the header budget spec on chromium x3 and webkit; 191 docs stills and 9 header snapshots regenerated for the moved save status; acceptance live-bridge and `ui-169` by spec). |
+| `build-044` | 2026-12-17 23:45 | ~25m (Sonnet; `warpcad-native` only: `npm run check`, four iOS Simulator builds; no web `src/` change, so no web test run) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

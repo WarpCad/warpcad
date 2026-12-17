@@ -6,8 +6,18 @@ priority: low
 model: sonnet
 milestone: none — Findings table
 depends: []
-status: open
+status: done
 ---
+
+> **Shipped 2026-12-17.** The cause was in `warpcad-native`, and it was not specific to this screen: the iOS web view's scroll
+> view insets its content by the safe areas (`contentInsetAdjustmentBehavior = .automatic`), so the page's layout viewport was
+> 96 pt short of the screen (Simulator, iPhone 17, iOS 26.0: `innerHeight` 778, `screen.height` 874; top 62 + bottom 34 inset),
+> and the window's `#10131a` showed under it. The editor had the same band. The web side was not at fault (`.app` was 0 to 778
+> and `--layout-safe-bottom` read 34 px, so `viewport-fit=cover` was honoured). The shell now sets the inset behaviour to `.never`
+> on its web view (`src-tauri/webview-swift/WebView.swift`, called from `setup` in `src/lib.rs`); `innerHeight` is 874, in light and
+> dark, and the editor header and Library sheet still clear the status bar and home indicator. `build.rs` also passed only the first
+> two Swift sources to `swiftc`; it passes the list now. Committed in `warpcad-native` (not pushed). No `src/` change here. Not driven: the
+> *No network* variant (the Simulator has the Mac's network; it is the same layout container).
 
 > Filed 2026-12-13 from a `/run-todos` batch run.
 
