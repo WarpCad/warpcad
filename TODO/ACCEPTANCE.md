@@ -4651,13 +4651,15 @@ client does not need to provide a code or identify itself as Claude Code.
 - Step 6: the change lands after you drop, or is refused with *the user is editing; try again*;
   your drop is never lost or overwritten.
 - Step 7: turning access off or letting a timed lease expire refuses the next write with no
-  project change. Multiple clients or enabled tabs are refused as ambiguous; a foreign web Origin
+  project change. Several clients connected at once are not refused: their calls take turns, and the
+  chip and the Mac app's sheet read *connected* (`ai-067`); a foreign web Origin
   and non-loopback Host are still refused.
 - Never: a change while access is off, a call routed to an arbitrary tab, a refused write that
   changed the project, or a pairing code in any result or log.
 
 **Also re-drive**: drive by hand with the Assistant sheets overlaying the viewport at phone width; both bodies stay visible after closing (ai-029).
 
+**Last run**: 2026-12-17 17:45 UTC (`ai-067`, uncommitted trees, covered by spec, not hand-driven with a real Claude Desktop or Claude Code: the Mac app was not launched) — **PASS (by spec)**: `../warpcad-native` `host_tests.rs` drives the native host on real loopback sockets (`two_clients_calls_queue_and_both_are_answered`, `two_sessionless_clients_on_one_computer_are_two_links_named_by_client`, `delete_ends_the_session_and_the_link_stops_counting`, the refusal when access is off or expired kept), 102 Rust tests green; `e2e/native-mcp.e2e.js` (new test: two clients, the chip and sheet read *connected* never *ambiguous*, a cube from each lands) and the other live-MCP specs green in the pair chromium-phone + webkit-tablet (1,600 passed, 0 failed); the extension's DELETE on close is `forwarder.spec.js`. Steps 2-6 and the web hosts are unchanged by this task; Step 7's "ambiguous" wording was replaced.
 **Last run**: 2026-12-14 08:55 UTC (`testing-062`, uncommitted tree, dev server) — **PASS (by spec)**: `ai-mcp-agent-pairing`, `overlay-focus` and `header-width-budget` green on webkit-laptop + chromium-phone. Re-driven because the phone AI menu now returns focus to its button.
 **Last run**: 2026-12-10 20:43 UTC (`ai-065`, uncommitted tree, production build with `VITE_LIVE_BRIDGE=1`, preview on 5190) — **PASS** at chromium laptop 1440x900 and webkit phone 390x844, with the SDK client as the agent. A write without `request` made no prompt and carried no `replyOwed`. A write with `request` stored one prompt, with `replyOwed` once, and the second write did not repeat it. `get_publish_readiness` carried `replyOwed` until the reply landed. Undo AI turn then reversed the agent's bodies turn by turn and left the human cube. Not driven: a real Claude Code against the live tab.
 **Last run**: 2026-12-09 18:25 UTC (`ai-063`, native host, `../warpcad-native` tree) — **PASS (by cargo spec)**: `host_tests.rs` drives the host on real loopback sockets with a sessionless 2026-07-28 client (discover, list, call relayed to the page, idle sweep, mobile token 401, foreign Origin 403) and the 2025-06-18 session cases still pass on rmcp 3.13.0. Not driven in the macOS shell.

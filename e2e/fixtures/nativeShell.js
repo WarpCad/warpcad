@@ -184,7 +184,7 @@ function installInPage(commands, createFs, desktop) {
       failAccess(message) {
         mcp.failAccess = message
       },
-      /** A client connected (or `'ambiguous'`, two), as the host's status says. @param {'idle' | 'connected' | 'ambiguous'} connection */
+      /** A client connected (or `'ambiguous'`, which the host no longer sends: `TODO/ai-067`), as the host's status says. @param {'idle' | 'connected' | 'ambiguous'} connection */
       connection(connection) {
         mcp.connection = connection
         emit('warpcad-mcp-host', mcpStatus())

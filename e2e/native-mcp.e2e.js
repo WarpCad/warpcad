@@ -19,7 +19,8 @@ import { clickAssistant } from './support/assistantEntry.js'
  * `TODO/ai-026`: inside the native app its own MCP server is the live host. Driven at `/` with the
  * fake Tauri bridge (`e2e/fixtures/nativeShell.js`) standing in for the Rust host: its events carry
  * the `protocol.js` host messages, and its `mcp_set_access` / `mcp_reply` / `mcp_rotate_token`
- * answer as the Rust host does. The host's own gate (token, Origin, lease refusals, two clients) is
+ * answer as the Rust host does. The host's own gate (token, Origin, lease refusals, two clients taking
+ * turns) is
  * tested in Rust (`warpcad-native/src-tauri/src/mcp/`); this proves the page's half.
  *
  *  1. **Assistant → Live MCP access…**: the sheet says *Works while WarpCad is open on screen.*; the
@@ -30,7 +31,9 @@ import { clickAssistant } from './support/assistantEntry.js'
  *     History; **Undo AI turn** removes it;
  *  3. **Turn off** tells the host, and the next call is refused there and never reaches the page;
  *  4. back from the background with a client connected, the chip says MCP was paused, then reads
- *     *connected* again.
+ *     *connected* again;
+ *  5. two clients connected (`TODO/ai-067`): the chip and the sheet say *connected*, never
+ *     *ambiguous*, and a cube from each client lands, one Undo AI turn apiece.
  *
  * Touch-primary sheet and persistence-free, but the bridge is a WebView boundary: Chromium,
  * Firefox and WebKit, at phone, tablet and laptop, with a snapshot of the sheet at each.
@@ -176,6 +179,35 @@ test('back from the background with a client connected, the chip says MCP was pa
   await expect(chip).toHaveText('MCP paused while WarpCad was in the background')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   await expect(chip).toHaveText('MCP agent · connected', { timeout: 8_000 })
+})
+
+test('two clients connected: the chip and sheet say connected, and a cube from each lands (ai-067)', async ({ page }) => {
+  await openSheet(page)
+  await page.getByTestId('ai-connect-lease').selectOption('unlimited')
+  await page.getByTestId('ai-connect-enable').click()
+  await expect(page.getByTestId('ai-connect-status')).toHaveAttribute('data-state', 'enabled')
+  await page.getByTestId('ai-connect-done').click()
+
+  // The host no longer reports `ambiguous` for a second client: its status stays `connected`.
+  await setNativeMcpConnection(page, 'connected')
+  await emitNativeMcp(page, 'warpcad-mcp-host', { type: 'status', access: 'enabled', expiresAt: null, connection: 'connected', reason: '' })
+  const chip = page.getByTestId('ai-bridge-chip')
+  await expect(chip).toHaveText('MCP agent · connected')
+  await expect(chip).not.toContainText(/ambiguous/i)
+  await chip.click()
+  await expect(page.getByTestId('ai-connect-connected')).toBeVisible()
+  await expect(page.getByTestId('ai-connect-sheet')).not.toContainText(/more than one|ambiguous/i)
+  await page.getByTestId('ai-connect-done').click()
+
+  // Claude desktop and Claude Code each ask for a cube; their calls take turns and both land.
+  const first = await nativeMcpCall(page, 'create', { op: 'primitive.cuboid', positionMm: [0, 0, 0], params: { size: [40, 40, 40] } }, 'Claude desktop: add a cube')
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
+  const second = await nativeMcpCall(page, 'create', { op: 'primitive.cuboid', positionMm: [80, 0, 0], params: { size: [40, 40, 40] } }, 'Claude Code: add another cube')
+  expect(first.refused).toBeUndefined()
+  expect(second.refused).toBeUndefined()
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '2')
+  await expect.poll(async () => (await nativeMcpReplies(page)).map((r) => r.id)).toEqual([first.id, second.id])
+  await expect(chip).toHaveText('MCP agent · connected')
 })
 
 test('a reload starts with access off on the host', async ({ page }) => {

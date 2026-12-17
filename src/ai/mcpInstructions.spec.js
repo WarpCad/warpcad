@@ -96,3 +96,16 @@ describe.each([
     expect(text).toMatch(/record_response/)
   })
 })
+
+describe.each([
+  ['live server', LIVE_SERVER_INSTRUCTIONS],
+  ['native host', NATIVE_SERVER_INSTRUCTIONS],
+])('%s instructions and several clients (ai-067)', (_name, text) => {
+  it('never tell the model to wait for another client to go', () => {
+    expect(text).not.toMatch(/ambiguous|extra client/i)
+  })
+
+  it('say other clients’ calls take turns', () => {
+    expect(text).toMatch(/calls take turns/)
+  })
+})

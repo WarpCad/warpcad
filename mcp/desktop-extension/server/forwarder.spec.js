@@ -150,3 +150,49 @@ describe('createForwarder messages', () => {
     expect(reply.error?.message).toMatch(/access token/)
   })
 })
+
+describe('createForwarder close (ai-067)', () => {
+  it('ends the session with DELETE, carrying the session id and the token', async () => {
+    const { fetch, calls } = fakeFetch((url, init) =>
+      init.method === 'DELETE' ? new Response(null, { status: 200 }) : json(WARPCAD_INIT, { 'mcp-session-id': 's1' }),
+    )
+    const forwarder = createForwarder({ fetch, endpoint: 'http://127.0.0.1:5184/mcp', token: 'abc' })
+    await forwarder.forward(INIT)
+    await forwarder.close()
+    const last = calls[calls.length - 1]
+    expect(last.init.method).toBe('DELETE')
+    expect(last.url).toBe('http://127.0.0.1:5184/mcp')
+    expect(headersOf(last.init)['mcp-session-id']).toBe('s1')
+    expect(headersOf(last.init).authorization).toBe('Bearer abc')
+  })
+
+  it('sends nothing when there is no session to end', async () => {
+    const { fetch, calls } = fakeFetch(refused)
+    const forwarder = createForwarder({ fetch })
+    await forwarder.close()
+    expect(calls).toEqual([])
+  })
+
+  it('gives up on a DELETE that does not answer within the timeout', async () => {
+    const { fetch } = fakeFetch((url, init) => {
+      if (init.method !== 'DELETE') return json(WARPCAD_INIT, { 'mcp-session-id': 's1' })
+      return /** @type {Response} */ (
+        /** @type {unknown} */ (
+          new Promise((_resolve, reject) => init.signal?.addEventListener('abort', () => reject(new Error('aborted'))))
+        )
+      )
+    })
+    const forwarder = createForwarder({ fetch, endpoint: 'http://127.0.0.1:5184/mcp' })
+    await forwarder.forward(INIT)
+    const started = Date.now()
+    await expect(forwarder.close({ timeoutMs: 50 })).resolves.toBeUndefined()
+    expect(Date.now() - started).toBeLessThan(2_000)
+  })
+
+  it('swallows a refused DELETE: the app may already be gone', async () => {
+    const { fetch } = fakeFetch((url, init) => (init.method === 'DELETE' ? refused() : json(WARPCAD_INIT, { 'mcp-session-id': 's1' })))
+    const forwarder = createForwarder({ fetch, endpoint: 'http://127.0.0.1:5184/mcp' })
+    await forwarder.forward(INIT)
+    await expect(forwarder.close()).resolves.toBeUndefined()
+  })
+})

@@ -41,5 +41,10 @@ lines.on('line', (line) => {
     .finally(() => inFlight.delete(work))
   inFlight.add(work)
 })
-// Let calls in flight finish before the process exits when Claude Desktop closes stdin.
-lines.on('close', () => void Promise.allSettled([...inFlight]).then(() => process.exit(0)))
+// When Claude Desktop closes stdin: let calls in flight finish, end the session with DELETE (a short
+// timeout, `TODO/ai-067`) so the app forgets this client at once, then exit.
+lines.on('close', () =>
+  void Promise.allSettled([...inFlight])
+    .then(() => forwarder.close())
+    .finally(() => process.exit(0)),
+)

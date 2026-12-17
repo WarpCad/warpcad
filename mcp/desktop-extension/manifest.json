@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "warpcad",
   "display_name": "WarpCad",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Let Claude read and edit the project open in the WarpCad Mac app.",
   "long_description": "Connects Claude Desktop to the WarpCad Mac app's live MCP endpoint on this computer. Open WarpCad, choose Assistant → Live MCP access and turn it on, then ask Claude to build or change the open project. Nothing leaves your computer: the extension only talks to WarpCad on 127.0.0.1.",
   "author": { "name": "WarpCad", "url": "https://warpcad.com" },

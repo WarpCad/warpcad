@@ -23,6 +23,8 @@
  *   come out as one JSON-RPC message per line.
  * - **Says what is wrong in plain words** when WarpCad is not open or access is off, as a
  *   JSON-RPC error the model can relay.
+ * - **Ends its session when Claude Desktop lets go** (`TODO/ai-067`): `close` sends DELETE, with a
+ *   short timeout, so the app forgets the link at once instead of at its five-minute idle sweep.
  *
  * @module mcp/desktop-extension/server/forwarder
  */
@@ -34,6 +36,9 @@ export const PORT_SPAN = 16
 
 /** JSON-RPC error code for "the app is not reachable" (server-defined range). */
 export const NOT_REACHABLE = -32001
+
+/** How long `close` waits for the app to answer its DELETE (`TODO/ai-067`). */
+export const CLOSE_TIMEOUT_MS = 1_000
 
 const NOT_OPEN_MESSAGE =
   'WarpCad is not reachable. Open the WarpCad app on this Mac, then turn on Assistant → Live MCP access, and try again.'
@@ -101,9 +106,11 @@ export function settingOrUndefined(value) {
  *   Wi-Fi address).
  * @param {typeof fetch} [options.fetch] The HTTP client; a test passes a fake.
  * @param {(line: string) => void} [options.log] Diagnostics; Claude Desktop writes stderr to its log.
- * @returns {{ forward: (message: JsonRpcMessage) => Promise<JsonRpcMessage[]> }}
+ * @returns {{ forward: (message: JsonRpcMessage) => Promise<JsonRpcMessage[]>, close: (options?: { timeoutMs?: number }) => Promise<void> }}
  *   `forward` sends one client message to the app and returns the replies to write back
- *   (none for a notification).
+ *   (none for a notification). `close` ends the session with DELETE, waiting at most
+ *   `timeoutMs` ({@link CLOSE_TIMEOUT_MS} by default); it never throws, and sends nothing without
+ *   a session.
  */
 export function createForwarder(options = {}) {
   const doFetch = options.fetch ?? fetch
@@ -254,6 +261,31 @@ export function createForwarder(options = {}) {
       }
       await sessionReady
       return send(message)
+    },
+
+    async close({ timeoutMs = CLOSE_TIMEOUT_MS } = {}) {
+      await sessionReady
+      if (!endpoint || !sessionId) return
+      /** @type {Record<string, string>} */
+      const headers = { 'mcp-session-id': sessionId }
+      if (token) headers.authorization = `Bearer ${token}`
+      const controller = new AbortController()
+      /** @type {ReturnType<typeof setTimeout> | undefined} */
+      let timer
+      const timedOut = new Promise((resolve) => {
+        timer = setTimeout(() => {
+          controller.abort()
+          resolve(undefined)
+        }, timeoutMs)
+      })
+      try {
+        await Promise.race([doFetch(endpoint, { method: 'DELETE', headers, signal: controller.signal }), timedOut])
+        sessionId = undefined
+      } catch {
+        // The app may already be gone; its idle sweep forgets the session then.
+      } finally {
+        clearTimeout(timer)
+      }
     },
   }
 }

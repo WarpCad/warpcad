@@ -743,6 +743,29 @@ To reach WarpCad on another device (an iPad with **Allow devices on this Wi-Fi**
 extension's settings in Claude and fill in **WarpCad address** and **Access token** from the
 **Live MCP access** sheet.
 
+### Several clients at once
+
+Any number of clients can be connected to the Mac app at the same time, such as Claude desktop
+(through the extension) and a Claude Code session. Their calls take turns: the app runs one at a
+time, in the order they arrive, so neither client is refused and neither lands on top of the other.
+The sheet and the header chip read *connected* with one client or with several.
+
+Try it: with access on, install the extension (steps above) and run `claude mcp add --transport http
+warpcad http://127.0.0.1:5184/mcp` in a terminal.
+
+1. In Claude desktop, ask *add a 40 mm cube*.
+2. In Claude Code, ask *add a 30 mm sphere next to it*.
+3. Both bodies appear in WarpCad, and **History** marks both rows **via mcp**. The header chip
+   still reads *MCP agent · connected*.
+
+**Undo AI turn** groups writes by the request text the client passes, not by which client sent them.
+Two clients taking turns with different requests make separate turns (A, then B, then A again is
+three **Undo AI turn** steps), while two clients that pass the same request text close together
+share one.
+
+When Claude desktop quits, the extension tells the app, so the app forgets that client straight
+away. If it was killed instead, the app forgets it after about five minutes of silence.
+
 Building from source: `npm run mcpb:build` in the WarpCad folder writes `dist/warpcad.mcpb`;
 double-click it to install the same extension.
 
