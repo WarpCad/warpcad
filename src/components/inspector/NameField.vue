@@ -29,6 +29,7 @@ import { isDuplicateName, MAX_NAME_LENGTH } from '../../core/naming.js'
 import { MAX_PART_NAME_LENGTH } from '../../core/kernel/group.js'
 import { useRenameSelected } from '../../composables/useSelectedBody.js'
 import { isTextEntry } from '../../composables/textEntry.js'
+import { useEscapeYield } from '../../composables/useOverlayStack.js'
 import { useDocumentStore } from '../../stores/document.js'
 
 const props = defineProps({
@@ -121,6 +122,9 @@ function onWindowPointerdown(event) {
   if (rootEl.value && event.target instanceof Node && rootEl.value.contains(event.target)) return
   commit()
 }
+
+// `TODO/ui-183`: Escape in the field reverts the rename before it closes Section or the Assistant.
+useEscapeYield((event) => editing.value && event.target === inputEl.value, { persistentOnly: true })
 
 function revert() {
   editing.value = false

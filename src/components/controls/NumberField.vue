@@ -33,6 +33,7 @@
  */
 import { computed, ref, watch } from 'vue'
 
+import { useEscapeYield } from '../../composables/useOverlayStack.js'
 import { formatNumeric, liveNumeric, resolveNumeric, stepNumeric } from '../../composables/numericEntry.js'
 
 const props = defineProps({
@@ -132,6 +133,12 @@ function onInput(event) {
   lastLive = value
   send(value)
 }
+
+// `TODO/ui-183`: Escape on an edit in progress ends the edit (a live field keeps what it already sent) before it closes anything.
+useEscapeYield((event) => {
+  const el = input.value
+  return editing.value && el !== null && event.target === el
+}, { persistentOnly: true })
 
 /** @param {HTMLInputElement} el */
 function finish(el) {

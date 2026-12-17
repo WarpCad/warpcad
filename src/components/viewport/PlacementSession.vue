@@ -23,6 +23,7 @@ import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 
 import BaseButton from '../controls/BaseButton.vue'
 import { useModelImportStore } from '../../stores/modelImport.js'
+import { useEscapeYield } from '../../composables/useOverlayStack.js'
 import { usePlacementStore } from '../../stores/placement.js'
 
 const emit = defineEmits(['wheel'])
@@ -103,6 +104,9 @@ function onPointerCancel() {
   pressed = false
   pointerId = -1
 }
+
+// `TODO/ui-183`: a live placement takes Escape before Section or the Assistant, whichever opened first.
+useEscapeYield(() => placement.armed)
 
 /** @param {KeyboardEvent} event */
 function onKeydown(event) {

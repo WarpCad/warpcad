@@ -28,9 +28,8 @@
  * line the phone layout does not have. The **row** still carries the `broken`
  * chip — §15 asks for both, and this is the division that gives each one a job.
  */
-import { onBeforeUnmount, onMounted } from 'vue'
-
 import BaseButton from '../controls/BaseButton.vue'
+import { useOverlayStack } from '../../composables/useOverlayStack.js'
 import { useTimelineCommands } from '../../composables/useTimelineCommands.js'
 import { userReason } from '../../core/userReason.js'
 import { useTimelineStore } from '../../stores/timeline.js'
@@ -41,24 +40,12 @@ const commands = useTimelineCommands()
 /**
  * §14: "a `Back to latest` button. Esc does the same."
  *
- * Guarded twice over. `defaultPrevented` keeps it from stealing an Esc a
- * popover already consumed (the cross-cutting shortcut table orders it "close
- * the open popover/dialog/menu, **else** leave preview"), and a field check
- * keeps it from firing while someone is escaping out of a numeric input.
- *
- * @param {KeyboardEvent} event
+ * A persistent mode on the overlay stack (`TODO/ui-183`): a popover or menu opened over the preview
+ * takes the key first ("close the open popover/dialog/menu, **else** leave preview"), and it does not
+ * lose the key to Section or the Assistant. A field with an edit in progress claims Escape before
+ * the stack (`useEscapeYield`).
  */
-function onKeydown(event) {
-  if (event.key !== 'Escape' || event.defaultPrevented) return
-  if (!timeline.previewing) return
-  const target = /** @type {HTMLElement | null} */ (event.target)
-  const tag = target?.tagName
-  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return
-  timeline.endPreview()
-}
-
-onMounted(() => window.addEventListener('keydown', onKeydown))
-onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
+useOverlayStack(() => timeline.previewing, () => timeline.endPreview(), { persistent: true })
 </script>
 
 <template>

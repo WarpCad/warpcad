@@ -9,6 +9,8 @@
  */
 import { ref } from 'vue'
 
+import { useEscapeYield } from '../../composables/useOverlayStack.js'
+
 import { VARIABLE_LIMITS } from '../../core/variables.js'
 import BaseButton from '../controls/BaseButton.vue'
 
@@ -24,6 +26,10 @@ const emit = defineEmits(['save', 'cancel'])
 const label = ref(props.label)
 const description = ref(props.description)
 const error = ref('')
+
+const formEl = ref(/** @type {HTMLFormElement | null} */ (null))
+// `TODO/ui-183`: Escape inside the form cancels it before it closes Section or the Assistant.
+useEscapeYield((event) => event.target instanceof Node && !!formEl.value?.contains(event.target), { persistentOnly: true })
 
 function save() {
   const nextLabel = label.value.trim()
@@ -52,7 +58,7 @@ function save() {
 </script>
 
 <template>
-  <form class="vdesc" :data-testid="`variable-describe-form-${name}`" @submit.prevent="save" @keydown.escape.stop="emit('cancel')">
+  <form ref="formEl" class="vdesc" :data-testid="`variable-describe-form-${name}`" @submit.prevent="save" @keydown.escape.stop="emit('cancel')">
     <label class="vdesc__field">Label
       <input v-model="label" class="vdesc__input" type="text" autocomplete="off" :aria-label="`Label for ${name}`" :data-testid="`variable-label-input-${name}`" @keydown.enter.prevent="save" />
     </label>

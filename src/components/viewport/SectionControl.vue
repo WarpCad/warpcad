@@ -13,7 +13,7 @@
  */
 import { computed } from 'vue'
 
-import { useEscapeToClose } from '../../composables/useEscapeToClose.js'
+import { useOverlayStack } from '../../composables/useOverlayStack.js'
 import { isTextEntry } from '../../composables/textEntry.js'
 import { useSectionViewStore } from '../../stores/sectionView.js'
 import { useSplitSheetStore } from '../../stores/splitSheet.js'
@@ -49,9 +49,10 @@ function toggle() {
   section.toggle()
 }
 
-useEscapeToClose(
+useOverlayStack(
   () => section.on,
   () => section.turnOff(),
+  { persistent: true },
 )
 
 /** @param {KeyboardEvent} event */

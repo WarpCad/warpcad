@@ -223,6 +223,12 @@ what you see: nothing is added to History, Undo or an export.
 6. Tap **Off** (or press **Esc**) to put the model back. Opening the **Split** sheet also turns
    Section off, and the chip says so.
 
+**Esc acts on the menu or field in use first.** With Section on, an open **File** menu, the
+**Views** picker, a half-finished rename or an edit in the offset field takes the key, and Section
+stays on. Example: turn Section on, double-click a body's name in the inspector, type a new name,
+and press **Esc**. The old name returns and the cut stays. Press **Esc** again to turn Section off.
+The docked Assistant works the same way.
+
 ![A Z section through a case over a Raspberry Pi 5 at 10 mm: the case is cut open, the cut faces are filled in the section colour, and the panel shows Z, Flip, the offset slider and field, and Only selected.](./screenshots/checking-fit-section.png)
 
 On a phone the panel opens as a compact sheet under the Section button; **Fold** shrinks it to just

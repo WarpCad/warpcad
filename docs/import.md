@@ -30,7 +30,8 @@ a model for other projects too, select it and choose **Save to library…**
    **Subtract**.
 
 One **Undo** takes the bracket out again. **Cancel** on the chip, or **Esc**, ends the placement
-with nothing added.
+with nothing added. Esc ends the placement first even when Section or the Assistant is open; press
+it again to close that.
 
 **On a touch screen** the steps are the same, up to step 3. The see-through bracket starts in the
 middle of the view. Put a finger on the view, drag it to where the bracket should go, and lift

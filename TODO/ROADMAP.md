@@ -108,8 +108,7 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 11 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate (the 11th is the new finding `build-042`). Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 30 queued (ready) + 4 held + 5 waiting | The runner's queue: `ui-183`, `ai-067`, `ai-066`, `io-052`, `testing-045`, `ai-058`, `docs-047`, `core-120`, `io-051`, `ui-181`, `build-044`, `testing-063`, `testing-064`, `core-121`, `ui-182`, `testing-065`, then the rest of the 2026-12-17 audit's: `ai-068`, `ui-184`, `core-122`, `build-045`, `io-053`, `core-123`, `ai-073`, `testing-066`, `testing-067`, `core-124`, `ai-070`, `io-054`, `ai-072`, `ui-186`, `core-125`. Waiting on another task: `ai-071`, `ai-069`, `ui-185`, `ui-187`, `ui-188`. `testing-028` is not running (claim cleared 2026-12-17) and is held. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
-| 166 | ▶ Ready | `FIND` | [`ui-183`](FIND-ui-183-escape-closes-section-or-chat-before-the-thing-in-use.md) Escape closes Section or the Assistant instead of the menu or field in use | sonnet |
+| [Findings](#findings-open-rows) | 29 queued (ready) + 4 held + 5 waiting | The runner's queue: `ai-067`, `ai-066`, `io-052`, `testing-045`, `ai-058`, `docs-047`, `core-120`, `io-051`, `ui-181`, `build-044`, `testing-063`, `testing-064`, `core-121`, `ui-182`, `testing-065`, then the rest of the 2026-12-17 audit's: `ai-068`, `ui-184`, `core-122`, `build-045`, `io-053`, `core-123`, `ai-073`, `testing-066`, `testing-067`, `core-124`, `ai-070`, `io-054`, `ai-072`, `ui-186`, `core-125`. Waiting on another task: `ai-071`, `ai-069`, `ui-185`, `ui-187`, `ui-188`. `testing-028` is not running (claim cleared 2026-12-17) and is held. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
 | 167 | ▶ Ready | `M19` | [`ai-067`](../../warpcad-native/TODO/M19-ai-067-two-mcp-clients-block-each-other.md) The native MCP host refuses every call while two clients are connected (local only, never pushed) | opus |
 | 168 | ▶ Ready | `FIND` | [`ai-066`](FIND-ai-066-desktop-extension-never-reconnects.md) The Claude desktop extension never finds WarpCad again after one failed call | sonnet |
 | 169 | ▶ Ready | `FIND` | [`io-052`](FIND-io-052-crashed-image-worker-leaves-import-pending.md) A crashed image worker leaves a photo import pending forever | sonnet |
@@ -259,7 +258,6 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | [`io-051`](FIND-io-051-a-merge-from-the-gist-counts-as-a-change-the-gist-lacks.md) Bringing in a newer copy from your gist or snippet reads as one change not saved | finding | low | sonnet | ▶ Ready (Next up row 156) |
 | [`ui-181`](FIND-ui-181-header-buttons-shift-when-the-ai-working-chip-comes-and-goes.md) Header buttons move sideways when the AI working chip comes and goes | finding | low | sonnet | ▶ Ready (Next up row 157) |
 | [`build-044`](FIND-build-044-shared-view-error-screen-stops-short-in-the-native-shell.md) The shared-view error screen stops short of the bottom in the iOS shell | finding | low | sonnet | ▶ Ready (Next up row 158) |
-| [`ui-183`](FIND-ui-183-escape-closes-section-or-chat-before-the-thing-in-use.md) Escape closes Section or the Assistant instead of the menu or field in use | finding | high | sonnet | ▶ Ready (Next up row 166) |
 | [`ai-067`](../../warpcad-native/TODO/M19-ai-067-two-mcp-clients-block-each-other.md) The native MCP host refuses every call while two clients are connected (local only, never pushed) | finding | high | opus | ▶ Ready (Next up row 167) |
 | [`ai-066`](FIND-ai-066-desktop-extension-never-reconnects.md) The Claude desktop extension never finds WarpCad again after one failed call | finding | high | sonnet | ▶ Ready (Next up row 168) |
 | [`io-052`](FIND-io-052-crashed-image-worker-leaves-import-pending.md) A crashed image worker leaves a photo import pending forever | finding | high | sonnet | ▶ Ready (Next up row 169) |
@@ -427,7 +425,6 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
-| `ui-183` | Escape closes Section or the Assistant instead of the menu or field in use | Finding | — | 2 and 3 |
 | `ai-067` | The native MCP host refuses every call while two clients are connected; works in `../warpcad-native`, never pushed | Finding | — | 25 |
 | `ai-066` | The Claude desktop extension never finds WarpCad again after one failed call | Finding | — | 25 |
 | `io-052` | A crashed image worker leaves a photo import pending forever | Finding | — | 18, 20 |
@@ -552,7 +549,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 
 | Milestone | Open rows | What is left |
 |---|---|---|
-| [Findings](#findings-open-rows) | 30 queued + 4 held + 5 waiting | 30 ready for `/run-todos` (`testing-045`, `docs-047`, `core-120`, `io-051`, `ui-181`, `build-044`, `testing-063`, `testing-064`, `core-121`, `ui-182`, `testing-065`, and 19 from the 2026-12-17 architecture audit, rows 166–184); five more wait on one of those; `testing-059`, `testing-027`, `testing-058` and `testing-028` held (`testing-028` is not running). |
+| [Findings](#findings-open-rows) | 29 queued + 4 held + 5 waiting | 29 ready for `/run-todos` (`testing-045`, `docs-047`, `core-120`, `io-051`, `ui-181`, `build-044`, `testing-063`, `testing-064`, `core-121`, `ui-182`, `testing-065`, and 19 from the 2026-12-17 architecture audit, rows 166–184); five more wait on one of those; `testing-059`, `testing-027`, `testing-058` and `testing-028` held (`testing-028` is not running). |
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 11 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |

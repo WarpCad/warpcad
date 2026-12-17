@@ -240,3 +240,107 @@ test('the Share sheet is modal: Tab stays inside, the clear scrim catches a clic
   await backdrop.click({ position: { x: 4, y: 4 } })
   await expect(sheet).toHaveCount(0)
 })
+
+// --- `TODO/ui-183`: Escape acts on the menu or field in use before it closes a persistent mode ------
+
+/**
+ * One body in the scene, selected, with the inspector's name field showing (laptop: always; tablet:
+ * behind the inspector tab).
+ *
+ * @param {import('@playwright/test').Page} page
+ */
+async function seedSelectedBody(page) {
+  await page.evaluate(async () => {
+    const { useDocumentStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/document.js')
+    const { useSelectionStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/selection.js')
+    useDocumentStore().append({ id: 'case', op: 'primitive.cuboid', name: 'Case', params: { size: [70, 50, 30], center: [0, 0, 15] } })
+    useSelectionStore().select('case')
+  })
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
+  const edit = page.getByTestId('inspector-name-edit')
+  if (!(await edit.isVisible()) && (await page.getByTestId('inspector-tab').isVisible())) await page.getByTestId('inspector-tab').click()
+  await expect(edit).toBeVisible()
+}
+
+/** @param {import('@playwright/test').Page} page */
+async function startRename(page) {
+  await page.getByTestId('inspector-name-edit').click()
+  const input = page.getByTestId('inspector-name-input')
+  await expect(input).toBeFocused()
+  await input.fill('Half typed')
+  return input
+}
+
+test.describe('Escape reaches the thing in use before Section or the Assistant', () => {
+  test.beforeEach(async ({ page }, info) => {
+    test.skip(info.project.name.endsWith('-phone'), 'laptop and tablet, where a keyboard is the norm')
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toBeVisible()
+    await seedSelectedBody(page)
+  })
+
+  test('Section on, File menu open: Esc closes the menu, a second Esc turns Section off', async ({ page }) => {
+    const toggle = page.getByTestId('section-toggle')
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    await page.getByTestId('file-menu-button').click()
+    const menu = page.getByTestId('file-menu')
+    await expect(menu).toBeVisible()
+
+    await page.keyboard.press('Escape')
+    await expect(menu).toHaveCount(0)
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+
+    await page.keyboard.press('Escape')
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  test('Section on, renaming a body: Esc reverts the rename and keeps the cut', async ({ page }) => {
+    const toggle = page.getByTestId('section-toggle')
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    const input = await startRename(page)
+
+    await page.keyboard.press('Escape')
+    await expect(input).toHaveCount(0)
+    await expect(page.getByTestId('inspector-name')).toHaveText('Case')
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+
+    await page.keyboard.press('Escape')
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  test('Section on, typing in the offset field: Esc ends the edit and keeps the cut', async ({ page }) => {
+    const toggle = page.getByTestId('section-toggle')
+    await toggle.click()
+    const field = page.getByTestId('section-offset-mm')
+    await expect(field).toBeVisible()
+    await field.click()
+    await field.fill('1.5')
+
+    await page.keyboard.press('Escape')
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByTestId('section-panel')).toBeVisible()
+
+    await page.keyboard.press('Escape')
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  test('Assistant open, renaming a body: Esc reverts the rename and keeps the Assistant', async ({ page }) => {
+    await page.evaluate(async () => {
+      const { useAssistantStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/assistant.js')
+      useAssistantStore().view = 'chat'
+    })
+    const panel = page.getByTestId('assistant-panel')
+    await expect(panel).toBeVisible()
+    const input = await startRename(page)
+
+    await page.keyboard.press('Escape')
+    await expect(input).toHaveCount(0)
+    await expect(page.getByTestId('inspector-name')).toHaveText('Case')
+    await expect(panel).toBeVisible()
+
+    await page.keyboard.press('Escape')
+    await expect(panel).toHaveCount(0)
+  })
+})

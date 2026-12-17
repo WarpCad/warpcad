@@ -23,8 +23,10 @@
  * Z-up mapping, per CLAUDE.md: the face you click is the side the camera ends up on. Top → looking
  * straight down Z, Front → camera on −Y, Right → camera on +X. `viewCube.spec.js` pins the signs.
  */
-import { computed, onBeforeUnmount, ref, watch, watchPostEffect } from 'vue'
+import { computed, ref, watch, watchPostEffect } from 'vue'
 import { VIEW_CUBE_FACES, faceTransforms, facingFaces, isFacing } from '../../render/viewCube.js'
+import { useOutsideClick } from '../../composables/useOutsideClick.js'
+import { useOverlayStack } from '../../composables/useOverlayStack.js'
 import { usePanelLayoutStore } from '../../stores/panelLayout.js'
 
 const props = defineProps({
@@ -116,24 +118,13 @@ watch(
     if (off) pickerOpen.value = false
   },
 )
-watch(pickerOpen, (open) => {
-  if (open) document.addEventListener('pointerdown', onOutsidePointerDown, true)
-  else document.removeEventListener('pointerdown', onOutsidePointerDown, true)
-})
-onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutsidePointerDown, true))
-
 /** @type {import('vue').Ref<HTMLElement | null>} */
 const pickerEl = ref(null)
 /** @type {import('vue').Ref<HTMLElement | null>} */
 const viewsEl = ref(null)
 
-/** @param {PointerEvent} event */
-function onOutsidePointerDown(event) {
-  const t = event.target
-  if (!(t instanceof Node)) return
-  if (pickerEl.value?.contains(t) || viewsEl.value?.contains(t)) return
-  pickerOpen.value = false
-}
+useOverlayStack(() => pickerOpen.value, () => (pickerOpen.value = false))
+useOutsideClick(pickerEl, () => pickerOpen.value, () => (pickerOpen.value = false), { ignore: [viewsEl] })
 
 /**
  * The six faces in the grid's reading order, with the axis each one's camera sits on.
@@ -225,7 +216,6 @@ const orientationLabel = computed(() => `${Math.round(props.azimuthDeg)}° az ·
       data-testid="gizmo-picker"
       role="group"
       aria-label="Pick a view"
-      @keydown.esc="pickerOpen = false"
     >
       <p class="gizmo__picker-head" data-testid="gizmo-picker-label">Views · {{ orientationLabel }}</p>
       <div class="gizmo__picker-grid">

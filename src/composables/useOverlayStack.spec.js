@@ -2,7 +2,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, nextTick, ref } from 'vue'
-import { overlayStackDepth, resetOverlayStack, useOverlayStack } from './useOverlayStack.js'
+import { overlayStackDepth, registerEscapeYield, resetOverlayStack, useOverlayStack } from './useOverlayStack.js'
 import { useEscapeToClose } from './useEscapeToClose.js'
 
 /** @param {Element | Document | Window} [target] */
@@ -114,6 +114,80 @@ describe('useOverlayStack', () => {
     await nextTick()
     document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
     expect(close).not.toHaveBeenCalled()
+  })
+})
+
+describe('two tiers and claims (TODO/ui-183)', () => {
+  it('closes a transient overlay before a persistent mode, even when the mode opened last', async () => {
+    const menu = ref(true)
+    const mode = ref(true)
+    const closeMenu = vi.fn(() => (menu.value = false))
+    const closeMode = vi.fn(() => (mode.value = false))
+    inScope(() => {
+      useOverlayStack(() => menu.value, closeMenu)
+      useOverlayStack(() => mode.value, closeMode, { persistent: true })
+    })
+    await nextTick()
+    pressEscape()
+    expect(closeMenu).toHaveBeenCalledTimes(1)
+    expect(closeMode).not.toHaveBeenCalled()
+    await nextTick()
+    pressEscape()
+    expect(closeMode).toHaveBeenCalledTimes(1)
+  })
+
+  it('closes the newest persistent mode when only persistent modes are open', async () => {
+    const a = ref(true)
+    const b = ref(true)
+    const closeA = vi.fn(() => (a.value = false))
+    const closeB = vi.fn(() => (b.value = false))
+    inScope(() => {
+      useOverlayStack(() => a.value, closeA, { persistent: true })
+      useOverlayStack(() => b.value, closeB, { persistent: true })
+    })
+    await nextTick()
+    pressEscape()
+    expect(closeB).toHaveBeenCalledTimes(1)
+    expect(closeA).not.toHaveBeenCalled()
+  })
+
+  it('leaves the key alone while a claim holds, and passes the event to the claim', async () => {
+    const mode = ref(true)
+    const close = vi.fn()
+    inScope(() => useOverlayStack(() => mode.value, close, { persistent: true }))
+    await nextTick()
+    const input = document.createElement('input')
+    document.body.append(input)
+    const off = registerEscapeYield((event) => event.target === input)
+    expect(pressEscape(input).defaultPrevented).toBe(false)
+    expect(close).not.toHaveBeenCalled()
+    pressEscape(document.body)
+    expect(close).toHaveBeenCalledTimes(1)
+    off()
+    input.remove()
+  })
+})
+
+describe('persistentOnly claims (TODO/ui-183)', () => {
+  it('a persistentOnly claim holds against a persistent mode but not against a transient overlay', async () => {
+    const popover = ref(true)
+    const mode = ref(true)
+    const closePopover = vi.fn(() => (popover.value = false))
+    const closeMode = vi.fn(() => (mode.value = false))
+    inScope(() => {
+      useOverlayStack(() => mode.value, closeMode, { persistent: true })
+      useOverlayStack(() => popover.value, closePopover)
+    })
+    await nextTick()
+    const off = registerEscapeYield(() => true, { persistentOnly: true })
+    pressEscape()
+    expect(closePopover).toHaveBeenCalledTimes(1)
+    await nextTick()
+    pressEscape()
+    expect(closeMode).not.toHaveBeenCalled()
+    off()
+    pressEscape()
+    expect(closeMode).toHaveBeenCalledTimes(1)
   })
 })
 

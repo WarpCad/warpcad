@@ -853,6 +853,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
+| ✅ `ui-183` | Escape acts on the menu or field in use before it closes Section or the Assistant: two tiers on the overlay stack, so a File menu, Views picker, rename, number edit or placement takes the key first and a second Esc closes the mode. [`done/ui-183`](done/ui-183-escape-closes-section-or-chat-before-the-thing-in-use.md) | Finding | — | 2, 3 |
 | ✅ `core-117` | `group.align`'s offset lands on the named axes only: a Y align with 13.5 mm no longer slides the body along X and Z. [`done/core-117`](done/core-117-align-delta-moves-every-axis.md) | Finding | — | 3 |
 | ✅ `testing-062` | The 27 dev-server e2e failures and the phone sketch canvas one are fixed, including three product bugs: focus lost after the phone AI menu, the activity row pushed out of the Half sheet, and the transcript reopening at its oldest line. [`done/testing-062`](done/testing-062-twenty-eight-e2e-specs-fail-on-head-under-the-dev-server.md) | Finding | — | none |
 | ✅ `ui-179` | A refused binding's reason in the bind list is scrolled into view, clear of the pinned Delete row. [`done/ui-179`](done/ui-179-bind-refusal-sits-under-the-delete-footer.md) | Finding | — | 21, 33 |
@@ -1794,5 +1795,6 @@ convention going forward.
 | `testing-062` | 2026-12-14 09:20 | ~50m (Sonnet; tests on Haiku: typecheck, 12,537 unit, `E2E_DEV=1` run on webkit-laptop + chromium-phone 1,573 passed, then the production pair 1,620 passed, 225 skipped, 0 failed) |
 | `testing-061` | 2026-12-14 06:34 | ~18m (Sonnet; typecheck and 12,508 unit on Haiku; the spec under a 100 ms and 600 ms decompression delay 50 of 50; rotating pair webkit-laptop + chromium-phone 1,617 passed with one known `testing-062` failure) |
 | `core-117` | 2026-12-17 17:02 | ~16m (Sonnet; tests on Haiku: typecheck, 12,543 unit, pair firefox-tablet + chromium-laptop 1,606 passed 0 failed, plus the new spec and the snap specs on webkit-phone, webkit-laptop, chromium-tablet 97 passed). `calcCenterWith` scalar delta on named axes only. Acceptance 3 by spec. |
+| `ui-183` | 2026-12-17 17:30 | ~31m (Sonnet; tests on Haiku: typecheck, 12,550 unit, pair firefox-laptop + webkit-phone 1,573 passed 0 failed, new spec on chromium, firefox, webkit at laptop and tablet 60 passed, scenarios 2 and 3 and ui-110/ui-175 specs on four projects 162 passed). Acceptance 2 and 3 by spec. |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

@@ -163,6 +163,7 @@ import NativeOpenSheet from './NativeOpenSheet.vue'
 import ProjectNameDialog from './ProjectNameDialog.vue'
 import { useResolutionDialogStore } from '../../stores/resolutionDialog.js'
 import { useDocumentStore } from '../../stores/document.js'
+import { useOverlayStack } from '../../composables/useOverlayStack.js'
 import { useShareStore } from '../../stores/share.js'
 import { useSnippetStore } from '../../stores/snippet.js'
 import { useSnippetMenuStore } from '../../stores/snippetMenu.js'
@@ -334,12 +335,13 @@ const buttonLabel = computed(() => {
   return `File menu — ${hosted.repoLabel}: ${hosted.statusText}`
 })
 
+// Escape closes what the menu has open, topmost first (`TODO/ui-183`: through the overlay stack, so
+// Section or the Assistant being on does not take the key from it).
+useOverlayStack(() => menu.anyOpen, () => void menu.dismissTopmost())
+
 /** @param {KeyboardEvent} event */
 function onKeydown(event) {
-  if (event.key === 'Escape') {
-    if (menu.dismissTopmost()) event.preventDefault()
-    return
-  }
+  if (event.key === 'Escape') return
   if (!(event.ctrlKey || event.metaKey) || event.repeat) return
   // Ctrl/Cmd+Alt+N → New (`TODO/ui-054`). Plain Ctrl/Cmd+N is the browser's own "new window" and
   // cannot be intercepted reliably. Matched on `code`: Alt+N types `˜` on a Mac, so `key` lies.

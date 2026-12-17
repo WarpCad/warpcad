@@ -4859,3 +4859,12 @@ Built with Claude Code, reviewed by me. #CAD #OpenSource
 **Evidence:** 20 new TODO/FIND-*.md files -> git status and git diff --staged --stat in this commit; align bug first in the queue -> diff (TODO/ROADMAP.md, row 165 and decided line); findings filed from the architecture audit -> diff (TODO/ROADMAP.md, "Filed 2026-12-17" line)
 **To Add:** none
 
+
+## 2026-12-17T17:32:00Z — Escape acts on the menu or field in use before it closes Section or the Assistant (ui-183)
+
+**Post:** In WarpCad, pressing Esc with Section on used to turn the cut off while a File menu stayed open, or a half-typed rename stayed half-typed. Now the menu, field or placement in use takes the key first; a second Esc closes Section or the Assistant. Built with Claude Code. #CAD #OpenSource
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** Section on, File menu open, Esc turned the cut off and left the menu -> TODO/done/ui-183-escape-closes-section-or-chat-before-the-thing-in-use.md Problem (read off the event order); menu, rename and offset field take the first Esc, the second closes Section or the Assistant -> new specs in e2e/overlay-focus.e2e.js, 60 of 60 passed on chromium, firefox and webkit at laptop and tablet; they failed 8 of 8 before the fix on chromium -> this session's first run; two tiers on the overlay stack -> diff (src/composables/useOverlayStack.js)
+**To Add:** none

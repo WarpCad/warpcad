@@ -6,8 +6,10 @@ priority: high
 model: sonnet
 milestone: none — Findings table, filed 2026-12-17 from the architecture audit
 depends: []
-status: open
+status: done
 ---
+
+> **Shipped 2026-12-17.** Two tiers on `useOverlayStack` (`persistent: true` for Section, the docked Assistant and History's preview). The File menu and the Views picker register as transient entries, and the Views picker's outside-press moved to `useOutsideClick`. A claim passed to `registerEscapeYield` can be `persistentOnly`: a name rename, a Number field mid-edit and a describe form hold the key against a persistent mode but not against a popover over them (the Align and Fillet popovers still close on Esc with a typed field in them). A live placement claims the key outright. A live-bound Number field (Section's offset) keeps what it already sent; Esc ends the edit.
 
 > Filed 2026-12-17 from the architecture audit (`.claude/prompts/architecture-audit.md`, second run).
 

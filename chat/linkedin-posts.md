@@ -7105,3 +7105,20 @@ This commit changes documentation only, with no shipped code. The licensing chec
 **Evidence:** 24 findings, 20 here and 4 in warpcad-native -> diff (TODO/ROADMAP.md, "Filed 2026-12-17" line); 20 new TODO/FIND-*.md files -> git diff --staged --stat in this commit; four native-shell findings (ai-067 to ai-070) -> ls ../warpcad-native/TODO, M19 files present; three answered questions (Q187, Q201, Q209) -> diff (TODO/OWNER.md); licensing check and type check pass -> npm run spdx exit 0, npm run typecheck exit 0; stored runs passed on the current source -> node scripts/todo-progress.mjs stamp check, unit and e2e "passed in full on this code"
 **To Add:** none
 
+
+## [2026-12-17T17:32:00Z] — One Escape key, two meanings: closing the mode or backing out of the field in use
+
+**Post:** WarpCad keeps a stack of open overlays so Escape closes the newest one. That was fine while the stack held short-lived things. Then Section (the cut-the-model-open view) and the docked Assistant went on it, and they stay open for as long as you work. With Section on, a File menu open and Esc pressed, the cut turned off and the menu stayed. With the Assistant open and a body half renamed, Esc closed the Assistant and left the rename hanging.
+
+The fix gives the stack two tiers. Menus, popovers and sheets are transient and always sit above persistent modes, however they opened. Escape reaches a mode only when nothing transient is open. A rename, a number field mid-edit and a placement can also claim the key, but a typed field inside a popover still lets the popover close, because the Align and Fillet specs already depend on that.
+
+The tests came first: four new end-to-end cases (Section with the File menu, a rename, the offset field; the Assistant with a rename) failed 8 of 8 before the change and pass 60 of 60 across three engines at laptop and tablet widths. One surprise from my own first attempt: the claim was too broad and broke three popover specs, which is how the tier rule for claims came about.
+
+Checked: typecheck, 12,550 unit tests, a clean rotating-pair end-to-end run, and the hardware and snap-placement specs on four more browser and viewport projects. Not checked: a physical keyboard on a real iPad.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #UX #Testing #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** `e2e/overlay-focus.e2e.js`, `src/composables/useOverlayStack.spec.js`, `src/components/viewport/SectionControl.spec.js`
+**To Add:** repo URL once public, docs site URL once it exists

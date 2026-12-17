@@ -36,7 +36,7 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { nextStepAfter } from '../../ai/transcript.js'
 import { formatSteps } from '../../core/aiBudget.js'
 import { useAgent } from '../../composables/useAgent.js'
-import { useEscapeToClose } from '../../composables/useEscapeToClose.js'
+import { useOverlayStack } from '../../composables/useOverlayStack.js'
 import { useKeyboardInset } from '../../composables/useKeyboardInset.js'
 import { useAiChatStore } from '../../stores/aiChat.js'
 import { useAiLimitStore } from '../../stores/aiLimit.js'
@@ -71,7 +71,7 @@ const timeline = useTimelineStore()
 const connectCard = useConnectCardStore()
 
 const open = computed(() => assistant.view === 'chat')
-useEscapeToClose(() => open.value, () => assistant.close())
+useOverlayStack(() => open.value, () => assistant.close(), { persistent: true })
 
 const peek = computed(() => chat.sheet === 'peek')
 
