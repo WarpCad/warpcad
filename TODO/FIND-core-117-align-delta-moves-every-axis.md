@@ -9,6 +9,8 @@ depends: []
 status: open
 ---
 
+**Decided 2026-12-17:** run first in the Findings queue, ahead of every other ready finding. The owner chose this in `/whats-next`. No reason beyond the recommendation was given.
+
 ## Problem
 
 `group.align` with `axes: "y"` and `deltaMm: 13.5` moved the body 13.5 mm along X as well as Y

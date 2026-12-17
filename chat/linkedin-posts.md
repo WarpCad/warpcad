@@ -7090,3 +7090,18 @@ Built with Claude Code.
 **Evidence:** failures on a busy machine, reported on 2026-12-05 -> TODO/done/testing-061-share-link-specs-count-timer-turns-instead-of-waiting.md (Problem); eight setTimeout(0) turns -> diff (src/composables/useShareLink.spec.js, old settle()); decompression off the main thread -> TODO/done/testing-061-share-link-specs-count-timer-turns-instead-of-waiting.md (Problem); a read left running leaks into the next test -> TROUBLESHOOTING.md (2026-12-14 entry, in this commit); wait for the share phase to leave "opening" -> diff (linkRead()); 19 of 50 failed at 100 ms, 50 of 50 at 100 ms, 600 ms and three runs with no delay -> test output this session
 
 **To Add:** none
+
+## 2026-12-17T16:42:31Z — File 20 audit findings and log the 2026-12-17 decisions
+
+**Post:** WarpCad's latest architecture audit produced 24 findings, and 20 of them are now filed in the app's backlog. They cover the UI, the file import path, the AI tool bridge and the test gates, and each has its own task file with steps and a suggested model.
+
+An alignment bug now sits at the top of the queue. Three open owner questions were answered as well: whether a union keeps a hairline gap, when to take the Playwright 1.66 release, and whether a phone hides a sketching control. The other four findings belong to the native shell and are filed in its own repository.
+
+This commit changes documentation only, with no shipped code. The licensing check and the type check pass, and the stored unit and end-to-end runs passed on the current source. Built with Claude Code.
+
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** 24 findings, 20 here and 4 in warpcad-native -> diff (TODO/ROADMAP.md, "Filed 2026-12-17" line); 20 new TODO/FIND-*.md files -> git diff --staged --stat in this commit; four native-shell findings (ai-067 to ai-070) -> ls ../warpcad-native/TODO, M19 files present; three answered questions (Q187, Q201, Q209) -> diff (TODO/OWNER.md); licensing check and type check pass -> npm run spdx exit 0, npm run typecheck exit 0; stored runs passed on the current source -> node scripts/todo-progress.mjs stamp check, unit and e2e "passed in full on this code"
+**To Add:** none
+

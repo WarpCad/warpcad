@@ -9,6 +9,8 @@ depends: []
 status: open
 ---
 
+**Decided 2026-12-17:** wait for the stable 1.66.0 release, not a nightly (`TODO/OWNER.md` Q187).
+
 **Held 2026-12-05 (investigated, nothing to fix in the app): waits for `@playwright/test` 1.66.0.**
 `@playwright/test` stays at 1.64.1. The next run starts at **Proposed fix** below. Whether to take a nightly
 instead is `TODO/OWNER.md` Q187; the wait itself is W9.

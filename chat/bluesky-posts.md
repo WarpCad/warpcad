@@ -4849,3 +4849,13 @@ Built with Claude Code, reviewed by me. #CAD #OpenSource
 **Evidence:** tests counted eight setTimeout(0) turns before the link read finished -> diff (src/composables/useShareLink.spec.js, old settle()); link decompression finishes off the main thread -> TODO/done/testing-061-share-link-specs-count-timer-turns-instead-of-waiting.md (Problem); tests now wait for the read itself -> diff (linkRead() in src/composables/useShareLink.spec.js)
 
 **To Add:** none
+
+## 2026-12-17T16:42:31Z — File 20 audit findings and log the 2026-12-17 decisions
+
+**Post:** WarpCad's latest architecture audit filed 20 new findings into the backlog, across the UI, file import, the AI tool bridge and the test gates. The queue now starts with an align bug. Built with Claude Code. #CAD #OpenSource
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** 20 new TODO/FIND-*.md files -> git status and git diff --staged --stat in this commit; align bug first in the queue -> diff (TODO/ROADMAP.md, row 165 and decided line); findings filed from the architecture audit -> diff (TODO/ROADMAP.md, "Filed 2026-12-17" line)
+**To Add:** none
+

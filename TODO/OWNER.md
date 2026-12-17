@@ -90,6 +90,8 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 #### Q201 · Should Union keep a hairline gap under 0.01 mm between facing faces (core-111)?
 
+**Decided 2026-12-17:** keep the hairline gap; no follow-up task. The owner chose this in `/whats-next`. No reason beyond the recommendation was given.
+
 **Question:** Assumed Union keeps a hairline gap (under 0.01 mm) between facing faces; keep it?
 
 **Background:** `core-111` treats faces that miss flush by under 0.01 mm as flush. Subtract and Intersect cut through or drop the sliver, and Union lays a near-flush step level. Union does not close a gap between two faces that face each other: closing gaps broke the print-in-place hinge, whose captive pin sits 4.3 µm clear of a flush body (`core-097`, `core-102`).
@@ -293,6 +295,8 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 **Answer:** question
 
 #### Q187 · Wait for Playwright 1.66.0, or pin its nightly now (testing-059)?
+
+**Decided 2026-12-17:** wait for the stable 1.66.0 release; no nightly pin. No reason beyond the recommendation was given.
 
 **Question:** Playwright stays at 1.64.1, because 1.65 makes every Firefox file pick in the tests look cancelled. The fix is only in prerelease builds. Assumed waiting for the stable 1.66.0 rather than pinning a nightly. Keep it?
 
@@ -2711,6 +2715,8 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 ---
 
 #### Q209 · Keep the Section button hidden on a phone while sketching?
+
+**Decided 2026-12-17:** keep the Section button hidden on a phone while sketching. The owner chose this in `/whats-next`. No reason beyond the recommendation was given.
 
 **Question:** At phone width the **Section** button now disappears while the Sketch editor is open (it was shown disabled). Keep it that way?
 

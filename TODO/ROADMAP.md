@@ -93,17 +93,27 @@ stashes only the failed task's own paths.
 
 **Decided 2026-12-05 (owner):** "Make core-112, ui-174, render-010, ui-175, ui-170, core-107, core-108, core-109, core-110, docs-046 the next ones to run, then loop over them overnight." Run in that order; `ui-175` is promoted to directly before `ui-170` when `render-010` closes. The fit-checking chain (`core-113` onward) follows. Batch settings for the night are in `TODO/BUDGET.md` Config.
 
+**Filed 2026-12-17 from the architecture audit** (`.claude/prompts/architecture-audit.md`, second run): 24 findings, 20 here and 4 in `warpcad-native`.
+Rows 166–184 are ready, highest priority first; five wait on one of them. **Decided the same day (owner):** the four high-priority rows
+(166–169) run right after `core-117`; `ai-073` takes the full fix (opacity saved without a colour); `core-123` builds shared
+projects in the worker with Cancel.
+
 **Order, and why.** The 2026-11-13 run closed every row from 1 to 35 except `perf-004` (parked on an owner question) and
 `ui-108`; the numbers of the rows that closed are gone. What is left is the three
 follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.md drives filed, in the order they were filed
 (43–66). Row numbers are stable ids, not positions: a gap means a row closed.
-**Opus tasks** (each splits into an Opus half and a Sonnet half): 94.
+**Opus tasks** (each splits into an Opus half and a Sonnet half): 167, 175, 176, 179.
 **New findings a task files** get a Findings row at the bottom of the table and the next free Next up number, unless the owner re-ranks them.
 
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 11 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate (the 11th is the new finding `build-042`). Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 11 queued (ready) + 5 held + 1 running | The runner's queue: `testing-045`, `ai-058`, `docs-047`, `core-120`, `io-051`, `ui-181`, `build-044`, `testing-063`, `testing-064`, `core-121`, `ui-182`, `testing-065`. Running in the desktop app: `testing-028`. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
+| [Findings](#findings-open-rows) | 31 queued (ready) + 4 held + 5 waiting | The runner's queue: `core-117` (first, decided 2026-12-17), `ui-183`, `ai-067`, `ai-066`, `io-052`, `testing-045`, `ai-058`, `docs-047`, `core-120`, `io-051`, `ui-181`, `build-044`, `testing-063`, `testing-064`, `core-121`, `ui-182`, `testing-065`, then the rest of the 2026-12-17 audit's: `ai-068`, `ui-184`, `core-122`, `build-045`, `io-053`, `core-123`, `ai-073`, `testing-066`, `testing-067`, `core-124`, `ai-070`, `io-054`, `ai-072`, `ui-186`, `core-125`. Waiting on another task: `ai-071`, `ai-069`, `ui-185`, `ui-187`, `ui-188`. `testing-028` is not running (claim cleared 2026-12-17) and is held. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
+| 165 | ▶ Ready | `FIND` | [`core-117`](FIND-core-117-align-delta-moves-every-axis.md) Align's offset moves the body along every axis, not only the one named. First in the queue, decided 2026-12-17 | sonnet |
+| 166 | ▶ Ready | `FIND` | [`ui-183`](FIND-ui-183-escape-closes-section-or-chat-before-the-thing-in-use.md) Escape closes Section or the Assistant instead of the menu or field in use | sonnet |
+| 167 | ▶ Ready | `M19` | [`ai-067`](../../warpcad-native/TODO/M19-ai-067-two-mcp-clients-block-each-other.md) The native MCP host refuses every call while two clients are connected (local only, never pushed) | opus |
+| 168 | ▶ Ready | `FIND` | [`ai-066`](FIND-ai-066-desktop-extension-never-reconnects.md) The Claude desktop extension never finds WarpCad again after one failed call | sonnet |
+| 169 | ▶ Ready | `FIND` | [`io-052`](FIND-io-052-crashed-image-worker-leaves-import-pending.md) A crashed image worker leaves a photo import pending forever | sonnet |
 | 81 | ▶ Ready | `FIND` | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub, with the owner's `gh` login (OWNER.md U1) | sonnet |
 | [`docs-047`](FIND-docs-047-docs-stills-no-longer-match-head.md) About 150 docs stills no longer match HEAD | finding | medium | sonnet | ▶ Ready (Next up row 154) |
 | [`testing-063`](FIND-testing-063-dense-cut-timing-budgets-still-fail-under-load-on-webkit.md) The dense-cut timing test still fails under load on webkit-laptop | finding | low | sonnet | ▶ Ready (Next up row 160) |
@@ -121,6 +131,21 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | 162 | ▶ Ready | `FIND` | [`core-121`](FIND-core-121-history-creation-row-keeps-a-renamed-bodys-old-name.md) A renamed body's History creation row keeps the old name | sonnet |
 | 163 | ▶ Ready | `FIND` | [`ui-182`](FIND-ui-182-connect-card-pushes-the-composer-off-short-phones.md) On a short phone the connect-agent card pushes the Assistant's composer off screen | sonnet |
 | 164 | ▶ Ready | `FIND` | [`testing-065`](FIND-testing-065-dev-only-specs-and-stills-run-in-no-gate.md) The dev-only specs and docs stills run in no gate, and five stills are stale | sonnet |
+| 170 | ▶ Ready | `M19` | [`ai-068`](../../warpcad-native/TODO/M19-ai-068-expired-lease-can-leave-the-listener-open.md) A timed MCP lease can expire without closing the listener (local only, never pushed) | sonnet |
+| 171 | ▶ Ready | `FIND` | [`ui-184`](FIND-ui-184-phone-dock-sheets-cover-the-library-tab.md) On a phone with a home indicator, three dock sheets cover the Library tab | sonnet |
+| 172 | ▶ Ready | `FIND` | [`core-122`](FIND-core-122-sentry-scrubber-misses-gitlab-and-file-names.md) Error reports can carry GitLab snippet links, repository paths and file names | sonnet |
+| 173 | ▶ Ready | `FIND` | [`build-045`](FIND-build-045-native-build-runs-an-unpinned-npm-package.md) Every native build downloads and runs an unpinned npm package | sonnet |
+| 174 | ▶ Ready | `FIND` | [`io-053`](FIND-io-053-credentials-cannot-be-saved-on-android-or-windows.md) On Android and Windows the app cannot save the API key or GitHub token | sonnet |
+| 175 | ▶ Ready | `FIND` | [`core-123`](FIND-core-123-a-short-share-link-can-freeze-the-tab.md) A short share link can freeze the tab, because shared projects are built on the main thread | opus |
+| 176 | ▶ Ready | `FIND` | [`ai-073`](FIND-ai-073-opacity-only-change-recolours-the-body.md) An agent that changes only opacity also changes the colour outside the dark theme | opus |
+| 177 | ▶ Ready | `FIND` | [`testing-066`](FIND-testing-066-style-guard-misses-focus-tap-blur-and-raw-controls.md) The style guard misses focus rings, tap sizes, blur, font stacks and raw controls | sonnet |
+| 178 | ▶ Ready | `FIND` | [`testing-067`](FIND-testing-067-no-check-on-style-contrast.md) Nothing checks the six styles for contrast, and Pixel fails it | sonnet |
+| 179 | ▶ Ready | `FIND` | [`core-124`](FIND-core-124-document-settings-are-wired-by-hand-in-a-dozen-places.md) Document settings are wired by hand in a dozen places, and batch rollback misses them | opus |
+| 180 | ▶ Ready | `M19` | [`ai-070`](../../warpcad-native/TODO/M19-ai-070-wifi-switch-cannot-tell-vpn-or-cellular-off-apple.md) The Wi-Fi switch cannot rule out a VPN on Windows or cellular on Android (local only, never pushed) | sonnet |
+| 181 | ▶ Ready | `FIND` | [`io-054`](FIND-io-054-two-mcp-servers-can-both-hold-the-lock.md) Two MCP servers can both hold the project lock after a crash | sonnet |
+| 182 | ▶ Ready | `FIND` | [`ai-072`](FIND-ai-072-anthropic-requests-follow-redirects-with-the-key.md) Anthropic requests follow redirects with the API key attached | sonnet |
+| 183 | ▶ Ready | `FIND` | [`ui-186`](FIND-ui-186-newer-dialogs-hand-roll-their-buttons.md) Four newer dialogs and panels hand-roll buttons that BaseButton provides | sonnet |
+| 184 | ▶ Ready | `FIND` | [`core-125`](FIND-core-125-exports-only-their-own-specs-call.md) Remove functions that only their own specs call | sonnet |
 
 ---
 
@@ -132,7 +157,7 @@ yet, to GitHub or to the App Store. The local rows run (owner, 2026-11-15); the 
 
 **Findings that wait on one owner item** (each is in [`TODO/OWNER.md`](OWNER.md); `/owner` moves the row into the Findings table when the item is answered):
 
-- [`testing-028`](FIND-testing-028-verify-native-dialog-checks-with-computer-use.md) Native dialogs, the Mac app and the iOS Simulator's own screens, with computer use (5 + 19 rows). **Running 2026-11-17** in the Claude desktop app (OWNER.md U2 done); not in the runner's queue
+- [`testing-028`](FIND-testing-028-verify-native-dialog-checks-with-computer-use.md) Native dialogs, the Mac app and the iOS Simulator's own screens, with computer use (5 + 19 rows). **Held, not running** (started 2026-11-17 in the Claude desktop app, never finished; the claim was cleared 2026-12-17) (OWNER.md U2 done); not in the runner's queue
 - [`testing-058`](FIND-testing-058-drive-owner-checks-that-need-computer-use.md) Owner checks that need computer use or the Simulator. Runs in the Claude desktop app, with or after `testing-028`; not in the runner's queue
 - [`testing-027`](FIND-testing-027-verify-ios-safari-checks-in-the-simulator.md) iOS Safari checks in the Simulator (34 rows). iOS 27.2 simulators have no Remote Automation switch; `testing-044` installed the iOS 26.0 runtime; `testing-028` (`build-034` #1) opens its Settings › Safari › Advanced and un-holds this row itself if the switch is there
 
@@ -142,7 +167,11 @@ yet, to GitHub or to the App Store. The local rows run (owner, 2026-11-15); the 
 
 **Findings that wait on another task** (moved into the Findings table when that task closes):
 
-- None.
+- [`ai-071`](FIND-ai-071-extension-sends-its-token-to-every-port-it-probes.md) The Claude desktop extension sends its access token to every port it probes. Waits on `ai-066`
+- [`ai-069`](../../warpcad-native/TODO/M19-ai-069-native-host-does-not-serve-the-guide.md) The app tells agents to read warpcad://guide, but the native host does not serve it (local only, never pushed). Waits on `ai-067`
+- [`ui-185`](FIND-ui-185-text-fields-and-selects-bypass-the-base-parts.md) Most form fields bypass the base parts, so a style change does not reach them. Waits on `testing-066`
+- [`ui-187`](FIND-ui-187-gist-and-snippet-dialogs-are-near-copies.md) The GitHub and GitLab connect dialogs and their stores are near copies. Waits on `ui-185`
+- [`ui-188`](FIND-ui-188-native-app-says-secrets-are-in-this-browser.md) The native app says a key is stored in this browser, or names the wrong device. Waits on `io-053`
 
 **Device checks:**
 
@@ -204,12 +233,13 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 
 | Task | Kind | Priority | Model | State |
 |---|---|---|---|---|
+| [`core-117`](FIND-core-117-align-delta-moves-every-axis.md) Align's offset moves the body along every axis, not only the one named | finding | high | sonnet | ▶ Ready (Next up row 165, first) |
 | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub (7 of 9 rows settled; `io-011`, `io-035` #4 left) | finding | medium | sonnet | ▶ Ready (Next up row 81) |
 | [`testing-059`](FIND-testing-059-playwright-165-firefox-fires-cancel-when-a-file-chooser-opens.md) Take Playwright 1.66 | finding | medium | sonnet | Held (upstream release) |
 | [`testing-058`](FIND-testing-058-drive-owner-checks-that-need-computer-use.md) Owner checks that need computer use or the Simulator | finding | medium | sonnet | Held (desktop app) |
 | [`testing-027`](FIND-testing-027-verify-ios-safari-checks-in-the-simulator.md) Drive the VERIFY.md iOS Safari behaviour checks in the iOS Simulator | finding | high | sonnet | Held (owner first) |
 | [`core-120`](FIND-core-120-other-iphone-plateaus-are-shallower-than-apples-drawings.md) Use Apple's drawn camera heights for the other iPhone stand-ins | finding | medium | sonnet | ▶ Ready (Next up row 155) |
-| [`testing-028`](FIND-testing-028-verify-native-dialog-checks-with-computer-use.md) Drive the VERIFY.md checks blocked on native OS dialogs and private windows, with computer use | finding | medium | sonnet | Running 2026-11-17 in the desktop app |
+| [`testing-028`](FIND-testing-028-verify-native-dialog-checks-with-computer-use.md) Drive the VERIFY.md checks blocked on native OS dialogs and private windows, with computer use | finding | medium | sonnet | Held (not running; claim cleared 2026-12-17) |
 | [`build-019`](../../warpcad-native/TODO/M19-build-019-ios-signing-and-testflight.md) Signing and a TestFlight build (M19) | feature | high | sonnet | Held (native) |
 | [`testing-011`](../../warpcad-native/TODO/M19-testing-011-acceptance-scenario-28-ios-app.md) Scenario 28 on the device, then the free-form pass (M19) | feature | high | sonnet | Held (native) |
 | [`build-020`](../../warpcad-native/TODO/M19-build-020-app-store-submission-readiness.md) Listing, privacy, licence audits; stops before Submit (M19) | feature | high | sonnet | Held (native) |
@@ -231,6 +261,30 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | [`io-051`](FIND-io-051-a-merge-from-the-gist-counts-as-a-change-the-gist-lacks.md) Bringing in a newer copy from your gist or snippet reads as one change not saved | finding | low | sonnet | ▶ Ready (Next up row 156) |
 | [`ui-181`](FIND-ui-181-header-buttons-shift-when-the-ai-working-chip-comes-and-goes.md) Header buttons move sideways when the AI working chip comes and goes | finding | low | sonnet | ▶ Ready (Next up row 157) |
 | [`build-044`](FIND-build-044-shared-view-error-screen-stops-short-in-the-native-shell.md) The shared-view error screen stops short of the bottom in the iOS shell | finding | low | sonnet | ▶ Ready (Next up row 158) |
+| [`ui-183`](FIND-ui-183-escape-closes-section-or-chat-before-the-thing-in-use.md) Escape closes Section or the Assistant instead of the menu or field in use | finding | high | sonnet | ▶ Ready (Next up row 166) |
+| [`ai-067`](../../warpcad-native/TODO/M19-ai-067-two-mcp-clients-block-each-other.md) The native MCP host refuses every call while two clients are connected (local only, never pushed) | finding | high | opus | ▶ Ready (Next up row 167) |
+| [`ai-066`](FIND-ai-066-desktop-extension-never-reconnects.md) The Claude desktop extension never finds WarpCad again after one failed call | finding | high | sonnet | ▶ Ready (Next up row 168) |
+| [`io-052`](FIND-io-052-crashed-image-worker-leaves-import-pending.md) A crashed image worker leaves a photo import pending forever | finding | high | sonnet | ▶ Ready (Next up row 169) |
+| [`ai-068`](../../warpcad-native/TODO/M19-ai-068-expired-lease-can-leave-the-listener-open.md) A timed MCP lease can expire without closing the listener (local only, never pushed) | finding | medium | sonnet | ▶ Ready (Next up row 170) |
+| [`ui-184`](FIND-ui-184-phone-dock-sheets-cover-the-library-tab.md) On a phone with a home indicator, three dock sheets cover the Library tab | finding | medium | sonnet | ▶ Ready (Next up row 171) |
+| [`core-122`](FIND-core-122-sentry-scrubber-misses-gitlab-and-file-names.md) Error reports can carry GitLab snippet links, repository paths and file names | finding | medium | sonnet | ▶ Ready (Next up row 172) |
+| [`build-045`](FIND-build-045-native-build-runs-an-unpinned-npm-package.md) Every native build downloads and runs an unpinned npm package | finding | medium | sonnet | ▶ Ready (Next up row 173) |
+| [`io-053`](FIND-io-053-credentials-cannot-be-saved-on-android-or-windows.md) On Android and Windows the app cannot save the API key or GitHub token | finding | medium | sonnet | ▶ Ready (Next up row 174) |
+| [`core-123`](FIND-core-123-a-short-share-link-can-freeze-the-tab.md) A short share link can freeze the tab, because shared projects are built on the main thread | finding | medium | opus | ▶ Ready (Next up row 175) |
+| [`ai-073`](FIND-ai-073-opacity-only-change-recolours-the-body.md) An agent that changes only opacity also changes the colour outside the dark theme | finding | medium | opus | ▶ Ready (Next up row 176) |
+| [`testing-066`](FIND-testing-066-style-guard-misses-focus-tap-blur-and-raw-controls.md) The style guard misses focus rings, tap sizes, blur, font stacks and raw controls | finding | medium | sonnet | ▶ Ready (Next up row 177) |
+| [`testing-067`](FIND-testing-067-no-check-on-style-contrast.md) Nothing checks the six styles for contrast, and Pixel fails it | finding | medium | sonnet | ▶ Ready (Next up row 178) |
+| [`core-124`](FIND-core-124-document-settings-are-wired-by-hand-in-a-dozen-places.md) Document settings are wired by hand in a dozen places, and batch rollback misses them | finding | medium | opus | ▶ Ready (Next up row 179) |
+| [`ai-070`](../../warpcad-native/TODO/M19-ai-070-wifi-switch-cannot-tell-vpn-or-cellular-off-apple.md) The Wi-Fi switch cannot rule out a VPN on Windows or cellular on Android (local only, never pushed) | finding | low | sonnet | ▶ Ready (Next up row 180) |
+| [`io-054`](FIND-io-054-two-mcp-servers-can-both-hold-the-lock.md) Two MCP servers can both hold the project lock after a crash | finding | low | sonnet | ▶ Ready (Next up row 181) |
+| [`ai-072`](FIND-ai-072-anthropic-requests-follow-redirects-with-the-key.md) Anthropic requests follow redirects with the API key attached | finding | low | sonnet | ▶ Ready (Next up row 182) |
+| [`ui-186`](FIND-ui-186-newer-dialogs-hand-roll-their-buttons.md) Four newer dialogs and panels hand-roll buttons that BaseButton provides | finding | low | sonnet | ▶ Ready (Next up row 183) |
+| [`core-125`](FIND-core-125-exports-only-their-own-specs-call.md) Remove functions that only their own specs call | finding | low | sonnet | ▶ Ready (Next up row 184) |
+| [`ai-071`](FIND-ai-071-extension-sends-its-token-to-every-port-it-probes.md) The Claude desktop extension sends its access token to every port it probes | finding | low | sonnet | ⏳ Waits on `ai-066` |
+| [`ai-069`](../../warpcad-native/TODO/M19-ai-069-native-host-does-not-serve-the-guide.md) The app tells agents to read warpcad://guide, but the native host does not serve it (local only, never pushed) | finding | medium | sonnet | ⏳ Waits on `ai-067` |
+| [`ui-185`](FIND-ui-185-text-fields-and-selects-bypass-the-base-parts.md) Most form fields bypass the base parts, so a style change does not reach them | finding | medium | sonnet | ⏳ Waits on `testing-066` |
+| [`ui-187`](FIND-ui-187-gist-and-snippet-dialogs-are-near-copies.md) The GitHub and GitLab connect dialogs and their stores are near copies | finding | low | sonnet | ⏳ Waits on `ui-185` |
+| [`ui-188`](FIND-ui-188-native-app-says-secrets-are-in-this-browser.md) The native app says a key is stored in this browser, or names the wrong device | finding | low | sonnet | ⏳ Waits on `io-053` |
 
 ---
 
@@ -375,6 +429,11 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
+| `core-117` | Align's offset moves the body along every axis, not only the one named (decided 2026-12-17: first in queue) | Finding | — | none |
+| `ui-183` | Escape closes Section or the Assistant instead of the menu or field in use | Finding | — | 2 and 3 |
+| `ai-067` | The native MCP host refuses every call while two clients are connected; works in `../warpcad-native`, never pushed | Finding | — | 25 |
+| `ai-066` | The Claude desktop extension never finds WarpCad again after one failed call | Finding | — | 25 |
+| `io-052` | A crashed image worker leaves a photo import pending forever | Finding | — | 18, 20 |
 | `testing-045` | Gist and hosted-save checks against real GitHub (9 VERIFY.md rows), with the owner's `gh` login: secret gists and a private `warpcad-scratch` repo, all deleted after. Un-held 2026-11-17 by OWNER.md U1 | Finding | — | none |
 | `docs-047` | Re-record or fix the docs stills that no longer match what the app renders | Finding | — | none |
 | `core-120` | Use Apple's drawn camera heights for the other iPhone stand-ins | Finding | — | none |
@@ -386,6 +445,21 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 | `core-121` | Name a renamed body by its current name on its History creation row | Finding | — | none |
 | `ui-182` | Keep the Assistant's composer on screen on a short phone while the connect-agent card shows | Finding | — | 25 |
 | `testing-065` | Give the dev-only specs a standing run and re-record the five stale dev-only stills | Finding | — | none |
+| `ai-068` | A timed MCP lease can expire without closing the listener; works in `../warpcad-native`, never pushed | Finding | — | 25 |
+| `ui-184` | On a phone with a home indicator, three dock sheets cover the Library tab | Finding | — | 7 |
+| `core-122` | Error reports can carry GitLab snippet links, repository paths and file names | Finding | — | none |
+| `build-045` | Every native build downloads and runs an unpinned npm package | Finding | — | none |
+| `io-053` | On Android and Windows the app cannot save the API key or GitHub token | Finding | — | none |
+| `core-123` | A short share link can freeze the tab, because shared projects are built on the main thread | Finding | — | 29, 30 |
+| `ai-073` | An agent that changes only opacity also changes the colour outside the dark theme | Finding | — | 13, 25 |
+| `testing-066` | The style guard misses focus rings, tap sizes, blur, font stacks and raw controls | Finding | — | none |
+| `testing-067` | Nothing checks the six styles for contrast, and Pixel fails it | Finding | — | none |
+| `core-124` | Document settings are wired by hand in a dozen places, and batch rollback misses them | Finding | — | 10, 22, 25, 32 |
+| `ai-070` | The Wi-Fi switch cannot rule out a VPN on Windows or cellular on Android; works in `../warpcad-native`, never pushed | Finding | — | none |
+| `io-054` | Two MCP servers can both hold the project lock after a crash | Finding | — | 23 |
+| `ai-072` | Anthropic requests follow redirects with the API key attached | Finding | — | none |
+| `ui-186` | Four newer dialogs and panels hand-roll buttons that BaseButton provides | Finding | — | none |
+| `core-125` | Remove functions that only their own specs call | Finding | — | none |
 
 ---
 
@@ -481,7 +555,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 
 | Milestone | Open rows | What is left |
 |---|---|---|
-| [Findings](#findings-open-rows) | 11 queued + 3 held | 11 ready for `/run-todos` (`testing-045`, `docs-047`, `core-120`, `io-051`, `ui-181`, `build-044`, `testing-063`, `testing-064`, `core-121`, `ui-182`, `testing-065`); `testing-059`, `testing-027` and `testing-058` held; `testing-028` running in the desktop app. |
+| [Findings](#findings-open-rows) | 31 queued + 4 held + 5 waiting | 31 ready for `/run-todos` (`core-117` first, decided 2026-12-17; `testing-045`, `docs-047`, `core-120`, `io-051`, `ui-181`, `build-044`, `testing-063`, `testing-064`, `core-121`, `ui-182`, `testing-065`, and 19 from the 2026-12-17 architecture audit, rows 166–184); five more wait on one of those; `testing-059`, `testing-027`, `testing-058` and `testing-028` held (`testing-028` is not running). |
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 11 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |

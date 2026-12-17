@@ -9,6 +9,8 @@ depends: []
 status: open
 ---
 
+> **Decided 2026-12-17:** mark not running and put back in the queue as held. The "running" claim from 2026-11-17 had no record of finishing. The owner chose this in `/whats-next`. No reason beyond the recommendation was given.
+>
 > **Started 2026-11-17 (owner, /owner, U2):** the owner launched this from the Claude desktop app with computer use. It is
 > not in the `/run-todos` queue, so the two runs never collide.
 
