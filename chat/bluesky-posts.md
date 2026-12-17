@@ -4877,3 +4877,12 @@ Built with Claude Code, reviewed by me. #CAD #OpenSource
 **Disclosure:** Built with Claude Code.
 **Evidence:** one failed call left the extension without an endpoint until a restart -> TODO/done/ai-066-desktop-extension-never-reconnects.md Problem; it searches again on the next call and shares one search between concurrent calls -> diff (reconnect() in mcp/desktop-extension/server/forwarder.js) and the new specs in forwarder.spec.js, 22 of 22 passed; resends once only after a refused connection -> diff (isRefused, send) and the spec "does not resend a call that failed in a way that is not a refused connection"
 **To Add:** none
+
+## 2026-12-17T19:32:00Z — A crashed image worker no longer freezes photo attach (io-052)
+
+**Post:** In WarpCad, if the image worker died while you attached a photo, the Assistant's Send button stayed dead until a reload and the sketch photo panel sat on "Preparing image…". The photo reader now answers every waiting request when its worker stops, so you get "That image could not be read" and the next try works. Built with Claude Code. #CAD #OpenSource
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** Send stayed disabled and the panel stuck after a worker death -> TODO/done/io-052-crashed-image-worker-leaves-import-pending.md Problem (reproduced there with a fake worker, import still pending after 500 ms); requests now rejected on error and messageerror -> diff (outstanding map in src/sketch/imageClient.js) and 5 new specs in imageClient.spec.js, all timing out before the fix and passing after; message shown and Send works with the worker script blocked -> new test in e2e/ai-chat.e2e.js, red then green on chromium-laptop and firefox-phone, green on webkit-laptop and webkit-phone
+**To Add:** none

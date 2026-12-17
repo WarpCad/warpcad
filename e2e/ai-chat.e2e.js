@@ -230,6 +230,21 @@ test('attach an image: a removable thumbnail is sent with the message', async ({
   expect(api.requests[0]).toContain('"type":"image"')
 })
 
+test('a crashed image worker: attaching shows the error and Send still works (TODO/io-052)', async ({ page }) => {
+  const api = await scriptedProvider(page, [{ text: 'Still here.' }])
+  // The image worker's script fails to load, so the worker fires `error` with the import in flight.
+  await page.route(/image\.worker[^/]*\.js(\?.*)?$/, (route) => route.abort())
+  await connect(page)
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
+  await page.getByTestId('ai-attach-input').setInputFiles({ name: 'sketch.png', mimeType: 'image/png', buffer: png })
+  await expect(page.getByTestId('ai-attach-error')).toContainText('could not be read')
+  await page.getByTestId('ai-input').fill('hello')
+  await expect(page.getByTestId('ai-send')).toBeEnabled()
+  await page.getByTestId('ai-send').click()
+  await expect(page.getByTestId('ai-user-message')).toContainText('hello')
+  expect(api.requests).toHaveLength(1)
+})
+
 test('the chat never hides the viewport, scrolls sideways or uses a target under 44 px', async ({ page }, info) => {
   await scriptedProvider(page, [])
   await connect(page)

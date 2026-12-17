@@ -33,6 +33,23 @@ let importGeneration = 0
 let traceGeneration = 0
 /** @type {Map<string, Promise<ImageBitmap>>} */
 const decoded = new Map()
+/**
+ * Requests sent to the live worker and not yet answered, by request id. A worker that dies
+ * answers none of them, so `error` and `messageerror` reject the whole map (`TODO/io-052`).
+ *
+ * @type {Map<number, (error: Error) => void>}
+ */
+const outstanding = new Map()
+
+/** The sentence a caller shows when the worker stops without answering. */
+const STOPPED = 'the image reader stopped unexpectedly — try again'
+
+/** Reject every request in flight, so nothing waits on a worker that is gone. */
+function failOutstanding() {
+  const rejects = [...outstanding.values()]
+  outstanding.clear()
+  for (const reject of rejects) reject(new Error(STOPPED))
+}
 
 /**
  * Replace how the worker is constructed; `null` restores the real one.
@@ -44,6 +61,7 @@ export function setImageWorkerFactory(next) {
   workerUnavailable = false
   worker?.terminate()
   worker = null
+  outstanding.clear()
 }
 
 /** @returns {Worker | null} */
@@ -58,11 +76,15 @@ function resolveWorker() {
     workerUnavailable = true
     return null
   }
-  worker.addEventListener('error', () => {
+  /** A dead worker answers nothing: stop using it, and settle what it was asked. */
+  const onDeath = () => {
     workerUnavailable = true
     worker?.terminate()
     worker = null
-  })
+    failOutstanding()
+  }
+  worker.addEventListener('error', onDeath)
+  worker.addEventListener('messageerror', onDeath)
   return worker
 }
 
@@ -80,10 +102,15 @@ function ask(active, message) {
     const onMessage = (event) => {
       if (event.data?.id !== id) return
       active.removeEventListener('message', onMessage)
+      outstanding.delete(id)
       if (event.data.ok) resolve(event.data.result)
       else reject(new Error(String(event.data.error)))
     }
     active.addEventListener('message', onMessage)
+    outstanding.set(id, (error) => {
+      active.removeEventListener('message', onMessage)
+      reject(error)
+    })
     active.postMessage({ id, ...message })
   })
 }

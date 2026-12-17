@@ -6,10 +6,12 @@ priority: high
 model: sonnet
 milestone: none — Findings table, filed 2026-12-17 from the architecture audit
 depends: []
-status: open
+status: done
 ---
 
 > Filed 2026-12-17 from the architecture audit (`.claude/prompts/architecture-audit.md`, second run).
+
+> **What shipped (2026-12-17):** as proposed. `src/sketch/imageClient.js` keeps a map of outstanding requests and rejects all of them ("the image reader stopped unexpectedly — try again") on `error` or `messageerror`; the existing catch blocks turn that into "That image could not be read (…)" for import and a refusal for Auto-trace, and the failed decode is dropped from the cache. After a death the worker stays unavailable, so a retry runs on the main-thread fallback, which is why the button works again. The shared helper was not extracted. E2E added to `e2e/ai-chat.e2e.js`.
 
 ## Problem
 

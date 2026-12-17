@@ -108,8 +108,7 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 11 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate (the 11th is the new finding `build-042`). Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 31 queued (ready) + 4 held + 3 waiting | The runner's queue: `io-052`, `testing-045`, `ai-058`, `docs-047`, `core-120`, `io-051`, `ui-181`, `build-044`, `testing-063`, `testing-064`, `core-121`, `ui-182`, `testing-065`, then the rest of the 2026-12-17 audit's: `ai-068`, `ui-184`, `core-122`, `build-045`, `io-053`, `core-123`, `ai-073`, `testing-066`, `testing-067`, `core-124`, `ai-070`, `io-054`, `ai-072`, `ui-186`, `core-125`, `ai-069`, `ai-074`, `ai-071`, `testing-068`. Waiting on another task: `ui-185`, `ui-187`, `ui-188`. `testing-028` is not running (claim cleared 2026-12-17) and is held. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
-| 169 | ▶ Ready | `FIND` | [`io-052`](FIND-io-052-crashed-image-worker-leaves-import-pending.md) A crashed image worker leaves a photo import pending forever | sonnet |
+| [Findings](#findings-open-rows) | 30 queued (ready) + 4 held + 3 waiting | The runner's queue: `testing-045`, `ai-058`, `docs-047`, `core-120`, `io-051`, `ui-181`, `build-044`, `testing-063`, `testing-064`, `core-121`, `ui-182`, `testing-065`, then the rest of the 2026-12-17 audit's: `ai-068`, `ui-184`, `core-122`, `build-045`, `io-053`, `core-123`, `ai-073`, `testing-066`, `testing-067`, `core-124`, `ai-070`, `io-054`, `ai-072`, `ui-186`, `core-125`, `ai-069`, `ai-074`, `ai-071`, `testing-068`. Waiting on another task: `ui-185`, `ui-187`, `ui-188`. `testing-028` is not running (claim cleared 2026-12-17) and is held. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
 | 81 | ▶ Ready | `FIND` | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub, with the owner's `gh` login (OWNER.md U1) | sonnet |
 | [`docs-047`](FIND-docs-047-docs-stills-no-longer-match-head.md) About 150 docs stills no longer match HEAD | finding | medium | sonnet | ▶ Ready (Next up row 154) |
 | [`testing-063`](FIND-testing-063-dense-cut-timing-budgets-still-fail-under-load-on-webkit.md) The dense-cut timing test still fails under load on webkit-laptop | finding | low | sonnet | ▶ Ready (Next up row 160) |
@@ -258,7 +257,6 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | [`io-051`](FIND-io-051-a-merge-from-the-gist-counts-as-a-change-the-gist-lacks.md) Bringing in a newer copy from your gist or snippet reads as one change not saved | finding | low | sonnet | ▶ Ready (Next up row 156) |
 | [`ui-181`](FIND-ui-181-header-buttons-shift-when-the-ai-working-chip-comes-and-goes.md) Header buttons move sideways when the AI working chip comes and goes | finding | low | sonnet | ▶ Ready (Next up row 157) |
 | [`build-044`](FIND-build-044-shared-view-error-screen-stops-short-in-the-native-shell.md) The shared-view error screen stops short of the bottom in the iOS shell | finding | low | sonnet | ▶ Ready (Next up row 158) |
-| [`io-052`](FIND-io-052-crashed-image-worker-leaves-import-pending.md) A crashed image worker leaves a photo import pending forever | finding | high | sonnet | ▶ Ready (Next up row 169) |
 | [`ai-068`](../../warpcad-native/TODO/M19-ai-068-expired-lease-can-leave-the-listener-open.md) A timed MCP lease can expire without closing the listener (local only, never pushed) | finding | medium | sonnet | ▶ Ready (Next up row 170) |
 | [`ui-184`](FIND-ui-184-phone-dock-sheets-cover-the-library-tab.md) On a phone with a home indicator, three dock sheets cover the Library tab | finding | medium | sonnet | ▶ Ready (Next up row 171) |
 | [`core-122`](FIND-core-122-sentry-scrubber-misses-gitlab-and-file-names.md) Error reports can carry GitLab snippet links, repository paths and file names | finding | medium | sonnet | ▶ Ready (Next up row 172) |
@@ -425,7 +423,6 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
-| `io-052` | A crashed image worker leaves a photo import pending forever | Finding | — | 18, 20 |
 | `testing-045` | Gist and hosted-save checks against real GitHub (9 VERIFY.md rows), with the owner's `gh` login: secret gists and a private `warpcad-scratch` repo, all deleted after. Un-held 2026-11-17 by OWNER.md U1 | Finding | — | none |
 | `docs-047` | Re-record or fix the docs stills that no longer match what the app renders | Finding | — | none |
 | `core-120` | Use Apple's drawn camera heights for the other iPhone stand-ins | Finding | — | none |
@@ -551,7 +548,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 
 | Milestone | Open rows | What is left |
 |---|---|---|
-| [Findings](#findings-open-rows) | 31 queued + 4 held + 3 waiting | 31 ready for `/run-todos` (`testing-045`, `docs-047`, `core-120`, `io-051`, `ui-181`, `build-044`, `testing-063`, `testing-064`, `core-121`, `ui-182`, `testing-065`, and 19 from the 2026-12-17 architecture audit, rows 166–185, and `ai-074` row 186); four more wait on one of those; `testing-059`, `testing-027`, `testing-058` and `testing-028` held (`testing-028` is not running). |
+| [Findings](#findings-open-rows) | 30 queued + 4 held + 3 waiting | 30 ready for `/run-todos` (`testing-045`, `docs-047`, `core-120`, `io-051`, `ui-181`, `build-044`, `testing-063`, `testing-064`, `core-121`, `ui-182`, `testing-065`, and 19 from the 2026-12-17 architecture audit, rows 166–185, and `ai-074` row 186); four more wait on one of those; `testing-059`, `testing-027`, `testing-058` and `testing-028` held (`testing-028` is not running). |
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 11 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |

@@ -29,7 +29,14 @@ function fakeWorker() {
     postMessage(message) {
       requests.push(message)
     },
-    terminate() {},
+    terminated: 0,
+    terminate() {
+      worker.terminated += 1
+    },
+    /** Fire a worker-level event (`error`, `messageerror`) that carries no reply. @param {string} type */
+    fire(type) {
+      for (const handler of [...(listeners.get(type) ?? [])]) handler({ type })
+    },
     /** @param {number} index @param {any} data */
     answer(index, data) {
       for (const handler of [...(listeners.get('message') ?? [])]) handler({ data: { id: requests[index].id, ...data } })
@@ -62,6 +69,57 @@ describe('importImageFile — supersede, never queue', () => {
     const pending = importImageFile(new Blob(['a'], { type: 'image/png' }))
     worker.answer(0, { ok: false, error: 'boom' })
     await expect(pending).resolves.toEqual({ superseded: false, result: { ok: false, reason: 'That image could not be read (boom)' } })
+  })
+})
+
+describe('a worker that dies mid-request (TODO/io-052)', () => {
+  const STOPPED = 'the image reader stopped unexpectedly — try again'
+
+  for (const type of ['error', 'messageerror']) {
+    it(`an ${type} event settles an import in flight with a refusal in words`, async () => {
+      const worker = fakeWorker()
+      setImageWorkerFactory(() => /** @type {any} */ (worker))
+      const pending = importImageFile(new Blob(['a'], { type: 'image/png' }))
+      worker.fire(type)
+      await expect(pending).resolves.toEqual({ superseded: false, result: { ok: false, reason: `That image could not be read (${STOPPED})` } })
+    })
+  }
+
+  it('an error event settles an Auto-trace in flight with a refusal in words', async () => {
+    const worker = fakeWorker()
+    setImageWorkerFactory(() => /** @type {any} */ (worker))
+    const pending = traceImage(/** @type {any} */ (validAssetRecord()), [1, 1], { tolerancePx: 1 })
+    worker.fire('error')
+    await expect(pending).resolves.toEqual({
+      superseded: false,
+      result: { ok: false, code: 'empty', reason: `The photo could not be read for tracing (${STOPPED})` },
+    })
+  })
+
+  it('an error event rejects a decode in flight, and a retry is a new attempt, not the dead promise', async () => {
+    const dead = fakeWorker()
+    setImageWorkerFactory(() => /** @type {any} */ (dead))
+    const record = /** @type {any} */ (validAssetRecord())
+    const failed = decodeAssetBitmap(record)
+    dead.fire('error')
+    await expect(failed).rejects.toThrow(STOPPED)
+    expect(dead.terminated).toBeGreaterThan(0)
+    // Not cached: the retry is a fresh attempt (on the main thread, the worker being unavailable),
+    // never the rejected promise served again, and never a post to the dead worker.
+    const retry = decodeAssetBitmap(record)
+    expect(retry).not.toBe(failed)
+    expect(dead.requests).toHaveLength(1)
+    await retry.catch(() => {})
+  })
+
+  it('an error event rejects every request outstanding, not only the newest', async () => {
+    const worker = fakeWorker()
+    setImageWorkerFactory(() => /** @type {any} */ (worker))
+    const a = decodeAssetBitmap(/** @type {any} */ ({ ...validAssetRecord(), id: 'img-a' }))
+    const b = decodeAssetBitmap(/** @type {any} */ ({ ...validAssetRecord(), id: 'img-b' }))
+    worker.fire('error')
+    await expect(a).rejects.toThrow(STOPPED)
+    await expect(b).rejects.toThrow(STOPPED)
   })
 })
 

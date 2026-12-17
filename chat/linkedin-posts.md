@@ -7137,3 +7137,20 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** `mcp/desktop-extension/server/forwarder.spec.js`, `mcp/desktop-extension/server/forwarder.js`, TODO/FIND-testing-068-e2e-pair-times-out-under-heavy-machine-load.md
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-17T19:32:00Z] — A worker that dies must answer its waiting callers
+
+**Post:** WarpCad re-encodes photos in a Web Worker so a big phone picture never blocks the page. The client for that worker settled each request only when a reply message arrived. If the worker itself crashed, which is plausible when a phone runs out of memory on a large photo, nothing ever came back, and the promise stayed pending.
+
+The cost showed up three places. The Assistant raised an "attaching" flag and lowered it in a `finally` that never ran, so Send stayed disabled until a reload. The sketch photo panel stayed on "Preparing image…". A decode cached by asset id kept the dead promise, so that photo never loaded.
+
+The fix keeps a map of outstanding requests and rejects all of them when the worker fires `error` or `messageerror`. The existing handlers turn that into the usual "That image could not be read" message, and the failed decode leaves the cache. After a death the client falls back to running on the main thread, so the next attach works. The mesh and export clients already did this; the image client was the one that did not.
+
+Five new unit specs fail before the change by timing out and pass after. An end-to-end test blocks the worker script with a route, attaches a photo and checks the message appears and Send works; it ran on Chromium, Firefox and WebKit. Not checked: a real out-of-memory crash on a phone, since some engines may not fire `error` at all in that case.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #WebWorkers #Testing #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** `src/sketch/imageClient.js`, `src/sketch/imageClient.spec.js`, `e2e/ai-chat.e2e.js`, `TODO/done/io-052-crashed-image-worker-leaves-import-pending.md`
+**To Add:** repo URL once public, docs site URL once it exists
