@@ -19,6 +19,10 @@
  * - **Carries the session.** The `mcp-session-id` the app returns is sent on every later call.
  *   When the app restarts and forgets it (HTTP 404), the forwarder initialises again and retries
  *   once, so the user need not restart Claude Desktop.
+ * - **Finds the app again** (`TODO/ai-066`). Claude Desktop sends `initialize` once, so a call made
+ *   while WarpCad is closed, or before it was opened, re-runs that `initialize` (searching the ports
+ *   again) and sends the call. After a refused connection the call is sent once more; after any other
+ *   failure it is not, because it may have landed.
  * - **Reads both reply shapes.** The app answers a POST as JSON or as a short event stream; both
  *   come out as one JSON-RPC message per line.
  * - **Says what is wrong in plain words** when WarpCad is not open or access is off, as a
@@ -219,24 +223,74 @@ export function createForwarder(options = {}) {
     return messages ?? errorReply(message, NOT_OPEN_MESSAGE)
   }
 
+  /** @type {Promise<boolean>|undefined} The search in progress, shared by every call that needs it. */
+  let reconnecting
+
+  /**
+   * Start a session again with the `initialize` Claude Desktop sent once (searching the ports unless
+   * the endpoint is fixed), then send `notifications/initialized`. Concurrent callers share one run.
+   *
+   * @returns {Promise<boolean>} Whether the app answered.
+   */
+  function reconnect() {
+    if (!initializeMessage) return Promise.resolve(false)
+    if (!reconnecting) {
+      const run = (async () => {
+        try {
+          const again = await initialize(/** @type {JsonRpcMessage} */ (initializeMessage))
+          if (again[0]?.error || !endpoint) return false
+          await post(endpoint, { jsonrpc: '2.0', method: 'notifications/initialized' }).catch(() => {})
+          return true
+        } finally {
+          reconnecting = undefined
+        }
+      })()
+      reconnecting = run
+      sessionReady = run.then(() => undefined, () => undefined)
+    }
+    return reconnecting
+  }
+
+  /**
+   * Was the connection refused, so the call certainly never reached the app?
+   *
+   * @param {unknown} error
+   * @returns {boolean}
+   */
+  function isRefused(error) {
+    const e = /** @type {{ message?: string, cause?: { code?: string } }} */ (error ?? {})
+    return e.cause?.code === 'ECONNREFUSED' || /ECONNREFUSED/.test(e.message ?? '')
+  }
+
   /**
    * @param {JsonRpcMessage} message
+   * @param {boolean} [retried] True on the one automatic resend after a refused connection.
    * @returns {Promise<JsonRpcMessage[]>}
    */
-  async function send(message) {
+  async function send(message, retried = false) {
+    // No endpoint: the app was not open when the session began, or a failed call let it go.
+    if (!endpoint && !(await reconnect())) return errorReply(message, NOT_OPEN_MESSAGE)
     if (!endpoint) return errorReply(message, NOT_OPEN_MESSAGE)
     let reply
     try {
       reply = await post(endpoint, message)
-    } catch {
+    } catch (error) {
       if (!fixedEndpoint) endpoint = undefined
+      if (retried) return errorReply(message, NOT_OPEN_MESSAGE)
+      const back = await reconnect()
+      // Resend only when the connection was refused: any other failure may have landed the call.
+      if (back && isRefused(error)) return send(message, true)
+      if (back) {
+        return errorReply(
+          message,
+          'WarpCad dropped the connection during this call and has been reconnected. The call may or may not have completed; check before repeating it.',
+        )
+      }
       return errorReply(message, NOT_OPEN_MESSAGE)
     }
     if (reply.status === 404 && initializeMessage && message.method !== 'initialize') {
       // The app restarted and forgot the session: start another and retry once.
-      const again = await initialize(initializeMessage)
-      if (again[0]?.error || !endpoint) return errorReply(message, NOT_OPEN_MESSAGE)
-      await post(endpoint, { jsonrpc: '2.0', method: 'notifications/initialized' }).catch(() => {})
+      if (!(await reconnect()) || !endpoint) return errorReply(message, NOT_OPEN_MESSAGE)
       reply = await post(endpoint, message).catch(() => undefined)
       if (!reply) return errorReply(message, NOT_OPEN_MESSAGE)
     }

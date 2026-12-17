@@ -6,8 +6,10 @@ priority: high
 model: sonnet
 milestone: none — Findings table, filed 2026-12-17 from the architecture audit
 depends: []
-status: open
+status: done
 ---
+
+> **Shipped 2026-12-17.** Built as proposed. `send` re-runs the held `initialize` through one shared `reconnect()` (also used by the 404 branch) when there is no endpoint and after a network failure; a refused connection (`ECONNREFUSED`, including undici's `cause.code`) is resent once, any other failure reconnects and tells the model the call may have landed. A fixed endpoint is never searched but retries. The extension is 1.0.2. The pair run was red twice under machine load (28-35) on unrelated specs that pass alone, and green at load 3; filed as `testing-068`.
 
 > Filed 2026-12-17 from the architecture audit (`.claude/prompts/architecture-audit.md`, second run).
 

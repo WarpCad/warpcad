@@ -7122,3 +7122,18 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** `e2e/overlay-focus.e2e.js`, `src/composables/useOverlayStack.spec.js`, `src/components/viewport/SectionControl.spec.js`
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-17T19:22:00Z] — A retry that must not repeat a call: reconnecting an MCP extension safely
+
+**Post:** WarpCad's Claude desktop extension is a small forwarder between Claude and the Mac app. Claude sends its opening handshake once, when it starts the extension. The forwarder forgot the app's address after any failed call and only searched for it again on that handshake, so one call made while WarpCad was closed broke the extension until Claude restarted.
+
+The fix re-runs the stored handshake on the next call, which also searches the ports, and lets calls that arrive together share one search. The detail worth a sentence is what it does after a failure. A refused connection means the call never reached the app, so it is sent once more. Any other failure, a timeout for instance, may have landed already, so the forwarder reconnects and tells the model the call may have completed instead of sending it twice.
+
+Six new specs drive a fake app that closes, reopens on the same port or another, or starts after Claude; the forwarder spec passes 22 of 22, typecheck is clean and the unit suite passed 12,564 tests. The end-to-end pair run failed twice with 30-second timeouts under heavy machine load, in different specs each time, all passing alone, and then passed when the load dropped; that is filed as its own finding. Not checked: a real Claude desktop against the Mac app.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #MCP #OpenSource #Testing
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** `mcp/desktop-extension/server/forwarder.spec.js`, `mcp/desktop-extension/server/forwarder.js`, TODO/FIND-testing-068-e2e-pair-times-out-under-heavy-machine-load.md
+**To Add:** repo URL once public, docs site URL once it exists

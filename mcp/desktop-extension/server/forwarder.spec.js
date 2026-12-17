@@ -151,6 +151,108 @@ describe('createForwarder messages', () => {
   })
 })
 
+describe('createForwarder reconnects (ai-066)', () => {
+  const LIST = { jsonrpc: '2.0', id: 5, method: 'tools/list' }
+
+  /**
+   * A fake app that can be closed, reopened and moved between ports.
+   *
+   * @param {{ port: number|null }} app The port it listens on; null while closed.
+   */
+  function appOn(app) {
+    let sessions = 0
+    return fakeFetch((url, init) => {
+      if (app.port === null || !url.includes(`:${app.port}/`)) return refused()
+      const message = JSON.parse(String(init.body))
+      if (message.method === 'initialize') {
+        sessions += 1
+        return json(WARPCAD_INIT, { 'mcp-session-id': `s${sessions}` })
+      }
+      if (message.method === 'notifications/initialized') return new Response(null, { status: 202 })
+      return json({ jsonrpc: '2.0', id: message.id, result: { tools: [] } })
+    })
+  }
+
+  const ok = { jsonrpc: '2.0', id: 5, result: { tools: [] } }
+
+  it('works again when the app is closed, then reopened on the same port', async () => {
+    const app = { port: /** @type {number|null} */ (FIRST_PORT) }
+    const { fetch } = appOn(app)
+    const forwarder = createForwarder({ fetch })
+    await forwarder.forward(INIT)
+    expect(await forwarder.forward(LIST)).toEqual([ok])
+    app.port = null
+    const [failed] = await forwarder.forward(LIST)
+    expect(failed.error?.code).toBe(NOT_REACHABLE)
+    app.port = FIRST_PORT
+    expect(await forwarder.forward(LIST)).toEqual([ok])
+  })
+
+  it('finds the app again when it reopens on another port', async () => {
+    const app = { port: /** @type {number|null} */ (FIRST_PORT) }
+    const { fetch, calls } = appOn(app)
+    const forwarder = createForwarder({ fetch })
+    await forwarder.forward(INIT)
+    app.port = null
+    await forwarder.forward(LIST)
+    app.port = FIRST_PORT + 3
+    expect(await forwarder.forward(LIST)).toEqual([ok])
+    expect(calls[calls.length - 1].url).toBe(`http://127.0.0.1:${FIRST_PORT + 3}/mcp`)
+  })
+
+  it('connects on the first call when Claude started before the app', async () => {
+    const app = { port: /** @type {number|null} */ (null) }
+    const { fetch } = appOn(app)
+    const forwarder = createForwarder({ fetch })
+    const [failed] = await forwarder.forward(INIT)
+    expect(failed.error?.code).toBe(NOT_REACHABLE)
+    app.port = FIRST_PORT + 1
+    expect(await forwarder.forward(LIST)).toEqual([ok])
+  })
+
+  it('makes one search for two concurrent calls', async () => {
+    const app = { port: /** @type {number|null} */ (null) }
+    const { fetch, calls } = appOn(app)
+    const forwarder = createForwarder({ fetch })
+    await forwarder.forward(INIT)
+    app.port = FIRST_PORT + 2
+    const before = calls.length
+    const replies = await Promise.all([forwarder.forward(LIST), forwarder.forward({ ...LIST, id: 6 })])
+    expect(replies[0]).toEqual([ok])
+    expect(replies[1]).toEqual([{ ...ok, id: 6 }])
+    const initializes = calls.slice(before).filter((c) => JSON.parse(String(c.init.body)).method === 'initialize')
+    expect(initializes.filter((c) => c.url.includes(`:${FIRST_PORT + 2}/`))).toHaveLength(1)
+  })
+
+  it('does not resend a call that failed in a way that is not a refused connection', async () => {
+    let listCalls = 0
+    const { fetch } = fakeFetch((url, init) => {
+      const message = JSON.parse(String(init.body))
+      if (message.method === 'initialize') return json(WARPCAD_INIT, { 'mcp-session-id': 's1' })
+      if (message.method === 'notifications/initialized') return new Response(null, { status: 202 })
+      listCalls += 1
+      throw new Error('The operation was aborted due to timeout')
+    })
+    const forwarder = createForwarder({ fetch })
+    await forwarder.forward(INIT)
+    const [failed] = await forwarder.forward(LIST)
+    expect(failed.error?.code).toBe(NOT_REACHABLE)
+    expect(listCalls).toBe(1)
+  })
+
+  it('lets a fixed endpoint retry without searching other ports', async () => {
+    const app = { port: /** @type {number|null} */ (FIRST_PORT) }
+    const { fetch, calls } = appOn(app)
+    const forwarder = createForwarder({ fetch, endpoint: `http://127.0.0.1:${FIRST_PORT}/mcp` })
+    await forwarder.forward(INIT)
+    app.port = null
+    await forwarder.forward(LIST)
+    app.port = FIRST_PORT
+    expect(await forwarder.forward(LIST)).toEqual([ok])
+    expect(new Set(calls.map((c) => c.url))).toEqual(new Set([`http://127.0.0.1:${FIRST_PORT}/mcp`]))
+  })
+})
+
 describe('createForwarder close (ai-067)', () => {
   it('ends the session with DELETE, carrying the session id and the token', async () => {
     const { fetch, calls } = fakeFetch((url, init) =>

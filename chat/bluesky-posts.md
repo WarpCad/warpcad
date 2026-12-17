@@ -4868,3 +4868,12 @@ Built with Claude Code, reviewed by me. #CAD #OpenSource
 **Disclosure:** Built with Claude Code.
 **Evidence:** Section on, File menu open, Esc turned the cut off and left the menu -> TODO/done/ui-183-escape-closes-section-or-chat-before-the-thing-in-use.md Problem (read off the event order); menu, rename and offset field take the first Esc, the second closes Section or the Assistant -> new specs in e2e/overlay-focus.e2e.js, 60 of 60 passed on chromium, firefox and webkit at laptop and tablet; they failed 8 of 8 before the fix on chromium -> this session's first run; two tiers on the overlay stack -> diff (src/composables/useOverlayStack.js)
 **To Add:** none
+
+## 2026-12-17T19:22:00Z — The Claude desktop extension finds WarpCad again after a failed call (ai-066)
+
+**Post:** Open Claude before WarpCad, or ask while WarpCad is closed, and the Claude desktop extension used to give up until you restarted Claude. It now searches for the app again on the next call, and resends once only when the connection was refused. Built with Claude Code. #MCP #OpenSource
+**Links:** none
+**Hashtags:** #MCP #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** one failed call left the extension without an endpoint until a restart -> TODO/done/ai-066-desktop-extension-never-reconnects.md Problem; it searches again on the next call and shares one search between concurrent calls -> diff (reconnect() in mcp/desktop-extension/server/forwarder.js) and the new specs in forwarder.spec.js, 22 of 22 passed; resends once only after a refused connection -> diff (isRefused, send) and the spec "does not resend a call that failed in a way that is not a refused connection"
+**To Add:** none
