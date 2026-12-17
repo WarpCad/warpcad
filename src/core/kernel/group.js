@@ -523,7 +523,9 @@ export function calcSnap(moving, reference, axes, orientation, deltaMm) {
  * @param {Geom3 | Group} moving
  * @param {string} axes
  * @param {Geom3 | Group} reference
- * @param {number | Vec3Mm} [delta] Scalar added to every axis, or a per-axis vector.
+ * @param {number | Vec3Mm} [delta] A scalar is added on the **named axes only** (TODO/core-117,
+ *   a deliberate departure from `jscad-utils`, which added it to all three, so a one-axis
+ *   align with an offset slid the body along the other two). A vector is added per axis as given.
  * @returns {Vec3Mm}
  */
 export function calcCenterWith(moving, axes, reference, delta) {
@@ -531,8 +533,12 @@ export function calcCenterWith(moving, axes, reference, delta) {
   const referenceCentroid = centroidOf(reference)
   const offset = axisApply(axes, (index) => referenceCentroid[index] - movingCentroid[index])
   if (delta === undefined) return offset
+  if (Array.isArray(delta)) {
+    return /** @type {Vec3Mm} */ (offset.map((value, index) => value + delta[index]))
+  }
+  const named = axes
   return /** @type {Vec3Mm} */ (
-    offset.map((value, index) => value + (Array.isArray(delta) ? delta[index] : delta))
+    offset.map((value, index) => (named.includes('xyz'[index]) ? value + delta : value))
   )
 }
 

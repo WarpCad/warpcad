@@ -129,6 +129,39 @@ describe('calcCenterWith', () => {
     const target = primitives.cuboid({ size: [2, 2, 2], center: [10, 0, 0] })
     expect(calcCenterWith(small(), 'x', target, [1, 0, 0])).toEqual([11, 0, 0])
   })
+
+  // TODO/core-117: a scalar delta is "offset from centred along the given axes", so it
+  // lands on the named axes only. jscad-utils added it to all three.
+  describe('scalar delta (TODO/core-117)', () => {
+    const target = () => primitives.cuboid({ size: [2, 2, 2], center: [10, 20, 30] })
+
+    it('moves only Y when the axes are "y"', () => {
+      expect(calcCenterWith(small(), 'y', target(), 5)).toEqual([0, 25, 0])
+    })
+
+    it('moves X and Y when the axes are "xy", and leaves Z', () => {
+      expect(calcCenterWith(small(), 'xy', target(), 5)).toEqual([15, 25, 0])
+    })
+
+    it('moves all three when the axes are "xyz"', () => {
+      expect(calcCenterWith(small(), 'xyz', target(), 5)).toEqual([15, 25, 35])
+    })
+
+    it('still takes a per-axis vector verbatim, including an axis that is not named', () => {
+      expect(calcCenterWith(small(), 'x', target(), [1, 2, 3])).toEqual([11, 2, 3])
+    })
+  })
+})
+
+describe('align (TODO/core-117)', () => {
+  it('a scalar delta on "y" translates the group along Y only', () => {
+    const group = add(createGroup('g'), small(), 'body')
+    const placed = align(group, 'body', big(), 'y', 13.5)
+    const centre = measurements.measureCenter(toGeom3(placed))
+    expect(centre[0]).toBeCloseTo(0, 9)
+    expect(centre[1]).toBeCloseTo(13.5, 9)
+    expect(centre[2]).toBeCloseTo(0, 9)
+  })
 })
 
 describe('createGroup / isGroup / add', () => {

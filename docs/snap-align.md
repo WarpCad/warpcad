@@ -494,7 +494,11 @@ Top to bottom:
   one-time move, and the seven buttons give three distinct results because the origin is a
   point (see [Aligning to the origin](#aligning-to-the-origin)).
 - **Offset (mm)**: a nudge, applied to the **next** tap against a second shape (not against
-  the origin). Defaults to `0`. Change it, then tap.
+  the origin). Defaults to `0`. Change it, then tap. The nudge applies to the axis you tapped
+  and to no other: with Offset `13.5`, **Y center** moves the body 13.5 mm past the centre
+  along Y and leaves its X and Z where they were. (Before 2026-12 the same offset also slid
+  the body along the other two axes. A saved project with a one-axis Align and a non-zero
+  offset now lands where the offset says; re-tap it if it was compensating.)
 - **Error line**: if the move can't be made, the reason appears here and nothing moves.
 
 ## Moving the panel out of the way

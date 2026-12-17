@@ -6,10 +6,12 @@ priority: high
 model: sonnet
 milestone: none — Findings table, found 2026-12-07 building the PiCam Touch project over MCP
 depends: []
-status: open
+status: done
 ---
 
 **Decided 2026-12-17:** run first in the Findings queue, ahead of every other ready finding. The owner chose this in `/whats-next`. No reason beyond the recommendation was given.
+
+**Shipped 2026-12-17:** `calcCenterWith` (`src/core/kernel/group.js`) now adds a scalar delta on the named axes only; a per-axis vector is added as given. Both `group.align` paths (a group and a bare solid) go through it, so the registry needed no change. No V1 fixture or recipe relied on the all-axes behaviour, so it is not kept reachable. No fixture has a non-zero align delta, so no migration; that is parked as `TODO/OWNER.md` Q210. Docs: `docs/snap-align.md` Offset bullet.
 
 ## Problem
 

@@ -395,6 +395,37 @@ test('Align centres the moving Cube on the reference Cylinder along Z; the Cylin
   await expect(page.getByTestId('inspector-name')).toBeVisible()
 })
 
+test('Align on Z with an Offset moves the Cube along Z only; X and Y stay put (TODO/core-117)', async ({
+  page,
+}) => {
+  const [cube, cylinder] = await placeCubeAndCylinder(page)
+  await selectCubeThenCylinder(page)
+
+  const cubeCenter = parseCenter(cube.center)
+  const cylinderCenter = parseCenter(cylinder.center)
+  const OFFSET_MM = 5
+  const expectedZ = calcAlignZ(cubeCenter, cylinderCenter, OFFSET_MM)
+
+  await page.getByTestId('operation-align').click()
+  const popover = page.getByTestId('align-popover')
+  await expect(popover).toBeVisible()
+
+  // The offset is the "nudge from centred" on the tapped axis. Before core-117 the
+  // same 5 mm also slid the Cube along X and Y.
+  await page.getByTestId('align-offset').fill(String(OFFSET_MM))
+  await page.getByTestId('align-z-center').click()
+  await expect(popover).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(popover).toHaveCount(0)
+
+  const bodiesAfter = await sceneBodies(page)
+  const cubeAfter = bodiesAfter.find((body) => body.id === cube.id)
+  const actual = parseCenter(cubeAfter.center)
+  expect(actual[0]).toBeCloseTo(cubeCenter[0], 2)
+  expect(actual[1]).toBeCloseTo(cubeCenter[1], 2)
+  expect(actual[2]).toBeCloseTo(cubeCenter[2] + expectedZ, 2)
+})
+
 test('Snap moves the moving Cube flush outside the reference Cylinder on Z, with a real offset — exact arithmetic against calcSnap', async ({
   page,
 }) => {

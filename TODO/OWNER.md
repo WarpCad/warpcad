@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 171 (numbers between Q16 and Q208, with gaps; 94 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 172 (numbers between Q16 and Q210, with gaps; 94 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 30 | 100 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 9 | 65 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 13 + 10 | ~53 + 28 + 23 min | Gate 1 follow-ups, file types, Live MCP |
@@ -87,6 +87,17 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q210 · Should a saved project with a one-axis Align and a non-zero offset be migrated (core-117)?
+
+**Question:** Assumed no migration or version flag for `group.align`: its offset now lands on the named axes only, so a saved project that had an Align on one axis with a non-zero offset moves its body back to where the offset says. Keep it?
+
+**Background:** `core-117` fixed `calcCenterWith`, which added a scalar offset to all three axes. Every align step in the repo's fixtures has offset `0`, so no test or doc example changes. The only known affected project is the PiCam Touch one, which worked around the bug with compensating offsets. Those would now over-correct on the other axes. A migration would need a document version field the format does not have for kernel behaviour.
+
+**Options:**
+- **Keep it, no migration (Recommended):** no work. Edit the compensating offsets in the PiCam Touch project.
+- **Add a per-step legacy flag:** a follow-up task that keeps the old arithmetic for steps saved before this change.
+- **Explain more**
 
 #### Q201 · Should Union keep a hairline gap under 0.01 mm between facing faces (core-111)?
 

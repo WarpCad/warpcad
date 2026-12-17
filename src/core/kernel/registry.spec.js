@@ -1510,6 +1510,35 @@ describe('group.align — TODO/core-013', () => {
     expect(alignWith([1, 2, 0])[1]).toBeCloseTo(2, 9)
   })
 
+  it('a scalar delta lands on the named axes only (TODO/core-117)', () => {
+    const base = [
+      { id: 'panel', op: 'primitive.cuboid', params: { size: [100, 60, 10] } },
+      { id: 'mount', op: 'primitive.cuboid', params: { size: [10, 10, 10], center: [30, 20, 10] } },
+    ]
+    /** @param {string} axes */
+    const alignOn = (axes) =>
+      centroidOf(
+        valueOf(
+          [
+            ...base,
+            {
+              id: 'placed',
+              op: 'group.align',
+              target: 'mount',
+              operands: ['panel'],
+              params: { axes, deltaMm: 13.5 },
+            },
+          ],
+          'placed'
+        )
+      )
+    // Centred on the panel (0, 0, 0) on the named axes, plus 13.5; the rest stays put.
+    const y = alignOn('y')
+    expect([y[0], y[1], y[2]].map((v) => Math.round(v * 1e6) / 1e6)).toEqual([30, 13.5, 10])
+    const xy = alignOn('xy')
+    expect([xy[0], xy[1], xy[2]].map((v) => Math.round(v * 1e6) / 1e6)).toEqual([13.5, 13.5, 10])
+  })
+
   it('rejects the same degenerate cases as group.snap', () => {
     const base = [
       { id: 'picase', op: 'primitive.cuboid', params: { size: [80, 50, 30] } },

@@ -853,6 +853,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
+| ✅ `core-117` | `group.align`'s offset lands on the named axes only: a Y align with 13.5 mm no longer slides the body along X and Z. [`done/core-117`](done/core-117-align-delta-moves-every-axis.md) | Finding | — | 3 |
 | ✅ `testing-062` | The 27 dev-server e2e failures and the phone sketch canvas one are fixed, including three product bugs: focus lost after the phone AI menu, the activity row pushed out of the Half sheet, and the transcript reopening at its oldest line. [`done/testing-062`](done/testing-062-twenty-eight-e2e-specs-fail-on-head-under-the-dev-server.md) | Finding | — | none |
 | ✅ `ui-179` | A refused binding's reason in the bind list is scrolled into view, clear of the pinned Delete row. [`done/ui-179`](done/ui-179-bind-refusal-sits-under-the-delete-footer.md) | Finding | — | 21, 33 |
 | ✅ `core-116` | Bind and unbind refusals, their Undo labels and the delete-variable refusal name a renamed body by its current name, read from the History's own name index. [`done/core-116`](done/core-116-bind-refusals-use-a-renamed-bodys-old-name.md) | Finding | — | 33 |
@@ -1792,5 +1793,6 @@ convention going forward.
 | `core-119` | 2026-12-14 08:21 | ~18m (Sonnet; tests on Haiku: typecheck, 12,533 unit, rotating pair webkit-laptop + chromium-phone 1,619 passed, 225 skipped, with the known `testing-062` failure) |
 | `testing-062` | 2026-12-14 09:20 | ~50m (Sonnet; tests on Haiku: typecheck, 12,537 unit, `E2E_DEV=1` run on webkit-laptop + chromium-phone 1,573 passed, then the production pair 1,620 passed, 225 skipped, 0 failed) |
 | `testing-061` | 2026-12-14 06:34 | ~18m (Sonnet; typecheck and 12,508 unit on Haiku; the spec under a 100 ms and 600 ms decompression delay 50 of 50; rotating pair webkit-laptop + chromium-phone 1,617 passed with one known `testing-062` failure) |
+| `core-117` | 2026-12-17 17:02 | ~16m (Sonnet; tests on Haiku: typecheck, 12,543 unit, pair firefox-tablet + chromium-laptop 1,606 passed 0 failed, plus the new spec and the snap specs on webkit-phone, webkit-laptop, chromium-tablet 97 passed). `calcCenterWith` scalar delta on named axes only. Acceptance 3 by spec. |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
