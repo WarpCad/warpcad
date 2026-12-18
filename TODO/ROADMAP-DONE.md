@@ -853,6 +853,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
+| ✅ `core-122` | Error reports no longer carry GitLab snippet links, repository paths or project file names: every breadcrumb URL is reduced to its origin, the `glpat-` token and `PRIVATE-TOKEN` header are covered, and paths and `*.warpcad` / `*.ndjson` names are redacted from exception text. [`done/core-122`](done/core-122-sentry-scrubber-misses-gitlab-and-file-names.md) | Finding | — | none |
 | ✅ `build-044` | The iOS shell's web view no longer insets the page by the safe areas, so every screen reaches the bottom of the screen (the shared-view error screen had a dark band 96 pt, 288 px, tall under it; the editor had the same band). Fixed in `warpcad-native`, no web `src/` change. [`done/build-044`](../done/build-044-shared-view-error-screen-stops-short-in-the-native-shell.md) | Finding | — | 30 |
 | ✅ `ui-181` | The header buttons stay where they are when the AI working chip comes and goes or the save status changes its words: the chip and the status moved to the left end of the document-bar cluster, so the buttons are anchored to the right edge and the hint on the left absorbs the width. [`done/ui-181`](done/ui-181-header-buttons-shift-when-the-ai-working-chip-comes-and-goes.md) | Finding | — | live-bridge scenario |
 | ✅ `io-051` | Keep the save chip on *Saved* after bringing in a newer copy from your own gist or snippet. [`done/io-051`](done/io-051-a-merge-from-the-gist-counts-as-a-change-the-gist-lacks.md) | Finding | `io-047` | 30 |
@@ -1830,5 +1831,7 @@ convention going forward.
 | `testing-065` | 2026-12-18 02:50 | ~35m (Sonnet; tests on Haiku: typecheck, 12,613 unit, rotating pair firefox-tablet + chromium-laptop 1,625 passed 1 failed, the known stale `number-entry-inspector` baseline; `test:e2e:dev` 68 passed on the same pair; `docs:screenshots:dev` green with no update flag) |
 | `ai-068` | 2026-12-18 02:37 | ~25m (Sonnet; Rust only: 3 new host tests red then green, `npm run check` 112 Rust tests, fmt, clippy, cargo deny; no web code changed, so no typecheck, unit or e2e run) |
 | `ui-184` | 2026-12-18 03:03 | ~35m (Sonnet; tests on Haiku: typecheck, 12,613 unit, safe-area 34 passed on chromium, webkit and firefox phone plus laptop, rotating pair firefox-tablet + chromium-laptop 1,886 of 1,887 passed with only the known stale `number-entry-inspector` screenshot red (OWNER.md M32), docs:screenshots 356 passed, test:e2e:dev 68 passed; regression specs for ui-120, ui-069, ui-177 at phone width 72 passed) |
+| `core-122` | 2026-12-18 03:20 | ~25m (Sonnet; tests on Haiku: typecheck, 12,639 unit, rotating pair firefox-tablet + chromium-laptop red only on the known number-entry-inspector baseline, OWNER.md M32) |
+
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

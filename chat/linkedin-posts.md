@@ -7318,3 +7318,20 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** `e2e/safe-area.e2e.js` (eight new phone-width tests, red then green); sheet bottom 792 against tab top 766 before the change
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-18T03:20:00Z] — A privacy filter built from a list of bad things only knows yesterday's bad things
+
+**Post:** WarpCad can send crash reports, and one rule is that a project, repository or account name never leaves the device. The filter enforced it by listing what to drop: any request note naming a GitHub gist. When GitLab snippets and a hosted GitHub repository were added later, nobody touched the list, and an audit found two real URLs passing straight through, one carrying a snippet id and file name, the other an owner, repository and path.
+
+The fix reverses the approach. Rather than listing what to drop, the filter now keeps only the site name of every URL and discards the rest, whatever host it is. A backend written next year is safe without anyone remembering to edit anything. Smaller additions: GitLab's token shape and its private-token header, and blanking of folder paths and project file names in error text.
+
+The test is the part worth copying. It runs each storage client's real requests through the filter and checks that none of the names survive. A second test reads the storage folder and fails if a file reaches the network, or names a host, that the first test does not list. A new backend cannot be added without being covered.
+
+Checked: typecheck, the full unit run, and the rotating end-to-end pair, which failed only on an unrelated screenshot already known to be stale. Not checked: that a native file error reaches the reporter at all, which stays unconfirmed.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #Privacy #Testing #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 17 new unit tests, red then green; `src/core/errorReportingStorage.spec.js` guard over `src/storage/`
+**To Add:** repo URL once public, docs site URL once it exists

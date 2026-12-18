@@ -6,7 +6,7 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed 2026-12-17 from the architecture audit
 depends: []
-status: open
+status: done
 ---
 
 > Filed 2026-12-17 from the architecture audit (`.claude/prompts/architecture-audit.md`, second run).

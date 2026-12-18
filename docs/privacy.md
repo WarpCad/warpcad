@@ -70,7 +70,11 @@ screens breaks (an error the app did not expect). The App Store's privacy label 
 - **There is no switch for it inside the app in this version.** The hosted web app and a build
   you make yourself send nothing unless they were built with a Sentry address.
 - **Names are removed before sending.** An error message that quotes a body, part or file name is
-  reported by its fixed code, and any text that looks like an API key makes the report be dropped.
+  reported by its fixed code, and any text that looks like an API key (an Assistant, GitHub or GitLab
+  key) makes the report be dropped. A folder path on your computer and a project file name
+  (`.warpcad`, `.ndjson`) are replaced by `<path>` and `<file>`. The list of recent network requests that
+  can travel with a report keeps only each site's name (for example `gitlab.com`), never an account, a
+  repository, a gist or snippet number or a file name.
 
 To see what the build does, ask for the app's privacy details: in the App Store, open **WarpCad**,
 scroll to **App Privacy** and tap **See Details**. It lists **Diagnostics: Crash Data**, **Not Linked to You**.

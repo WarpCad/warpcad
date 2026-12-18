@@ -287,7 +287,7 @@ describe('scrubEvent', () => {
       ],
     }))
     expect(out.breadcrumbs.map((/** @type {{ category: string }} */ crumb) => crumb.category)).toEqual(['fetch', 'ui.click'])
-    expect(out.breadcrumbs[0].data).toEqual({ url: 'https://api.anthropic.com/v1/messages', method: 'POST', status_code: 200 })
+    expect(out.breadcrumbs[0].data).toEqual({ url: 'https://api.anthropic.com/…', method: 'POST', status_code: 200 })
   })
 
   it('tolerates an event that is empty after scrubbing, circular data and non-object breadcrumbs', () => {
@@ -314,7 +314,7 @@ describe('scrubBreadcrumb', () => {
 
   it('removes request/response bodies and secret headers from network breadcrumbs', () => {
     const out = /** @type {any} */ (scrubBreadcrumb({ category: 'xhr', data: { url: 'https://api.github.com/gists', body: 'b', request_body: 'r', response_body: 's', headers: { a: 'b' }, status_code: 201 } }))
-    expect(out.data).toEqual({ url: 'https://api.github.com/gists', status_code: 201 })
+    expect(out.data).toEqual({ url: 'https://api.github.com/…', status_code: 201 })
   })
 
   it('passes an empty or data-less breadcrumb through', () => {
@@ -354,6 +354,101 @@ describe('scrubEvent: document text in exception messages (core-082)', () => {
     const event = eventWith('Error', 'x "y"')
     scrubEvent(event)
     expect(event.exception.values[0].value).toBe('x "y"')
+  })
+})
+
+describe('scrubBreadcrumb: every URL is reduced to its origin (TODO/core-122)', () => {
+  /** @param {string} url */
+  const urlOf = (url) => /** @type {any} */ (scrubBreadcrumb({ category: 'fetch', data: { url, method: 'GET', status_code: 200 } }))?.data.url
+
+  it('keeps only the origin of the GitLab snippet and GitHub contents URLs the storage clients build', () => {
+    expect(urlOf('https://gitlab.com/api/v4/snippets/4901234/files/HEAD/acme-secret-hinge.warpcad/raw')).toBe('https://gitlab.com/…')
+    expect(urlOf('https://api.github.com/repos/acme/private-cad/contents/parts/secret-hinge.warpcad')).toBe('https://api.github.com/…')
+  })
+
+  it('reduces a URL of a backend nobody has written yet, so it is safe by default', () => {
+    expect(urlOf('https://git.example.org/api/projects/secret-hinge/files?private_token=abc')).toBe('https://git.example.org/…')
+  })
+
+  it('drops the query string, credentials in the authority and the port path', () => {
+    expect(urlOf('https://user:pw@api.github.com:8443/user?access_token=x')).toBe('https://api.github.com:8443/…')
+  })
+
+  it('reduces a relative URL and leaves a non-URL string alone', () => {
+    expect(urlOf('/assets/secret-hinge.warpcad')).toBe('/…')
+    expect(urlOf('')).toBe('')
+    expect(urlOf('not a url')).toBe('not a url')
+  })
+
+  it('reduces a URL named in the message or in any other string field, in any scheme', () => {
+    const out = /** @type {any} */ (scrubBreadcrumb({ category: 'x', message: 'GET https://gitlab.com/api/v4/snippets/1/raw failed', data: { note: ['file:///Users/jane/x.warpcad'] } }))
+    expect(JSON.stringify(out)).not.toMatch(/snippets|Users|jane|x\.warpcad/)
+    expect(out.message).toBe('GET https://gitlab.com/… failed')
+  })
+
+  it('handles unicode names and a URL that will not parse', () => {
+    expect(urlOf('https://gitlab.com/api/v4/snippets/1/files/HEAD/%E3%82%B9%E3%83%89.warpcad/raw')).toBe('https://gitlab.com/…')
+    expect(urlOf('http://[bad/secret-hinge')).not.toContain('secret-hinge')
+  })
+
+  it('does not mutate its input', () => {
+    const crumb = { category: 'fetch', data: { url: 'https://gitlab.com/api/v4/snippets/1' } }
+    scrubBreadcrumb(crumb)
+    expect(crumb.data.url).toBe('https://gitlab.com/api/v4/snippets/1')
+  })
+})
+
+describe('credentials GitLab adds (TODO/core-122)', () => {
+  const GITLAB_TOKEN = 'glpat-' + 'C'.repeat(20)
+
+  it('recognises a GitLab personal access token shape, with the dash and underscore it may hold', () => {
+    expect(containsSecret(GITLAB_TOKEN)).toBe(true)
+    expect(containsSecret('glpat-ab_cd-' + 'D'.repeat(10))).toBe(true)
+    expect(containsSecret('glpat-short')).toBe(false)
+    expect(scrubEvent({ message: `token ${GITLAB_TOKEN} rejected` })).toBeNull()
+    expect(scrubBreadcrumb({ category: 'x', message: GITLAB_TOKEN })).toBeNull()
+  })
+
+  it('removes the PRIVATE-TOKEN header however it is cased', () => {
+    const out = /** @type {any} */ (scrubEvent({ request: { headers: { 'PRIVATE-TOKEN': 'abc', 'Private-Token': 'abc', Accept: 'application/json' } } }))
+    expect(out.request.headers).toEqual({ Accept: 'application/json' })
+  })
+})
+
+describe('scrubEvent: absolute paths and project file names in exception text (TODO/core-122)', () => {
+  /** @param {string} value */
+  const valueOf = (value) => scrubEvent({ exception: { values: [{ type: 'Error', value }] } })?.exception.values[0].value
+
+  it.each([
+    ['could not read /Users/jane/Documents/WarpCad/x.warpcad', 'jane'],
+    ['ENOENT: no such file /home/jane/parts/hinge', 'jane'],
+    ['open (~/Documents/hinge) failed', 'hinge'],
+    ['EACCES C:\\Users\\jane\\Documents\\hinge.txt', 'jane'],
+    ['bad share \\\\fileserver\\cad\\hinge', 'fileserver'],
+    ['could not read secret-hinge.warpcad', 'secret-hinge'],
+    ['skipped backup.NDJSON twice', 'backup'],
+    ['could not read /Users/日本語/部品.warpcad', '部品'],
+  ])('redacts the path or name in %j', (text, secret) => {
+    const out = valueOf(text)
+    expect(out).not.toContain(secret)
+    expect(out).toMatch(/<path>|<file>/)
+  })
+
+  it('also scrubs a top-level message', () => {
+    expect(scrubEvent({ message: 'no file /Users/jane/x.warpcad' })?.message).not.toContain('jane')
+  })
+
+  it('leaves a URL, a fraction, a version and an ordinary message unchanged', () => {
+    for (const text of ['GET https://app.warpcad.com/assets/index.js failed', 'ratio 1/2 of a/b', 'v1.2.3 of kernel', '', "Cannot read properties of undefined (reading 'x')"]) {
+      expect(valueOf(text)).toBe(text)
+    }
+  })
+
+  it('does not touch a UserFacingError code, which has no path in it', () => {
+    const error = new UserFacingError('files/is-not-a-file-name-warpcad-can-save-under', '"/Users/jane/x" is bad')
+    expect(valueOf(error.message)).not.toContain('jane')
+    const out = scrubEvent({ exception: { values: [{ type: 'UserFacingError', value: error.message }] } }, { originalException: error })
+    expect(out?.exception.values[0].value).toBe(error.code)
   })
 })
 

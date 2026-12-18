@@ -4998,3 +4998,14 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** `e2e/safe-area.e2e.js` on chromium, webkit and firefox at phone width (34 passed); bottom edge 792 against a tab top of 766 before the change
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-18T03:20:00Z] — Crash reports listed what they were meant to drop
+
+**Post:** WarpCad's crash reporter drops any request note that names a secret GitHub gist. When I added GitLab snippets and a GitHub repository backend, nobody extended that list, so a note could carry a snippet id, a repo name or a file name like acme-secret-hinge.warpcad. Now every URL in a report is cut to its site name, so a backend added next year is safe by default. GitLab tokens and the private-token header are covered, and folder paths and project file names are blanked from error text. A new test fails if a storage file reaches a network host it does not list.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #Privacy #OpenSource #JavaScript
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 17 new unit tests red before the fix and green after; the storage guard drives the real gist, snippet and repository request URLs through the scrubber
+**To Add:** repo URL once public, docs site URL once it exists

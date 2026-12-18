@@ -132,7 +132,7 @@ production `connect-src` by a build-only Vite plugin. Consequences:
 - **One scrubbing function** (`scrubEvent`, with `scrubBreadcrumb`) is the single place that
   decides. It removes `request.data`, cookies, `extra`, and the `x-api-key`, `authorization` and
   cookie headers; it drops any event or breadcrumb whose text matches an API-key pattern
-  (Anthropic `sk-ant-…`, GitHub `ghp_…`/`github_pat_…`), including a key **split across two
+  (Anthropic `sk-ant-…`, GitHub `ghp_…`/`github_pat_…`, GitLab `glpat-…`), including a key **split across two
   fields** (it also tests all string values joined); it strips the fragment from `request.url` and
   the referrer, and drops any other event or breadcrumb that still contains a URL fragment.
   - Refinement of the original wording: an event whose only fragment is its own `request.url` (the
@@ -146,6 +146,23 @@ production `connect-src` by a build-only Vite plugin. Consequences:
   with `"…"`. The residual risk is a plain `Error` that quotes a name without double quotes, or an error
   that crossed the kernel worker boundary as plain data; `errorReporting.spec.js` greps `src/` so a new
   plain `Error` interpolating a name fails the suite. (`TODO/core-082`.)
+- **Breadcrumb URLs are reduced, not listed** (`TODO/core-122`). The earlier rule dropped breadcrumbs that
+  named a gist, and was never extended when GitLab snippets (`io-044`, `io-045`) or the hosted repository
+  were added, so `https://gitlab.com/api/v4/snippets/<id>/files/HEAD/<name>.warpcad/raw` and
+  `https://api.github.com/repos/<owner>/<repo>/contents/<path>` passed unchanged. Now every URL in a kept
+  breadcrumb (any string field, relative or absolute) becomes its origin plus the fixed label `/…`: no path,
+  query, credentials or fragment, whichever host it names. A backend added later is safe by default. The gist
+  and fragment drop rules stay as a second layer. `PRIVATE-TOKEN` joins the removed headers.
+  `src/core/errorReportingStorage.spec.js` drives each storage client's real requests through the scrubber
+  and fails when a file in `src/storage/` reaches the network, or names a host, that the spec does not list.
+- **Paths and project file names in exception text.** After the double-quoted spans, an absolute POSIX
+  path (two or more segments, or `~/…`), a Windows drive path, a UNC path and any `*.warpcad` / `*.ndjson`
+  name become `<path>` and `<file>`. Residual risk: a file name with spaces and no quotes keeps the words
+  before its last one, and a one-segment path such as `/secret` is not a path to the pattern.
+- **Not confirmed:** whether a native file error (`src/native/files.js`, `call()`) reaches Sentry
+  uncaught. The text scrubbing above covers its path if it does. A spec that rejects each `plugin:fs|*`
+  call at its call site would settle it; it was not written here (it needs a mock of the Tauri bridge per call
+  site, not a cheap change).
 
 ### The native app (`TODO/build-035`, owner decision 2026-11-07, confirmed 2026-11-13: on)
 

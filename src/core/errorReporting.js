@@ -6,7 +6,8 @@
  * Inert without `VITE_SENTRY_DSN`. The privacy rules live in {@link scrubEvent} and
  * {@link scrubBreadcrumb} only, not at call sites: no request bodies, no extras, no key-shaped
  * strings (the Anthropic key and GitHub token in `src/storage/tokenStorage.js`), no URL hash
- * fragments (`#/gist/<id>`) and no gist id in an API or raw URL, no replay, no tracing. A metric's
+ * fragments (`#/gist/<id>`), no gist id in an API or raw URL, no path in any breadcrumb URL (it is
+ * reduced to its origin, so a backend added later is safe by default, `TODO/core-122`), no replay, no tracing. A metric's
  * rules live in {@link scrubMetric}. Never call `Sentry.setAttribute` or `setAttributes`: shared
  * attributes are merged into a metric after `beforeSendMetric`, so the scrubber would not see them.
  *
@@ -16,8 +17,8 @@ import { LOAD_ATTRIBUTES, LOAD_STAGES, NO_FRAME_METRIC } from './loadMetrics.js'
 import { UserFacingError } from './userError.js'
 import { isMeasurableVisit } from './visitGates.js'
 
-/** Key shapes the app stores: Anthropic `sk-ant-…`, GitHub `ghp_…` and `github_pat_…` tokens. */
-const KEY_PATTERN = /sk-ant-[A-Za-z0-9_-]{8,}|\bgh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}/
+/** Key shapes the app stores: Anthropic `sk-ant-…`, GitHub `ghp_…` and `github_pat_…`, GitLab `glpat-…` tokens. */
+const KEY_PATTERN = /sk-ant-[A-Za-z0-9_-]{8,}|\bgh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9_-]{8,}/
 /** A URL carrying a fragment, a relative `/#/route`, or a bare `#/route` hash fragment. */
 const FRAGMENT_PATTERN = /[a-z][a-z0-9+.-]*:\/\/[^\s#"']*#[^\s"']+|(?:^|[\s"'(\/])#\/[\w-]|\/#[\w-]/i
 /**
@@ -27,7 +28,7 @@ const FRAGMENT_PATTERN = /[a-z][a-z0-9+.-]*:\/\/[^\s#"']*#[^\s"']+|(?:^|[\s"'(\/
  */
 const GIST_PATH_PATTERN = /api\.github\.com\/gists\/[0-9a-f]|gist\.githubusercontent\.com\/|gist\.github\.com\/[\w-]/i
 /** Request headers that can carry credentials. */
-const SECRET_HEADERS = new Set(['x-api-key', 'authorization', 'cookie', 'set-cookie', 'proxy-authorization'])
+const SECRET_HEADERS = new Set(['x-api-key', 'authorization', 'cookie', 'set-cookie', 'proxy-authorization', 'private-token'])
 /** Integrations that record the screen or time the frame path; never enabled. */
 const BLOCKED_INTEGRATIONS = new Set(['Console', 'BrowserTracing', 'Replay', 'ReplayCanvas', 'Feedback', 'BrowserProfiling'])
 /** `Sentry.init`'s `dataCollection`: nothing optional is collected. */
@@ -117,8 +118,44 @@ function cleanHeaders(headers) {
   return out
 }
 
+/** What replaces everything after an origin. A fixed label, never a part of the path. */
+const ROUTE_LABEL = '/…'
+/** Any `scheme://…` run in a string. */
+const URL_IN_TEXT = /\b([a-z][a-z0-9+.-]*):\/\/[^\s"'<>)\]]*/gi
+
+/**
+ * @param {string} text
+ * @returns {string} `text` with every absolute URL reduced to its origin plus {@link ROUTE_LABEL}: no path, query,
+ *   credentials or fragment survive, whichever host it names.
+ */
+function reduceUrls(text) {
+  return text.replace(URL_IN_TEXT, (match, scheme) => {
+    try {
+      const url = new URL(match)
+      return `${url.protocol}//${url.host}${ROUTE_LABEL}`
+    } catch {
+      return `${scheme}://…`
+    }
+  })
+}
+
+/**
+ * @param {unknown} value
+ * @param {number} depth
+ * @returns {unknown} A copy of `value` with every string reduced by {@link reduceUrls} and {@link redactPaths}.
+ */
+function reduceStrings(value, depth) {
+  if (typeof value === 'string') return redactPaths(reduceUrls(value))
+  if (depth > MAX_DEPTH || value === null || typeof value !== 'object') return value
+  if (Array.isArray(value)) return value.map((item) => reduceStrings(item, depth + 1))
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, reduceStrings(item, depth + 1)]))
+}
+
 /**
  * The scrubber for one breadcrumb (`beforeBreadcrumb`). Returns null to drop it.
+ *
+ * Every URL in what is kept is reduced to its origin and a fixed route label, so an account, a repository, a
+ * snippet id or a file name in a path never leaves, for any storage backend (`TODO/core-122`).
  *
  * @param {Record<string, any> | null | undefined} breadcrumb
  * @returns {Record<string, any> | null}
@@ -126,14 +163,22 @@ function cleanHeaders(headers) {
 export function scrubBreadcrumb(breadcrumb) {
   if (breadcrumb === null || typeof breadcrumb !== 'object') return null
   if (leaksPrivateText(breadcrumb)) return null
-  if (breadcrumb.data === null || typeof breadcrumb.data !== 'object') return breadcrumb
+  if (breadcrumb.data === null || typeof breadcrumb.data !== 'object') return /** @type {Record<string, any>} */ (reduceStrings(breadcrumb, 0))
   const data = { ...breadcrumb.data }
   for (const field of ['body', 'request_body', 'response_body', 'headers', 'request_headers', 'response_headers']) delete data[field]
-  return { ...breadcrumb, data }
+  // A request made to the page's own origin is a relative path: keep none of it either.
+  for (const field of ['url', 'from', 'to']) if (typeof data[field] === 'string' && data[field].startsWith('/') && data[field].length > 1) data[field] = ROUTE_LABEL
+  return /** @type {Record<string, any>} */ (reduceStrings({ ...breadcrumb, data }, 0))
 }
 
-/** A double-quoted span: the app's messages quote body, part, variable and file names this way. */
+/** A double-quoted span: the app's messages quote body, part, variable and file name this way. */
 const QUOTED_SPAN = /"[^"\n]*"/g
+/** A Windows drive path, `C:\Users\…`, and a UNC path, `\\server\share\…`. */
+const WINDOWS_PATH = /\b[A-Za-z]:\\[^\s"'<>|?*]+|\\\\[^\s"'<>|?*]+/g
+/** An absolute POSIX path of two or more segments, or one under `~/`, after a space, quote, bracket or `=`. */
+const POSIX_PATH = /(^|[\s("'=,;])((?:\/[^\s"'()<>,;\\/]+){1,}\/[^\s"'()<>,;\\/]*|~\/[^\s"'()<>,;\\]+)/g
+/** A project file name: the document extensions the app saves and opens. */
+const PROJECT_FILE_NAME = /[^\s"'\\/<>]+\.(?:warpcad|ndjson)\b(?!\.?[A-Za-z0-9])/gi
 
 /**
  * @param {string} text
@@ -144,8 +189,34 @@ function redactQuoted(text) {
 }
 
 /**
+ * @param {string} text
+ * @returns {string} `text` with absolute paths (POSIX, Windows, UNC, `~/`) replaced by `<path>` and every
+ *   `*.warpcad` / `*.ndjson` name by `<file>`. A name with spaces in it loses only its last word to `<file>`.
+ */
+function redactPaths(text) {
+  /** @param {string} found @returns {string} */
+  const keepTail = (found) => {
+    const tail = /[:.]+$/.exec(found)?.[0] ?? ''
+    return `<path>${tail}`
+  }
+  return text
+    .replace(WINDOWS_PATH, keepTail)
+    .replace(POSIX_PATH, (_all, before, path) => `${before}${keepTail(path)}`)
+    .replace(PROJECT_FILE_NAME, '<file>')
+}
+
+/**
+ * @param {string} text
+ * @returns {string} {@link redactQuoted}, then {@link redactPaths}.
+ */
+function redactText(text) {
+  return redactPaths(redactQuoted(text))
+}
+
+/**
  * Removes document text an exception message may quote (`TODO/core-082`). A {@link UserFacingError}
- * reports its fixed `code` in place of its message; any other message loses its double-quoted spans.
+ * reports its fixed `code` in place of its message; any other message loses its double-quoted spans, its absolute
+ * paths and its project file names (`TODO/core-122`).
  *
  * @param {Record<string, any>} event
  * @param {unknown} original The thrown value Sentry hands `beforeSend` as `hint.originalException`.
@@ -158,12 +229,12 @@ function scrubExceptions(event, original) {
       ...event.exception,
       values: values.map((entry) => {
         if (entry === null || typeof entry !== 'object' || typeof entry.value !== 'string') return entry
-        const reported = original instanceof UserFacingError && entry.value === original.message ? original.code : redactQuoted(entry.value)
+        const reported = original instanceof UserFacingError && entry.value === original.message ? original.code : redactText(entry.value)
         return { ...entry, value: reported }
       }),
     }
   }
-  if (typeof event.message === 'string') event.message = redactQuoted(event.message)
+  if (typeof event.message === 'string') event.message = redactText(event.message)
 }
 
 /**
