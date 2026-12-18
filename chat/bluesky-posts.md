@@ -1,5 +1,17 @@
 # BlueSky Posts
 
+## [2026-12-18T09:55:00Z] — Five dialogs kept the stock button in every style
+
+**Post:** WarpCad has six looks, and `BaseButton` is the one part that draws them. Three newer dialogs (native Save, native Open, the lost-3D-view notice) and a few others had written their own buttons with the same colours and radius, so in five of the six looks they kept the default shape beside restyled neighbours. Eight now use `BaseButton`. A new guard rule fails the build on a hand-drawn text button, and the 18 files it still allows each carry a reason.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #CSS #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** `src/styles/guard.spec.js` (a failing fixture for the new rule, red first), 16 e2e specs on 9 of 9 projects, 16 docs pictures re-recorded and looked at
+**Not checked:** the buttons in each of the six styles by eye (the specs run in the default one), and the real iOS app
+**To Add:** repo URL once public, docs site URL once it exists
+
 ## [2026-12-18T06:50:00Z] — The style guard passed while 130 lines ignored the chosen style
 
 **Post:** WarpCad has six looks, and a guard that fails the build on a hard-coded colour. It was strict and green, and an audit still found 39 focus rings written as `2px solid` in the accent colour, 67 button heights typed as 44 px, 21 blur amounts and a font stack that never read the look's own settings. Each look redefines those settings, so the typed copies ignored it. Kids raises the tap size to 48, and its neighbours stayed 44. Now the guard fails on each of them, the tree is swept, and Pixel's panels have no blur, as its design says. My first end-to-end test passed on the old code, because Kids restyles number fields on its own, so it now reads the rule from a control that does not. Not checked: a real phone, or a person using the keyboard through each look.

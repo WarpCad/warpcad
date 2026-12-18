@@ -18,6 +18,7 @@ import { ref, watch } from 'vue'
 
 import { useFileMenuStore } from '../../stores/fileMenu.js'
 import { usePersistenceStore } from '../../stores/persistence.js'
+import BaseButton from '../controls/BaseButton.vue'
 import BaseDialog from '../layout/BaseDialog.vue'
 
 const menu = useFileMenuStore()
@@ -63,10 +64,10 @@ function modified(epochMs) {
       </li>
     </ul>
     <div class="open-sheet__actions">
-      <button type="button" class="open-sheet__button" data-testid="file-open-cancel" @click="menu.closeOpenSheet()">Cancel</button>
-      <button type="button" class="open-sheet__button open-sheet__button--primary" data-testid="file-open-browse" @click="menu.browseFromSheet()">
+      <BaseButton data-testid="file-open-cancel" @click="menu.closeOpenSheet()">Cancel</BaseButton>
+      <BaseButton variant="primary" data-testid="file-open-browse" @click="menu.browseFromSheet()">
         Browse…
-      </button>
+      </BaseButton>
     </div>
   </BaseDialog>
 </template>
@@ -131,24 +132,5 @@ function modified(epochMs) {
   justify-content: flex-end;
 }
 
-.open-sheet__button {
-  min-width: 96px;
-  min-height: var(--tap);
-  padding: 0 var(--space-5h);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--text-1);
-  font-family: inherit;
-  font-size: var(--text-size-lg);
-  cursor: pointer;
-  touch-action: manipulation;
-}
 
-.open-sheet__button--primary {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--accent-contrast);
-  font-weight: var(--weight-medium);
-}
 </style>

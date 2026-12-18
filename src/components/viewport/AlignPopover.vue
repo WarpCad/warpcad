@@ -49,6 +49,7 @@ import PopoverGrip from './PopoverGrip.vue'
  */
 import { computed, onBeforeUnmount, ref, toRaw, watch, watchEffect } from 'vue'
 
+import BaseButton from '../controls/BaseButton.vue'
 import HelpButton from '../controls/HelpButton.vue'
 import NumberField from '../controls/NumberField.vue'
 import AlignGrid from './AlignGrid.vue'
@@ -357,8 +358,7 @@ const positionColumns = POSITIONS.map(({ key, header }) => ({ key, header, mirro
     </label>
 
     <!-- Phone-first: the one-step common case, full width, above the grid. -->
-    <button
-      type="button"
+    <BaseButton
       class="align-popover__drop"
       data-testid="align-drop"
       :disabled="target !== 'origin'"
@@ -370,7 +370,7 @@ const positionColumns = POSITIONS.map(({ key, header }) => ({ key, header, mirro
       @click="onDrop"
     >
       Center on origin, sit on grid
-    </button>
+    </BaseButton>
 
     <AlignGrid
       :columns="positionColumns"
@@ -454,22 +454,8 @@ const positionColumns = POSITIONS.map(({ key, header }) => ({ key, header, mirro
 
 .align-popover__drop {
   width: 100%;
-  min-height: var(--tap);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--text-1);
-  font-weight: var(--weight-medium);
-  cursor: pointer;
-  touch-action: manipulation;
 }
 
-.align-popover__drop:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.align-popover__drop:focus-visible,
 .align-popover__field select:focus-visible,
 .align-popover__field input:focus-visible {
   outline: var(--focus-ring);

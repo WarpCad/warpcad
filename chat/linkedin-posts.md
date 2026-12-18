@@ -1,5 +1,22 @@
 # LinkedIn Posts
 
+## [2026-12-18T09:55:00Z] — A guard rule for hand-drawn buttons, and eight buttons it found
+
+**Post:** WarpCad has one button part, `BaseButton`, so that switching between its six visual styles restyles every button at once. An audit found three newer dialogs, the lost-3D-view notice and a few panels that had copied its look into their own CSS instead. They matched in the default style and stayed plain in the others.
+
+The guard that already catches raw selects and text fields had no rule for buttons, because 50 files legitimately use a native button for icons, tabs, chips and rows. I wrote the rule narrowly, as a button whose own CSS sets a fill, a 1px border, a radius and a tap-height floor, which is what a text button is. It started as a failing fixture, then ran on the real tree and flagged 26 files. Eight buttons moved onto `BaseButton`. The other 18 files stay on a shrink-only allow-list, and a test fails if any of them has no one-line reason, so the list cannot turn into a dumping ground.
+
+Two things I decided without asking: two accent-outlined buttons stay hand-drawn because `BaseButton` has no variant for that look yet, and the project cards in the Open dialog stay cards. Both are logged as questions.
+
+Checked: typecheck, the full unit run, 16 specs for the touched components on all nine browser-and-screen projects, a rotating pair run (one known stale screenshot baseline), and 16 docs pictures that moved, which I looked at. Not checked: each button in all six styles by eye, and the iOS app itself.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CSS #DesignSystems #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** `src/styles/guard.spec.js`, `src/styles/guardScan.js`
+**To Add:** repo URL once public, docs site URL once it exists
+
 ## [2026-12-18T06:50:00Z] — A style guard that was green and still missed 130 lines
 
 **Post:** WarpCad ships six visual styles, and a guard test that fails the build on a hard-coded colour, z-index, font size, radius or spacing. An architecture audit found the guard was strict and passing, and still blind to four things. 39 focus rings were written as `outline: 2px solid var(--accent)`, though every style redefines the focus-ring token. 67 widths and heights of 36 to 48 px ignored the tap-size token that the Kids style raises to 48, so neighbouring controls ended up different heights. 21 backdrop blurs had no token at all, though Pixel is designed without blur. One font stack ignored the monospace token.

@@ -6,8 +6,10 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-17 from the architecture audit
 depends: []
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-18).** `ProjectNameDialog`, `NativeOpenSheet` (its Cancel and Browse), `ViewportContextBanner`, `NativeMcpAccess`, the orientation picker's Home and Close, `AlignPopover`'s "Center on origin" and `FormulaEditor`'s Insert now use `BaseButton`; every `data-testid` is unchanged. `ModelImportStatus` and `DeleteButton` were already on `BaseButton` (the finding's line numbers were its CSS and stale). The orientation-picker, native-open-sheet, viewport-restore, align (3) and variable-formula (2) docs pictures were regenerated (light and dark). Look changes, intended: the dialogs' buttons are 80 px wide minimum (were 96), the banner's radius follows `BaseButton`, and in any style the buttons now follow it. Left hand-drawn, each with a reason in `BUTTON_WHY` (`src/styles/guardScan.js`): `SectionControl` (overlay toggles that fill with the accent like the toolbar ones, laid out by the panel grid), the project cards in `NativeOpenSheet` (a two-line bordered card; `ListRow` has no card border), and 16 other files of tabs, chips, rows, steppers and toolbar buttons. `SketchBodyFields` and `CurveSheet` are real text buttons with an accent outline that `BaseButton` has no variant for: OWNER Q221. The guard's new `raw-button` rule (a `<button>` whose own CSS sets a fill, a 1px border, a radius and a `--tap` floor) has 18 allow-listed files, which only shrinks.
 
 > Filed 2026-12-17 from the architecture audit (`.claude/prompts/architecture-audit.md`, second run).
 

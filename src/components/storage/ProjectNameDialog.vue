@@ -16,6 +16,7 @@
 import { nextTick, ref, watch } from 'vue'
 
 import { useFileMenuStore } from '../../stores/fileMenu.js'
+import BaseButton from '../controls/BaseButton.vue'
 import BaseDialog from '../layout/BaseDialog.vue'
 
 const menu = useFileMenuStore()
@@ -66,10 +67,10 @@ function submit() {
       <p class="file-name__note">Saved in WarpCad's folder, which the Files app shows as On My iPhone › WarpCad.</p>
       <p v-if="menu.nameError" class="file-name__error" role="alert" data-testid="file-name-error">{{ menu.nameError }}</p>
       <div class="file-name__actions">
-        <button type="button" class="file-name__button" data-testid="file-name-cancel" @click="menu.cancelNamed()">Cancel</button>
-        <button type="submit" class="file-name__button file-name__button--primary" data-testid="file-name-save" :disabled="menu.nameBusy || name.trim() === ''">
+        <BaseButton data-testid="file-name-cancel" @click="menu.cancelNamed()">Cancel</BaseButton>
+        <BaseButton type="submit" variant="primary" data-testid="file-name-save" :disabled="menu.nameBusy || name.trim() === ''">
           Save
-        </button>
+        </BaseButton>
       </div>
     </form>
   </BaseDialog>
@@ -124,29 +125,6 @@ function submit() {
   justify-content: flex-end;
 }
 
-.file-name__button {
-  min-width: 96px;
-  min-height: var(--tap);
-  padding: 0 var(--space-5h);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--text-1);
-  font-family: inherit;
-  font-size: var(--text-size-lg);
-  cursor: pointer;
-  touch-action: manipulation;
-}
 
-.file-name__button--primary {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--accent-contrast);
-  font-weight: var(--weight-medium);
-}
 
-.file-name__button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
 </style>

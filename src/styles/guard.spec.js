@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import { existsSync, readFileSync } from 'node:fs'
 import { REPO_ROOT, rel, sourceFiles, surface0 } from './cssTokens.js'
-import { TAP_EXEMPT, compareToAllowlist, definedVariables, scanFile, scanScriptColours, scanStyleBlocks } from './guardScan.js'
+import { BUTTON_WHY, TAP_EXEMPT, compareToAllowlist, definedVariables, scanFile, scanScriptColours, scanStyleBlocks } from './guardScan.js'
 
 const srcRoot = `${REPO_ROOT}src`
 const files = sourceFiles(srcRoot, ['.vue', '.js', '.css']).filter((f) => !f.includes('/__fixtures__/'))
@@ -208,6 +208,28 @@ describe('each rule bites, naming the file, line and fix', () => {
     expect(vs[0].fix).toContain('SelectInput')
     expect(scanFile('src/components/controls/SelectInput.vue', t, defined)).toEqual([])
     expect(names(scanFile('src/views/X.vue', '<template><select /></template>', defined))).toEqual(['raw-select'])
+  })
+
+  it('a hand-drawn text button: a <button> whose own CSS gives it a fill, a border, a radius and a tap floor', () => {
+    const filled = '.go {\n min-height: var(--tap);\n border: 1px solid var(--border-strong);\n border-radius: var(--radius-sm);\n background: var(--surface-2);\n}'
+    const tpl = (/** @type {string} */ tag) => `<template>\n<div>\n${tag}\n</div>\n</template>\n<style scoped>\n${filled}\n</style>\n`
+    const hit = scanFile('src/components/x/X.vue', tpl('<button type="button" class="go" data-testid="x">Go</button>'), defined)
+    expect(hit.map((v) => `${v.rule}@${v.line}`)).toEqual(['raw-button@3'])
+    expect(hit[0].fix).toContain('BaseButton')
+    // A modifier class and a bound class both count; a button the rule does not style, and BaseButton, do not.
+    expect(names(scanFile('src/components/x/X.vue', tpl('<button class="a go--x" :class="{ go: on }">Go</button>'), defined))).toEqual(['raw-button'])
+    expect(scanFile('src/components/x/X.vue', tpl('<button class="other">Go</button><BaseButton class="go">Go</BaseButton>'), defined)).toEqual([])
+    // A transparent fill is an icon or tab button, a different thing.
+    const bare = '<template><button class="t">x</button></template>\n<style scoped>\n.t {\n min-height: var(--tap);\n border-radius: var(--radius-sm);\n background: transparent;\n border: 1px solid var(--border);\n}\n</style>'
+    expect(scanFile('src/components/x/X.vue', bare, defined)).toEqual([])
+    // The base parts are where buttons are drawn.
+    expect(scanFile('src/components/controls/BaseButton.vue', tpl('<button class="go">Go</button>'), defined)).toEqual([])
+  })
+
+  it('every hand-styled button the allow-list keeps has a one-line reason, and no reason outlives its entry', () => {
+    const kept = Object.keys(ALLOW['raw-button'] ?? {})
+    for (const file of kept) expect(BUTTON_WHY[file]?.length ?? 0, `${file} is allow-listed for raw-button without a reason in BUTTON_WHY`).toBeGreaterThan(10)
+    for (const file of Object.keys(BUTTON_WHY)) expect(kept, `${file} has a reason but no raw-button entry`).toContain(file)
   })
 
   it('the failure message names the file, line and fix', () => {

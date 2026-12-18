@@ -28,6 +28,7 @@ import { VIEW_CUBE_FACES, faceTransforms, facingFaces, isFacing } from '../../re
 import { useOutsideClick } from '../../composables/useOutsideClick.js'
 import { useOverlayStack } from '../../composables/useOverlayStack.js'
 import { usePanelLayoutStore } from '../../stores/panelLayout.js'
+import BaseButton from '../controls/BaseButton.vue'
 
 const props = defineProps({
   azimuthDeg: { type: Number, required: true },
@@ -233,8 +234,8 @@ const orientationLabel = computed(() => `${Math.round(props.azimuthDeg)}° az ·
         </button>
       </div>
       <div class="gizmo__picker-foot">
-        <button type="button" class="gizmo__picker-btn" data-testid="gizmo-picker-home" aria-label="Home view (isometric)" @click="pick('home')">Home</button>
-        <button type="button" class="gizmo__picker-btn" data-testid="gizmo-picker-close" aria-label="Close view picker" @click="pickerOpen = false">Close</button>
+        <BaseButton fill data-testid="gizmo-picker-home" aria-label="Home view (isometric)" @click="pick('home')">Home</BaseButton>
+        <BaseButton fill data-testid="gizmo-picker-close" aria-label="Close view picker" @click="pickerOpen = false">Close</BaseButton>
       </div>
     </div>
   </div>
@@ -500,17 +501,6 @@ const orientationLabel = computed(() => `${Math.round(props.azimuthDeg)}° az ·
   gap: var(--space-2);
 }
 
-.gizmo__picker-btn {
-  flex: 1;
-  min-height: var(--tap);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--text-1);
-  font-size: var(--text-size-xs);
-  cursor: pointer;
-  touch-action: manipulation;
-}
 
 @media (max-width: 480px) {
   .gizmo {

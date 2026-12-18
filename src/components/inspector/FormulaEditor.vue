@@ -14,6 +14,7 @@
 import { nextTick, ref } from 'vue'
 
 import { insertAtCaret } from '../../composables/variableEntry.js'
+import BaseButton from '../controls/BaseButton.vue'
 import FormulaInsertList from './FormulaInsertList.vue'
 
 const text = defineModel({ type: String, default: '' })
@@ -77,7 +78,7 @@ async function onInsert(reference) {
     />
     <div class="feditor__row">
       <p class="feditor__preview" :data-ok="preview.ok ? 'true' : 'false'" role="status" data-testid="variable-formula-preview">{{ preview.text }}</p>
-      <button type="button" class="feditor__insert" :aria-expanded="inserting" data-testid="variable-formula-insert" @click="toggleInsert">Insert…</button>
+      <BaseButton class="feditor__insert" narrow :aria-expanded="inserting" data-testid="variable-formula-insert" @click="toggleInsert">Insert…</BaseButton>
     </div>
     <FormulaInsertList v-if="inserting" @insert="onInsert" @close="inserting = false" />
   </div>
@@ -132,21 +133,9 @@ async function onInsert(reference) {
 
 .feditor__insert {
   flex: none;
-  min-width: var(--tap);
-  min-height: var(--tap);
-  padding: 0 var(--space-5);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--text-1);
-  font: inherit;
-  font-size: var(--text-size-md);
-  cursor: pointer;
-  touch-action: manipulation;
 }
 
-.feditor__box:focus-visible,
-.feditor__insert:focus-visible {
+.feditor__box:focus-visible {
   outline: var(--focus-ring);
   outline-offset: 1px;
 }

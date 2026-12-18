@@ -16,6 +16,7 @@
  */
 import { computed } from 'vue'
 import { useFileMenuStore } from '../../stores/fileMenu.js'
+import BaseButton from '../controls/BaseButton.vue'
 
 const props = defineProps({
   state: { type: /** @type {import('vue').PropType<'lost' | 'stalled' | 'failed'>} */ (String), required: true },
@@ -50,18 +51,18 @@ function saveCopy() {
       <span class="context-banner__text" data-testid="viewport-context-message">{{ message }}</span>
     </p>
     <div v-if="state !== 'lost'" class="context-banner__actions">
-      <button type="button" class="context-banner__button context-banner__button--primary" data-testid="viewport-restore" @click="emit('restore')">
+      <BaseButton class="context-banner__button" variant="primary" narrow data-testid="viewport-restore" @click="emit('restore')">
         Restore view
-      </button>
-      <button
+      </BaseButton>
+      <BaseButton
         v-if="state === 'failed' && !presentation"
-        type="button"
         class="context-banner__button"
+        narrow
         data-testid="viewport-save-copy"
         @click="saveCopy"
       >
         Save a copy
-      </button>
+      </BaseButton>
     </div>
   </div>
 </template>
@@ -115,32 +116,9 @@ function saveCopy() {
 }
 
 .context-banner__button {
-  min-width: var(--tap);
-  min-height: var(--tap);
-  padding: 0 var(--space-6);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface-2);
-  color: var(--text-1);
-  font: inherit;
-  font-weight: var(--weight-medium);
-  cursor: pointer;
   pointer-events: auto;
 }
 
-.context-banner__button--primary {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--accent-contrast);
-}
 
-.context-banner__button:hover,
-.context-banner__button:focus-visible {
-  border-color: var(--border-strong);
-}
 
-.context-banner__button--primary:hover,
-.context-banner__button--primary:focus-visible {
-  border-color: var(--text-1);
-}
 </style>

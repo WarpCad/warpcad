@@ -36,6 +36,7 @@ import { useLiveBridge } from '../../composables/useLiveBridge.js'
 import { claudeCodeCommand, loopbackClaudeCodeCommand, openClaudeExtension } from '../../native/mcp.js'
 import { loadShellDetails, probeShell } from '../../native/shell.js'
 import { useAiChatStore } from '../../stores/aiChat.js'
+import BaseButton from '../controls/BaseButton.vue'
 import StarterCopy from './StarterCopy.vue'
 
 const props = defineProps({
@@ -98,11 +99,11 @@ function toggle(event) {
 <template>
   <div class="native">
     <div v-if="desktop" class="lan" data-testid="mcp-install-claude-desktop-row">
-      <button type="button" class="lan__button" data-testid="mcp-install-claude-desktop" @click="installExtension(false)">Install for Claude desktop</button>
+      <BaseButton data-testid="mcp-install-claude-desktop" @click="installExtension(false)">Install for Claude desktop</BaseButton>
       <p v-if="install === 'opened'" class="lan__note" role="status" data-testid="mcp-install-claude-desktop-status">Opened in Claude: choose Install there, then ask Claude to change this project.</p>
       <template v-else-if="install === 'failed'">
         <p class="lan__error" role="alert" data-testid="mcp-install-claude-desktop-status">Could not open the Claude extension: {{ installError }}</p>
-        <button type="button" class="lan__button" data-testid="mcp-install-claude-desktop-reveal" @click="installExtension(true)">Show in Finder</button>
+        <BaseButton data-testid="mcp-install-claude-desktop-reveal" @click="installExtension(true)">Show in Finder</BaseButton>
       </template>
       <p v-else class="lan__note">Adds WarpCad to the Claude desktop app on this computer. Turn on Live MCP access above, then ask Claude to add a cube.</p>
     </div>
@@ -138,7 +139,7 @@ function toggle(event) {
           <StarterCopy :text="chat.nativeMcp.lanUrl" label="Copy address" testid="ai-connect-copy-url" />
           <StarterCopy :text="chat.nativeMcp.token" label="Copy token" testid="ai-connect-copy-token" />
           <StarterCopy :text="command" label="Copy Claude Code command" testid="ai-connect-copy-cmd" />
-          <button type="button" class="lan__button" data-testid="ai-connect-rotate" @click="bridge.rotateToken()">New token</button>
+          <BaseButton data-testid="ai-connect-rotate" @click="bridge.rotateToken()">New token</BaseButton>
         </div>
         <p class="lan__note">New token ends every connected session.</p>
       </template>
@@ -222,16 +223,4 @@ function toggle(event) {
   }
 }
 
-.lan__button {
-  min-height: var(--tap);
-  padding: 0 var(--space-5h);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--text-1);
-  font-family: inherit;
-  font-size: var(--text-size-lg);
-  cursor: pointer;
-  touch-action: manipulation;
-}
 </style>

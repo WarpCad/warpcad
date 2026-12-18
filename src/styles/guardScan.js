@@ -11,7 +11,7 @@ export const RULES = [
   'style-color', 'style-z-index', 'style-font', 'style-radius', 'style-spacing', 'style-var-fallback', 'style-var-undefined',
   'style-focus-ring', 'style-tap', 'style-blur', 'style-font-stack',
   'inline-style-color', 'svg-attr-color', 'js-color',
-  'raw-select', 'raw-text-input', 'raw-textarea', 'raw-checkbox', 'raw-range', 'raw-file',
+  'raw-select', 'raw-text-input', 'raw-textarea', 'raw-checkbox', 'raw-range', 'raw-file', 'raw-button',
 ]
 
 /** Values that are never a colour literal. */
@@ -247,6 +247,76 @@ export function scanRawControls(text) {
 }
 
 /**
+ * Hand-drawn text buttons in a .vue file: a `<button>` whose own scoped CSS gives it a fill, a 1px border, a radius and a
+ * `--tap` floor, which is what `BaseButton` is (`TODO/ui-186`). In any style but the default these keep the stock shape beside
+ * restyled neighbours. Icon buttons, tabs, chips and list rows are other things, and the fixed look they have
+ * (a transparent fill, no border, no tap floor) is not flagged. A button that is deliberately its own control stays
+ * on the allow-list under `raw-button` with a reason in `BUTTON_WHY`.
+ * @param {string} text the whole .vue file
+ * @returns {Violation[]}
+ */
+export function scanRawButtons(text) {
+  /** @type {Violation[]} */
+  const found = []
+  const rules = []
+  for (const block of styleBlocks(text)) {
+    for (const m of blankComments(block).matchAll(/([^{}]+)\{([^{}]*)\}/g)) rules.push({ selector: m[1], body: m[2] })
+  }
+  /** @type {Set<string>} */
+  const styled = new Set()
+  for (const { selector, body } of rules) {
+    if (!/(?:^|[;\s])background(?:-color)?\s*:(?!\s*(?:transparent|none)\b)/.test(body) || !/border-radius\s*:/.test(body)) continue
+    if (!/min-height\s*:[^;]*var\(\s*--tap/.test(body) || !/(?:^|[;\s])border\s*:\s*1px/.test(body)) continue
+    for (const part of selector.split(',')) {
+      const last = part.trim().split(/\s+/).pop() ?? ''
+      if (/:(?:hover|active|focus)/.test(last)) continue
+      for (const c of last.matchAll(/\.([\w-]+)/g)) styled.add(c[1])
+    }
+  }
+  if (styled.size === 0) return found
+  const bare = templateOnly(text)
+  for (const m of bare.matchAll(/<button(?=[\s/>])/g)) {
+    let i = m.index + m[0].length
+    let quote = ''
+    for (; i < bare.length; i++) {
+      const c = bare[i]
+      if (quote) { if (c === quote) quote = '' } else if (c === '"' || c === "'") quote = c
+      else if (c === '>') break
+    }
+    const tag = bare.slice(m.index, i + 1)
+    const classes = [...(tag.match(/(?<![\w:-])class\s*=\s*"([^"]*)"/)?.[1] ?? '').split(/\s+/)]
+    const bound = tag.match(/:class\s*=\s*"([^"]*)"/)?.[1] ?? ''
+    classes.push(...[...bound.matchAll(/['"]([\w-]+)['"]/g)].map((q) => q[1]), ...[...bound.matchAll(/(?<![\w'"-])([\w-]+)\s*:/g)].map((q) => q[1]))
+    if (classes.some((c) => c && styled.has(c))) {
+      found.push({ rule: 'raw-button', line: lineOf(bare, m.index), text: tag.split('\n')[0].trim(), fix: 'use BaseButton from src/components/controls/ (TODO/ui-186), or keep it and list the file under raw-button with a reason in BUTTON_WHY' })
+    }
+  }
+  return found
+}
+
+/** Files still allow-listed for `raw-button`, each with why the hand-drawn look is deliberate. `guard.spec.js` fails on a file without a reason and on a reason without an entry. */
+export const BUTTON_WHY = /** @type {Record<string, string>} */ ({
+  'src/components/ai/ActivityRow.vue': 'an activity list row and a picture disclosure, not an action button',
+  'src/components/features/SplitSheet.vue': 'role="radio" connector-kind choices drawn as picture chips',
+  'src/components/inspector/InspectorViewTabs.vue': 'tabs with a selected state, not action buttons',
+  'src/components/inspector/ParamBindButton.vue': 'an icon-only toggle on the parameter row',
+  'src/components/inspector/ParamBoundChip.vue': 'a variable chip and its menu items',
+  'src/components/inspector/ParamFields.vue': 'the number field stepper and quick-pick chips, sized to the field row',
+  'src/components/inspector/SketchBodyFields.vue': 'an accent-outlined action; BaseButton has no outline-accent variant yet (follow-up, OWNER Q221)',
+  'src/components/inspector/VariableRow.vue': 'the row\'s more-actions menu trigger',
+  'src/components/inspector/VariablesPanel.vue': 'the panel header\'s compact + toggle',
+  'src/components/layout/LibraryRow.vue': 'library list rows and their reset chips',
+  'src/components/layout/UserPartMenu.vue': 'a row menu trigger',
+  'src/components/sketch/CurveSheet.vue': 'accent-outlined sheet actions; BaseButton has no outline-accent variant yet (follow-up, OWNER Q221)',
+  'src/components/sketch/SlicePanel.vue': 'a selectable slice card with a count line',
+  'src/components/storage/NativeOpenSheet.vue': 'a two-line bordered project card (name over date); ListRow has no card border, so it stays a card',
+  'src/components/viewport/OperationsGroupPopover.vue': 'toolbar group members, drawn like the toolbar\'s own buttons',
+  'src/components/viewport/OperationsToolbar.vue': 'the operations toolbar\'s own buttons: a fixed-size strip that sets its tiers',
+  'src/components/viewport/OverlapResults.vue': 'a result row with a name over a size line',
+  'src/components/viewport/SectionControl.vue': 'overlay toggles that fill with the accent when on, like the toolbar toggles, laid out by the panel grid',
+})
+
+/**
  * `0xRRGGBB`, quoted `'#hex'`, quoted colour functions and named colours given to a colour property, in JavaScript.
  * @param {string} text a .js file, or the text of a .vue file
  * @param {{ hexMask?: boolean }} [options] `hexMask: false` skips `0xRRGGBB`, which outside the 3D view is as often a bit mask or a code point
@@ -313,7 +383,7 @@ export function scanFile(relPath, text, defined) {
   if (relPath.endsWith('.vue') && !relPath.startsWith('src/styles/')) {
     const style = scanStyleBlocks(text, defined).filter((v) => !(v.rule === 'style-tap' && TAP_EXEMPT.some((e) => e.file === relPath && e.text === v.text)))
     out.push(...style, ...scanInlineStyles(text))
-    if (!relPath.startsWith('src/components/controls/')) out.push(...scanRawControls(text))
+    if (!relPath.startsWith('src/components/controls/')) out.push(...scanRawControls(text), ...scanRawButtons(text))
   }
   if (scansScriptColours(relPath)) out.push(...scanScriptColours(text, { hexMask: relPath.startsWith('src/render/') || relPath.startsWith('src/components/') }))
   return out

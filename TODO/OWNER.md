@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 182 (numbers between Q16 and Q220, with gaps; 97 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 183 (numbers between Q16 and Q221, with gaps; 97 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 31 | 106 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 9 | 65 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 13 + 10 | ~53 + 28 + 23 min | Gate 1 follow-ups, file types, Live MCP |
@@ -97,6 +97,17 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 **Options:**
 - **Enough as it is (Recommended):** no work.
 - **Add a live-bridge copy:** a follow-up task; it can only run where the dev server on port 5183 is free.
+- **Explain more**
+
+#### Q221 · Should BaseButton get an accent-outline variant, so Edit sketch and the curve sheet's actions can move onto it (ui-186)?
+
+**Question:** Assumed that two hand-drawn buttons stay as they are for now: "Edit sketch" in the Inspector and the three Place / Cancel / Preview actions in the sketch Curve sheet. Both are an accent-coloured outline on a plain fill, a look `BaseButton` has no variant for (its choices are default, primary, danger, quiet and link), so moving them would change how they look. They are the only two left in the style guard's new button rule (`raw-button`) that are real text buttons. Add the variant and move them?
+
+**Background:** In any of the six styles these two keep the stock button shape next to restyled neighbours, which is the problem `ui-186` fixed for the dialogs. The variant is a few lines in `BaseButton.vue` (a transparent fill, the accent for text and border). Their allow-list entries (`src/styles/guard-allowlist.json`) and reasons (`BUTTON_WHY` in `src/styles/guardScan.js`) are deleted when they move.
+
+**Options:**
+- **Add an `accent` variant and move them (Recommended):** a small follow-up task; the guard then has two fewer entries.
+- **Keep them hand-drawn:** the entries and reasons stay.
 - **Explain more**
 
 #### Q220 · Lift the text-3 and danger pairs that miss AA but no component is confirmed to use (testing-067)?

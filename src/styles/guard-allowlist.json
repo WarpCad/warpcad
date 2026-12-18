@@ -93,5 +93,25 @@
     "src/components/inspector/VariableDescribeForm.vue": 1,
     "src/components/layout/ShareSheet.vue": 1,
     "src/components/storage/ProjectSettingsDialog.vue": 2
+  },
+  "raw-button": {
+    "src/components/ai/ActivityRow.vue": 2,
+    "src/components/features/SplitSheet.vue": 1,
+    "src/components/inspector/InspectorViewTabs.vue": 3,
+    "src/components/inspector/ParamBindButton.vue": 1,
+    "src/components/inspector/ParamBoundChip.vue": 3,
+    "src/components/inspector/ParamFields.vue": 3,
+    "src/components/inspector/SketchBodyFields.vue": 1,
+    "src/components/inspector/VariableRow.vue": 1,
+    "src/components/inspector/VariablesPanel.vue": 1,
+    "src/components/layout/LibraryRow.vue": 4,
+    "src/components/layout/UserPartMenu.vue": 1,
+    "src/components/sketch/CurveSheet.vue": 3,
+    "src/components/sketch/SlicePanel.vue": 1,
+    "src/components/storage/NativeOpenSheet.vue": 1,
+    "src/components/viewport/OperationsGroupPopover.vue": 1,
+    "src/components/viewport/OperationsToolbar.vue": 14,
+    "src/components/viewport/OverlapResults.vue": 1,
+    "src/components/viewport/SectionControl.vue": 4
   }
 }
