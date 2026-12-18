@@ -79,7 +79,8 @@
     "checking-fit",
     "connect-an-agent",
     "claude-code",
-    "3d-printing"
+    "3d-printing",
+    "features"
   ],
   "aliases": {}
 }

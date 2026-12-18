@@ -41,6 +41,9 @@ nothing to install. The home page, **https://warpcad.com**, links every page her
 - [Getting started in five minutes](getting-started.md) — start here: place a Cube and a
   Cylinder, subtract one from the other, nudge the result with the gizmo and export an STL,
   one numbered step at a time, with a clip of the whole tour.
+- [What WarpCad can do](features.md) — one short section for each area, with a picture and a
+  link: shapes, hardware and Raspberry Pi parts, gears, threads, hinges, booleans, sketches,
+  variables, History, fit checks, printing, sharing and AI partners.
 - [Placing a shape](primitive-placement.md) — dragging an item out of the
   Library panel into the 3D view, on desktop and on a phone: the basic solids in
   **Primitives**, the ready-made fasteners in **Hardware** (Bolt, Nut, Washer,
