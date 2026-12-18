@@ -301,6 +301,16 @@ describe('what still asks: a different project, an unreadable file, Reload from 
     expect(persistence.diskChanged).toBe(false)
   })
 
+  it('Reload keeps the file as the Save target and still watches it (TODO/io-055)', async () => {
+    const { files, change } = nativeFiles()
+    const { persistence } = await openedApp(files)
+    change(OTHER)
+    await persistence.checkDiskFile()
+    await persistence.resolveDiskChange('reload')
+    expect(persistence.diskCanWatch).toBe(true)
+    expect(await files.readCurrent()).not.toBeNull()
+  })
+
   it('Reload of a file this build cannot read refuses it by name and leaves the project alone', async () => {
     const { files, change } = nativeFiles()
     const { persistence, documentStore } = await openedApp(files)

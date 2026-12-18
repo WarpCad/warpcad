@@ -9,6 +9,7 @@ import { nextTick } from 'vue'
 
 import { serializeProject } from '../core/project.js'
 import { useDocumentStore } from './document.js'
+import { createFileStorage } from '../storage/fileSystem.js'
 import { setPersistenceDependencies, usePersistenceStore } from './persistence.js'
 import { useSelectionStore } from './selection.js'
 
@@ -502,6 +503,91 @@ describe('usePersistenceStore', () => {
       persistence.loading = 'Opening x…'
       expect(persistence.newProject()).toBe(false)
       expect(files.forgot).toBe(0)
+    })
+  })
+
+  describe('a load that changes the project drops the old Save target (TODO/io-055)', () => {
+    /** A File System Access fake: two handles, each remembering what was written to it. */
+    function pickerEnv() {
+      const handle = (name, text) => {
+        const made = {
+          name,
+          written: /** @type {string[]} */ ([]),
+          async createWritable() {
+            return { write: async (chunk) => void made.written.push(chunk), close: async () => {} }
+          },
+          async getFile() {
+            return { name, lastModified: 1, text: async () => text() }
+          },
+        }
+        return made
+      }
+      const other = twoCubeText()
+      const mine = handle('mine.warpcad', () => '')
+      const theirs = handle('theirs.warpcad', () => other)
+      const env = {
+        showSaveFilePicker: vi.fn(async () => mine),
+        showOpenFilePicker: vi.fn(async () => [theirs]),
+      }
+      return { env, mine, theirs, other }
+    }
+
+    async function savedToMine() {
+      const picker = pickerEnv()
+      setActivePinia(createPinia())
+      setPersistenceDependencies({ backend: fakeBackend(), files: createFileStorage(picker.env) })
+      const persistence = usePersistenceStore()
+      const documentStore = useDocumentStore()
+      await persistence.start()
+      documentStore.append(cube('mine', [0, 0, 5]))
+      await persistence.saveFile()
+      expect(picker.mine.written).toHaveLength(1)
+      return { picker, persistence, documentStore }
+    }
+
+    it('after openText, Save asks where instead of writing over the previous file', async () => {
+      const { picker, persistence } = await savedToMine()
+
+      await persistence.openText(picker.other, 'A shared thing')
+      picker.env.showSaveFilePicker.mockImplementation(async () => {
+        throw Object.assign(new Error('dismissed'), { name: 'AbortError' })
+      })
+      const result = await persistence.saveFile()
+
+      expect(picker.env.showSaveFilePicker).toHaveBeenCalledTimes(2)
+      expect(picker.mine.written).toHaveLength(1)
+      expect(result).toEqual({ ok: false, cancelled: true })
+      expect(persistence.diskCanWatch).toBe(false)
+    })
+
+    it('after opening a picked file, Save writes back to that file and does not ask', async () => {
+      const { picker, persistence } = await savedToMine()
+
+      await persistence.openFile()
+      await persistence.saveFile()
+
+      expect(picker.env.showSaveFilePicker).toHaveBeenCalledTimes(1)
+      expect(picker.theirs.written).toHaveLength(1)
+      expect(picker.mine.written).toHaveLength(1)
+    })
+
+    it('a refused file changes no project, so the Save target stays', async () => {
+      const { picker, persistence } = await savedToMine()
+
+      await persistence.openText('not a project', 'broken')
+      await persistence.saveFile()
+
+      expect(picker.env.showSaveFilePicker).toHaveBeenCalledTimes(1)
+      expect(picker.mine.written).toHaveLength(2)
+    })
+
+    it('counts every replacement, for the hosted store, and not a refused one', async () => {
+      const { picker, persistence } = await savedToMine()
+
+      await persistence.openText('not a project', 'broken')
+      expect(persistence.projectReplaced).toBe(0)
+      await persistence.openText(picker.other, 'A shared thing')
+      expect(persistence.projectReplaced).toBe(1)
     })
   })
 

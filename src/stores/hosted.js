@@ -75,6 +75,8 @@ const KEEPS_CHANGING = 'The repository keeps changing. Try again in a moment.'
 const NOTICE_MS = 4000
 /** The auto-pusher's pause note after File ▸ New (`TODO/ui-054`) — also how the menu label recognises it. */
 const NEW_PROJECT_PAUSE = 'New project — auto-push paused until you Save to or Load from the repository'
+/** The pause note after another project replaced the adopted one (`TODO/io-055`). */
+const OTHER_PROJECT_PAUSE = 'Another project opened — auto-push paused until you Save to or Load from the repository'
 
 /**
  * @typedef {object} HostedDependencies
@@ -200,6 +202,16 @@ export const useHostedStore = defineStore('hosted', () => {
    * overwrite succeed — this flag is what stops it.
    */
   let adopted = false
+  /**
+   * `TODO/io-055`: the id of the project this session loaded from or wrote to the repository, or
+   * `null` when none is known (nothing adopted yet, or a project file with no id). A write of a
+   * project with another id is refused as a conflict.
+   */
+  let adoptedProject = /** @type {string | null} */ (null)
+  /** A connection stored before the id was recorded: the first write checks the file instead. */
+  let projectUnrecorded = false
+  /** {@link loadFromRemote} is replacing the project with the repository's own. */
+  let loadingRemote = false
 
   /** @param {string} text */
   function showNotice(text) {
@@ -218,6 +230,48 @@ export const useHostedStore = defineStore('hosted', () => {
     return { token, ...repo }
   }
 
+  /** @returns {string | null} The open project's id. */
+  function openProjectId() {
+    return documentStore.raw.mergeState().projectId
+  }
+
+  /** The open project is now the one the repository file holds. */
+  function adopt() {
+    adopted = true
+    adoptedProject = openProjectId()
+    projectUnrecorded = false
+  }
+
+  /** Nothing of the repository's file is known any more; a write has to see it first. */
+  function forgetRemote() {
+    lastSha.value = null
+    pushedHash.value = ''
+    adopted = false
+    adoptedProject = null
+    projectUnrecorded = false
+    divergent.value = false
+    conflict.value = null
+    errorMessage.value = ''
+  }
+
+  /**
+   * Whether the adopted repository file may be written with the open project (`TODO/io-055`).
+   *
+   * @returns {Promise<boolean>}
+   */
+  async function holdsOpenProject() {
+    if (adoptedProject !== null) return adoptedProject === openProjectId()
+    if (!projectUnrecorded) return true
+    const remote = await deps.client.read(connection())
+    if (!remote.exists || typeof remote.text !== 'string') return true
+    try {
+      const theirs = mergeStateOfProject(parseProject(remote.text), toRaw(documentStore.raw).foldCache)
+      return relatedness(documentStore.raw.mergeState(), theirs) !== 'unrelated'
+    } catch {
+      return false
+    }
+  }
+
   /** The current document as project bytes — identical to what Save/autosave write. */
   function projectText() {
     return serializeProject(documentStore.raw)
@@ -234,6 +288,7 @@ export const useHostedStore = defineStore('hosted', () => {
       sha: lastSha.value,
       pushedHash: pushedHash.value,
       adopted,
+      project: adoptedProject,
     })
     refreshCredentialPlace()
   }
@@ -272,7 +327,7 @@ export const useHostedStore = defineStore('hosted', () => {
       return false
     }
     lastSha.value = remote.sha
-    adopted = true
+    adopt()
     return true
   }
 
@@ -288,20 +343,30 @@ export const useHostedStore = defineStore('hosted', () => {
   async function writeOnce({ message }) {
     let rounds = 0
     for (;;) {
-      if (!adopted && !(await absorbRemote({ unseen: true }))) {
+      const unseen = !adopted
+      if ((unseen || !(await holdsOpenProject())) && !(await absorbRemote({ unseen: true }))) {
         // Refused locally rather than by a deliberately-stale PUT: the answer is the
         // same (ask the user) and this costs the repository no failed request.
         throw new HostedError(
           'conflict',
-          `${repoLabel.value} already has a project file that this session has not loaded`,
+          unseen
+            ? `${repoLabel.value} already has a project file that this session has not loaded`
+            : `${repoLabel.value} holds a different project from the one open here`,
         )
       }
       const text = projectText()
+      const writing = openProjectId()
+      const replacements = persistence.projectReplaced
       try {
         const result = await deps.client.write(connection(), { text, sha: lastSha.value, message })
+        // `TODO/io-055`: another project was opened while this was in flight; stay detached.
+        const sameProject = writing !== null && openProjectId() === writing
+        if (persistence.projectReplaced !== replacements && !sameProject) return result
         lastSha.value = result.sha
         pushedHash.value = hashOf(text)
         adopted = true
+        adoptedProject = writing
+        projectUnrecorded = false
         divergent.value = false
         await persistConnection().catch(() => {
           /* the write landed; a failed bookkeeping save is not worth failing it for */
@@ -380,6 +445,7 @@ export const useHostedStore = defineStore('hosted', () => {
     // "repository changed" — "will retry" would promise a retry that is not going to happen.
     if (pushState.value === 'paused' && divergent.value) return 'Auto-push paused — repository changed'
     if (pushState.value === 'paused' && pushMessage.value === NEW_PROJECT_PAUSE) return 'Auto-push paused — new project'
+    if (pushState.value === 'paused' && pushMessage.value === OTHER_PROJECT_PAUSE) return 'Auto-push paused — another project'
     if (pushState.value === 'paused') return 'Auto-push paused — will retry'
     if (pushState.value === 'failed') return 'Auto-push stopped — see the error'
     return 'Auto-push on'
@@ -429,6 +495,8 @@ export const useHostedStore = defineStore('hosted', () => {
       pushedHash.value = probe.exists ? '' : hashOf('')
       // Nothing there yet → nothing to overwrite, so the first Save may just write.
       adopted = !probe.exists
+      adoptedProject = null
+      projectUnrecorded = false
       autoPushEnabled.value = false // off for every new connection
       divergent.value = false
       pushState.value = 'off'
@@ -459,6 +527,8 @@ export const useHostedStore = defineStore('hosted', () => {
     lastSha.value = null
     pushedHash.value = ''
     adopted = false
+    adoptedProject = null
+    projectUnrecorded = false
     divergent.value = false
     autoPushEnabled.value = false
     pushState.value = 'off'
@@ -478,15 +548,25 @@ export const useHostedStore = defineStore('hosted', () => {
    */
   function detachForNewProject() {
     if (!connected.value) return
-    lastSha.value = null
-    pushedHash.value = ''
-    adopted = false
-    divergent.value = false
-    conflict.value = null
-    errorMessage.value = ''
-    // The load that started the new project is not an edit to push, but it is not "adopted".
-    pusher.pause(NEW_PROJECT_PAUSE)
+    detach(NEW_PROJECT_PAUSE)
+  }
+
+  /** @param {string} note Why auto-push is paused. */
+  function detach(note) {
+    forgetRemote()
+    // The load that replaced the project is not an edit to push, but it is not "adopted".
+    pusher.pause(note)
     void persistConnection().catch(() => {})
+  }
+
+  /**
+   * `TODO/io-055`: a project was opened over this one. Unless it is the adopted project again,
+   * drop the repository file as a write target, as File ▸ New does.
+   */
+  function onProjectReplaced() {
+    if (loadingRemote || !connected.value || !adopted || lastSha.value === null) return
+    if (adoptedProject !== null && adoptedProject === openProjectId()) return
+    detach(OTHER_PROJECT_PAUSE)
   }
 
   /**
@@ -547,7 +627,10 @@ export const useHostedStore = defineStore('hosted', () => {
         return { ok: false, message: 'Load cancelled' }
       }
       suppressNextMutation = true
-      const opened = await persistence.openText(remote.text ?? '', repoLabel.value)
+      loadingRemote = true
+      const opened = await persistence.openText(remote.text ?? '', repoLabel.value).finally(() => {
+        loadingRemote = false
+      })
       if (!opened.ok) {
         suppressNextMutation = false
         errorMessage.value = `Couldn't load ${repoLabel.value}: ${opened.message}`
@@ -555,7 +638,7 @@ export const useHostedStore = defineStore('hosted', () => {
       }
       lastSha.value = remote.sha
       pushedHash.value = hashOf(remote.text ?? '')
-      adopted = true
+      adopt()
       divergent.value = false
       errorMessage.value = ''
       conflict.value = null
@@ -597,7 +680,7 @@ export const useHostedStore = defineStore('hosted', () => {
     // Nothing local was waiting: the merged copy *is* what the repository holds. Otherwise the
     // local copy is ahead of it, and stays so until pushed.
     if (!ahead) pushedHash.value = hashOf(projectText())
-    adopted = true
+    adopt()
     divergent.value = false
     errorMessage.value = ''
     conflict.value = null
@@ -634,6 +717,8 @@ export const useHostedStore = defineStore('hosted', () => {
       lastSha.value = current.sha
       // The user has been shown what is at stake and chose to overwrite it.
       adopted = true
+      adoptedProject = null
+      projectUnrecorded = false
     } catch (error) {
       const message = reasonOf(error)
       errorMessage.value = message
@@ -673,7 +758,9 @@ export const useHostedStore = defineStore('hosted', () => {
   /** Watch committed document versions. Preview stores are separate and never bump this. */
   function subscribe() {
     if (stopWatch !== null) return
-    stopWatch = watch(
+    // Sync, so the pause lands before the version watcher reports the load as an edit.
+    const stopReplaced = watch(() => persistence.projectReplaced, onProjectReplaced, { flush: 'sync' })
+    const stopVersion = watch(
       () => documentStore.version,
       () => {
         if (suppressNextMutation) {
@@ -683,6 +770,10 @@ export const useHostedStore = defineStore('hosted', () => {
         pusher.notifyMutation()
       },
     )
+    stopWatch = () => {
+      stopReplaced()
+      stopVersion()
+    }
   }
 
   /** Restore a stored connection. Idempotent — safe from a component that mounts twice. */
@@ -702,6 +793,8 @@ export const useHostedStore = defineStore('hosted', () => {
           lastSha.value = stored.sha ?? null
           pushedHash.value = stored.pushedHash ?? ''
           adopted = stored.adopted === true
+          adoptedProject = stored.project ?? null
+          projectUnrecorded = adopted && stored.project === undefined
           autoPushEnabled.value = stored.autoPush === true
         }
         subscribe()

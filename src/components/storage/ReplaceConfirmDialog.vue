@@ -39,6 +39,17 @@ const title = computed(() => (menu.confirm === 'share-update' ? 'Merge their cha
 /** @type {import('vue').Ref<HTMLButtonElement | null>} */
 const cancelButton = ref(null)
 
+/**
+ * `TODO/io-055`: what a replace does to auto-push, said before it happens. Load and the
+ * same project's newer copy keep pushing, so they say nothing.
+ */
+const pauseSentence = computed(() => {
+  if (!hosted.connected || !hosted.autoPushEnabled) return ''
+  if (menu.confirm === 'new' || menu.confirm === 'share') return `Auto-push to ${hosted.repoLabel} will pause.`
+  if (menu.confirm === 'load' || menu.confirm === 'share-update') return ''
+  return `If it is a different project, auto-push to ${hosted.repoLabel} will pause.`
+})
+
 const sentence = computed(() => {
   if (menu.confirm === 'load') {
     return `Loading ${hosted.repoLabel} replaces the current project. Save or download it first if you want to keep it.`
@@ -74,6 +85,13 @@ watch(
     @backdrop="menu.cancelConfirm()"
   >
     <p class="confirm__text">{{ sentence }}</p>
+    <p
+      v-if="pauseSentence"
+      class="confirm__text"
+      data-testid="file-open-confirm-autopush"
+    >
+      {{ pauseSentence }}
+    </p>
     <div class="confirm__actions">
       <BaseButton
         ref="cancelButton"

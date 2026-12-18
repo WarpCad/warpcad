@@ -6,8 +6,10 @@ priority: high
 model: sonnet
 milestone: none — Findings table, filed 2026-12-18 from the architecture audit
 depends: []
-status: open
+status: done
 ---
+
+> **Shipped 2026-12-18 as proposed, with these particulars.** `openText` now routes through one `replaceProject`; `openText` drops the Save file handle and the watched file, while the disk dialog's Reload keeps them (it re-reads the same file). `persistence.projectReplaced` counts replacing loads so the hosted store reacts without a new dependency. The hosted store records the project id it adopted or last wrote (`adoptedProject`, saved with the connection); `onProjectReplaced` pauses auto-push with the note "Another project opened — auto-push paused until you Save to or Load from the repository" (File menu: "Auto-push paused — another project"), and `writeOnce` refuses a different project as a conflict. A connection stored before the id was recorded checks the repository file on its first write. The Replace dialog says "Auto-push to owner/repo will pause." The native app's `appFile` was not driven (still a hypothesis).
 
 > Filed 2026-12-18 from the architecture audit (`.claude/prompts/architecture-audit.md`, third run).
 

@@ -1,5 +1,21 @@
 # LinkedIn Posts
 
+## [2026-12-18T18:15:00Z] — A save target belongs to one project
+
+**Post:** WarpCad can save a project to a file on your computer and push it to a GitHub repository. Opening a different project replaced what was on screen but did not reliably let go of either destination. It does now.
+
+The rule is one line: a load that changes which project is open drops every write target of the old one, unless it brings a new one with it. Picking a file adopts that file. Loading from the repository adopts the repository. Anything else, such as a shared copy, means the next Save asks where, and auto-push pauses until you choose.
+
+The app also remembers which project it last wrote to the repository, so the check holds after a page reload.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #OpenSource #Vue #CAD
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** `src/stores/persistence.spec.js`, `src/stores/hosted.spec.js`, `e2e/hosted-persistence.e2e.js`, `e2e/share-link.e2e.js`; green in the full unit run and on two engine and screen-size combinations (Firefox tablet, Chromium laptop)
+**Not checked:** the native app on a device, and a real GitHub repository (the tests use a fake)
+**To Add:** repo URL once public, docs site URL once it exists
+
 ## [2026-12-18T12:10:00Z] — Saying where a secret is kept, in the place it is typed
 
 **Post:** WarpCad's native app keeps the Anthropic key and the repository token in the Keychain on iOS and macOS. Android and Windows use the app's web storage. The screens where a person pastes those secrets still said "Stored only in this browser" and "this browser's IndexedDB", and the key store called every Apple device an iPhone. An architecture audit flagged it: a wrong privacy statement is worst at the moment someone pastes a secret.

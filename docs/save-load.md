@@ -256,6 +256,12 @@ The status line shows "A copy was downloaded instead", and your browser's downlo
 Opening a file can't be undone — undo and redo both start empty, like a reload — which is
 exactly why the question comes first.
 
+Opening another project — a file, a [shared copy](sharing.md) or the repository's file — also
+forgets the file the old one came from, so the next **Save** asks where to save instead of
+writing over that file. For example: open `bracket.warpcad`, then tap a friend's link and
+choose **Make my own copy to edit → Replace**. The next **Save** shows the file picker (or
+downloads a new file), and `bracket.warpcad` stays as you left it.
+
 ![Choosing File, Open on an empty scene, picking a project file, and the saved cube and cylinder appearing with the status line reading Opened warpcad-project.warpcad · 2 steps](./media/open-project.gif)
 
 ### Merging another copy instead of replacing
@@ -506,6 +512,12 @@ The same words appear in the status line, and it and the dot always agree.
 
 **Ctrl/Cmd+S never pushes.** It saves or downloads a local file, with auto-push on or off.
 Nothing in WarpCad uses the network because you pressed a keyboard shortcut.
+
+**Opening a different project pauses auto-push**, so it can't be pushed over the one in the
+repository: the **Replace the project?** question says so first, and the File menu then reads
+**Auto-push paused — another project**. To use the repository again, choose **Save to
+owner/repo** (you'll be asked what to do about the file that is there) or **Load from
+owner/repo**.
 
 ### If the repository copy changed: WarpCad merges it
 

@@ -630,3 +630,63 @@ test.describe('hosted git-backend persistence (host fully mocked)', () => {
     assertNothingEscaped(repository)
   })
 })
+
+/**
+ * `TODO/io-055`: another project opened over the connected one must never reach the repository's
+ * file. Driven through the real File menu, on a laptop and a phone, on every engine.
+ */
+test.describe('opening another project with auto-push on (TODO/io-055)', () => {
+  test('pauses auto-push, says so before the replace, and sends no write', async ({ page }, info) => {
+    test.skip(info.project.name.endsWith('tablet'), 'laptop and phone cover the menu (CLAUDE.md, Responsive Layout)')
+    const repository = fakeRepository()
+    await mockHost(page, repository)
+    // The `<input type=file>` path on every engine, so Playwright can answer the picker.
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'showSaveFilePicker', { value: undefined, configurable: true })
+      Object.defineProperty(window, 'showOpenFilePicker', { value: undefined, configurable: true })
+    })
+    // The half-minute debounce is driven, not waited for.
+    await page.clock.install()
+    await page.goto('/')
+    await expect(page.getByTestId('app-root')).toBeVisible()
+
+    const api = storeApi(page)
+    await api.run(async (api, arg) => {
+      await api.hosted.disconnect()
+      api.documentStore.append({ id: 'cube-1', op: 'primitive.cuboid', name: 'Cube 1', params: { size: [10, 10, 10], center: [0, 0, 5] } })
+      await api.hosted.connect(arg)
+      await api.hosted.setAutoPush(true)
+    }, CONNECT)
+    expect(repository.commits).toHaveLength(1)
+
+    // The control: an edit to the adopted project does push once the debounce passes.
+    await api.run(async (api) => {
+      api.documentStore.append({ id: 'cube-2', op: 'primitive.cuboid', name: 'Cube 2', params: { size: [10, 10, 10], center: [30, 0, 5] } })
+    })
+    await page.clock.fastForward(40_000)
+    await expect.poll(() => repository.commits.length).toBe(2)
+    const mine = repository.text
+
+    await page.getByTestId('file-menu-button').click()
+    await page.getByTestId('file-open').click()
+    await expect(page.getByTestId('file-open-confirm-autopush')).toHaveText(
+      `If it is a different project, auto-push to ${LABEL} will pause.`,
+    )
+    const chooser = page.waitForEvent('filechooser')
+    await page.getByTestId('file-open-confirm-replace').click()
+    await (await chooser).setFiles({ name: 'theirs.warpcad', mimeType: 'text/plain', buffer: Buffer.from(STRANGER_PROJECT) })
+    await expect.poll(() => api.run(async (api) => api.documentStore.raw.entries.map((entry) => entry.record.id))).toEqual(['stranger-1'])
+
+    const requests = repository.requests.length
+    await page.clock.fastForward(40_000)
+    await page.clock.fastForward(10 * 60_000)
+    await page.waitForTimeout(500)
+    expect(repository.requests.filter((request) => request.method === 'PUT')).toHaveLength(2)
+    expect(repository.requests.length, 'the other project reached the repository').toBe(requests)
+    expect(repository.text).toBe(mine)
+
+    await page.getByTestId('file-menu-button').click()
+    await expect(page.getByTestId('file-menu')).toContainText('Auto-push paused — another project')
+    assertNothingEscaped(repository)
+  })
+})

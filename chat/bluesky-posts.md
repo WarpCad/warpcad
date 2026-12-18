@@ -1,5 +1,15 @@
 # BlueSky Posts
 
+## [2026-12-18T18:15:00Z] — Opening another project now lets go of the old one's save targets
+
+**Post:** WarpCad now forgets where the last project was saved when you open a different one. The next Save asks where to put it, and GitHub auto-push pauses, with a line in the Replace dialog saying so. Before, a save target could carry over from one project to the next. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** new store specs and two browser specs, green in the full unit run and on two engine and screen-size combinations (Firefox tablet, Chromium laptop)
+**Not checked:** the native app on a device, and a real GitHub repository (the tests use a fake)
+**To Add:** repo URL once public, docs site URL once it exists
+
 ## [2026-12-18T12:10:00Z] — The app told people their key was stored in a browser
 
 **Post:** WarpCad's native app keeps your Anthropic key and repository token in the Keychain on iPhone, iPad and Mac, but the sheets where you paste them still said "Stored only in this browser", and the key store named an iPhone on an iPad. A wrong privacy line at the moment someone pastes a secret. Every one of those screens now takes one phrase from the store that really holds the secret: in this browser, in this device's Keychain, in this Mac's Keychain, or in this app (Android and Windows keep it in web storage). The GitHub and GitLab token dialogs say "in this app" in any native shell, because those tokens stay in web storage. The shell only reports iOS, not iPhone or iPad, so the iOS wording is "device".

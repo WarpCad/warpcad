@@ -691,6 +691,128 @@ describe('useHostedStore', () => {
     })
   })
 
+  describe('another project is opened (TODO/io-055)', () => {
+    /** A connected repository holding project A, auto-push on, nothing pending. */
+    async function pushing() {
+      const hosted = useHostedStore()
+      const documentStore = useDocumentStore()
+      const persistence = usePersistenceStore()
+      await persistence.start()
+      documentStore.append(cube('cube-1', [0, 0, 5]))
+      await hosted.connect({ token: TOKEN, ...REPO })
+      await hosted.setAutoPush(true)
+      await nextTick()
+      await vi.advanceTimersByTimeAsync(DEBOUNCE_MS + 1_000)
+      const remote = client.remote.text
+      client.writes.length = 0
+      return { hosted, documentStore, persistence, remote }
+    }
+
+    const elsewhere = () => otherDevice(null, (doc) => doc.append(cube('theirs-1', [0, 0, 5])))
+
+    it('pauses auto-push with a note, and writes nothing over the old project', async () => {
+      const { hosted, documentStore, persistence, remote } = await pushing()
+
+      await persistence.openText(elsewhere(), 'A shared thing')
+      await vi.advanceTimersByTimeAsync(10 * 60_000)
+      documentStore.append(cube('cube-9', [40, 0, 5]))
+      await nextTick()
+      await vi.advanceTimersByTimeAsync(10 * 60_000)
+
+      expect(client.writes).toHaveLength(0)
+      expect(client.remote.text).toBe(remote)
+      expect(hosted.dotState).toBe('paused')
+      expect(hosted.autoPushLabel).toBe('Auto-push paused — another project')
+      expect(hosted.statusText).toMatch(/auto-push paused/)
+      expect(hosted.lastSha).toBeNull()
+    })
+
+    it('an explicit Save is then refused as a conflict, and Overwrite is the only way through', async () => {
+      const { hosted, persistence, remote } = await pushing()
+      await persistence.openText(elsewhere(), 'A shared thing')
+
+      const result = await hosted.saveToRemote()
+
+      expect(result).toMatchObject({ ok: false, conflict: true })
+      expect(client.writes).toHaveLength(0)
+      expect(client.remote.text).toBe(remote)
+
+      await hosted.resolveConflict('overwrite')
+      expect(client.writes).toHaveLength(1)
+      expect(idsOf(client.remote.text)).toEqual(['theirs-1'])
+    })
+
+    it('opening the same project again keeps pushing', async () => {
+      const { hosted, documentStore, persistence, remote } = await pushing()
+
+      await persistence.openText(remote, 'my copy')
+      documentStore.append(cube('cube-2', [40, 0, 5]))
+      await nextTick()
+      await vi.advanceTimersByTimeAsync(DEBOUNCE_MS + 1_000)
+
+      expect(client.writes).toHaveLength(1)
+      expect(idsOf(client.remote.text)).toEqual(['cube-1', 'cube-2'])
+      expect(hosted.dotState).toBe('in-sync')
+    })
+
+    it('refuses a Save when the open project is not the adopted one, however it got here', async () => {
+      const { hosted, documentStore, remote } = await pushing()
+      // A restored autosave of another project: no Open, no notice, only the document.
+      const parsed = parseProject(elsewhere())
+      documentStore.load(parsed.entries, parsed.rollbackAt, parsed.resolution, { merge: parsed.merge })
+      await nextTick()
+      await vi.advanceTimersByTimeAsync(10 * 60_000)
+
+      expect(client.writes).toHaveLength(0)
+      expect(client.remote.text).toBe(remote)
+      expect(await hosted.saveToRemote()).toMatchObject({ ok: false, conflict: true })
+      expect(client.writes).toHaveLength(0)
+    })
+
+    it('remembers the adopted project across a reload', async () => {
+      const { remote } = await pushing()
+      const stored = { ...credentials.records.get('hosted-git') }
+
+      setActivePinia(createPinia())
+      stubPersistence()
+      credentials.records.set('hosted-git', stored)
+      const reloaded = useHostedStore()
+      const parsed = parseProject(elsewhere())
+      useDocumentStore().load(parsed.entries, parsed.rollbackAt, parsed.resolution, { merge: parsed.merge })
+      await reloaded.start()
+      await vi.advanceTimersByTimeAsync(10 * 60_000)
+
+      expect(client.writes).toHaveLength(0)
+      expect(client.remote.text).toBe(remote)
+    })
+
+    it('a connection stored before the project was recorded is checked against the file first', async () => {
+      const theirs = elsewhere()
+      const mine = otherDevice(null, (doc) => doc.append(cube('cube-1', [0, 0, 5])))
+      client.remote = { text: mine, sha: 'r1' }
+      credentials.records.set('hosted-git', { token: TOKEN, ...REPO, autoPush: true, sha: 'r1', pushedHash: 'x', adopted: true })
+      const hosted = useHostedStore()
+      const parsed = parseProject(theirs)
+      useDocumentStore().load(parsed.entries, parsed.rollbackAt, parsed.resolution, { merge: parsed.merge })
+
+      await hosted.start()
+      await vi.advanceTimersByTimeAsync(10 * 60_000)
+
+      expect(client.writes).toHaveLength(0)
+      expect(client.remote.text).toBe(mine)
+    })
+
+    it('Load from the repository does not pause auto-push', async () => {
+      const { hosted, persistence } = await pushing()
+      await persistence.openText(elsewhere(), 'A shared thing')
+
+      await hosted.loadFromRemote()
+
+      expect(hosted.dotState).toBe('in-sync')
+      expect(hosted.autoPushLabel).toBe('Auto-push on')
+    })
+  })
+
   describe('restore and disconnect', () => {
     it('a stored connection keeps the path it was made with (TODO/io-035)', async () => {
       credentials.records.set('hosted-git', { token: TOKEN, owner: 'octo', repo: 'parts', path: 'parts/shelf.ndjson' })

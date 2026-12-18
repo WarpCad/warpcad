@@ -288,6 +288,8 @@ export const usePersistenceStore = defineStore('persistence', () => {
    * the chip: it is what is happening right now.
    */
   const loading = ref('')
+  /** `TODO/io-055`: counts the loads that replaced the project, so the hosted store can drop its target. */
+  const projectReplaced = ref(0)
   const nextPaint = deps.nextPaint ?? noPaint
   /** `TODO/io-016`: the name the project was last opened or saved under, or `''`. */
   const projectName = ref('')
@@ -855,11 +857,27 @@ export const usePersistenceStore = defineStore('persistence', () => {
    * painted, then folded (`TODO/core-032`). Refused without touching anything while another
    * load is still pending.
    *
+   * `TODO/io-055`: a load changes which project is open, so it drops the Save target and the
+   * watched file of the old one; {@link openPicked} adopts the picked file straight after.
+   *
    * @param {string} text
    * @param {string} name File name, for the chip and for a refusal.
    * @returns {Promise<{ ok: true, name: string, steps: number } | { ok: false, message: string }>}
    */
-  async function openText(text, name) {
+  function openText(text, name) {
+    return replaceProject(text, name, { keepTarget: false })
+  }
+
+  /**
+   * {@link openText}, and the disk dialog's **Reload**, which reads the same file again and so
+   * keeps it as the Save target.
+   *
+   * @param {string} text
+   * @param {string} name
+   * @param {{ keepTarget: boolean }} options
+   * @returns {Promise<{ ok: true, name: string, steps: number } | { ok: false, message: string }>}
+   */
+  async function replaceProject(text, name, { keepTarget }) {
     if (loading.value) return { ok: false, message: 'Another file is still opening' }
     const loaded = await announced(`Opening ${name}…`, () => loadText(text))
     if (!loaded.ok) {
@@ -867,6 +885,11 @@ export const usePersistenceStore = defineStore('persistence', () => {
       errorMessage.value = `Couldn't open ${name}: ${loaded.message}`
       return { ok: false, message: loaded.message }
     }
+    if (!keepTarget) {
+      deps.files.forgetHandle()
+      forgetDisk()
+    }
+    projectReplaced.value += 1
     errorMessage.value = ''
     loadWarning.value = ''
     openedCopy.value = false
@@ -1201,7 +1224,7 @@ export const usePersistenceStore = defineStore('persistence', () => {
       return
     }
     if (choice === 'reload') {
-      const opened = await openText(pending.text, pending.name)
+      const opened = await replaceProject(pending.text, pending.name, { keepTarget: true })
       if (opened.ok && diskChange.value === pending) {
         diskKnown = { text: pending.text, lastModified: pending.lastModified }
         clearPending()
@@ -1353,6 +1376,7 @@ export const usePersistenceStore = defineStore('persistence', () => {
     openProjectFile,
     openFile,
     openText,
+    projectReplaced,
     mergeFile,
     mergeText,
     newProject,

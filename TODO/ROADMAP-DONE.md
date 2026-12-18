@@ -854,6 +854,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
+| ✅ `io-055` | Opening another project drops the old project's write targets: `openText` forgets the Save file handle and the watched file (Reload keeps them), and the hosted store remembers the project id it adopted, pauses auto-push with a visible note when another project replaces it, and refuses a write of a different project as a conflict. The Replace dialog says "Auto-push to owner/repo will pause." Filed 2026-12-18 from the architecture audit. [`done/io-055`](done/io-055-opening-another-project-keeps-the-old-save-targets.md) | Finding | — | 8, 10, 29, 30 (covered by spec on the pair; ui-054 and io-011 repros re-run by spec, see Completion Log) |
 | ✅ `core-124` | Document settings are wired by hand in a dozen places, and batch rollback misses them: one `DOCUMENT_SETTINGS` table that the capture, stamping, load, merge and the section's writer and reader walk; a failed batch or merge restores every setting | Finding | — | 10, 22, 25, 32 |
 | ✅ `core-125` | Fourteen exports only their own specs called were deleted, and the specs re-aimed at what the app calls | S |
 | ✅ `core-126` | Three per-setting lists (what Undo merge puts back, the "Merged ..." words, the fields a save writes itself) walk the settings table, and a snippet-only merge is described | S |
@@ -1870,5 +1871,6 @@ convention going forward.
 | `ui-187` | 2026-12-18 14:40 | ~45m (Sonnet; one token dialog, one credential session, one token field, one expiry formatter; typecheck, 13,022 unit, the three share specs on all nine projects 243 passed 0 failed, pair firefox-tablet + chromium-laptop 1,649 passed with one flake (mcp-merge:372, passes alone)) |
 | `core-126` | 2026-12-18 15:05 | ~30m (Sonnet; tests on Haiku: typecheck, 13,033 unit, rotating pair firefox-tablet + chromium-laptop 1,649 passed 1 failed: the known mcp-merge:372 flake, which passes alone) |
 | `build-042` | 2026-12-18 16:01 | ~10m (Sonnet; native only: `npm run check` with 23 node tests and 115 cargo tests; `ios:release -- --check` driven in scratch clones) |
+| `io-055` | 2026-12-18 20:50 | ~25m of work after the resume, plus a long wait for the e2e pair under load (Sonnet; tests on Haiku: typecheck, 13,058 unit, rotating pair firefox-tablet + chromium-laptop) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

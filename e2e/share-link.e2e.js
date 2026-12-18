@@ -511,6 +511,50 @@ test.describe('share a project by link', () => {
     await expect(page.getByTestId('merge-undo')).toBeVisible()
   })
 
+  test('5b. the copy replaces the open project, so Save asks where instead of writing over its file (TODO/io-055)', async ({ page }, info) => {
+    test.skip(!info.project.name.startsWith('chromium'), 'File System Access is Chromium only; the other engines download')
+    // Each picker call hands out a new file; `__files` records what was written to each.
+    await page.addInitScript(() => {
+      const files = (/** @type {any} */ (window).__files = [])
+      Object.defineProperty(window, 'showOpenFilePicker', { configurable: true, value: async () => [] })
+      Object.defineProperty(window, 'showSaveFilePicker', {
+        configurable: true,
+        value: async () => {
+          const file = { name: `file-${files.length + 1}.warpcad`, writes: /** @type {string[]} */ ([]) }
+          files.push(file)
+          return {
+            name: file.name,
+            createWritable: async () => ({ write: async (/** @type {string} */ text) => void file.writes.push(text), close: async () => {} }),
+          }
+        },
+      })
+    })
+    await openApp(page)
+    await editorReady(page)
+    const input = await pointer(page, info)
+    await placeShapes(page, input, info, ['primitive.cylinder'])
+    const written = () => page.evaluate(() => /** @type {any} */ (window).__files.map((file) => file.writes.length))
+    const save = async () => {
+      await input.press(page.getByTestId('file-menu-button'))
+      await input.press(page.getByTestId('file-save').first())
+    }
+    await save()
+    await expect.poll(written).toEqual([1])
+
+    const hash = await makeLinkHash(page, 'Their project')
+    await page.evaluate((next) => {
+      window.location.hash = next
+    }, hash)
+    await expect(page.getByTestId('shared-view')).toHaveAttribute('data-state', 'ready')
+    await input.press(page.getByTestId('shared-copy'))
+    await input.press(page.getByTestId('file-open-confirm-replace'))
+    await editorReady(page)
+    await expectBodyCount(page, 2)
+
+    await save()
+    await expect.poll(written).toEqual([1, 1])
+  })
+
   test('6. the project description opens as a popup over the model; View the model dismisses it, About brings it back; no description, no popup (ui-091)', async ({ page, browser, baseURL }, info) => {
     test.setTimeout(120_000)
     await openApp(page)
