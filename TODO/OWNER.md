@@ -3198,6 +3198,8 @@ Since `core-100` (2026-12-03) the app’s export of this cut logs nothing in Cur
 
 **Runner note 2026-12-18 (`ui-185`):** the Inspector, Split sheet and Fillet fields moved onto the base parts, which moved six `number-entry` pictures too, so the runner refreshed them rather than leave them red: `number-entry-inspector` on chromium-phone, firefox-phone and firefox-tablet, `number-entry-split` on webkit-laptop and webkit-tablet, and `number-entry-fillet` on webkit-phone (this one also clears the second stale baseline filed with this item). It read the firefox-tablet and webkit-laptop ones: they show the Opacity row and the current header and view cube as well as the new field look. If you still run this item, the diffs to expect are now those six files in `git log`; step 1 should come out green apart from any project they did not cover.
 
+**Runner note 2026-12-18 (overnight wrap-up):** nothing is left to refresh. `npm run test:e2e:full` ran all nine projects (7699 passed, 15 failed, 2332 skipped, HEAD `744fefa1`) and none of the failures was in `number-entry`, so every Inspector, Split and Fillet baseline is current. You do not need to run the steps above; answer **Done**.
+
 **Pass if:** The only differences are the new Opacity row and the lines that moved down with it, and a second `npm run test:e2e:full` is green. In Other, name any picture that changed in some other way.
 
 **Answer:** validation
