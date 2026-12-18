@@ -7620,3 +7620,18 @@ Built with Claude Code, reviewed by me.
 **Evidence:** `src/core/documentSettings.spec.js`, `src/stores/merge.spec.js`
 **Not checked:** the full browser matrix, and one merge-file browser spec that fails under load and passes alone
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-18T16:02:16Z] — A release guard that searched for a word instead of the probe code
+
+**Post:** WarpCad's iOS release script had a guard that refused to validate or upload a clean main. It searched the shipped sources for the word "probe" in any case, so a function named lan::probe() and its comments were enough to stop the release, even though no probe branch was involved.
+
+The guard now looks for a probe branch's own markers instead: src/probe.rs, mod probe, probe::, PROBE_SCRIPT and THROWAWAY. A node test runs it against temporary trees. In scratch clones, the check passes on main and still refuses probe/build-018 and probe/io-026.
+
+Nothing was built, pushed or uploaded. The roadmap row is closed, and the native milestone's held count drops from 11 to 9.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #OpenSource #Tauri #iOS
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** `warpcad-native` commit c238ff2 (`scripts/probe-guard.sh`, `scripts/probe-guard.test.mjs`, `scripts/ios-release.sh`); `TODO/ROADMAP.md` and `TODO/ROADMAP-DONE.md` diffs (held count 11 to 9)
+**To Add:** repo URL once public, docs site URL once it exists

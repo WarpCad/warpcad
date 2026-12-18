@@ -5220,3 +5220,13 @@ Built with Claude Code, reviewed by me.
 **Evidence:** a table-driven spec pins every row's answers and what Undo merge does for each, and a new test for the snippet-only merge line; unit and the merge, save and load browser specs green
 **Not checked:** the full browser matrix on all nine combinations, and one merge-file browser spec that fails under load and passes alone
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-18T16:02:16Z] — The release guard looks for a probe branch's markers, not the word
+
+**Post:** The iOS release guard in WarpCad refused a clean main because the word "probe" appeared in shipped code. It now looks only for a probe branch's own markers, and both probe branches are still refused. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #Tauri #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** `warpcad-native` commit c238ff2 (`scripts/probe-guard.sh`, `scripts/probe-guard.test.mjs`, `scripts/ios-release.sh`); `npm run check` green in that session (23 node tests, 115 cargo tests)
+**Not checked:** a real `validate` or upload run (waits on build-019); the `--check` results in scratch clones are from the commit message, not re-run for this post
+**To Add:** repo URL once public, docs site URL once it exists
