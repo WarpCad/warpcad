@@ -179,6 +179,10 @@ WarpCad does not own, so the native app could not claim it as its own file type
 - **MCP.** The server takes any path and never checks the extension, so `npm run mcp:add --
   bracket.ndjson` keeps working; usage text and examples say `.warpcad`.
 
+## Adding a document setting (`TODO/core-124`)
+
+A project setting that lives outside the fold (the standing instructions, build volume, gist, description, AI step limit, name, staged gist files and snippet) is one last-writer-wins register, and **one row** of the table in `src/core/documentSettings.js`. The document's captured state, the transaction stamping, a load, a merge and the merge section's writer and reader all walk that table, so a failed batch or merge puts every setting back (an Undo does not), and the saved file stays byte-identical. To add one: append a row (a new row is always `file: 'section'`, because a released build refuses an unknown name under `merge.registers`); add its name to `REGISTER_NAMES` and `MergeRegisters` in `merge/state.js`, its field to `DocumentSettingValues`, its getter and setter to the document (the setter ends in `writeSetting` and is listed in `STAMPED_MUTATORS`), and its field to `MergeOverlay` in `merge/validate.js`. `src/core/documentSettings.spec.js` enforces the list (every `set...` method must be a row's setter) and loops each row through batch rollback, a failed merge, Undo and Redo. The `settings-*-written.ndjson` fixtures next to it pin the saved bytes; recapture them only for a deliberate format change.
+
 ## Options compared
 
 Library numbers re-checked on **2026-10-12** (npm registry and GitHub API, same method as

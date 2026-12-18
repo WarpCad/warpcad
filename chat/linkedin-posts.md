@@ -7433,3 +7433,18 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** `src/styles/themeContrast.spec.js`, red on five pairs before and green after
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-18T08:15:00Z] — Replacing a dozen hand-wired lists with one table
+
+**Post:** WarpCad keeps project metadata (name, description, gist, snippet, build volume, AI step limit and more) outside its undo history. Each one was wired by hand in about a dozen places, so adding the snippet had touched 16 hunks, and a batch that failed halfway left the name and description changed with fresh merge stamps.
+
+The fix was one table with a row per setting. Capture, stamping, loading, merging and the file's merge section now walk it, so a new setting is one row and a spec fails if someone adds a setter without one. Undo still leaves settings alone, but a failed batch or merge puts them all back. Before touching anything I saved nine files from the old code (every setting set, cleared, merged both ways, a legacy file) and checked that the new code writes the same bytes. I then rebuilt them from the old commit to prove the fixtures really came from before.
+
+Checked: typecheck, 12,929 unit tests, 18 persistence and merge specs on all nine engine and viewport projects, a rotating pair of browsers, and the mutation check that makes the rollback skip settings and fails eight tests. Not checked: by hand in a browser, since no control changed. Two tests failed once and passed alone, so I logged them as flakes. User parts that a failed batch adopts are still kept; that is filed as its own finding.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #SoftwareEngineering #Refactoring #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** `src/core/documentSettings.spec.js` (rollback, failed merge, Undo and Redo looped over every row), `src/ai/tools/batch.spec.js`
+**To Add:** repo URL once public, docs site URL once it exists

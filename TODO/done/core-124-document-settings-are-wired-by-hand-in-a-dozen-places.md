@@ -6,8 +6,10 @@ priority: medium
 model: opus
 milestone: none — Findings table, filed 2026-12-17 from the architecture audit
 depends: []
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-18):** one table, `DOCUMENT_SETTINGS` in `src/core/documentSettings.js`, which the document's captured state, transaction stamping, legacy derivation, merge overlay, load, merge and the merge section's writer and reader all walk. A failed batch, merge or `apply_records` now puts back every setting, the view hides and the prompts; Undo and Redo still leave them alone. Nine golden saves captured from the untouched tree (and re-derived from HEAD afterwards) are byte-identical. Not fixed: user parts adopted by a failed batch (`core-127`); three lists still outside the table (`core-126`).
 
 > Filed 2026-12-17 from the architecture audit (`.claude/prompts/architecture-audit.md`, second run).
 

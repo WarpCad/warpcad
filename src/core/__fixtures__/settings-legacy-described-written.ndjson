@@ -1,0 +1,2 @@
+{"id":"cuboid-legacy-1","op":"primitive.cuboid","name":"Cube 1","params":{"size":[20,20,20],"center":[0,0,10]}}
+{"warpcad":"project-state","version":2,"standingInstructions":"Legacy words.","buildVolume":{"widthMm":250,"depthMm":210,"heightMm":200},"merge":{"description":["Now described.",[1,"ffffff"]],"clock":1}}

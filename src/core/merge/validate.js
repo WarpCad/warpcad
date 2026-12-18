@@ -23,12 +23,7 @@
 
 import { isReplicaId } from '../replica.js'
 import { SECTION_REGISTER_NAMES, LEGACY_REPLICA, LEGACY_STAMP } from './state.js'
-import { checkAiStepLimit } from '../aiBudget.js'
-import { cleanDescription } from '../description.js'
-import { normalizeGistExtras } from '../gistExtras.js'
-import { cleanProjectName } from '../projectName.js'
-import { normalizeGistField } from '../gistField.js'
-import { normalizeSnippetField } from '../snippetField.js'
+import { SECTION_SETTINGS } from '../documentSettings.js'
 import { PROMPT_LIMITS, validatePromptRecord } from '../prompt.js'
 import { parseKey } from './positionKey.js'
 import { viewKey } from '../visibility.js'
@@ -273,96 +268,27 @@ export function readMergeSection(raw, recordIds) {
     registers[/** @type {(typeof SECTION_REGISTER_NAMES)[number]} */ (name)] = see(readStamp(registersRaw[name], `register ${name}`))
   }
 
-  // `TODO/io-017`: `[value | null, stamp]`. Untrusted: the value is validated like a setGist call.
-  /** @type {MergeOverlay['gist']} */
-  let gist
-  if (raw.gist !== undefined) {
-    if (!Array.isArray(raw.gist) || raw.gist.length !== 2) {
-      throw new MergeSectionError('merge: `gist` must be [value, stamp]')
-    }
-    const stamp = see(readStamp(raw.gist[1], '`gist`'))
-    /** @type {import('../gistField.js').GistField | null} */
-    let value = null
-    if (raw.gist[0] !== null) {
-      try {
-        value = normalizeGistField(raw.gist[0])
-      } catch (error) {
-        throw new MergeSectionError(`merge: \`gist\` — ${error instanceof Error ? error.message : 'not a gist'}`)
-      }
-    }
-    gist = [value, stamp]
+  // `TODO/FIND-core-124`: every `section` setting (`src/core/documentSettings.js`) — the gist
+  // (`TODO/io-017`), description (`io-023`), AI step limit (`ai-033`), name and staged gist files
+  // (`io-040`) and snippet (`io-045`) — as `[value, stamp]`. Untrusted: each row validates and
+  // normalises its value as its setter would; a malformed one refuses the file by name, except the
+  // AI step limit, which is dropped with its reason (`aiRecordsPerTurnProblem`).
+  /** @type {import('../documentSettings.js').SectionReader} */
+  const reader = {
+    stamp: (value, where) => see(readStamp(value, where)),
+    fail: (message) => {
+      throw new MergeSectionError(message)
+    },
+    isSectionError: (error) => error instanceof MergeSectionError,
   }
-
-  // `TODO/io-023`: `[text, stamp]`. Untrusted: text only, cleaned and capped as a set would be.
-  /** @type {MergeOverlay['description']} */
-  let description
-  if (raw.description !== undefined) {
-    if (!Array.isArray(raw.description) || raw.description.length !== 2 || typeof raw.description[0] !== 'string') {
-      throw new MergeSectionError('merge: `description` must be [text, stamp]')
-    }
-    description = [cleanDescription(raw.description[0]), see(readStamp(raw.description[1], '`description`'))]
-  }
-
-  // `TODO/io-040`: `[text, stamp]` and `[list, stamp]`. Untrusted: cleaned and capped as a set would be.
-  /** @type {MergeOverlay['name']} */
-  let name
-  if (raw.name !== undefined) {
-    if (!Array.isArray(raw.name) || raw.name.length !== 2 || typeof raw.name[0] !== 'string') {
-      throw new MergeSectionError('merge: `name` must be [text, stamp]')
-    }
-    name = [cleanProjectName(raw.name[0]), see(readStamp(raw.name[1], '`name`'))]
-  }
-  /** @type {MergeOverlay['gistExtras']} */
-  let gistExtras
-  if (raw.gistExtras !== undefined) {
-    if (!Array.isArray(raw.gistExtras) || raw.gistExtras.length !== 2 || !Array.isArray(raw.gistExtras[0])) {
-      throw new MergeSectionError('merge: `gistExtras` must be [list, stamp]')
-    }
-    gistExtras = [normalizeGistExtras(raw.gistExtras[0]), see(readStamp(raw.gistExtras[1], '`gistExtras`'))]
-  }
-
-  // `TODO/io-045`: `[value | null, stamp]`, the gist's shape. Untrusted: validated like a setSnippet call.
-  /** @type {MergeOverlay['snippet']} */
-  let snippet
-  if (raw.snippet !== undefined) {
-    if (!Array.isArray(raw.snippet) || raw.snippet.length !== 2) {
-      throw new MergeSectionError('merge: `snippet` must be [value, stamp]')
-    }
-    const stamp = see(readStamp(raw.snippet[1], '`snippet`'))
-    /** @type {import('../snippetField.js').SnippetField | null} */
-    let value = null
-    if (raw.snippet[0] !== null) {
-      try {
-        value = normalizeSnippetField(raw.snippet[0])
-      } catch (error) {
-        throw new MergeSectionError(`merge: \`snippet\` — ${error instanceof Error ? error.message : 'not a snippet'}`)
-      }
-    }
-    snippet = [value, stamp]
-  }
-
-  // `TODO/ai-033`: `[n, stamp]`. Untrusted, and dropped rather than refused when it is wrong.
-  /** @type {MergeOverlay['aiRecordsPerTurn']} */
-  let aiRecordsPerTurn
-  /** @type {string | undefined} */
-  let aiRecordsPerTurnProblem
-  if (raw.aiRecordsPerTurn !== undefined) {
-    const value = raw.aiRecordsPerTurn
-    if (!Array.isArray(value) || value.length !== 2) {
-      aiRecordsPerTurnProblem = 'it is not [steps, stamp]'
-    } else {
-      const verdict = checkAiStepLimit(value[0])
-      if (!verdict.ok) {
-        aiRecordsPerTurnProblem = verdict.reason
-      } else {
-        try {
-          aiRecordsPerTurn = [verdict.value, see(readStamp(value[1], '`aiRecordsPerTurn`'))]
-        } catch (error) {
-          if (!(error instanceof MergeSectionError)) throw error
-          aiRecordsPerTurnProblem = error.message.replace(/^merge: /, '')
-        }
-      }
-    }
+  /** @type {Record<string, unknown>} */
+  const settings = {}
+  for (const setting of SECTION_SETTINGS) {
+    const value = raw[setting.register]
+    if (value === undefined) continue
+    const read = /** @type {NonNullable<typeof setting.read>} */ (setting.read)(value, reader)
+    if ('problem' in read) settings[`${setting.register}Problem`] = read.problem
+    else settings[setting.register] = read.value
   }
 
   /** @type {Map<string, Stamp>} */
@@ -422,13 +348,7 @@ export function readMergeSection(raw, recordIds) {
     registers,
     partStamps,
     viewStamps,
-    ...(gist !== undefined ? { gist } : {}),
-    ...(description !== undefined ? { description } : {}),
-    ...(aiRecordsPerTurn !== undefined ? { aiRecordsPerTurn } : {}),
-    ...(aiRecordsPerTurnProblem !== undefined ? { aiRecordsPerTurnProblem } : {}),
-    ...(name !== undefined ? { name } : {}),
-    ...(gistExtras !== undefined ? { gistExtras } : {}),
-    ...(snippet !== undefined ? { snippet } : {}),
+    ...settings,
     ...(promptsRead !== undefined ? promptsRead : {}),
   }
 }

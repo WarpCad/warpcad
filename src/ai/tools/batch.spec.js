@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { createDocument } from '../../core/document.js'
 import { recordsForDrop } from '../../core/library.js'
+import { canonicalJSON } from '../../core/merge/state.js'
 import { makeContext } from './__fixtures__/context.js'
 import { createToolRegistry } from './index.js'
 import { LIMITS, createTurn } from './limits.js'
@@ -70,6 +71,28 @@ describe('apply_records — several steps, one atomic append', () => {
     expect(result).toMatchObject({ batchStep: 3 })
     expect(result.reason).toMatch(/ghost-9/)
     expect(state(document)).toBe(before)
+  })
+
+  it('a refused call leaves the merge state identical: a merge of a hidden body leaves no view switch behind (TODO/FIND-core-124)', () => {
+    const document = createDocument({ replica: 'abcdef' })
+    const made = /** @type {any} */ (tools.run(makeContext({ document }), 'apply_records', { steps: [CUBE, SPHERE] }))
+    const [cube, sphere] = made.applied.map((/** @type {any} */ step) => step.bodyId)
+    document.setViewHidden(sphere, { hidden: true }, { origin: 'local' })
+    const before = state(document)
+    const merge = canonicalJSON(document.mergeState())
+    const hidden = document.viewHidden()
+    const result = /** @type {any} */ (
+      tools.run(makeContext({ document }), 'apply_records', {
+        steps: [
+          { operate: { op: 'group.merge', operands: [{ id: cube }, { id: sphere }] } },
+          { operate: { op: 'boolean.subtract', operands: [{ id: '@1' }, { id: 'ghost-9' }] } },
+        ],
+      })
+    )
+    expect(result).toMatchObject({ batchStep: 2 })
+    expect(state(document)).toBe(before)
+    expect(document.viewHidden()).toEqual(hidden)
+    expect(canonicalJSON(document.mergeState())).toBe(merge)
   })
 
   it('refuses an @n that points at itself, a later step, or nothing', () => {

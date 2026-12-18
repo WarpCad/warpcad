@@ -49,6 +49,7 @@ import { SECTION_REGISTER_NAMES, LEGACY_STAMP, isLegacyStamp } from './state.js'
 import { keysBetween } from './positionKey.js'
 import { parseViewKey, viewHiddenMapOf } from '../visibility.js'
 import { encodePromptRecord } from '../prompt.js'
+import { SECTION_SETTINGS } from '../documentSettings.js'
 
 /** @typedef {import('../replica.js').Stamp} Stamp */
 /** @typedef {import('./state.js').MergeState} MergeState */
@@ -126,37 +127,18 @@ export function encodeMergeSection(state, entries, clock, writtenParts, writtenV
     if (register !== null && !isLegacyStamp(register[1])) registers[name] = encodeStamp(register[1])
   }
 
-  // `TODO/io-017`: value and stamp together; written whenever it has ever been set or cleared.
-  const gistRegister = state.registers.gist
-  /** @type {[unknown, [number, string]] | null} */
-  const gist = gistRegister === null ? null : [gistRegister[0] ?? null, encodeStamp(gistRegister[1])]
-  // `TODO/io-045`: the snippet, exactly as the gist.
-  const snippetRegister = state.registers.snippet ?? null
-  /** @type {[unknown, [number, string]] | null} */
-  const snippet = snippetRegister === null ? null : [snippetRegister[0] ?? null, encodeStamp(snippetRegister[1])]
-  // `TODO/io-023`: the description, the same way; a clear is `['', stamp]`.
-  const descriptionRegister = state.registers.description
-  /** @type {[string, [number, string]] | null} */
-  const description =
-    descriptionRegister === null
-      ? null
-      : [typeof descriptionRegister[0] === 'string' ? descriptionRegister[0] : '', encodeStamp(descriptionRegister[1])]
-
-  // `TODO/ai-033`: the AI step limit, the same way, once a person has ever set it.
-  const limitRegister = state.registers.aiRecordsPerTurn ?? null
-  /** @type {[number, [number, string]] | null} */
-  const aiRecordsPerTurn =
-    limitRegister === null || typeof limitRegister[0] !== 'number' ? null : [limitRegister[0], encodeStamp(limitRegister[1])]
-
-  // `TODO/io-040`: the name and the staged gist files, the same way as the description.
-  const nameRegister = state.registers.name ?? null
-  /** @type {[string, [number, string]] | null} */
-  const projectName =
-    nameRegister === null ? null : [typeof nameRegister[0] === 'string' ? nameRegister[0] : '', encodeStamp(nameRegister[1])]
-  const extrasRegister = state.registers.gistExtras ?? null
-  /** @type {[unknown[], [number, string]] | null} */
-  const gistExtras =
-    extrasRegister === null ? null : [Array.isArray(extrasRegister[0]) ? extrasRegister[0] : [], encodeStamp(extrasRegister[1])]
+  // `TODO/FIND-core-124`: every `section` setting (`src/core/documentSettings.js`) — the gist
+  // (`TODO/io-017`), description (`io-023`), AI step limit (`ai-033`), name and staged gist files
+  // (`io-040`) and snippet (`io-045`) — value and stamp together, whenever it has ever been set or
+  // cleared, in the table's order (which is the order these keys have always been written in).
+  /** @type {Record<string, [unknown, [number, string]]>} */
+  const settings = {}
+  for (const setting of SECTION_SETTINGS) {
+    const register = state.registers[setting.register] ?? null
+    if (register === null) continue
+    const value = /** @type {NonNullable<typeof setting.encode>} */ (setting.encode)(register[0])
+    if (value !== undefined) settings[setting.register] = [value, encodeStamp(register[1])]
+  }
 
   /** @type {Record<string, [number, string]>} */
   const partStamps = {}
@@ -209,22 +191,12 @@ export function encodeMergeSection(state, entries, clock, writtenParts, writtenV
     Object.keys(registers).length === 0 &&
     Object.keys(partStamps).length === 0 &&
     Object.keys(viewStamps).length === 0 &&
-    gist === null &&
-    description === null &&
-    aiRecordsPerTurn === null &&
-    projectName === null &&
-    gistExtras === null &&
-    snippet === null
+    Object.keys(settings).length === 0
   if (empty) return null
 
   return {
     ...(state.projectId !== null ? { project: state.projectId } : {}),
-    ...(gist !== null ? { gist } : {}),
-    ...(description !== null ? { description } : {}),
-    ...(aiRecordsPerTurn !== null ? { aiRecordsPerTurn } : {}),
-    ...(projectName !== null ? { name: projectName } : {}),
-    ...(gistExtras !== null ? { gistExtras } : {}),
-    ...(snippet !== null ? { snippet } : {}),
+    ...settings,
     clock,
     ...(Object.keys(pos).length > 0 ? { pos } : {}),
     ...(Object.keys(stamps).length > 0 ? { stamps } : {}),

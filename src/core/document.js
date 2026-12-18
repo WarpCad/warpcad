@@ -445,11 +445,12 @@ import { registry as defaultRegistry } from './kernel/registry.js'
 import { isResolution, policyFor, resolutionLabel } from './kernel/tessellation.js'
 import { conditionContextOf, conditionShapeError, describeCondition, evaluateCondition } from './condition.js'
 import { INSTRUCTIONS_MAX_LENGTH, INTENT_MAX_LENGTH, cleanText } from './intent.js'
-import { DEFAULT_BUILD_VOLUME, normalizeBuildVolume } from './buildVolume.js'
+import { normalizeBuildVolume, sameBuildVolume } from './buildVolume.js'
 import { cleanDescription } from './description.js'
 import { copyGistExtras, normalizeGistExtras, sameGistExtras } from './gistExtras.js'
 import { cleanProjectName } from './projectName.js'
-import { AI_STEP_LIMIT, isAiStepLimit, normalizeAiStepLimit } from './aiBudget.js'
+import { normalizeAiStepLimit } from './aiBudget.js'
+import { DOCUMENT_SETTINGS, initialSettings, settingOf } from './documentSettings.js'
 import { normalizeGistField, sameGistField } from './gistField.js'
 import { normalizeSnippetField, sameSnippetField } from './snippetField.js'
 import {
@@ -504,7 +505,7 @@ import { ASSET_OP, validateImageAsset } from '../sketch/imageAsset.js'
 import { MESH_ASSET_OP, validateMeshAsset } from '../io/meshAsset.js'
 import { counterOfId, createClock, createProjectId, createReplicaId } from './replica.js'
 import { compareKeys, insertTag, keysBetween } from './merge/positionKey.js'
-import { LEGACY_STAMP, highestCounter } from './merge/state.js'
+import { LEGACY_STAMP, emptyRegisters, highestCounter } from './merge/state.js'
 import { diffStates, liveOrder, mergeStates, relatedness, resolveRollback } from './merge/merge.js'
 import { conflictAttribution, originActorText } from './origin.js'
 import {
@@ -1212,15 +1213,6 @@ function sameRecord(a, b) {
 }
 
 /**
- * @param {{ widthMm: number, depthMm: number, heightMm: number }} a
- * @param {{ widthMm: number, depthMm: number, heightMm: number }} b
- * @returns {boolean}
- */
-function sameVolume(a, b) {
-  return a.widthMm === b.widthMm && a.depthMm === b.depthMm && a.heightMm === b.heightMm
-}
-
-/**
  * @param {ReadonlyArray<{ key: string }>} sequence
  * @returns {boolean}
  */
@@ -1845,66 +1837,21 @@ export function createDocument(options = {}) {
    */
   let rollbackAt = null
   /**
-   * `TODO/ai-003`: the project's standing instructions — free text a person types in File ▾
-   * → Project settings…, injected into every agent turn (`ai-005`). Document **metadata**,
-   * like the resolution, but unlike it outside the fold and outside both undo stacks: it
-   * builds nothing, so changing it re-folds nothing, and Undo — which takes back geometry
-   * steps — neither reaches it nor is disturbed by it. Not part of a captured
-   * {@link DocumentState}, so an undo restore or a failed batch cannot roll it back either.
-   * @type {string}
+   * `TODO/FIND-core-124`: the document settings — standing instructions (`ai-003`), build volume
+   * (`io-007`), gist (`io-017`), description (`io-023`), AI step limit (`ai-033`), name and staged
+   * gist files (`io-040`), snippet (`io-045`) — one value per row of `DOCUMENT_SETTINGS`
+   * (`src/core/documentSettings.js`), which every place below walks instead of naming each.
+   * Project metadata outside the fold and both undo stacks: it builds nothing, so changing one
+   * re-folds nothing, and Undo — which takes back geometry steps — neither reaches it nor is
+   * disturbed by it. Part of a captured {@link DocumentState}, so a failed batch or merge puts it
+   * back; an Undo or Redo restore does not. Replaced, never mutated in place
+   * ({@link writeSetting}), so a capture and a transaction's mark hold it by reference.
+   * @type {import('./documentSettings.js').DocumentSettingValues}
    */
-  let standingInstructions = ''
-  /**
-   * `TODO/io-007`: the printer's build volume. Project metadata exactly like
-   * {@link standingInstructions} — outside the fold and both undo stacks, a version bump when
-   * it changes — because it builds nothing; it only changes what the fit verdict says.
-   * @type {import('./buildVolume.js').BuildVolume}
-   */
-  let buildVolume = { ...DEFAULT_BUILD_VOLUME }
-  /**
-   * `TODO/io-017`: the gist this project is published as (`src/core/gistField.js`), or `null`.
-   * Project metadata like {@link buildVolume} — outside the fold and both undo stacks, a version
-   * bump when it changes — because it records an external fact (a gist exists on GitHub), which
-   * Undo cannot take back. Replaced, never mutated in place.
-   * @type {import('./gistField.js').GistField | null}
-   */
-  let gist = null
-  /**
-   * `TODO/io-045`: the GitLab snippet this project is saved as (`src/core/snippetField.js`), or
-   * `null`. Project metadata exactly like {@link gist}. Replaced, never mutated in place.
-   * @type {import('./snippetField.js').SnippetField | null}
-   */
-  let snippet = null
-  /**
-   * `TODO/io-023`: the project's description for people (`src/core/description.js`), `''` when
-   * there is none. Project metadata like {@link standingInstructions} — outside the fold and both
-   * undo stacks, a version bump when it changes — because it builds nothing. Stored cleaned.
-   * @type {string}
-   */
-  let description = ''
-  /**
-   * `TODO/ai-033`: the project's AI step limit (`src/core/aiBudget.js`). Project metadata like
-   * {@link description} — outside the fold and both undo stacks, a version bump when it changes —
-   * and set only by a person (origin `local`).
-   * @type {number}
-   */
-  let aiRecordsPerTurn = AI_STEP_LIMIT.default
-  /**
-   * `TODO/io-040`: the project's name (`src/core/projectName.js`), `''` when there is none. Project
-   * metadata like {@link description} — outside the fold and both undo stacks, a version bump when it
-   * changes — because it builds nothing. Stored cleaned.
-   * @type {string}
-   */
-  let projectName = ''
-  /**
-   * `TODO/io-040`: the extra files staged for the next gist publish (`src/core/gistExtras.js`).
-   * Project metadata like {@link description}. Stored normalized; replaced, never mutated in place.
-   * @type {import('./gistExtras.js').GistExtra[]}
-   */
-  let gistExtras = []
+  let settings = initialSettings()
   /**
    * `TODO/ai-031`: the prompts agents were given, by id (`src/core/prompt.js`). Project metadata
-   * like {@link gist} — outside the fold and both undo stacks, a version bump when it changes —
+   * like the {@link settings} — outside the fold and both undo stacks, a version bump when it changes —
    * because what was asked is a fact Undo does not take back: undoing a body leaves the prompt
    * that produced it, as deleting one does. A grow-only set; each entry is replaced, never
    * mutated in place.
@@ -1953,7 +1900,7 @@ export function createDocument(options = {}) {
   }
   /**
    * `TODO/ui-089`: what the user hid in the view, as `visibility.js`'s view map (one key per
-   * hidden body or part). Project metadata like {@link buildVolume} — outside the fold and both
+   * hidden body or part). Project metadata like the {@link settings} — outside the fold and both
    * undo stacks, a version bump when it changes — because it builds nothing: geometry, the
    * History, the BOM and Export never read it. Replaced, never mutated in place.
    * @type {ReadonlyMap<string, true>}
@@ -2005,7 +1952,7 @@ export function createDocument(options = {}) {
    */
   let dead = new Map()
   /** @type {import('./merge/state.js').MergeRegisters} */
-  let registers = { rollbackAfter: null, resolution: null, standingInstructions: null, buildVolume: null, gist: null, description: null, aiRecordsPerTurn: null, name: null, gistExtras: null, snippet: null }
+  let registers = emptyRegisters()
   /**
    * The stamp that wrote each user-part definition this project carries, by op.
    * @type {Map<string, import('./replica.js').Stamp>}
@@ -2072,11 +2019,18 @@ export function createDocument(options = {}) {
    * @property {Map<string, string>} brokenById
    * @property {Map<string, InactiveBy>} inactiveById
    * @property {number} token
+   * @property {import('./documentSettings.js').DocumentSettingValues} settings `TODO/FIND-core-124`:
+   *   the document settings, by reference. Put back by a failed batch or merge, never by an Undo
+   *   or Redo (see {@link restoreState}).
+   * @property {ReadonlyMap<string, true>} viewHidden `TODO/ui-089`: put back like `settings`.
+   * @property {Map<string, import('./prompt.js').PromptEntry>} prompts `TODO/ai-031`: put back like
+   *   `settings`; an Undo of a reply reverses it through its own step instead.
    * @property {{ meta: Map<string, EntryMeta>, dead: Map<string, import('./replica.js').Stamp>,
    *   registers: import('./merge/state.js').MergeRegisters, partStamps: Map<string, import('./replica.js').Stamp>,
-   *   projectId: string | null }} merge `TODO/data-010`: the merge metadata, by reference (it is
-   *   replaced, never mutated). Put back by a failed batch or merge; an Undo or Redo that
-   *   restores a state re-stamps on top of it instead (see {@link stampSince}).
+   *   projectId: string | null, viewStamps: Map<string, [boolean, import('./replica.js').Stamp]> }} merge
+   *   `TODO/data-010`: the merge metadata, by reference (it is replaced, never mutated). Put back
+   *   by a failed batch or merge; an Undo or Redo that restores a state re-stamps on top of it
+   *   instead (see {@link stampSince}).
    */
 
   /**
@@ -2099,6 +2053,22 @@ export function createDocument(options = {}) {
     stateToken = tokenCounter
   }
 
+  /**
+   * `TODO/FIND-core-124`: the one way a setter changes a document setting — a new
+   * {@link settings} object, never the old one changed, so every capture and mark still holding
+   * the old one keeps its values — and a version bump, so autosave and the save-status chip
+   * follow it. Not the state token: a setting is not part of what an Undo restores. The setter
+   * has already validated `value` and found it different.
+   *
+   * @template {import('./documentSettings.js').SettingRegister} K
+   * @param {K} register
+   * @param {import('./documentSettings.js').DocumentSettingValues[K]} value
+   */
+  function writeSetting(register, value) {
+    settings = { ...settings, [register]: value }
+    document.version += 1
+  }
+
   /** @returns {DocumentState} */
   function captureState() {
     return {
@@ -2109,7 +2079,10 @@ export function createDocument(options = {}) {
       brokenById,
       inactiveById,
       token: stateToken,
-      merge: { meta: metaById, dead, registers, partStamps, projectId },
+      settings,
+      viewHidden,
+      prompts,
+      merge: { meta: metaById, dead, registers, partStamps, projectId, viewStamps },
     }
   }
 
@@ -2119,9 +2092,16 @@ export function createDocument(options = {}) {
    * `evaluate` copies `byId`), `brokenById` is replaced rather than mutated, and the
    * index maps are the captured copies.
    *
+   * `TODO/FIND-core-124`: what "a throw puts everything back" means — a failed batch, merge or
+   * composite step — puts back the document settings, the view hides and the prompts too. An
+   * Undo or Redo that restores the state before a step passes `{ settings: false }`: they are not
+   * undo steps, so a setting changed after the step was recorded keeps its value (and the
+   * transaction's stamping keeps its stamp).
+   *
    * @param {DocumentState} state
+   * @param {{ settings?: boolean }} [scope]
    */
-  function restoreState(state) {
+  function restoreState(state, scope = {}) {
     resetDerived(state.derived)
     entries.length = 0
     entries.push(...state.entries)
@@ -2134,6 +2114,12 @@ export function createDocument(options = {}) {
     dead = state.merge.dead
     registers = state.merge.registers
     partStamps = state.merge.partStamps
+    if (scope.settings !== false) {
+      settings = state.settings
+      viewHidden = state.viewHidden
+      viewStamps = state.merge.viewStamps
+      prompts = state.prompts
+    }
     // `TODO/data-013`: the project id is deliberately **not** put back. It is minted once, on
     // the first change, and an Undo of that change restores a snapshot from before it: putting
     // `null` back would mint a second id on the next change, splitting the project from every
@@ -2178,14 +2164,7 @@ export function createDocument(options = {}) {
       entries: entries.slice(),
       rollbackAt,
       resolution,
-      standingInstructions,
-      buildVolume,
-      gist,
-      snippet,
-      description,
-      aiRecordsPerTurn,
-      projectName,
-      gistExtras,
+      settings,
       partOps: new Set(userParts.keys()),
       meta: metaById,
       dead,
@@ -2280,14 +2259,12 @@ export function createDocument(options = {}) {
     const written = []
     if (anchorIdOf(mark.entries, mark.rollbackAt) !== anchorIdOf(entries, rollbackAt)) written.push('rollbackAfter')
     if (mark.resolution !== resolution) written.push('resolution')
-    if (mark.standingInstructions !== standingInstructions) written.push('standingInstructions')
-    if (!sameVolume(mark.buildVolume, buildVolume)) written.push('buildVolume')
-    if (!sameGistField(mark.gist, gist)) written.push('gist')
-    if (!sameSnippetField(mark.snippet, snippet)) written.push('snippet')
-    if (mark.description !== description) written.push('description')
-    if (mark.aiRecordsPerTurn !== aiRecordsPerTurn) written.push('aiRecordsPerTurn')
-    if (mark.projectName !== projectName) written.push('name')
-    if (mark.gistExtras !== gistExtras) written.push('gistExtras')
+    // `TODO/FIND-core-124`: every setting the transaction changed, by the table's own equality.
+    if (mark.settings !== settings) {
+      for (const setting of DOCUMENT_SETTINGS) {
+        if (!setting.same(mark.settings[setting.register], settings[setting.register])) written.push(setting.register)
+      }
+    }
     const newParts = [...userParts.keys()].filter((op) => !mark.partOps.has(op))
     // `TODO/ui-089`: every body or part whose Hide / Show changed, each its own switch.
     const switched =
@@ -2383,14 +2360,7 @@ export function createDocument(options = {}) {
       for (const name of written) {
         if (name === 'rollbackAfter') registers.rollbackAfter = [anchorOf(entries, rollbackAt, nextMeta), stamp]
         else if (name === 'resolution') registers.resolution = [resolution, stamp]
-        else if (name === 'standingInstructions') registers.standingInstructions = [standingInstructions, stamp]
-        else if (name === 'buildVolume') registers.buildVolume = [{ ...buildVolume }, stamp]
-        else if (name === 'gist') registers.gist = [gist === null ? null : { ...gist }, stamp]
-        else if (name === 'snippet') registers.snippet = [snippet === null ? null : { ...snippet }, stamp]
-        else if (name === 'aiRecordsPerTurn') registers.aiRecordsPerTurn = [aiRecordsPerTurn, stamp]
-        else if (name === 'name') registers.name = [projectName, stamp]
-        else if (name === 'gistExtras') registers.gistExtras = [copyGistExtras(gistExtras), stamp]
-        else registers.description = [description, stamp]
+        else registers[name] = [settingOf(name).copy(settings[name]), stamp]
       }
     }
     partStamps = mark.partStamps
@@ -2429,21 +2399,16 @@ export function createDocument(options = {}) {
     dead = new Map()
     const anchor = anchorOf(entries, rollbackAt, next)
     registers = {
+      ...emptyRegisters(),
       rollbackAfter: anchor === null ? null : [anchor, LEGACY_STAMP],
       resolution: resolution === 'legacy' ? null : [resolution, LEGACY_STAMP],
-      standingInstructions: standingInstructions === '' ? null : [standingInstructions, LEGACY_STAMP],
-      buildVolume: sameVolume(buildVolume, DEFAULT_BUILD_VOLUME) ? null : [{ ...buildVolume }, LEGACY_STAMP],
-      // `TODO/io-017`: never derived from a file — its value only ever arrives with its stamp.
-      gist: gist === null ? null : [{ ...gist }, LEGACY_STAMP],
-      // `TODO/io-045`: the same for the snippet.
-      snippet: snippet === null ? null : [{ ...snippet }, LEGACY_STAMP],
-      // `TODO/io-023`: likewise, never derived from a state-line field.
-      description: description === '' ? null : [description, LEGACY_STAMP],
-      // `TODO/ai-033`: likewise; at the default it was never set.
-      aiRecordsPerTurn: aiRecordsPerTurn === AI_STEP_LIMIT.default ? null : [aiRecordsPerTurn, LEGACY_STAMP],
-      // `TODO/io-040`: likewise; neither is ever derived from a state-line field.
-      name: projectName === '' ? null : [projectName, LEGACY_STAMP],
-      gistExtras: gistExtras.length === 0 ? null : [copyGistExtras(gistExtras), LEGACY_STAMP],
+    }
+    // `TODO/FIND-core-124`: a setting at its default was never set. Only the state-line ones can
+    // differ here (a `section` setting's value arrives only with its stamp, in the overlay), but
+    // the rule is the same for every row.
+    for (const setting of DOCUMENT_SETTINGS) {
+      const value = settings[setting.register]
+      registers[setting.register] = setting.same(value, setting.initial()) ? null : [setting.copy(value), LEGACY_STAMP]
     }
     partStamps = new Map([...userParts.keys()].map((op) => [op, LEGACY_STAMP]))
     viewStamps = new Map([...viewHidden.keys()].map((key) => [key, [true, LEGACY_STAMP]]))
@@ -2491,7 +2456,9 @@ export function createDocument(options = {}) {
 
     const anchor = anchorOf(entries, rollbackAt, next)
     const written = overlay.registers
+    const derived = registers
     registers = {
+      ...derived,
       rollbackAfter:
         written.rollbackAfter !== undefined
           ? [anchor, written.rollbackAfter]
@@ -2501,49 +2468,26 @@ export function createDocument(options = {}) {
       resolution:
         written.resolution !== undefined
           ? [resolution, written.resolution]
-          : registers.resolution,
-      standingInstructions:
-        written.standingInstructions !== undefined
-          ? [standingInstructions, written.standingInstructions]
-          : registers.standingInstructions,
-      buildVolume:
-        written.buildVolume !== undefined ? [{ ...buildVolume }, written.buildVolume] : registers.buildVolume,
-      gist: registers.gist,
-      description: registers.description,
-      aiRecordsPerTurn: registers.aiRecordsPerTurn ?? null,
-      name: registers.name ?? null,
-      gistExtras: registers.gistExtras ?? null,
-      snippet: registers.snippet ?? null,
+          : derived.resolution,
     }
-    // `TODO/io-017`: the gist travels in the section as value and stamp together.
-    if (overlay.gist !== undefined) {
-      gist = overlay.gist[0] === null ? null : { ...overlay.gist[0] }
-      registers.gist = [gist === null ? null : { ...gist }, overlay.gist[1]]
+    // `TODO/FIND-core-124`: a `stateLine` setting's value is the state line's, its stamp under
+    // `merge.registers`; a `section` setting (`TODO/io-017` onward) travels as value and stamp
+    // together. Either way, one the file does not mention keeps what deriveLegacy derived.
+    let nextSettings = settings
+    for (const setting of DOCUMENT_SETTINGS) {
+      const name = setting.register
+      if (setting.file === 'stateLine') {
+        const stamp = written[/** @type {keyof import('./merge/validate.js').MergeOverlay['registers']} */ (name)]
+        if (stamp !== undefined) registers[name] = [setting.copy(settings[name]), stamp]
+        continue
+      }
+      const carried = /** @type {[unknown, import('./replica.js').Stamp] | undefined} */ (overlay[/** @type {keyof import('./merge/validate.js').MergeOverlay} */ (name)])
+      if (carried === undefined) continue
+      const value = setting.copy(carried[0])
+      nextSettings = { ...nextSettings, [name]: value }
+      registers[name] = [setting.copy(value), carried[1]]
     }
-    // `TODO/io-045`: so does the snippet.
-    if (overlay.snippet !== undefined) {
-      snippet = overlay.snippet[0] === null ? null : { ...overlay.snippet[0] }
-      registers.snippet = [snippet === null ? null : { ...snippet }, overlay.snippet[1]]
-    }
-    // `TODO/io-023`: so does the description.
-    if (overlay.description !== undefined) {
-      description = overlay.description[0]
-      registers.description = [description, overlay.description[1]]
-    }
-    // `TODO/ai-033`: so does the AI step limit.
-    if (overlay.aiRecordsPerTurn !== undefined) {
-      aiRecordsPerTurn = overlay.aiRecordsPerTurn[0]
-      registers.aiRecordsPerTurn = [aiRecordsPerTurn, overlay.aiRecordsPerTurn[1]]
-    }
-    // `TODO/io-040`: so do the name and the staged gist files.
-    if (overlay.name !== undefined) {
-      projectName = overlay.name[0]
-      registers.name = [projectName, overlay.name[1]]
-    }
-    if (overlay.gistExtras !== undefined) {
-      gistExtras = overlay.gistExtras[0]
-      registers.gistExtras = [copyGistExtras(gistExtras), overlay.gistExtras[1]]
-    }
+    settings = nextSettings
     partStamps = new Map(
       [...partStamps].map(([op, stamp]) => [op, overlay.partStamps.get(op) ?? stamp])
     )
@@ -5229,7 +5173,8 @@ export function createDocument(options = {}) {
       if (before !== null) {
         const keyed = withRedoKeys(step)
         const after = captureState()
-        restoreState(before)
+        // `TODO/FIND-core-124`: the step's geometry only — a setting is not an undo step.
+        restoreState(before, { settings: false })
         undoStack.pop()
         /** @type {HistoryStep} */
         const redoStep =
@@ -5349,7 +5294,7 @@ export function createDocument(options = {}) {
       const done = restorable(step)
       if (done !== null) {
         const before = captureState()
-        restoreState(done)
+        restoreState(done, { settings: false })
         redoStack.pop()
         undoStack.push(step)
         keepRestore(undoStack, step, before)
@@ -5456,6 +5401,20 @@ export function createDocument(options = {}) {
       }
       // `TODO/ui-089`: validated before anything changes, so a bad one refuses the whole load.
       const loadedViewHidden = viewHiddenOfLoad(options.viewHidden, nextEntries)
+      // `TODO/FIND-core-124`: the settings the load starts from, read before anything changes too.
+      // A `stateLine` setting (the standing instructions, `io-007`'s build volume) is the state
+      // line's field, its default when omitted; every other one arrives only inside a version-2
+      // file's merge section, laid on below by applyMergeOverlay.
+      const loadedSettings = /** @type {import('./documentSettings.js').DocumentSettingValues} */ (
+        Object.fromEntries(
+          DOCUMENT_SETTINGS.map((setting) => [
+            setting.register,
+            setting.file === 'stateLine'
+              ? /** @type {NonNullable<typeof setting.fromStateLine>} */ (setting.fromStateLine)(/** @type {Record<string, unknown>} */ (options)[setting.register])
+              : setting.initial(),
+          ])
+        )
+      )
       const previousParts = userParts
       const previousLayer = publishesUserParts ? projectPartsSnapshot() : null
       const loadedParts = options.userParts ?? []
@@ -5472,24 +5431,11 @@ export function createDocument(options = {}) {
         if (previousLayer !== null) restoreProjectParts(previousLayer)
         throw error
       }
-      // After the fold, so a refused load leaves the current project's instructions alone.
-      standingInstructions = cleanText(options.standingInstructions, INSTRUCTIONS_MAX_LENGTH)
-      // `TODO/io-007`: likewise the build volume; omitted, the loaded project has the default.
-      buildVolume = options.buildVolume === undefined ? { ...DEFAULT_BUILD_VOLUME } : normalizeBuildVolume(options.buildVolume)
+      // After the fold, so a refused load leaves the current project's settings alone.
+      settings = loadedSettings
       // `TODO/ui-089`: likewise what was hidden; omitted, everything is shown. A body no loaded
       // record names is stale, and dropped here as `parseProject` drops it.
       viewHidden = loadedViewHidden
-      // `TODO/io-017`: the gist arrives only inside a version-2 file's merge section, below.
-      gist = null
-      // `TODO/io-045`: and the snippet.
-      snippet = null
-      // `TODO/io-023`: likewise the description.
-      description = ''
-      // `TODO/ai-033`: and the AI step limit.
-      aiRecordsPerTurn = AI_STEP_LIMIT.default
-      // `TODO/io-040`: and the name and the staged gist files.
-      projectName = ''
-      gistExtras = []
       // `TODO/data-010`: a loaded log is a log no edit here has stamped, so its metadata is
       // derived; `TODO/data-011`: a version-2 file's merge section is laid over that.
       deriveLegacy()
@@ -5516,14 +5462,14 @@ export function createDocument(options = {}) {
     },
 
     standingInstructions() {
-      return standingInstructions
+      return settings.standingInstructions
     },
 
     /**
      * `TODO/ai-003`: replace the project's standing instructions. Origin-tagged like every
      * mutation (it is a change a reader of the file can see), cleaned and capped, and a
      * version bump so autosave and the save-status chip follow it. Deliberately **not** an
-     * undo step — see {@link standingInstructions}'s note. Setting the same text is a no-op.
+     * undo step — see {@link settings}' note. Setting the same text is a no-op.
      */
     setStandingInstructions(text, transaction) {
       const origin = transaction?.origin
@@ -5534,13 +5480,12 @@ export function createDocument(options = {}) {
         )
       }
       const next = cleanText(text, INSTRUCTIONS_MAX_LENGTH)
-      if (next === standingInstructions) return
-      standingInstructions = next
-      document.version += 1
+      if (next === settings.standingInstructions) return
+      writeSetting('standingInstructions', next)
     },
 
     buildVolume() {
-      return { ...buildVolume }
+      return { ...settings.buildVolume }
     },
 
     /**
@@ -5565,15 +5510,12 @@ export function createDocument(options = {}) {
         )
       }
       const next = normalizeBuildVolume(volume)
-      if (next.widthMm === buildVolume.widthMm && next.depthMm === buildVolume.depthMm && next.heightMm === buildVolume.heightMm) {
-        return
-      }
-      buildVolume = next
-      document.version += 1
+      if (sameBuildVolume(next, settings.buildVolume)) return
+      writeSetting('buildVolume', next)
     },
 
     gist() {
-      return gist === null ? null : { ...gist }
+      return settings.gist === null ? null : { ...settings.gist }
     },
 
     /**
@@ -5592,13 +5534,12 @@ export function createDocument(options = {}) {
         )
       }
       const next = value === null ? null : normalizeGistField(value)
-      if (sameGistField(next, gist)) return
-      gist = next
-      document.version += 1
+      if (sameGistField(next, settings.gist)) return
+      writeSetting('gist', next)
     },
 
     snippet() {
-      return snippet === null ? null : { ...snippet }
+      return settings.snippet === null ? null : { ...settings.snippet }
     },
 
     /**
@@ -5615,13 +5556,12 @@ export function createDocument(options = {}) {
         )
       }
       const next = value === null ? null : normalizeSnippetField(value)
-      if (sameSnippetField(next, snippet)) return
-      snippet = next
-      document.version += 1
+      if (sameSnippetField(next, settings.snippet)) return
+      writeSetting('snippet', next)
     },
 
     description() {
-      return description
+      return settings.description
     },
 
     /**
@@ -5639,13 +5579,12 @@ export function createDocument(options = {}) {
         )
       }
       const next = cleanDescription(text)
-      if (next === description) return
-      description = next
-      document.version += 1
+      if (next === settings.description) return
+      writeSetting('description', next)
     },
 
     name() {
-      return projectName
+      return settings.name
     },
 
     /**
@@ -5657,13 +5596,12 @@ export function createDocument(options = {}) {
     setName(text, transaction) {
       requireOrigin('setName', transaction)
       const next = cleanProjectName(text)
-      if (next === projectName) return
-      projectName = next
-      document.version += 1
+      if (next === settings.name) return
+      writeSetting('name', next)
     },
 
     gistExtras() {
-      return copyGistExtras(gistExtras)
+      return copyGistExtras(settings.gistExtras)
     },
 
     /**
@@ -5675,13 +5613,12 @@ export function createDocument(options = {}) {
     setGistExtras(extras, transaction) {
       requireOrigin('setGistExtras', transaction)
       const next = normalizeGistExtras(extras)
-      if (sameGistExtras(next, gistExtras)) return
-      gistExtras = next
-      document.version += 1
+      if (sameGistExtras(next, settings.gistExtras)) return
+      writeSetting('gistExtras', next)
     },
 
     aiRecordsPerTurn() {
-      return aiRecordsPerTurn
+      return settings.aiRecordsPerTurn
     },
 
     /**
@@ -5698,9 +5635,8 @@ export function createDocument(options = {}) {
         )
       }
       const next = normalizeAiStepLimit(limit)
-      if (next === aiRecordsPerTurn) return
-      aiRecordsPerTurn = next
-      document.version += 1
+      if (next === settings.aiRecordsPerTurn) return
+      writeSetting('aiRecordsPerTurn', next)
     },
 
     prompts() {
@@ -7206,22 +7142,13 @@ export function createDocument(options = {}) {
       }
 
       const snapshot = captureState()
+      // The snapshot carries the settings, view hides and prompts (`TODO/FIND-core-124`); what
+      // it deliberately does not (see restoreState) is kept here.
       const previous = {
         userParts,
-        standingInstructions,
-        buildVolume,
-        gist,
-        snippet,
-        description,
-        aiRecordsPerTurn,
-        projectName,
-        gistExtras,
-        prompts,
         layer: publishesUserParts ? projectPartsSnapshot() : null,
         projectId,
         mintable,
-        viewHidden,
-        viewStamps,
       }
       try {
         /** @type {Map<string, import('./userPart.js').UserPartDefinition>} */
@@ -7276,6 +7203,14 @@ export function createDocument(options = {}) {
         // `TODO/ui-089`: the merged switches as they are; the values are the ones left hidden.
         viewStamps = merged.viewHidden
         viewHidden = new Map([...merged.viewHidden].filter(([, [hidden]]) => hidden).map(([key]) => [key, true]))
+        // `TODO/FIND-core-124`: every setting, whichever set or clear of it was written last —
+        // normalised as a setter would, since it came from another replica; never written, the
+        // default. Before the fold, which never reads them, so a fold that throws puts them back.
+        settings = /** @type {import('./documentSettings.js').DocumentSettingValues} */ (
+          Object.fromEntries(DOCUMENT_SETTINGS.map((setting) => [setting.register, setting.fromMerged(merged.registers[setting.register]?.[0])]))
+        )
+        // `TODO/ai-031`: both sides' prompts, as one grow-only set.
+        prompts = merged.prompts ?? new Map()
         rebuildFrom(nextEntries, nextRollback, nextResolution, { tolerateAll: true, flagTolerated: true })
 
         // Flag what the fold had to tolerate. Derived, not written: the same merged log folds
@@ -7297,25 +7232,6 @@ export function createDocument(options = {}) {
           })
         })
 
-        standingInstructions = cleanText(merged.registers.standingInstructions?.[0] ?? '', INSTRUCTIONS_MAX_LENGTH)
-        const volume = merged.registers.buildVolume?.[0]
-        buildVolume = volume === undefined || volume === null ? { ...DEFAULT_BUILD_VOLUME } : normalizeBuildVolume(/** @type {any} */ (volume))
-        // `TODO/io-017`: whichever set or clear of the gist was written last.
-        const mergedGist = merged.registers.gist?.[0]
-        gist = mergedGist === undefined || mergedGist === null ? null : normalizeGistField(mergedGist)
-        // `TODO/io-045`: and of the snippet.
-        const mergedSnippet = merged.registers.snippet?.[0]
-        snippet = mergedSnippet === undefined || mergedSnippet === null ? null : normalizeSnippetField(mergedSnippet)
-        // `TODO/io-023`: whichever set or clear of the description was written last.
-        description = cleanDescription(merged.registers.description?.[0] ?? '')
-        // `TODO/ai-033`: whichever set of the AI step limit was written last; never set, the default.
-        const mergedLimit = merged.registers.aiRecordsPerTurn?.[0]
-        aiRecordsPerTurn = isAiStepLimit(mergedLimit) ? mergedLimit : AI_STEP_LIMIT.default
-        // `TODO/io-040`: whichever set or clear of the name, and of the staged files, was written last.
-        projectName = cleanProjectName(merged.registers.name?.[0] ?? '')
-        gistExtras = normalizeGistExtras(merged.registers.gistExtras?.[0] ?? [])
-        // `TODO/ai-031`: both sides' prompts, as one grow-only set.
-        prompts = merged.prompts ?? new Map()
         stampClock.observe(highestCounter(merged))
         // `TODO/data-013`: rows that came in without an id are legacy content, so this document
         // stays without one too (see `mintable`); with nothing in it, it still may mint.
@@ -7328,17 +7244,6 @@ export function createDocument(options = {}) {
         projectId = previous.projectId
         mintable = previous.mintable
         userParts = previous.userParts
-        standingInstructions = previous.standingInstructions
-        buildVolume = previous.buildVolume
-        gist = previous.gist
-        snippet = previous.snippet
-        description = previous.description
-        aiRecordsPerTurn = previous.aiRecordsPerTurn
-        projectName = previous.projectName
-        gistExtras = previous.gistExtras
-        prompts = previous.prompts
-        viewHidden = previous.viewHidden
-        viewStamps = previous.viewStamps
         if (previous.layer !== null) restoreProjectParts(previous.layer)
         throw error
       }

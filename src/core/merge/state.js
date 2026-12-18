@@ -121,6 +121,15 @@ export const REGISTER_NAMES = /** @type {const} */ (['rollbackAfter', 'resolutio
 export const SECTION_REGISTER_NAMES = /** @type {const} */ (['rollbackAfter', 'resolution', 'standingInstructions', 'buildVolume'])
 
 /**
+ * Every register, never written.
+ *
+ * @returns {MergeRegisters}
+ */
+export function emptyRegisters() {
+  return /** @type {MergeRegisters} */ (Object.fromEntries(REGISTER_NAMES.map((name) => [name, null])))
+}
+
+/**
  * A state with nothing in it.
  *
  * @param {string | null} [projectId]
@@ -131,7 +140,7 @@ export function emptyMergeState(projectId = null) {
     projectId,
     entries: new Map(),
     dead: new Map(),
-    registers: { rollbackAfter: null, resolution: null, standingInstructions: null, buildVolume: null, gist: null, description: null, aiRecordsPerTurn: null, name: null, gistExtras: null, snippet: null },
+    registers: emptyRegisters(),
     parts: new Map(),
     viewHidden: new Map(),
     prompts: new Map(),

@@ -5076,3 +5076,15 @@ Built with Claude Code, reviewed by me.
 **Evidence:** `src/styles/themeContrast.spec.js`, red on five pairs before the token changes and green after; Storybook 78 of 78 on three engines
 **Not checked:** a real phone screen in Pixel, and four hint-text pairs that still miss 4.5:1 but that no component is confirmed to use
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-18T08:15:00Z] — One table for every project setting, and a failed batch now puts them back
+
+**Post:** WarpCad's project settings (name, description, gist, build volume and the rest) were wired by hand in a dozen places, and a batch that threw left them half changed. Now one table drives them all, a failed batch restores every one, and saved files are byte-identical. #OpenSource
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #OpenSource #CAD #Refactoring
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** `src/core/documentSettings.spec.js`; nine golden saves captured before the change, re-derived from the old commit and compared byte for byte; the merge fuzz specs unchanged
+**Not checked:** by hand in a browser (no control changed, so the scenarios were covered by their specs), and user parts a failed batch adopts, which still stay (filed as core-127)
+**To Add:** repo URL once public, docs site URL once it exists
