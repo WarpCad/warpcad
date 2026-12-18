@@ -1756,7 +1756,7 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 - **Restore a daily `schedule`:** the page never goes stale; one cheap build a day (the workflow runs no tests now).
 - **Dispatch it from the app's Release workflow:** automatic, but needs a token with access to the other repository.
 
-**If deferred:** manual deploys stay.
+**If deferred:** manual deploys stay. They did on 2026-12-18: warpcad.github.io `build-045` added a release check instead of a `schedule` (that repository's `TODO/OWNER.md` Q226).
 
 #### Q94 · Keep the spacing snap I chose when `ui-123` put padding and gap on tokens?
 
@@ -3260,7 +3260,9 @@ Things only your signed-in accounts can do.
 
 `build-039` · 3 min · filed 2026-11-18
 
-**Steps:** 1. In `~/src/@WarpCad/warpcad.github.io`, review the local commit and `git push origin main`. 2. github.com → warpcad.github.io → Actions → pages → Run workflow, from `main`. 3. When it finishes, open `https://warpcad.com/` and look for **Native apps** and **Import** under the Help links.
+**Narrowed 2026-12-18 (warpcad.github.io `build-045`):** the local commits now group all 40 Help pages, and the next app release stops until they are pushed (`scripts/check-home-help.mjs` names 8 pages missing from the remote `main`).
+
+**Steps:** 1. In `~/src/@WarpCad/warpcad.github.io`, review the local commits and `git push origin main` (if the hook refuses, `npm run test:record` first). 2. github.com → warpcad.github.io → Actions → pages → Run workflow, from `main`. 3. When it finishes, open `https://warpcad.com/` and look for **Gears**, **Import** and **Native apps** under the Help links, and no **More** heading.
 
 **Pass if:** Every slug in `https://app.warpcad.com/help/index.json` has an `app.warpcad.com/#/help/<slug>` link on the home page (the runner re-compares it if you type "done" in Other).
 

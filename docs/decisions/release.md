@@ -52,6 +52,13 @@ outside the production licence check; `yaml` (ISC) joins them for the workflow g
   builds, so a release that adds a Help page leaves `warpcad.com` without a link to it until
   someone runs that workflow (Actions → pages → Run workflow, from `main`). It is the last step of
   the release checklist (`TODO/build-039`).
+- **A release stops when a Help page has no group on the home page.** release-it runs
+  `scripts/check-home-help.mjs` at `before:init`, before any bump or tag. It compares the slugs of
+  `docs/` with `docs-groups.json` on the home repository's `main`, read over public HTTPS, and fails
+  if one is missing or the file cannot be read. So a new page is grouped and pushed there before the
+  release, and the home page's workflow is run after it (warpcad.github.io `TODO/build-045`). The
+  check cannot tell whether that workflow was run. It was chosen over a daily `schedule` while Q95 in
+  `TODO/OWNER.md` is unanswered.
 - The ref is always the head of `main`: release-it commits the version bump onto `main`, so it cannot
   release an older commit. (`TODO/build-013` sketched an optional `ref` input; it was dropped for
   this reason. Rebuilding an old release is `pages.yml`'s own `ref` input.)

@@ -14,6 +14,9 @@
   "npm": {
     "publish": false
   },
+  "hooks": {
+    "before:init": "node scripts/check-home-help.mjs"
+  },
   "plugins": {
     "@release-it/conventional-changelog": {
       "preset": { "name": "conventionalcommits" },
