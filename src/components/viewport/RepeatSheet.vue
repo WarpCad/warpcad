@@ -319,9 +319,9 @@ body :global(.sheet.repeat) {
 @media (max-width: 640px) {
   /* The frame's layer is the `dock` tier: `--z-dock` is 19 at this width, under the Library sheet (20). */
   body :global(.sheet.repeat) {
-    /* Above the Library's tab (AppView's `--layout-library-tab-height`, 52px), never over it: the user
+    /* Above the Library's tab (the root `--layout-library-tab-height`, 52px plus the home-indicator inset), never over it: the user
        has to open the Library from here to drag the first part in (found driving the phone flow). */
-    bottom: 52px;
+    bottom: var(--layout-library-tab-height);
     left: 0;
     transform: none;
     width: 100%;

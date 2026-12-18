@@ -7301,3 +7301,20 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** `src-tauri/src/mcp/host_tests.rs` (three new tests, red then green)
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-18T03:10:00Z] — The same number copied four times, and one copy was missing a term
+
+**Post:** WarpCad is a phone-first CAD app, so its bottom sheets have to dock above the Library tab. That tab is 52 px tall plus the device's home-indicator inset. Four sheets needed that height. One wrote it out in full, with the inset. Three wrote a bare 52 px. On a desktop browser and in every screenshot the inset is zero, so all four looked identical and nothing failed. On an iPhone the three covered the top 34 px of the tab they were meant to leave clear.
+
+The tab's height was defined inside the app view, and the sheets render in the page body, so they could not read it. That is probably why each sheet grew its own copy. The fix defines it once on the page root, next to the safe-area variables it depends on, and the four sheets and the app view all use that one name.
+
+The test is the part I would copy elsewhere. A bug that only appears with an inset needs a test that sets the inset, so the new spec opens each sheet with iPhone values and again with zero, and compares the sheet's bottom edge to the tab's top. Three of the four failed first, with the sheet 26 px too low.
+
+Checked: Chromium, WebKit and Firefox at phone width, the rotating end-to-end pair, and a by-hand touch drive on a notched-phone layout. Not checked: a real iPhone.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CSS #iOS #Testing
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** `e2e/safe-area.e2e.js` (eight new phone-width tests, red then green); sheet bottom 792 against tab top 766 before the change
+**To Add:** repo URL once public, docs site URL once it exists

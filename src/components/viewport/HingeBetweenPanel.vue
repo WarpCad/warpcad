@@ -144,12 +144,12 @@ body :global(.sheet.hinge-between) {
 }
 
 /*
- * Phone: a short bar along the bottom, above the Library tab (52px), full width. Kind, Swap and
+ * Phone: a short bar along the bottom, above the Library tab, full width. Kind, Swap and
  * the two actions share rows so the bar stays low, and nothing reaches past the screen's edge.
  */
 @media (max-width: 640px) {
   body :global(.sheet.hinge-between) {
-    bottom: 52px;
+    bottom: var(--layout-library-tab-height);
     left: 0;
     transform: none;
     width: 100%;

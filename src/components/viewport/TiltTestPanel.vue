@@ -350,7 +350,7 @@ body :global(.sheet.tilt-panel) {
 @media (max-width: 640px) {
   body :global(.sheet.tilt-panel) {
     top: auto;
-    bottom: 52px;
+    bottom: var(--layout-library-tab-height);
     left: 0;
     width: 100%;
     max-height: 60dvh;

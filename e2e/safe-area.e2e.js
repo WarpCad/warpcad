@@ -135,3 +135,43 @@ test('with zero insets nothing moves (laptop and any inset-free device)', async 
   for (const id of ids) expect(await contentBox(page, id)).toEqual(before[id])
   await page.screenshot({ path: testInfo.outputPath('safe-area-zero.png') })
 })
+
+// `TODO/ui-184`: the phone's dock sheets sit above the Library's tab, never over it. The tab is
+// `52px + --layout-safe-bottom` tall, so a sheet that ignored the inset covered the tab's top
+// 34 px on an iPhone. Each sheet is opened through its store's own state (what arms it is
+// covered by its own spec); only where it lands on the screen is measured here.
+const DOCK_SHEETS = [
+  { name: 'Repeat', testId: 'repeat-sheet', open: `{ const s = (await load('/src/stores/repeat.js')).useRepeatStore(); s.seed = { bodyId: 'e2e', path: [] }; s.armed = true }` },
+  { name: 'Tilt test', testId: 'tilt-panel', open: `{ (await load('/src/stores/tiltTest.js')).useTiltTestStore().step = 'tilt' }` },
+  { name: 'Hinge between', testId: 'hinge-between-panel', open: `{ (await load('/src/stores/hingeBetween.js')).useHingeBetweenStore().armed = true }` },
+  { name: 'Overlap results', testId: 'overlap-results', open: `{ (await load('/src/stores/overlapCheck.js')).useOverlapCheckStore().open = true }` },
+]
+
+for (const insets of [PORTRAIT, { top: 0, right: 0, bottom: 0, left: 0 }]) {
+  for (const sheet of DOCK_SHEETS) {
+    test(`${sheet.name} clears the Library tab, bottom inset ${insets.bottom}px`, async ({ page }, testInfo) => {
+      const base = testInfo.project.use.viewport
+      test.skip(!base || base.width > 640, 'the sheets dock above the Library tab at phone width only')
+      /** @type {string[]} */
+      const errors = []
+      page.on('pageerror', (error) => errors.push(error.message))
+
+      await setInsets(page, insets)
+      await page.evaluate(async (source) => {
+        const load = (/** @type {string} */ path) => /** @type {any} */ (window).__e2eImport(path)
+        await new Function('load', `return (async () => ${source})()`)(load)
+      }, sheet.open)
+      await expect(page.getByTestId(sheet.testId)).toBeVisible()
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+
+      const tab = await page.getByTestId('library-tab').boundingBox()
+      const box = await page.getByTestId(sheet.testId).boundingBox()
+      if (!tab || !box) throw new Error('the Library tab or the sheet has no box')
+      // The tab's box grows by the inset (44px of tab plus the inset; the 52px token also covers an 8px gap).
+      expect(tab.height).toBeGreaterThanOrEqual(44 + insets.bottom - 0.5)
+      expect(box.y + box.height, `${sheet.name} bottom edge against the Library tab's top (${tab.y})`).toBeLessThanOrEqual(tab.y + 0.5)
+      expect(errors).toEqual([])
+      await page.screenshot({ path: testInfo.outputPath(`dock-${sheet.testId}-${insets.bottom}.png`) })
+    })
+  }
+}

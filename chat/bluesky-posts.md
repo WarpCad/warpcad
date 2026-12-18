@@ -4987,3 +4987,14 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** three Rust host tests red before the fix and green after; `npm run check` passes (112 Rust tests). The real sleep-and-wake check on a Mac is still to do
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-18T03:10:00Z] — Four phone sheets, four copies of the same number
+
+**Post:** On an iPhone, three of WarpCad's bottom sheets (Repeat, Tilt test, Hinge between) sat 52 px up from the screen edge. The Library tab they should clear is 52 px plus the home-indicator inset, 86 px on a notched phone, so each sheet covered the top 34 px of the tab you need to open the Library. A fourth sheet had it right, which is how I spotted it. The number now lives once, on the page root, and all four sheets read it. A new test opens each sheet with iPhone and zero insets and checks its bottom edge against the tab's top. Three of the first eight failed, as they should.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CSS #iOS #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** `e2e/safe-area.e2e.js` on chromium, webkit and firefox at phone width (34 passed); bottom edge 792 against a tab top of 766 before the change
+**To Add:** repo URL once public, docs site URL once it exists

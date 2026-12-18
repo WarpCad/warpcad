@@ -198,7 +198,7 @@ body :global(.sheet.overlap-results) {
   body :global(.sheet.overlap-results) {
     z-index: var(--z-panel);
     top: auto;
-    bottom: calc(52px + 44px + var(--layout-safe-bottom));
+    bottom: calc(var(--layout-library-tab-height) + 44px);
     left: 0;
     width: 100%;
     max-height: 248px;

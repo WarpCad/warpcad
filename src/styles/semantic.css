@@ -16,6 +16,10 @@
   --layout-safe-right: env(safe-area-inset-right, 0px);
   --layout-safe-bottom: env(safe-area-inset-bottom, 0px);
   --layout-safe-left: env(safe-area-inset-left, 0px);
+  /* Height of the phone Library's collapsed tab (`TODO/ui-184`). Defined here, on the root, because
+     the dock sheets teleport to <body> and cannot read a variable AppView sets inside the app. A
+     sheet that docks above the tab sits at `bottom: var(--layout-library-tab-height)`. */
+  --layout-library-tab-height: calc(52px + var(--layout-safe-bottom));
 
   /* Shape */
   --radius-xs: 3px;

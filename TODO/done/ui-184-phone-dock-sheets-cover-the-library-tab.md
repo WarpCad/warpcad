@@ -6,8 +6,10 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed 2026-12-17 from the architecture audit
 depends: []
-status: open
+status: done
 ---
+
+> **Shipped (2026-12-18).** `--layout-library-tab-height` moved from `AppView.vue` to the root in `src/styles/semantic.css`, beside `--layout-safe-bottom`, and the Repeat, Tilt test, Hinge between and Overlap sheets all dock at it (`bottom: var(--layout-library-tab-height)`; Overlap adds its 44 px Inspector tab). `e2e/safe-area.e2e.js` gained eight phone-width tests (four sheets, iPhone insets and zero insets) that opened each sheet through its store and assert its bottom edge is at or above the Library tab's top. The tab's own box is 44 px plus the inset; the token's 52 px also covers an 8 px gap above the home indicator, so the sheets sit 8 px clear at zero inset. No docs or stills changed.
 
 > Filed 2026-12-17 from the architecture audit (`.claude/prompts/architecture-audit.md`, second run).
 

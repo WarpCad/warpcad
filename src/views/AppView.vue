@@ -633,9 +633,8 @@ function onInspectorClaim() {
   --layout-inspector-bottom: var(--layout-library-tab-height);
   --layout-library-bottom: 0px;
   --layout-chat-linked-height: 160px;
-  /* Height of the Library sheet's collapsed tab. The Inspector sheet stacks
-     directly on top of it rather than over it, so it reads the same number. */
-  --layout-library-tab-height: calc(52px + var(--layout-safe-bottom));
+  /* `--layout-library-tab-height` (the Library tab's height, which the Inspector sheet stacks on) is
+     defined on the root in semantic.css, where the teleported dock sheets can read it too. */
   /* How tall the Inspector sheet is allowed to get at phone width, and how tall
      its collapsed tab is — both kept in step with the panel's own values. */
   --layout-inspector-sheet-height: 38vh;
