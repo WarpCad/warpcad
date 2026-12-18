@@ -24,17 +24,27 @@ import { useAiChatStore } from '../../stores/aiChat.js'
 import BaseButton from '../controls/BaseButton.vue'
 import StarterCopy from './StarterCopy.vue'
 
-defineProps({
+const props = defineProps({
   /** Show **Not now**. */
   dismissible: { type: Boolean, default: true },
+  /**
+   * `TODO/ui-182`: the Assistant holds a conversation. On a short screen (`max-height: 720px`) the card
+   * then folds to its title row, so the transcript and the composer keep the room; **Show steps** opens it.
+   */
+  conversation: { type: Boolean, default: false },
+  /** The person opened the folded card (the parent keeps it, so the sheet can make room). */
+  open: { type: Boolean, default: false },
 })
-const emit = defineEmits(['dismiss'])
+const emit = defineEmits(['dismiss', 'update:open'])
 
 const chat = useAiChatStore()
 const bridge = useLiveBridge()
 const native = nativeLiveHost()
 const lease = ref(/** @type {'15m' | '1h' | 'tab' | 'unlimited'} */ ('15m'))
 const engine = browserEngine()
+
+/** Folded: title row only. The CSS applies it on a short screen alone; elsewhere the body always shows. */
+const folded = computed(() => props.conversation && !props.open)
 
 const accessEnabled = computed(() => chat.bridge === 'enabled' || chat.bridge === 'connected' || chat.bridge === 'paused')
 
@@ -57,8 +67,12 @@ const engineNote = computed(() => {
 </script>
 
 <template>
-  <section class="card" aria-label="Connect an agent" data-testid="ai-connect-card" :data-access="accessEnabled ? 'on' : 'off'">
-    <h3 class="card__title">Connect an agent</h3>
+  <section class="card" aria-label="Connect an agent" data-testid="ai-connect-card" :data-access="accessEnabled ? 'on' : 'off'" :data-folded="folded ? 'true' : 'false'">
+    <div class="card__head">
+      <h3 class="card__title">Connect an agent</h3>
+      <BaseButton class="card__fold" narrow :aria-expanded="folded ? 'false' : 'true'" data-testid="ai-card-fold" @click="emit('update:open', folded)">{{ folded ? 'Show steps' : 'Hide steps' }}</BaseButton>
+    </div>
+    <div class="card__body">
     <p class="card__text">WarpCad found a local MCP server. Let Claude Code (or another MCP agent on this {{ native ? 'device' : 'computer' }}) work on the open project in three steps.</p>
     <ol class="card__steps">
       <li class="card__step" :data-done="accessEnabled ? 'true' : 'false'" data-testid="ai-card-step-access">
@@ -96,6 +110,7 @@ const engineNote = computed(() => {
     <div v-if="dismissible" class="card__row card__row--end">
       <BaseButton data-testid="ai-card-dismiss" @click="emit('dismiss')">Not now</BaseButton>
     </div>
+    </div>
   </section>
 </template>
 
@@ -109,6 +124,41 @@ const engineNote = computed(() => {
   border-radius: var(--radius-sm);
   background: var(--surface-1);
   color: var(--text-1);
+}
+
+.card__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+/* `TODO/ui-182`: the fold control exists only where the fold does (a short screen). */
+.card__fold {
+  display: none;
+}
+
+@media (max-height: 720px) {
+  .card__fold {
+    display: inline-flex;
+  }
+
+  .card[data-folded='true'] .card__body {
+    display: none;
+  }
+
+  /* Folded, the card is just its title row: no frame, so it costs the 44 px target and nothing more. */
+  .card[data-folded='true'] {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
 }
 
 .card__title {

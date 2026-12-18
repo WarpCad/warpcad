@@ -437,6 +437,13 @@ turn it on, start the server with `WARPCAD_LIVE_ACCESS=explicit npm start`.
 **Not now** hides the card for the session. It comes back on the next load until an agent has
 connected once in this browser. The same steps stay available under **Assistant → Live MCP access…**.
 
+**On a short phone.** On a screen under about 720 px tall (an iPhone SE, a phone held sideways), the card
+folds to one row, **Connect an agent** with **Show steps**, as soon as the Assistant has a message in it,
+so the activity rows and the message box keep their room. To open it again: open the Assistant, choose
+**Half**, select **Show steps** on the **Connect an agent** row, and the three steps appear above the
+transcript (the sheet grows to **Tall** height and the steps scroll inside it). Select **Hide steps** to fold
+it again. Taller screens show the card as usual.
+
 ### Other ways to run it
 
 For contributors. `npm run dev` serves the same endpoint on the same port (`npm run mcp:install`

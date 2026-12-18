@@ -7267,3 +7267,20 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** both new specs failed on the old code and pass on the new -> test runs this session
 **To Add:** repo URL once public
+
+## [2026-12-18T02:20:00Z] — A fix that needed more room than it freed
+
+**Post:** WarpCad's Assistant has a setup card for connecting an AI agent. On a 640 px tall phone, with a reply on screen, the message box's Send button ended 25 px below the screen. The card was already squeezed to a 22 px sliver, so the obvious fix, fold it, made things worse: a card folded to a row you can still tap is 44 px, not 22.
+
+The honest fix paid for that row elsewhere. The folded Half sheet is a little taller on short phones, and opening the card grows it to Tall height with the steps scrolling inside. Hiding the card entirely was the other option; I rejected it because with access off the card is the only way in on a phone.
+
+My first version of the test passed while the transcript's newest row was clipped by 16 px, because the earlier check only measured Send. The spec now asserts both Send and the activity row, at 360x640 and 375x667, on Chromium and WebKit.
+
+Checked: 22 spec runs across six projects and a clean rotating pair apart from a known stale Inspector baseline. Not checked: a real phone.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CSS #Testing #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** `e2e/ai-half-sheet.e2e.js`; measurements: Send bottom 679 of 667 and 665 of 640 before, 630 of 640 after
+**To Add:** repo URL once public, docs site URL once it exists

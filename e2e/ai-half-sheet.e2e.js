@@ -97,3 +97,60 @@ test.describe('TODO/ui-142 the Half sheet shows the latest activity row', () => 
     await expectRowVisibleInTranscript(page)
   })
 })
+
+/**
+ * `TODO/ui-182` — on a short phone the **Connect an agent** card (`ai-058`) plus a turn in the
+ * transcript pushed the composer off the screen in Half (Send ended at y 679 of 667 at 375x667, y 665
+ * of 640 at 360x640). With a conversation on screen the card now folds to its title row and a
+ * **Show steps** control that opens it again; the composer fits in Half and Tall, the newest
+ * activity row stays inside the transcript, and the card stays reachable.
+ *
+ * The dev host (`E2E_DEV=1`) finds its own live bridge, which is what offers the card.
+ */
+for (const size of [
+  { width: 375, height: 667 },
+  { width: 360, height: 640 },
+]) {
+  test.describe(`TODO/ui-182 the card does not push the composer off a ${size.width}x${size.height} phone`, () => {
+    test.skip(process.env.E2E_PREVIEW === '1', 'the scripted provider exists only on the dev host: E2E_DEV=1 npx playwright test e2e/ai-half-sheet.e2e.js')
+    test.use({ viewport: size })
+
+    /** @param {import('@playwright/test').Page} page */
+    async function expectSendOnScreen(page) {
+      const send = await page.getByTestId('ai-send').boundingBox()
+      expect(send).not.toBeNull()
+      expect(send.y).toBeGreaterThanOrEqual(0)
+      expect(send.y + send.height).toBeLessThanOrEqual(size.height + 0.5)
+    }
+
+    test('Send and the activity row are on screen in Half and Tall with the card offered, and the card opens again', async ({ page }) => {
+      await turnWithActivityRow(page)
+      const card = page.getByTestId('ai-connect-card')
+      await expect(card).toBeVisible()
+      await page.getByTestId('ai-sheet-half').click()
+      await expectSendOnScreen(page)
+      await expectRowVisibleInTranscript(page)
+
+      await page.getByTestId('ai-sheet-full').click()
+      await expectSendOnScreen(page)
+      await expectRowVisibleInTranscript(page)
+
+      // Folded to its title row, the card is still there and one control opens it.
+      await page.getByTestId('ai-sheet-half').click()
+      await expect(card).toHaveAttribute('data-folded', 'true')
+      expect((await card.boundingBox()).height).toBeGreaterThanOrEqual(44 - 1)
+      await expect(page.getByTestId('ai-card-step-access')).toBeHidden()
+      const toggle = page.getByTestId('ai-card-fold')
+      expect((await toggle.boundingBox()).height).toBeGreaterThanOrEqual(44 - 1)
+      await toggle.click()
+      await expect(card).toHaveAttribute('data-folded', 'false')
+      await expect(page.getByTestId('ai-card-step-access')).toBeVisible()
+      await expect(page.getByTestId('ai-card-enable')).toBeVisible()
+      // Opened, the sheet grows to make room and the composer is still on screen.
+      await expectSendOnScreen(page)
+      await toggle.click()
+      await expect(card).toHaveAttribute('data-folded', 'true')
+      await expectSendOnScreen(page)
+    })
+  })
+}

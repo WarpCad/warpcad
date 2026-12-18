@@ -6,8 +6,16 @@ priority: low
 model: sonnet
 milestone: none — Findings table, found by testing-062
 depends: []
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-18).** The card folds, and the sheet grows. At `max-height: 720px` and phone width,
+> once the transcript has an item, **Connect an agent** shows only its 44 px title row with **Show steps**
+> (`ai-card-fold`); the card was already squeezed to nothing, so Half also gets 63dvh there (the folded row
+> costs its whole tap target, which the old 22 px sliver did not). **Show steps** opens the card and the sheet
+> to 68dvh, the steps scroll inside what is left, and **Hide steps** folds it again. Chosen over hiding the card
+> because the phone has no other entry while access is off. Docs went to `docs/mcp.md` (there is no
+> `docs/assistant.md`). Spec: `e2e/ai-half-sheet.e2e.js`, dev host, 375x667 and 360x640.
 
 ## Problem
 

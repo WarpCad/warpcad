@@ -70,6 +70,17 @@ const timeline = useTimelineStore()
 /** `TODO/ai-058`: the **Connect an agent** card, offered when a local host was found. */
 const connectCard = useConnectCardStore()
 
+/**
+ * `TODO/ui-182`: on a short screen the card folds to its title row once there is a conversation;
+ * `cardOpen` is the person opening it again. The sheet's height follows (see the `max-height` rule).
+ */
+const cardOpen = ref(false)
+/** @type {import('vue').ComputedRef<'none' | 'folded' | 'open'>} */
+const cardState = computed(() => {
+  if (!connectCard.visible || chat.items.length === 0) return 'none'
+  return cardOpen.value ? 'open' : 'folded'
+})
+
 const open = computed(() => assistant.view === 'chat')
 useOverlayStack(() => open.value, () => assistant.close(), { persistent: true })
 
@@ -190,6 +201,7 @@ const HEIGHTS = /** @type {const} */ ([
     data-testid="assistant-panel"
     :data-sheet="chat.sheet"
     :data-linked="linked ? 'true' : 'false'"
+    :data-card="cardState"
     :data-running="chat.running ? 'true' : 'false'"
     :style="{ '--layout-kb-inset': `${keyboardInsetPx}px` }"
   >
@@ -236,7 +248,7 @@ const HEIGHTS = /** @type {const} */ ([
     </header>
 
     <template v-if="!peek">
-      <ConnectAgentCard v-if="connectCard.visible" class="chat__connect-card" @dismiss="connectCard.dismiss()" />
+      <ConnectAgentCard v-if="connectCard.visible" class="chat__connect-card" :conversation="chat.items.length > 0" :open="cardOpen" @update:open="cardOpen = $event" @dismiss="connectCard.dismiss()" />
       <div v-show="!linked" class="chat__meta">
         <p class="chat__connection" data-testid="assistant-connection" :data-status="assistant.status">
           <span data-testid="assistant-connection-text">{{ assistant.statusText }}</span>
@@ -388,6 +400,34 @@ const HEIGHTS = /** @type {const} */ ([
 
   .chat[data-sheet='half'] .chat__connection:not([data-status='failed']) {
     display: none;
+  }
+}
+
+/*
+ * `TODO/ui-182`: with the **Connect an agent** card on offer and a turn in the transcript, a short
+ * phone (360x640, 375x667) ran out of room: the card, already squeezed to nothing, still left Send
+ * past the screen. The card folds to its 44 px title row (it does not shrink the target), so Half is
+ * a little taller there; opened again it takes the Tall height and scrolls inside what is left.
+ */
+@media (max-width: 480px) and (max-height: 720px) {
+  .chat[data-sheet='half'][data-card='folded'] {
+    --layout-chat-sheet-height: 63dvh;
+  }
+
+  .chat[data-sheet='half'][data-card='open'] {
+    --layout-chat-sheet-height: 68dvh;
+  }
+
+  /* The folded row keeps its whole 44 px target: it is never the one that gives up height. */
+  .chat[data-card='folded'] .chat__connect-card {
+    flex-shrink: 0;
+    overflow: visible;
+  }
+
+  .chat[data-card='open'] .chat__connect-card {
+    flex: 1 1 6rem;
+    min-height: 6rem;
+    max-height: none;
   }
 }
 

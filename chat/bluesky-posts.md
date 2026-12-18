@@ -4965,3 +4965,14 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** unit and browser specs failed before the fix and pass after; History reads "Lid — placed" then "Cube 2 — placed" after Undo -> test runs this session
 **To Add:** none
+
+## [2026-12-18T02:20:00Z] — The setup card ate the message box on short phones
+
+**Post:** On a short phone (360x640, 375x667) WarpCad's Assistant sheet ran out of room: the "Connect an agent" card, already squeezed to a sliver, still left the Send button 12 to 25 px off the bottom of the screen once there was a reply on screen. Now the card folds to one row with a Show steps button, Half gets a little taller there, and Send stays on screen. One spec measures both sizes on Chromium and WebKit.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #UX #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** `e2e/ai-half-sheet.e2e.js` on chromium and webkit at phone, tablet and laptop (22 passed); Send ended at y 679 of 667 and y 665 of 640 before the change
+**To Add:** repo URL once public, docs site URL once it exists
