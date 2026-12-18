@@ -1671,8 +1671,12 @@ describe('OperationsToolbar — a whole-model cut runs off the main thread (TODO
     expect(append).not.toHaveBeenCalled()
 
     const fake = /** @type {FakeWorker} */ (worker)
+    // Packing each operand yields to the event loop when a slice runs long (always, under load), and the only
+    // message posted until then is a 'measure' job. Wait for the boolean job itself before answering
+    // (TODO/testing-064).
+    await vi.waitFor(() => expect(fake.posted.at(-1)?.job?.kind).toBe('boolean'))
     fake.answerLast()
-    await new Promise((resolve) => setTimeout(resolve, 0))
+    await vi.waitFor(() => expect(wrapper.find('[data-testid="operation-pending"]').exists()).toBe(false))
     await nextTick()
     expect(wrapper.find('[data-testid="operation-pending"]').exists()).toBe(false)
     const ids = documentStore.bodies.map((body) => body.id)

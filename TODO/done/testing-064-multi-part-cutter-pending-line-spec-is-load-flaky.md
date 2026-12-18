@@ -6,7 +6,7 @@ priority: low
 model: sonnet
 milestone: none — Findings table, found in the run-todos re-run of core-115
 depends: []
-status: open
+status: done
 ---
 
 ## Problem
