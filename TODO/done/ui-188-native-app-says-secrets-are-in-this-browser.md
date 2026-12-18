@@ -6,8 +6,16 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-17 from the architecture audit
 depends: [io-053]
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-18).** One module, `src/storage/secretPlace.js`, turns a credential store's `location` (and, for
+> the Keychain, its new `platform`) into the one phrase every screen uses: *in this browser*, *in this device's Keychain*
+> (iOS: the shell reports only `ios`, so an iPhone and an iPad read the same), *in this Mac's Keychain* (macOS), *in this
+> app* (Android, Windows, or a native build that names no platform). The key sheet (`assistant.keyPlace`), the repository
+> dialog (`hosted.credentialPlace`) and `aiKey.description` follow the store that really holds the secret; the gist and
+> snippet dialogs use web storage's phrase (*in this app* in the native shell, as `ai-025` keeps those tokens there). The
+> Disconnect notes say "deleted from this …" the same way. No control changed.
 
 > Filed 2026-12-17 from the architecture audit (`.claude/prompts/architecture-audit.md`, second run).
 

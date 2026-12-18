@@ -18,6 +18,11 @@ import { clickAssistant } from './support/assistantEntry.js'
  *  3. (`TODO/io-053`) in the Android and Windows apps, where the shell has no Keychain, a saved key goes to
  *     IndexedDB and is still there after a reload (it used to last for the session only).
  *
+ *  4. (`TODO/ui-188`) the sheet and the repository dialog say where the secret really is: *in this device's Keychain*
+ *     (iOS), *in this Mac's Keychain* (macOS), *in this app* (Android, Windows), *in this browser* (a plain browser);
+ *     the gist token's dialog says *in this app* in every native shell. Checked before and after saving, and that
+ *     the line fits the 390 px sheet without sideways scrolling.
+ *
  * Persistence, so Chromium, Firefox and WebKit; the sheet line wraps at phone width, so phone,
  * tablet and laptop.
  *
@@ -108,6 +113,8 @@ test('in the iOS app a saved key is in the Keychain, IndexedDB holds nothing, an
 
   expect(JSON.parse((await nativeKeychain(page)).anthropic)).toEqual({ key: KEY })
   expect(await credentialRecords(page)).toEqual({})
+  await expect(page.getByTestId('ai-key-note')).toContainText("Stored in this device's Keychain.")
+  await expect(page.getByTestId('ai-key-note')).not.toContainText('browser')
 })
 
 test('a key an earlier version left in IndexedDB moves into the Keychain on the next launch', async ({ page }) => {
@@ -142,6 +149,7 @@ for (const platform of ['android', 'windows']) {
     // No Keychain here: the browser store holds the key, and nothing went to the shell's Keychain.
     expect(await nativeKeychain(page)).toEqual({})
     expect(await credentialRecords(page)).toEqual({ 'ai-anthropic': { key: KEY } })
+    await expect(page.getByTestId('ai-key-note')).toContainText('Stored in this app.')
 
     await page.reload()
     await expect(page.getByTestId('viewport')).toBeVisible()
@@ -149,5 +157,55 @@ for (const platform of ['android', 'windows']) {
     await clickAssistant(page)
     await expect(page.getByTestId('assistant-connection-text')).not.toContainText('Keychain')
     expect(await credentialRecords(page)).toEqual({ 'ai-anthropic': { key: KEY } })
+  })
+}
+
+/**
+ * The page has no sideways scroll: the longer phrase wraps inside the dialog (390 px phone, `TODO/ui-188`).
+ *
+ * @param {import('@playwright/test').Page} page
+ */
+const fitsAcross = (page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)
+
+/** What each place reads, by platform: the sheet, the repository dialog and the gist dialog (`TODO/ui-188`). */
+const PLACES = [
+  { platform: 'ios', place: "in this device's Keychain", web: 'in this app' },
+  { platform: 'macos', place: "in this Mac's Keychain", web: 'in this app' },
+  { platform: 'android', place: 'in this app', web: 'in this app' },
+  { platform: 'windows', place: 'in this app', web: 'in this app' },
+]
+
+for (const { platform, place, web } of PLACES) {
+  test(`[no-keychain] the ${platform} app's key sheet and connect dialogs say ${place}`, async ({ page }) => {
+    await installNativeShell(page, { platform })
+    await stubApi(page)
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toBeVisible()
+
+    await clickAssistant(page)
+    await expect(page.getByTestId('ai-key-note')).toContainText(`Stored ${place}.`)
+    await expect(page.getByTestId('ai-key-note')).not.toContainText('browser')
+    expect(await fitsAcross(page)).toBe(true)
+    await page.getByTestId('ai-key-input').fill(KEY)
+    await page.getByTestId('ai-key-save').click()
+    await expect(page.getByTestId('ai-key-status-text')).toContainText('Connected')
+    await expect(page.getByTestId('ai-key-note')).toContainText(`Stored ${place}.`)
+    await page.getByTestId('ai-key-done').click()
+
+    await page.evaluate(async () => {
+      const menu = await /** @type {any} */ (window).__e2eImport('/src/stores/fileMenu.js')
+      menu.useFileMenuStore().openConnect()
+    })
+    await expect(page.getByTestId('hosted-connect-dialog')).toContainText(`It is stored ${place}`)
+    await expect(page.getByTestId('hosted-connect-dialog')).not.toContainText('IndexedDB')
+    expect(await fitsAcross(page)).toBe(true)
+    await page.getByTestId('hosted-connect-cancel').click()
+
+    await page.evaluate(async () => {
+      const menu = await /** @type {any} */ (window).__e2eImport('/src/stores/fileMenu.js')
+      menu.useFileMenuStore().openGistConnect()
+    })
+    await expect(page.getByTestId('gist-connect-help')).toContainText(`It is kept ${web} only`)
+    expect(await fitsAcross(page)).toBe(true)
   })
 }

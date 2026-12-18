@@ -75,6 +75,7 @@ export const GITLAB_SNIPPET_CREDENTIAL_KEY = 'gitlab-snippet'
  * @property {(key: string) => Promise<void>} clear
  * @property {() => void} close
  * @property {'browser' | 'keychain'} [location] Where a secret is kept (absent means the browser); the key sheet's wording comes from it.
+ * @property {string} [platform] The shell's OS for a Keychain store (`ios`, `macos`), so the wording can name a Mac (`TODO/ui-188`).
  */
 
 /**
@@ -180,11 +181,13 @@ export const KEYCHAIN_ACCOUNT_OF = Object.freeze({ 'ai-anthropic': 'anthropic', 
  * @param {object} options
  * @param {import('../native/keychain.js').Keychain} options.keychain
  * @param {CredentialStore} options.fallback
+ * @param {string} [options.platform] The shell's OS, `''` when not known.
  * @returns {CredentialStore}
  */
-export function createKeychainCredentialStore({ keychain, fallback }) {
+export function createKeychainCredentialStore({ keychain, fallback, platform = '' }) {
   return {
     location: 'keychain',
+    platform,
 
     async read(key) {
       const account = KEYCHAIN_ACCOUNT_OF[key]
@@ -279,8 +282,8 @@ export function chooseCredentialStore({
 } = {}) {
   const browser = browserStore()
   if (!native) return browser
-  const keychainStore = () => createKeychainCredentialStore({ keychain: keychain ?? createKeychain(), fallback: browser })
-  if (platform !== '') return KEYCHAIN_PLATFORMS.includes(platform) ? keychainStore() : browser
+  const keychainStore = (/** @type {string} */ os) => createKeychainCredentialStore({ keychain: keychain ?? createKeychain(), fallback: browser, platform: os })
+  if (platform !== '') return KEYCHAIN_PLATFORMS.includes(platform) ? keychainStore(platform) : browser
 
   /** @type {CredentialStore} */
   let chosen = browser
@@ -289,13 +292,16 @@ export function chooseCredentialStore({
   const settle = () =>
     (settled ??= resolvePlatform().then(
       (answer) => {
-        if (KEYCHAIN_PLATFORMS.includes(answer)) chosen = keychainStore()
+        if (KEYCHAIN_PLATFORMS.includes(answer)) chosen = keychainStore(answer)
       },
       () => {},
     ))
   return {
     get location() {
       return chosen.location
+    },
+    get platform() {
+      return chosen.platform
     },
     async read(key) {
       await settle()

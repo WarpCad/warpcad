@@ -106,7 +106,7 @@ test('the Assistant button is always in the header, and with no key it opens the
   const sheet = page.getByTestId('ai-key-sheet')
   await expect(sheet).toBeVisible()
   await expect(page.getByTestId('assistant-panel')).toHaveCount(0)
-  await expect(page.getByTestId('ai-key-note')).toContainText('Stored only in this browser')
+  await expect(page.getByTestId('ai-key-note')).toContainText('Stored in this browser.')
   // The field is a password field a phone's paste menu can fill, at 16px so iOS does not zoom.
   const input = page.getByTestId('ai-key-input')
   await expect(input).toHaveAttribute('type', 'password')

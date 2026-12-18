@@ -139,7 +139,7 @@ function cancel() {
     <template v-if="mode === 'form'">
       <p class="connect__help">
         Create a fine-grained personal access token limited to <strong>this one repository</strong>,
-        with <strong>Contents: read and write</strong>. It is stored in this browser's IndexedDB and
+        with <strong>Contents: read and write</strong>. It is stored {{ hosted.credentialPlace }} and
         sent only to <code>api.github.com</code>.
       </p>
       <form class="connect__form" novalidate @submit.prevent="submit()">
@@ -208,7 +208,7 @@ function cancel() {
 
     <template v-else>
       <p class="connect__saved" role="status" data-testid="hosted-connect-saved">
-        <strong>Token saved in this browser.</strong>
+        <strong>Token saved {{ hosted.credentialPlace }}.</strong>
         Connected to {{ hosted.repoLabel }}.
         <template v-if="!exists">
           No project file yet — the first Save to {{ hosted.repoLabel }} will create it.

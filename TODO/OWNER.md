@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 183 (numbers between Q16 and Q221, with gaps; 97 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 184 (numbers between Q16 and Q222, with gaps; 97 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 31 | 106 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 9 | 65 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 13 + 10 | ~53 + 28 + 23 min | Gate 1 follow-ups, file types, Live MCP |
@@ -87,6 +87,17 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q222 · Is "this device's Keychain" the right wording on an iPhone or iPad (ui-188)?
+
+**Question:** Assumed the secret-pasting screens say *in this device's Keychain* in the iOS app (an iPhone and an iPad read the same, because the shell only reports `ios`) and *in this Mac's Keychain* in the Mac app, *in this app* in the Android and Windows apps, and *in this browser* on the web. Keep it?
+
+**Background:** `ui-188` found the sheets saying "stored only in this browser" in the native app, and the key store naming an iPhone on an iPad. The shell's `shell_info` gives only `ios`, `macos`, `android` or `windows`, so naming the exact device would need a new device-class field in `warpcad-native`. The gist and snippet tokens stay in web storage, so they say *in this app* there. Documented in `docs/privacy.md`.
+
+**Options:**
+- **Keep it (Recommended):** no work.
+- **Name the device (iPhone or iPad):** a follow-up task that adds a device class to the shell's `shell_info` and reads it here.
+- **Explain more**
 
 #### Q218 · Is the fake in-page agent enough for the opacity end-to-end test (ai-073)?
 

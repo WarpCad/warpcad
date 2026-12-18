@@ -26,6 +26,14 @@ Google Analytics. A copy you build or run yourself has no ID and sends nothing.
   device, unencrypted, and are never sent anywhere but Anthropic or GitHub. For example, on an Android phone
   tap **Assistant**, paste your key and tap **Save**: the key is still there after you close and reopen the
   app, and **Forget** deletes it ([The Assistant](ai-partner.md)).
+- **Every screen where you paste a secret says where it goes, in the same words.** The key sheet and the
+  repository dialog say *Stored in this browser* in a web browser, *Stored in this device's Keychain* in the iPhone
+  and iPad app, *Stored in this Mac's Keychain* in the Mac app, and *Stored in this app* in the Android and Windows
+  apps. The GitHub (short links) and GitLab (snippets) token dialogs keep their token in web storage on every
+  platform, so they say *It is kept in this browser only* on the web and *It is kept in this app only* in any
+  native app. For example, in the Mac app open **Assistant** and read the sheet: *Stored in this Mac's Keychain.
+  It is sent only to api.anthropic.com.* After you tap **Connect** in the repository dialog it says *Token saved
+  in this Mac's Keychain.*
 - **A shared-project link contains the project itself**, after the `#`, and is read only in the
   browser of the person who opens it; it is never sent to WarpCad's host or to Google Analytics
   ([Sharing a project by link](sharing.md)).

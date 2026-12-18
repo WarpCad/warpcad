@@ -212,7 +212,13 @@ describe('the AI key store over the Keychain (what the sheet says, and ai-020)',
     const web = createAiKeyStore({ credentials: fakeIdb() })
     expect(web.description).toBe('Key saved in this browser')
     const native = createAiKeyStore({ credentials: createKeychainCredentialStore({ keychain: fakeKeychain(), fallback: fakeIdb() }) })
-    expect(native.description).toBe("Stored in this iPhone's Keychain.")
+    expect(native.description).toBe("Stored in this device's Keychain.")
+    expect(native.place).toBe("in this device's Keychain")
+    for (const [platform, phrase] of [['ios', "in this device's Keychain"], ['macos', "in this Mac's Keychain"]]) {
+      const store = createAiKeyStore({ credentials: createKeychainCredentialStore({ keychain: fakeKeychain(), fallback: fakeIdb(), platform }) })
+      expect(store.place).toBe(phrase)
+      expect(store.description).toBe(`Stored ${phrase}.`)
+    }
   })
 
   it('load finds a key that only the Keychain holds, so the panel never thinks it is missing', async () => {

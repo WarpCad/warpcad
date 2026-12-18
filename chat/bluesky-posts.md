@@ -1,5 +1,17 @@
 # BlueSky Posts
 
+## [2026-12-18T12:10:00Z] — The app told people their key was stored in a browser
+
+**Post:** WarpCad's native app keeps your Anthropic key and repository token in the Keychain on iPhone, iPad and Mac, but the sheets where you paste them still said "Stored only in this browser", and the key store named an iPhone on an iPad. A wrong privacy line at the moment someone pastes a secret. Every one of those screens now takes one phrase from the store that really holds the secret: in this browser, in this device's Keychain, in this Mac's Keychain, or in this app (Android and Windows keep it in web storage). The GitHub and GitLab token dialogs say "in this app" in any native shell, because those tokens stay in web storage. The shell only reports iOS, not iPhone or iPad, so the iOS wording is "device".
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #Privacy #Tauri #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** `src/components/secretWording.spec.js` (every dialog on five platforms, red first) and `e2e/native-keychain.e2e.js`
+**Not checked:** the wording on a real iPad or Mac (the native shell was a fake bridge in the browser), and the Android and Windows apps at all
+**To Add:** repo URL once public, docs site URL once it exists
+
 ## [2026-12-18T10:50:00Z] — The test run now looks at how busy the machine is before it starts
 
 **Post:** WarpCad's browser tests run on two engine and screen-size pairs at a time, with a fixed half of the computer's cores as workers. On a machine already at a load of 30 to 35 on 14 cores, that fixed count turned a 30-second per-test limit into the failure: 23 unrelated tests timed out in one run, 6 in the next, none twice, and all of them passed alone. The runner now reads the load first, prints it as its first line, and uses fewer workers when the machine is busy (one at a load of 14 or more, after waiting up to two minutes for it to fall). The limit stays at 30 seconds. A red run is followed by one re-run of just its failures with one worker; what passes alone is reported as "passed alone" and the run stays red.

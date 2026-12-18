@@ -24,7 +24,7 @@
  *   the user may simply be offline — and says why.
  * - **Test** again, **Replace key**, **Forget key** (deletes the stored record), **Done**.
  * - The model (`ai.model`): Opus 5.5 or Sonnet 5.5.
- * - The one-line "stored only in this browser" note, and the visible session-only note when
+ * - The one-line "Stored in this browser" note (the place is the store's own phrase, `TODO/ui-188`), and the visible session-only note when
  *   storage was blocked.
  *
  * ## Phone
@@ -169,7 +169,7 @@ function done() {
         <ExternalLink :href="CONSOLE_URL" data-testid="ai-key-console-link">Anthropic console</ExternalLink>, in a workspace with a monthly spend limit, then paste it here.
       </p>
       <p class="key__note" data-testid="ai-key-note">
-        Stored only in this browser. It is sent only to <code>api.anthropic.com</code>.
+        Stored {{ assistant.keyPlace }}. It is sent only to <code>api.anthropic.com</code>.
       </p>
       <p class="key__note" data-testid="ai-key-billing">
         An API key is billed as API usage, separately from a Claude Pro or Max subscription.
@@ -227,7 +227,7 @@ function done() {
         <span data-testid="ai-key-status-text">{{ assistant.statusText }}</span>
       </p>
       <p class="key__note" data-testid="ai-key-note">
-        Stored only in this browser. The key is never shown again.
+        Stored {{ assistant.keyPlace }}. The key is never shown again.
       </p>
       <p v-if="assistant.storageNote" class="key__warn" role="status" data-testid="ai-key-storage-note">
         {{ assistant.storageNote }}

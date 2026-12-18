@@ -27,6 +27,7 @@
  * @module storage/aiKey
  */
 
+import { placeOfStore } from './secretPlace.js'
 import { chooseCredentialStore } from './tokenStorage.js'
 
 /** The key name inside `warpcad-credentials`, distinct from the hosted-git token's. */
@@ -37,14 +38,12 @@ export const AI_CREDENTIAL_KEY = 'ai-anthropic'
  * @property {() => Promise<{ key: string | null, persisted: boolean }>} load Never rejects.
  * @property {(key: string) => Promise<{ persisted: boolean }>} save Rejects only for an empty key.
  * @property {() => Promise<void>} forget
- * @property {string} description Where the key is kept, in the sheet's words (from the credential store).
+ * @property {string} description Where the key is kept, as a sentence (from the credential store).
+ * @property {string} place Where the key is kept, as the one phrase every screen uses (`in this browser`, `in this Mac's Keychain`, `in this app`).
  */
 
 /** What the sheet says for a key in the browser's IndexedDB. */
 export const BROWSER_DESCRIPTION = 'Key saved in this browser'
-
-/** What the sheet says for a key in the native app's Keychain (`TODO/ai-025`). */
-export const KEYCHAIN_DESCRIPTION = "Stored in this iPhone's Keychain."
 
 
 /**
@@ -63,7 +62,11 @@ export function createAiKeyStore({ credentials = chooseCredentialStore() } = {})
   return {
     // A getter: a native build that names no platform learns its store on first use.
     get description() {
-      return credentials.location === 'keychain' ? KEYCHAIN_DESCRIPTION : BROWSER_DESCRIPTION
+      const place = placeOfStore(credentials)
+      return credentials.location === 'keychain' ? `Stored ${place}.` : `Key saved ${place}`
+    },
+    get place() {
+      return placeOfStore(credentials)
     },
 
     async load() {

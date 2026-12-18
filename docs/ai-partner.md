@@ -30,7 +30,7 @@ project, but the message box needs a key, so you type your requests in the agent
 **Save and test** keeps the key and then asks Anthropic to check it. The check doesn't use the
 model, so it costs nothing. When it works, the sheet says **Connected** and shows the model:
 
-![The key sheet after a successful test: a filled green dot, "Connected — Claude Opus 5.5", the note that the key is stored only in this browser, and Forget key, Replace key, Test and Done buttons.](./screenshots/assistant-connected.png)
+![The key sheet after a successful test: a filled green dot, "Connected — Claude Opus 5.5", the note that the key is stored in this browser, and Forget key, Replace key, Test and Done buttons.](./screenshots/assistant-connected.png)
 
 Tap **Done**. From now on **Assistant** opens the connected panel, with a dot and the model name.
 The dot is a hollow ring when a key is saved but not yet checked this visit, a filled dot after a
@@ -96,16 +96,16 @@ button means access is on; a solid dot means an agent is connected.
 
 ## Where the key lives
 
-- **Only in this browser.** It is stored in this browser's IndexedDB, next to the token the
+- **In a browser, it stays in that browser.** The sheet says *Stored in this browser*. It is in the browser's IndexedDB, next to the token the
   File menu's *Connect repository* uses. Anyone who can run code on this site in your browser
   could read it, which is why a spend limit matters.
 - **In the iOS app it is in the Keychain.** Tap **Assistant**, paste your key and tap **Save**. The
-  sheet says *Stored in this iPhone's Keychain*. The key is not in the app's web storage, is
+  sheet says *Stored in this device's Keychain* on an iPhone or iPad, and *Stored in this Mac's Keychain* in the Mac app. The key is not in the app's web storage, is
   kept out of device backups, and stays there if iOS clears the app's web storage. A key you saved
   in an earlier version moves into the Keychain the first time you open the app. Deleting the app
   removes the key.
 - **In the Android and Windows apps it is in the app's own web storage**, as in a browser (the Keychain is
-  Apple's), and it stays after you close and reopen the app.
+  Apple's). The sheet says *Stored in this app*, and the key stays after you close and reopen the app.
 - **It is sent only to `api.anthropic.com`**, as the request's `x-api-key`, and nowhere else.
   The page also tells your browser to refuse connections to any other site except the ones
   WarpCad already uses (`api.github.com` for repository saving), so a script that got into the

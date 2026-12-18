@@ -1160,6 +1160,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `io-046` | A snippet that would pass GitLab's 10 files now says so and what to do, instead of *GitLab did not accept this project*; nothing is sent. [`done/io-046`](done/io-046-full-snippet-refusal-does-not-name-the-ten-file-limit.md) | Finding | `io-045` | none |
 | ✅ `io-047` | **Open it to edit** with nothing new leaves the save chip as it was, instead of *1 change not saved*; so does any merge that leaves the project file unchanged. [`done/io-047`](done/io-047-open-it-to-edit-marks-the-gist-one-change-behind.md) | Finding | `io-045` | 30 |
 | ✅ `ui-173` | With a release build's version label History keeps its padding at 820 px and during an AI turn at 1100 px: it never shrinks, and the version stacks under the title up to 859 px (1139 px during a turn). [`done/ui-173`](done/ui-173-release-version-label-leaves-history-no-padding-at-820-and-1100.md) | Finding | — | 12 |
+| ✅ `ui-188` | Every screen where a secret is pasted now says where it really goes, in one phrase from the credential store: *in this browser*, *in this device's Keychain* (iPhone and iPad), *in this Mac's Keychain*, or *in this app* (Android, Windows, and the gist and snippet tokens in any native app). The key sheet, the repository, gist and snippet dialogs and the key store's description all use it. [`done/ui-188`](done/ui-188-native-app-says-secrets-are-in-this-browser.md) | Finding | — | none; `ai-025` repro re-run by `native-keychain.e2e.js` |
 
 ## M11 — Gears: the `jscad-gears` library, ported and extended
 
@@ -1860,6 +1861,7 @@ convention going forward.
 | `core-125` | 2026-12-18 09:30 | ~1h05m (Sonnet; tests on Haiku: typecheck, 12,936 unit, pair firefox-tablet + chromium-laptop 1,900 passed 1 failed (known number-entry-inspector, M32)) |
 | `ai-071` | 2026-12-18 09:40 | ~12m (Sonnet; tests on Haiku: typecheck, 12,944 unit, native-mcp specs on pair firefox-tablet + chromium-laptop 14 passed, mcpb:build 3 files) |
 | `testing-068` | 2026-12-18 10:45 | ~1h20m (Sonnet; 50 min of it a synthetic-load demonstration; tests on Haiku) |
+| `ui-188` | 2026-12-18 12:10 | ~50m (Sonnet; tests on Haiku) |
 
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

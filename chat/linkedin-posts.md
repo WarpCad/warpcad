@@ -1,5 +1,20 @@
 # LinkedIn Posts
 
+## [2026-12-18T12:10:00Z] — Saying where a secret is kept, in the place it is typed
+
+**Post:** WarpCad's native app keeps the Anthropic key and the repository token in the Keychain on iOS and macOS. Android and Windows use the app's web storage. The screens where a person pastes those secrets still said "Stored only in this browser" and "this browser's IndexedDB", and the key store called every Apple device an iPhone. An architecture audit flagged it: a wrong privacy statement is worst at the moment someone pastes a secret.
+
+The fix is one small module that turns a credential store's location, and for the Keychain its platform, into a single phrase: in this browser, in this device's Keychain, in this Mac's Keychain, or in this app. The key sheet, the repository dialog, the key store's own description and the Disconnect notes all use it. The gist and snippet tokens stay in web storage by an earlier decision, so in the native app they say "in this app". The shell reports only iOS, not iPhone or iPad, so "device" is the honest word there; naming the exact device would need a new field in the shell, which I logged as an owner question.
+
+Checked: 29 new unit specs (the phrase table and each dialog on five platforms), red first on the wording; the key sheet and dialogs in a fake native shell on all nine browser and screen-size projects; the page does not scroll sideways at 390 px; four docs pictures re-recorded and looked at. Not checked: a real iPad, Mac, Android or Windows app, since the shell was a fake bridge in the browser. A dev-only WebMCP test failed once under load and passed alone and on repeat.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #Privacy #OpenSource #Testing
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** `src/storage/secretPlace.spec.js`, `src/components/secretWording.spec.js`, `e2e/native-keychain.e2e.js`
+**To Add:** repo URL once public, docs site URL once it exists
+
 ## [2026-12-18T10:50:00Z] — A test runner that checks the machine before it blames the code
 
 **Post:** WarpCad's browser test run covers two engine and screen-size pairs per run and used Playwright's default of half the cores as workers, whatever else the machine was doing. At a load average of 28 to 35 on 14 cores, two runs failed with 30-second timeouts in 23 and then 6 unrelated tests. No test failed twice, and each set passed when run alone with one worker. At a load of about 3 the whole pair passed in 401 seconds instead of 1,033.

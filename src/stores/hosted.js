@@ -60,6 +60,7 @@ import {
   createHostedClient,
   validateConnection,
 } from '../storage/hostedBackend.js'
+import { placeOfStore } from '../storage/secretPlace.js'
 import { HOSTED_CREDENTIAL_KEY, chooseCredentialStore } from '../storage/tokenStorage.js'
 import { useDocumentStore } from './document.js'
 import { mergeStateOfProject } from './merge.js'
@@ -150,6 +151,14 @@ export const useHostedStore = defineStore('hosted', () => {
 
   /** @type {import('vue').Ref<{ owner: string, repo: string, path: string } | null>} */
   const repository = ref(null)
+  /**
+   * Where the token is kept, as the phrase every screen uses (`TODO/ui-188`). Refreshed after each credential
+   * read, write and clear, because a native build that names no platform learns its store on first use.
+   */
+  const credentialPlace = ref(placeOfStore(deps.credentials))
+  const refreshCredentialPlace = () => {
+    credentialPlace.value = placeOfStore(deps.credentials)
+  }
   /** The blob sha this session last read or wrote — the whole conflict mechanism. */
   const lastSha = ref(/** @type {string | null} */ (null))
   /** Hash of the project text last successfully pushed. */
@@ -226,6 +235,7 @@ export const useHostedStore = defineStore('hosted', () => {
       pushedHash: pushedHash.value,
       adopted,
     })
+    refreshCredentialPlace()
   }
 
   /**
@@ -681,6 +691,7 @@ export const useHostedStore = defineStore('hosted', () => {
       started = true
       startPromise = (async () => {
         const stored = await deps.credentials.read(HOSTED_CREDENTIAL_KEY)
+        refreshCredentialPlace()
         if (stored !== null && typeof stored.token === 'string' && typeof stored.owner === 'string') {
           token = stored.token
           repository.value = {
@@ -719,6 +730,7 @@ export const useHostedStore = defineStore('hosted', () => {
   return {
     // state a panel may read (never the token)
     repository,
+    credentialPlace,
     lastSha,
     autoPushEnabled,
     pushState,

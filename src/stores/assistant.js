@@ -96,6 +96,14 @@ export const useAssistantStore = defineStore('assistant', () => {
 
   const hasKey = ref(false)
   const persisted = ref(true)
+  /**
+   * Where the key is kept, as the phrase every screen uses (`TODO/ui-188`). Refreshed after each load,
+   * save and forget, because a native build that names no platform learns its store on first use.
+   */
+  const keyPlace = ref(deps.keyStore.place ?? 'in this browser')
+  const refreshKeyPlace = () => {
+    keyPlace.value = deps.keyStore.place ?? 'in this browser'
+  }
   /** @type {import('vue').Ref<'none' | 'saved' | 'testing' | 'ok' | 'failed'>} */
   const status = ref('none')
   /** The last Test failure's own fixed wording, or ''. */
@@ -220,6 +228,7 @@ export const useAssistantStore = defineStore('assistant', () => {
         status.value = hasKey.value ? 'saved' : 'none'
       } finally {
         // A failed load still answers "is there a key?" (no), so a waiting click is not stuck.
+        refreshKeyPlace()
         loaded.value = true
         settleOpen()
       }
@@ -268,6 +277,7 @@ export const useAssistantStore = defineStore('assistant', () => {
     key = (await deps.keyStore.load()).key
     hasKey.value = key !== null
     persisted.value = saved.persisted
+    refreshKeyPlace()
     return test()
   }
 
@@ -333,6 +343,7 @@ export const useAssistantStore = defineStore('assistant', () => {
     browserAgentOnly,
     noKeyText,
     persisted,
+    keyPlace,
     status,
     message,
     view,

@@ -36,6 +36,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { BROADER_THAN_NEEDED_MESSAGE } from '../../core/gistMessages.js'
 import { useFileMenuStore } from '../../stores/fileMenu.js'
 import { useGistStore } from '../../stores/gist.js'
+import { fromPlace, webStoragePlace } from '../../storage/secretPlace.js'
 import ExternalLink from '../controls/ExternalLink.vue'
 import BaseDialog from '../layout/BaseDialog.vue'
 import BaseButton from '../controls/BaseButton.vue'
@@ -45,6 +46,8 @@ const TOKEN_PAGE = 'https://github.com/settings/personal-access-tokens/new'
 
 const menu = useFileMenuStore()
 const gist = useGistStore()
+/** Where the token is kept: web storage, which the native app calls "this app" (`TODO/ui-188`). */
+const place = webStoragePlace()
 
 /** `form` — asking for a token; `connected` — showing the connection. @type {import('vue').Ref<'form' | 'connected'>} */
 const mode = ref('form')
@@ -128,7 +131,7 @@ async function disconnect() {
     busy.value = false
   }
   mode.value = 'form'
-  note.value = 'Disconnected. The token is deleted from this browser. To cancel it on GitHub too, delete it on its token page.'
+  note.value = `Disconnected. The token is deleted ${fromPlace(place)}. To cancel it on GitHub too, delete it on its token page.`
   await focusToken()
 }
 
@@ -191,7 +194,7 @@ function close() {
         <p>Or use a classic token with only the <strong>gist</strong> box ticked.</p>
         <p>
           GitHub can't limit a token to one gist: this one can create, change and delete any of your
-          gists. It can't reach your repositories. It is kept in this browser only, sent only to
+          gists. It can't reach your repositories. It is kept {{ place }} only, sent only to
           <code>api.github.com</code>, and is separate from a repository token.
         </p>
       </div>
@@ -203,7 +206,7 @@ function close() {
           Connected as <strong data-testid="gist-connect-login">{{ gist.login }}</strong>
         </p>
         <p class="gist-connect__meta" data-testid="gist-connect-kind">{{ kindText }} · {{ expiryText }}</p>
-        <p class="gist-connect__meta">Token saved in this browser. It is never shown again.</p>
+        <p class="gist-connect__meta">Token saved {{ place }}. It is never shown again.</p>
       </div>
       <p v-if="gist.broaderThanNeeded" class="gist-connect__warning" role="alert" data-testid="gist-connect-warning">
         {{ BROADER_THAN_NEEDED_MESSAGE }}

@@ -35,6 +35,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 
 import { useSnippetMenuStore } from '../../stores/snippetMenu.js'
 import { useSnippetStore } from '../../stores/snippet.js'
+import { fromPlace, webStoragePlace } from '../../storage/secretPlace.js'
 import ExternalLink from '../controls/ExternalLink.vue'
 import BaseDialog from '../layout/BaseDialog.vue'
 import BaseButton from '../controls/BaseButton.vue'
@@ -44,6 +45,8 @@ const TOKEN_PAGE = 'https://gitlab.com/-/user_settings/personal_access_tokens'
 
 const menu = useSnippetMenuStore()
 const snippet = useSnippetStore()
+/** Where the token is kept: web storage, which the native app calls "this app" (`TODO/ui-188`). */
+const place = webStoragePlace()
 
 /** @type {import('vue').Ref<'form' | 'connected'>} */
 const mode = ref(/** @type {'form' | 'connected'} */ ('form'))
@@ -120,7 +123,7 @@ async function disconnect() {
     busy.value = false
   }
   mode.value = 'form'
-  note.value = 'Disconnected. The token is deleted from this browser. To cancel it on GitLab too, revoke it on its token page.'
+  note.value = `Disconnected. The token is deleted ${fromPlace(place)}. To cancel it on GitLab too, revoke it on its token page.`
   await focusToken()
 }
 
@@ -173,7 +176,7 @@ function close() {
         </p>
         <p>A legacy token is refused: to write snippets it would need full access to your account.</p>
         <p>
-          This token can create, change and delete any of your snippets. It is kept in this browser only,
+          This token can create, change and delete any of your snippets. It is kept {{ place }} only,
           sent only to <code>gitlab.com</code>, and is separate from your GitHub tokens.
         </p>
       </div>
@@ -191,7 +194,7 @@ function close() {
         <p v-if="snippet.username === null" class="snippet-connect__meta" data-testid="snippet-connect-no-username">
           This token may not read your account name, so WarpCad doesn't show it. Saving still works.
         </p>
-        <p class="snippet-connect__meta">Token saved in this browser. It is never shown again.</p>
+        <p class="snippet-connect__meta">Token saved {{ place }}. It is never shown again.</p>
       </div>
       <div class="snippet-connect__actions snippet-connect__actions--wrap">
         <BaseButton class="snippet-connect__remove" variant="danger" data-testid="snippet-disconnect" :disabled="busy" @click="disconnect()">
