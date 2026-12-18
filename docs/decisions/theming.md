@@ -58,8 +58,13 @@ How it fits the rest:
   | Hand-copied `.woff2` files under `public/` | No version or licence record; an update means re-downloading by hand. |
   | No web fonts | Pixel and Blueprint lose the lettering their look depends on. |
 
-- **No specs of their own.** The guard and the token specs cover `src/styles/` as before; nothing checks a style's
-  contrast or that it defines every themed token. The style files were checked by hand for both when written.
+- **`src/styles/themeContrast.spec.js` covers all eight themes** (`TODO/testing-067`): every required colour token is stated by
+  the theme itself (a style may inherit the view-cube set from Dark), the scene tokens are plain `#rrggbb`, each style's
+  `color-scheme` equals `THEME_SCHEMES`, and the text and surface pairs the components use reach WCAG AA (4.5:1; 3:1 only for an
+  `aria-hidden` glyph). The pairs are read from the components' own CSS (a rule setting both `color` and `background` from tokens),
+  plus a short list for text on an ancestor's ground. Glass is composited over `--surface-0` first. A pair that still misses AA and
+  that no component is confirmed to use is held at a floor in the spec's `TRACKED` map, so it cannot get worse. Contrast helpers
+  live in `cssTokens.js` and are shared with `viewCubeContrast.spec.js`.
 
 ## The three hand-copied values
 
@@ -99,7 +104,7 @@ below its entry (lower or delete the entry), and when a file with no entry gains
 
 ## How to check a restyle
 
-`npx vitest run src/styles` for the guard and the token specs, then `npm run docs:media` (every docs picture is generated, and
+`npx vitest run src/styles` for the guard, the token specs and the contrast spec, then `npm run docs:media` (every docs picture is generated, and
 `e2e/docs-media.spec.js` compares them) and a layout e2e run. A snapshot diff after a deliberate restyle is expected; list it in
 the commit.
 

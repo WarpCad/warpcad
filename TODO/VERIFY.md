@@ -59,6 +59,14 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### testing-067 — Contrast spec for all eight themes (2026-12-18 07:15)
+
+Pixel, Dark and Light tokens moved by a few percent to reach 4.5:1. The spec proves the ratios; the look was judged from the Storybook and docs runs, which showed no drift beyond 0.01%.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | Pixel phone view tabs and the Inspector read clearly on the darker `--surface-2` | OK | Pixel `--text-2` on `--surface-2` is 4.59:1; no docs still pictures Pixel, so none moved. |
+
 ### ai-068 — A timed MCP lease can expire without closing the listener (2026-12-18 03:00)
 
 The host tests drive the three ways the end is noticed (a late call, the sweep tick, the timer) and each leaves the

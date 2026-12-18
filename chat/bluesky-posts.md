@@ -5064,3 +5064,15 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** `e2e/share-link-heavy.e2e.js` on 9 of 9 projects, frame gap measured before and after in a production build; unit specs for the build client, the seeded fold and the linear tombstone pass
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-18T07:15:00Z] — Pixel's labels failed contrast and nothing noticed
+
+**Post:** Pixel's phone tab labels read at 3.49:1, under the 4.5:1 text needs, and no test could see it. One spec now reads all eight WarpCad themes and checks the pairs the components really use, then I nudged five tokens to pass. #Accessibility
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #Accessibility #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** `src/styles/themeContrast.spec.js`, red on five pairs before the token changes and green after; Storybook 78 of 78 on three engines
+**Not checked:** a real phone screen in Pixel, and four hint-text pairs that still miss 4.5:1 but that no component is confirmed to use
+**To Add:** repo URL once public, docs site URL once it exists

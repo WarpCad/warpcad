@@ -110,3 +110,41 @@ export function sourceFiles(dir, exts) {
 export function rel(abs) {
   return relative(REPO_ROOT, abs)
 }
+
+/** @param {string} hex `#rrggbb` @returns {number[]} red, green, blue, 0-255 */
+export const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+
+/** @param {number[]} a red, green, blue, 0-255 @returns {number} WCAG relative luminance */
+export function luminance(a) {
+  const lin = (/** @type {number} */ c) => ((c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
+  return 0.2126 * lin(a[0]) + 0.7152 * lin(a[1]) + 0.0722 * lin(a[2])
+}
+
+/** @param {number[]} a @param {number[]} b @returns {number} WCAG contrast ratio, 1 to 21 */
+export function contrast(a, b) {
+  const [x, y] = [luminance(a), luminance(b)]
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)
+}
+
+/**
+ * Every theme's resolved custom properties, in the order Dark, Light, then each style (`skins/*.css`,
+ * which is the whole set: a style is laid over Dark the way `useTheme` lays it over the base).
+ * @returns {{ name: string, style: boolean, decls: Map<string, string>, source: string }[]} `source` is the theme's own file text
+ */
+export function allThemes() {
+  const base = new Map()
+  for (const f of ['base.css', 'semantic.css']) for (const [k, v] of declarationsOf(readTokenFile(f))) base.set(k, v)
+  const darkText = readTokenFile('themes/dark.css')
+  const lightText = readTokenFile('themes/light.css')
+  const dark = new Map([...base, ...declarationsOf(darkText)])
+  const out = [
+    { name: 'dark', style: false, decls: dark, source: darkText },
+    { name: 'light', style: false, decls: new Map([...dark, ...splitLightMedia(lightText).light]), source: lightText },
+  ]
+  for (const f of readdirSync(`${REPO_ROOT}src/styles/skins`).sort()) {
+    if (!f.endsWith('.css') || f === 'index.css') continue
+    const source = readTokenFile(`skins/${f}`)
+    out.push({ name: f.replace(/\.css$/, ''), style: true, decls: new Map([...dark, ...declarationsOf(source)]), source })
+  }
+  return out
+}

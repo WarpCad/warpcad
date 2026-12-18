@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 181 (numbers between Q16 and Q219, with gaps; 97 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 182 (numbers between Q16 and Q220, with gaps; 97 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 31 | 106 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 9 | 65 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 13 + 10 | ~53 + 28 + 23 min | Gate 1 follow-ups, file types, Live MCP |
@@ -97,6 +97,17 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 **Options:**
 - **Enough as it is (Recommended):** no work.
 - **Add a live-bridge copy:** a follow-up task; it can only run where the dev server on port 5183 is free.
+- **Explain more**
+
+#### Q220 · Lift the text-3 and danger pairs that miss AA but no component is confirmed to use (testing-067)?
+
+**Question:** Assumed that only pairs a component is confirmed to use change colour. Four pairs still miss 4.5:1 and are held at a floor so they cannot get worse: Pixel `--text-3` on `--surface-2` (3.13), Pixel `--danger` on `--surface-2` (3.10), Light `--text-3` on `--surface-0` (4.01), plus any `--text-3` hint that sits straight on the viewport ground in Light. Should they be lifted to 4.5:1 too, which would darken Light's hint text a little further and lighten Pixel's?
+
+**Background:** `--text-3` is used in 59 files, and the ground behind a hint is usually an ancestor's, so a static check cannot say which pairs occur on screen. The change is one token each in `base.css` and `pixel.css`, and the floors sit in `TRACKED` in `src/styles/themeContrast.spec.js`.
+
+**Options:**
+- **Keep as is (Recommended):** hints keep their current look; the spec stops them getting worse.
+- **Lift them to 4.5:1:** raise the tokens and delete the entries from `TRACKED`.
 - **Explain more**
 
 #### Q219 · Should Pixel panels really have no blur behind them (testing-066)?

@@ -6,10 +6,12 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed 2026-12-17 from the architecture audit
 depends: []
-status: open
+status: done
 ---
 
 > Filed 2026-12-17 from the architecture audit (`.claude/prompts/architecture-audit.md`, second run).
+
+> **What shipped (2026-12-18):** `src/styles/themeContrast.spec.js` checks all eight themes: required tokens stated by each theme file, scene tokens plain `#rrggbb`, each style's `color-scheme` equal to `THEME_SCHEMES`, and contrast for the pairs the components use (read from the components' own `color`/`background` rules, plus `--text-1` and `--text-2` on the four surfaces and `--text-3` on `--surface-1`, with glass composited over `--surface-0`). The contrast helpers moved from `viewCubeContrast.spec.js` into `cssTokens.js`. It failed first on five pairs, all now 4.5:1 or more: Pixel `--text-2` on `--surface-2` (3.49, `--surface-2` `#566c86` to `#465a70`, 4.59), Dark `--text-3` on `--surface-1` (4.47, `--slate-500` `#78838f` to `#838d98`), Light `--text-3` on `--surface-1` and on glass (4.31 and 4.27, `--ink-500` `#6c7786` to `#687381`) and Light `--surface-1` on `--warn` in `BaseChip` (4.48, `--gold-700` `#9a6a12` to `#986912`). The 3:1 threshold applies only to the `aria-hidden` warning glyph in `LibraryRow.vue`. `ParamBindButton` carries an axis letter, so it is text (4.5). Not changed, because no component is confirmed to use the pair, and held at a floor in the spec's `TRACKED` map: Pixel `--text-3` (now 3.13) and `--danger` (3.10) on `--surface-2`, Light `--text-3` on `--surface-0` (4.01). Dark `--text-3` on `--surface-2` also reached 4.5 (4.82) by the Dark change. No docs picture moved (the update run rewrote none). `docs/decisions/theming.md` lists the spec.
 
 ## Problem
 

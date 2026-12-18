@@ -7416,3 +7416,20 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** `e2e/share-link-heavy.e2e.js`, `src/core/sharedBuild.spec.js` (seeded fold identical to a plain fold)
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-18T07:15:00Z] — A contrast check for all eight WarpCad themes
+
+**Post:** WarpCad has eight looks (Dark, Light and six styles), and an audit found that Pixel's tab labels sat at 3.49:1 against their button, under the 4.5:1 that WCAG AA asks of text. Nothing in the test suite could have said so.
+
+I wrote one spec that reads every theme's token file and checks the text and surface pairs the components really use. It takes the pairs from the components' own CSS (a rule that sets both a colour and a background), so a new pair is checked without anyone remembering to list it. Translucent glass is composited over its ground first. The same spec checks that each theme states its required tokens, that the 3D scene colours are plain hex, and that each style's colour scheme matches the one the app code assumes.
+
+It failed on five pairs. Pixel's button ground got darker, and Dark's and Light's hint text and Light's warning chip moved by a few percent. Four pairs still miss 4.5:1 and no component is confirmed to use them, so they are held at a floor and queued as a question rather than changed.
+
+Checked: typecheck, the full unit run, a rotating pair of browsers, the theme and inspector specs on all nine engine and viewport projects, and Storybook on three engines. Not checked: a real phone in Pixel, and where those four pairs appear on screen.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #Accessibility #WCAG #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** `src/styles/themeContrast.spec.js`, red on five pairs before and green after
+**To Add:** repo URL once public, docs site URL once it exists

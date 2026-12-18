@@ -1,0 +1,163 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// All eight themes (Dark, Light and the six styles in `skins/`) against WCAG AA (`TODO/testing-067`).
+// Pixel's `--text-2` on `--surface-2` was 3.49:1 and nothing noticed. This spec reads the token files,
+// so it needs no browser, and checks:
+//   1. every colour token a theme must state is stated (a style may inherit the view-cube set from Dark);
+//   2. the scene tokens the WebGL view reads resolve to plain `#rrggbb`;
+//   3. each style's `color-scheme` equals `THEME_SCHEMES` in `composables/useTheme.js`;
+//   4. the text/surface pairs the components really use reach WCAG AA, by two lists:
+//      - DERIVED: read from the components' own CSS, every rule that sets both `color: var(--a)` and
+//        `background: var(--b)` (so a new pair is checked without anyone remembering to add it);
+//      - ANCESTOR: pairs where the text sits on a panel set by an ancestor, which a same-rule scan
+//        cannot see (body text on the four surfaces a panel, control, popover or glass bar paints).
+// Threshold: 4.5:1 for text. 3:1 (WCAG 1.4.11) only for a pair named in GRAPHIC, an `aria-hidden` glyph.
+// `--surface-glass` is translucent, so it is composited over `--surface-0` first (the ground a bar sits on).
+import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { REPO_ROOT, allThemes, contrast, resolveToken, rgb, sourceFiles } from './cssTokens.js'
+import { THEME_SCHEMES } from '../composables/useTheme.js'
+import { SCENE_TOKENS } from '../render/theme.js'
+
+const themes = allThemes()
+const hex = /^#[0-9a-f]{6}$/i
+
+/** Colour tokens every theme file states itself, so a theme never falls through to another by accident. */
+const REQUIRED = [
+  '--surface-0', '--surface-1', '--surface-2', '--surface-glass', '--border', '--border-strong',
+  '--text-1', '--text-2', '--text-3', '--accent', '--accent-contrast', '--axis-x', '--axis-y', '--axis-z',
+  '--snap-guide', '--accent-secondary', '--hover-highlight', '--role-moving', '--role-target',
+  '--sketch-stroke', '--danger', '--warn', '--shadow-overlay', '--scrim', '--overlay-drop',
+]
+/** Dark and Light state the view-cube set; a style inherits it (`viewCubeContrast.spec.js` checks the result). */
+const VIEW_CUBE = [
+  '--view-cube-top', '--view-cube-front', '--view-cube-right', '--view-cube-back', '--view-cube-left',
+  '--view-cube-bottom', '--view-cube-edge', '--view-cube-label', '--view-cube-label-light',
+]
+
+/**
+ * A token's colour as [r, g, b], a translucent one composited over `--surface-0`.
+ * @param {Map<string, string>} decls @param {string} name @returns {number[]}
+ */
+function colour(decls, name) {
+  const v = (resolveToken(name, decls) ?? '').trim()
+  if (hex.test(v)) return rgb(v)
+  const m = v.match(/^rgba\(\s*(\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\s*\)$/)
+  if (!m) throw new Error(`${name} resolves to "${v}", not #rrggbb or rgba()`)
+  const ground = colour(decls, '--surface-0')
+  const a = Number(m[4])
+  return [1, 2, 3].map((i, k) => Number(m[i]) * a + ground[k] * (1 - a))
+}
+
+/** Tokens a same-rule pair may name: text colours and the surfaces they sit on. */
+const FOREGROUND = ['--text-1', '--text-2', '--text-3', '--accent', '--accent-contrast', '--danger', '--warn', '--surface-0', '--surface-1']
+const BACKGROUND = ['--surface-0', '--surface-1', '--surface-2', '--surface-glass', '--accent', '--danger', '--warn']
+
+/**
+ * Same-rule pairs from the components' CSS: `color: var(--a)` and `background: var(--b)` in one rule.
+ * @returns {Map<string, string[]>} "--a on --b" to the files that use it
+ */
+function derivedPairs() {
+  /** @type {Map<string, string[]>} */
+  const out = new Map()
+  for (const file of sourceFiles(`${REPO_ROOT}src/components`, ['.vue'])) {
+    const text = readFileSync(file, 'utf8')
+    for (const block of text.match(/<style[^>]*>[\s\S]*?<\/style>/g) ?? []) {
+      for (const rule of block.matchAll(/\{([^{}]*)\}/g)) {
+        const fg = rule[1].match(/(?:^|[;\s])color:\s*var\((--[a-z0-9-]+)/)?.[1]
+        const bg = rule[1].match(/background(?:-color)?:\s*var\((--[a-z0-9-]+)/)?.[1]
+        if (!fg || !bg || !FOREGROUND.includes(fg) || !BACKGROUND.includes(bg)) continue
+        const key = `${fg} on ${bg}`
+        out.set(key, [...(out.get(key) ?? []), file.slice(REPO_ROOT.length)])
+      }
+    }
+  }
+  return out
+}
+
+/**
+ * Pairs whose ground an ancestor paints. Text on a panel (`--surface-1`), the viewport (`--surface-0`),
+ * a control (`--surface-2`) or a glass bar: `--text-1` is body text and `--text-2` is secondary text on
+ * all of them (`Inspector.vue`, `ObjectList.vue`, every `BaseButton`).
+ * `--text-3` (hints, captions) is checked where a component is confirmed to use it: on glass (the gizmo's
+ * caption, a same-rule pair) and on `--surface-1` (the gizmo's picker head, below); on the other grounds it
+ * is in TRACKED.
+ */
+const ANCESTOR = [
+  ...['--text-1', '--text-2'].flatMap((fg) => ['--surface-0', '--surface-1', '--surface-2', '--surface-glass'].map((bg) => [fg, bg])),
+  // `OrientationGizmo.vue`: `.gizmo__picker-head` is `--text-3` text inside `.gizmo__picker`, a `--surface-1` popover.
+  ['--text-3', '--surface-1'],
+]
+
+/** Pairs that are an `aria-hidden` glyph, not text: WCAG 1.4.11's 3:1. file, then "--a on --b". */
+const GRAPHIC = new Set(['src/components/layout/LibraryRow.vue|--warn on --surface-1'])
+
+/**
+ * Pairs that miss 4.5:1 today in a theme, and that no component is confirmed to use: `--text-3` and
+ * `--danger` on a surface the component CSS does not pair them with (the ground is an ancestor's, and
+ * it was not traced). Held at the ratio they had when `testing-067` was filed so they cannot get worse;
+ * `TODO/OWNER.md` Q-testing-067 asks whether to lift them. `theme|--a on --b` to the floor.
+ */
+const TRACKED = new Map([
+  ['light|--text-3 on --surface-0', 4.2],
+  ['pixel|--text-3 on --surface-2', 3.0],
+  ['pixel|--danger on --surface-2', 3.0],
+])
+
+describe('theme files are complete (TODO/testing-067)', () => {
+  it('finds all eight themes', () => {
+    expect(themes.map((t) => t.name)).toEqual(['dark', 'light', 'blueprint', 'deco', 'glass', 'kids', 'minimal', 'pixel'])
+  })
+
+  it.each(themes.map((t) => [t.name, t]))('%s states every required colour token itself', (_n, t) => {
+    const own = new Map([...t.source.matchAll(/(--[a-z0-9-]+)\s*:/g)].map((m) => [m[1], true]))
+    const need = t.style ? REQUIRED : [...REQUIRED, ...VIEW_CUBE]
+    expect(need.filter((k) => !own.has(k))).toEqual([])
+  })
+
+  it.each(themes.map((t) => [t.name, t]))('%s scene tokens are plain #rrggbb', (_n, t) => {
+    const bad = Object.values(SCENE_TOKENS).filter((k) => !hex.test((resolveToken(k, t.decls) ?? '').trim()))
+    expect(bad).toEqual([])
+  })
+
+  it.each(themes.filter((t) => t.style).map((t) => [t.name, t]))('style %s: color-scheme equals THEME_SCHEMES', (name, t) => {
+    const scheme = t.source.match(/color-scheme:\s*(dark|light)\s*;/)?.[1]
+    expect(scheme).toBe(THEME_SCHEMES[/** @type {keyof typeof THEME_SCHEMES} */ (name)])
+  })
+
+  it('THEME_SCHEMES names exactly the styles that exist', () => {
+    expect(Object.keys(THEME_SCHEMES).sort()).toEqual(themes.filter((t) => t.style).map((t) => t.name).sort())
+  })
+})
+
+describe('contrast of the pairs the components use (TODO/testing-067)', () => {
+  const derived = derivedPairs()
+
+  it('reads pairs from the components, including the two the finding named', () => {
+    expect(derived.size).toBeGreaterThan(8)
+    expect(derived.get('--text-2 on --surface-2')?.join()).toMatch(/InspectorViewTabs.*ParamBindButton|ParamBindButton.*InspectorViewTabs/)
+  })
+
+  /** @type {[string, string, string, number][]} theme-independent cases: label, fg, bg, floor */
+  const cases = []
+  for (const [key, files] of derived) {
+    const [fg, bg] = key.split(' on ')
+    const floor = files.every((f) => GRAPHIC.has(`${f}|${key}`)) ? 3 : 4.5
+    cases.push([`${key} (${files[0]})`, fg, bg, floor])
+  }
+  for (const [fg, bg] of ANCESTOR) if (!derived.has(`${fg} on ${bg}`)) cases.push([`${fg} on ${bg} (ancestor)`, fg, bg, 4.5])
+
+  for (const t of themes) {
+    it.each(cases)(`${t.name}: %s`, (_label, fg, bg, floor) => {
+      const ratio = contrast(colour(t.decls, fg), colour(t.decls, bg))
+      const tracked = TRACKED.get(`${t.name}|${fg} on ${bg}`)
+      expect(ratio, `${fg} on ${bg} in ${t.name} is ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(tracked ?? floor)
+    })
+  }
+
+  it.each([...TRACKED.keys()])('tracked pair %s still misses AA, so its entry is still needed', (key) => {
+    const [name, pair] = key.split('|')
+    const [fg, bg] = pair.split(' on ')
+    const t = /** @type {(typeof themes)[number]} */ (themes.find((x) => x.name === name))
+    expect(contrast(colour(t.decls, fg), colour(t.decls, bg))).toBeLessThan(4.5)
+  })
+})
