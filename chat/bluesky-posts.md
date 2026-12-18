@@ -5148,3 +5148,15 @@ Built with Claude Code, reviewed by me.
 **Evidence:** a name-by-name search of src, mcp, e2e, scripts, docs and .claude before each deletion; typecheck clean, 12,936 unit tests pass
 **Not checked:** an unused-export tool (the repo has none, so a grep did the check), and one pair e2e run is red only on the known Inspector screenshot baseline
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-18T09:40:00Z] — The desktop extension no longer sends its token while it looks for the app
+
+**Post:** WarpCad's Claude desktop extension finds the Mac app by trying ports 5184 to 5199. If you had set an access token, it sent that token to every listener it tried, before knowing which one was WarpCad. The search now carries no token. It goes only to the address you set, or to an app that identified itself as WarpCad. #OpenSource
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #OpenSource #MCP #Security
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** `forwarder.spec.js`, six new specs, the probe one red first (the header was on every request), 30 tests green; the extension bundle still builds
+**Not checked:** a real Mac app answering the 401 (the wording comes from its tests), and a program that copies the app's 401 text would still get the token
+**To Add:** repo URL once public, docs site URL once it exists

@@ -755,7 +755,9 @@ nothing needs restarting. The extension finds the app by itself even when it mov
 
 To reach WarpCad on another device (an iPad with **Allow devices on this Wi-Fi** on), open the
 extension's settings in Claude and fill in **WarpCad address** and **Access token** from the
-**Live MCP access** sheet.
+**Live MCP access** sheet. The token goes only to that address, or to a WarpCad it found on this
+Mac that asked for it. While the extension looks for the app on ports 5184 to 5199, it sends no
+token, so another program holding one of those ports never sees it.
 
 ### Several clients at once
 

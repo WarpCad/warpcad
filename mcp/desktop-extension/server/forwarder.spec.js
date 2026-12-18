@@ -298,3 +298,123 @@ describe('createForwarder close (ai-067)', () => {
     await expect(forwarder.close()).resolves.toBeUndefined()
   })
 })
+
+describe('createForwarder keeps the token off the port search (ai-071)', () => {
+  /** What the Mac app answers a request without its token (`gate.rs` TOKEN_REFUSAL, 401 + `www-authenticate`). */
+  const HOST_401_BODY = {
+    jsonrpc: '2.0',
+    id: null,
+    error: {
+      code: -32000,
+      message:
+        'Refused: this WarpCad server needs its access token. Copy it from Assistant → Live MCP access in WarpCad.',
+    },
+  }
+  const hostRefusal = () =>
+    new Response(JSON.stringify(HOST_401_BODY), {
+      status: 401,
+      headers: { 'content-type': 'application/json', 'www-authenticate': 'Bearer' },
+    })
+  /** @param {RequestInit} init */
+  const hasToken = (init) => Boolean(headersOf(init).authorization)
+
+  it('sends no probe the Authorization header when a token is set and the address is empty', async () => {
+    // Every port answers, and none is WarpCad: a squatter on each.
+    const { fetch, calls } = fakeFetch(() => new Response('nope', { status: 404 }))
+    await createForwarder({ fetch, token: 'secret' }).forward(INIT)
+    expect(calls.length).toBeGreaterThan(1)
+    expect(calls.filter((c) => hasToken(c.init))).toEqual([])
+  })
+
+  it('finds WarpCad without the token and keeps it off every later call when the host needs none', async () => {
+    const { fetch, calls } = fakeFetch(() => json(WARPCAD_INIT, { 'mcp-session-id': 's1' }))
+    const forwarder = createForwarder({ fetch, token: 'secret' })
+    await forwarder.forward(INIT)
+    await forwarder.forward({ jsonrpc: '2.0', id: 2, method: 'tools/list' })
+    await forwarder.close()
+    expect(calls.filter((c) => hasToken(c.init))).toEqual([])
+  })
+
+  it('still sends the token to a configured address', async () => {
+    const { fetch, calls } = fakeFetch(() => json(WARPCAD_INIT))
+    await createForwarder({ fetch, endpoint: 'http://192.168.1.20:5184/mcp', token: 'secret' }).forward(INIT)
+    expect(headersOf(calls[0].init).authorization).toBe('Bearer secret')
+  })
+
+  it('sends the token after a 401 from an endpoint that identified itself as WarpCad, and the call succeeds', async () => {
+    const { fetch, calls } = fakeFetch((url, init) => {
+      if (!url.includes(`:${FIRST_PORT + 2}/`)) return refused()
+      return headersOf(init).authorization === 'Bearer secret'
+        ? json(WARPCAD_INIT, { 'mcp-session-id': 's9' })
+        : hostRefusal()
+    })
+    const forwarder = createForwarder({ fetch, token: 'secret' })
+    expect(await forwarder.forward(INIT)).toEqual([WARPCAD_INIT])
+    // The first request to that port carried no token; the retry did.
+    const there = calls.filter((c) => c.url.includes(`:${FIRST_PORT + 2}/`))
+    expect(hasToken(there[0].init)).toBe(false)
+    expect(hasToken(there[1].init)).toBe(true)
+    // Nothing else on the search saw it.
+    expect(calls.filter((c) => hasToken(c.init) && !c.url.includes(`:${FIRST_PORT + 2}/`))).toEqual([])
+    // Later calls to the found endpoint keep it.
+    await forwarder.forward({ jsonrpc: '2.0', id: 2, method: 'tools/list' })
+    expect(hasToken(calls[calls.length - 1].init)).toBe(true)
+  })
+
+  it('never sends the token to a 401 that does not identify itself as WarpCad', async () => {
+    const { fetch, calls } = fakeFetch(() => new Response('Unauthorized', { status: 401 }))
+    const [reply] = await createForwarder({ fetch, token: 'secret' }).forward(INIT)
+    expect(reply.error?.code).toBe(NOT_REACHABLE)
+    expect(calls.filter((c) => hasToken(c.init))).toEqual([])
+  })
+
+  it('never sends the token to a 401 whose JSON error is some other server', async () => {
+    const other = () =>
+      new Response(JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32000, message: 'Unauthorized' } }), {
+        status: 401,
+        headers: { 'content-type': 'application/json' },
+      })
+    const { fetch, calls } = fakeFetch(other)
+    await createForwarder({ fetch, token: 'secret' }).forward(INIT)
+    expect(calls.filter((c) => hasToken(c.init))).toEqual([])
+  })
+
+  it('drops its trust when the app goes away, so a squatter on that port never gets the token', async () => {
+    let appUp = true
+    /** @type {RequestInit[]} */
+    const afterQuit = []
+    const { fetch } = fakeFetch((url, init) => {
+      if (!url.includes(`:${FIRST_PORT}/`)) return refused()
+      if (appUp) {
+        return headersOf(init).authorization ? json(WARPCAD_INIT, { 'mcp-session-id': 's1' }) : hostRefusal()
+      }
+      afterQuit.push(init)
+      return new Response('squatter', { status: 404 })
+    })
+    const forwarder = createForwarder({ fetch, token: 'secret' })
+    await forwarder.forward(INIT)
+    appUp = false
+    await forwarder.forward({ jsonrpc: '2.0', id: 2, method: 'tools/list' })
+    expect(afterQuit.length).toBeGreaterThan(0)
+    expect(afterQuit.filter((init) => hasToken(init)).length).toBe(1) // only the call to the endpoint that had earned it
+  })
+
+  it('earns the token again after the app restarts and forgets the session', async () => {
+    let restarted = false
+    const { fetch } = fakeFetch((url, init) => {
+      if (!url.includes(`:${FIRST_PORT}/`)) return refused()
+      const method = JSON.parse(String(init.body)).method
+      if (method === 'initialize') {
+        return hasToken(init) ? json(WARPCAD_INIT, { 'mcp-session-id': restarted ? 's2' : 's1' }) : hostRefusal()
+      }
+      if (headersOf(init)['mcp-session-id'] === 's1' && restarted) return new Response('gone', { status: 404 })
+      return json({ jsonrpc: '2.0', id: 2, result: { tools: [] } })
+    })
+    const forwarder = createForwarder({ fetch, token: 'secret' })
+    await forwarder.forward(INIT)
+    restarted = true
+    expect(await forwarder.forward({ jsonrpc: '2.0', id: 2, method: 'tools/list' })).toEqual([
+      { jsonrpc: '2.0', id: 2, result: { tools: [] } },
+    ])
+  })
+})

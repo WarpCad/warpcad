@@ -6,8 +6,10 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-17 from the architecture audit
 depends: []
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-18):** the port search sends no token. The token goes to the configured address, or to a found endpoint that has shown it is WarpCad: it answered `initialize` with `serverInfo.name` starting `warpcad` (the host's reply, a `warpcad-native` name), or it refused the unauthenticated probe with the host's own 401 (JSON-RPC error whose message holds "this WarpCad server needs its access token", with `www-authenticate: Bearer`; `gate.rs` TOKEN_REFUSAL), after which that one request is repeated with the token. A 404 or a lost connection drops the trust, so a program that takes over the port never gets it. The 401 text is a claim any program can copy, so this narrows the leak (no probe of an unrelated listener) but does not authenticate the app; the Mac app needs no token on loopback, so most users never send one. Extension 1.0.3.
 
 > Filed 2026-12-17 from the architecture audit (`.claude/prompts/architecture-audit.md`, second run).
 

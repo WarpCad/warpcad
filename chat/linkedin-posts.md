@@ -7529,3 +7529,18 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** `src/core/library.spec.js`, `src/sketch/trace.spec.js`, `src/render/mesh.spec.js`
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-18T09:40:00Z] — Keeping an access token off a port search
+
+**Post:** WarpCad's Claude desktop extension has to find the Mac app, which listens on the first free port from 5184 to 5199. When a user had set an access token and left the address empty, it sent that token with every probe, so any other program holding one of those ports would have learned it. An architecture audit flagged it. It is unlikely to matter, because the Mac app needs no token on this computer, but the extension's own error message tells people to set one.
+
+The search now sends nothing secret. The token goes to an address the user typed, or to a found app that has shown it is WarpCad: it answered the handshake with a WarpCad name, or refused the probe with the app's own "needs its access token" reply, after which the request is repeated with the token. If the app disappears or forgets the session, the trust is dropped and has to be earned again. The honest limit is that the refusal text is only a claim, so a program built to copy it would still get the token. This narrows the exposure rather than closing it.
+
+Checked: eight new unit specs, the probe one failing first, all 12,944 unit tests, and the two MCP end-to-end specs on one browser pair. Not checked: a real Mac app's refusal (its wording comes from its tests).
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #OpenSource #MCP #Security
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** `mcp/desktop-extension/server/forwarder.spec.js`
+**To Add:** repo URL once public, docs site URL once it exists
