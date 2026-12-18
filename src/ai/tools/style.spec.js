@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { readFileSync } from 'node:fs'
+
 import { describe, expect, it } from 'vitest'
 
 import { piAndCube } from '../../core/__fixtures__/piScenes.js'
@@ -58,6 +60,48 @@ describe('set_color', () => {
     expect(document.bodies()[0].colorOverrides?.[0]).toMatchObject({ color: 0x00ff00, colorAlpha: 0.5 })
     run(document, { id: 'a-1', color: '#0000ff' })
     expect(document.bodies()[0].colorOverrides?.[0]).toMatchObject({ color: 0x0000ff, colorAlpha: 0.5 })
+  })
+
+  // `TODO/FIND-ai-073`: the theme decides the colour of a body with no colour of its own, so an
+  // opacity alone must not write one (it wrote the dark theme's, whatever theme was showing).
+  it('writes no colour for opacity alone on a body with no colour of its own', () => {
+    const document = oneCube()
+    const result = run(document, { id: 'a-1', opacity: 0.3 })
+    expect(result.error).toBeUndefined()
+    const record = lastRecord(document).record
+    expect(record).toMatchObject({ op: 'style.recolor', colorAlpha: 0.3 })
+    expect('colorOverride' in record).toBe(false)
+    expect(document.bodies()[0].colorOverrides).toEqual([{ colorAlpha: 0.3 }])
+    expect(result.colored).toEqual({ id: 'a-1', opacity: 0.3 })
+  })
+
+  it('writes no colour for opacity alone on a group whose parts keep recipe colours, whole or one part', () => {
+    const document = piAndCube()
+    run(document, { id: 'pi-1', opacity: 0.3 })
+    const whole = lastRecord(document).record
+    expect('colorOverride' in whole).toBe(false)
+    expect(whole.keepPartColors).toBeUndefined()
+    run(document, { id: 'pi-1', part: 'ethernet', opacity: 0.4 })
+    expect('colorOverride' in lastRecord(document).record).toBe(false)
+  })
+
+  it('back to solid on a body with no colour of its own still writes no colour', () => {
+    const document = oneCube()
+    run(document, { id: 'a-1', opacity: 0.3 })
+    run(document, { id: 'a-1', opacity: 1 })
+    expect('colorOverride' in lastRecord(document).record).toBe(false)
+    expect(document.bodies()[0].colorOverrides).toEqual([{ colorAlpha: 1 }])
+  })
+
+  it('tells the model the theme colours a body with no colour of its own', () => {
+    const tool = /** @type {any} */ (tools.tools.find((candidate) => candidate.name === 'set_color'))
+    expect(tool.description).not.toMatch(/keeps the colour on screen/)
+    expect(tool.description).toMatch(/theme/)
+  })
+
+  it('reads no scene theme: the tool imports nothing from src/render/', () => {
+    const source = readFileSync(new URL('./style.js', import.meta.url), 'utf8')
+    expect(source).not.toMatch(/from '\.\.\/\.\.\/render\//)
   })
 
   it('colours one part of a group, leaving the whole body alone', () => {

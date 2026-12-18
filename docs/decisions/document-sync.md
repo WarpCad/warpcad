@@ -465,6 +465,41 @@ The user chose, on 2026-10-17, that the step a person made should win the tie.
 - **Why a register, not the old `edit` field.** Each field is its own simple join, so the merge stays
   commutative, associative and idempotent (the merge-law tests cover every order).
 
+### Compatibility plan: `ai-073` (2026-12-17), an opacity with no colour
+
+Written before the code, as the owner asked. A colour override (`style.recolor`) may now carry an
+opacity and **no colour**, so a body with no colour of its own draws in the theme's colour and follows
+a theme switch.
+
+- **The record.** `colorOverride` is left out and `colorAlpha` is written, **1 included**. A record
+  with neither field changes nothing and is skipped, as before. A colour still writes `colorOverride`,
+  and drops an alpha of 1, as before. `keepPartColors` always goes with a colour. A whole-body opacity
+  with no colour already keeps each part's recipe colour, so new records do not write that flag.
+- **Who writes it.** `set_color` with opacity alone, and the Inspector's Opacity slider or
+  See-through chip, on a key with no user colour in force. A key whose user colour is in force (its
+  own, or the whole body's inherited by a part) still writes that colour beside the opacity.
+- **Reading it.** The newest record per key still wins whole. The colour comes from the key's own
+  entry, else the whole body's entry, else the part's recipe colour, else the theme. The opacity
+  comes from the key's own entry, else the whole body's.
+- **What an older build does with one.** Its fold skips a `style.recolor` record with no
+  `colorOverride` (checked at `58c1da47`). It draws that body or part **opaque, in the theme or
+  recipe colour**, and loses only the see-through look. It opens the file, because `parseProject`
+  does not check a record's colour fields. Its merge takes whole records and record lines stay
+  byte-identical, so it **keeps the record** and saves it back unchanged. Its History row reads
+  `Color ? at 50 %`. Its library check already allows a recolour record with no `colorOverride`.
+- **No format version change.** A version bump makes an older build refuse the whole file. That is
+  for data an older build would strip or misread. This record is kept intact and only its look is
+  lost, which is the same choice `merge.gist` made (`io-017`) and the same reasoning as "No
+  version 3" (`data-013`).
+- **Existing files are unchanged.** A colour saved by `ui-174`'s slider, or by `set_color` before
+  this, was the theme's colour then. It cannot be told apart from a colour the user chose, so it
+  stays and is drawn as saved. Reset clears it. There is no migration.
+- **Not carried into a merged group.** Group bakes each part's override into the new group's recipe
+  colours, and a recipe colour must carry a colour (`assertRecordColor`; an older build refuses one
+  without). A part with no colour of its own keeps its recipe colour at the override's opacity. A
+  part with no recipe colour either is baked as nothing, so it draws opaque after Group. That is an
+  owner question, not a format change.
+
 ### Sources
 
 `Initial design.md` §1 ("Document model / sync — proposed as deferred, not resolved")

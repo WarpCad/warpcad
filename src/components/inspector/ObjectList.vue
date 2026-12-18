@@ -129,12 +129,16 @@ function partTestId(kind, bodyId, partName) {
 }
 
 /**
- * The see-through swatch's colour and strength (`TODO/ui-174`), as the stylesheet reads them.
+ * The see-through swatch's colour and strength (`TODO/ui-174`), as the stylesheet reads them. With
+ * no colour of its own (`TODO/FIND-ai-073`) the stylesheet falls back to the theme's body colour.
  *
- * @param {{ color: string, percent: number }} seeThrough
+ * @param {{ color: string | null, percent: number }} seeThrough
  */
 function swatchStyle(seeThrough) {
-  return { '--layout-swatch-color': seeThrough.color, '--layout-swatch-alpha': String(seeThrough.percent / 100) }
+  return {
+    ...(seeThrough.color !== null ? { '--layout-swatch-color': seeThrough.color } : {}),
+    '--layout-swatch-alpha': String(seeThrough.percent / 100),
+  }
 }
 
 /**
@@ -679,7 +683,7 @@ watch(
   content: '';
   position: absolute;
   inset: 0;
-  background: var(--layout-swatch-color);
+  background: var(--layout-swatch-color, var(--body));
   opacity: var(--layout-swatch-alpha);
 }
 

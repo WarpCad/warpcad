@@ -7,7 +7,8 @@
  * The slider works as the colour picker above it does: `input` previews on the mesh and writes
  * nothing, `change` (release, or each key press) writes one `style.recolor` record, one Undo
  * step. The chip writes at once. What colour goes with the alpha is `useColorCommands`' business
- * (`core/colorOverride.js`'s `screenPaintOf`), never this component's.
+ * (`core/colorOverride.js`'s `opacityOverrideOf`: none, for a body with no colour of its own,
+ * `TODO/FIND-ai-073`), never this component's. `themeColor` only paints the drag's preview.
  *
  * A **hidden** part has the control off: a shown hidden part is always drawn at one fixed faint
  * opacity (`TODO/ui-047`), so the slider would look live and change nothing on screen.
@@ -63,11 +64,11 @@ function onInput(event) {
 
 /** @param {Event} event */
 function onChange(event) {
-  commands.setOpacity(props.bodyId, alphaOf(event), props.subPart, props.themeColor)
+  commands.setOpacity(props.bodyId, alphaOf(event), props.subPart)
 }
 
 function onSeeThrough() {
-  commands.setOpacity(props.bodyId, committed.value < 1 ? 1 : SEE_THROUGH_ALPHA, props.subPart, props.themeColor)
+  commands.setOpacity(props.bodyId, committed.value < 1 ? 1 : SEE_THROUGH_ALPHA, props.subPart)
 }
 </script>
 

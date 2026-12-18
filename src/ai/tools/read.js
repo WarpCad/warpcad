@@ -122,7 +122,8 @@ function hex(color) {
 function colorOf(body) {
   const whole = body.colorOverrides?.find((override) => override.subPart === undefined)
   // `TODO/ui-174`: an opacity that keeps the parts' colours is not a colour of the body's.
-  if (whole && !whole.keepPartColors) return hex(whole.color)
+  // `TODO/FIND-ai-073`: nor is an opacity with no colour; the recipe's or the theme's shows.
+  if (whole?.color !== undefined && !whole.keepPartColors) return hex(whole.color)
   const geometry = body.geometry
   if (isGroup(geometry) && geometry.names.length === 1) {
     const recipe = recipeColorOf(geometry.colors, geometry.names[0])

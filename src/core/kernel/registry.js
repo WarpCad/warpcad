@@ -227,7 +227,8 @@ import { UserFacingError } from '../userError.js'
  *   baked-in default. Only ever set on a `style.recolor` record; the kernel fold
  *   does not interpret it, exactly as it does not interpret `hidden` or `color`.
  *   `null` is a **reset** of that record's key back to the default (TODO/ui-037's
- *   `document.clearColorOverride`).
+ *   `document.clearColorOverride`). Left out beside a `colorAlpha` (`TODO/FIND-ai-073`), the record
+ *   is an opacity with **no colour**: the theme, or a recipe colour, colours the part.
  * @property {boolean} [keepPartColors] On a whole-body `style.recolor` record (`TODO/ui-174`):
  *   each part keeps its recipe colour at the record's alpha, and `colorOverride` paints only a
  *   part with none. Only ever `true`.

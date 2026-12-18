@@ -9,6 +9,7 @@ import {
   effectiveOverrideOf,
   foldColorOverrides,
   opacityFromPercent,
+  opacityOverrideOf,
   ownOverrideOf,
   paintColorOf,
   recipeColorOf,
@@ -196,5 +197,88 @@ describe('opacity (TODO/ui-174)', () => {
     const keep = { op: 'style.recolor', colorOverride: THEME, colorAlpha: 0.3, keepPartColors: true }
     expect(foldColorOverrides([keep])).toEqual([{ color: THEME, colorAlpha: 0.3, keepPartColors: true }])
     expect(foldColorOverrides([keep, { op: 'style.recolor', colorOverride: 0xff0000 }])).toEqual([{ color: 0xff0000 }])
+  })
+})
+
+describe('an opacity with no colour (TODO/ai-073)', () => {
+  const THEME = 0x6f8fb8
+  const pi = { mb: { color: 0x008000, alpha: 0.75 }, ethernet: { color: 0xc0c0c0, alpha: 1 } }
+
+  it('the fold reads a record with colorAlpha and no colorOverride as an override with no colour, alpha 1 included', () => {
+    expect(foldColorOverrides([{ op: 'style.recolor', colorAlpha: 0.3 }])).toEqual([{ colorAlpha: 0.3 }])
+    expect(foldColorOverrides([{ op: 'style.recolor', colorAlpha: 1, subPart: 'mb' }])).toEqual([{ colorAlpha: 1, subPart: 'mb' }])
+    // Neither field: nothing to read, as before.
+    expect(foldColorOverrides([{ op: 'style.recolor' }])).toBeUndefined()
+    // The newest record for a key still wins whole.
+    expect(foldColorOverrides([{ op: 'style.recolor', colorOverride: 0xff0000 }, { op: 'style.recolor', colorAlpha: 0.4 }])).toEqual([{ colorAlpha: 0.4 }])
+  })
+
+  it('paints a bare body in no colour of its own: the theme decides, at the override alpha', () => {
+    const paint = paintColorOf([{ colorAlpha: 0.3 }], undefined, undefined)
+    expect(paint).toEqual({ colorAlpha: 0.3 })
+    expect(paint && 'color' in paint && paint.color !== undefined).toBe(false)
+  })
+
+  it('a whole-body one keeps each part its recipe colour, and the theme for a part with none', () => {
+    const overrides = [{ colorAlpha: 0.3 }]
+    expect(paintColorOf(overrides, pi, 'ethernet')).toEqual({ color: 0xc0c0c0, colorAlpha: 0.3 })
+    expect(paintColorOf(overrides, pi, 'mb')).toEqual({ color: 0x008000, colorAlpha: 0.3 })
+    expect(paintColorOf(overrides, pi, 'lid')).toEqual({ colorAlpha: 0.3 })
+  })
+
+  it('a part of its own with no colour takes the whole body s colour beneath it, at its own alpha', () => {
+    const overrides = [{ color: 0xff0000, colorAlpha: 0.3 }, { colorAlpha: 1, subPart: 'lid' }]
+    expect(paintColorOf(overrides, pi, 'lid')).toEqual({ color: 0xff0000 })
+    // The whole body's user colour beats the part's recipe colour, as it does with no entry of the part's.
+    expect(paintColorOf([{ color: 0xff0000 }, { colorAlpha: 0.5, subPart: 'mb' }], pi, 'mb')).toEqual({ color: 0xff0000, colorAlpha: 0.5 })
+    expect(paintColorOf([{ colorAlpha: 0.3 }, { colorAlpha: 0.5, subPart: 'mb' }], pi, 'mb')).toEqual({ color: 0x008000, colorAlpha: 0.5 })
+    // At full opacity with no colour anywhere it is the plain palette, drawn as no override at all.
+    expect(paintColorOf([{ colorAlpha: 0.3 }, { colorAlpha: 1, subPart: 'lid' }], pi, 'lid')).toBeUndefined()
+  })
+
+  it('the swatch shows the theme colour at the override alpha', () => {
+    expect(screenPaintOf([{ colorAlpha: 0.3 }], { partNames: [], themeColor: THEME })).toEqual({ color: THEME, colorAlpha: 0.3 })
+    expect(screenPaintOf([{ colorAlpha: 0.3 }], { recipeColors: pi, partNames: ['mb', 'ethernet'], themeColor: THEME })).toEqual({
+      color: THEME,
+      colorAlpha: 0.3,
+      keepPartColors: true,
+    })
+    expect(screenPaintOf([{ colorAlpha: 0.3 }], { recipeColors: pi, partNames: ['mb'], themeColor: THEME, subPart: 'mb' })).toEqual({
+      color: 0x008000,
+      colorAlpha: 0.3,
+    })
+  })
+
+  describe('opacityOverrideOf: what a change of opacity alone writes', () => {
+    it('no colour for a body with no colour of its own', () => {
+      expect(opacityOverrideOf(undefined, { alpha: 0.3 })).toEqual({ colorAlpha: 0.3 })
+      expect(opacityOverrideOf([{ colorAlpha: 0.3 }], { alpha: 1 })).toEqual({ colorAlpha: 1 })
+    })
+
+    it('no colour, and no keep-colours flag, for a group whose parts have recipe colours', () => {
+      expect(opacityOverrideOf(undefined, { recipeColors: pi, alpha: 0.3 })).toEqual({ colorAlpha: 0.3 })
+      expect(opacityOverrideOf(undefined, { recipeColors: pi, subPart: 'ethernet', alpha: 0.4 })).toEqual({ colorAlpha: 0.4, subPart: 'ethernet' })
+    })
+
+    it('keeps the user s own colour on the key', () => {
+      expect(opacityOverrideOf([{ color: 0x00ff00 }], { alpha: 0.5 })).toEqual({ color: 0x00ff00, colorAlpha: 0.5 })
+      expect(opacityOverrideOf([{ color: 0x00ff00, subPart: 'mb' }], { recipeColors: pi, subPart: 'mb', alpha: 0.5 })).toEqual({
+        color: 0x00ff00,
+        colorAlpha: 0.5,
+        subPart: 'mb',
+      })
+    })
+
+    it('a part inheriting the whole body s colour keeps it; one under a keep-colours entry keeps its recipe colour by writing none', () => {
+      expect(opacityOverrideOf([{ color: 0xff0000 }], { recipeColors: pi, subPart: 'lid', alpha: 0.5 })).toEqual({
+        color: 0xff0000,
+        colorAlpha: 0.5,
+        subPart: 'lid',
+      })
+      const keep = [{ color: 0x9fc0e8, colorAlpha: 0.3, keepPartColors: true }]
+      expect(opacityOverrideOf(keep, { recipeColors: pi, subPart: 'mb', alpha: 0.5 })).toEqual({ colorAlpha: 0.5, subPart: 'mb' })
+      // The whole body's own old keep-colours entry: its saved colour stays, as an old file's colour does.
+      expect(opacityOverrideOf(keep, { recipeColors: pi, alpha: 0.6 })).toEqual({ color: 0x9fc0e8, colorAlpha: 0.6, keepPartColors: true })
+    })
   })
 })

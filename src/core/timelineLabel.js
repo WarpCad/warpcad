@@ -268,7 +268,8 @@ export function describeRow(record, names) {
     // `TODO/ui-174`: the opacity, when the row carries one. A keep-part-colours row changed only
     // that (at 100 % too), so it claims no colour.
     const percent = Math.round((typeof record.colorAlpha === 'number' ? record.colorAlpha : 1) * 100)
-    if (record.keepPartColors === true) return `Opacity ${percent} %${on}`
+    // `TODO/FIND-ai-073`: an opacity with no colour has none to claim either.
+    if (record.keepPartColors === true || record.colorOverride === undefined) return `Opacity ${percent} %${on}`
     const value = typeof record.colorOverride === 'number' ? colorIntToCssHex(record.colorOverride) : '?'
     return `Color ${part}${value}${percent < 100 ? ` at ${percent} %` : ''}${on}`
   }

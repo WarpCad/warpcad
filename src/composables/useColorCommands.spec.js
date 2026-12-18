@@ -223,99 +223,110 @@ describe('useColorCommands opacity (TODO/ui-174)', () => {
   /** @param {ReturnType<typeof useDocumentStore>} doc @param {string} id */
   const overridesOf = (doc, id) => bodyOf(doc, id).colorOverrides
 
-  it('writes one record with the colour on screen (the theme colour) when there is no own override', () => {
+  // `TODO/FIND-ai-073` replaces ui-174's choice: a body with no colour of its own writes none, so it
+  // follows the theme; the colour on screen was the theme's of the moment, saved as if picked.
+  it('writes one record with no colour when there is no own override', () => {
     const doc = seed()
     const before = doc.raw.records.length
 
-    useColorCommands().setOpacity('cuboid-1', 0.3, undefined, THEME)
+    useColorCommands().setOpacity('cuboid-1', 0.3)
 
     expect(doc.raw.records.length).toBe(before + 1)
     const record = doc.raw.records.at(-1)
-    expect(record).toMatchObject({ op: 'style.recolor', colorOverride: THEME, colorAlpha: 0.3 })
+    expect(record).toMatchObject({ op: 'style.recolor', colorAlpha: 0.3 })
+    expect(record?.colorOverride).toBeUndefined()
     expect(record?.subPart).toBeUndefined()
     expect(record?.keepPartColors).toBeUndefined()
-    expect(overridesOf(doc, 'cuboid-1')).toEqual([{ color: THEME, colorAlpha: 0.3 }])
+    expect(overridesOf(doc, 'cuboid-1')).toEqual([{ colorAlpha: 0.3 }])
     expect(doc.raw.pendingUndo()?.label).toBe('Recolor Cube 1')
     doc.undo()
     expect(overridesOf(doc, 'cuboid-1')).toBeUndefined()
     doc.redo()
-    expect(overridesOf(doc, 'cuboid-1')).toEqual([{ color: THEME, colorAlpha: 0.3 }])
+    expect(overridesOf(doc, 'cuboid-1')).toEqual([{ colorAlpha: 0.3 }])
   })
 
-  it('takes a single-part recipe colour, not the theme colour: a Washer stays gray', () => {
+  it('a single-part recipe colour is kept by writing none: a Washer stays gray', () => {
     const doc = seed()
-    useColorCommands().setOpacity('washer-1', 0.5, undefined, THEME)
-    expect(overridesOf(doc, 'washer-1')).toEqual([{ color: 0x808080, colorAlpha: 0.5 }])
+    useColorCommands().setOpacity('washer-1', 0.5)
+    expect(overridesOf(doc, 'washer-1')).toEqual([{ colorAlpha: 0.5 }])
+    const recipe = bodyOf(doc, 'washer-1').geometry
+    expect(paintColorOf(overridesOf(doc, 'washer-1'), recipe.colors, recipe.names[0])).toEqual({ color: 0x808080, colorAlpha: 0.5 })
   })
 
   it('does not recolour a multi-colour body: the one record keeps each part its own colour', () => {
     const doc = seed()
     const before = doc.raw.records.length
-    useColorCommands().setOpacity('bolt-1', 0.3, undefined, THEME)
+    useColorCommands().setOpacity('bolt-1', 0.3)
     expect(doc.raw.records.length).toBe(before + 1)
-    expect(overridesOf(doc, 'bolt-1')).toEqual([{ color: THEME, colorAlpha: 0.3, keepPartColors: true }])
+    expect(overridesOf(doc, 'bolt-1')).toEqual([{ colorAlpha: 0.3 }])
     const recipe = bodyOf(doc, 'bolt-1').geometry.colors
     for (const part of ['head', 'thread']) {
       expect(paintColorOf(overridesOf(doc, 'bolt-1'), recipe, part)).toEqual({ color: recipe[part].color, colorAlpha: 0.3 })
     }
     // Back to 100 % and still its own colours.
-    useColorCommands().setOpacity('bolt-1', 1, undefined, THEME)
-    expect(overridesOf(doc, 'bolt-1')).toEqual([{ color: THEME, keepPartColors: true }])
+    useColorCommands().setOpacity('bolt-1', 1)
+    expect(overridesOf(doc, 'bolt-1')).toEqual([{ colorAlpha: 1 }])
     // A hue picked afterwards paints every part, and keeps no flag.
     useColorCommands().setColor('bolt-1', THEME)
     expect(overridesOf(doc, 'bolt-1')).toEqual([{ color: THEME }])
   })
 
-  it('passes subPart through, with that part colour on screen', () => {
+  it('passes subPart through; a part with only its recipe colour writes none and keeps it', () => {
     const doc = seed()
     const recipe = bodyOf(doc, 'bolt-1').geometry.colors
-    useColorCommands().setOpacity('bolt-1', 0.5, 'head', THEME)
-    expect(overridesOf(doc, 'bolt-1')).toEqual([{ color: recipe.head.color, colorAlpha: 0.5, subPart: 'head' }])
+    useColorCommands().setOpacity('bolt-1', 0.5, 'head')
+    expect(overridesOf(doc, 'bolt-1')).toEqual([{ colorAlpha: 0.5, subPart: 'head' }])
+    expect(paintColorOf(overridesOf(doc, 'bolt-1'), recipe, 'head')).toEqual({ color: recipe.head.color, colorAlpha: 0.5 })
   })
 
   it('a part inheriting a whole-body colour keeps that colour', () => {
     const doc = seed()
     useColorCommands().setColor('bolt-1', 0xff0000)
-    useColorCommands().setOpacity('bolt-1', 0.5, 'head', THEME)
+    useColorCommands().setOpacity('bolt-1', 0.5, 'head')
     expect(overridesOf(doc, 'bolt-1')).toEqual([{ color: 0xff0000 }, { color: 0xff0000, colorAlpha: 0.5, subPart: 'head' }])
   })
 
   it('keeps the opacity when only the hue is re-picked afterwards, on a body and on a part inheriting it', () => {
     const doc = seed()
     const colors = useColorCommands()
-    colors.setOpacity('cuboid-1', 0.3, undefined, THEME)
+    colors.setOpacity('cuboid-1', 0.3)
     colors.setColor('cuboid-1', 0xff0000)
     expect(overridesOf(doc, 'cuboid-1')).toEqual([{ color: 0xff0000, colorAlpha: 0.3 }])
-    colors.setOpacity('bolt-1', 0.4, undefined, THEME)
+    colors.setOpacity('bolt-1', 0.4)
     colors.setColor('bolt-1', 0x00ff00, 'head')
     expect(overridesOf(doc, 'bolt-1')).toContainEqual({ color: 0x00ff00, colorAlpha: 0.4, subPart: 'head' })
   })
 
-  it('drops colorAlpha at 1, and keeps 0.1', () => {
+  it('keeps colorAlpha at 1 on a record with no colour, and keeps 0.1', () => {
     const doc = seed()
     const colors = useColorCommands()
-    colors.setOpacity('cuboid-1', 0.1, undefined, THEME)
-    expect(overridesOf(doc, 'cuboid-1')).toEqual([{ color: THEME, colorAlpha: 0.1 }])
-    colors.setOpacity('cuboid-1', 1, undefined, THEME)
-    expect(overridesOf(doc, 'cuboid-1')).toEqual([{ color: THEME }])
-    expect(doc.raw.records.at(-1)?.colorAlpha).toBeUndefined()
+    colors.setOpacity('cuboid-1', 0.1)
+    expect(overridesOf(doc, 'cuboid-1')).toEqual([{ colorAlpha: 0.1 }])
+    colors.setOpacity('cuboid-1', 1)
+    expect(overridesOf(doc, 'cuboid-1')).toEqual([{ colorAlpha: 1 }])
+    expect(doc.raw.records.at(-1)?.colorAlpha).toBe(1)
+    // A colour of the user's own still drops its alpha at 1.
+    colors.setColor('cuboid-1', 0xff0000)
+    colors.setOpacity('cuboid-1', 0.5)
+    colors.setOpacity('cuboid-1', 1)
+    expect(overridesOf(doc, 'cuboid-1')).toEqual([{ color: 0xff0000 }])
   })
 
   it('writes nothing when the opacity is the one already in force', () => {
     const doc = seed()
     const colors = useColorCommands()
     const before = doc.raw.records.length
-    colors.setOpacity('cuboid-1', 1, undefined, THEME)
+    colors.setOpacity('cuboid-1', 1)
     expect(doc.raw.records.length).toBe(before)
-    colors.setOpacity('cuboid-1', 0.3, undefined, THEME)
-    colors.setOpacity('cuboid-1', 0.3, undefined, THEME)
+    colors.setOpacity('cuboid-1', 0.3)
+    colors.setOpacity('cuboid-1', 0.3)
     expect(doc.raw.records.length).toBe(before + 1)
   })
 
   it('Reset clears colour and opacity together', () => {
     const doc = seed()
     const colors = useColorCommands()
-    colors.setOpacity('bolt-1', 0.3, undefined, THEME)
+    colors.setOpacity('bolt-1', 0.3)
     colors.resetColor('bolt-1')
     expect(overridesOf(doc, 'bolt-1')).toBeUndefined()
   })
@@ -328,7 +339,7 @@ describe('useColorCommands opacity (TODO/ui-174)', () => {
     colors.previewOpacity('bolt-1', 0.45, undefined, THEME)
     expect(doc.raw.records.length).toBe(before)
     expect(preview).toMatchObject({ bodyId: 'bolt-1', colorAlpha: 0.45, keepPartColors: true, isActive: true })
-    colors.setOpacity('bolt-1', 0.45, undefined, THEME)
+    colors.setOpacity('bolt-1', 0.45)
     expect(preview.isActive).toBe(false)
     expect(preview.colorAlpha).toBe(1)
     expect(preview.keepPartColors).toBe(false)
@@ -337,7 +348,7 @@ describe('useColorCommands opacity (TODO/ui-174)', () => {
   it('a hue preview on a translucent body previews it translucent', () => {
     seed()
     const colors = useColorCommands()
-    colors.setOpacity('cuboid-1', 0.3, undefined, THEME)
+    colors.setOpacity('cuboid-1', 0.3)
     colors.preview('cuboid-1', 0xff0000)
     expect(useColorPreviewStore()).toMatchObject({ color: 0xff0000, colorAlpha: 0.3, keepPartColors: false })
   })

@@ -108,9 +108,8 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 11 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate (the 11th is the new finding `build-042`). Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 13 queued (ready) + 4 held + 2 waiting | The runner's queue: `testing-045`, `ai-058`, then the rest of the 2026-12-17 audit's: `ai-073`, `testing-066`, `testing-067`, `core-124`, `ai-070`, `io-054`, `ai-072`, `ui-186`, `core-125`, `ai-071`, `testing-068`, `ui-188`. Waiting on another task: `ui-185`, `ui-187`. `testing-028` is not running (claim cleared 2026-12-17) and is held. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
+| [Findings](#findings-open-rows) | 12 queued (ready) + 4 held + 2 waiting | The runner's queue: `testing-045`, `ai-058`, then the rest of the 2026-12-17 audit's: `testing-066`, `testing-067`, `core-124`, `ai-070`, `io-054`, `ai-072`, `ui-186`, `core-125`, `ai-071`, `testing-068`, `ui-188`. Waiting on another task: `ui-185`, `ui-187`. `testing-028` is not running (claim cleared 2026-12-17) and is held. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
 | 81 | ▶ Ready | `FIND` | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub, with the owner's `gh` login (OWNER.md U1) | sonnet |
-| 176 | ▶ Ready | `FIND` | [`ai-073`](FIND-ai-073-opacity-only-change-recolours-the-body.md) An agent that changes only opacity also changes the colour outside the dark theme | opus |
 | 177 | ▶ Ready | `FIND` | [`testing-066`](FIND-testing-066-style-guard-misses-focus-tap-blur-and-raw-controls.md) The style guard misses focus rings, tap sizes, blur, font stacks and raw controls | sonnet |
 | 178 | ▶ Ready | `FIND` | [`testing-067`](FIND-testing-067-no-check-on-style-contrast.md) Nothing checks the six styles for contrast, and Pixel fails it | sonnet |
 | 179 | ▶ Ready | `FIND` | [`core-124`](FIND-core-124-document-settings-are-wired-by-hand-in-a-dozen-places.md) Document settings are wired by hand in a dozen places, and batch rollback misses them | opus |
@@ -229,7 +228,6 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | `io-013` Import another project's bodies into this one (id remap) | reserved | — | — | 📝 no file yet |
 | `ai-019` Standalone live-bridge host: `mcp/server.js --live` over a loopback WebSocket | reserved | — | — | 📝 no file yet |
 | `ai-018` Relax `ai-012`'s one-writer refusals now that a merge exists | reserved | — | — | 📝 no file yet |
-| [`ai-073`](FIND-ai-073-opacity-only-change-recolours-the-body.md) An agent that changes only opacity also changes the colour outside the dark theme | finding | medium | opus | ▶ Ready (Next up row 176) |
 | [`testing-066`](FIND-testing-066-style-guard-misses-focus-tap-blur-and-raw-controls.md) The style guard misses focus rings, tap sizes, blur, font stacks and raw controls | finding | medium | sonnet | ▶ Ready (Next up row 177) |
 | [`testing-067`](FIND-testing-067-no-check-on-style-contrast.md) Nothing checks the six styles for contrast, and Pixel fails it | finding | medium | sonnet | ▶ Ready (Next up row 178) |
 | [`core-124`](FIND-core-124-document-settings-are-wired-by-hand-in-a-dozen-places.md) Document settings are wired by hand in a dozen places, and batch rollback misses them | finding | medium | opus | ▶ Ready (Next up row 179) |
@@ -388,7 +386,6 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
 | `testing-045` | Gist and hosted-save checks against real GitHub (9 VERIFY.md rows), with the owner's `gh` login: secret gists and a private `warpcad-scratch` repo, all deleted after. Un-held 2026-11-17 by OWNER.md U1 | Finding | — | none |
-| `ai-073` | An agent that changes only opacity also changes the colour outside the dark theme | Finding | — | 13, 25 |
 | `testing-066` | The style guard misses focus rings, tap sizes, blur, font stacks and raw controls | Finding | — | none |
 | `testing-067` | Nothing checks the six styles for contrast, and Pixel fails it | Finding | — | none |
 | `core-124` | Document settings are wired by hand in a dozen places, and batch rollback misses them | Finding | — | 10, 22, 25, 32 |
@@ -495,7 +492,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 
 | Milestone | Open rows | What is left |
 |---|---|---|
-| [Findings](#findings-open-rows) | 13 queued + 4 held + 3 waiting | 13 ready for `/run-todos` (`testing-045` and 12 from the 2026-12-17 architecture audit, rows 166–185); four more wait on one of those; `testing-059`, `testing-027`, `testing-058` and `testing-028` held (`testing-028` is not running). |
+| [Findings](#findings-open-rows) | 12 queued + 4 held + 3 waiting | 12 ready for `/run-todos` (`testing-045` and 11 from the 2026-12-17 architecture audit, rows 166–185); four more wait on one of those; `testing-059`, `testing-027`, `testing-058` and `testing-028` held (`testing-028` is not running). |
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 11 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |

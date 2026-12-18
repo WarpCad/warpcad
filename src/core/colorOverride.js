@@ -35,12 +35,21 @@
  *
  * ## Opacity (`TODO/ui-174`)
  *
- * An override's `colorAlpha` is the part's opacity, and a record always carries a colour beside
- * it. Changing only the opacity therefore writes the colour already on screen ({@link screenPaintOf}).
- * A whole body whose parts differ in colour (a Pi, a bolt, a coloured group) has no one colour to
- * write, so its record is marked `keepPartColors`: each part keeps its **recipe** colour at that
- * opacity, and the record's colour paints only a part with no recipe colour. Without the flag,
- * making such a body see-through would paint every part the same.
+ * An override's `colorAlpha` is the part's opacity.
+ *
+ * **An opacity with no colour (`TODO/FIND-ai-073`).** An override may carry `colorAlpha` and no
+ * `color`; it then always carries `colorAlpha`, 1 included. Its colour is whatever lies beneath the
+ * user tiers: for a part with its own colourless entry the whole body's colour, else the recipe
+ * colour, else the **theme** — resolved when drawing, so it follows a theme switch. That is what a
+ * change of opacity alone writes on a key with no user colour in force ({@link opacityOverrideOf}),
+ * from the Inspector and from `set_color` alike. Before it, `ui-174` wrote the colour on screen,
+ * which saved the theme of the moment as if the user had picked it; such colours in existing files
+ * cannot be told apart from a pick and are kept. The format rules are in
+ * `docs/decisions/document-sync.md`, "Compatibility plan: `ai-073`".
+ *
+ * `keepPartColors` (`ui-174`, still read): a whole-body override with a colour whose parts each keep
+ * their recipe colour, the colour painting only a part with none. New writes need no flag: an
+ * opacity with no colour already keeps every part's own colour.
  *
  * @module core/colorOverride
  */
@@ -58,6 +67,16 @@ const RENAME_PART_OP = 'group.renamePart'
  *
  * @typedef {object} PaintColor
  * @property {number} color `0xRRGGBB`.
+ * @property {number} [colorAlpha] `(0, 1]`. Omitted when 1.
+ */
+
+/**
+ * What paints a part once every tier is folded in ({@link paintColorOf}): a {@link PaintColor}, or
+ * an opacity with **no colour**, which the drawer fills with its theme's body colour
+ * (`TODO/FIND-ai-073`).
+ *
+ * @typedef {object} Paint
+ * @property {number} [color] `0xRRGGBB`; omitted for the theme's colour.
  * @property {number} [colorAlpha] `(0, 1]`. Omitted when 1.
  */
 
@@ -113,9 +132,15 @@ export function foldColorOverrides(records) {
       bySubPart = renamed
       continue
     }
-    if (record.op !== 'style.recolor' || record.colorOverride === undefined) continue
+    if (record.op !== 'style.recolor') continue
     if (record.colorOverride === null) {
       bySubPart.delete(record.subPart)
+      continue
+    }
+    if (record.colorOverride === undefined) {
+      // `TODO/FIND-ai-073`: an opacity with no colour. A record with neither changes nothing.
+      if (typeof record.colorAlpha !== 'number') continue
+      bySubPart.set(record.subPart, { colorAlpha: record.colorAlpha, ...(record.subPart !== undefined ? { subPart: record.subPart } : {}) })
       continue
     }
     bySubPart.set(record.subPart, {
@@ -221,29 +246,70 @@ export function recipeColorOf(recipeColors, partName) {
  * of the four tiers apply, which means "draw the theme palette", exactly as
  * {@link effectiveOverrideOf} alone already meant before `TODO/render-003`.
  *
+ * An override with no colour (`TODO/FIND-ai-073`) gives its opacity; the colour comes from the
+ * tiers beneath it (the whole body's colour under a part's own entry, then the recipe), and is
+ * omitted when none has one: the drawer uses its theme's body colour. Such a paint at full opacity
+ * is `undefined`, the plain palette.
+ *
  * @param {readonly ColorOverride[] | undefined} overrides
  * @param {Readonly<Record<string, PartColor>> | undefined} recipeColors
  * @param {string | undefined} partName
- * @returns {PaintColor | undefined}
+ * @returns {Paint | undefined}
  */
 export function paintColorOf(overrides, recipeColors, partName) {
   const override = effectiveOverrideOf(overrides, partName)
-  if (override) return { color: overrideColorOn(override, recipeColors, partName), colorAlpha: override.colorAlpha }
-  return recipeColorOf(recipeColors, partName)
+  if (!override) return recipeColorOf(recipeColors, partName)
+  let color = override.color !== undefined ? overrideColorOn(override, recipeColors, partName) : undefined
+  // A part's own opacity with no colour: the whole body's user colour first, as it would be without.
+  const whole = color === undefined && override.subPart !== undefined ? ownOverrideOf(overrides, undefined) : undefined
+  if (whole?.color !== undefined) color = overrideColorOn(whole, recipeColors, partName)
+  color ??= recipeColorOf(recipeColors, partName)?.color
+  if (color !== undefined) return { color, colorAlpha: override.colorAlpha === 1 ? undefined : override.colorAlpha }
+  return override.colorAlpha === undefined || override.colorAlpha === 1 ? undefined : { colorAlpha: override.colorAlpha }
 }
 
 /**
  * The colour an override (or a live preview shaped like one) paints `partName`: its own colour,
- * unless it is a `keepPartColors` one and the part has a recipe colour to keep.
+ * unless it is a `keepPartColors` one and the part has a recipe colour to keep. An override with
+ * no colour (`TODO/FIND-ai-073`) paints the part's recipe colour, else nothing of its own.
  *
- * @param {{ color: number, keepPartColors?: boolean }} override
+ * @param {{ color?: number, keepPartColors?: boolean }} override
  * @param {Readonly<Record<string, PartColor>> | undefined} recipeColors
  * @param {string | undefined} partName
- * @returns {number} `0xRRGGBB`.
+ * @returns {number | undefined} `0xRRGGBB`; `undefined` for the theme's colour.
  */
 export function overrideColorOn(override, recipeColors, partName) {
-  if (!override.keepPartColors) return override.color
+  if (override.color !== undefined && !override.keepPartColors) return override.color
   return recipeColorOf(recipeColors, partName)?.color ?? override.color
+}
+
+/**
+ * What a change of **opacity alone** writes on one key (`TODO/FIND-ai-073`), shared by the
+ * Inspector's Opacity slider and `set_color` so the two cannot drift. A key with a user colour in
+ * force (its own, or the whole body's that a part inherits) keeps that colour beside the opacity.
+ * Anything else writes **no colour**, so the theme or the parts' recipe colours go on painting it.
+ * Nothing here reads a theme: there is no colour of the moment to save.
+ *
+ * @param {readonly ColorOverride[] | undefined} overrides
+ * @param {object} options
+ * @param {Readonly<Record<string, PartColor>>} [options.recipeColors]
+ * @param {string} [options.subPart] The part addressed, or omitted for the whole body.
+ * @param {number} options.alpha `(0, 1]`.
+ * @returns {{ color?: number, colorAlpha: number, keepPartColors?: boolean, subPart?: string }}
+ */
+export function opacityOverrideOf(overrides, { recipeColors, subPart, alpha }) {
+  const key = subPart !== undefined ? { subPart } : {}
+  const own = ownOverrideOf(overrides, subPart)
+  if (own?.color !== undefined) {
+    return { color: own.color, colorAlpha: alpha, ...(own.keepPartColors ? { keepPartColors: true } : {}), ...key }
+  }
+  if (own === undefined && subPart !== undefined) {
+    const whole = ownOverrideOf(overrides, undefined)
+    // Under a keep-colours entry a part with a recipe colour shows that, and writing none keeps it.
+    const keepsRecipe = whole?.keepPartColors === true && recipeColorOf(recipeColors, subPart) !== undefined
+    if (whole?.color !== undefined && !keepsRecipe) return { color: whole.color, colorAlpha: alpha, ...key }
+  }
+  return { colorAlpha: alpha, ...key }
 }
 
 /**
@@ -271,14 +337,16 @@ export function screenPaintOf(overrides, { recipeColors, partNames, themeColor, 
     return withAlpha(paint?.color ?? themeColor, paint?.colorAlpha)
   }
   const own = ownOverrideOf(overrides, undefined)
-  if (own) return { ...withAlpha(own.color, own.colorAlpha), ...(own.keepPartColors ? { keepPartColors: true } : {}) }
+  if (own?.color !== undefined) return { ...withAlpha(own.color, own.colorAlpha), ...(own.keepPartColors ? { keepPartColors: true } : {}) }
+  // No colour of the user's on the whole body: the parts' own, at an opacity with no colour if any.
   const paints = partNames.filter((name) => !ownOverrideOf(overrides, name)).map((name) => recipeColorOf(recipeColors, name))
   const first = paints[0]
-  if (paints.every((paint) => paint === undefined)) return { color: themeColor }
+  if (paints.every((paint) => paint === undefined)) return withAlpha(themeColor, own?.colorAlpha)
   if (first !== undefined && paints.every((paint) => paint?.color === first.color)) {
-    return withAlpha(first.color, paints.every((paint) => paint?.colorAlpha === first.colorAlpha) ? first.colorAlpha : undefined)
+    const shared = paints.every((paint) => paint?.colorAlpha === first.colorAlpha) ? first.colorAlpha : undefined
+    return withAlpha(first.color, own ? own.colorAlpha : shared)
   }
-  return { color: themeColor, keepPartColors: true }
+  return { ...withAlpha(themeColor, own?.colorAlpha), keepPartColors: true }
 }
 
 /**

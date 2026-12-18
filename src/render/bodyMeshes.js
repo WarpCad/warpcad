@@ -596,7 +596,8 @@ export function createBodyMeshes(deps) {
    * recolours alongside this.
    *
    * Only the default body colour and the highlights change: a body with a user colour override
-   * (`src/core/colorOverride.js`) keeps it in every theme. The materials are recoloured in place,
+   * (`src/core/colorOverride.js`) keeps it in every theme. An override with only an opacity
+   * (`TODO/FIND-ai-073`) has no colour to keep, so it follows the theme. The materials are recoloured in place,
    * so nothing is allocated for the render path to pick up.
    *
    * @param {Readonly<import('./theme.js').SceneTheme> | import('./mesh.js').MeshTheme} theme the
@@ -612,10 +613,11 @@ export function createBodyMeshes(deps) {
     xraySecondaryMaterial?.color.setHex(colors.bodySecondary)
     xrayHoverMaterial?.color.setHex(colors.bodyHover)
     colorMaterials?.setHighlights(highlightsOf(colors))
-    // A hovered body with no colour of its own wears a copy of the palette colour, keyed by
-    // that colour: a scheme switch needs a repaint to pick up the new one.
+    // A hovered body with no colour of its own, and a see-through one with no colour of its own
+    // (`TODO/FIND-ai-073`), wear a copy of the palette colour keyed by that colour: a scheme switch
+    // needs a repaint to pick up the new one. Once per switch, never per frame.
     section.setCapColor(colors.section)
-    if (hoverHighlight.target || hoverHighlight.many) paintBodies()
+    if (bodyMaterial && colorMaterials) paintBodies()
     else applySection()
   }
 
@@ -778,11 +780,13 @@ export function createBodyMeshes(deps) {
  */
 export function announcedColor(body) {
   const own = ownOverrideOf(body.colorOverrides, undefined)
-  return own ? colorIntToCssHex(own.color) : ''
+  // An opacity with no colour (`TODO/FIND-ai-073`) is the theme default's colour.
+  return own?.color !== undefined ? colorIntToCssHex(own.color) : ''
 }
 
 /**
- * `part=#rrggbb;part=#rrggbb`, for the parts that carry their own override.
+ * `part=#rrggbb;part=#rrggbb`, for the parts that carry their own override. A part's own opacity
+ * with no colour (`TODO/FIND-ai-073`) announces `part=`: it has an override, and no colour of its own.
  *
  * @param {{ colorOverrides?: readonly import('../core/document.js').ColorOverride[] }} body
  * @returns {string}
@@ -790,6 +794,6 @@ export function announcedColor(body) {
 export function announcedPartColors(body) {
   return (body.colorOverrides ?? [])
     .filter((entry) => entry.subPart !== undefined)
-    .map((entry) => `${entry.subPart}=${colorIntToCssHex(entry.color)}`)
+    .map((entry) => `${entry.subPart}=${entry.color !== undefined ? colorIntToCssHex(entry.color) : ''}`)
     .join(';')
 }

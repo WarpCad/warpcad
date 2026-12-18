@@ -552,7 +552,8 @@ export function createColorMaterialCache(highlights) {
  *    committed, so the preview has to show that too;
  * 2. the part's **paint colour** — {@link paintColorOf}'s four-tier precedence:
  *    a user sub-part override, else a user whole-body override, else the
- *    recipe's own colour for this part, in that order;
+ *    recipe's own colour for this part, in that order; an opacity with no colour
+ *    (`TODO/FIND-ai-073`) takes the theme's body colour from `shared.body`;
  * 3. otherwise the **shared palette material** for the role, the very instance the
  *    viewport has always used, so a body with neither a recipe colour nor a user
  *    override draws exactly as before.
@@ -594,13 +595,15 @@ export function paintBodyObject(object, { role, overrides, preview, shared, cach
             !(partName !== undefined && overrides?.some((entry) => entry.subPart === partName))
           : preview.subPart === partName
       if (previewsThisPart) {
-        const color = overrideColorOn(preview, recipeColors, partName)
+        const color = overrideColorOn(preview, recipeColors, partName) ?? preview.color
         return cache.previewMaterial(color, role, preview.colorAlpha, preview.keepPartColors ? color : undefined)
       }
     }
     const paint = paintColorOf(overrides, recipeColors, partName)
     const hovered = isHovered(partName)
-    if (paint) return cache.materialFor(paint.color, paint.colorAlpha, role, hovered)
+    // An opacity with no colour (`TODO/FIND-ai-073`) wears the theme's body colour, read off the
+    // shared material the theme recolours, so a scheme switch's repaint picks up the new one.
+    if (paint) return cache.materialFor(paint.color ?? shared.body.color.getHex(), paint.colorAlpha, role, hovered)
     // The palette colour already *is* the selection colour, so the hovered copy of it
     // carries no second selection glow — just the hover on top.
     return hovered ? cache.materialFor(palette.color.getHex(), undefined, 'none', true) : palette
@@ -620,8 +623,7 @@ export function paintBodyObject(object, { role, overrides, preview, shared, cach
   const hiddenPartMaterial = (partName) => {
     const previewed = preview && preview.subPart !== undefined && preview.subPart !== '' && preview.subPart === partName
     const own = partName === undefined ? undefined : ownOverrideOf(overrides, partName)
-    const paint = own ?? recipeColorOf(recipeColors, partName)
-    const color = previewed ? preview.color : (paint?.color ?? palette.color.getHex())
+    const color = previewed ? preview.color : (own?.color ?? recipeColorOf(recipeColors, partName)?.color ?? palette.color.getHex())
     return cache.materialFor(color, HIDDEN_PART_ALPHA, 'none', isHovered(partName))
   }
 

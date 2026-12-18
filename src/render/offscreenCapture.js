@@ -271,7 +271,8 @@ export function createOffscreenCapture({ renderer, graph, makeCanvas }) {
           object.traverse((child) => {
             const paint = child instanceof Mesh ? body.partPaints?.[child.userData.partName] : undefined
             if (!paint) return
-            const own = material(paint.color)
+            // `TODO/FIND-ai-073`: an opacity with no colour wears the body's colour in this picture.
+            const own = material(paint.color ?? color)
             own.transparent = true
             own.opacity = paint.colorAlpha
             own.depthWrite = false

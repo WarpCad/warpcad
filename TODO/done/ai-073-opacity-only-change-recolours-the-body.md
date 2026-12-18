@@ -6,8 +6,10 @@ priority: medium
 model: opus
 milestone: none — Findings table, filed 2026-12-17 from the architecture audit
 depends: []
-status: open
+status: done
 ---
+
+> **Shipped 2026-12-17 (full fix, as decided).** A colour override may carry `colorAlpha` and no colour: the record leaves out `colorOverride` and always writes `colorAlpha`. `set_color` with opacity alone, and the Opacity slider and See-through chip on a key with no user colour, write it, so the theme keeps colouring the shape. `style.js` no longer imports `src/render/`. No format-version change; the compatibility plan is in `docs/decisions/document-sync.md`. Group does not carry a colourless opacity onto a part with no recipe colour (Q217). Owner questions Q216, Q217, Q218. The e2e drives the fake in-page WebMCP; `npm run test:e2e:dev` (the dev-only specs) was green, but no new live-bridge spec was written (Q218).
 
 > Filed 2026-12-17 from the architecture audit (`.claude/prompts/architecture-audit.md`, second run).
 

@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 177 (numbers between Q16 and Q215, with gaps; 97 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 180 (numbers between Q16 and Q218, with gaps; 97 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 31 | 106 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 9 | 65 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 13 + 10 | ~53 + 28 + 23 min | Gate 1 follow-ups, file types, Live MCP |
@@ -87,6 +87,39 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q218 · Is the fake in-page agent enough for the opacity end-to-end test (ai-073)?
+
+**Question:** Assumed the end-to-end test for "an opacity-only change keeps following the theme" drives the app through the in-page WebMCP stand-in, not the dev-only live bridge that the finding's Testing section names. Is that enough, or should it also run through the live bridge (`npm run test:e2e:dev`)?
+
+**Background:** Both reach the same `set_color` tool and the same document call, so the record and the drawing are identical; the live bridge only adds the HTTP hop, which `ai-058` already tests. The dev-only run is reported but never blocks a push (Q212).
+
+**Options:**
+- **Enough as it is (Recommended):** no work.
+- **Add a live-bridge copy:** a follow-up task; it can only run where the dev server on port 5183 is free.
+- **Explain more**
+
+#### Q217 · Should Group keep a see-through look on a body with no colour (ai-073)?
+
+**Question:** Assumed that when a see-through body (an opacity with no colour of its own, and parts with no recipe colour) is merged into a group, the group is drawn opaque, because a group's recipe colour must carry a colour. Keep it?
+
+**Background:** A part with a recipe colour (a Pi, a bolt) bakes that colour at the override's opacity, and a part with a user colour bakes that colour, so only the plain theme-coloured body loses its opacity. The alternative is one extra `style.recolor` record per part after Group, which `core-076` rejected because each adds a History row.
+
+**Options:**
+- **Keep it (Recommended):** no work; set the opacity again after Group.
+- **Write the extra records after Group:** a follow-up task; one History row per part.
+- **Explain more**
+
+#### Q216 · Keep the file format version when an opacity can be saved with no colour (ai-073)?
+
+**Question:** Assumed the saved file's format version does not change for the new colour-less opacity record. A build from before this change opens the file, keeps and re-saves the record, and draws that body opaque in the theme colour; only the see-through look is lost. Keep it?
+
+**Background:** A version bump would make every older build refuse the whole file, which is worse than one body losing its see-through look. `io-017` and `data-013` made the same choice. Files saved before this change are untouched, and a colour saved by the old slider stays as saved. Written up in `docs/decisions/document-sync.md`, "Compatibility plan: ai-073".
+
+**Options:**
+- **Keep it, no version change (Recommended):** no work.
+- **Bump the version:** a follow-up task; older builds then refuse any file that carries the record.
+- **Explain more**
 
 #### Q215 · Should the shared-project worker send back every record's value (core-123)?
 

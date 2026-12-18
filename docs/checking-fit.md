@@ -172,8 +172,10 @@ To make a shape see-through, select it and use the **Opacity** row under the swa
 - **Reset** puts the colour and the opacity back together, to what the shape would be without
   your changes.
 
-Setting only the opacity keeps the colour you can see. A Cube that was the app's default blue
-stays that blue, and a Washer stays gray. Setting only the colour afterwards keeps the opacity.
+Setting only the opacity keeps the colour the shape has. A Cube you never coloured follows the
+theme, so set its Opacity to 50 %, switch **File ▾ → Appearance…** to Light, and it takes Light's
+colour and stays see-through. A Washer stays gray, and a colour you picked stays as you picked it.
+Setting only the colour afterwards keeps the opacity.
 A shape that is made of parts in several colours, such as a Raspberry Pi or a group of coloured
 shapes, keeps each part's own colour, and the Color readout says **Own colours** instead of a
 single code.

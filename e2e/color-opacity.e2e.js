@@ -143,6 +143,24 @@ async function sampleMiddle(page) {
   })
 }
 
+/**
+ * Pick a theme through **File ▾ → Appearance…**, the way a person does, and close the sheet.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {'light' | 'dark'} mode
+ */
+async function chooseTheme(page, mode) {
+  await page.getByTestId('file-menu-button').click()
+  await page.getByTestId('file-appearance').click()
+  await expect(page.getByTestId('appearance-sheet')).toBeVisible()
+  const button = page.getByTestId(`appearance-theme-${mode}`)
+  await button.scrollIntoViewIfNeeded()
+  await button.click()
+  await expect(button).toHaveAttribute('aria-pressed', 'true')
+  await page.getByTestId('appearance-close').click()
+  await expect(page.getByTestId('appearance-sheet')).toHaveCount(0)
+}
+
 test.beforeEach(async ({ page }) => {
   await openApp(page)
 })
@@ -248,7 +266,8 @@ test('one jack of a Pi 5 set to 50 % alone; the whole board see-through keeps ea
     expect(entry.opacity, entry.part ?? '').toBeCloseTo(was?.opacity ?? 1, 6)
     expect(entry.color, entry.part ?? '').toBe(was?.color)
   }
-  await expect(page.locator('[data-body-id="pi"]')).toHaveAttribute('data-body-part-colors', /ethernet=#[0-9a-f]{6}/)
+  // Its own entry, with no colour of its own (`TODO/FIND-ai-073`): the recipe's still paints it.
+  await expect(page.locator('[data-body-id="pi"]')).toHaveAttribute('data-body-part-colors', /(^|;)ethernet=(;|$)/)
 
   // The whole board: every part keeps its own colour, at 30 %.
   await select(page, 'pi')
@@ -347,4 +366,43 @@ test('seen from below, a 90 % case still lies over the box inside it (translucen
   // The case's near wall is the nearer surface, drawn last: the white shows, the red box hardly.
   // Drawn the other way round (the box over the case) the middle reads fully red.
   expect(below.r - (below.g + below.b) / 2, `from below ${JSON.stringify(below)}`).toBeLessThan(60)
+})
+
+// `TODO/FIND-ai-073`: a body with no colour of its own made see-through keeps the theme's colour,
+// and follows the theme when it is switched. The slider used to save the colour on screen, so a
+// cube made see-through in Light kept Light's blue in Dark.
+test('the slider changes only the opacity, and a see-through cube with no colour follows a theme switch', async ({ page }) => {
+  await withStores(page, ({ documentStore }) => {
+    documentStore.append({ id: 'cube', op: 'primitive.cuboid', name: 'Cube 1', params: { size: [40, 40, 40], center: [0, 0, 20] } })
+    // A reference with no override at all: whatever colour the theme draws an uncoloured body in.
+    documentStore.append({ id: 'ref', op: 'primitive.cuboid', name: 'Ref', params: { size: [20, 20, 20], center: [80, 0, 10] } })
+  })
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '2')
+  await chooseTheme(page, 'light')
+  const lightBody = (await materials(page, 'ref'))[0].color
+  expect((await materials(page, 'cube'))[0].color).toBe(lightBody)
+
+  await select(page, 'cube')
+  await page.getByTestId('color-opacity').fill('50')
+  await expect(opacityReadout(page)).toHaveText('50 %')
+  const light = (await drawnDeselected(page, 'cube'))[0]
+  expect(light.opacity).toBeCloseTo(0.5, 6)
+  expect(light.color, 'only the opacity changed').toBe(lightBody)
+  // No colour was saved: the Inspector still says Default.
+  await expect(page.getByTestId('inspector-color-value')).toHaveText('Default')
+
+  await withStores(page, ({ selection }) => selection.select(null))
+  await chooseTheme(page, 'dark')
+  const darkBody = (await materials(page, 'ref'))[0].color
+  expect(darkBody, 'the two themes draw a body differently').not.toBe(lightBody)
+  await expect.poll(async () => (await materials(page, 'cube'))[0].color, { message: 'follows the theme' }).toBe(darkBody)
+  expect((await materials(page, 'cube'))[0].opacity).toBeCloseTo(0.5, 6)
+
+  // And it survives a reload as no colour: still the theme's, still 50 %.
+  await page.waitForTimeout(1200)
+  await page.reload()
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '2')
+  await expect.poll(async () => (await materials(page, 'cube'))[0]?.color).toBe((await materials(page, 'ref'))[0].color)
+  expect((await materials(page, 'cube'))[0].opacity).toBeCloseTo(0.5, 6)
 })

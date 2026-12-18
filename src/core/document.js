@@ -793,8 +793,10 @@ export class ReplayRejection extends Error {
  * be what interprets `color`/`colorAlpha`, exactly as it will for `hidden`.
  *
  * @typedef {object} ColorOverride
- * @property {number} color `0xRRGGBB`.
- * @property {number} [colorAlpha] `(0, 1]`. Omitted when 1.
+ * @property {number} [color] `0xRRGGBB`. Absent on an opacity with no colour
+ *   (`TODO/FIND-ai-073`): the part takes the colour beneath it, down to the theme's.
+ * @property {number} [colorAlpha] `(0, 1]`. Omitted when 1 beside a colour; always present,
+ *   1 included, without one.
  * @property {boolean} [keepPartColors] `TODO/ui-174`: a whole-body opacity on a body whose parts
  *   differ in colour. Each part keeps its recipe colour; `color` paints only a part with none.
  * @property {string} [subPart] The named part this override targets. Absent
@@ -1023,7 +1025,7 @@ export class ReplayRejection extends Error {
  *   (the assistant's photo tools, the sketch editor) treat every entry as a photo. Never bodies.
  * @property {() => InactiveBody[]} inactiveBodies
  * @property {(id: string) => RowCondition | null} conditionOf
- * @property {(id: string, override: { color: number, colorAlpha?: number, keepPartColors?: boolean, subPart?: string }, transaction: TransactionOptions) => { record: OpRecord, scene: Scene }} setColorOverride
+ * @property {(id: string, override: { color?: number, colorAlpha?: number, keepPartColors?: boolean, subPart?: string }, transaction: TransactionOptions) => { record: OpRecord, scene: Scene }} setColorOverride
  * @property {(id: string, target: { subPart?: string }, transaction: TransactionOptions) => { record: OpRecord, scene: Scene }} clearColorOverride
  * @property {(id: string, name: string | null, transaction: TransactionOptions) => { record: OpRecord, scene: Scene }} renameBody
  *   `TODO/core-038`: one undoable `style.rename` record; `null`/blank clears the override.
@@ -6516,15 +6518,24 @@ export function createDocument(options = {}) {
      * parts differ in colour (`colorOverride.js`'s `screenPaintOf`); it never goes with a
      * `subPart`, which has one colour to name.
      *
+     * An override may leave `color` out and give only `colorAlpha` (`TODO/FIND-ai-073`): an opacity
+     * with no colour, so the theme keeps colouring the body. Its record has no `colorOverride` and
+     * always carries `colorAlpha`, 1 included. Compatibility: `docs/decisions/document-sync.md`.
+     *
      * @param {string} id
-     * @param {{ color: number, colorAlpha?: number, keepPartColors?: boolean, subPart?: string }} override
+     * @param {{ color?: number, colorAlpha?: number, keepPartColors?: boolean, subPart?: string }} override
      * @param {TransactionOptions} transaction
      */
     setColorOverride(id, override, transaction) {
       if (override === null || typeof override !== 'object') {
         throw new Error('document.setColorOverride: an override object is required')
       }
-      if (!Number.isInteger(override.color) || override.color < 0 || override.color > 0xffffff) {
+      const colorless = override.color === undefined
+      if (colorless && override.colorAlpha === undefined) {
+        throw new Error('document.setColorOverride: give a `color`, a `colorAlpha`, or both')
+      }
+      const color = override.color
+      if (color !== undefined && (!Number.isInteger(color) || color < 0 || color > 0xffffff)) {
         throw new Error(
           'document.setColorOverride: `color` must be a 0xRRGGBB integer, got ' +
             JSON.stringify(override.color)
@@ -6552,6 +6563,9 @@ export function createDocument(options = {}) {
       if (override.keepPartColors === true && override.subPart !== undefined) {
         throw new Error('document.setColorOverride: `keepPartColors` is for a whole body, not one `subPart`')
       }
+      if (override.keepPartColors === true && colorless) {
+        throw new Error('document.setColorOverride: `keepPartColors` goes with a `color`; an opacity alone keeps the parts\' colours')
+      }
 
       const currentId = document.currentIdOf(id)
       if (currentId === undefined) {
@@ -6562,10 +6576,12 @@ export function createDocument(options = {}) {
         op: RECOLOR_OP,
         target: currentId,
         supersedes: currentId,
-        colorOverride: override.color,
-        ...(override.colorAlpha !== undefined && override.colorAlpha !== 1
+        ...(colorless
           ? { colorAlpha: override.colorAlpha }
-          : {}),
+          : {
+              colorOverride: override.color,
+              ...(override.colorAlpha !== undefined && override.colorAlpha !== 1 ? { colorAlpha: override.colorAlpha } : {}),
+            }),
         ...(override.keepPartColors === true ? { keepPartColors: true } : {}),
         ...(override.subPart !== undefined ? { subPart: override.subPart } : {}),
       }

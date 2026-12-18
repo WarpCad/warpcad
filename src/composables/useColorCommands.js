@@ -29,9 +29,12 @@
  * ## Opacity (`TODO/ui-174`)
  *
  * The Opacity slider follows the same two steps: {@link previewOpacity} while it is dragged,
- * {@link setOpacity} on release. A record holds a colour beside its alpha, so an opacity change
- * writes the colour already on screen (`core/colorOverride.js`'s `screenPaintOf`), and a hue pick
- * carries the user's opacity forward.
+ * {@link setOpacity} on release. The release writes what `set_color`'s opacity alone writes
+ * (`core/colorOverride.js`'s `opacityOverrideOf`, `TODO/FIND-ai-073`): the user's own colour if
+ * the key has one, else **no colour**, so a body with no colour of its own follows the theme. It
+ * used to write the colour on screen (`ui-174`), which saved the theme of the moment. The preview
+ * still paints the colour on screen, which the theme cannot change mid-drag. A hue pick carries
+ * the user's opacity forward.
  *
  * ## Addressing
  *
@@ -42,7 +45,7 @@
  * @module composables/useColorCommands
  */
 
-import { effectiveOverrideOf, ownOverrideOf, screenPaintOf } from '../core/colorOverride.js'
+import { effectiveOverrideOf, opacityOverrideOf, ownOverrideOf, screenPaintOf } from '../core/colorOverride.js'
 import { isGroup } from '../core/kernel/group.js'
 import { SCENE_THEMES } from '../render/theme.js'
 import { useColorPreviewStore } from '../stores/colorPreview.js'
@@ -56,7 +59,7 @@ import { useDocumentStore } from '../stores/document.js'
  *   preview: (bodyId: string, color: number, subPart?: string) => void,
  *   screenPaint: (bodyId: string, subPart?: string, themeColor?: number) => { color: number, colorAlpha?: number, keepPartColors?: boolean } | undefined,
  *   previewOpacity: (bodyId: string, alpha: number, subPart?: string, themeColor?: number) => void,
- *   setOpacity: (bodyId: string, alpha: number, subPart?: string, themeColor?: number) => void,
+ *   setOpacity: (bodyId: string, alpha: number, subPart?: string) => void,
  *   cancelPreview: () => void,
  *   setColor: (bodyId: string, color: number, subPart?: string) => void,
  *   resetColor: (bodyId: string, subPart?: string) => void,
@@ -112,22 +115,14 @@ export function useColorCommands() {
       colorPreview.set(bodyId, paint.color, subPart, { colorAlpha: alpha, keepPartColors: paint.keepPartColors })
     },
 
-    setOpacity(bodyId, alpha, subPart, themeColor) {
+    setOpacity(bodyId, alpha, subPart) {
       colorPreview.clear()
-      const paint = screenPaint(bodyId, subPart, themeColor)
+      const body = bodyOf(bodyId)
+      if (!body) return
       // The opacity already in force is not a mutation.
-      if (!paint || (paint.colorAlpha ?? 1) === alpha) return
-      documentStore.setColorOverride(
-        bodyId,
-        {
-          color: paint.color,
-          // The document drops an alpha of 1.
-          colorAlpha: alpha,
-          ...(paint.keepPartColors ? { keepPartColors: true } : {}),
-          ...(subPart !== undefined ? { subPart } : {}),
-        },
-        { origin: 'local' }
-      )
+      if ((screenPaint(bodyId, subPart)?.colorAlpha ?? 1) === alpha) return
+      const group = isGroup(body.geometry) ? body.geometry : undefined
+      documentStore.setColorOverride(bodyId, opacityOverrideOf(body.colorOverrides, { recipeColors: group?.colors, subPart, alpha }), { origin: 'local' })
     },
 
     cancelPreview() {

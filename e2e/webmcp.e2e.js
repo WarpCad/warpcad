@@ -256,6 +256,61 @@ test('a browser agent makes a body see-through with set_color; the viewport draw
   expect(errors).toEqual([])
 })
 
+// `TODO/FIND-ai-073`: `set_color` with opacity alone took the colour from the dark theme whatever
+// theme was showing, and saved it. Now it writes no colour: only the opacity changes, in Light, and
+// the see-through body follows a switch to Dark.
+test('an agent’s opacity alone keeps the theme’s colour in Light and follows a switch to Dark (ai-073)', async ({ page }) => {
+  test.setTimeout(90_000)
+  /** @type {string[]} */
+  const errors = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await installFakeWebMcp(page)
+  await page.goto('/')
+  await expect(page.getByTestId('viewport')).toBeVisible()
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+  await expect.poll(() => registeredNames(page)).toContain('set_color')
+
+  const id = 'cube-ai073'
+  await page.evaluate(async (bodyId) => {
+    const documentModule = await /** @type {any} */ (window).__e2eImport('/src/stores/document.js')
+    const store = documentModule.useDocumentStore()
+    store.append({ id: bodyId, op: 'primitive.cuboid', name: 'Cube 1', params: { size: [40, 40, 40], center: [0, 0, 20] } })
+    store.append({ id: 'ref-ai073', op: 'primitive.cuboid', name: 'Ref', params: { size: [20, 20, 20], center: [80, 0, 10] } })
+  }, id)
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '2')
+  /** @param {string} bodyId */
+  const drawn = async (bodyId) => (await page.evaluate((bodyId) => /** @type {any} */ (window).__e2eBodyMaterials(bodyId), bodyId))[0]
+
+  /** @param {'light' | 'dark'} mode */
+  const chooseTheme = async (mode) => {
+    await page.getByTestId('file-menu-button').click()
+    await page.getByTestId('file-appearance').click()
+    await expect(page.getByTestId('appearance-sheet')).toBeVisible()
+    const button = page.getByTestId(`appearance-theme-${mode}`)
+    await button.scrollIntoViewIfNeeded()
+    await button.click()
+    await expect(button).toHaveAttribute('aria-pressed', 'true')
+    await page.getByTestId('appearance-close').click()
+    await expect(page.getByTestId('appearance-sheet')).toHaveCount(0)
+  }
+
+  await chooseTheme('light')
+  const lightBody = (await drawn('ref-ai073')).color
+  await expect.poll(async () => (await drawn(id)).color).toBe(lightBody)
+
+  const result = await agentCall(page, 'set_color', { id, opacity: 0.3, rationale: 'see through to check the fit' })
+  expect(result.ok, JSON.stringify(result)).toBe(true)
+  await expect.poll(async () => (await drawn(id)).opacity).toBeCloseTo(0.3, 6)
+  expect((await drawn(id)).color, 'only the opacity changed').toBe(lightBody)
+
+  await chooseTheme('dark')
+  const darkBody = (await drawn('ref-ai073')).color
+  expect(darkBody, 'the two themes draw a body differently').not.toBe(lightBody)
+  await expect.poll(async () => (await drawn(id)).color, { message: 'follows the theme' }).toBe(darkBody)
+  expect((await drawn(id)).opacity).toBeCloseTo(0.3, 6)
+  expect(errors).toEqual([])
+})
+
 test('a browser agent finds the case’s edge, sweeps a tilt and names the ethernet jack it hits (ai-057)', async ({ page }) => {
   test.setTimeout(120_000)
   /** @type {string[]} */

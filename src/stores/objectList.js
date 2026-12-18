@@ -87,7 +87,8 @@ import { useTimelineStore } from './timeline.js'
 
 /**
  * @typedef {object} SeeThrough
- * @property {string} color `#rrggbb`.
+ * @property {string | null} color `#rrggbb`, or `null` for an opacity with no colour
+ *   (`TODO/FIND-ai-073`): the swatch shows the theme's body colour.
  * @property {number} percent Opacity, 1 to 99.
  */
 
@@ -113,7 +114,7 @@ import { useTimelineStore } from './timeline.js'
  */
 function seeThroughOf(override) {
   if (override?.colorAlpha === undefined || override.colorAlpha >= 1) return null
-  return { color: colorIntToCssHex(override.color), percent: Math.round(override.colorAlpha * 100) }
+  return { color: override.color !== undefined ? colorIntToCssHex(override.color) : null, percent: Math.round(override.colorAlpha * 100) }
 }
 
 export const useObjectListStore = defineStore('objectList', () => {

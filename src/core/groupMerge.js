@@ -34,7 +34,7 @@
  * @module core/groupMerge
  */
 
-import { effectiveOverrideOf, overrideColorOn } from './colorOverride.js'
+import { effectiveOverrideOf, paintColorOf } from './colorOverride.js'
 import { isGroup, partNameProblem, prefixProblem } from './kernel/group.js'
 
 /** @typedef {import('./document.js').WarpDocument} WarpDocument */
@@ -131,11 +131,15 @@ function bakedColorsOf(body, partNames) {
   /** @type {Record<string, { color: number, colorAlpha?: number }>} */
   const colors = {}
   for (const part of partNames) {
-    const override = effectiveOverrideOf(body?.colorOverrides, part)
-    if (!override) continue
+    if (!effectiveOverrideOf(body?.colorOverrides, part)) continue
     // `TODO/ui-174`: an opacity that keeps the parts' colours bakes each one's own.
     const recipe = isGroup(body?.geometry) ? body.geometry.colors : undefined
-    colors[part] = { color: overrideColorOn(override, recipe, part), ...(override.colorAlpha === undefined ? {} : { colorAlpha: override.colorAlpha }) }
+    const paint = paintColorOf(body?.colorOverrides, recipe, part)
+    // `TODO/FIND-ai-073`: an opacity with no colour over a part with none of its own has no colour
+    // to bake, and a recipe colour must carry one, so it is not carried into the group (the
+    // compatibility plan in `docs/decisions/document-sync.md`).
+    if (paint?.color === undefined) continue
+    colors[part] = { color: paint.color, ...(paint.colorAlpha === undefined ? {} : { colorAlpha: paint.colorAlpha }) }
   }
   return colors
 }
@@ -277,7 +281,8 @@ function recordFor(document, order, target, hiddenOf) {
     const colors = bakedColorsOf(row.body, row.merges ? row.partNames : [])
     if (!row.merges) {
       const whole = effectiveOverrideOf(row.body?.colorOverrides, undefined)
-      if (whole) colors[row.wholeName] = { color: whole.color, ...(whole.colorAlpha === undefined ? {} : { colorAlpha: whole.colorAlpha }) }
+      // `TODO/FIND-ai-073`: an opacity with no colour has none to bake (see `bakedColorsOf`).
+      if (whole?.color !== undefined) colors[row.wholeName] = { color: whole.color, ...(whole.colorAlpha === undefined ? {} : { colorAlpha: whole.colorAlpha }) }
     }
     return {
       ...(row.merges ? {} : { name: row.wholeName }),

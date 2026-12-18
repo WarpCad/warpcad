@@ -60,7 +60,8 @@ describe('ColorOpacity (TODO/ui-174)', () => {
     expect(readout(wrapper)).toBe('45 %')
     await drive(wrapper, 45, 'change')
     expect(doc.raw.records.length).toBe(before + 1)
-    expect(overrides()).toEqual([{ color: THEME, colorAlpha: 0.45 }])
+    // `TODO/FIND-ai-073`: no colour of its own, so none is written and the theme keeps colouring it.
+    expect(overrides()).toEqual([{ colorAlpha: 0.45 }])
     expect(useColorPreviewStore().isActive).toBe(false)
   })
 
@@ -71,21 +72,21 @@ describe('ColorOpacity (TODO/ui-174)', () => {
     await slider(wrapper).trigger('input')
     expect(useColorPreviewStore().colorAlpha).toBeCloseTo(0.1, 12)
     await slider(wrapper).trigger('change')
-    expect(overrides()).toEqual([{ color: THEME, colorAlpha: 0.1 }])
+    expect(overrides()).toEqual([{ colorAlpha: 0.1 }])
   })
 
   it('See-through sets 30 %, and goes back to 100 % from anything below it', async () => {
     const wrapper = mountControl()
     await chip(wrapper).trigger('click')
-    expect(overrides()).toEqual([{ color: THEME, colorAlpha: 0.3 }])
+    expect(overrides()).toEqual([{ colorAlpha: 0.3 }])
     expect(readout(wrapper)).toBe('30 %')
     expect(chip(wrapper).attributes('aria-pressed')).toBe('true')
     await chip(wrapper).trigger('click')
-    expect(overrides()).toEqual([{ color: THEME }])
+    expect(overrides()).toEqual([{ colorAlpha: 1 }])
     expect(readout(wrapper)).toBe('100 %')
     await drive(wrapper, 60, 'change')
     await chip(wrapper).trigger('click')
-    expect(overrides()).toEqual([{ color: THEME }])
+    expect(overrides()).toEqual([{ colorAlpha: 1 }])
   })
 
   it('a cancelled touch drag drops the preview', async () => {

@@ -491,8 +491,9 @@ Under the swatch, the **Color** section has an **Opacity** row: a slider from `1
 `100 %` in steps of `5 %`, with its number beside it, and a **See-through** chip that sets
 `30 %` in one tap (and goes back to `100 %` the next time you tap it). Dragging the slider
 changes the shape in the 3D view as you go, and letting go is one step in History and one
-**Undo**. Setting the opacity keeps the colour you see, setting a colour keeps the opacity, and
-**Reset** clears both. A part you have drilled into has its own opacity, which the whole shape's
+**Undo**. Setting the opacity keeps the colour you chose, and a shape you never gave a colour
+of its own follows the theme, so switching **File ▾ → Appearance…** to Light gives it Light's
+colour and it stays see-through. Setting a colour keeps the opacity, and **Reset** clears both. A part you have drilled into has its own opacity, which the whole shape's
 does not overwrite, and a hidden part is always drawn faint, so its control is off. See
 [Checking that parts fit](checking-fit.md) for a worked example with a case over a Raspberry Pi.
 

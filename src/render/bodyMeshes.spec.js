@@ -495,13 +495,30 @@ describe('createBodyMeshes: theme', () => {
     expect(/** @type {any} */ (a.material).color.getHex()).toBe(BODY_COLORS.light.body)
   })
 
-  it('repaints on a theme switch only while something is hovered', () => {
+  // `TODO/FIND-ai-073`: a see-through body with no colour of its own wears a copy of the theme's
+  // body colour, so every switch repaints (once per switch, never per frame).
+  it('a see-through body with no colour of its own follows a theme switch, at its opacity', () => {
+    const { controller } = setup({ bodies: [body('a', { colorOverrides: [{ colorAlpha: 0.5 }] }), body('b')] })
+    controller.createMaterials('dark')
+    controller.syncBodies()
+    const drawn = () => /** @type {any} */ (/** @type {Mesh} */ (controller.meshes.get('a')).material)
+    expect(drawn().color.getHex()).toBe(SCENE_THEMES.dark.body)
+    expect(drawn().opacity).toBe(0.5)
+    expect(drawn().transparent).toBe(true)
+    controller.applyMaterialTheme('light')
+    expect(drawn().color.getHex()).toBe(SCENE_THEMES.light.body)
+    expect(drawn().opacity).toBe(0.5)
+    // A body with no override at all keeps the shared palette material.
+    const plain = /** @type {any} */ (/** @type {Mesh} */ (controller.meshes.get('b')).material)
+    expect(plain.color.getHex()).toBe(SCENE_THEMES.light.body)
+    expect(plain.transparent).toBe(false)
+  })
+
+  it('repaints a hovered body on a theme switch', () => {
     const { controller, hoverHighlight, scheduleRender } = setup({ bodies: [body('a')] })
     controller.createMaterials('dark')
     controller.syncBodies()
-    scheduleRender.mockClear()
     controller.applyMaterialTheme('light')
-    expect(scheduleRender).not.toHaveBeenCalled()
     hoverHighlight.target = { bodyId: 'a', partName: null }
     controller.applyHover()
     const a = /** @type {Mesh} */ (controller.meshes.get('a'))
@@ -551,6 +568,12 @@ describe('announcedColor / announcedPartColors', () => {
     ]
     expect(announcedColor({ colorOverrides: overrides })).toBe('#ff0000')
     expect(announcedPartColors({ colorOverrides: overrides })).toBe('head=#00ff00;shank=#0000ff')
+  })
+
+  it('announce an opacity with no colour as no colour of its own (TODO/FIND-ai-073)', () => {
+    const overrides = [{ colorAlpha: 0.3 }, { colorAlpha: 0.5, subPart: 'head' }, { color: 0x0000ff, subPart: 'shank' }]
+    expect(announcedColor({ colorOverrides: overrides })).toBe('')
+    expect(announcedPartColors({ colorOverrides: overrides })).toBe('head=;shank=#0000ff')
   })
 
   it('announce nothing for a body with no overrides', () => {

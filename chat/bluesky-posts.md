@@ -1,5 +1,16 @@
 # BlueSky Posts
 
+## [2026-12-18T05:40:00Z] — Making a shape see-through no longer saved the theme's colour
+
+**Post:** In WarpCad, telling the AI "make the case 30% opaque" also saved the body's colour, taken from the Dark theme whatever theme you were in. In Light the blue changed and stayed changed. The slider had the same habit: it saved whatever colour was on screen as if you had picked it. A record can now hold an opacity with no colour, so the shape keeps following the theme. Older builds open the file and just draw that shape solid. Not checked: a real Claude Code client, or a build from before the change.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #MCP #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** `e2e/color-opacity.e2e.js` and `e2e/webmcp.e2e.js` on 9 of 9 projects, `src/core/documentColorOpacity.spec.js`
+**To Add:** repo URL once public, docs site URL once it exists
+
 ## [2026-11-23T22:48:00Z] — The Show button opened History but left the answer off screen
 
 **Post:** WarpCad's merge banner says "1 step conflicted" and has a Show button. Show did open History on the right row, but the row, its red chip and its Suppress button sat below the fold at 900 px high. The test passed anyway, because Playwright scrolls a target into view before it clicks. The fix is one option on an existing watcher, and the test now checks the boxes are inside the window. Not checked: a real iPad.

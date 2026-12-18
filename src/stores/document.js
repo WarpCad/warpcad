@@ -519,7 +519,8 @@ export const useDocumentStore = defineStore('document', () => {
    * mutation is: the selection-before `meta` Undo restores, and one `refresh()`.
    *
    * @param {string} id
-   * @param {{ color: number, colorAlpha?: number, keepPartColors?: boolean, subPart?: string }} override
+   * @param {{ color?: number, colorAlpha?: number, keepPartColors?: boolean, subPart?: string }} override
+   *   `color` left out: an opacity with no colour (`TODO/FIND-ai-073`).
    * @param {{ origin?: string }} [transaction]
    * @returns {OpRecord}
    */

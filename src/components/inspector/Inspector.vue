@@ -644,7 +644,12 @@ function overriddenColor() {
   if (!override) return undefined
   const recipe = recipeColor.value
   const part = colorPart.value
-  return overrideColorOn(override, recipe && part !== undefined ? { [part]: { color: recipe.color, alpha: 1 } } : undefined, part)
+  const recipeColors = recipe && part !== undefined ? { [part]: { color: recipe.color, alpha: 1 } } : undefined
+  if (override.color !== undefined) return overrideColorOn(override, recipeColors, part)
+  // `TODO/FIND-ai-073`: an opacity with no colour has no user colour, unless it is a part's own
+  // and the whole body's colour lies beneath it; else the recipe's or the theme's shows.
+  const whole = override.subPart !== undefined ? ownOverrideOf(bodyColorOverrides.value, undefined) : undefined
+  return whole?.color !== undefined ? overrideColorOn(whole, recipeColors, part) : undefined
 }
 
 /** The swatch's `#rrggbb`: the live pick while the picker is open, else the truth. */
@@ -674,7 +679,10 @@ const colorReadout = computed(() => {
   // `TODO/ui-174`: an opacity that keeps the parts' colours names none of its own.
   if (ownColor.value?.keepPartColors) return 'Own colours'
   const overridden = overriddenColor()
-  if (ownColor.value) return colorIntToCssHex(ownColor.value.color)
+  const own = ownColor.value
+  if (own?.color !== undefined) return colorIntToCssHex(own.color)
+  // `TODO/FIND-ai-073`: an opacity with no colour names none either; the parts' or the theme's shows.
+  if (own && colorCommands.screenPaint(/** @type {any} */ (body.value).id, colorPart.value, themeBodyColor.value)?.keepPartColors) return 'Own colours'
   if (overridden !== undefined) return `${colorIntToCssHex(overridden)} (whole body)`
   if (recipeColor.value) return colorIntToCssHex(recipeColor.value.color)
   return 'Default'
@@ -947,7 +955,7 @@ watch([() => body.value?.id, colorPart], () => {
           class="inspector__section"
           data-testid="inspector-color"
           :data-color="colorIntToCssHex(overriddenColor() ?? recipeColor?.color ?? defaultBodyColor())"
-          :data-own-color="ownColor ? colorIntToCssHex(ownColor.color) : ''"
+          :data-own-color="ownColor?.color !== undefined ? colorIntToCssHex(ownColor.color) : ''"
           :data-color-part="colorPart ?? ''"
           :data-recipe-color="recipeColor ? colorIntToCssHex(recipeColor.color) : ''"
         >

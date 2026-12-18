@@ -6,16 +6,18 @@
  * It writes what the person's pick writes, through `document.setColorOverride` (one
  * `style.recolor` record, one atomic change), so **Undo AI turn** takes it back like any record the
  * turn wrote. The rules mirror `TODO/ui-174`: opacity runs from {@link MIN_OPACITY} to 1 (below
- * that a part is unfindable); opacity alone keeps the colour on screen; a colour alone keeps the
- * opacity already in force.
+ * that a part is unfindable); a colour alone keeps the opacity already in force. Opacity alone
+ * writes what the Inspector's slider writes (`opacityOverrideOf`, `TODO/FIND-ai-073`): the user's
+ * own colour if the key has one, else **no colour**, so the theme the person is looking at, or the
+ * parts' recipe colours, go on colouring it. The tool reads no theme, so it imports nothing from
+ * `src/render/`.
  *
  * @module ai/tools/style
  */
 
-import { effectiveOverrideOf, screenPaintOf } from '../../core/colorOverride.js'
+import { effectiveOverrideOf, opacityOverrideOf } from '../../core/colorOverride.js'
 import { composeIntent } from '../../core/intent.js'
 import { isGroup } from '../../core/kernel/group.js'
-import { SCENE_THEMES } from '../../render/theme.js'
 import { assertWriteOrigin } from './limits.js'
 import { findBody, sceneSummary } from './read.js'
 import { objectSchema, withRationale } from './schema.js'
@@ -31,14 +33,15 @@ export function createSetColorTool() {
     name: 'set_color',
     description:
       'Colour and/or opacity of a body on screen, or of one part of a group, e.g. { "id": "case-1", "opacity": 0.3 } to see through a case. ' +
-      'color is "#rrggbb"; opacity is 0.1 to 1 (1 is solid). Give either or both: opacity alone keeps the colour on screen, a colour alone keeps the opacity. ' +
+      'color is "#rrggbb"; opacity is 0.1 to 1 (1 is solid). Give either or both: a colour alone keeps the opacity; opacity alone changes only the opacity, ' +
+        'keeping a colour the user gave, and otherwise leaving the colour to the theme on screen (it follows a switch between light and dark) or the parts’ own colours. ' +
       'part names one part of a group, from describe_body. The user can undo it with Undo AI turn. ' +
       'Refused, changing nothing, for a bad colour, an opacity outside 0.1 to 1, an id that is not a body on screen, or a part the body does not have.',
     inputSchema: withRationale(
       objectSchema(
         {
           id: { type: 'string', description: 'A body id from describe_scene.' },
-          color: { type: 'string', description: 'A colour as "#rrggbb". Omit to keep the colour on screen.' },
+          color: { type: 'string', description: 'A colour as "#rrggbb". Omit to change only the opacity.' },
           opacity: { type: 'number', description: 'From 0.1 (nearly clear) to 1 (solid). Omit to keep the opacity in force.' },
           part: { type: 'string', description: 'One part of a group, from describe_body. Omit to colour the whole body.' },
         },
@@ -67,20 +70,21 @@ export function createSetColorTool() {
         if (!known.includes(part)) return { error: `${body.name} has no part named "${part}"; its parts are ${known.join(', ')}.` }
       }
 
-      const paint = screenPaintOf(body.colorOverrides, {
-        recipeColors: isGroup(geometry) ? geometry.colors : undefined,
-        partNames: isGroup(geometry) ? geometry.names : [],
-        themeColor: SCENE_THEMES.dark.body,
-        subPart: part,
-      })
-      const heldAlpha = effectiveOverrideOf(body.colorOverrides, part)?.colorAlpha
-      const colorAlpha = opacity ?? (color !== undefined ? heldAlpha : paint.colorAlpha)
-      const override = {
-        color: color !== undefined ? Number.parseInt(color.slice(1), 16) : paint.color,
-        // A colour on a body whose parts differ would paint them all; opacity alone keeps theirs.
-        ...(colorAlpha !== undefined && colorAlpha !== 1 ? { colorAlpha } : {}),
-        ...(color === undefined && paint.keepPartColors ? { keepPartColors: true } : {}),
-        ...(part !== undefined ? { subPart: part } : {}),
+      /** @type {{ color?: number, colorAlpha?: number, keepPartColors?: boolean, subPart?: string }} */
+      let override
+      if (color !== undefined) {
+        const colorAlpha = opacity ?? effectiveOverrideOf(body.colorOverrides, part)?.colorAlpha
+        override = {
+          color: Number.parseInt(color.slice(1), 16),
+          ...(colorAlpha !== undefined && colorAlpha !== 1 ? { colorAlpha } : {}),
+          ...(part !== undefined ? { subPart: part } : {}),
+        }
+      } else {
+        override = opacityOverrideOf(body.colorOverrides, {
+          recipeColors: isGroup(geometry) ? geometry.colors : undefined,
+          subPart: part,
+          alpha: /** @type {number} */ (opacity),
+        })
       }
 
       const hit = turn.canAppend(1)

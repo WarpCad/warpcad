@@ -55,7 +55,7 @@ const NEARLY_EMPTY = 0.002
  *   the document reports it; the renderer builds its own meshes from it.
  * @property {string | null} color `#rrggbb` whole-body colour, or `null` for the default.
  * @property {number} [colorAlpha] `TODO/ai-056`: whole-body opacity in `[0.1, 1)`; omitted when solid.
- * @property {Record<string, { color: number, colorAlpha: number }>} [partPaints] `TODO/ai-056`:
+ * @property {Record<string, { color?: number, colorAlpha: number }>} [partPaints] `TODO/ai-056`:
  *   parts of a group that are see-through, by part name, with the colour they show.
  */
 
@@ -118,7 +118,7 @@ function unionBox(boxes) {
  * screen). Colour alone is left to `bodySummary`, as before.
  *
  * @param {import('../../core/document.js').Body} body
- * @returns {{ colorAlpha?: number, partPaints?: Record<string, { color: number, colorAlpha: number }> }}
+ * @returns {{ colorAlpha?: number, partPaints?: Record<string, { color?: number, colorAlpha: number }> }}
  */
 function opacityOf(body) {
   const geometry = body.geometry
@@ -126,11 +126,14 @@ function opacityOf(body) {
     const alpha = paintColorOf(body.colorOverrides, undefined, undefined)?.colorAlpha
     return alpha !== undefined && alpha < 1 ? { colorAlpha: alpha } : {}
   }
-  /** @type {Record<string, { color: number, colorAlpha: number }>} */
+  /** @type {Record<string, { color?: number, colorAlpha: number }>} */
   const partPaints = {}
   for (const name of geometry.names) {
     const paint = paintColorOf(body.colorOverrides, geometry.colors, name)
-    if (paint?.colorAlpha !== undefined && paint.colorAlpha < 1) partPaints[name] = { color: paint.color, colorAlpha: paint.colorAlpha }
+    // `TODO/FIND-ai-073`: with no colour the picture's theme body colour paints it.
+    if (paint?.colorAlpha !== undefined && paint.colorAlpha < 1) {
+      partPaints[name] = { ...(paint.color === undefined ? {} : { color: paint.color }), colorAlpha: paint.colorAlpha }
+    }
   }
   return Object.keys(partPaints).length > 0 ? { partPaints } : {}
 }

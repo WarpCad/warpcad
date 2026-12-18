@@ -1,5 +1,20 @@
 # LinkedIn Posts
 
+## [2026-12-18T05:40:00Z] — An opacity change that quietly saved a colour, and how the file format absorbed the fix
+
+**Post:** An audit of WarpCad's AI tool layer found that "set the opacity to 30%" was not only an opacity change. For a body with no colour of its own, the tool looked up the Dark theme's body colour and wrote it into the project beside the opacity. In Light that turned a blue body a different blue, and the change was saved. The Inspector's slider did the same with the colour on screen, so a body made see-through in Light kept Light's blue after a switch to Dark. A theme colour had been saved as if the user chose it, and the tool imported the renderer to do it.
+
+The fix lets a colour override carry an opacity and no colour. The renderer then takes the colour from whatever theme is showing, so the see-through body follows the theme, and the tool no longer needs the renderer at all. The part I wrote down before any code was the compatibility plan. An older build skips a record with no colour, so it opens the file, keeps and re-saves the record, and draws that one body solid. Only the see-through look is lost, so I did not bump the file format version: that would have made every older build refuse the whole file. Files saved before the change are untouched, since a theme colour saved by the old slider cannot be told apart from a colour someone picked.
+
+Checked: unit tests for save, load, undo and a merge against a copy that set a colour (both directions), the colour and persistence specs on nine browser and viewport projects, and a clean rotating pair apart from one known stale screenshot. Not checked: a real Claude Code client, a build from before the change opening a new file, or a real device.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #MCP #FileFormats #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** `e2e/color-opacity.e2e.js`, `e2e/webmcp.e2e.js`, `src/core/documentColorOpacity.spec.js`, `docs/decisions/document-sync.md`
+**To Add:** repo URL once public, docs site URL once it exists
+
 ## [2026-11-23T22:48:00Z] — A passing test that could not see the button was off screen
 
 **Post:** Driving WarpCad by hand to check the merge flow, I pressed Show on the "1 step conflicted" banner. History opened with the right step selected, but the list had not scrolled: the step's red chip, its reason and its Suppress button were below the bottom of a 900 px window. The end-to-end test for exactly this flow was green.
