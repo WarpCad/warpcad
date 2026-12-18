@@ -22,13 +22,13 @@ const q = (id) => document.body.querySelector(`[data-testid="${id}"]`)
 const all = (id) => [...document.body.querySelectorAll(`[data-testid="${id}"]`)]
 const local = { origin: 'local' }
 
-function openLink(names = ['Cube 1', 'Cube 2']) {
+async function openLink(names = ['Cube 1', 'Cube 2']) {
   const doc = createDocument({ resolution: 'normal', mintProjectId: () => 'senderproject0001' })
   names.forEach((name, i) =>
     doc.append({ id: `c${i}`, op: 'primitive.cuboid', name, params: { size: [10, 10, 10], center: [i * 20, 0, 5] } }, local)
   )
   const share = useShareStore()
-  share.show(share.begin(), { ok: true, records: parseNdjson(serializeProject(doc)).records, name: 'Duct', note: '' })
+  await share.show(share.begin(), { ok: true, records: parseNdjson(serializeProject(doc)).records, name: 'Duct', note: '' })
   return share
 }
 
@@ -57,7 +57,7 @@ afterEach(() => {
 
 describe('SharedExportSheet', () => {
   it('labels the parts, resolution, files and the line saying what is written', async () => {
-    openLink()
+    await openLink()
     mountSheet()
     useSharedExportStore().open()
     await nextTick()
@@ -71,7 +71,7 @@ describe('SharedExportSheet', () => {
   })
 
   it('takes focus on opening and gives it back on Esc', async () => {
-    openLink()
+    await openLink()
     const opener = mountSheet()
     useSharedExportStore().open()
     await nextTick()
@@ -85,7 +85,7 @@ describe('SharedExportSheet', () => {
   })
 
   it('None disables Export and says why; All brings it back', async () => {
-    openLink()
+    await openLink()
     mountSheet()
     useSharedExportStore().open()
     await nextTick()
@@ -99,7 +99,7 @@ describe('SharedExportSheet', () => {
   })
 
   it('shows a refusal in an alert', async () => {
-    openLink()
+    await openLink()
     mountSheet()
     const store = useSharedExportStore()
     store.open()
@@ -114,7 +114,7 @@ describe('SharedExportSheet', () => {
   })
 
   it('renders a name holding HTML as text', async () => {
-    openLink(['<img src=x onerror="window.__pwned=1">'])
+    await openLink(['<img src=x onerror="window.__pwned=1">'])
     mountSheet()
     useSharedExportStore().open()
     await nextTick()

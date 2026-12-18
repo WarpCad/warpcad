@@ -33,9 +33,9 @@ function mountView() {
 }
 
 /** @param {string} description @param {boolean} [own] */
-function showLink(description, own = false) {
+async function showLink(description, own = false) {
   const share = useShareStore()
-  share.show(share.begin(), { ok: true, records: records(description), name: 'Duct', note: '' })
+  await share.show(share.begin(), { ok: true, records: records(description), name: 'Duct', note: '' })
   share.offerAbout(own)
   return share
 }
@@ -44,7 +44,7 @@ beforeEach(() => setActivePinia(createPinia()))
 
 describe('SharedView — the About popup', () => {
   it('opens over the model with the description; View the model dismisses it; About brings it back', async () => {
-    showLink('Fan duct. **Print upright.**')
+    await showLink('Fan duct. **Print upright.**')
     mountView()
     await nextTick()
     expect(q('shared-about')).not.toBeNull()
@@ -60,7 +60,7 @@ describe('SharedView — the About popup', () => {
   })
 
   it('a project with no description has no popup and no About button', async () => {
-    showLink('')
+    await showLink('')
     mountView()
     await nextTick()
     expect(q('shared-about')).toBeNull()
@@ -68,7 +68,7 @@ describe('SharedView — the About popup', () => {
   })
 
   it('the owner’s own link has no popup but keeps the About button', async () => {
-    showLink('Fan duct', true)
+    await showLink('Fan duct', true)
     mountView()
     await nextTick()
     expect(q('shared-about')).toBeNull()
@@ -86,7 +86,7 @@ describe('SharedView — the About popup', () => {
 
 describe('SharedView — Export STL (TODO/ui-166)', () => {
   it('offers the button between the main one and Save a copy of the file, and opens the sheet', async () => {
-    showLink('')
+    await showLink('')
     mountView()
     await nextTick()
     const ids = [...q('shared-view').querySelectorAll('.shared__actions [data-testid]')].map((el) => el.dataset.testid)
@@ -97,7 +97,7 @@ describe('SharedView — Export STL (TODO/ui-166)', () => {
   })
 
   it('the owner’s own link has the button too', async () => {
-    showLink('', true)
+    await showLink('', true)
     useGistStore().linkPhase = 'own-link'
     mountView()
     await nextTick()
@@ -107,7 +107,7 @@ describe('SharedView — Export STL (TODO/ui-166)', () => {
   it('a project with no body disables it and says Nothing to export', async () => {
     const share = useShareStore()
     const doc = createDocument({ mintProjectId: () => 'senderproject0002' })
-    share.show(share.begin(), { ok: true, records: parseNdjson(serializeProject(doc)).records, name: 'Empty', note: '' })
+    await share.show(share.begin(), { ok: true, records: parseNdjson(serializeProject(doc)).records, name: 'Empty', note: '' })
     mountView()
     await nextTick()
     expect(q('shared-export-open').disabled).toBe(true)
@@ -127,7 +127,7 @@ describe('SharedView — View on GitHub (TODO/ui-171)', () => {
   }
 
   it.each(['shown', 'own-link'])('a %s gist link has a link to the gist beside About', async (phase) => {
-    showLink('Fan duct', phase === 'own-link')
+    await showLink('Fan duct', phase === 'own-link')
     gistAt(phase)
     mountView()
     await nextTick()
@@ -143,7 +143,7 @@ describe('SharedView — View on GitHub (TODO/ui-171)', () => {
   })
 
   it('is there without a description, where About would be', async () => {
-    showLink('')
+    await showLink('')
     gistAt('shown')
     mountView()
     await nextTick()
@@ -152,7 +152,7 @@ describe('SharedView — View on GitHub (TODO/ui-171)', () => {
   })
 
   it('a long share link has none', async () => {
-    showLink('Fan duct')
+    await showLink('Fan duct')
     mountView()
     await nextTick()
     expect(q('shared-about-open')).not.toBeNull()
@@ -175,5 +175,54 @@ describe('SharedView — View on GitHub (TODO/ui-171)', () => {
     await nextTick()
     expect(q('shared-view')).not.toBeNull()
     expect(q('shared-gist-link')).toBeNull()
+  })
+})
+
+describe('SharedView — a heavy link: Cancel and the time limit (TODO/FIND-core-123)', () => {
+  it('the opening screen offers Cancel, which stops the opening, says why and offers the editor', async () => {
+    const share = useShareStore()
+    share.begin()
+    mountView()
+    await nextTick()
+    expect(q('shared-opening')).not.toBeNull()
+    const cancel = q('shared-cancel')
+    expect(cancel).not.toBeNull()
+    expect(cancel.textContent.trim()).toBe('Cancel')
+    cancel.click()
+    await nextTick()
+    expect(share.phase).toBe('incomplete')
+    expect(share.reason).toBe('cancelled')
+    expect(q('shared-incomplete').getAttribute('data-reason')).toBe('cancelled')
+    expect(q('shared-incomplete').textContent).toContain('Opening stopped')
+    expect(q('shared-incomplete').textContent).not.toContain('looks incomplete')
+    expect(q('shared-start')).not.toBeNull()
+  })
+
+  it('the time limit says the project took too long, not that the link is incomplete', async () => {
+    const share = useShareStore()
+    share.fail(share.begin(), 'too-slow')
+    mountView()
+    await nextTick()
+    expect(q('shared-incomplete').getAttribute('data-reason')).toBe('too-slow')
+    expect(q('shared-incomplete').textContent).toContain('took too long to open')
+    expect(q('shared-incomplete').textContent).not.toContain('looks incomplete')
+  })
+
+  it('a cancelled gist link says it was cancelled, not that the gist could not be read', async () => {
+    const share = useShareStore()
+    const gist = useGistStore()
+    const token = share.begin()
+    gist.failLink(gist.beginLink('0123456789abcdef0123'), 'unreadable')
+    share.fail(token, 'cancelled')
+    mountView()
+    await nextTick()
+    expect(q('shared-incomplete').textContent).toContain('Opening stopped')
+  })
+
+  it('Cancel is gone once the project shows', async () => {
+    await showLink('')
+    mountView()
+    await nextTick()
+    expect(q('shared-cancel')).toBeNull()
   })
 })

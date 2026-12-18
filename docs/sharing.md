@@ -108,6 +108,25 @@ There are three buttons:
 long links short. Ask the person who sent it to send it again, or to send the file instead. Tap
 **Start WarpCad** to go to the app anyway.
 
+### If a link takes a long time to open
+
+Most links open in a moment. A very large project, or one made to be slow to build, can take
+seconds. WarpCad builds it in the background, so the page stays alive and nothing freezes.
+
+1. **Tap the link.** The screen says *Opening the shared project…*, with a turning circle and a
+   **Cancel** button under it.
+2. **Wait, or tap Cancel.** If the model appears, that's all. If you would rather not wait, tap
+   **Cancel**. It stops at once.
+3. **Read what it says.** *Opening stopped* means you cancelled. *This project took too long to
+   open* means WarpCad gave up on its own after 20 seconds. Neither means the link is broken.
+4. **Tap Start WarpCad** to go to the editor. Nothing from the shared project is in it.
+
+![The Shared view on a phone while a large project opens: the title Opening at the top, a turning circle with the words Opening the shared project, and a Cancel button under it.](./screenshots/shared-opening.png)
+
+**Example.** A friend's link stands for sixty spheres joined one after another. Tap it. The screen
+says *Opening the shared project…*. Tap **Cancel**. The screen says *Opening stopped*. Tap **Start
+WarpCad**, and the editor is empty and ready.
+
 ### Download parts to 3D print
 
 You can get **STL files**, the kind a 3D printer's slicer opens, straight from the shared screen.

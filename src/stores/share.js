@@ -30,17 +30,27 @@
  * project that does not parse or fold shows the "looks incomplete" screen, never a half-loaded
  * one. Nothing in it runs the Assistant: the Shared view has no assistant at all.
  *
+ * ## Built off the main thread, with Cancel and a time limit (`TODO/FIND-core-123`)
+ *
+ * A short link can stand for seconds of kernel work, so the project is built in a worker of its own
+ * (`core/sharedBuildClient.js`) while the opening screen stays live, and the main thread then folds
+ * the same text taking every value the worker built (`core/sharedBuild.js`). {@link cancel} — the
+ * opening screen's **Cancel** — stops the build, and so does the time limit; either way the stopped
+ * screen says why (`reason` `cancelled` or `too-slow`) and offers the editor. A stopped or
+ * superseded build leaves nothing behind: no document, no Watch, autosave still suspended until
+ * the person leaves. With no worker at all the old main-thread fold runs, as before.
+ *
  * @module stores/share
  */
 
 import { defineStore } from 'pinia'
 import { ref, toRaw, watch } from 'vue'
 
-import { createDocument } from '../core/document.js'
 import { serializeNdjson } from '../core/ndjson.js'
 import { PROJECT_MIME } from '../core/projectFile.js'
-import { parseProject } from '../core/project.js'
 import { createProjectId } from '../core/replica.js'
+import { foldProjectText, foldProjectTextWithBuild } from '../core/sharedBuild.js'
+import { buildSharedProject } from '../core/sharedBuildClient.js'
 import { projectIdOfRecords, shareFileName, withProjectId } from '../core/shareCopy.js'
 import { saveBytes } from '../storage/download.js'
 import { useDocumentStore } from './document.js'
@@ -52,34 +62,19 @@ import { useTimelineStore } from './timeline.js'
 /** @typedef {import('../core/shareLink.js').ShareFailure} ShareFailure */
 
 /**
- * `off` — the editor is showing; `opening` — a link is being read; `ready` — the Shared view;
- * `incomplete` — the link could not be read.
+ * `off` — the editor is showing; `opening` — a link is being read and built; `ready` — the Shared
+ * view; `incomplete` — the link could not be shown (`reason` says why: it could not be read, or
+ * opening was cancelled or ran past the time limit).
  *
  * @typedef {'off' | 'opening' | 'ready' | 'incomplete'} SharePhase
  */
 
-
 /**
- * Fold project text into a throwaway document, the way `mergeStateOfProject` does for a merge.
+ * Why the link is not on screen: the decoder's failure, `unreadable` (it does not load), or
+ * `cancelled` / `too-slow` (`TODO/FIND-core-123`: opening was stopped).
  *
- * @param {string} text
- * @param {import('../core/kernel/index.js').FoldCache | null} foldCache The live document's.
- * @returns {import('../core/document.js').WarpDocument}
- * @throws When the text is not a project this build can load.
+ * @typedef {ShareFailure | 'unreadable' | 'cancelled' | 'too-slow'} ShareStopReason
  */
-function foldShared(text, foldCache) {
-  const parsed = parseProject(text)
-  const scratch = createDocument({ resolution: parsed.resolution, foldCache })
-  scratch.loadEntries(parsed.entries, parsed.rollbackAt, parsed.resolution, {
-    standingInstructions: parsed.standingInstructions,
-    buildVolume: parsed.buildVolume,
-    userParts: parsed.userParts,
-    unavailableParts: parsed.unavailableParts,
-    ...(parsed.merge === undefined ? {} : { merge: parsed.merge }),
-    ...(parsed.viewHidden === undefined ? {} : { viewHidden: parsed.viewHidden }),
-  })
-  return scratch
-}
 
 export const useShareStore = defineStore('share', () => {
   const documentStore = useDocumentStore()
@@ -88,7 +83,7 @@ export const useShareStore = defineStore('share', () => {
 
   /** @type {import('vue').Ref<SharePhase>} */
   const phase = ref('off')
-  /** Why the link could not be read (`incomplete` only), or `''`. @type {import('vue').Ref<ShareFailure | 'unreadable' | ''>} */
+  /** Why the link is not on screen (`incomplete` only), or `''`. @type {import('vue').Ref<ShareStopReason | ''>} */
   const reason = ref('')
   /** The project's title and the sender's note — untrusted text, rendered as text. */
   const name = ref('')
@@ -118,6 +113,15 @@ export const useShareStore = defineStore('share', () => {
   let shared = null
   /** Which link read is current; a newer one (another pasted link) supersedes an older one. */
   let generation = 0
+  /** The build in flight, if any: aborting it terminates its worker (`TODO/FIND-core-123`). */
+  /** @type {AbortController | null} */
+  let building = null
+
+  /** Stop the build in flight, if any. Its `show` then resolves `false` and changes nothing. */
+  function stopBuilding() {
+    building?.abort()
+    building = null
+  }
 
   /** @type {import('../stores/timeline.js').WatchSource} */
   const source = {
@@ -152,6 +156,7 @@ export const useShareStore = defineStore('share', () => {
    * @returns {number} This read's generation, for {@link show} / {@link fail}.
    */
   function begin() {
+    stopBuilding()
     generation += 1
     phase.value = 'opening'
     reason.value = ''
@@ -164,19 +169,36 @@ export const useShareStore = defineStore('share', () => {
   }
 
   /**
-   * Show a decoded link. A project that does not parse or fold becomes the incomplete screen.
+   * Show a decoded link: build it in a worker, then fold it here from what the worker built. A
+   * project that does not parse or fold becomes the incomplete screen; one stopped by
+   * {@link cancel}, by the time limit, or by a newer link is never shown.
    *
    * @param {number} token {@link begin}'s return value; a stale read is ignored.
    * @param {Extract<ShareDecoded, { ok: true }>} decoded
-   * @returns {boolean} Whether the Shared view is now showing it.
+   * @returns {Promise<boolean>} Whether the Shared view is now showing it.
    */
-  function show(token, decoded) {
+  async function show(token, decoded) {
     if (token !== generation) return false
     const text = serializeNdjson(decoded.records)
+    const controller = new AbortController()
+    building = controller
+    const outcome = await buildSharedProject(text, { signal: controller.signal })
+    if (building === controller) building = null
+    if (token !== generation) return false
+    if (outcome.status === 'cancelled') return false
+    if (outcome.status === 'too-slow') {
+      fail(token, 'too-slow')
+      return false
+    }
+    if (outcome.status === 'refused') {
+      fail(token, 'unreadable')
+      return false
+    }
     /** @type {import('../core/document.js').WarpDocument} */
     let doc
     try {
-      doc = foldShared(text, toRaw(documentStore.raw).foldCache)
+      const foldCache = toRaw(documentStore.raw).foldCache
+      doc = outcome.status === 'built' ? foldProjectTextWithBuild(text, foldCache, outcome.result) : foldProjectText(text, foldCache)
     } catch {
       fail(token, 'unreadable')
       return false
@@ -194,11 +216,25 @@ export const useShareStore = defineStore('share', () => {
   }
 
   /**
+   * **Cancel** on the opening screen (`TODO/FIND-core-123`): stop the build, and say so with the
+   * way to the editor. Does nothing once the link is on screen or has already stopped.
+   */
+  function cancel() {
+    if (phase.value !== 'opening') return
+    stopBuilding()
+    generation += 1
+    shared = null
+    reason.value = 'cancelled'
+    phase.value = 'incomplete'
+  }
+
+  /**
    * @param {number} token
-   * @param {ShareFailure | 'unreadable'} why
+   * @param {ShareStopReason} why
    */
   function fail(token, why) {
     if (token !== generation) return
+    stopBuilding()
     shared = null
     reason.value = why
     phase.value = 'incomplete'
@@ -206,6 +242,7 @@ export const useShareStore = defineStore('share', () => {
 
   /** Back to the editor: end the Watch, drop the shared project, resume autosave. */
   function leave() {
+    stopBuilding()
     generation += 1
     const wasShowing = shared !== null
     shared = null
@@ -300,6 +337,7 @@ export const useShareStore = defineStore('share', () => {
     requestSheet,
     begin,
     show,
+    cancel,
     fail,
     leave,
     makeCopy,

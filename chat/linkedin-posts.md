@@ -7369,3 +7369,18 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** 5 new unit tests and 2 new e2e tests across 3 engines, red before and green after; the fake Keychain now fails off Apple
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-18T04:35:00Z] — Limiting a link's size does not limit the work it causes
+
+**Post:** WarpCad shares a project as a link, and I had capped how long a link may be. An audit pointed out the cap bounds size, not work: sixty spheres, each unioned into the last, is a link of about 2,100 characters and several seconds of geometry on the main thread. Opening it froze the tab for 5.7 seconds in Chromium and 6.5 in WebKit, and reloading did it again.
+
+The fix builds a shared project in a worker made for that one link. A worker was the only way to make Cancel real, because a running fold can only be stopped by terminating its thread, and I did not want Cancel on a stranger's link to take down the evaluation worker behind the editor, with its queue and cache. The main thread then re-reads the project and folds it from the worker's results, so there is still one implementation of loading. After: the longest frame gap while building is 17 to 19 ms, Cancel reaches the stopped screen in under 50 ms, and a 20 second limit is the backstop. A quadratic loop over deleted rows became a single pass as well.
+
+Checked: typecheck, the full unit run, the new spec on all nine engine and viewport projects, and the share, gist, GitLab and open specs on all nine. Not checked: timings on real phone hardware, and a 300 MB-class result, where landing the answer still costs 68 to 317 ms on the main thread.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #WebWorkers #Security #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** `e2e/share-link-heavy.e2e.js`, `src/core/sharedBuild.spec.js` (seeded fold identical to a plain fold)
+**To Add:** repo URL once public, docs site URL once it exists

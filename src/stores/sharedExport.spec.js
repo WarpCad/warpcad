@@ -33,9 +33,9 @@ const cubeAndCylinder = (doc) => {
   doc.append({ id: 'cyl-1', op: 'primitive.cylinder', name: 'Cylinder 1', params: { diameter: 40, height: 10, center: [60, 0, 5] } }, local)
 }
 
-function openLink(build = cubeAndCylinder, name = 'Closet fan duct') {
+async function openLink(build = cubeAndCylinder, name = 'Closet fan duct') {
   const share = useShareStore()
-  share.show(share.begin(), { ok: true, records: recordsOf(build), name, note: '' })
+  await share.show(share.begin(), { ok: true, records: recordsOf(build), name, note: '' })
   return share
 }
 
@@ -93,16 +93,16 @@ afterEach(() => {
 })
 
 describe('sharedExport — what is ticked and what is offered', () => {
-  it('is unavailable outside the Shared view, and for a project with no body', () => {
+  it('is unavailable outside the Shared view, and for a project with no body', async () => {
     const store = useSharedExportStore()
     expect(store.available).toBe(false)
     expect(store.open()).toBe(false)
-    openLink(() => {})
+    await openLink(() => {})
     expect(store.available).toBe(false)
   })
 
-  it('starts on Print with every drawn body ticked and a hidden one not', () => {
-    openLink((doc) => {
+  it('starts on Print with every drawn body ticked and a hidden one not', async () => {
+    await openLink((doc) => {
       cubeAndCylinder(doc)
       doc.setViewHidden('cyl-1', { hidden: true }, local)
     })
@@ -115,8 +115,8 @@ describe('sharedExport — what is ticked and what is offered', () => {
     ])
   })
 
-  it('All, None, and nothing ticked', () => {
-    openLink()
+  it('All, None, and nothing ticked', async () => {
+    await openLink()
     const store = useSharedExportStore()
     store.open()
     store.tickNone()
@@ -128,8 +128,8 @@ describe('sharedExport — what is ticked and what is offered', () => {
     expect(store.canExport).toBe(true)
   })
 
-  it('offers Files only when there is a choice, and says what will be written', () => {
-    openLink()
+  it('offers Files only when there is a choice, and says what will be written', async () => {
+    await openLink()
     const store = useSharedExportStore()
     store.open()
     expect(store.layoutOptions.map((option) => option.value)).toEqual(['separate', 'combined'])
@@ -143,8 +143,8 @@ describe('sharedExport — what is ticked and what is offered', () => {
     expect(store.summary).toBe('Exports Cylinder 1 as cylinder-1.stl')
   })
 
-  it('offers Print pieces for a split body', () => {
-    openLink((doc) => {
+  it('offers Print pieces for a split body', async () => {
+    await openLink((doc) => {
       doc.append({ id: 'bar', op: 'primitive.cuboid', name: 'Bar', params: { size: [300, 20, 20], center: [150, 0, 10] } }, local)
       doc.append({ id: 'split-1', op: 'modify.splitWithJoint', target: 'bar', supersedes: 'bar', params: { axis: 'x', offsetMm: 150, joint: 'dowel', clearanceMm: 0.2 } }, local)
     })
@@ -155,8 +155,8 @@ describe('sharedExport — what is ticked and what is offered', () => {
     expect(store.summary).toBe('Exports print pieces as bar-print-pieces.zip')
   })
 
-  it('highlights the ticked parts only when some, not all, are ticked', () => {
-    openLink()
+  it('highlights the ticked parts only when some, not all, are ticked', async () => {
+    await openLink()
     const store = useSharedExportStore()
     const hover = useHoverHighlightStore()
     store.open()
@@ -173,7 +173,7 @@ describe('sharedExport — what is ticked and what is offered', () => {
 
 describe('sharedExport — the export', () => {
   it('Print sends a re-fold; Same as design and the design’s own preset do not', async () => {
-    openLink()
+    await openLink()
     const posted = useWorker()
     const store = useSharedExportStore()
     for (const [choice, refolds] of [['print', true], ['design', false], ['normal', false]]) {
@@ -186,7 +186,7 @@ describe('sharedExport — the export', () => {
   })
 
   it('exports one part, announces it on the Shared view and closes', async () => {
-    const share = openLink()
+    const share = await openLink()
     const store = useSharedExportStore()
     store.open()
     store.toggle('cube-1')
@@ -197,7 +197,7 @@ describe('sharedExport — the export', () => {
   })
 
   it('exports separate files as a project-named zip', async () => {
-    openLink()
+    await openLink()
     const store = useSharedExportStore()
     store.open()
     await store.commit()
@@ -207,7 +207,7 @@ describe('sharedExport — the export', () => {
 
   it('exports the SHARED bodies when the live document holds another project', async () => {
     useDocumentStore().raw.append({ id: 'cube-1', op: 'primitive.sphere', name: 'Mine', params: { diameter: 5 } }, local)
-    openLink()
+    await openLink()
     const store = useSharedExportStore()
     store.open()
     await store.commit()
@@ -215,7 +215,7 @@ describe('sharedExport — the export', () => {
   })
 
   it('a refusal names the part, keeps the sheet open and downloads nothing', async () => {
-    openLink((doc) => {
+    await openLink((doc) => {
       doc.append({ id: 'b', op: 'primitive.cuboid', name: 'Swallowed', params: { size: [4, 4, 4], center: [40, 0, 5] } }, local)
       doc.append({ id: 'c', op: 'primitive.cuboid', name: 'Cutter', params: { size: [8, 8, 8], center: [40, 0, 5] } }, local)
       doc.append({ id: 's', op: 'boolean.subtract', name: 'Swallowed', target: 'b', operands: ['c'] }, local)
@@ -229,7 +229,7 @@ describe('sharedExport — the export', () => {
   })
 
   it('Cancel stops a slow export, and says Exporting only once it is slow', async () => {
-    openLink()
+    await openLink()
     useWorker({ silent: true })
     vi.useFakeTimers()
     const store = useSharedExportStore()
@@ -247,7 +247,7 @@ describe('sharedExport — the export', () => {
   })
 
   it('leaving the view mid-export closes the sheet and downloads nothing', async () => {
-    const share = openLink()
+    const share = await openLink()
     useWorker({ silent: true })
     const store = useSharedExportStore()
     store.open()
@@ -260,18 +260,18 @@ describe('sharedExport — the export', () => {
     expect(share.status).toBe('')
   })
 
-  it('another link replacing this one closes the sheet', () => {
-    openLink()
+  it('another link replacing this one closes the sheet', async () => {
+    await openLink()
     const store = useSharedExportStore()
     store.open()
-    openLink()
+    await openLink()
     expect(store.isOpen).toBe(false)
   })
 
   it('leaves settings and the live document alone', async () => {
     const settings = useSettingsStore()
     const live = useDocumentStore().raw
-    openLink()
+    await openLink()
     const before = JSON.stringify(settings.$state)
     const version = live.version
     const store = useSharedExportStore()

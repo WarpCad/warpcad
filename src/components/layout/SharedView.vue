@@ -21,6 +21,15 @@
  *
  * Name and note arrived in a link: untrusted text, rendered as text only.
  *
+ * ## A heavy link: Cancel and the time limit (`TODO/FIND-core-123`)
+ *
+ * The project is built in a worker while the opening screen shows (`stores/share.js`), so the
+ * screen stays live: a spinner turns beside *Opening the shared project…* and **Cancel**
+ * (`shared-cancel`, tap size) sits under it. Cancel, or the build running past its time limit,
+ * shows the stopped screen with the reason (`data-reason` `cancelled` or `too-slow`) in words, and
+ * **Start WarpCad** to reach the editor. That wording wins over a gist or snippet's own failure
+ * sentence: the link was not wrong, it was stopped.
+ *
  * ## Export STL (`TODO/ui-166`)
  *
  * **Export STL…** (`shared-export-open`), between the main action and **Save a copy of the file**,
@@ -93,8 +102,10 @@ const remote = computed(() => (snippet.linkPhase !== 'off' ? snippet : gist))
 /** `gist` or `snippet`: the testid prefix and the service the header names. */
 const noun = computed(() => (snippet.linkPhase !== 'off' ? 'snippet' : 'gist'))
 
+/** Opening was stopped — by Cancel or the time limit — rather than the link failing (`TODO/FIND-core-123`). */
+const stopped = computed(() => share.reason === 'cancelled' || share.reason === 'too-slow')
 /** The link was a gist or snippet and it could not be shown: its own sentence, not the long link's. */
-const remoteFailed = computed(() => remote.value.linkPhase === 'failed' && remote.value.linkMessage !== '')
+const remoteFailed = computed(() => !stopped.value && remote.value.linkPhase === 'failed' && remote.value.linkMessage !== '')
 /** The person opening the link published it. */
 const ownLink = computed(() => share.phase === 'ready' && remote.value.linkPhase === 'own-link')
 /** The gist's description or the snippet's title, when it adds to the title. */
@@ -131,7 +142,20 @@ async function closeAbout() {
 <template>
   <section class="shared" data-testid="shared-view" :data-state="share.phase" aria-label="Shared project">
     <div v-if="share.phase === 'incomplete'" class="shared__incomplete" data-testid="shared-incomplete" :data-reason="remoteFailed ? remote.linkReason : share.reason">
-      <template v-if="remoteFailed">
+      <template v-if="share.reason === 'cancelled'">
+        <h1 class="shared__incomplete-title">Opening stopped</h1>
+        <p class="shared__incomplete-text">
+          You cancelled opening this shared project. It may be very large, or made to be slow to build.
+        </p>
+      </template>
+      <template v-else-if="share.reason === 'too-slow'">
+        <h1 class="shared__incomplete-title">This project took too long to open</h1>
+        <p class="shared__incomplete-text">
+          WarpCad stopped building it. It may be very large, or made to be slow to build. Ask the person
+          who sent it to send the file instead.
+        </p>
+      </template>
+      <template v-else-if="remoteFailed">
         <h1 class="shared__incomplete-title">Can't show this shared project</h1>
         <p class="shared__incomplete-text" :data-testid="`shared-${noun}-message`">{{ remote.linkMessage }}</p>
       </template>
@@ -170,7 +194,13 @@ async function closeAbout() {
 
       <div class="shared__stage">
         <Viewport v-if="share.phase === 'ready'" presentation />
-        <p v-else class="shared__opening" data-testid="shared-opening" role="status">Opening the shared project…</p>
+        <div v-else class="shared__opening-box">
+          <p class="shared__opening" data-testid="shared-opening" role="status">
+            <span class="shared__spinner" aria-hidden="true" />
+            Opening the shared project…
+          </p>
+          <BaseButton size="large" data-testid="shared-cancel" @click="share.cancel()">Cancel</BaseButton>
+        </div>
       </div>
 
       <div class="shared__actions">
@@ -324,10 +354,46 @@ async function closeAbout() {
   min-height: 0;
 }
 
-.shared__opening {
+.shared__opening-box {
   margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-6);
+}
+
+.shared__opening {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
   font-size: var(--text-size-lg);
   color: var(--text-2);
+}
+
+/* A compositor animation: it turns whatever the main thread is doing (`TODO/FIND-core-123`). */
+.shared__spinner {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: var(--radius-round);
+  animation: shared-spin 0.8s linear infinite;
+}
+
+@keyframes shared-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shared__spinner {
+    animation: none;
+  }
 }
 
 .shared__actions {

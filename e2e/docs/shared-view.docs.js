@@ -107,4 +107,33 @@ test.describe('docs media: the Shared view', () => {
     await expect(viewer.getByTestId('shared-gist-link')).toBeVisible()
     await shot(viewer, 'shared-gist-header.png', { locator: viewer.locator('.shared__head') })
   })
+
+  test('shared-opening.png: a heavy link while it opens, with Cancel (TODO/FIND-core-123)', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByTestId('app-root')).toBeVisible()
+    // Sixty spheres, each unioned into the last: a link of about 2 kB and several seconds of building.
+    const hash = await page.evaluate(async () => {
+      const { encodeShareLink } = await window.__e2eImport('/src/core/shareLink.js')
+      const records = [{ id: 's0', op: 'primitive.sphere', name: 'Sphere 0', params: { diameter: 20, center: [0, 0, 10] } }]
+      let previous = 's0'
+      for (let index = 1; index <= 60; index += 1) {
+        records.push({ id: `s${index}`, op: 'primitive.sphere', name: `Sphere ${index}`, params: { diameter: 20, center: [index * 7, (index % 3) * 5, 10] } })
+        records.push({ id: `u${index}`, op: 'boolean.union', name: `Union ${index}`, target: previous, operands: [`s${index}`], consumes: [previous, `s${index}`] })
+        previous = `u${index}`
+      }
+      const url = await encodeShareLink(records, { name: 'Chain of spheres' })
+      return url.slice(url.indexOf('#'))
+    })
+
+    const viewer = await page.context().newPage()
+    // A still spinner, so the picture does not depend on which frame of the turn it caught.
+    await viewer.emulateMedia({ reducedMotion: 'reduce' })
+    await viewer.goto(`/${hash}`)
+    await expect(viewer.getByTestId('shared-view')).toHaveAttribute('data-state', 'opening')
+    await expect(viewer.getByTestId('shared-cancel')).toBeVisible()
+    await settle(viewer)
+    await shot(viewer, 'shared-opening.png')
+    // Leave the build unfinished: closing the page ends its worker.
+    await viewer.close()
+  })
 })

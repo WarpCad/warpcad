@@ -174,6 +174,19 @@ writes nothing: no settings, no IndexedDB. "Opening never writes" holds.
 - **Names are untrusted**: shown as text, and slugged (and length-capped) into file names.
 - Out of scope: OBJ and glTF here, picking parts by tapping the model, the author's staged STL list.
 
+## Opening a link is built in a worker, with a time limit and Cancel (`TODO/core-123`, 2026-12-17)
+
+The limits above bound a link's **size**, not the **work** it causes. Sixty sphere unions are 2,169
+characters and several seconds of kernel work, and a link may be up to 2,000,000 characters. The
+Shared view therefore no longer folds a project on the main thread: it is built in a worker of its
+own (`kernel-evaluation-worker.md`, slice 5) while the opening screen shows a spinner and a
+**Cancel** button. Cancel, or a build running past **20 seconds**, shows a stopped screen
+(*Opening stopped* / *This project took too long to open*) with **Start WarpCad**. The limit is not
+a bound on work done, only on how long anyone waits. Assumptions the owner can overturn: the 20 s
+limit; a project that uses a part only the recipient's own library has, without carrying it, is
+refused as incomplete (the worker has no library); the worker sends every record's value back
+(about 100 MB for the 60-union case, transferred, not copied).
+
 ## What this decision does not cover
 
 Gist storage and sharing (`io-017`, `TODO/FIND-io-017-store-and-share-a-project-as-a-gist.md`); Universal Links / App Links and whether the `#fragment` survives into a

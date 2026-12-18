@@ -24,7 +24,8 @@
  * click or a lazy chunk), autosave suspended synchronously, the hash cleared after a successful
  * load, a pasted link arriving as `hashchange`. The gist is read **with no token**
  * (`stores/gist.js`'s `readGist`), its project text goes through `parseProject` — the strict
- * reader **Open…** uses — and is shown through the same Shared view (`stores/share.js`), so every
+ * reader **Open…** uses, inside the Shared view's build — and is shown through the same Shared view
+ * (`stores/share.js`), so every
  * validator applies and opening never writes. What the Shared view cannot say lives on the gist
  * store: the gist-specific reason a link failed (`gistMessages.js`'s sentence for the
  * full-screen message), the gist's description as plain text, and **own-link** — the link's gist
@@ -49,7 +50,6 @@ import { isSnippetLink, parseSnippetHash } from '../core/gitlabLink.js'
 import { gistFailureOf, plainGistDescription } from '../core/gistMessages.js'
 import { parseNdjson } from '../core/ndjson.js'
 import { stripProjectExtension } from '../core/projectFile.js'
-import { parseProject } from '../core/project.js'
 import { decodeShareLink, isShareLink } from '../core/shareLink.js'
 import { snippetFailureOf } from '../core/snippetMessages.js'
 import { useDocumentStore } from '../stores/document.js'
@@ -104,7 +104,7 @@ export async function openShareLink(hash, { env, share, gist, restored, snippet 
     return
   }
   // Only the hash this read was for: a newer link pasted meanwhile owns the address bar now.
-  if (share.show(token, decoded)) {
+  if (await share.show(token, decoded)) {
     // `TODO/ui-091`: the project's description opens over the model, once.
     share.offerAbout(false)
     if (env.hash() === hash) env.clearHash()
@@ -202,11 +202,11 @@ async function openRemoteLink(hash, kind, { env, share, store, others, restored 
     return
   }
 
-  // The strict reader Open… uses: any bad line refuses the whole file, never a half-parsed project.
+  // Split into records only: the strict reader Open… uses (`parseProject`) runs once, inside the
+  // Shared view's build (`TODO/FIND-core-123`), and any bad line there refuses the whole file.
   /** @type {object[]} */
   let records
   try {
-    parseProject(read.text)
     records = parseNdjson(read.text).records
   } catch {
     share.fail(token, 'unreadable')
@@ -216,7 +216,7 @@ async function openRemoteLink(hash, kind, { env, share, store, others, restored 
   const description = plainGistDescription(read.description)
   const name = description || plainGistDescription(stripProjectExtension(read.fileName))
   const own = id !== null && kind.isOwn(id)
-  if (!share.show(token, { ok: true, records, name, note: '' })) {
+  if (!(await share.show(token, { ok: true, records, name, note: '' }))) {
     store.failLink(generation, 'unreadable')
     return
   }

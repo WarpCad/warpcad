@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ReplayRejection, createDocument } from './document.js'
 import { boundsOf } from './kernel/group.js'
@@ -1182,5 +1182,95 @@ describe('user visibility on the state line (TODO/ui-089)', () => {
     const reopened = open(text)
     expect(visibilityOf(reopened)).toEqual([['cube-1', false, ['Cube 1 A']], ['cyl-1', false, []]])
     expect(stateOf(serializeProject(reopened)).viewHidden).toEqual({ 'cube-1': { parts: ['Cube 1 A'] } })
+  })
+})
+
+describe('tombstones are dropped in one pass (TODO/FIND-core-123)', () => {
+  /**
+   * `rows` cuboids, every one tombstoned, the tombstones listed last row first — the order that made
+   * the old `findIndex` + `splice` walk the whole remaining list for every row.
+   *
+   * @param {number} rows
+   */
+  function tombstonedText(rows) {
+    const lines = []
+    /** @type {Record<string, [number, string]>} */
+    const dead = {}
+    for (let index = 0; index < rows; index += 1) {
+      lines.push(JSON.stringify({ id: `c${index}`, op: 'primitive.cuboid', params: { size: [1, 1, 1] } }))
+    }
+    for (let index = rows - 1; index >= 0; index -= 1) dead[`c${index}`] = [5, 'k3f5xa']
+    lines.push(JSON.stringify({ warpcad: 'project-state', version: 2, merge: { dead } }))
+    return lines.join('\n')
+  }
+
+  /**
+   * How many element visits `findIndex` and `splice` make while `text` is parsed — the quadratic
+   * part, counted rather than timed, so the proof does not depend on the machine.
+   *
+   * @param {string} text
+   */
+  function arrayWalksWhileParsing(text) {
+    let visits = 0
+    const findIndex = Array.prototype.findIndex
+    const splice = Array.prototype.splice
+    const findSpy = vi.spyOn(Array.prototype, 'findIndex').mockImplementation(
+      /** @this {any[]} @param {any} predicate @param {any} thisArg */
+      function (predicate, thisArg) {
+        const found = findIndex.call(this, predicate, thisArg)
+        visits += found < 0 ? this.length : found + 1
+        return found
+      }
+    )
+    const spliceSpy = vi.spyOn(Array.prototype, 'splice').mockImplementation(
+      /** @this {any[]} @param {...any} args */
+      function (...args) {
+        visits += Math.max(0, this.length - (args[0] ?? 0))
+        return splice.apply(this, /** @type {any} */ (args))
+      }
+    )
+    try {
+      const parsed = parseProject(text)
+      return { visits, kept: parsed.entries.length, warnings: parsed.warnings.length }
+    } finally {
+      findSpy.mockRestore()
+      spliceSpy.mockRestore()
+    }
+  }
+
+  it('drops every tombstoned row and names each one, in the tombstones’ order', () => {
+    const parsed = parseProject(tombstonedText(3))
+    expect(parsed.entries).toEqual([])
+    expect(parsed.warnings.map((warning) => warning.id)).toEqual(['c2', 'c1', 'c0'])
+    expect(parsed.warnings.every((warning) => /deleted by another copy/.test(warning.message))).toBe(true)
+  })
+
+  it('keeps the rows no tombstone outlives, in file order', () => {
+    const state = JSON.stringify({ warpcad: 'project-state', version: 2, merge: { dead: { c3: [5, 'k3f5xa'], c1: [5, 'k3f5xa'] } } })
+    const lines = ['c0', 'c1', 'c2', 'c3', 'c4'].map((id) => JSON.stringify({ id, op: 'primitive.cuboid', params: { size: [1, 1, 1] } }))
+    const parsed = parseProject([...lines, state].join('\n'))
+    expect(parsed.entries.map((entry) => entry.record.id)).toEqual(['c0', 'c2', 'c4'])
+  })
+
+  it('walks the rows a bounded number of times, however many tombstones there are (linear, counted)', () => {
+    const small = arrayWalksWhileParsing(tombstonedText(500))
+    const large = arrayWalksWhileParsing(tombstonedText(2000))
+    expect(small.kept).toBe(0)
+    expect(large.kept).toBe(0)
+    expect(large.warnings).toBe(2000)
+    // Linear: four times the rows may cost at most about four times the visits. The old loop made
+    // n²/2 of them (125,000 at 500 rows, 2,000,000 at 2,000): sixteen times as many.
+    expect(large.visits).toBeLessThanOrEqual(4 * small.visits + 2000)
+    expect(large.visits).toBeLessThan(2000 * 10)
+  })
+
+  it('parses 20,000 tombstoned rows well inside a generous bound', () => {
+    const text = tombstonedText(20_000)
+    const started = performance.now()
+    const parsed = parseProject(text)
+    const elapsedMs = performance.now() - started
+    expect(parsed.entries).toEqual([])
+    // Measured on the owner's Mac: 383 ms with the quadratic loop, a few tens of ms without it.
+    expect(elapsedMs).toBeLessThan(300)
   })
 })

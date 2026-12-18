@@ -5031,3 +5031,14 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** `src/storage/keychainCredentials.spec.js` and `e2e/native-keychain.e2e.js` (Android and Windows save and reload on Chromium, Firefox and WebKit), red before the change
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-18T04:35:00Z] — A 2 kB link could freeze the tab for seconds
+
+**Post:** A WarpCad share link is a whole project in the URL, and a 2 kB link of 60 chained sphere unions blocked the tab for 5.7 to 6.5 seconds when opened, with no way out. Links are now built in a worker of their own: the page stays live (longest frame gap 17 ms), and a Cancel button stops it in about 40 ms. #CAD
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #Performance #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** `e2e/share-link-heavy.e2e.js` on 9 of 9 projects, frame gap measured before and after in a production build; unit specs for the build client, the seeded fold and the linear tombstone pass
+**To Add:** repo URL once public, docs site URL once it exists

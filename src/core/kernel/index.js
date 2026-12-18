@@ -177,6 +177,127 @@ function cacheHit(cached, json, inputs, pieces, ops, entry, tables, policy) {
   return true
 }
 
+/**
+ * One build a fold made, as {@link recordingFoldCache} saw it: the record's id, its JSON, the
+ * operand values it resolved (by identity) and the value it built.
+ *
+ * @typedef {object} RecordedBuild
+ * @property {string} id
+ * @property {string} json
+ * @property {readonly unknown[]} inputs
+ * @property {readonly (string | undefined)[]} pieces
+ * @property {Geom3 | Group} value
+ */
+
+/**
+ * A fold cache that also remembers every build put into it (`TODO/FIND-core-123`): what the
+ * shared-project worker folds with, so it can hand each record's value back to the main thread.
+ * Only records with an id are remembered (a value is addressed by its id); later builds of the
+ * same id are kept too, in order.
+ *
+ * @returns {{ cache: FoldCache, builds: () => RecordedBuild[] }}
+ */
+export function recordingFoldCache() {
+  /** @type {FoldCache} */
+  const inner = new WeakMap()
+  /** @type {RecordedBuild[]} */
+  const builds = []
+  const cache = /** @type {FoldCache} */ (/** @type {unknown} */ ({
+    /** @param {object} record */
+    get: (record) => inner.get(record),
+    /** @param {object} record @param {CachedBuild} built */
+    set(record, built) {
+      inner.set(record, built)
+      const id = /** @type {{ id?: unknown }} */ (record).id
+      if (typeof id === 'string') builds.push({ id, json: built.json, inputs: built.inputs, pieces: built.pieces, value: built.value })
+      return cache
+    },
+    /** @param {object} record */
+    has: (record) => inner.has(record),
+    /** @param {object} record */
+    delete: (record) => inner.delete(record),
+  }))
+  return { cache, builds: () => builds }
+}
+
+/**
+ * A build made elsewhere — in the shared-project worker — offered to this thread's fold
+ * (`TODO/FIND-core-123`). `inputs` and `value` are this thread's objects (unpacked once, so two
+ * seeds that shared a value there share one here).
+ *
+ * @typedef {object} FoldSeed
+ * @property {string} id
+ * @property {string} json
+ * @property {readonly unknown[]} inputs
+ * @property {readonly (string | undefined)[]} pieces
+ * @property {Geom3 | Group} value
+ */
+
+/**
+ * A fold cache that, when `base` has nothing for a record, offers the build another thread made
+ * for the record with the same id and the same JSON (`TODO/FIND-core-123`).
+ *
+ * The offer is an ordinary {@link CachedBuild} on this thread's registry, tables and the given
+ * resolution policy, so {@link cacheHit} still decides: it is taken only when the record resolves
+ * to the **identical** operand objects the seed names — which is true exactly when everything
+ * upstream was taken from the seeds as well. A record that differs from what the other thread
+ * built (other JSON, other operands, another resolution, an op `seedable` turns down) misses, and
+ * builds here as it always did. A seed is never served stale; at worst it is not used.
+ *
+ * @param {FoldCache | null} base Where builds are kept, and looked up first. `null`: a fresh one.
+ * @param {readonly FoldSeed[]} seeds
+ * @param {{ policy: import('./tessellation.js').TessellationPolicy, seedable?: (op: string) => boolean }} options
+ *   `policy`: the resolution the fold runs at. `seedable`: whether a seed may be offered for an op.
+ * @returns {FoldCache}
+ */
+export function seededFoldCache(base, seeds, options) {
+  /** @type {FoldCache} */
+  const inner = base ?? new WeakMap()
+  /** @type {Map<string, FoldSeed[]>} */
+  const byId = new Map()
+  for (const seed of seeds) {
+    const list = byId.get(seed.id)
+    if (list === undefined) byId.set(seed.id, [seed])
+    else list.push(seed)
+  }
+  const seedable = options.seedable ?? (() => true)
+
+  /**
+   * @param {object} record
+   * @returns {CachedBuild | undefined}
+   */
+  function offer(record) {
+    const { id, op } = /** @type {{ id?: unknown, op?: unknown }} */ (record)
+    if (typeof id !== 'string' || typeof op !== 'string' || !seedable(op)) return undefined
+    const candidates = byId.get(id)
+    if (candidates === undefined) return undefined
+    const json = JSON.stringify(record)
+    /** @type {FoldSeed | undefined} */
+    let seed
+    for (let index = candidates.length - 1; index >= 0 && seed === undefined; index -= 1) {
+      if (candidates[index].json === json) seed = candidates[index]
+    }
+    const entry = seed === undefined ? undefined : lookupEntry(op, registry)
+    if (seed === undefined || entry === undefined) return undefined
+    return { json, inputs: seed.inputs, pieces: seed.pieces, registry, entry, tables: DEFAULT_TABLES, policy: options.policy, value: seed.value }
+  }
+
+  const cache = /** @type {FoldCache} */ (/** @type {unknown} */ ({
+    /** @param {object} record */
+    get: (record) => inner.get(record) ?? offer(record),
+    /** @param {object} record @param {CachedBuild} built */
+    set(record, built) {
+      inner.set(record, built)
+      return cache
+    },
+    /** @param {object} record */
+    has: (record) => inner.has(record),
+    /** @param {object} record */
+    delete: (record) => inner.delete(record),
+  }))
+  return cache
+}
+
 /** The ops whose result can be built off the main thread and handed in (`TODO/core-079`). */
 export const PREBUILT_BOOLEAN_OPS = Object.freeze(['boolean.union', 'boolean.subtract', 'boolean.intersect'])
 

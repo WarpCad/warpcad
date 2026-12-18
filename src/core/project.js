@@ -758,21 +758,35 @@ export function parseProject(text) {
     // A row whose tombstone is not older than its own birth is dead by the merge rule (a tie
     // goes to the tombstone), whatever the file's record lines say. Resolved, not refused: the
     // row is dropped the way a retired record is, and named.
-    for (const [id, tombstone] of merge.dead) {
-      const position = positionOfId.get(id)
-      if (position === undefined || retiredIds.has(id)) continue
-      const born = merge.stamps.get(id)?.born ?? LEGACY_STAMP
-      if (compareStamps(tombstone, born) < 0) continue
-      const index = entries.findIndex((entry) => entry.record.id === id)
-      if (index < 0) continue
-      const [dropped] = entries.splice(index, 1)
-      warnings.push({
-        id,
-        op: dropped.record.op,
-        message: 'this step was deleted by another copy of the project — dropped, as a merge would',
-      })
-      retiredIds.add(id)
-      retiredPositions.push(position)
+    // `TODO/FIND-core-123`: one pass over the rows and one filtering pass, never a search and a
+    // splice per tombstone — that was quadratic (20,000 deleted rows took 0.4 s to parse).
+    if (merge.dead.size > 0) {
+      /** @type {Map<string, DocumentEntry>} */
+      const entryOfId = new Map()
+      for (const entry of entries) if (entry.record.id !== undefined) entryOfId.set(entry.record.id, entry)
+      /** @type {Set<string>} */
+      const dropped = new Set()
+      for (const [id, tombstone] of merge.dead) {
+        const position = positionOfId.get(id)
+        if (position === undefined || retiredIds.has(id)) continue
+        const born = merge.stamps.get(id)?.born ?? LEGACY_STAMP
+        if (compareStamps(tombstone, born) < 0) continue
+        const entry = entryOfId.get(id)
+        if (entry === undefined) continue
+        dropped.add(id)
+        warnings.push({
+          id,
+          op: entry.record.op,
+          message: 'this step was deleted by another copy of the project — dropped, as a merge would',
+        })
+        retiredIds.add(id)
+        retiredPositions.push(position)
+      }
+      if (dropped.size > 0) {
+        let kept = 0
+        for (const entry of entries) if (entry.record.id === undefined || !dropped.has(entry.record.id)) entries[kept++] = entry
+        entries.length = kept
+      }
     }
   }
 

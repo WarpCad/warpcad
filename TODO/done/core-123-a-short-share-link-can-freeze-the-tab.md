@@ -6,10 +6,12 @@ priority: medium
 model: opus
 milestone: none — Findings table, filed 2026-12-17 from the architecture audit
 depends: []
-status: open
+status: done
 ---
 
 > Filed 2026-12-17 from the architecture audit (`.claude/prompts/architecture-audit.md`, second run).
+
+> **What shipped (2026-12-18):** as proposed, in a worker of its own per link rather than a job on the evaluation worker (Cancel must be able to `terminate()` it without dropping the live scene's queue and cache). The main thread re-folds from the worker's values through a seeded fold cache, so no kernel work runs on it. Time limit 20 s; Cancel on the opening screen; the tombstone loop is one pass. Decision record: `docs/decisions/kernel-evaluation-worker.md`, "Slice 5". Not covered: formula variables that measure bodies still fold on the main thread; the landing frame on a dense result is 68-317 ms. Owner questions Q213-Q215.
 
 ## Problem
 

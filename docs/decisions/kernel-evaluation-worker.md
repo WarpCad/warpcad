@@ -6,7 +6,9 @@ don't re-fold** for Undo/Redo (see "Slice 2"). Slice 3 (`TODO/core-031`, 2026-09
 measured the asynchronous fold for what was left and landed a **fold cache** instead
 (see "Slice 3"). Slice 4 (`TODO/core-032`, 2026-09-30) measured what was left: a cold
 Open and an edit at the root of a long dependent lineage. It **announces** the Open instead
-of moving it, and leaves the lineage edit alone (see "Slice 4" at the end).
+of moving it, and leaves the lineage edit alone (see "Slice 4"). Slice 5 (`TODO/core-123`,
+2026-12-17) builds a **shared project** in a worker of its own, which reverses slice 4's
+rejection of a seeded fold cache for that one read-only case (see "Slice 5" at the end).
 
 `CLAUDE.md`'s Architecture section: *"All kernel work happens off the main thread (a Web
 Worker, regardless of which geometry library ends up inside it). The main thread must
@@ -364,5 +366,71 @@ first. Full numbers: `bench/results/2026-09-30-core-032.md`.
 | Option 3, the lineage-root edit in the worker | Not needed on the evidence. A root edit fits a 16 ms frame up to about 10 dependent subtracts, and no scenario or fixture builds more than a couple. Taking it on is the L-sized change to the synchronous row-action refusal contract that `core-031` kept on purpose. **Not implemented.** Filed as a follow-up to re-measure if long single lineages appear in real use (a pattern feature, repeated holes), rather than built speculatively. |
 | A pending indicator without a painted frame | Setting `loading` and folding in the same task would never paint it: the fold holds the thread before the next frame. The wait for one painted frame is the mechanism, not a detail. |
 | A worker fold only above a size threshold | Two load paths chosen by a threshold is the two-implementations drift this record already rejected once (slice 1's option 2). The announced fold covers every size with one path. |
+
+## Slice 5 (`TODO/core-123`): a shared project is built in a worker of its own
+
+A share link is untrusted input that stands for work: sixty chained sphere unions are a link of
+2,169 characters and a fold of seconds. The limits in `share-link.md` bound size, not work, and the
+Shared view folded the project on the main thread, so the tab froze. Measured in the production
+build before the fix: the main thread was blocked **5.7 s** (chromium-laptop) and **6.5 s**
+(webkit-phone) after the opening screen painted, with no way to stop it, and a reload repeated it.
+The tombstone loop in `project.js` was also quadratic (1.2 s at 40,000 deleted rows).
+
+**Decision: one one-shot worker per build** (`core/sharedBuild.worker.js`, client
+`core/sharedBuildClient.js`), with **Cancel** and a time limit.
+
+- **Why its own worker, not a job on the evaluation worker.** A running fold cannot be
+  interrupted; `terminate()` is the only way to stop it. Terminating the evaluation worker would
+  drop the live scene's queue and its `core-086` operand cache, so a Cancel on a link would cost
+  the editor behind it. A worker made for the build and terminated when it ends, whichever way,
+  costs nothing else. Its start-up is paid only by someone opening a link.
+- **The main thread still folds, from seeds.** The worker parses and folds with the same
+  `createDocument` and `loadEntries`, through `recordingFoldCache`, and answers every record's
+  value (packed with planes, buffers transferred). The main thread re-parses (linear now) and folds
+  the same text through `seededFoldCache` (`core/kernel/index.js`), so no kernel work runs on it. A
+  document is more than its geometry (lineages, timeline, broken rows, merge data, user parts), so
+  handing back a finished document would be a second implementation of the load.
+- **How this differs from slice 4's rejection.** Slice 4 rejected seeding the identity-keyed fold
+  cache from transported values for **Open**, because an Open replaces the document the person is
+  editing and the cache would have to be right for every edit afterwards. Here the Shared view is
+  **read-only and throwaway**, and a seed is offered as an ordinary `CachedBuild` that the
+  unchanged `cacheHit` still decides: it is taken only when the record has the same JSON and
+  resolves to the identical operand objects, so it is never served stale and at worst unused.
+  `user.*` ops are not seeded when the recipient has a different definition of the part.
+  `core/sharedBuild.spec.js` proves a seeded fold gives output identical to a plain one.
+- **Failure and fallback.** An error before the worker says `ready` means no worker (a blocked
+  module worker, Node): the store falls back to the old main-thread fold. An error after it is a
+  refusal, never retried on the main thread, since a project that kills a worker would freeze this
+  one. Cancel and the time limit (`SHARED_BUILD_TIME_LIMIT_MS`, 20 s) end in a stopped screen that
+  says why and offers **Start WarpCad**; nothing of the project is left behind.
+- **Measured after** (production build). Longest frame gap while building: **17 / 19 ms** (was
+  5.7 / 6.5 s). Cancel to the stopped screen: **38 / 45 ms**. A full 30-union open through the
+  worker takes 2.6 / 2.8 s, with a 68-317 ms gap when the answer lands (unpacking, the seeded
+  fold, and drawing a dense mesh).
+- **Owner-overturnable assumptions** (`TODO/OWNER.md`): the 20 s limit; a file that uses a part
+  only the recipient has in their library, without carrying it, is now refused ("looks incomplete")
+  where it used to open from the library, because the worker has no library; and the worker sends
+  every record's value (about 100 MB of typed arrays for the 60-union case, transferred rather
+  than copied).
+- **Not covered.** Formula variables that measure bodies (`resolveMeasured`) still run in the
+  main-thread fold. The landing frame on a dense result is 68-317 ms, not zero.
+
+### Amendment to slices 2 and 3 (`core-030`, `core-031`)
+
+Those records weighed a worker fold for **trusted** projects (the live document and its row
+actions) and kept the fold synchronous. That stands. A shared project is untrusted, read-only and
+opened once, so none of those costs apply: there is no refusal contract to keep synchronous, no
+Undo to preserve, and no edit that could land while it is pending. The "never blocks on geometry"
+rule now holds for every path a link can reach.
+
+### Rejection table (slice 5)
+
+| Rejected | Specific reason |
+|---|---|
+| A build job on the evaluation worker | Cancel would have to terminate it, dropping the live scene's queue and `core-086` cache. Without Cancel there is no way out of a seconds-long fold. |
+| Counting the operations first and asking | Offered at the audit and not chosen (owner, 2026-12-17). A count says nothing of how heavy one operation is. |
+| Returning the finished document from the worker | A second implementation of the load; see above. |
+| A time limit with no Cancel | A person who sees the page is alive should not have to wait 20 s to leave. The limit is a backstop. |
+| Retrying on the main thread after a worker error | That is the freeze again. |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

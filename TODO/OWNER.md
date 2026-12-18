@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 174 (numbers between Q16 and Q212, with gaps; 94 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 177 (numbers between Q16 and Q215, with gaps; 97 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 31 | 106 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 9 | 65 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 13 + 10 | ~53 + 28 + 23 min | Gate 1 follow-ups, file types, Live MCP |
@@ -87,6 +87,39 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q215 · Should the shared-project worker send back every record's value (core-123)?
+
+**Question:** Assumed the worker that builds a shared project answers with every record's built geometry (about 100 MB of typed arrays for a 60-sphere-union link, transferred between threads, not copied), so the main thread folds from seeds and runs no kernel work. Keep it?
+
+**Background:** `core-123` builds a link's project in a worker of its own so the tab never freezes. The alternative is to return only the final bodies, which cuts the transfer but leaves the main thread rebuilding every step it needs for History, so a heavy link would freeze it again. Documented in `docs/decisions/kernel-evaluation-worker.md`, "Slice 5".
+
+**Options:**
+- **Keep it (Recommended):** no work.
+- **Return final bodies only:** a follow-up task; smaller transfer, but the freeze comes back for heavy links.
+- **Explain more**
+
+#### Q214 · Should a shared file that uses a part only your own library has still open (core-123)?
+
+**Question:** Assumed a shared project that uses a part only the recipient has in their library, without carrying the part's definition, is now refused ("This link looks incomplete"), where it used to open from the library. Keep it?
+
+**Background:** The build worker has no library of its own, so it folds only with what the file carries. Files WarpCad saves carry their parts, so only a hand-edited or truncated file is affected. Opening from the library is possible by sending the library to the worker, at the cost of coupling it to the editor's state. Documented in `docs/decisions/share-link.md`.
+
+**Options:**
+- **Keep it (Recommended):** no work.
+- **Send the recipient's library to the worker:** a follow-up task.
+- **Explain more**
+
+#### Q213 · Is 20 seconds the right time limit for opening a shared project (core-123)?
+
+**Question:** Assumed a shared link that is still building after 20 seconds stops with "This project took too long to open", with **Cancel** available the whole time. Keep 20 s?
+
+**Background:** The largest honest fixture builds in about 0.2 s in Node and an estimated 1 s on a phone four times slower, so 20 s is about twenty times that. The 60-union attack link builds in about 7 s here and so opens; a longer chain stops. The limit is `SHARED_BUILD_TIME_LIMIT_MS` in `src/core/sharedBuildClient.js`.
+
+**Options:**
+- **Keep 20 s (Recommended):** no work.
+- **Shorter (10 s) or longer (60 s):** a one-line change; say which in Other.
+- **Explain more**
 
 #### Q212 · Should a failing dev-only run block a push (testing-065)?
 
