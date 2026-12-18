@@ -56,7 +56,8 @@ outside the production licence check; `yaml` (ISC) joins them for the workflow g
   `scripts/check-home-help.mjs` at `before:init`, before any bump or tag. It compares the slugs of
   `docs/` with `docs-groups.json` on the home repository's `main`, read over public HTTPS, and fails
   if one is missing or the file cannot be read. So a new page is grouped and pushed there before the
-  release, and the home page's workflow is run after it (warpcad.github.io `TODO/build-045`). The
+  release, and the home page's workflow is run after it (warpcad.github.io `TODO/build-045`). A home
+  build between the two leaves the unreleased page off its list (`TODO/docs-054` there). The
   check cannot tell whether that workflow was run. It was chosen over a daily `schedule` while Q95 in
   `TODO/OWNER.md` is unanswered.
 - The ref is always the head of `main`: release-it commits the version bump onto `main`, so it cannot

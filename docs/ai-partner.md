@@ -1,5 +1,7 @@
 # The Assistant: getting a key
 
+**Not sure this is your route?** [Connect an AI agent: which way in?](connect-an-agent.md) compares them all.
+
 WarpCad's Assistant is an AI partner you talk to about your model. It uses **your own
 Anthropic API key**: there is no WarpCad server in between, so the key, and what you say to
 the Assistant, go from your browser straight to Anthropic and nowhere else.

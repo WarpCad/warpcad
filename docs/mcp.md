@@ -1,5 +1,7 @@
 # Driving WarpCad from an MCP client (including Claude Code)
 
+**Not sure this is your route?** [Connect an AI agent: which way in?](connect-an-agent.md) compares them all.
+
 WarpCad comes with an **MCP server**: a small program that lets Claude Code, or any other MCP
 client, open a WarpCad project file, read it, and add steps to it. It uses the same tools as the
 in-app [Assistant](ai-partner.md): place a shape, run an operation, measure, check printability.

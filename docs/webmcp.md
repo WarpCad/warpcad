@@ -1,5 +1,7 @@
 # Browser agents (WebMCP)
 
+**Not sure this is your route?** [Connect an AI agent: which way in?](connect-an-agent.md) compares them all.
+
 Some AI agents run **inside your web browser**, for example as an extension. If your browser
 supports **WebMCP**, WarpCad offers such an agent its tools directly: place a shape, run an
 operation, measure, check printability. You need no API key, no Claude Code, no helper program

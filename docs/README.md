@@ -158,6 +158,9 @@ nothing to install. The home page, **https://warpcad.com**, links every page her
   request (bed size, nozzle, minimum wall); the note icon on a History row that shows why an
   AI-made step exists; the **Why** line in the Inspector; and confirming instructions that
   came with someone else's file.
+- [Connect an AI agent: which way in?](connect-an-agent.md) — one table: what you have (an API
+  key, Claude Code, another MCP client, a browser agent, the Claude desktop app, a native app),
+  which route that is, what it needs, and whether it works with app.warpcad.com.
 - [The Assistant: getting a key](ai-partner.md) — the **Assistant** button in the top bar:
   creating an Anthropic key with a spend limit, pasting it, **Save and test**, where the key is
   kept (this browser only, never in a project file), **Forget key**, choosing a model, and what

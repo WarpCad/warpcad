@@ -75,7 +75,8 @@
     "hinges",
     "shared-export",
     "snippet",
-    "checking-fit"
+    "checking-fit",
+    "connect-an-agent"
   ],
   "aliases": {}
 }
