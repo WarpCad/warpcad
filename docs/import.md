@@ -1,5 +1,7 @@
 # Importing a model file
 
+**Printing your model?** [3D printing: from model to slicer](3d-printing.md) puts the steps in order.
+
 You don't have to build every part yourself. If you already have a model as an **STL** or
 **3MF** file (from Thingiverse, a scan, a manufacturer's CAD download, a bracket someone else
 designed), **File ▾ → Import model…** brings it into the project you have open. You place it in

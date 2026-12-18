@@ -1,5 +1,7 @@
 # Checking that parts fit
 
+**Printing your model?** [3D printing: from model to slicer](3d-printing.md) puts the steps in order.
+
 When a case has to clear a board, or a lid has to clear a connector, you want to know whether it
 fits, both where it ends up and on the way there. **Show collisions** turns red whatever a shape runs
 into while you move it, **Overlap** shows where parts hit as they stand, the **Tilt test** covers a

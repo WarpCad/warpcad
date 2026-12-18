@@ -1,5 +1,7 @@
 # Printing a part that is bigger than your printer
 
+**Printing your model?** [3D printing: from model to slicer](3d-printing.md) puts the steps in order.
+
 If a part is longer than your print bed, WarpCad can **split** it into pieces that each fit,
 cut with a matching joint so you can glue or press them back together, and then **export
 every piece as its own STL**, already laid flat. Three things work together:
@@ -18,7 +20,7 @@ and set its **Size** in the Inspector to X 300, Y 40, Z 12 (millimetres; or open
 already has a long part), and rename it **Wing**.
 
 1. Click the wing in the 3D view. The Inspector shows its bounds, `300 × 40 × 12 mm`, and a red
-   badge: **too large by 80 mm**.
+   badge: **too large by 50 mm** (50 mm over the 250 mm height, the closest it comes, standing on end).
 2. In the Operations toolbar press **Split…**. The button is dimmed with the tooltip *Select
    exactly 1 solid* until exactly one shape is selected (a group counts as one).
 3. The **Split into printable pieces** sheet opens and a translucent **cut plane** appears across the
@@ -269,7 +271,7 @@ Select a body and the Inspector shows its bounds and a fit badge:
 |---|---|
 | green **fits** | fits as placed |
 | **fits turned 90°** / **fits with its Y axis vertical** | fits if you rotate it onto another face |
-| red **too large by 80 mm** | does not fit in any of the six axis-aligned orientations; the number is how far over it is |
+| red **too large by 50 mm** | does not fit in any of the six axis-aligned orientations; the number is how far over it is |
 
 ## The Split sheet
 

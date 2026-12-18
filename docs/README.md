@@ -144,6 +144,9 @@ nothing to install. The home page, **https://warpcad.com**, links every page her
   greyed out (nothing to export; History is showing a past step), what a rolled-back
   export holds, exporting at a finer resolution than the design, and what it says when an
   export is refused.
+- [3D printing: from model to slicer](3d-printing.md) — the order to do things in before a
+  print: check the fit, set the resolution, check the bed size, split, export and open in a
+  slicer, plus remixing an STL or 3MF, with a worked example for a 220 × 220 mm bed.
 - [Printing a part that is bigger than your printer](print-prep.md) — the build volume in
   **File ▾ → Project settings…**, the Inspector's fit badge, **Split…** (a cut plane you drag,
   with pins or tongue-and-groove joints), and **Export… → Print pieces**, a zip of one flat STL

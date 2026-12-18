@@ -1,5 +1,7 @@
 # Exporting your model: STL, OBJ and glTF
 
+**Printing your model?** [3D printing: from model to slicer](3d-printing.md) puts the steps in order.
+
 On a phone, **Export...** is in the File menu in the top bar; see [Using WarpCad on a phone or tablet](mobile.md#the-file-menu).
 
 Export turns your model into a **mesh file** other tools read — an STL for a slicer, an OBJ for

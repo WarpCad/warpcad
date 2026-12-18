@@ -1,5 +1,7 @@
 # Resolution: how smooth curves are, and why it matters for fit
 
+**Printing your model?** [3D printing: from model to slicer](3d-printing.md) puts the steps in order.
+
 WarpCad draws every round thing — a cylinder, a sphere, a hole, a rounded corner, a
 fillet — as a ring of flat sides. **Resolution** decides how many. You set it once for
 the whole design, and you can raise it again for one export without touching the design.
