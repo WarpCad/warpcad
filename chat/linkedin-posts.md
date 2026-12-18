@@ -7224,3 +7224,16 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** Rust host tests on real loopback HTTP failed before, pass after (109); web spec compares the host's prompt reading with the web hosts'; unit 12,601 and pair 1,579 passed -> test runs this session
 **To Add:** repo URL once public
+
+## 2026-12-18T00:04:00Z — Deleting a status no server sends any more (TODO/ai-074)
+
+WarpCad's AI bridge used to refuse a second connected agent, and the page had a warning chip, a line in the connect sheet and a type for that case. Two earlier changes removed the refusal from every server, which left all of that on the page as dead code that still told people to disconnect a client.
+
+This one removes it: the chip, the sheet line, the state and the protocol type. One line stays on purpose. An older native build might still send the old status, so the page reads it as "connected", which is what two clients now are. A unit case sends the old status and expects exactly that, and it failed before the change.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](https://github.com/WarpCad/warpcad)
+**Hashtags:** none
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** route spec expected "connected" for the old status and got "ambiguous" before the change, passes after; unit 12,601 and ten MCP e2e specs on firefox-tablet + chromium-laptop, 0 failed -> test runs this session
+**To Add:** repo URL once public

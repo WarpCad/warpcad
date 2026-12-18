@@ -87,7 +87,7 @@ function isObject(value) {
 
 /**
  * @typedef {{ type: 'call', id: number, name: string, input: unknown, request?: string }} CallMessage
- * @typedef {{ type: 'status', access: 'off' | 'enabled' | 'expired', expiresAt: number | null, connection: 'idle' | 'connected' | 'ambiguous', reason: string }} StatusMessage
+ * @typedef {{ type: 'status', access: 'off' | 'enabled' | 'expired', expiresAt: number | null, connection: 'idle' | 'connected', reason: string }} StatusMessage
  * @typedef {CallMessage | StatusMessage} HostMessage
  */
 
@@ -131,6 +131,7 @@ export function parseHostMessage(data) {
   if (data.type === 'status') {
     if (!['off', 'enabled', 'expired'].includes(/** @type {any} */ (data.access))) return null
     if (data.expiresAt !== null && !Number.isFinite(data.expiresAt)) return null
+    // `ambiguous` is accepted from an older native host and read as connected (`TODO/ai-074`).
     if (!['idle', 'connected', 'ambiguous'].includes(/** @type {any} */ (data.connection))) return null
     if (typeof data.reason !== 'string') return null
     return {

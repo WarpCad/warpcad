@@ -22,7 +22,6 @@ const label = computed(() => {
   if (chat.bridge === 'paused') return PAUSED_NOTICE
   if (chat.bridge === 'connected') return 'MCP agent · connected'
   if (chat.bridge === 'enabled') return 'MCP access · enabled'
-  if (chat.bridge === 'ambiguous') return 'MCP routing · ambiguous'
   if (chat.bridge === 'expired') return 'MCP access · expired'
   if (chat.bridge === 'disconnected') return 'MCP connection · disconnected'
   return ''
@@ -31,7 +30,7 @@ const label = computed(() => {
 /** The dot's colour: accent while connected, warning when something is wrong, muted otherwise. */
 const dotTone = computed(() => {
   if (chat.bridge === 'connected') return 'accent'
-  if (chat.bridge === 'disconnected' || chat.bridge === 'ambiguous' || chat.bridge === 'expired') return 'warn'
+  if (chat.bridge === 'disconnected' || chat.bridge === 'expired') return 'warn'
   return 'muted'
 })
 </script>

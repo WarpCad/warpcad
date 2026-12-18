@@ -122,7 +122,7 @@ export const useAssistantStore = defineStore('assistant', () => {
    * status line, the model row, the composer) must say so rather than ask for a key.
    */
   const mcpOnly = computed(
-    () => !scripted.value && !hasKey.value && ['enabled', 'connected', 'ambiguous'].includes(useAiChatStore().bridge),
+    () => !scripted.value && !hasKey.value && ['enabled', 'connected'].includes(useAiChatStore().bridge),
   )
 
   /**

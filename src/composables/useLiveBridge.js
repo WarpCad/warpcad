@@ -143,10 +143,9 @@ async function runCall(call, hot) {
  */
 function applyStatus(chat, message) {
   chat.bridgeExpiresAt = message.expiresAt
-  chat.bridge = message.connection === 'connected'
+  // An older native host still sends `ambiguous` for two clients; that is connected now (`TODO/ai-074`).
+  chat.bridge = message.connection === 'connected' || /** @type {string} */ (message.connection) === 'ambiguous'
     ? 'connected'
-    : message.connection === 'ambiguous'
-      ? 'ambiguous'
     : message.access === 'enabled'
       ? 'enabled'
       : message.access === 'expired'
@@ -198,7 +197,7 @@ export function startLiveBridge() {
     }
   })
   hot.on('vite:ws:disconnect', () => {
-    if (chat.bridge === 'connected' || chat.bridge === 'enabled' || chat.bridge === 'ambiguous') {
+    if (chat.bridge === 'connected' || chat.bridge === 'enabled') {
       chat.bridge = 'disconnected'
       chat.bridgeMessage = DISCONNECTED_NOTICE
     }

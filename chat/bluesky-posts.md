@@ -4935,3 +4935,13 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** seven new Rust host tests failed with "method not found" before the change, 109 pass after; web surface spec 9 passed; unit 12,601 and a rotating pair 1,579 passed -> test runs this session
 **To Add:** none
+
+## 2026-12-18T00:04:00Z — Removing a warning no server can raise (TODO/ai-074)
+
+**Post:** WarpCad's AI bridge no longer refuses a second connected agent, but the page still carried a warning chip and sheet text for that case. Deleted them. An older app build that still sends the old status now reads as "connected", pinned by a unit case that failed first.
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](https://github.com/WarpCad/warpcad)
+**Hashtags:** #CAD #MCP
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** route spec got "ambiguous" where it expected "connected" before the change; unit 12,601 and ten MCP e2e specs on a rotating pair passed -> test runs this session
+**To Add:** none

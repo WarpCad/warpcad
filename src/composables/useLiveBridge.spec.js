@@ -91,7 +91,8 @@ describe('useLiveBridge in the native app', () => {
         expect(runOnTab.mock.calls[0][0]).toEqual(parseHostMessage(data))
       } else {
         expect(runOnTab).not.toHaveBeenCalled()
-        const expected = parsed.connection === 'connected' ? 'connected' : parsed.connection === 'ambiguous' ? 'ambiguous' : parsed.access
+        // An older host's `ambiguous` (two clients) reads as connected: `TODO/ai-074`.
+        const expected = parsed.connection === 'connected' || parsed.connection === 'ambiguous' ? 'connected' : parsed.access
         expect(chat.bridge).toBe(expected)
         expect(chat.bridgeExpiresAt).toBe(parsed.expiresAt)
         expect(chat.bridgeMessage).toBe(parsed.reason)

@@ -20,6 +20,7 @@ export const VALID_HOST_MESSAGES = Object.freeze([
     data: { type: 'status', access: 'enabled', expiresAt: 123, connection: 'connected', reason: '' },
     parsed: { type: 'status', access: 'enabled', expiresAt: 123, connection: 'connected', reason: '' },
   },
+  // An older native host's two-client status: parsed as sent, read as connected by the tab (`TODO/ai-074`).
   {
     data: { type: 'status', access: 'enabled', expiresAt: null, connection: 'ambiguous', reason: 'busy' },
     parsed: { type: 'status', access: 'enabled', expiresAt: null, connection: 'ambiguous', reason: 'busy' },

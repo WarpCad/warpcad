@@ -6,8 +6,10 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-17 from `ai-067`
 depends: []
-status: open
+status: done
 ---
+
+> **Shipped 2026-12-17:** `ambiguous` is gone from the `bridge` union, the chip, the connect sheet, the no-key card's list and the `StatusMessage` type. `applyStatus` reads an older host's `ambiguous` as `connected` (the recommended one line); `parseHostMessage` still accepts that value so the message is not dropped, and its fixture stays as the older-host case. No spec pinned the old chip or sheet wording, so none was deleted; the route spec's expectation for that fixture changed from `ambiguous` to `connected`. No docs had the wording.
 
 > Filed 2026-12-17 by `ai-067`, which removed the last host that sent it.
 

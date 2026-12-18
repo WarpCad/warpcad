@@ -99,15 +99,14 @@ export const useAiChatStore = defineStore('aiChat', () => {
    * `TODO/ai-012`: the live bridge. `unavailable` — this copy was not started with `npm run dev`;
   * `idle` — the initial host status is pending; `off` — access is off; `enabled` — a lease is active;
   * `connected` — one client and tab route;
-  * `ambiguous` — the host refuses multiple possible clients or tabs;
   * `expired` — a timed lease ended; `disconnected` — the dev-server socket dropped;
   * `paused` — `TODO/ai-026`: the native app just came back from the background with a client
   * connected (shown a few seconds, then the host's state).
    *
-  * @type {import('vue').Ref<'unavailable' | 'idle' | 'off' | 'enabled' | 'connected' | 'ambiguous' | 'expired' | 'disconnected' | 'paused'>}
+  * @type {import('vue').Ref<'unavailable' | 'idle' | 'off' | 'enabled' | 'connected' | 'expired' | 'disconnected' | 'paused'>}
    */
-  const bridge = ref(/** @type {'unavailable' | 'idle' | 'off' | 'enabled' | 'connected' | 'ambiguous' | 'expired' | 'disconnected' | 'paused'} */ ('idle'))
-  /** The last thing the live MCP host said (off/expired/ambiguous), or ''. */
+  const bridge = ref(/** @type {'unavailable' | 'idle' | 'off' | 'enabled' | 'connected' | 'expired' | 'disconnected' | 'paused'} */ ('idle'))
+  /** The last thing the live MCP host said (off/expired), or ''. */
   const bridgeMessage = ref('')
   /** Host-clock expiry timestamp for a timed lease, or null for tab/unlimited. */
   const bridgeExpiresAt = ref(/** @type {number | null} */ (null))

@@ -184,7 +184,7 @@ function installInPage(commands, createFs, desktop) {
       failAccess(message) {
         mcp.failAccess = message
       },
-      /** A client connected (or `'ambiguous'`, which the host no longer sends: `TODO/ai-067`), as the host's status says. @param {'idle' | 'connected' | 'ambiguous'} connection */
+      /** A client connected, as the host's status says. @param {'idle' | 'connected'} connection */
       connection(connection) {
         mcp.connection = connection
         emit('warpcad-mcp-host', mcpStatus())
@@ -343,7 +343,7 @@ export const nativeMcpState = (page) => page.evaluate(() => /** @type {any} */ (
  * Say a client connected, as the host's status would.
  *
  * @param {import('@playwright/test').Page} page
- * @param {'idle' | 'connected' | 'ambiguous'} connection
+ * @param {'idle' | 'connected'} connection
  */
 export const setNativeMcpConnection = (page, connection) =>
   page.evaluate((connection) => /** @type {any} */ (window).__nativeShell.mcp.connection(connection), connection)

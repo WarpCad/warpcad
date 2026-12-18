@@ -71,7 +71,6 @@ const engineNote = computed(() => {
 })
 
 const status = computed(() => {
-  if (chat.bridge === 'ambiguous') return chat.bridgeMessage || 'More than one MCP client or enabled tab is connected; calls are refused.'
   if (chat.bridge === 'connected') return 'An MCP client is connected to this tab.'
   // `TODO/ai-059`: another tab took the calls (it was focused last); the host says so.
   if (chat.bridge === 'enabled' && chat.bridgeMessage) return chat.bridgeMessage
