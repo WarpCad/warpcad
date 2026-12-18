@@ -63,7 +63,7 @@ const menu = ref(false)
   align-items: center;
   gap: var(--space-3);
   max-width: 100%;
-  min-height: 44px;
+  min-height: var(--tap);
   padding: 0 var(--space-4h);
   border: 1px solid var(--accent);
   border-radius: var(--radius-pill);
@@ -77,7 +77,7 @@ const menu = ref(false)
 
 .chip__name:focus-visible,
 .chip__item:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: var(--focus-ring);
   outline-offset: 1px;
 }
 
@@ -135,7 +135,7 @@ const menu = ref(false)
 }
 
 .chip__item {
-  min-height: 44px;
+  min-height: var(--tap);
   padding: 0 var(--space-5);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);

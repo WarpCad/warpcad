@@ -94,7 +94,7 @@ async function onInsert(reference) {
 .feditor__box {
   box-sizing: border-box;
   width: 100%;
-  min-height: 44px;
+  min-height: var(--tap);
   padding: var(--space-4);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
@@ -132,8 +132,8 @@ async function onInsert(reference) {
 
 .feditor__insert {
   flex: none;
-  min-width: 44px;
-  min-height: 44px;
+  min-width: var(--tap);
+  min-height: var(--tap);
   padding: 0 var(--space-5);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
@@ -147,7 +147,7 @@ async function onInsert(reference) {
 
 .feditor__box:focus-visible,
 .feditor__insert:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: var(--focus-ring);
   outline-offset: 1px;
 }
 </style>

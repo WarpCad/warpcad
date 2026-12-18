@@ -436,7 +436,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: var(--space-3);
   width: 100%;
-  min-height: 44px;
+  min-height: var(--tap);
   padding: 0;
   border: none;
   background: transparent;
@@ -501,7 +501,7 @@ onBeforeUnmount(() => {
     border-top: 1px solid var(--border);
     border-radius: var(--radius-md) var(--radius-md) 0 0;
     background: var(--surface-glass);
-    backdrop-filter: blur(8px);
+    backdrop-filter: var(--blur-panel-lg);
     box-shadow: var(--shadow-overlay);
   }
 
@@ -511,7 +511,7 @@ onBeforeUnmount(() => {
     justify-content: center;
     gap: var(--space-4);
     /* The tab bar is the bottom edge: its content clears the home indicator (`TODO/ui-120`). */
-    min-height: calc(44px + var(--layout-safe-bottom));
+    min-height: calc(var(--tap) + var(--layout-safe-bottom));
     padding: var(--space-3) var(--space-5) calc(var(--space-3) + var(--layout-safe-bottom));
     border: none;
     background: transparent;

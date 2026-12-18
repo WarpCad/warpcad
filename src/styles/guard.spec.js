@@ -6,11 +6,13 @@
 import { describe, expect, it } from 'vitest'
 import { existsSync, readFileSync } from 'node:fs'
 import { REPO_ROOT, rel, sourceFiles, surface0 } from './cssTokens.js'
-import { compareToAllowlist, definedVariables, scanFile, scanScriptColours, scanStyleBlocks } from './guardScan.js'
+import { TAP_EXEMPT, compareToAllowlist, definedVariables, scanFile, scanScriptColours, scanStyleBlocks } from './guardScan.js'
 
 const srcRoot = `${REPO_ROOT}src`
 const files = sourceFiles(srcRoot, ['.vue', '.js', '.css']).filter((f) => !f.includes('/__fixtures__/'))
 const texts = new Map(files.map((f) => [rel(f), readFileSync(f, 'utf-8')]))
+/** Rules the allow-list may hold: the raw-control ones. `TODO/ui-185` empties it. Every other rule has no allowance. */
+const ALLOW = JSON.parse(readFileSync(new URL('./guard-allowlist.json', import.meta.url), 'utf-8'))
 const defined = new Set([...texts.values()].flatMap((t) => [...definedVariables(t)]))
 
 /** Wrap a style body in a minimal component. */
@@ -22,8 +24,28 @@ const names = (vs) => vs.map((v) => v.rule)
 describe('the tree is strict', () => {
   it('has no violation of any rule', () => {
     const scanned = [...texts].map(([file, text]) => ({ file, violations: scanFile(file, text, defined) }))
-    const errors = compareToAllowlist({}, scanned)
+    const errors = compareToAllowlist(ALLOW, scanned)
     expect(errors, errors.join('\n')).toEqual([])
+  })
+
+  it('the allow-list holds only raw-control rules, and every entry names a file under src/', () => {
+    for (const [rule, byFile] of Object.entries(ALLOW)) {
+      expect(rule, `${rule} may not have an allowance`).toMatch(/^raw-/)
+      for (const [file, n] of Object.entries(/** @type {Record<string, number>} */ (byFile))) {
+        expect(texts.has(file), `${file} in the allow-list does not exist`).toBe(true)
+        expect(n).toBeGreaterThan(0)
+      }
+    }
+  })
+
+  it('every tap-size exemption still matches a declaration, so none outlives its code', () => {
+    for (const e of TAP_EXEMPT) {
+      const text = texts.get(e.file)
+      expect(text, `${e.file} does not exist`).toBeDefined()
+      const hits = scanStyleBlocks(/** @type {string} */ (text), defined).filter((v) => v.rule === 'style-tap' && v.text === e.text)
+      expect(hits.length, `${e.file} no longer has "${e.text}"; delete its exemption`).toBeGreaterThan(0)
+      expect(e.why.length).toBeGreaterThan(10)
+    }
   })
 })
 
@@ -37,7 +59,7 @@ describe('each rule bites, naming the file, line and fix', () => {
   })
 
   it('allows transparent, currentColor, inherit, tokens, selectors and ids', () => {
-    const css = '#app .row:hover {\n  color: inherit;\n  background: transparent;\n  border-color: currentColor;\n  fill: var(--accent);\n  content: "red";\n  font-family: system-ui;\n}'
+    const css = '#app .row:hover {\n  color: inherit;\n  background: transparent;\n  border-color: currentColor;\n  fill: var(--accent);\n  content: "red";\n  font-family: var(--font);\n  backdrop-filter: none;\n  outline: var(--focus-ring);\n  min-height: var(--tap);\n}'
     expect(scanStyleBlocks(vue(css), defined)).toEqual([])
   })
 
@@ -95,8 +117,97 @@ describe('each rule bites, naming the file, line and fix', () => {
     expect(scanFile('src/render/theme.js', js, defined)).toEqual([])
     expect(scanFile('src/core/kernel/colors.js', js, defined)).toEqual([])
     expect(names(scanFile('src/render/scene.js', js, defined))).toEqual(['js-color', 'js-color'])
-    expect(scanFile('src/core/other.js', js, defined)).toEqual([])
+    expect(names(scanFile('src/core/other.js', js, defined))).toEqual(['js-color'])
     expect(scanFile('src/styles/x.vue', vue('.a { color: #fff; }'), defined)).toEqual([])
+  })
+
+  it('a hand-written focus ring: outline in the accent colour instead of var(--focus-ring)', () => {
+    const vs = scanStyleBlocks(vue('.a:focus-visible { outline: 2px solid var(--accent); }\n.b:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }\n.c { outline: 3px solid var(--warn); outline: none; }'), defined)
+    expect(names(vs)).toEqual(['style-focus-ring'])
+    expect(vs[0].fix).toContain('--focus-ring')
+  })
+
+  it('a width or height literal of 36 to 48 px, but not a token, a floor over --tap, or another size', () => {
+    const bad = '.a { min-height: 44px; width: 44px; height: 48px; min-width: 36px; width: calc(44px + var(--layout-safe-bottom)); }'
+    const vs = scanStyleBlocks(vue(bad), defined)
+    expect(names(vs)).toEqual(Array(5).fill('style-tap'))
+    expect(vs[0].fix).toContain('--tap')
+    const ok = '.a { min-height: var(--tap); height: var(--tap-compact); min-height: max(48px, var(--tap)); width: 24px; width: 440px; width: 100%; max-width: min(340px, 100%); line-height: 44px; }'
+    expect(scanStyleBlocks(vue(ok), new Set([...defined, '--layout-safe-bottom']))).toEqual([])
+  })
+
+  it('a backdrop blur literal, but not the token or none', () => {
+    const vs = scanStyleBlocks(vue('.a { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(8px) saturate(120%); }\n.b { backdrop-filter: var(--blur-panel); backdrop-filter: none; }'), new Set([...defined, '--blur-panel']))
+    expect(names(vs)).toEqual(['style-blur', 'style-blur'])
+    expect(vs[0].fix).toContain('--blur-panel')
+  })
+
+  it('a font stack written out instead of var(--font) or var(--font-mono)', () => {
+    const bad = '.a { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-family: system-ui; font: 12px monospace; }'
+    expect(names(scanStyleBlocks(vue(bad), defined))).toEqual(['style-font-stack', 'style-font-stack', 'style-font-stack'])
+    const ok = '.a { font-family: var(--font-mono); font-family: inherit; font: inherit; font: 700 1rem / 1.25 var(--font); }'
+    expect(scanStyleBlocks(vue(ok), new Set([...defined, '--font', '--font-mono']))).toEqual([])
+  })
+
+  it('the colour functions oklch, oklab, lab, lch, hwb and color()', () => {
+    const vs = scanStyleBlocks(vue('.a { color: oklch(0.7 0.1 200); background: lab(50% 10 10); fill: hwb(10 20% 30%); border-color: color(display-p3 1 0 0); stroke: lch(5% 3 3); outline-color: oklab(1 0 0); }'), defined)
+    expect(names(vs)).toEqual(Array(6).fill('style-color'))
+    expect(scanStyleBlocks(vue('.a { background: color-mix(in srgb, var(--accent) 20%, transparent); }'), defined)).toEqual([])
+  })
+
+  it('a named colour or a colour function in style=, :style=, SVG attributes and JavaScript', () => {
+    const t = [
+      '<template>',
+      '<div style="color: red" />',
+      '<div :style="{ background: \'white\' }" />',
+      '<div :style="{ color: \'oklch(1 0 0)\' }" />',
+      '<div :style="{ width: w, background: \'var(--surface-1)\' }" />',
+      '<svg><rect fill="red" /><path stroke="rgb(1,2,3)" /><g :fill="\'black\'" /><rect fill="var(--accent)" /><rect :fill="c" /><path fill="none" /></svg>',
+      '</template>',
+    ].join('\n')
+    const vs = scanFile('src/components/x/X.vue', t, defined)
+    expect(vs.map((v) => `${v.rule}@${v.line}`)).toEqual(['inline-style-color@2', 'inline-style-color@3', 'inline-style-color@4', 'svg-attr-color@6', 'svg-attr-color@6', 'svg-attr-color@6'])
+    const js = "el.style.color = 'red'\nconst o = { background: \"white\", fill: 'rgba(0,0,0,.5)' }\nnode.setAttribute('stroke', 'blue')\nconst ok = { color: theme.accent, label: 'red apple', f: `rgb(${n}, ${n}, ${n})` }\n"
+    expect(scanScriptColours(js).map((v) => v.line)).toEqual([1, 2, 2, 3])
+  })
+
+  it('colours in JavaScript anywhere under src/, not only render and components', () => {
+    const js = "export const C = '#ff8800'\n"
+    expect(names(scanFile('src/composables/useX.js', js, defined))).toEqual(['js-color'])
+    expect(names(scanFile('src/stores/x.js', js, defined))).toEqual(['js-color'])
+    expect(names(scanFile('src/views/X.vue', `<script setup>\n${js}</script>`, defined))).toEqual(['js-color'])
+    expect(scanFile('src/composables/useX.spec.js', js, defined)).toEqual([])
+    expect(scanFile('src/core/mask.js', 'const m = x & 0xffffff', defined)).toEqual([])
+    expect(names(scanFile('src/render/x.js', 'const m = 0xffffff', defined))).toEqual(['js-color'])
+    expect(scanFile('src/core/kernel/recipes/x.js', "const headColor = 'gray'", defined)).toEqual([])
+    expect(scanFile('src/styles/cssTokens.js', js, defined)).toEqual([])
+  })
+
+  it('raw selects, text inputs, text areas, checkboxes, radios, range sliders and file inputs outside src/components/controls/', () => {
+    const t = [
+      '<template>',
+      '<select v-model="a"><option /></select>',
+      '<input v-model="b" />',
+      '<input type="password" />',
+      '<input',
+      '  :type="kind"',
+      '/>',
+      '<textarea v-model="c" />',
+      '<input type="checkbox" />',
+      '<input type="radio" />',
+      '<input type="range" />',
+      '<input type="file" />',
+      '<input type="hidden" />',
+      '<SelectInput v-model="a" /><TextInput v-model="b" /><NumberField v-model="n" />',
+      '</template>',
+    ].join('\n')
+    const vs = scanFile('src/components/x/X.vue', t, defined)
+    expect(vs.map((v) => `${v.rule}@${v.line}`)).toEqual([
+      'raw-select@2', 'raw-text-input@3', 'raw-text-input@4', 'raw-text-input@5', 'raw-textarea@8', 'raw-checkbox@9', 'raw-checkbox@10', 'raw-range@11', 'raw-file@12',
+    ])
+    expect(vs[0].fix).toContain('SelectInput')
+    expect(scanFile('src/components/controls/SelectInput.vue', t, defined)).toEqual([])
+    expect(names(scanFile('src/views/X.vue', '<template><select /></template>', defined))).toEqual(['raw-select'])
   })
 
   it('the failure message names the file, line and fix', () => {

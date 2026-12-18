@@ -73,7 +73,29 @@ How it fits the rest:
 
 `src/styles/guard.spec.js` (rules in `src/styles/guardScan.js`) fails on a raw colour, a numeric `z-index`, a numeric
 `font-size` or `font-weight`, a numeric `border-radius` (`--radius-xs/-sm/-md/-lg/-pill/-round/-thumb`, or `0`), a `var(--x, literal)` fallback, or a `var()` naming a token nothing defines, anywhere under
-`src/` outside `src/styles/`. It is strict: there is no allow-list. Numeric `padding` and `gap` (and their `-top`, `-left`, `row-gap` forms) must be `--space-1…8` or the half steps `--space-4h` (10px) and `--space-5h` (14px), or `0`; `margin` is not guarded. Off-scale values were snapped to the nearest step when `TODO/ui-123` part 2 landed.
+`src/` outside `src/styles/`. It is strict: the only allow-list is the raw-control one below. Numeric `padding` and `gap` (and their `-top`, `-left`, `row-gap` forms) must be `--space-1…8` or the half steps `--space-4h` (10px) and `--space-5h` (14px), or `0`; `margin` is not guarded. Off-scale values were snapped to the nearest step when `TODO/ui-123` part 2 landed.
+
+### Rules added by `TODO/testing-066`
+
+Each one has a failing fixture in `guard.spec.js`. Every style redefines the token a rule points at, so a literal ignores the chosen style.
+
+| Rule | Fails on | Use instead |
+|---|---|---|
+| `style-focus-ring` | `outline: 2px solid var(--accent)` | `outline: var(--focus-ring)` |
+| `style-tap` | a `width`/`height` (or `min-`/`max-`, `inline-size`, `block-size`) literal of 36 to 48 px | `var(--tap)`, `var(--tap-compact)`, or `max(48px, var(--tap))` for a larger floor |
+| `style-blur` | `backdrop-filter: blur(6px)` | `var(--blur-panel)` (6px) or `var(--blur-panel-lg)` (8px); Pixel sets both to `none` |
+| `style-font-stack` | a `font-family` (or `font` shorthand) naming faces | `var(--font)` or `var(--font-mono)` |
+| `raw-select`, `raw-text-input`, `raw-textarea`, `raw-checkbox`, `raw-range`, `raw-file` | a native control in a template outside `src/components/controls/` | the base part (`SelectInput`, `TextInput`, `NumberField`, `FileInput`) |
+| `svg-attr-color` | a colour literal or named colour in an SVG `fill`, `stroke`, `stop-color` ... attribute | a token through CSS, or `currentColor` |
+
+The colour rules also catch `oklch()`, `oklab()`, `lab()`, `lch()`, `hwb()` and `color()` (`color-mix()` of tokens is fine), named colours in `style=` / `:style=`,
+and colours in JavaScript anywhere under `src/` (quoted `#hex`, quoted colour functions, a named colour given to a `color`, `background`, `fill` or `stroke` key or to `setAttribute`).
+`0xRRGGBB` is read only in `src/render/` and `src/components/`, where it is a colour and not a bit mask. A template literal that computes a colour from numbers is not a literal. `src/core/kernel/recipes/` is exempt: a bolt's `headColor: 'gray'` is the model's own data.
+
+**Exemptions.** Four tap-size literals stay, listed with reasons in `TAP_EXEMPT` (`guardScan.js`), and the spec fails when one stops matching: the Split sheet's pinned 36 px title line, the sketch toolbar's 46 px sides stepper, the 46 px style thumbnail, and a `44px` track inset inside a `calc()`.
+
+**The raw-control allow-list** is `src/styles/guard-allowlist.json`: each file that has a native control today, with its count. It only shrinks. The spec fails when a file's count drops
+below its entry (lower or delete the entry), and when a file with no entry gains a control. `TODO/ui-185` moves the controls onto the base parts and empties it.
 
 ## How to check a restyle
 

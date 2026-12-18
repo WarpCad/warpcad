@@ -38,7 +38,7 @@ import StarterCopy from './StarterCopy.vue'
 }
 
 .setup__text summary {
-  min-height: 44px;
+  min-height: var(--tap);
   display: flex;
   align-items: center;
   cursor: pointer;

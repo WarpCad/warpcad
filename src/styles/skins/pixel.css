@@ -92,6 +92,8 @@
   --weight-medium: 500;
   --weight-bold: 700;
   --focus-ring: 4px solid var(--px-gold);
+  --blur-panel: none;
+  --blur-panel-lg: none;
   --ease-standard: steps(2);
 
   body {

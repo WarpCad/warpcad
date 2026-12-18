@@ -809,7 +809,7 @@ watch(
 .part__body:focus-visible,
 .row__check:focus-visible,
 .row__chevron:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: var(--focus-ring);
   outline-offset: -2px;
 }
 
@@ -1015,7 +1015,7 @@ watch(
 }
 
 .row__clearance:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: var(--focus-ring);
   outline-offset: -2px;
 }
 

@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 180 (numbers between Q16 and Q218, with gaps; 97 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 181 (numbers between Q16 and Q219, with gaps; 97 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 31 | 106 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 9 | 65 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 13 + 10 | ~53 + 28 + 23 min | Gate 1 follow-ups, file types, Live MCP |
@@ -97,6 +97,17 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 **Options:**
 - **Enough as it is (Recommended):** no work.
 - **Add a live-bridge copy:** a follow-up task; it can only run where the dev server on port 5183 is free.
+- **Explain more**
+
+#### Q219 · Should Pixel panels really have no blur behind them (testing-066)?
+
+**Question:** Assumed that the Pixel style has no backdrop blur, because its own design says "no blur" and the task asked for it: the 21 panel blurs (toolbars, sheets, the Library's popouts) now use `--blur-panel`, which is `none` in Pixel and still 6 px or 8 px in the other five styles. Before, Pixel panels were blurred like the rest. Keep it?
+
+**Background:** Pixel panels are filled (`--surface-glass` over a checker ground), so the visible change is that the checkered ground no longer smears behind a toolbar. Reverting is one line each in `src/styles/skins/pixel.css`.
+
+**Options:**
+- **Keep it (Recommended):** no work.
+- **Blur Pixel panels like the others:** delete the two `--blur-panel` lines in `pixel.css`.
 - **Explain more**
 
 #### Q217 · Should Group keep a see-through look on a body with no colour (ai-073)?

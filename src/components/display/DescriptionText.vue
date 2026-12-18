@@ -72,7 +72,7 @@ const blocks = computed(() => parseDescription(props.text))
   padding: 0 var(--space-2);
   border-radius: var(--radius-sm);
   background: var(--surface-0);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-mono);
   font-size: var(--text-size-md);
 }
 </style>

@@ -203,7 +203,7 @@ function remove() {
 }
 
 .condition__select {
-  min-height: 44px;
+  min-height: var(--tap);
   padding: var(--space-2) var(--space-4);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
@@ -236,7 +236,7 @@ function remove() {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: 44px;
+  min-height: var(--tap);
   font-size: var(--text-size-md);
 }
 

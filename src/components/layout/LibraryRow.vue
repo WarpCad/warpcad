@@ -537,7 +537,7 @@ onBeforeUnmount(() => {
 }
 
 .library__choice-select:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: var(--focus-ring);
   outline-offset: 1px;
 }
 
@@ -555,8 +555,8 @@ onBeforeUnmount(() => {
 
 .library__reset {
   flex: none;
-  width: 44px;
-  min-height: 44px;
+  width: var(--tap);
+  min-height: var(--tap);
   padding: 0;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
@@ -573,7 +573,7 @@ onBeforeUnmount(() => {
 }
 
 .library__reset:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: var(--focus-ring);
   outline-offset: 1px;
 }
 
@@ -622,7 +622,7 @@ onBeforeUnmount(() => {
   gap: var(--space-4h);
   width: 100%;
   /* 44px keeps the row a real tap target at phone width (Responsive Layout). */
-  min-height: 44px;
+  min-height: var(--tap);
   padding: var(--space-3) var(--space-4h);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
@@ -1156,8 +1156,8 @@ onBeforeUnmount(() => {
   /* Rows whose Size follows their Type (core-060) stack their dropdowns, each a full
      44px tap target like the row above them. */
   .library__item--stacked .library__choice-select {
-    min-height: 44px;
-    height: 44px;
+    min-height: var(--tap);
+    height: var(--tap);
   }
 }
 </style>

@@ -304,7 +304,7 @@ function sizeLabel(bytes) {
 }
 
 .export__select:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -340,7 +340,7 @@ function sizeLabel(bytes) {
 }
 
 .export__row:has(input:focus-visible) {
-  outline: 2px solid var(--accent);
+  outline: var(--focus-ring);
   outline-offset: -2px;
 }
 
@@ -389,7 +389,7 @@ function sizeLabel(bytes) {
 }
 
 .export__segment:has(input:focus-visible) {
-  outline: 2px solid var(--accent);
+  outline: var(--focus-ring);
   outline-offset: -2px;
 }
 

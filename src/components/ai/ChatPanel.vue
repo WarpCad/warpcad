@@ -364,7 +364,7 @@ const HEIGHTS = /** @type {const} */ ([
   border-top: 1px solid var(--border-strong);
   border-radius: var(--radius-md) var(--radius-md) 0 0;
   background: color-mix(in srgb, var(--surface-1) 95%, transparent);
-  backdrop-filter: blur(6px);
+  backdrop-filter: var(--blur-panel);
   color: var(--text-1);
 }
 

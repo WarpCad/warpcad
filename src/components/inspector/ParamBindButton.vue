@@ -46,8 +46,8 @@ const open = computed(() => ui.popoverKey === props.popoverKey)
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  min-height: 44px;
+  width: var(--tap);
+  min-height: var(--tap);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--surface-2);
@@ -68,7 +68,7 @@ const open = computed(() => ui.popoverKey === props.popoverKey)
 }
 
 .bindbtn:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: var(--focus-ring);
   outline-offset: 1px;
 }
 </style>

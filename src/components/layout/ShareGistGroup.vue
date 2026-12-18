@@ -608,7 +608,7 @@ async function stop() {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 48px;
+  min-height: max(48px, var(--tap));
   padding: 0 var(--space-5h);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);

@@ -273,7 +273,7 @@ watch(
 
 .row:focus-visible,
 .part:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: var(--focus-ring);
   outline-offset: -2px;
 }
 
@@ -376,7 +376,7 @@ watch(
 }
 
 .edit__button:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: var(--focus-ring);
   outline-offset: 1px;
 }
 

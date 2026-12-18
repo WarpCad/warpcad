@@ -100,7 +100,7 @@ function save() {
 }
 
 .vformula__text {
-  min-height: 44px;
+  min-height: var(--tap);
   padding: var(--space-3) var(--space-4);
   border: 1px dashed var(--border-strong);
   border-radius: var(--radius-sm);
@@ -121,7 +121,7 @@ function save() {
 }
 
 .vformula__text:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: var(--focus-ring);
   outline-offset: 1px;
 }
 

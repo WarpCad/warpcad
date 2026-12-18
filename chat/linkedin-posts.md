@@ -1,5 +1,22 @@
 # LinkedIn Posts
 
+## [2026-12-18T06:50:00Z] — A style guard that was green and still missed 130 lines
+
+**Post:** WarpCad ships six visual styles, and a guard test that fails the build on a hard-coded colour, z-index, font size, radius or spacing. An architecture audit found the guard was strict and passing, and still blind to four things. 39 focus rings were written as `outline: 2px solid var(--accent)`, though every style redefines the focus-ring token. 67 widths and heights of 36 to 48 px ignored the tap-size token that the Kids style raises to 48, so neighbouring controls ended up different heights. 21 backdrop blurs had no token at all, though Pixel is designed without blur. One font stack ignored the monospace token.
+
+The fix is a rule for each, written first as a failing fixture, then run against the real tree (31 files for the ring, 30 for tap size, 16 for blur), then a sweep with a script I reviewed by eye. Where a literal is deliberate, such as a pinned 36 px title line or a style thumbnail, the guard carries a named exemption with a reason, and a spec fails when an exemption stops matching. I closed the colour holes too (`oklch()`, `lab()`, `hwb()`, named colours in inline styles, SVG attributes and JavaScript), and added a rule for native selects, text inputs, checkboxes, sliders and file inputs outside the base parts, with an allow-list of 123 controls in 55 files that can only shrink. The next task empties it.
+
+Two things I got wrong on the way. My first end-to-end test passed against the old code, because Kids restyles number fields itself, so it proved nothing until I pointed it at a control with its own rule. And a keyboard-focus test that worked in Chromium and Firefox failed in WebKit, which does not Tab onto buttons, so the final test reads the rule that draws the ring instead of forcing focus.
+
+Checked: typecheck, the full unit run, the whole nine-project end-to-end matrix (9 failures: two known stale baselines, my own test in WebKit, and two docs pictures that moved by the expected 2 px, which I re-recorded and looked at), the docs pictures, and the dev-only specs. Not checked: a real phone, or Pixel's lack of blur by eye on a device.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CSS #DesignSystems #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** `src/styles/guard.spec.js`, `src/styles/tokens.spec.js`, `e2e/appearance.e2e.js` on 9 of 9 projects
+**To Add:** repo URL once public, docs site URL once it exists
+
 ## [2026-12-18T05:40:00Z] — An opacity change that quietly saved a colour, and how the file format absorbed the fix
 
 **Post:** An audit of WarpCad's AI tool layer found that "set the opacity to 30%" was not only an opacity change. For a body with no colour of its own, the tool looked up the Dark theme's body colour and wrote it into the project beside the opacity. In Light that turned a blue body a different blue, and the change was saved. The Inspector's slider did the same with the colour on screen, so a body made see-through in Light kept Light's blue after a switch to Dark. A theme colour had been saved as if the user chose it, and the tool imported the renderer to do it.

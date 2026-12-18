@@ -81,7 +81,7 @@ const open = computed(() => !props.section.collapsible || library.openSections.i
 }
 
 .library__section-fold:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: var(--focus-ring);
   outline-offset: 1px;
 }
 

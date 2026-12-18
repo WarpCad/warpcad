@@ -33,7 +33,7 @@ const SCALES = [
   '--weight-regular', '--weight-medium', '--weight-bold', '--text-size-title', '--text-size-display', '--z-sheet',
   '--z-canvas-overlay', '--z-panel', '--z-chat', '--z-popover', '--z-modal', '--z-help', '--z-toast',
   '--radius-pill', '--radius-round', '--duration-fast', '--duration-base', '--ease-standard',
-  '--scrim', '--focus-ring', '--shadow-popover',
+  '--scrim', '--focus-ring', '--shadow-popover', '--blur-panel', '--blur-panel-lg',
 ]
 
 const all = new Map()
@@ -114,6 +114,14 @@ describe('skins (TODO/ui-162)', () => {
     const decls = declarationsOf(readFileSync(new URL(`./skins/${f}`, import.meta.url), 'utf8'))
     expect(decls.has('--axis-x') && decls.has('--axis-y')).toBe(true)
     expect(decls.has('--axis-z')).toBe(true)
+  })
+
+  it('Pixel has no blur: both panel blur tokens resolve to none there, and a blurring style keeps the default (TODO/testing-066)', () => {
+    const pixel = declarationsOf(readFileSync(new URL('./skins/pixel.css', import.meta.url), 'utf8'))
+    expect(pixel.get('--blur-panel')).toBe('none')
+    expect(pixel.get('--blur-panel-lg')).toBe('none')
+    expect(all.get('--blur-panel')).toMatch(/^blur\(/)
+    expect(all.get('--blur-panel-lg')).toMatch(/^blur\(/)
   })
 })
 

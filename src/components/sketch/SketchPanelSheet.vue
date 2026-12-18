@@ -72,7 +72,7 @@ const TITLES = Object.freeze({ slices: 'Slices', extrude: 'Extrude', curve: 'Cur
   border: 1px solid var(--accent);
   border-radius: var(--radius-lg);
   background: var(--surface-glass);
-  backdrop-filter: blur(6px);
+  backdrop-filter: var(--blur-panel);
   box-shadow: var(--shadow-overlay);
   z-index: calc(var(--z-panel) + 3);
 }

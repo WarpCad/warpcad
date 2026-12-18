@@ -913,7 +913,7 @@ function onEnumChange(event, field) {
 .params__input--editable:focus-visible,
 .params__select:focus-visible,
 .params__link:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: var(--focus-ring);
   outline-offset: 1px;
 }
 
@@ -924,8 +924,8 @@ function onEnumChange(event, field) {
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
-  height: 44px;
-  min-height: 44px;
+  height: var(--tap);
+  min-height: var(--tap);
   padding: var(--space-2) var(--space-4);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
@@ -1052,12 +1052,12 @@ function onEnumChange(event, field) {
 .params__step:focus-visible,
 .params__pick:focus-visible,
 .params__group:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: var(--focus-ring);
   outline-offset: 1px;
 }
 
 .params__link {
-  min-height: 44px;
+  min-height: var(--tap);
   padding: 0 var(--space-2);
   border: none;
   background: none;

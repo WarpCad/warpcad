@@ -233,7 +233,7 @@ const testIdOf = (feature, field) => `gear-${feature}${field === '' ? '' : `-${f
 .shaft__input:focus-visible,
 .shaft__select:focus-visible,
 .shaft__switch input:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: var(--focus-ring);
   outline-offset: 1px;
 }
 

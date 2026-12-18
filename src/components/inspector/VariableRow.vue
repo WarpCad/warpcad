@@ -344,7 +344,7 @@ function commitRename() {
 }
 
 .vrow__toggle {
-  min-height: 44px;
+  min-height: var(--tap);
   padding: 0;
   border: 0;
   background: none;
@@ -356,8 +356,8 @@ function commitRename() {
 
 .vrow__more {
   flex: 0 0 auto;
-  min-width: 44px;
-  min-height: 44px;
+  min-width: var(--tap);
+  min-height: var(--tap);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   background: var(--surface-2);
@@ -369,7 +369,7 @@ function commitRename() {
 .vrow__input {
   flex: 1;
   min-width: 0;
-  min-height: 44px;
+  min-height: var(--tap);
   padding: var(--space-2) var(--space-4);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
@@ -387,7 +387,7 @@ function commitRename() {
   display: flex;
   align-items: center;
   gap: var(--space-4);
-  min-height: 44px;
+  min-height: var(--tap);
   font-size: var(--text-size-md);
 }
 
@@ -437,7 +437,7 @@ function commitRename() {
 
 .vrow__more:focus-visible,
 .vrow__input:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: var(--focus-ring);
   outline-offset: 1px;
 }
 </style>

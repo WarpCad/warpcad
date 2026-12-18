@@ -62,7 +62,7 @@ const bar = computed(() => chooseScaleBar(props.mmPerPixel, props.maxBarPx))
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--surface-glass);
-  backdrop-filter: blur(6px);
+  backdrop-filter: var(--blur-panel);
   box-shadow: var(--shadow-overlay);
   pointer-events: none;
 }

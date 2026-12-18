@@ -2465,7 +2465,7 @@ onBeforeUnmount(() => closeGroup())
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--surface-glass);
-  backdrop-filter: blur(6px);
+  backdrop-filter: var(--blur-panel);
   box-shadow: var(--shadow-overlay);
 }
 
@@ -2871,7 +2871,7 @@ onBeforeUnmount(() => closeGroup())
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--surface-glass);
-  backdrop-filter: blur(6px);
+  backdrop-filter: var(--blur-panel);
   box-shadow: var(--shadow-overlay);
   z-index: var(--z-popover-frame);
 }
@@ -3208,6 +3208,6 @@ body .popover.ops__popover {
   gap: var(--space-4);
   padding: var(--space-4h);
   background: var(--surface-glass);
-  backdrop-filter: blur(6px);
+  backdrop-filter: var(--blur-panel);
 }
 </style>

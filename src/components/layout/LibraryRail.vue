@@ -383,7 +383,7 @@ onBeforeUnmount(() => {
 }
 
 .library-rail__toggle:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: var(--focus-ring);
   outline-offset: 1px;
 }
 
@@ -467,7 +467,7 @@ onBeforeUnmount(() => {
 }
 
 .library-rail__launcher:focus-visible .library-rail__launcher-glyph {
-  outline: 2px solid var(--accent);
+  outline: var(--focus-ring);
   outline-offset: 1px;
 }
 
@@ -525,7 +525,7 @@ onBeforeUnmount(() => {
   border: 1px solid var(--accent);
   border-radius: var(--radius-sm);
   background: var(--surface-glass);
-  backdrop-filter: blur(8px);
+  backdrop-filter: var(--blur-panel-lg);
   box-shadow: var(--shadow-overlay);
   font-size: var(--text-size-sm);
   line-height: 1.4;

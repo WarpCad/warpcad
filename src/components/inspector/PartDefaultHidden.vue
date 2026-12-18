@@ -85,7 +85,7 @@ function onChange(/** @type {Event} */ event) {
   display: flex;
   align-items: center;
   gap: var(--space-4);
-  min-height: 44px;
+  min-height: var(--tap);
   font-size: var(--text-size-sm);
   color: var(--text-1);
   cursor: pointer;

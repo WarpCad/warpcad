@@ -302,6 +302,6 @@ function commit() {
 
 .group-merge__check input:focus-visible,
 .group-merge__field input:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: var(--focus-ring);
 }
 </style>

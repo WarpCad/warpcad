@@ -34,6 +34,8 @@ Look at these too, case by case, since the difference may be deliberate: `viewpo
 
 `/refactor-ui` onto `BaseButton`, keeping every `data-testid`. `NativeOpenSheet`'s project rows can move to `ListRow`.
 
+> Note from `testing-066` (2026-12-18): the guard's raw-control rules cover selects, text inputs, text areas, checkboxes, range sliders and file inputs, not `<button>`: 50 files use a native button for icon buttons, chips and rows, and a hand-rolled filled button looks like one of those to a scanner. Add the button rule here, once the case-by-case list above says which buttons are legitimate (for example, flag a `<button>` whose own CSS sets a background and border-radius), with its own allow-list entries in `src/styles/guard-allowlist.json` that this task empties.
+
 ## Interaction model
 
 No control changes. **Small-screen behavior:** same; tap size kept.

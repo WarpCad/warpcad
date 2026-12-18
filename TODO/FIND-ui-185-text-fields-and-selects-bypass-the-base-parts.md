@@ -5,7 +5,7 @@ kind: finding
 priority: medium
 model: sonnet
 milestone: none — Findings table, filed 2026-12-17 from the architecture audit
-depends: [testing-066]
+depends: []
 status: open
 ---
 
@@ -52,7 +52,7 @@ There is no base part at all for checkboxes (27 in 18 files), range sliders (6) 
 Adopt through `/refactor-ui`, one family per commit: selects, then text inputs with labels, then new `CheckboxRow` and
 `RangeInput` parts. Delete each local `__input` / `__select` rule. Keep `data-testid`s and the 16 px font that stops iOS
 zooming. Token password fields are uncontrolled on purpose, so the secret never enters a ref: give `TextInput` an
-uncontrolled mode, or leave those raw with a comment. Remove each file from `testing-066`'s raw-control list as it moves.
+uncontrolled mode, or leave those raw with a comment. Remove each file from `src/styles/guard-allowlist.json` (the raw-control allow-list `testing-066` added) as it moves: the guard fails when an entry no longer has a control. The spec also lists the rules `raw-select`, `raw-text-input`, `raw-textarea`, `raw-checkbox`, `raw-range` and `raw-file`; the list is empty when this task is done.
 
 ## Interaction model
 

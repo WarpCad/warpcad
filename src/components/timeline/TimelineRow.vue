@@ -608,7 +608,7 @@ function cancel() {
   flex: 1;
   min-width: 0;
   /* Tap size on every field (TODO/ui-102 measured the axis select at 34px and 23px on WebKit). */
-  min-height: 44px;
+  min-height: var(--tap);
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
@@ -630,7 +630,7 @@ function cancel() {
    height is explicit (the same fix as the Inspector's .params__select, TODO/ui-101). */
 .edit__input--select {
   box-sizing: border-box;
-  height: 44px;
+  height: var(--tap);
 }
 
 .edit__buttons {

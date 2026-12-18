@@ -7,7 +7,12 @@ import { V1_CSS_COLOR_HEX } from '../core/kernel/colors.js'
 /** @typedef {{ rule: string, line: number, text: string, fix: string }} Violation */
 
 /** The rule ids, in report order. */
-export const RULES = ['style-color', 'style-z-index', 'style-font', 'style-radius', 'style-spacing', 'style-var-fallback', 'style-var-undefined', 'inline-style-color', 'js-color']
+export const RULES = [
+  'style-color', 'style-z-index', 'style-font', 'style-radius', 'style-spacing', 'style-var-fallback', 'style-var-undefined',
+  'style-focus-ring', 'style-tap', 'style-blur', 'style-font-stack',
+  'inline-style-color', 'svg-attr-color', 'js-color',
+  'raw-select', 'raw-text-input', 'raw-textarea', 'raw-checkbox', 'raw-range', 'raw-file',
+]
 
 /** Values that are never a colour literal. */
 const NOT_A_COLOUR = new Set(['transparent', 'currentcolor', 'inherit', 'initial', 'unset', 'revert'])
@@ -15,7 +20,14 @@ const NAMED_COLOURS = new Set(Object.keys(V1_CSS_COLOR_HEX).map((n) => n.toLower
 /** Properties whose value can hold a named colour (a named colour elsewhere is a keyword, a font name, a string). */
 const COLOUR_PROPS = /color|background|border|outline|fill|stroke|shadow|text-decoration|caret|accent/i
 const HEX = /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{4}|[0-9a-f]{3})(?![0-9a-z_-])/i
-const FUNC = /\b(?:rgba?|hsla?)\(/i
+/** Colour functions. `color-mix()` is allowed: it mixes tokens. */
+const COLOUR_FN = '(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)'
+const FUNC = new RegExp(`\\b${COLOUR_FN}\\(`, 'i')
+
+/** A 36 to 48 px length: the range tap sizes live in. */
+const TAP_SIZE = /(?<![\w.-])(?:3[6-9]|4[0-8])(?:\.\d+)?px\b/
+/** A generic or named face inside a `font` shorthand. */
+const FONT_FAMILY_WORD = /\b(?:monospace|sans-serif|serif|system-ui|ui-[a-z-]+|menlo|consolas|courier|arial|helvetica|roboto|georgia)\b|["']/i
 
 const TOKEN_FIX = 'use a colour token from src/styles/semantic.css (var(--surface-1), var(--text-1), var(--accent) ...)'
 
@@ -121,6 +133,18 @@ export function scanStyleBlocks(text, defined) {
       if ((prop === 'font-size' || prop === 'font-weight') && /^[+-]?[\d.]/.test(value)) {
         found.push({ rule: 'style-font', line, text: shown, fix: 'use a --font-size-* / --text-size-* / --font-weight-* token from src/styles/' })
       }
+      if (prop === 'outline' && /var\(\s*--accent\s*\)/.test(value)) {
+        found.push({ rule: 'style-focus-ring', line, text: shown, fix: 'write `outline: var(--focus-ring)`: every style sets that token (width, line and colour), so the ring follows the chosen style' })
+      }
+      if (/^(?:min-|max-)?(?:width|height|inline-size|block-size)$/.test(prop) && TAP_SIZE.test(value) && !/var\(\s*--tap/.test(value)) {
+        found.push({ rule: 'style-tap', line, text: shown, fix: 'use var(--tap) (or var(--tap-compact)), or max(48px, var(--tap)) for a larger floor: Kids raises --tap, and a neighbour left at a literal ends up a different height' })
+      }
+      if (/^(?:-webkit-)?backdrop-filter$/.test(prop) && /blur\(\s*[\d.]/.test(value)) {
+        found.push({ rule: 'style-blur', line, text: shown, fix: 'use var(--blur-panel) (or --blur-panel-lg) from src/styles/semantic.css: Pixel sets it to none' })
+      }
+      if ((prop === 'font-family' && !/^(?:inherit|initial|unset|var\(\s*--[a-z-]+\s*\))$/i.test(value)) || (prop === 'font' && FONT_FAMILY_WORD.test(value.replace(/var\([^)]*\)/gi, ' ')))) {
+        found.push({ rule: 'style-font-stack', line, text: shown, fix: 'use var(--font) or var(--font-mono) from src/styles/semantic.css, so a style that sets its own face reaches this text' })
+      }
       if (/^border(?:-(?:top|bottom|start|end)-(?:left|right|start|end))?-radius$/.test(prop) && /[1-9]/.test(value.replace(/var\([^)]*\)/gi, ' '))) {
         found.push({ rule: 'style-radius', line, text: shown, fix: 'use --radius-xs / -sm / -md / -lg / -pill / -round from src/styles/semantic.css, or 0' })
       }
@@ -143,44 +167,138 @@ export function scanStyleBlocks(text, defined) {
 }
 
 /**
- * Colour literals in a .vue template's `style="..."` and `:style="..."` attributes.
+ * The template of a .vue file with its style and script blocks and comments blanked, line numbers kept.
+ * @param {string} text
+ * @returns {string}
+ */
+function templateOnly(text) {
+  const template = text.replace(/<style\b[\s\S]*?<\/style>|<script\b[\s\S]*?<\/script>/gi, (m) => m.replace(/[^\n]/g, ' '))
+  return blankComments(template)
+}
+
+/**
+ * Colour literals in a .vue template's `style="..."` and `:style="..."` attributes (hex, colour functions and
+ * named colours), and in SVG paint attributes (`fill`, `stroke`, `stop-color` ...).
  * @param {string} text the whole .vue file
  * @returns {Violation[]}
  */
 export function scanInlineStyles(text) {
   /** @type {Violation[]} */
   const found = []
-  const template = text.replace(/<style\b[\s\S]*?<\/style>|<script\b[\s\S]*?<\/script>/gi, (m) => m.replace(/[^\n]/g, ' '))
-  const bare = blankComments(template)
+  const bare = templateOnly(text)
   for (const m of bare.matchAll(/(?<![\w-]):?style\s*=\s*("[^"]*"|'[^']*')/gi)) {
     const value = m[1].slice(1, -1)
-    if (HEX.test(value.replace(/&#\d+;/g, '')) || FUNC.test(value)) {
-      found.push({ rule: 'inline-style-color', line: lineOf(bare, m.index), text: m[0].trim(), fix: `${TOKEN_FIX} (in the binding, a quoted var() string)` })
+    let bad = HEX.test(value.replace(/&#\d+;/g, '')) || FUNC.test(value)
+    for (const d of value.matchAll(/([A-Za-z-]+)\s*:\s*(?:'([^']*)'|"([^"]*)"|([^;,}]+))/g)) {
+      const prop = d[1].replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)
+      if (hasColourLiteral(d[2] ?? d[3] ?? d[4] ?? '', prop)) bad = true
+    }
+    if (bad) found.push({ rule: 'inline-style-color', line: lineOf(bare, m.index), text: m[0].trim(), fix: `${TOKEN_FIX} (in the binding, a quoted var() string)` })
+  }
+  for (const m of bare.matchAll(/(?<![\w-])(:?)(fill|stroke|stop-color|flood-color|lighting-color|color)\s*=\s*("[^"]*"|'[^']*')/gi)) {
+    const inner = m[3].slice(1, -1)
+    const values = m[1] ? [...inner.matchAll(/'([^']*)'|"([^"]*)"/g)].map((q) => q[1] ?? q[2]) : [inner]
+    if (values.some((v) => hasColourLiteral(v, 'fill'))) {
+      found.push({ rule: 'svg-attr-color', line: lineOf(bare, m.index), text: m[0].trim(), fix: `${TOKEN_FIX} (an SVG attribute takes style="fill: var(--accent)" or a CSS class, and currentColor)` })
     }
   }
   return found
 }
 
+/** The form a raw control's fix points at, by rule. */
+const RAW_FIX = {
+  'raw-select': 'use SelectInput from src/components/controls/ (TODO/ui-185)',
+  'raw-text-input': 'use TextInput (or NumberField) from src/components/controls/ (TODO/ui-185)',
+  'raw-textarea': 'use a text-area base part from src/components/controls/ (TODO/ui-185)',
+  'raw-checkbox': 'use a CheckboxRow base part from src/components/controls/ (TODO/ui-185)',
+  'raw-range': 'use a RangeInput base part from src/components/controls/ (TODO/ui-185)',
+  'raw-file': 'use FileInput from src/components/controls/ (TODO/ui-185)',
+}
+
 /**
- * `0xRRGGBB` and quoted `'#hex'` colour literals in JavaScript.
- * @param {string} text a .js file, or the text of a .vue file
+ * Raw form controls in a .vue template: `<select>`, `<textarea>`, and `<input>` by type. The base parts in
+ * `src/components/controls/` are the one place these are written; everywhere else a restyle would miss them.
+ * @param {string} text the whole .vue file
  * @returns {Violation[]}
  */
-export function scanScriptColours(text) {
+export function scanRawControls(text) {
   /** @type {Violation[]} */
   const found = []
-  const script = text.replace(/<style\b[\s\S]*?<\/style>/gi, (m) => m.replace(/[^\n]/g, ' '))
-  const bare = script.replace(/\/\*[\s\S]*?\*\/|(?<![:'"`])\/\/[^\n]*/g, (m) => m.replace(/[^\n]/g, ' '))
-  const fix = 'read the colour from the theme (src/render/theme.js) instead of hardcoding it'
-  for (const m of bare.matchAll(/\b0x[0-9a-f]{6}\b/gi)) found.push({ rule: 'js-color', line: lineOf(bare, m.index), text: m[0], fix })
-  for (const m of bare.matchAll(/(["'`])#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{4}|[0-9a-f]{3})\1/gi)) {
-    found.push({ rule: 'js-color', line: lineOf(bare, m.index), text: m[0], fix })
+  const bare = templateOnly(text)
+  for (const m of bare.matchAll(/<(select|textarea|input)(?=[\s/>])/g)) {
+    // The opening tag ends at the first `>` outside quotes.
+    let i = m.index + m[0].length
+    let quote = ''
+    for (; i < bare.length; i++) {
+      const c = bare[i]
+      if (quote) { if (c === quote) quote = '' } else if (c === '"' || c === "'") quote = c
+      else if (c === '>') break
+    }
+    const tag = bare.slice(m.index, i + 1)
+    let rule = m[1] === 'select' ? 'raw-select' : 'raw-textarea'
+    if (m[1] === 'input') {
+      const type = tag.match(/(?<![\w:-])type\s*=\s*"([^"]*)"/i)?.[1]?.toLowerCase()
+      if (type === 'hidden') continue
+      rule = type === 'checkbox' || type === 'radio' ? 'raw-checkbox' : type === 'range' ? 'raw-range' : type === 'file' ? 'raw-file' : 'raw-text-input'
+    }
+    found.push({ rule, line: lineOf(bare, m.index), text: tag.split('\n')[0].trim(), fix: RAW_FIX[/** @type {keyof typeof RAW_FIX} */ (rule)] })
   }
   return found
 }
 
-/** Files the JavaScript colour rule never reads: the theme's fallback table, and the named-colour data. */
-export const JS_COLOUR_EXEMPT = ['src/render/theme.js', 'src/core/kernel/colors.js']
+/**
+ * `0xRRGGBB`, quoted `'#hex'`, quoted colour functions and named colours given to a colour property, in JavaScript.
+ * @param {string} text a .js file, or the text of a .vue file
+ * @param {{ hexMask?: boolean }} [options] `hexMask: false` skips `0xRRGGBB`, which outside the 3D view is as often a bit mask or a code point
+ * @returns {Violation[]}
+ */
+export function scanScriptColours(text, { hexMask = true } = {}) {
+  /** @type {Violation[]} */
+  const found = []
+  const script = text.replace(/<style\b[\s\S]*?<\/style>/gi, (m) => m.replace(/[^\n]/g, ' '))
+  const bare = script.replace(/\/\*[\s\S]*?\*\/|(?<![:'"`])\/\/[^\n]*/g, (m) => m.replace(/[^\n]/g, ' '))
+  const fix = 'read the colour from the theme (src/render/theme.js) or a CSS custom property instead of hardcoding it'
+  if (hexMask) for (const m of bare.matchAll(/\b0x[0-9a-f]{6}\b/gi)) found.push({ rule: 'js-color', line: lineOf(bare, m.index), text: m[0], fix })
+  for (const m of bare.matchAll(/(["'`])#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{4}|[0-9a-f]{3})\1/gi)) {
+    found.push({ rule: 'js-color', line: lineOf(bare, m.index), text: m[0], fix })
+  }
+  // The rest read script only: a .vue template's colours are the inline-style and SVG rules' business.
+  const code = /<template[\s>]/.test(text) ? bare.replace(/<template[\s\S]*<\/template>/i, (m) => m.replace(/[^\n]/g, ' ')) : bare
+  for (const m of code.matchAll(new RegExp(`(["'\`])${COLOUR_FN}\\(`, 'gi'))) {
+    // A template literal with `${}` computes its colour from numbers (a canvas ramp); only a fixed string is a literal.
+    if (m[1] === '`' && code.slice(m.index + 1, code.indexOf('`', m.index + 1)).includes('${')) continue
+    found.push({ rule: 'js-color', line: lineOf(code, m.index), text: code.slice(m.index, m.index + 24).split('\n')[0], fix })
+  }
+  // A named colour handed to a colour-bearing key, assignment or setAttribute: `color: 'red'`, `.fill = "white"`.
+  for (const m of code.matchAll(/(?:\b([A-Za-z]*(?:[Cc]olou?r|[Bb]ackground|[Ff]ill|[Ss]troke))\s*[:=]|setAttribute\(\s*["']([a-z-]+)["']\s*,)\s*(["'`])([A-Za-z]+)\3/g)) {
+    const key = (m[1] ?? m[2]).replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)
+    if (COLOUR_PROPS.test(key) && NAMED_COLOURS.has(m[4].toLowerCase())) {
+      found.push({ rule: 'js-color', line: lineOf(code, m.index), text: m[0], fix })
+    }
+  }
+  return found.sort((a, b) => a.line - b.line)
+}
+
+/**
+ * Files the JavaScript colour rule never reads (a trailing `/` is a folder): the theme's fallback table, the named-colour
+ * data, and the part recipes, whose colour names are the model's own data (a bolt's `headColor: 'gray'`), not interface colours.
+ */
+export const JS_COLOUR_EXEMPT = ['src/render/theme.js', 'src/core/kernel/colors.js', 'src/core/kernel/recipes/']
+
+/** Declarations a tap-size literal is kept on, each with the reason. `file` and `text` must both match, and the guard spec fails on an entry that no longer matches. */
+export const TAP_EXEMPT = [
+  { file: 'src/components/features/SplitSheet.vue', text: 'min-height: 36px', why: 'the pinned title line is exactly 36px so the kind group can pin under it' },
+  { file: 'src/components/viewport/SketchToolbar.vue', text: 'width: 46px', why: 'the fixed width of the sides stepper, a compact icon-only control with its own height token' },
+  { file: 'src/components/controls/ThemePicker.vue', text: 'height: 46px', why: 'a style thumbnail with a fixed picture size, not a tap target' },
+  { file: 'src/components/viewport/TiltTestPanel.vue', text: 'width: calc(var(--layout-tilt-width) * (100% - 44px))', why: '44px is the track inset in that sum, not a control size' },
+]
+
+/** True for a file the JavaScript colour rule reads: any non-test source under `src/` outside the style tooling. */
+function scansScriptColours(/** @type {string} */ relPath) {
+  if (!relPath.startsWith('src/') || JS_COLOUR_EXEMPT.some((e) => (e.endsWith('/') ? relPath.startsWith(e) : relPath === e))) return false
+  if (relPath.startsWith('src/styles/') || /\.(?:spec|story|stories)\.js$|\/__fixtures__\//.test(relPath)) return false
+  return relPath.endsWith('.js') || relPath.endsWith('.vue')
+}
 
 /**
  * Run every rule that applies to one file.
@@ -193,11 +311,11 @@ export function scanFile(relPath, text, defined) {
   /** @type {Violation[]} */
   const out = []
   if (relPath.endsWith('.vue') && !relPath.startsWith('src/styles/')) {
-    out.push(...scanStyleBlocks(text, defined), ...scanInlineStyles(text))
+    const style = scanStyleBlocks(text, defined).filter((v) => !(v.rule === 'style-tap' && TAP_EXEMPT.some((e) => e.file === relPath && e.text === v.text)))
+    out.push(...style, ...scanInlineStyles(text))
+    if (!relPath.startsWith('src/components/controls/')) out.push(...scanRawControls(text))
   }
-  if ((relPath.startsWith('src/render/') || relPath.startsWith('src/components/')) && !JS_COLOUR_EXEMPT.includes(relPath)) {
-    out.push(...scanScriptColours(text))
-  }
+  if (scansScriptColours(relPath)) out.push(...scanScriptColours(text, { hexMask: relPath.startsWith('src/render/') || relPath.startsWith('src/components/') }))
   return out
 }
 

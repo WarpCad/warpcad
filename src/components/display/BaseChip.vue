@@ -134,7 +134,7 @@ defineProps({
 }
 
 .base-chip--button:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: var(--focus-ring);
   outline-offset: 2px;
 }
 

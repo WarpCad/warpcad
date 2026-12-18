@@ -112,6 +112,39 @@ async function snapshot(page, testInfo, name) {
   await page.screenshot({ path: join(SNAPSHOT_DIR, `${testInfo.project.name}-${name}.png`) })
 }
 
+/**
+ * Place one Cube with real pointer events and leave it selected, so the Inspector shows its fields.
+ * @param {import('@playwright/test').Page} page
+ */
+async function placeCube(page) {
+  const rows = page.getByTestId('library-rows')
+  if (!(await rows.isVisible())) {
+    await page.getByTestId('library-tab').click()
+    await expect(rows).toBeVisible()
+  }
+  await page.evaluate(() => {
+    const row = document.querySelector('[data-testid="library-row-primitive.cuboid"]')
+    const view = document.querySelector('[data-testid="viewport"]')
+    if (!row || !view) throw new Error('missing row or viewport')
+    const from = row.getBoundingClientRect()
+    const to = view.getBoundingClientRect()
+    const startX = from.left + from.width / 2
+    const startY = from.top + from.height / 2
+    const endX = to.left + to.width * 0.5
+    const endY = to.top + to.height * 0.38
+    const fire = (/** @type {EventTarget} */ target, /** @type {string} */ type, /** @type {number} */ x, /** @type {number} */ y) =>
+      target.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: 'mouse', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y, bubbles: true, cancelable: true }))
+    fire(row, 'pointerdown', startX, startY)
+    for (const t of [0.25, 0.5, 0.75, 1]) fire(window, 'pointermove', startX + (endX - startX) * t, startY + (endY - startY) * t)
+    fire(window, 'pointerup', endX, endY)
+  })
+  await page.waitForTimeout(120)
+  const tab = page.getByTestId('library-tab')
+  if ((await tab.isVisible()) && (await rows.isVisible())) await tab.click()
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '1')
+}
+
 test.describe('Appearance sheet', () => {
   test('opens from File, repaints panels and the 3D view for a mode and a style, and remembers the choice', async ({ page }, testInfo) => {
     await openApp(page)
@@ -169,6 +202,47 @@ test.describe('Appearance sheet', () => {
     const columns = await page.getByTestId('appearance-style').locator('.theme-picker__grid').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length)
     expect(columns).toBe((size?.width ?? 0) <= 640 ? 2 : 3)
     await snapshot(page, testInfo, 'fit')
+  })
+
+  test('a focused Inspector control (the Objects header) wears the chosen style\'s focus ring and tap size (TODO/testing-066)', async ({ page }) => {
+    await openApp(page)
+    await openAppearance(page)
+    await choose(page, 'kids')
+    await page.getByTestId('appearance-close').click()
+    await expect(page.getByTestId('appearance-sheet')).toHaveCount(0)
+    await placeCube(page)
+    const inspector = page.getByTestId('inspector')
+    if ((await inspector.getAttribute('data-open')) !== 'true' && (await page.getByTestId('inspector-tab').isVisible())) {
+      await page.getByTestId('inspector-tab').click()
+      await expect(inspector).toHaveAttribute('data-open', 'true')
+    }
+    // The Objects header, not a number field: Kids restyles `.number-field:focus` itself, so only a control with its own rule shows the token.
+    const field = page.getByTestId('inspector-objects-header')
+    await field.scrollIntoViewIfNeeded()
+    // Focus-visible cannot be forced the same way on every engine (WebKit does not Tab onto buttons), so the ring is read
+    // from the rule that draws it: it must be the token, which Kids sets to a 4 px ring, not a literal 2 px accent one.
+    const seen = await field.evaluate((el) => {
+      const probe = document.createElement('div')
+      probe.style.cssText = 'position:fixed;outline:var(--focus-ring);min-height:var(--tap)'
+      document.body.append(probe)
+      const want = getComputedStyle(probe)
+      const rules = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules])
+      const ring = rules.find((r) => r instanceof CSSStyleRule && /inspector__objects-bar--button.*:focus-visible/.test(r.selectorText))
+      const out = {
+        ringRule: ring instanceof CSSStyleRule ? ring.style.getPropertyValue('outline') : '',
+        ringWidth: want.outlineWidth,
+        tap: parseFloat(want.minHeight),
+        height: el.getBoundingClientRect().height,
+      }
+      probe.remove()
+      return out
+    })
+    // Kids draws a 4 px ring; the old hand-written `2px solid var(--accent)` would not follow it.
+    expect(seen.ringWidth).toBe('4px')
+    expect(seen.ringRule).toContain('var(--focus-ring)')
+    // The tap size follows the style too: Kids raises --tap above the default 44 px.
+    expect(seen.tap).toBeGreaterThanOrEqual(44)
+    expect(seen.height).toBeGreaterThanOrEqual(seen.tap - 0.5)
   })
 
   test('Escape closes the sheet and focus returns to the File button; the backdrop and × close it too', async ({ page }) => {

@@ -518,7 +518,7 @@ onBeforeUnmount(() => {
   /* A 44 px tap target; the two links wrap onto two lines at phone width. */
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  min-height: var(--tap);
   margin-right: 14px;
 }
 

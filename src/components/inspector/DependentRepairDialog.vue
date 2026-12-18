@@ -449,7 +449,7 @@ function apply() {
 
 .repair__name:focus-visible,
 .repair__select:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: var(--focus-ring);
   outline-offset: 1px;
 }
 
@@ -483,7 +483,7 @@ function apply() {
 .repair__select {
   width: 100%;
   min-width: 0;
-  min-height: 44px;
+  min-height: var(--tap);
   padding: var(--space-2) var(--space-4);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);

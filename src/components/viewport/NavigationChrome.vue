@@ -354,7 +354,7 @@ const STEPS = Object.freeze([
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--surface-glass);
-  backdrop-filter: blur(6px);
+  backdrop-filter: var(--blur-panel);
   box-shadow: var(--shadow-overlay);
 }
 
@@ -437,7 +437,7 @@ const STEPS = Object.freeze([
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--surface-glass);
-  backdrop-filter: blur(6px);
+  backdrop-filter: var(--blur-panel);
   box-shadow: var(--shadow-overlay);
 }
 

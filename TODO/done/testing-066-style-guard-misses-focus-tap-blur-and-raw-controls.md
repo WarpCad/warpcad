@@ -6,9 +6,11 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed 2026-12-17 from the architecture audit
 depends: []
-status: open
+status: done
 ---
 
+> **What shipped (2026-12-18).** Nine rules and one allow-list, as proposed, with these differences. `style-tap` accepts `max(48px, var(--tap))` as a floor (the 48 px ones keep their size by default and follow Kids), and four literals are exempt with reasons in `TAP_EXEMPT`; 36 px became `--tap-compact` (38 px) in two Sketch inputs. `--blur-panel` has a larger twin, `--blur-panel-lg` (the Library's 8 px). The raw-control rules cover selects, text inputs, text areas, checkboxes, radios, range and file inputs, not `<button>` (see `ui-186`'s note). Colours in JavaScript are read under all of `src/` except the style tooling, specs and the part recipes; `0xRRGGBB` stays limited to `src/render/` and `src/components/`. Swept: 43 focus rings, 21 blurs, 64 tap sizes, 1 font stack across 64 files.
+>
 > Filed 2026-12-17 from the architecture audit (`.claude/prompts/architecture-audit.md`, second run).
 
 ## Problem

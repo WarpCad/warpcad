@@ -46,7 +46,7 @@
 
 .popover-grip:focus-visible {
   color: var(--accent);
-  outline: 1px solid var(--accent);
+  outline: var(--focus-ring);
   outline-offset: -2px;
 }
 
@@ -54,7 +54,7 @@
    the phone layout uses. */
 @media (max-width: 640px) {
   .popover-grip {
-    height: 44px;
+    height: var(--tap);
     margin-top: -16px;
   }
 }

@@ -124,11 +124,11 @@ function submit() {
 .vadd__check {
   flex-direction: row;
   align-items: center;
-  min-height: 44px;
+  min-height: var(--tap);
 }
 
 .vadd__input {
-  min-height: 44px;
+  min-height: var(--tap);
   padding: var(--space-2) var(--space-4);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
@@ -140,7 +140,7 @@ function submit() {
 
 .vadd__link {
   align-self: flex-start;
-  min-height: 44px;
+  min-height: var(--tap);
   padding: 0;
   border: 0;
   background: none;
@@ -163,7 +163,7 @@ function submit() {
 }
 
 .vadd__input:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: var(--focus-ring);
   outline-offset: 1px;
 }
 </style>

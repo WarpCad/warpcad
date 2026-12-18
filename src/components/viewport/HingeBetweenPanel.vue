@@ -84,7 +84,7 @@ body :global(.sheet.hinge-between) {
   padding: var(--space-4) var(--space-5);
   border-radius: var(--radius-lg);
   background: var(--surface-glass);
-  backdrop-filter: blur(6px);
+  backdrop-filter: var(--blur-panel);
   gap: var(--space-3);
 }
 

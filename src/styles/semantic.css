@@ -81,8 +81,14 @@
   /* The Library rail's width when a pop-out is drawn outside `.app__body` (AppView sets the live value inline). */
   --layout-library-width: 72px;
 
-  /* The focus ring: written 43 times as these two declarations today. */
+  /* The focus ring. Every style sets its own (width, line, colour); write `outline: var(--focus-ring)`, never `2px solid var(--accent)`
+     (`TODO/testing-066`). */
   --focus-ring: 2px solid var(--accent);
+
+  /* The blur behind a floating panel (toolbars, sheets, popouts): the standard step and the larger one the Library's popouts use.
+     A style with no blur (Pixel) sets both to `none`. */
+  --blur-panel: blur(6px);
+  --blur-panel-lg: blur(8px);
 
   /* The shadow four dialogs hand-write (0 12px 40px). The same in both themes. */
   --shadow-popover: 0 12px 40px var(--black-35);

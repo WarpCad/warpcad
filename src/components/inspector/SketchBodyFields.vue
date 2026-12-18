@@ -171,7 +171,7 @@ function commit(field, value) {
 
 .sketch-body__input {
   width: 100%;
-  min-height: 36px;
+  min-height: var(--tap-compact);
   padding: 0 var(--space-4);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);

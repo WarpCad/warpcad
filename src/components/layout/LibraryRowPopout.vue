@@ -72,7 +72,7 @@ const placement = usePlacementStore()
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--surface-glass);
-  backdrop-filter: blur(8px);
+  backdrop-filter: var(--blur-panel-lg);
   box-shadow: var(--shadow-overlay);
 }
 

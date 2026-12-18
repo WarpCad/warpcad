@@ -77,7 +77,7 @@ const open = ref(true)
 }
 
 .bom__bar:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: var(--focus-ring);
   outline-offset: -2px;
 }
 

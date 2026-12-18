@@ -119,7 +119,7 @@ const preference = computed(() => theme.preference.value)
 }
 
 .theme-picker__mode:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: var(--focus-ring);
   outline-offset: 2px;
 }
 

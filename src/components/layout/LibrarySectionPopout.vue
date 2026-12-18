@@ -89,7 +89,7 @@ const title = computed(() => props.section?.title ?? 'My parts')
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--surface-glass);
-  backdrop-filter: blur(8px);
+  backdrop-filter: var(--blur-panel-lg);
   box-shadow: var(--shadow-overlay);
   animation: library-section-popout-in var(--duration-fast) ease-out;
 }

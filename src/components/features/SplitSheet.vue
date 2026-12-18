@@ -519,7 +519,7 @@ const sizeText = (size) => `${size.map((mm) => Number(mm.toFixed(1))).join(' × 
    phone grid. `body` lifts the rules over the frame's own scoped ones. */
 body :global(.sheet.split) {
   background: var(--surface-glass);
-  backdrop-filter: blur(6px);
+  backdrop-filter: var(--blur-panel);
 }
 
 .split__head {
@@ -787,7 +787,7 @@ body :global(.sheet.split) {
     margin: 0 -12px;
     padding: 0 var(--space-5);
     background: var(--surface-glass);
-    backdrop-filter: blur(6px);
+    backdrop-filter: var(--blur-panel);
   }
 
   /* The kind row and its caption stay at the top of the scrolling sheet (`TODO/ui-153`), under the title. */
@@ -798,7 +798,7 @@ body :global(.sheet.split) {
     margin: 0 -12px;
     padding: var(--space-3) var(--space-5);
     background: var(--surface-glass);
-    backdrop-filter: blur(6px);
+    backdrop-filter: var(--blur-panel);
   }
 
   .split > .split__actions {

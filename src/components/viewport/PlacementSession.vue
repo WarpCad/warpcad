@@ -188,7 +188,7 @@ onBeforeUnmount(() => {
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-pill);
   background: var(--surface-glass);
-  backdrop-filter: blur(6px);
+  backdrop-filter: var(--blur-panel);
   box-shadow: var(--shadow-overlay);
   color: var(--text-1);
   font-size: var(--text-size-md);

@@ -275,7 +275,7 @@ watch(
 
 .prompts-view__back:focus-visible,
 .prompts-view__show-all:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: var(--focus-ring);
   outline-offset: 1px;
 }
 

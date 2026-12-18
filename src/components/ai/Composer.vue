@@ -206,8 +206,8 @@ async function onPicked(event) {
   position: absolute;
   top: -20px;
   right: -20px;
-  width: 44px;
-  height: 44px;
+  width: var(--tap);
+  height: var(--tap);
   display: flex;
   align-items: center;
   justify-content: center;

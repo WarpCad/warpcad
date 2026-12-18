@@ -163,7 +163,7 @@ function onKeep() {
 
 .variables__toggle {
   flex: 1;
-  min-height: 44px;
+  min-height: var(--tap);
   padding: 0;
   border: none;
   background: transparent;
@@ -184,8 +184,8 @@ function onKeep() {
 }
 
 .variables__add {
-  min-width: 44px;
-  min-height: 44px;
+  min-width: var(--tap);
+  min-height: var(--tap);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   background: var(--surface-2);
@@ -198,7 +198,7 @@ function onKeep() {
 
 .variables__toggle:focus-visible,
 .variables__add:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: var(--focus-ring);
   outline-offset: 1px;
 }
 

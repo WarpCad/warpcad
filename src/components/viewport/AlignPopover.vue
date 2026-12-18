@@ -435,7 +435,7 @@ const positionColumns = POSITIONS.map(({ key, header }) => ({ key, header, mirro
 
 .align-popover__field select,
 .align-popover__field input {
-  min-height: 44px;
+  min-height: var(--tap);
   padding: 0 var(--space-4);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
@@ -454,7 +454,7 @@ const positionColumns = POSITIONS.map(({ key, header }) => ({ key, header, mirro
 
 .align-popover__drop {
   width: 100%;
-  min-height: 44px;
+  min-height: var(--tap);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   background: var(--surface-2);
@@ -472,7 +472,7 @@ const positionColumns = POSITIONS.map(({ key, header }) => ({ key, header, mirro
 .align-popover__drop:focus-visible,
 .align-popover__field select:focus-visible,
 .align-popover__field input:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: var(--focus-ring);
 }
 
 /* Same neutral treatment as the toolbar's other popover errors: no danger token exists. */

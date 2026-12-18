@@ -212,7 +212,7 @@ body :global(.sheet.tilt-panel) {
 .tilt-panel__slider input {
   appearance: none;
   width: 100%;
-  height: 44px;
+  height: var(--tap);
   margin: 0;
   background: transparent;
   touch-action: none;
@@ -232,8 +232,8 @@ body :global(.sheet.tilt-panel) {
 
 .tilt-panel__slider input::-webkit-slider-thumb {
   appearance: none;
-  width: 44px;
-  height: 44px;
+  width: var(--tap);
+  height: var(--tap);
   margin-top: -19px;
   border-radius: var(--radius-pill);
   border: 2px solid var(--accent);
@@ -242,8 +242,8 @@ body :global(.sheet.tilt-panel) {
 
 .tilt-panel__slider input::-moz-range-thumb {
   box-sizing: border-box;
-  width: 44px;
-  height: 44px;
+  width: var(--tap);
+  height: var(--tap);
   border-radius: var(--radius-pill);
   border: 2px solid var(--accent);
   background: var(--surface-1);

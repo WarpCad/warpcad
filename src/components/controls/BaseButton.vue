@@ -80,7 +80,7 @@ defineExpose({ focus: (/** @type {FocusOptions} */ options = {}) => button.value
 
 .base-button--large {
   min-width: 80px;
-  min-height: 48px;
+  min-height: max(48px, var(--tap));
   border-radius: var(--radius-md);
 }
 

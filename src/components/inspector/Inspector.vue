@@ -1134,8 +1134,8 @@ watch([() => body.value?.id, colorPart], () => {
 
 .inspector__swatch {
   flex: none;
-  width: 44px;
-  height: 44px;
+  width: var(--tap);
+  height: var(--tap);
   padding: var(--space-1);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
@@ -1144,7 +1144,7 @@ watch([() => body.value?.id, colorPart], () => {
 }
 
 .inspector__swatch:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -1164,7 +1164,7 @@ watch([() => body.value?.id, colorPart], () => {
   display: flex;
   align-items: center;
   gap: var(--space-4);
-  min-height: 44px;
+  min-height: var(--tap);
   font-size: var(--text-size-sm);
   color: var(--text-1);
   cursor: pointer;
@@ -1190,7 +1190,7 @@ watch([() => body.value?.id, colorPart], () => {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: 44px;
+  min-height: var(--tap);
   margin: 0;
   padding: 0;
   font-size: var(--text-size-xs);
@@ -1216,7 +1216,7 @@ watch([() => body.value?.id, colorPart], () => {
 }
 
 .inspector__objects-bar--button:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: var(--focus-ring);
   outline-offset: -2px;
 }
 
@@ -1245,7 +1245,7 @@ watch([() => body.value?.id, colorPart], () => {
 }
 
 .inspector__objects-show-all:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: var(--focus-ring);
   outline-offset: -2px;
 }
 
@@ -1338,7 +1338,7 @@ watch([() => body.value?.id, colorPart], () => {
 }
 
 .inspector__crumb--link:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: var(--focus-ring);
   outline-offset: 1px;
 }
 
@@ -1430,7 +1430,7 @@ watch([() => body.value?.id, colorPart], () => {
 }
 
 .inspector__input--editable:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: var(--focus-ring);
   outline-offset: 1px;
 }
 
@@ -1533,7 +1533,7 @@ watch([() => body.value?.id, colorPart], () => {
     align-items: center;
     justify-content: center;
     gap: var(--space-4);
-    min-height: 44px;
+    min-height: var(--tap);
     padding: var(--space-3) var(--space-5);
     border: none;
     background: transparent;

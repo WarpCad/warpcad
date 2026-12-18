@@ -40,7 +40,7 @@ const hasPrompts = computed(() => documentStore.promptIndex.byPrompt.size > 0)
 
   .views__tab {
     flex: 1;
-    min-height: 44px;
+    min-height: var(--tap);
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
     background: var(--surface-2);
@@ -57,7 +57,7 @@ const hasPrompts = computed(() => documentStore.promptIndex.byPrompt.size > 0)
   }
 
   .views__tab:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: var(--focus-ring);
     outline-offset: 1px;
   }
 }

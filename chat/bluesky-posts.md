@@ -1,5 +1,16 @@
 # BlueSky Posts
 
+## [2026-12-18T06:50:00Z] — The style guard passed while 130 lines ignored the chosen style
+
+**Post:** WarpCad has six looks, and a guard that fails the build on a hard-coded colour. It was strict and green, and an audit still found 39 focus rings written as `2px solid` in the accent colour, 67 button heights typed as 44 px, 21 blur amounts and a font stack that never read the look's own settings. Each look redefines those settings, so the typed copies ignored it. Kids raises the tap size to 48, and its neighbours stayed 44. Now the guard fails on each of them, the tree is swept, and Pixel's panels have no blur, as its design says. My first end-to-end test passed on the old code, because Kids restyles number fields on its own, so it now reads the rule from a control that does not. Not checked: a real phone, or a person using the keyboard through each look.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #CSS #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** `src/styles/guard.spec.js` (a failing example per rule), `e2e/appearance.e2e.js` on 9 of 9 projects (red on the old rule, green on the token)
+**To Add:** repo URL once public, docs site URL once it exists
+
 ## [2026-12-18T05:40:00Z] — Making a shape see-through no longer saved the theme's colour
 
 **Post:** In WarpCad, telling the AI "make the case 30% opaque" also saved the body's colour, taken from the Dark theme whatever theme you were in. In Light the blue changed and stayed changed. The slider had the same habit: it saved whatever colour was on screen as if you had picked it. A record can now hold an opacity with no colour, so the shape keeps following the theme. Older builds open the file and just draw that shape solid. Not checked: a real Claude Code client, or a build from before the change.

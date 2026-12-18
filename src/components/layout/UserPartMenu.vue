@@ -217,8 +217,8 @@ useOverlayStack(
 <style scoped>
 .umenu__trigger {
   /* 44 px square: the row's own height, and the minimum touch target. */
-  min-width: 44px;
-  min-height: 44px;
+  min-width: var(--tap);
+  min-height: var(--tap);
   padding: 0;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
@@ -326,7 +326,7 @@ useOverlayStack(
 
 .udialog__input {
   box-sizing: border-box;
-  min-height: 48px;
+  min-height: max(48px, var(--tap));
   padding: 0 var(--space-4h);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
@@ -359,7 +359,7 @@ useOverlayStack(
   }
 
   .umenu__item {
-    min-height: 44px;
+    min-height: var(--tap);
   }
 
   .udialog {

@@ -173,7 +173,7 @@ body :global(.sheet.repeat) {
   padding: var(--space-4h) var(--space-5) var(--space-5);
   border-radius: var(--radius-lg);
   background: var(--surface-glass);
-  backdrop-filter: blur(6px);
+  backdrop-filter: var(--blur-panel);
   gap: 0;
 }
 
