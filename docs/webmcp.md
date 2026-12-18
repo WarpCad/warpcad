@@ -1,5 +1,8 @@
 # Browser agents (WebMCP)
 
+**Setting it up for the first time?** [Build a part with a browser agent, step by step](webmcp-guide.md).
+This page is the reference.
+
 **Not sure this is your route?** [Connect an AI agent: which way in?](connect-an-agent.md) compares them all.
 
 Some AI agents run **inside your web browser**, for example as an extension. If your browser
@@ -11,10 +14,11 @@ are the same ones the in-app [Assistant](ai-partner.md) and [Claude Code](mcp.md
 WebMCP is **experimental**. Today only Chrome supports it, behind a flag, on desktop. In any
 other browser nothing changes: WarpCad doesn't show the control and doesn't register anything.
 
-Chrome also runs WebMCP as an *origin trial* from Chrome 149 to Chrome 156 (Chrome's own "Intent to
-Experiment", Blink-dev). A trial feature is switched on for ordinary visitors of a site only when that
-site sends a trial token, and WarpCad doesn't, so the flag below is how you turn it on yourself. The
-trial ends with Chrome 156; no calendar date is published beyond that milestone.
+Chrome also runs WebMCP as an *origin trial*. As of 18 December 2026,
+[Chrome's trial listing](https://chromestatus.com/feature/5117755740913664) shows it from Chrome 149
+to Chrome 166, ending 25 May 2027, after two extensions. A trial feature is switched on for ordinary
+visitors of a site only when that site sends a trial token, and WarpCad doesn't, so the flag below is
+how you turn it on yourself. Chrome is still changing the API.
 
 ## Set it up in Chrome
 
@@ -40,7 +44,7 @@ steps set up all three.
    means the browser offers WebMCP; `undefined` means it doesn't, so go back to step 1. (Older
    Chromes put it on `navigator.modelContext` instead, and WarpCad uses that if it's all there is.
    Current Chromes use `document`, so `navigator.modelContext` can be `undefined` even when WebMCP
-   works.) Then, in WarpCad, the Assistant header should show **Browser agents · on — 20 tools**
+   works.) Then, in WarpCad, the Assistant header should show **Browser agents · on — 36 tools**
    (the number is how many tools WarpCad is offering).
 
 For a longer walk-through of testing WebMCP tools with the inspector, see the
@@ -49,7 +53,7 @@ For a longer walk-through of testing WebMCP tools with the inspector, see the
 ## Try it: a cube with a sphere on top
 
 1. Open WarpCad in that Chrome and choose **Assistant**. In the Assistant panel's header, the
-   switch reads **Browser agents · on — 20 tools**. It is on by default.
+   switch reads **Browser agents · on — 36 tools**. It is on by default.
 2. In your agent (the Tool Inspector, for example), check that WarpCad's tools are listed:
    `create`, `operate`, `describe_scene` and the rest.
 3. Ask the agent: *Add a 40 mm cube and put a 20 mm sphere on top of it.*
@@ -61,7 +65,7 @@ For a longer walk-through of testing WebMCP tools with the inspector, see the
 
 Sizes are in millimetres, Z is up, and angles are in degrees, as everywhere in WarpCad.
 
-![WarpCad with the Assistant panel's "Browser agents · on — 20 tools" switch, a cube with a sphere on top in the viewport, and History rows "Cube 1 — placed" and "Sphere 1 — placed", each marked "via webmcp".](./screenshots/webmcp-chip.png)
+![WarpCad with the Assistant panel's "Browser agents · on — 36 tools" switch, a cube with a sphere on top in the viewport, and History rows "Cube 1 — placed" and "Sphere 1 — placed", each marked "via webmcp".](./screenshots/webmcp-chip.png)
 
 ## Turning it off
 
@@ -148,18 +152,18 @@ Work through these in order. Each one takes a few seconds.
 
    | The switch says | What it means | What to do |
    |---|---|---|
-   | **Browser agents · on — 20 tools** | The tools are registered. | If your agent still sees none, it isn't looking at this tab. Check which tab it's attached to. |
+   | **Browser agents · on — 36 tools** | The tools are registered. | If your agent still sees none, it isn't looking at this tab. Check which tab it's attached to. |
    | **Browser agents · on, but the tab is hidden** | The switch is on, but this tab isn't in front, so nothing is offered. | Bring the tab to the front. |
    | **Browser agents · on — registering…** | WarpCad is offering its tools right now. | Wait a moment. |
    | **Browser agents · on — registration failed** | The browser refused every tool. The line under the header gives the browser's reason. | Usually another WarpCad tab has them. Close it, or switch to it and back. |
-   | **Browser agents · on — 18 tools, 2 refused** | Some names were already taken by another page. The line under the header names them. | Close the other page, or switch to it and back. |
+   | **Browser agents · on — 34 tools, 2 refused** | Some names were already taken by another page. The line under the header names them. | Close the other page, or switch to it and back. |
    | **Browser agents · off** | You turned it off. | Tap it to turn it on. |
    | *(no switch at all)* | This browser doesn't offer WebMCP. | See step 1. |
 
 4. **Read the diagnostic.** The same facts are on the page in one line, for you or your agent. In
    the Console, type
    `document.querySelector('meta[name="warpcad-webmcp"]').content`. It answers something like
-   `api=document; enabled=on; visible=yes; registered=20; failed=[]`. WarpCad also prints this line
+   `api=document; enabled=on; visible=yes; registered=36; failed=[]`. WarpCad also prints this line
    in the Console, starting *WarpCad WebMCP:*, when the page loads and whenever it changes.
    `api=none` means the browser doesn't offer WebMCP. `visible=no` means the tab is hidden.
    `failed=[…]` names the tools the browser refused.
@@ -226,7 +230,7 @@ still drive a project through the [file route](mcp.md) or, on a dev host, live M
 1. In Chrome 146 or newer with the WebMCP flag on, open **https://app.warpcad.com** and keep its
    tab in front.
 2. In DevTools, open the **Console** and type `document.modelContext`. You should get an object.
-3. Choose **Assistant**. The switch reads **Browser agents · on — 20 tools**.
+3. Choose **Assistant**. The switch reads **Browser agents · on — 36 tools**.
 4. Ask your agent: *Add ten 10 mm cubes spaced 20 mm apart along X.*
 5. Open **History** and watch it fill with ten rows, each marked **via webmcp**. **Undo AI turn**
    takes all ten back in one step.

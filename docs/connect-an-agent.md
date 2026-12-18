@@ -12,7 +12,7 @@ install, and a **checkout** is a copy of WarpCad's source code on your own compu
 | Claude Code | [WarpCad with Claude Code](claude-code.md). Needs a checkout, Node.js 24 or newer and a saved `.warpcad` file | Yes, through the file. The open tab changes only when the file is opened or merged |
 | Another MCP client on your computer | [MCP on a project file](mcp.md). Needs the same; register `node mcp/server.js your-part.warpcad`, with full paths, as a local (stdio) server | Yes, through the file |
 | Claude Code or another MCP client, and you want to watch each change land | [Live mode](mcp.md#live-mode-an-mcp-agent-edits-the-project-you-have-open). Needs a checkout, running with `npm start` on the client's computer | No. You work in your own copy, at `http://127.0.0.1:5183` |
-| An agent that runs in your browser, such as Claude in Chrome | [Browser agents (WebMCP)](webmcp.md#set-it-up-in-chrome). Needs desktop Chrome with the WebMCP flag on (experimental) | Yes, on the open tab |
+| An agent that runs in your browser, such as Claude in Chrome | [Browser agents (WebMCP), step by step](webmcp-guide.md). Needs desktop Chrome with the WebMCP flag on (experimental) | Yes, on the open tab |
 | The Claude desktop app, on a Mac | [The WarpCad Mac app and its Claude extension](mcp.md#from-the-claude-desktop-app). Needs the Mac app | No. It works in the Mac app |
 | WarpCad's Mac, iPhone or iPad app, and an MCP client such as Claude Code | [The app's own MCP server](mcp.md#from-the-ios-app) (the Mac works the same way). For an iPhone or iPad, needs a computer on the same Wi-Fi | No. It works in the app |
 

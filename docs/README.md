@@ -175,6 +175,9 @@ nothing to install. The home page, **https://warpcad.com**, links every page her
   (and which browsers can do it, versus **Merge file…**), the dialog for a different project,
   what the server will and won't do, and its error messages. Opens with
   a table of the three ways an AI agent can reach WarpCad.
+- [Build a part with a browser agent, step by step](webmcp-guide.md) — the Chrome flag, the
+  Model Context Tool Inspector, a 30 mm cube with a filleted top, **via webmcp** rows,
+  **Undo AI turn** and switching agents off.
 - [Browser agents (WebMCP)](webmcp.md) — in Chrome with the WebMCP flag, an agent that runs in
   the browser drives the open project with no key and no helper program: the **Browser agents ·
   on / off** switch in the Assistant header, its rows marked **via webmcp** in History, **Undo AI
