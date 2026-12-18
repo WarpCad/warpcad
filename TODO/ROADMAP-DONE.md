@@ -855,6 +855,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 |---|---|---|---|---|
 | ✅ `core-124` | Document settings are wired by hand in a dozen places, and batch rollback misses them: one `DOCUMENT_SETTINGS` table that the capture, stamping, load, merge and the section's writer and reader walk; a failed batch or merge restores every setting | Finding | — | 10, 22, 25, 32 |
 | ✅ `core-125` | Fourteen exports only their own specs called were deleted, and the specs re-aimed at what the app calls | S |
+| ✅ `core-126` | Three per-setting lists (what Undo merge puts back, the "Merged ..." words, the fields a save writes itself) walk the settings table, and a snippet-only merge is described | S |
 | ✅ `ui-185` | Every raw dropdown, text field, text area, tick box, radio, slider and file picker (123 controls in 55 files) moved onto the base parts, so a chosen style reaches them; three new parts (`TextArea`, `CheckboxRow`, `RangeInput`), `TextInput` gains an uncontrolled mode; the raw-control allow-list is empty except `raw-button` | L |
 | ✅ `ui-187` | The GitHub and GitLab connect dialogs share one `TokenConnectDialog`, one `createCredentialSession` for the token handling in both share stores, one `useTokenField` for the secret field (the repository-token dialog too), and one `expiryText` that reads a token's expiry in UTC (the gist dialog showed the wrong day west of UTC). The publishers, storage clients, Share groups, Save-as dialogs and wording stay apart. [`done/ui-187`](done/ui-187-gist-and-snippet-dialogs-are-near-copies.md) | Finding | — | 30 |
 | ✅ `ui-186` | Eight hand-drawn text buttons moved onto `BaseButton`; the style guard now fails on a new hand-drawn text button (`raw-button`) | S |
@@ -1866,6 +1867,6 @@ convention going forward.
 | `ui-188` | 2026-12-18 12:10 | ~50m (Sonnet; tests on Haiku) |
 | `ui-185` | 2026-12-18 14:00 | ~1h55m (Sonnet; five commits, one family each; typecheck, 13,006 unit, full pair firefox-tablet + chromium-laptop 1,649 passed 1 failed (known number-entry-inspector, now refreshed), touched specs on three engines, docs:screenshots re-recorded and read) |
 | `ui-187` | 2026-12-18 14:40 | ~45m (Sonnet; one token dialog, one credential session, one token field, one expiry formatter; typecheck, 13,022 unit, the three share specs on all nine projects 243 passed 0 failed, pair firefox-tablet + chromium-laptop 1,649 passed with one flake (mcp-merge:372, passes alone)) |
-
+| `core-126` | 2026-12-18 15:05 | ~30m (Sonnet; tests on Haiku: typecheck, 13,033 unit, rotating pair firefox-tablet + chromium-laptop 1,649 passed 1 failed: the known mcp-merge:372 flake, which passes alone) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

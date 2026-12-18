@@ -192,6 +192,12 @@ describe('the merge summary, in History rows (TODO/ui-062)', () => {
     expect(describeMerge(change, [], NAME)).toBe(`Merged the gist link from ${NAME}`)
   })
 
+  // `TODO/core-126`: the snippet's words were never written, so this said "nothing".
+  it('pure: a merge that brings only the GitLab snippet field names it', () => {
+    const change = { added: [], revised: [], removed: [], moved: [], registers: ['snippet'], parts: [] }
+    expect(describeMerge(change, [], NAME)).toBe(`Merged the GitLab snippet link from ${NAME}`)
+  })
+
   it('a copy published as a gist elsewhere merges the gist link in, and says so', () => {
     const other = copyOf(documentStore.raw)
     other.setGist(

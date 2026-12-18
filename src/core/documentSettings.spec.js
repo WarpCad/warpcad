@@ -25,6 +25,7 @@ import { describe, expect, it } from 'vitest'
 import { buildSettingsGoldens } from './__fixtures__/settingsGolden.js'
 import { createDocument } from './document.js'
 import { DOCUMENT_SETTINGS, FOLD_REGISTERS } from './documentSettings.js'
+import { applyMergeUndo, mergeSnapshotOf, planMergeUndo } from './mergeUndo.js'
 import { REGISTER_NAMES, SECTION_REGISTER_NAMES, canonicalJSON } from './merge/state.js'
 import { parseProject, serializeProject } from './project.js'
 
@@ -290,6 +291,63 @@ describe('saves are byte-identical to the build before the settings table', () =
     it(`${name}: the save and the merge state are unchanged`, () => {
       expect(goldens[name].file).toBe(files[`./__fixtures__/settings-${name}-written.ndjson`])
       expect(goldens[name].state).toBe(savedStates[name])
+    })
+  }
+})
+
+/**
+ * `TODO/FIND-core-126`: three columns replace three hand-written lists. The answers are pinned here
+ * as literals, so a new row must state its own and an existing answer cannot drift.
+ */
+const PINNED = {
+  // register: [undoneByMergeUndo, savedByTheSave, words]
+  standingInstructions: [true, false, 'the standing instructions'],
+  buildVolume: [true, false, 'the build volume'],
+  gist: [false, true, 'the gist link'],
+  description: [true, false, 'the description'],
+  aiRecordsPerTurn: [true, false, 'the AI step limit'],
+  name: [true, false, 'the project name'],
+  gistExtras: [true, false, 'the files staged for the gist'],
+  snippet: [false, true, 'the GitLab snippet link'],
+}
+
+describe('every row answers the three per-setting questions', () => {
+  it('each row has a boolean undoneByMergeUndo, a boolean savedByTheSave and words', () => {
+    for (const setting of DOCUMENT_SETTINGS) {
+      expect(typeof (/** @type {any} */ (setting).undoneByMergeUndo), `${setting.register} undoneByMergeUndo`).toBe('boolean')
+      expect(typeof (/** @type {any} */ (setting).savedByTheSave), `${setting.register} savedByTheSave`).toBe('boolean')
+      expect(typeof (/** @type {any} */ (setting).words), `${setting.register} words`).toBe('string')
+      expect(/** @type {any} */ (setting).words.length, `${setting.register} words`).toBeGreaterThan(0)
+    }
+  })
+
+  it('the answers are the ones pinned here, row for row', () => {
+    expect(DOCUMENT_SETTINGS.map((setting) => setting.register).sort()).toEqual(Object.keys(PINNED).sort())
+    for (const setting of DOCUMENT_SETTINGS) {
+      const row = /** @type {any} */ (setting)
+      expect([row.undoneByMergeUndo, row.savedByTheSave, row.words], setting.register).toEqual(PINNED[/** @type {keyof typeof PINNED} */ (setting.register)])
+    }
+  })
+})
+
+describe('Undo merge puts back exactly the settings it did before', () => {
+  for (const setting of DOCUMENT_SETTINGS) {
+    it(`${setting.register}: a merged-in change is ${PINNED[/** @type {keyof typeof PINNED} */ (setting.register)][0] ? '' : 'not '}taken back`, () => {
+      const a = createDocument({ replica: 'aaaaaa' })
+      placeCube(a)
+      const text = serializeProject(a)
+      const b = /** @type {any} */ (open(text, 'bbbbbb'))
+      b[setting.set](SAMPLES[setting.register], local)
+      const base = mergeSnapshotOf(a)
+      const result = a.mergeFrom(b.mergeState(), MERGE)
+      expect(result.change.registers).toContain(setting.register)
+      const plan = /** @type {any} */ (planMergeUndo(base, mergeSnapshotOf(a), mergeSnapshotOf(a), result.change))
+      expect(plan.ok).toBe(true)
+      expect(Object.keys(plan.settings).includes(setting.register), 'put back').toBe(PINNED[/** @type {keyof typeof PINNED} */ (setting.register)][0])
+      applyMergeUndo(a, plan, MERGE)
+      const after = /** @type {any} */ (a)[setting.get]()
+      const back = PINNED[/** @type {keyof typeof PINNED} */ (setting.register)][0]
+      expect(setting.same(after, back ? setting.initial() : SAMPLES[setting.register])).toBe(true)
     })
   }
 })

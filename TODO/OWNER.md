@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 185 (numbers between Q16 and Q223, with gaps; 98 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 186 (numbers between Q16 and Q225, with gaps; 98 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 31 | 106 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 9 | 65 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 13 + 10 | ~53 + 28 + 23 min | Gate 1 follow-ups, file types, Live MCP |
@@ -87,6 +87,19 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q225 · Should Undo merge also take back the gist and snippet link a merge brought in (core-126)?
+
+**Question:** Assumed: when you merge a copy that carries "this project is published as that gist (or GitLab snippet)", **Undo merge** and **Undo AI turn** leave that link in place and put back everything else. Keep that?
+
+**Background:** The link records a fact outside the app (the gist or snippet exists on GitHub or GitLab), which an undo cannot take back. Taking it back would make the project forget a gist that still exists, so the next save could publish a duplicate. `core-126` wrote the answer into one column of the settings table (`undoneByMergeUndo: false` for the gist and snippet), so changing it later is one value.
+
+**Options:**
+- **Keep it (Recommended):** no work; the link stays.
+- **Undo them too:** one value per row in `src/core/documentSettings.js`.
+- **Explain more**
+
+**Answer:** question
 
 #### Q224 · Should the other near-copy pairs (Save-as dialogs, messages, Share groups) also be merged (ui-187)?
 

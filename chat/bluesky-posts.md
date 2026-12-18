@@ -5208,3 +5208,15 @@ Built with Claude Code, reviewed by me.
 **Evidence:** a new test set the timezone to Los Angeles and failed first (26 Nov for a token expiring 27 Nov), then passed; the gist, GitLab and Save-as browser specs unchanged and green
 **Not checked:** a real GitHub or GitLab token (the fakes stand in), and the native app's own wording of where the token is kept
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-18T15:05:00Z] — Three hand-kept lists now read from one settings table
+
+**Post:** WarpCad keeps its project settings (name, description, build volume, gist and GitLab snippet links and more) in one table, but three places still listed them by hand: what Undo merge puts back, the words in the "Merged ..." line, and which fields a save writes itself. Adding a setting meant remembering all three. Now each is a column on the table and a spec fails if a row leaves one blank. It also turned up a small bug: a merge that only brought in a GitLab snippet link said "has nothing this project doesn't already have". It now says what it brought.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #OpenSource #Vue #Refactoring
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** a table-driven spec pins every row's answers and what Undo merge does for each, and a new test for the snippet-only merge line; unit and the merge, save and load browser specs green
+**Not checked:** the full browser matrix on all nine combinations, and one merge-file browser spec that fails under load and passes alone
+**To Add:** repo URL once public, docs site URL once it exists

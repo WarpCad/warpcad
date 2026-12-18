@@ -42,6 +42,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, shallowRef, toRaw, watch } from 'vue'
 
 import { UnrelatedProjectError, createDocument } from '../core/document.js'
+import { DOCUMENT_SETTINGS } from '../core/documentSettings.js'
 import { mergeSnapshotOf, planMergeUndo } from '../core/mergeUndo.js'
 import { useAiChatStore } from './aiChat.js'
 import { useDocumentStore } from './document.js'
@@ -68,20 +69,9 @@ import { useTimelineStore } from './timeline.js'
  */
 
 /** What a register is called in the summary when it is the only thing a merge brought. */
-const REGISTER_WORDS = Object.freeze({
+const FOLD_REGISTER_WORDS = Object.freeze({
   rollbackAfter: 'a rollback point',
   resolution: 'the design resolution',
-  standingInstructions: 'the standing instructions',
-  buildVolume: 'the build volume',
-  // `TODO/io-017`: the project's `gist` field — which GitHub gist it is published as.
-  gist: 'the gist link',
-  // `TODO/io-023`: the project's description for people.
-  description: 'the description',
-  // `TODO/ai-033`: the project's AI step limit, set in the Assistant panel.
-  aiRecordsPerTurn: 'the AI step limit',
-  // `TODO/io-040`: the project's name and the files staged for its gist.
-  name: 'the project name',
-  gistExtras: 'the files staged for the gist',
 })
 
 /**
@@ -140,8 +130,12 @@ export function describeMerge(change, conflicts, sourceName) {
   }
   /** @type {string[]} */
   const things = []
-  for (const name of /** @type {Array<keyof typeof REGISTER_WORDS>} */ (Object.keys(REGISTER_WORDS))) {
-    if (change.registers.includes(name)) things.push(REGISTER_WORDS[name])
+  // `TODO/core-126`: the fold's two registers, then every document setting by its table row's `words`.
+  for (const name of /** @type {Array<keyof typeof FOLD_REGISTER_WORDS>} */ (Object.keys(FOLD_REGISTER_WORDS))) {
+    if (change.registers.includes(name)) things.push(FOLD_REGISTER_WORDS[name])
+  }
+  for (const setting of DOCUMENT_SETTINGS) {
+    if (change.registers.includes(setting.register)) things.push(setting.words)
   }
   if (change.parts.length > 0) things.push(change.parts.length === 1 ? 'a part definition' : `${change.parts.length} part definitions`)
   if (things.length > 0) return `Merged ${joinAnd(things)} from ${sourceName}${conflicted}`

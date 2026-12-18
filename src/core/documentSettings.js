@@ -21,7 +21,9 @@
  *    document (`document.js`: the setter validates, compares, then `writeSetting`, and is listed in
  *    `STAMPED_MUTATORS`). A `section` row also needs its field on `MergeOverlay`
  *    (`merge/validate.js`) for the type checker.
- * 3. Add a sample value to `SAMPLES` in `documentSettings.spec.js`.
+ * 3. Fill the three answer columns (`undoneByMergeUndo`, `savedByTheSave`, `words`); a row without them fails
+ *    the spec.
+ * 4. Add a sample value to `SAMPLES` in `documentSettings.spec.js`.
  *
  * `documentSettings.spec.js` enforces it: every register beyond the fold's own two must be a row
  * here, every `set…` method of the document must be a row's setter (or be named there as not a
@@ -101,6 +103,14 @@ import { normalizeSnippetField, sameSnippetField } from './snippetField.js'
  * @property {'stateLine' | 'section'} file Where a save carries the value; see the module note.
  * @property {() => any} initial A fresh default: a new document's value, and what a load starts from.
  *   A register is derived for a loaded file only when the value differs from it.
+ * @property {boolean} undoneByMergeUndo `TODO/core-126`: whether **Undo merge** and **Undo AI turn** put the
+ *   setting back (`planMergeUndo`). `false` for the gist and the snippet: they record an external fact (this
+ *   project is published as that gist or snippet), which an undo cannot take back. Whether they should be is a
+ *   product question (`TODO/OWNER.md`); the column keeps today's answer.
+ * @property {boolean} savedByTheSave `TODO/core-126`: whether a save writes the setting itself (the gist and the
+ *   snippet: the save that creates the field), so a copy written by that save cannot carry it and a comparison
+ *   with it leaves the field out (`sameButForSaveField`).
+ * @property {string} words What the "Merged …" line calls the setting when it is the only thing a merge brought.
  * @property {(a: any, b: any) => boolean} same Whether two values say the same thing — what decides
  *   that a transaction wrote the register.
  * @property {(value: any) => any} copy A fresh copy, for a register's value and a getter's answer.
@@ -139,14 +149,18 @@ function pairOf(raw, reader, message, valueOk = () => true) {
  * @param {(value: unknown) => any} spec.normalize Throws on a value a setter would refuse.
  * @param {(a: any, b: any) => boolean} spec.same
  * @param {string} spec.noun For the refusal: `not a <noun>`.
+ * @param {string} spec.words The "Merged …" line's name for it.
  * @returns {DocumentSetting}
  */
-function fieldRow({ register, set, normalize, same, noun }) {
+function fieldRow({ register, set, normalize, same, noun, words }) {
   return {
     register,
     get: register,
     set,
     file: 'section',
+    undoneByMergeUndo: false,
+    savedByTheSave: true,
+    words,
     initial: () => null,
     same,
     copy: (value) => (value === null ? null : { ...value }),
@@ -175,14 +189,18 @@ function fieldRow({ register, set, normalize, same, noun }) {
  * @param {'description' | 'name'} spec.register
  * @param {string} spec.set
  * @param {(value: string) => string} spec.clean
+ * @param {string} spec.words The "Merged …" line's name for it.
  * @returns {DocumentSetting}
  */
-function textRow({ register, set, clean }) {
+function textRow({ register, set, clean, words }) {
   return {
     register,
     get: register,
     set,
     file: 'section',
+    undoneByMergeUndo: true,
+    savedByTheSave: false,
+    words,
     initial: () => '',
     same: (a, b) => a === b,
     copy: (value) => value,
@@ -207,6 +225,9 @@ export const DOCUMENT_SETTINGS = Object.freeze([
     get: 'standingInstructions',
     set: 'setStandingInstructions',
     file: 'stateLine',
+    undoneByMergeUndo: true,
+    savedByTheSave: false,
+    words: 'the standing instructions',
     initial: () => '',
     same: (a, b) => a === b,
     copy: (value) => value,
@@ -218,19 +239,25 @@ export const DOCUMENT_SETTINGS = Object.freeze([
     get: 'buildVolume',
     set: 'setBuildVolume',
     file: 'stateLine',
+    undoneByMergeUndo: true,
+    savedByTheSave: false,
+    words: 'the build volume',
     initial: () => ({ ...DEFAULT_BUILD_VOLUME }),
     same: sameBuildVolume,
     copy: (value) => ({ ...value }),
     fromMerged: (raw) => (raw === undefined || raw === null ? { ...DEFAULT_BUILD_VOLUME } : normalizeBuildVolume(/** @type {any} */ (raw))),
     fromStateLine: (raw) => (raw === undefined ? { ...DEFAULT_BUILD_VOLUME } : normalizeBuildVolume(/** @type {any} */ (raw))),
   }),
-  fieldRow({ register: 'gist', set: 'setGist', normalize: normalizeGistField, same: sameGistField, noun: 'gist' }),
-  textRow({ register: 'description', set: 'setDescription', clean: cleanDescription }),
+  fieldRow({ register: 'gist', set: 'setGist', normalize: normalizeGistField, same: sameGistField, noun: 'gist', words: 'the gist link' }),
+  textRow({ register: 'description', set: 'setDescription', clean: cleanDescription, words: 'the description' }),
   /** @type {DocumentSetting} */ ({
     register: 'aiRecordsPerTurn',
     get: 'aiRecordsPerTurn',
     set: 'setAiRecordsPerTurn',
     file: 'section',
+    undoneByMergeUndo: true,
+    savedByTheSave: false,
+    words: 'the AI step limit',
     initial: () => AI_STEP_LIMIT.default,
     same: (a, b) => a === b,
     copy: (value) => value,
@@ -251,12 +278,15 @@ export const DOCUMENT_SETTINGS = Object.freeze([
       }
     },
   }),
-  textRow({ register: 'name', set: 'setName', clean: cleanProjectName }),
+  textRow({ register: 'name', set: 'setName', clean: cleanProjectName, words: 'the project name' }),
   /** @type {DocumentSetting} */ ({
     register: 'gistExtras',
     get: 'gistExtras',
     set: 'setGistExtras',
     file: 'section',
+    undoneByMergeUndo: true,
+    savedByTheSave: false,
+    words: 'the files staged for the gist',
     initial: () => [],
     same: sameGistExtras,
     copy: copyGistExtras,
@@ -267,7 +297,7 @@ export const DOCUMENT_SETTINGS = Object.freeze([
       return { value: [normalizeGistExtras(pair[0]), reader.stamp(pair[1], '`gistExtras`')] }
     },
   }),
-  fieldRow({ register: 'snippet', set: 'setSnippet', normalize: normalizeSnippetField, same: sameSnippetField, noun: 'snippet' }),
+  fieldRow({ register: 'snippet', set: 'setSnippet', normalize: normalizeSnippetField, same: sameSnippetField, noun: 'snippet', words: 'the GitLab snippet link' }),
 ])
 
 /** The registers the fold owns, which every captured state already carries; not settings. */

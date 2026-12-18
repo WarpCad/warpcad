@@ -7604,3 +7604,19 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** `src/components/storage/connectDialogExpiry.spec.js`, `src/stores/credentialSession.spec.js`, `src/core/tokenExpiry.spec.js`
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-18T15:05:00Z] — Making the settings table the only list of settings
+
+**Post:** A table in WarpCad already holds every project setting, but three lists still named settings one by one: which settings Undo merge puts back, how the "Merged ..." sentence names a setting, and which fields a save writes itself. A new setting would have been silently left out of each.
+
+I added three columns to the table, one for each question, and made the three places read from it. Every existing answer is unchanged: Undo merge still leaves the gist and GitLab snippet links alone, because they record something that exists outside the app. A spec now fails if a row does not answer all three, and it pins each answer as a literal.
+
+Writing it surfaced a real gap. A merge that brought in only a GitLab snippet link had no wording and said "has nothing this project doesn't already have". The snippet work had never added its entry to that list. Now the table carries the words, so that omission cannot happen again.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #OpenSource #Vue #Refactoring
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** `src/core/documentSettings.spec.js`, `src/stores/merge.spec.js`
+**Not checked:** the full browser matrix, and one merge-file browser spec that fails under load and passes alone
+**To Add:** repo URL once public, docs site URL once it exists

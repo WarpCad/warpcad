@@ -88,6 +88,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, shallowRef, toRaw, watch } from 'vue'
 
 import { ReplayRejection } from '../core/document.js'
+import { DOCUMENT_SETTINGS } from '../core/documentSettings.js'
 import { canonicalJSON } from '../core/merge/state.js'
 import { DEFAULT_RESOLUTION } from '../core/kernel/tessellation.js'
 import { ProjectFormatError, parseProject, serializeProject } from '../core/project.js'
@@ -523,7 +524,7 @@ export const usePersistenceStore = defineStore('persistence', () => {
   }
 
   /**
-   * Whether two merge states hold the same content, leaving out the gist and snippet fields: a copy
+   * Whether two merge states hold the same content, leaving out the fields a save writes itself (`savedByTheSave`: the gist and snippet): a copy
    * written by the very save that created the field cannot carry it (`TODO/io-051`).
    *
    * @param {import('../core/merge/state.js').MergeState} a
@@ -532,7 +533,10 @@ export const usePersistenceStore = defineStore('persistence', () => {
    */
   function sameButForSaveField(a, b) {
     /** @param {import('../core/merge/state.js').MergeState} state */
-    const bare = (state) => ({ ...state, registers: { ...state.registers, gist: null, snippet: null } })
+    const bare = (state) => ({
+      ...state,
+      registers: { ...state.registers, ...Object.fromEntries(DOCUMENT_SETTINGS.filter((setting) => setting.savedByTheSave).map((setting) => [setting.register, null])) },
+    })
     return canonicalJSON(bare(a)) === canonicalJSON(bare(b))
   }
 

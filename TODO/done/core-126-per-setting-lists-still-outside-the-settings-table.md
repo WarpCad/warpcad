@@ -6,8 +6,10 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-18 from `core-124`
 depends: []
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-18).** Three columns on `DOCUMENT_SETTINGS`: `undoneByMergeUndo`, `savedByTheSave` and `words`. `planMergeUndo` and `applyMergeUndo` (`src/core/mergeUndo.js`), `describeMerge` (`src/stores/merge.js`) and `sameButForSaveField` (`src/stores/persistence.js`) walk the table. Every answer is kept (Undo merge still leaves the gist and snippet; the save still writes both itself). **The snippet's missing words were an omission:** `39efca53` (io-045) never touched `src/stores/merge.js`, and io-045's file does not mention the merge line, so a snippet-only merge said "has nothing this project doesn't already have"; it now says "Merged the GitLab snippet link from ...". Whether Undo merge should take back the gist and snippet is a product question: OWNER.md Q225 (recommendation: keep).
 
 > Filed 2026-12-18 by `core-124`, which put the document settings in one table (`src/core/documentSettings.js`).
 

@@ -28,6 +28,8 @@
  * @module core/mergeUndo
  */
 
+import { DOCUMENT_SETTINGS } from './documentSettings.js'
+
 /** @typedef {import('./document.js').DocumentEntry} DocumentEntry */
 /** @typedef {import('./document.js').WarpDocument} WarpDocument */
 /** @typedef {ReturnType<typeof import('./merge/merge.js').diffStates>} MergeChange */
@@ -202,28 +204,18 @@ export function planMergeUndo(base, merged, current, change) {
   /** @type {MergeUndoSettings} */
   const settings = {}
   if (change.registers.includes('resolution') && current.resolution === merged.resolution) settings.resolution = base.resolution
-  if (change.registers.includes('standingInstructions') && current.standingInstructions === merged.standingInstructions) {
-    settings.standingInstructions = base.standingInstructions
-  }
-  if (change.registers.includes('buildVolume') && sameVolume(current.buildVolume, merged.buildVolume)) {
-    settings.buildVolume = base.buildVolume
-  }
-  if (change.registers.includes('description') && current.description === merged.description) {
-    settings.description = base.description ?? ''
-  }
-  // `TODO/io-040`: likewise the name and the staged gist files — an agent's, taken back by Undo AI turn.
-  if (change.registers.includes('name') && current.name === merged.name) {
-    settings.name = base.name ?? ''
-  }
-  if (change.registers.includes('gistExtras') && JSON.stringify(current.gistExtras ?? []) === JSON.stringify(merged.gistExtras ?? [])) {
-    settings.gistExtras = base.gistExtras ?? []
-  }
-  if (
-    change.registers.includes('aiRecordsPerTurn') &&
-    current.aiRecordsPerTurn === merged.aiRecordsPerTurn &&
-    base.aiRecordsPerTurn !== undefined
-  ) {
-    settings.aiRecordsPerTurn = base.aiRecordsPerTurn
+  // `TODO/core-126`: the settings the table says an undo puts back (`undoneByMergeUndo`), each only
+  // while nothing has moved it since the merge. The AI step limit also needs a value in the base.
+  for (const setting of DOCUMENT_SETTINGS) {
+    if (!setting.undoneByMergeUndo || !change.registers.includes(setting.register)) continue
+    const register = setting.register
+    const mine = /** @type {Record<string, any>} */ (current)
+    const theirs = /** @type {Record<string, any>} */ (merged)
+    const before = /** @type {Record<string, any>} */ (base)
+    const initial = setting.initial()
+    if (!setting.same(mine[register] ?? initial, theirs[register] ?? initial)) continue
+    if (before[register] === undefined && register === 'aiRecordsPerTurn') continue
+    /** @type {Record<string, any>} */ (settings)[register] = before[register] ?? initial
   }
   return { ok: true, target: rows, rollbackAt, settings }
 }
@@ -243,11 +235,13 @@ export function applyMergeUndo(raw, plan, transaction) {
   raw.batch(() => {
     raw.restoreEntries(plan.target, plan.rollbackAt, transaction)
     if (settings.resolution !== undefined) raw.setResolution(settings.resolution, transaction)
-    if (settings.standingInstructions !== undefined) raw.setStandingInstructions(settings.standingInstructions, transaction)
-    if (settings.buildVolume !== undefined) raw.setBuildVolume(settings.buildVolume, transaction)
-    if (settings.description !== undefined) raw.setDescription(settings.description, transaction)
-    if (settings.name !== undefined) raw.setName(settings.name, transaction)
-    if (settings.gistExtras !== undefined) raw.setGistExtras(settings.gistExtras, transaction)
+    // `TODO/core-126`: each setting the plan holds, through its row's setter, in table order. The AI step
+    // limit is written below, under its own origin.
+    for (const setting of DOCUMENT_SETTINGS) {
+      if (setting.register === 'aiRecordsPerTurn') continue
+      const value = /** @type {Record<string, any>} */ (settings)[setting.register]
+      if (value !== undefined) /** @type {Record<string, any>} */ (raw)[setting.set](value, transaction)
+    }
     // `TODO/ai-033`: the AI step limit is set only with origin `local`. Only a file merge can have
     // moved it (no agent writes it, so an AI turn's landing never does), and **Undo merge** is the
     // person's own click — so it is put back as theirs. Under an agent's origin it is never
