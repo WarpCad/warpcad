@@ -5088,3 +5088,15 @@ Built with Claude Code, reviewed by me.
 **Evidence:** `src/core/documentSettings.spec.js`; nine golden saves captured before the change, re-derived from the old commit and compared byte for byte; the merge fuzz specs unchanged
 **Not checked:** by hand in a browser (no control changed, so the scenarios were covered by their specs), and user parts a failed batch adopts, which still stay (filed as core-127)
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-18T08:45:00Z] — The Wi-Fi switch now refuses an address it cannot name
+
+**Post:** WarpCad's native app has a switch that opens its MCP port to other devices on your Wi-Fi, never a VPN or carrier network. It only checked the network's name when it knew one, and on Windows it never does. Now an address with no known owner is refused, and Android's cellular names join the list. #OpenSource
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #OpenSource #Security #Rust
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** two new Rust tests failed first (the address was chosen) and pass now; `npm run check` in warpcad-native, 115 Rust tests, clippy and cargo deny
+**Not checked:** a real Android phone or a Windows machine: the `rmnet` and `ccmni` names come from general knowledge, and Windows keeps the switch off until its adapter list is read
+**To Add:** repo URL once public, docs site URL once it exists

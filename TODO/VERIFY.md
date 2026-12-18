@@ -59,6 +59,15 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ai-070 — The Wi-Fi switch cannot rule out a VPN on Windows or cellular on Android (2026-12-18 07:56)
+
+The `choose()` tests drive the new rules (an address no interface owns, `rmnet_data0`, `ccmni0`). No Android or Windows build exists, so the interface names are a hypothesis and the on-device refusal is untested.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | An Android phone on mobile data only, Allow devices on this Wi-Fi on: the sheet refuses, and the interface name it shows is `rmnet…` or `ccmni…` | Moved | `build-037` Testing (device gate). |
+| 2 | On Windows the switch stays off with the *cannot tell which network adapter* text | Moved | `build-038` Testing (device gate). |
+
 ### testing-067 — Contrast spec for all eight themes (2026-12-18 07:15)
 
 Pixel, Dark and Light tokens moved by a few percent to reach 4.5:1. The spec proves the ratios; the look was judged from the Storybook and docs runs, which showed no drift beyond 0.01%.

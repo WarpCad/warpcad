@@ -7448,3 +7448,20 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** `src/core/documentSettings.spec.js` (rollback, failed merge, Undo and Redo looped over every row), `src/ai/tools/batch.spec.js`
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-18T08:45:00Z] — A network switch that guessed on Windows now refuses
+
+**Post:** WarpCad's native app can open its local MCP port to other devices on the same Wi-Fi. The rule is that it must never listen on a VPN or a carrier network, even when those hand out private 10.x addresses that look like home Wi-Fi.
+
+The check read the network interface's name, but only when it could find one. On Windows the code reads no adapter list, so no name was ever found and a VPN's address passed as Wi-Fi. On Android, the cellular names it knew were iOS's `pdp_ip` only.
+
+The fix is a refusal when an address has no known owner, with its own message the sheet shows ("cannot tell which network adapter owns this address"). On Windows that keeps the switch off until the adapter list is read, which needs a new dependency and so a licence check first. I also added `rmnet` and `ccmni`, the names Android modems usually use, and wrote in the code that those are from memory, not from a device.
+
+Checked: two Rust tests failed on the old code and pass now, a control shows an Android `wlan0` address is still chosen, and the whole native check passes (115 tests, fmt, clippy, cargo deny). Not checked: a real Android phone on mobile data or a Windows machine. Both checks are written into the Android and Windows build tasks.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #Security #Rust #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** `choose()` tests in `src-tauri/src/mcp/lan.rs` (warpcad-native), red then green
+**To Add:** repo URL once public, docs site URL once it exists
