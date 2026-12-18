@@ -31,6 +31,7 @@ import { useRenameSelected } from '../../composables/useSelectedBody.js'
 import { isTextEntry } from '../../composables/textEntry.js'
 import { useEscapeYield } from '../../composables/useOverlayStack.js'
 import { useDocumentStore } from '../../stores/document.js'
+import TextInput from '../controls/TextInput.vue'
 
 const props = defineProps({
   /** The selected body's id (its lineage root). */
@@ -45,7 +46,7 @@ const renamer = useRenameSelected()
 const editing = ref(false)
 const draft = ref('')
 const notice = ref('')
-const inputEl = ref(/** @type {HTMLInputElement | null} */ (null))
+const inputEl = ref(/** @type {{ el: HTMLInputElement | null, focus: () => void, select: () => void } | null} */ (null))
 const rootEl = ref(/** @type {HTMLElement | null} */ (null))
 
 const partMode = computed(() => props.partName !== '')
@@ -124,7 +125,7 @@ function onWindowPointerdown(event) {
 }
 
 // `TODO/ui-183`: Escape in the field reverts the rename before it closes Section or the Assistant.
-useEscapeYield((event) => editing.value && event.target === inputEl.value, { persistentOnly: true })
+useEscapeYield((event) => editing.value && event.target === inputEl.value?.el, { persistentOnly: true })
 
 function revert() {
   editing.value = false
@@ -193,7 +194,7 @@ watch(
         <span aria-hidden="true">✎</span>
       </button>
     </div>
-    <input
+    <TextInput
       v-else
       ref="inputEl"
       v-model="draft"
@@ -260,17 +261,7 @@ watch(
 }
 
 .name__input {
-  box-sizing: border-box;
   width: 100%;
-  min-height: var(--tap);
-  padding: 0 var(--space-4);
-  /* 16px: below it iOS zooms the page on focus and pushes the viewport off-screen. */
-  font-size: var(--text-size-xl);
-  font-family: inherit;
-  color: var(--text-1);
-  background: var(--surface-2);
-  border: 1px solid var(--accent);
-  border-radius: var(--radius-xs);
 }
 
 .name__note {

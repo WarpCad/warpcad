@@ -25,6 +25,7 @@ import { useVariablesUiStore } from '../../stores/variablesUi.js'
 import BaseButton from '../controls/BaseButton.vue'
 import BaseSheet from '../layout/BaseSheet.vue'
 import FormulaEditor from './FormulaEditor.vue'
+import TextInput from '../controls/TextInput.vue'
 
 const props = defineProps({
   recordId: { type: String, required: true },
@@ -130,7 +131,7 @@ function create() {
     <p class="bind__title">Bind {{ label }} to a variable</p>
     <div v-if="naming" class="bind__new">
       <label class="bind__label" for="bind-new-name">Name</label>
-      <input id="bind-new-name" v-model="name" class="bind__input" type="text" autocapitalize="off" autocomplete="off" spellcheck="false" data-testid="param-bind-new-name" @keydown.enter.prevent="create" />
+      <TextInput id="bind-new-name" v-model="name" class="bind__input" mono type="text" autocapitalize="off" autocomplete="off" spellcheck="false" data-testid="param-bind-new-name" @keydown.enter.prevent="create" />
       <div class="bind__actions">
         <BaseButton variant="primary" align="start" class="bind__btn" data-testid="param-bind-new-create" @click="create">Create and bind</BaseButton>
         <BaseButton align="start" class="bind__btn" data-testid="param-bind-new-cancel" @click="naming = false">Back</BaseButton>
@@ -138,7 +139,7 @@ function create() {
     </div>
     <div v-else-if="formulaMode" class="bind__new" data-testid="param-bind-formula-form">
       <label class="bind__label" for="bind-new-formula-name">Name</label>
-      <input id="bind-new-formula-name" v-model="name" class="bind__input" type="text" autocapitalize="off" autocomplete="off" spellcheck="false" data-testid="param-bind-new-formula-name" />
+      <TextInput id="bind-new-formula-name" v-model="name" class="bind__input" mono type="text" autocapitalize="off" autocomplete="off" spellcheck="false" data-testid="param-bind-new-formula-name" />
       <span class="bind__label">Formula</span>
       <FormulaEditor v-model="formulaText" :preview="formulaPreview" :label="`Formula for ${label}`" @enter="createFormula" />
       <div class="bind__actions">
@@ -197,11 +198,6 @@ function create() {
   width: 100%;
 }
 
-.bind__input:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: 1px;
-}
-
 .bind__formula {
   display: block;
   font-family: var(--font-mono);
@@ -225,17 +221,6 @@ function create() {
 .bind__label {
   font-size: var(--text-size-sm);
   color: var(--text-2);
-}
-
-.bind__input {
-  min-height: var(--tap);
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--text-1);
-  font-family: var(--font-mono);
-  font-size: var(--text-size-xl);
 }
 
 .bind__actions {

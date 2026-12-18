@@ -18,7 +18,9 @@ import { formulaPreviewLine, parseOptionList } from '../../composables/variableE
 import NumberField from '../controls/NumberField.vue'
 import FormulaEditor from './FormulaEditor.vue'
 import BaseButton from '../controls/BaseButton.vue'
+import FieldLabel from '../controls/FieldLabel.vue'
 import SelectInput from '../controls/SelectInput.vue'
+import TextInput from '../controls/TextInput.vue'
 
 const emit = defineEmits(['submit', 'cancel'])
 
@@ -66,38 +68,38 @@ function submit() {
 
 <template>
   <form class="vadd" data-testid="variable-add-form" @submit.prevent="submit">
-    <label class="vadd__field">Name
-      <input v-model="name" class="vadd__input" type="text" autocapitalize="off" autocomplete="off" spellcheck="false" data-testid="variable-add-name" />
-    </label>
-    <label class="vadd__field">Kind
+    <FieldLabel class="vadd__field">Name
+      <TextInput v-model="name" class="vadd__input" type="text" autocapitalize="off" autocomplete="off" spellcheck="false" data-testid="variable-add-name" />
+    </FieldLabel>
+    <FieldLabel class="vadd__field">Kind
       <SelectInput v-model="kind" class="vadd__input" data-testid="variable-add-kind">
         <option value="number">Number</option>
         <option value="boolean">Yes / no</option>
         <option value="enum">Choice</option>
         <option value="formula">Formula</option>
       </SelectInput>
-    </label>
+    </FieldLabel>
     <div v-if="kind === 'formula'" class="vadd__field">Formula
       <FormulaEditor v-model="formula" :preview="preview" label="Formula" @enter="submit" />
     </div>
-    <label v-if="kind === 'number'" class="vadd__field">Value
+    <FieldLabel v-if="kind === 'number'" class="vadd__field">Value
       <NumberField v-model="value" class="vadd__input" :unit="unit === 'mm' || unit === 'deg' ? unit : ''" live data-testid="variable-add-value" />
-    </label>
-    <label v-if="kind === 'number' || kind === 'formula'" class="vadd__field">Unit
+    </FieldLabel>
+    <FieldLabel v-if="kind === 'number' || kind === 'formula'" class="vadd__field">Unit
       <SelectInput v-model="unit" class="vadd__input" data-testid="variable-add-unit">
         <option value="mm">mm</option>
         <option value="deg">deg</option>
         <option value="">none</option>
       </SelectInput>
-    </label>
+    </FieldLabel>
     <button v-if="!describing && description === ''" type="button" class="vadd__link" data-testid="variable-add-describe" @click="describing = true">Add a description</button>
-    <label v-else class="vadd__field">Description (optional)
+    <FieldLabel v-else class="vadd__field">Description (optional)
       <textarea v-model="description" class="vadd__input vadd__text" rows="2" maxlength="500" placeholder="Why this value" data-testid="variable-add-description" />
-    </label>
+    </FieldLabel>
     <label v-if="kind === 'boolean'" class="vadd__check"><input v-model="flag" type="checkbox" data-testid="variable-add-flag" /> Starts as yes</label>
-    <label v-if="kind === 'enum'" class="vadd__field">Choices, comma separated
-      <input v-model="options" class="vadd__input" type="text" autocapitalize="off" placeholder="4, 5" data-testid="variable-add-options" />
-    </label>
+    <FieldLabel v-if="kind === 'enum'" class="vadd__field">Choices, comma separated
+      <TextInput v-model="options" class="vadd__input" type="text" autocapitalize="off" placeholder="4, 5" data-testid="variable-add-options" />
+    </FieldLabel>
     <div class="vadd__actions">
       <BaseButton type="submit" variant="primary" narrow :disabled="blocked" data-testid="variable-add-create">{{ kind === 'formula' ? 'Create' : 'Add variable' }}</BaseButton>
       <BaseButton narrow data-testid="variable-add-cancel" @click="emit('cancel')">Cancel</BaseButton>
@@ -113,16 +115,11 @@ function submit() {
   padding: var(--space-4) 0;
 }
 
-.vadd__field,
 .vadd__check {
   display: flex;
-  flex-direction: column;
   gap: var(--space-2);
   font-size: var(--text-size-sm);
   color: var(--text-2);
-}
-
-.vadd__check {
   flex-direction: row;
   align-items: center;
   min-height: var(--tap);

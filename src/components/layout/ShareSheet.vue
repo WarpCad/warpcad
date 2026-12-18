@@ -63,6 +63,8 @@ import { useSnippetMenuStore } from '../../stores/snippetMenu.js'
 import { useToastsStore } from '../../stores/toasts.js'
 import BaseButton from '../controls/BaseButton.vue'
 import BaseChip from '../display/BaseChip.vue'
+import TextInput from '../controls/TextInput.vue'
+import FieldLabel from '../controls/FieldLabel.vue'
 
 /**
  * The longest link the sheet will offer, in URL characters (`docs/decisions/share-link.md`,
@@ -105,7 +107,7 @@ let typedName = ''
 let typedFor = -1
 
 const buttonRef = ref(/** @type {HTMLButtonElement | null} */ (null))
-const nameInput = ref(/** @type {HTMLInputElement | null} */ (null))
+const nameInput = ref(/** @type {{ focus(): void, select(): void } | null} */ (null))
 const manualField = ref(/** @type {HTMLTextAreaElement | null} */ (null))
 /** The popover's width from 641px, and the gap it keeps from the window's edges. */
 const POPOVER_WIDTH = 360
@@ -328,9 +330,9 @@ onBeforeUnmount(() => {
       </p>
 
       <template v-else>
-        <label class="share-sheet__field">
+        <FieldLabel class="share-sheet__field">
           Name
-          <input
+          <TextInput
             ref="nameInput"
             v-model="name"
             class="share-sheet__input"
@@ -341,7 +343,7 @@ onBeforeUnmount(() => {
             data-testid="share-name"
             @blur="onNameBlur()"
           />
-        </label>
+        </FieldLabel>
 
         <p v-if="tooBig" class="share-sheet__too-big" role="alert" data-testid="share-too-big">
           This project is too big to send as a link ({{ sizeText }}). Publish it as a gist below for a short
@@ -472,27 +474,6 @@ body :global(.sheet.share-sheet .sheet__title) {
   font-size: var(--text-size-lg);
   line-height: 1.45;
   color: var(--text-2);
-}
-
-.share-sheet__field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  font-size: var(--text-size-sm);
-  color: var(--text-2);
-}
-
-.share-sheet__input {
-  box-sizing: border-box;
-  min-height: var(--tap);
-  padding: 0 var(--space-4h);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-0);
-  color: var(--text-1);
-  font-family: inherit;
-  /* 16px: iOS Safari zooms the page on focus of anything smaller. */
-  font-size: var(--text-size-xl);
 }
 
 .share-sheet__actions {

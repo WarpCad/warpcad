@@ -13,6 +13,7 @@
 import BaseButton from '../controls/BaseButton.vue'
 import BaseToast from '../display/BaseToast.vue'
 import { useToastsStore } from '../../stores/toasts.js'
+import TextInput from '../controls/TextInput.vue'
 
 const toasts = useToastsStore()
 </script>
@@ -23,9 +24,10 @@ const toasts = useToastsStore()
       <BaseToast v-for="toast in toasts.items" :key="toast.id" :tone="toast.tone" :data-testid="toast.testid" data-toast
         >{{ toast.text }}<template v-if="toast.action || toast.link" #action>
           <BaseButton v-if="toast.action" :data-testid="toast.action.testid" @click="toast.action.run()">{{ toast.action.label }}</BaseButton>
-          <input
+          <TextInput
             v-else-if="toast.link"
             class="toast-host__link"
+            dense
             type="text"
             readonly
             :aria-label="toast.link.label"
@@ -56,12 +58,6 @@ const toasts = useToastsStore()
 .toast-host__link {
   min-width: 0;
   max-width: 100%;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--text-1);
-  font: inherit;
-  font-size: var(--text-size-sm);
 }
+
 </style>

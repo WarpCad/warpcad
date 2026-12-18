@@ -30,6 +30,7 @@ import { applyViewHides, planGroupMerge } from '../../core/groupMerge.js'
 import { groupMergeRecord } from '../../core/operationRecords.js'
 import { useDocumentStore } from '../../stores/document.js'
 import { useSelectionStore } from '../../stores/selection.js'
+import TextInput from '../controls/TextInput.vue'
 
 const emit = defineEmits(['close'])
 
@@ -142,7 +143,7 @@ function commit() {
         <template v-if="!row.isTarget">
           <label v-if="row.merges" class="group-merge__field">
             Prefix
-            <input
+            <TextInput
               type="text"
               maxlength="80"
               autocapitalize="off"
@@ -261,17 +262,6 @@ function commit() {
   gap: var(--space-2);
   font-size: var(--text-size-xs);
   color: var(--text-2);
-}
-
-/* 16 px: anything smaller makes iOS zoom the page when the field takes focus. */
-.group-merge__field input {
-  min-height: var(--tap);
-  padding: 0 var(--space-4);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-1);
-  color: var(--text-1);
-  font-size: var(--text-size-xl);
 }
 
 .group-merge__preview,

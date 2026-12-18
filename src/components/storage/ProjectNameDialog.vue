@@ -18,11 +18,13 @@ import { nextTick, ref, watch } from 'vue'
 import { useFileMenuStore } from '../../stores/fileMenu.js'
 import BaseButton from '../controls/BaseButton.vue'
 import BaseDialog from '../layout/BaseDialog.vue'
+import TextInput from '../controls/TextInput.vue'
+import FieldLabel from '../controls/FieldLabel.vue'
 
 const menu = useFileMenuStore()
 
 const name = ref('')
-const field = ref(/** @type {HTMLInputElement | null} */ (null))
+const field = ref(/** @type {{ focus(): void, select(): void } | null} */ (null))
 
 watch(
   () => menu.nameRequest,
@@ -50,9 +52,9 @@ function submit() {
     @backdrop="menu.cancelNamed()"
   >
     <form class="file-name__form" novalidate @submit.prevent="submit()">
-      <label class="file-name__field">
+      <FieldLabel class="file-name__field">
         Name
-        <input
+        <TextInput
           ref="field"
           v-model="name"
           class="file-name__input"
@@ -63,7 +65,7 @@ function submit() {
           maxlength="120"
           data-testid="file-name-input"
         />
-      </label>
+      </FieldLabel>
       <p class="file-name__note">Saved in WarpCad's folder, which the Files app shows as On My iPhone › WarpCad.</p>
       <p v-if="menu.nameError" class="file-name__error" role="alert" data-testid="file-name-error">{{ menu.nameError }}</p>
       <div class="file-name__actions">
@@ -83,26 +85,8 @@ function submit() {
   gap: var(--space-4h);
 }
 
-.file-name__field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  font-size: var(--text-size-sm);
-  color: var(--text-2);
-}
-
 .file-name__input {
-  box-sizing: border-box;
   width: 100%;
-  min-height: var(--tap);
-  padding: 0 var(--space-4h);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-0);
-  color: var(--text-1);
-  font-family: inherit;
-  /* 16px, deliberately: iOS zooms the whole page on focus of any input below it. */
-  font-size: var(--text-size-xl);
 }
 
 .file-name__note,

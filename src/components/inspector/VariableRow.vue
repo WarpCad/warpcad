@@ -31,6 +31,7 @@ import VariableFormulaView from './VariableFormulaView.vue'
 import BaseButton from '../controls/BaseButton.vue'
 import ListRow from '../display/ListRow.vue'
 import SelectInput from '../controls/SelectInput.vue'
+import TextInput from '../controls/TextInput.vue'
 
 const props = defineProps({
   row: {
@@ -227,7 +228,7 @@ function commitRename() {
     </div>
     <p v-if="refusal && refusal.field !== 'value'" class="vrow__error" role="alert" :data-testid="`variable-${refusal.field}-error-${variable.name}`">{{ refusal.text }}</p>
     <div v-if="renaming" class="vrow__rename">
-      <input v-model="newName" class="vrow__input" type="text" autocapitalize="off" spellcheck="false" :aria-label="`New name for ${variable.name}`" :data-testid="`variable-rename-input-${variable.name}`" @keydown.enter.prevent="commitRename" />
+      <TextInput v-model="newName" class="vrow__input" mono type="text" autocapitalize="off" spellcheck="false" :aria-label="`New name for ${variable.name}`" :data-testid="`variable-rename-input-${variable.name}`" @keydown.enter.prevent="commitRename" />
       <BaseButton narrow :data-testid="`variable-rename-save-${variable.name}`" @click="commitRename">Rename</BaseButton>
       <BaseButton narrow @click="renaming = false">Cancel</BaseButton>
     </div>
@@ -370,14 +371,6 @@ function commitRename() {
 .vrow__input {
   flex: 1;
   min-width: 0;
-  min-height: var(--tap);
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--text-1);
-  font-family: var(--font-mono);
-  font-size: var(--text-size-xl);
 }
 
 .vrow__select {

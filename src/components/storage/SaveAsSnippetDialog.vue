@@ -22,6 +22,8 @@ import { useSnippetMenuStore } from '../../stores/snippetMenu.js'
 import DescriptionHint from '../layout/DescriptionHint.vue'
 import BaseDialog from '../layout/BaseDialog.vue'
 import BaseButton from '../controls/BaseButton.vue'
+import TextInput from '../controls/TextInput.vue'
+import FieldLabel from '../controls/FieldLabel.vue'
 
 const menu = useSnippetMenuStore()
 
@@ -61,10 +63,10 @@ function submit() {
 
     <form v-else class="save-snippet__form" novalidate @submit.prevent="submit()">
       <template v-if="menu.saveStep === 'create'">
-        <label class="save-snippet__field">
+        <FieldLabel class="save-snippet__field">
           Name
-          <input v-model="name" class="save-snippet__input" type="text" autocomplete="off" maxlength="200" data-testid="save-snippet-name" />
-        </label>
+          <TextInput v-model="name" class="save-snippet__input" type="text" autocomplete="off" maxlength="200" data-testid="save-snippet-name" />
+        </FieldLabel>
         <label class="save-snippet__check">
           <input v-model="makePublic" type="checkbox" data-testid="save-snippet-public" :disabled="menu.busy" />
           Public
@@ -91,26 +93,8 @@ function submit() {
   gap: var(--space-4h);
 }
 
-.save-snippet__field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  font-size: var(--text-size-sm);
-  color: var(--text-2);
-}
-
 .save-snippet__input {
-  box-sizing: border-box;
   width: 100%;
-  min-height: var(--tap);
-  padding: 0 var(--space-4h);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-0);
-  color: var(--text-1);
-  font-family: inherit;
-  /* 16px, deliberately: iOS Safari zooms the whole page on focus of any input below it. */
-  font-size: var(--text-size-xl);
 }
 
 .save-snippet__check {

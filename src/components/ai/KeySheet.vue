@@ -46,6 +46,8 @@ import BaseDialog from '../layout/BaseDialog.vue'
 import ExternalLink from '../controls/ExternalLink.vue'
 import BaseButton from '../controls/BaseButton.vue'
 import SelectInput from '../controls/SelectInput.vue'
+import TextInput from '../controls/TextInput.vue'
+import FieldLabel from '../controls/FieldLabel.vue'
 
 /** Where an Anthropic API key is made. */
 const CONSOLE_URL = 'https://console.anthropic.com/settings/keys'
@@ -176,9 +178,9 @@ function done() {
         An API key is billed as API usage, separately from a Claude Pro or Max subscription.
       </p>
       <form class="key__form" novalidate @submit.prevent="save()">
-        <label class="key__field">
+        <FieldLabel class="key__field">
           API key
-          <input
+          <TextInput
             ref="keyInput"
             class="key__input"
             type="password"
@@ -189,13 +191,13 @@ function done() {
             data-testid="ai-key-input"
             @input="onKeyInput"
           />
-        </label>
-        <label class="key__field">
+        </FieldLabel>
+        <FieldLabel class="key__field">
           Model
           <SelectInput class="key__select" :value="settings.aiModel" data-testid="ai-model-select" @change="onModel">
             <option v-for="model in MODELS" :key="model.id" :value="model.id">{{ model.label }}</option>
           </SelectInput>
-        </label>
+        </FieldLabel>
         <div class="key__actions key__actions--wrap">
           <BaseButton data-testid="ai-key-cancel" @click="cancel()">
             Cancel
@@ -233,12 +235,12 @@ function done() {
       <p v-if="assistant.storageNote" class="key__warn" role="status" data-testid="ai-key-storage-note">
         {{ assistant.storageNote }}
       </p>
-      <label class="key__field">
+      <FieldLabel class="key__field">
         Model
         <SelectInput class="key__select" :value="settings.aiModel" data-testid="ai-model-select" @change="onModel">
           <option v-for="model in MODELS" :key="model.id" :value="model.id">{{ model.label }}</option>
         </SelectInput>
-      </label>
+      </FieldLabel>
       <div class="key__actions key__actions--wrap">
         <BaseButton
           variant="danger"
@@ -305,26 +307,8 @@ function done() {
   gap: var(--space-4h);
 }
 
-.key__field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  font-size: var(--text-size-sm);
-  color: var(--text-2);
-}
-
 .key__input {
-  box-sizing: border-box;
   width: 100%;
-  min-height: var(--tap);
-  padding: 0 var(--space-4h);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-0);
-  color: var(--text-1);
-  font-family: inherit;
-  /* 16px, deliberately: iOS Safari zooms the whole page on focus of any input below it. */
-  font-size: var(--text-size-xl);
 }
 
 .key__select {

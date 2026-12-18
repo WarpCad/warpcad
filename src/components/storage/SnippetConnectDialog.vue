@@ -39,6 +39,8 @@ import { fromPlace, webStoragePlace } from '../../storage/secretPlace.js'
 import ExternalLink from '../controls/ExternalLink.vue'
 import BaseDialog from '../layout/BaseDialog.vue'
 import BaseButton from '../controls/BaseButton.vue'
+import TextInput from '../controls/TextInput.vue'
+import FieldLabel from '../controls/FieldLabel.vue'
 
 /** GitLab's personal access token page. */
 const TOKEN_PAGE = 'https://gitlab.com/-/user_settings/personal_access_tokens'
@@ -144,9 +146,9 @@ function close() {
   <BaseDialog :open="menu.connectOpen" sheet testid="snippet-connect-dialog" :title="title" help-topic="snippet" @backdrop="close()">
     <template v-if="mode === 'form'">
       <form class="snippet-connect__form" novalidate @submit.prevent="submit()">
-        <label class="snippet-connect__field">
+        <FieldLabel class="snippet-connect__field">
           GitLab token
-          <input
+          <TextInput
             ref="tokenInput"
             class="snippet-connect__input"
             type="password"
@@ -157,7 +159,7 @@ function close() {
             data-testid="snippet-connect-token"
             @input="onTokenInput"
           />
-        </label>
+        </FieldLabel>
         <p v-if="error" class="snippet-connect__error" role="alert" data-testid="snippet-connect-error">{{ error }}</p>
         <p v-if="note" class="snippet-connect__note" role="status" data-testid="snippet-connect-note">{{ note }}</p>
         <div class="snippet-connect__actions">
@@ -214,26 +216,8 @@ function close() {
   gap: var(--space-4h);
 }
 
-.snippet-connect__field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  font-size: var(--text-size-sm);
-  color: var(--text-2);
-}
-
 .snippet-connect__input {
-  box-sizing: border-box;
   width: 100%;
-  min-height: var(--tap);
-  padding: 0 var(--space-4h);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-0);
-  color: var(--text-1);
-  font-family: inherit;
-  /* 16px, deliberately: iOS Safari zooms the whole page on focus of any input below it. */
-  font-size: var(--text-size-xl);
 }
 
 .snippet-connect__help {

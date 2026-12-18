@@ -43,6 +43,7 @@ import { originChipText } from '../../core/origin.js'
 import { userReason } from '../../core/userReason.js'
 import { useTimelineStore } from '../../stores/timeline.js'
 import SelectInput from '../controls/SelectInput.vue'
+import TextInput from '../controls/TextInput.vue'
 
 const props = defineProps({
   row: {
@@ -398,7 +399,7 @@ function cancel() {
           :data-testid="`timeline-field-${field.key}`"
         />
 
-        <input
+        <TextInput
           v-else
           v-model="draft[field.key]"
           class="edit__input"
@@ -608,18 +609,6 @@ function cancel() {
 .edit__input {
   flex: 1;
   min-width: 0;
-  /* Tap size on every field (TODO/ui-102 measured the axis select at 34px and 23px on WebKit). */
-  min-height: var(--tap);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-0);
-  color: var(--text-1);
-  font-family: inherit;
-  /* 16px, not smaller: anything below it makes iOS Safari zoom the page on
-     focus, which on a bottom sheet scrolls the form out from under the thumb.
-     §15's phone rule names this explicitly. */
-  font-size: var(--text-size-xl);
 }
 
 .edit__input--axis {

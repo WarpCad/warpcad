@@ -238,7 +238,8 @@ export function scanRawControls(text) {
     let rule = m[1] === 'select' ? 'raw-select' : 'raw-textarea'
     if (m[1] === 'input') {
       const type = tag.match(/(?<![\w:-])type\s*=\s*"([^"]*)"/i)?.[1]?.toLowerCase()
-      if (type === 'hidden') continue
+      // A colour swatch is a picker the browser draws, not a text field a style restyles; hidden inputs are not drawn at all.
+      if (type === 'hidden' || type === 'color') continue
       rule = type === 'checkbox' || type === 'radio' ? 'raw-checkbox' : type === 'range' ? 'raw-range' : type === 'file' ? 'raw-file' : 'raw-text-input'
     }
     found.push({ rule, line: lineOf(bare, m.index), text: tag.split('\n')[0].trim(), fix: RAW_FIX[/** @type {keyof typeof RAW_FIX} */ (rule)] })

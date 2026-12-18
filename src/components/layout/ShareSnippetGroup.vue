@@ -29,6 +29,7 @@ import { useSnippetStore } from '../../stores/snippet.js'
 import { createSnippetPublisher } from '../../stores/snippetPublish.js'
 import ExternalLink from '../controls/ExternalLink.vue'
 import BaseButton from '../controls/BaseButton.vue'
+import TextInput from '../controls/TextInput.vue'
 
 const props = defineProps({
   /** The Share sheet's Name: the snippet's title and file name on the first save. */
@@ -148,8 +149,9 @@ async function copyLink() {
     <template v-else>
       <p class="share-snippet__status" data-testid="share-snippet-status">{{ statusText }}</p>
       <template v-if="publisher.shortLink.value !== null">
-        <input
+        <TextInput
           class="share-snippet__manual"
+          mono
           type="text"
           readonly
           aria-label="The snippet link"
@@ -308,16 +310,7 @@ async function copyLink() {
 }
 
 .share-snippet__manual {
-  box-sizing: border-box;
   width: 100%;
-  min-height: var(--tap);
-  padding: 0 var(--space-4h);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-0);
-  color: var(--text-1);
-  font-family: var(--font-mono);
-  /* 16px: iOS Safari zooms the page on focus of anything smaller. */
-  font-size: var(--text-size-xl);
 }
+
 </style>

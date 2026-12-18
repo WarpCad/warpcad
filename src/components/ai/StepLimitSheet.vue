@@ -21,6 +21,7 @@ import { formatSteps } from '../../core/aiBudget.js'
 import { useAiLimitStore } from '../../stores/aiLimit.js'
 import BaseDialog from '../layout/BaseDialog.vue'
 import BaseButton from '../controls/BaseButton.vue'
+import TextInput from '../controls/TextInput.vue'
 
 const limit = useAiLimitStore()
 
@@ -62,7 +63,7 @@ function save() {
     <form class="limit__form" novalidate @submit.prevent="save()">
       <label class="limit__field">
         Steps per turn
-        <input
+        <TextInput
           ref="input"
           v-model="text"
           class="limit__input"
@@ -116,18 +117,6 @@ function save() {
   gap: var(--space-2);
   font-size: var(--text-size-md);
   color: var(--text-1);
-}
-
-.limit__input {
-  min-height: var(--tap);
-  padding: 0 var(--space-4h);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--text-1);
-  font-family: inherit;
-  /* 16px so iOS Safari does not zoom the page when the field takes focus. */
-  font-size: var(--text-size-xl);
 }
 
 .limit__input[aria-invalid='true'] {

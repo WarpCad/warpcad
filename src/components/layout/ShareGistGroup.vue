@@ -42,6 +42,7 @@ import { useGistStlChoiceStore } from '../../stores/gistStlChoice.js'
 import GistStlOption from '../storage/GistStlOption.vue'
 import ExternalLink from '../controls/ExternalLink.vue'
 import BaseButton from '../controls/BaseButton.vue'
+import TextInput from '../controls/TextInput.vue'
 
 const props = defineProps({
   /** The long link is over its ceiling: the gist is the way to share this project. */
@@ -120,7 +121,7 @@ const confirmingStop = ref(false)
 const errorText = ref('')
 /** The short link, shown selected when the clipboard refused it. */
 const manualLink = ref('')
-const manualField = ref(/** @type {HTMLInputElement | null} */ (null))
+const manualField = ref(/** @type {{ focus(): void, select(): void } | null} */ (null))
 
 const field = computed(() => publisher.gistField.value)
 const published = computed(() => publisher.published.value)
@@ -415,7 +416,7 @@ async function stop() {
       <template v-if="includePrompts">
         <label class="share-gist__limit">
           <span>README text limit</span>
-          <input
+          <TextInput
             v-model="promptLimitText"
             class="share-gist__limit-input"
             type="text"
@@ -452,10 +453,11 @@ async function stop() {
 
     <p v-if="busyText" class="share-gist__busy" role="status" data-testid="share-gist-busy">{{ busyText }}</p>
     <p v-if="errorText" class="share-gist__error" role="alert" data-testid="share-gist-error">{{ errorText }}</p>
-    <input
+    <TextInput
       v-if="manualLink"
       ref="manualField"
       class="share-gist__manual"
+      mono
       type="text"
       readonly
       aria-label="The gist link"
@@ -548,16 +550,8 @@ async function stop() {
 }
 
 .share-gist__limit-input {
-  width: 7ch;
-  min-height: var(--tap);
-  padding: 0 var(--space-4h);
-  box-sizing: content-box;
-  font: inherit;
+  width: calc(7ch + 2 * var(--space-4h) + 2px);
   text-align: right;
-  color: var(--text-1);
-  background: var(--surface-0);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
 }
 
 .share-gist__note--warn {
@@ -645,16 +639,7 @@ async function stop() {
 }
 
 .share-gist__manual {
-  box-sizing: border-box;
   width: 100%;
-  min-height: var(--tap);
-  padding: 0 var(--space-4h);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-0);
-  color: var(--text-1);
-  font-family: var(--font-mono);
-  /* 16px: iOS Safari zooms the page on focus of anything smaller. */
-  font-size: var(--text-size-xl);
 }
+
 </style>

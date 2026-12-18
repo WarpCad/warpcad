@@ -47,6 +47,7 @@ import ParamBoundChip from './ParamBoundChip.vue'
 import ShaftFeatureFields from './ShaftFeatureFields.vue'
 import SectionHeading from '../display/SectionHeading.vue'
 import SelectInput from '../controls/SelectInput.vue'
+import TextInput from '../controls/TextInput.vue'
 
 const props = defineProps({
   body: {
@@ -627,9 +628,10 @@ function onEnumChange(event, field) {
               @unbind="onUnbind(field.key)"
             />
             <template v-else>
-              <input
+              <TextInput
                 v-if="field.kind === 'text'"
                 class="params__input"
+                mono
                 :class="{ 'params__input--editable': fieldEditable(field), 'params__input--invalid': invalidFor(field.key) }"
                 type="text"
                 :readonly="!fieldEditable(field)"
@@ -736,7 +738,7 @@ function onEnumChange(event, field) {
         <template v-for="field in parent.fields" :key="field.key">
           <dt class="params__label">{{ field.label }}</dt>
           <dd class="params__value">
-            <input class="params__input" type="text" readonly :value="field.shown" :data-testid="`inspector-parent-param-${field.key}`" />
+            <TextInput class="params__input" dense mono type="text" readonly :value="field.shown" :data-testid="`inspector-parent-param-${field.key}`" />
           </dd>
         </template>
       </dl>
@@ -890,14 +892,6 @@ function onEnumChange(event, field) {
 .params__input {
   width: 100%;
   min-width: 0;
-  min-height: 34px;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--text-1);
-  font-family: var(--font-mono);
-  font-size: var(--text-size-sm);
 }
 
 .params__input--editable {

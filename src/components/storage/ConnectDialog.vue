@@ -37,6 +37,8 @@ import { useFileMenuStore } from '../../stores/fileMenu.js'
 import { useHostedStore } from '../../stores/hosted.js'
 import BaseDialog from '../layout/BaseDialog.vue'
 import BaseButton from '../controls/BaseButton.vue'
+import TextInput from '../controls/TextInput.vue'
+import FieldLabel from '../controls/FieldLabel.vue'
 
 const menu = useFileMenuStore()
 const hosted = useHostedStore()
@@ -143,9 +145,9 @@ function cancel() {
         sent only to <code>api.github.com</code>.
       </p>
       <form class="connect__form" novalidate @submit.prevent="submit()">
-        <label class="connect__field">
+        <FieldLabel class="connect__field">
           Token
-          <input
+          <TextInput
             ref="tokenInput"
             class="connect__input"
             type="password"
@@ -156,10 +158,10 @@ function cancel() {
             data-testid="hosted-token"
             @input="onTokenInput"
           />
-        </label>
-        <label class="connect__field">
+        </FieldLabel>
+        <FieldLabel class="connect__field">
           Repository
-          <input
+          <TextInput
             v-model="repository"
             class="connect__input"
             type="text"
@@ -170,10 +172,10 @@ function cancel() {
             placeholder="owner/repo"
             data-testid="hosted-repo"
           />
-        </label>
-        <label class="connect__field">
+        </FieldLabel>
+        <FieldLabel class="connect__field">
           Path
-          <input
+          <TextInput
             v-model="path"
             class="connect__input"
             type="text"
@@ -183,7 +185,7 @@ function cancel() {
             spellcheck="false"
             data-testid="hosted-path"
           />
-        </label>
+        </FieldLabel>
         <p v-if="error" class="connect__error" role="alert" data-testid="hosted-connect-error">
           {{ error }}
         </p>
@@ -257,26 +259,8 @@ function cancel() {
   gap: var(--space-4h);
 }
 
-.connect__field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  font-size: var(--text-size-sm);
-  color: var(--text-2);
-}
-
 .connect__input {
-  box-sizing: border-box;
   width: 100%;
-  min-height: var(--tap);
-  padding: 0 var(--space-4h);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-0);
-  color: var(--text-1);
-  font-family: inherit;
-  /* 16px, deliberately: iOS Safari zooms the whole page on focus of any input below it. */
-  font-size: var(--text-size-xl);
 }
 
 .connect__error {

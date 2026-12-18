@@ -23,6 +23,8 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { useOverlayStack } from '../../composables/useOverlayStack.js'
 import { useLibraryStore } from '../../stores/library.js'
 import BaseButton from '../controls/BaseButton.vue'
+import TextInput from '../controls/TextInput.vue'
+import FieldLabel from '../controls/FieldLabel.vue'
 
 const props = defineProps({
   row: {
@@ -33,7 +35,7 @@ const props = defineProps({
 
 const library = useLibraryStore()
 const trigger = ref(/** @type {HTMLButtonElement | null} */ (null))
-const renameInput = ref(/** @type {HTMLInputElement | null} */ (null))
+const renameInput = ref(/** @type {{ focus(): void, select(): void } | null} */ (null))
 const deleteConfirm = ref(/** @type {HTMLButtonElement | null} */ (null))
 const firstItem = ref(/** @type {HTMLButtonElement | null} */ (null))
 const deleteItem = ref(/** @type {HTMLButtonElement | null} */ (null))
@@ -160,9 +162,9 @@ useOverlayStack(
         @submit.prevent="library.commitRename()"
       >
         <p class="udialog__title">Rename part</p>
-        <label class="udialog__field">
+        <FieldLabel class="udialog__field">
           Name
-          <input
+          <TextInput
             ref="renameInput"
             v-model="library.renameName"
             class="udialog__input"
@@ -171,7 +173,7 @@ useOverlayStack(
             autocomplete="off"
             data-testid="user-part-rename-input"
           />
-        </label>
+        </FieldLabel>
         <p v-if="library.renameProblem" class="udialog__problem" data-testid="user-part-rename-problem">{{ library.renameProblem }}</p>
         <p v-if="library.renameError" class="udialog__problem" role="alert">{{ library.renameError }}</p>
         <div class="udialog__actions">
@@ -314,27 +316,6 @@ useOverlayStack(
 
 .udialog__problem {
   color: var(--danger);
-}
-
-.udialog__field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  font-size: var(--text-size-sm);
-  color: var(--text-2);
-}
-
-.udialog__input {
-  box-sizing: border-box;
-  min-height: max(48px, var(--tap));
-  padding: 0 var(--space-4h);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-0);
-  color: var(--text-1);
-  font-family: inherit;
-  /* 16 px: iOS Safari zooms the page on focus of anything smaller. */
-  font-size: var(--text-size-xl);
 }
 
 .udialog__actions {

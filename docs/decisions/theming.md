@@ -24,8 +24,14 @@ used them. It did not: until `TODO/ui-185` most fields were hand-written `<selec
 local `__input` rule, so a style reached the number fields and two selects and left every other field in the default shape.
 `ui-185` moves them over one family at a time, and `src/styles/guard-allowlist.json` is the ledger: an entry per file and rule that
 still has a raw control, which the guard fails on when the file no longer has one. **Selects** moved first (`SelectInput`, with
-a `dense` 32 px variant for the Library rows; it has an explicit height because WebKit ignores `min-height` on a native select). The
-other families are listed in the file as they land.
+a `dense` 32 px variant for the Library rows; it has an explicit height because WebKit ignores `min-height` on a native select).
+
+**Text inputs** followed: `TextInput` now has an uncontrolled mode (leave `modelValue` out and it never holds the text, which is how the key and token
+password fields keep a secret out of any ref: read it through the component ref at the moment of use), a `mono` face for names and links, and
+a `dense` variant for the Inspector's read-only values; `FieldLabel` wraps the labelled ones. The guard treats `type="color"` like `hidden`: a swatch
+is a picker the browser draws, not a field a style restyles. Two engine facts to know when a style changes a select: WebKit (every iPhone and
+iPad) draws a native select with its own corner and ignores `border-radius` (the border and sizes do follow the style), and it needs the
+explicit `height` `SelectInput` sets. The other families are listed in the file as they land.
 
 
 ## Styles

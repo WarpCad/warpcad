@@ -36,6 +36,7 @@ import NumberField from '../controls/NumberField.vue'
 import BaseSheet from '../layout/BaseSheet.vue'
 import { useOverlaysStore } from '../../stores/overlays.js'
 import SelectInput from '../controls/SelectInput.vue'
+import FieldLabel from '../controls/FieldLabel.vue'
 import {
   CONNECTOR_LABELS,
   JOINT_CHOICES,
@@ -134,7 +135,7 @@ const sizeText = (size) => `${size.map((mm) => Number(mm.toFixed(1))).join(' × 
         the view, or type where to cut.
       </p>
 
-      <label class="split__field">
+      <FieldLabel class="split__field">
         Axis
         <SelectInput
           class="split__input"
@@ -144,9 +145,9 @@ const sizeText = (size) => `${size.map((mm) => Number(mm.toFixed(1))).join(' × 
         >
           <option v-for="axis in SPLIT_AXES" :key="axis" :value="axis">{{ axis.toUpperCase() }}</option>
         </SelectInput>
-      </label>
+      </FieldLabel>
 
-      <label class="split__field">
+      <FieldLabel class="split__field">
         Offset from the minimum face (mm)
         <NumberField
           v-model="sheet.offsetMm"
@@ -156,9 +157,9 @@ const sizeText = (size) => `${size.map((mm) => Number(mm.toFixed(1))).join(' × 
           live
           data-testid="split-offset"
         />
-      </label>
+      </FieldLabel>
 
-      <label v-if="!sheet.manual" class="split__field">
+      <FieldLabel v-if="!sheet.manual" class="split__field">
         Joint
         <SelectInput v-model="sheet.jointChoice" class="split__input" data-testid="split-joint">
           <optgroup v-for="group in JOINT_CHOICES" :key="group.heading" :label="group.heading">
@@ -166,17 +167,17 @@ const sizeText = (size) => `${size.map((mm) => Number(mm.toFixed(1))).join(' × 
           </optgroup>
           <option :value="NO_JOINT_CHOICE.value">{{ NO_JOINT_CHOICE.label }}</option>
         </SelectInput>
-      </label>
+      </FieldLabel>
       <p v-if="!sheet.manual" class="split__hint" data-testid="split-joint-use">{{ sheet.jointUse }}</p>
 
-      <label v-if="!sheet.manual && sheet.jointChoice === 'dowel-stock'" class="split__field">
+      <FieldLabel v-if="!sheet.manual && sheet.jointChoice === 'dowel-stock'" class="split__field">
         Dowels are
         <SelectInput v-model="sheet.stock" class="split__input" data-testid="split-dowel-stock">
           <option value="steel">{{ STOCK_LABELS.steel }}</option>
           <option value="filament">{{ STOCK_LABELS.filament }}</option>
         </SelectInput>
-      </label>
-      <label v-if="!sheet.manual && sheet.joint === 'dowel' && sheet.stock !== 'filament'" class="split__field">
+      </FieldLabel>
+      <FieldLabel v-if="!sheet.manual && sheet.joint === 'dowel' && sheet.stock !== 'filament'" class="split__field">
         Dowel diameter (mm)
         <NumberField
           class="split__input"
@@ -189,10 +190,10 @@ const sizeText = (size) => `${size.map((mm) => Number(mm.toFixed(1))).join(' × 
           data-testid="split-dowel-size"
           v-model="sheet.dowelSizeMm"
         />
-      </label>
+      </FieldLabel>
 
       <template v-if="!sheet.manual && sheet.joint === 'butterfly'">
-        <label class="split__field">
+        <FieldLabel class="split__field">
           Keys
           <NumberField
             class="split__input"
@@ -205,8 +206,8 @@ const sizeText = (size) => `${size.map((mm) => Number(mm.toFixed(1))).join(' × 
             data-testid="split-butterfly-count"
             v-model="sheet.butterflyCount"
           />
-        </label>
-        <label class="split__field">
+        </FieldLabel>
+        <FieldLabel class="split__field">
           Side
           <SelectInput
             class="split__input"
@@ -217,8 +218,8 @@ const sizeText = (size) => `${size.map((mm) => Number(mm.toFixed(1))).join(' × 
             <option value="">Auto</option>
             <option v-for="side in sheet.butterflySides" :key="side.value" :value="side.value">{{ side.label }}</option>
           </SelectInput>
-        </label>
-        <label class="split__field">
+        </FieldLabel>
+        <FieldLabel class="split__field">
           Depth (mm)
           <NumberField
             class="split__input"
@@ -231,7 +232,7 @@ const sizeText = (size) => `${size.map((mm) => Number(mm.toFixed(1))).join(' × 
             :disabled="sheet.butterflyThrough"
             v-model="sheet.butterflyDepthMm"
           />
-        </label>
+        </FieldLabel>
         <label class="split__toggle">
           <input v-model="sheet.butterflyThrough" type="checkbox" data-testid="split-butterfly-through" />
           Cut right through
@@ -239,7 +240,7 @@ const sizeText = (size) => `${size.map((mm) => Number(mm.toFixed(1))).join(' × 
       </template>
 
       <template v-if="!sheet.manual && sheet.joint === 'tenon'">
-        <label class="split__field">
+        <FieldLabel class="split__field">
           Tenon width (mm)
           <NumberField
             class="split__input"
@@ -252,8 +253,8 @@ const sizeText = (size) => `${size.map((mm) => Number(mm.toFixed(1))).join(' × 
             data-testid="split-tenon-width"
             v-model="sheet.tenonWidthMm"
           />
-        </label>
-        <label class="split__field">
+        </FieldLabel>
+        <FieldLabel class="split__field">
           Tenon thickness (mm)
           <NumberField
             class="split__input"
@@ -266,17 +267,17 @@ const sizeText = (size) => `${size.map((mm) => Number(mm.toFixed(1))).join(' × 
             data-testid="split-tenon-thickness"
             v-model="sheet.tenonThicknessMm"
           />
-        </label>
+        </FieldLabel>
       </template>
       <template v-if="!sheet.manual && showMagnetSize">
-        <label class="split__field">
+        <FieldLabel class="split__field">
           Magnet size
           <SelectInput v-model="sheet.magnetSize" class="split__input" data-testid="split-magnet-size">
             <option v-for="choice in MAGNET_CHOICES" :key="choice.value" :value="choice.value">{{ choice.label }}</option>
           </SelectInput>
-        </label>
+        </FieldLabel>
         <template v-if="sheet.magnetSize === 'custom'">
-          <label class="split__field">
+          <FieldLabel class="split__field">
             Magnet diameter (mm)
             <NumberField
               class="split__input"
@@ -288,8 +289,8 @@ const sizeText = (size) => `${size.map((mm) => Number(mm.toFixed(1))).join(' × 
               data-testid="split-magnet-diameter"
               v-model="sheet.magnetDiameterMm"
             />
-          </label>
-          <label class="split__field">
+          </FieldLabel>
+          <FieldLabel class="split__field">
             Magnet thickness (mm)
             <NumberField
               class="split__input"
@@ -301,11 +302,11 @@ const sizeText = (size) => `${size.map((mm) => Number(mm.toFixed(1))).join(' × 
               data-testid="split-magnet-thickness"
               v-model="sheet.magnetThicknessMm"
             />
-          </label>
+          </FieldLabel>
         </template>
       </template>
 
-      <label
+      <FieldLabel
         v-for="profile in profileFields"
         v-show="!sheet.manual || sheet.joint === 'lap'"
         :key="profile.field"
@@ -325,7 +326,7 @@ const sizeText = (size) => `${size.map((mm) => Number(mm.toFixed(1))).join(' × 
           :model-value="profileValue(profile.field)"
           @update:model-value="setProfileValue(profile.field, $event)"
         />
-      </label>
+      </FieldLabel>
 
       <label class="split__toggle">
         <input
@@ -413,14 +414,14 @@ const sizeText = (size) => `${size.map((mm) => Number(mm.toFixed(1))).join(' × 
         </SelectInput>
       </label>
       <template v-if="sheet.manual && showMagnetSize">
-        <label class="split__field">
+        <FieldLabel class="split__field">
           Magnet size
           <SelectInput v-model="sheet.magnetSize" class="split__input" data-testid="split-magnet-size">
             <option v-for="choice in MAGNET_CHOICES" :key="choice.value" :value="choice.value">{{ choice.label }}</option>
           </SelectInput>
-        </label>
+        </FieldLabel>
         <template v-if="sheet.magnetSize === 'custom'">
-          <label class="split__field">
+          <FieldLabel class="split__field">
             Magnet diameter (mm)
             <NumberField
               class="split__input"
@@ -432,8 +433,8 @@ const sizeText = (size) => `${size.map((mm) => Number(mm.toFixed(1))).join(' × 
               data-testid="split-magnet-diameter"
               v-model="sheet.magnetDiameterMm"
             />
-          </label>
-          <label class="split__field">
+          </FieldLabel>
+          <FieldLabel class="split__field">
             Magnet thickness (mm)
             <NumberField
               class="split__input"
@@ -445,14 +446,14 @@ const sizeText = (size) => `${size.map((mm) => Number(mm.toFixed(1))).join(' × 
               data-testid="split-magnet-thickness"
               v-model="sheet.magnetThicknessMm"
             />
-          </label>
+          </FieldLabel>
         </template>
       </template>
       <p v-if="sheet.manual && sheet.notice" class="split__problem" role="status" data-testid="split-notice">
         {{ sheet.notice }}
       </p>
 
-      <label v-if="sheet.manual || sheet.joint !== 'none'" class="split__field">
+      <FieldLabel v-if="sheet.manual || sheet.joint !== 'none'" class="split__field">
         Clearance per side (mm)
         <NumberField
           v-model="sheet.clearanceMm"
@@ -463,7 +464,7 @@ const sizeText = (size) => `${size.map((mm) => Number(mm.toFixed(1))).join(' × 
           live
           data-testid="split-clearance"
         />
-      </label>
+      </FieldLabel>
 
       <ul class="split__pieces" aria-label="Pieces">
         <li
@@ -546,14 +547,6 @@ body :global(.sheet.split) {
   margin: 0;
   font-size: var(--text-size-sm);
   line-height: 1.4;
-  color: var(--text-2);
-}
-
-.split__field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  font-size: var(--text-size-sm);
   color: var(--text-2);
 }
 

@@ -25,6 +25,7 @@ import SegmentedToggle from '../controls/SegmentedToggle.vue'
 import { DEFAULT_AIRFOIL_POINTS, DEFAULT_ELLIPSE_POINTS } from '../../sketch/curves.js'
 import { isClosed } from '../../sketch/profile.js'
 import { useSketchEditorStore } from '../../stores/sketchEditor.js'
+import TextInput from '../controls/TextInput.vue'
 
 const editor = useSketchEditorStore()
 
@@ -108,7 +109,7 @@ const invalid = (field) => (errorField.value === field ? 'true' : 'false')
     <form v-if="kind === 'naca4'" class="curve__fields" @submit.prevent="place">
       <label class="curve__field">
         <span>Code</span>
-        <input v-model="code" type="text" inputmode="numeric" maxlength="4" data-testid="sketch-curve-code" :aria-invalid="invalid('code')" />
+        <TextInput v-model="code" type="text" inputmode="numeric" maxlength="4" data-testid="sketch-curve-code" :aria-invalid="invalid('code')" />
       </label>
       <label class="curve__field">
         <span>Chord <span class="curve__unit">(mm)</span></span>
@@ -174,13 +175,6 @@ const invalid = (field) => (errorField.value === field ? 'true' : 'false')
 
 .curve__field input {
   width: 72px;
-  min-height: var(--tap);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-0);
-  color: var(--text-1);
-  font-size: var(--text-size-lg);
 }
 
 .curve__field input[aria-invalid='true'] {

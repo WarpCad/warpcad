@@ -33,6 +33,8 @@ import DescriptionHint from '../layout/DescriptionHint.vue'
 import GistStlOption from './GistStlOption.vue'
 import BaseDialog from '../layout/BaseDialog.vue'
 import BaseButton from '../controls/BaseButton.vue'
+import TextInput from '../controls/TextInput.vue'
+import FieldLabel from '../controls/FieldLabel.vue'
 
 const SECRET_NOTE = 'A secret gist is not private: anyone with the link can read it. Saving sends the whole project to GitHub.'
 const PUBLIC_NOTE = "Anyone can find a public gist on GitHub. Saving sends the whole project to GitHub. This can't be changed later."
@@ -78,10 +80,10 @@ function submit() {
 
     <form v-else class="save-gist__form" novalidate @submit.prevent="submit()">
       <template v-if="menu.gistSaveStep === 'create'">
-        <label class="save-gist__field">
+        <FieldLabel class="save-gist__field">
           Name
-          <input v-model="name" class="save-gist__input" type="text" autocomplete="off" maxlength="200" data-testid="save-gist-name" />
-        </label>
+          <TextInput v-model="name" class="save-gist__input" type="text" autocomplete="off" maxlength="200" data-testid="save-gist-name" />
+        </FieldLabel>
         <fieldset class="save-gist__choice">
           <legend class="save-gist__legend">Who can see it</legend>
           <label class="save-gist__radio"><input v-model="visibility" type="radio" value="secret" data-testid="save-gist-secret" /> Secret</label>
@@ -111,26 +113,8 @@ function submit() {
   gap: var(--space-4h);
 }
 
-.save-gist__field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  font-size: var(--text-size-sm);
-  color: var(--text-2);
-}
-
 .save-gist__input {
-  box-sizing: border-box;
   width: 100%;
-  min-height: var(--tap);
-  padding: 0 var(--space-4h);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-0);
-  color: var(--text-1);
-  font-family: inherit;
-  /* 16px, deliberately: iOS Safari zooms the whole page on focus of any input below it. */
-  font-size: var(--text-size-xl);
 }
 
 .save-gist__choice {

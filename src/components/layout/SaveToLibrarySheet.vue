@@ -25,10 +25,12 @@ import { useOverlaysStore } from '../../stores/overlays.js'
 import BaseButton from '../controls/BaseButton.vue'
 import BaseSheet from './BaseSheet.vue'
 import SelectInput from '../controls/SelectInput.vue'
+import TextInput from '../controls/TextInput.vue'
+import FieldLabel from '../controls/FieldLabel.vue'
 
 const library = useLibraryStore()
 const overlays = useOverlaysStore()
-const nameInput = ref(/** @type {HTMLInputElement | null} */ (null))
+const nameInput = ref(/** @type {{ focus(): void, select(): void } | null} */ (null))
 
 watch(
   () => library.saveOpen,
@@ -60,9 +62,9 @@ onBeforeUnmount(() => overlays.setOpen('save-library-sheet', false))
         Saves this{{ library.saveIsGroup ? ' group' : '' }} as a fixed part you can drag into any project. To save another size, place it, change it, and save it under a new name.
       </p>
 
-      <label class="save-sheet__field">
+      <FieldLabel class="save-sheet__field">
         Name
-        <input
+        <TextInput
           ref="nameInput"
           v-model="library.saveName"
           class="save-sheet__input"
@@ -73,7 +75,7 @@ onBeforeUnmount(() => overlays.setOpen('save-library-sheet', false))
           :aria-invalid="library.nameProblem !== ''"
           aria-describedby="save-library-name-problem"
         />
-      </label>
+      </FieldLabel>
       <p
         id="save-library-name-problem"
         class="save-sheet__problem"
@@ -83,12 +85,12 @@ onBeforeUnmount(() => overlays.setOpen('save-library-sheet', false))
         {{ library.nameProblem }}
       </p>
 
-      <label class="save-sheet__field">
+      <FieldLabel class="save-sheet__field">
         Category
         <SelectInput v-model="library.saveCategory" class="save-sheet__input" data-testid="save-library-category">
           <option value="user">My parts</option>
         </SelectInput>
-      </label>
+      </FieldLabel>
 
       <p v-if="library.saveError" class="save-sheet__problem" role="alert" data-testid="save-library-error">
         {{ library.saveError }}
@@ -117,14 +119,6 @@ onBeforeUnmount(() => overlays.setOpen('save-library-sheet', false))
   margin: 0;
   font-size: var(--text-size-sm);
   line-height: 1.4;
-  color: var(--text-2);
-}
-
-.save-sheet__field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  font-size: var(--text-size-sm);
   color: var(--text-2);
 }
 

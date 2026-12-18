@@ -172,6 +172,7 @@ import { useTiltTestStore } from '../../stores/tiltTest.js'
 import { useOverlapCheckStore } from '../../stores/overlapCheck.js'
 import { useVariablesUiStore } from '../../stores/variablesUi.js'
 import SectionHeading from '../display/SectionHeading.vue'
+import TextInput from '../controls/TextInput.vue'
 
 const props = defineProps({
   /**
@@ -1078,8 +1079,10 @@ watch([() => body.value?.id, colorPart], () => {
             <dd class="inspector__value inspector__value--vector">
               <label v-for="(axis, index) in ['x', 'y', 'z']" :key="`s-${axis}`" class="inspector__component">
                 <span class="inspector__component-label">{{ axis.toUpperCase() }}</span>
-                <input
+                <TextInput
                   class="inspector__input"
+                  dense
+                  mono
                   type="text"
                   readonly
                   :data-testid="`inspector-size-${axis}`"
@@ -1410,16 +1413,6 @@ watch([() => body.value?.id, colorPart], () => {
 .inspector__input {
   width: 100%;
   min-width: 0;
-  /* 34px keeps a field a real tap target at phone width without turning the
-     panel into a wall of chrome (Responsive Layout). */
-  min-height: 34px;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--text-1);
-  font-family: var(--font-mono);
-  font-size: var(--text-size-sm);
 }
 
 /* An editable field has to *look* editable, or a user will assume the whole

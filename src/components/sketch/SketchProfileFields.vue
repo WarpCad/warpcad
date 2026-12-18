@@ -22,6 +22,7 @@ import SegmentedToggle from '../controls/SegmentedToggle.vue'
 import { isClosed } from '../../sketch/profile.js'
 import { describeCurve } from '../../sketch/curves.js'
 import { useSketchEditorStore } from '../../stores/sketchEditor.js'
+import TextInput from '../controls/TextInput.vue'
 
 const editor = useSketchEditorStore()
 const profile = computed(() => editor.selectedProfile)
@@ -223,7 +224,7 @@ function blurTarget(event) {
           <template v-for="field in curveFields" :key="field.key">
             <dt>{{ field.label }}<span v-if="field.unit" class="profile__unit"> ({{ field.unit }})</span></dt>
             <dd>
-              <input
+              <TextInput
                 v-if="field.text"
                 class="profile__input"
                 type="text"
@@ -361,14 +362,6 @@ function blurTarget(event) {
 
 .profile__input {
   width: 100%;
-  min-height: var(--tap-compact);
-  padding: 0 var(--space-4);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--text-1);
-  font: inherit;
-  font-size: var(--text-size-xl);
 }
 
 .profile__unit {

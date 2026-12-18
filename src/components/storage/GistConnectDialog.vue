@@ -40,6 +40,8 @@ import { fromPlace, webStoragePlace } from '../../storage/secretPlace.js'
 import ExternalLink from '../controls/ExternalLink.vue'
 import BaseDialog from '../layout/BaseDialog.vue'
 import BaseButton from '../controls/BaseButton.vue'
+import TextInput from '../controls/TextInput.vue'
+import FieldLabel from '../controls/FieldLabel.vue'
 
 /** GitHub's page for a new fine-grained token. */
 const TOKEN_PAGE = 'https://github.com/settings/personal-access-tokens/new'
@@ -152,9 +154,9 @@ function close() {
   <BaseDialog :open="menu.gistConnectOpen" sheet testid="gist-connect-dialog" :title="title" help-topic="gist" @backdrop="close()">
     <template v-if="mode === 'form'">
       <form class="gist-connect__form" novalidate @submit.prevent="submit()">
-        <label class="gist-connect__field">
+        <FieldLabel class="gist-connect__field">
           GitHub token
-          <input
+          <TextInput
             ref="tokenInput"
             class="gist-connect__input"
             type="password"
@@ -165,7 +167,7 @@ function close() {
             data-testid="gist-connect-token"
             @input="onTokenInput"
           />
-        </label>
+        </FieldLabel>
         <p v-if="error" class="gist-connect__error" role="alert" data-testid="gist-connect-error">{{ error }}</p>
         <p v-if="note" class="gist-connect__note" role="status" data-testid="gist-connect-note">{{ note }}</p>
         <div class="gist-connect__actions">
@@ -239,26 +241,8 @@ function close() {
   gap: var(--space-4h);
 }
 
-.gist-connect__field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  font-size: var(--text-size-sm);
-  color: var(--text-2);
-}
-
 .gist-connect__input {
-  box-sizing: border-box;
   width: 100%;
-  min-height: var(--tap);
-  padding: 0 var(--space-4h);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-0);
-  color: var(--text-1);
-  font-family: inherit;
-  /* 16px, deliberately: iOS Safari zooms the whole page on focus of any input below it. */
-  font-size: var(--text-size-xl);
 }
 
 .gist-connect__help {

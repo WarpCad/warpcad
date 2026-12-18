@@ -13,6 +13,7 @@ import { useEscapeYield } from '../../composables/useOverlayStack.js'
 
 import { VARIABLE_LIMITS } from '../../core/variables.js'
 import BaseButton from '../controls/BaseButton.vue'
+import TextInput from '../controls/TextInput.vue'
 
 const props = defineProps({
   name: { type: String, required: true },
@@ -60,7 +61,7 @@ function save() {
 <template>
   <form ref="formEl" class="vdesc" :data-testid="`variable-describe-form-${name}`" @submit.prevent="save" @keydown.escape.stop="emit('cancel')">
     <label class="vdesc__field">Label
-      <input v-model="label" class="vdesc__input" type="text" autocomplete="off" :aria-label="`Label for ${name}`" :data-testid="`variable-label-input-${name}`" @keydown.enter.prevent="save" />
+      <TextInput v-model="label" class="vdesc__input" type="text" autocomplete="off" :aria-label="`Label for ${name}`" :data-testid="`variable-label-input-${name}`" @keydown.enter.prevent="save" />
     </label>
     <label class="vdesc__field">Description
       <textarea v-model="description" class="vdesc__input vdesc__text" rows="3" :maxlength="VARIABLE_LIMITS.maxDescriptionLength" :aria-label="`Description for ${name}`" :data-testid="`variable-description-input-${name}`" />
@@ -88,24 +89,8 @@ function save() {
   color: var(--text-3);
 }
 
-.vdesc__input {
-  min-height: var(--tap);
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--text-1);
-  font: inherit;
-  font-size: var(--text-size-md);
-}
-
 .vdesc__text {
   resize: vertical;
-}
-
-.vdesc__input:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: 1px;
 }
 
 .vdesc__error {
