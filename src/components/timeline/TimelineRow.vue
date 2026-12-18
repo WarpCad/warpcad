@@ -42,6 +42,7 @@ import { useTimelineCommands } from '../../composables/useTimelineCommands.js'
 import { originChipText } from '../../core/origin.js'
 import { userReason } from '../../core/userReason.js'
 import { useTimelineStore } from '../../stores/timeline.js'
+import CheckboxRow from '../controls/CheckboxRow.vue'
 import SelectInput from '../controls/SelectInput.vue'
 import TextInput from '../controls/TextInput.vue'
 
@@ -392,12 +393,7 @@ function cancel() {
           </option>
         </SelectInput>
 
-        <input
-          v-else-if="field.kind === 'boolean'"
-          v-model="draft[field.key]"
-          type="checkbox"
-          :data-testid="`timeline-field-${field.key}`"
-        />
+        <CheckboxRow v-else-if="field.kind === 'boolean'" v-model="draft[field.key]" :data-testid="`timeline-field-${field.key}`" />
 
         <TextInput
           v-else

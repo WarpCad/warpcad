@@ -173,6 +173,7 @@ import { useOverlapCheckStore } from '../../stores/overlapCheck.js'
 import { useVariablesUiStore } from '../../stores/variablesUi.js'
 import SectionHeading from '../display/SectionHeading.vue'
 import TextInput from '../controls/TextInput.vue'
+import CheckboxRow from '../controls/CheckboxRow.vue'
 
 const props = defineProps({
   /**
@@ -998,19 +999,16 @@ watch([() => body.value?.id, colorPart], () => {
              for a bare solid. -->
         <section v-if="hasParts" class="inspector__section" data-testid="inspector-parts">
           <SectionHeading class="inspector__section-title">Parts</SectionHeading>
-          <label
+          <CheckboxRow
             v-if="hasHiddenParts"
             class="inspector__hidden-toggle"
-            data-testid="inspector-hidden-parts-toggle-row"
+            data-testid="inspector-hidden-parts-toggle"
+            :checked="hiddenPartsShown"
+            @change="onToggleHiddenParts"
+            :row-attrs="{ 'data-testid': 'inspector-hidden-parts-toggle-row' }"
           >
-            <input
-              type="checkbox"
-              data-testid="inspector-hidden-parts-toggle"
-              :checked="hiddenPartsShown"
-              @change="onToggleHiddenParts"
-            />
             Show hidden parts
-          </label>
+          </CheckboxRow>
           <ObjectList mode="parts" :body-id="body.id" @select-intent="onListIntent" />
           <p class="inspector__note" data-testid="inspector-parts-note">
             Tap a part to select just that part, or its check to add it as an operand.
@@ -1164,20 +1162,7 @@ watch([() => body.value?.id, colorPart], () => {
    near 44px, and CLAUDE.md's tap-target rule is about the thing a finger has
    to hit, not the box that happens to render inside it. */
 .inspector__hidden-toggle {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  min-height: var(--tap);
   font-size: var(--text-size-sm);
-  color: var(--text-1);
-  cursor: pointer;
-}
-
-.inspector__hidden-toggle input {
-  width: 20px;
-  height: 20px;
-  flex: none;
-  accent-color: var(--accent);
 }
 
 /* The object list's section (TODO/ui-049). The bar is the same 44px at every state —

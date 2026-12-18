@@ -26,6 +26,7 @@ import PopoverGrip from '../viewport/PopoverGrip.vue'
 import { useSelectedOperands } from '../../composables/useSelectedBody.js'
 import { meshLabel, meshRatioLabel, meshRecord, planMesh } from '../../core/gear/meshOperation.js'
 import { useDocumentStore } from '../../stores/document.js'
+import CheckboxRow from '../controls/CheckboxRow.vue'
 
 const documentStore = useDocumentStore()
 const operands = useSelectedOperands()
@@ -153,14 +154,24 @@ function commit() {
     </label>
     <p class="mesh-popover__hint">The play between the teeth. It starts at what the two gears are cut with; more spreads the shafts apart.</p>
 
-    <label class="mesh-popover__check" :title="rackPair ? 'A pinion always meets a rack square across it' : 'Off: put the moving gear on the anchor’s +X side'">
-      <input v-model="keepDirection" type="checkbox" :disabled="rackPair" data-testid="mesh-keep-direction" />
+    <CheckboxRow
+      class="mesh-popover__check"
+      v-model="keepDirection"
+      :disabled="rackPair"
+      data-testid="mesh-keep-direction"
+      :row-attrs="{ 'title': rackPair ? 'A pinion always meets a rack square across it' : 'Off: put the moving gear on the anchor’s +X side' }"
+    >
       Keep direction
-    </label>
-    <label class="mesh-popover__check" :title="movingRack ? 'A rack slides along itself to mesh' : 'Off: the moving gear keeps its turn'">
-      <input v-model="alignPhase" type="checkbox" :disabled="movingRack" data-testid="mesh-align-phase" />
+    </CheckboxRow>
+    <CheckboxRow
+      class="mesh-popover__check"
+      v-model="alignPhase"
+      :disabled="movingRack"
+      data-testid="mesh-align-phase"
+      :row-attrs="{ 'title': movingRack ? 'A rack slides along itself to mesh' : 'Off: the moving gear keeps its turn' }"
+    >
       Align phase
-    </label>
+    </CheckboxRow>
 
     <p v-if="plan?.alreadyMeshed" class="mesh-popover__status" data-testid="mesh-status" role="status">
       Meshed — nothing left to move. Dragging either gear afterwards un-meshes them.
@@ -254,21 +265,7 @@ function commit() {
 
 /* A whole 44 px row is the tap target, not the 16 px box. */
 .mesh-popover__check {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: var(--tap);
   font-size: var(--text-size-sm);
-  color: var(--text-1);
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-.mesh-popover__check input {
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  cursor: pointer;
 }
 
 .mesh-popover__check:has(input:disabled) {

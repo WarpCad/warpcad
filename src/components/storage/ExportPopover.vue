@@ -57,6 +57,7 @@ import HelpButton from '../controls/HelpButton.vue'
 import BasePopover from '../layout/BasePopover.vue'
 import { useExportDialogStore } from '../../stores/exportDialog.js'
 import SelectInput from '../controls/SelectInput.vue'
+import CheckboxRow from '../controls/CheckboxRow.vue'
 
 const props = defineProps({
   /** The File button — the popover anchors under it and gives focus back to it. */
@@ -133,49 +134,49 @@ function sizeLabel(bytes) {
     <form ref="rootRef" class="export" @submit.prevent="dialog.commit()">
         <p class="export__heading" aria-hidden="true">Scope</p>
         <div role="radiogroup" aria-label="Scope" class="export__group">
-          <label class="export__row" data-testid="export-scope-selection-label">
-            <input
-              type="radio"
-              name="export-scope"
-              value="selection"
-              data-testid="export-scope-selection"
-              :checked="dialog.effectiveScope === 'selection' && dialog.scopeProblem === ''"
-              :disabled="!dialog.selectionAvailable"
-              @change="dialog.chooseScope('selection')"
-            />
+          <CheckboxRow
+            class="export__row"
+            type="radio"
+            name="export-scope"
+            value="selection"
+            data-testid="export-scope-selection"
+            :checked="dialog.effectiveScope === 'selection' && dialog.scopeProblem === ''"
+            :disabled="!dialog.selectionAvailable"
+            @change="dialog.chooseScope('selection')"
+            :row-attrs="{ 'data-testid': 'export-scope-selection-label' }"
+          >
             <span>{{ dialog.selectionLabel }}</span>
-          </label>
-          <label class="export__row" data-testid="export-scope-scene-label">
-            <input
-              type="radio"
-              name="export-scope"
-              value="scene"
-              data-testid="export-scope-scene"
-              :checked="dialog.effectiveScope === 'scene'"
-              @change="dialog.chooseScope('scene')"
-            />
+          </CheckboxRow>
+          <CheckboxRow
+            class="export__row"
+            type="radio"
+            name="export-scope"
+            value="scene"
+            data-testid="export-scope-scene"
+            :checked="dialog.effectiveScope === 'scene'"
+            @change="dialog.chooseScope('scene')"
+            :row-attrs="{ 'data-testid': 'export-scope-scene-label' }"
+          >
             <span>{{ dialog.sceneLabel }}</span>
-          </label>
+          </CheckboxRow>
         </div>
 
         <p class="export__heading" aria-hidden="true">Format</p>
         <div role="radiogroup" aria-label="Format" class="export__segments">
-          <label
+          <CheckboxRow
             v-for="key in formatKeys"
             :key="key"
             class="export__segment"
-            :data-testid="`export-format-${key}-label`"
+            type="radio"
+            name="export-format"
+            :value="key"
+            :data-testid="`export-format-${key}`"
+            :checked="dialog.format === key"
+            @change="dialog.chooseFormat(key)"
+            :row-attrs="{ 'data-testid': `export-format-${key}-label` }"
           >
-            <input
-              type="radio"
-              name="export-format"
-              :value="key"
-              :data-testid="`export-format-${key}`"
-              :checked="dialog.format === key"
-              @change="dialog.chooseFormat(key)"
-            />
             <span>{{ EXPORT_FORMATS[key].label }}</span>
-          </label>
+          </CheckboxRow>
         </div>
 
         <label class="export__heading export__heading--label" for="export-resolution">Resolution</label>
@@ -278,29 +279,16 @@ function sizeLabel(bytes) {
 }
 
 .export__row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4h);
-  min-height: var(--tap);
   padding: 0 var(--space-2);
   border-radius: var(--radius-sm);
   font-size: var(--text-size-lg);
   line-height: 1.3;
-  cursor: pointer;
   overflow-wrap: anywhere;
 }
 
 .export__row:has(input:disabled) {
   opacity: 0.5;
   cursor: default;
-}
-
-.export__row input {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  margin: 0;
-  accent-color: var(--accent);
 }
 
 .export__row:has(input:focus-visible) {

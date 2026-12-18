@@ -22,6 +22,7 @@ import FieldLabel from '../controls/FieldLabel.vue'
 import SelectInput from '../controls/SelectInput.vue'
 import TextInput from '../controls/TextInput.vue'
 import TextArea from '../controls/TextArea.vue'
+import CheckboxRow from '../controls/CheckboxRow.vue'
 
 const emit = defineEmits(['submit', 'cancel'])
 
@@ -97,7 +98,7 @@ function submit() {
     <FieldLabel v-else class="vadd__field">Description (optional)
       <TextArea v-model="description" class="vadd__input" rows="2" maxlength="500" placeholder="Why this value" data-testid="variable-add-description" />
     </FieldLabel>
-    <label v-if="kind === 'boolean'" class="vadd__check"><input v-model="flag" type="checkbox" data-testid="variable-add-flag" /> Starts as yes</label>
+    <CheckboxRow v-if="kind === 'boolean'" class="vadd__check" v-model="flag" data-testid="variable-add-flag"> Starts as yes</CheckboxRow>
     <FieldLabel v-if="kind === 'enum'" class="vadd__field">Choices, comma separated
       <TextInput v-model="options" class="vadd__input" type="text" autocapitalize="off" placeholder="4, 5" data-testid="variable-add-options" />
     </FieldLabel>
@@ -117,13 +118,7 @@ function submit() {
 }
 
 .vadd__check {
-  display: flex;
-  gap: var(--space-2);
   font-size: var(--text-size-sm);
-  color: var(--text-2);
-  flex-direction: row;
-  align-items: center;
-  min-height: var(--tap);
 }
 
 .vadd__link {

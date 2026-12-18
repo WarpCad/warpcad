@@ -24,6 +24,7 @@ import BaseDialog from '../layout/BaseDialog.vue'
 import BaseButton from '../controls/BaseButton.vue'
 import TextInput from '../controls/TextInput.vue'
 import FieldLabel from '../controls/FieldLabel.vue'
+import CheckboxRow from '../controls/CheckboxRow.vue'
 
 const menu = useSnippetMenuStore()
 
@@ -67,10 +68,14 @@ function submit() {
           Name
           <TextInput v-model="name" class="save-snippet__input" type="text" autocomplete="off" maxlength="200" data-testid="save-snippet-name" />
         </FieldLabel>
-        <label class="save-snippet__check">
-          <input v-model="makePublic" type="checkbox" data-testid="save-snippet-public" :disabled="menu.busy" />
+        <CheckboxRow
+          class="save-snippet__check"
+          v-model="makePublic"
+          data-testid="save-snippet-public"
+          :disabled="menu.busy"
+        >
           Public
-        </label>
+        </CheckboxRow>
         <p class="save-snippet__note" data-testid="save-snippet-disclosure">{{ note }}</p>
       </template>
       <DescriptionHint @edit="menu.closeSave()" />
@@ -98,20 +103,7 @@ function submit() {
 }
 
 .save-snippet__check {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  min-height: var(--tap);
   font-size: var(--text-size-lg);
-  color: var(--text-1);
-  cursor: pointer;
-}
-
-.save-snippet__check input {
-  width: 20px;
-  height: 20px;
-  margin: 0;
-  accent-color: var(--accent);
 }
 
 .save-snippet__note,

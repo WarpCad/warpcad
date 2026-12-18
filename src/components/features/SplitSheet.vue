@@ -37,6 +37,7 @@ import BaseSheet from '../layout/BaseSheet.vue'
 import { useOverlaysStore } from '../../stores/overlays.js'
 import SelectInput from '../controls/SelectInput.vue'
 import FieldLabel from '../controls/FieldLabel.vue'
+import CheckboxRow from '../controls/CheckboxRow.vue'
 import {
   CONNECTOR_LABELS,
   JOINT_CHOICES,
@@ -233,10 +234,9 @@ const sizeText = (size) => `${size.map((mm) => Number(mm.toFixed(1))).join(' × 
             v-model="sheet.butterflyDepthMm"
           />
         </FieldLabel>
-        <label class="split__toggle">
-          <input v-model="sheet.butterflyThrough" type="checkbox" data-testid="split-butterfly-through" />
+        <CheckboxRow class="split__toggle" v-model="sheet.butterflyThrough" data-testid="split-butterfly-through">
           Cut right through
-        </label>
+        </CheckboxRow>
       </template>
 
       <template v-if="!sheet.manual && sheet.joint === 'tenon'">
@@ -328,16 +328,15 @@ const sizeText = (size) => `${size.map((mm) => Number(mm.toFixed(1))).join(' × 
         />
       </FieldLabel>
 
-      <label class="split__toggle">
-        <input
-          type="checkbox"
-          :checked="sheet.manual"
-          :disabled="(sheet.joint === 'none' || sheet.manualBlocked !== '') && !sheet.manual"
-          data-testid="split-manual-joints"
-          @change="sheet.setManual(/** @type {HTMLInputElement} */ ($event.target).checked)"
-        />
+      <CheckboxRow
+        class="split__toggle"
+        :checked="sheet.manual"
+        :disabled="(sheet.joint === 'none' || sheet.manualBlocked !== '') && !sheet.manual"
+        data-testid="split-manual-joints"
+        @change="sheet.setManual(/** @type {HTMLInputElement} */ ($event.target).checked)"
+      >
         Place connectors by hand
-      </label>
+      </CheckboxRow>
       <p v-if="sheet.manualBlocked" class="split__hint" data-testid="split-manual-blocked">{{ sheet.manualBlocked }}</p>
 
       <!-- TODO/ui-153: the kind row and its caption are one group, pinned to the top of the scrolling phone
@@ -623,18 +622,7 @@ body :global(.sheet.split) {
 }
 
 .split__toggle {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  min-height: var(--tap);
   font-size: var(--text-size-md);
-  color: var(--text-1);
-}
-
-.split__toggle input {
-  width: 20px;
-  height: 20px;
-  margin: 0;
 }
 
 .split__kind-group {

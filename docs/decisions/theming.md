@@ -31,7 +31,7 @@ password fields keep a secret out of any ref: read it through the component ref 
 a `dense` variant for the Inspector's read-only values; `FieldLabel` wraps the labelled ones. The guard treats `type="color"` like `hidden`: a swatch
 is a picker the browser draws, not a field a style restyles. Two engine facts to know when a style changes a select: WebKit (every iPhone and
 iPad) draws a native select with its own corner and ignores `border-radius` (the border and sizes do follow the style), and it needs the
-explicit `height` `SelectInput` sets. **Text areas** are a new part, `TextArea`: a `<textarea>` that wears the same `.text-input` class as `TextInput`, so one rule restyles both, with `mono` (formulas, links) and `fixed` (no drag handle) variants. The other families are listed in the file as they land.
+explicit `height` `SelectInput` sets. **Text areas** are a new part, `TextArea`: a `<textarea>` that wears the same `.text-input` class as `TextInput`, so one rule restyles both, with `mono` (formulas, links) and `fixed` (no drag handle) variants. **Tick boxes and radios** are a new part, `CheckboxRow`: the `<label>` and `<input>` pair with tap-size row, 20 px box and the shared focus ring. `class` lands on the row, every other attribute (including `data-testid`) on the input, and `row-attrs` carries what belongs on the label; it works with `v-model` (a boolean, an array or a radio group) or with `:checked` and `@change`. The other families are listed in the file as they land.
 
 
 ## Styles

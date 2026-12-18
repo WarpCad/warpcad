@@ -342,6 +342,7 @@ import { usePanelLayoutStore } from '../../stores/panelLayout.js'
 import { useTierCrossfade } from '../../composables/useTierCrossfade.js'
 import { usePopoverDrag } from '../../composables/usePopoverDrag.js'
 import SelectInput from '../controls/SelectInput.vue'
+import CheckboxRow from '../controls/CheckboxRow.vue'
 
 const documentStore = useDocumentStore()
 const selection = useSelectionStore()
@@ -2297,10 +2298,9 @@ onBeforeUnmount(() => closeGroup())
             Z size (mm)
             <NumberField v-model="fitSizeMm.z" unit="mm" :min="0" live data-testid="resize-fit-z" />
           </label>
-          <label class="ops__checkbox">
-            <input type="checkbox" v-model="fitKeepAspectRatio" data-testid="resize-fit-keep-aspect" />
+          <CheckboxRow compact class="ops__checkbox" v-model="fitKeepAspectRatio" data-testid="resize-fit-keep-aspect">
             Keep aspect ratio
-          </label>
+          </CheckboxRow>
         </template>
 
         <template v-else>
@@ -2951,20 +2951,7 @@ onBeforeUnmount(() => closeGroup())
 }
 
 .ops__checkbox {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
   font-size: var(--text-size-sm);
-  color: var(--text-1);
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-.ops__checkbox input {
-  width: 16px;
-  height: 16px;
-  margin: 0;
-  cursor: pointer;
 }
 
 .ops__popover-field {

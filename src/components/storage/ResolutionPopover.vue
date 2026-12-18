@@ -32,6 +32,7 @@ import BaseButton from '../controls/BaseButton.vue'
 import HelpButton from '../controls/HelpButton.vue'
 import BasePopover from '../layout/BasePopover.vue'
 import { useResolutionDialogStore } from '../../stores/resolutionDialog.js'
+import CheckboxRow from '../controls/CheckboxRow.vue'
 
 const props = defineProps({
   /** The File button — the popover anchors under it and gives focus back to it. */
@@ -85,26 +86,24 @@ watch(
           How finely curves are faceted. Finer means holes and pegs print closer to size.
         </p>
         <div role="radiogroup" aria-labelledby="resolution-heading" class="resolution__group">
-          <label
+          <CheckboxRow
             v-for="option in dialog.options"
             :key="option.value"
             class="resolution__row"
-            :data-testid="`resolution-option-${option.value}-label`"
+            type="radio"
+            name="design-resolution"
+            :value="option.value"
+            :data-testid="`resolution-option-${option.value}`"
+            :checked="dialog.current === option.value"
+            :disabled="disabled"
+            @change="dialog.choose(option.value)"
+            :row-attrs="{ 'data-testid': `resolution-option-${option.value}-label` }"
           >
-            <input
-              type="radio"
-              name="design-resolution"
-              :value="option.value"
-              :data-testid="`resolution-option-${option.value}`"
-              :checked="dialog.current === option.value"
-              :disabled="disabled"
-              @change="dialog.choose(option.value)"
-            />
             <span class="resolution__text">
               <span class="resolution__label">{{ option.label }}</span>
               <span class="resolution__hint">{{ option.hint }}</span>
             </span>
-          </label>
+          </CheckboxRow>
         </div>
         <p v-if="disabled" class="resolution__note" role="status" data-testid="resolution-blocked">
           {{ dialog.unavailableReason }}
@@ -148,14 +147,8 @@ watch(
 }
 
 .resolution__row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4h);
-  min-height: var(--tap);
   padding: var(--space-2);
   border-radius: var(--radius-sm);
-  cursor: pointer;
-  touch-action: manipulation;
 }
 
 .resolution__row:has(input:disabled) {
@@ -165,14 +158,6 @@ watch(
 
 .resolution__row:has(input:checked) {
   background: color-mix(in srgb, var(--accent) 16%, var(--surface-1));
-}
-
-.resolution__row input {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  margin: 0;
-  accent-color: var(--accent);
 }
 
 .resolution__row:has(input:focus-visible) {

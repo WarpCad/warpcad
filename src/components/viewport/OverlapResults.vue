@@ -16,6 +16,7 @@ import BaseButton from '../controls/BaseButton.vue'
 import BaseSheet from '../layout/BaseSheet.vue'
 import { useBelowToolbar } from '../../composables/useBelowToolbar.js'
 import { useOverlapCheckStore } from '../../stores/overlapCheck.js'
+import CheckboxRow from '../controls/CheckboxRow.vue'
 
 const check = useOverlapCheckStore()
 const anchor = useBelowToolbar(() => check.open)
@@ -68,15 +69,14 @@ watch(
         </button>
       </li>
     </ul>
-    <label class="overlap-results__check">
-      <input
-        type="checkbox"
-        data-testid="overlap-include-hidden"
-        :checked="check.includeHidden"
-        @change="check.setIncludeHidden(/** @type {HTMLInputElement} */ ($event.target).checked)"
-      />
+    <CheckboxRow
+      class="overlap-results__check"
+      data-testid="overlap-include-hidden"
+      :checked="check.includeHidden"
+      @change="check.setIncludeHidden(/** @type {HTMLInputElement} */ ($event.target).checked)"
+    >
       Include clearance zones
-    </label>
+    </CheckboxRow>
   </BaseSheet>
 </template>
 
@@ -184,11 +184,7 @@ body :global(.sheet.overlap-results) {
 }
 
 .overlap-results__check {
-  display: flex;
   flex: none;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--tap);
   font-size: var(--text-size-sm);
 }
 

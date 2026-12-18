@@ -13,6 +13,7 @@ import NumberField from '../controls/NumberField.vue'
 import { featureDefault } from '../../core/gear/features.js'
 import { userReason } from '../../core/userReason.js'
 import SelectInput from '../controls/SelectInput.vue'
+import CheckboxRow from '../controls/CheckboxRow.vue'
 
 const props = defineProps({
   /** The selected gear, with `shaft` set. */
@@ -132,16 +133,15 @@ const testIdOf = (feature, field) => `gear-${feature}${field === '' ? '' : `-${f
     <p v-if="error && errorKey === 'boreAngleDeg'" class="shaft__error" role="alert" data-testid="gear-shaft-error">{{ userReason(error) }}</p>
 
     <fieldset v-for="feature in body.shaft.features" :key="feature.key" class="shaft__feature">
-      <label class="shaft__switch">
-        <input
-          type="checkbox"
-          :data-testid="`gear-${feature.key}-on`"
-          :checked="feature.on"
-          :disabled="!editable"
-          @change="onToggle($event, feature)"
-        />
+      <CheckboxRow
+        class="shaft__switch"
+        :data-testid="`gear-${feature.key}-on`"
+        :checked="feature.on"
+        :disabled="!editable"
+        @change="onToggle($event, feature)"
+      >
         {{ feature.label }}
-      </label>
+      </CheckboxRow>
       <div v-for="field in feature.fields" :key="field.key" class="shaft__row">
         <span class="shaft__label">{{ field.label }}<template v-if="field.unit"> ({{ field.unit }})</template></span>
         <SelectInput
@@ -200,19 +200,7 @@ const testIdOf = (feature, field) => `gear-${feature}${field === '' ? '' : `-${f
 }
 
 .shaft__switch {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  min-height: var(--tap);
   font-size: var(--text-size-sm);
-  color: var(--text-1);
-  cursor: pointer;
-}
-
-.shaft__switch input {
-  width: 20px;
-  height: 20px;
-  accent-color: var(--accent);
 }
 
 .shaft__select {

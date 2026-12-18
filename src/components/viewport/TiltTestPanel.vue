@@ -17,6 +17,7 @@ import BaseSheet from '../layout/BaseSheet.vue'
 import { useBelowToolbar } from '../../composables/useBelowToolbar.js'
 import { formatDeg } from '../../core/tiltReadout.js'
 import { useTiltTestStore } from '../../stores/tiltTest.js'
+import CheckboxRow from '../controls/CheckboxRow.vue'
 
 const tilt = useTiltTestStore()
 
@@ -143,15 +144,14 @@ watch(
       {{ tilt.line }}
     </p>
     <p v-if="tilt.notChecked.length > 0" class="tilt-panel__note" data-testid="tilt-not-checked">Not checked: {{ tilt.notChecked.join(', ') }}</p>
-    <label class="tilt-panel__check">
-      <input
-        type="checkbox"
-        data-testid="tilt-include-clearance"
-        :checked="tilt.includeClearance"
-        @change="tilt.setIncludeClearance(/** @type {HTMLInputElement} */ ($event.target).checked)"
-      />
+    <CheckboxRow
+      class="tilt-panel__check"
+      data-testid="tilt-include-clearance"
+      :checked="tilt.includeClearance"
+      @change="tilt.setIncludeClearance(/** @type {HTMLInputElement} */ ($event.target).checked)"
+    >
       Include plug clearance
-    </label>
+    </CheckboxRow>
     <div class="tilt-panel__actions">
       <BaseButton variant="quiet" data-testid="tilt-change-edge" @click="tilt.changeEdge()">Change edge</BaseButton>
       <BaseButton variant="primary" data-testid="tilt-done" @click="tilt.cancel()">Done</BaseButton>
@@ -331,10 +331,6 @@ body :global(.sheet.tilt-panel) {
 }
 
 .tilt-panel__check {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--tap);
   font-size: var(--text-size-sm);
 }
 

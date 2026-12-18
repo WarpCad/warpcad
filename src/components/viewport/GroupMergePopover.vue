@@ -31,6 +31,7 @@ import { groupMergeRecord } from '../../core/operationRecords.js'
 import { useDocumentStore } from '../../stores/document.js'
 import { useSelectionStore } from '../../stores/selection.js'
 import TextInput from '../controls/TextInput.vue'
+import CheckboxRow from '../controls/CheckboxRow.vue'
 
 const emit = defineEmits(['close'])
 
@@ -130,15 +131,15 @@ function commit() {
       >
         <p class="group-merge__summary" :data-testid="`group-merge-summary-${index}`">{{ summaryOf(row) }}</p>
 
-        <label v-if="row.hasParts" class="group-merge__check">
-          <input
-            type="checkbox"
-            :checked="row.merges"
-            :data-testid="`group-merge-keep-${index}`"
-            @change="choose(row.id, { merge: checkedOf($event) })"
-          />
+        <CheckboxRow
+          v-if="row.hasParts"
+          class="group-merge__check"
+          :checked="row.merges"
+          :data-testid="`group-merge-keep-${index}`"
+          @change="choose(row.id, { merge: checkedOf($event) })"
+        >
           Merge parts
-        </label>
+        </CheckboxRow>
 
         <template v-if="!row.isTarget">
           <label v-if="row.merges" class="group-merge__field">
@@ -156,15 +157,14 @@ function commit() {
             />
           </label>
 
-          <label class="group-merge__check">
-            <input
-              type="checkbox"
-              :checked="row.hidden"
-              :data-testid="`group-merge-hide-${index}`"
-              @change="choose(row.id, { hidden: checkedOf($event) })"
-            />
+          <CheckboxRow
+            class="group-merge__check"
+            :checked="row.hidden"
+            :data-testid="`group-merge-hide-${index}`"
+            @change="choose(row.id, { hidden: checkedOf($event) })"
+          >
             {{ row.merges ? 'Hide these parts' : 'Hide this part' }}
-          </label>
+          </CheckboxRow>
 
           <p v-if="row.merges" class="group-merge__preview" :data-testid="`group-merge-preview-${index}`">
             {{ plan.previewNames[index] }}
@@ -241,19 +241,7 @@ function commit() {
 }
 
 .group-merge__check {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  min-height: var(--tap);
   font-size: var(--text-size-sm);
-  color: var(--text-1);
-  cursor: pointer;
-}
-
-.group-merge__check input {
-  width: 18px;
-  height: 18px;
-  margin: 0;
 }
 
 .group-merge__field {

@@ -20,6 +20,7 @@ import { useSplitSheetStore } from '../../stores/splitSheet.js'
 import NumberField from '../controls/NumberField.vue'
 import SegmentedToggle from '../controls/SegmentedToggle.vue'
 import { onBeforeUnmount, onMounted } from 'vue'
+import CheckboxRow from '../controls/CheckboxRow.vue'
 
 const props = defineProps({
   /** Disabled while the sketch editor owns the view. */
@@ -130,15 +131,14 @@ const range = computed(() => section.range ?? [0, 0])
           data-testid="section-offset-mm"
           @update:model-value="section.setOffset(/** @type {number} */ ($event))"
         />
-        <label class="section__check">
-          <input
-            type="checkbox"
-            data-testid="section-selected-only"
-            :checked="section.selectedOnly"
-            @change="section.setSelectedOnly(/** @type {HTMLInputElement} */ ($event.target).checked)"
-          />
+        <CheckboxRow
+          class="section__check"
+          data-testid="section-selected-only"
+          :checked="section.selectedOnly"
+          @change="section.setSelectedOnly(/** @type {HTMLInputElement} */ ($event.target).checked)"
+        >
           Only selected
-        </label>
+        </CheckboxRow>
       </template>
       <div class="section__row">
         <button type="button" class="section__action section__fold" data-testid="section-fold" @click="section.toggleFolded()">
@@ -234,13 +234,6 @@ const range = computed(() => section.range ?? [0, 0])
   flex: 1;
 }
 
-.section__check {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--tap);
-}
-
 .section__axis :deep([data-value='x']) {
   border-bottom: 3px solid var(--axis-x);
 }
@@ -275,9 +268,10 @@ const range = computed(() => section.range ?? [0, 0])
   .section__slider {
     grid-column: span 3;
   }
-  .section__check {
-    grid-column: span 2;
-  }
+.section__check {
+  grid-column: span 2;
+}
+
   .section__row {
     display: contents;
   }

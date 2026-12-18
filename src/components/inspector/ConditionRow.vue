@@ -31,6 +31,7 @@ import { useDocumentStore } from '../../stores/document.js'
 import BaseButton from '../controls/BaseButton.vue'
 import SectionHeading from '../display/SectionHeading.vue'
 import SelectInput from '../controls/SelectInput.vue'
+import CheckboxRow from '../controls/CheckboxRow.vue'
 
 const props = defineProps({
   /** The record that carries `when` — a body's creation record for a whole-body condition. */
@@ -150,15 +151,16 @@ function remove() {
 
     <fieldset v-if="editing" class="condition__edit" data-testid="inspector-condition-options">
       <legend class="condition__legend">Keep this only when it is one of</legend>
-      <label v-for="option in options" :key="String(option.value)" class="condition__option">
-        <input
-          v-model="checked"
-          type="checkbox"
-          :value="String(option.value)"
-          :data-testid="`inspector-condition-option-${option.value}`"
-        />
+      <CheckboxRow
+        v-for="option in options"
+        :key="String(option.value)"
+        class="condition__option"
+        v-model="checked"
+        :value="String(option.value)"
+        :data-testid="`inspector-condition-option-${option.value}`"
+      >
         {{ option.label }}
-      </label>
+      </CheckboxRow>
     </fieldset>
 
     <div class="condition__actions">

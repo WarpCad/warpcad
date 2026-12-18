@@ -28,6 +28,7 @@ import { GIST_STL_QUALITIES, gistStlEstimateLine, gistStlOptionLabel } from '../
 import { useDocumentStore } from '../../stores/document.js'
 import { useGistStlChoiceStore } from '../../stores/gistStlChoice.js'
 import SelectInput from '../controls/SelectInput.vue'
+import CheckboxRow from '../controls/CheckboxRow.vue'
 
 const props = defineProps({
   /** The data-testid prefix: `share-gist-stl` in the Share sheet, `save-gist-stl` in the dialog. */
@@ -89,17 +90,16 @@ function chooseLevel(event) {
 
 <template>
   <div class="gist-stl" :data-testid="props.testidPrefix">
-    <label class="gist-stl__check">
-      <input
-        type="checkbox"
-        :checked="choice.includeStl && choice.canInclude"
-        :disabled="props.disabled || !choice.canInclude"
-        :data-testid="`${props.testidPrefix}-include`"
-        :aria-describedby="choice.canInclude ? undefined : `${props.testidPrefix}-why`"
-        @change="toggle"
-      />
+    <CheckboxRow
+      class="gist-stl__check"
+      :checked="choice.includeStl && choice.canInclude"
+      :disabled="props.disabled || !choice.canInclude"
+      :data-testid="`${props.testidPrefix}-include`"
+      :aria-describedby="choice.canInclude ? undefined : `${props.testidPrefix}-why`"
+      @change="toggle"
+    >
       <span>Include STL files</span>
-    </label>
+    </CheckboxRow>
     <p v-if="!choice.canInclude" :id="`${props.testidPrefix}-why`" class="gist-stl__note" :data-testid="`${props.testidPrefix}-why`">
       {{ choice.whyNot }}
     </p>
@@ -119,20 +119,19 @@ function chooseLevel(event) {
         <legend class="gist-stl__label">Parts</legend>
         <ul class="gist-stl__list">
           <li v-for="row in choice.partRows" :key="row.id">
-            <label class="gist-stl__check">
-              <input
-                type="checkbox"
-                :checked="row.ticked"
-                :disabled="props.disabled || row.empty"
-                :data-testid="`${props.testidPrefix}-part-${row.id}`"
-                @change="togglePart(row.id, $event)"
-              />
+            <CheckboxRow
+              class="gist-stl__check"
+              :checked="row.ticked"
+              :disabled="props.disabled || row.empty"
+              :data-testid="`${props.testidPrefix}-part-${row.id}`"
+              @change="togglePart(row.id, $event)"
+            >
               <span class="gist-stl__part">
                 {{ row.name }}
                 <span v-if="row.empty" class="gist-stl__tag">nothing to export</span>
                 <span v-else-if="row.hidden" class="gist-stl__tag">hidden in the view</span>
               </span>
-            </label>
+            </CheckboxRow>
           </li>
         </ul>
       </fieldset>
@@ -153,20 +152,7 @@ function chooseLevel(event) {
 }
 
 .gist-stl__check {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4h);
-  min-height: var(--tap);
   font-size: var(--text-size-lg);
-  color: var(--text-1);
-  cursor: pointer;
-}
-
-.gist-stl__check input {
-  width: 20px;
-  height: 20px;
-  margin: 0;
-  accent-color: var(--accent);
 }
 
 .gist-stl__label {
@@ -176,10 +162,6 @@ function chooseLevel(event) {
 
 .gist-stl__select {
   width: 100%;
-}
-
-.gist-stl__check input {
-  flex: none;
 }
 
 .gist-stl__parts {

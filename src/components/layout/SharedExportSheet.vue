@@ -19,6 +19,7 @@ import BaseButton from '../controls/BaseButton.vue'
 import SelectInput from '../controls/SelectInput.vue'
 import { useSharedExportStore } from '../../stores/sharedExport.js'
 import BaseSheet from './BaseSheet.vue'
+import CheckboxRow from '../controls/CheckboxRow.vue'
 
 const store = useSharedExportStore()
 </script>
@@ -45,11 +46,15 @@ const store = useSharedExportStore()
       </div>
       <ul class="shared-export__parts" aria-label="Parts">
         <li v-for="row in store.rows" :key="row.id">
-          <label class="shared-export__row" data-testid="shared-export-part" :data-body-id="row.id">
-            <input type="checkbox" :checked="row.ticked" @change="store.toggle(row.id)" />
+          <CheckboxRow
+            class="shared-export__row"
+            :checked="row.ticked"
+            @change="store.toggle(row.id)"
+            :row-attrs="{ 'data-testid': 'shared-export-part', 'data-body-id': row.id }"
+          >
             <span class="shared-export__name">{{ row.name }}</span>
             <span v-if="row.hidden" class="shared-export__hidden">hidden in the view</span>
-          </label>
+          </CheckboxRow>
         </li>
       </ul>
 
@@ -67,10 +72,19 @@ const store = useSharedExportStore()
 
       <fieldset v-if="store.layoutOptions.length > 0" class="shared-export__files" data-testid="shared-export-files">
         <legend class="shared-export__heading">Files</legend>
-        <label v-for="option in store.layoutOptions" :key="option.value" class="shared-export__row" :data-testid="`shared-export-layout-${option.value}`">
-          <input type="radio" name="shared-export-layout" :value="option.value" :checked="store.layout === option.value" @change="store.chooseLayout(option.value)" />
+        <CheckboxRow
+          v-for="option in store.layoutOptions"
+          :key="option.value"
+          class="shared-export__row"
+          type="radio"
+          name="shared-export-layout"
+          :value="option.value"
+          :checked="store.layout === option.value"
+          @change="store.chooseLayout(option.value)"
+          :row-attrs="{ 'data-testid': `shared-export-layout-${option.value}` }"
+        >
           <span class="shared-export__name">{{ option.label }}</span>
-        </label>
+        </CheckboxRow>
       </fieldset>
 
       <div class="shared-export__foot">
@@ -133,22 +147,9 @@ const store = useSharedExportStore()
 }
 
 .shared-export__row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4h);
-  min-height: var(--tap);
   padding: 0 var(--space-4);
   font-size: var(--text-size-lg);
   line-height: 1.3;
-  cursor: pointer;
-}
-
-.shared-export__row input {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  margin: 0;
-  accent-color: var(--accent);
 }
 
 .shared-export__row:has(input:focus-visible) {

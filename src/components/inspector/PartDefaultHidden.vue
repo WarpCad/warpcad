@@ -16,6 +16,7 @@
 import { computed } from 'vue'
 
 import { useDocumentStore } from '../../stores/document.js'
+import CheckboxRow from '../controls/CheckboxRow.vue'
 
 const props = defineProps({
   /** The Inspector's `BodyDescription` — `id`, `repeat` and `subPart` while drilled in. */
@@ -54,16 +55,15 @@ function onChange(/** @type {Event} */ event) {
 
 <template>
   <section v-if="present" class="default-hidden" data-testid="inspector-default-hidden-section">
-    <label class="default-hidden__toggle">
-      <input
-        type="checkbox"
-        data-testid="inspector-default-hidden"
-        :checked="checked"
-        :disabled="lastShown"
-        @change="onChange"
-      />
+    <CheckboxRow
+      class="default-hidden__toggle"
+      data-testid="inspector-default-hidden"
+      :checked="checked"
+      :disabled="lastShown"
+      @change="onChange"
+    >
       Hidden by default
-    </label>
+    </CheckboxRow>
     <p v-if="lastShown" class="default-hidden__note" data-testid="inspector-default-hidden-reason">
       Last shown part: it needs one shown part.
     </p>
@@ -82,20 +82,7 @@ function onChange(/** @type {Event} */ event) {
 }
 
 .default-hidden__toggle {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  min-height: var(--tap);
   font-size: var(--text-size-sm);
-  color: var(--text-1);
-  cursor: pointer;
-}
-
-.default-hidden__toggle input {
-  width: 20px;
-  height: 20px;
-  flex: none;
-  accent-color: var(--accent);
 }
 
 .default-hidden__note {

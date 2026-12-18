@@ -38,6 +38,7 @@ import { loadShellDetails, probeShell } from '../../native/shell.js'
 import { useAiChatStore } from '../../stores/aiChat.js'
 import BaseButton from '../controls/BaseButton.vue'
 import StarterCopy from './StarterCopy.vue'
+import CheckboxRow from '../controls/CheckboxRow.vue'
 
 const props = defineProps({
   /** A lease is on. */
@@ -121,10 +122,9 @@ function toggle(event) {
       </div>
     </div>
     <div class="lan" data-testid="ai-connect-lan-row">
-      <label class="lan__switch">
-        <input type="checkbox" role="switch" class="lan__input" data-testid="ai-connect-lan" :checked="checked" :disabled="!enabled" @change="toggle($event)" />
+      <CheckboxRow class="lan__switch" role="switch" data-testid="ai-connect-lan" :checked="checked" :disabled="!enabled" @change="toggle($event)">
         <span>Allow devices on this Wi-Fi</span>
-      </label>
+      </CheckboxRow>
       <p v-if="chat.nativeMcp.lanError" class="lan__error" role="alert" data-testid="ai-connect-lan-error">{{ chat.nativeMcp.lanError }}</p>
       <p class="lan__note">Lets an agent on another computer on this Wi-Fi connect, with the token below. Off by default.</p>
       <p class="lan__note" data-testid="ai-connect-lan-unencrypted">The address and token are sent unencrypted, so turn this on only on a network you trust: at home, not a café or conference.</p>
@@ -156,20 +156,7 @@ function toggle(event) {
 }
 
 .lan__switch {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4h);
-  min-height: var(--tap);
   font-size: var(--text-size-lg);
-  color: var(--text-1);
-  cursor: pointer;
-}
-
-.lan__input {
-  width: 22px;
-  height: 22px;
-  margin: 0;
-  accent-color: var(--accent);
 }
 
 .lan__note {

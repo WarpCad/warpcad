@@ -29,6 +29,7 @@ import HelpButton from '../controls/HelpButton.vue'
 import IconButton from '../controls/IconButton.vue'
 import { useRepeatStore } from '../../stores/repeat.js'
 import BaseSheet from '../layout/BaseSheet.vue'
+import CheckboxRow from '../controls/CheckboxRow.vue'
 
 const repeat = useRepeatStore()
 
@@ -100,17 +101,19 @@ onBeforeUnmount(() => window.removeEventListener('pointerdown', onWindowPointerD
 
         <fieldset class="repeat__targets" data-testid="repeat-targets">
           <legend class="repeat__legend">Targets</legend>
-          <label v-for="name in repeat.orderedParts" :key="name" class="repeat__target">
-            <input
-              type="checkbox"
-              :data-testid="`repeat-target-${name}`"
-              :checked="repeat.ticked.includes(name)"
-              :disabled="name === repeat.seed?.partName"
-              @change="repeat.toggleTarget(name)"
-            />
+          <CheckboxRow
+            compact
+            v-for="name in repeat.orderedParts"
+            :key="name"
+            class="repeat__target"
+            :data-testid="`repeat-target-${name}`"
+            :checked="repeat.ticked.includes(name)"
+            :disabled="name === repeat.seed?.partName"
+            @change="repeat.toggleTarget(name)"
+          >
             <span>{{ name }}</span>
             <span v-if="name === repeat.seed?.partName" class="repeat__seed-tag">first part</span>
-          </label>
+          </CheckboxRow>
         </fieldset>
 
         <p class="repeat__status" data-testid="repeat-status">{{ repeat.status }}</p>
@@ -227,18 +230,8 @@ body :global(.sheet.repeat) {
 }
 
 .repeat__target {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: var(--tap-compact);
   font-size: var(--text-size-md);
   overflow-wrap: anywhere;
-}
-
-.repeat__target input {
-  width: 18px;
-  height: 18px;
-  flex: none;
 }
 
 .repeat__seed-tag {

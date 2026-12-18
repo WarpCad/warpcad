@@ -35,6 +35,7 @@ import BaseDialog from '../layout/BaseDialog.vue'
 import BaseButton from '../controls/BaseButton.vue'
 import TextInput from '../controls/TextInput.vue'
 import FieldLabel from '../controls/FieldLabel.vue'
+import CheckboxRow from '../controls/CheckboxRow.vue'
 
 const SECRET_NOTE = 'A secret gist is not private: anyone with the link can read it. Saving sends the whole project to GitHub.'
 const PUBLIC_NOTE = "Anyone can find a public gist on GitHub. Saving sends the whole project to GitHub. This can't be changed later."
@@ -86,8 +87,20 @@ function submit() {
         </FieldLabel>
         <fieldset class="save-gist__choice">
           <legend class="save-gist__legend">Who can see it</legend>
-          <label class="save-gist__radio"><input v-model="visibility" type="radio" value="secret" data-testid="save-gist-secret" /> Secret</label>
-          <label class="save-gist__radio"><input v-model="visibility" type="radio" value="public" data-testid="save-gist-public" /> Public</label>
+          <CheckboxRow
+            class="save-gist__radio"
+            v-model="visibility"
+            type="radio"
+            value="secret"
+            data-testid="save-gist-secret"
+          > Secret</CheckboxRow>
+          <CheckboxRow
+            class="save-gist__radio"
+            v-model="visibility"
+            type="radio"
+            value="public"
+            data-testid="save-gist-public"
+          > Public</CheckboxRow>
         </fieldset>
         <p class="save-gist__note" data-testid="save-gist-disclosure">{{ note }}</p>
       </template>
@@ -133,20 +146,7 @@ function submit() {
 }
 
 .save-gist__radio {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  min-height: var(--tap);
   font-size: var(--text-size-lg);
-  color: var(--text-1);
-  cursor: pointer;
-}
-
-.save-gist__radio input {
-  width: 20px;
-  height: 20px;
-  margin: 0;
-  accent-color: var(--accent);
 }
 
 .save-gist__note,

@@ -32,6 +32,7 @@ import BaseButton from '../controls/BaseButton.vue'
 import ListRow from '../display/ListRow.vue'
 import SelectInput from '../controls/SelectInput.vue'
 import TextInput from '../controls/TextInput.vue'
+import CheckboxRow from '../controls/CheckboxRow.vue'
 
 const props = defineProps({
   row: {
@@ -205,10 +206,15 @@ function commitRename() {
     <VariableDescribeForm v-if="describing" :name="variable.name" :label="variable.label ?? ''" :description="variable.description ?? ''" @save="onDescribeSave" @cancel="describing = false" />
     <VariableFormulaView v-if="row.formula !== undefined" :row="row" />
     <div v-else class="vrow__edit">
-      <label v-if="variable.kind === 'boolean'" class="vrow__check">
-        <input type="checkbox" :checked="held !== undefined ? Boolean(held) : Boolean(variable.value)" :data-testid="`variable-value-${variable.name}`" @change="onFlag" />
+      <CheckboxRow
+        v-if="variable.kind === 'boolean'"
+        class="vrow__check"
+        :checked="held !== undefined ? Boolean(held) : Boolean(variable.value)"
+        :data-testid="`variable-value-${variable.name}`"
+        @change="onFlag"
+      >
         {{ variable.value ? 'yes' : 'no' }}
-      </label>
+      </CheckboxRow>
       <SelectInput v-else-if="variable.kind === 'enum'" class="vrow__select" :value="shown" :aria-label="`${variable.name} value`" :data-testid="`variable-value-${variable.name}`" @change="onChoice">
         <option v-for="option in variable.options" :key="String(option.value)" :value="String(option.value)">{{ option.label }}</option>
       </SelectInput>
@@ -379,17 +385,7 @@ function commitRename() {
 }
 
 .vrow__check {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  min-height: var(--tap);
   font-size: var(--text-size-md);
-}
-
-.vrow__check input {
-  width: 20px;
-  height: 20px;
-  accent-color: var(--accent);
 }
 
 .vrow__range {

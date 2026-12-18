@@ -30,6 +30,7 @@ import { createSnippetPublisher } from '../../stores/snippetPublish.js'
 import ExternalLink from '../controls/ExternalLink.vue'
 import BaseButton from '../controls/BaseButton.vue'
 import TextInput from '../controls/TextInput.vue'
+import CheckboxRow from '../controls/CheckboxRow.vue'
 
 const props = defineProps({
   /** The Share sheet's Name: the snippet's title and file name on the first save. */
@@ -137,10 +138,14 @@ async function copyLink() {
       <p v-if="otherOwner" class="share-snippet__note" data-testid="share-snippet-other-owner">
         This project was saved from another GitLab account. Saving makes a new snippet of your own.
       </p>
-      <label class="share-snippet__check">
-        <input v-model="makePublic" type="checkbox" data-testid="share-snippet-public" :disabled="busy" />
+      <CheckboxRow
+        class="share-snippet__check"
+        v-model="makePublic"
+        data-testid="share-snippet-public"
+        :disabled="busy"
+      >
         <span>Public</span>
-      </label>
+      </CheckboxRow>
       <BaseButton size="large" class="share-snippet__wide" data-testid="share-snippet-publish" :disabled="!publisher.canPublish.value" @click="publish()">
         {{ snippet.publishState === 'publishing' ? 'Saving…' : 'Save as a snippet' }}
       </BaseButton>
@@ -246,20 +251,7 @@ async function copyLink() {
 }
 
 .share-snippet__check {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4h);
-  min-height: var(--tap);
   font-size: var(--text-size-lg);
-  color: var(--text-1);
-  cursor: pointer;
-}
-
-.share-snippet__check input {
-  width: 20px;
-  height: 20px;
-  margin: 0;
-  accent-color: var(--accent);
 }
 
 .share-snippet__row {

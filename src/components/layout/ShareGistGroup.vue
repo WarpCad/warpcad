@@ -43,6 +43,7 @@ import GistStlOption from '../storage/GistStlOption.vue'
 import ExternalLink from '../controls/ExternalLink.vue'
 import BaseButton from '../controls/BaseButton.vue'
 import TextInput from '../controls/TextInput.vue'
+import CheckboxRow from '../controls/CheckboxRow.vue'
 
 const props = defineProps({
   /** The long link is over its ceiling: the gist is the way to share this project. */
@@ -326,10 +327,9 @@ async function stop() {
       <p v-if="otherOwner" class="share-gist__note" data-testid="share-gist-other-owner">
         This project was published from another GitHub account. Publishing makes a new gist of your own.
       </p>
-      <label class="share-gist__check">
-        <input v-model="makePublic" type="checkbox" data-testid="share-gist-public" :disabled="busy" />
+      <CheckboxRow class="share-gist__check" v-model="makePublic" data-testid="share-gist-public" :disabled="busy">
         <span>Make it public</span>
-      </label>
+      </CheckboxRow>
       <BaseButton
         :variant="props.tooBig ? 'primary' : 'default'"
         size="large"
@@ -408,10 +408,9 @@ async function stop() {
       </template>
     </p>
     <template v-if="gist.connected && publisher.promptCount.value > 0">
-      <label class="share-gist__check">
-        <input v-model="includePrompts" type="checkbox" data-testid="share-gist-prompts" :disabled="busy" />
+      <CheckboxRow class="share-gist__check" v-model="includePrompts" data-testid="share-gist-prompts" :disabled="busy">
         <span>Include prompts in the README</span>
-      </label>
+      </CheckboxRow>
       <p class="share-gist__note" data-testid="share-gist-prompts-note">{{ promptNote }}</p>
       <template v-if="includePrompts">
         <label class="share-gist__limit">
@@ -441,10 +440,18 @@ async function stop() {
 
     <fieldset v-if="gist.connected && extraFiles.length > 0" class="share-gist__extras" data-testid="share-gist-extras">
       <legend class="share-gist__legend">Also include</legend>
-      <label v-for="file in extraFiles" :key="file.name" class="share-gist__check" :data-testid="`share-gist-extra-${file.name}`">
-        <input type="checkbox" :checked="!unticked.includes(file.name)" :disabled="busy" :data-testid="`share-gist-extra-check-${file.name}`" @change="toggleExtra(file.name)" />
+      <CheckboxRow
+        v-for="file in extraFiles"
+        :key="file.name"
+        class="share-gist__check"
+        :checked="!unticked.includes(file.name)"
+        :disabled="busy"
+        :data-testid="`share-gist-extra-check-${file.name}`"
+        @change="toggleExtra(file.name)"
+        :row-attrs="{ 'data-testid': `share-gist-extra-${file.name}` }"
+      >
         <span class="share-gist__extra-name">{{ file.name }} <span class="share-gist__extra-size">{{ sizeWords(file.approxBytes) }}</span></span>
-      </label>
+      </CheckboxRow>
     </fieldset>
 
     <!-- TODO/FIND-io-048: a person's own STLs, no agent needed. Signed in, as publishing is. -->
@@ -530,13 +537,7 @@ async function stop() {
 }
 
 .share-gist__check {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4h);
-  min-height: var(--tap);
   font-size: var(--text-size-lg);
-  color: var(--text-1);
-  cursor: pointer;
 }
 
 .share-gist__limit {
@@ -556,13 +557,6 @@ async function stop() {
 
 .share-gist__note--warn {
   color: var(--text-1);
-}
-
-.share-gist__check input {
-  width: 20px;
-  height: 20px;
-  margin: 0;
-  accent-color: var(--accent);
 }
 
 .share-gist__extras {
