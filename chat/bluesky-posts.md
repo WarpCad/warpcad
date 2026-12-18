@@ -5009,3 +5009,14 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** 17 new unit tests red before the fix and green after; the storage guard drives the real gist, snippet and repository request URLs through the scrubber
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-18T03:30:00Z] — The native build downloaded and ran whatever npm served that day
+
+**Post:** WarpCad's native build ran npx --yes on a packer with no version, on the Mac that signs the app, to zip three files. No lockfile covered it. Now the repo's own zip writer does it. Checked: the packer's own unpack reads our file back identical. Not checked: Claude desktop opening it.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #BuildSecurity #SupplyChain #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** `scripts/build-mcpb.spec.js` and a guard `scripts/npx-pinned.spec.js`, both red before the change; `npm run mcpb:build` run with an unreachable proxy and npm offline
+**To Add:** repo URL once public, docs site URL once it exists

@@ -7335,3 +7335,20 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** 17 new unit tests, red then green; `src/core/errorReportingStorage.spec.js` guard over `src/storage/`
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-18T03:30:00Z] — The safest dependency is the one you stop needing
+
+**Post:** An audit of WarpCad's native build found a line I had written without a second thought: npx --yes, then the name of a packer, with no version. It ran on the Mac that signs the app, and its only job was to zip three files into the Claude desktop extension. The package was in no lockfile, so npm audit could not see it, and two builds could run different code. Whoever compromised the package or one of its dependencies would have run code as me and written the extension that ships inside the app.
+
+The obvious fix was to pin the version. I checked what that would buy. The package is MIT licensed, but it brings nine direct dependencies, 55 installed packages and nearly a megabyte, to write a zip. So I removed it instead. The project already had a small zip writer for another feature, and the build now uses that. The output is a plain zip with the manifest at the root and exactly three files, the same as the packer's.
+
+Two tests keep it that way. One checks the archive holds those three files and nothing else. The other fails if any script or package.json runs npx --yes without an exact version, so the next one cannot slip in. I also ran the build with npm offline and a dead proxy, and the packer's own unpack tool reads the new file back identical to the source.
+
+Not checked: that the Claude desktop app itself accepts the file. Stored zips are standard, but I did not drive the app.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #SupplyChainSecurity #BuildSystems #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 7 new unit tests, red before and green after; offline build with an unreachable proxy; packer `info` and `unpack` read the new archive
+**To Add:** repo URL once public, docs site URL once it exists
