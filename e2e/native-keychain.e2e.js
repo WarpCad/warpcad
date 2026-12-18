@@ -15,6 +15,9 @@ import { clickAssistant } from './support/assistantEntry.js'
  *  2. a key an earlier version left in IndexedDB is moved on the next launch: the Keychain holds it,
  *     IndexedDB is emptied, and the panel finds the key (the `ai-020` repro: it must not say "no key").
  *
+ *  3. (`TODO/io-053`) in the Android and Windows apps, where the shell has no Keychain, a saved key goes to
+ *     IndexedDB and is still there after a reload (it used to last for the session only).
+ *
  * Persistence, so Chromium, Firefox and WebKit; the sheet line wraps at phone width, so phone,
  * tablet and laptop.
  *
@@ -88,6 +91,8 @@ const seedLegacyKey = (page) =>
   )
 
 test.beforeEach(async ({ page }) => {
+  // The Android and Windows tests below install their own shell; `installNativeShell` twice would stack two bridges.
+  if (test.info().title.includes('[no-keychain]')) return
   await installNativeShell(page, { platform: 'ios' })
   await stubApi(page)
   await page.goto('/')
@@ -120,3 +125,29 @@ test('a key an earlier version left in IndexedDB moves into the Keychain on the 
   await clickAssistant(page)
   await expect(page.getByTestId('assistant-connection-text')).toContainText('Keychain')
 })
+
+for (const platform of ['android', 'windows']) {
+  test(`[no-keychain] in the ${platform} app a saved key stays in IndexedDB and survives a reload`, async ({ page }) => {
+    await installNativeShell(page, { platform })
+    await stubApi(page)
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toBeVisible()
+
+    await clickAssistant(page)
+    await expect(page.getByTestId('ai-key-sheet')).toBeVisible()
+    await page.getByTestId('ai-key-input').fill(KEY)
+    await page.getByTestId('ai-key-save').click()
+    await expect(page.getByTestId('ai-key-status-text')).toContainText('Connected')
+
+    // No Keychain here: the browser store holds the key, and nothing went to the shell's Keychain.
+    expect(await nativeKeychain(page)).toEqual({})
+    expect(await credentialRecords(page)).toEqual({ 'ai-anthropic': { key: KEY } })
+
+    await page.reload()
+    await expect(page.getByTestId('viewport')).toBeVisible()
+    await expect(page.getByTestId('assistant-dot')).toHaveAttribute('data-dot-state', 'saved')
+    await clickAssistant(page)
+    await expect(page.getByTestId('assistant-connection-text')).not.toContainText('Keychain')
+    expect(await credentialRecords(page)).toEqual({ 'ai-anthropic': { key: KEY } })
+  })
+}

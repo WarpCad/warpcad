@@ -5020,3 +5020,14 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** `scripts/build-mcpb.spec.js` and a guard `scripts/npx-pinned.spec.js`, both red before the change; `npm run mcpb:build` run with an unreachable proxy and npm offline
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-18T03:50:00Z] — On Android and Windows the app could not save your API key
+
+**Post:** WarpCad's native app picked the iOS Keychain for every platform. Android and Windows have none, so saving an API key or a GitHub token failed there and the key lasted one session. Now only iOS and Mac use the Keychain. Elsewhere the key goes to the app's own storage, and a failed Apple write still refuses rather than quietly using it. Checked in a fake Android shell on three engines. Not checked: a real Android phone.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #Android #Security #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** `src/storage/keychainCredentials.spec.js` and `e2e/native-keychain.e2e.js` (Android and Windows save and reload on Chromium, Firefox and WebKit), red before the change
+**To Add:** repo URL once public, docs site URL once it exists

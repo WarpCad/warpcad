@@ -137,6 +137,11 @@ function installInPage(commands, createFs, desktop) {
         if (extension.fail !== null) return Promise.reject(extension.fail)
         return Promise.resolve(null)
       }
+      if (cmd.startsWith('keychain_')) {
+        // As `warpcad-native/src-tauri/src/keychain.rs`: only Apple platforms have a Keychain, and elsewhere every call fails (`TODO/io-053`).
+        const platform = /** @type {any} */ (table.get('shell_info'))?.platform
+        if (platform !== 'ios' && platform !== 'macos') return Promise.reject('the Keychain is not available on this platform')
+      }
       if (cmd === 'keychain_get') return Promise.resolve(keychain.get(args.account) ?? null)
       if (cmd === 'keychain_set') return Promise.resolve(void keychain.set(args.account, args.value))
       if (cmd === 'keychain_delete') return Promise.resolve(void keychain.delete(args.account))

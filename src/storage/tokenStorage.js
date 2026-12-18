@@ -50,7 +50,7 @@
 import { openDB } from 'idb'
 
 import { createKeychain } from '../native/keychain.js'
-import { isNativeShell, probeShell } from '../native/shell.js'
+import { isNativeShell, loadShellDetails, probeShell, shellInfo } from '../native/shell.js'
 
 export const CREDENTIAL_DB_NAME = 'warpcad-credentials'
 export const CREDENTIAL_DB_VERSION = 1
@@ -248,23 +248,69 @@ function parseRecord(text) {
   }
 }
 
+/** The platforms whose shell has a Keychain (`warpcad-native/src-tauri/src/keychain.rs`). Anywhere else its commands always fail. */
+const KEYCHAIN_PLATFORMS = Object.freeze(['ios', 'macos'])
+
 /**
- * Pick the credential store for this build. The choice is made here, in the caller of
- * {@link createCredentialStore}, not inside it: Safari and the desktop browser get the IndexedDB
- * store untouched, the native app gets the Keychain-backed one.
+ * Pick the credential store for this build (`TODO/ai-025`, `TODO/io-053`). The choice is made here,
+ * in the caller of {@link createCredentialStore}, not inside it: the browser and every native shell
+ * without a Keychain (Android, Windows) get the IndexedDB store untouched, the iOS and macOS apps
+ * get the Keychain-backed one.
+ *
+ * A platform the page does not recognise gets the IndexedDB store: a key that is kept beats one
+ * whose save is refused. A native build whose target does not name its platform (`''`) asks the
+ * shell through `shell_info` on first use and decides then; a shell that cannot answer gets the
+ * IndexedDB store too. A failed write on an Apple platform is still refused, never copied to IndexedDB.
  *
  * @param {object} [options]
  * @param {boolean} [options.native] Injected in tests; whether the page runs in the native shell.
+ * @param {string} [options.platform] Injected in tests; the shell's OS, `''` when the build does not say.
+ * @param {() => Promise<string>} [options.resolvePlatform] Injected in tests; asks the shell for its OS.
  * @param {import('../native/keychain.js').Keychain} [options.keychain]
  * @param {() => CredentialStore} [options.browserStore]
  * @returns {CredentialStore}
  */
 export function chooseCredentialStore({
   native = isNativeShell(probeShell()),
+  platform = shellInfo(probeShell()).platform,
+  resolvePlatform = () => loadShellDetails(probeShell()).then((details) => details.platform),
   keychain = undefined,
   browserStore = createCredentialStore,
 } = {}) {
   const browser = browserStore()
   if (!native) return browser
-  return createKeychainCredentialStore({ keychain: keychain ?? createKeychain(), fallback: browser })
+  const keychainStore = () => createKeychainCredentialStore({ keychain: keychain ?? createKeychain(), fallback: browser })
+  if (platform !== '') return KEYCHAIN_PLATFORMS.includes(platform) ? keychainStore() : browser
+
+  /** @type {CredentialStore} */
+  let chosen = browser
+  /** @type {Promise<void> | null} */
+  let settled = null
+  const settle = () =>
+    (settled ??= resolvePlatform().then(
+      (answer) => {
+        if (KEYCHAIN_PLATFORMS.includes(answer)) chosen = keychainStore()
+      },
+      () => {},
+    ))
+  return {
+    get location() {
+      return chosen.location
+    },
+    async read(key) {
+      await settle()
+      return chosen.read(key)
+    },
+    async write(key, record) {
+      await settle()
+      return chosen.write(key, record)
+    },
+    async clear(key) {
+      await settle()
+      return chosen.clear(key)
+    },
+    close() {
+      chosen.close()
+    },
+  }
 }

@@ -6,8 +6,16 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed 2026-12-17 from the architecture audit
 depends: []
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-18).** `chooseCredentialStore` takes the platform: iOS and macOS get the Keychain store, Android,
+> Windows, any other name and the plain browser get the IndexedDB store. A native build whose target names no platform
+> (a bare `tauri` build, or the e2e fake) asks the shell's `shell_info` on first use, and falls back to IndexedDB if
+> it cannot answer; `createAiKeyStore.description` became a getter so the sheet's wording follows that late answer.
+> A failed write on iOS or macOS is still refused. The e2e fake Keychain now fails off Apple, as the Rust one does.
+> `docs/privacy.md` and `docs/ai-partner.md` say where the key lives on each platform. The two `warpcad-native`
+> rows (`build-037` item 4, `build-038`) and the `keychain.rs` comment were reworded only.
 
 > Filed 2026-12-17 from the architecture audit (`.claude/prompts/architecture-audit.md`, second run).
 

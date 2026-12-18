@@ -7352,3 +7352,20 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** 7 new unit tests, red before and green after; offline build with an unreachable proxy; packer `info` and `unpack` read the new archive
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-18T03:50:00Z] — The credential store assumed every phone has an iPhone's Keychain
+
+**Post:** An audit of WarpCad's native app turned up a quiet assumption. The code that stores your Anthropic key and GitHub token picked the Keychain for any native shell. That is right on iOS and Mac. On Android and Windows the shell has no Keychain, so every save failed. The key lived in memory for the session and connecting a GitHub repository did not work at all. Reading the code, I saw the read path already fell back to the browser store and the write path did not.
+
+The fix is a platform check: Keychain on iOS and macOS, the app's own web storage everywhere else, including a platform name it does not recognise, because a key that is kept beats one that is refused. I deliberately did not add a fallback on Apple platforms. If the Keychain refuses a write there, falling back would put a secret in IndexedDB without anyone noticing, so that write still fails loudly. The privacy page now says where each platform keeps the key.
+
+The test double mattered as much as the code. The fake Keychain in the end-to-end tests succeeded on every platform, which is why nothing caught this. It now fails off Apple, as the real one does, and a test saves a key in a fake Android shell and reloads on three browser engines.
+
+Not checked: a real Android phone or Windows PC.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #Android #Testing #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 5 new unit tests and 2 new e2e tests across 3 engines, red before and green after; the fake Keychain now fails off Apple
+**To Add:** repo URL once public, docs site URL once it exists

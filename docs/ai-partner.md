@@ -104,6 +104,8 @@ button means access is on; a solid dot means an agent is connected.
   kept out of device backups, and stays there if iOS clears the app's web storage. A key you saved
   in an earlier version moves into the Keychain the first time you open the app. Deleting the app
   removes the key.
+- **In the Android and Windows apps it is in the app's own web storage**, as in a browser (the Keychain is
+  Apple's), and it stays after you close and reopen the app.
 - **It is sent only to `api.anthropic.com`**, as the request's `x-api-key`, and nowhere else.
   The page also tells your browser to refuse connections to any other site except the ones
   WarpCad already uses (`api.github.com` for repository saving), so a script that got into the

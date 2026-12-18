@@ -853,6 +853,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
+| ✅ `io-053` | Android and Windows apps now save the API key and GitHub token: `chooseCredentialStore` uses the Keychain store only on iOS and macOS and the browser store everywhere else (a build that names no platform asks the shell once). A failed Apple write is still refused. `build-037` and `build-038` wording corrected in `warpcad-native`. | Finding | — | none |
 | ✅ `build-045` | The native build no longer downloads and runs an unpinned npm package: `scripts/build-mcpb.mjs` writes the Claude desktop extension with `createZip` and no packer, so `npm run mcpb:build` works offline and the archive is the same bytes every time. [`done/build-045`](done/build-045-native-build-runs-an-unpinned-npm-package.md) | Finding | — | none |
 | ✅ `core-122` | Error reports no longer carry GitLab snippet links, repository paths or project file names: every breadcrumb URL is reduced to its origin, the `glpat-` token and `PRIVATE-TOKEN` header are covered, and paths and `*.warpcad` / `*.ndjson` names are redacted from exception text. [`done/core-122`](done/core-122-sentry-scrubber-misses-gitlab-and-file-names.md) | Finding | — | none |
 | ✅ `build-044` | The iOS shell's web view no longer insets the page by the safe areas, so every screen reaches the bottom of the screen (the shared-view error screen had a dark band 96 pt, 288 px, tall under it; the editor had the same band). Fixed in `warpcad-native`, no web `src/` change. [`done/build-044`](../done/build-044-shared-view-error-screen-stops-short-in-the-native-shell.md) | Finding | — | 30 |
@@ -1834,6 +1835,7 @@ convention going forward.
 | `ui-184` | 2026-12-18 03:03 | ~35m (Sonnet; tests on Haiku: typecheck, 12,613 unit, safe-area 34 passed on chromium, webkit and firefox phone plus laptop, rotating pair firefox-tablet + chromium-laptop 1,886 of 1,887 passed with only the known stale `number-entry-inspector` screenshot red (OWNER.md M32), docs:screenshots 356 passed, test:e2e:dev 68 passed; regression specs for ui-120, ui-069, ui-177 at phone width 72 passed) |
 | `core-122` | 2026-12-18 03:20 | ~25m (Sonnet; tests on Haiku: typecheck, 12,639 unit, rotating pair firefox-tablet + chromium-laptop red only on the known number-entry-inspector baseline, OWNER.md M32) |
 | `build-045` | 2026-12-18 03:28 | ~10m (Sonnet; tests on Haiku: typecheck, 12,646 unit, native-mcp-install-claude-desktop e2e 6 passed on the rotating pair firefox-tablet + chromium-laptop, a changed-scope run) |
+| `io-053` | 2026-12-18 03:50 | ~22m (Sonnet; tests on Haiku: typecheck, 12,652 unit, native-keychain e2e 12 passed on chromium, firefox and webkit laptop, pair firefox-tablet + chromium-laptop 1629 passed / 1 failed, the known M32 `number-entry-inspector` baseline, which fails alone too). `ai-025` repro re-run by `e2e/native-keychain.e2e.js`, PASS. |
 
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

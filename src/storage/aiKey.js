@@ -61,7 +61,10 @@ export function createAiKeyStore({ credentials = chooseCredentialStore() } = {})
   let forgotten = false
 
   return {
-    description: credentials.location === 'keychain' ? KEYCHAIN_DESCRIPTION : BROWSER_DESCRIPTION,
+    // A getter: a native build that names no platform learns its store on first use.
+    get description() {
+      return credentials.location === 'keychain' ? KEYCHAIN_DESCRIPTION : BROWSER_DESCRIPTION
+    },
 
     async load() {
       if (memoryKey !== null || forgotten) return { key: memoryKey, persisted }

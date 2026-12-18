@@ -108,9 +108,8 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 11 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate (the 11th is the new finding `build-042`). Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 14 queued (ready) + 4 held + 3 waiting | The runner's queue: `testing-045`, `ai-058`, then the rest of the 2026-12-17 audit's: `io-053`, `core-123`, `ai-073`, `testing-066`, `testing-067`, `core-124`, `ai-070`, `io-054`, `ai-072`, `ui-186`, `core-125`, `ai-071`, `testing-068`. Waiting on another task: `ui-185`, `ui-187`, `ui-188`. `testing-028` is not running (claim cleared 2026-12-17) and is held. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
+| [Findings](#findings-open-rows) | 14 queued (ready) + 4 held + 2 waiting | The runner's queue: `testing-045`, `ai-058`, then the rest of the 2026-12-17 audit's: `core-123`, `ai-073`, `testing-066`, `testing-067`, `core-124`, `ai-070`, `io-054`, `ai-072`, `ui-186`, `core-125`, `ai-071`, `testing-068`, `ui-188`. Waiting on another task: `ui-185`, `ui-187`. `testing-028` is not running (claim cleared 2026-12-17) and is held. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
 | 81 | ▶ Ready | `FIND` | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub, with the owner's `gh` login (OWNER.md U1) | sonnet |
-| 174 | ▶ Ready | `FIND` | [`io-053`](FIND-io-053-credentials-cannot-be-saved-on-android-or-windows.md) On Android and Windows the app cannot save the API key or GitHub token | sonnet |
 | 175 | ▶ Ready | `FIND` | [`core-123`](FIND-core-123-a-short-share-link-can-freeze-the-tab.md) A short share link can freeze the tab, because shared projects are built on the main thread | opus |
 | 176 | ▶ Ready | `FIND` | [`ai-073`](FIND-ai-073-opacity-only-change-recolours-the-body.md) An agent that changes only opacity also changes the colour outside the dark theme | opus |
 | 177 | ▶ Ready | `FIND` | [`testing-066`](FIND-testing-066-style-guard-misses-focus-tap-blur-and-raw-controls.md) The style guard misses focus rings, tap sizes, blur, font stacks and raw controls | sonnet |
@@ -123,6 +122,7 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | 184 | ▶ Ready | `FIND` | [`core-125`](FIND-core-125-exports-only-their-own-specs-call.md) Remove functions that only their own specs call | sonnet |
 | 187 | ▶ Ready | `FIND` | [`ai-071`](FIND-ai-071-extension-sends-its-token-to-every-port-it-probes.md) The Claude desktop extension sends its access token to every port it probes | sonnet |
 | 188 | ▶ Ready | `FIND` | [`testing-068`](FIND-testing-068-e2e-pair-times-out-under-heavy-machine-load.md) The e2e pair times out in dozens of specs while the machine is under heavy load | sonnet |
+| 189 | ▶ Ready | `FIND` | [`ui-188`](FIND-ui-188-native-app-says-secrets-are-in-this-browser.md) The native app says a key is stored in this browser, or names the wrong device | sonnet |
 
 ---
 
@@ -146,7 +146,6 @@ yet, to GitHub or to the App Store. The local rows run (owner, 2026-11-15); the 
 
 - [`ui-185`](FIND-ui-185-text-fields-and-selects-bypass-the-base-parts.md) Most form fields bypass the base parts, so a style change does not reach them. Waits on `testing-066`
 - [`ui-187`](FIND-ui-187-gist-and-snippet-dialogs-are-near-copies.md) The GitHub and GitLab connect dialogs and their stores are near copies. Waits on `ui-185`
-- [`ui-188`](FIND-ui-188-native-app-says-secrets-are-in-this-browser.md) The native app says a key is stored in this browser, or names the wrong device. Waits on `io-053`
 
 **Device checks:**
 
@@ -231,7 +230,6 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | `io-013` Import another project's bodies into this one (id remap) | reserved | — | — | 📝 no file yet |
 | `ai-019` Standalone live-bridge host: `mcp/server.js --live` over a loopback WebSocket | reserved | — | — | 📝 no file yet |
 | `ai-018` Relax `ai-012`'s one-writer refusals now that a merge exists | reserved | — | — | 📝 no file yet |
-| [`io-053`](FIND-io-053-credentials-cannot-be-saved-on-android-or-windows.md) On Android and Windows the app cannot save the API key or GitHub token | finding | medium | sonnet | ▶ Ready (Next up row 174) |
 | [`core-123`](FIND-core-123-a-short-share-link-can-freeze-the-tab.md) A short share link can freeze the tab, because shared projects are built on the main thread | finding | medium | opus | ▶ Ready (Next up row 175) |
 | [`ai-073`](FIND-ai-073-opacity-only-change-recolours-the-body.md) An agent that changes only opacity also changes the colour outside the dark theme | finding | medium | opus | ▶ Ready (Next up row 176) |
 | [`testing-066`](FIND-testing-066-style-guard-misses-focus-tap-blur-and-raw-controls.md) The style guard misses focus rings, tap sizes, blur, font stacks and raw controls | finding | medium | sonnet | ▶ Ready (Next up row 177) |
@@ -246,7 +244,7 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | [`testing-068`](FIND-testing-068-e2e-pair-times-out-under-heavy-machine-load.md) The e2e pair times out in dozens of specs while the machine is under heavy load | finding | low | sonnet | ▶ Ready (Next up row 188) |
 | [`ui-185`](FIND-ui-185-text-fields-and-selects-bypass-the-base-parts.md) Most form fields bypass the base parts, so a style change does not reach them | finding | medium | sonnet | ⏳ Waits on `testing-066` |
 | [`ui-187`](FIND-ui-187-gist-and-snippet-dialogs-are-near-copies.md) The GitHub and GitLab connect dialogs and their stores are near copies | finding | low | sonnet | ⏳ Waits on `ui-185` |
-| [`ui-188`](FIND-ui-188-native-app-says-secrets-are-in-this-browser.md) The native app says a key is stored in this browser, or names the wrong device | finding | low | sonnet | ⏳ Waits on `io-053` |
+| [`ui-188`](FIND-ui-188-native-app-says-secrets-are-in-this-browser.md) The native app says a key is stored in this browser, or names the wrong device | finding | low | sonnet | ▶ Ready (Next up row 189) |
 
 ---
 
@@ -392,7 +390,6 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
 | `testing-045` | Gist and hosted-save checks against real GitHub (9 VERIFY.md rows), with the owner's `gh` login: secret gists and a private `warpcad-scratch` repo, all deleted after. Un-held 2026-11-17 by OWNER.md U1 | Finding | — | none |
-| `io-053` | On Android and Windows the app cannot save the API key or GitHub token | Finding | — | none |
 | `core-123` | A short share link can freeze the tab, because shared projects are built on the main thread | Finding | — | 29, 30 |
 | `ai-073` | An agent that changes only opacity also changes the colour outside the dark theme | Finding | — | 13, 25 |
 | `testing-066` | The style guard misses focus rings, tap sizes, blur, font stacks and raw controls | Finding | — | none |
@@ -405,6 +402,7 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 | `core-125` | Remove functions that only their own specs call | Finding | — | none |
 | `ai-071` | The Claude desktop extension sends its access token to every port it probes | Finding | — | 25 |
 | `testing-068` | The e2e pair times out in dozens of specs while the machine is under heavy load | Finding | — | none |
+| `ui-188` | The native app says a key is stored in this browser, or names the wrong device | Finding | — | none |
 
 ---
 

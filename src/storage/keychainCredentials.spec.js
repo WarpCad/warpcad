@@ -55,9 +55,47 @@ describe('choosing the credential store (in the caller, not in createCredentialS
     expect(chosen).toBe(idb)
   })
 
-  it('in the native shell it is the Keychain-backed store, location keychain', () => {
-    const chosen = chooseCredentialStore({ native: true, keychain: fakeKeychain(), browserStore: () => fakeIdb() })
+  it.each(['ios', 'macos'])('in the %s app it is the Keychain-backed store, location keychain', (platform) => {
+    const chosen = chooseCredentialStore({ native: true, platform, keychain: fakeKeychain(), browserStore: () => fakeIdb() })
     expect(chosen.location).toBe('keychain')
+  })
+
+  it.each(['android', 'windows'])('in the %s app it is the IndexedDB store, untouched: the shell has no Keychain there', async (platform) => {
+    const idb = fakeIdb()
+    const keychain = fakeKeychain({ failSet: true, failGet: true })
+    const chosen = chooseCredentialStore({ native: true, platform, keychain, browserStore: () => idb })
+    expect(chosen).toBe(idb)
+    await chosen.write('ai-anthropic', { key: KEY })
+    expect(await chosen.read('ai-anthropic')).toEqual({ key: KEY })
+    expect(keychain.set).not.toHaveBeenCalled()
+  })
+
+  it('a platform name it does not know gets the IndexedDB store: a key that is kept beats one that is refused', () => {
+    const idb = fakeIdb()
+    expect(chooseCredentialStore({ native: true, platform: 'plan9', keychain: fakeKeychain(), browserStore: () => idb })).toBe(idb)
+  })
+
+  it('a native build that does not name its platform asks the shell once, then uses the Keychain only on Apple', async () => {
+    const ask = (platform) => vi.fn(async () => platform)
+    const apple = chooseCredentialStore({ native: true, platform: '', resolvePlatform: ask('ios'), keychain: fakeKeychain(), browserStore: () => fakeIdb() })
+    await apple.read('ai-anthropic')
+    expect(apple.location).toBe('keychain')
+
+    const idb = fakeIdb()
+    const resolve = ask('android')
+    const android = chooseCredentialStore({ native: true, platform: '', resolvePlatform: resolve, keychain: fakeKeychain({ failSet: true }), browserStore: () => idb })
+    await android.write('ai-anthropic', { key: KEY })
+    await android.read('ai-anthropic')
+    expect(android.location).toBe('browser')
+    expect(idb.data.get('ai-anthropic')).toEqual({ key: KEY })
+    expect(resolve).toHaveBeenCalledTimes(1)
+  })
+
+  it('a shell that cannot say what it is gets the IndexedDB store', async () => {
+    const idb = fakeIdb()
+    const store = chooseCredentialStore({ native: true, platform: '', resolvePlatform: async () => { throw new Error('no bridge') }, keychain: fakeKeychain(), browserStore: () => idb })
+    await store.write('ai-anthropic', { key: KEY })
+    expect(idb.data.get('ai-anthropic')).toEqual({ key: KEY })
   })
 })
 
