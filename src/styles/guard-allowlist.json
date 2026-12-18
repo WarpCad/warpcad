@@ -1,16 +1,4 @@
 {
-  "raw-file": {
-    "src/components/ai/Composer.vue": 1,
-    "src/components/sketch/ReferenceImagePanel.vue": 1,
-    "src/components/storage/FileMenu.vue": 2
-  },
-  "raw-range": {
-    "src/components/inspector/ColorOpacity.vue": 1,
-    "src/components/sketch/ReferenceImagePanel.vue": 1,
-    "src/components/sketch/TraceTool.vue": 2,
-    "src/components/viewport/SectionControl.vue": 1,
-    "src/components/viewport/TiltTestPanel.vue": 1
-  },
   "raw-button": {
     "src/components/ai/ActivityRow.vue": 2,
     "src/components/features/SplitSheet.vue": 1,

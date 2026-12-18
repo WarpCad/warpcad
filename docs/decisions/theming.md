@@ -31,7 +31,7 @@ password fields keep a secret out of any ref: read it through the component ref 
 a `dense` variant for the Inspector's read-only values; `FieldLabel` wraps the labelled ones. The guard treats `type="color"` like `hidden`: a swatch
 is a picker the browser draws, not a field a style restyles. Two engine facts to know when a style changes a select: WebKit (every iPhone and
 iPad) draws a native select with its own corner and ignores `border-radius` (the border and sizes do follow the style), and it needs the
-explicit `height` `SelectInput` sets. **Text areas** are a new part, `TextArea`: a `<textarea>` that wears the same `.text-input` class as `TextInput`, so one rule restyles both, with `mono` (formulas, links) and `fixed` (no drag handle) variants. **Tick boxes and radios** are a new part, `CheckboxRow`: the `<label>` and `<input>` pair with tap-size row, 20 px box and the shared focus ring. `class` lands on the row, every other attribute (including `data-testid`) on the input, and `row-attrs` carries what belongs on the label; it works with `v-model` (a boolean, an array or a radio group) or with `:checked` and `@change`. The other families are listed in the file as they land.
+explicit `height` `SelectInput` sets. **Text areas** are a new part, `TextArea`: a `<textarea>` that wears the same `.text-input` class as `TextInput`, so one rule restyles both, with `mono` (formulas, links) and `fixed` (no drag handle) variants. **Tick boxes and radios** are a new part, `CheckboxRow`: the `<label>` and `<input>` pair with tap-size row, 20 px box and the shared focus ring. `class` lands on the row, every other attribute (including `data-testid`) on the input, and `row-attrs` carries what belongs on the label; it works with `v-model` (a boolean, an array or a radio group) or with `:checked` and `@change`. **Sliders and file pickers** closed the task: `RangeInput` is the pill track and tap-tall thumb the Opacity row drew by hand, now the one slider (`touch-action: pan-y`, so dragging up or down still scrolls), and the three hidden file inputs use the existing `FileInput`. The allow-list now holds only the `raw-button` entries `TODO/ui-186` left, each with its reason in `BUTTON_WHY`.
 
 
 ## Styles
@@ -107,14 +107,14 @@ Each one has a failing fixture in `guard.spec.js`. Every style redefines the tok
 | `style-tap` | a `width`/`height` (or `min-`/`max-`, `inline-size`, `block-size`) literal of 36 to 48 px | `var(--tap)`, `var(--tap-compact)`, or `max(48px, var(--tap))` for a larger floor |
 | `style-blur` | `backdrop-filter: blur(6px)` | `var(--blur-panel)` (6px) or `var(--blur-panel-lg)` (8px); Pixel sets both to `none` |
 | `style-font-stack` | a `font-family` (or `font` shorthand) naming faces | `var(--font)` or `var(--font-mono)` |
-| `raw-select`, `raw-text-input`, `raw-textarea`, `raw-checkbox`, `raw-range`, `raw-file` | a native control in a template outside `src/components/controls/` | the base part (`SelectInput`, `TextInput`, `NumberField`, `FileInput`) |
+| `raw-select`, `raw-text-input`, `raw-textarea`, `raw-checkbox`, `raw-range`, `raw-file` | a native control in a template outside `src/components/controls/` | the base part (`SelectInput`, `TextInput`, `NumberField`, `TextArea`, `CheckboxRow`, `RangeInput`, `FileInput`) |
 | `svg-attr-color` | a colour literal or named colour in an SVG `fill`, `stroke`, `stop-color` ... attribute | a token through CSS, or `currentColor` |
 
 The colour rules also catch `oklch()`, `oklab()`, `lab()`, `lch()`, `hwb()` and `color()` (`color-mix()` of tokens is fine), named colours in `style=` / `:style=`,
 and colours in JavaScript anywhere under `src/` (quoted `#hex`, quoted colour functions, a named colour given to a `color`, `background`, `fill` or `stroke` key or to `setAttribute`).
 `0xRRGGBB` is read only in `src/render/` and `src/components/`, where it is a colour and not a bit mask. A template literal that computes a colour from numbers is not a literal. `src/core/kernel/recipes/` is exempt: a bolt's `headColor: 'gray'` is the model's own data.
 
-**Exemptions.** Four tap-size literals stay, listed with reasons in `TAP_EXEMPT` (`guardScan.js`), and the spec fails when one stops matching: the Split sheet's pinned 36 px title line, the sketch toolbar's 46 px sides stepper, the 46 px style thumbnail, and a `44px` track inset inside a `calc()`.
+**Exemptions.** Three tap-size literals stay, listed with reasons in `TAP_EXEMPT` (`guardScan.js`), and the spec fails when one stops matching: the Split sheet's pinned 36 px title line, the sketch toolbar's 46 px sides stepper, and the 46 px style thumbnail. (A fourth, the Tilt marks' `44px` slider inset, went when `TODO/ui-185` moved the slider onto `RangeInput` and the marks onto its thumb travel.)
 
 **The raw-control allow-list** is `src/styles/guard-allowlist.json`: each file that has a native control today, with its count. It only shrinks. The spec fails when a file's count drops
 below its entry (lower or delete the entry), and when a file with no entry gains a control. `TODO/ui-185` moves the controls onto the base parts and empties it.

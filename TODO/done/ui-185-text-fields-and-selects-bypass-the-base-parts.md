@@ -6,8 +6,15 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed 2026-12-17 from the architecture audit
 depends: []
-status: open
+status: done
 ---
+
+> **Shipped 2026-12-18 in five commits, one family each** (selects, text inputs with `FieldLabel`, text areas, tick boxes and radios,
+> sliders with file pickers). The guard's allow-list went from 123 raw controls in 55 files to none (the `raw-button` entries `ui-186`
+> keeps are unchanged). Differences from the proposal: `TextInput` got the uncontrolled mode, so the four password fields moved too, with
+> no raw exception; `type="color"` is no longer scanned (a browser picker, not a field); `CheckboxRow` also covers radios; the Tilt marks
+> now sit on the new slider's thumb travel and the `44px` tap exemption for them is gone. WebKit's native select ignores a style's corner
+> radius, asked as OWNER.md Q223.
 
 > Filed 2026-12-17 from the architecture audit (`.claude/prompts/architecture-audit.md`, second run).
 

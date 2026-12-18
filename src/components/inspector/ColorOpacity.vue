@@ -20,6 +20,7 @@ import { useColorCommands } from '../../composables/useColorCommands.js'
 import { useColorPreviewStore } from '../../stores/colorPreview.js'
 import { useDocumentStore } from '../../stores/document.js'
 import BaseButton from '../controls/BaseButton.vue'
+import RangeInput from '../controls/RangeInput.vue'
 
 const props = defineProps({
   /** Lineage-root id of the selected body. */
@@ -82,10 +83,8 @@ function onSeeThrough() {
       </BaseButton>
     </div>
     <!-- `pointercancel`: a touch that turned into a scroll of the sheet never gets a `change`. -->
-    <input
+    <RangeInput
       :id="sliderId"
-      class="opacity__slider"
-      type="range"
       :min="MIN_OPACITY * 100"
       max="100"
       :step="OPACITY_STEP_PERCENT"
@@ -127,61 +126,6 @@ function onSeeThrough() {
   min-width: 0;
   font-family: var(--font-mono);
   color: var(--text-2);
-}
-
-/* The slider fills the Inspector's width, and both the control and its thumb are a full tap
-   target tall (`TODO/ui-174`). `pan-y` leaves a vertical swipe on it scrolling the phone sheet. */
-.opacity__slider {
-  appearance: none;
-  width: 100%;
-  height: var(--tap);
-  margin: 0;
-  background: transparent;
-  cursor: pointer;
-  touch-action: pan-y;
-}
-
-.opacity__slider::-webkit-slider-runnable-track {
-  height: var(--space-4);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-pill);
-  background: var(--surface-2);
-}
-
-.opacity__slider::-moz-range-track {
-  height: var(--space-4);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-pill);
-  background: var(--surface-2);
-}
-
-.opacity__slider::-webkit-slider-thumb {
-  appearance: none;
-  width: var(--space-8);
-  height: var(--tap);
-  /* Centres the thumb on the track, which WebKit and Chromium do not do for a taller thumb. */
-  margin-top: calc((var(--space-4) - var(--tap)) / 2 - 1px);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--accent);
-}
-
-.opacity__slider::-moz-range-thumb {
-  width: var(--space-8);
-  height: var(--tap);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--accent);
-}
-
-.opacity__slider:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: 2px;
-}
-
-.opacity__slider:disabled {
-  cursor: default;
-  opacity: 0.45;
 }
 
 .opacity__note {

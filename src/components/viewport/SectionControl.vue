@@ -21,6 +21,7 @@ import NumberField from '../controls/NumberField.vue'
 import SegmentedToggle from '../controls/SegmentedToggle.vue'
 import { onBeforeUnmount, onMounted } from 'vue'
 import CheckboxRow from '../controls/CheckboxRow.vue'
+import RangeInput from '../controls/RangeInput.vue'
 
 const props = defineProps({
   /** Disabled while the sketch editor owns the view. */
@@ -110,9 +111,8 @@ const range = computed(() => section.range ?? [0, 0])
           Flip
         </button>
       </template>
-      <input
+      <RangeInput
         class="section__slider"
-        type="range"
         data-testid="section-offset"
         aria-label="Section offset"
         :min="range[0]"
@@ -218,11 +218,6 @@ const range = computed(() => section.range ?? [0, 0])
   border-radius: var(--radius-sm);
   width: 220px;
   align-self: flex-end;
-}
-
-.section__slider {
-  width: 100%;
-  min-height: var(--tap);
 }
 
 .section__row {

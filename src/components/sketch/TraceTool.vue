@@ -25,6 +25,7 @@ import HelpButton from '../controls/HelpButton.vue'
 import { useSketchEditorStore } from '../../stores/sketchEditor.js'
 import { WIDE_BANNER_QUERY } from '../../styles/breakpoints.js'
 import BaseButton from '../controls/BaseButton.vue'
+import RangeInput from '../controls/RangeInput.vue'
 
 const editor = useSketchEditorStore()
 
@@ -101,8 +102,7 @@ function toggleAuto() {
     <div v-if="adjustOpen" class="trace-tool__row" data-testid="sketch-trace-settings">
       <label class="trace-tool__field">
         <span>Tolerance</span>
-        <input
-          type="range"
+        <RangeInput
           min="0.1"
           max="3"
           step="0.1"
@@ -126,8 +126,7 @@ function toggleAuto() {
         >
           Auto
         </BaseButton>
-        <input
-          type="range"
+        <RangeInput
           min="1"
           max="254"
           step="1"
@@ -205,7 +204,6 @@ function toggleAuto() {
 
 .trace-tool__field input[type='range'] {
   width: 110px;
-  min-height: var(--tap);
 }
 
 .trace-tool__value {

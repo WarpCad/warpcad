@@ -28,24 +28,23 @@ import HelpButton from '../controls/HelpButton.vue'
 import { importImageFile, rememberAssetBitmap } from '../../sketch/imageClient.js'
 import { useSketchEditorStore } from '../../stores/sketchEditor.js'
 import BaseButton from '../controls/BaseButton.vue'
+import RangeInput from '../controls/RangeInput.vue'
+import FileInput from '../controls/FileInput.vue'
 
 const editor = useSketchEditorStore()
-const input = ref(/** @type {HTMLInputElement | null} */ (null))
+const input = ref(/** @type {{ open: () => void } | null} */ (null))
 
 const view = computed(() => editor.activeImage)
 const placement = computed(() => view.value.placement)
 const shown = computed(() => view.value.state === 'ok')
 
 function choose() {
-  input.value?.click()
+  input.value?.open()
 }
 
-/** @param {Event} event */
-async function onFile(event) {
-  const target = /** @type {HTMLInputElement} */ (event.target)
-  const file = target.files?.[0]
-  // Cleared at once, so choosing the same file again still fires `change`.
-  target.value = ''
+/** @param {File[]} files the chosen files (`FileInput` has already cleared the picker, so the same file fires again) */
+async function onFile(files) {
+  const file = files[0]
   if (!file) return
   editor.imageError = ''
   editor.imageImporting = true
@@ -109,16 +108,7 @@ function commitRotation(value) {
     </p>
 
     <div class="ref-image__row">
-      <input
-        ref="input"
-        class="ref-image__file"
-        type="file"
-        accept="image/png,image/jpeg,image/webp"
-        data-testid="sketch-image-input"
-        tabindex="-1"
-        aria-hidden="true"
-        @change="onFile"
-      />
+      <FileInput ref="input" accept="image/png,image/jpeg,image/webp" data-testid="sketch-image-input" aria-hidden="true" @change="onFile" />
       <BaseButton
         size="compact"
         data-testid="sketch-image-add"
@@ -144,8 +134,7 @@ function commitRotation(value) {
     <template v-if="shown && placement">
       <label class="ref-image__field ref-image__field--wide">
         <span>Opacity</span>
-        <input
-          type="range"
+        <RangeInput
           min="5"
           max="100"
           step="5"
@@ -269,15 +258,6 @@ function commitRotation(value) {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
-}
-
-/* Visually hidden, still reachable by the button above and by tests. */
-.ref-image__file {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
 }
 
 .ref-image__grid {

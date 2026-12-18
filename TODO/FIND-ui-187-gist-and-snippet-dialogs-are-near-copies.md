@@ -5,7 +5,7 @@ kind: finding
 priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-17 from the architecture audit
-depends: [ui-185]
+depends: []
 status: open
 ---
 

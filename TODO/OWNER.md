@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 184 (numbers between Q16 and Q222, with gaps; 97 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 185 (numbers between Q16 and Q223, with gaps; 98 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 31 | 106 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 9 | 65 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 13 + 10 | ~53 + 28 + 23 min | Gate 1 follow-ups, file types, Live MCP |
@@ -130,6 +130,17 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 **Options:**
 - **Keep as is (Recommended):** hints keep their current look; the spec stops them getting worse.
 - **Lift them to 4.5:1:** raise the tokens and delete the entries from `TRACKED`.
+- **Explain more**
+
+#### Q223 · Should dropdowns draw their own chevron so a style's corner radius reaches them on iPhone and iPad (ui-185)?
+
+**Question:** Assumed that dropdowns keep the system's own look on WebKit (every iPhone and iPad). `SelectInput` now carries the chosen style's border, background, text and tap size on all three engines, but WebKit draws a native select with its own 5 px corner and ignores `border-radius`, so in Kids (16 px corners) a dropdown has a squarer corner than the text fields beside it. Keep it?
+
+**Background:** The old Key sheet worked around this by turning the native chrome off and drawing a chevron from two gradients, but every style's `background:` shorthand would wipe that chevron, and the iOS wheel picker (which the Split sheet's grouped joint list relies on) is kept either way. Drawing it needs a wrapper element around the `<select>`, which changes how a caller's `class` and `flex` reach it. Checked by `e2e/appearance.e2e.js`: the border and sizes follow the style on WebKit, the corner is compared on Chromium and Firefox only.
+
+**Options:**
+- **Keep the system dropdown (Recommended):** no work; only a radius-heavy style (Kids) shows the difference.
+- **Draw our own chevron:** a follow-up task: a wrapper in `SelectInput`, `appearance: none`, and a chevron each style can colour.
 - **Explain more**
 
 #### Q219 · Should Pixel panels really have no blur behind them (testing-066)?
@@ -3160,6 +3171,8 @@ Since `core-100` (2026-12-03) the app’s export of this cut logs nothing in Cur
 `ui-174` · Mac · 5 min · filed 2026-12-06
 
 **Steps:** 1. In Terminal: `cd ~/src/@WarpCad/warpcad && npm run test:e2e:full`. 2. Every failure should be a picture of the Inspector (for example `number-entry-inspector`) that now has an **Opacity** row under the swatch. Open one `-diff.png` under `test-results/` and check it is only that row. 3. If so, refresh them: `npx playwright test e2e/number-entry.e2e.js --update-snapshots` for that spec, or the failing spec's name for another.
+
+**Runner note 2026-12-18 (`ui-185`):** the Inspector, Split sheet and Fillet fields moved onto the base parts, which moved six `number-entry` pictures too, so the runner refreshed them rather than leave them red: `number-entry-inspector` on chromium-phone, firefox-phone and firefox-tablet, `number-entry-split` on webkit-laptop and webkit-tablet, and `number-entry-fillet` on webkit-phone (this one also clears the second stale baseline filed with this item). It read the firefox-tablet and webkit-laptop ones: they show the Opacity row and the current header and view cube as well as the new field look. If you still run this item, the diffs to expect are now those six files in `git log`; step 1 should come out green apart from any project they did not cover.
 
 **Pass if:** The only differences are the new Opacity row and the lines that moved down with it, and a second `npm run test:e2e:full` is green. In Other, name any picture that changed in some other way.
 

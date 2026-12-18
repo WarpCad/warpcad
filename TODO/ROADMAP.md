@@ -108,11 +108,11 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 11 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate (the 11th is the new finding `build-042`). Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 4 queued (ready) + 4 held + 1 waiting | The runner's queue: `testing-045`, `ai-058`, then the rest of the 2026-12-17 audit's: `ui-185`, `core-126`, `core-127`. Waiting on another task: `ui-187`. `testing-028` is not running (claim cleared 2026-12-17) and is held. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
+| [Findings](#findings-open-rows) | 4 queued (ready) + 4 held | The runner's queue: `testing-045`, `ai-058`, then the rest of the 2026-12-17 audit's: `core-126`, `core-127`, `ui-187` (unblocked when `ui-185` closed). `testing-028` is not running (claim cleared 2026-12-17) and is held. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
 | 81 | ▶ Ready | `FIND` | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub, with the owner's `gh` login (OWNER.md U1) | sonnet |
-| 190 | ▶ Ready | `FIND` | [`ui-185`](FIND-ui-185-text-fields-and-selects-bypass-the-base-parts.md) Most form fields bypass the base parts, so a style change does not reach them | sonnet |
 | 191 | ▶ Ready | `FIND` | [`core-126`](FIND-core-126-per-setting-lists-still-outside-the-settings-table.md) Three per-setting lists are still hand-wired outside the settings table | sonnet |
 | 192 | ▶ Ready | `FIND` | [`core-127`](FIND-core-127-failed-batch-keeps-the-part-definition-it-adopted.md) A failed batch that placed a user part keeps the part definition it adopted | sonnet |
+| 193 | ▶ Ready | `FIND` | [`ui-187`](FIND-ui-187-gist-and-snippet-dialogs-are-near-copies.md) The GitHub and GitLab connect dialogs and their stores are near copies | sonnet |
 
 ---
 
@@ -131,10 +131,6 @@ yet, to GitHub or to the App Store. The local rows run (owner, 2026-11-15); the 
 **Findings that wait on an upstream release:**
 
 - [`testing-059`](FIND-testing-059-playwright-165-firefox-fires-cancel-when-a-file-chooser-opens.md) Take Playwright 1.66. 1.65's Firefox fires `cancel` when a file chooser opens (Playwright's bug, not the app's); the fix is in prereleases only. Held until `npm view @playwright/test version` prints 1.66.0 or later (OWNER.md W9), or Q187 picks the nightly
-
-**Findings that wait on another task** (moved into the Findings table when that task closes):
-
-- [`ui-187`](FIND-ui-187-gist-and-snippet-dialogs-are-near-copies.md) The GitHub and GitLab connect dialogs and their stores are near copies. Waits on `ui-185`
 
 **Device checks:**
 
@@ -219,10 +215,9 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | `io-013` Import another project's bodies into this one (id remap) | reserved | — | — | 📝 no file yet |
 | `ai-019` Standalone live-bridge host: `mcp/server.js --live` over a loopback WebSocket | reserved | — | — | 📝 no file yet |
 | `ai-018` Relax `ai-012`'s one-writer refusals now that a merge exists | reserved | — | — | 📝 no file yet |
-| [`ui-185`](FIND-ui-185-text-fields-and-selects-bypass-the-base-parts.md) Most form fields bypass the base parts, so a style change does not reach them | finding | medium | sonnet | ▶ Ready (Next up row 190) |
 | [`core-126`](FIND-core-126-per-setting-lists-still-outside-the-settings-table.md) Three per-setting lists are still hand-wired outside the settings table | finding | low | sonnet | ▶ Ready (Next up row 191) |
 | [`core-127`](FIND-core-127-failed-batch-keeps-the-part-definition-it-adopted.md) A failed batch that placed a user part keeps the part definition it adopted | finding | low | sonnet | ▶ Ready (Next up row 192) |
-| [`ui-187`](FIND-ui-187-gist-and-snippet-dialogs-are-near-copies.md) The GitHub and GitLab connect dialogs and their stores are near copies | finding | low | sonnet | ⏳ Waits on `ui-185` |
+| [`ui-187`](FIND-ui-187-gist-and-snippet-dialogs-are-near-copies.md) The GitHub and GitLab connect dialogs and their stores are near copies | finding | low | sonnet | ▶ Ready (Next up row 193) |
 
 ---
 
@@ -368,9 +363,9 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
 | `testing-045` | Gist and hosted-save checks against real GitHub (9 VERIFY.md rows), with the owner's `gh` login: secret gists and a private `warpcad-scratch` repo, all deleted after. Un-held 2026-11-17 by OWNER.md U1 | Finding | — | none |
-| `ui-185` | Most form fields bypass the base parts, so a style change does not reach them | Finding | — | 2, 21 |
 | `core-126` | Three per-setting lists are still hand-wired outside the settings table | Finding | — | 10, 22 |
 | `core-127` | A failed batch that placed a user part keeps the part definition it adopted | Finding | — | 10, 25 |
+| `ui-187` | The GitHub and GitLab connect dialogs and their stores are near copies | Finding | — | 30 |
 
 ---
 

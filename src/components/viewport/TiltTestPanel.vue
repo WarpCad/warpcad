@@ -18,6 +18,7 @@ import { useBelowToolbar } from '../../composables/useBelowToolbar.js'
 import { formatDeg } from '../../core/tiltReadout.js'
 import { useTiltTestStore } from '../../stores/tiltTest.js'
 import CheckboxRow from '../controls/CheckboxRow.vue'
+import RangeInput from '../controls/RangeInput.vue'
 
 const tilt = useTiltTestStore()
 
@@ -90,8 +91,7 @@ watch(
     <div class="tilt-panel__tilt">
       <label class="tilt-panel__slider">
         <span class="tilt-panel__label">Tilt</span>
-        <input
-          type="range"
+        <RangeInput
           data-testid="tilt-slider"
           aria-label="Tilt angle"
           :min="minDeg"
@@ -208,47 +208,6 @@ body :global(.sheet.tilt-panel) {
   color: var(--text-2);
 }
 
-/* A 44px thumb on a thin track: the marks below are placed on the same 22px insets. */
-.tilt-panel__slider input {
-  appearance: none;
-  width: 100%;
-  height: var(--tap);
-  margin: 0;
-  background: transparent;
-  touch-action: none;
-}
-
-.tilt-panel__slider input::-webkit-slider-runnable-track {
-  height: 6px;
-  border-radius: var(--radius-pill);
-  background: var(--border);
-}
-
-.tilt-panel__slider input::-moz-range-track {
-  height: 6px;
-  border-radius: var(--radius-pill);
-  background: var(--border);
-}
-
-.tilt-panel__slider input::-webkit-slider-thumb {
-  appearance: none;
-  width: var(--tap);
-  height: var(--tap);
-  margin-top: -19px;
-  border-radius: var(--radius-pill);
-  border: 2px solid var(--accent);
-  background: var(--surface-1);
-}
-
-.tilt-panel__slider input::-moz-range-thumb {
-  box-sizing: border-box;
-  width: var(--tap);
-  height: var(--tap);
-  border-radius: var(--radius-pill);
-  border: 2px solid var(--accent);
-  background: var(--surface-1);
-}
-
 .tilt-panel__unit {
   align-self: center;
   margin-left: calc(-1 * var(--space-2));
@@ -272,8 +231,9 @@ body :global(.sheet.tilt-panel) {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: calc(22px + var(--layout-tilt-from) * (100% - 44px));
-  width: calc(var(--layout-tilt-width) * (100% - 44px));
+  /* Placed on the slider's thumb travel: half a thumb (`RangeInput`'s `--space-8` wide) in from each end. */
+  left: calc(var(--space-8) / 2 + var(--layout-tilt-from) * (100% - var(--space-8)));
+  width: calc(var(--layout-tilt-width) * (100% - var(--space-8)));
   min-width: 8px;
   padding: 0;
   border: 0;
@@ -328,6 +288,11 @@ body :global(.sheet.tilt-panel) {
   margin: 0;
   font-size: var(--text-size-xs);
   color: var(--text-2);
+}
+
+/* Dragging the thumb must not scroll the panel. */
+.tilt-panel__slider input {
+  touch-action: none;
 }
 
 .tilt-panel__check {

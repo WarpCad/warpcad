@@ -361,7 +361,6 @@ export const TAP_EXEMPT = [
   { file: 'src/components/features/SplitSheet.vue', text: 'min-height: 36px', why: 'the pinned title line is exactly 36px so the kind group can pin under it' },
   { file: 'src/components/viewport/SketchToolbar.vue', text: 'width: 46px', why: 'the fixed width of the sides stepper, a compact icon-only control with its own height token' },
   { file: 'src/components/controls/ThemePicker.vue', text: 'height: 46px', why: 'a style thumbnail with a fixed picture size, not a tap target' },
-  { file: 'src/components/viewport/TiltTestPanel.vue', text: 'width: calc(var(--layout-tilt-width) * (100% - 44px))', why: '44px is the track inset in that sum, not a control size' },
 ]
 
 /** True for a file the JavaScript colour rule reads: any non-test source under `src/` outside the style tooling. */

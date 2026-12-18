@@ -167,6 +167,7 @@ import { useOverlayStack } from '../../composables/useOverlayStack.js'
 import { useShareStore } from '../../stores/share.js'
 import { useSnippetStore } from '../../stores/snippet.js'
 import { useSnippetMenuStore } from '../../stores/snippetMenu.js'
+import FileInput from '../controls/FileInput.vue'
 
 const menu = useFileMenuStore()
 const merge = useMergeStore()
@@ -197,34 +198,30 @@ const modelImport = useModelImportStore()
 
 /** `TODO/ui-107`: the file types Import model… offers (`.stl`, `.3mf`). */
 const modelAccept = acceptAttribute()
-/** @type {import('vue').Ref<HTMLInputElement | null>} */
+/** @type {import('vue').Ref<{ open: () => void } | null>} */
 const modelInput = ref(null)
-/** @type {import('vue').Ref<HTMLInputElement | null>} */
+/** @type {import('vue').Ref<{ open: () => void } | null>} */
 const partInput = ref(null)
 
 /** **Import model…**: the picker, opened inside the click (the input needs the gesture). */
 function requestImportModel() {
-  if (menu.requestImport()) modelInput.value?.click()
+  if (menu.requestImport()) modelInput.value?.open()
 }
 
 /** **Import part file…**: the same, for WarpCad's own `.json` part file. */
 function requestImportPart() {
-  if (menu.requestImport()) partInput.value?.click()
+  if (menu.requestImport()) partInput.value?.open()
 }
 
-/** @param {Event} event */
-async function onModelFile(event) {
-  const input = /** @type {HTMLInputElement} */ (event.target)
-  const file = input.files?.[0]
-  input.value = ''
+/** @param {File[]} files the chosen files (`FileInput` has already cleared the picker) */
+async function onModelFile(files) {
+  const file = files[0]
   if (file) await modelImport.importFile(file)
 }
 
-/** @param {Event} event */
-async function onPartFile(event) {
-  const input = /** @type {HTMLInputElement} */ (event.target)
-  const file = input.files?.[0]
-  input.value = ''
+/** @param {File[]} files the chosen files */
+async function onPartFile(files) {
+  const file = files[0]
   if (file) await library.importText(await file.text())
 }
 
@@ -831,26 +828,8 @@ onBeforeUnmount(() => {
     <!-- TODO/ui-107: the pickers behind Import model… and Import part file…. Out here, not in the
          teleported menu, so closing the menu does not unmount them; visually hidden inside this
          positioned box (ui-055's lesson), so WebKit and Firefox do not grow the page. -->
-    <input
-      ref="modelInput"
-      type="file"
-      :accept="modelAccept"
-      class="file-menu__file"
-      data-testid="file-import-model-input"
-      tabindex="-1"
-      aria-hidden="true"
-      @change="onModelFile"
-    />
-    <input
-      ref="partInput"
-      type="file"
-      accept=".json,application/json"
-      class="file-menu__file"
-      data-testid="file-import-part-input"
-      tabindex="-1"
-      aria-hidden="true"
-      @change="onPartFile"
-    />
+    <FileInput ref="modelInput" :accept="modelAccept" data-testid="file-import-model-input" aria-hidden="true" @change="onModelFile" />
+    <FileInput ref="partInput" accept=".json,application/json" data-testid="file-import-part-input" aria-hidden="true" @change="onPartFile" />
   </div>
 </template>
 
@@ -858,14 +837,6 @@ onBeforeUnmount(() => {
 .file-menu-root {
   position: relative;
   display: flex;
-}
-
-.file-menu__file {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
 }
 
 .file-button {

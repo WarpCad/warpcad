@@ -855,6 +855,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 |---|---|---|---|---|
 | ✅ `core-124` | Document settings are wired by hand in a dozen places, and batch rollback misses them: one `DOCUMENT_SETTINGS` table that the capture, stamping, load, merge and the section's writer and reader walk; a failed batch or merge restores every setting | Finding | — | 10, 22, 25, 32 |
 | ✅ `core-125` | Fourteen exports only their own specs called were deleted, and the specs re-aimed at what the app calls | S |
+| ✅ `ui-185` | Every raw dropdown, text field, text area, tick box, radio, slider and file picker (123 controls in 55 files) moved onto the base parts, so a chosen style reaches them; three new parts (`TextArea`, `CheckboxRow`, `RangeInput`), `TextInput` gains an uncontrolled mode; the raw-control allow-list is empty except `raw-button` | L |
 | ✅ `ui-186` | Eight hand-drawn text buttons moved onto `BaseButton`; the style guard now fails on a new hand-drawn text button (`raw-button`) | S |
 | ✅ `testing-067` | One spec checks all eight themes: required tokens, plain-hex scene tokens, `color-scheme` equal to `THEME_SCHEMES`, and WCAG AA for the text and surface pairs the components use. It failed on five pairs, now fixed: Pixel `--surface-2` darkened (`--text-2` 3.49 to 4.59), Dark `--slate-500` and Light `--ink-500` (`--text-3`) and Light `--gold-700` (warn chip) each nudged to 4.5:1. [`done/testing-067`](done/testing-067-no-check-on-style-contrast.md) | Finding | — | none (`ui-151` and `ui-162` repros re-run by spec) |
 | ✅ `testing-066` | The style guard also fails on a hand-written focus ring, a 36–48 px width or height literal, a backdrop blur literal, a font stack, an `oklch()`/`lab()`/`hwb()`/`color()` colour, a named colour in an inline style, SVG attribute or JavaScript, colours in JavaScript anywhere under `src/`, and a raw select, text input, text area, checkbox, range or file input outside the base parts (with an allow-list that only shrinks, for `ui-185` to empty). The tree is swept: 43 focus rings, 21 blurs, 64 tap sizes and a font stack now use the tokens, and `--blur-panel` is none in Pixel. [`done/testing-066`](done/testing-066-style-guard-misses-focus-tap-blur-and-raw-controls.md) | Finding | — | none |
@@ -1862,6 +1863,7 @@ convention going forward.
 | `ai-071` | 2026-12-18 09:40 | ~12m (Sonnet; tests on Haiku: typecheck, 12,944 unit, native-mcp specs on pair firefox-tablet + chromium-laptop 14 passed, mcpb:build 3 files) |
 | `testing-068` | 2026-12-18 10:45 | ~1h20m (Sonnet; 50 min of it a synthetic-load demonstration; tests on Haiku) |
 | `ui-188` | 2026-12-18 12:10 | ~50m (Sonnet; tests on Haiku) |
+| `ui-185` | 2026-12-18 14:00 | ~1h55m (Sonnet; five commits, one family each; typecheck, 13,006 unit, full pair firefox-tablet + chromium-laptop 1,649 passed 1 failed (known number-entry-inspector, now refreshed), touched specs on three engines, docs:screenshots re-recorded and read) |
 
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

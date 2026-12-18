@@ -7574,3 +7574,18 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** `mcp/desktop-extension/server/forwarder.spec.js`
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-18T13:40:00Z] — Making a style change reach every form field
+
+**Post:** WarpCad has six visual styles, and an earlier task built shared parts for text boxes, dropdowns and labels so that restyling one restyles it everywhere. An architecture audit found the parts were barely used: 23 of roughly 150 fields. Everything else was a hand-written field with its own copy of the same eight lines of CSS, so choosing the Kids style changed the number fields and left a dropdown beside them looking like the default. The doc that described the parts also said they had been adopted. They had not.
+
+The work went family by family, each its own commit: dropdowns, text fields and their labels, text areas, tick boxes and radios, then sliders and file pickers. Three new parts came out of it (a text area, a tick-box row, a slider), and the text field gained a mode where the browser keeps the text, so the key and token password fields still never put a secret in application state. WebKit's native dropdown ignores a corner radius, so the style carries the border and sizes there but not the corner; I logged that as a question rather than draw a custom control. The style guard's allow-list of 123 raw controls is now empty, so a new hand-written field fails the build.
+
+Checked: unit tests, typecheck, the guard, a new test that a Kids dropdown and the Inspector's boxes take the style's border, and the browser specs for every touched surface on one engine pair. Not checked: the full nine-way browser matrix, and a real iPhone.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #OpenSource #Vue #DesignSystems
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** `src/styles/guard.spec.js`, `e2e/appearance.e2e.js`, `src/components/controls/CheckboxRow.spec.js`
+**To Add:** repo URL once public, docs site URL once it exists

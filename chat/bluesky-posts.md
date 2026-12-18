@@ -26,7 +26,7 @@ Built with Claude Code, reviewed by me.
 
 ## [2026-12-18T09:55:00Z] — Five dialogs kept the stock button in every style
 
-**Post:** WarpCad has six looks, and `BaseButton` is the one part that draws them. Three newer dialogs (native Save, native Open, the lost-3D-view notice) and a few others had written their own buttons with the same colours and radius, so in five of the six looks they kept the default shape beside restyled neighbours. Eight now use `BaseButton`. A new guard rule fails the build on a hand-drawn text button, and the 18 files it still allows each carry a reason.
+**Post:** WarpCad has six looks (Kids, Glass and so on), but only 23 of about 150 form fields used the shared field parts, so most dropdowns and tick boxes stayed in the default look. Now they all do, and a guard test fails if someone adds a raw one. #OpenSource
 
 Built with Claude Code, reviewed by me.
 **Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
@@ -5183,4 +5183,16 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** `forwarder.spec.js`, six new specs, the probe one red first (the header was on every request), 30 tests green; the extension bundle still builds
 **Not checked:** a real Mac app answering the 401 (the wording comes from its tests), and a program that copies the app's 401 text would still get the token
+**To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-18T13:40:00Z] — Every form field now takes the style you choose
+
+**Post:** WarpCad has six looks (Kids, Glass and so on) that restyle buttons and fields. But only 23 of about 150 form fields used the shared field parts, so pick a style and most dropdowns, text boxes and tick boxes stayed in the default look. They all use the shared parts now: dropdowns, text fields, text areas, tick boxes and radios, sliders and file pickers. A guard test fails if anyone writes a raw one again. #OpenSource
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #OpenSource #Vue #Refactoring
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** the style guard's raw-control list went from 123 controls in 55 files to none; a new Kids test checks the Split sheet's dropdowns and the Inspector's boxes take the style's border; unit tests and the touched browser specs pass
+**Not checked:** the full browser matrix on all nine engine and screen combinations, and a real iPhone: WebKit draws a dropdown with its own corner whatever the style says (logged as an owner question)
 **To Add:** repo URL once public, docs site URL once it exists

@@ -17,11 +17,12 @@ import { useAiChatStore } from '../../stores/aiChat.js'
 import { useAssistantStore } from '../../stores/assistant.js'
 import BaseButton from '../controls/BaseButton.vue'
 import TextArea from '../controls/TextArea.vue'
+import FileInput from '../controls/FileInput.vue'
 
 const chat = useAiChatStore()
 const assistant = useAssistantStore()
 const agent = useAgent()
-/** @type {import('vue').Ref<HTMLInputElement | null>} */
+/** @type {import('vue').Ref<{ open: () => void } | null>} */
 const picker = ref(null)
 
 /** @param {KeyboardEvent} event */
@@ -32,11 +33,8 @@ function onKeydown(event) {
   void agent.send()
 }
 
-/** @param {Event} event */
-async function onPicked(event) {
-  const input = /** @type {HTMLInputElement} */ (event.target)
-  const files = [...(input.files ?? [])]
-  input.value = ''
+/** @param {File[]} files the chosen files (`FileInput` has already cleared the picker) */
+async function onPicked(files) {
   for (const file of files) await agent.attach(file)
 }
 </script>
@@ -72,17 +70,14 @@ async function onPicked(event) {
         aria-label="Attach image"
         title="Attach image"
         :disabled="chat.running || assistant.mcpOnly || assistant.browserAgentOnly"
-        @click="picker?.click()"
+        @click="picker?.open()"
       >
         📎
       </BaseButton>
-      <input
+      <FileInput
         ref="picker"
-        class="composer__file"
-        type="file"
         accept="image/png,image/jpeg,image/webp"
         multiple
-        tabindex="-1"
         data-testid="ai-attach-input"
         @change="onPicked"
       />
@@ -159,14 +154,6 @@ async function onPicked(event) {
 
 .composer__button {
   flex: none;
-}
-
-.composer__file {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
 }
 
 .composer__attachments {
