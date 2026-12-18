@@ -17,6 +17,9 @@ This is also the route for a **Claude Pro or Max subscription**: Claude Code is 
 while the in-app Assistant needs an API key billed separately. See [No API key? Use your
 subscription](ai-partner.md#no-api-key-use-your-subscription).
 
+**Using Claude Code?** [WarpCad with Claude Code, step by step](claude-code.md) is one path from
+install to a finished part.
+
 ## Three ways in
 
 An AI agent can reach WarpCad's tools three ways. All three use the same tools, follow the same
@@ -426,8 +429,9 @@ turn it on, start the server with `WARPCAD_LIVE_ACCESS=explicit npm start`.
    client can use the tab, and you can turn access off from the same card.
 
 4. Select **Copy setup command**, paste it into a terminal and press Return. It runs
-   `claude mcp add --transport http warpcad http://127.0.0.1:5183/mcp` and is needed once per
-   computer: `npm run dev` uses the same address, so it keeps working when you switch.
+   `claude mcp add --transport http warpcad http://127.0.0.1:5183/mcp` and is needed once:
+   `npm run dev` uses the same address, so it keeps working when you switch. As copied, it registers
+   the server for the folder you run it in; add `--scope user` after `add` to have it in every folder.
 
 5. Start Claude Code. Select **Copy starter prompt → Copy for Claude Code** (it copies
    `/mcp__warpcad__start`) and paste it as your first message, or **Copy for another agent** for a

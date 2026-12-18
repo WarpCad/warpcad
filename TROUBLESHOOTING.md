@@ -5,6 +5,9 @@ Read this before debugging. Appended via `/troubleshoot` (see
 
 ---
 
+For connecting Claude Code to WarpCad, start with the common errors in
+[`docs/claude-code.md`](docs/claude-code.md#when-something-goes-wrong).
+
 ### 2026-09-06 — `group.js`'s `names` list is not deduplicated: two records sharing a `name` would union a body with itself
 
 **What happened:**

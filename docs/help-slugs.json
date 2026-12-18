@@ -76,7 +76,8 @@
     "shared-export",
     "snippet",
     "checking-fit",
-    "connect-an-agent"
+    "connect-an-agent",
+    "claude-code"
   ],
   "aliases": {}
 }

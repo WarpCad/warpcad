@@ -161,6 +161,9 @@ nothing to install. The home page, **https://warpcad.com**, links every page her
 - [Connect an AI agent: which way in?](connect-an-agent.md) — one table: what you have (an API
   key, Claude Code, another MCP client, a browser agent, the Claude desktop app, a native app),
   which route that is, what it needs, and whether it works with app.warpcad.com.
+- [WarpCad with Claude Code, step by step](claude-code.md) — install, register a project file,
+  ask for a box with a lid and see it in WarpCad; live mode, the slash commands and skills, and
+  what to do when it will not connect.
 - [The Assistant: getting a key](ai-partner.md) — the **Assistant** button in the top bar:
   creating an Anthropic key with a spend limit, pasting it, **Save and test**, where the key is
   kept (this browser only, never in a project file), **Forget key**, choosing a model, and what
