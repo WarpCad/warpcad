@@ -6,8 +6,10 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed by perf-009
 depends: []
-status: open
+status: done
 ---
+
+> **What shipped.** The test now cuts up to four times on a timer-gap engine (`MAX_CUT_ATTEMPTS` in `e2e/import-3mf.e2e.js`), undoing between cuts, and judges the first cut inside its bounds, else the closest. Chromium reports long tasks and gets one cut. Both limits (50 ms click, 90 ms landing or twice the idle noise) are unchanged. A 300 ms spin in the click and in the landing read 305 to 338 ms on all four attempts and failed the test; the spin was reverted. `e2e/support/mainThreadReadings.js` needed no change. Serial mode would not have helped: `--repeat-each` makes each repeat its own group, so they still run in parallel.
 
 ## Problem
 

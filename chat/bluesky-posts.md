@@ -4945,3 +4945,13 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** route spec got "ambiguous" where it expected "connected" before the change; unit 12,601 and ten MCP e2e specs on a rotating pair passed -> test runs this session
 **To Add:** none
+
+## 2026-12-18T00:52:00Z — A timing test that stops blaming the machine (TODO/testing-063)
+
+**Post:** One WarpCad test times how long the page freezes when a 217,800-triangle model is cut. On WebKit it counts time the page was not scheduled, so a busy laptop failed a clean cut. It now takes the best of four cuts. A real regression, a 300 ms freeze, still fails all four.
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](https://github.com/WarpCad/warpcad)
+**Hashtags:** #CAD #Testing
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** with a 300 ms spin put back in the click and the landing, all four cuts read 303 to 338 ms and the test failed; 21 of 21 repeats pass at seven workers with the spin removed -> test runs this session
+**To Add:** none

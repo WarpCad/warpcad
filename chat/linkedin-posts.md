@@ -7237,3 +7237,18 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** route spec expected "connected" for the old status and got "ambiguous" before the change, passes after; unit 12,601 and ten MCP e2e specs on firefox-tablet + chromium-laptop, 0 failed -> test runs this session
 **To Add:** repo URL once public
+
+## 2026-12-18T00:52:00Z — Judging a timing test on its best run, not its unluckiest (TODO/testing-063)
+
+A WarpCad test guards against the page freezing while a dense model is cut. WebKit reports the gap between timers, so any time the machine does not schedule the page counts against the app. With seven copies of the test running at once, two of fourteen failed on clicks of 123 and 167 ms against a 50 ms limit, though the code was fine.
+
+Raising the limit would have let the real bug back in: the synchronous clone this test exists to catch reads 270 to 337 ms. So the test now cuts up to four times on engines that report timer gaps, undoing between cuts, and judges the first cut inside its bounds. Noise comes and goes between cuts; a real freeze does not.
+
+To prove it still bites, I put a 300 ms spin back in the click and the landing. All four cuts read 303 to 338 ms and the test failed. With the spin removed, 21 of 21 repeats pass at seven workers.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](https://github.com/WarpCad/warpcad)
+**Hashtags:** none
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** spin-injected run: 0 of 2 passed, clicks 303 to 308 ms over four attempts each; real code: 21 of 21 at seven workers -> test runs this session
+**To Add:** repo URL once public

@@ -227,6 +227,9 @@ const CLICK_LIMIT_MS = 50
 /** The bound on the app's share of the landing (`TODO/core-085`, `TODO/testing-050`); see the dense cut test. */
 const LANDING_LIMIT_MS = 90
 
+/** How many cuts a timer-gap engine gets to read inside the bounds (`TODO/testing-063`); see the dense cut test. */
+const MAX_CUT_ATTEMPTS = 4
+
 /** The three Size fields, as numbers. */
 async function inspectorSize(page) {
   return Promise.all(['x', 'y', 'z'].map(async (axis) => Number(await page.getByTestId(`inspector-size-${axis}`).inputValue())))
@@ -401,29 +404,58 @@ test('a dense 3MF as the whole-model cutter: the main thread stays free at the c
   await closeLibrary(page, input.press)
   const cubeId = (await sceneBodies(page)).find((body) => body.op === 'primitive.cuboid').id
 
-  await openObjectList(page, input)
-  await input.press(page.getByTestId(`objects-row-${cubeId}`))
-  await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-id', cubeId)
-  await openObjectList(page, input)
-  await input.press(page.getByTestId(`objects-check-${denseId}`))
-  await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '2')
-  // Rest the pointer on Subtract first and let the selection's own work settle. On the way there
-  // from the Objects list the pointer crosses the view, and hovering the dense model redraws it
-  // highlighted, which a software rasteriser takes over 100 ms to draw: a cost of the hover, not
-  // of the click this measures.
-  await page.getByTestId('operation-subtract').hover()
-  await page.waitForTimeout(1500)
-
   const cutRow = '[data-body-op="boolean.subtract"]'
-  await watchMainThread(page, { landing: `li${cutRow}`, undrawnLanding: true })
-  await input.press(page.getByTestId('operation-subtract'))
   const cut = page.locator(`[data-testid="scene-bodies"] li${cutRow}`)
-  await expect(cut).toHaveCount(1, { timeout: 180_000 })
-  await expect(cut).toHaveAttribute('data-body-volume', /.+/, { timeout: 60_000 })
-  await expect(page.getByTestId('operation-pending')).toHaveCount(0)
-  await page.waitForTimeout(500)
-  const blocked = await stopWatchingMainThread(page)
-  info.annotations.push({ type: 'core-085', description: `click ${blocked.clickMs.toFixed(0)} ms, posted ${blocked.postedAfterMs.toFixed(0)} ms after it, wait ${blocked.idleMs.toFixed(0)} ms, landing ${blocked.landingMs.toFixed(0)} ms (${blocked.skippedDraws} draws skipped), row ${blocked.landedAfterMs.toFixed(0)} ms after the click, entries over 30 ms (+start+length) [${blocked.over30}] (${blocked.kind}, ${info.project.name})` })
+  /** Select the Cube and the dense model, cut once, and read the main thread over the whole cut. */
+  const cutOnce = async () => {
+    await openObjectList(page, input)
+    await input.press(page.getByTestId(`objects-row-${cubeId}`))
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-id', cubeId)
+    await openObjectList(page, input)
+    await input.press(page.getByTestId(`objects-check-${denseId}`))
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '2')
+    // Rest the pointer on Subtract first and let the selection's own work settle. On the way there
+    // from the Objects list the pointer crosses the view, and hovering the dense model redraws it
+    // highlighted, which a software rasteriser takes over 100 ms to draw: a cost of the hover, not
+    // of the click this measures.
+    await page.getByTestId('operation-subtract').hover()
+    await page.waitForTimeout(1500)
+    await watchMainThread(page, { landing: `li${cutRow}`, undrawnLanding: true })
+    await input.press(page.getByTestId('operation-subtract'))
+    await expect(cut).toHaveCount(1, { timeout: 180_000 })
+    await expect(cut).toHaveAttribute('data-body-volume', /.+/, { timeout: 60_000 })
+    await expect(page.getByTestId('operation-pending')).toHaveCount(0)
+    await page.waitForTimeout(500)
+    return stopWatchingMainThread(page)
+  }
+  /** The bounds that apply to one cut. The landing's rises with the idle noise (see below). */
+  const limitsOf = (/** @type {Awaited<ReturnType<typeof cutOnce>>} */ read) => ({
+    click: CLICK_LIMIT_MS,
+    landing: Math.max(LANDING_LIMIT_MS, read.idleMs * 2),
+  })
+  const withinBounds = (/** @type {Awaited<ReturnType<typeof cutOnce>>} */ read) => {
+    const limits = limitsOf(read)
+    return read.postedAfterMs > 0 && read.skippedDraws > 0 && read.clickMs < limits.click && read.landingMs < limits.landing
+  }
+
+  // The engines that report timer gaps (Firefox, WebKit) count any time the page was not scheduled
+  // against the app, so a busy machine pushes a clean cut over a bound now and then (TODO/testing-063:
+  // 2 of 14 with seven copies at once, clicks of 123 and 167 ms against 50). The cut is judged on the
+  // best of up to MAX_CUT_ATTEMPTS cuts, undone between them: the noise is not there every time, while
+  // the synchronous clone this guards against (270 to 337 ms) is, so it fails every attempt. A
+  // long-task engine (Chromium) reports only the page's own tasks and gets the one cut.
+  let blocked = await cutOnce()
+  const attempts = [blocked]
+  while (blocked.kind === 'timer gap' && !withinBounds(blocked) && attempts.length < MAX_CUT_ATTEMPTS) {
+    await input.press(page.getByTestId('undo-button'))
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '2')
+    blocked = await cutOnce()
+    attempts.push(blocked)
+  }
+  // The attempt judged: the first inside its bounds, else the one closest to them.
+  const score = (/** @type {Awaited<ReturnType<typeof cutOnce>>} */ read) => Math.max(read.clickMs / limitsOf(read).click, read.landingMs / limitsOf(read).landing)
+  blocked = attempts.find(withinBounds) ?? attempts.reduce((best, read) => (score(read) < score(best) ? read : best))
+  info.annotations.push({ type: 'core-085', description: `click ${blocked.clickMs.toFixed(0)} ms, posted ${blocked.postedAfterMs.toFixed(0)} ms after it, wait ${blocked.idleMs.toFixed(0)} ms, landing ${blocked.landingMs.toFixed(0)} ms (${blocked.skippedDraws} draws skipped), row ${blocked.landedAfterMs.toFixed(0)} ms after the click, entries over 30 ms (+start+length) [${blocked.over30}] (${blocked.kind}, ${info.project.name}, attempt ${attempts.indexOf(blocked) + 1} of ${attempts.length}: clicks ${attempts.map((read) => read.clickMs.toFixed(0)).join('/')} ms, landings ${attempts.map((read) => read.landingMs.toFixed(0)).join('/')} ms)` })
   console.log(`core-085 ${info.project.name}: ${info.annotations.at(-1)?.description}`)
   // The click's window closes after the cut's job is posted, so one has to have been (TODO/testing-048).
   expect(blocked.postedAfterMs, 'the cut was posted to the evaluation worker').toBeGreaterThan(0)
@@ -446,7 +478,7 @@ test('a dense 3MF as the whole-model cutter: the main thread stays free at the c
   // the timer-gap engines report: the 2026-11-20 full run saw 68 to 81 ms gaps on webkit-laptop while
   // nothing of the cut was running.
   expect(blocked.skippedDraws, 'the frames from the landing on were not drawn').toBeGreaterThan(0)
-  const landingLimitMs = Math.max(LANDING_LIMIT_MS, blocked.idleMs * 2)
+  const landingLimitMs = limitsOf(blocked).landing
   expect(blocked.landingMs, `longest main-thread ${blocked.kind} when the cut landed (idle noise ${blocked.idleMs.toFixed(0)} ms)`).toBeLessThan(landingLimitMs)
   // Pockets were cut, and the cut is one body.
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
