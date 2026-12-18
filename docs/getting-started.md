@@ -2,13 +2,13 @@
 
 ![The whole tour in one take: drag a Cube and a Cylinder in, set the Cylinder to 20 mm across, select both, hover on Subtract with a caption, press it, look down onto the part to see the round hole through it, then nudge it with the gizmo and export an STL (each step captioned)](./media/tour.gif)
 
-This page walks you from an empty scene to a finished part on disk: a 40 mm cube with a 20 mm
+This is the quick start: your first printable part in five minutes. It walks you from an empty scene to a finished part on disk: a 40 mm cube with a 20 mm
 hole through it, moved to where you want it, saved out as an `.stl` file you can send to a
 slicer. Every step uses the real controls and says what you should see when it worked. The
 animation above is the whole thing at once; the steps below are the same moves one at a time.
 
 You need WarpCad open in a browser. Go to **https://app.warpcad.com**; there is nothing to
-install. (To run your own copy instead, see [Run it yourself](../README.md#run-it-yourself) in the
+install and no account to make. (To run your own copy instead, see [Run it yourself](../README.md#run-it-yourself) in the
 README.) It starts empty: the **Library** on the left, the 3D view in the
 middle with its grid, and the **Inspector** on the right. On a phone or tablet the panels
 fold into sheets; the steps are the same, and [Using WarpCad on a phone or
@@ -87,10 +87,19 @@ shape](selection-and-inspector.md#moving-and-turning-a-shape).
 ![The Export panel: Scope Selection — Subtract 1, Format STL chosen, and the line Exports Subtract 1 as subtract-1.stl above the Cancel and Export buttons](./screenshots/tour-step-5-export.png)
 
 Open the file in your slicer or a mesh viewer: it should look like what you had on screen.
-Exporting is separate from saving. [Exporting your model](export.md) covers OBJ and glTF,
-exporting a finer mesh, and the whole scene; [Saving and reopening your
-work](save-load.md) covers keeping a copy you can edit again (your work also autosaves in this
-browser as you go).
+[Exporting your model](export.md) covers OBJ and glTF, exporting a finer mesh, and the whole
+scene.
+
+## Where your work is saved
+
+You do not have to press Save. WarpCad keeps the project in this browser, on this device, as you
+go, with no account and no upload to a WarpCad server. Watch the far right of the top bar after a
+change: it says **Saving…** and then **Saved**, with the time. Reload the page and the part is
+still there.
+
+That copy stays in this one browser, and clearing the browser's site data removes it. The STL you
+exported is for printing and does not hold your steps. To keep a copy you can edit again, or to
+move it to another device, see [Saving and reopening your work](save-load.md).
 
 ## Keep WarpCad on your home screen
 
@@ -104,12 +113,20 @@ toolbars. Its icon is a dark cube in a blue-white flash, with stars streaking ou
 - **Computer (Chrome or Edge):** click the install icon at the right-hand end of the address bar,
   then **Install**. WarpCad gets its own window and a dock or Start-menu entry.
 
-## Where to go next
+## Three next steps
+
+1. **Draw your own shape.** [Sketch primitives](sketch-mode.md): draw an outline and turn it into
+   a solid.
+2. **Name your sizes.** [Variables](variables.md): wire several fields to one value, change it
+   once, and the part follows.
+3. **Work with an AI partner.** [The Assistant](ai-partner.md) (it needs your own Anthropic API
+   key), or connect [an MCP client](mcp.md) such as Claude Code.
+
+## More pages
 
 - [Placing a shape](primitive-placement.md): every Library item, snap guides, and placing on a phone.
 - [Moving around the 3D view](viewport-navigation.md): orbit, pan, zoom and the view cube.
 - [Combining shapes](booleans.md), [Align](snap-align.md), [Fillet and Chamfer](fillet-chamfer.md): the rest of the Operations toolbar.
-- [Sketch primitives](sketch-mode.md): draw an outline and turn it into a solid.
 - [Sharing a project by link](sharing.md): tap **Share** to send your model to anyone as a link
   they can open on their phone, with nothing to install.
 - [Using the built-in help](help.md): press the **?** in any tool's pop-up, or **File ▾ → Help and documentation**, to read about it without leaving your project.
