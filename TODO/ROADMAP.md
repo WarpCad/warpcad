@@ -108,9 +108,8 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 11 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate (the 11th is the new finding `build-042`). Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 18 queued (ready) + 4 held + 3 waiting | The runner's queue: `testing-045`, `ai-058`, then the rest of the 2026-12-17 audit's: `ai-068`, `ui-184`, `core-122`, `build-045`, `io-053`, `core-123`, `ai-073`, `testing-066`, `testing-067`, `core-124`, `ai-070`, `io-054`, `ai-072`, `ui-186`, `core-125`, `ai-071`, `testing-068`. Waiting on another task: `ui-185`, `ui-187`, `ui-188`. `testing-028` is not running (claim cleared 2026-12-17) and is held. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
+| [Findings](#findings-open-rows) | 17 queued (ready) + 4 held + 3 waiting | The runner's queue: `testing-045`, `ai-058`, then the rest of the 2026-12-17 audit's: `ui-184`, `core-122`, `build-045`, `io-053`, `core-123`, `ai-073`, `testing-066`, `testing-067`, `core-124`, `ai-070`, `io-054`, `ai-072`, `ui-186`, `core-125`, `ai-071`, `testing-068`. Waiting on another task: `ui-185`, `ui-187`, `ui-188`. `testing-028` is not running (claim cleared 2026-12-17) and is held. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
 | 81 | ▶ Ready | `FIND` | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub, with the owner's `gh` login (OWNER.md U1) | sonnet |
-| 170 | ▶ Ready | `M19` | [`ai-068`](../../warpcad-native/TODO/M19-ai-068-expired-lease-can-leave-the-listener-open.md) A timed MCP lease can expire without closing the listener (local only, never pushed) | sonnet |
 | 171 | ▶ Ready | `FIND` | [`ui-184`](FIND-ui-184-phone-dock-sheets-cover-the-library-tab.md) On a phone with a home indicator, three dock sheets cover the Library tab | sonnet |
 | 172 | ▶ Ready | `FIND` | [`core-122`](FIND-core-122-sentry-scrubber-misses-gitlab-and-file-names.md) Error reports can carry GitLab snippet links, repository paths and file names | sonnet |
 | 173 | ▶ Ready | `FIND` | [`build-045`](FIND-build-045-native-build-runs-an-unpinned-npm-package.md) Every native build downloads and runs an unpinned npm package | sonnet |
@@ -235,7 +234,6 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | `io-013` Import another project's bodies into this one (id remap) | reserved | — | — | 📝 no file yet |
 | `ai-019` Standalone live-bridge host: `mcp/server.js --live` over a loopback WebSocket | reserved | — | — | 📝 no file yet |
 | `ai-018` Relax `ai-012`'s one-writer refusals now that a merge exists | reserved | — | — | 📝 no file yet |
-| [`ai-068`](../../warpcad-native/TODO/M19-ai-068-expired-lease-can-leave-the-listener-open.md) A timed MCP lease can expire without closing the listener (local only, never pushed) | finding | medium | sonnet | ▶ Ready (Next up row 170) |
 | [`ui-184`](FIND-ui-184-phone-dock-sheets-cover-the-library-tab.md) On a phone with a home indicator, three dock sheets cover the Library tab | finding | medium | sonnet | ▶ Ready (Next up row 171) |
 | [`core-122`](FIND-core-122-sentry-scrubber-misses-gitlab-and-file-names.md) Error reports can carry GitLab snippet links, repository paths and file names | finding | medium | sonnet | ▶ Ready (Next up row 172) |
 | [`build-045`](FIND-build-045-native-build-runs-an-unpinned-npm-package.md) Every native build downloads and runs an unpinned npm package | finding | medium | sonnet | ▶ Ready (Next up row 173) |
@@ -400,7 +398,6 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
 | `testing-045` | Gist and hosted-save checks against real GitHub (9 VERIFY.md rows), with the owner's `gh` login: secret gists and a private `warpcad-scratch` repo, all deleted after. Un-held 2026-11-17 by OWNER.md U1 | Finding | — | none |
-| `ai-068` | A timed MCP lease can expire without closing the listener; works in `../warpcad-native`, never pushed | Finding | — | 25 |
 | `ui-184` | On a phone with a home indicator, three dock sheets cover the Library tab | Finding | — | 7 |
 | `core-122` | Error reports can carry GitLab snippet links, repository paths and file names | Finding | — | none |
 | `build-045` | Every native build downloads and runs an unpinned npm package | Finding | — | none |
@@ -512,7 +509,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 
 | Milestone | Open rows | What is left |
 |---|---|---|
-| [Findings](#findings-open-rows) | 18 queued + 4 held + 3 waiting | 18 ready for `/run-todos` (`testing-045` and 17 from the 2026-12-17 architecture audit, rows 166–185); four more wait on one of those; `testing-059`, `testing-027`, `testing-058` and `testing-028` held (`testing-028` is not running). |
+| [Findings](#findings-open-rows) | 17 queued + 4 held + 3 waiting | 17 ready for `/run-todos` (`testing-045` and 16 from the 2026-12-17 architecture audit, rows 166–185); four more wait on one of those; `testing-059`, `testing-027`, `testing-058` and `testing-028` held (`testing-028` is not running). |
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 11 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |

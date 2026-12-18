@@ -4976,3 +4976,14 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** `e2e/ai-half-sheet.e2e.js` on chromium and webkit at phone, tablet and laptop (22 passed); Send ended at y 679 of 667 and y 665 of 640 before the change
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-18T03:00:00Z] — A 15-minute lease that ended while the Mac slept left the door open
+
+**Post:** WarpCad's Mac app lets an AI agent edit your project for a time you pick, say 15 minutes. When time is up the app closes its local port. I found a gap: if the lease ended while the Mac slept, one late call from the agent used up the "it just expired" signal, so the timer found nothing to do and the port stayed open. Calls were still refused, but the port you thought was closed was not. Now one path ends a lease, and the timer, a late call and the 30-second sweep all use it. Three new tests failed first on the open port.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #Rust #Security #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** three Rust host tests red before the fix and green after; `npm run check` passes (112 Rust tests). The real sleep-and-wake check on a Mac is still to do
+**To Add:** repo URL once public, docs site URL once it exists

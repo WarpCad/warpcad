@@ -7284,3 +7284,20 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** `e2e/ai-half-sheet.e2e.js`; measurements: Send bottom 679 of 667 and 665 of 640 before, 630 of 640 after
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-18T03:00:00Z] — A one-shot signal is a poor way to close a door
+
+**Post:** WarpCad's Mac app opens a local port for an AI agent while you have a timed lease on, and closes it when the lease ends. The closing was tied to a function that returns true exactly once, when the lease flips to expired. Two places called it: the timer, and every incoming call. If a call got there first, say after the Mac slept through the expiry, it used the one true and threw it away. The timer then saw "already expired, nothing to do", and the port stayed open with the status reading expired.
+
+The impact was small: tool calls were still refused. But a closed port is a promise the sheet makes, and it should not depend on who noticed first.
+
+The fix is a single idempotent path that ends a lease: it acts whenever the lease is expired and a listener is still open, whoever got there first. The timer, a refused call and the 30-second sweep all go through it. One detail cost me a minute: the sweep runs on the very task the shutdown aborts, so the shutdown has to run on a task of its own.
+
+Checked: three new Rust tests that failed on the open port before the change, plus the full native check. Not checked: a real Mac that slept through a lease. That is queued as a by-hand check.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #Rust #Security
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** `src-tauri/src/mcp/host_tests.rs` (three new tests, red then green)
+**To Add:** repo URL once public, docs site URL once it exists

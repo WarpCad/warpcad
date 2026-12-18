@@ -59,6 +59,15 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ai-068 — A timed MCP lease can expire without closing the listener (2026-12-18 03:00)
+
+The host tests drive the three ways the end is noticed (a late call, the sweep tick, the timer) and each leaves the
+port closed and the status `expired`. Only the real sleep through an expiry, which a test cannot make, is open.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | A 15-minute lease on a Mac that sleeps 20 minutes leaves nothing on port 5184 after one call | Owner | → `TODO/OWNER.md` M38. |
+
 ### ui-172 — Say when a cut leaves a thin skin (2026-12-14 05:19)
 
 The note was driven at laptop Chromium, phone WebKit and tablet Firefox (it reads and wraps, and goes when the skin

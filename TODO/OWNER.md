@@ -16,7 +16,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
 | [2](#2-questions--answer-from-anywhere) | Questions | 174 (numbers between Q16 and Q212, with gaps; 94 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
-| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 30 | 100 min total | closes rows |
+| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 31 | 106 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 9 | 65 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 13 + 10 | ~53 + 28 + 23 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 7 | a few minutes, days apart | closes rows |
@@ -3092,6 +3092,16 @@ Since `core-100` (2026-12-03) the app’s export of this cut logs nothing in Cur
 **Steps:** 1. In `~/src/@WarpCad/warpcad` run `npm start`, open the app, then **File ▾ → Open** `~/src/jscad/picam-touch/picam-touch.warpcad`. 2. In **Objects**, tick **Pi case** and **Pi** so both are selected, and close the eye on the rest. 3. Tap **Overlap**, then tap each line of the list to go to it.
 
 **Pass if:** It lists `usb2` and `usb1` (6.9 mm³ each, 0.4 mm deep) and `usbc` (a 0.05 mm sliver), and the case in your hand really is that tight at those three places. In Other, say what did not match.
+
+**Answer:** validation
+
+#### M38 · A 15-minute lease that ended while the Mac slept leaves nothing listening (ai-068)
+
+`ai-068` · Mac · 6 min hands-on, plus 20 min asleep · filed 2026-12-18
+
+**Steps:** 1. In Terminal: `cd ~/src/@WarpCad/warpcad-native && npm run mac:build`, then `open src-tauri/target/release/bundle/macos/WarpCad.app`. 2. In WarpCad choose **Assistant → Live MCP access…**, pick **15 minutes**, and **Enable access**. Connect an agent (Claude Code or Claude desktop) so it can make a call. 3. In Terminal run `lsof -iTCP:5184 -sTCP:LISTEN` and see WarpCad listed. 4. Sleep the Mac: `pmset sleepnow`. Leave it 20 minutes, then wake it. 5. At once, ask the agent for one call (*what is in the scene?*). It should be refused as expired. 6. Run `lsof -iTCP:5184 -sTCP:LISTEN` again.
+
+**Pass if:** The step 5 call is refused (the lease has expired) and the step 6 command prints nothing, so nothing is listening on 5184 (or the next free port the sheet showed). The sheet reads **expired**. In Other, say what you saw if WarpCad still showed in the list.
 
 **Answer:** validation
 
