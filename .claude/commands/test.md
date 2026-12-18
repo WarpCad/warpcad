@@ -78,6 +78,20 @@ when the run is clean and unfiltered. State is in `.todo-progress/_e2e-rotation.
   is always `partial`.
 - **`npm run test:e2e:full`** is the whole 9-way matrix with no rotation. Use it at a milestone's
   last task, before a release, or when a failure only reproduces on an engine the pair skipped.
+- **The runner scales itself to the machine.** Before it starts, `scripts/e2e-rotate.mjs` reads the
+  1-minute load average and prints one line first, e.g. `e2e load: 28.4 on 14 CPUs (very busy),
+  workers 1 of 7`. The rule (`scripts/e2e-load.mjs`): workers = min(Playwright's default of half the
+  CPUs, max(1, floor(CPUs - load))); at a load of the CPU count or more it first waits up to 120 s
+  (`E2E_LOAD_WAIT_S`, 0 turns it off) for the load to fall, then runs with one worker. A `--workers`
+  flag, or `WARPCAD_E2E_WORKERS`, overrides it. **Nobody needs to run `uptime` first any more.** The
+  30 s test timeout is never raised for load (a hung test would take longer to report). Quote that
+  first line in the report when it shows anything but `idle`.
+- **A red run is followed by one re-run of its failed tests, with one worker.** The runner says
+  `e2e re-run: N passed alone, M still failing`. **Passed alone is not green**: the run stays red,
+  the stored result is the first run's, the exit status is the first run's, and the rotation stays
+  put. Treat the "passed alone" tests as load-sensitive, not as passing. A test that fails alone too
+  (the known baseline failures, a real regression) is simply still failing. The names of both groups are in
+  `.todo-progress/_e2e-rerun.json`. More than 100 failures are never re-run (that is a break, not load).
 - **Report the pair.** The compact report names the pair that ran (`green (pair:
   chromium-phone + webkit-tablet)`) so a failure is reproducible with the same projects.
 - **Typecheck and unit always run in full.**

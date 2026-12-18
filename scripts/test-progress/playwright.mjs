@@ -39,6 +39,9 @@ export default class TestProgressReporter {
 
   onEnd(result) {
     this.#progress.end(result.status === 'passed' ? 'done' : 'failed')
+    // The one-worker re-run of a red run's failures (`scripts/e2e-rotate.mjs`) must not replace the stored
+    // red result: what passed alone under one worker is not a green run.
+    if (process.env.WARPCAD_E2E_RERUN === '1') return
     this.#runs.finish({
       scope: this.#full && result.status !== 'interrupted' ? 'full' : 'partial',
       passed: this.#passed,

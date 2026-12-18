@@ -1,5 +1,20 @@
 # LinkedIn Posts
 
+## [2026-12-18T10:50:00Z] — A test runner that checks the machine before it blames the code
+
+**Post:** WarpCad's browser test run covers two engine and screen-size pairs per run and used Playwright's default of half the cores as workers, whatever else the machine was doing. At a load average of 28 to 35 on 14 cores, two runs failed with 30-second timeouts in 23 and then 6 unrelated tests. No test failed twice, and each set passed when run alone with one worker. At a load of about 3 the whole pair passed in 401 seconds instead of 1,033.
+
+The fix is in the runner, not the limit. Before it starts, it reads the one-minute load average and prints it as the first line with the worker count it chose: the default when idle, the free cores when busy, one worker when the load reaches the core count, after a bounded wait of up to two minutes. The 30-second test limit is unchanged, so a hung test is still reported quickly. If a run fails, the failed tests are re-run once with one worker and reported as "passed alone", and the run stays red: the stored result and the push gate are untouched, so a load flake cannot launder a real failure (the two known baseline failures fail alone too and stay failures).
+
+Checked: 17 new unit specs for the worker choice and the bounded wait with a fake clock, red first. A 50-minute demonstration under 30 burner processes (load 36 on 14 cores) ran with one worker and no 30-second timeouts, but 4 timing-sensitive drag specs still failed on their assertions, and I stopped the run at 1,194 of 1,901 tests. Not checked: a full run to the end under load.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #Testing #Playwright #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** `scripts/e2e-load.spec.js`
+**To Add:** repo URL once public, docs site URL once it exists
+
 ## [2026-12-18T09:55:00Z] — A guard rule for hand-drawn buttons, and eight buttons it found
 
 **Post:** WarpCad has one button part, `BaseButton`, so that switching between its six visual styles restyles every button at once. An audit found three newer dialogs, the lost-3D-view notice and a few panels that had copied its look into their own CSS instead. They matched in the default style and stayed plain in the others.

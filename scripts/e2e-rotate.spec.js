@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { allProjects, hasExplicitProject, narrowsRun, pairFor, readIndex, storybookFor, writeIndex } from './e2e-rotate.mjs'
+import { allProjects, hasExplicitProject, narrowsRun, pairFor, readFailedIds, readIndex, storybookFor, writeIndex } from './e2e-rotate.mjs'
 
 describe('e2e rotation', () => {
   it('adds one Storybook project per engine in the pair', () => {
@@ -53,6 +53,23 @@ describe('e2e rotation', () => {
     expect(narrowsRun(['--grep', 'x'])).toBe(true)
     expect(narrowsRun(['--last-failed'])).toBe(true)
     expect(narrowsRun(['--shard=1/2'])).toBe(true)
+  })
+
+  describe('failed ids of the last run', () => {
+    let dir
+    afterEach(() => dir && rmSync(dir, { recursive: true, force: true }))
+
+    it('reads them, and reads none from a missing or odd file', () => {
+      dir = mkdtempSync(join(tmpdir(), 'rotate-'))
+      const file = join(dir, '.last-run.json')
+      expect(readFailedIds(file)).toEqual([])
+      writeFileSync(file, JSON.stringify({ status: 'failed', failedTests: ['a1', 'b2'] }))
+      expect(readFailedIds(file)).toEqual(['a1', 'b2'])
+      writeFileSync(file, '{"failedTests": 3}')
+      expect(readFailedIds(file)).toEqual([])
+      writeFileSync(file, 'not json')
+      expect(readFailedIds(file)).toEqual([])
+    })
   })
 
   describe('state file', () => {

@@ -16,13 +16,24 @@
 // moves to a new pair. State lives in `.todo-progress/_e2e-rotation.json` (gitignored). The
 // leading `_` is required: the todo-progress mod reads every other file in that directory as a
 // step record, and `prune()` keeps `_` files so the rotation survives a day untouched.
+//
+// The run is also scaled to the machine (`scripts/e2e-load.mjs`, TODO/testing-068): the first line it
+// prints names the load and the worker count, a busy machine gets fewer workers (never a longer test
+// timeout), and a run that fails is followed by ONE re-run of just the failed tests with one worker.
+// What passes alone is reported as "passed alone" and the run stays red: the stored result is the first
+// run's, so the pre-push gate is as strict as before.
 
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { planWorkers, splitRerun } from './e2e-load.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
+const LAST_RUN = join(ROOT, 'test-results', '.last-run.json')
+const RERUN_FILE = join(ROOT, '.todo-progress', '_e2e-rerun.json')
+/** A re-run is for load flakes; more failures than this is a real break and is left alone. */
+const MAX_RERUN = 100
 export const STATE_FILE = join(ROOT, '.todo-progress', '_e2e-rotation.json')
 
 const ENGINES = ['chromium', 'webkit', 'firefox']
@@ -105,6 +116,44 @@ export function narrowsRun(args) {
   return false
 }
 
+/**
+ * The test ids Playwright recorded as failed in its last run.
+ * @param {string} [path]
+ * @returns {string[]}
+ */
+export function readFailedIds(path = LAST_RUN) {
+  try {
+    const ids = JSON.parse(readFileSync(path, 'utf8')).failedTests
+    return Array.isArray(ids) ? ids : []
+  } catch {
+    return []
+  }
+}
+
+/**
+ * Re-run only the tests that failed, once, with one worker, and say which passed alone. Neither the
+ * stored run nor the exit status changes: the first run stays the record (WARPCAD_E2E_RERUN stops the
+ * progress reporter storing the re-run over it).
+ * @param {{ cmd: string, pre: string[], flags: string[], env: NodeJS.ProcessEnv }} run
+ */
+function rerunFailed({ cmd, pre, flags, env }) {
+  const failed = readFailedIds()
+  if (failed.length === 0 || failed.length > MAX_RERUN) {
+    if (failed.length > MAX_RERUN) console.log(`e2e re-run: ${failed.length} failures, too many to be load; not re-run`)
+    return
+  }
+  console.log(`e2e re-run: ${failed.length} failed test(s), once more with one worker (this run stays red)`)
+  spawnSync(cmd, [...pre, 'test', ...flags, '--last-failed', '--workers=1'], { stdio: 'inherit', cwd: ROOT, env: { ...env, WARPCAD_E2E_RERUN: '1' } })
+  const { passedAlone, stillFailing } = splitRerun(failed, readFailedIds())
+  console.log(`e2e re-run: ${passedAlone.length} passed alone (timing under load, not a pass), ${stillFailing.length} still failing`)
+  try {
+    mkdirSync(dirname(RERUN_FILE), { recursive: true })
+    writeFileSync(RERUN_FILE, JSON.stringify({ at: new Date().toISOString(), passedAlone, stillFailing }, null, 2) + '\n')
+  } catch {
+    // a note only
+  }
+}
+
 function main(args) {
   const skipFirefox = process.env.CLAUDE_CODE_REMOTE === 'true' || process.env.E2E_SKIP_FIREFOX === '1'
   const projects = allProjects({ skipFirefox })
@@ -116,17 +165,19 @@ function main(args) {
     return 0
   }
 
+  const load = planWorkers({ args, env: process.env, log: console.log })
+  console.log(load.line)
   const explicit = hasExplicitProject(args)
   const flags = explicit ? [] : [...pair, ...storybookFor(pair), 'guards'].map((p) => `--project=${p}`)
   if (!explicit) console.log(`e2e rotation: run ${index + 1}, projects ${pair.join(' + ')} (+ ${storybookFor(pair).join(' + ')} + guards)${skipFirefox ? ', firefox skipped' : ''}`)
 
   const bin = join(ROOT, 'node_modules', '.bin', 'playwright')
-  const result = spawnSync(existsSync(bin) ? bin : 'npx', [...(existsSync(bin) ? [] : ['playwright']), 'test', ...flags, ...args], {
-    stdio: 'inherit',
-    cwd: ROOT,
-    env: { ...process.env, ...(explicit ? {} : { WARPCAD_E2E_PAIR: pair.join(',') }) },
-  })
+  const cmd = existsSync(bin) ? bin : 'npx'
+  const pre = existsSync(bin) ? [] : ['playwright']
+  const env = { ...process.env, ...load.env, ...(explicit ? {} : { WARPCAD_E2E_PAIR: pair.join(',') }) }
+  const result = spawnSync(cmd, [...pre, 'test', ...flags, ...args], { stdio: 'inherit', cwd: ROOT, env })
   const status = result.status ?? 1
+  if (status !== 0 && !args.includes('--last-failed') && !args.includes('--list')) rerunFailed({ cmd, pre, flags: [...flags, ...args.filter((a) => a !== '-u' && a !== '--update-snapshots')], env })
   if (!explicit && status === 0 && !narrowsRun(args)) writeIndex(index + 1, pair)
   else if (!explicit) {
     // The rotation stays put, but `lastPair` names the pair that just ran, so `npm run test:e2e:dev` follows it.

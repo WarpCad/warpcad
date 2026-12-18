@@ -1,5 +1,17 @@
 # BlueSky Posts
 
+## [2026-12-18T10:50:00Z] — The test run now looks at how busy the machine is before it starts
+
+**Post:** WarpCad's browser tests run on two engine and screen-size pairs at a time, with a fixed half of the computer's cores as workers. On a machine already at a load of 30 to 35 on 14 cores, that fixed count turned a 30-second per-test limit into the failure: 23 unrelated tests timed out in one run, 6 in the next, none twice, and all of them passed alone. The runner now reads the load first, prints it as its first line, and uses fewer workers when the machine is busy (one at a load of 14 or more, after waiting up to two minutes for it to fall). The limit stays at 30 seconds. A red run is followed by one re-run of just its failures with one worker; what passes alone is reported as "passed alone" and the run stays red.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #Testing #Playwright #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** `scripts/e2e-load.spec.js` (17 specs: idle, busy, very busy, few cores, no load figure, a fake-clock wait), red first
+**Not checked:** that it ends the failures: at a synthetic load of 36 the run used one worker and had no 30-second timeouts, but 4 fast-drag tests still failed on their assertions, and the run was stopped at 1,194 of 1,901
+**To Add:** repo URL once public, docs site URL once it exists
+
 ## [2026-12-18T09:55:00Z] — Five dialogs kept the stock button in every style
 
 **Post:** WarpCad has six looks, and `BaseButton` is the one part that draws them. Three newer dialogs (native Save, native Open, the lost-3D-view notice) and a few others had written their own buttons with the same colours and radius, so in five of the six looks they kept the default shape beside restyled neighbours. Eight now use `BaseButton`. A new guard rule fails the build on a hand-drawn text button, and the 18 files it still allows each carry a reason.

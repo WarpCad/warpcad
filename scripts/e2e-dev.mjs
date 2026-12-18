@@ -17,6 +17,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { planWorkers } from './e2e-load.mjs'
 import { allProjects, pairFor, readIndex, STATE_FILE } from './e2e-rotate.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -88,12 +89,14 @@ function main(args) {
     return 0
   }
   const pair = currentPair()
+  const load = planWorkers({ args, env: process.env, log: console.log })
+  console.log(load.line)
   console.log(`e2e dev-only run: ${specs.length} specs on ${pair.join(' + ')}`)
   const bin = join(ROOT, 'node_modules', '.bin', 'playwright')
   const result = spawnSync(existsSync(bin) ? bin : 'npx', [...(existsSync(bin) ? [] : ['playwright']), 'test', ...pair.map((p) => `--project=${p}`), ...specs, ...args], {
     stdio: 'inherit',
     cwd: ROOT,
-    env: { ...process.env, E2E_DEV: '1', WARPCAD_E2E_SUITE: 'e2e-dev', WARPCAD_E2E_PAIR: pair.join(',') },
+    env: { ...process.env, ...load.env, E2E_DEV: '1', WARPCAD_E2E_SUITE: 'e2e-dev', WARPCAD_E2E_PAIR: pair.join(',') },
   })
   return result.status ?? 1
 }

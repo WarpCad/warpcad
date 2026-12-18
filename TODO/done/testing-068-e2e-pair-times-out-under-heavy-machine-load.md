@@ -6,8 +6,11 @@ priority: low
 model: sonnet
 milestone: none — Findings table, found in the run-todos run of ai-066
 depends: []
-status: open
+status: done
 ---
+
+
+> **What shipped (2026-12-18).** `scripts/e2e-load.mjs` (new) scales the pair run to the machine: workers = min(half the CPUs, max(1, floor(CPUs - 1-minute load))); at a load of the CPU count or more it first waits up to 120 s (`E2E_LOAD_WAIT_S`, 0 = no wait), then runs one worker. The first output line says so. The count travels in `WARPCAD_E2E_WORKERS`, which `playwright.config.js` reads (still the one place that sets `workers`); `--workers`/`-j` wins. The 30 s timeout is unchanged. A red run is followed by one re-run of its failed tests (`--last-failed --workers=1`, at most 100): they are reported as "passed alone", and the run stays red because the progress reporter does not store the re-run (`WARPCAD_E2E_RERUN`). `scripts/e2e-dev.mjs` uses the same plan. The pre-push gate is untouched. At a synthetic load of 36 on 14 CPUs one worker still produced assertion failures in fast-drag specs (not 30 s timeouts), filed as a note in the commit.
 
 ## Problem
 

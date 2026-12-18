@@ -170,7 +170,9 @@ export default defineConfig({
   // The dev-only docs (`E2E_DEV=1 npm run docs:*`) share one dev server, and the live-bridge
   // stills hold a lease: two tabs holding one at once make the bridge refuse as ambiguous. Light
   // and dark run as separate projects, so `serial` (within one worker) is not enough: one worker.
-  workers: process.env.E2E_DEV === '1' && WANTS_DOCS ? 1 : undefined,
+  // `WARPCAD_E2E_WORKERS` is set by `scripts/e2e-rotate.mjs` when the machine is busy (TODO/testing-068),
+  // so the count is lowered here and nowhere else; the test timeout is deliberately not raised.
+  workers: process.env.E2E_DEV === '1' && WANTS_DOCS ? 1 : Number.parseInt(process.env.WARPCAD_E2E_WORKERS ?? '', 10) || undefined,
   // Agent-oriented reporter: terse console summary, failure detail in one markdown file
   // (test-report-for-coding-agents/, gitignored). Lean options keep token use low.
   // A CLI --reporter flag REPLACES this whole list, silently dropping the progress reporter
