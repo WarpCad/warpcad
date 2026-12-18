@@ -37,6 +37,7 @@ import NumberField from '../controls/NumberField.vue'
 import DescriptionText from '../display/DescriptionText.vue'
 import BaseDialog from '../layout/BaseDialog.vue'
 import BaseButton from '../controls/BaseButton.vue'
+import TextArea from '../controls/TextArea.vue'
 
 const settings = useProjectSettingsStore()
 const documentStore = useDocumentStore()
@@ -89,7 +90,7 @@ function save() {
         What this part is and what it is for, for people who open the project or its gist. You can use
         **bold**, *italic*, `code` and lines starting with "- " for a list; links and pictures show as typed.
       </p>
-      <textarea
+      <TextArea
         id="project-settings-description"
         v-model="descriptionDraft"
         class="settings__text settings__text--short"
@@ -123,7 +124,7 @@ function save() {
         </BaseButton>
       </div>
 
-      <textarea
+      <TextArea
         id="project-settings-text"
         ref="field"
         v-model="draft"
@@ -218,25 +219,8 @@ function save() {
 }
 
 .settings__text {
-  box-sizing: border-box;
-  width: 100%;
-  min-height: calc(var(--tap) * 3);
-  padding: var(--space-4) var(--space-4h);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-0);
-  color: var(--text-1);
-  font-family: inherit;
-  /* 16px, deliberately: iOS Safari zooms the whole page on focus of any input below it. */
-  font-size: var(--text-size-xl);
-  line-height: 1.4;
-  resize: vertical;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-
-.settings__text--short {
-  min-height: calc(var(--tap) * 2);
 }
 
 .settings__preview {

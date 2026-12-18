@@ -31,7 +31,7 @@ password fields keep a secret out of any ref: read it through the component ref 
 a `dense` variant for the Inspector's read-only values; `FieldLabel` wraps the labelled ones. The guard treats `type="color"` like `hidden`: a swatch
 is a picker the browser draws, not a field a style restyles. Two engine facts to know when a style changes a select: WebKit (every iPhone and
 iPad) draws a native select with its own corner and ignores `border-radius` (the border and sizes do follow the style), and it needs the
-explicit `height` `SelectInput` sets. The other families are listed in the file as they land.
+explicit `height` `SelectInput` sets. **Text areas** are a new part, `TextArea`: a `<textarea>` that wears the same `.text-input` class as `TextInput`, so one rule restyles both, with `mono` (formulas, links) and `fixed` (no drag handle) variants. The other families are listed in the file as they land.
 
 
 ## Styles

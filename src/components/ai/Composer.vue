@@ -16,6 +16,7 @@ import { useAgent } from '../../composables/useAgent.js'
 import { useAiChatStore } from '../../stores/aiChat.js'
 import { useAssistantStore } from '../../stores/assistant.js'
 import BaseButton from '../controls/BaseButton.vue'
+import TextArea from '../controls/TextArea.vue'
 
 const chat = useAiChatStore()
 const assistant = useAssistantStore()
@@ -85,8 +86,9 @@ async function onPicked(event) {
         data-testid="ai-attach-input"
         @change="onPicked"
       />
-      <textarea
+      <TextArea
         v-model="chat.draft"
+        fixed
         class="composer__input"
         rows="2"
         placeholder="Ask for a part or a change…"
@@ -153,17 +155,6 @@ async function onPicked(event) {
 .composer__input {
   flex: 1;
   min-width: 0;
-  min-height: var(--tap);
-  box-sizing: border-box;
-  padding: var(--space-4) var(--space-4h);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-0);
-  color: var(--text-1);
-  font-family: inherit;
-  /* 16px stops iOS Safari zooming the page when the box is focused. */
-  font-size: var(--text-size-xl);
-  resize: none;
 }
 
 .composer__button {

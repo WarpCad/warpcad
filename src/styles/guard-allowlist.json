@@ -37,16 +37,6 @@
     "src/components/viewport/SectionControl.vue": 1,
     "src/components/viewport/TiltTestPanel.vue": 1
   },
-  "raw-textarea": {
-    "src/components/ai/Composer.vue": 1,
-    "src/components/ai/PromptReply.vue": 2,
-    "src/components/inspector/FormulaEditor.vue": 1,
-    "src/components/inspector/PromptsViewRow.vue": 1,
-    "src/components/inspector/VariableAddForm.vue": 1,
-    "src/components/inspector/VariableDescribeForm.vue": 1,
-    "src/components/layout/ShareSheet.vue": 1,
-    "src/components/storage/ProjectSettingsDialog.vue": 2
-  },
   "raw-button": {
     "src/components/ai/ActivityRow.vue": 2,
     "src/components/features/SplitSheet.vue": 1,

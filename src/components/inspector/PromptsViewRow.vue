@@ -28,6 +28,7 @@ import { responseTextOf } from '../../core/prompt.js'
 import { useDocumentStore } from '../../stores/document.js'
 import PromptReply from '../ai/PromptReply.vue'
 import BaseButton from '../controls/BaseButton.vue'
+import TextArea from '../controls/TextArea.vue'
 
 const props = defineProps({
   /** The request, as the document hands it out. */
@@ -189,7 +190,7 @@ watch(
       <span class="detail__label">Request</span>
       <form v-if="editingRequest" class="edit" data-testid="prompts-edit-request-form" @submit.prevent="saveRequestEdit">
         <label class="detail__label" :for="`request-edit-${prompt.id}`">Edit the request</label>
-        <textarea :id="`request-edit-${prompt.id}`" ref="requestField" v-model="requestDraft" class="edit__field" rows="8" data-testid="prompts-edit-request-input" />
+        <TextArea :id="`request-edit-${prompt.id}`" ref="requestField" v-model="requestDraft" class="edit__field" rows="8" data-testid="prompts-edit-request-input" />
         <div class="edit__actions">
           <BaseButton narrow data-testid="prompts-edit-request-cancel" @click="cancelRequestEdit">Cancel</BaseButton>
           <BaseButton type="submit" variant="primary" narrow data-testid="prompts-edit-request-save" :disabled="requestDraft.trim() === ''">Save</BaseButton>
@@ -347,19 +348,6 @@ watch(
   min-width: 0;
 }
 
-.edit__field {
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 8em;
-  padding: var(--space-4);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-0);
-  color: var(--text-1);
-  font-family: inherit;
-  font-size: var(--text-size-xl); /* 16px: iOS Safari does not zoom the page on focus. */
-  resize: vertical;
-}
 
 /* Wraps rather than scrolling sideways at 390 px; each button stays a 44 px target. */
 .edit__actions {

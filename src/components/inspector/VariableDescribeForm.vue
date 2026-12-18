@@ -14,6 +14,7 @@ import { useEscapeYield } from '../../composables/useOverlayStack.js'
 import { VARIABLE_LIMITS } from '../../core/variables.js'
 import BaseButton from '../controls/BaseButton.vue'
 import TextInput from '../controls/TextInput.vue'
+import TextArea from '../controls/TextArea.vue'
 
 const props = defineProps({
   name: { type: String, required: true },
@@ -64,7 +65,7 @@ function save() {
       <TextInput v-model="label" class="vdesc__input" type="text" autocomplete="off" :aria-label="`Label for ${name}`" :data-testid="`variable-label-input-${name}`" @keydown.enter.prevent="save" />
     </label>
     <label class="vdesc__field">Description
-      <textarea v-model="description" class="vdesc__input vdesc__text" rows="3" :maxlength="VARIABLE_LIMITS.maxDescriptionLength" :aria-label="`Description for ${name}`" :data-testid="`variable-description-input-${name}`" />
+      <TextArea v-model="description" class="vdesc__input" rows="3" :maxlength="VARIABLE_LIMITS.maxDescriptionLength" :aria-label="`Description for ${name}`" :data-testid="`variable-description-input-${name}`" />
     </label>
     <p v-if="error" class="vdesc__error" role="alert" :data-testid="`variable-describe-error-${name}`">{{ error }}</p>
     <div class="vdesc__actions">
@@ -89,9 +90,6 @@ function save() {
   color: var(--text-3);
 }
 
-.vdesc__text {
-  resize: vertical;
-}
 
 .vdesc__error {
   margin: 0;

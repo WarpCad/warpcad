@@ -25,6 +25,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { responseTextOf } from '../../core/prompt.js'
 import { useDocumentStore } from '../../stores/document.js'
 import BaseButton from '../controls/BaseButton.vue'
+import TextArea from '../controls/TextArea.vue'
 
 const props = defineProps({
   /** The prompt, as `promptsForBody` hands it out. */
@@ -134,7 +135,7 @@ watch(
     </template>
     <form v-if="editing" class="reply__form" data-testid="prompt-reply-edit-form" @submit.prevent="saveEdit">
       <label class="reply__label" :for="`reply-edit-${prompt.id}`">Reply</label>
-      <textarea :id="`reply-edit-${prompt.id}`" ref="editField" v-model="editDraft" class="reply__field" rows="8" data-testid="prompt-reply-edit-input" />
+      <TextArea :id="`reply-edit-${prompt.id}`" ref="editField" v-model="editDraft" class="reply__field" rows="8" data-testid="prompt-reply-edit-input" />
       <p v-if="problem !== ''" class="reply__problem" role="alert" data-testid="prompt-reply-problem">{{ problem }}</p>
       <div class="reply__actions">
         <BaseButton narrow data-testid="prompt-reply-edit-cancel" @click="cancelEdit">Cancel</BaseButton>
@@ -149,7 +150,7 @@ watch(
     <BaseButton v-if="!readOnly && !editing && !adding" class="reply__add" data-testid="prompt-reply-add" @click="open">Add reply…</BaseButton>
     <form v-else-if="!readOnly && adding" class="reply__form" data-testid="prompt-reply-form" @submit.prevent="add">
       <label class="reply__label" :for="`reply-${prompt.id}`">Paste the agent's reply</label>
-      <textarea :id="`reply-${prompt.id}`" ref="field" v-model="draft" class="reply__field" rows="6" data-testid="prompt-reply-input" />
+      <TextArea :id="`reply-${prompt.id}`" ref="field" v-model="draft" class="reply__field" rows="6" data-testid="prompt-reply-input" />
       <p v-if="problem !== ''" class="reply__problem" role="alert" data-testid="prompt-reply-problem">{{ problem }}</p>
       <div class="reply__actions">
         <BaseButton narrow data-testid="prompt-reply-cancel" @click="cancel">Cancel</BaseButton>
@@ -213,19 +214,6 @@ watch(
   width: 100%;
 }
 
-.reply__field {
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 8em;
-  padding: var(--space-4);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-0);
-  color: var(--text-1);
-  font-family: inherit;
-  font-size: var(--text-size-xl); /* 16px: iOS Safari does not zoom the page on focus. */
-  resize: vertical;
-}
 
 .reply__problem {
   margin: 0;

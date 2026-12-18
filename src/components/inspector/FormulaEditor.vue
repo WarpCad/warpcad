@@ -16,6 +16,7 @@ import { nextTick, ref } from 'vue'
 import { insertAtCaret } from '../../composables/variableEntry.js'
 import BaseButton from '../controls/BaseButton.vue'
 import FormulaInsertList from './FormulaInsertList.vue'
+import TextArea from '../controls/TextArea.vue'
 
 const text = defineModel({ type: String, default: '' })
 
@@ -28,13 +29,14 @@ defineProps({
 
 const emit = defineEmits(['enter'])
 
-const box = ref(/** @type {HTMLTextAreaElement | null} */ (null))
+/** The `TextArea` part: its `.el` is the `<textarea>` the caret lives in. */
+const box = ref(/** @type {{ el: HTMLTextAreaElement | null, focus: () => void } | null} */ (null))
 const inserting = ref(false)
 /** Where the caret last was; `null` until the box has had one (insert then goes at the end). */
 const caret = ref(/** @type {{ start: number, end: number } | null} */ (null))
 
 function remember() {
-  const element = box.value
+  const element = box.value?.el ?? null
   if (element !== null) caret.value = { start: element.selectionStart, end: element.selectionEnd }
 }
 
@@ -52,16 +54,17 @@ async function onInsert(reference) {
   caret.value = { start: result.caret, end: result.caret }
   await nextTick()
   box.value?.focus()
-  box.value?.setSelectionRange(result.caret, result.caret)
+  box.value?.el?.setSelectionRange(result.caret, result.caret)
 }
 </script>
 
 <template>
   <div class="feditor">
-    <textarea
+    <TextArea
       ref="box"
       v-model="text"
       class="feditor__box"
+      mono
       rows="2"
       autocapitalize="off"
       autocomplete="off"
@@ -93,18 +96,6 @@ async function onInsert(reference) {
 }
 
 .feditor__box {
-  box-sizing: border-box;
-  width: 100%;
-  min-height: var(--tap);
-  padding: var(--space-4);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--text-1);
-  font-family: var(--font-mono);
-  font-size: var(--text-size-xl);
-  line-height: 1.35;
-  resize: vertical;
   overflow-wrap: anywhere;
 }
 
@@ -135,8 +126,4 @@ async function onInsert(reference) {
   flex: none;
 }
 
-.feditor__box:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: 1px;
-}
 </style>

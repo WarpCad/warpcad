@@ -65,6 +65,7 @@ import BaseButton from '../controls/BaseButton.vue'
 import BaseChip from '../display/BaseChip.vue'
 import TextInput from '../controls/TextInput.vue'
 import FieldLabel from '../controls/FieldLabel.vue'
+import TextArea from '../controls/TextArea.vue'
 
 /**
  * The longest link the sheet will offer, in URL characters (`docs/decisions/share-link.md`,
@@ -377,10 +378,12 @@ onBeforeUnmount(() => {
         <DescriptionHint @edit="closeSheet()" />
 
         <p v-if="problem" class="share-sheet__problem" role="alert" data-testid="share-problem">{{ problem }}</p>
-        <textarea
+        <TextArea
           v-if="manualText"
           ref="manualField"
           class="share-sheet__manual"
+          mono
+          fixed
           readonly
           rows="3"
           data-testid="share-link-text"
@@ -498,18 +501,6 @@ body :global(.sheet.share-sheet .sheet__title) {
   color: var(--danger);
 }
 
-.share-sheet__manual {
-  box-sizing: border-box;
-  width: 100%;
-  padding: var(--space-4);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-0);
-  color: var(--text-1);
-  font-family: var(--font-mono);
-  font-size: var(--text-size-sm);
-  resize: none;
-}
 
 .share-sheet__disclosure {
   margin: 0;

@@ -21,6 +21,7 @@ import BaseButton from '../controls/BaseButton.vue'
 import FieldLabel from '../controls/FieldLabel.vue'
 import SelectInput from '../controls/SelectInput.vue'
 import TextInput from '../controls/TextInput.vue'
+import TextArea from '../controls/TextArea.vue'
 
 const emit = defineEmits(['submit', 'cancel'])
 
@@ -94,7 +95,7 @@ function submit() {
     </FieldLabel>
     <button v-if="!describing && description === ''" type="button" class="vadd__link" data-testid="variable-add-describe" @click="describing = true">Add a description</button>
     <FieldLabel v-else class="vadd__field">Description (optional)
-      <textarea v-model="description" class="vadd__input vadd__text" rows="2" maxlength="500" placeholder="Why this value" data-testid="variable-add-description" />
+      <TextArea v-model="description" class="vadd__input" rows="2" maxlength="500" placeholder="Why this value" data-testid="variable-add-description" />
     </FieldLabel>
     <label v-if="kind === 'boolean'" class="vadd__check"><input v-model="flag" type="checkbox" data-testid="variable-add-flag" /> Starts as yes</label>
     <FieldLabel v-if="kind === 'enum'" class="vadd__field">Choices, comma separated
@@ -138,11 +139,6 @@ function submit() {
   cursor: pointer;
 }
 
-.vadd__text {
-  font-family: inherit;
-  font-size: var(--text-size-md);
-  resize: vertical;
-}
 
 .vadd__actions {
   display: flex;
