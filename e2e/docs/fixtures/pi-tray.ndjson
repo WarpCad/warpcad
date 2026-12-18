@@ -1,0 +1,20 @@
+{"id":"pi","op":"raspberrypi.bplus","name":"Raspberry Pi 5","params":{"model":5}}
+{"id":"shell","op":"primitive.cuboid","name":"Tray shell","params":{"size":[95,63,16],"center":[42.5,28,0]}}
+{"id":"cavity","op":"primitive.cuboid","name":"Cavity","params":{"size":[91,59,16],"center":[42.5,28,2]}}
+{"id":"tray","op":"boolean.subtract","name":"Tray","target":"shell","operands":["cavity"],"consumes":["shell","cavity"]}
+{"id":"post1","op":"primitive.cylinder","name":"Standoff 1","params":{"diameter":6,"height":6,"center":[3.5,3.5,-3]}}
+{"id":"post2","op":"primitive.cylinder","name":"Standoff 2","params":{"diameter":6,"height":6,"center":[61.5,3.5,-3]}}
+{"id":"post3","op":"primitive.cylinder","name":"Standoff 3","params":{"diameter":6,"height":6,"center":[3.5,52.5,-3]}}
+{"id":"post4","op":"primitive.cylinder","name":"Standoff 4","params":{"diameter":6,"height":6,"center":[61.5,52.5,-3]}}
+{"id":"posts","op":"boolean.union","name":"Tray with standoffs","target":"tray","operands":["post1","post2","post3","post4"],"consumes":["tray","post1","post2","post3","post4"]}
+{"id":"usbcut","op":"primitive.cuboid","name":"USB and network opening","params":{"size":[8,54,14],"center":[89,28,6]}}
+{"id":"sidecut","op":"primitive.cuboid","name":"Power and HDMI opening","params":{"size":[48,8,10],"center":[31,-3,5]}}
+{"id":"case","op":"boolean.subtract","name":"Pi case","target":"posts","operands":["usbcut","sidecut"],"consumes":["posts","usbcut","sidecut"]}
+{"id":"lid","op":"primitive.cuboid","name":"Lid plate","params":{"size":[95,63,2],"center":[42.5,112,-7]}}
+{"id":"vent1","op":"primitive.cuboid","name":"Vent 1","params":{"size":[4,36,6],"center":[22.5,112,-7]}}
+{"id":"vent2","op":"primitive.cuboid","name":"Vent 2","params":{"size":[4,36,6],"center":[30.5,112,-7]}}
+{"id":"vent3","op":"primitive.cuboid","name":"Vent 3","params":{"size":[4,36,6],"center":[38.5,112,-7]}}
+{"id":"vent4","op":"primitive.cuboid","name":"Vent 4","params":{"size":[4,36,6],"center":[46.5,112,-7]}}
+{"id":"vent5","op":"primitive.cuboid","name":"Vent 5","params":{"size":[4,36,6],"center":[54.5,112,-7]}}
+{"id":"vent6","op":"primitive.cuboid","name":"Vent 6","params":{"size":[4,36,6],"center":[62.5,112,-7]}}
+{"id":"vented","op":"boolean.subtract","name":"Lid","target":"lid","operands":["vent1","vent2","vent3","vent4","vent5","vent6"],"consumes":["lid","vent1","vent2","vent3","vent4","vent5","vent6"]}

@@ -11,7 +11,7 @@ with `help/<slug>.html` and `help/img/…`. Consumers read the published files, 
 | Consumer | What it reads | When |
 |---|---|---|
 | The web app's Help sheet | `help/index.json`, `help/<slug>.html`, `help/img/…`, same origin, precached | every build of this repository |
-| The home page (`warpcad.github.io`) | `https://app.warpcad.com/help/index.json` and `app-overview.png` | its daily rebuild |
+| The home page (`warpcad.github.io`) | `https://app.warpcad.com/help/index.json` and `home-hero.png` (`app-overview.png` until a release serves it) | each manual run of its `pages` workflow |
 | The native apps (M19) | the same `help/` folder inside `dist-native/`, bundled by `build:native` | each native build |
 
 Moving the source to another repository breaks three things this one relies on:

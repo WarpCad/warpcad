@@ -17,7 +17,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
 | [2](#2-questions--answer-from-anywhere) | Questions | 186 (numbers between Q16 and Q225, with gaps; 98 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 31 | 106 min total | closes rows |
-| [4](#4-accounts-and-settings) | Accounts and settings | 9 | 65 min total | closes rows |
+| [4](#4-accounts-and-settings) | Accounts and settings | 10 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 13 + 10 | ~53 + 28 + 23 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 7 | a few minutes, days apart | closes rows |
 | [7](#7-at-the-printer-or-bench) | At the printer or bench | 18 | print time | closes rows |
@@ -3357,6 +3357,18 @@ Steps 1-4 follow GitLab's published pages (https://docs.gitlab.com/auth/tokens/f
 **Answer:** action
 
 ---
+
+#### K9 · Release the app, then run the home page's `pages` workflow again, for the new hero picture
+
+`warpcad.github.io TODO/docs-050` · 3 min · filed 2026-12-18 · **waits on:** the next app release
+
+warpcad.com's new picture (a Pi 5 case) is published by the app, so it exists only after a release. A home page build before then keeps the old overview picture; it does not fail.
+
+**Steps:** 1. Release the app as usual, so `https://app.warpcad.com/help/img/screenshots/home-hero.png` loads. 2. Push `warpcad.github.io` if K0 has not already done it, then run Actions → pages → Run workflow, from `main`. 3. Open `https://warpcad.com/` in light and in dark.
+
+**Pass if:** The picture shows the Pi case and its lid, with no magenta bar and no `dev` or `v0.0.0` beside the logo.
+
+**Answer:** action
 
 ## 5. Device sessions
 

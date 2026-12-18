@@ -56,6 +56,18 @@ test.describe('docs media: viewport navigation', () => {
     await shot(page, 'app-overview-with-model.png')
   })
 
+  /**
+   * The picture on warpcad.com (warpcad.github.io `TODO/docs-050`): a real model, with no screenshot mask (the
+   * save chip reads the same every run) and no version label (it changes each release, and a pinned
+   * `v0.0.0` is not something to show a first-time visitor).
+   */
+  test('home page hero', async ({ page }) => {
+    await openApp(page)
+    await loadScene(page, 'pi-tray.ndjson', 3)
+    await page.getByTestId('app-version').evaluateAll((els) => els.forEach((el) => (el.style.display = 'none')))
+    await shot(page, 'home-hero.png', { mask: [] })
+  })
+
   test('nav chrome, triad and grid stills', async ({ page }) => {
     await openApp(page)
     await loadScene(page, 'two-solids.ndjson', 2)

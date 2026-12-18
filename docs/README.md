@@ -36,6 +36,8 @@ nothing to install. The home page, **https://warpcad.com**, links every page her
 
 ![The WarpCad window with no model yet: the Library on the left, the 3D view with its grid, navigation pad and view cube, and the Operations toolbar.](./screenshots/app-overview.png)
 
+![A Raspberry Pi 5 case being modeled in WarpCad: the board on standoffs in an open tray with port cut-outs, the vented lid beside it, and the parts listed in the Inspector with their sizes.](./screenshots/home-hero.png)
+
 - [Getting started in five minutes](getting-started.md) — start here: place a Cube and a
   Cylinder, subtract one from the other, nudge the result with the gizmo and export an STL,
   one numbered step at a time, with a clip of the whole tour.
