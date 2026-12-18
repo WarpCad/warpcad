@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   attestLines,
+  devRunLine,
   fingerprint,
   fingerprintOfCommit,
   greenStatus,
@@ -116,6 +117,17 @@ describe('green check (stamp check)', () => {
 
   it('is green only when both suites stored a full, unmoved, failure-free run on this code', () => {
     expect(greenStatus({ unit: run(), e2e: run() }, FP).green).toBe(true)
+  })
+
+  it('reports the dev-only run (TODO/testing-065) and never lets it decide green', () => {
+    const both = { unit: run(), e2e: run() }
+    expect(devRunLine(both, FP)).toMatch(/no result stored.*npm run test:e2e:dev/)
+    expect(devRunLine({ ...both, 'e2e-dev': run({ fingerprint: 'a'.repeat(64) }) }, FP)).toMatch(/different code/)
+    expect(devRunLine({ ...both, 'e2e-dev': run({ failed: 1, failures: ['ai-scripted.e2e.js > x > chromium-laptop'] }) }, FP)).toMatch(/1 failing dev-only/)
+    expect(devRunLine({ ...both, 'e2e-dev': run() }, FP)).toMatch(/3 dev-only tests passed/)
+    const bad = { ...both, 'e2e-dev': run({ failed: 1, failures: ['x'] }) }
+    expect(greenStatus(bad, FP).green).toBe(true)
+    expect(greenStatus(bad, FP).lines.at(-1)).toMatch(/^e2e-dev: 1 failing/)
   })
 
   it('names the suite and command for each reason it is not green', () => {

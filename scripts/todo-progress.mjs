@@ -26,7 +26,7 @@
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
-import { attestLines, fingerprint, greenStatus, prune, readRuns, verifyPush, SUITE_COMMANDS } from './todo-progress-lib.mjs'
+import { attestLines, fingerprint, greenStatus, prune, readRuns, verifyPush, REPORT_SUITES, SUITE_COMMANDS } from './todo-progress-lib.mjs'
 
 const DIR = '.todo-progress'
 const STEP_NAMES = [
@@ -114,10 +114,10 @@ if (cmd === 'step') {
   const fp = fingerprint()
   if (a === 'results') {
     const runs = readRuns()
-    for (const suite of Object.keys(SUITE_COMMANDS)) {
+    for (const suite of [...Object.keys(SUITE_COMMANDS), ...Object.keys(REPORT_SUITES)]) {
       const r = runs[suite]
       if (!r) {
-        console.log(`${suite}: no result stored (run: ${SUITE_COMMANDS[suite]})`)
+        console.log(`${suite}: no result stored (run: ${SUITE_COMMANDS[suite] ?? REPORT_SUITES[suite]})`)
         continue
       }
       const age = Math.round((Date.now() - Date.parse(r.at)) / 60_000)

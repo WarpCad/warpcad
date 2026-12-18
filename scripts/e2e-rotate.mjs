@@ -128,7 +128,11 @@ function main(args) {
   })
   const status = result.status ?? 1
   if (!explicit && status === 0 && !narrowsRun(args)) writeIndex(index + 1, pair)
-  else if (!explicit && status !== 0) console.log(`e2e rotation: red, the next run repeats ${pair.join(' + ')}`)
+  else if (!explicit) {
+    // The rotation stays put, but `lastPair` names the pair that just ran, so `npm run test:e2e:dev` follows it.
+    writeIndex(index, pair)
+    if (status !== 0) console.log(`e2e rotation: red, the next run repeats ${pair.join(' + ')}`)
+  }
   return status
 }
 

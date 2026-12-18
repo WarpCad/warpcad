@@ -41,6 +41,10 @@ async function askForWing(page, typingMs = 0) {
   await page.getByTestId('assistant-button').click()
   await expect(page.getByTestId('assistant-panel')).toBeVisible()
   await expect(page.getByTestId('ai-scripted-badge')).toBeVisible()
+  // The dev host offers its "Connect an agent" card (TODO/ai-058). These pictures show the transcript
+  // the docs describe, so the person taps "Not now" first (TODO/testing-065), as they would.
+  const notNow = page.getByTestId('ai-card-dismiss')
+  if (await notNow.isVisible()) await notNow.click()
   const input = page.getByTestId('ai-input')
   if (typingMs > 0) {
     await input.click()

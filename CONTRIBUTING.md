@@ -41,6 +41,8 @@ It does not run the tests; it checks they ran on the commit you are pushing.
 1. `npm run test:unit`
 2. `npm run test:e2e:headless` (every spec on a rotating pair of two projects; a clean run is green.
    `npm run test:e2e:full` runs all nine, about 25 minutes)
+   Then `npm run test:e2e:dev` (about 40 s): the specs that skip on the preview build, run on the same pair.
+   `stamp check` and the push report it but do not block on it.
 3. `node scripts/todo-progress.mjs stamp attest`. If it prints `Known-failures:` lines, paste them
    into a commit message in the range you are pushing. It prints nothing when everything passed.
 4. `git push`

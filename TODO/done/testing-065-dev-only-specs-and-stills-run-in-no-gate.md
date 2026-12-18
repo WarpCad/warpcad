@@ -6,8 +6,10 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, found by testing-062
 depends: []
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-18).** `scripts/e2e-dev.mjs` (`npm run test:e2e:dev`) runs every `*.e2e.js` that has a `test.skip` on the preview build (found by reading the specs, so a new one joins on its own) with `E2E_DEV=1` on the pair the rotation last ran (`lastPair`, now written by a red or narrowed pair run too). The result is stored as `e2e-dev` in `_runs.json`; `stamp check` and the pre-push hook print it and never block on it (the smaller option; asked as Q212 in `TODO/OWNER.md`). A second, independent sign (a skip message naming `E2E_DEV=1`) fails `scripts/e2e-dev.spec.js` if the reader misses a spec. Seven stills, light and dark (14 pictures), were re-recorded: the Section button, the Prompts row and the header chips had moved; the chat stills also tap **Not now** on the Connect an agent card, which had pushed the transcript their captions describe out of view. `ai-live-mcp-header` and `mcp-connected` had drifted too, beyond the five named.
 
 ## Problem
 

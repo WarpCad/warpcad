@@ -29,6 +29,7 @@
     "build-storybook": "storybook build",
     "test:e2e:headless": "node scripts/e2e-rotate.mjs",
     "test:e2e:full": "playwright test",
+    "test:e2e:dev": "node scripts/e2e-dev.mjs",
     "test:e2e:next": "node scripts/e2e-rotate.mjs --peek",
     "test:e2e:smoke": "playwright test --project=smoke-chromium-laptop --project=smoke-webkit-tablet",
     "docs:screenshots": "playwright test --project=docs-laptop --project=docs-tablet --project=docs-phone --project=docs-laptop-dark --project=docs-tablet-dark --project=docs-phone-dark --grep-invert @movie",

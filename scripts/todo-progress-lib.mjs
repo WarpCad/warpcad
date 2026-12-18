@@ -29,13 +29,21 @@ export const SUITE_COMMANDS = {
   e2e: 'npm run test:e2e:headless',
 }
 
+/**
+ * Suites whose stored result is reported and never blocks (TODO/testing-065): the dev-only specs
+ * that skip on the preview build, run by `npm run test:e2e:dev`.
+ */
+export const REPORT_SUITES = {
+  'e2e-dev': 'npm run test:e2e:dev',
+}
+
 const WATCHED_DIR = 'src/'
 
 /**
  * @typedef {(args: string[], input?: string) => string} Git runs git, returns stdout
  * @typedef {{ fingerprint: string, scope: 'full'|'partial', passed: number, failed: number,
  *   skipped: number, failures: string[], at: string, moved?: boolean }} RunRecord
- * @typedef {{ unit?: RunRecord, e2e?: RunRecord }} Runs
+ * @typedef {{ unit?: RunRecord, e2e?: RunRecord, 'e2e-dev'?: RunRecord }} Runs
  */
 
 /** @type {Git} */
@@ -141,7 +149,7 @@ export function vouches(r, fp) {
  * vouches for it leaves that stored run alone. Otherwise a targeted run on a tree that already
  * passed in full would make the next commit re-run the whole suite. A partial run that failed
  * is always stored, so the failure is visible.
- * @param {'unit'|'e2e'} suite
+ * @param {'unit'|'e2e'|'e2e-dev'} suite
  * @param {RunRecord} record
  * @param {string} [path]
  */
@@ -196,6 +204,21 @@ function whyNot(suite, r, fp) {
 }
 
 /**
+ * One line on the non-blocking dev-only run: did it pass on this code, fail, or not run yet.
+ * @param {Runs} runs
+ * @param {string} fp
+ * @returns {string}
+ */
+export function devRunLine(runs, fp) {
+  const r = runs['e2e-dev']
+  const cmd = REPORT_SUITES['e2e-dev']
+  if (!r) return `e2e-dev: no result stored (not blocking). Run: ${cmd}`
+  if (r.fingerprint !== fp || r.moved) return `e2e-dev: last ran on different code (${r.at}); not blocking. Run: ${cmd}`
+  if (r.failed || r.failures.length) return `e2e-dev: ${r.failed} failing dev-only test(s) on this code (not blocking): ${r.failures.join('; ')}`
+  return `e2e-dev: ${r.passed} dev-only tests passed on this code (${r.at}; not blocking)`
+}
+
+/**
  * Is the tree with fingerprint `fp` green? Both suites must have a stored run that vouches for
  * it. Used by `stamp check` (the agent's skip test, and the same answer for a human) and named in
  * the output so a stale tree says which suite to run.
@@ -214,6 +237,7 @@ export function greenStatus(runs, fp) {
       lines.push(`${suite}: ${why}. Run: ${command}`)
     } else lines.push(`${suite}: passed in full on this code (${r.at})`)
   }
+  lines.push(devRunLine(runs, fp))
   return { green, lines }
 }
 
@@ -246,7 +270,7 @@ export function verifyPush(stdin, { git = realGit, runs = readRuns() } = {}) {
     const failures = failuresFor(runs, fp)
     if (!failures.length) {
       const u = runs.unit.at
-      lines.push(`tests ran on this code (unit ${u}, e2e ${runs.e2e.at}); fingerprint ${fp.slice(0, 12)}`)
+      lines.push(`tests ran on this code (unit ${u}, e2e ${runs.e2e.at}); fingerprint ${fp.slice(0, 12)}`, devRunLine(runs, fp))
       continue
     }
     const named = new Set(knownFailures(tip, remoteSha, git))

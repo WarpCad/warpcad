@@ -9,7 +9,8 @@ import { createRunRecorder } from './record.mjs'
 
 export default class TestProgressReporter {
   #progress = createProgress('playwright', 'tests')
-  #runs = createRunRecorder('e2e')
+  // `npm run test:e2e:dev` (scripts/e2e-dev.mjs) stores its own entry, reported and never blocking.
+  #runs = createRunRecorder(process.env.WARPCAD_E2E_SUITE === 'e2e-dev' ? 'e2e-dev' : 'e2e')
   #full = false
   #passed = 0
   #failed = 0
@@ -18,7 +19,7 @@ export default class TestProgressReporter {
 
   onBegin(config, suite) {
     this.#progress.start(suite.allTests().length)
-    this.#full = isFullRun(config, suite, process.env)
+    this.#full = process.env.WARPCAD_E2E_SUITE === 'e2e-dev' ? suite.suites.some((s) => s.allTests().length > 0) : isFullRun(config, suite, process.env)
     this.#runs.start()
   }
 

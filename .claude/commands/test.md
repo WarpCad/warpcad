@@ -160,6 +160,14 @@ taken inside one: the `guards` spec `e2e/docs-media.spec.js`, which every pair r
 if one is (`TODO/docs-045`). `npm run docs:movies` runs only the movies and compares no still.
 Dev-only stills need `npm run docs:screenshots:dev`.
 
+**The dev-only specs have their own standing run.** The specs that skip on the preview build (the scripted
+provider, the dev host's live bridge) never run in the pair, so after a pair run also run
+**`npm run test:e2e:dev`** (about 40 s). It finds those specs by reading `e2e/*.e2e.js` for a `test.skip` on
+the preview build (`node scripts/e2e-dev.mjs --list`), runs them with `E2E_DEV=1` on the pair the rotation last
+ran, and stores the result as `e2e-dev`. `stamp check` and the pre-push hook print that line and never block on
+it. Report it in the compact report beside the pair. A new dev-only spec needs no list edit;
+`scripts/e2e-dev.spec.js` fails if one is written in a form the reader cannot see.
+
 ---
 
 ## What this runs
