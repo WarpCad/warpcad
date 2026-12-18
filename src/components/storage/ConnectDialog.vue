@@ -33,6 +33,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 
 import { DEFAULT_HOSTED_PATH } from '../../storage/hostedBackend.js'
+import { useTokenField } from '../../composables/useTokenField.js'
 import { useFileMenuStore } from '../../stores/fileMenu.js'
 import { useHostedStore } from '../../stores/hosted.js'
 import BaseDialog from '../layout/BaseDialog.vue'
@@ -49,20 +50,12 @@ const repository = ref('')
 const path = ref(DEFAULT_HOSTED_PATH)
 const busy = ref(false)
 const error = ref('')
-/** Whether the token field has anything in it — a flag about the field, never its value. */
-const tokenFilled = ref(false)
 /** What Connect found, for the "saved" panel. */
 const exists = ref(true)
 
-/** @type {import('vue').Ref<HTMLInputElement | null>} */
-const tokenInput = ref(null)
+const { tokenInput, tokenFilled, read: readToken, wipe: wipeToken, onInput: onTokenInput } = useTokenField()
 
 const canSubmit = computed(() => tokenFilled.value && repository.value.trim() !== '' && !busy.value)
-
-function wipeToken() {
-  if (tokenInput.value) tokenInput.value.value = ''
-  tokenFilled.value = false
-}
 
 function reset() {
   mode.value = 'form'
@@ -86,10 +79,6 @@ watch(
   },
 )
 
-function onTokenInput() {
-  tokenFilled.value = (tokenInput.value?.value ?? '') !== ''
-}
-
 async function submit() {
   if (!canSubmit.value) return
   const [owner = '', name = '', ...extra] = repository.value.trim().split('/')
@@ -97,7 +86,7 @@ async function submit() {
   error.value = ''
   try {
     const result = await hosted.connect({
-      token: tokenInput.value?.value ?? '',
+      token: readToken(),
       // An "owner/repo/extra" or a bare word is passed through as-is; the store's own
       // validation names the field, before any request is made.
       owner: extra.length > 0 ? repository.value.trim() : owner,

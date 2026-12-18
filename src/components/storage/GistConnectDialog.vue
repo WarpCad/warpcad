@@ -14,325 +14,68 @@
  * says so. It is a separate credential from the repository token (`ConnectDialog.vue`): a person
  * may hold both, and each is removed on its own.
  *
- * ## Credential rules — `ConnectDialog.vue`'s, enforced the same way
+ * ## Credential rules and layout
  *
- * - The field is **uncontrolled** (never a `ref` or `v-model`); its value is read at submit,
- *   handed to `gist.connect()` and nowhere else, and the field is wiped straight away.
- *   `tokenFilled` is a flag about the field, not its value.
- * - `type="password"`, `autocomplete="off"`, no autocapitalise, autocorrect or spellcheck.
- * - Never rendered back, never in a URL, a `data-*` attribute or a `console.*`. Every message on
- *   screen is fixed wording from `gistMessages.js` (through the store), never built from input or
- *   from GitHub's text.
- * - **Disconnect really deletes** the stored record (`gist.disconnect()`); the repository token
- *   is untouched.
- *
- * ## Phone
- *
- * A bottom sheet at 390px (`BaseDialog`'s `sheet`, lifted above the keyboard), the token field
- * first and the explanation under it; a dialog from 641px. 16px inputs, 44px targets.
+ * All in `TokenConnectDialog.vue` (`TODO/ui-187`), shared with the GitLab dialog: an uncontrolled
+ * password field, fixed wording from `gistMessages.js` through the store, **Disconnect really
+ * deletes** (the repository token is untouched), a bottom sheet on a phone. This file is the GitHub
+ * description and the words only it has.
  */
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed } from 'vue'
 
 import { BROADER_THAN_NEEDED_MESSAGE } from '../../core/gistMessages.js'
 import { useFileMenuStore } from '../../stores/fileMenu.js'
 import { useGistStore } from '../../stores/gist.js'
-import { fromPlace, webStoragePlace } from '../../storage/secretPlace.js'
-import ExternalLink from '../controls/ExternalLink.vue'
-import BaseDialog from '../layout/BaseDialog.vue'
-import BaseButton from '../controls/BaseButton.vue'
-import TextInput from '../controls/TextInput.vue'
-import FieldLabel from '../controls/FieldLabel.vue'
+import TokenConnectDialog from './TokenConnectDialog.vue'
 
-/** GitHub's page for a new fine-grained token. */
-const TOKEN_PAGE = 'https://github.com/settings/personal-access-tokens/new'
+/** What this dialog says about GitHub. @type {import('./TokenConnectDialog.vue').TokenProvider} */
+const PROVIDER = Object.freeze({
+  id: 'gist',
+  service: 'GitHub',
+  noun: 'short links',
+  helpTopic: 'gist',
+  /** GitHub's page for a new fine-grained token. */
+  tokenPage: 'https://github.com/settings/personal-access-tokens/new',
+  tokenPageTestid: 'gist-connect-github-link',
+  revokeVerb: 'delete',
+})
 
 const menu = useFileMenuStore()
 const gist = useGistStore()
-/** Where the token is kept: web storage, which the native app calls "this app" (`TODO/ui-188`). */
-const place = webStoragePlace()
 
-/** `form` — asking for a token; `connected` — showing the connection. @type {import('vue').Ref<'form' | 'connected'>} */
-const mode = ref('form')
-const busy = ref(false)
-const error = ref('')
-/** A one-line note after an action (`Disconnected…`), fixed wording. */
-const note = ref('')
-/** Whether the token field has anything in it — a flag about the field, never its value. */
-const tokenFilled = ref(false)
-
-/** @type {import('vue').Ref<HTMLInputElement | null>} */
-const tokenInput = ref(null)
-
-const canSubmit = computed(() => tokenFilled.value && !busy.value)
-const title = computed(() => (mode.value === 'connected' ? 'GitHub for short links' : 'Connect GitHub for short links'))
 const kindText = computed(() => {
   if (gist.tokenKind === 'fine-grained') return 'Fine-grained token'
   if (gist.tokenKind === 'classic') return 'Classic token'
   return 'Token'
 })
-/** `expires 27 Nov 2026`, or a plain statement when GitHub gave no date. */
-const expiryText = computed(() => {
-  if (gist.expiresAt === null) return 'no expiry date reported'
-  const date = new Date(gist.expiresAt)
-  if (Number.isNaN(date.getTime())) return 'no expiry date reported'
-  return `expires ${date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`
-})
-
-function wipeToken() {
-  if (tokenInput.value) tokenInput.value.value = ''
-  tokenFilled.value = false
-}
-
-async function focusToken() {
-  await nextTick()
-  tokenInput.value?.focus()
-}
-
-watch(
-  () => menu.gistConnectOpen,
-  async (open) => {
-    if (!open) {
-      wipeToken()
-      return
-    }
-    error.value = ''
-    note.value = ''
-    busy.value = false
-    tokenFilled.value = false
-    // Which account is connected here: the stored record, no network.
-    await gist.start().catch(() => {})
-    mode.value = gist.connected ? 'connected' : 'form'
-    if (mode.value === 'form') await focusToken()
-  },
-)
-
-function onTokenInput() {
-  tokenFilled.value = (tokenInput.value?.value ?? '') !== ''
-}
-
-async function submit() {
-  if (!canSubmit.value) return
-  busy.value = true
-  error.value = ''
-  note.value = ''
-  try {
-    const result = await gist.connect(tokenInput.value?.value ?? '')
-    wipeToken()
-    if (result.ok) mode.value = 'connected'
-    else error.value = result.message
-  } finally {
-    busy.value = false
-  }
-}
-
-async function disconnect() {
-  busy.value = true
-  try {
-    await gist.disconnect()
-  } finally {
-    busy.value = false
-  }
-  mode.value = 'form'
-  note.value = `Disconnected. The token is deleted ${fromPlace(place)}. To cancel it on GitHub too, delete it on its token page.`
-  await focusToken()
-}
-
-async function replaceToken() {
-  mode.value = 'form'
-  error.value = ''
-  note.value = ''
-  await focusToken()
-}
-
-function close() {
-  wipeToken()
-  menu.closeGistConnect()
-}
 </script>
 
 <template>
-  <BaseDialog :open="menu.gistConnectOpen" sheet testid="gist-connect-dialog" :title="title" help-topic="gist" @backdrop="close()">
-    <template v-if="mode === 'form'">
-      <form class="gist-connect__form" novalidate @submit.prevent="submit()">
-        <FieldLabel class="gist-connect__field">
-          GitHub token
-          <TextInput
-            ref="tokenInput"
-            class="gist-connect__input"
-            type="password"
-            autocomplete="off"
-            autocapitalize="none"
-            autocorrect="off"
-            spellcheck="false"
-            data-testid="gist-connect-token"
-            @input="onTokenInput"
-          />
-        </FieldLabel>
-        <p v-if="error" class="gist-connect__error" role="alert" data-testid="gist-connect-error">{{ error }}</p>
-        <p v-if="note" class="gist-connect__note" role="status" data-testid="gist-connect-note">{{ note }}</p>
-        <div class="gist-connect__actions">
-          <BaseButton data-testid="gist-connect-cancel" @click="close()">Cancel</BaseButton>
-          <BaseButton
-            variant="primary"
-            type="submit"
-            data-testid="gist-connect-submit"
-            :disabled="!canSubmit"
-          >
-            {{ busy ? 'Checking…' : 'Connect' }}
-          </BaseButton>
-        </div>
-      </form>
-
-      <div class="gist-connect__help" data-testid="gist-connect-help">
-        <ExternalLink
-          class="gist-connect__link"
-          :href="TOKEN_PAGE"
-          data-testid="gist-connect-github-link"
-        >Open GitHub's token page</ExternalLink>
-        <p>
-          Create a fine-grained token with no repository access and only
-          <strong>Gists: Read and write</strong>. Copy it and paste it above.
-        </p>
-        <p>Or use a classic token with only the <strong>gist</strong> box ticked.</p>
-        <p>
-          GitHub can't limit a token to one gist: this one can create, change and delete any of your
-          gists. It can't reach your repositories. It is kept {{ place }} only, sent only to
-          <code>api.github.com</code>, and is separate from a repository token.
-        </p>
-      </div>
+  <TokenConnectDialog :provider="PROVIDER" :store="gist" :open="menu.gistConnectOpen" @close="menu.closeGistConnect()">
+    <template #help="{ place }">
+      <p>
+        Create a fine-grained token with no repository access and only
+        <strong>Gists: Read and write</strong>. Copy it and paste it above.
+      </p>
+      <p>Or use a classic token with only the <strong>gist</strong> box ticked.</p>
+      <p>
+        GitHub can't limit a token to one gist: this one can create, change and delete any of your
+        gists. It can't reach your repositories. It is kept {{ place }} only, sent only to
+        <code>api.github.com</code>, and is separate from a repository token.
+      </p>
     </template>
 
-    <template v-else>
-      <div class="gist-connect__status" role="status" data-testid="gist-connect-status">
-        <p class="gist-connect__connected">
-          Connected as <strong data-testid="gist-connect-login">{{ gist.login }}</strong>
-        </p>
-        <p class="gist-connect__meta" data-testid="gist-connect-kind">{{ kindText }} · {{ expiryText }}</p>
-        <p class="gist-connect__meta">Token saved {{ place }}. It is never shown again.</p>
-      </div>
-      <p v-if="gist.broaderThanNeeded" class="gist-connect__warning" role="alert" data-testid="gist-connect-warning">
+    <template #status="{ expiry }">
+      <p class="token-connect__connected">
+        Connected as <strong data-testid="gist-connect-login">{{ gist.login }}</strong>
+      </p>
+      <p class="token-connect__meta" data-testid="gist-connect-kind">{{ kindText }} · {{ expiry }}</p>
+    </template>
+
+    <template #warning>
+      <p v-if="gist.broaderThanNeeded" class="token-connect__warning" role="alert" data-testid="gist-connect-warning">
         {{ BROADER_THAN_NEEDED_MESSAGE }}
       </p>
-      <div class="gist-connect__actions gist-connect__actions--wrap">
-        <BaseButton
-          class="gist-connect__remove"
-          variant="danger"
-          data-testid="gist-disconnect"
-          :disabled="busy"
-          @click="disconnect()"
-        >
-          Disconnect
-        </BaseButton>
-        <BaseButton data-testid="gist-connect-replace" :disabled="busy" @click="replaceToken()">
-          Replace token
-        </BaseButton>
-        <BaseButton variant="primary" data-testid="gist-connect-done" @click="close()">
-          Done
-        </BaseButton>
-      </div>
     </template>
-  </BaseDialog>
+  </TokenConnectDialog>
 </template>
-
-<style scoped>
-.gist-connect__form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4h);
-}
-
-.gist-connect__input {
-  width: 100%;
-}
-
-.gist-connect__help {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--border);
-}
-
-.gist-connect__help p,
-.gist-connect__meta {
-  margin: 0;
-  font-size: var(--text-size-md);
-  line-height: 1.45;
-  color: var(--text-2);
-  overflow-wrap: anywhere;
-}
-
-.gist-connect__help strong {
-  color: var(--text-1);
-}
-
-/* Its own row, a full 44px target: on a phone this is the step people tap. */
-.gist-connect__link {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--tap);
-  color: var(--accent);
-  font-size: var(--text-size-lg);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.gist-connect__status {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.gist-connect__connected {
-  margin: 0;
-  font-size: var(--text-size-title);
-  color: var(--text-1);
-  overflow-wrap: anywhere;
-}
-
-.gist-connect__error,
-.gist-connect__warning,
-.gist-connect__note {
-  margin: 0;
-  font-size: var(--text-size-md);
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-}
-
-.gist-connect__error {
-  color: var(--danger);
-}
-
-.gist-connect__warning {
-  color: var(--warn);
-}
-
-.gist-connect__note {
-  color: var(--text-2);
-}
-
-.gist-connect__actions {
-  display: flex;
-  gap: var(--space-4);
-  justify-content: flex-end;
-}
-
-.gist-connect__actions--wrap {
-  flex-wrap: wrap;
-}
-
-/* Disconnect sits apart at the start of the row, as a quiet danger text button. */
-.gist-connect__actions .gist-connect__remove {
-  margin-right: auto;
-  border-color: transparent;
-  background: transparent;
-}
-
-@media (max-width: 640px) {
-  /* Phone: the two main buttons share the row; full width is the thumb's. */
-  .gist-connect__actions > :not(.gist-connect__remove) {
-    flex: 1;
-  }
-}
-</style>

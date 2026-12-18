@@ -58,11 +58,11 @@ const SURFACES = Object.freeze([
   'src/components/storage/ResolutionPopover.vue',
   'src/components/storage/ProjectSettingsDialog.vue',
   'src/components/storage/ConnectDialog.vue',
-  'src/components/storage/GistConnectDialog.vue',
+  // TODO/ui-187: the GitHub and GitLab token dialogs are one component, described by their wrappers.
+  'src/components/storage/TokenConnectDialog.vue',
   'src/components/storage/SaveAsGistDialog.vue',
   // TODO/io-045: the GitLab snippet dialogs.
   'src/components/storage/SaveAsSnippetDialog.vue',
-  'src/components/storage/SnippetConnectDialog.vue',
   'src/components/storage/ProjectNameDialog.vue',
   'src/components/storage/NativeOpenSheet.vue',
   'src/components/layout/SharedAboutPopup.vue',
@@ -109,6 +109,8 @@ describe('every tool pop-up carries a help button (TODO/ui-061)', () => {
       const literal = [
         ...file.source.matchAll(/<HelpButton\b[^>]*?\stopic="([\w-]+)"/g),
         ...file.source.matchAll(/\shelp-topic="([\w-]+)"/g),
+        // A provider description handed to `TokenConnectDialog.vue` (`TODO/ui-187`).
+        ...file.source.matchAll(/\bhelpTopic:\s*'([\w-]+)'/g),
       ].map((m) => m[1])
       // A bound topic (`:topic="a ? 'x' : 'y'"`): every quoted literal in the expression.
       const bound = [...file.source.matchAll(/<HelpButton\b[^>]*?:topic="([^"]*)"/g)].flatMap((m) =>

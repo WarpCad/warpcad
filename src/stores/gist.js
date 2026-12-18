@@ -37,8 +37,8 @@ import { computed, ref } from 'vue'
 import { isGitHubLogin } from '../core/gistLink.js'
 import { BROADER_THAN_NEEDED_MESSAGE, gistFailureOf, gistMessage } from '../core/gistMessages.js'
 import * as gistClient from '../storage/gistBackend.js'
-import { isWellFormedToken } from '../storage/hostedBackend.js'
 import { GIST_CREDENTIAL_KEY, createCredentialStore } from '../storage/tokenStorage.js'
+import { createCredentialSession } from './credentialSession.js'
 import { GIST_PROVIDER, createLinkState } from './remoteShare.js'
 import { useShareStore } from './share.js'
 
@@ -119,11 +119,6 @@ export const useGistStore = defineStore('gist', () => {
   const deps = resolveDependencies()
   const share = useShareStore()
 
-  /**
-   * The credential. **Closure-scoped, non-reactive, never returned** — see the module note.
-   */
-  let token = ''
-
   /** The connected GitHub account, `''` when not connected. */
   const login = ref('')
   /** @type {import('vue').Ref<'classic' | 'fine-grained' | null>} */
@@ -155,44 +150,48 @@ export const useGistStore = defineStore('gist', () => {
   /** Revisions a write of ours replaced unmerged, by gist id — see {@link noteMissed}. @type {Map<string, Set<string>>} */
   const missed = new Map()
 
-  let started = false
-  /** @type {Promise<void> | null} */
-  let startPromise = null
-
-  /** @param {Record<string, any> | null} record */
-  function adopt(record) {
-    if (record === null || !isWellFormedToken(record.token) || !isGitHubLogin(record.login)) return false
-    token = record.token
-    login.value = record.login
-    tokenKind.value = tokenKindOf(record.tokenKind)
-    expiresAt.value = typeof record.expiresAt === 'string' ? record.expiresAt : null
-    broaderThanNeeded.value = record.broaderThanNeeded === true
-    return true
-  }
-
-  function forget() {
-    token = ''
-    login.value = ''
-    tokenKind.value = null
-    expiresAt.value = null
-    broaderThanNeeded.value = false
-  }
+  /**
+   * The credential, held by the shared session (`stores/credentialSession.js`): closure-scoped,
+   * non-reactive, never returned. Only this service's own fields are kept here.
+   */
+  const session = createCredentialSession({
+    credentials: deps.credentials,
+    key: GIST_CREDENTIAL_KEY,
+    validate: (candidate) => deps.backend.validateGistToken({ token: candidate }),
+    recordOf: (info) => ({
+      login: info.login,
+      tokenKind: info.tokenKind,
+      expiresAt: info.expiresAt,
+      broaderThanNeeded: info.broaderThanNeeded,
+    }),
+    accept(record) {
+      if (!isGitHubLogin(record.login)) return false
+      login.value = record.login
+      tokenKind.value = tokenKindOf(record.tokenKind)
+      expiresAt.value = typeof record.expiresAt === 'string' ? record.expiresAt : null
+      broaderThanNeeded.value = record.broaderThanNeeded === true
+      return true
+    },
+    reset() {
+      login.value = ''
+      tokenKind.value = null
+      expiresAt.value = null
+      broaderThanNeeded.value = false
+    },
+    failureOf: (error) => gistFailureOf(error, 'connect'),
+    storageFailure: () => ({ ok: false, kind: 'storage', message: gistMessage('storage', 'connect') }),
+    noteFailure(failure) {
+      lastErrorKind.value = failure === null ? '' : /** @type {GistMessageKind} */ (failure.kind)
+      lastErrorMessage.value = failure === null ? '' : failure.message
+    },
+  })
 
   /**
    * Restore a stored connection. No network. Idempotent: every caller awaits the same read.
    *
    * @returns {Promise<void>}
    */
-  function start() {
-    if (started && startPromise !== null) return startPromise
-    started = true
-    startPromise = (async () => {
-      const record = await deps.credentials.read(GIST_CREDENTIAL_KEY)
-      // A connect that finished while this read was in flight wins.
-      if (token === '') adopt(record)
-    })()
-    return startPromise
-  }
+  const start = () => session.start()
 
   /**
    * Validate a token with GitHub and, only if it can write gists, store it.
@@ -203,37 +202,9 @@ export const useGistStore = defineStore('gist', () => {
    *   {@link BROADER_THAN_NEEDED_MESSAGE} for a classic token with more than `gist`, else `''`.
    */
   async function connect(candidate) {
-    const trimmed = typeof candidate === 'string' ? candidate.trim() : ''
-    /** @type {import('../storage/gistBackend.js').GistTokenInfo} */
-    let info
-    try {
-      info = await deps.backend.validateGistToken({ token: trimmed })
-    } catch (error) {
-      const failure = gistFailureOf(error, 'connect')
-      lastErrorKind.value = failure.kind
-      lastErrorMessage.value = failure.message
-      return failure
-    }
-    try {
-      await deps.credentials.write(GIST_CREDENTIAL_KEY, {
-        token: trimmed,
-        login: info.login,
-        tokenKind: info.tokenKind,
-        expiresAt: info.expiresAt,
-        broaderThanNeeded: info.broaderThanNeeded,
-      })
-    } catch {
-      /** @type {GistFailure} */
-      const failure = { ok: false, kind: 'storage', message: gistMessage('storage', 'connect') }
-      lastErrorKind.value = failure.kind
-      lastErrorMessage.value = failure.message
-      return failure
-    }
-    started = true
-    startPromise ??= Promise.resolve()
-    adopt({ token: trimmed, ...info })
-    lastErrorKind.value = ''
-    lastErrorMessage.value = ''
+    const result = await session.connect(candidate)
+    if (!result.ok) return /** @type {GistFailure} */ (result)
+    const info = result.info
     return {
       ok: true,
       login: info.login,
@@ -245,12 +216,7 @@ export const useGistStore = defineStore('gist', () => {
   }
 
   /** Forget the gist credential everywhere: memory and IndexedDB. The repository token is untouched. */
-  async function disconnect() {
-    forget()
-    lastErrorKind.value = ''
-    lastErrorMessage.value = ''
-    await deps.credentials.clear(GIST_CREDENTIAL_KEY)
-  }
+  const disconnect = () => session.disconnect()
 
   /**
    * The three calls that need the token, bound to it — or `null` when not connected.
@@ -258,12 +224,13 @@ export const useGistStore = defineStore('gist', () => {
    * @returns {AuthorizedGistClient | null}
    */
   function authorized() {
-    if (token === '') return null
+    if (session.token() === '') return null
     const backend = deps.backend
     // Read at call time, so a Disconnect between handing this out and using it is honoured.
     const current = () => {
-      if (token === '') throw new gistClient.GistError('unauthorized', 'Not connected')
-      return token
+      const held = session.token()
+      if (held === '') throw new gistClient.GistError('unauthorized', 'Not connected')
+      return held
     }
     return {
       createGist: ({ files, description, public: isPublic }) =>

@@ -31,8 +31,8 @@ import { computed, ref } from 'vue'
 import { isGitLabUsername } from '../core/gitlabLink.js'
 import { snippetFailureOf, snippetMessage } from '../core/snippetMessages.js'
 import * as snippetClient from '../storage/gitlabSnippetBackend.js'
-import { isWellFormedToken } from '../storage/hostedBackend.js'
 import { GITLAB_SNIPPET_CREDENTIAL_KEY, createCredentialStore } from '../storage/tokenStorage.js'
+import { createCredentialSession } from './credentialSession.js'
 import { SNIPPET_PROVIDER, createLinkState } from './remoteShare.js'
 import { useShareStore } from './share.js'
 
@@ -104,9 +104,6 @@ export const useSnippetStore = defineStore('snippet', () => {
   const deps = resolveDependencies()
   const share = useShareStore()
 
-  /** The credential. **Closure-scoped, non-reactive, never returned.** */
-  let token = ''
-
   /** Whether a token is held (the username alone cannot say: it may be unknown). */
   const hasToken = ref(false)
   /** The connected GitLab account, or `null` when not connected or GitLab would not say. @type {import('vue').Ref<string | null>} */
@@ -127,41 +124,40 @@ export const useSnippetStore = defineStore('snippet', () => {
 
   const link = createLinkState(SNIPPET_PROVIDER, share)
 
-  let started = false
-  /** @type {Promise<void> | null} */
-  let startPromise = null
-
-  /** @param {Record<string, any> | null} record */
-  function adopt(record) {
-    if (record === null || !isWellFormedToken(record.token)) return false
-    token = record.token
-    hasToken.value = true
-    username.value = isGitLabUsername(record.username) ? record.username : null
-    expiresAt.value = dateOf(record.expiresAt)
-    return true
-  }
-
-  function forget() {
-    token = ''
-    hasToken.value = false
-    username.value = null
-    expiresAt.value = null
-  }
+  /**
+   * The credential, held by the shared session (`stores/credentialSession.js`): closure-scoped,
+   * non-reactive, never returned. Only this service's own fields are kept here.
+   */
+  const session = createCredentialSession({
+    credentials: deps.credentials,
+    key: GITLAB_SNIPPET_CREDENTIAL_KEY,
+    validate: (candidate) => deps.backend.validateSnippetToken({ token: candidate }),
+    recordOf: (info) => ({ username: info.username, expiresAt: info.expiresAt, tokenKind: info.tokenKind }),
+    accept(record) {
+      hasToken.value = true
+      username.value = isGitLabUsername(record.username) ? record.username : null
+      expiresAt.value = dateOf(record.expiresAt)
+      return true
+    },
+    reset() {
+      hasToken.value = false
+      username.value = null
+      expiresAt.value = null
+    },
+    failureOf: (error) => snippetFailureOf(error, 'connect'),
+    storageFailure: () => ({ ok: false, kind: 'storage', message: snippetMessage('storage', 'connect') }),
+    noteFailure(failure) {
+      lastErrorKind.value = failure === null ? '' : /** @type {SnippetMessageKind} */ (failure.kind)
+      lastErrorMessage.value = failure === null ? '' : failure.message
+    },
+  })
 
   /**
    * Restore a stored connection. No network. Idempotent.
    *
    * @returns {Promise<void>}
    */
-  function start() {
-    if (started && startPromise !== null) return startPromise
-    started = true
-    startPromise = (async () => {
-      const record = await deps.credentials.read(GITLAB_SNIPPET_CREDENTIAL_KEY)
-      if (token === '') adopt(record)
-    })()
-    return startPromise
-  }
+  const start = () => session.start()
 
   /**
    * Validate a token with GitLab and, only if it is a fine-grained token that can write snippets,
@@ -171,42 +167,13 @@ export const useSnippetStore = defineStore('snippet', () => {
    * @returns {Promise<{ ok: true, username: string | null, expiresAt: string | null } | SnippetFailure>}
    */
   async function connect(candidate) {
-    const trimmed = typeof candidate === 'string' ? candidate.trim() : ''
-    /** @type {import('../storage/gitlabSnippetBackend.js').SnippetTokenInfo} */
-    let info
-    try {
-      info = await deps.backend.validateSnippetToken({ token: trimmed })
-    } catch (error) {
-      const failure = snippetFailureOf(error, 'connect')
-      lastErrorKind.value = failure.kind
-      lastErrorMessage.value = failure.message
-      return failure
-    }
-    const record = { token: trimmed, username: info.username, expiresAt: info.expiresAt, tokenKind: info.tokenKind }
-    try {
-      await deps.credentials.write(GITLAB_SNIPPET_CREDENTIAL_KEY, record)
-    } catch {
-      /** @type {SnippetFailure} */
-      const failure = { ok: false, kind: 'storage', message: snippetMessage('storage', 'connect') }
-      lastErrorKind.value = failure.kind
-      lastErrorMessage.value = failure.message
-      return failure
-    }
-    started = true
-    startPromise ??= Promise.resolve()
-    adopt(record)
-    lastErrorKind.value = ''
-    lastErrorMessage.value = ''
+    const result = await session.connect(candidate)
+    if (!result.ok) return /** @type {SnippetFailure} */ (result)
     return { ok: true, username: username.value, expiresAt: expiresAt.value }
   }
 
   /** Forget the GitLab credential everywhere: memory and IndexedDB. Other tokens are untouched. */
-  async function disconnect() {
-    forget()
-    lastErrorKind.value = ''
-    lastErrorMessage.value = ''
-    await deps.credentials.clear(GITLAB_SNIPPET_CREDENTIAL_KEY)
-  }
+  const disconnect = () => session.disconnect()
 
   /**
    * The calls that need the token, bound to it — or `null` when not connected.
@@ -214,12 +181,13 @@ export const useSnippetStore = defineStore('snippet', () => {
    * @returns {AuthorizedSnippetClient | null}
    */
   function authorized() {
-    if (token === '') return null
+    if (session.token() === '') return null
     const backend = deps.backend
     // Read at call time, so a Disconnect between handing this out and using it is honoured.
     const current = () => {
-      if (token === '') throw new snippetClient.SnippetError('unauthorized', 'Not connected')
-      return token
+      const held = session.token()
+      if (held === '') throw new snippetClient.SnippetError('unauthorized', 'Not connected')
+      return held
     }
     return {
       createSnippet: (options) => backend.createSnippet({ ...options, token: current() }),

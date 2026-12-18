@@ -5196,3 +5196,15 @@ Built with Claude Code, reviewed by me.
 **Evidence:** the style guard's raw-control list went from 123 controls in 55 files to none; a new Kids test checks the Split sheet's dropdowns and the Inspector's boxes take the style's border; unit tests and the touched browser specs pass
 **Not checked:** the full browser matrix on all nine engine and screen combinations, and a real iPhone: WebKit draws a dropdown with its own corner whatever the style says (logged as an owner question)
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-18T14:30:00Z] — One token dialog for GitHub and GitLab, and the wrong expiry day fixed
+
+**Post:** WarpCad had two near-identical dialogs for pasting a GitHub or GitLab access token, plus a third for repositories, and the token handling lived in three copies. A credential fix meant three edits, and they had already drifted: the GitHub one showed a token's expiry in your local time, so west of UTC it could name the wrong day. There is now one dialog and one token store behind both, and the date is read in UTC. #OpenSource
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #OpenSource #Vue #Security
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** a new test set the timezone to Los Angeles and failed first (26 Nov for a token expiring 27 Nov), then passed; the gist, GitLab and Save-as browser specs unchanged and green
+**Not checked:** a real GitHub or GitLab token (the fakes stand in), and the native app's own wording of where the token is kept
+**To Add:** repo URL once public, docs site URL once it exists

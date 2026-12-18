@@ -7589,3 +7589,18 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** `src/styles/guard.spec.js`, `e2e/appearance.e2e.js`, `src/components/controls/CheckboxRow.spec.js`
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-18T14:30:00Z] — One token dialog for two services, and a date that was a day off
+
+**Post:** The dialogs where you paste an access token for GitHub gists and GitLab snippets were copies of each other, and the repository-token dialog held a third copy of the same field handling. An audit counted 186 of 214 lines identical, and the copies had already drifted apart: GitHub's showed the expiry date in the viewer's own timezone, GitLab's in UTC, so a token expiring early on 27 November in Greenwich read as the 26th in Los Angeles.
+
+I extracted one token dialog that takes a small description of the service (its name, its token page, its test ids) and fills the parts that differ through slots, one function that holds a token in a closed-over variable and does the connect, restore and disconnect for both share stores, and one helper for the password field that keeps the secret out of reactive state. The expiry now goes through one formatter in UTC. I kept the publishers, the storage clients, the two Share groups and the Save-as dialogs apart on purpose: gists have revisions and snippets do not, and an earlier task decided the groups stay separate. Those still show the same duplication, which I logged rather than touching in a change about credentials.
+
+Checked: a new unit test with the timezone set to Los Angeles that failed first, new tests for the shared token code, typecheck, the style guard, and the gist, gist Save-as and GitLab browser specs, unchanged, on all nine engine and screen combinations. Not checked: a real GitHub or GitLab token, and the native app.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #OpenSource #Vue #Security
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** `src/components/storage/connectDialogExpiry.spec.js`, `src/stores/credentialSession.spec.js`, `src/core/tokenExpiry.spec.js`
+**To Add:** repo URL once public, docs site URL once it exists

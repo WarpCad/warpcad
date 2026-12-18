@@ -88,6 +88,17 @@ On 2026-12-05 `testing-056` read every question against the closed tasks and the
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
+#### Q224 · Should the other near-copy pairs (Save-as dialogs, messages, Share groups) also be merged (ui-187)?
+
+**Question:** Assumed `ui-187` stops at the token dialog and the credential store, and leaves `SaveAsGistDialog`/`SaveAsSnippetDialog`, `gistMessages`/`snippetMessages` and the two Share groups as separate near-copies. Keep that, or file a follow-up that merges them too?
+
+**Background:** The finding's fix named only the connect dialog and the credential store (the part that holds a secret, so a credential fix is now made once). The Save-as dialogs hold no token; the messages differ in wording per service on purpose; `io-045` decided the Share groups stay separate because gists have revisions and snippets do not. Merging them is a bigger, lower-value change with more risk to wording and layout.
+
+**Options:**
+- **Keep it (Recommended):** no work.
+- **Merge the Save-as dialogs next:** a follow-up task, the same provider-description approach; the Share groups and messages stay apart.
+- **Explain more**
+
 #### Q222 · Is "this device's Keychain" the right wording on an iPhone or iPad (ui-188)?
 
 **Question:** Assumed the secret-pasting screens say *in this device's Keychain* in the iOS app (an iPhone and an iPad read the same, because the shell only reports `ios`) and *in this Mac's Keychain* in the Mac app, *in this app* in the Android and Windows apps, and *in this browser* on the web. Keep it?
