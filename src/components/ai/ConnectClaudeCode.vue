@@ -38,6 +38,7 @@ import NativeMcpAccess from './NativeMcpAccess.vue'
 import BrowserAgentSetup from './BrowserAgentSetup.vue'
 import StarterCopy from './StarterCopy.vue'
 import BaseButton from '../controls/BaseButton.vue'
+import SelectInput from '../controls/SelectInput.vue'
 
 const assistant = useAssistantStore()
 const chat = useAiChatStore()
@@ -169,12 +170,12 @@ function close() {
     <div v-if="available" class="connect__form">
       <label class="connect__field">
         Allow local MCP access for
-        <select v-model="lease" class="connect__select" data-testid="ai-connect-lease">
+        <SelectInput v-model="lease" class="connect__select" data-testid="ai-connect-lease">
           <option value="15m">15 minutes</option>
           <option value="1h">1 hour</option>
           <option value="tab">{{ native ? 'Until the app closes' : 'This tab' }}</option>
           <option value="unlimited">Until turned off</option>
-        </select>
+        </SelectInput>
       </label>
       <p v-if="native" class="connect__note" data-testid="ai-connect-onscreen">Works while WarpCad is open on screen.</p>
       <div class="connect__actions">
@@ -253,45 +254,6 @@ function close() {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-4);
-}
-
-/* Stacked on a phone: each is a full-width 44px target. */
-@media (max-width: 479px) {
-  .connect__starter-buttons {
-    flex-direction: column;
-  }
-
-}
-
-.connect__ok {
-  color: var(--accent);
-}
-
-.connect__form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4h);
-}
-
-.connect__field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  font-size: var(--text-size-md);
-  color: var(--text-2);
-}
-
-/* 16px: iOS zooms the page on focus of anything smaller. */
-.connect__select {
-  min-height: var(--tap);
-  box-sizing: border-box;
-  padding: 0 var(--space-4h);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-0);
-  color: var(--text-1);
-  font-family: inherit;
-  font-size: var(--text-size-xl);
 }
 
 .connect__actions {

@@ -27,6 +27,7 @@ import { onBeforeUnmount, watch } from 'vue'
 import { GIST_STL_QUALITIES, gistStlEstimateLine, gistStlOptionLabel } from '../../core/gistExtras.js'
 import { useDocumentStore } from '../../stores/document.js'
 import { useGistStlChoiceStore } from '../../stores/gistStlChoice.js'
+import SelectInput from '../controls/SelectInput.vue'
 
 const props = defineProps({
   /** The data-testid prefix: `share-gist-stl` in the Share sheet, `save-gist-stl` in the dialog. */
@@ -104,18 +105,16 @@ function chooseLevel(event) {
     </p>
     <template v-else-if="choice.includeStl">
       <label class="gist-stl__label" :for="`${props.testidPrefix}-quality`">Quality</label>
-      <div class="gist-stl__select-wrap">
-        <select
-          :id="`${props.testidPrefix}-quality`"
-          class="gist-stl__select"
-          :value="choice.stlQuality"
-          :disabled="props.disabled"
-          :data-testid="`${props.testidPrefix}-quality`"
-          @change="chooseLevel"
-        >
-          <option v-for="level in GIST_STL_QUALITIES" :key="level" :value="level">{{ gistStlOptionLabel(level, choice.sizes) }}</option>
-        </select>
-      </div>
+      <SelectInput
+        :id="`${props.testidPrefix}-quality`"
+        class="gist-stl__select"
+        :value="choice.stlQuality"
+        :disabled="props.disabled"
+        :data-testid="`${props.testidPrefix}-quality`"
+        @change="chooseLevel"
+      >
+        <option v-for="level in GIST_STL_QUALITIES" :key="level" :value="level">{{ gistStlOptionLabel(level, choice.sizes) }}</option>
+      </SelectInput>
       <fieldset class="gist-stl__parts" :data-testid="`${props.testidPrefix}-parts`">
         <legend class="gist-stl__label">Parts</legend>
         <ul class="gist-stl__list">
@@ -175,43 +174,8 @@ function chooseLevel(event) {
   color: var(--text-2);
 }
 
-/* A native select, so a phone opens its own picker. WebKit ignores `min-height` on a native select
-   and draws it under the tap size, so its own rendering is off and the caret is the wrapper's
-   (the Export popover's Resolution select does the same, `TODO/core-035`). */
-.gist-stl__select-wrap {
-  position: relative;
-}
-
-.gist-stl__select-wrap::after {
-  content: '▾';
-  position: absolute;
-  right: 10px;
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: var(--text-size-sm);
-  color: var(--text-2);
-  pointer-events: none;
-}
-
 .gist-stl__select {
-  -webkit-appearance: none;
-  appearance: none;
-  box-sizing: border-box;
   width: 100%;
-  height: var(--tap);
-  padding: 0 var(--space-7) 0 var(--space-4);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--text-1);
-  font-family: inherit;
-  /* 16px: iOS Safari zooms the page on focus of anything smaller. */
-  font-size: var(--text-size-xl);
-}
-
-.gist-stl__select:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: 2px;
 }
 
 .gist-stl__check input {

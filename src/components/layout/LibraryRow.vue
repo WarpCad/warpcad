@@ -35,6 +35,7 @@ import { usePlacementStore } from '../../stores/placement.js'
 import { useTimelineStore } from '../../stores/timeline.js'
 import ListRow from '../display/ListRow.vue'
 import UserPartMenu from './UserPartMenu.vue'
+import SelectInput from '../controls/SelectInput.vue'
 
 const props = defineProps({
   /** The catalogue row, or a My parts row (`library.userRows`, which adds `userPart` and more). */
@@ -360,7 +361,8 @@ onBeforeUnmount(() => {
     <!-- A variant picked before the drag (ui-031). Outside the button on purpose. -->
     <label v-if="row.choice" class="library__choice">
       <span class="library__choice-label">{{ row.choice.label }}</span>
-      <select
+      <SelectInput
+        dense
         :value="remembered.effectiveFor(row)[row.choice.param]"
         class="library__choice-select"
         @change="onChoiceChange(row.choice.param, choiceOptions, $event)"
@@ -370,13 +372,14 @@ onBeforeUnmount(() => {
         <option v-for="option in choiceOptions" :key="String(option.value)" :value="option.value">
           {{ option.label }}
         </option>
-      </select>
+      </SelectInput>
     </label>
     <!-- A second pre-drag variant (core-057's Case beside its Model): the same control, one
          label per extra choice. -->
     <label v-for="extra in row.extraChoices" :key="extra.param" class="library__choice">
       <span class="library__choice-label">{{ extra.label }}</span>
-      <select
+      <SelectInput
+        dense
         :value="remembered.effectiveFor(row)[extra.param]"
         class="library__choice-select"
         @change="onChoiceChange(extra.param, extraOptions(extra), $event)"
@@ -386,7 +389,7 @@ onBeforeUnmount(() => {
         <option v-for="option in extraOptions(extra)" :key="String(option.value)" :value="option.value">
           {{ option.label }}
         </option>
-      </select>
+      </SelectInput>
     </label>
   </li>
 
@@ -463,7 +466,8 @@ onBeforeUnmount(() => {
       <!-- A 3MF states its units (TODO/io-024): nothing to choose, nothing assumed. -->
       <label v-if="!row.mesh.unitsStated" class="library__choice library__choice--mesh">
         <span class="library__choice-label">Units</span>
-        <select
+        <SelectInput
+          dense
           class="library__choice-select"
           :value="row.mesh.units ?? 'mm'"
           :data-testid="`library-mesh-units-${row.op}`"
@@ -473,7 +477,7 @@ onBeforeUnmount(() => {
           <option v-for="option in UNIT_OPTIONS" :key="option.value" :value="option.value">
             {{ option.label }}
           </option>
-        </select>
+        </SelectInput>
       </label>
       <span
         v-if="!row.mesh.unitsConfirmed && !row.mesh.unitsStated"
@@ -514,31 +518,7 @@ onBeforeUnmount(() => {
 .library__choice-select {
   flex: 1;
   min-width: 0;
-  /* WebKit reports a native select's inner text box as ~8px of scrollable overflow in the
-     ancestor scroller, though the select itself fits; `hidden` keeps it out (`TODO/ui-085`). */
   overflow: hidden;
-  /* 32px, not the row's 44px: this is a setting reached deliberately after
-     reading the row, not a primary tap target, and a second 44px control per row
-     would cost 12 rows' worth of height in a 46vh phone sheet. Still comfortably
-     above the ~24px a native select needs to be tappable. */
-  min-height: 32px;
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface-1);
-  color: var(--text-1);
-  font: inherit;
-  font-size: var(--text-size-sm);
-}
-
-/* WebKit's native select ignores `min-height` and draws 20px; an explicit height is honoured. */
-.library__item--stacked .library__choice-select {
-  height: 32px;
-}
-
-.library__choice-select:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: 1px;
 }
 
 /* The drag row plus its ↺ Reset (ui-068), side by side; the button is 44 x 44 at the right edge. */

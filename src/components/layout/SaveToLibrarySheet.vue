@@ -24,6 +24,7 @@ import { useLibraryStore } from '../../stores/library.js'
 import { useOverlaysStore } from '../../stores/overlays.js'
 import BaseButton from '../controls/BaseButton.vue'
 import BaseSheet from './BaseSheet.vue'
+import SelectInput from '../controls/SelectInput.vue'
 
 const library = useLibraryStore()
 const overlays = useOverlaysStore()
@@ -84,9 +85,9 @@ onBeforeUnmount(() => overlays.setOpen('save-library-sheet', false))
 
       <label class="save-sheet__field">
         Category
-        <select v-model="library.saveCategory" class="save-sheet__input" data-testid="save-library-category">
+        <SelectInput v-model="library.saveCategory" class="save-sheet__input" data-testid="save-library-category">
           <option value="user">My parts</option>
-        </select>
+        </SelectInput>
       </label>
 
       <p v-if="library.saveError" class="save-sheet__problem" role="alert" data-testid="save-library-error">
@@ -125,19 +126,6 @@ onBeforeUnmount(() => overlays.setOpen('save-library-sheet', false))
   gap: var(--space-2);
   font-size: var(--text-size-sm);
   color: var(--text-2);
-}
-
-.save-sheet__input {
-  box-sizing: border-box;
-  min-height: var(--tap);
-  padding: 0 var(--space-4h);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-0);
-  color: var(--text-1);
-  font-family: inherit;
-  /* 16 px: iOS Safari zooms the page on focus of anything smaller. */
-  font-size: var(--text-size-xl);
 }
 
 .save-sheet__input[aria-invalid='true'] {

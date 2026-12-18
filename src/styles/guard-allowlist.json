@@ -37,26 +37,6 @@
     "src/components/viewport/SectionControl.vue": 1,
     "src/components/viewport/TiltTestPanel.vue": 1
   },
-  "raw-select": {
-    "src/components/ai/ConnectAgentCard.vue": 1,
-    "src/components/ai/ConnectClaudeCode.vue": 1,
-    "src/components/ai/KeySheet.vue": 2,
-    "src/components/features/SplitSheet.vue": 7,
-    "src/components/inspector/ConditionRow.vue": 1,
-    "src/components/inspector/DependentRepairDialog.vue": 3,
-    "src/components/inspector/ParamFields.vue": 2,
-    "src/components/inspector/ShaftFeatureFields.vue": 2,
-    "src/components/inspector/VariableAddForm.vue": 2,
-    "src/components/inspector/VariableRow.vue": 1,
-    "src/components/layout/LibraryRow.vue": 3,
-    "src/components/layout/SaveToLibrarySheet.vue": 1,
-    "src/components/sketch/ScaleTool.vue": 1,
-    "src/components/storage/ExportPopover.vue": 1,
-    "src/components/storage/GistStlOption.vue": 1,
-    "src/components/timeline/TimelineRow.vue": 1,
-    "src/components/viewport/AlignPopover.vue": 3,
-    "src/components/viewport/OperationsToolbar.vue": 4
-  },
   "raw-text-input": {
     "src/components/ai/KeySheet.vue": 1,
     "src/components/ai/StepLimitSheet.vue": 1,

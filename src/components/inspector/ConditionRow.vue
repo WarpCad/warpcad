@@ -30,6 +30,7 @@ import { variablesOf } from '../../core/variables.js'
 import { useDocumentStore } from '../../stores/document.js'
 import BaseButton from '../controls/BaseButton.vue'
 import SectionHeading from '../display/SectionHeading.vue'
+import SelectInput from '../controls/SelectInput.vue'
 
 const props = defineProps({
   /** The record that carries `when` — a body's creation record for a whole-body condition. */
@@ -141,10 +142,10 @@ function remove() {
 
     <label v-if="editing && variables.length > 0" class="condition__source">
       Based on
-      <select v-model="source" class="condition__select" data-testid="inspector-condition-source" @change="onSourceChange">
+      <SelectInput v-model="source" class="condition__select" data-testid="inspector-condition-source" @change="onSourceChange">
         <option v-if="condition && condition.var === undefined" value="ref">The {{ condition.param }} of the part it reads</option>
         <option v-for="variable in variables" :key="variable.name" :value="`var:${variable.name}`">Variable {{ variable.name }}</option>
-      </select>
+      </SelectInput>
     </label>
 
     <fieldset v-if="editing" class="condition__edit" data-testid="inspector-condition-options">
@@ -200,17 +201,6 @@ function remove() {
   margin: 0 0 6px;
   font-size: var(--text-size-sm);
   color: var(--text-2);
-}
-
-.condition__select {
-  min-height: var(--tap);
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--text-1);
-  font: inherit;
-  font-size: var(--text-size-xl);
 }
 
 .condition__text--none {

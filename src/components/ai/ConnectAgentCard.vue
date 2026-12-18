@@ -23,6 +23,7 @@ import { loopbackClaudeCodeCommand } from '../../native/mcp.js'
 import { useAiChatStore } from '../../stores/aiChat.js'
 import BaseButton from '../controls/BaseButton.vue'
 import StarterCopy from './StarterCopy.vue'
+import SelectInput from '../controls/SelectInput.vue'
 
 const props = defineProps({
   /** Show **Not now**. */
@@ -78,12 +79,12 @@ const engineNote = computed(() => {
       <li class="card__step" :data-done="accessEnabled ? 'true' : 'false'" data-testid="ai-card-step-access">
         <strong>1. Enable access</strong>
         <div class="card__row">
-          <select v-model="lease" class="card__select" aria-label="Allow local MCP access for" data-testid="ai-card-lease">
+          <SelectInput v-model="lease" class="card__select" aria-label="Allow local MCP access for" data-testid="ai-card-lease">
             <option value="15m">15 minutes</option>
             <option value="1h">1 hour</option>
             <option value="tab">{{ native ? 'Until the app closes' : 'This tab' }}</option>
             <option value="unlimited">Until turned off</option>
-          </select>
+          </SelectInput>
           <BaseButton variant="primary" data-testid="ai-card-enable" @click="bridge.setAccess(lease)">{{ accessEnabled ? 'Update access' : 'Enable access' }}</BaseButton>
           <BaseButton v-if="accessEnabled" data-testid="ai-card-disable" @click="bridge.setAccess('off')">Turn off</BaseButton>
         </div>
@@ -213,19 +214,6 @@ const engineNote = computed(() => {
 
 .card__row--end {
   justify-content: flex-end;
-}
-
-/* 16px: iOS zooms the page on focus of anything smaller. */
-.card__select {
-  min-height: var(--tap);
-  box-sizing: border-box;
-  padding: 0 var(--space-4h);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-0);
-  color: var(--text-1);
-  font-family: inherit;
-  font-size: var(--text-size-xl);
 }
 
 .card__command {

@@ -17,6 +17,17 @@ in the existing component folders, themes are System, Dark and Light chosen in t
 | The 3D view's colours | the `--scene-*`, `--axis-*` and body tokens in the theme files; `src/render/theme.js` maps them | The renderer reads the tokens once per theme change, never per frame. `src/render/theme.spec.js` holds the JS fallback equal to the CSS. |
 | How buttons, fields, dialogs, toasts, chips look | the base components in `src/components/controls/`, `display/` and `layout/` (`BaseButton`, `IconButton`, `TextInput`, `NumberField`, `BaseDialog`, `BaseToast`, `BaseChip` and the rest) | Restyling one restyles it everywhere it is used. |
 
+### Form fields and the base parts (`TODO/ui-185`)
+
+`TODO/ui-115` built `TextInput`, `SelectInput`, `FieldLabel`, `FileInput` and `NumberField`, and this page used to say the app
+used them. It did not: until `TODO/ui-185` most fields were hand-written `<select>`, `<input>` and `<textarea>` elements with a
+local `__input` rule, so a style reached the number fields and two selects and left every other field in the default shape.
+`ui-185` moves them over one family at a time, and `src/styles/guard-allowlist.json` is the ledger: an entry per file and rule that
+still has a raw control, which the guard fails on when the file no longer has one. **Selects** moved first (`SelectInput`, with
+a `dense` 32 px variant for the Library rows; it has an explicit height because WebKit ignores `min-height` on a native select). The
+other families are listed in the file as they land.
+
+
 ## Styles
 
 Besides the two base themes there are six **styles**: `kids`, `glass`, `deco`, `minimal`, `blueprint` and `pixel`, one file

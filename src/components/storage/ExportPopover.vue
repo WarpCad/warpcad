@@ -56,6 +56,7 @@ import BaseButton from '../controls/BaseButton.vue'
 import HelpButton from '../controls/HelpButton.vue'
 import BasePopover from '../layout/BasePopover.vue'
 import { useExportDialogStore } from '../../stores/exportDialog.js'
+import SelectInput from '../controls/SelectInput.vue'
 
 const props = defineProps({
   /** The File button — the popover anchors under it and gives focus back to it. */
@@ -178,19 +179,17 @@ function sizeLabel(bytes) {
         </div>
 
         <label class="export__heading export__heading--label" for="export-resolution">Resolution</label>
-        <div class="export__select-wrap">
-          <select
-            id="export-resolution"
-            class="export__select"
-            data-testid="export-resolution"
-            :value="dialog.exportResolution"
-            @change="dialog.chooseResolution(/** @type {HTMLSelectElement} */ ($event.target).value)"
-          >
-            <option v-for="option in dialog.resolutionOptions" :key="option.value" :value="option.value">
-              {{ option.label }}
-            </option>
-          </select>
-        </div>
+        <SelectInput
+          id="export-resolution"
+          class="export__select"
+          data-testid="export-resolution"
+          :value="dialog.exportResolution"
+          @change="dialog.chooseResolution(/** @type {HTMLSelectElement} */ ($event.target).value)"
+        >
+          <option v-for="option in dialog.resolutionOptions" :key="option.value" :value="option.value">
+            {{ option.label }}
+          </option>
+        </SelectInput>
         <p v-if="dialog.resolutionNote" class="export__note" data-testid="export-resolution-note">
           {{ dialog.resolutionNote }}
         </p>
@@ -269,43 +268,8 @@ function sizeLabel(bytes) {
   margin-top: 10px;
 }
 
-/* A native select: the phone's own picker, and no custom listbox to get wrong. Its own
-   rendering is switched off (`appearance: none`) because WebKit — every iPhone and iPad —
-   ignores `min-height` on a native select and draws it well under the 44px tap target;
-   the caret is drawn by the wrapper instead. */
-.export__select-wrap {
-  position: relative;
-}
-
-.export__select-wrap::after {
-  content: '▾';
-  position: absolute;
-  right: 10px;
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: var(--text-size-sm);
-  color: var(--text-2);
-  pointer-events: none;
-}
-
 .export__select {
-  -webkit-appearance: none;
-  appearance: none;
-  box-sizing: border-box;
   width: 100%;
-  height: var(--tap);
-  padding: 0 var(--space-7) 0 var(--space-4);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--text-1);
-  font-family: inherit;
-  font-size: var(--text-size-lg);
-}
-
-.export__select:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: 2px;
 }
 
 .export__group {

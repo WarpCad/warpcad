@@ -38,6 +38,7 @@ import { useHoverHighlightStore } from '../../stores/hoverHighlight.js'
 import { useRepairDialogStore } from '../../stores/repairDialog.js'
 import BaseButton from '../controls/BaseButton.vue'
 import BaseDialog from '../layout/BaseDialog.vue'
+import SelectInput from '../controls/SelectInput.vue'
 
 /** @typedef {import('../../core/dependents.js').Breakage} Breakage */
 /** @typedef {import('../../core/repair.js').Fix} Fix */
@@ -339,19 +340,19 @@ function apply() {
 
           <label class="repair__field">
             <span class="repair__field-label">Fix</span>
-            <select
+            <SelectInput
               class="repair__select"
               data-testid="repair-fix"
               :value="fixOf(breakage)?.kind ?? ''"
               @change="onKindChange(breakage, $event)"
             >
               <option v-for="kind in kindsFor(breakage)" :key="kind" :value="kind">{{ kindLabel(kind) }}</option>
-            </select>
+            </SelectInput>
           </label>
 
           <label v-if="fixOf(breakage)?.kind === 'condition'" class="repair__field">
             <span class="repair__field-label">Applies to</span>
-            <select
+            <SelectInput
               class="repair__select"
               data-testid="repair-scope"
               :value="scopeOf(breakage)"
@@ -359,13 +360,13 @@ function apply() {
             >
               <option v-if="!isSelf(breakage)" value="body">The whole {{ breakage.dependentName }}</option>
               <option value="operation">This operation only ({{ breakage.relationship }})</option>
-            </select>
+            </SelectInput>
           </label>
 
           <template v-if="fixOf(breakage)?.kind === 'remap'">
             <label v-for="piece in breakage.missingPieces" :key="piece" class="repair__field">
               <span class="repair__field-label">{{ piece }} →</span>
-              <select
+              <SelectInput
                 class="repair__select"
                 data-testid="repair-remap"
                 :value="remapValue(breakage, piece)"
@@ -373,7 +374,7 @@ function apply() {
               >
                 <option value="">Choose a part…</option>
                 <option v-for="part in remapTargets(breakage)" :key="part" :value="part">{{ part }}</option>
-              </select>
+              </SelectInput>
             </label>
           </template>
         </li>
@@ -447,8 +448,7 @@ function apply() {
   cursor: default;
 }
 
-.repair__name:focus-visible,
-.repair__select:focus-visible {
+.repair__name:focus-visible {
   outline: var(--focus-ring);
   outline-offset: 1px;
 }
@@ -483,14 +483,6 @@ function apply() {
 .repair__select {
   width: 100%;
   min-width: 0;
-  min-height: var(--tap);
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--text-1);
-  font: inherit;
-  font-size: var(--text-size-xl);
 }
 
 .repair__error {

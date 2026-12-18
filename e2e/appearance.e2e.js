@@ -245,6 +245,41 @@ test.describe('Appearance sheet', () => {
     expect(seen.height).toBeGreaterThanOrEqual(seen.tap - 0.5)
   })
 
+  test('the Split sheet\'s selects and the Inspector\'s fields take the chosen style\'s shape, like the number fields (TODO/ui-185)', async ({ page }, testInfo) => {
+    await openApp(page)
+    await openAppearance(page)
+    await choose(page, 'kids')
+    await page.getByTestId('appearance-close').click()
+    await placeCube(page)
+    const inspector = page.getByTestId('inspector')
+    if ((await inspector.getAttribute('data-open')) !== 'true' && (await page.getByTestId('inspector-tab').isVisible())) {
+      await page.getByTestId('inspector-tab').click()
+      await expect(inspector).toHaveAttribute('data-open', 'true')
+    }
+    // Kids draws every field with a 3 px border and 16 px corners, through `.text-input`, `.number-field` and `.select-input`.
+    // A hand-written field keeps the default 1 px border, which is what this guards.
+    /** @param {import('@playwright/test').Locator} field */
+    const shape = (field) => field.evaluate((el) => ({ border: getComputedStyle(el).borderTopWidth, radius: getComputedStyle(el).borderTopLeftRadius, size: getComputedStyle(el).fontSize, height: el.getBoundingClientRect().height }))
+    const number = inspector.locator('.number-field').first()
+    await number.scrollIntoViewIfNeeded()
+    const want = await shape(number)
+    expect(want.border).toBe('3px')
+    await snapshot(page, testInfo, 'kids-inspector')
+
+    await page.getByTestId('op-split').click()
+    await expect(page.getByTestId('split-sheet')).toBeVisible()
+    for (const id of ['split-axis', 'split-joint']) {
+      const select = page.getByTestId(id)
+      await select.scrollIntoViewIfNeeded()
+      const got = await shape(select)
+      expect(got.border, `${id} border`).toBe(want.border)
+      expect(got.radius, `${id} radius`).toBe(want.radius)
+      expect(parseFloat(got.size), `${id} stays 16 px or more, so iOS does not zoom`).toBeGreaterThanOrEqual(16)
+      expect(got.height, `${id} stays tap size`).toBeGreaterThanOrEqual(44)
+    }
+    await snapshot(page, testInfo, 'kids-split')
+  })
+
   test('Escape closes the sheet and focus returns to the File button; the backdrop and × close it too', async ({ page }) => {
     await openApp(page)
     await openAppearance(page)

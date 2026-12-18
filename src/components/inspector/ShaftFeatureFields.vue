@@ -12,6 +12,7 @@ import { ref, watch } from 'vue'
 import NumberField from '../controls/NumberField.vue'
 import { featureDefault } from '../../core/gear/features.js'
 import { userReason } from '../../core/userReason.js'
+import SelectInput from '../controls/SelectInput.vue'
 
 const props = defineProps({
   /** The selected gear, with `shaft` set. */
@@ -103,7 +104,7 @@ const testIdOf = (feature, field) => `gear-${feature}${field === '' ? '' : `-${f
   <div v-if="body.shaft" class="shaft" data-testid="gear-shaft-features">
     <div class="shaft__row">
       <label class="shaft__label" for="gear-bore-fit">Bore fit</label>
-      <select
+      <SelectInput
         id="gear-bore-fit"
         class="shaft__select"
         data-testid="gear-boreFit"
@@ -114,7 +115,7 @@ const testIdOf = (feature, field) => `gear-${feature}${field === '' ? '' : `-${f
         <option value="">As drawn</option>
         <option value="close">Close</option>
         <option value="loose">Loose</option>
-      </select>
+      </SelectInput>
     </div>
     <p v-if="error && errorKey === 'boreFit'" class="shaft__error" role="alert" data-testid="gear-shaft-error">{{ userReason(error) }}</p>
     <div class="shaft__row">
@@ -143,7 +144,7 @@ const testIdOf = (feature, field) => `gear-${feature}${field === '' ? '' : `-${f
       </label>
       <div v-for="field in feature.fields" :key="field.key" class="shaft__row">
         <span class="shaft__label">{{ field.label }}<template v-if="field.unit"> ({{ field.unit }})</template></span>
-        <select
+        <SelectInput
           v-if="field.kind === 'choice'"
           class="shaft__select"
           :data-testid="testIdOf(feature.key, field.key)"
@@ -155,7 +156,7 @@ const testIdOf = (feature, field) => `gear-${feature}${field === '' ? '' : `-${f
           <option v-for="option in field.options" :key="String(option.value)" :value="String(option.value)">
             {{ option.label }}
           </option>
-        </select>
+        </SelectInput>
         <NumberField
           v-else
           class="shaft__input"
@@ -214,9 +215,13 @@ const testIdOf = (feature, field) => `gear-${feature}${field === '' ? '' : `-${f
   accent-color: var(--accent);
 }
 
-/* 44px and 16px text: a real tap target that iOS Safari does not zoom on focus. */
-.shaft__input,
 .shaft__select {
+  width: 100%;
+  min-width: 0;
+}
+
+/* 44px and 16px text: a real tap target that iOS Safari does not zoom on focus. */
+.shaft__input {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
@@ -231,7 +236,6 @@ const testIdOf = (feature, field) => `gear-${feature}${field === '' ? '' : `-${f
 }
 
 .shaft__input:focus-visible,
-.shaft__select:focus-visible,
 .shaft__switch input:focus-visible {
   outline: var(--focus-ring);
   outline-offset: 1px;

@@ -18,6 +18,7 @@ import { formulaPreviewLine, parseOptionList } from '../../composables/variableE
 import NumberField from '../controls/NumberField.vue'
 import FormulaEditor from './FormulaEditor.vue'
 import BaseButton from '../controls/BaseButton.vue'
+import SelectInput from '../controls/SelectInput.vue'
 
 const emit = defineEmits(['submit', 'cancel'])
 
@@ -69,12 +70,12 @@ function submit() {
       <input v-model="name" class="vadd__input" type="text" autocapitalize="off" autocomplete="off" spellcheck="false" data-testid="variable-add-name" />
     </label>
     <label class="vadd__field">Kind
-      <select v-model="kind" class="vadd__input" data-testid="variable-add-kind">
+      <SelectInput v-model="kind" class="vadd__input" data-testid="variable-add-kind">
         <option value="number">Number</option>
         <option value="boolean">Yes / no</option>
         <option value="enum">Choice</option>
         <option value="formula">Formula</option>
-      </select>
+      </SelectInput>
     </label>
     <div v-if="kind === 'formula'" class="vadd__field">Formula
       <FormulaEditor v-model="formula" :preview="preview" label="Formula" @enter="submit" />
@@ -83,11 +84,11 @@ function submit() {
       <NumberField v-model="value" class="vadd__input" :unit="unit === 'mm' || unit === 'deg' ? unit : ''" live data-testid="variable-add-value" />
     </label>
     <label v-if="kind === 'number' || kind === 'formula'" class="vadd__field">Unit
-      <select v-model="unit" class="vadd__input" data-testid="variable-add-unit">
+      <SelectInput v-model="unit" class="vadd__input" data-testid="variable-add-unit">
         <option value="mm">mm</option>
         <option value="deg">deg</option>
         <option value="">none</option>
-      </select>
+      </SelectInput>
     </label>
     <button v-if="!describing && description === ''" type="button" class="vadd__link" data-testid="variable-add-describe" @click="describing = true">Add a description</button>
     <label v-else class="vadd__field">Description (optional)
@@ -127,17 +128,6 @@ function submit() {
   min-height: var(--tap);
 }
 
-.vadd__input {
-  min-height: var(--tap);
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--text-1);
-  font: inherit;
-  font-size: var(--text-size-xl);
-}
-
 .vadd__link {
   align-self: flex-start;
   min-height: var(--tap);
@@ -162,8 +152,4 @@ function submit() {
   gap: var(--space-3);
 }
 
-.vadd__input:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: 1px;
-}
 </style>

@@ -45,6 +45,7 @@ import ConnectButton from './ConnectButton.vue'
 import BaseDialog from '../layout/BaseDialog.vue'
 import ExternalLink from '../controls/ExternalLink.vue'
 import BaseButton from '../controls/BaseButton.vue'
+import SelectInput from '../controls/SelectInput.vue'
 
 /** Where an Anthropic API key is made. */
 const CONSOLE_URL = 'https://console.anthropic.com/settings/keys'
@@ -191,9 +192,9 @@ function done() {
         </label>
         <label class="key__field">
           Model
-          <select class="key__input" :value="settings.aiModel" data-testid="ai-model-select" @change="onModel">
+          <SelectInput class="key__select" :value="settings.aiModel" data-testid="ai-model-select" @change="onModel">
             <option v-for="model in MODELS" :key="model.id" :value="model.id">{{ model.label }}</option>
-          </select>
+          </SelectInput>
         </label>
         <div class="key__actions key__actions--wrap">
           <BaseButton data-testid="ai-key-cancel" @click="cancel()">
@@ -234,9 +235,9 @@ function done() {
       </p>
       <label class="key__field">
         Model
-        <select class="key__input" :value="settings.aiModel" data-testid="ai-model-select" @change="onModel">
+        <SelectInput class="key__select" :value="settings.aiModel" data-testid="ai-model-select" @change="onModel">
           <option v-for="model in MODELS" :key="model.id" :value="model.id">{{ model.label }}</option>
-        </select>
+        </SelectInput>
       </label>
       <div class="key__actions key__actions--wrap">
         <BaseButton
@@ -326,22 +327,8 @@ function done() {
   font-size: var(--text-size-xl);
 }
 
-/* WebKit's native select ignores `min-height` (it measured ~30px), so the 44px target is made
-   explicit and the native chrome dropped for a plain chevron drawn from two gradients — no
-   image file, which the Content-Security-Policy would treat like any other. */
-select.key__input {
-  height: var(--tap);
-  appearance: none;
-  -webkit-appearance: none;
-  padding-right: var(--space-8);
-  background-image:
-    linear-gradient(45deg, transparent 50%, var(--text-2) 50%),
-    linear-gradient(135deg, var(--text-2) 50%, transparent 50%);
-  background-position:
-    calc(100% - 18px) 50%,
-    calc(100% - 12px) 50%;
-  background-size: 6px 6px;
-  background-repeat: no-repeat;
+.key__select {
+  width: 100%;
 }
 
 .key__actions {

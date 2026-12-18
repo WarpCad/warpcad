@@ -38,4 +38,9 @@ defineEmits(['update:modelValue'])
   /* 16px: iOS Safari zooms the page on focus of anything smaller. Do not restyle this down. */
   font-size: var(--text-size-xl);
 }
+
+.text-input:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 1px;
+}
 </style>

@@ -30,6 +30,7 @@ import VariableDescribeForm from './VariableDescribeForm.vue'
 import VariableFormulaView from './VariableFormulaView.vue'
 import BaseButton from '../controls/BaseButton.vue'
 import ListRow from '../display/ListRow.vue'
+import SelectInput from '../controls/SelectInput.vue'
 
 const props = defineProps({
   row: {
@@ -207,9 +208,9 @@ function commitRename() {
         <input type="checkbox" :checked="held !== undefined ? Boolean(held) : Boolean(variable.value)" :data-testid="`variable-value-${variable.name}`" @change="onFlag" />
         {{ variable.value ? 'yes' : 'no' }}
       </label>
-      <select v-else-if="variable.kind === 'enum'" class="vrow__input vrow__input--select" :value="shown" :aria-label="`${variable.name} value`" :data-testid="`variable-value-${variable.name}`" @change="onChoice">
+      <SelectInput v-else-if="variable.kind === 'enum'" class="vrow__select" :value="shown" :aria-label="`${variable.name} value`" :data-testid="`variable-value-${variable.name}`" @change="onChoice">
         <option v-for="option in variable.options" :key="String(option.value)" :value="String(option.value)">{{ option.label }}</option>
-      </select>
+      </SelectInput>
       <template v-else>
         <NumberField class="vrow__input" :unit="unit === 'mm' || unit === 'deg' ? unit : ''" :model-value="Number(held ?? variable.value)" :aria-label="`${variable.name} value`" :data-testid="`variable-value-${variable.name}`" @update:model-value="onNumberCommit" />
         <span v-if="unit" class="vrow__unit">{{ unit }}</span>
@@ -379,8 +380,9 @@ function commitRename() {
   font-size: var(--text-size-xl);
 }
 
-.vrow__input--select {
-  font-family: inherit;
+.vrow__select {
+  flex: 1;
+  min-width: 0;
 }
 
 .vrow__check {

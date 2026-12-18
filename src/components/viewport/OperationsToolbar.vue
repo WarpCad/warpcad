@@ -341,6 +341,7 @@ import { userReason } from '../../core/userReason.js'
 import { usePanelLayoutStore } from '../../stores/panelLayout.js'
 import { useTierCrossfade } from '../../composables/useTierCrossfade.js'
 import { usePopoverDrag } from '../../composables/usePopoverDrag.js'
+import SelectInput from '../controls/SelectInput.vue'
 
 const documentStore = useDocumentStore()
 const selection = useSelectionStore()
@@ -2210,11 +2211,11 @@ onBeforeUnmount(() => closeGroup())
 
         <label class="ops__popover-field">
           Face
-          <select v-model="faceOrientation" data-testid="fillet-chamfer-face">
+          <SelectInput v-model="faceOrientation" data-testid="fillet-chamfer-face">
             <option v-for="choice in FACE_OPTIONS" :key="choice.value" :value="choice.value">
               {{ choice.label }}
             </option>
-          </select>
+          </SelectInput>
         </label>
 
         <label class="ops__popover-field">
@@ -2310,9 +2311,9 @@ onBeforeUnmount(() => closeGroup())
           </p>
           <label class="ops__popover-field">
             Axis
-            <select v-model="bisectAxis" data-testid="resize-bisect-axis">
+            <SelectInput v-model="bisectAxis" data-testid="resize-bisect-axis">
               <option v-for="axis in AXES" :key="axis" :value="axis">{{ axis.toUpperCase() }}</option>
-            </select>
+            </SelectInput>
           </label>
           <label class="ops__popover-field">
             Offset (mm)
@@ -2334,11 +2335,11 @@ onBeforeUnmount(() => closeGroup())
           </label>
           <label class="ops__popover-field">
             Rotate-axis
-            <select v-model="bisectRotateAxis" data-testid="resize-bisect-rotate-axis">
+            <SelectInput v-model="bisectRotateAxis" data-testid="resize-bisect-rotate-axis">
               <option v-for="axis in bisectRotateAxisOptions" :key="axis" :value="axis">
                 {{ axis.toUpperCase() }}
               </option>
-            </select>
+            </SelectInput>
           </label>
           <label class="ops__popover-field">
             Rotate-offset (mm)
@@ -2385,9 +2386,9 @@ onBeforeUnmount(() => closeGroup())
         </p>
         <label class="ops__popover-field">
           Mirror across
-          <select v-model="mirrorAxis" data-testid="mirror-axis">
+          <SelectInput v-model="mirrorAxis" data-testid="mirror-axis">
             <option v-for="axis in AXES" :key="axis" :value="axis">{{ axis.toUpperCase() }} plane</option>
-          </select>
+          </SelectInput>
         </label>
         <label class="ops__popover-field">
           Plane position (mm)
@@ -2974,7 +2975,6 @@ onBeforeUnmount(() => closeGroup())
   color: var(--text-2);
 }
 
-.ops__popover-field select,
 .ops__popover-field input {
   min-height: var(--tap-compact);
   padding: 0 var(--space-4);

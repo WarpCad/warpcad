@@ -61,6 +61,7 @@ import { useTransformCommands } from '../../composables/useTransformCommands.js'
 import { useAlignReferenceStore } from '../../stores/alignReference.js'
 import { useDocumentStore } from '../../stores/document.js'
 import { useSelectionStore } from '../../stores/selection.js'
+import SelectInput from '../controls/SelectInput.vue'
 
 /** @typedef {'x' | 'y' | 'z'} Axis */
 
@@ -335,26 +336,26 @@ const positionColumns = POSITIONS.map(({ key, header }) => ({ key, header, mirro
 
     <label v-if="second" class="align-popover__field">
       Target
-      <select v-model="targetChoice" data-testid="align-target">
+      <SelectInput v-model="targetChoice" data-testid="align-target">
         <option value="second">Second selected ({{ second.label }})</option>
         <option value="origin">World origin</option>
-      </select>
+      </SelectInput>
     </label>
 
     <label v-if="showMeasureFrom" class="align-popover__field">
       Measure from
-      <select data-testid="align-reference" :value="measureFrom" @change="onMeasureFromChange">
+      <SelectInput data-testid="align-reference" :value="measureFrom" @change="onMeasureFromChange">
         <option value="">Whole object</option>
         <option v-for="name in visibleParts" :key="name" :value="name">{{ name }}</option>
-      </select>
+      </SelectInput>
     </label>
 
     <label v-if="showMeasureTo" class="align-popover__field">
       Measure to
-      <select data-testid="align-reference-target" :value="measureTo" @change="onMeasureToChange">
+      <SelectInput data-testid="align-reference-target" :value="measureTo" @change="onMeasureToChange">
         <option value="">Whole object</option>
         <option v-for="name in targetParts" :key="name" :value="name">{{ name }}</option>
-      </select>
+      </SelectInput>
     </label>
 
     <!-- Phone-first: the one-step common case, full width, above the grid. -->
@@ -433,7 +434,6 @@ const positionColumns = POSITIONS.map(({ key, header }) => ({ key, header, mirro
   color: var(--text-2);
 }
 
-.align-popover__field select,
 .align-popover__field input {
   min-height: var(--tap);
   padding: 0 var(--space-4);
@@ -456,7 +456,6 @@ const positionColumns = POSITIONS.map(({ key, header }) => ({ key, header, mirro
   width: 100%;
 }
 
-.align-popover__field select:focus-visible,
 .align-popover__field input:focus-visible {
   outline: var(--focus-ring);
 }

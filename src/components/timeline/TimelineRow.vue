@@ -42,6 +42,7 @@ import { useTimelineCommands } from '../../composables/useTimelineCommands.js'
 import { originChipText } from '../../core/origin.js'
 import { userReason } from '../../core/userReason.js'
 import { useTimelineStore } from '../../stores/timeline.js'
+import SelectInput from '../controls/SelectInput.vue'
 
 const props = defineProps({
   row: {
@@ -379,16 +380,16 @@ function cancel() {
           />
         </span>
 
-        <select
+        <SelectInput
           v-else-if="field.kind === 'choice'"
           v-model="draft[field.key]"
-          class="edit__input edit__input--select"
+          class="edit__select"
           :data-testid="`timeline-field-${field.key}`"
         >
           <option v-for="choice in field.choices" :key="choice.value" :value="choice.value">
             {{ choice.label }}
           </option>
-        </select>
+        </SelectInput>
 
         <input
           v-else-if="field.kind === 'boolean'"
@@ -628,9 +629,9 @@ function cancel() {
 
 /* WebKit ignores min-height on a natively drawn select and measures it at 23px, so the
    height is explicit (the same fix as the Inspector's .params__select, TODO/ui-101). */
-.edit__input--select {
-  box-sizing: border-box;
-  height: var(--tap);
+.edit__select {
+  flex: 1;
+  min-width: 0;
 }
 
 .edit__buttons {

@@ -46,6 +46,7 @@ import ParamBindPopover from './ParamBindPopover.vue'
 import ParamBoundChip from './ParamBoundChip.vue'
 import ShaftFeatureFields from './ShaftFeatureFields.vue'
 import SectionHeading from '../display/SectionHeading.vue'
+import SelectInput from '../controls/SelectInput.vue'
 
 const props = defineProps({
   body: {
@@ -578,7 +579,7 @@ function onEnumChange(event, field) {
               @edit="variablesUi.reveal(/** @type {any} */ (field.bound).name)"
               @unbind="onUnbind(field.key)"
             />
-            <select
+            <SelectInput
               v-else
               :id="`param-select-${field.key}`"
               class="params__select"
@@ -593,7 +594,7 @@ function onEnumChange(event, field) {
               <option v-for="option in field.options" :key="String(option.value)" :value="String(option.value)">
                 {{ option.label }}
               </option>
-            </select>
+            </SelectInput>
             <ParamBindButton
               v-if="slotFor(field.key) && !field.bound"
               :id="field.key"
@@ -756,8 +757,8 @@ function onEnumChange(event, field) {
       </p>
       <label v-if="!meshInfo.unitsStated" class="params__mesh-units">
         <span class="params__label">Units</span>
-        <select
-          class="params__input params__select"
+        <SelectInput
+          class="params__select"
           data-testid="inspector-mesh-units"
           :value="meshInfo.units ?? 'mm'"
           :aria-label="`Units of ${meshInfo.name}`"
@@ -765,7 +766,7 @@ function onEnumChange(event, field) {
           @change="onMeshUnits($event)"
         >
           <option v-for="unit in MESH_UNITS" :key="unit" :value="unit">{{ unit }}</option>
-        </select>
+        </SelectInput>
         <span v-if="!meshInfo.unitsConfirmed" class="params__badge" data-testid="inspector-mesh-assumed">Units assumed: mm</span>
       </label>
     </div>
@@ -905,13 +906,12 @@ function onEnumChange(event, field) {
 }
 
 .params__input--invalid,
-.params__select--invalid {
+.params__select.params__select--invalid {
   border-color: var(--danger);
   outline: 1px solid var(--danger);
 }
 
 .params__input--editable:focus-visible,
-.params__select:focus-visible,
 .params__link:focus-visible {
   outline: var(--focus-ring);
   outline-offset: 1px;
@@ -923,16 +923,6 @@ function onEnumChange(event, field) {
 .params__select {
   width: 100%;
   min-width: 0;
-  box-sizing: border-box;
-  height: var(--tap);
-  min-height: var(--tap);
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--text-1);
-  font: inherit;
-  font-size: var(--text-size-xl);
 }
 
 .params__select:disabled {
@@ -941,7 +931,7 @@ function onEnumChange(event, field) {
 }
 
 /* Held while the repair dialog decides — visibly not yet the body's value. */
-.params__select--pending {
+.params__select.params__select--pending {
   border-style: dashed;
   border-color: var(--warn);
 }

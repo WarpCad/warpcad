@@ -35,6 +35,7 @@ import HelpButton from '../controls/HelpButton.vue'
 import NumberField from '../controls/NumberField.vue'
 import BaseSheet from '../layout/BaseSheet.vue'
 import { useOverlaysStore } from '../../stores/overlays.js'
+import SelectInput from '../controls/SelectInput.vue'
 import {
   CONNECTOR_LABELS,
   JOINT_CHOICES,
@@ -135,14 +136,14 @@ const sizeText = (size) => `${size.map((mm) => Number(mm.toFixed(1))).join(' × 
 
       <label class="split__field">
         Axis
-        <select
+        <SelectInput
           class="split__input"
           data-testid="split-axis"
           :value="sheet.axis"
           @change="sheet.chooseAxis(/** @type {HTMLSelectElement} */ ($event.target).value)"
         >
           <option v-for="axis in SPLIT_AXES" :key="axis" :value="axis">{{ axis.toUpperCase() }}</option>
-        </select>
+        </SelectInput>
       </label>
 
       <label class="split__field">
@@ -159,21 +160,21 @@ const sizeText = (size) => `${size.map((mm) => Number(mm.toFixed(1))).join(' × 
 
       <label v-if="!sheet.manual" class="split__field">
         Joint
-        <select v-model="sheet.jointChoice" class="split__input" data-testid="split-joint">
+        <SelectInput v-model="sheet.jointChoice" class="split__input" data-testid="split-joint">
           <optgroup v-for="group in JOINT_CHOICES" :key="group.heading" :label="group.heading">
             <option v-for="choice in group.choices" :key="choice.value" :value="choice.value">{{ choice.label }}</option>
           </optgroup>
           <option :value="NO_JOINT_CHOICE.value">{{ NO_JOINT_CHOICE.label }}</option>
-        </select>
+        </SelectInput>
       </label>
       <p v-if="!sheet.manual" class="split__hint" data-testid="split-joint-use">{{ sheet.jointUse }}</p>
 
       <label v-if="!sheet.manual && sheet.jointChoice === 'dowel-stock'" class="split__field">
         Dowels are
-        <select v-model="sheet.stock" class="split__input" data-testid="split-dowel-stock">
+        <SelectInput v-model="sheet.stock" class="split__input" data-testid="split-dowel-stock">
           <option value="steel">{{ STOCK_LABELS.steel }}</option>
           <option value="filament">{{ STOCK_LABELS.filament }}</option>
-        </select>
+        </SelectInput>
       </label>
       <label v-if="!sheet.manual && sheet.joint === 'dowel' && sheet.stock !== 'filament'" class="split__field">
         Dowel diameter (mm)
@@ -207,7 +208,7 @@ const sizeText = (size) => `${size.map((mm) => Number(mm.toFixed(1))).join(' × 
         </label>
         <label class="split__field">
           Side
-          <select
+          <SelectInput
             class="split__input"
             data-testid="split-butterfly-side"
             :value="sheet.butterflySide ?? ''"
@@ -215,7 +216,7 @@ const sizeText = (size) => `${size.map((mm) => Number(mm.toFixed(1))).join(' × 
           >
             <option value="">Auto</option>
             <option v-for="side in sheet.butterflySides" :key="side.value" :value="side.value">{{ side.label }}</option>
-          </select>
+          </SelectInput>
         </label>
         <label class="split__field">
           Depth (mm)
@@ -270,9 +271,9 @@ const sizeText = (size) => `${size.map((mm) => Number(mm.toFixed(1))).join(' × 
       <template v-if="!sheet.manual && showMagnetSize">
         <label class="split__field">
           Magnet size
-          <select v-model="sheet.magnetSize" class="split__input" data-testid="split-magnet-size">
+          <SelectInput v-model="sheet.magnetSize" class="split__input" data-testid="split-magnet-size">
             <option v-for="choice in MAGNET_CHOICES" :key="choice.value" :value="choice.value">{{ choice.label }}</option>
-          </select>
+          </SelectInput>
         </label>
         <template v-if="sheet.magnetSize === 'custom'">
           <label class="split__field">
@@ -407,16 +408,16 @@ const sizeText = (size) => `${size.map((mm) => Number(mm.toFixed(1))).join(' × 
       </p>
       <label v-if="sheet.manual && (sheet.connectorKind === 'dowel' || sheet.markers.some((m) => m.kind === 'dowel'))" class="split__field">
         Dowels are
-        <select v-model="sheet.stock" class="split__input" data-testid="split-dowel-stock">
+        <SelectInput v-model="sheet.stock" class="split__input" data-testid="split-dowel-stock">
           <option v-for="(label, value) in STOCK_LABELS" :key="value" :value="value">{{ label }}</option>
-        </select>
+        </SelectInput>
       </label>
       <template v-if="sheet.manual && showMagnetSize">
         <label class="split__field">
           Magnet size
-          <select v-model="sheet.magnetSize" class="split__input" data-testid="split-magnet-size">
+          <SelectInput v-model="sheet.magnetSize" class="split__input" data-testid="split-magnet-size">
             <option v-for="choice in MAGNET_CHOICES" :key="choice.value" :value="choice.value">{{ choice.label }}</option>
-          </select>
+          </SelectInput>
         </label>
         <template v-if="sheet.magnetSize === 'custom'">
           <label class="split__field">
@@ -554,19 +555,6 @@ body :global(.sheet.split) {
   gap: var(--space-2);
   font-size: var(--text-size-sm);
   color: var(--text-2);
-}
-
-.split__input {
-  box-sizing: border-box;
-  min-height: var(--tap);
-  padding: 0 var(--space-4h);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-0);
-  color: var(--text-1);
-  font-family: inherit;
-  /* 16px: iOS Safari zooms the page on focus of anything smaller. */
-  font-size: var(--text-size-xl);
 }
 
 .split__pieces {

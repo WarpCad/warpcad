@@ -21,6 +21,7 @@ import NumberField from '../controls/NumberField.vue'
 import HelpButton from '../controls/HelpButton.vue'
 import { useSketchEditorStore } from '../../stores/sketchEditor.js'
 import BaseButton from '../controls/BaseButton.vue'
+import SelectInput from '../controls/SelectInput.vue'
 
 const editor = useSketchEditorStore()
 
@@ -120,9 +121,9 @@ function cancel() {
           aria-label="Length of the line"
           data-testid="sketch-scale-length"
         />
-        <select v-model="unit" class="scale-tool__unit" aria-label="Unit" data-testid="sketch-scale-unit">
+        <SelectInput v-model="unit" class="scale-tool__unit" aria-label="Unit" data-testid="sketch-scale-unit">
           <option v-for="entry in UNITS" :key="entry" :value="entry">{{ entry }}</option>
-        </select>
+        </SelectInput>
         <BaseButton type="submit" variant="primary" narrow data-testid="sketch-scale-apply">Apply</BaseButton>
         <BaseButton narrow data-testid="sketch-scale-cancel" @click="cancel">Cancel</BaseButton>
       </form>
@@ -187,16 +188,6 @@ function cancel() {
   background: var(--surface-0);
   color: var(--text-1);
   font-size: var(--text-size-title);
-}
-
-.scale-tool__unit {
-  min-height: var(--tap);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-0);
-  color: var(--text-1);
-  font-size: var(--text-size-lg);
 }
 
 .scale-tool__error {
