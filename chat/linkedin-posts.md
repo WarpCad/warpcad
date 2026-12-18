@@ -7482,3 +7482,18 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** `mcp/lock.spec.js`, `mcp/server.spec.js` (lock taken mid-call)
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-18T09:15:00Z] — One option so the API key stays put
+
+**Post:** WarpCad lets you chat with your own Anthropic key, which the browser sends in an `x-api-key` header straight to api.anthropic.com. A browser strips the standard `Authorization` header when a request is redirected to another origin, but it re-sends custom headers like this one. The code set no redirect policy, so a redirect from the API host would have carried the key along. The attacker needs to make api.anthropic.com answer with a redirect, which is very unlikely, and the page's content security policy limits where it could go. It was still a one-line fix.
+
+Both calls (the chat request and the key check) now use `redirect: 'error'`. A refused redirect makes `fetch` reject with a bare `TypeError`, which the chat already shows as "couldn't reach api.anthropic.com", so no new message was needed. The GitLab backend already worked this way, and the gist and hosted backends send `Authorization`, which the browser strips, so I left them alone.
+
+Checked: two new specs failed first because the option was missing and pass now; typecheck, 12,935 unit tests and a browser pair run pass apart from one known screenshot baseline. Not checked: a real redirect in a real browser, since the case was never reproduced, and the live API, since the endpoint is mocked everywhere.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #Security #JavaScript #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** `src/ai/client.spec.js`
+**To Add:** repo URL once public, docs site URL once it exists

@@ -224,6 +224,23 @@ describe('stream() — request', () => {
     expect(JSON.parse(init.body).model).toBe(DEFAULT_MODEL)
   })
 
+  it('refuses redirects: a browser re-sends x-api-key to a cross-origin redirect target (TODO/ai-072)', async () => {
+    const fetchImpl = vi.fn(async () => response({ stream: sseBody([START, textBlock(0, 'ok'), stop()]) }))
+    await collect(makeClient(fetchImpl).stream(REQUEST))
+    expect(fetchImpl.mock.calls[0][1].redirect).toBe('error')
+  })
+
+  it('a refused redirect (fetch rejects with a TypeError) reads as the could-not-reach message, with no key or raw text', async () => {
+    const fetchImpl = vi.fn(async () => {
+      throw new TypeError(`Failed to fetch: redirect mode is set to error (x-api-key: ${KEY})`)
+    })
+    const error = (await collect(makeClient(fetchImpl).stream(REQUEST))).at(-1)
+    expect(error).toMatchObject({ type: 'error', kind: 'blocked' })
+    expect(error.message).toMatch(/couldn't reach api\.anthropic\.com/)
+    expect(error.message).not.toContain(KEY)
+    expect(error.message).not.toMatch(/redirect mode/)
+  })
+
   it('reads the model at call time, so changing the ai.model setting applies to the next request', async () => {
     let model = 'claude-opus-5-5'
     const fetchImpl = vi.fn(async () => response({ stream: sseBody([START, stop()]) }))
@@ -514,6 +531,19 @@ describe('test() — a check that spends nothing', () => {
     expect(url).toBe(`${ANTHROPIC_API_ORIGIN}/v1/messages/count_tokens`)
     expect(init.headers['x-api-key']).toBe(KEY)
     expect(JSON.parse(init.body).model).toBe(DEFAULT_MODEL)
+  })
+
+  it('refuses redirects, and a refused one reads as the could-not-reach message (TODO/ai-072)', async () => {
+    const ok = vi.fn(async () => response({ body: { input_tokens: 8 } }))
+    await makeClient(ok).test()
+    expect(ok.mock.calls[0][1].redirect).toBe('error')
+    const refused = vi.fn(async () => {
+      throw new TypeError(`Failed to fetch: redirect mode is set to error (${KEY})`)
+    })
+    const result = await makeClient(refused).test()
+    expect(result).toMatchObject({ ok: false, kind: 'blocked' })
+    expect(result.message).toMatch(/couldn't reach api\.anthropic\.com/)
+    expect(JSON.stringify(result)).not.toContain(KEY)
   })
 
   it('reports the specific failure with the same fixed messages', async () => {

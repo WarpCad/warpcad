@@ -5112,3 +5112,15 @@ Built with Claude Code, reviewed by me.
 **Evidence:** `mcp/lock.spec.js` 400 trials, red on the old code (9 to 19 trials with two holders), 0 of 400 five times after; a stress run of 3000 rounds with live holders went from 31 overlaps to 0
 **Not checked:** a real Claude Code killed mid-write, Windows (the code uses only create-if-missing, delete and hard-link, but no Windows machine ran it), and whether this was the cause of one flaky `server.spec.js` run (the old code did not reproduce it in 48 runs)
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-18T09:15:00Z] — The Anthropic key no longer follows a redirect
+
+**Post:** WarpCad's chat sends your own Anthropic key in a custom header. A browser drops the standard Authorization header on a cross-origin redirect but re-sends custom ones. Both calls now refuse redirects, and the refusal shows the usual "couldn't reach api.anthropic.com" message. #OpenSource
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #OpenSource #Security #JavaScript
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** `src/ai/client.spec.js`, two new specs red first (option missing), green after; the endpoint is mocked, no real key used
+**Not checked:** a real redirect in a real browser (never reproduced), and the live Anthropic API
+**To Add:** repo URL once public, docs site URL once it exists

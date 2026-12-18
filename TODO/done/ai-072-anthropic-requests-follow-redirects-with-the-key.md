@@ -6,10 +6,12 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-17 from the architecture audit
 depends: []
-status: open
+status: done
 ---
 
 > Filed 2026-12-17 from the architecture audit (`.claude/prompts/architecture-audit.md`, second run).
+
+> **Shipped 2026-12-18:** `redirect: 'error'` on both calls in `src/ai/client.js`, as proposed. The existing error mapping already turns the resulting `TypeError` into the `blocked` message ("couldn't reach api.anthropic.com"), so no message changed; two specs pin the option and that wording. No other fetch in `src/` or `mcp/` carries `x-api-key`; the gist and hosted backends send `Authorization`, which a browser strips on a cross-origin redirect, and are left as they are.
 
 ## Problem
 

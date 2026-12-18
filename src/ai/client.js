@@ -301,6 +301,9 @@ export function createAnthropicClient({
           headers: headers(key, FALLBACK_BETA),
           body: JSON.stringify(buildRequest({ model, system, messages, tools })),
           signal,
+          // A browser re-sends a custom header such as x-api-key to a cross-origin redirect target. Refuse it
+          // (fetch rejects with a TypeError, which reads as the could-not-reach message). TODO/ai-072.
+          redirect: 'error',
         })
       } catch (error) {
         const failure = classifyFetchFailure(error, signal, isOnline)
@@ -447,6 +450,7 @@ export function createAnthropicClient({
           method: 'POST',
           headers: headers(key, null),
           body: JSON.stringify({ model, messages: [{ role: 'user', content: 'ping' }] }),
+          redirect: 'error',
         })
         if (response.ok) return { ok: true, model }
         const { kind, message, status, retryAfterSeconds } = /** @type {any} */ (scrub(errorForStatus(response.status, response.headers), key))
