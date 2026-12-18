@@ -217,6 +217,51 @@ test('name two bolts with the mouse: header, object list and scene all read the 
   await expect.poll(() => names(page)).toEqual(['Bolt / screw 1', 'Screen bolt'])
 })
 
+/**
+ * The text of every History row, opened and closed the way a phone needs (the Timeline shares
+ * the Inspector's sheet slot there).
+ *
+ * @param {import('@playwright/test').Page} page
+ * @returns {Promise<string[]>}
+ */
+async function historyRows(page) {
+  const toggle = page.getByTestId('timeline-toggle')
+  const usesToggle = await toggle.isVisible()
+  if (usesToggle) await toggle.click()
+  const rows = page.locator('[data-testid^="timeline-row-"] .row__text')
+  await expect(rows.first()).toBeVisible()
+  const texts = (await rows.allTextContents()).map((text) => text.trim())
+  if (usesToggle) await toggle.click()
+  return texts
+}
+
+test('a renamed body\'s History creation row reads the new name, and Undo puts the old one back (TODO/core-121)', async ({
+  page,
+}) => {
+  await openLibrary(page)
+  await dragRowIntoViewport(page, { op: 'primitive.cuboid', ...CUBE_A.drop })
+  await dragRowIntoViewport(page, { op: 'primitive.cuboid', ...CUBE_B.drop })
+  await closeLibrary(page)
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '2')
+  const [, second] = await sceneBodies(page)
+  const generated = second.name
+  expect(generated).toBe('Cube 2')
+
+  await renameSelected(page, 'Lid')
+  await expect(page.getByTestId('inspector-name')).toHaveText('Lid')
+
+  const renamed = await historyRows(page)
+  expect(renamed).toContain('Lid — placed')
+  expect(renamed).toContain('Rename Lid')
+  expect(renamed).not.toContain(`${generated} — placed`)
+
+  await page.keyboard.press('Control+z')
+  await expect.poll(() => names(page)).toContain(generated)
+  const undone = await historyRows(page)
+  expect(undone).toContain(`${generated} — placed`)
+  expect(undone).not.toContain('Lid — placed')
+})
+
 test('Escape in the field reverts and a blank entry restores the generated name', async ({ page }) => {
   await placeTwoBolts(page)
   const [, second] = await sceneBodies(page)

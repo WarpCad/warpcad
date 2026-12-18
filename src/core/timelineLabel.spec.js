@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
 
+import { createDocument } from './document.js'
+import { recordsForDrop } from './library.js'
 import { buildNameIndex, describeRow } from './timelineLabel.js'
 
 /**
@@ -300,6 +302,50 @@ describe('hidden-by-default rows (TODO/ui-093)', () => {
 
   it('still says something with no part or subject', () => {
     expect(describeRow({ op: 'group.setPartHidden', params: { hidden: true } }, new Map())).toBe('Hide part by default')
+  })
+})
+
+describe('describeRow — a renamed body reads its new name on its creation row (TODO/core-121)', () => {
+  const cube1 = { id: 'cuboid-1', op: 'primitive.cuboid', name: 'Cube 1', params: { size: [10, 10, 10] } }
+  const cube2 = { id: 'cuboid-2', op: 'primitive.cuboid', name: 'Cube 2', params: { size: [10, 10, 10] } }
+  /** @param {string | null} name @param {string} [id] */
+  const rename = (name, id = 'r-1') => ({ id, op: 'style.rename', target: 'cuboid-2', supersedes: 'cuboid-2', params: { name } })
+
+  it('names the placement by the new name, like every other row of the body', () => {
+    const records = [cube1, cube2, rename('Lid')]
+    const index = buildNameIndex(records)
+    expect(describeRow(cube2, index)).toBe('Lid — placed')
+    expect(describeRow(records[2], index)).toBe('Rename Lid')
+    expect(describeRow(cube1, index)).toBe('Cube 1 — placed')
+  })
+
+  it('reads the old name again once the rename is gone (Undo)', () => {
+    expect(describeRow(cube2, buildNameIndex([cube1, cube2]))).toBe('Cube 2 — placed')
+  })
+
+  it('a blank rename clears back to the generated name', () => {
+    const records = [cube1, cube2, rename('Lid'), rename(null, 'r-2')]
+    expect(describeRow(cube2, buildNameIndex(records))).toBe('Cube 2 — placed')
+    expect(describeRow(cube2, buildNameIndex([cube1, cube2, rename('   ')]))).toBe('Cube 2 — placed')
+  })
+
+  it('the newest of two renames wins', () => {
+    const records = [cube1, cube2, rename('First'), rename('Second', 'r-2')]
+    expect(describeRow(cube2, buildNameIndex(records))).toBe('Second — placed')
+  })
+
+  it('keeps the size suffix of a thread row', () => {
+    const document = createDocument()
+    for (const record of recordsForDrop('thread.rod', { x: 0, y: 0 }, document, {})) document.append(record, { origin: 'local' })
+    const rod = document.records[0]
+    document.renameBody(/** @type {string} */ (rod.id), 'Stud', { origin: 'local' })
+    expect(describeRow(rod, buildNameIndex(document.records))).toBe('Stud · M6×1 · 20 mm — placed')
+  })
+
+  it('without an index entry falls back to the record name, id, then op', () => {
+    expect(describeRow(cube2, new Map())).toBe('Cube 2 — placed')
+    expect(describeRow({ id: 'x-1', op: 'primitive.cuboid', params: {} }, new Map())).toBe('x-1 — placed')
+    expect(describeRow({ op: 'primitive.cuboid', params: {} }, new Map())).toBe('primitive.cuboid — placed')
   })
 })
 

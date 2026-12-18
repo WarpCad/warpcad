@@ -386,6 +386,10 @@ now read *Pi camera bolt* and *Screen bolt*.
 - **Up to 60 characters.**
 - **Undo** (Ctrl/Cmd+Z) takes the rename back like any other step, and the name is saved
   with the project, so it is there after a reload.
+- **History uses the new name everywhere**, including the row that placed the part. Drag two
+  **Cubes** into the view, select the second, rename it `Lid` and press **Enter**, then open
+  **History**: the rows read `Cube 1 — placed`, `Lid — placed` and `Rename Lid`. Press **Undo**
+  and the placement row reads `Cube 2 — placed` again.
 
 The field appears only when **exactly one** part or group is selected. With nothing or
 several selected there is no name to edit. Drilled into one part of a **group** or of an

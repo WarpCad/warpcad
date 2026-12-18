@@ -4955,3 +4955,13 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** with a 300 ms spin put back in the click and the landing, all four cuts read 303 to 338 ms and the test failed; 21 of 21 repeats pass at seven workers with the spin removed -> test runs this session
 **To Add:** none
+
+## 2026-12-18T01:06:00Z — One body, one name in History (TODO/core-121)
+
+**Post:** Rename a part in WarpCad and History used to call it two things: "Cube 2 — placed" on the row that made it, "Rename Lid" on the next. The placement row now reads the new name, and Undo brings the old one back.
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](https://github.com/WarpCad/warpcad)
+**Hashtags:** #CAD #UX
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** unit and browser specs failed before the fix and pass after; History reads "Lid — placed" then "Cube 2 — placed" after Undo -> test runs this session
+**To Add:** none

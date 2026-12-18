@@ -7252,3 +7252,18 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** spin-injected run: 0 of 2 passed, clicks 303 to 308 ms over four attempts each; real code: 21 of 21 at seven workers -> test runs this session
 **To Add:** repo URL once public
+
+## 2026-12-18T01:06:00Z — A renamed part keeps one name in its history (TODO/core-121)
+
+In WarpCad every step of a model is listed in History. After renaming a cube to "Lid", the later steps read "Rename Lid" and "Move Lid", but the row that placed it still said "Cube 2 — placed". One body, two names.
+
+The label for each row is built by one function, and every other row already looked names up in a shared index that applies renames. Only the placement row read the name straight off its own record. It now asks the index first and falls back to the record, so the AI's timeline tool and the History panel agree too.
+
+A unit spec covers a rename, a blank rename, two renames in a row and a threaded rod's size suffix. A browser spec renames a cube, reads History, presses Undo and reads it again.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](https://github.com/WarpCad/warpcad)
+**Hashtags:** none
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** both new specs failed on the old code and pass on the new -> test runs this session
+**To Add:** repo URL once public

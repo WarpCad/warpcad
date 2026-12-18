@@ -6,8 +6,10 @@ priority: low
 model: sonnet
 milestone: none — Findings table, found while closing core-116
 depends: []
-status: open
+status: done
 ---
+
+> **Shipped as proposed.** The creation branch of `describeRow` takes its noun from the name index first, then `record.name ?? record.id ?? record.op`. `get_timeline`, the History store, repeat labels and the undo label all call `describeRow` with the same index, so they agree with no further change.
 
 ## Problem
 

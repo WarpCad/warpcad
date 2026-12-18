@@ -365,7 +365,9 @@ export function describeRow(record, names) {
   if (record.supersedes !== undefined) {
     return subject === undefined ? 'Edited' : `${subject} — edited`
   }
-  const noun = record.name ?? record.id ?? record.op
+  // The name index first (`TODO/core-121`): a `style.rename` renames the whole lineage, so the
+  // placement row reads the same name as every later row of the body.
+  const noun = nameOf(record.id, index) ?? record.name ?? record.id ?? record.op
   // A thread says what it is now (`TODO/ui-080`): `M6×1 · 20 mm`, read from the row's params
   // so an edit never leaves a stale size behind in its name.
   // A hinge does the same: `M5 · split washer` (`TODO/ui-165`).
