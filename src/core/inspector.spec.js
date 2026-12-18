@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { createDocument } from './document.js'
-import { recordForDrop } from './library.js'
+import { recordsForDrop } from './library.js'
 import { describeBody, describeSelection, describeSubPart } from './inspector.js'
 import { rotateRecord, translateRecord } from './transform.js'
 import { formatDeg, formatMm } from './units.js'
@@ -46,7 +46,7 @@ function present(value) {
  */
 function placed(op, pointMm = { x: 0, y: 0 }, overrides = {}) {
   const document = createDocument()
-  const record = recordForDrop(op, pointMm, document, overrides)
+  const record = recordsForDrop(op, pointMm, document, overrides)[0]
   document.append(record, { origin: 'local' })
   return { document, body: document.bodies()[0] }
 }
@@ -614,7 +614,7 @@ describe('describeSelection', () => {
     // previous single selection s fields must not linger.
     const document = createDocument()
     for (const op of ['primitive.cuboid', 'primitive.sphere']) {
-      document.append(recordForDrop(op, { x: 0, y: 0 }, document), { origin: 'local' })
+      document.append(recordsForDrop(op, { x: 0, y: 0 }, document)[0], { origin: 'local' })
     }
     const bodies = document.bodies()
     const selection = describeSelection(bodies, [bodies[0].id, bodies[1].id])
@@ -647,8 +647,8 @@ describe('describeSelection — drilled into a group s sub-part (TODO/ui-016)', 
    */
   function groupedPair({ move = false } = {}) {
     const document = createDocument()
-    document.append(recordForDrop('primitive.cuboid', { x: 0, y: 0 }, document), { origin: 'local' })
-    document.append(recordForDrop('primitive.cylinder', { x: 200, y: 0 }, document), {
+    document.append(recordsForDrop('primitive.cuboid', { x: 0, y: 0 }, document)[0], { origin: 'local' })
+    document.append(recordsForDrop('primitive.cylinder', { x: 200, y: 0 }, document)[0], {
       origin: 'local',
     })
     const [first, second] = document.bodies()
@@ -769,7 +769,7 @@ describe('describeSelection — drilled into a group s sub-part (TODO/ui-016)', 
   })
 
   it('case 2: a composite group with no consumed record falls back to bounds and name only', () => {
-    // Built by hand rather than through `recordForDrop`: the kit recipes are
+    // Built by hand rather than through `recordsForDrop`: the kit recipes are
     // registry ops with no Library row yet (M2), and this case is about a Group
     // whose parts came from a recipe's own internal expansion — there is no
     // consumed top-level record to recover an op or params from.

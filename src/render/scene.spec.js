@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, it, expect } from 'vitest'
 import { BoxGeometry, Color, Light, LineSegments, Mesh, MeshStandardMaterial, Texture } from 'three'
-import { createSceneGraph, rebuildGpuResources, VIEWPORT_COLORS, VIEWPORT_THEMES } from './scene.js'
+import { createSceneGraph, rebuildGpuResources, VIEWPORT_THEMES } from './scene.js'
 import { createOrbitCamera, STANDARD_VIEWS } from './camera.js'
 import { SCENE_THEMES } from './theme.js'
 
@@ -41,8 +41,8 @@ describe('createSceneGraph', () => {
       tiers.map((tier) => /** @type {import('three').LineBasicMaterial} */ (tier.material).color.getHex()),
     )
     expect(colors.size).toBe(4)
-    expect(colors.has(VIEWPORT_COLORS.gridMinor)).toBe(true)
-    expect(colors.has(VIEWPORT_COLORS.gridMajor)).toBe(true)
+    expect(colors.has(VIEWPORT_THEMES.dark.gridMinor)).toBe(true)
+    expect(colors.has(VIEWPORT_THEMES.dark.gridMajor)).toBe(true)
     graph.dispose()
   })
 

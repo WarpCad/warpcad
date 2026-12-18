@@ -2,7 +2,7 @@
 // @ts-nocheck — synthetic bitmaps and rings are plain literals.
 import { describe, expect, it } from 'vitest'
 
-import { contoursOf, grayscaleOf, otsuThreshold, ringSelfIntersects, traceRegion } from './trace.js'
+import { contoursOf, grayscaleOf, otsuThreshold, ringSelfIntersects, traceGray } from './trace.js'
 
 /**
  * Auto-trace's pure pipeline (`TODO/sketch-004`), on synthetic bitmaps so every true
@@ -13,6 +13,14 @@ import { contoursOf, grayscaleOf, otsuThreshold, ringSelfIntersects, traceRegion
  * pixel (x, y) covers [x, x+1) × [y, y+1) and a filled run of pixels 10..109 has its edge at
  * exactly x = 10 and x = 110.
  */
+
+/**
+ * A tap on an RGBA bitmap, through the two calls the app makes: `imageJob.js` computes the grayscale once
+ * per photo (`grayscaleOf`) and traces each tap on it (`traceGray`).
+ */
+function traceRegion(image, seedPx, options = {}) {
+  return traceGray(grayscaleOf(image), image.width, image.height, seedPx, options)
+}
 
 const DARK = [34, 34, 38]
 const LIGHT = [233, 229, 220]
@@ -209,8 +217,8 @@ describe('traceRegion — degenerate input never throws', () => {
     expect(traceRegion(image, [Number.NaN, 5], { tolerancePx: 1 })).toMatchObject({ ok: false, code: 'outside' })
   })
 
-  it('a malformed bitmap (data shorter than width × height × 4)', () => {
-    expect(traceRegion({ width: 10, height: 10, data: new Uint8ClampedArray(12) }, [5, 5], { tolerancePx: 1 })).toMatchObject({ ok: false, code: 'empty' })
+  it('a malformed grayscale (shorter than width × height)', () => {
+    expect(traceGray(new Uint8Array(12), 10, 10, [5, 5], { tolerancePx: 1 })).toMatchObject({ ok: false, code: 'empty' })
   })
 
   it('a negative or non-finite tolerance is treated as 0, not thrown on', () => {

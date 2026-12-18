@@ -6,7 +6,6 @@ import {
   bodyViewOf,
   encodeViewHidden,
   eyeStateOf,
-  hiddenBodyIds,
   hiddenCountOf,
   isBodyDrawn,
   isPartDrawn,
@@ -126,7 +125,6 @@ describe('the eye\'s three states and the count line', () => {
       { id: 'c-3' },
     ]
     expect(hiddenCountOf(bodies)).toBe(2)
-    expect(hiddenBodyIds(bodies)).toEqual(['cyl'])
   })
 })
 

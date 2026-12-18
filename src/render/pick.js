@@ -84,16 +84,6 @@ export const PICK_OFFSETS_PX = /** @type {readonly (readonly [number, number])[]
 )
 
 /**
- * True when an NDC point is inside the viewport rather than out over the panels.
- *
- * @param {Vec2} ndc
- * @returns {boolean}
- */
-export function ndcIsInside(ndc) {
-  return ndc.x >= -1 && ndc.x <= 1 && ndc.y >= -1 && ndc.y <= 1
-}
-
-/**
  * Project a screen point onto the working plane, in millimetres.
  *
  * Builds the view ray directly from the camera's spherical state rather than

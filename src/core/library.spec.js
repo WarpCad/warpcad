@@ -22,7 +22,6 @@ import {
   libraryRow,
   ghostOffsetMm,
   paramsForDrop,
-  recordForDrop,
   recordsForDrop,
   snapToleranceMm,
   updateSnap,
@@ -416,7 +415,7 @@ describe('KIT_LIBRARY / RASPBERRYPI_LIBRARY — the rest of the catalogue (TODO/
       'raspberrypi.spacer',
     ]) {
       const document = createDocument({ replica: 'abcdef' })
-      document.append(recordForDrop('primitive.cuboid', { x: 0, y: 0 }, document), {
+      document.append(recordsForDrop('primitive.cuboid', { x: 0, y: 0 }, document)[0], {
         origin: 'local',
       })
       const [created] = recordsForDrop(op, { x: 200, y: 0 }, document)
@@ -490,7 +489,7 @@ describe('recordsForDrop — placing a composite, which has no position param (T
     // first time. Both records are checked, because the composite's own group is
     // built by the first one and the second is a new way to reach the same fold.
     const document = createDocument({ replica: 'abcdef' })
-    document.append(recordForDrop('primitive.cuboid', { x: 0, y: 0 }, document), { origin: 'local' })
+    document.append(recordsForDrop('primitive.cuboid', { x: 0, y: 0 }, document)[0], { origin: 'local' })
     const [created, moved] = recordsForDrop('hardware.bolt', { x: 60, y: 0 }, document)
 
     document.append(created, { origin: 'local' })
@@ -522,7 +521,7 @@ describe('recordsForDrop — placing a composite, which has no position param (T
     // quietly containing "Cube 1", so cutting with it erases the cube and returns
     // an empty solid.
     const document = createDocument({ replica: 'abcdef' })
-    document.append(recordForDrop('primitive.cuboid', { x: 0, y: 0 }, document), { origin: 'local' })
+    document.append(recordsForDrop('primitive.cuboid', { x: 0, y: 0 }, document)[0], { origin: 'local' })
     for (const record of recordsForDrop('hardware.bolt', { x: 0, y: 0 }, document)) {
       document.append(record, { origin: 'local' })
     }
@@ -593,13 +592,6 @@ describe('recordsForDrop — placing a composite, which has no position param (T
     expect(names).toEqual(['Bolt / screw 1', 'Nut 1', 'Bolt / screw 2'])
   })
 
-  it('refuses the single-record shortcut for a composite rather than misplacing it', () => {
-    const document = createDocument({ replica: 'abcdef' })
-    expect(() => recordForDrop('hardware.bolt', { x: 5, y: 5 }, document)).toThrow(
-      /recordsForDrop/
-    )
-  })
-
   it('leaves a composite drop out of the params entirely', () => {
     const params = paramsForDrop('hardware.washer', { x: 99, y: 99 })
     expect(params.center).toBeUndefined()
@@ -619,11 +611,11 @@ describe('recordsForDrop — placing a composite, which has no position param (T
   })
 })
 
-describe('recordForDrop — one generic drop, parameterised by which op the row names', () => {
+describe('recordsForDrop — one generic drop, parameterised by which op the row names', () => {
   it('builds a record for any of the eight rows without a per-primitive branch', () => {
     const document = createDocument({ replica: 'abcdef' })
     for (const row of PRIMITIVE_LIBRARY) {
-      const record = recordForDrop(row.op, { x: 0, y: 0 }, document)
+      const record = recordsForDrop(row.op, { x: 0, y: 0 }, document)[0]
       expect(record.op).toBe(row.op)
       expect(record.id).toMatch(/\S/)
       expect(record.name).toBe(`${row.label} 1`)
@@ -634,7 +626,7 @@ describe('recordForDrop — one generic drop, parameterised by which op the row 
 
   it('places the drop point in X/Y — not a fixed-origin spawn', () => {
     const document = createDocument({ replica: 'abcdef' })
-    const record = recordForDrop('primitive.cuboid', { x: 42.5, y: -17.25 }, document)
+    const record = recordsForDrop('primitive.cuboid', { x: 42.5, y: -17.25 }, document)[0]
     const { scene } = document.append(record, { origin: 'local' })
     const bounds = measurements.measureBoundingBox(
         /** @type {any} */ (scene.byId.get(String(record.id)))
@@ -648,7 +640,7 @@ describe('recordForDrop — one generic drop, parameterised by which op the row 
     // underground, which reads as a bug the first time anyone drops a cube.
     const document = createDocument({ replica: 'abcdef' })
     for (const row of PRIMITIVE_LIBRARY) {
-      const record = recordForDrop(row.op, { x: 10, y: 20 }, document)
+      const record = recordsForDrop(row.op, { x: 10, y: 20 }, document)[0]
       const { scene } = document.append(record, { origin: 'local' })
       const bounds = measurements.measureBoundingBox(
         /** @type {any} */ (scene.byId.get(String(record.id)))
@@ -662,7 +654,7 @@ describe('recordForDrop — one generic drop, parameterised by which op the row 
     const document = createDocument({ replica: 'abcdef' })
     const names = []
     for (const op of ['primitive.cuboid', 'primitive.sphere', 'primitive.cuboid']) {
-      const record = recordForDrop(op, { x: 0, y: 0 }, document)
+      const record = recordsForDrop(op, { x: 0, y: 0 }, document)[0]
       document.append(record, { origin: 'local' })
       names.push(String(record.name))
     }
@@ -671,8 +663,8 @@ describe('recordForDrop — one generic drop, parameterised by which op the row 
 
   it('rejects an op that is not a library row', () => {
     const document = createDocument({ replica: 'abcdef' })
-    expect(() => recordForDrop('boolean.union', { x: 0, y: 0 }, document)).toThrow(/boolean\.union/)
-    expect(() => recordForDrop('primitive.dodecahedron', { x: 0, y: 0 }, document)).toThrow()
+    expect(() => recordsForDrop('boolean.union', { x: 0, y: 0 }, document)).toThrow(/boolean\.union/)
+    expect(() => recordsForDrop('primitive.dodecahedron', { x: 0, y: 0 }, document)).toThrow()
   })
 })
 
@@ -930,14 +922,12 @@ describe('user parts in the Library (TODO/core-037)', () => {
         userPart: { version: 1, libraryVersion: 1, projectVersion: null, newerVersionAvailable: false },
       }),
     ])
-    expect(libraryModule.librarySections().map((s) => s.id)).toContain('user')
     // The fixed catalogue is untouched.
     expect(libraryModule.LIBRARY_SECTIONS.map((s) => s.id)).not.toContain('user')
   })
 
   it('has no My parts section when there are no parts', () => {
     expect(libraryModule.userLibrarySection().rows).toEqual([])
-    expect(libraryModule.librarySections().map((s) => s.id)).not.toContain('user')
   })
 
   it('places through the one composite path: the part record plus a trailing translate', () => {

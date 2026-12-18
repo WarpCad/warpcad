@@ -6,8 +6,10 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-17 from the architecture audit
 depends: []
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-18).** All fourteen names had no app caller and no dynamic use (searched `src/`, `mcp/`, `e2e/`, `scripts/`, `docs/`, `.claude/`), so all were deleted. Specs that guarded real behaviour were re-aimed: `recordForDrop` to `recordsForDrop(...)[0]` (the composite-refusal test went with the function), `librarySections` to `userLibrarySection`, `promptBodiesWithRoles` to `promptIndex(...).byPrompt`, `VIEWPORT_COLORS` to `VIEWPORT_THEMES.dark`, and `calculateFormula`, `createMesh` and `traceRegion` became spec-local helpers over the calls the app makes (`parse`/`check`/`evaluate`, `createBodyObject`, `grayscaleOf` + `traceGray`). `hiddenBodyIds` lost its one assertion. `FIT_CLASSES` stays in `bolt-specs.js` only. The tilt JSDoc link to `tiltEdgeOf` was reworded. The repo has no unused-export tool, so a name-by-name grep did the check.
 
 > Filed 2026-12-17 from the architecture audit (`.claude/prompts/architecture-audit.md`, second run).
 

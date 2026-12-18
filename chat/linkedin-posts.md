@@ -7514,3 +7514,18 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** `src/ai/client.spec.js`
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-18T09:30:00Z] — Deleting fourteen functions that only their own tests called
+
+**Post:** An architecture audit of WarpCad found fourteen exports with no caller in the app: a drop helper the placement code had replaced, a formula wrapper the editor never uses, a mesh builder superseded by the scene's own, and a few constants and helpers nothing read. Their tests passed, but on code a user never runs.
+
+I searched each name across the source, the MCP server, the end-to-end specs, scripts, docs and the Claude command files before deleting it. Where a test guarded behaviour that matters (numbering drops, resting a primitive on the grid, the tracing pipeline), it now calls what the app calls, either directly or through a small helper in the spec that makes the same calls the app makes in sequence. Two constants named the same fit classes in two files; one is gone.
+
+Checked: typecheck is clean and all 12,936 unit tests pass. Not checked: an unused-export tool (the repo has none, so a search did the work), and the browser pair run is red only on one known screenshot baseline that is waiting on a manual check.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #OpenSource #JavaScript #Refactoring
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** `src/core/library.spec.js`, `src/sketch/trace.spec.js`, `src/render/mesh.spec.js`
+**To Add:** repo URL once public, docs site URL once it exists

@@ -72,7 +72,6 @@ export { MAX_TILT_FIXED_BODIES, TILT_ANGLE_TOLERANCE_DEG, TILT_DEFAULT_RANGE_DEG
 /** @typedef {import('./kernel/evaluationJob.js').EvaluationJob} EvaluationJob */
 /** @typedef {import('./kernel/evaluationJob.js').EvaluationResult} EvaluationResult */
 /** @typedef {import('./kernel/evaluationClient.js').EvaluationChannel} EvaluationChannel */
-/** @typedef {import('./hinge/edges.js').FeatureEdge} FeatureEdge */
 
 /** Angles per sweep request at most: small enough that progress moves and a cancel lands soon. */
 const SWEEP_BATCH = 24
@@ -147,17 +146,6 @@ export class TiltCancelledError extends Error {
  * @property {PartRef[]} seated
  * @property {BodyRef[]} notChecked
  */
-
-/**
- * The edge to tilt about, from one of `./hinge/edges.js`'s feature edges.
- *
- * @param {FeatureEdge} edge
- * @param {boolean} [reversed] Run it end to start, which turns the other way.
- * @returns {TiltEdge}
- */
-export function tiltEdgeOf(edge, reversed = false) {
-  return reversed ? { fromMm: [...edge.endMm], toMm: [...edge.startMm] } : { fromMm: [...edge.startMm], toMm: [...edge.endMm] }
-}
 
 /** The streams each preparation's checks run on. */
 /** @type {WeakMap<object, { quick: EvaluationChannel, exact: EvaluationChannel }>} */
@@ -236,7 +224,7 @@ function boxGapMm(a, b) {
  *
  * @param {WarpDocument} document
  * @param {string} movingId The body to tilt.
- * @param {TiltEdge} edge World mm; usually one of the body's own edges ({@link tiltEdgeOf}).
+ * @param {TiltEdge} edge World mm; usually one of the body's own `./hinge/edges.js` feature edges, start to end.
  * @param {{ rangeDeg?: readonly [number, number], includeHidden?: boolean, signal?: AbortSignal }} [options]
  *   `rangeDeg` defaults to ±45°.
  * @returns {Promise<TiltPreparation>}

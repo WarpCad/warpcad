@@ -27,20 +27,6 @@
 import { inchToMm } from './bolt-specs.js'
 
 /**
- * The fit classes this table covers — same three keys `bolt-specs.js`'s
- * `FIT_CLASSES` names, kept as a separate constant here (rather than imported) so
- * this module has no dependency on `bolt-specs.js`'s own size-table shape, only on
- * its `inchToMm` conversion helper.
- *
- * @type {readonly ['tap', 'close', 'loose']}
- */
-export const FIT_CLASSES = Object.freeze(/** @type {['tap', 'close', 'loose']} */ ([
-  'tap',
-  'close',
-  'loose',
-]))
-
-/**
  * Millimetre delta added to a diameter, per fit class. Negative for `tap`: V1's own
  * value (`util.inch(-0.049)`) shrinks the diameter, which is what a tap fit —
  * material a fastener cuts its own thread into — needs, unlike `close`/`loose`

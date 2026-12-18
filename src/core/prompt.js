@@ -815,19 +815,6 @@ function roleOf(produced, root, own) {
 }
 
 /**
- * `TODO/ui-092`: one prompt's live bodies, each with its {@link PromptRole} — {@link promptIndex}'s
- * `byPrompt` entry. `[]` for an id that names no prompt. A view that shows many prompts reads the
- * index once instead.
- *
- * @param {Pick<import('./document.js').WarpDocument, 'bodies' | 'lineageOf' | 'prompts'>} document
- * @param {string} promptId
- * @returns {{ bodyId: string, role: PromptRole }[]}
- */
-export function promptBodiesWithRoles(document, promptId) {
-  return promptIndex(document).byPrompt.get(promptId) ?? []
-}
-
-/**
  * `variables.js`'s `VARIABLE_OP_PREFIX`, repeated here so this module does not pull the kernel
  * registry in through `variables.js`. `prompt.spec.js` drives it with a real `defineVariable`.
  */

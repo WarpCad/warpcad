@@ -6,7 +6,6 @@ import {
   FORMULA_FUNCTIONS,
   FORMULA_LIMITS,
   FormulaError,
-  calculateFormula,
   checkFormula,
   evaluateFormula,
   formulaReferences,
@@ -23,6 +22,20 @@ import {
 /** @typedef {import('./formula.js').FormulaVariable} FormulaVariable */
 
 const TOLERANCE_DIGITS = 9 // 1e-9, pure arithmetic
+
+/**
+ * Parse, check, evaluate: the three calls the app makes separately (the editor parses and checks
+ * on each keystroke, the evaluator runs on the checked tree).
+ *
+ * @param {string} text
+ * @param {Parameters<typeof evaluateFormula>[1]} [context]
+ * @returns {number}
+ */
+function calculateFormula(text, context = {}) {
+  const tree = parseFormula(text)
+  checkFormula(tree, context.variables)
+  return evaluateFormula(tree, context)
+}
 
 /**
  * Bounds as JSCAD's `measureBoundingBox` gives them: `[[minX, minY, minZ], [maxX, maxY, maxZ]]`.

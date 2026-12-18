@@ -548,20 +548,3 @@ export function traceGray(gray, width, height, seedPx, options = {}) {
     pointCount: outlines.reduce((sum, outline) => sum + outline.pointsPx.length, 0),
   }
 }
-
-/**
- * Auto-trace an RGBA image from a tap. Never throws: a refusal comes back as
- * `{ ok: false, code, reason }` in words the banner can show.
- *
- * @param {RgbaImage} image
- * @param {readonly number[]} seedPx
- * @param {TraceOptions} [options]
- * @returns {TraceResult}
- */
-export function traceRegion(image, seedPx, options = {}) {
-  const { width, height, data } = image ?? {}
-  if (!(Number.isInteger(width) && Number.isInteger(height) && width > 0 && height > 0) || !data || data.length < width * height * 4) {
-    return { ok: false, code: 'empty', reason: TRACE_REASONS.empty }
-  }
-  return traceGray(grayscaleOf(image), width, height, seedPx, options)
-}

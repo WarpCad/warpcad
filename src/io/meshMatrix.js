@@ -105,17 +105,6 @@ export function withTranslation(m, dx, dy, dz) {
 }
 
 /**
- * Whether a matrix is the identity, exactly.
- *
- * @param {Matrix16} m
- * @returns {boolean}
- */
-export function isIdentityMatrix(m) {
-  for (let index = 0; index < 16; index += 1) if (m[index] !== IDENTITY_MATRIX[index]) return false
-  return true
-}
-
-/**
  * What is wrong with a stored placement matrix, or `null`. Never throws.
  *
  * @param {unknown} value

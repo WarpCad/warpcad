@@ -161,16 +161,6 @@ export function eyeStateOf(body) {
 }
 
 /**
- * The ids of the bodies hidden whole, in list order.
- *
- * @param {readonly (BodyView & { id: string })[]} bodies
- * @returns {string[]}
- */
-export function hiddenBodyIds(bodies) {
-  return bodies.filter((body) => !isBodyDrawn(body)).map((body) => body.id)
-}
-
-/**
  * The count line's `N hidden`: a hidden body counts once (its parts with it), and each hidden
  * part of a shown body counts once.
  *

@@ -614,16 +614,6 @@ export function centreOf(part) {
 }
 
 /**
- * Bounding box of a part, in millimetres.
- *
- * @param {Part} part
- * @returns {[Vec3Mm, Vec3Mm]}
- */
-export function boundsOfPart(part) {
-  return boundsOf(part.geom)
-}
-
-/**
  * One boolean record a recipe places over ids it has already placed, carrying its own
  * label — the shape `raspberrypi.cameraModule.js`'s keep-out volumes need, where the
  * operands are unnamed cutting tools and only the result is a part.

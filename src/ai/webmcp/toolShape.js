@@ -27,9 +27,6 @@
 /** Chrome's advice for one tool result, in characters of its JSON. */
 export const OUTPUT_BUDGET = 1500
 
-/** The origin WebMCP writes carry (a transport value beside `ai` and `mcp`). */
-export const WEBMCP_ORIGIN = 'webmcp'
-
 /** The longest a no-rationale intent line (tool name and argument summary) may be. */
 const REQUEST_MAX_LENGTH = 160
 

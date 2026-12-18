@@ -751,17 +751,6 @@ export function createHoverPartMesh(geometry, partName, material, bodyId, view =
 }
 
 /**
- * Build a renderable mesh for a solid.
- *
- * @param {Geom3} geometry
- * @param {MeshStandardMaterial} material
- * @returns {Mesh}
- */
-export function createMesh(geometry, material) {
-  return new Mesh(geom3ToBufferGeometry(geometry), material)
-}
-
-/**
  * Build the scene object for one document body — a plain `Mesh` for a bare
  * solid, or a `THREE.Group` of one `Mesh` per named part for a Group-valued one
  * (`TODO/ui-016`).

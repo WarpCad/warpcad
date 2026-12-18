@@ -71,9 +71,6 @@ function viewportSlice(theme) {
 /** @typedef {keyof typeof VIEWPORT_THEMES} ViewportTheme */
 /** @typedef {import('./theme.js').SceneTheme} SceneTheme */
 
-/** The default (primary) palette. */
-export const VIEWPORT_COLORS = VIEWPORT_THEMES.dark
-
 /** @typedef {import('./camera.js').OrbitCamera} OrbitCamera */
 
 /**

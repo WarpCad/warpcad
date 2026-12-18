@@ -18,7 +18,6 @@ import {
   joinPromptMaps,
   preparePrompt,
   prepareResponse,
-  promptBodiesWithRoles,
   promptIndex,
   promptTouchedParts,
   promptsForBody,
@@ -492,7 +491,7 @@ describe('promptIndex: which parts a request made (TODO/ui-092)', () => {
     const index = promptIndex(document)
     expect(index.byPrompt.get(p)).toEqual([{ bodyId: cube, role: 'made' }])
     expect(index.byBody.get(cube)).toEqual([{ promptId: p, role: 'made' }])
-    expect(promptBodiesWithRoles(document, p)).toEqual([{ bodyId: cube, role: 'made' }])
+    expect(promptIndex(document).byPrompt.get(p)).toEqual([{ bodyId: cube, role: 'made' }])
   })
 
   it('changed: only a later record of the lineage is in produced', () => {
@@ -552,7 +551,7 @@ describe('promptIndex: which parts a request made (TODO/ui-092)', () => {
     expect(index.byPrompt.get(ghost)).toEqual([])
     expect(index.byBody.has(cube)).toBe(false)
     expect(index.byBody.size).toBe(0)
-    expect(promptBodiesWithRoles(document, 'prompt-aaaaaa-404')).toEqual([])
+    expect(promptIndex(document).byPrompt.get('prompt-aaaaaa-404')).toBeUndefined()
   })
 
   it('a variables-only prompt lists no body, and no body lists it', () => {
@@ -643,7 +642,6 @@ describe('promptIndex: which parts a request made (TODO/ui-092)', () => {
       for (const p of prompts) {
         const expected = document.bodies().filter((body) => promptsForBody(document, body.id).some((q) => q.id === p.id)).map((body) => body.id)
         expect(/** @type {any[]} */ (index.byPrompt.get(p.id)).map((entry) => entry.bodyId), `seed ${seed}, prompt ${p.id}`).toEqual(expected)
-        expect(promptBodiesWithRoles(document, p.id)).toEqual(index.byPrompt.get(p.id))
         for (const { bodyId, role } of /** @type {any[]} */ (index.byPrompt.get(p.id))) {
           expect(index.byBody.get(bodyId)).toContainEqual({ promptId: p.id, role })
           rolesSeen.add(role)

@@ -854,6 +854,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
 | ✅ `core-124` | Document settings are wired by hand in a dozen places, and batch rollback misses them: one `DOCUMENT_SETTINGS` table that the capture, stamping, load, merge and the section's writer and reader walk; a failed batch or merge restores every setting | Finding | — | 10, 22, 25, 32 |
+| ✅ `core-125` | Fourteen exports only their own specs called were deleted, and the specs re-aimed at what the app calls | S |
 | ✅ `ui-186` | Eight hand-drawn text buttons moved onto `BaseButton`; the style guard now fails on a new hand-drawn text button (`raw-button`) | S |
 | ✅ `testing-067` | One spec checks all eight themes: required tokens, plain-hex scene tokens, `color-scheme` equal to `THEME_SCHEMES`, and WCAG AA for the text and surface pairs the components use. It failed on five pairs, now fixed: Pixel `--surface-2` darkened (`--text-2` 3.49 to 4.59), Dark `--slate-500` and Light `--ink-500` (`--text-3`) and Light `--gold-700` (warn chip) each nudged to 4.5:1. [`done/testing-067`](done/testing-067-no-check-on-style-contrast.md) | Finding | — | none (`ui-151` and `ui-162` repros re-run by spec) |
 | ✅ `testing-066` | The style guard also fails on a hand-written focus ring, a 36–48 px width or height literal, a backdrop blur literal, a font stack, an `oklch()`/`lab()`/`hwb()`/`color()` colour, a named colour in an inline style, SVG attribute or JavaScript, colours in JavaScript anywhere under `src/`, and a raw select, text input, text area, checkbox, range or file input outside the base parts (with an allow-list that only shrinks, for `ui-185` to empty). The tree is swept: 43 focus rings, 21 blurs, 64 tap sizes and a font stack now use the tokens, and `--blur-panel` is none in Pixel. [`done/testing-066`](done/testing-066-style-guard-misses-focus-tap-blur-and-raw-controls.md) | Finding | — | none |
@@ -1854,6 +1855,7 @@ convention going forward.
 | `io-054` | 2026-12-18 08:20 | ~25m (Sonnet; tests on Haiku: typecheck, 12,932 unit, mcp-merge, ai-mcp-agent-pairing and mcp-connected-assistant specs on pair firefox-tablet + chromium-laptop 10 passed 14 skipped 0 failed) |
 | `ai-072` | 2026-12-18 08:50 | ~35m (Sonnet; tests on Haiku: typecheck, 12,935 unit, pair firefox-tablet + chromium-laptop 1,901 done 1 failed (the known number-entry-inspector baseline, M32), e2e:dev 1 flake (webmcp, passes alone 15 passed), roadmap:check ok) |
 | `ui-186` | 2026-12-18 09:13 | ~1h10m (Sonnet; tests on Haiku: typecheck, 12,937 unit, pair firefox-tablet + chromium-laptop 1,639 passed 1 failed (known number-entry-inspector), 16 specs for the migrated components on nine projects 1,039 passed, docs:screenshots 8 drifted (16 variants) regenerated and read, test:e2e:dev 70 passed) |
+| `core-125` | 2026-12-18 09:30 | ~1h05m (Sonnet; tests on Haiku: typecheck, 12,936 unit, pair firefox-tablet + chromium-laptop 1,900 passed 1 failed (known number-entry-inspector, M32)) |
 
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

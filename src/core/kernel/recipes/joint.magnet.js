@@ -70,9 +70,6 @@ export const MAGNET_SIZES = Object.freeze(
   ].map(([diameterMm, thicknessMm]) => Object.freeze({ diameterMm, thicknessMm }))
 )
 
-/** How deep a pocket plus its floor can reach either side of the face, for sizing the field. */
-export const MAGNET_MAX_REACH_MM = MAGNET_MAX_THICKNESS_MM + 1 + JOINT_WALL_MM
-
 /** @param {number} mm */
 const fmt = (mm) => String(Number(mm.toFixed(2)))
 

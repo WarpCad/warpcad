@@ -1043,20 +1043,6 @@ export function evaluateFormula(tree, context = {}) {
   return result === 0 ? 0 : result
 }
 
-/**
- * Parses, checks and evaluates in one call.
- *
- * @param {string} text
- * @param {FormulaContext} [context]
- * @returns {number}
- * @throws {FormulaError}
- */
-export function calculateFormula(text, context = {}) {
-  const tree = parseFormula(text)
-  checkFormula(tree, context.variables)
-  return evaluateFormula(tree, context)
-}
-
 // ── Printer ─────────────────────────────────────────────────────────────────────────────
 
 const PRECEDENCE = new Map([

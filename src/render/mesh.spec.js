@@ -12,7 +12,6 @@ import {
   createBodyObject,
   createColorMaterialCache,
   createGhostMaterial,
-  createMesh,
   createXrayMaterial,
   disposeMesh,
   geom3ToBufferGeometry,
@@ -29,6 +28,17 @@ import {
 import { SCENE_THEMES } from './theme.js'
 
 const { primitives, measurements } = modeling
+
+/**
+ * A bare solid's scene object, built the way the scene builds it.
+ *
+ * @param {Parameters<typeof createBodyObject>[0]} geometry
+ * @param {import('three').MeshStandardMaterial} material
+ * @returns {import('three').Mesh}
+ */
+function createMesh(geometry, material) {
+  return /** @type {import('three').Mesh} */ (createBodyObject(geometry, material, 'body-1'))
+}
 
 /**
  * @param {import('three').BufferGeometry} buffer
@@ -169,7 +179,7 @@ describe('materials', () => {
   })
 })
 
-describe('createMesh / disposeMesh', () => {
+describe('createBodyObject (bare solid) / disposeMesh', () => {
   it('builds a mesh that carries the solid and leaves its material to the caller', () => {
     const material = createBodyMaterial(BODY_COLORS.dark.body)
     const mesh = createMesh(primitives.cuboid({ size: [2, 2, 2] }), material)

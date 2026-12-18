@@ -376,17 +376,6 @@ export function userLibrarySection() {
 }
 
 /**
- * Every section the panel renders right now: the fixed catalogue, then *My parts* when
- * there is at least one.
- *
- * @returns {readonly LibrarySection[]}
- */
-export function librarySections() {
-  const mine = userLibrarySection()
-  return mine.rows.length > 0 ? [...LIBRARY_SECTIONS, mine] : LIBRARY_SECTIONS
-}
-
-/**
  * Look a row up by op.
  *
  * @param {string} op
@@ -623,34 +612,6 @@ export function recordsForDrop(op, pointMm, document, overrides = {}) {
       params: { vector: restingOffsetMm(op, params, pointMm), rotation: [0, 0, 0] },
     },
   ]
-}
-
-/**
- * Build the single op record a **native** drop commits.
- *
- * Kept as its own function because a one-record drop is what most callers want to
- * reason about, and because refusing loudly is the point: a composite handed
- * through here would be committed at the recipe's own origin rather than at the
- * drop point, and nothing downstream would notice.
- *
- * @param {string} op Registry key from the dragged row.
- * @param {PointMm} pointMm Drop position on the working plane.
- * @param {WarpDocument} document Supplies the id and the per-type instance number.
- * @param {Record<string, any>} [overrides] Extra params, e.g. a non-default size.
- * @returns {OpRecord}
- */
-export function recordForDrop(op, pointMm, document, overrides = {}) {
-  // Checked *before* building anything: `nextId`/`nextName` advance the
-  // document's own counters, so a throw after the fact would silently skip an
-  // instance number.
-  if (libraryRow(op).kind === 'composite') {
-    throw new Error(
-      `${op} is a composite recipe — it has no position param, so placing it takes ` +
-        'the recipe record plus a trailing transform.translate. Use recordsForDrop ' +
-        'and append every record it returns.'
-    )
-  }
-  return recordsForDrop(op, pointMm, document, overrides)[0]
 }
 
 // --- snap-assisted placement (TODO/ui-013) ---------------------------------

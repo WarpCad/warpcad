@@ -5136,3 +5136,15 @@ Built with Claude Code, reviewed by me.
 **Evidence:** `src/ai/client.spec.js`, two new specs red first (option missing), green after; the endpoint is mocked, no real key used
 **Not checked:** a real redirect in a real browser (never reproduced), and the live Anthropic API
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-18T09:30:00Z] — Fourteen functions only their own tests called are gone
+
+**Post:** An architecture audit of WarpCad found functions and constants that nothing in the app called, so their tests passed on a path users never run. Fourteen are deleted, and the tests that guarded real behaviour now call what the app calls. The suite is green at 12,936 unit tests. #OpenSource
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #OpenSource #JavaScript #Refactoring
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** a name-by-name search of src, mcp, e2e, scripts, docs and .claude before each deletion; typecheck clean, 12,936 unit tests pass
+**Not checked:** an unused-export tool (the repo has none, so a grep did the check), and one pair e2e run is red only on the known Inspector screenshot baseline
+**To Add:** repo URL once public, docs site URL once it exists
