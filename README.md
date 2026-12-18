@@ -92,16 +92,22 @@ link for the page that explains it, with a step-by-step example.
 | Area | What you can do | Docs |
 |---|---|---|
 | **Placing shapes** | Drag Cube, Cylinder, Cone, Hexagon, Triangle, Tube, Sphere and 3D Text into the scene, with snap guides against what's already there | [Placing a shape](docs/primitive-placement.md) |
-| **Real parts** | Bolt, Nut, Washer, Bearing, Board and Board Frame, and real Raspberry Pi boards and accessories, descended from the author's `jscad-hardware` and `jscad-raspberrypi` libraries | [Placing a shape](docs/primitive-placement.md) |
+| **Real parts** | Bolts and screws, nuts, washers, bearings, Board, Board Frame and Anchor blocks, and real Raspberry Pi boards and accessories, descended from the author's `jscad-hardware` and `jscad-raspberrypi` libraries | [Hardware, kit parts and Raspberry Pi parts](docs/hardware-library.md) |
+| **Gears** | Spur, helical, herringbone, ring, rack, bevel, worm and planetary gears, and meshed pairs, with shaft and hub options | [Gears](docs/gears.md) |
+| **Threads** | A printed threaded rod, a cutter that taps a thread into your own part, a nut and a matching pair | [Threads](docs/threads.md) |
+| **Hinges** | Print-in-place or bolted butt hinges and clevis pivots, or hinge two shapes together in one step | [Hinges](docs/hinges.md) |
+| **Importing** | Bring an STL or 3MF model into the project, then move, measure, combine and cut it like any other shape | [Importing a model file](docs/import.md) |
 | **Selecting and sizing** | Click to select, move and rotate with 3D gizmos, read dimension lines, and edit exact values in the Inspector. The Inspector can also reach shapes buried inside others | [Selection and the Inspector](docs/selection-and-inspector.md) |
 | **Combining** | Union, Subtract and Intersect, plus Group to keep shapes together without merging them | [Booleans](docs/booleans.md), [Groups](docs/groups.md) |
 | **Precise placement** | Align moves one shape to an exact position against another, or onto the grid's origin | [Align](docs/snap-align.md) |
 | **Shaping** | Fillet and Chamfer a face's rim, Enlarge, Fit to an exact size, Bisect into two parts (including at an angle), Mirror across a plane | [Fillet and Chamfer](docs/fillet-chamfer.md), [Resize and Bisect](docs/resize-bisect.md), [Mirror](docs/mirror.md) |
+| **Checking fit** | Parts that collide turn red as you move them; **Overlap** and the **Tilt test** show where they hit; see-through and **Section** let you look inside | [Checking that parts fit](docs/checking-fit.md) |
 | **Sketches** | A Sketch is a Library item. Draw lines, rectangles, circles and polygons, mark each Solid or Hole, stack slices, and turn the result into a solid by Linear, Revolve, Helical, Outline or Loft | [Sketch primitives](docs/sketch-mode.md) |
 | **Tracing a photo** | Load a photo onto a sketch's slice, set its real scale from a ruler in the photo, and trace over it. The photo is re-saved from its pixels alone, so its location data never travels with the project | [Tracing a photo](docs/sketch-tracing.md) |
 | **History** | A step list for the whole model: look at any past step, change its numbers, switch it off, reorder, or branch from it | [History](docs/timeline.md) |
 | **Undo and redo** | Ctrl/Cmd+Z that never undoes someone else's change | [Undo and redo](docs/undo-redo.md) |
-| **Saving** | Autosave, save or open a file, or keep a copy in a GitHub repository | [Save and load](docs/save-load.md) |
+| **Saving** | Autosave, save or open a file, or keep a copy in a GitHub repository, a gist or a GitLab snippet | [Save and load](docs/save-load.md) |
+| **Sharing** | Send a whole project as a link; the other person can look at it and make their own copy, with nothing to install and no account | [Sharing a project by link](docs/sharing.md) |
 | **Variables** | Name a value once (`wall = 2`) and bind any field of any part to it; change it and everything that uses it rebuilds in one undoable step | [Variables](docs/variables.md) |
 | **My parts** | Save a group you built to the Library and drag it into any project like a built-in part | [Saving your own parts](docs/user-library.md) |
 | **Printing big parts** | Set your printer's bed size, Split a part that doesn't fit with a matching joint, and export every piece laid flat | [Printing a part bigger than your printer](docs/print-prep.md) |
@@ -114,28 +120,23 @@ link for the page that explains it, with a step-by-step example.
 | **Bill of materials** | A running tally of the bolts, nuts, boards and parts you've placed, by size | [Bill of materials](docs/bill-of-materials.md) |
 | **Navigation** | Orbit, pan, zoom, view cube, touch gestures | [Moving around the 3D view](docs/viewport-navigation.md) |
 | **Phones and tablets** | Every tool works by touch; panels become sheets at phone width | [Using WarpCad on a phone or tablet](docs/mobile.md) |
+| **Appearance** | Dark, light or follow the system, and six whole styles | [Appearance](docs/appearance.md) |
 
 The complete list of pages is in [docs/README.md](docs/README.md).
 
 ## What's coming
 
-Progress by milestone, from [TODO/ROADMAP.md](TODO/ROADMAP.md) (updated 2026-10-15):
+The open work in [TODO/ROADMAP.md](TODO/ROADMAP.md), as of 2026-12-18. Gears, threads, hinges and
+the other areas in the table above have shipped.
 
-| Milestone | What it delivers | Status |
+| Area | What it would deliver | Status |
 |---|---|---|
-| M0–M5 | Decisions, scaffold, viewport, first shapes, hardware and Raspberry Pi catalogues, booleans, first sketch mode, the Hardware Library | ✅ Done |
-| M6 | Saving, exporting and editing history | ✅ Done |
-| M7 | Colour, Mirror, Screw family, Bill of materials | ✅ Done |
-| M8 | Sketch primitives, reference photos and auto-trace | ✅ Done |
-| M9 | **AI partner**: the Assistant (bring your own key), the MCP server for Claude Code, vision tools, My parts | 🔶 22 of 23 |
-| M10 | Screenshots and GIFs for every docs page, generated by Playwright rather than captured by hand | 🔶 15 of 16 |
-| M12 | Project variables | ✅ Done |
-| M16 | One Align tool, help inside the app, rotation, save and import fixes, merging from more places | 🔶 Running now |
-| **M11** | **Gears**: spur, helical, ring, rack, bevel, worm and planetary gears that mesh correctly | ⬜ Next after M16 |
-| M15 | The rest of the mergeable project file, with the AI as a second writer (merging two copies already works) | ⬜ Planned |
-
-Also coming: the live link between Claude Code and an open tab on the hosted app
-(`app.warpcad.com`). Today it works only when you run WarpCad yourself with `npm run dev`.
+| **Native apps** (M19) | WarpCad installed on iPhone, iPad, Mac, Android and Windows | 🔶 Not in any app store yet; you can [build them yourself](docs/native-apps.md). Signing and store releases are on hold |
+| **After the first app release** (M19, 1.1) | Scanning an object with an iPad Pro's LiDAR into **My parts**, and share links that open in the installed app | ⬜ Planned |
+| **Project file** (M15) | Keeping a much-edited file small, bringing another project's parts into this one, and fewer "try again" refusals when an agent and you edit at once (merging two copies already works) | ⬜ Planned |
+| **Claude Code and the hosted app** (M15) | An MCP client on your computer editing the tab open at `app.warpcad.com`. Today that needs WarpCad run on your own computer with `npm start`, or the Mac app; a [browser agent](docs/webmcp.md) can already drive the hosted app | ⬜ Planned, not started |
+| **Kernel upgrade** | Moving the geometry kernel from `@jscad/modeling` 2.x to the 3.x release line | ⏸️ Deferred, no date |
+| **STEP files** | Reading STEP directly. For now, [convert them first](docs/import.md) | ⏸️ Deferred, no date |
 
 ```mermaid
 %%{init: {'theme': 'base', 'themeVariables': {'lineColor': '#8b949e', 'fontSize': '15px'}}}%%
