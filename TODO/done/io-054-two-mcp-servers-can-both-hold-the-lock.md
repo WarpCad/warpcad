@@ -6,8 +6,10 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-17 from the architecture audit
 depends: []
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-18):** not the rename-and-check fix as proposed. Renaming a lock aside moves a *live* lock out of the way while its holder writes, and a third waiter can create a lock in that gap: the spec's trial (4 waiters, 400 trials) went from 9 to 19 trials with two holders on the old code to about 330 on the rename design. Takeovers instead go one at a time through `<file>.lock.takeover` (created with `'wx'`); under it the lock is read again and deleted only if it is still the lock judged stale. The rename-and-verify step is kept only for clearing a stale takeover file (put back with `link`, which never overwrites; portable to Windows). The second check shipped as proposed: `acquireLock` returns a release with `stillHeld()`, and `mcp/projectFile.js` asks it just before the atomic rename and starts over under a fresh lock if it is not ours. Result: 0 of 400 trials with two or more holders, five runs. The same race also existed with live holders (a waiter saw the lock vanish, judged it stale, and deleted a lock created a moment later): 31 of 3000 rounds overlapped on the old code, 0 of 3000 now.
 
 > Filed 2026-12-17 from the architecture audit (`.claude/prompts/architecture-audit.md`, second run).
 

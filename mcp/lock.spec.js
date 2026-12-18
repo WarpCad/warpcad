@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -71,5 +71,46 @@ describe('acquireLock', () => {
     writeFileSync(`${file}.lock`, JSON.stringify({ pid: process.pid, token: 'someone-else', at: Date.now() }))
     await release()
     expect(existsSync(`${file}.lock`)).toBe(true)
+  })
+
+  // `TODO/io-054`: waiters that all judged one dead holder's lock stale must not each take it over in
+  // turn. The waiters here share this process but use only the file protocol, as the finding did.
+  it('lets exactly one of several waiters take over a dead holder’s lock, 400 trials running', async () => {
+    const trials = 400
+    const waiters = 4
+    const batch = 1
+    /** @type {number[]} */
+    const trialsWithManyHolders = []
+
+    /** @param {number} index */
+    async function trial(index) {
+      const trialFile = join(dir, `t${index}.ndjson`)
+      writeFileSync(`${trialFile}.lock`, JSON.stringify({ pid: 2 ** 22 + 12345, token: 'dead', at: Date.now() }))
+      let holding = 0
+      let most = 0
+      await Promise.all(
+        Array.from({ length: waiters }, async () => {
+          const release = await acquireLock(trialFile, { timeoutMs: 5000, retryMs: 1 })
+          holding += 1
+          most = Math.max(most, holding)
+          await new Promise((resolve) => setTimeout(resolve, 3))
+          holding -= 1
+          await release()
+        })
+      )
+      if (most > 1) trialsWithManyHolders.push(index)
+      expect(existsSync(`${trialFile}.lock`)).toBe(false)
+    }
+
+    for (let first = 0; first < trials; first += batch) {
+      await Promise.all(Array.from({ length: batch }, (_, offset) => trial(first + offset)))
+    }
+    expect(trialsWithManyHolders.length, `trials with two or more holders: ${trialsWithManyHolders.length} of ${trials}`).toBe(0)
+  }, 60_000)
+
+  it('leaves no takeover scratch files behind', async () => {
+    writeFileSync(`${file}.lock`, JSON.stringify({ pid: 2 ** 22 + 12345, token: 'dead', at: Date.now() }))
+    await (await acquireLock(file, { timeoutMs: 200, retryMs: 5 }))()
+    expect(readdirSync(dir)).toEqual([])
   })
 })

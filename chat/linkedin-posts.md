@@ -7465,3 +7465,20 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** `choose()` tests in `src-tauri/src/mcp/lan.rs` (warpcad-native), red then green
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-18T09:00:00Z] — A lock file that two servers could both win
+
+**Post:** WarpCad lets more than one Claude Code server edit the same project file, one write at a time, behind a lock file. A server that crashes mid-write leaves its lock behind, and the next waiters take it over.
+
+That takeover had a race. Waiter A deletes the dead lock and creates its own. Waiter B, which had already decided the old lock was dead, then deletes A's new lock and creates another. With four waiters, 21 of 400 trials ended with two or more holders. A lost edit was never reproduced, but the guard against it was a single re-read of the file.
+
+My first fix, moving the stale lock aside and checking what was moved, was worse: about 330 of 400 trials. It moves a live lock out of the way while its owner is writing. What works is taking over one waiter at a time through a short-lived second file, re-reading the lock under it, and deleting only the lock that was checked. The writer also asks whether the lock is still its own just before the final rename.
+
+Checked: a 400-trial test fails on the old code (9 to 19 trials) and passes 0 of 400 five times in a row; a separate stress run with live holders went from 31 overlaps in 3,000 rounds to none; typecheck, 12,932 unit tests and three MCP e2e specs on a browser pair are green. Not checked: a real Claude Code killed mid-write, Windows, or whether this explains one flaky test seen earlier (the old code did not reproduce it in 48 runs).
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #NodeJS #Concurrency #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** `mcp/lock.spec.js`, `mcp/server.spec.js` (lock taken mid-call)
+**To Add:** repo URL once public, docs site URL once it exists

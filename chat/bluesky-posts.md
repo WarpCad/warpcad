@@ -5100,3 +5100,15 @@ Built with Claude Code, reviewed by me.
 **Evidence:** two new Rust tests failed first (the address was chosen) and pass now; `npm run check` in warpcad-native, 115 Rust tests, clippy and cargo deny
 **Not checked:** a real Android phone or a Windows machine: the `rmnet` and `ccmni` names come from general knowledge, and Windows keeps the switch off until its adapter list is read
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-18T09:00:00Z] — Two MCP servers could both think they held the lock
+
+**Post:** WarpCad lets two Claude Code servers edit one project file behind a lock file. If one crashed, several waiting servers each deleted the next one's fresh lock, and in 21 of 400 trials two or more of them held it at once. Takeovers now go one at a time. #OpenSource
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #OpenSource #MCP #NodeJS
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** `mcp/lock.spec.js` 400 trials, red on the old code (9 to 19 trials with two holders), 0 of 400 five times after; a stress run of 3000 rounds with live holders went from 31 overlaps to 0
+**Not checked:** a real Claude Code killed mid-write, Windows (the code uses only create-if-missing, delete and hard-link, but no Windows machine ran it), and whether this was the cause of one flaky `server.spec.js` run (the old code did not reproduce it in 48 runs)
+**To Add:** repo URL once public, docs site URL once it exists

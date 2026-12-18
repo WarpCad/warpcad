@@ -800,7 +800,8 @@ double-click it to install the same extension.
 - **A refused change leaves the file untouched**, byte for byte.
 - **Writes are all-or-nothing.** The server writes a new copy beside the file and then swaps it in,
   so the file is never left half-written. A lock file (`bracket.warpcad.lock`, there only while a
-  write is happening) stops two servers on the same file from overwriting each other, and if the app saves the file
+  write is happening) stops two servers on the same file from overwriting each other, even when
+  one of them crashed mid-write and several others are waiting to clear its lock, and if the app saves the file
   while a change is running, the server reads it again and redoes the change on top.
 
 ## The prompt is saved with the part

@@ -16,6 +16,10 @@
  * - it cannot be read as a lock at all and is older than `staleMs` (a half-written lock from a
  *   crash, or something that is not ours).
  *
+ * Taking over is a rename to a private name and a check of what was moved, never a plain delete,
+ * so several waiters that judged the same dead lock stale cannot each remove the next one's new
+ * lock (`TODO/io-054`).
+ *
  * A live holder is never broken, however old its lock: a write that is slow is still a write.
  * Waiting has a time limit instead, and gives up with a {@link LockTimeoutError} whose message
  * names the holder in plain words.
@@ -29,7 +33,7 @@
  */
 
 import { randomUUID } from 'node:crypto'
-import { open, readFile, stat, unlink } from 'node:fs/promises'
+import { link, open, readFile, rename, stat, unlink } from 'node:fs/promises'
 import { basename } from 'node:path'
 
 /** Waiting for a lock gave up. The message is safe to show as-is. */
@@ -40,6 +44,15 @@ export class LockTimeoutError extends Error {
     this.name = 'LockTimeoutError'
   }
 }
+
+/**
+ * What {@link acquireLock} returns: call it to release.
+ *
+ * @typedef {(() => Promise<void>) & { stillHeld: () => Promise<boolean> }} LockRelease
+ * `stillHeld()` is whether the lock file on disk is still this holder's. A waiter that wrongly
+ * judged a live lock stale moves it aside for a moment (see `takeOver`), so a writer asks just
+ * before it commits and starts over if the answer is no.
+ */
 
 /**
  * @param {string} file The project file.
@@ -79,19 +92,102 @@ async function readHolder(path) {
 }
 
 /**
- * Whether the existing lock at `path` may be taken over.
+ * Whether the lock at `path` may be taken over, and which lock that judgment was about.
  *
  * @param {string} path
  * @param {number} staleMs
- * @returns {Promise<boolean>}
+ * @returns {Promise<{ stale: boolean, token: string | null } | null>} `null` when the lock is gone
+ *   already (nothing to take over: the next attempt simply creates it).
  */
-async function isStale(path, staleMs) {
+async function judge(path, staleMs) {
   const holder = await readHolder(path)
-  if (holder !== null) return !processExists(holder.pid)
+  if (holder !== null) return { stale: !processExists(holder.pid), token: holder.token }
   try {
-    return Date.now() - (await stat(path)).mtimeMs >= staleMs
+    return { stale: Date.now() - (await stat(path)).mtimeMs >= staleMs, token: null }
   } catch {
-    return true // gone already: the next attempt will simply create it
+    return null
+  }
+}
+
+/**
+ * Remove the stale file at `path` that {@link judge} described, without removing a different file
+ * that took its place after that judgment. Used for the takeover mutex only (see {@link takeOver}).
+ *
+ * The file is **renamed** to a private name (atomic, so only one waiter gets it), read, and
+ * deleted if it is still the one judged stale. If it is another file it was live: it is put back
+ * with `link`, which fails rather than overwrite a newer file (`rename` onto an existing file
+ * replaces it on POSIX and behaves differently on Windows, so it is not used to put back).
+ *
+ * @param {string} path
+ * @param {{ stale: boolean, token: string | null }} judged
+ * @param {number} staleMs
+ * @returns {Promise<void>}
+ */
+async function removeStale(path, judged, staleMs) {
+  const grave = `${path}.${randomUUID()}.old`
+  try {
+    await rename(path, grave)
+  } catch {
+    return // gone already, or claimed by another waiter: the next attempt looks again
+  }
+  const moved = await readHolder(grave)
+  let stale
+  if (judged.token !== null) {
+    stale = moved?.token === judged.token
+  } else {
+    // Judged unreadable. Still so (rename keeps the modified time), or it is someone's new file.
+    try {
+      stale = moved === null && Date.now() - (await stat(grave)).mtimeMs >= staleMs
+    } catch {
+      stale = false
+    }
+  }
+  if (!stale) await link(grave, path).catch(() => {})
+  await unlink(grave).catch(() => {})
+}
+
+/**
+ * Take over the stale lock at `path` that {@link judge} described (`TODO/io-054`).
+ *
+ * A plain `unlink` is not safe: waiters A and B both judge the dead holder's lock stale, A removes
+ * it and creates its own, and B's `unlink` then removes A's live lock, so both hold. Renaming the
+ * lock aside and checking what was moved is no better, because it moves a live lock out of the way
+ * while its holder is writing. So takeovers are taken **one at a time** through `<lock>.takeover`,
+ * created with `'wx'` like the lock itself and held for two file operations. Under it the lock is
+ * read again, and deleted only if it is still the lock that was judged stale. Nothing but a
+ * takeover removes a lock whose holder is gone, and a lock cannot be created over an existing
+ * file, so that `unlink` can only ever remove the file it checked.
+ *
+ * A server killed in those two operations leaves the mutex behind; it is cleared by the same
+ * rules as a lock, with {@link removeStale}, whose own check is the weaker one: two waiters
+ * clearing a stale mutex at the same instant can overlap. That needs two crashes in a row.
+ *
+ * @param {string} path
+ * @param {{ stale: boolean, token: string | null }} judged
+ * @param {number} staleMs
+ * @returns {Promise<void>}
+ */
+async function takeOver(path, judged, staleMs) {
+  const mutex = `${path}.takeover`
+  const mine = randomUUID()
+  try {
+    const handle = await open(mutex, 'wx')
+    try {
+      await handle.writeFile(JSON.stringify({ pid: process.pid, token: mine, at: Date.now() }))
+    } finally {
+      await handle.close()
+    }
+  } catch (error) {
+    if (/** @type {NodeJS.ErrnoException} */ (error).code !== 'EEXIST') throw error
+    const other = await judge(mutex, staleMs)
+    if (other?.stale) await removeStale(mutex, other, staleMs)
+    return // someone else is taking over, or the mutex was just cleared: look again
+  }
+  try {
+    const now = await judge(path, staleMs)
+    if (now?.stale && now.token === judged.token) await unlink(path).catch(() => {})
+  } finally {
+    if ((await readHolder(mutex))?.token === mine) await unlink(mutex).catch(() => {})
   }
 }
 
@@ -104,7 +200,7 @@ async function isStale(path, staleMs) {
  * @param {number} [options.retryMs] Poll interval while waiting. Default 20 ms.
  * @param {number} [options.staleMs] Age after which an *unreadable* lock is taken over.
  *   Default 30 s. A readable lock is judged by whether its process exists, not its age.
- * @returns {Promise<() => Promise<void>>} Release: removes the lock if it is still this one.
+ * @returns {Promise<LockRelease>} Release: removes the lock if it is still this one.
  * @throws {LockTimeoutError} When a live holder kept it for longer than `timeoutMs`.
  */
 export async function acquireLock(file, options = {}) {
@@ -121,18 +217,22 @@ export async function acquireLock(file, options = {}) {
       } finally {
         await handle.close()
       }
-      return async () => {
+      /** @type {LockRelease} */
+      const release = async () => {
         const holder = await readHolder(path)
         if (holder?.token !== token) return
         await unlink(path).catch(() => {})
       }
+      release.stillHeld = async () => (await readHolder(path))?.token === token
+      return release
     } catch (error) {
       if (/** @type {NodeJS.ErrnoException} */ (error).code !== 'EEXIST') throw error
     }
 
-    if (await isStale(path, staleMs)) {
-      // Two waiters may both judge it stale; only one `unlink` + `wx` pair wins the next round.
-      await unlink(path).catch(() => {})
+    const judged = await judge(path, staleMs)
+    if (judged === null) continue
+    if (judged.stale) {
+      await takeOver(path, judged, staleMs)
       continue
     }
     if (Date.now() >= deadline) {

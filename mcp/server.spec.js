@@ -907,6 +907,31 @@ describe('the app and the server edit one file (TODO/io-010)', () => {
     expect(ids).toHaveLength(4)
   })
 
+  it('starts over under a fresh lock when its lock was taken during the call, rather than write (TODO/io-054)', async () => {
+    const file = join(dir, 'p.ndjson')
+    writeFileSync(file, CUBE)
+    const real = createToolRegistry()
+    let runs = 0
+    const tools = /** @type {any} */ ({
+      ...real,
+      run(/** @type {any} */ ctx, /** @type {any} */ name, /** @type {any} */ input) {
+        runs += 1
+        // A waiter wrongly judged this call's lock stale and replaced it, the first time only.
+        if (runs === 1) writeFileSync(`${file}.lock`, JSON.stringify({ pid: process.pid, token: 'someone-else', at: Date.now() }))
+        return real.run(ctx, name, input)
+      },
+    })
+    // The other holder lets go shortly after, so the second attempt can take the lock.
+    setTimeout(() => rmSync(`${file}.lock`, { force: true }), 60)
+    const session = createProjectSession({ path: file, tools, lock: { retryMs: 5 } })
+    const result = await session.call('create', { op: 'primitive.sphere', positionMm: [0, 0, 0] })
+
+    expect(result.error).toBeUndefined()
+    expect(runs).toBe(2)
+    expect(parseProject(readFileSync(file, 'utf8')).entries).toHaveLength(2)
+    expect(existsSync(`${file}.lock`)).toBe(false)
+  })
+
   it('gives up after three attempts with the existing refusal, and writes nothing', async () => {
     const file = join(dir, 'p.ndjson')
     writeFileSync(file, CUBE)

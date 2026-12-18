@@ -266,7 +266,7 @@ export function createProjectSession({ path, tools, limits, lock }) {
    */
   async function run(tool, input, request) {
     const writes = writers.has(tool)
-    const release = writes ? await acquireLock(path, lock) : null
+    let release = writes ? await acquireLock(path, lock) : null
     try {
       // `TODO/io-010`: the app may save while a call runs. Rather than refuse, re-read the file,
       // re-apply the call on top of it and write — a bounded number of times, then the refusal.
@@ -303,6 +303,7 @@ export function createProjectSession({ path, tools, limits, lock }) {
           document = null
           return { error: message }
         }
+        let lockLost = false
         try {
           // Never write what the app could not reopen.
           parseProject(text)
@@ -313,11 +314,23 @@ export function createProjectSession({ path, tools, limits, lock }) {
               error: `${name} changed on disk while this call ran. Nothing was written; try again.`,
             }
           }
-          await writeFileAtomic(path, text)
+          // `TODO/io-054`: a lock that was taken from this call (a waiter that judged it stale, a
+          // person deleting the file) means another server may be writing now. Ask again just
+          // before the rename, and start over under a fresh lock rather than write over it.
+          if (release !== null && !(await release.stillHeld())) lockLost = true
+          else await writeFileAtomic(path, text)
         } catch (error) {
           if (error instanceof ProjectFileError) return forget(error.message)
           const code = /** @type {NodeJS.ErrnoException} */ (error).code
           return forget(`Can't write ${name}${code ? ` (${code})` : ''}. Nothing was written.`)
+        }
+        if (lockLost) {
+          forget('')
+          if (attempt >= MAX_ATTEMPTS) {
+            return { error: `The lock on ${name} was taken by another server while this call ran. Nothing was written; try again.` }
+          }
+          release = await acquireLock(path, lock)
+          continue
         }
         seen = text
         prompt = bound
