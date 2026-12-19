@@ -80,7 +80,8 @@
     "connect-an-agent",
     "claude-code",
     "3d-printing",
-    "features"
+    "features",
+    "agent-tools"
   ],
   "aliases": {}
 }

@@ -25,7 +25,8 @@ builds a part by adding steps through tools. It never sends a mesh.
 
 These are the tools WebMCP offers, in the order WarpCad registers them. The list below is generated
 from WarpCad's own tool registry when the documentation is built, so it matches the app. Each tool
-shows what it does, its parameters, and one example call. A WebMCP result is a JSON object with
+shows what it does, its parameters, and one example call. For units, defaults,
+errors and every shape's settings, see the [Agent tool reference](agent-tools.md). A WebMCP result is a JSON object with
 `ok: true`, or `ok: false` and an `error`. Anything long comes back a page at a time: a page says
 how many items there are and which `offset` asks for the next ones.
 
@@ -2251,6 +2252,7 @@ call, or call `record_prompt` first.* WarpCad stores it with the part and shows 
 
 ## Where to read more
 
+- [Agent tool reference](agent-tools.md): every tool, shape and operation, with units, defaults and errors.
 - [Browser agents (WebMCP)](webmcp.md): turning WebMCP on, and what to do when an agent can't see the tools.
 - [Driving WarpCad from an MCP client](mcp.md): driving a project file from Claude Code, with the same tools.
 - [The Assistant](ai-partner.md): the in-app chat, with the same tools.

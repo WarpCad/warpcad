@@ -624,6 +624,13 @@ onBeforeUnmount(() => {
   vertical-align: top;
 }
 
+/* The tool reference's five-column tables: the content's `anywhere` would let a column shrink to a
+   letter, so keep words whole and let the table scroll in its box instead. */
+.help[data-page='agent-tools'] .help__content :deep(th),
+.help[data-page='agent-tools'] .help__content :deep(td) {
+  overflow-wrap: break-word;
+}
+
 /* The heading the tool's ? pointed at: marked while the sheet is open, brighter at first. */
 .help__content :deep(.help-target) {
   border-left-color: var(--accent);

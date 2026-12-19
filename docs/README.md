@@ -195,6 +195,9 @@ nothing to install. The home page, **https://warpcad.com**, links every page her
   how to check the result, a worked box-and-lid example with the results of each call, the
   limits and what an error looks like, and how to word the request. Also published as
   `llms.txt` and `llms-full.txt` for a search tool.
+- [Agent tool reference](agent-tools.md) — every tool an agent can call, over any route: its
+  parameters with units and defaults, an example call and an error it returns, and the settings of
+  every shape and operation. Generated from the app's own tool definitions.
 - [Moving around the 3D view](viewport-navigation.md) — orbit, pan, zoom, the
   view cube, touch gestures, and reading size off the grid.
 - [Using WarpCad on a phone or tablet](mobile.md) — where every control lives at phone and
