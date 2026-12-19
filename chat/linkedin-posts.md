@@ -7666,3 +7666,14 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** TODO/done/io-056; docs/decisions/gist-storage.md (the limit); e2e/gist-share.e2e.js case 23 and e2e/gitlab-share.e2e.js case 6
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-19T16:47:12Z] — Re-recorded two help screenshots
+
+**Post:** Two of WarpCad's help screenshot tests had gone red. I compared the images before touching them. One picture predated several new help pages and a new row in the booleans table. The other had the same text, shifted by a fraction of a pixel.
+
+Both pictures are re-recorded, and the browser test pair passes. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #OpenSource #Testing #CAD
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** expected/actual/diff images from this session; e2e pair run green, 2026-12-19
+**To Add:** nothing; optional post

@@ -5250,3 +5250,12 @@ Built with Claude Code, reviewed by me.
 **Evidence:** TODO/done/io-056 (the problem, confirmed over a fake GitHub backend); the diff; gist and GitLab share specs green on all nine engine and screen-size combinations
 **Not checked:** real GitHub or GitLab, a real phone
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-19T16:47:12Z] — Re-recorded two help screenshots
+
+**Post:** Two WarpCad help screenshot tests were red. One picture predated new help pages, the other differed by a sub-pixel text shift. Both are re-recorded and the browser test pair is green. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** expected/actual/diff images from this session; e2e pair run 1658/1939 passed, 281 skipped, 2026-12-19
+**To Add:** nothing; optional post
