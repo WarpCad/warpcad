@@ -47,6 +47,49 @@ function show(root, path) {
 }
 
 /**
+ * Several files as committed on `main`, with one git process per repository.
+ * @param {string} root
+ * @param {string[]} paths `<repository folder>/<path in it>`
+ * @returns {Map<string, string|null>} each path's text, or null when it is not there
+ */
+function showMany(root, paths) {
+  const texts = new Map()
+  const byRepo = new Map()
+  for (const path of new Set(paths)) {
+    const [repo, ...rest] = path.split('/')
+    if (!byRepo.has(repo)) byRepo.set(repo, [])
+    byRepo.get(repo).push([path, rest.join('/')])
+  }
+  for (const [repo, files] of byRepo) {
+    let out = Buffer.alloc(0)
+    try {
+      out = execFileSync('git', ['cat-file', '--batch'], { cwd: join(root, repo), input: files.map(([, p]) => `main:${p}\n`).join(''), stdio: ['pipe', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 })
+    } catch {
+      /* not a repository: every file is missing */
+    }
+    let at = 0
+    for (const [path] of files) {
+      const end = out.indexOf(10, at)
+      if (end < 0) {
+        texts.set(path, null)
+        continue
+      }
+      const header = out.subarray(at, end).toString('utf8')
+      const m = /^[0-9a-f]+ (\w+) (\d+)$/.exec(header)
+      if (!m) {
+        texts.set(path, null) // "<name> missing", or a name git could not parse
+        at = end + 1
+        continue
+      }
+      const size = Number(m[2])
+      texts.set(path, m[1] === 'blob' ? out.subarray(end + 1, end + 1 + size).toString('utf8') : null)
+      at = end + 1 + size + 1
+    }
+  }
+  return texts
+}
+
+/**
  * @param {string} root
  * @param {string} repo
  * @param {string} folder
@@ -175,17 +218,19 @@ function taskPaths(text) {
   return [...new Set([...listed, ...named])]
 }
 
+const ROW = /^\|\s*\d+\s*\|\s*▶ Ready[^|]*\|[^|]*\|\s*\[`([a-z]+-\d+[a-z]?)`\]\(([^)#]+)[^)]*\)(.*)\|([^|]*)$/
+
 /**
- * @param {string} root
+ * @param {Map<string, string|null>} texts the task files, read beforehand
  * @param {ReturnType<typeof trees>} tree
  * @param {string} line a row of Next up
  * @returns {Task|null} null when the row is not to be run. A ready row that cannot be read is a task with
  * a `problem`, so that it is reported
  */
-function readRow(root, tree, line) {
+function readRow(texts, tree, line) {
   if (!/^\|(?:[^|]*\|){0,2}?\s*▶ Ready/.test(line)) return null
   const cells = line.replace(/\|\s*$/, '')
-  const row = /^\|\s*\d+\s*\|\s*▶ Ready[^|]*\|[^|]*\|\s*\[`([a-z]+-\d+[a-z]?)`\]\(([^)#]+)[^)]*\)(.*)\|([^|]*)$/.exec(cells)
+  const row = ROW.exec(cells)
   if (!row) {
     const number = /^\|\s*(\d+)/.exec(line)?.[1] ?? '?'
     const id = /\b[a-z]+-\d+[a-z]?\b/.exec(line)?.[0] ?? `row ${number}`
@@ -196,7 +241,7 @@ function readRow(root, tree, line) {
   const repo = file.split('/')[0]
   const task = { key: `app-${id}`, id, repo, title: description.trim(), file, model: model.trim() || 'sonnet', depends: [], files: [] }
   if (!APP_REPOS.includes(repo)) return { ...task, problem: `its task file is outside the app and native repositories: ${link}` }
-  const text = show(root, file)
+  const text = texts.get(file) ?? null
   if (text === null) return { ...task, problem: `no task file at ${file} on main` }
   const meta = frontMatter(text)
   if (meta.status === 'deferred') return null
@@ -218,8 +263,11 @@ export function readQueue({ root, repo = 'warpcad' }) {
   const roadmap = show(root, 'warpcad/TODO/ROADMAP.md')
   if (roadmap === null) throw new Error(`no TODO/ROADMAP.md on main in ${join(root, 'warpcad')}`)
   const tree = trees(root)
-  const nextUp = roadmap.split(/^## Next up[^\n]*$/m)[1]?.split(/^## /m)[0] ?? ''
-  return nextUp.split('\n').map((line) => readRow(root, tree, line)).filter(Boolean)
+  const lines = (roadmap.split(/^## Next up[^\n]*$/m)[1]?.split(/^## /m)[0] ?? '').split('\n')
+  // Every task file at once: this runs under the state lock, which every session queues on.
+  const files = lines.map((l) => ROW.exec(l.replace(/\|\s*$/, ''))?.[2]).filter(Boolean).map((link) => posix.join('warpcad/TODO', link))
+  const texts = showMany(root, files.filter((f) => APP_REPOS.includes(f.split('/')[0])))
+  return lines.map((line) => readRow(texts, tree, line)).filter(Boolean)
 }
 
 /**

@@ -24,7 +24,7 @@ import { readState, writeState } from './state.mjs'
  * @typedef {{ key: string, id: string, repo: string, title: string, model: string, file: string, files: string[],
  *   lane: string, branch: string|null, owner: Owner, claimedAt: string, seenAt: string,
  *   state: 'working' | 'finished' | 'waiting', shas: Record<string, string>, landed: string[],
- *   blockedBy?: string[], from?: string, adoptError?: string }} Claim
+ *   blockedBy?: string[], from?: string, adoptErrors?: Record<string, string> }} Claim
  * @typedef {{ kind: 'resume' | 'adopt' | 'new' | 'none' | 'stopped', claim?: Claim, passed?: object[], why?: string,
  *   from?: string, blockedBy?: string[], previous?: Claim }} NextResult
  */
@@ -149,8 +149,10 @@ function laneRepos(agentsDir, lane) {
  */
 function uncommitted(repos) {
   return repos.flatMap(({ repo, dir }) => {
-    // Not trimmed: each entry starts with a two-letter status that may begin with a space.
-    const out = execFileSync('git', ['--no-optional-locks', 'status', '--porcelain', '-z'], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+    // Not trimmed: each entry starts with a two-letter status that may begin with a space. The clones are the
+    // caller's own, so status may refresh the index: without that, every call re-reads each LFS picture
+    // through git-lfs.
+    const out = execFileSync('git', ['status', '--porcelain', '-z'], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
     const entries = out.split('\0').filter(Boolean)
     const files = []
     for (let i = 0; i < entries.length; i++) {
@@ -216,7 +218,7 @@ function backToMain(agentsDir, lane, branch) {
   for (const { dir } of laneRepos(agentsDir, lane)) {
     try {
       if (git(dir, 'branch', '--show-current') !== branch) continue
-      if (git(dir, '--no-optional-locks', 'status', '--porcelain')) continue
+      if (git(dir, 'status', '--porcelain')) continue
       git(dir, 'switch', '--quiet', 'main')
     } catch (e) {
       process.stderr.write(`lane: ${dir} stays on ${branch}: ${reason(e)}\n`)
@@ -248,6 +250,37 @@ function contains(dir, ancestor, ref) {
 }
 
 /**
+ * The lanes whose folders may hold a claim's commits: the lane it is in, which may have taken it over and
+ * died before fetching, then the lane where the work was made.
+ * @param {Claim} claim
+ * @param {string} [except] the caller's own lane
+ * @returns {string[]}
+ */
+const sources = (claim, except) => [...new Set([claim.lane, claim.from].filter((l) => l && l !== 'main' && l !== except))]
+
+/**
+ * The folder of `repo` in the first of `lanes` that holds `sha`, or null.
+ * @param {string} agentsDir
+ * @param {string[]} lanes
+ * @param {string} repo
+ * @param {string} sha
+ * @returns {string|null}
+ */
+function holder(agentsDir, lanes, repo, sha) {
+  for (const lane of lanes) {
+    const dir = join(agentsDir, lane, repo)
+    if (!existsSync(join(dir, '.git'))) continue
+    try {
+      git(dir, 'cat-file', '-e', `${sha}^{commit}`)
+      return dir
+    } catch {
+      /* not here */
+    }
+  }
+  return null
+}
+
+/**
  * Why a finished claim cannot be taken into this lane, or null when it can. Reads only.
  * @param {string} agentsDir
  * @param {string} lane the adopting lane
@@ -262,12 +295,8 @@ function adoptProblem(agentsDir, lane, claim) {
       if (!contains(dir, sha, `refs/heads/${claim.branch}`)) return `${repo} in lane ${lane} already has a different ${claim.branch}`
       continue
     }
-    const source = join(agentsDir, claim.lane, repo)
-    try {
-      git(source, 'cat-file', '-e', `${sha}^{commit}`)
-    } catch {
-      return `${source} no longer holds ${sha.slice(0, 12)}`
-    }
+    const lanes = sources(claim, lane)
+    if (!holder(agentsDir, lanes, repo, sha)) return `no ${repo} clone in ${lanes.join(' or ') || 'another lane'} holds ${sha.slice(0, 12)}`
   }
   return null
 }
@@ -345,7 +374,7 @@ export function claimNext({ workspace: ws, owner, skip = [], now = Date.now() })
   // Every claim of the caller is this session's now, waiting ones too, so none looks abandoned.
   const claims = all.map((c) => {
     if (c.lane !== lane || c.repo !== ws.repo) return c
-    const { adoptError, ...mine } = c
+    const { adoptErrors, ...mine } = c
     const renewed = { ...mine, owner, seenAt: stamp }
     writeClaim(agentsDir, renewed)
     return renewed
@@ -372,16 +401,18 @@ export function claimNext({ workspace: ws, owner, skip = [], now = Date.now() })
   const free = claims.filter((c) => !held.has(c.key))
 
   // A dead lane's finished branch is landed here, not redone. Only a numbered lane can take one in. One that
-  // cannot be taken is marked, so it stops no lane; `status` shows it for the owner.
-  const adoptable = ws.lane ? free.filter((c) => c.repo === ws.repo && c.lane !== lane && c.state !== 'working' && c.branch && !c.adoptError && Object.keys(c.shas ?? {}).length) : []
+  // this lane cannot take is marked for this lane only, so it stops no lane; `status` shows it for the owner.
+  const adoptable = ws.lane ? free.filter((c) => c.repo === ws.repo && c.lane !== lane && c.state !== 'working' && c.branch && !c.adoptErrors?.[lane] && Object.keys(c.shas ?? {}).length) : []
   if (adoptable.length) requireClean(repos, 'adopting finished work')
   for (const finished of adoptable) {
     const problem = adoptProblem(agentsDir, lane, finished)
     if (problem) {
-      writeClaim(agentsDir, { ...finished, adoptError: problem })
+      writeClaim(agentsDir, { ...finished, adoptErrors: { ...finished.adoptErrors, [lane]: problem } })
       continue
     }
-    const claim = { ...finished, lane, owner, seenAt: stamp, state: 'finished', from: finished.lane }
+    // `from` stays the lane where the work was made; `previous` says which lane held it last.
+    const { adoptErrors, ...rest } = finished
+    const claim = { ...rest, lane, owner, seenAt: stamp, state: 'finished', from: finished.from ?? finished.lane }
     writeClaim(agentsDir, claim)
     return { kind: 'adopt', claim, from: finished.lane, previous: finished }
   }
@@ -465,8 +496,10 @@ export function enterClaim({ workspace: ws, result }) {
     for (const [repo, sha] of Object.entries(shas)) {
       const dir = join(ws.agentsDir, ws.lane, repo)
       if (!hasBranch(dir, claim.branch)) {
-        if (!claim.from) throw new LaneError(`${repo} in lane ${ws.lane} has no ${claim.branch}`)
-        git(dir, 'fetch', '--quiet', join(ws.agentsDir, claim.from, repo), sha)
+        const lanes = [...new Set([result.previous?.lane, ...sources(claim, ws.lane)].filter((l) => l && l !== 'main' && l !== ws.lane))]
+        const source = holder(ws.agentsDir, lanes, repo, sha)
+        if (!source) throw new LaneError(`${repo} in lane ${ws.lane} has no ${claim.branch}, and no clone in ${lanes.join(' or ') || 'another lane'} holds ${sha.slice(0, 12)}`)
+        git(dir, 'fetch', '--quiet', source, sha)
         git(dir, 'branch', '--no-track', claim.branch, sha)
       } else if (!contains(dir, sha, `refs/heads/${claim.branch}`)) {
         throw new LaneError(`${repo} in lane ${ws.lane} already has a different ${claim.branch}`)
@@ -496,7 +529,7 @@ export function undoClaim({ workspace: ws, result, why }) {
   if (!claim || (kind !== 'new' && kind !== 'adopt')) return
   const stored = readState(ws.agentsDir, `claims/${claim.key}.json`, null)
   if (!stored || stored.lane !== claim.lane || stored.owner?.pid !== claim.owner.pid) return // no longer ours
-  if (kind === 'adopt') writeClaim(ws.agentsDir, { ...previous, adoptError: why })
+  if (kind === 'adopt') writeClaim(ws.agentsDir, { ...previous, adoptErrors: { ...previous.adoptErrors, [claim.lane]: why } })
   else if (previous) writeClaim(ws.agentsDir, previous)
   else deleteClaim(ws.agentsDir, claim.key)
 }

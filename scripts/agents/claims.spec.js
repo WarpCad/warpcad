@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { claimNext, failClaim, HOLD_MS, readClaims, resetFailures, touchClaim } from './claims.mjs'
+import { claimNext, failClaim, finishClaim, HOLD_MS, readClaims, resetFailures, takeNext, touchClaim } from './claims.mjs'
 import { createLanes } from './lanes.mjs'
 import { processStart } from './process.mjs'
 import { writeState } from './state.mjs'
@@ -28,15 +28,28 @@ function roadmap() {
 /** @param {number} n @returns {string} */
 const pad = (n) => String(n).padStart(3, '0')
 
-beforeAll(() => {
-  base = realpathSync(mkdtempSync(join(tmpdir(), 'claims-base-')))
-  restore = isolateGit(base)
-  const app = join(makeRepos(join(base, 'root')), 'warpcad')
+/**
+ * Main checkouts with the ten-task roadmap, made once and copied for each test. No LFS: claims never touch
+ * pictures, and git-lfs would run on every checkout and commit (`lanes.spec.js` covers pictures).
+ * @param {string} name folder under the base
+ * @param {string[]} [repos]
+ * @returns {void}
+ */
+function fixture(name, repos) {
+  const app = join(makeRepos(join(base, name), { lfs: false, repos }), 'warpcad')
   const files = { 'TODO/ROADMAP.md': roadmap() }
   for (let i = 1; i <= TASKS; i++) files[`TODO/core-${pad(i)}-t.md`] = `---\ntitle: Task ${i}\n---\n\n## Affected files\n\n- \`src/f${i}.js\`\n`
   writeFiles(app, files)
   git(app, 'add', '-A')
   git(app, 'commit', '-q', '-m', 'ten tasks')
+}
+
+beforeAll(() => {
+  base = realpathSync(mkdtempSync(join(tmpdir(), 'claims-base-')))
+  restore = isolateGit(base)
+  fixture('pair', ['warpcad', 'warpcad.github.io']) // the default: enough for work that spans repositories
+  fixture('all') // the four repositories, for the tests that need native
+  fixture('race', ['warpcad']) // eight lanes of the app alone: the race is about the claims, not the clones
 })
 afterAll(() => {
   restore()
@@ -47,7 +60,7 @@ afterAll(() => {
 let started = []
 beforeEach(() => {
   tmp = realpathSync(mkdtempSync(join(tmpdir(), 'claims-')))
-  cpSync(join(base, 'root'), tmp, { recursive: true })
+  cpSync(join(base, 'pair'), tmp, { recursive: true })
   agentsDir = join(tmp, '.agents')
 })
 afterEach(async () => {
@@ -148,6 +161,26 @@ function age(key, ago) {
   writeState(agentsDir, `claims/${key}.json`, { ...stored(key), seenAt: new Date(Date.now() - ago).toISOString() })
 }
 
+/** @param {string} name a fixture under the base @returns {void} make it this test's main checkouts */
+function useFixture(name) {
+  rmSync(tmp, { recursive: true, force: true })
+  cpSync(join(base, name), tmp, { recursive: true })
+}
+
+/**
+ * What `lane.mjs next` does, in this process: cheaper than the command where the command is not on trial.
+ * @param {string} lane
+ * @param {{ pid: number, start: string }} owner
+ * @returns {Promise<object>}
+ */
+const takeIn = (lane, owner) => takeNext({ workspace: ws(lane), owner: ownerOf(owner), lock: async (fn) => fn() })
+
+/**
+ * @param {{ skipped: { repo: string, why: string }[] }} made one lane from `createLanes`
+ * @returns {{ repo: string, why: string }[]} what it skipped, less the repositories the fixture leaves out
+ */
+const skips = (made) => made.skipped.filter((s) => !s.why.startsWith('not found'))
+
 /** @param {string} dir @param {string} file @returns {string} the new head */
 function commitIn(dir, file) {
   writeFiles(dir, { [file]: `${file}\n` })
@@ -165,6 +198,8 @@ const hasBranch = (dir, branch) => git(dir, 'branch', '--list', branch) !== ''
 describe.skipIf(!existsSync('/usr/bin/lockf'))('the race', () => {
   // `create` stops at 4 lanes; the limit is the command's, so the race makes its 8 directly.
   beforeEach(() => {
+    rmSync(tmp, { recursive: true, force: true })
+    cpSync(join(base, 'race'), tmp, { recursive: true })
     createLanes({ root: tmp, count: 8 })
   })
 
@@ -228,69 +263,26 @@ describe('claimNext', () => {
     expect(claimNext({ workspace: ws('a2'), owner: ownerOf(session()) }).claim.key).toBe('app-core-001')
   })
 
-  it('adopts finished work', async () => {
-    createLanes({ root: tmp, count: 2 })
-    const first = session()
-    expect(cli(folder('a1'), first, 'next').json.claim.branch).toBe('lane/app-core-001-1')
-    const shas = {
-      warpcad: commitIn(folder('a1'), 'src/f1.js'),
-      'warpcad.github.io': commitIn(folder('a1', 'warpcad.github.io'), 'docs/f1.md'),
-    }
-    const done = cli(folder('a1'), first, 'finished')
-    expect(done.code, done.err).toBe(0)
-    expect(stored('app-core-001')).toMatchObject({ state: 'finished', shas })
-    await first.kill()
-    age('app-core-001', 2 * HOLD_MS)
-
-    const second = session()
-    const got = cli(folder('a2'), second, 'next')
-    expect(got.code, got.err).toBe(0)
-    expect(got.json).toMatchObject({ kind: 'adopt', from: 'a1', claim: { key: 'app-core-001', lane: 'a2', branch: 'lane/app-core-001-1', shas, owner: ownerOf(second) } })
-    for (const [repo, sha] of Object.entries(shas)) {
-      expect(branchOf(folder('a2', repo))).toBe('lane/app-core-001-1')
-      expect(git(folder('a2', repo), 'rev-parse', 'HEAD')).toBe(sha)
-    }
-    expect(branchOf(folder('a2', 'warpcad-native'))).toBe('main')
-    // Another lane's clones are left as they are; the next create takes the dead lane back to main.
-    expect(branchOf(folder('a1'))).toBe('lane/app-core-001-1')
-    expect(createLanes({ root: tmp, count: 1 })[0].skipped).toEqual([])
-    expect(branchOf(folder('a1'))).toBe('main')
-    expect(hasBranch(folder('a1'), 'lane/app-core-001-1')).toBe(true)
-  })
-
   it('resume puts the lane on its branch when the session died before switching', () => {
     createLanes({ root: tmp, count: 1 })
     const { claim } = claimNext({ workspace: ws('a1'), owner: ownerOf(session()) }) // recorded, never entered
     expect(branchOf(folder('a1'))).toBe('main')
     const got = cli(folder('a1'), session(), 'next')
     expect(got.json?.kind, got.err).toBe('resume')
-    for (const repo of ['warpcad', 'warpcad-native', 'warpcad.github.io', 'step23mf']) expect(branchOf(folder('a1', repo))).toBe(claim.branch)
+    for (const repo of ['warpcad', 'warpcad.github.io']) expect(branchOf(folder('a1', repo))).toBe(claim.branch)
   })
 
   it('takes a new claim back when the lane cannot switch, and the next call works', () => {
     createLanes({ root: tmp, count: 1 })
-    writeFileSync(join(folder('a1', 'warpcad-native'), '.git/index.lock'), '')
+    writeFileSync(join(folder('a1', 'warpcad.github.io'), '.git/index.lock'), '')
     const failed = cli(folder('a1'), session(), 'next')
     expect(failed.code).toBe(1)
     expect(readClaims(agentsDir)).toEqual([])
     expect(branchOf(folder('a1'))).toBe('main')
-    rmSync(join(folder('a1', 'warpcad-native'), '.git/index.lock'))
+    rmSync(join(folder('a1', 'warpcad.github.io'), '.git/index.lock'))
     const got = cli(folder('a1'), session(), 'next')
     expect(got.json).toMatchObject({ kind: 'new', claim: { key: 'app-core-001' } })
-    for (const repo of ['warpcad', 'warpcad-native']) expect(branchOf(folder(`a1`, repo))).toBe(got.json.claim.branch)
-  })
-
-  it('puts back the claim it replaced when the lane cannot switch', async () => {
-    createLanes({ root: tmp, count: 2 })
-    const first = session()
-    cli(folder('a1'), first, 'next')
-    await first.kill()
-    age('app-core-001', 2 * HOLD_MS)
-    const before = stored('app-core-001')
-    writeFileSync(join(folder('a2', 'step23mf'), '.git/index.lock'), '')
-    expect(cli(folder('a2'), session(), 'next').code).toBe(1)
-    expect(stored('app-core-001')).toEqual(before)
-    expect(branchOf(folder('a2'))).toBe('main')
+    for (const repo of ['warpcad', 'warpcad.github.io']) expect(branchOf(folder('a1', repo))).toBe(got.json.claim.branch)
   })
 
   it("re-owns every claim of the caller, so a reopened lane's waiting task stays its own", async () => {
@@ -302,23 +294,6 @@ describe('claimNext', () => {
     expect(stored('app-core-001')).toMatchObject({ state: 'waiting', owner: reopened })
     expect(Date.now() - Date.parse(stored('app-core-001').seenAt)).toBeLessThan(HOLD_MS)
     expect(claimNext({ workspace: ws('a2'), owner: ownerOf(session()) }).kind).toBe('new')
-  })
-
-  it('restarts unfinished work on a new branch', async () => {
-    createLanes({ root: tmp, count: 2 })
-    const first = session()
-    cli(folder('a1'), first, 'next')
-    commitIn(folder('a1'), 'src/f1.js')
-    await first.kill()
-    age('app-core-001', 2 * HOLD_MS)
-
-    const got = cli(folder('a2'), session(), 'next')
-    expect(got.json).toMatchObject({ kind: 'new', claim: { key: 'app-core-001', lane: 'a2', state: 'working', shas: {} } })
-    expect(got.json.claim.branch).not.toBe('lane/app-core-001-1')
-    expect(branchOf(folder('a2'))).toBe(got.json.claim.branch)
-    expect(git(folder('a2'), 'rev-parse', 'HEAD')).toBe(git(join(tmp, 'warpcad'), 'rev-parse', 'main'))
-    expect(hasBranch(folder('a1'), 'lane/app-core-001-1')).toBe(true)
-    expect(branchOf(folder('a1'))).toBe('lane/app-core-001-1') // another lane's clones are not switched
   })
 
   it('allows one waiting task', () => {
@@ -418,6 +393,36 @@ describe('claimNext', () => {
   })
 })
 
+describe("a dead lane's unfinished work", () => {
+  // Lane a1 took core-001, and its session died long ago.
+  beforeEach(async () => {
+    createLanes({ root: tmp, count: 2 })
+    const first = session()
+    expect((await takeIn('a1', first)).claim.branch).toBe('lane/app-core-001-1')
+    await first.kill()
+    age('app-core-001', 2 * HOLD_MS)
+  })
+
+  it('restarts unfinished work on a new branch', () => {
+    commitIn(folder('a1'), 'src/f1.js')
+    const got = cli(folder('a2'), session(), 'next')
+    expect(got.json).toMatchObject({ kind: 'new', claim: { key: 'app-core-001', lane: 'a2', state: 'working', shas: {} } })
+    expect(got.json.claim.branch).not.toBe('lane/app-core-001-1')
+    expect(branchOf(folder('a2'))).toBe(got.json.claim.branch)
+    expect(git(folder('a2'), 'rev-parse', 'HEAD')).toBe(git(join(tmp, 'warpcad'), 'rev-parse', 'main'))
+    expect(hasBranch(folder('a1'), 'lane/app-core-001-1')).toBe(true)
+    expect(branchOf(folder('a1'))).toBe('lane/app-core-001-1') // another lane's clones are not switched
+  })
+
+  it('puts back the claim it replaced when the lane cannot switch', () => {
+    const before = stored('app-core-001')
+    writeFileSync(join(folder('a2', 'warpcad.github.io'), '.git/index.lock'), '')
+    expect(cli(folder('a2'), session(), 'next').code).toBe(1)
+    expect(stored('app-core-001')).toEqual(before)
+    expect(branchOf(folder('a2'))).toBe('main')
+  })
+})
+
 describe("a dead lane's finished work", () => {
   /** @type {Record<string, string>} what lane a1 recorded */
   let shas
@@ -425,14 +430,30 @@ describe("a dead lane's finished work", () => {
   beforeEach(async () => {
     createLanes({ root: tmp, count: 2 })
     const first = session()
-    cli(folder('a1'), first, 'next')
+    await takeIn('a1', first)
     shas = {
       warpcad: commitIn(folder('a1'), 'src/f1.js'),
       'warpcad.github.io': commitIn(folder('a1', 'warpcad.github.io'), 'docs/f1.md'),
     }
-    expect(cli(folder('a1'), first, 'finished').code).toBe(0)
+    expect(finishClaim({ workspace: ws('a1') })).toMatchObject({ state: 'finished', shas })
     await first.kill()
     age('app-core-001', 2 * HOLD_MS)
+  })
+
+  it('adopts finished work', () => {
+    const second = session()
+    const got = cli(folder('a2'), second, 'next')
+    expect(got.code, got.err).toBe(0)
+    expect(got.json).toMatchObject({ kind: 'adopt', from: 'a1', claim: { key: 'app-core-001', lane: 'a2', branch: 'lane/app-core-001-1', shas, owner: ownerOf(second) } })
+    for (const [repo, sha] of Object.entries(shas)) {
+      expect(branchOf(folder('a2', repo))).toBe('lane/app-core-001-1')
+      expect(git(folder('a2', repo), 'rev-parse', 'HEAD')).toBe(sha)
+    }
+    // Another lane's clones are left as they are; the next create takes the dead lane back to main.
+    expect(branchOf(folder('a1'))).toBe('lane/app-core-001-1')
+    expect(skips(createLanes({ root: tmp, count: 1 })[0])).toEqual([])
+    expect(branchOf(folder('a1'))).toBe('main')
+    expect(hasBranch(folder('a1'), 'lane/app-core-001-1')).toBe(true)
   })
 
   it('adopts from a dead lane that rewrote its branch', () => {
@@ -447,7 +468,7 @@ describe("a dead lane's finished work", () => {
     const got = cli(folder('a2'), session(), 'next')
     expect(got.code, got.err).toBe(0)
     expect(got.json).toMatchObject({ kind: 'new', claim: { key: 'app-core-002' } })
-    expect(stored('app-core-001')).toMatchObject({ lane: 'a1', adoptError: expect.stringContaining('warpcad.github.io') })
+    expect(stored('app-core-001')).toMatchObject({ lane: 'a1', adoptErrors: { a2: expect.stringContaining('warpcad.github.io') } })
     expect(cli(folder('a2'), null, 'status').out).toMatch(/app-core-001 .*cannot be adopted/)
   })
 
@@ -455,16 +476,37 @@ describe("a dead lane's finished work", () => {
     git(folder('a2'), 'branch', 'lane/app-core-001-1') // at main, not at the recorded sha
     const got = cli(folder('a2'), session(), 'next')
     expect(got.json?.kind, got.err).toBe('new')
-    expect(stored('app-core-001').adoptError).toContain('lane/app-core-001-1')
+    expect(stored('app-core-001').adoptErrors).toEqual({ a2: expect.stringContaining('lane/app-core-001-1') })
+  })
+
+  it("a fault in one lane does not stop another lane's adoption", () => {
+    git(folder('a2'), 'branch', 'lane/app-core-001-1') // a2's own problem
+    expect(cli(folder('a2'), session(), 'next').json?.kind).toBe('new')
+    createLanes({ root: tmp, count: 3 })
+    const got = cli(folder('a3'), session(), 'next')
+    expect(got.json, got.err).toMatchObject({ kind: 'adopt', claim: { key: 'app-core-001', lane: 'a3' } })
+    expect(git(folder('a3'), 'rev-parse', 'HEAD')).toBe(shas.warpcad)
+  })
+
+  it('adopts work another lane took over and never fetched, keeping where it was made', async () => {
+    const between = session()
+    expect(claimNext({ workspace: ws('a2'), owner: ownerOf(between) }).kind).toBe('adopt') // recorded, never entered
+    await between.kill()
+    age('app-core-001', 2 * HOLD_MS)
+    createLanes({ root: tmp, count: 3 })
+    const got = cli(folder('a3'), session(), 'next')
+    expect(got.json, got.err).toMatchObject({ kind: 'adopt', claim: { lane: 'a3', from: 'a1' } })
+    expect(stored('app-core-001').adoptErrors).toBeUndefined()
+    for (const [repo, sha] of Object.entries(shas)) expect(git(folder('a3', repo), 'rev-parse', 'HEAD')).toBe(sha)
   })
 
   it('marks an adoption whose branch switch fails, and the next call moves on', () => {
     writeFileSync(join(folder('a2', 'warpcad.github.io'), '.git/index.lock'), '')
     const failed = cli(folder('a2'), session(), 'next')
     expect(failed.code).toBe(1)
-    expect(stored('app-core-001')).toMatchObject({ lane: 'a1', adoptError: expect.any(String) })
+    expect(stored('app-core-001')).toMatchObject({ lane: 'a1', adoptErrors: { a2: expect.any(String) } })
     expect(readClaims(agentsDir).map((c) => c.key)).toEqual(['app-core-001'])
-    for (const repo of ['warpcad', 'warpcad-native']) expect(branchOf(folder('a2', repo))).toBe('main')
+    expect(branchOf(folder('a2'))).toBe('main')
     rmSync(join(folder('a2', 'warpcad.github.io'), '.git/index.lock'))
     expect(cli(folder('a2'), session(), 'next').json).toMatchObject({ kind: 'new', claim: { key: 'app-core-002' } })
   })
@@ -517,6 +559,7 @@ describe('touchClaim', () => {
 
 describe('finished', () => {
   it('records only the repositories the task changed', () => {
+    useFixture('all')
     createLanes({ root: tmp, count: 1 })
     const owner = session()
     cli(folder('a1'), owner, 'next')
@@ -559,7 +602,7 @@ describe('fail', () => {
     writeFiles(join(tmp, 'warpcad'), { 'later.txt': 'later\n' })
     git(join(tmp, 'warpcad'), 'add', '-A')
     git(join(tmp, 'warpcad'), '-c', `user.email=${APP_EMAIL}`, 'commit', '-q', '-m', 'later')
-    expect(createLanes({ root: tmp, count: 1 })[0].skipped).toEqual([])
+    expect(skips(createLanes({ root: tmp, count: 1 })[0])).toEqual([])
     expect(git(folder('a1'), 'rev-parse', 'HEAD')).toBe(git(join(tmp, 'warpcad'), 'rev-parse', 'main'))
     expect(hasBranch(folder('a1'), 'lane/app-core-001-1')).toBe(true)
   })
@@ -574,6 +617,7 @@ describe('fail', () => {
 
 describe('stop and resume', () => {
   it('stop needs a reason and stops every lane', () => {
+    useFixture('all')
     expect(cli(folder('main'), null, 'stop').code).toBe(1)
     expect(cli(folder('main'), null, 'stop', '--why=five-minute pass due for M30').code).toBe(0)
     const got = cli(folder('main', 'warpcad-native'), session(), 'next')
@@ -593,12 +637,12 @@ describe('create', () => {
     git(folder('a1'), 'switch', '-q', 'main') // even on main, a live session may be about to switch
     const [a1, a2] = createLanes({ root: tmp, count: 2 })
     expect(a1.created).toEqual([])
-    expect(a1.skipped.map((s) => s.why)).toEqual(Array(4).fill('in use by a live session (app-core-001 in warpcad)'))
-    expect(a2.skipped).toEqual([])
+    expect(skips(a1).map((s) => s.why)).toEqual(Array(2).fill('in use by a live session (app-core-001 in warpcad)'))
+    expect(skips(a2)).toEqual([])
     await owner.kill()
     const [again] = createLanes({ root: tmp, count: 1 })
     expect(again.created).toEqual(['warpcad'])
-    expect(again.skipped.map((s) => s.why)).toEqual(Array(3).fill('on branch lane/app-core-001-1'))
+    expect(skips(again).map((s) => s.why)).toEqual(['on branch lane/app-core-001-1'])
   })
 })
 

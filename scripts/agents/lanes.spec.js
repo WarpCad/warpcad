@@ -19,7 +19,10 @@ let tmp // the workspace root of one test
 beforeAll(() => {
   base = realpathSync(mkdtempSync(join(tmpdir(), 'lanes-base-')))
   restore = isolateGit(base)
-  makeRepos(join(base, 'root'))
+  // git-lfs runs on every checkout and commit in a repository with pictures, a dozen git processes each,
+  // so only the tests about pictures and the hooks git-lfs would write use them.
+  makeRepos(join(base, 'root'), { lfs: false })
+  makeRepos(join(base, 'lfs'))
 })
 afterAll(() => {
   restore()
@@ -30,6 +33,12 @@ beforeEach(() => {
   cpSync(join(base, 'root'), tmp, { recursive: true })
 })
 afterEach(() => rmSync(tmp, { recursive: true, force: true }))
+
+/** @returns {void} make this test's main checkouts the ones with an LFS picture and hooks */
+function withPictures() {
+  rmSync(tmp, { recursive: true, force: true })
+  cpSync(join(base, 'lfs'), tmp, { recursive: true })
+}
 
 /** @param {string} repo @returns {string} that repository in lane a1 */
 const lane = (repo) => join(tmp, '.agents/a1', repo)
@@ -109,6 +118,7 @@ describe('createLanes', () => {
   })
 
   it('shares LFS contents', () => {
+    withPictures()
     make()
     for (const repo of DIRS) expect(git(lane(repo), 'config', '--local', 'lfs.storage')).toBe(join(main(repo), '.git/lfs'))
     expect(readFileSync(join(lane('warpcad'), 'docs/media/a.gif'), 'utf8')).toBe(PICTURE)
@@ -120,6 +130,7 @@ describe('createLanes', () => {
   })
 
   it('writes only the approved grants', () => {
+    withPictures()
     make()
     for (const repo of DIRS) {
       const settings = JSON.parse(readFileSync(join(lane(repo), '.claude/settings.local.json'), 'utf8'))
@@ -272,6 +283,7 @@ describe('createLanes', () => {
   })
 
   it('carries on past a failing npm ci', () => {
+    withPictures()
     const lock = join(main('warpcad-native'), 'package-lock.json')
     const good = readFileSync(lock, 'utf8')
     writeFiles(main('warpcad-native'), { 'package-lock.json': '{' })

@@ -61,7 +61,7 @@ function describeMade(made) {
 function describeStatus(status, agentsDir) {
   const lines = status.slice(0, -1).flatMap(({ lane, repos }) => repos.map((r) => `${lane}  ${r.repo}  ${r.error ? `error: ${r.error}` : `${r.branch || '(detached)'}  ${r.uncommitted} uncommitted, ${r.unlanded} unlanded`}`))
   const { slot } = status.at(-1)
-  const claims = readClaims(agentsDir).map((c) => `claim: ${c.key} by ${c.lane} in ${c.repo}, ${c.state}${c.branch ? ` on ${c.branch}` : ''}, last seen ${c.seenAt}${c.adoptError ? `; cannot be adopted: ${c.adoptError}` : ''}`)
+  const claims = readClaims(agentsDir).map((c) => `claim: ${c.key} by ${c.lane} in ${c.repo}, ${c.state}${c.branch ? ` on ${c.branch}` : ''}, last seen ${c.seenAt}${Object.entries(c.adoptErrors ?? {}).map(([l, why]) => `; cannot be adopted by ${l}: ${why}`).join('')}`)
   const stop = readStop(agentsDir)
   return [
     ...lines,

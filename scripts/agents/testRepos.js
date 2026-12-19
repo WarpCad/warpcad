@@ -91,13 +91,16 @@ git lfs ${hook} "$@"
 }
 
 /**
- * Make the four main checkouts and an empty `.agents` folder in `root`. Call `isolateGit` first.
+ * Make the main checkouts and an empty `.agents` folder in `root`. Call `isolateGit` first.
  * @param {string} root
+ * @param {{ lfs?: boolean, repos?: string[] }} [opts] `lfs: false` leaves out the LFS picture and hooks, so
+ * git never starts git-lfs: for specs that do not test pictures, since it costs a dozen git processes per
+ * checkout, commit and status. `repos` defaults to all four.
  * @returns {string} the root
  */
-export function makeRepos(root) {
+export function makeRepos(root, { lfs = true, repos = ['warpcad', 'warpcad-native', 'warpcad.github.io', 'step23mf'] } = {}) {
   mkdirSync(join(root, '.agents'), { recursive: true })
-  for (const name of ['warpcad', 'warpcad-native', 'warpcad.github.io', 'step23mf']) {
+  for (const name of repos) {
     const dir = join(root, name)
     const app = name === 'warpcad'
     mkdirSync(dir)
@@ -113,15 +116,14 @@ export function makeRepos(root) {
       writeFiles(dir, {
         ...Object.fromEntries(Object.entries(npmFiles('mcp')).map(([p, t]) => [`mcp/${p}`, t])),
         'mcp/node_modules/marker': 'mcp',
-        '.gitattributes': 'docs/media/**/*.gif filter=lfs diff=lfs merge=lfs -text\n',
-        'docs/media/a.gif': PICTURE,
+        ...(lfs ? { '.gitattributes': 'docs/media/**/*.gif filter=lfs diff=lfs merge=lfs -text\n', 'docs/media/a.gif': PICTURE } : {}),
         '.env.sentry.local': 'SENTRY_AUTH_TOKEN=not-a-real-token\n',
         'TODO/ROADMAP.md': '# Roadmap\n\n## Next up\n\n| # | State | Milestone | Task | Model |\n|---|---|---|---|---|\n| 1 | ▶ Ready | `FIND` | [`core-001`](core-001-first.md) The first task | sonnet |\n',
         'TODO/core-001-first.md': '# core-001\n\n## Affected files\n\n- `src/a.js`\n',
       })
     }
     // As in the real app, which commits its LFS hooks: otherwise git-lfs writes them into the lane clone.
-    if (app) {
+    if (app && lfs) {
       for (const hook of ['post-checkout', 'post-commit', 'post-merge', 'pre-push']) {
         writeFiles(dir, { [`.githooks/${hook}`]: lfsHook(hook) })
         chmodSync(join(dir, '.githooks', hook), 0o755)

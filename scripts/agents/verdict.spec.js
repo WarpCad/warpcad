@@ -111,7 +111,7 @@ describe('lane.mjs baseline', () => {
   beforeAll(() => {
     base = realpathSync(mkdtempSync(join(tmpdir(), 'verdict-')))
     restore = isolateGit(base)
-    root = makeRepos(join(base, 'root'))
+    root = makeRepos(join(base, 'root'), { lfs: false })
     app = join(root, 'warpcad')
     writeFiles(app, { 'src/a.js': 'a\n', '.gitignore': 'node_modules/\n.env.*\n.todo-progress/\n' })
     git(app, 'add', '-A')

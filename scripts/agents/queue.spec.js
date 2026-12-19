@@ -17,7 +17,7 @@ let tmp // the workspace root of one test
 beforeAll(() => {
   base = realpathSync(mkdtempSync(join(tmpdir(), 'queue-base-')))
   restore = isolateGit(base)
-  makeRepos(join(base, 'root'))
+  makeRepos(join(base, 'root'), { lfs: false }) // no pictures here: git-lfs would only slow every commit
 })
 afterAll(() => {
   restore()
