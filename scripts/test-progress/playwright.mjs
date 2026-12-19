@@ -8,18 +8,27 @@ import { createProgress } from './write.mjs'
 import { createRunRecorder } from './record.mjs'
 
 export default class TestProgressReporter {
-  #progress = createProgress('playwright', 'tests')
-  // `npm run test:e2e:dev` (scripts/e2e-dev.mjs) stores its own entry, reported and never blocking.
-  #runs = createRunRecorder(process.env.WARPCAD_E2E_SUITE === 'e2e-dev' ? 'e2e-dev' : 'e2e')
+  #progress
+  #runs
   #full = false
   #passed = 0
   #failed = 0
   #skipped = 0
   #failures = []
+  #failureIds = []
+  #projects = []
+
+  /** @param {{ progress?: ReturnType<typeof createProgress>, runs?: ReturnType<typeof createRunRecorder> }} [options] specs inject these */
+  constructor({ progress, runs } = {}) {
+    this.#progress = progress ?? createProgress('playwright', 'tests')
+    // `npm run test:e2e:dev` (scripts/e2e-dev.mjs) stores its own entry, reported and never blocking.
+    this.#runs = runs ?? createRunRecorder(process.env.WARPCAD_E2E_SUITE === 'e2e-dev' ? 'e2e-dev' : 'e2e')
+  }
 
   onBegin(config, suite) {
     this.#progress.start(suite.allTests().length)
     this.#full = process.env.WARPCAD_E2E_SUITE === 'e2e-dev' ? suite.suites.some((s) => s.allTests().length > 0) : isFullRun(config, suite, process.env)
+    this.#projects = suite.suites.filter((s) => s.allTests().length > 0).map((s) => s.title)
     this.#runs.start()
   }
 
@@ -34,6 +43,7 @@ export default class TestProgressReporter {
       // titlePath() is ['', project, file, ...describes, title]
       const [, project, file, ...titles] = test.titlePath()
       this.#failures.push(`${file} > ${titles.join(' > ')} > ${project}`)
+      this.#failureIds.push(test.id) // the id `_e2e-rerun.json` names, so a flake can be matched
     }
   }
 
@@ -48,6 +58,8 @@ export default class TestProgressReporter {
       failed: this.#failed,
       skipped: this.#skipped,
       failures: this.#failures,
+      failureIds: this.#failureIds,
+      projects: this.#projects,
     })
   }
 }

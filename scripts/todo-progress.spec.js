@@ -19,7 +19,7 @@ import {
   ZERO_SHA,
 } from './todo-progress-lib.mjs'
 import { createRunRecorder } from './test-progress/record.mjs'
-import { isFullRun } from './test-progress/playwright.mjs'
+import TestProgressReporter, { isFullRun } from './test-progress/playwright.mjs'
 import { summarize } from './test-progress/vitest.mjs'
 
 const dirs = []
@@ -289,6 +289,37 @@ describe('run recorder', () => {
     const boom = createRunRecorder('unit', { fingerprint: () => 'x', record: () => { throw new Error('disk') } })
     boom.start()
     expect(() => boom.finish({ scope: 'full', passed: 0, failed: 0, skipped: 0, failures: [] })).not.toThrow()
+  })
+})
+
+describe('run record details for landing', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('records when the run started, apart from when it finished', () => {
+    vi.useFakeTimers()
+    const record = vi.fn()
+    const rec = createRunRecorder('unit', { fingerprint: () => 'x', record })
+    vi.setSystemTime(new Date('2026-12-19T10:00:00.000Z'))
+    rec.start()
+    vi.setSystemTime(new Date('2026-12-19T10:07:00.000Z'))
+    rec.finish({ scope: 'full', passed: 1, failed: 0, skipped: 0, failures: [] })
+    expect(record.mock.calls[0][1]).toMatchObject({ startedAt: '2026-12-19T10:00:00.000Z', at: '2026-12-19T10:07:00.000Z' })
+  })
+
+  it('stores the failed test ids in the order of the failures, and the projects that ran', () => {
+    const finish = vi.fn()
+    const reporter = new TestProgressReporter({ progress: { start: vi.fn(), tick: vi.fn(), end: vi.fn() }, runs: { start: vi.fn(), finish } })
+    const suite = (title, n) => ({ title, allTests: () => Array(n).fill(1) })
+    reporter.onBegin({}, { allTests: () => [1, 2], suites: [suite('chromium-laptop', 2), suite('webkit-phone', 0)] })
+    const failing = (id, title) => ({ id, retries: 0, titlePath: () => ['', 'chromium-laptop', 'a.e2e.js', title] })
+    reporter.onTestEnd(failing('id-b', 'second'), { status: 'failed', retry: 0 })
+    reporter.onTestEnd(failing('id-a', 'first'), { status: 'timedOut', retry: 0 })
+    reporter.onEnd({ status: 'failed' })
+    expect(finish.mock.calls[0][0]).toMatchObject({
+      failures: ['a.e2e.js > second > chromium-laptop', 'a.e2e.js > first > chromium-laptop'],
+      failureIds: ['id-b', 'id-a'],
+      projects: ['chromium-laptop'],
+    })
   })
 })
 

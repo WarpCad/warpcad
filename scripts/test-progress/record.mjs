@@ -11,13 +11,16 @@ import { fingerprint, recordRun } from '../todo-progress-lib.mjs'
 /**
  * @param {'unit'|'e2e'} suite
  * @param {{ fingerprint?: () => string, record?: typeof recordRun }} [deps] injectable for tests
- * @returns {{ start: () => void, finish: (result: { scope: 'full'|'partial', passed: number, failed: number, skipped: number, failures: string[] }) => void }}
+ * @returns {{ start: () => void, finish: (result: { scope: 'full'|'partial', passed: number, failed: number, skipped: number, failures: string[], failureIds?: string[], projects?: string[] }) => void }}
  */
 export function createRunRecorder(suite, { fingerprint: fp = fingerprint, record = recordRun } = {}) {
   /** @type {string|null} */
   let before = null
+  /** @type {string|undefined} */
+  let startedAt
   return {
     start() {
+      startedAt = new Date().toISOString()
       try {
         before = fp()
       } catch {
@@ -31,6 +34,7 @@ export function createRunRecorder(suite, { fingerprint: fp = fingerprint, record
         record(suite, {
           fingerprint: before,
           ...result,
+          startedAt,
           at: new Date().toISOString(),
           ...(after === before ? {} : { moved: true }),
         })

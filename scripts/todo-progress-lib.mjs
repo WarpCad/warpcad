@@ -42,7 +42,9 @@ const WATCHED_DIR = 'src/'
 /**
  * @typedef {(args: string[], input?: string) => string} Git runs git, returns stdout
  * @typedef {{ fingerprint: string, scope: 'full'|'partial', passed: number, failed: number,
- *   skipped: number, failures: string[], at: string, moved?: boolean }} RunRecord
+ *   skipped: number, failures: string[], at: string, startedAt?: string, moved?: boolean,
+ *   failureIds?: string[], projects?: string[] }} RunRecord `at` is when the run finished. An e2e record also
+ *   names the failed tests by Playwright id, in the order of `failures`, and the projects that ran
  * @typedef {{ unit?: RunRecord, e2e?: RunRecord, 'e2e-dev'?: RunRecord }} Runs
  */
 

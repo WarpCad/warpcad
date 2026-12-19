@@ -8,6 +8,7 @@
 //   finished       record the branch heads of the caller's task: ready to land
 //   fail --why=<text>     give the task up; the branch stays, the lane goes back to main
 //   stop --why=<text>     stop every lane;   resume   start them again
+//   baseline       in the app's main checkout: record the failures `main` already has, from its stored runs
 // The lane and repository come from the folder it is run in, not from where this file is. Every lane is
 // allowed to run it without asking, so it must never run a command or a shell string given by its caller.
 
@@ -19,9 +20,10 @@ import { createLanes, laneStatus } from './lanes.mjs'
 import { claudeProcess } from './process.mjs'
 import { nextNumbers } from './queue.mjs'
 import { withLock } from './state.mjs'
+import { baseline } from './verdict.mjs'
 import { findWorkspace } from './workspace.mjs'
 
-const USAGE = 'usage: lane.mjs create <1-4> | status | numbers | next [--skip=id,id] | finished | fail --why=<text> | stop --why=<text> | resume\n'
+const USAGE = 'usage: lane.mjs create <1-4> | status | numbers | next [--skip=id,id] | finished | fail --why=<text> | stop --why=<text> | resume | baseline\n'
 
 /** Exit codes of `next` other than 0. */
 const NEXT_EXIT = { none: 5, stopped: 4 }
@@ -145,6 +147,17 @@ async function main(argv) {
   if (command === 'resume' && args.length === 0) {
     await withLock(ws.agentsDir, () => resumeAll(ws.agentsDir))
     process.stdout.write('every lane may take tasks again\n')
+    return 0
+  }
+  if (command === 'baseline' && args.length === 0) {
+    // Not from a lane: the list excuses failures at landing, so only the owner's main checkout sets it.
+    if (ws.lane || ws.repo !== 'warpcad') {
+      process.stderr.write('lane: run baseline in the main checkout of warpcad, not in a lane or another repository\n')
+      return 1
+    }
+    const { known, notes } = await withLock(ws.agentsDir, () => baseline({ workspace: ws }))
+    const lines = Object.entries(known).flatMap(([suite, names]) => [`${suite}: ${names.length} known failure(s)`, ...names.map((n) => `  ${n}`)])
+    process.stdout.write(`${[...lines, ...notes].join('\n')}\n`)
     return 0
   }
   process.stderr.write(USAGE)
