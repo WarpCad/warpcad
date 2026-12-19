@@ -47,12 +47,18 @@ export class LaneError extends Error {}
 export const laneOf = (ws) => ws.lane ?? 'main'
 
 /**
+ * The environment for git: messages in English, since some are read. Built per call, from the environment as it is then.
+ * @returns {NodeJS.ProcessEnv}
+ */
+export const gitEnv = () => ({ ...process.env, LC_ALL: 'C' })
+
+/**
  * @param {string} cwd
  * @param {...string} args
  * @returns {string} trimmed standard output
  */
 function git(cwd, ...args) {
-  return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
+  return execFileSync('git', args, { cwd, env: gitEnv(), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
 }
 
 /**
@@ -153,7 +159,7 @@ export function uncommitted(repos) {
     // Not trimmed: each entry starts with a two-letter status that may begin with a space. The clones are the
     // caller's own, so status may refresh the index: without that, every call re-reads each LFS picture
     // through git-lfs.
-    const out = execFileSync('git', ['status', '--porcelain', '-z'], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+    const out = execFileSync('git', ['status', '--porcelain', '-z'], { cwd: dir, env: gitEnv(), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
     const entries = out.split('\0').filter(Boolean)
     const files = []
     for (let i = 0; i < entries.length; i++) {
@@ -314,8 +320,9 @@ export function stillBlocked(root, claim) {
     const [repo, ...rest] = entry.split('/')
     const dir = join(root, repo)
     if (!rest.length || !existsSync(join(dir, '.git'))) return false
-    // --no-optional-locks: the main checkout is the owner's, and status must not write its index.
-    return git(dir, '--no-optional-locks', 'status', '--porcelain', '--', rest.join('/')) !== ''
+    // --no-optional-locks: the main checkout is the owner's, and status must not write its index. An ignored
+    // file in the way blocks a fast-forward too, so it is listed.
+    return git(dir, '--literal-pathspecs', '--no-optional-locks', 'status', '--porcelain', '--untracked-files=all', '--ignored', '--', rest.join('/')) !== ''
   })
 }
 
@@ -532,7 +539,13 @@ export function enterClaim({ workspace: ws, result }) {
         git(dir, 'fetch', '--quiet', source, sha)
         git(dir, 'branch', '--no-track', claim.branch, sha)
       } else if (!contains(dir, sha, `refs/heads/${claim.branch}`)) {
-        throw new LaneError(`${repo} in lane ${ws.lane} already has a different ${claim.branch}`)
+        // `land begin` squashed the branch onto `main` and its session died before the commit: the work is
+        // staged on the branch, and `sha` is the rebased commit the claim recorded. Put that commit back under it.
+        // Only then: on that branch, behind `sha`, with changes staged. A branch merely behind is not touched.
+        const squashed = kind === 'resume' && git(dir, 'branch', '--show-current') === claim.branch && contains(dir, `refs/heads/${claim.branch}`, sha) && git(dir, 'diff', '--cached', '--name-only') !== ''
+        if (!squashed) throw new LaneError(`${repo} in lane ${ws.lane} already has a different ${claim.branch}`)
+        git(dir, 'reset', '--quiet', '--soft', sha)
+        continue
       }
       if (ensureOn(dir, claim.branch, sha)) switched.push(dir)
     }
@@ -628,6 +641,7 @@ export function finishClaim({ workspace: ws, now = Date.now() }) {
  */
 export function failClaim({ workspace: ws, why, now = Date.now() }) {
   const claim = requireCurrent(ws)
+  if (claim.landed?.length) throw new LaneError(`${claim.key} is already on main in ${claim.landed.join(', ')}, so it cannot be given up: land the rest (lane.mjs land begin)`)
   const lane = laneOf(ws)
   if (ws.lane) {
     const repos = laneRepos(ws.agentsDir, lane)

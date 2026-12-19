@@ -6,7 +6,8 @@
 //   numbers        the next free question number and task ids, as JSON
 //   next [--skip=id,id]   claim the next task, or resume this lane's own; prints JSON
 //   finished       record the branch heads of the caller's task: ready to land
-//   fail --why=<text>     give the task up; the branch stays, the lane goes back to main
+//   fail --why=<text>     give the task up; the branch stays, the lane goes back to main, and in a lane its
+//                         roadmap rows are marked ⚠ on main under the landing turn
 //   stop --why=<text>     stop every lane;   resume   start them again
 //   baseline       in the app's main checkout: record the failures `main` already has, from its stored runs
 //   land begin [--wait]   take the landing turn; in a lane, rebase on main and squash to staged changes
@@ -14,6 +15,8 @@
 //   land finish    fast-forward main in each main checkout and release the claim and the turn
 //   land abort     give up the turn, keeping the work
 //   ledger --message-file=<path> -- <paths…>   in a main checkout: commit only those paths, under the turn
+//   batch [start --size=<n> --cap-hours=<h> | done --id=<id> | waiting --id=<id> | failed --id=<id> --why=<text>
+//         [--branch=<b>] | owe --what=<text> | paid | end --because=<text>]   this lane's /run-todos batch
 // Exit codes: 0 done; 1 error; 2 rebase conflict; 3 waiting on the owner's uncommitted edits; 4 stopped;
 // 5 nothing eligible; 6 new test failures.
 // The lane and repository come from the folder it is run in, not from where this file is. Every lane is
@@ -22,8 +25,9 @@
 import { execFileSync } from 'node:child_process'
 import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { BATCH_ACTIONS, changeBatch, parseBatch, readBatch } from './batch.mjs'
 import { failClaim, finishClaim, laneOf, readClaims, readStop, resumeAll, stopAll, takeNext } from './claims.mjs'
-import { dropTurn, landAbort, landBegin, landCheck, LandExit, landFinish, ledger, POLL_MS, readTurn } from './landing.mjs'
+import { dropTurn, landAbort, landBegin, landCheck, LandExit, landFinish, ledger, markFailed, POLL_MS, readTurn } from './landing.mjs'
 import { createLanes, laneStatus } from './lanes.mjs'
 import { claudeProcess } from './process.mjs'
 import { nextNumbers } from './queue.mjs'
@@ -33,7 +37,8 @@ import { findWorkspace } from './workspace.mjs'
 
 const USAGE =
   'usage: lane.mjs create <1-4> | status | numbers | next [--skip=id,id] | finished | fail --why=<text> | stop --why=<text> | resume | baseline\n' +
-  '       | land begin [--wait] | land check | land finish | land abort | ledger --message-file=<path> -- <paths…>\n'
+  '       | land begin [--wait] | land check | land finish | land abort | ledger --message-file=<path> -- <paths…>\n' +
+  `       | batch [${Object.keys(BATCH_ACTIONS).join(' | ')} …]\n`
 
 /** Exit codes of `next` other than 0. */
 const NEXT_EXIT = { none: 5, stopped: 4 }
@@ -191,6 +196,14 @@ async function main(argv) {
       return { ...failed, freed: dropTurn(ws, failed.claim.key) }
     })
     process.stdout.write(`${claim.key} released${claim.branch ? `; its work stays on ${claim.branch}` : ''}${freed ? '; the landing turn is free' : ''}\n`)
+    if (ws.lane) {
+      const owner = claudeProcess()
+      const pollMs = Number(process.env.WARPCAD_LAND_POLL_MS) || POLL_MS // test-only override
+      const mark = owner
+        ? await markFailed({ workspace: ws, owner, lock: (fn) => withLock(ws.agentsDir, fn), claim, why: only(args, 'why'), pollMs, log: (l) => process.stderr.write(`${l}\n`) })
+        : { line: `the ⚠ mark for ${claim.id} was not made (CLAUDE_PID is not set): it is owed to the next landing` }
+      process.stdout.write(`${mark.line}\n`)
+    }
     if (stopped) process.stdout.write('two failures in a row: every lane is stopped until lane.mjs resume\n')
     return 0
   }
@@ -205,6 +218,17 @@ async function main(argv) {
     return 0
   }
   if (command === 'land' || command === 'ledger') return land(ws, command, args)
+  if (command === 'batch') {
+    const lane = laneOf(ws)
+    if (args.length === 0) {
+      process.stdout.write(`${JSON.stringify(readBatch(ws.agentsDir, lane), null, 2)}\n`)
+      return 0
+    }
+    const { action, values } = parseBatch(args)
+    const batch = await withLock(ws.agentsDir, () => changeBatch({ agentsDir: ws.agentsDir, lane, action, values }))
+    process.stdout.write(`${JSON.stringify(batch, null, 2)}\n`)
+    return 0
+  }
   if (command === 'baseline' && args.length === 0) {
     // Not from a lane: the list excuses failures at landing, so only the owner's main checkout sets it.
     if (ws.lane || ws.repo !== 'warpcad') {

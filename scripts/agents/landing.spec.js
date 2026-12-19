@@ -7,8 +7,8 @@ import { fileURLToPath } from 'node:url'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { pairFor, readIndex, sharedRotation, writeIndex } from '../e2e-rotate.mjs'
 import { fingerprint, readRuns, RUNS_FILE } from '../todo-progress-lib.mjs'
-import { claimNext, enterClaim, finishClaim, readClaims } from './claims.mjs'
-import { freshRerun, landAbort, landBegin, landCheck, landFinish, ledger, readTurn } from './landing.mjs'
+import { claimNext, enterClaim, failClaim, finishClaim, readClaims } from './claims.mjs'
+import { freshRerun, landAbort, landBegin, landCheck, landFinish, ledger, markRows, readTurn } from './landing.mjs'
 import { createLanes } from './lanes.mjs'
 import { processStart } from './process.mjs'
 import { readState, writeState } from './state.mjs'
@@ -47,6 +47,7 @@ beforeAll(() => {
   fixture('app', { lfs: false, repos: ['warpcad', 'warpcad-native'] })
   fixture('lfs', { repos: ['warpcad'] })
   fixture('all', { lfs: false })
+  fixture('site', { lfs: false, repos: ['warpcad', 'warpcad.github.io'] })
 })
 afterAll(() => {
   restore()
@@ -402,12 +403,16 @@ describe('land', () => {
     const app = mainOf()
     expect(git(folder('main'), 'rev-parse', 'main~1')).toBe(before.app)
     expect(mainOf('warpcad-native')).toBe(before.native)
+    // What the app's landing settles is done with it, not left for the retry, whose check does not judge the app.
+    expect(readIndex(sharedRotation(agentsDir))).toBe(1)
+    expect(readRuns(join(folder('main'), RUNS_FILE)).unit).toBeDefined()
 
     // Still blocked: the lane takes another task. Once the owner drops the file, `next` offers it again.
     rmSync(join(folder('main', 'warpcad-native'), 'src/n.rs'))
     const again = claimNext({ workspace: ws('a1'), owner: ownerOf(owner) })
     expect(again).toMatchObject({ kind: 'resume', retry: true, claim: { key: 'app-core-001', state: 'finished' } })
     enterClaim({ workspace: ws('a1'), result: again })
+    expect(() => failClaim({ workspace: ws('a1'), why: 'gave up' })).toThrow('already on main in warpcad')
     const { repos } = await landBegin({ workspace: ws('a1'), owner: ownerOf(owner), lock })
     expect(repos).toEqual(['warpcad-native'])
     const retry = []
@@ -416,6 +421,7 @@ describe('land', () => {
     commitSquash('a1')
     const { landed: now } = await finish('a1', owner)
     expect(now).toEqual(['warpcad-native'])
+    expect(readIndex(sharedRotation(agentsDir))).toBe(1) // moved on once
     expect(mainOf()).toBe(app)
     expect(git(folder('main', 'warpcad-native'), 'rev-parse', 'main~1')).toBe(before.native)
     expect(readFileSync(join(folder('main', 'warpcad-native'), 'src/n.rs'), 'utf8')).toBe('the task\n')
@@ -463,11 +469,15 @@ describe('land', () => {
     const fp = fingerprint({ git: (args, input) => execFileSync('git', args, { cwd: dir, input }).toString('utf8'), exists: (p) => existsSync(join(dir, p)) })
     const runs = readRuns(join(dir, RUNS_FILE))
     for (const suite of ['unit', 'e2e', 'e2e-dev']) expect(runs[suite]?.fingerprint, suite).toBe(fp)
+    expect(readState(agentsDir, 'state/failures.json', null)).toEqual({ streak: [] }) // a tested landing resets it
   })
 
   it('needs no test run for bookkeeping', async () => {
     createLanes({ root: tmp, count: 1 })
     const owner = session()
+    // A landing of bookkeeping alone says nothing about main, so the failure streak stays.
+    const streak = { streak: [{ key: 'app-core-009', lane: 'a2', repo: 'warpcad', why: 'red', at: new Date().toISOString() }] }
+    writeState(agentsDir, 'state/failures.json', streak)
     ready('a1', owner, { warpcad: { 'TODO/core-001-first.md': 'done\n', 'chat/post.md': 'a post\n' } })
     await landBegin({ workspace: ws('a1'), owner: ownerOf(owner), lock })
     const calls = []
@@ -479,6 +489,7 @@ describe('land', () => {
     await finish('a1', owner)
     expect(git(folder('main'), 'rev-parse', 'main~1')).toBe(before)
     expect(existsSync(sharedRotation(agentsDir))).toBe(false) // no pair ran, so the rotation stays
+    expect(readState(agentsDir, 'state/failures.json', null)).toEqual(streak)
   })
 
   it('never rewrites a main checkout', async () => {
@@ -520,17 +531,145 @@ describe('land', () => {
     expect(readTurn(agentsDir)).toMatchObject({ key: 'app-core-001' })
   })
 
-  it('fail frees the turn its task holds', async () => {
+  it('fail frees the turn its task holds and marks the row on main', async () => {
+    createLanes({ root: tmp, count: 1 })
+    const owner = session()
+    const before = mainOf()
+    const claim = ready('a1', owner)
+    await landBegin({ workspace: ws('a1'), owner: ownerOf(owner), lock })
+    commitSquash('a1')
+    const got = cli(folder('a1'), owner, ['fail', '--why=red | at landing'])
+    expect(got.code, got.err).toBe(0)
+    expect(got.out).toContain('the landing turn is free')
+    expect(got.out).toContain('core-001 is marked ⚠')
+    expect(readTurn(agentsDir)).toBeNull()
+    expect(git(folder('a1'), 'branch', '--show-current')).toBe('main')
+    expect(git(folder('main'), 'rev-parse', 'main~1')).toBe(before)
+    expect(git(folder('main'), 'show', '--name-only', '--format=', 'main')).toBe('TODO/ROADMAP.md')
+    const row = readFileSync(join(folder('main'), 'TODO/ROADMAP.md'), 'utf8').split('\n').find((l) => l.includes('core-001'))
+    expect(row.startsWith('| 1 | ⚠ Failed 20')).toBe(true)
+    expect(row).toContain(`, branch ${claim.branch} in lane a1: red / at landing | \`FIND\` | [\`core-001\`]`)
+    expect(readState(agentsDir, 'state/failures.json', null).streak).toHaveLength(1) // the mark resets nothing
+  })
+
+  it("fail leaves the roadmap alone while the owner is editing it", async () => {
+    createLanes({ root: tmp, count: 1 })
+    const owner = session()
+    const before = mainOf()
+    ready('a1', owner)
+    writeFiles(folder('main'), { 'TODO/ROADMAP.md': 'the owner, unsaved\n' })
+    const got = cli(folder('a1'), owner, ['fail', '--why=red'])
+    expect(got.code, got.err).toBe(0)
+    expect(got.out).toContain('was not made (the owner has uncommitted edits to warpcad/TODO/ROADMAP.md)')
+    expect(mainOf()).toBe(before)
+    expect(readFileSync(join(folder('main'), 'TODO/ROADMAP.md'), 'utf8')).toBe('the owner, unsaved\n')
+    expect(git(folder('a1'), 'rev-parse', 'main')).toBe(before)
+    expect(readTurn(agentsDir)).toBeNull()
+  })
+
+  it('marks only a ready row and its Findings row', () => {
+    const text = '| 3 | ▶ Ready | `FIND` | [`ui-1`](FIND-ui-1-a.md) A | sonnet |\n| [`ui-1`](FIND-ui-1-a.md) A | finding | low | sonnet | ▶ Ready (Next up row 3) |\n| [`ui-10`](x.md) B |'
+    expect(markRows(text, 'ui-1', '⚠ Failed X')).toBe('| 3 | ⚠ Failed X | `FIND` | [`ui-1`](FIND-ui-1-a.md) A | sonnet |\n| ⚠ [`ui-1`](FIND-ui-1-a.md) A | finding | low | sonnet | ▶ Ready (Next up row 3) |\n| [`ui-10`](x.md) B |')
+    expect(markRows(text.replace('▶ Ready |', '⏳ Waiting |'), 'ui-1', '⚠')).toBeNull()
+  })
+
+  it('checks only what the task changed, after other work lands', async () => {
+    createLanes({ root: tmp, count: 1 })
+    const owner = session()
+    ready('a1', owner, { 'warpcad-native': { 'src/n.rs': 'native only\n' } })
+    // Meanwhile another lane lands an app task.
+    writeFiles(folder('main'), { 'src/b.js': 'landed meanwhile\n' })
+    git(folder('main'), 'commit', '-q', '-am', 'meanwhile')
+    await landBegin({ workspace: ws('a1'), owner: ownerOf(owner), lock })
+    const calls = []
+    await landCheck({ workspace: ws('a1'), owner: ownerOf(owner), lock, run: passes(calls) })
+    expect(calls).toEqual(['check'])
+    commitSquash('a1')
+    const before = mainOf()
+    expect((await finish('a1', owner)).landed).toEqual(['warpcad-native'])
+    expect(mainOf()).toBe(before)
+  })
+
+  it("is not stopped by the website's main moving under an app task", async () => {
+    useFixture('site')
+    createLanes({ root: tmp, count: 1 })
+    const owner = session()
+    ready('a1', owner, { warpcad: { 'TODO/core-001-first.md': 'done\n' } })
+    writeFiles(folder('main', 'warpcad.github.io'), { 'index.md': 'the owner\n' })
+    git(folder('main', 'warpcad.github.io'), 'add', '-A')
+    git(folder('main', 'warpcad.github.io'), 'commit', '-q', '-m', 'owner')
+    const site = mainOf('warpcad.github.io')
+    await landBegin({ workspace: ws('a1'), owner: ownerOf(owner), lock })
+    const calls = []
+    await landCheck({ workspace: ws('a1'), owner: ownerOf(owner), lock, run: passes(calls) })
+    expect(calls).toEqual(['roadmap:check'])
+    commitSquash('a1')
+    expect((await finish('a1', owner)).landed).toEqual(['warpcad'])
+    expect(mainOf('warpcad.github.io')).toBe(site)
+  })
+
+  it('needs the app as land begin left it, outside TODO/ and chat/', async () => {
     createLanes({ root: tmp, count: 1 })
     const owner = session()
     ready('a1', owner)
     await landBegin({ workspace: ws('a1'), owner: ownerOf(owner), lock })
+    storeRuns(folder('a1'))
+    writeFiles(folder('a1'), { 'e2e/late.e2e.js': 'edited while the run went\n', 'TODO/core-001-first.md': 'done\n' })
+    const check = () => landCheck({ workspace: ws('a1'), owner: ownerOf(owner), lock, run: passes() })
+    await expect(check()).rejects.toThrow('changed since land begin: warpcad/e2e/late.e2e.js')
+    await landBegin({ workspace: ws('a1'), owner: ownerOf(owner), lock }) // keeps the turn, records the tree again
+    await expect(check()).rejects.toThrow('did not start during this landing turn')
+    storeRuns(folder('a1'))
+    await check()
+  })
+
+  it("leaves an owner's untracked folder alone", async () => {
+    createLanes({ root: tmp, count: 1 })
+    const owner = session()
+    writeFiles(folder('main'), { 'src/new/theirs.js': 'the owner\n' })
+    await landed('a1', owner, { changes: { warpcad: { 'src/new/mine.js': 'the task\n' } } })
+    await finish('a1', owner)
+    expect(readFileSync(join(folder('main'), 'src/new/mine.js'), 'utf8')).toBe('the task\n')
+    expect(readFileSync(join(folder('main'), 'src/new/theirs.js'), 'utf8')).toBe('the owner\n')
+  })
+
+  it("waits on an owner's ignored file that the task adds", async () => {
+    createLanes({ root: tmp, count: 1 })
+    const owner = session()
+    writeFiles(folder('main'), { '.env.sample': 'the owner, ignored\n' })
+    const claim = ready('a1', owner)
+    writeFiles(folder('a1'), { '.env.sample': 'the task\n' })
+    git(folder('a1'), 'add', '-f', '.env.sample')
+    git(folder('a1'), 'commit', '-q', '-m', 'wip')
+    finishClaim({ workspace: ws('a1') })
+    await landBegin({ workspace: ws('a1'), owner: ownerOf(owner), lock })
+    storeRuns(folder('a1'))
+    await landCheck({ workspace: ws('a1'), owner: ownerOf(owner), lock, run: passes() })
     commitSquash('a1')
-    const got = cli(folder('a1'), owner, ['fail', '--why=red at landing'])
-    expect(got.code, got.err).toBe(0)
-    expect(got.out).toContain('the landing turn is free')
-    expect(readTurn(agentsDir)).toBeNull()
-    expect(git(folder('a1'), 'branch', '--show-current')).toBe('main')
+    await expect(finish('a1', owner)).rejects.toMatchObject({ code: 3 })
+    expect(stored(claim.key)).toMatchObject({ state: 'waiting', blockedBy: ['warpcad/.env.sample'] })
+    expect(readFileSync(join(folder('main'), '.env.sample'), 'utf8')).toBe('the owner, ignored\n')
+    expect(claimNext({ workspace: ws('a1'), owner: ownerOf(owner) }).claim?.key).not.toBe(claim.key) // still blocked
+  })
+
+  it('resumes a landing whose session died after the squash', async () => {
+    createLanes({ root: tmp, count: 1 })
+    const dead = session()
+    const claim = ready('a1', dead)
+    await landBegin({ workspace: ws('a1'), owner: ownerOf(dead), lock })
+    await dead.kill()
+    const owner = session()
+    const got = claimNext({ workspace: ws('a1'), owner: ownerOf(owner) })
+    expect(got).toMatchObject({ kind: 'resume', claim: { key: claim.key, state: 'finished' } })
+    enterClaim({ workspace: ws('a1'), result: got })
+    expect(git(folder('a1'), 'rev-parse', 'HEAD')).toBe(stored(claim.key).shas.warpcad)
+    expect(git(folder('a1'), 'status', '--porcelain')).toBe('')
+    await landBegin({ workspace: ws('a1'), owner: ownerOf(owner), lock })
+    storeRuns(folder('a1'))
+    await landCheck({ workspace: ws('a1'), owner: ownerOf(owner), lock, run: passes() })
+    commitSquash('a1')
+    await finish('a1', owner)
+    expect(readFileSync(join(folder('main'), 'src/a.js'), 'utf8')).toBe('a changed\n')
   })
 
   it('takes passed-alone tests only from the re-run of the stored run', async () => {
