@@ -44,6 +44,9 @@ nothing to install. The home page, **https://warpcad.com**, links every page her
 - [What WarpCad can do](features.md) — one short section for each area, with a picture and a
   link: shapes, hardware and Raspberry Pi parts, gears, threads, hinges, booleans, sketches,
   variables, History, fit checks, printing, sharing and AI partners.
+- [Frequently asked questions](faq.md) — short answers: is it free, do I need an account,
+  where are my files, does it work offline or on a phone, which browsers and AI models, STEP
+  files, and native apps.
 - [Placing a shape](primitive-placement.md) — dragging an item out of the
   Library panel into the 3D view, on desktop and on a phone: the basic solids in
   **Primitives**, the ready-made fasteners in **Hardware** (Bolt, Nut, Washer,
