@@ -103,6 +103,9 @@ describe('filesOverlap', () => {
     expect(filesOverlap('warpcad/docs/s/gear-*.png', 'warpcad/docs/')).toBe(true)
     expect(filesOverlap('warpcad/docs/a.md', 'warpcad/docs/a.mdx')).toBe(false)
     expect(filesOverlap('warpcad/scripts/check*.mjs', 'warpcad/scripts/check/a.mjs')).toBe(false)
+    expect(filesOverlap('warpcad/a/**/*.js', 'warpcad/a/x.js')).toBe(true)
+    expect(filesOverlap('warpcad/a/**/*.js', 'warpcad/a/b/c/x.js')).toBe(true)
+    expect(filesOverlap('warpcad/a/**/*.js', 'warpcad/ab/x.js')).toBe(false)
   })
 })
 
@@ -154,6 +157,72 @@ describe('readQueue', () => {
   it('has no queue yet for the website and step23mf', () => {
     expect(readQueue({ root: tmp, repo: 'warpcad.github.io' })).toEqual([])
     expect(readQueue({ root: tmp, repo: 'step23mf' })).toEqual([])
+  })
+})
+
+describe('readQueue, paths as task files really write them', () => {
+  const files = (id) => readQueue({ root: tmp }).find((t) => t.id === id).files
+
+  beforeEach(() => {
+    commit('warpcad-native', {
+      'src-tauri/src/mcp/host_tests.rs': 'x',
+      'TODO/M19-io-063-a.md': taskFile(['src/components/storage/FileMenu.vue', 'host_tests.rs', 'scripts/new.sh']),
+    })
+    commit('warpcad', {
+      'src/components/storage/FileMenu.vue': 'x',
+      'src/components/controls/SelectInput.vue': 'x',
+      'src/core/kernel/registry.js': 'x',
+      'src/a/twice.js': 'x',
+      'src/b/twice.js': 'x',
+      '.claude/prompts/audit.md': 'x',
+      'docs/.vitepress/config.mjs': 'x',
+      'TODO/ROADMAP.md': roadmap(
+        row(1, '▶ Ready', 'ui-190', 'FIND-ui-190.md'),
+        row(2, '▶ Ready', 'io-063', '../../warpcad-native/TODO/M19-io-063-a.md'),
+        row(3, '▶ Ready', 'ui-197', 'FIND-ui-197.md'),
+      ),
+      'TODO/FIND-ui-190.md': taskFile(['SelectInput.vue:5', 'core/kernel/', 'twice.js', 'src/new.js', 'docs/.vitepress', 'core/kernel/reg*.js', 'N/A']),
+      'TODO/FIND-ui-197.md': `# t
+
+Audit: \`.claude/prompts/audit.md\`. \`SelectInput.vue:12\` says \`OK\`, \`N/A\`; nothing in \`src/\`, see \`error.message\` in a \`.vue\` file.
+
+## Affected files
+
+- The components in the table
+
+## Proposed fix
+
+A new \`src/components/ErrorLine.vue\`.
+`,
+    })
+  })
+
+  it('resolves a path missing on main by a unique suffix', () => {
+    expect(files('ui-190')).toEqual([
+      'warpcad/src/components/controls/SelectInput.vue',
+      'warpcad/src/core/kernel/',
+      'warpcad/twice.js',
+      'warpcad/src/new.js',
+      'warpcad/docs/.vitepress/',
+      'warpcad/src/core/kernel/reg*.js',
+    ])
+  })
+
+  it('looks in the task’s repository first, then the app', () => {
+    expect(files('io-063')).toEqual(['warpcad/src/components/storage/FileMenu.vue', 'warpcad-native/src-tauri/src/mcp/host_tests.rs', 'warpcad-native/scripts/new.sh'])
+  })
+
+  it('reads the whole task when the section points elsewhere', () => {
+    expect(files('ui-197')).toEqual(['warpcad/src/components/controls/SelectInput.vue', 'warpcad/src/components/ErrorLine.vue'])
+  })
+
+  it('reports a ready row it cannot read', () => {
+    commit('warpcad', { 'TODO/ROADMAP.md': roadmap('| 7 | ▶ Ready | `FIND` | core-500 has no link | sonnet |', '| 8 | ▶ Ready | `FIND` | nothing here | sonnet |') })
+    const tasks = readQueue({ root: tmp })
+    expect(tasks.map((t) => t.id)).toEqual(['core-500', 'row 8'])
+    const { task: got, passed } = pickNext({ tasks, doneIds: new Set(), claims: [], skip: [] })
+    expect(got).toBeNull()
+    expect(passed[0].why).toContain('row 7')
   })
 })
 

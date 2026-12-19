@@ -71,17 +71,17 @@ export function affectedFiles(markdown) {
   const paths = [...section.replace(/^\s*```[\s\S]*?^\s*```/gm, '').matchAll(/`([^`]+)`/g)]
     .map((m) => m[1])
     .map((word) => word.replace(/:\d[\d\s,:-]*$/, ''))
-    .filter((word) => /^[\w.*@-][\w./*@[\]-]*$/.test(word) && (word.includes('/') || EXTENSIONS.test(word)))
+    .filter((word) => /^[\w.*@-][\w./*@[\]-]*$/.test(word) && (word.includes('/') || EXTENSIONS.test(word)) && !/^[A-Z]\/[A-Z]$|^\.[a-z]+$/.test(word))
   return [...new Set(paths)]
 }
 
 /**
- * @param {string} pattern a path where `*` stands for part of a name and `**` for any folders
- * @returns {RegExp}
+ * @param {string} pattern a path where `*` stands for part of a name and `**` for any folders, none included
+ * @returns {string} regular expression source
  */
-function glob(pattern) {
-  const parts = pattern.split('**').map((p) => p.split('*').map((s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[^/]*'))
-  return new RegExp(`^${parts.join('.*')}$`)
+function globSource(pattern) {
+  const tokens = { '**/': '(?:.*/)?', '**': '.*', '*': '[^/]*' }
+  return pattern.split(/(\*\*\/|\*\*|\*)/).map((part) => tokens[part] ?? part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('')
 }
 
 /**
@@ -92,7 +92,7 @@ function glob(pattern) {
  * @returns {boolean}
  */
 export function filesOverlap(a, b) {
-  const covers = (x, y) => (x.endsWith('/') && y.startsWith(x)) || (x.includes('*') && glob(x).test(y))
+  const covers = (x, y) => (x.endsWith('/') && y.startsWith(x)) || (x.includes('*') && new RegExp(`^${globSource(x)}$`).test(y))
   return a === b || covers(a, b) || covers(b, a)
 }
 
@@ -106,25 +106,91 @@ function frontMatter(text) {
 }
 
 /**
+ * @param {string} root
+ * @returns {(repo: string) => string[]} every file on `main` and every folder, which ends in `/`; read once
+ */
+function trees(root) {
+  const read = new Map()
+  return (repo) => {
+    if (!read.has(repo)) {
+      const files = existsSync(join(root, repo, '.git')) ? git(join(root, repo), 'ls-tree', '-r', '-z', '--name-only', 'main').split('\0').filter(Boolean) : []
+      const folders = files.flatMap((f) => f.split('/').slice(0, -1).map((_, i, parts) => `${parts.slice(0, i + 1).join('/')}/`))
+      read.set(repo, [...files, ...new Set(folders)])
+    }
+    return read.get(repo)
+  }
+}
+
+/**
+ * Find what a path as written names: the path itself, or else the only one that ends with it.
+ * @param {string[]} tree
+ * @param {string} path may hold `*`, and may name a folder with or without its `/`
+ * @returns {string|null} null when nothing matches, or more than one does
+ */
+function find(tree, path) {
+  const bare = path.replace(/\/$/, '')
+  const pattern = new RegExp(`^(.*/)??${globSource(bare)}(/?)$`)
+  const found = new Set()
+  for (const entry of tree) {
+    const m = pattern.exec(entry)
+    if (!m || (path.endsWith('/') && !m[2])) continue
+    const full = `${m[1] ?? ''}${bare}${m[2]}`
+    if (!m[1]) return full
+    found.add(full)
+  }
+  return found.size === 1 ? [...found][0] : null
+}
+
+/**
+ * A path that names its repository is taken at its word. Any other is looked for on `main` in the task's
+ * repository, then in the app's; one found in neither stays as written, since it may be a new file.
+ * @param {ReturnType<typeof trees>} tree
  * @param {string} repo the repository the task file is in
  * @param {string} path as the task file writes it
  * @returns {string} `<repository folder>/<path>`
  */
-function inRepo(repo, path) {
+function inRepo(tree, repo, path) {
   if (path.startsWith('../')) return posix.join(repo, path)
-  const first = path.split('/')[0]
-  return path.includes('/') && REPOS.some((r) => r.dir === first) ? path : posix.join(repo, path)
+  if (path.includes('/') && REPOS.some((r) => r.dir === path.split('/')[0])) return path
+  for (const r of new Set([repo, 'warpcad'])) {
+    const found = find(tree(r), path)
+    if (found) return `${r}/${found}`
+  }
+  return posix.join(repo, path)
+}
+
+/**
+ * The files a task will touch. A section that points at "the files above" or "in the table" is filled
+ * from the rest of the task: files only, since its prose names folders it does not change.
+ * @param {string} text a task file
+ * @returns {string[]} as the task file writes them
+ */
+function taskPaths(text) {
+  const listed = affectedFiles(text)
+  const section = text.split(/^## Affected files[^\n]*$/m)[1]?.split(/^## /m)[0] ?? ''
+  if (!/\babove\b|\bin the table\b/i.test(section)) return listed
+  const body = text.replace(/^---\n[\s\S]*?\n---/, '').replace(/^## Affected files[^\n]*$/gm, '')
+  const named = affectedFiles(`## Affected files\n${body.replace(/^## /gm, '')}`)
+    .filter((p) => EXTENSIONS.test(p) && !/^(?:\.claude|TODO)\//.test(p))
+  return [...new Set([...listed, ...named])]
 }
 
 /**
  * @param {string} root
- * @param {string} line a `▶ Ready` row of Next up
- * @returns {Task|null} null when the row is not to be run
+ * @param {ReturnType<typeof trees>} tree
+ * @param {string} line a row of Next up
+ * @returns {Task|null} null when the row is not to be run. A ready row that cannot be read is a task with
+ * a `problem`, so that it is reported
  */
-function readRow(root, line) {
+function readRow(root, tree, line) {
+  if (!/^\|(?:[^|]*\|){0,2}?\s*▶ Ready/.test(line)) return null
   const cells = line.replace(/\|\s*$/, '')
   const row = /^\|\s*\d+\s*\|\s*▶ Ready[^|]*\|[^|]*\|\s*\[`([a-z]+-\d+[a-z]?)`\]\(([^)#]+)[^)]*\)(.*)\|([^|]*)$/.exec(cells)
-  if (!row) return null
+  if (!row) {
+    const number = /^\|\s*(\d+)/.exec(line)?.[1] ?? '?'
+    const id = /\b[a-z]+-\d+[a-z]?\b/.exec(line)?.[0] ?? `row ${number}`
+    return { key: `app-${id}`, id, repo: 'warpcad', title: line, file: '', model: 'sonnet', depends: [], files: [], problem: `Next up row ${number} is ready but cannot be read` }
+  }
   const [, id, link, description, model] = row
   const file = posix.join('warpcad/TODO', link)
   const repo = file.split('/')[0]
@@ -138,7 +204,7 @@ function readRow(root, line) {
     ...task,
     title: meta.title?.replace(/^(["'])(.*)\1$/, '$2') || task.title,
     depends: (meta.depends ?? '').replace(/[[\]"']/g, '').split(',').map((d) => d.trim()).filter(Boolean),
-    files: affectedFiles(text).map((p) => inRepo(repo, p)),
+    files: [...new Set(taskPaths(text).map((p) => inRepo(tree, repo, p)))],
   }
 }
 
@@ -151,8 +217,9 @@ export function readQueue({ root, repo = 'warpcad' }) {
   if (!APP_REPOS.includes(repo)) return []
   const roadmap = show(root, 'warpcad/TODO/ROADMAP.md')
   if (roadmap === null) throw new Error(`no TODO/ROADMAP.md on main in ${join(root, 'warpcad')}`)
+  const tree = trees(root)
   const nextUp = roadmap.split(/^## Next up[^\n]*$/m)[1]?.split(/^## /m)[0] ?? ''
-  return nextUp.split('\n').map((line) => readRow(root, line)).filter(Boolean)
+  return nextUp.split('\n').map((line) => readRow(root, tree, line)).filter(Boolean)
 }
 
 /**
