@@ -252,11 +252,19 @@ output and apply the abort timeout from `slot: acquired` (from the start where n
 
 ## Step 2 — If a stage times out, abort and retry once
 
-1. Stop the timed-out process. Kill only processes this run started, with one exception: while this
-   run holds the slot (`slot: acquired`) no other e2e can be running, so a process on port 5183, 5184
-   or 5185 is an orphan of a killed run; confirm with `ps` that it is a test server, then stop it.
-   Leave 6006, which may be a person's Storybook. Before the slot is held, or with no `.agents`
-   folder, leave it and report it.
+1. Stop the timed-out process. Kill only processes this run started; a process on an e2e port may
+   belong to another lane's job. The one exception is an orphaned test server, and stopping the job
+   released the slot, so check and stop it from inside a fresh one (`run_in_background`):
+   ```sh
+   node scripts/agents/slot.mjs --label=cleanup -- sh -c '
+     for p in $(lsof -t -iTCP:5183-5185 -sTCP:LISTEN); do
+       c=$(ps -o command= -p $p); echo "$p $c"
+       if echo "$c" | grep -qE "dist-e2e|dist-live-bridge" || ps eww -o command= -p $p | grep -q VITE_E2E_HOOKS=1
+       then kill $p && echo "stopped $p"; else echo "left $p"; fi
+     done'
+   ```
+   It stops only what it recognizes as a test server; report anything it left. Never touch 6006,
+   which may be a person's Storybook. With no `.agents` folder, leave the process and report it.
 2. For any stage, re-run that single stage command once.
 3. **Only retry once per stage.** If it hangs or fails again on the retry, stop —
    don't loop. Report which stage, the exact command, and the last output captured
