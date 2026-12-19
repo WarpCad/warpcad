@@ -6,23 +6,25 @@
 // The timeout stays where it is (a hung test would take longer to report). The run lowers its workers
 // instead, says so on its first line, and re-runs what failed once with one worker.
 //
-// The rule, with `free = cpus - load` (1-minute load average):
+// The rule, with `free = cpus - load`, where `load` is the number of CPUs busy during a 3 s sample. It
+// is not the 1-minute load average, which still counts work that has ended (this run's own unit tests):
 //   workers = min(default, max(1, floor(free)))      default = max(1, floor(cpus / 2)), Playwright's own
 //   idle      the rule leaves the default            (load <= cpus - default)
 //   busy      the rule lowers it                     (load above that)
-//   very busy load >= cpus: one worker, and the run first waits for the load to fall, at most
-//             `E2E_LOAD_WAIT_S` seconds (default 120, 0 turns the wait off), polled every 15 s
+//   very busy every CPU busy (load >= cpus): one worker, and the run first waits for the load to fall,
+//             at most `E2E_LOAD_WAIT_S` seconds (default 120, 0 turns the wait off), polled every 15 s
 //   unknown   no usable load figure: the default, as before this existed
 // `playwright.config.js` reads the result from `WARPCAD_E2E_WORKERS`, so the config stays the one place
 // that sets `workers`. A `--workers`/`-j` flag or a value already in that variable always wins.
 
-import { availableParallelism, loadavg } from 'node:os'
+import { availableParallelism, cpus as osCpus } from 'node:os'
 
 const POLL_MS = 15_000
 const DEFAULT_MAX_WAIT_S = 120
+const SAMPLE_MS = 3000
 
 /**
- * Pick the worker count for a load average.
+ * Pick the worker count for a number of busy CPUs.
  * @param {{ load: number|null|undefined, cpus: number, defaultWorkers: number }} input
  * @returns {{ workers: number, level: 'idle'|'busy'|'very busy'|'unknown' }}
  */
@@ -50,6 +52,26 @@ export function waitForQuiet({ readLoad, cpus, sleep, now, maxWaitMs = DEFAULT_M
   return { waitedMs: now() - start, load }
 }
 
+/**
+ * Count the CPUs busy on average over a short sample.
+ * @param {{ ms?: number, read?: () => { times: { user: number, nice: number, sys: number, irq: number, idle: number } }[], sleep?: (ms: number) => void }} [input]
+ * @returns {number} NaN when no CPU time passed between the reads
+ */
+export function sampleBusyCpus({ ms = SAMPLE_MS, read = osCpus, sleep = sleepSync } = {}) {
+  const before = read()
+  sleep(ms)
+  const after = read()
+  let busy = 0
+  let total = 0
+  after.forEach(({ times }, i) => {
+    const was = before[i].times
+    const active = times.user - was.user + times.nice - was.nice + times.sys - was.sys + times.irq - was.irq
+    busy += active
+    total += active + times.idle - was.idle
+  })
+  return total > 0 ? (busy / total) * after.length : NaN
+}
+
 /** @param {string[]} args @param {Record<string, string|undefined>} env @returns {boolean} */
 function callerChoseWorkers(args, env) {
   return Boolean(env.WARPCAD_E2E_WORKERS) || args.some((a) => a === '-j' || a === '--workers' || a.startsWith('--workers=') || /^-j\d/.test(a))
@@ -60,17 +82,22 @@ function callerChoseWorkers(args, env) {
  * @param {{ args: string[], env: Record<string, string|undefined>, readLoad?: () => number, cpus?: number, sleep?: (ms: number) => void, now?: () => number, log?: (line: string) => void }} input
  * @returns {{ env: Record<string, string>, line: string }}
  */
-export function planWorkers({ args, env, readLoad = () => loadavg()[0], cpus = availableParallelism(), sleep = sleepSync, now = Date.now, log = () => {} }) {
+export function planWorkers({ args, env, readLoad = () => sampleBusyCpus(), cpus = availableParallelism(), sleep = sleepSync, now = Date.now, log = () => {} }) {
   const defaultWorkers = Math.max(1, Math.floor(cpus / 2))
   if (callerChoseWorkers(args, env)) return { env: {}, line: `e2e load: workers set by the caller (${env.WARPCAD_E2E_WORKERS || 'see --workers'}), not scaled` }
   const waitS = env.E2E_LOAD_WAIT_S === undefined ? DEFAULT_MAX_WAIT_S : Number(env.E2E_LOAD_WAIT_S)
-  const { waitedMs, load } = waitForQuiet({ readLoad, cpus, sleep, now, maxWaitMs: Number.isFinite(waitS) && waitS >= 0 ? waitS * 1000 : DEFAULT_MAX_WAIT_S * 1000, onWait: (l) => log(`e2e load: ${l.toFixed(1)} on ${cpus} CPUs, waiting up to ${Number.isFinite(waitS) && waitS >= 0 ? waitS : DEFAULT_MAX_WAIT_S} s for it to fall`) })
+  // Reading the load takes a few seconds, so elapsed time alone does not mean the run waited.
+  let waiting = false
+  const { waitedMs, load } = waitForQuiet({ readLoad, cpus, sleep, now, maxWaitMs: Number.isFinite(waitS) && waitS >= 0 ? waitS * 1000 : DEFAULT_MAX_WAIT_S * 1000, onWait: (l) => {
+    waiting = true
+    log(`e2e load: ${l.toFixed(1)} of ${cpus} CPUs busy, waiting up to ${Number.isFinite(waitS) && waitS >= 0 ? waitS : DEFAULT_MAX_WAIT_S} s for it to fall`)
+  } })
   const { workers, level } = chooseWorkers({ load, cpus, defaultWorkers })
   if (level === 'unknown') return { env: {}, line: `e2e load: unavailable, workers left at the default (${defaultWorkers})` }
-  const waited = waitedMs > 0 ? ` after waiting ${Math.round(waitedMs / 1000)} s` : ''
+  const waited = waiting ? ` after waiting ${Math.round(waitedMs / 1000)} s` : ''
   return {
     env: workers < defaultWorkers ? { WARPCAD_E2E_WORKERS: String(workers) } : {},
-    line: `e2e load: ${load.toFixed(1)} on ${cpus} CPUs (${level})${waited}, workers ${workers} of ${defaultWorkers}`,
+    line: `e2e load: ${load.toFixed(1)} of ${cpus} CPUs busy (${level})${waited}, workers ${workers} of ${defaultWorkers}`,
   }
 }
 
