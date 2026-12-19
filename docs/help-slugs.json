@@ -81,7 +81,8 @@
     "claude-code",
     "3d-printing",
     "features",
-    "agent-tools"
+    "agent-tools",
+    "other-mcp-clients"
   ],
   "aliases": {}
 }

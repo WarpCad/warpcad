@@ -170,6 +170,9 @@ nothing to install. The home page, **https://warpcad.com**, links every page her
 - [WarpCad with Claude Code, step by step](claude-code.md) — install, register a project file,
   ask for a box with a lid and see it in WarpCad; live mode, the slash commands and skills, and
   what to do when it will not connect.
+- [Claude desktop and other MCP clients](other-mcp-clients.md) — installing the `warpcad.mcpb`
+  extension for the Claude desktop app, the address and settings for any other MCP client, the
+  starter prompt, what a client can reach, and switching access off.
 - [The Assistant: getting a key](ai-partner.md) — the **Assistant** button in the top bar:
   creating an Anthropic key with a spend limit, pasting it, **Save and test**, where the key is
   kept (this browser only, never in a project file), **Forget key**, choosing a model, and what

@@ -516,6 +516,9 @@ connection. The browser agents (WebMCP) switch in the Assistant header is unaffe
 
 ### Using another agent (Copilot, or any MCP client)
 
+The walkthrough, with the settings to enter and how to switch access off, is
+[Other MCP clients](other-mcp-clients.md#other-mcp-clients).
+
 Nothing here is specific to Claude Code: WarpCad's live endpoint is a standard MCP server over HTTP,
 and there is no pairing code to copy between the agent and WarpCad.
 
@@ -733,6 +736,8 @@ that is a case this page does not know about yet.
   sheet.
 
 ## From the Claude desktop app
+
+Step by step, with its error messages: [Claude desktop and other MCP clients](other-mcp-clients.md#claude-desktop-app).
 
 The Claude desktop app (`Claude.app`) can't use the Mac app's address directly: it starts
 extensions as programs on your Mac, and its connectors are called from Anthropic's servers, which
