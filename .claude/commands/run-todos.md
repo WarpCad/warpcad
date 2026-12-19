@@ -82,28 +82,39 @@ landing turn, every claim, and `running` or `stopped: <why>`.
 
 ### The batch (replaces Step 1's reading of the Runner Log)
 
-The batch is counted per lane, in `../../state/batch-<lane>.json` (the `state` folder of `.agents`; write it with the
-Write tool at its absolute path). Size and cap come from `TODO/BUDGET.md` Config as before (the app: 3 tasks or 3
-hours per lane). Its shape:
+The batch is counted per lane, by `lane.mjs batch`, which keeps it under `.agents/state/` (outside the lane, where
+this session may not write files). Size and cap come from `TODO/BUDGET.md` Config as before (the app: 3 tasks or 3
+hours per lane). `lane.mjs batch` alone prints it, or `null`:
 
 ```json
-{ "lane": "a2", "startedAt": "2026-12-19T10:00:00Z", "size": 3, "capHours": 3,
+{ "lane": "a2", "startedAt": "2026-12-19T10:00:00.000Z", "size": 3, "capHours": 3,
   "done": ["ui-201"], "waiting": ["io-063"], "failed": [{ "id": "ui-199", "why": "…", "branch": "lane/app-ui-199-1" }],
-  "owed": ["ui-199: mark its Next up row ⚠ Failed 2026-12-19, branch lane/app-ui-199-1 in lane a2"],
-  "endedBecause": null }
+  "owed": ["Runner Log row for lane a2's batch from 2026-12-18T09:00:00.000Z"], "endedBecause": null }
 ```
 
-No file, or one with `endedBecause` set, means this tick starts a new batch: write a new one. Otherwise apply Step 1's
-limits to `done` and `startedAt`. When the batch ends, set `endedBecause`.
+Each change is one command, which prints the batch after it:
+
+| When | Command |
+|---|---|
+| No batch, or `endedBecause` is set: a new batch | `lane.mjs batch start --size=<n> --cap-hours=<h>` (what is `owed` carries over) |
+| A task landed | `lane.mjs batch done --id=<id>` (also takes it off `waiting`) |
+| A landing waited (exit 3) | `lane.mjs batch waiting --id=<id>` |
+| A task failed | `lane.mjs batch failed --id=<id> --why="<one line>" --branch=<branch>` |
+| Bookkeeping is owed to the next landing | `lane.mjs batch owe --what="<what to edit>"` |
+| The landing that carried the `owed` entries landed | `lane.mjs batch paid` |
+| The batch ends | `lane.mjs batch end --because="<why>"` |
+
+Otherwise apply Step 1's limits to `done` and `startedAt`.
 
 **The Runner Log row** in `TODO/BUDGET.md` is written during the batch's last landing, since a lane changes shared
 files only while holding the landing turn. When the task about to start would be the batch's `size`-th, tell its
 agent to add this batch's row (start, end, ids, how it ended, "lane a2") in its Step 8 diff. A batch that ends any
-other way (the cap, `none`, `stopped`, a failure) adds "Runner Log row for lane a2's batch from <startedAt>" to
-`owed`.
+other way (the cap, `none`, `stopped`, a failure) runs `lane.mjs batch owe --what="Runner Log row for lane a2's
+batch from <startedAt>"` before `lane.mjs batch end`.
 
-**Owed bookkeeping** rides on this lane's next landing: pass every `owed` entry to the next task's agent, which makes
-those edits in its Step 8 diff, then empty `owed` once that task lands. List what is still owed at every check-in.
+**Owed bookkeeping** rides on this lane's next landing, in this batch or the next: pass every `owed` entry to the
+next task's agent, which makes those edits in its Step 8 diff, then run `lane.mjs batch paid` once that task lands.
+List what is still owed at every check-in.
 
 ### Step 2: take a task with `lane.mjs next` (replaces the table scan)
 
@@ -131,8 +142,9 @@ branch. It prints JSON: `kind`, and for a task `claim` (`id`, `key`, `title`, `m
 (Recommended)**, **Explain more**, **Pause**. On **Done, retry**, go back to Step 2: `next` offers each as `resume`
 with `retry: true`.
 
-Step 0.5's preview still reads the tables, but other lanes take rows from the same queue, so it is this lane's
-best case. Step 0.1's pair comes from one rotation that every lane shares.
+Step 0.5's preview follows the same order as `next`: the `▶ Ready` rows of **Next up**, top to bottom (in a lane and
+in `lane main` alike). Other lanes take rows from the same queue, so it is this lane's best case. Step 0.1's pair
+comes from one rotation that every lane shares.
 
 ### Step 4 in a lane
 
@@ -143,6 +155,8 @@ Brief the agent as Step 4 says, and add:
   task**. Add any `owed` entries, and the Runner Log row when this is the batch's last task.
 - The `model` is `claim.model`. A `model: opus` task splits as before: the Opus half does sub-steps (1) and (2) and
   leaves its work uncommitted; the Sonnet half does the rest, landing included.
+- "`main`'s known failures (`.agents/state/known-failures.json`, named by `land check` in its `Known-failures:`
+  lines) are not red: not a red baseline, and not a failure of this task." 
 - Ask it to report the output of `lane.mjs land check` and of `lane.mjs land finish` word for word, with what Step
   4 already asks for.
 
@@ -160,8 +174,8 @@ run would test the same code and hold the slot every lane waits on. So, instead 
 - The acceptance-scenario report and the `TODO/VERIFY.md` entry are checked as before, and printed as before.
 
 **The landing waited (`land finish` exited 3).** Not a failure: the owner has uncommitted edits to a file the task
-changes, and nothing of theirs was touched. Add the id to `waiting`, not `done`, and go on to Step 2. `next` offers it
-again once those files are committed or dropped.
+changes, and nothing of theirs was touched. Run `lane.mjs batch waiting --id=<id>`, not `done`, and go on to Step 2.
+`next` offers it again once those files are committed or dropped.
 
 ### A failure in a lane (replaces `TODO/BUDGET.md`'s stash and skip)
 
@@ -171,24 +185,33 @@ When the agent stops without landing, on a failure it could not settle or on a q
    rebase, puts squashed work back as commits, and frees the turn for the other lanes.
 2. **No stash.** In each clone with changes (`git status`, and `git -C ../warpcad-native status`), run `git add -A`
    and `git commit -s -m "wip: <id>"`, so the branch keeps the work.
-3. `lane.mjs fail --why="<one line>"`. It releases the claim, keeps the branch, and puts the lane back on `main`. If
-   it prints `two failures in a row: every lane is stopped until lane.mjs resume`, the failure question in Step 6
-   is this lane's to ask.
-4. Mark the row `⚠`. The plan is a landing turn that changes only the roadmap, but `lane.mjs` cannot yet land without
-   a claim. Until it can, add to `owed` "<id>: mark its Next up row `⚠ Failed <date>, branch <branch> in lane a2`
-   and its Findings row's Task cell with a leading `⚠`", so the lane's next landing carries the edit. Add the id
-   and branch to `failed`, and the id to `--skip` for the rest of the batch.
+3. `lane.mjs fail --why="<one line>"`. It releases the claim, keeps the branch, puts the lane back on `main`, and
+   marks the row on the owner's `main` itself, holding the landing turn for that moment: the Next up row becomes
+   `⚠ Failed <date>, branch <branch> in lane a2: <why>` and the Findings row's Task cell gets a leading `⚠`. It
+   prints `<id> is marked ⚠ in TODO/ROADMAP.md on main`. If it prints `the ⚠ mark for <id> was not made (<why>):
+   it is owed to the next landing` instead (the owner was editing the roadmap, say), run `lane.mjs batch owe
+   --what="<id>: mark its Next up row ⚠ Failed <date>, branch <branch> in lane a2, and its Findings row's Task cell
+   with a leading ⚠"`. If it prints `two failures in a row: every lane is stopped until lane.mjs resume`, the
+   failure question in Step 6 is this lane's to ask. It refuses a task already partly on `main` (`claim.landed`):
+   that one must be landed, not given up.
+4. `lane.mjs batch failed --id=<id> --why="<one line>" --branch=<branch>`, and add the id to `--skip` for the rest
+   of the batch.
 5. `node scripts/todo-progress.mjs step <id> <n> --state=failed --note="<why>"`, and copy the agent's report or
    question into the check-in.
 
 ### Step 5 in a lane
 
-Append the id to `done` in the batch file, instead of writing `TODO/BUDGET.md`, then run `node scripts/todo-progress.mjs
-batch <done>/<size>`.
+Run `lane.mjs batch done --id=<id>` (and `lane.mjs batch paid` if this landing carried the `owed` entries) instead of
+writing `TODO/BUDGET.md`, then `node scripts/todo-progress.mjs batch <done>/<size>`.
 
 ### Step 6 in a lane
 
 Every question starts with "Lane a2:". The check-in also names `waiting`, `failed` and what is still `owed`.
+
+- **No Runner Log row before a wakeup.** The rule at the end of Step 6 ("never schedule a wakeup without first
+  appending the Runner Log row") does not apply in a lane: writing `TODO/BUDGET.md` here would leave the lane with
+  an uncommitted file, which stops `next`. The batch kept by `lane.mjs batch` is the record until the Runner Log row
+  lands with the batch's last task, or is owed (`lane.mjs batch owe`) when the batch ends another way.
 
 - **Milestone end.** When the task that closes a milestone has landed, run `lane.mjs stop --why="five-minute pass
   due for <milestone>"` before asking, so no lane starts the next milestone's work. Ask Step 6's question. On
@@ -260,7 +283,9 @@ case). On any other tick, print nothing here beyond the usual one-line "next up"
 How to build it — a dry run of Step 2, writing nothing:
 
 1. Read `TODO/ROADMAP.md`'s milestone tables in file order and each open id's
-   `TODO/*-<id>-*.md` frontmatter (`depends`, `model`).
+   `TODO/*-<id>-*.md` frontmatter (`depends`, `model`). **Where `.agents` exists** (Step 0 of **In a lane** printed
+   `You are in lane …`, `main` included), read the `▶ Ready` rows of **Next up** top to bottom instead, the order
+   `lane.mjs next` takes them in.
 2. Simulate the scan: repeatedly take the earliest not-`✅` id whose `depends` are all
    done *or already placed earlier in this plan*, append it, and treat it as done. Keep
    going until nothing more is eligible. This is exactly the order Step 2 will produce

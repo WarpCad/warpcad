@@ -256,10 +256,14 @@ and the two runs have different scopes:
 - **Before landing: `changed`.** While the task is built, run only the specs for what it changes (the `changed`
   scope, or a file filter). Never a full suite: it would not count at landing, and it holds the slot every lane
   waits on.
-- **At landing: the full set**, once `lane.mjs land begin` has printed `landing turn taken`: `npm run test:unit`,
-  `npm run test:e2e:headless` (the rotating pair, unfiltered; `npm run test:e2e:full` for a milestone's last task),
-  then `npm run test:e2e:dev`. `lane.mjs land check` counts only full runs that started after the turn was taken,
-  on the code being landed. The same holds in a main checkout that holds the landing turn.
+- **At landing: the full set, always run**, once `lane.mjs land begin` has printed `landing turn taken`: `npm run
+  test:unit`, `npm run test:e2e:headless` (the rotating pair, unfiltered; `npm run test:e2e:full` for a milestone's
+  last task), then `npm run test:e2e:dev`. The caller passes `force`: skip `stamp check`, which calls a tree green
+  when only `e2e/` or `docs/` changed, while `lane.mjs land check` counts only full runs that started after the
+  turn was taken, on the code being landed. The same holds in a main checkout that holds the landing turn.
+- **Known failures are not red.** `main`'s known failures are listed in `.agents/state/known-failures.json` (the
+  `.agents` folder beside the main checkouts); `land check` names them in its `Known-failures:` lines. One of them
+  failing is neither a red baseline nor a failure of the task: report it as known and carry on.
 - **"Passed alone is not green" does not apply to `land check`.** It accepts a failure that `main` already has
   (its known list) or that passed in the pair's own one-worker re-run, and names both. So report the run as usual,
   with the `e2e re-run:` line and the names in `.todo-progress/_e2e-rerun.json`, and let `land check` decide.

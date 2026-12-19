@@ -285,7 +285,9 @@ red.
 turn. Use the `Known-failures:` lines it printed after `add these lines to the commit message:`, verbatim, as the
 trailer, instead of `stamp attest`'s; when it printed `no Known-failures: trailer is needed`, add none. Report the
 gate as `green (land check)`. The licensing gate below still runs; if it changes a file outside `TODO/` and
-`chat/`, say so, because the caller must run `land check` again before `land finish`.
+`chat/`, say so, because the caller must run `land check` again before `land finish`. **While the caller holds
+the landing turn, skip Step 10 entirely**: never ask about a push and never push, whatever the commit; the commit
+reaches `main` through `land finish`, and nothing is pushed from a lane.
 
 **Licensing gate:** `git add` any new files, then run `npm run spdx`. If it lists files, run
 `node scripts/spdx.mjs --fix` and stage the result. If you added or upgraded a dependency, run

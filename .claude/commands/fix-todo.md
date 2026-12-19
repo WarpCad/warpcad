@@ -452,15 +452,23 @@ A lane works only on the task `lane.mjs next` gave it, which `/run-todos` takes.
 of this lane for `<id>`, stop and say so: a lane cannot choose its task.
 
 Placeholders: a new question is written `Q-NEW-1`, `Q-NEW-2`, and a new task `<category>-NEW-1` (in its file name,
-links and rows). Never take a number from this repository's own files: other lanes are numbering at the same time.
-Item 6 of "Build and land" replaces every placeholder.
+links and rows), in `TODO/` and `chat/` only. Never take a number from this repository's own files: other lanes are
+numbering at the same time. Item 7 of "Build and land" replaces the placeholders, only once `land check` has passed,
+so a landing that is aborted or waits does not hold numbers another lane may also take.
+
+**Known failures are not red.** `main`'s known failures are listed in `.agents/state/known-failures.json` (in
+`../../state/` from this folder); `land check` names them in its `Known-failures:` lines. A test on that list that
+fails is not a red baseline in Step 3 and not a failure of this task: say it is known and carry on.
 
 ### Build and land
 
 1. **Steps 1 to 4 and 6, with targeted specs.** Step 3's baseline and Step 4's runs are the specs for the area you
    change (`/test` with a file filter, or its `changed` scope), never the full suite: `main`'s existing failures
-   are on a known list that `land check` reads, and a full run now would not count at landing. Step 4's docs page
-   and Step 6's `TODO/ACCEPTANCE.md` **Last run** lines are written now, before the landing run.
+   are on a known list that `land check` reads, and a full run now would not count at landing. Step 4's docs page,
+   its pictures and Step 6's `TODO/ACCEPTANCE.md` **Last run** lines are made now, before the landing run: from
+   `land begin` on, `land check` refuses any change outside `TODO/` and `chat/`. Update screenshots with
+   `npm run docs:screenshots:update`; record a movie by `/run-todos` rule 3 (its own `moviesDir`), **never
+   `npm run docs:media` or `docs:gifs` for one movie**.
 2. **Commit the work** in each clone it changed: `git add -A`, then `git commit -s -m "wip: <id>"` (here, and in
    `../warpcad-native` when native changed).
 3. **`lane.mjs finished`**. It prints `<key> finished: warpcad <sha>, …`. `nothing is committed on <branch>` means
@@ -473,22 +481,28 @@ Item 6 of "Build and land" replaces every placeholder.
    - exit 2: a rebase conflict, files named `<repository>/<path>`. See "One attempt" below;
    - exit 1: read the message. `a rebase is stopped part way` and `commit the work first` say what to do.
 5. **Start Step 5's full run, now and not before**: `land check` refuses a run that started before the turn. Ask
-   `/test` for exactly `npm run test:unit`, then `npm run test:e2e:headless` (the rotating pair, no filter;
+   `/test`, with `force` (its stored-result check would skip a suite when only `e2e/` or `docs/` changed), for
+   exactly `npm run test:unit`, then `npm run test:e2e:headless` (the rotating pair, no filter;
    `npm run test:e2e:full` for a milestone's last task), then `npm run test:e2e:dev`, each in the background. A
    `changed`, `one` or filtered run is partial and never counts. Add Step 5's docs-picture checks when they apply.
    Skip the run only when `git diff --staged --stat` here lists nothing outside `TODO/` and `chat/`.
 6. **While it runs**, do Step 7, Step 8, the `TODO/VERIFY.md` entry and the `TODO/OWNER.md` items (Step 9's first
-   half), and any bookkeeping the loop passed on (`⚠` rows, the Runner Log row). Then run `lane.mjs numbers`. It
-   prints `{ "question": "Q190", "ids": { "ui": "ui-210", … } }`: the next free question number and task id of
-   each category, shared with the native repository and the website. `Q-NEW-1` becomes `question`, `Q-NEW-2` the
-   number after it, `<category>-NEW-1` becomes `ids.<category>` (a category not listed starts at `001`), and so
-   on. Rename files with `git mv` and fix every link and row. The turn is yours, so no other lane takes these
-   numbers before you land. **Change nothing under `src/`, `e2e/` or `docs/` now**: the run would no longer be of
-   the code that lands.
+   half), and any bookkeeping the loop passed on (the `owed` entries, the Runner Log row), keeping the
+   placeholders. **Change nothing under `src/`, `e2e/` or `docs/` now**: the run would no longer be of the code
+   that lands, and `land check` refuses it (`changed since land begin`).
 7. **`lane.mjs land check`**, once every stage has finished. It runs `npm run roadmap:check` when `TODO/` changed,
    `npm run typecheck` and the judgement of the stored runs for the app, and `npm run check` for native.
    - exit 0: it prints what passed, then `add these lines to the commit message:` and the `Known-failures:` lines,
-     or `no Known-failures: trailer is needed`. A line `passed alone (a flake, log it)` goes into the report;
+     or `no Known-failures: trailer is needed`. A line `passed alone (a flake, log it)` goes into the report.
+     **Now replace the placeholders**: run `lane.mjs numbers`. It prints `{ "question": "Q190", "ids": { "ui":
+     "ui-210", … } }`: the next free question number and task id of each category, shared with the native
+     repository and the website. `Q-NEW-1` becomes `question`, `Q-NEW-2` the number after it, `<category>-NEW-1`
+     becomes `ids.<category>` (a category not listed starts at `001`), and so on. Rename files with `git mv` and
+     fix every link and row, in `TODO/` and `chat/` only, then run `npm run roadmap:check` once more. The turn is
+     yours, so no other lane takes these numbers before you land;
+   - exit 1, `changed since land begin: <files>`: something outside `TODO/` and `chat/` changed after `land begin`.
+     If it was meant (the one fix below), run `lane.mjs land begin` again (it keeps the turn and records the tree),
+     then step 5's full run again, then `land check`;
    - exit 6: new failures, named. See "One attempt" below;
    - exit 1, `the stored test runs do not count for this landing:`: each suite says why and the command to run.
      Run those, then `land check` again;
@@ -507,18 +521,26 @@ Item 6 of "Build and land" replaces every placeholder.
      touched; any repository named after `Landed:` is already on `main`. Report "waiting on the owner's edits to
      <files>" and stop without marking it done. `lane.mjs next` offers it again once they are committed or dropped;
    - exit 1, `changed since land check`: run `land check` again, then `land finish`;
-   - exit 1, `main in <repository> has moved since land begin`: run `lane.mjs land begin` again (the turn stays
-     yours), then steps 5, 7, 8 and 9: a new full run, `land check`, and the commit again with the same message;
+   - exit 1, `main in <repository> has moved since land begin`: `land begin` squashes the commit away, so first
+     save its message: `git log -1 --format=%B > <scratch>/msg.txt` (and the same in `../warpcad-native` when it
+     changed). Then run `lane.mjs land begin` again (the turn stays yours), then steps 5 and 7: a new full run and
+     `land check`. Commit again with the saved message, its `Known-failures:` lines replaced by the ones `land
+     check` printed (`git commit -s -F <scratch>/msg.txt` in each clone with staged changes), then step 9;
    - exit 1, anything else (such as a main checkout not on `main`): `lane.mjs land abort`, and report the message
      as a failure.
 
 **One attempt while holding the turn.** Every other lane waits while this one holds the turn. A rebase conflict
 (exit 2) or red tests (a red stage, or `land check` exit 6) get one attempt: for a conflict, settle the files, `git
-add` them, `git rebase --continue`, then `lane.mjs land begin`; for red tests, one fix, the full run again, `land
-check` again. If that attempt does not settle it, run `lane.mjs land abort`: a stopped rebase is undone, squashed work
-goes back to the rebased commits, the turn is free, and the lane stays on the branch. Then fix it in the lane with
-targeted specs (`git rebase origin/main` for a conflict), commit `wip: <id>`, run `lane.mjs finished`, and start
-again at step 4.
+add` them, `git rebase --continue`, then `lane.mjs land begin`; for red tests, one fix, then `lane.mjs land begin`
+again (it keeps the turn and records the fixed tree), the full run again, and `land check` again. A failure on
+`main`'s known list is not red (see "Known failures are not red" above). If that attempt does not settle it, run
+`lane.mjs land abort`: a stopped rebase is undone, squashed work goes back to the rebased commits, the turn is free,
+and the lane stays on the branch. Then fix it in the lane with targeted specs (`git rebase origin/main` for a
+conflict), commit `wip: <id>`, run `lane.mjs finished`, and start again at step 4.
+
+**At most one restart after `land abort`.** If the second landing also ends in `land abort`, the task has failed:
+commit `wip: <id>` in each changed clone and stop, reporting the failure, so that `/run-todos` runs `lane.mjs fail`
+(which marks the row `⚠` itself). Never start a third landing of the same task in one session.
 
 ### Land a finished task
 
@@ -527,8 +549,11 @@ again at step 4.
 from step 4 to the end, with these differences:
 
 - In step 6, do whatever Step 7, Step 8 and the VERIFY and OWNER entries the staged diff still lacks: if the task's file is
-  still in `TODO/` rather than `TODO/done/`, none were done. Replace any placeholders left (`git grep -n NEW- --
-  TODO`).
+  still in `TODO/` rather than `TODO/done/`, none were done.
+- In step 7, after `land check` passes, replace any placeholders left (`git grep -n NEW- -- TODO chat`). An earlier
+  attempt may have committed real numbers that another lane has taken since: for each question or task number this
+  task introduced, `git grep -n -w <number> refs/remotes/origin/main -- TODO chat` (and in `../warpcad-native`). Any
+  that `main` already has is renumbered from `lane.mjs numbers`, with every link and row fixed.
 - In step 8, if the newest commit the claim recorded is a real message, not `wip:`, reuse it: `git log -1
   --format=%B <claim.shas.warpcad>` (or another repository's sha in `claim.shas`, run in that clone) into a file, its `Known-failures:` lines replaced by the ones `land check`
   prints, then `git commit -s -F <file>` in each clone with staged changes. Otherwise use `/commit`.
