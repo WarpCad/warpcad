@@ -23,6 +23,10 @@ import { findWorkspace } from './workspace.mjs'
 const SELF = fileURLToPath(import.meta.url)
 const POLL_MS = Number(process.env.WARPCAD_SLOT_POLL_MS) || 1000 // how often to look at the holder; tests shorten it
 const GRACE_MS = Number(process.env.WARPCAD_SLOT_GRACE_MS) || 10000 // wait after SIGINT, and again after SIGTERM
+// A Ctrl-C through `npm run` arrives twice: the terminal signals the whole foreground group, and npm forwards
+// the signal to its child 1 to 120 ms later. A repeat within this window is the same request, not a demand
+// to skip the grace period. A later one moves to the next step at once. Tests shorten it.
+const REPEAT_MS = process.env.WARPCAD_SLOT_REPEAT_MS === undefined ? 1000 : Number(process.env.WARPCAD_SLOT_REPEAT_MS)
 const GROUP_POLL_MS = 50
 const STEPS = ['SIGINT', 'SIGTERM', 'SIGKILL']
 
@@ -183,9 +187,17 @@ async function hold(ws, label, cmd, lockfPath) {
     clearTimeout(timer)
     if (step < STEPS.length - 1) timer = setTimeout(advance, GRACE_MS)
   }
+  // A closed terminal makes the next write fail (EIO, EPIPE). The stop must still finish.
+  process.stderr.on('error', () => {})
+  let lastCounted = 0
   for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
     process.on(sig, () => {
-      if (job) return advance()
+      if (job) {
+        const now = Date.now()
+        if (now - lastCounted < REPEAT_MS) return // the same request again
+        lastCounted = now
+        return advance()
+      }
       lockf.stdin.end()
       lockf.kill('SIGTERM')
       process.exit(128 + constants.signals[sig])

@@ -329,15 +329,63 @@ describe.skipIf(!HAS_LOCKF)('slot', () => {
     expect(readFileSync(sigs, 'utf8').trim().split('\n')).toEqual(['int', 'term'])
   })
 
-  it('moves to the next signal at once on a second signal', async () => {
-    const a = run(['--', ...gated('a', "trap '' INT; trap 'exit 0' TERM")], { env: { WARPCAD_SLOT_GRACE_MS: '60000' } })
+  /** @param {string} file @returns {string[]} the lines a job recorded about the signals it got */
+  const sigsIn = (file) => (existsSync(file) ? readFileSync(file, 'utf8').trim().split('\n').filter(Boolean) : [])
+
+  it('moves to the next signal at once on a later signal', async () => {
+    const sigs = f('sigs')
+    const a = run(['--', ...gated('a', `trap 'echo int >> ${sigs}' INT; trap 'echo term >> ${sigs}; exit 0' TERM`)], { env: { WARPCAD_SLOT_GRACE_MS: '60000', WARPCAD_SLOT_REPEAT_MS: '100' } })
     const pid = await running('a')
     a.child.kill('SIGINT')
-    await sleep(100)
-    expect(exists(pid)).toBe(true) // INT is ignored
+    await until(() => sigsIn(sigs).includes('int'))
+    await sleep(250) // past the window in which a repeat counts as the same request
+    expect(exists(pid)).toBe(true) // INT does not end this job
     a.child.kill('SIGINT')
-    expect(await a.done).toBe(0) // the second signal sent TERM
-    expect(exists(pid)).toBe(false)
+    expect(await a.done).toBe(0) // the later signal sent TERM
+    expect(sigsIn(sigs)).toEqual(['int', 'term'])
+  })
+
+  it('counts two signals back to back (terminal and npm) as one request', async () => {
+    const sigs = f('sigs')
+    const a = run(['--', ...gated('a', `trap 'echo int >> ${sigs}' INT; trap 'echo term >> ${sigs}; exit 0' TERM`)], { env: { WARPCAD_SLOT_GRACE_MS: '60000' } })
+    const pid = await running('a')
+    a.child.kill('SIGINT')
+    await until(() => sigsIn(sigs).includes('int')) // npm's copy arrives a moment after the terminal's
+    a.child.kill('SIGINT')
+    await sleep(300) // time in which a wrongly counted second signal would have sent TERM
+    expect(sigsIn(sigs)).toEqual(['int'])
+    expect(exists(pid)).toBe(true)
+  })
+
+  it('finishes the stop and clears the record when stderr is gone', async () => {
+    // the leader ends on INT, a helper that ignores it lingers: the wrapper then writes a line to a dead stderr
+    const helper = `(trap '' INT TERM; while [ ! -f '${f('h.go')}' ]; do /bin/sleep 0.02; done; : > '${f('h.end')}') &`
+    pidFiles.push(f('a.pid'), f('h.pid'))
+    const script = `trap 'exit 0' INT; ${helper} echo $! > '${f('h.pid')}'; echo $$ > '${f('a.pid')}'; : > '${f('a.ready')}'; while :; do /bin/sleep 0.02; done`
+    const a = run(['--', '/bin/sh', '-c', script])
+    const pid = await running('a')
+    await until(() => marker('h.pid'))
+    a.child.stderr.destroy() // the reader closes, like a terminal that went away
+    a.child.kill('SIGINT')
+    await until(() => !exists(pid)) // the leader is gone, the helper is not
+    expect(marker('h.end')).toBe(false)
+    touch('h.go')
+    expect(await a.done).toBe(0)
+    expect(marker('h.end')).toBe(true)
+    expect(existsSync(join(agents, 'locks/slot.json'))).toBe(false)
+  })
+
+  it('ignores a stale record with no start time whose pid now belongs to another process', async () => {
+    const other = spawn('/bin/sleep', ['300'], { detached: true, stdio: 'ignore' }) // a group leader that is not a job
+    started.push(other)
+    mkdirSync(join(agents, 'locks'), { recursive: true })
+    const old = new Date(Date.now() - 3600_000).toISOString()
+    writeFileSync(join(agents, 'locks/slot.json'), JSON.stringify({ label: 'old', lane: null, repo: 'x', pid: other.pid, start: null, since: old }))
+    const r = run(['--', 'sh', '-c', 'echo ran'])
+    expect(await r.done).toBe(0)
+    expect(r.out()).toContain('ran')
+    expect(r.err()).not.toContain(`job ${other.pid}`)
+    expect(exists(other.pid)).toBe(true) // left alone
   })
 
   it('does not end a healthy job or let a second one in when ps fails', async () => {

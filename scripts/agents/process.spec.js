@@ -112,4 +112,26 @@ describe('process groups', () => {
       cleanup()
     }
   })
+
+  it('treats a record with no start time as stale when its pid started well after the record', () => {
+    try {
+      const pid = leader('exec /bin/sleep 30')
+      const old = new Date(Date.now() - 3600_000).toISOString()
+      const now = new Date().toISOString()
+      expect(isGroupAlive({ pid, start: null, since: old })).toBe(false) // the pid was reused since the record
+      expect(isAlive({ pid, start: null, since: old })).toBe(false)
+      expect(isGroupAlive({ pid, start: null, since: now })).toBe(true) // the job itself, recorded just before ps could answer
+      expect(isAlive({ pid, start: null, since: now })).toBe(true)
+      expect(isGroupAlive({ pid, start: null })).toBe(true) // no since: nothing to compare
+      const savedPath = process.env.PATH
+      try {
+        process.env.PATH = '/nonexistent' // ps gives no answer: still running
+        expect(isGroupAlive({ pid, start: null, since: old })).toBe(true)
+      } finally {
+        process.env.PATH = savedPath
+      }
+    } finally {
+      cleanup()
+    }
+  })
 })

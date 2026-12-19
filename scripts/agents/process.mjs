@@ -36,16 +36,33 @@ export function processExists(pid) {
   }
 }
 
+const REUSE_SLACK_MS = 2000
+
+/**
+ * True when a record with no start time names a pid that started well after the record was made, so the
+ * pid was reused. False when `ps` gives no answer, when the pid is gone, or when there is nothing to compare.
+ * @param {{ pid: number, since?: string }} who
+ * @returns {boolean}
+ */
+function reusedSince(who) {
+  const since = Date.parse(who.since ?? '')
+  if (Number.isNaN(since)) return false
+  const start = processStart(who.pid) // pinned to UTC, so the zone can be named here
+  const started = start === null ? NaN : Date.parse(`${start} UTC`)
+  return started > since + REUSE_SLACK_MS
+}
+
 /**
  * True when that pid is running and, if `ps` can say, started at that time. Existence comes from the
  * kernel; `ps` only rules out a reused pid. A `ps` that gives no answer counts as alive, because
  * calling a healthy job dead would let a second heavy job start.
- * @param {{ pid: number, start: string|null }|null} who
+ * A record with no start time counts as stale when the pid started more than 2 s after `since`.
+ * @param {{ pid: number, start: string|null, since?: string }|null} who
  * @returns {boolean}
  */
 export function isAlive(who) {
   if (!who || !processExists(who.pid)) return false
-  if (!who.start) return true
+  if (!who.start) return !reusedSince(who)
   const start = processStart(who.pid)
   return start === null || start === who.start
 }
@@ -53,7 +70,7 @@ export function isAlive(who) {
 /**
  * True while any process of the group led by `who.pid` exists, whatever became of the leader. The group
  * is not ours when the leader pid is now a different process (its start time differs).
- * @param {{ pid: number, start: string|null }|null} who
+ * @param {{ pid: number, start: string|null, since?: string }|null} who
  * @returns {boolean}
  */
 export function isGroupAlive(who) {
@@ -63,11 +80,10 @@ export function isGroupAlive(who) {
   } catch (e) {
     if (e.code !== 'EPERM') return false
   }
-  if (who.start && processExists(who.pid)) {
-    const start = processStart(who.pid)
-    if (start !== null && start !== who.start) return false
-  }
-  return true
+  if (!processExists(who.pid)) return true // leader gone, members remain
+  if (!who.start) return !reusedSince(who)
+  const start = processStart(who.pid)
+  return start === null || start === who.start
 }
 
 /**
