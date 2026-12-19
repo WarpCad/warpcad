@@ -134,7 +134,7 @@ export async function pinVolatile(page, { saveStatus = true } = {}) {
  *
  * @param {import('@playwright/test').Page} page
  * @param {string} name file name including `.png`
- * @param {{ locator?: import('@playwright/test').Locator, mask?: import('@playwright/test').Locator[], maxDiffPixels?: number }} [options]
+ * @param {{ locator?: import('@playwright/test').Locator, mask?: import('@playwright/test').Locator[], maxDiffPixels?: number, clip?: { x: number, y: number, width: number, height: number } }} [options]
  */
 export async function shot(page, name, options = {}) {
   await settle(page)
@@ -146,6 +146,7 @@ export async function shot(page, name, options = {}) {
     mask: options.mask ?? [page.getByTestId('save-status')],
     ...STILL_TOLERANCE,
     ...(options.maxDiffPixels === undefined ? {} : { maxDiffPixels: options.maxDiffPixels }),
+    ...(options.clip === undefined ? {} : { clip: options.clip }),
   })
 }
 

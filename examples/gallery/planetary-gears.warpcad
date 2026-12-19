@@ -1,0 +1,3 @@
+{"id":"planetary-j3qp6c-1","op":"gear.planetary","name":"Planetary set 12:18 1","params":{"sunTeeth":12,"planetTeeth":18,"planets":3,"moduleMm":2,"pressureAngleDeg":20,"thicknessMm":8,"sunBoreMm":5,"pinDiameterMm":3}}
+{"id":"planetary-j3qp6c-1-drop-j3qp6c-2","op":"transform.translate","target":"planetary-j3qp6c-1","supersedes":"planetary-j3qp6c-1","params":{"vector":[0,0,8.5],"rotation":[0,0,0]}}
+{"warpcad":"project-state","version":2,"resolution":"normal","merge":{"project":"3bnv5jqjcgbrq5uh","clock":1,"pos":{"planetary-j3qp6c-1":"2V012j3qp6c","planetary-j3qp6c-1-drop-j3qp6c-2":"2V012j3qp6c1113j3qp6c"},"stamps":{"planetary-j3qp6c-1":{"born":[1,"j3qp6c"]},"planetary-j3qp6c-1-drop-j3qp6c-2":{"born":[1,"j3qp6c"]}}}}

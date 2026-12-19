@@ -85,7 +85,12 @@
     "other-mcp-clients",
     "faq",
     "whats-new",
-    "run-it-yourself"
+    "run-it-yourself",
+    "examples",
+    "tutorial-pi-case",
+    "tutorial-threaded-jar",
+    "tutorial-trace-a-photo",
+    "tutorial-variable-bracket"
   ],
   "aliases": {}
 }

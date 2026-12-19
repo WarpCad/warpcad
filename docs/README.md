@@ -51,6 +51,17 @@ nothing to install. The home page, **https://warpcad.com**, links every page her
   page for each new thing.
 - [Run it yourself](run-it-yourself.md) — your own copy on your computer: why, what you need, the
   steps, updating, and how it differs from app.warpcad.com.
+- [Examples](examples.md) — six finished models with a picture each and an **Open in WarpCad**
+  link: a Raspberry Pi case, a part traced from a photo, a bracket driven by variables, a jar with
+  a screw lid, a phone holder and a planetary gear set.
+- [Tutorial: a Raspberry Pi 5 case](tutorial-pi-case.md) — a tray with standoffs, screw holes and
+  port openings, from an empty project to an STL.
+- [Tutorial: trace a photo into a part](tutorial-trace-a-photo.md) — a practice photo to download,
+  scaled from its ruler, auto-traced and made 4 mm thick.
+- [Tutorial: a bracket driven by variables](tutorial-variable-bracket.md) — name the sizes, then
+  change the whole bracket by typing one number.
+- [Tutorial: a jar with a screw lid](tutorial-threaded-jar.md) — printed threads: a threaded neck,
+  a lid that fits it, and both exported.
 - [Placing a shape](primitive-placement.md) — dragging an item out of the
   Library panel into the 3D view, on desktop and on a phone: the basic solids in
   **Primitives**, the ready-made fasteners in **Hardware** (Bolt, Nut, Washer,
