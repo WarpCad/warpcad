@@ -67,6 +67,16 @@ outside the production licence check; `yaml` (ISC) joins them for the workflow g
   `git.requireCleanWorkingDir: true`; `scripts/release-workflow.spec.js` fails if any of these, or
   the workflow shape above, drifts.
 
+## The What's new page
+
+`docs/whats-new.md` is filled by a script and then edited by hand (warpcad.github.io `TODO/docs-063`).
+`scripts/whats-new.mjs` adds a section for each release in `CHANGELOG.md` that the page lacks and never
+rewrites one, so a reworded section stays. release-it runs it after writing the changelog and before
+git stages the release commit, so the page ships with its own release. The **Release** run takes an
+optional `summary` in plain words; without one the new section lists the changelog's features. The
+script only warns on failure, and `scripts/whats-new.spec.js` names any release the page lacks. A page
+built from the changelog alone would have needed no script, but would show commit wording to users.
+
 ## Sentry key stays the commit SHA
 
 Sentry unminifies an error only when the app's `VITE_SENTRY_RELEASE` equals the `SENTRY_RELEASE` the

@@ -47,6 +47,8 @@ nothing to install. The home page, **https://warpcad.com**, links every page her
 - [Frequently asked questions](faq.md) — short answers: is it free, do I need an account,
   where are my files, does it work offline or on a phone, which browsers and AI models, STEP
   files, and native apps.
+- [What's new](whats-new.md) — what each release lets you do, newest first, with a link to the
+  page for each new thing.
 - [Placing a shape](primitive-placement.md) — dragging an item out of the
   Library panel into the 3D view, on desktop and on a phone: the basic solids in
   **Primitives**, the ready-made fasteners in **Hardware** (Bolt, Nut, Washer,
