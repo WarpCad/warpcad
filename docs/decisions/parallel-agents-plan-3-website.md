@@ -12,24 +12,24 @@
 
 ## Changes to plan 2
 
-Without these, a website lane would collide with app lanes or never find its queue. If plan 2 is not built yet, fold each change into the plan 2 task named, and skip Task 2 here. Task 2's tests apply either way.
+Without these, a website lane would collide with app lanes or never find its queue. **All nine are done in plan 2:** plan 2 was not built yet, so each was written into the plan 2 task named (2026-12-19), with plan 2's tests. Nothing here builds them again, and Task 2 here is empty. They stay listed for the reasons.
 
-1. **`lane.mjs` must find the caller from `process.cwd()`, as `slot.mjs` does.** The website runs `node ../warpcad/scripts/agents/lane.mjs`. Plan 2's default `findWorkspace()` resolves to the app clone, so `next` would read the app's queue. (Tasks 1, 3)
-2. **One session per lane, and claims are owned per lane and repository.** An app session in `a1/warpcad` and a website session in `a1/warpcad.github.io` share `a1/warpcad`, and plan 2's `resume` would hand one the other's claim. In a main checkout the lane is `main`, so the app's and the website's main checkouts would resume each other's claims too. (Task 3)
-3. **`files` are qualified by repository** (`warpcad/docs/mcp.md`) and compared across repositories, because a website task that writes the app's `docs/` must conflict with an app task on the same page. A path ending in `/` or holding `*` covers what it prefixes. (Task 2)
-4. **`Claim.sha` becomes `shas: { [repo]: string }`.** App plus native and website plus app tasks have one commit per repository, and adopting must fetch them all. (Tasks 3, 5)
-5. **Grants depend on the repository.** In the website and step23mf, the lane-command grant is `Bash(node ../warpcad/scripts/agents/lane.mjs *)`. (Task 1)
-6. **`REPOS` gains `{ dir: 'step23mf', prefix: 'step' }`.** Copy `mcp/node_modules` only where it exists. (Global Constraints, Task 1)
-7. **The `TODO/` and `chat/` exemption is for the app only.** The website's stored result covers every file, so any website change after `land check` must refuse `land finish`. A website main checkout also receives `.test-record.json`. (Global Constraints, Task 5)
-8. **Question numbers are one sequence across the app and the website.** The app's `TODO/` stops at Q226 while the website's holds Q227 to Q260, so an app lane numbering from its own files would reuse Q227. Plan 2's Task 6 prompts must take numbers from `lane.mjs numbers` (Task 3 here). (Task 6)
-9. **`readQueue` takes the repository, and the set of done ids is per repository.** (Task 2)
+1. **`lane.mjs` finds the caller from `process.cwd()`, as `slot.mjs` does** (`callerWorkspace`). The website runs `node ../warpcad/scripts/agents/lane.mjs`, and the default `findWorkspace()` resolves to the app clone, so `next` would read the app's queue. Done in plan 2, Task 1.
+2. **One session per lane, and claims are owned per lane and repository.** An app session in `a1/warpcad` and a website session in `a1/warpcad.github.io` share `a1/warpcad`, and a plain `resume` would hand one the other's claim. In a main checkout the lane is `main`, so the app's and the website's main checkouts would resume each other's claims too. Done in plan 2, Task 3.
+3. **`files` are qualified by repository** (`warpcad/docs/mcp.md`) and compared across repositories with `filesOverlap`, because a website task that writes the app's `docs/` must conflict with an app task on the same page. A path ending in `/` or holding `*` covers what it matches. Done in plan 2, Task 2.
+4. **`Claim.sha` is `shas: { [repo]: string }`.** App plus native and website plus app tasks have one commit per repository, and adopting must fetch them all. Done in plan 2, Tasks 3 and 5.
+5. **Grants depend on the repository** (`laneGrants(repo)`). In the website and step23mf, the lane-command grant is `Bash(node ../warpcad/scripts/agents/lane.mjs *)`. Done in plan 2, Task 1.
+6. **`REPOS` includes `{ dir: 'step23mf', prefix: 'step' }`.** `mcp/node_modules` is copied only where it exists. Done in plan 2, Global Constraints and Task 1.
+7. **The `TODO/` and `chat/` exemption is for the app only.** The website's stored result covers every file, so any website change after `land check` must refuse `land finish`. A website main checkout also receives `.test-record.json`. Done in plan 2, Global Constraints and Task 5; Task 4 here writes the record.
+8. **Question numbers are one sequence across the app, native and the website.** The app's `TODO/` stops at Q226 while the website's holds Q227 to Q260, so an app lane numbering from its own files would reuse Q227. `nextNumbers` and `lane.mjs numbers` are in plan 2, Task 2, and its prompts use them (Tasks 6 and 7).
+9. **`readQueue` takes the repository, and `doneIds` is per repository.** Done in plan 2, Task 2. Its dispatch returns `[]` for the website and step23mf until Task 3 here plugs in their readers.
 
 ## Global Constraints
 
 - Plans 1 and 2's Global Constraints apply.
 - Build in `~/src/@WarpCad/parallel-agents-build/`. Clone `warpcad.github.io` and `step23mf` there beside the existing clones, on a branch named `parallel-agents`, with `user.email` taken from the app checkout's local config. Commit with `git commit -s` in every repository.
 - With no `../warpcad`, no `.agents` folder, or `CI` set, every website command behaves exactly as it does today. `step23mf/package.json` does not change: the package is MIT, published on its own, and must not depend on a sibling AGPL checkout.
-- Ports: website tests inside the slot use **4170**, with `--strictPort` and never reusing a server. `npm run serve` uses `WARPCAD_LANE_PORT` (4183, 4193 or 4203 in a lane) and falls back to 4173.
+- Ports: website tests inside the slot use **4170**, with `--strictPort` and never reusing a server. `npm run serve` uses `WARPCAD_LANE_PORT` (4183, 4193, 4203 or 4213 in a lane) and falls back to 4173.
 - Repository keys: `site-<id>` for `warpcad.github.io`, `step-<id>` for `step23mf`. Website ids are the website's own; question numbers are shared with the app.
 - The website's push gate accepts only a fully passing `npm test`, so a website landing needs a full pass. There is no known-failures list for it.
 - Nothing is pushed. The website's `pages` workflow is manual, so a landing deploys nothing.
@@ -40,7 +40,8 @@ Without these, a website lane would collide with app lanes or never find its que
 2. **Something already listens on 4173**: the app's `npm run preview`, or a server left over from another session. Website tests in the slot must use their own server or fail loudly, and never test another tree. (Task 1)
 3. **Anything in the website lane changes after `land check`**, even `TODO/` or an untracked file the commit leaves out. `land finish` refuses, because the copied record would not match `main`. (Task 4)
 4. **A roadmap row whose task file is retired, deferred or missing, or a `depends` id nobody has.** The row is passed over with a reason, and the queue does not crash. (Task 3)
-5. **Two sessions open in one lane**, one per repository. The second is refused and told which folder to open. (Task 2)
+
+Two sessions in one lane, one per repository, is plan 2's Review Focus 6.
 
 ## Files
 
@@ -50,7 +51,7 @@ Without these, a website lane would collide with app lanes or never find its que
 | website | `scripts/test-server.mjs` (new) | Test server port and reuse; refuse unslotted Playwright in a lane |
 | website | `package.json`, `playwright.config.js` | Slot, ports, test list |
 | app | `scripts/agents/queue-site.mjs`, `queue-step.mjs` (new) | Read the website's and step23mf's roadmaps at `main` |
-| app | `scripts/agents/{lane,lanes,claims,queue,landing}.mjs`, `testRepos.js` | Plan 2 changes; site and step23mf checks and landing |
+| app | `scripts/agents/{queue,landing}.mjs`, `testRepos.js` | Dispatch to the new readers; site and step23mf checks and landing |
 | website, step23mf | `.claude/commands/run-todos.md`, `fix-todo.md`; website `CLAUDE.md` | An **In a lane** section |
 
 ---
@@ -82,43 +83,17 @@ Without these, a website lane would collide with app lanes or never find its que
 - [ ] **Step 4:** Run `npm test`. Expected: PASS, 774 Playwright tests as before. Create `~/src/@WarpCad/parallel-agents-build/.agents/{locks,state}` and leave it there. Start `python3 -m http.server 4173` in the background. Then run `npm test -- e2e/home.e2e.js --project=chromium-laptop`. Expected: `slot: acquired`, a server on 4170, PASS. Stop the Python server.
 - [ ] **Step 5:** Commit in the website clone: `build(site): queue tests and builds for the shared slot`.
 
-### Task 2: Plan 2 changes 1, 2, 3, 5, 6 and 9
+### Task 2: Done in plan 2
 
-**Files:** In the app clone, modify `scripts/agents/lane.mjs`, `lanes.mjs`, `queue.mjs`, `claims.mjs`, `testRepos.js` (adds a `step23mf` main checkout) and their specs.
+Plan 2 now builds changes 1 to 9 above, with this task's tests: `callerWorkspace`, `laneGrants` and the step23mf clone in its Task 1; `filesOverlap`, repository-qualified files, `readQueue({ root, repo })`, `doneIds` and `nextNumbers` in its Task 2; one session per lane, per-repository claims and `shas` in its Task 3. Nothing to do here; check that plan 2's specs pass before Task 3.
 
-**Interfaces produced:**
-- `callerWorkspace(cwd = process.cwd()): Workspace | null` in `lane.mjs`. Every subcommand takes its lane and repository from it.
-- `REPOS` adds `{ dir: 'step23mf', prefix: 'step' }`. `laneGrants(repo: string): string[]` is `LANE_GRANTS` for `warpcad`. For any other repository the last entry is `Bash(node ../warpcad/scripts/agents/lane.mjs *)`.
-- `Task.files` and `Claim.files` hold `<repoDir>/<path>`. `filesOverlap(a: string, b: string): boolean`.
-- `readQueue({ root, repo = 'warpcad' })` and `doneIds({ root, repo }): Set<string>`. Both dispatch on `repo`: `warpcad` and `warpcad-native` use plan 2's code, and the others are added in Task 3.
-- In a numbered lane, `next` exits 1 while a claim of that lane in another repository has a live owner: `lane a1 is in use by a live session in warpcad`. A dead one gives `lane a1 has unfinished warpcad work: open the session in .agents/a1/warpcad`. A session's own claim matches on lane **and** repository, so the main checkouts of different repositories are separate.
+### Task 3: The website's and step23mf's queues
 
-- [ ] **Step 1: Write the failing tests.**
-
-| Test | Assertion |
-|---|---|
-| `status from the website folder` | Run in `a1/warpcad.github.io`, `lane.mjs status` names lane `a1` and repo `warpcad.github.io` |
-| `clones step23mf too` | `a1/step23mf` exists at `main`, with hooks on and the app checkout's address |
-| `website lanes get the website spelling` | `a1/warpcad.github.io/.claude/settings.local.json` allows exactly `laneGrants('warpcad.github.io')`, which contains `Bash(node ../warpcad/scripts/agents/lane.mjs *)` |
-| `a task writing the app's docs conflicts across repositories` | With `site-build-901` claimed on `warpcad/docs/mcp.md`, `pickNext` passes over `app-docs-500` on the same file, naming the file and the key |
-| `filesOverlap` | `warpcad.github.io/.vitepress/` covers `warpcad.github.io/.vitepress/config.mjs`; `warpcad.github.io/scripts/check*.mjs` covers `warpcad.github.io/scripts/check.mjs`; `warpcad/docs/a.md` does not overlap `warpcad.github.io/docs/a.md` |
-| `one session per lane` | Live `a1` claim in `warpcad`; `next` from `a1/warpcad.github.io` exits 1 with the message above, and claims nothing |
-| `does not resume another repository's work` | Dead owner, `working` claim of `a1` in `warpcad`; `next` from `a1/warpcad.github.io` exits 1 naming `.agents/a1/warpcad` |
-| `main checkouts are separate` | Live `main` claim in `warpcad`; `next` in the website main checkout gives `new`, not `resume` |
-
-- [ ] **Step 2:** Run `npx vitest run scripts/agents`. Expected: the new tests FAIL.
-- [ ] **Step 3:** Implement. App task files keep plan 2's `affectedFiles`, prefixed with the task's own repository.
-- [ ] **Step 4:** Run `npx vitest run scripts/agents`. Expected: all PASS, including plan 2's own tests.
-- [ ] **Step 5:** Commit: `fix(build): lanes and claims for every WarpCad repository`.
-
-### Task 3: The website's and step23mf's queues, and shared numbers
-
-**Files:** Create `scripts/agents/queue-site.mjs` and `queue-step.mjs`, with specs. Modify `queue.mjs` (dispatch), `claims.mjs` (`shas`), `lane.mjs` (`numbers`) and `testRepos.js` (one roadmap and tasks in each format).
+**Files:** Create `scripts/agents/queue-site.mjs` and `queue-step.mjs`, with specs. Modify `queue.mjs` (plan 2's `readQueue` dispatch calls them for `warpcad.github.io` and `step23mf`) and `testRepos.js` (one roadmap and tasks in each format).
 
 **Interfaces produced:**
 - `readSiteQueue({ root }): Task[]`, `siteFiles(markdown: string): string[]`, `readStepQueue({ root }): Task[]`
-- `nextNumbers({ root, repo }): { question: string, ids: { [category: string]: string } }`. CLI `numbers` prints it as JSON.
-- `Claim.shas: { [repo: string]: string }` replaces `sha`. `finished` records each changed repository's branch head, and `adopt` fetches each one.
+- `nextNumbers`, `lane.mjs numbers`, `doneIds` and `Claim.shas` are plan 2's (Tasks 2 and 3).
 
 - [ ] **Step 1: Write the failing tests.**
 
@@ -143,15 +118,10 @@ expect(siteFiles('## Affected files\n\nApp repository: `src/ai/mcpPrompts.js` an
   For `readStepQueue`:
   - The queue is the rows of the first table in `TODO/ROADMAP.md` (`Order | Id | Milestone | Depends on | Task`), in order. The task file is `TODO/<id>-*.md`. The key is `step-<id>` and `model` is `sonnet`.
   - A task whose `**Status:**` line matches `/needs user|blocked|closed|deferred|done/i` gets `problem: 'needs the owner: <status>'`. With the real two rows, both are passed over and `next` exits 5.
-  For `doneIds`: the website counts only its own `TODO/done/`, and step23mf only its own.
-  For `nextNumbers`, with Q226 in the app's `TODO/`, Q260 in the website's and `build-049` open in the website:
-  - `question` is `Q261` from any repository.
-  - The website's `ids.build` is `build-050`.
-  - App ids count the app and native repositories together.
-  For `shas`: a `finished` claim with commits in `warpcad` and `warpcad.github.io` records both, and `adopt` restores both branches in the new lane.
+  `doneIds`, `nextNumbers` and `shas` are tested in plan 2.
 - [ ] **Step 2:** Run the specs. Expected: FAIL.
 - [ ] **Step 3:** Implement, reading through `git show main:<path>` and `git ls-tree main`, as plan 2's `queue.mjs` does.
-- [ ] **Step 4:** Run `node -e` against the real checkouts, read-only. Expected: `readSiteQueue` gives `build-048`, then `build-049`. `readStepQueue` gives `3mf-002` and `build-002`, both with `problem`. `nextNumbers` gives Q261.
+- [ ] **Step 4:** Run `node -e` against the real checkouts, read-only. Expected: `readSiteQueue` gives `build-048`, then `build-049`. `readStepQueue` gives `3mf-002` and `build-002`, both with `problem`.
 - [ ] **Step 5:** Commit: `feat(build): read the website's and step23mf's backlogs`.
 
 ### Task 4: Land website and step23mf tasks
@@ -166,7 +136,7 @@ expect(siteFiles('## Affected files\n\nApp repository: `src/ai/mcpPrompts.js` an
 - Website `land check` requires `.test-record.json` with `passed: true` and `at` after the turn's `since`, and stores its `tree` with the check.
 - Website `land finish` refuses unless `git rev-parse HEAD^{tree}` in the website lane equals that tree. After the fast-forward, it copies `.test-record.json` to the website's main checkout.
 - A website landing that only changes `TODO/` runs no checks. It prints `site: main has no passing test record now; run npm run test:record there before pushing`.
-- `land finish` fast-forwards in the order `warpcad`, `warpcad-native`, `warpcad.github.io`, `step23mf`, skipping those in `landed`.
+- The landing order (`warpcad`, `warpcad-native`, `warpcad.github.io`, `step23mf`, skipping those in `landed`) is plan 2's, Task 5.
 
 - [ ] **Step 1: Write the failing tests** in `landing-site.spec.js`.
 
@@ -223,7 +193,7 @@ expect(siteFiles('## Affected files\n\nApp repository: `src/ai/mcpPrompts.js` an
 
 - [ ] **Step 1:** In the build clones, run `npx vitest run scripts` and `npm run typecheck` (app), `npm test` and `npm run spdx` (website), and `npm test` (step23mf). Expected: PASS.
 - [ ] **Step 2:** Fast-forward `main` in the app, website and step23mf main checkouts. If git refuses, stop and tell the owner which files.
-- [ ] **Step 3:** Run `npm run lanes -- create <N+1>`, where N is the number of lanes that exist now. Existing lanes gain step23mf clones; the new lane is the website's. Check `status`, then the new lane's website grants and its commit address.
+- [ ] **Step 3:** Run `npm run lanes -- create <N+1>`, where N is the number of lanes that exist now. Plan 2's lanes already have step23mf clones; the new lane is the website's. Check `status`, then the new lane's website grants and its commit address.
 - [ ] **Step 4:** From the new lane's `step23mf` folder, run `lane.mjs next`. Expected: exit 5, with both rows passed over as needing the owner.
 - [ ] **Step 5:** The owner starts a session in `.agents/a<N+1>/warpcad.github.io`, chooses the permission mode, and runs `/loop /run-todos`. `build-048` comes first: its work is on `main` since 3028ae6, so the lane finishes and retires it. Then `build-049`, which changes only the app.
 - [ ] **Step 6: Report:**
