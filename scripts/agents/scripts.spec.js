@@ -10,7 +10,7 @@ describe('heavy npm scripts and the slot', () => {
     'test:e2e:smoke', 'docs:screenshots', 'docs:screenshots:dev', 'docs:screenshots:update', 'docs:movies', 'docs:gifs']) {
     it(`${name} takes the slot`, () => expect(pkg.scripts[name]).toMatch(SLOT))
   }
-  for (const name of ['dev', 'start', 'preview', 'typecheck', 'test:e2e:next', 'test:unit:watch']) {
+  for (const name of ['dev', 'start', 'preview', 'typecheck', 'test:e2e:next', 'test:unit:watch', 'lanes']) {
     it(`${name} does not`, () => expect(pkg.scripts[name]).not.toContain('slot.mjs'))
   }
 })

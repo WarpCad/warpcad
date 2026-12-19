@@ -1,0 +1,257 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { execFileSync, spawn } from 'node:child_process'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { createLanes, LANE_GRANTS, laneGrants, laneStatus, REPOS } from './lanes.mjs'
+import { APP_EMAIL, git, isolateGit, makeRepos, PICTURE, writeFiles } from './testRepos.js'
+
+const CLI = fileURLToPath(new URL('./lane.mjs', import.meta.url))
+const DIRS = ['warpcad', 'warpcad-native', 'warpcad.github.io', 'step23mf']
+
+let base
+let restore
+let tmp // the workspace root of one test
+
+beforeAll(() => {
+  base = realpathSync(mkdtempSync(join(tmpdir(), 'lanes-base-')))
+  restore = isolateGit(base)
+  makeRepos(join(base, 'root'))
+})
+afterAll(() => {
+  restore()
+  rmSync(base, { recursive: true, force: true })
+})
+beforeEach(() => {
+  tmp = realpathSync(mkdtempSync(join(tmpdir(), 'lanes-')))
+  cpSync(join(base, 'root'), tmp, { recursive: true })
+})
+afterEach(() => rmSync(tmp, { recursive: true, force: true }))
+
+/** @param {string} repo @returns {string} that repository in lane a1 */
+const lane = (repo) => join(tmp, '.agents/a1', repo)
+/** @param {string} repo @returns {string} its main checkout */
+const main = (repo) => join(tmp, repo)
+const make = (count = 1) => createLanes({ root: tmp, count })
+
+/** @param {string} repo @returns {void} add a commit on the main checkout */
+function commitOnMain(repo, file = 'later.txt') {
+  writeFiles(main(repo), { [file]: 'later\n' })
+  git(main(repo), 'add', '-A')
+  git(main(repo), '-c', `user.email=${APP_EMAIL}`, 'commit', '-q', '-m', 'later')
+}
+
+/**
+ * Run the CLI as a session would, with nothing inherited that would change what it sees.
+ * @param {string} cwd
+ * @param {...string} args
+ * @returns {{ code: number, out: string, err: string }}
+ */
+function cli(cwd, ...args) {
+  const env = { ...process.env }
+  for (const key of ['CI', 'WARPCAD_SLOT', 'WARPCAD_LANE_PORT', 'CLAUDE_PID']) delete env[key]
+  try {
+    const out = execFileSync(process.execPath, [CLI, ...args], { cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+    return { code: 0, out, err: '' }
+  } catch (e) {
+    return { code: e.status, out: e.stdout, err: e.stderr }
+  }
+}
+
+describe('grants', () => {
+  it('are the twelve approved ones and the lane command', () => {
+    expect(LANE_GRANTS).toEqual([
+      'Bash(git diff *)', 'Bash(git log *)', 'Bash(git show *)', 'Bash(git status)',
+      'Bash(node scripts/todo-progress.mjs *)', 'Bash(npm run *)', 'Bash(npx playwright *)', 'Bash(npx storybook *)',
+      'Bash(npx vitest *)', 'Bash(printf * >> TODO/BUDGET.md)', 'Bash(wc -l *)', 'Edit(TODO/BUDGET.md)',
+      'Bash(node scripts/agents/lane.mjs *)',
+    ])
+    expect(laneGrants('warpcad')).toEqual(LANE_GRANTS)
+    expect(laneGrants('step23mf')).toEqual([...LANE_GRANTS.slice(0, -1), 'Bash(node ../warpcad/scripts/agents/lane.mjs *)'])
+  })
+
+  it('list the repositories in landing order', () => {
+    expect(REPOS).toEqual([
+      { dir: 'warpcad', prefix: 'app' },
+      { dir: 'warpcad-native', prefix: 'app' },
+      { dir: 'warpcad.github.io', prefix: 'site' },
+      { dir: 'step23mf', prefix: 'step' },
+    ])
+  })
+})
+
+describe('createLanes', () => {
+  it('clones every repository beside the others', () => {
+    expect(make()).toEqual([{ lane: 'a1', created: DIRS, skipped: [] }])
+    for (const repo of DIRS) expect(git(lane(repo), 'rev-parse', 'HEAD')).toBe(git(main(repo), 'rev-parse', 'HEAD'))
+  })
+
+  it('origin is the main checkout', () => {
+    make()
+    for (const repo of DIRS) expect(git(lane(repo), 'remote', 'get-url', 'origin')).toBe(main(repo))
+  })
+
+  it("commits with the main checkout's address", () => {
+    make()
+    for (const repo of DIRS) {
+      expect(git(lane(repo), 'config', '--local', 'user.email')).toBe(APP_EMAIL)
+      expect(git(lane(repo), 'config', '--local', 'user.name')).toBe('Test Owner')
+    }
+  })
+
+  it('refuses without a local address in the app checkout', () => {
+    git(main('warpcad'), 'config', '--unset', 'user.email')
+    expect(() => make()).toThrow(/user\.email/)
+    expect(existsSync(join(tmp, '.agents/a1'))).toBe(false)
+  })
+
+  it('shares LFS contents', () => {
+    make()
+    for (const repo of DIRS) expect(git(lane(repo), 'config', '--local', 'lfs.storage')).toBe(join(main(repo), '.git/lfs'))
+    expect(readFileSync(join(lane('warpcad'), 'docs/media/a.gif'), 'utf8')).toBe(PICTURE)
+  })
+
+  it('keeps hooks on', () => {
+    make()
+    for (const repo of DIRS) expect(git(lane(repo), 'config', '--local', 'core.hooksPath')).toBe('.githooks')
+  })
+
+  it('writes only the approved grants', () => {
+    make()
+    for (const repo of DIRS) {
+      const settings = JSON.parse(readFileSync(join(lane(repo), '.claude/settings.local.json'), 'utf8'))
+      expect(settings).toEqual({
+        permissions: { allow: laneGrants(repo), additionalDirectories: DIRS.filter((d) => d !== repo).map(lane) },
+        env: { WARPCAD_LANE_PORT: '4183', CARGO_TARGET_DIR: join(tmp, '.agents/cargo-target') },
+      })
+      expect(git(lane(repo), 'check-ignore', '.claude/settings.local.json')).toBe('.claude/settings.local.json')
+      expect(git(lane(repo), 'status', '--porcelain')).toBe('')
+    }
+  })
+
+  it('website lanes get the website spelling', () => {
+    make()
+    const { permissions } = JSON.parse(readFileSync(join(lane('warpcad.github.io'), '.claude/settings.local.json'), 'utf8'))
+    expect(permissions.allow).toContain('Bash(node ../warpcad/scripts/agents/lane.mjs *)')
+    expect(permissions.allow).not.toContain('Bash(node scripts/agents/lane.mjs *)')
+  })
+
+  it('copies mcp/node_modules only where it exists', () => {
+    make()
+    expect(readFileSync(join(lane('warpcad'), 'mcp/node_modules/marker'), 'utf8')).toBe('mcp')
+    for (const repo of DIRS) expect(readFileSync(join(lane(repo), 'node_modules/marker'), 'utf8')).toBe(repo)
+    for (const repo of DIRS.slice(1)) expect(existsSync(join(lane(repo), 'mcp'))).toBe(false)
+  })
+
+  it('runs npm ci when the lockfile differs from the one beside the copy', () => {
+    const lock = join(main('step23mf'), 'package-lock.json')
+    writeFileSync(lock, readFileSync(lock, 'utf8') + '\n') // uncommitted: the lane gets the committed one
+    make()
+    expect(existsSync(join(lane('step23mf'), 'node_modules/marker'))).toBe(false)
+  })
+
+  it('never copies secrets', () => {
+    make()
+    expect(existsSync(join(lane('warpcad'), '.env.sentry.local'))).toBe(false)
+  })
+
+  it('skips a repository that is not there', () => {
+    rmSync(main('step23mf'), { recursive: true })
+    const [a1] = make()
+    expect(a1.created).toEqual(DIRS.slice(0, 3))
+    expect(a1.skipped).toEqual([{ repo: 'step23mf', why: expect.stringContaining('not found') }])
+  })
+
+  it('leaves unlanded work alone', () => {
+    make()
+    writeFileSync(join(lane('warpcad'), 'half-done.txt'), 'x\n')
+    git(lane('warpcad-native'), 'switch', '-q', '-c', 'lane/app-001-1')
+    writeFileSync(join(lane('warpcad-native'), 'done.txt'), 'x\n')
+    git(lane('warpcad-native'), 'add', '-A')
+    git(lane('warpcad-native'), 'commit', '-q', '-m', 'wip')
+    git(lane('warpcad-native'), 'switch', '-q', 'main')
+    for (const repo of ['warpcad', 'warpcad-native']) commitOnMain(repo)
+    const heads = () => ['warpcad', 'warpcad-native'].map((r) => [git(lane(r), 'rev-parse', 'HEAD'), git(lane(r), 'status', '--porcelain')])
+    const before = heads()
+    writeFileSync(join(lane('warpcad'), 'node_modules/marker'), 'mine')
+
+    const [a1] = make()
+
+    expect(a1.skipped.map((s) => s.repo)).toEqual(['warpcad', 'warpcad-native'])
+    expect(a1.skipped[0].why).toContain('uncommitted')
+    expect(a1.skipped[1].why).toContain('unlanded')
+    expect(a1.created).toEqual(['warpcad.github.io', 'step23mf'])
+    expect(heads()).toEqual(before)
+    expect(readFileSync(join(lane('warpcad'), 'node_modules/marker'), 'utf8')).toBe('mine')
+  })
+
+  it('refreshes a clean lane', () => {
+    make()
+    for (const repo of DIRS) commitOnMain(repo)
+    expect(make()[0]).toEqual({ lane: 'a1', created: DIRS, skipped: [] })
+    for (const repo of DIRS) expect(git(lane(repo), 'rev-parse', 'HEAD')).toBe(git(main(repo), 'rev-parse', 'HEAD'))
+  })
+
+  it('gives each lane its own port', () => {
+    make(2)
+    const env = (n) => JSON.parse(readFileSync(join(tmp, `.agents/a${n}/warpcad/.claude/settings.local.json`), 'utf8')).env
+    expect(env(2).WARPCAD_LANE_PORT).toBe('4193')
+  })
+})
+
+describe('laneStatus', () => {
+  it('reports each lane and what is unlanded in it', () => {
+    make()
+    writeFileSync(join(lane('warpcad'), 'half-done.txt'), 'x\n')
+    const [a1, slot] = laneStatus({ root: tmp })
+    expect(a1.lane).toBe('a1')
+    expect(a1.repos[0]).toEqual({ repo: 'warpcad', branch: 'main', uncommitted: 1, unlanded: 0 })
+    expect(slot).toEqual({ slot: null })
+  })
+
+  it('names the slot holder only while its job is alive', async () => {
+    mkdirSync(join(tmp, '.agents/locks'))
+    // Its own process group, as a job under the slot has.
+    const job = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { detached: true, stdio: 'ignore' })
+    const gone = new Promise((resolve) => job.on('exit', resolve))
+    const holder = { label: 'build', lane: 'a1', repo: 'warpcad', pid: job.pid, start: null, since: new Date().toISOString() }
+    writeFileSync(join(tmp, '.agents/locks/slot.json'), JSON.stringify(holder))
+    try {
+      expect(laneStatus({ root: tmp })).toEqual([{ slot: holder }])
+    } finally {
+      job.kill('SIGKILL')
+      await gone
+    }
+    expect(laneStatus({ root: tmp })).toEqual([{ slot: null }])
+  })
+})
+
+describe('lane.mjs', () => {
+  it('status from the website folder', () => {
+    make()
+    const run = cli(join(lane('warpcad.github.io'), 'scripts'), 'status')
+    expect(run.code).toBe(0)
+    expect(run.out).toContain('You are in lane a1, repository warpcad.github.io')
+    expect(run.out).toContain('slot: free')
+  })
+
+  it('create makes lanes from a main checkout', () => {
+    const run = cli(main('warpcad'), 'create', '1')
+    expect(run.code).toBe(0)
+    expect(run.out).toContain('a1: ready warpcad, warpcad-native, warpcad.github.io, step23mf')
+  })
+
+  it('create refuses more than four lanes', () => {
+    for (const count of ['0', '5', '2x']) expect(cli(main('warpcad'), 'create', count).code).toBe(1)
+    expect(existsSync(join(tmp, '.agents/a1'))).toBe(false)
+  })
+
+  it('exits 1 without a workspace', () => {
+    rmSync(join(tmp, '.agents'), { recursive: true })
+    const run = cli(main('warpcad'), 'status')
+    expect(run.code).toBe(1)
+    expect(run.err).toContain('.agents')
+  })
+})

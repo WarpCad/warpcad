@@ -50,6 +50,7 @@
     "roadmap:check": "node scripts/roadmap-waits.mjs",
     "ai:stamp": "node scripts/stamp-ai-fixtures.mjs",
     "eval:ai": "node bench/ai/run.js",
+    "lanes": "node scripts/agents/lane.mjs",
     "mcp": "node mcp/server.js",
     "mcp:add": "node scripts/mcp-add.mjs",
     "mcp:install": "npm --prefix mcp ci",

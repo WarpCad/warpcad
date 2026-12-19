@@ -1,0 +1,134 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Test helper: temporary main checkouts of all four repositories, side by side with their own `.agents`
+// folder, with an LFS picture, a roadmap and a task. Git reads only a temporary global config while these
+// are in use, so nothing on this Mac (the owner's address, hooks, ignore rules) leaks into a test.
+
+import { execFileSync } from 'node:child_process'
+import { chmodSync, mkdirSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+
+/** The app checkout's local commit address: the one every lane must use. */
+export const APP_EMAIL = '1+owner@users.noreply.example'
+
+export const PICTURE = 'GIF89a lane picture, long enough to tell from an LFS pointer\n'
+
+/**
+ * Run git in a folder.
+ * @param {string} cwd
+ * @param {...string} args
+ * @returns {string} trimmed standard output
+ */
+export function git(cwd, ...args) {
+  return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
+}
+
+/**
+ * Point git at a global config inside `dir`, with a personal address and the LFS filters.
+ * @param {string} dir a temporary folder
+ * @returns {() => void} puts the environment back
+ */
+export function isolateGit(dir) {
+  const file = join(dir, 'gitconfig')
+  writeFileSync(file, `[user]
+\tname = Test Owner
+\temail = personal@example.com
+[init]
+\tdefaultBranch = main
+[filter "lfs"]
+\tclean = git-lfs clean -- %f
+\tsmudge = git-lfs smudge -- %f
+\tprocess = git-lfs filter-process
+\trequired = true
+`)
+  const before = { GIT_CONFIG_GLOBAL: process.env.GIT_CONFIG_GLOBAL, GIT_CONFIG_NOSYSTEM: process.env.GIT_CONFIG_NOSYSTEM }
+  process.env.GIT_CONFIG_GLOBAL = file
+  process.env.GIT_CONFIG_NOSYSTEM = '1'
+  return () => {
+    for (const [key, value] of Object.entries(before)) {
+      if (value === undefined) delete process.env[key]
+      else process.env[key] = value
+    }
+  }
+}
+
+/**
+ * Write files under a folder, making parent folders.
+ * @param {string} dir
+ * @param {Record<string, string>} files path to contents
+ * @returns {void}
+ */
+export function writeFiles(dir, files) {
+  for (const [path, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(dir, path)), { recursive: true })
+    writeFileSync(join(dir, path), text)
+  }
+}
+
+/**
+ * A package.json and matching lockfile with no dependencies, so `npm ci` needs no network.
+ * @param {string} name
+ * @returns {Record<string, string>}
+ */
+function npmFiles(name) {
+  const pkg = { name, version: '1.0.0' }
+  return {
+    'package.json': `${JSON.stringify(pkg)}\n`,
+    'package-lock.json': `${JSON.stringify({ ...pkg, lockfileVersion: 3, requires: true, packages: { '': pkg } })}\n`,
+  }
+}
+
+/**
+ * The hook exactly as git-lfs writes it, so it finds nothing to add or upgrade.
+ * @param {string} hook
+ * @returns {string}
+ */
+function lfsHook(hook) {
+  return `#!/bin/sh
+command -v git-lfs >/dev/null 2>&1 || { printf >&2 "\\n%s\\n\\n" "This repository is configured for Git LFS but 'git-lfs' was not found on your path. If you no longer wish to use Git LFS, remove this hook by deleting the '${hook}' file in the hooks directory (set by 'core.hookspath'; usually '.git/hooks')."; exit 2; }
+git lfs ${hook} "$@"
+`
+}
+
+/**
+ * Make the four main checkouts and an empty `.agents` folder in `root`. Call `isolateGit` first.
+ * @param {string} root
+ * @returns {string} the root
+ */
+export function makeRepos(root) {
+  mkdirSync(join(root, '.agents'), { recursive: true })
+  for (const name of ['warpcad', 'warpcad-native', 'warpcad.github.io', 'step23mf']) {
+    const dir = join(root, name)
+    const app = name === 'warpcad'
+    mkdirSync(dir)
+    git(dir, 'init', '-q', '-b', 'main')
+    if (app) git(dir, 'config', 'user.email', APP_EMAIL)
+    writeFiles(dir, {
+      ...npmFiles(name),
+      '.gitignore': 'node_modules/\n.env.*\n',
+      'scripts/.keep': '',
+      'node_modules/marker': name,
+    })
+    if (app) {
+      writeFiles(dir, {
+        ...Object.fromEntries(Object.entries(npmFiles('mcp')).map(([p, t]) => [`mcp/${p}`, t])),
+        'mcp/node_modules/marker': 'mcp',
+        '.gitattributes': 'docs/media/**/*.gif filter=lfs diff=lfs merge=lfs -text\n',
+        'docs/media/a.gif': PICTURE,
+        '.env.sentry.local': 'SENTRY_AUTH_TOKEN=not-a-real-token\n',
+        'TODO/ROADMAP.md': '# Roadmap\n\n## Next up\n\n| State | Task | Model |\n|---|---|---|\n| ▶ Ready | [app-001](app-001.md) | sonnet |\n',
+        'TODO/app-001.md': '# app-001\n\n## Affected files\n\n- `src/a.js`\n',
+      })
+    }
+    // As in the real app, which commits its LFS hooks: otherwise git-lfs writes them into the lane clone.
+    if (app) {
+      for (const hook of ['post-checkout', 'post-commit', 'post-merge', 'pre-push']) {
+        writeFiles(dir, { [`.githooks/${hook}`]: lfsHook(hook) })
+        chmodSync(join(dir, '.githooks', hook), 0o755)
+      }
+    }
+    git(dir, 'add', '-A')
+    git(dir, 'commit', '-q', '-m', 'first')
+  }
+  return root
+}
