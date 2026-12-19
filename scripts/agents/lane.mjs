@@ -3,6 +3,7 @@
 // The one command for agent lanes: node scripts/agents/lane.mjs <subcommand>
 //   create <1-4>   make or refresh lanes a1 to a<n>
 //   status         what each lane holds, and who has the heavy-work slot
+//   numbers        the next free question number and task ids, as JSON
 // The lane and repository come from the folder it is run in, not from where this file is. Every lane is
 // allowed to run it without asking, so it must never run a command or a shell string given by its caller.
 
@@ -10,10 +11,11 @@ import { execFileSync } from 'node:child_process'
 import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { createLanes, laneStatus } from './lanes.mjs'
+import { nextNumbers } from './queue.mjs'
 import { withLock } from './state.mjs'
 import { findWorkspace } from './workspace.mjs'
 
-const USAGE = 'usage: lane.mjs create <1-4> | status\n'
+const USAGE = 'usage: lane.mjs create <1-4> | status | numbers\n'
 
 /**
  * Where the caller stands: the workspace, lane and repository of the git checkout holding `cwd`.
@@ -70,6 +72,10 @@ async function main(argv) {
   }
   if (command === 'status' && args.length === 0) {
     process.stdout.write(`You are in lane ${ws.lane ?? 'main'}, repository ${ws.repo}.\n${describeStatus(laneStatus({ root: ws.root }))}\n`)
+    return 0
+  }
+  if (command === 'numbers' && args.length === 0) {
+    process.stdout.write(`${JSON.stringify(nextNumbers({ root: ws.root, repo: ws.repo }), null, 2)}\n`)
     return 0
   }
   process.stderr.write(USAGE)

@@ -116,8 +116,8 @@ export function makeRepos(root) {
         '.gitattributes': 'docs/media/**/*.gif filter=lfs diff=lfs merge=lfs -text\n',
         'docs/media/a.gif': PICTURE,
         '.env.sentry.local': 'SENTRY_AUTH_TOKEN=not-a-real-token\n',
-        'TODO/ROADMAP.md': '# Roadmap\n\n## Next up\n\n| State | Task | Model |\n|---|---|---|\n| ▶ Ready | [app-001](app-001.md) | sonnet |\n',
-        'TODO/app-001.md': '# app-001\n\n## Affected files\n\n- `src/a.js`\n',
+        'TODO/ROADMAP.md': '# Roadmap\n\n## Next up\n\n| # | State | Milestone | Task | Model |\n|---|---|---|---|---|\n| 1 | ▶ Ready | `FIND` | [`core-001`](core-001-first.md) The first task | sonnet |\n',
+        'TODO/core-001-first.md': '# core-001\n\n## Affected files\n\n- `src/a.js`\n',
       })
     }
     // As in the real app, which commits its LFS hooks: otherwise git-lfs writes them into the lane clone.

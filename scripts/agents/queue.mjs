@@ -1,0 +1,244 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The backlog: which task a lane takes next, and which question and task numbers are free. Everything is
+// read from each main checkout's `main` branch, never its working tree, so half-made edits there are not
+// seen. The queue is the `▶ Ready` rows of **Next up** in the app's `TODO/ROADMAP.md`, which also lists
+// the native repository's tasks.
+//
+// A file a task or a claim holds is written `<repository folder>/<path>`, so files are comparable across
+// repositories.
+
+import { execFileSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import { join, posix } from 'node:path'
+import { REPOS } from './lanes.mjs'
+
+/**
+ * @typedef {{ key: string, id: string, repo: string, title: string, file: string, model: string,
+ *   depends: string[], files: string[], problem?: string }} Task
+ */
+
+const APP_REPOS = ['warpcad', 'warpcad-native'] // one numbering and one roadmap
+const ID = /^(?:[A-Z][A-Z0-9]*-)*([0-9]*[a-z][a-z0-9]*)-(\d+)[a-z]?(?=-|\.md$)/
+const EXTENSIONS = /\.(?:[mc]?js|ts|vue|css|json|md|html|rs|swift|toml|ya?ml|plist|xml|svg|png|gif|jpg|kts?|gradle|sh|ps1|py|txt|lock|entitlements|webmanifest)$/
+
+/**
+ * Run git in a main checkout.
+ * @param {string} dir
+ * @param {...string} args
+ * @returns {string}
+ */
+function git(dir, ...args) {
+  return execFileSync('git', args, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 })
+}
+
+/**
+ * @param {string} root
+ * @param {string} path `<repository folder>/<path in it>`
+ * @returns {string|null} the file as committed on `main`, or null when it is not there
+ */
+function show(root, path) {
+  const [repo, ...rest] = path.split('/')
+  try {
+    return git(join(root, repo), 'show', `main:${rest.join('/')}`)
+  } catch {
+    return null
+  }
+}
+
+/**
+ * @param {string} root
+ * @param {string} repo
+ * @param {string} folder
+ * @returns {string[]} names of the files directly in `folder` on `main`
+ */
+function list(root, repo, folder) {
+  if (!existsSync(join(root, repo, '.git'))) return []
+  return git(join(root, repo), 'ls-tree', '--name-only', 'main', `${folder}/`)
+    .split('\n')
+    .filter(Boolean)
+    .map((p) => posix.basename(p))
+}
+
+/**
+ * The paths named in a task file's "Affected files" section: its backticked words that look like a file or
+ * a folder, without line numbers.
+ * @param {string} markdown
+ * @returns {string[]} as the task file writes them, each once
+ */
+export function affectedFiles(markdown) {
+  const section = markdown.split(/^## Affected files[^\n]*$/m)[1]?.split(/^## /m)[0] ?? ''
+  const paths = [...section.replace(/^\s*```[\s\S]*?^\s*```/gm, '').matchAll(/`([^`]+)`/g)]
+    .map((m) => m[1])
+    .map((word) => word.replace(/:\d[\d\s,:-]*$/, ''))
+    .filter((word) => /^[\w.*@-][\w./*@[\]-]*$/.test(word) && (word.includes('/') || EXTENSIONS.test(word)))
+  return [...new Set(paths)]
+}
+
+/**
+ * @param {string} pattern a path where `*` stands for part of a name and `**` for any folders
+ * @returns {RegExp}
+ */
+function glob(pattern) {
+  const parts = pattern.split('**').map((p) => p.split('*').map((s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[^/]*'))
+  return new RegExp(`^${parts.join('.*')}$`)
+}
+
+/**
+ * Whether two claimed paths can name the same file. A path ending in `/` or holding `*` covers what it
+ * matches.
+ * @param {string} a `<repository folder>/<path>`
+ * @param {string} b
+ * @returns {boolean}
+ */
+export function filesOverlap(a, b) {
+  const covers = (x, y) => (x.endsWith('/') && y.startsWith(x)) || (x.includes('*') && glob(x).test(y))
+  return a === b || covers(a, b) || covers(b, a)
+}
+
+/**
+ * @param {string} text a task file
+ * @returns {Record<string, string>} its front matter, one string per key
+ */
+function frontMatter(text) {
+  const block = /^---\n([\s\S]*?)\n---/.exec(text)?.[1] ?? ''
+  return Object.fromEntries([...block.matchAll(/^(\w+):[ \t]*(.*)$/gm)].map((m) => [m[1], m[2].trim()]))
+}
+
+/**
+ * @param {string} repo the repository the task file is in
+ * @param {string} path as the task file writes it
+ * @returns {string} `<repository folder>/<path>`
+ */
+function inRepo(repo, path) {
+  if (path.startsWith('../')) return posix.join(repo, path)
+  const first = path.split('/')[0]
+  return path.includes('/') && REPOS.some((r) => r.dir === first) ? path : posix.join(repo, path)
+}
+
+/**
+ * @param {string} root
+ * @param {string} line a `▶ Ready` row of Next up
+ * @returns {Task|null} null when the row is not to be run
+ */
+function readRow(root, line) {
+  const cells = line.replace(/\|\s*$/, '')
+  const row = /^\|\s*\d+\s*\|\s*▶ Ready[^|]*\|[^|]*\|\s*\[`([a-z]+-\d+[a-z]?)`\]\(([^)#]+)[^)]*\)(.*)\|([^|]*)$/.exec(cells)
+  if (!row) return null
+  const [, id, link, description, model] = row
+  const file = posix.join('warpcad/TODO', link)
+  const repo = file.split('/')[0]
+  const task = { key: `app-${id}`, id, repo, title: description.trim(), file, model: model.trim() || 'sonnet', depends: [], files: [] }
+  if (!APP_REPOS.includes(repo)) return { ...task, problem: `its task file is outside the app and native repositories: ${link}` }
+  const text = show(root, file)
+  if (text === null) return { ...task, problem: `no task file at ${file} on main` }
+  const meta = frontMatter(text)
+  if (meta.status === 'deferred') return null
+  return {
+    ...task,
+    title: meta.title?.replace(/^(["'])(.*)\1$/, '$2') || task.title,
+    depends: (meta.depends ?? '').replace(/[[\]"']/g, '').split(',').map((d) => d.trim()).filter(Boolean),
+    files: affectedFiles(text).map((p) => inRepo(repo, p)),
+  }
+}
+
+/**
+ * The tasks ready to run, in queue order. The website's and step23mf's queues are not read yet.
+ * @param {{ root: string, repo?: string }} opts `root` is the folder holding the main checkouts
+ * @returns {Task[]}
+ */
+export function readQueue({ root, repo = 'warpcad' }) {
+  if (!APP_REPOS.includes(repo)) return []
+  const roadmap = show(root, 'warpcad/TODO/ROADMAP.md')
+  if (roadmap === null) throw new Error(`no TODO/ROADMAP.md on main in ${join(root, 'warpcad')}`)
+  const nextUp = roadmap.split(/^## Next up[^\n]*$/m)[1]?.split(/^## /m)[0] ?? ''
+  return nextUp.split('\n').map((line) => readRow(root, line)).filter(Boolean)
+}
+
+/**
+ * @param {string} repo
+ * @returns {string[]} the repositories that share its numbering
+ */
+function numbering(repo) {
+  return APP_REPOS.includes(repo) ? APP_REPOS : [repo]
+}
+
+/**
+ * The ids already closed, from the `TODO/done/` file names.
+ * @param {{ root: string, repo: string }} opts
+ * @returns {Set<string>}
+ */
+export function doneIds({ root, repo }) {
+  const names = numbering(repo).flatMap((r) => list(root, r, 'TODO/done'))
+  return new Set(names.map((n) => ID.exec(n)).filter(Boolean).map((m) => m[0].replace(/^(?:[A-Z][A-Z0-9]*-)+/, '')))
+}
+
+/**
+ * The first task in the queue that a lane may take now.
+ * @param {{ tasks: Task[], doneIds: Set<string>, claims: { key: string, files: string[] }[], skip: string[] }} opts
+ * `skip` holds ids this session will not take
+ * @returns {{ task: Task|null, passed: { id: string, why: string }[] }} `passed` says why each earlier
+ * task was left
+ */
+export function pickNext({ tasks, doneIds: done, claims, skip }) {
+  const why = (task) => {
+    if (claims.some((c) => c.key === task.key)) return 'already claimed'
+    if (skip.includes(task.id)) return 'in the skip list'
+    if (task.problem) return task.problem
+    const unmet = task.depends.filter((d) => !done.has(d))
+    if (unmet.length) return `waits on ${unmet.join(', ')}`
+    for (const claim of claims) {
+      const file = task.files.find((f) => claim.files.some((c) => filesOverlap(f, c)))
+      if (file) return `${file} is claimed by ${claim.key}`
+    }
+    return null
+  }
+  const passed = []
+  for (const task of tasks) {
+    const reason = why(task)
+    if (!reason) return { task, passed }
+    passed.push({ id: task.id, why: reason })
+  }
+  return { task: null, passed }
+}
+
+/**
+ * @param {number} n
+ * @returns {string} at least three digits
+ */
+const pad = (n) => String(n).padStart(3, '0')
+
+/**
+ * @param {string} dir a main checkout
+ * @returns {number[]} every question number named under `TODO/` on `main`
+ */
+function questions(dir) {
+  if (!existsSync(join(dir, '.git'))) return []
+  try {
+    return (git(dir, 'grep', '-I', '-h', '-o', '-w', '-E', 'Q[0-9]{3,}', 'main', '--', 'TODO').match(/\d+/g) ?? []).map(Number)
+  } catch (e) {
+    if (e.status === 1) return [] // no match
+    throw e
+  }
+}
+
+/**
+ * The next free question number, one sequence over all repositories, and the next free task id of each
+ * category in the caller's numbering.
+ * @param {{ root: string, repo: string }} opts
+ * @returns {{ question: string, ids: Record<string, string> }}
+ */
+export function nextNumbers({ root, repo }) {
+  const highest = REPOS.flatMap((r) => questions(join(root, r.dir))).reduce((a, b) => Math.max(a, b), 0)
+  const ids = {}
+  for (const r of numbering(repo)) {
+    for (const name of [...list(root, r, 'TODO'), ...list(root, r, 'TODO/done')]) {
+      const m = ID.exec(name)
+      if (m) ids[m[1]] = Math.max(ids[m[1]] ?? 0, Number(m[2]))
+    }
+  }
+  return {
+    question: `Q${pad(highest + 1)}`,
+    ids: Object.fromEntries(Object.keys(ids).sort().map((c) => [c, `${c}-${pad(ids[c] + 1)}`])),
+  }
+}
