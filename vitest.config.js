@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { defineConfig } from 'vitest/config'
 import vue from '@vitejs/plugin-vue'
+import { findWorkspace } from './scripts/agents/workspace.mjs'
+
+// In an agent lane without the heavy-work slot, a few named specs may run beside another lane's e2e,
+// so keep them to a few workers. The full suite (`npm run test:unit`) holds the slot and uses them all.
+const BESIDE_OTHERS = Boolean(findWorkspace()?.lane) && !process.env.WARPCAD_SLOT
 
 // Default environment is plain Node: most of the current test suite lives in
 // src/core/ (framework-free per CLAUDE.md) and never touches a DOM. A component
@@ -9,6 +14,7 @@ export default defineConfig({
   plugins: [vue()],
   test: {
     environment: 'node',
+    ...(BESIDE_OTHERS ? { maxWorkers: 3 } : {}),
     // 'agent' prints failures only (no per-file/per-test lines) to keep token use low.
     // The second reporter writes .test-progress/vitest.json for the progress/ETA mod.
     // A CLI --reporter flag REPLACES this list, dropping the progress reporter. For the full

@@ -79,9 +79,9 @@ when the run is clean and unfiltered. State is in `.todo-progress/_e2e-rotation.
 - **`npm run test:e2e:full`** is the whole 9-way matrix with no rotation. Use it at a milestone's
   last task, before a release, or when a failure only reproduces on an engine the pair skipped.
 - **The runner scales itself to the machine.** Before it starts, `scripts/e2e-rotate.mjs` reads the
-  1-minute load average and prints one line first, e.g. `e2e load: 28.4 on 14 CPUs (very busy),
+  CPU use over 3 seconds and prints one line first, e.g. `e2e load: 13.9 of 14 CPUs busy (very busy),
   workers 1 of 7`. The rule (`scripts/e2e-load.mjs`): workers = min(Playwright's default of half the
-  CPUs, max(1, floor(CPUs - load))); at a load of the CPU count or more it first waits up to 120 s
+  CPUs, max(1, floor(CPUs - busy CPUs))); with every CPU busy it first waits up to 120 s
   (`E2E_LOAD_WAIT_S`, 0 turns it off) for the load to fall, then runs with one worker. A `--workers`
   flag, or `WARPCAD_E2E_WORKERS`, overrides it. **Nobody needs to run `uptime` first any more.** The
   30 s test timeout is never raised for load (a hung test would take longer to report). Quote that
@@ -226,8 +226,24 @@ be the slowest and the most sensitive to machine load once real specs exist. A c
 hang. Keep the timeouts above with a wide margin specifically so cold-cache runs don't
 trip a false abort.
 
-Use the Bash tool's `timeout` parameter (milliseconds) for each stage so a hang is
-detected automatically instead of blocking the session indefinitely.
+### Heavy commands queue for the slot
+
+Where a `.agents` folder sits beside the repositories, only one heavy job runs at a time on the Mac.
+The unit, e2e, build and docs-picture npm scripts go through `scripts/agents/slot.mjs`; typecheck does
+not. Without `.agents`, or with `CI` set, they run at once, as before.
+
+- A queued command prints `slot: waiting for …` (when something else holds the slot), then
+  `slot: acquired …`, and only then starts.
+- **Run heavy commands with `run_in_background`.** Waiting plus running can exceed the 10-minute
+  command limit.
+- **The abort timeouts in the table count from `slot: acquired`**, not from when the command was
+  typed. Time spent waiting is not a hang.
+- In an agent lane a bare `playwright test` refuses to run: use the npm script. A few named specs run
+  with `npx vitest run <files>` skip the queue and are limited to 3 workers.
+
+For typecheck, use the Bash tool's `timeout` parameter (milliseconds) so a hang is detected
+automatically instead of blocking the session indefinitely. For a heavy stage, watch the background
+output and apply the abort timeout once `slot: acquired` has printed.
 
 ---
 

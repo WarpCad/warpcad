@@ -1,5 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { defineConfig, devices } from '@playwright/test'
+import { slotProblem } from './scripts/agents/guard.mjs'
+import { findWorkspace } from './scripts/agents/workspace.mjs'
+
+// In an agent lane a bare `playwright test` would run beside the other lanes' heavy work, so refuse it.
+const SLOT_PROBLEM = slotProblem({ workspace: findWorkspace(), env: process.env, argv: process.argv })
+if (SLOT_PROBLEM) throw new Error(SLOT_PROBLEM)
 
 /**
  * The default run is against the **production build** served by `vite preview` (`TODO/build-015`),
