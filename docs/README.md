@@ -49,6 +49,8 @@ nothing to install. The home page, **https://warpcad.com**, links every page her
   files, and native apps.
 - [What's new](whats-new.md) — what each release lets you do, newest first, with a link to the
   page for each new thing.
+- [Run it yourself](run-it-yourself.md) — your own copy on your computer: why, what you need, the
+  steps, updating, and how it differs from app.warpcad.com.
 - [Placing a shape](primitive-placement.md) — dragging an item out of the
   Library panel into the 3D view, on desktop and on a phone: the basic solids in
   **Primitives**, the ready-made fasteners in **Hardware** (Bolt, Nut, Washer,

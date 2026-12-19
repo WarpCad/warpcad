@@ -4,14 +4,14 @@ An AI can work on your WarpCad model in several ways. Find the row that matches 
 then follow its guide. Every route uses the same modelling tools.
 
 Two words used below: **app.warpcad.com** is the hosted app you open in a browser with nothing to
-install, and a **checkout** is a copy of WarpCad's source code on your own computer.
+install, and a **[checkout](run-it-yourself.md)** is a copy of WarpCad's source code on your own computer.
 
 | What you have | Way in (opens its guide) and what it needs | Works with app.warpcad.com? |
 |---|---|---|
 | An Anthropic API key, or you're willing to get one | [The **Assistant** panel](ai-partner.md#getting-a-key). Needs the key; use is billed to your Anthropic account | Yes |
 | Claude Code | [WarpCad with Claude Code](claude-code.md). Needs a checkout, Node.js 24 or newer and a saved `.warpcad` file | Yes, through the file. The open tab changes only when the file is opened or merged |
 | Another MCP client on your computer | [Other MCP clients](other-mcp-clients.md#other-mcp-clients). Needs the same; register `node mcp/server.js your-part.warpcad`, with full paths, as a local (stdio) server | Yes, through the file |
-| Claude Code or another MCP client, and you want to watch each change land | [Live mode](mcp.md#live-mode-an-mcp-agent-edits-the-project-you-have-open). Needs a checkout, running with `npm start` on the client's computer | No. You work in your own copy, at `http://127.0.0.1:5183` |
+| Claude Code or another MCP client, and you want to watch each change land | [Live mode](mcp.md#live-mode-an-mcp-agent-edits-the-project-you-have-open). Needs a checkout, [running with `npm start`](run-it-yourself.md) on the client's computer | No. You work in your own copy, at `http://127.0.0.1:5183` |
 | An agent that runs in your browser, such as Claude in Chrome | [Browser agents (WebMCP), step by step](webmcp-guide.md). Needs desktop Chrome with the WebMCP flag on (experimental) | Yes, on the open tab |
 | The Claude desktop app, on a Mac | [The WarpCad Mac app and its Claude extension](other-mcp-clients.md#claude-desktop-app). Needs the Mac app | No. It works in the Mac app |
 | WarpCad's Mac, iPhone or iPad app, and an MCP client such as Claude Code | [The app's own MCP server](mcp.md#from-the-ios-app) (the Mac works the same way). For an iPhone or iPad, needs a computer on the same Wi-Fi | No. It works in the app |

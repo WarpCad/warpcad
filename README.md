@@ -261,7 +261,8 @@ and checked by `e2e/docs-media.spec.js`, so they stay in step with the app.
 
 You don't need this to use WarpCad: the hosted app is at [app.warpcad.com](https://app.warpcad.com).
 Run your own copy to work on the code, or to use the live link to Claude Code, which needs
-`npm run dev` on the same computer.
+`npm start` on the same computer. [Run it yourself](docs/run-it-yourself.md) has the full page:
+updating, and how your copy differs from the hosted app.
 
 Requires Node 24+ and [Git LFS](https://git-lfs.com) (the animated help pictures are stored
 there). Install Git LFS and run `git lfs install` once per machine **before** you clone;
@@ -282,7 +283,7 @@ reload use `npm run dev`, which serves the same port (a dedicated, strict port; 
 
 ```
 npm run typecheck          # vue-tsc --noEmit
-npm run test:unit          # Vitest, watch mode (add -- --run for a single pass)
+npm run test:unit          # Vitest, a single pass
 npm run test:e2e:headless  # Playwright, against a real running app
 npm test                   # all three, in order, single-pass
 ```

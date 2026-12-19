@@ -8,8 +8,7 @@ slicer. Every step uses the real controls and says what you should see when it w
 animation above is the whole thing at once; the steps below are the same moves one at a time.
 
 You need WarpCad open in a browser. Go to **https://app.warpcad.com**; there is nothing to
-install and no account to make. (To run your own copy instead, see [Run it yourself](../README.md#run-it-yourself) in the
-README.) It starts empty: the **Library** on the left, the 3D view in the
+install and no account to make. (To run your own copy instead, see [Run it yourself](run-it-yourself.md).) It starts empty: the **Library** on the left, the 3D view in the
 middle with its grid, and the **Inspector** on the right. On a phone or tablet the panels
 fold into sheets; the steps are the same, and [Using WarpCad on a phone or
 tablet](mobile.md) says where each control moved to.

@@ -84,7 +84,8 @@
     "agent-tools",
     "other-mcp-clients",
     "faq",
-    "whats-new"
+    "whats-new",
+    "run-it-yourself"
   ],
   "aliases": {}
 }

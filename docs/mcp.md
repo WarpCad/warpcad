@@ -47,7 +47,7 @@ limits, and mark what they add in History. With your own API key, you can also t
 
 ## Try it: add a base plate from Claude Code
 
-You need a WarpCad checkout (see [Run it yourself](../README.md#run-it-yourself) for how to
+You need a WarpCad checkout (see [Run it yourself](run-it-yourself.md) for how to
 clone it) with Node.js 24 or newer, [Claude Code](https://claude.com/claude-code) installed, and
 a project saved as a file. In the app, **File ▾ → Save** (or **Download copy**) writes a
 `.warpcad` file. A project saved before November 2026 as `.ndjson` works the same way: the server

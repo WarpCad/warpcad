@@ -38,7 +38,7 @@ button, but this route has not been tried there.
 
 ### Building the extension yourself
 
-In a checkout of WarpCad (see [Run it yourself](../README.md#run-it-yourself)), with Node.js 24
+In a checkout of WarpCad (see [Run it yourself](run-it-yourself.md)), with Node.js 24
 or newer:
 
 ```sh

@@ -17,7 +17,7 @@ There are two ways to work. Pick one:
 - [Claude Code](https://claude.com/claude-code), installed and signed in.
 - Node.js 24 or newer (`node -v` prints the version).
 - A copy of WarpCad's source code on your computer (see
-  [Run it yourself](../README.md#run-it-yourself) for how to clone it).
+  [Run it yourself](run-it-yourself.md) for how to clone it).
 
 ## 1. Install, once
 
