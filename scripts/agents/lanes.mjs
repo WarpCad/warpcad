@@ -2,12 +2,15 @@
 //
 // Lanes: `<root>/.agents/a<n>` holds a clone of every repository, side by side as the main checkouts are.
 // Each clone's `origin` is its main checkout, a local folder, so a stray push cannot reach GitHub.
-// Refreshing a lane never discards work: a clone with uncommitted or unlanded changes is left alone, and so
-// is one that is not on `main`, because a session may be working there.
+// Refreshing a lane never discards work: a lane whose session is alive is left alone, and so is a clone with
+// uncommitted or unlanded changes, or one that is not on `main`, because a session may be working there. A
+// `lane/` branch that no claim of the lane holds is released work (a failed task, or one another lane took
+// over): it is kept, and does not stop the refresh, which moves only `main`.
 
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { laneClaims, ownerAlive } from './claims.mjs'
 import { isGroupAlive } from './process.mjs'
 import { readHolder } from './slot.mjs'
 
@@ -121,12 +124,24 @@ function reason(e) {
 }
 
 /**
+ * Commits a refresh must not pass over: on HEAD, or on any branch except a released `lane/` branch.
+ * @param {string} dir a clone, after a fetch
+ * @param {string[]} held branches the lane's claims hold
+ * @returns {number}
+ */
+function unreleased(dir, held) {
+  const branches = git(dir, 'for-each-ref', '--format=%(refname:short)', 'refs/heads/').split('\n').filter(Boolean)
+  const kept = branches.filter((b) => !b.startsWith('lane/') || held.includes(b)).map((b) => `refs/heads/${b}`)
+  return Number(git(dir, 'rev-list', '--count', 'HEAD', ...kept, '--not', 'refs/remotes/origin/main'))
+}
+
+/**
  * Clone one repository into a lane, or bring its clone up to date.
- * @param {{ main: string, dir: string, email: string, name: string|null }} opts `main` is the main
- * checkout, `dir` the clone
+ * @param {{ main: string, dir: string, email: string, name: string|null, held: string[] }} opts `main` is
+ * the main checkout, `dir` the clone, `held` the branches the lane's claims hold
  * @returns {string|null} why the clone was left as it was, or null when it is ready
  */
-function setUp({ main, dir, email, name }) {
+function setUp({ main, dir, email, name, held }) {
   const storage = join(main, '.git/lfs')
   if (!existsSync(dir)) {
     // lfs.storage is set as part of the clone, so the first checkout finds the pictures.
@@ -137,8 +152,9 @@ function setUp({ main, dir, email, name }) {
     // A clean clone on a task branch may be a session that has claimed work and not yet edited.
     const branch = git(dir, 'branch', '--show-current')
     if (branch !== 'main') return branch ? `on branch ${branch}` : 'on a detached HEAD'
-    const { uncommitted, unlanded } = pending(dir)
+    const { uncommitted } = pending(dir)
     if (uncommitted) return `${uncommitted} uncommitted file(s)`
+    const unlanded = unreleased(dir, held)
     if (unlanded) return `${unlanded} unlanded commit(s)`
     git(dir, 'merge', '--quiet', '--ff-only', 'origin/main')
   }
@@ -196,6 +212,9 @@ export function createLanes({ root: given, count }) {
     const skipped = []
     // One repository's failure is reported, and the others and the later lanes are still made.
     const fail = (repo, e) => skipped.push({ repo, why: `failed: ${reason(e)}` })
+    const claims = laneClaims(agentsDir, lane)
+    const live = claims.find(ownerAlive)
+    const held = claims.map((c) => c.branch).filter(Boolean)
 
     for (const { dir: repo } of REPOS) {
       const main = join(root, repo)
@@ -204,8 +223,13 @@ export function createLanes({ root: given, count }) {
         skipped.push({ repo, why: `not found in ${root}` })
         continue
       }
+      // A live session may be switching branches or installing here: leave its lane alone.
+      if (live && existsSync(dir)) {
+        skipped.push({ repo, why: `in use by a live session (${live.key} in ${live.repo})` })
+        continue
+      }
       try {
-        const why = setUp({ main, dir, email, name })
+        const why = setUp({ main, dir, email, name, held })
         if (why) skipped.push({ repo, why })
         else ready.push(repo)
       } catch (e) {

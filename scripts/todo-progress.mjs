@@ -7,6 +7,9 @@
 //   node scripts/todo-progress.mjs batch <done>/<size>
 //   node scripts/todo-progress.mjs stamp check | results | attest | verify-push   (TODO/build-014)
 //
+// In an agents workspace `step` also records a sign of life on the caller's lane claim
+// (`scripts/agents/claims.mjs`), so a session that is still working is never taken for a dead one.
+//
 // `step`/`done`/`batch` write small JSON files under `.todo-progress/` (gitignored). A
 // Claude Code mod (`~/.claude/dev-mods/.../todo-progress`) polls that directory to show
 // what each running TODO is doing — the file format below is its contract.
@@ -26,6 +29,9 @@
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
+import { touchClaim } from './agents/claims.mjs'
+import { callerWorkspace } from './agents/lane.mjs'
+import { withLock } from './agents/state.mjs'
 import { attestLines, fingerprint, greenStatus, prune, readRuns, verifyPush, REPORT_SUITES, SUITE_COMMANDS } from './todo-progress-lib.mjs'
 
 const DIR = '.todo-progress'
@@ -50,6 +56,19 @@ function readJson(path) {
 function writeJson(path, value) {
   mkdirSync(DIR, { recursive: true })
   writeFileSync(path, JSON.stringify(value, null, 2) + '\n')
+}
+
+/**
+ * Record a sign of life on the caller's lane claim, if it holds one. A failure here never fails `step`.
+ * @returns {Promise<void>}
+ */
+async function refreshClaim() {
+  try {
+    const ws = callerWorkspace()
+    if (ws) await withLock(ws.agentsDir, () => touchClaim({ workspace: ws }))
+  } catch (e) {
+    console.error(`todo-progress: the lane claim was not refreshed: ${e.message}`)
+  }
 }
 
 /** @param {string} id @returns {string} the TODO's frontmatter title, or '' */
@@ -96,6 +115,7 @@ if (cmd === 'step') {
     updatedAt: now,
   })
   prune()
+  await refreshClaim()
 } else if (cmd === 'done') {
   if (!a) throw new Error('usage: done <id>')
   const prev = readJson(file(a)) ?? { id: a, title: titleOf(a), startedAt: new Date().toISOString() }

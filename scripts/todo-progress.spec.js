@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // TODO/build-014: the code fingerprint, the stored test-run results, and the pre-push check.
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync, existsSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, utimesSync, writeFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   attestLines,
@@ -369,5 +370,49 @@ describe('summarize (vitest)', () => {
     ])
     expect(s.failures).toEqual(['a.spec.js > s > t', 'b.spec.js > (file failed to run)'])
     expect(s.failed).toBe(2)
+  })
+})
+
+describe('step in a lane', () => {
+  const SCRIPT = fileURLToPath(new URL('./todo-progress.mjs', import.meta.url))
+  const OLD = new Date(0).toISOString()
+
+  /** A workspace of its own: `<root>/.agents` with lane a1's app clone and two claims. */
+  function lane() {
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'tp-lane-')))
+    dirs.push(root)
+    const dir = join(root, '.agents/a1/warpcad')
+    mkdirSync(dir, { recursive: true })
+    mkdirSync(join(root, '.agents/claims'))
+    execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: dir, env: gitEnv() })
+    const claim = (key, lane, repo) => writeFileSync(join(root, '.agents/claims', `${key}.json`), JSON.stringify({ key, lane, repo, state: 'working', seenAt: OLD }))
+    claim('app-core-001', 'a1', 'warpcad')
+    claim('app-core-002', 'a2', 'warpcad')
+    claim('site-docs-001', 'main', 'warpcad.github.io')
+    const seen = (key) => JSON.parse(readFileSync(join(root, '.agents/claims', `${key}.json`), 'utf8')).seenAt
+    return { dir, seen }
+  }
+
+  /** @returns {Record<string, string|undefined>} git without this Mac's own configuration */
+  function gitEnv() {
+    const env = { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' }
+    for (const key of ['CI', 'WARPCAD_SLOT', 'WARPCAD_LANE_PORT', 'CLAUDE_PID']) delete env[key]
+    return env
+  }
+
+  it("refreshes the caller's claim and no other", () => {
+    const { dir, seen } = lane()
+    const before = Date.now()
+    execFileSync(process.execPath, [SCRIPT, 'step', 'core-001', '3'], { cwd: dir, env: gitEnv(), stdio: 'pipe' })
+    expect(Date.parse(seen('app-core-001'))).toBeGreaterThanOrEqual(before - 1000)
+    expect(seen('app-core-002')).toBe(OLD)
+    expect(seen('site-docs-001')).toBe(OLD)
+    expect(existsSync(join(dir, '.todo-progress/core-001.json'))).toBe(true)
+  })
+
+  it('touches no claim with CI set', () => {
+    const { dir, seen } = lane()
+    execFileSync(process.execPath, [SCRIPT, 'step', 'core-001', '3'], { cwd: dir, env: { ...gitEnv(), CI: 'true' }, stdio: 'pipe' })
+    expect(seen('app-core-001')).toBe(OLD)
   })
 })

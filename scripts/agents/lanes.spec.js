@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { createLanes, LANE_GRANTS, laneGrants, laneStatus, REPOS } from './lanes.mjs'
-import { withLock } from './state.mjs'
+import { withLock, writeState } from './state.mjs'
 import { APP_EMAIL, git, isolateGit, makeRepos, PICTURE, writeFiles } from './testRepos.js'
 
 const CLI = fileURLToPath(new URL('./lane.mjs', import.meta.url))
@@ -167,6 +167,8 @@ describe('createLanes', () => {
 
   it('leaves unlanded work alone', () => {
     make()
+    // A claim of the lane holds the branch; its session has gone, so only the work keeps the clone as it is.
+    writeState(join(tmp, '.agents'), 'claims/app-001.json', { key: 'app-001', lane: 'a1', repo: 'warpcad', branch: 'lane/app-001-1', owner: { pid: 2147483646, start: null }, seenAt: new Date(0).toISOString() })
     writeFileSync(join(lane('warpcad'), 'half-done.txt'), 'x\n')
     git(lane('warpcad-native'), 'switch', '-q', '-c', 'lane/app-001-1')
     writeFileSync(join(lane('warpcad-native'), 'done.txt'), 'x\n')
@@ -186,6 +188,31 @@ describe('createLanes', () => {
     expect(a1.created).toEqual(['warpcad.github.io', 'step23mf'])
     expect(heads()).toEqual(before)
     expect(readFileSync(join(lane('warpcad'), 'node_modules/marker'), 'utf8')).toBe('mine')
+  })
+
+  it('refreshes past a released lane branch, and keeps it', () => {
+    make()
+    git(lane('warpcad'), 'switch', '-q', '-c', 'lane/app-001-1') // a failed task: no claim holds it
+    writeFileSync(join(lane('warpcad'), 'done.txt'), 'x\n')
+    git(lane('warpcad'), 'add', '-A')
+    git(lane('warpcad'), 'commit', '-q', '-m', 'wip: 001')
+    const kept = git(lane('warpcad'), 'rev-parse', 'HEAD')
+    git(lane('warpcad'), 'switch', '-q', 'main')
+    commitOnMain('warpcad')
+
+    expect(make()[0]).toEqual({ lane: 'a1', created: DIRS, skipped: [] })
+    expect(git(lane('warpcad'), 'rev-parse', 'HEAD')).toBe(git(main('warpcad'), 'rev-parse', 'HEAD'))
+    expect(git(lane('warpcad'), 'rev-parse', 'lane/app-001-1')).toBe(kept)
+  })
+
+  it('counts commits on a branch of any other name as unlanded', () => {
+    make()
+    git(lane('step23mf'), 'switch', '-q', '-c', 'mine')
+    writeFileSync(join(lane('step23mf'), 'mine.txt'), 'x\n')
+    git(lane('step23mf'), 'add', '-A')
+    git(lane('step23mf'), 'commit', '-q', '-m', 'mine')
+    git(lane('step23mf'), 'switch', '-q', 'main')
+    expect(make()[0].skipped).toEqual([{ repo: 'step23mf', why: '1 unlanded commit(s)' }])
   })
 
   it('refreshes a clean lane', () => {
