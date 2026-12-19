@@ -19,6 +19,25 @@ Rebuild (`npm run build`) after source changes; the preview server serves whatev
 is in `dist/` when it started, so stop it and restart it after a rebuild if it has
 cached the old files.
 
+## In a lane
+
+When `node scripts/agents/lane.mjs status` says `You are in lane a<n>` (the folder is under
+`~/src/@WarpCad/.agents/a<n>/`), several sessions run at once, so:
+
+- **Use the current folder**, not `/Users/johncole/src/@WarpCad/warpcad`. That is the owner's main checkout: never
+  build or serve from it.
+- **Serve on the lane's own port**, which the lane's settings put in `WARPCAD_LANE_PORT` (4183 for `a1`, 4193,
+  4203, 4213):
+
+  ```bash
+  npm run build                                                   # queues for the heavy-work slot
+  npm run preview -- --port "$WARPCAD_LANE_PORT" --strictPort     # open http://localhost:$WARPCAD_LANE_PORT/
+  ```
+
+  Never 4173, the e2e ports or 5183: another lane or the owner may be using them. `--strictPort` makes a taken
+  port an error instead of a quiet move to another one.
+- `npm start`, `npm run dev` and the live MCP endpoint use fixed ports, so they are not for a lane.
+
 ## Why not `npm run dev`
 
 `npm run dev` (`vite`, fixed port 5183) runs every module through the dev server on

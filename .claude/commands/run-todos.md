@@ -14,6 +14,9 @@ invocation) and it applies here too.
 
 Running `/run-todos` once, outside a loop, does exactly one tick and stops.
 
+**Every tick starts with `node scripts/agents/lane.mjs status`.** When it says `You are in lane a<n>`, the
+**In a lane** section below replaces the parts of Steps 0 to 6 it names. Read it before Step 0.
+
 **Every run starts by printing the planned order of everything it expects to do** (Step
 0.5) and then goes straight on — the user reads it and interrupts if they disagree.
 
@@ -52,6 +55,165 @@ per-step ones (its own "Progress reporting" section):
   picked, not once the agent gets around to it.
 - If a tick stops on a failure: `node scripts/todo-progress.mjs step <id> <n>
   --state=failed --note="<why>"` so the mod shows red instead of a stale "running".
+
+---
+
+## In a lane
+
+Lanes are the folders `~/src/@WarpCad/.agents/a1` to `a4`, each holding a clone of every WarpCad repository, so two
+or three `/run-todos` sessions can work at once (`docs/decisions/parallel-agents.md`). `lane.mjs` below means
+`node scripts/agents/lane.mjs`, run from this folder. Its exit codes: **0** done, **1** error (the message is on
+standard error), **2** rebase conflict, **3** waiting on the owner's uncommitted edits, **4** every lane is stopped,
+**5** nothing eligible, **6** new test failures.
+
+### Step 0: where this session is
+
+`lane.mjs status` prints `You are in lane <lane>, repository <repo>.`, then each lane's clones, the slot, the
+landing turn, every claim, and `running` or `stopped: <why>`.
+
+- **`lane a<n>`**: this section applies. **Every question this loop asks starts with the lane's name**, for example
+  "Lane a2: two tasks are waiting on your edits…", because the owner answers several lanes at once.
+- **`lane main`**: the owner's main checkout, with `.agents` beside it. The steps stand as written, with three
+  changes, so that no lane takes the same task and no landing moves `main` under a test run: Step 2 takes its task
+  with `lane.mjs next` (the table below; there is no branch), `/fix-todo` takes the landing turn (its **In a lane**
+  section, last part), and a failure runs `lane.mjs fail --why="<one line>"` after the stash, then commits the `⚠`
+  edit with `lane.mjs ledger --message-file=<file> -- TODO/ROADMAP.md` instead of a plain commit.
+- **Exit 1, `lane: no agents workspace here`**: no `.agents` folder. Skip this whole section.
+
+### The batch (replaces Step 1's reading of the Runner Log)
+
+The batch is counted per lane, in `../../state/batch-<lane>.json` (the `state` folder of `.agents`; write it with the
+Write tool at its absolute path). Size and cap come from `TODO/BUDGET.md` Config as before (the app: 3 tasks or 3
+hours per lane). Its shape:
+
+```json
+{ "lane": "a2", "startedAt": "2026-12-19T10:00:00Z", "size": 3, "capHours": 3,
+  "done": ["ui-201"], "waiting": ["io-063"], "failed": [{ "id": "ui-199", "why": "…", "branch": "lane/app-ui-199-1" }],
+  "owed": ["ui-199: mark its Next up row ⚠ Failed 2026-12-19, branch lane/app-ui-199-1 in lane a2"],
+  "endedBecause": null }
+```
+
+No file, or one with `endedBecause` set, means this tick starts a new batch: write a new one. Otherwise apply Step 1's
+limits to `done` and `startedAt`. When the batch ends, set `endedBecause`.
+
+**The Runner Log row** in `TODO/BUDGET.md` is written during the batch's last landing, since a lane changes shared
+files only while holding the landing turn. When the task about to start would be the batch's `size`-th, tell its
+agent to add this batch's row (start, end, ids, how it ended, "lane a2") in its Step 8 diff. A batch that ends any
+other way (the cap, `none`, `stopped`, a failure) adds "Runner Log row for lane a2's batch from <startedAt>" to
+`owed`.
+
+**Owed bookkeeping** rides on this lane's next landing: pass every `owed` entry to the next task's agent, which makes
+those edits in its Step 8 diff, then empty `owed` once that task lands. List what is still owed at every check-in.
+
+### Step 2: take a task with `lane.mjs next` (replaces the table scan)
+
+Run `lane.mjs next --skip=<ids>`, where `<ids>` are the ids `TODO/BUDGET.md` says to skip (such as `testing-045`) and
+the ids this batch failed, comma-separated. Leave out `--skip` when there are none. It fetches, picks the first
+eligible `▶ Ready` row of **Next up** on the owner's `main`, claims it, and puts every clone of the lane on its
+branch. It prints JSON: `kind`, and for a task `claim` (`id`, `key`, `title`, `model`, `file`, `files`, `branch`,
+`state`, `shas`, `landed`), `passed` (each id passed over and why), `why`, `from`, `blockedBy`, `retry`.
+
+| Exit and `kind` | What it means | What to do |
+|---|---|---|
+| 0, `new` | A new task; `claim.branch` was made from `main` in every clone | Step 3, then Step 4: "build and land" |
+| 0, `resume`, `claim.state` is `working` | This lane's task from an earlier session; its work is on the branch and in the tree | Step 4: "resume, then build and land" |
+| 0, `resume`, `claim.state` is `finished` | Built and committed; only the landing is left. With `retry: true` it waited on the owner's edits, which are now gone | Step 4: "land a finished task" |
+| 0, `adopt` | A dead lane's finished task (`from` names the lane), now on this lane's branch | Step 4: "land a finished task" |
+| 5, `none`, no `blockedBy` | Nothing is eligible now; `passed` says why for each row | Close the batch (`blocked on open dependencies`), then Step 6 |
+| 5, `none`, with `blockedBy` | Two of this lane's tasks wait to land on the owner's uncommitted edits to those files | Ask (below) |
+| 4, `stopped` | Every lane is stopped; `why` says why | Step 6, "Stopped" (below) |
+| 1, `lane a2 has unfinished <repo> work: open the session in .agents/a2/<repo>` or `lane a2 is in use by a live session in <repo>` | This lane belongs to a session in another repository's folder | Stop. Ask: "Lane a2 has work in `<repo>`. Open the session in `.agents/a2/<repo>` instead", options **Pause**, **Explain more** |
+| 1, `… needs every repository of the lane committed; uncommitted: <files>` | Files are left in the lane with no task to hold them | Change nothing. Ask with the files named, options **Pause**, **Explain more** |
+| 1, anything else | An error | Report the message; ask with **Pause**, **Explain more** |
+
+**`none` with `blockedBy`**: ask "Lane a2: <keys> are finished but cannot land, because you have uncommitted edits to
+<files>, which they also change. Commit or drop those edits, and this lane lands them." Options **Done, retry
+(Recommended)**, **Explain more**, **Pause**. On **Done, retry**, go back to Step 2: `next` offers each as `resume`
+with `retry: true`.
+
+Step 0.5's preview still reads the tables, but other lanes take rows from the same queue, so it is this lane's
+best case. Step 0.1's pair comes from one rotation that every lane shares.
+
+### Step 4 in a lane
+
+Brief the agent as Step 4 says, and add:
+
+- "You are in lane a2, in `<this folder>`. Run `/fix-todo <id>` by its **In a lane** section." Paste the `next`
+  JSON, and say which of the three it is: **build and land**, **resume, then build and land**, or **land a finished
+  task**. Add any `owed` entries, and the Runner Log row when this is the batch's last task.
+- The `model` is `claim.model`. A `model: opus` task splits as before: the Opus half does sub-steps (1) and (2) and
+  leaves its work uncommitted; the Sonnet half does the rest, landing included.
+- Ask it to report the output of `lane.mjs land check` and of `lane.mjs land finish` word for word, with what Step
+  4 already asks for.
+
+**Verify without a second full run.** In a lane the landing run is the only full one, and `land check` has already
+judged it: a full unit, pair and dev-only run that started inside the landing turn, on the code that landed. A second
+run would test the same code and hold the slot every lane waits on. So, instead of the `force` re-run:
+
+- **The check**: the report must show `land check` passing (a line per repository, such as `warpcad: tests count
+  for this landing…` or `warpcad-native: npm run check passed`, then the `Known-failures:` lines or `no
+  Known-failures: trailer is needed`) and `land finish` printing `<key> landed in <repositories>; the turn is free`.
+  A task whose code changed must show `tests count`, not `only TODO/ and chat/ changed`. Without both, the task has not landed: run `lane.mjs status` and read the claim.
+- **The diff**: after landing the lane is back on `main`, and the task's branch head is the landed commit. Run
+  `git show --stat <claim.branch>`, and `git -C ../warpcad-native show --stat <claim.branch>` when native changed.
+  Compare with **Affected files** as before.
+- The acceptance-scenario report and the `TODO/VERIFY.md` entry are checked as before, and printed as before.
+
+**The landing waited (`land finish` exited 3).** Not a failure: the owner has uncommitted edits to a file the task
+changes, and nothing of theirs was touched. Add the id to `waiting`, not `done`, and go on to Step 2. `next` offers it
+again once those files are committed or dropped.
+
+### A failure in a lane (replaces `TODO/BUDGET.md`'s stash and skip)
+
+When the agent stops without landing, on a failure it could not settle or on a question:
+
+1. If `lane.mjs status` shows the landing turn held by this lane, run `lane.mjs land abort`. It undoes a stopped
+   rebase, puts squashed work back as commits, and frees the turn for the other lanes.
+2. **No stash.** In each clone with changes (`git status`, and `git -C ../warpcad-native status`), run `git add -A`
+   and `git commit -s -m "wip: <id>"`, so the branch keeps the work.
+3. `lane.mjs fail --why="<one line>"`. It releases the claim, keeps the branch, and puts the lane back on `main`. If
+   it prints `two failures in a row: every lane is stopped until lane.mjs resume`, the failure question in Step 6
+   is this lane's to ask.
+4. Mark the row `⚠`. The plan is a landing turn that changes only the roadmap, but `lane.mjs` cannot yet land without
+   a claim. Until it can, add to `owed` "<id>: mark its Next up row `⚠ Failed <date>, branch <branch> in lane a2`
+   and its Findings row's Task cell with a leading `⚠`", so the lane's next landing carries the edit. Add the id
+   and branch to `failed`, and the id to `--skip` for the rest of the batch.
+5. `node scripts/todo-progress.mjs step <id> <n> --state=failed --note="<why>"`, and copy the agent's report or
+   question into the check-in.
+
+### Step 5 in a lane
+
+Append the id to `done` in the batch file, instead of writing `TODO/BUDGET.md`, then run `node scripts/todo-progress.mjs
+batch <done>/<size>`.
+
+### Step 6 in a lane
+
+Every question starts with "Lane a2:". The check-in also names `waiting`, `failed` and what is still `owed`.
+
+- **Milestone end.** When the task that closes a milestone has landed, run `lane.mjs stop --why="five-minute pass
+  due for <milestone>"` before asking, so no lane starts the next milestone's work. Ask Step 6's question. On
+  **Done, continue** or **Continue without it**, run `lane.mjs resume`. On **Defer**, leave it stopped.
+- **Stopped** (`next` exited 4). The lane that stopped every lane asks: the milestone question above, or, after
+  `two failures in a row`, Step 6's failure question. On an answer that carries on, run `lane.mjs resume`. Any other
+  lane only reports `stopped: <why>` from `lane.mjs status` and schedules a check-back (`delaySeconds: 1800`,
+  `noop: true`), so the owner is not asked the same thing once per lane.
+
+### Rules a lane session cannot see
+
+Claude's saved memory is kept per folder, so a session in a lane does not have the owner's rules from the main
+checkout. These three go into every agent brief:
+
+1. **Mark the task done right after it lands**: `node scripts/todo-progress.mjs done <id>`, straight after `land
+   finish` prints `landed`, before reporting. Otherwise the progress mod shows it running for hours.
+2. **E2E uses the rotating pair**: `npm run test:e2e:headless`, two projects, and the report names the pair. Never
+   ask for the touched specs on all nine projects. `npm run test:e2e:full` is for a milestone's last task only.
+3. **Never run `npm run docs:gifs` or `npm run docs:media` to add one movie.** `convertMovies` in
+   [`scripts/docs-gifs.mjs`](../../scripts/docs-gifs.mjs) re-encodes every recording in `.docs-movies/`, which
+   rewrites tracked GIFs and deletes any that run over the size budget. Record with `npm run docs:movies --
+   e2e/docs/<spec>.docs.js`, copy only the wanted `<name>.webm` and `<name>.json` into a separate folder, and
+   convert that folder alone, as its own `moviesDir`:
+   `node --input-type=module -e "import { convertMovies } from './scripts/docs-gifs.mjs'; console.log(convertMovies({ moviesDir: '<folder>', outDir: 'docs/media', root: process.cwd() }))"`.
+   Editing a `*.docs.js` makes all of that spec's movies stale, so re-record those, and only those.
 
 ---
 

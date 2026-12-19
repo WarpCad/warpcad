@@ -248,6 +248,26 @@ For typecheck, use the Bash tool's `timeout` parameter (milliseconds) so a hang 
 automatically instead of blocking the session indefinitely. For a heavy stage, watch the background
 output and apply the abort timeout from `slot: acquired` (from the start where nothing queues).
 
+### In a lane, and at a landing
+
+`node scripts/agents/lane.mjs status` says `You are in lane a<n>` in an agent lane. There, a task is tested twice,
+and the two runs have different scopes:
+
+- **Before landing: `changed`.** While the task is built, run only the specs for what it changes (the `changed`
+  scope, or a file filter). Never a full suite: it would not count at landing, and it holds the slot every lane
+  waits on.
+- **At landing: the full set**, once `lane.mjs land begin` has printed `landing turn taken`: `npm run test:unit`,
+  `npm run test:e2e:headless` (the rotating pair, unfiltered; `npm run test:e2e:full` for a milestone's last task),
+  then `npm run test:e2e:dev`. `lane.mjs land check` counts only full runs that started after the turn was taken,
+  on the code being landed. The same holds in a main checkout that holds the landing turn.
+- **"Passed alone is not green" does not apply to `land check`.** It accepts a failure that `main` already has
+  (its known list) or that passed in the pair's own one-worker re-run, and names both. So report the run as usual,
+  with the `e2e re-run:` line and the names in `.todo-progress/_e2e-rerun.json`, and let `land check` decide.
+  Everywhere else (`stamp check`, the pre-push gate, a run outside a landing) the rule stands.
+- **At landing, run every stage even after a red one.** `main` may already fail some tests, and `land check` needs
+  all three stored runs to tell old failures from new ones. Stop early only when a stage could not run at all
+  (a build error, a timeout after the retry), and report each stage's failures as Step 4 says.
+
 ---
 
 ## Step 2 — If a stage times out, abort and retry once

@@ -279,6 +279,14 @@ If a suite is red, stop and report it to the caller or user; this skill doesn't 
 unless the run has `yolo` (see "Red tests under `yolo`" above), which still never commits on
 red.
 
+**In a landing turn, `land check` is the gate.** When the caller holds the landing turn (between
+`node scripts/agents/lane.mjs land begin` and `land finish`, in a lane or a main checkout; the caller says so), skip
+`stamp check` and `/test`: the caller has run `lane.mjs land check`, which judged the full runs started inside the
+turn. Use the `Known-failures:` lines it printed after `add these lines to the commit message:`, verbatim, as the
+trailer, instead of `stamp attest`'s; when it printed `no Known-failures: trailer is needed`, add none. Report the
+gate as `green (land check)`. The licensing gate below still runs; if it changes a file outside `TODO/` and
+`chat/`, say so, because the caller must run `land check` again before `land finish`.
+
 **Licensing gate:** `git add` any new files, then run `npm run spdx`. If it lists files, run
 `node scripts/spdx.mjs --fix` and stage the result. If you added or upgraded a dependency, run
 `npm run licenses` too. See `LICENSING.md`.
