@@ -22,14 +22,52 @@ export function processStart(pid) {
 }
 
 /**
- * True only when that pid is running and started at that time.
- * @param {{ pid: number, start: string }|null} who
+ * True when a process with this pid exists, whoever owns it. Asks the kernel, not `ps`.
+ * @param {number} pid
+ * @returns {boolean}
+ */
+export function processExists(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (e) {
+    return e.code === 'EPERM' // it exists, but belongs to someone else
+  }
+}
+
+/**
+ * True when that pid is running and, if `ps` can say, started at that time. Existence comes from the
+ * kernel; `ps` only rules out a reused pid. A `ps` that gives no answer counts as alive, because
+ * calling a healthy job dead would let a second heavy job start.
+ * @param {{ pid: number, start: string|null }|null} who
  * @returns {boolean}
  */
 export function isAlive(who) {
-  if (!who) return false
+  if (!who || !processExists(who.pid)) return false
+  if (!who.start) return true
   const start = processStart(who.pid)
-  return start !== null && start === who.start
+  return start === null || start === who.start
+}
+
+/**
+ * True while any process of the group led by `who.pid` exists, whatever became of the leader. The group
+ * is not ours when the leader pid is now a different process (its start time differs).
+ * @param {{ pid: number, start: string|null }|null} who
+ * @returns {boolean}
+ */
+export function isGroupAlive(who) {
+  if (!who || !Number.isInteger(who.pid) || who.pid <= 1) return false // kill(-1) would reach every process
+  try {
+    process.kill(-who.pid, 0)
+  } catch (e) {
+    if (e.code !== 'EPERM') return false
+  }
+  if (who.start && processExists(who.pid)) {
+    const start = processStart(who.pid)
+    if (start !== null && start !== who.start) return false
+  }
+  return true
 }
 
 /**
