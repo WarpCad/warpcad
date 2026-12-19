@@ -6,14 +6,15 @@
 import { execFileSync } from 'node:child_process'
 
 /**
- * Start time of a process, as `ps` prints it.
+ * Start time of a process, as `ps` prints it. Run with a fixed locale and time zone, because the value
+ * is saved to disk and compared by other sessions.
  * @param {number} pid
  * @returns {string|null} trimmed `ps -o lstart=` output, or null when no such process
  */
 export function processStart(pid) {
   if (!Number.isInteger(pid) || pid <= 0) return null
   try {
-    const out = execFileSync('ps', ['-o', 'lstart=', '-p', String(pid)], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+    const out = execFileSync('ps', ['-o', 'lstart=', '-p', String(pid)], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], env: { ...process.env, LC_ALL: 'C', TZ: 'UTC' } }).trim()
     return out || null
   } catch {
     return null

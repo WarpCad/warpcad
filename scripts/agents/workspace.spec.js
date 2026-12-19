@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -42,7 +42,9 @@ describe('findWorkspace', () => {
   })
 
   it('resolves symlinks first', () => {
-    // a path through a symlink to the lane clone still reports the lane
-    expect(findWorkspace(join(tmp, '.agents/a1/warpcad/..', 'warpcad'), {})?.lane).toBe('a1')
+    // a symlink elsewhere that points at the lane clone still reports the lane
+    const link = join(bare, 'link')
+    symlinkSync(join(tmp, '.agents/a1/warpcad'), link)
+    expect(findWorkspace(link, {})?.lane).toBe('a1')
   })
 })
