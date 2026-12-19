@@ -10,6 +10,7 @@ import { execFileSync } from 'node:child_process'
 import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { createLanes, laneStatus } from './lanes.mjs'
+import { withLock } from './state.mjs'
 import { findWorkspace } from './workspace.mjs'
 
 const USAGE = 'usage: lane.mjs create <1-4> | status\n'
@@ -44,7 +45,7 @@ function describeMade(made) {
  * @returns {string}
  */
 function describeStatus(status) {
-  const lines = status.slice(0, -1).flatMap(({ lane, repos }) => repos.map((r) => `${lane}  ${r.repo}  ${r.branch || '(detached)'}  ${r.uncommitted} uncommitted, ${r.unlanded} unlanded`))
+  const lines = status.slice(0, -1).flatMap(({ lane, repos }) => repos.map((r) => `${lane}  ${r.repo}  ${r.error ? `error: ${r.error}` : `${r.branch || '(detached)'}  ${r.uncommitted} uncommitted, ${r.unlanded} unlanded`}`))
   const { slot } = status.at(-1)
   return [...lines, slot ? `slot: held by ${slot.lane ?? 'main'} in ${slot.repo} (${slot.label}, since ${slot.since})` : 'slot: free'].join('\n')
 }
@@ -52,9 +53,9 @@ function describeStatus(status) {
 /**
  * CLI entry.
  * @param {string[]} argv
- * @returns {number} exit code
+ * @returns {Promise<number>} exit code
  */
-function main(argv) {
+async function main(argv) {
   const ws = callerWorkspace()
   if (!ws) {
     process.stderr.write('lane: no agents workspace here: run it in a checkout with an .agents folder beside it (and without CI set)\n')
@@ -62,8 +63,10 @@ function main(argv) {
   }
   const [command, ...args] = argv
   if (command === 'create' && args.length === 1 && /^[1-4]$/.test(args[0])) {
-    process.stdout.write(`${describeMade(createLanes({ root: ws.root, count: Number(args[0]) }))}\n`)
-    return 0
+    // Its own lock: copying and `npm ci` take minutes, and the state lock must stay short.
+    const made = await withLock(ws.agentsDir, () => createLanes({ root: ws.root, count: Number(args[0]) }), 'create.lock')
+    process.stdout.write(`${describeMade(made)}\n`)
+    return made.some((m) => m.skipped.some((s) => s.why.startsWith('failed: '))) ? 1 : 0
   }
   if (command === 'status' && args.length === 0) {
     process.stdout.write(`You are in lane ${ws.lane ?? 'main'}, repository ${ws.repo}.\n${describeStatus(laneStatus({ root: ws.root }))}\n`)
@@ -75,7 +78,7 @@ function main(argv) {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) {
   try {
-    process.exitCode = main(process.argv.slice(2))
+    process.exitCode = await main(process.argv.slice(2))
   } catch (e) {
     process.stderr.write(`lane: ${e.message}\n`)
     process.exitCode = 1

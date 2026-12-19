@@ -2,11 +2,12 @@
 //
 // Lanes: `<root>/.agents/a<n>` holds a clone of every repository, side by side as the main checkouts are.
 // Each clone's `origin` is its main checkout, a local folder, so a stray push cannot reach GitHub.
-// Refreshing a lane never discards work: a clone with uncommitted or unlanded changes is left alone.
+// Refreshing a lane never discards work: a clone with uncommitted or unlanded changes is left alone, and so
+// is one that is not on `main`, because a session may be working there.
 
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { isGroupAlive } from './process.mjs'
 import { readHolder } from './slot.mjs'
 
@@ -68,7 +69,8 @@ function config(cwd, ...args) {
  * @returns {{ uncommitted: number, unlanded: number }} changed files, and commits on any branch
  */
 function pending(dir) {
-  const uncommitted = git(dir, 'status', '--porcelain').split('\n').filter(Boolean).length
+  // --no-optional-locks: never write the index under a session that is working in the clone.
+  const uncommitted = git(dir, '--no-optional-locks', 'status', '--porcelain').split('\n').filter(Boolean).length
   git(dir, 'fetch', '--quiet', 'origin')
   const unlanded = Number(git(dir, 'rev-list', '--count', 'HEAD', '--branches', '--not', 'refs/remotes/origin/main'))
   return { uncommitted, unlanded }
@@ -110,6 +112,67 @@ function copyModules(from, to) {
 }
 
 /**
+ * The first line of what went wrong, from a failed command's own output when it has any.
+ * @param {Error & { stderr?: Buffer|string }} e
+ * @returns {string}
+ */
+function reason(e) {
+  return String(e.stderr || e.message).trim().split('\n')[0]
+}
+
+/**
+ * Clone one repository into a lane, or bring its clone up to date.
+ * @param {{ main: string, dir: string, email: string, name: string|null }} opts `main` is the main
+ * checkout, `dir` the clone
+ * @returns {string|null} why the clone was left as it was, or null when it is ready
+ */
+function setUp({ main, dir, email, name }) {
+  const storage = join(main, '.git/lfs')
+  if (!existsSync(dir)) {
+    // lfs.storage is set as part of the clone, so the first checkout finds the pictures.
+    git(dirname(dir), 'clone', '--quiet', '--branch', 'main', '--config', `lfs.storage=${storage}`, main, dir)
+  } else if (!existsSync(join(dir, '.git'))) {
+    return `${dir} is not a clone`
+  } else {
+    // A clean clone on a task branch may be a session that has claimed work and not yet edited.
+    const branch = git(dir, 'branch', '--show-current')
+    if (branch !== 'main') return branch ? `on branch ${branch}` : 'on a detached HEAD'
+    const { uncommitted, unlanded } = pending(dir)
+    if (uncommitted) return `${uncommitted} uncommitted file(s)`
+    if (unlanded) return `${unlanded} unlanded commit(s)`
+    git(dir, 'merge', '--quiet', '--ff-only', 'origin/main')
+  }
+  git(dir, 'config', 'user.email', email)
+  if (name) git(dir, 'config', 'user.name', name)
+  git(dir, 'config', 'core.hooksPath', '.githooks')
+  git(dir, 'config', 'lfs.storage', storage)
+  exclude(dir, SETTINGS)
+  copyModules(main, dir)
+  return null
+}
+
+/**
+ * @param {string} agentsDir
+ * @param {string} lane such as `a1`
+ * @param {string} repo folder name
+ * @returns {void}
+ */
+function writeSettings(agentsDir, lane, repo) {
+  const laneDir = join(agentsDir, lane)
+  const dir = join(laneDir, repo)
+  const settings = {
+    permissions: {
+      allow: laneGrants(repo),
+      additionalDirectories: REPOS.map((r) => join(laneDir, r.dir)).filter((d) => d !== dir && existsSync(d)),
+    },
+    env: { WARPCAD_LANE_PORT: String(4173 + 10 * Number(lane.slice(1))), CARGO_TARGET_DIR: join(agentsDir, 'cargo-target') },
+  }
+  exclude(dir, SETTINGS)
+  mkdirSync(join(dir, '.claude'), { recursive: true })
+  writeFileSync(join(dir, SETTINGS), `${JSON.stringify(settings, null, 2)}\n`)
+}
+
+/**
  * Make or refresh lanes `a1` to `a<count>`.
  * @param {{ root: string, count: number }} opts `root` is the folder holding the main checkouts
  * @returns {{ lane: string, created: string[], skipped: { repo: string, why: string }[] }[]} `created`
@@ -129,7 +192,10 @@ export function createLanes({ root: given, count }) {
     const laneDir = join(agentsDir, lane)
     mkdirSync(laneDir, { recursive: true })
     const ready = []
+    const failed = [] // clones that exist and broke part way: they still need their settings
     const skipped = []
+    // One repository's failure is reported, and the others and the later lanes are still made.
+    const fail = (repo, e) => skipped.push({ repo, why: `failed: ${reason(e)}` })
 
     for (const { dir: repo } of REPOS) {
       const main = join(root, repo)
@@ -138,42 +204,23 @@ export function createLanes({ root: given, count }) {
         skipped.push({ repo, why: `not found in ${root}` })
         continue
       }
-      const storage = join(main, '.git/lfs')
-      if (!existsSync(dir)) {
-        // lfs.storage is set as part of the clone, so the first checkout finds the pictures.
-        git(root, 'clone', '--quiet', '--branch', 'main', '--config', `lfs.storage=${storage}`, main, dir)
-      } else if (!existsSync(join(dir, '.git'))) {
-        skipped.push({ repo, why: `${dir} is not a clone` })
-        continue
-      } else {
-        const { uncommitted, unlanded } = pending(dir)
-        if (uncommitted || unlanded) {
-          skipped.push({ repo, why: uncommitted ? `${uncommitted} uncommitted file(s)` : `${unlanded} unlanded commit(s)` })
-          continue
-        }
-        git(dir, 'switch', '--quiet', 'main')
-        git(dir, 'merge', '--quiet', '--ff-only', 'origin/main')
+      try {
+        const why = setUp({ main, dir, email, name })
+        if (why) skipped.push({ repo, why })
+        else ready.push(repo)
+      } catch (e) {
+        fail(repo, e)
+        if (existsSync(join(dir, '.git'))) failed.push(repo)
       }
-      git(dir, 'config', 'user.email', email)
-      if (name) git(dir, 'config', 'user.name', name)
-      git(dir, 'config', 'core.hooksPath', '.githooks')
-      git(dir, 'config', 'lfs.storage', storage)
-      exclude(dir, SETTINGS)
-      copyModules(main, dir)
-      ready.push(repo)
     }
 
     // Written after the cloning, so that each one can name the others that exist.
-    for (const repo of ready) {
-      const settings = {
-        permissions: {
-          allow: laneGrants(repo),
-          additionalDirectories: REPOS.map((r) => join(laneDir, r.dir)).filter((d) => d !== join(laneDir, repo) && existsSync(d)),
-        },
-        env: { WARPCAD_LANE_PORT: String(4173 + 10 * (i + 1)), CARGO_TARGET_DIR: join(agentsDir, 'cargo-target') },
+    for (const repo of [...ready, ...failed]) {
+      try {
+        writeSettings(agentsDir, lane, repo)
+      } catch (e) {
+        fail(repo, e)
       }
-      mkdirSync(join(laneDir, repo, '.claude'), { recursive: true })
-      writeFileSync(join(laneDir, repo, SETTINGS), `${JSON.stringify(settings, null, 2)}\n`)
     }
     return { lane, created: ready, skipped }
   })
@@ -183,7 +230,7 @@ export function createLanes({ root: given, count }) {
  * What each lane holds, and who has the heavy-work slot.
  * @param {{ root: string }} opts
  * @returns {object[]} one `{ lane, repos: [{ repo, branch, uncommitted, unlanded }] }` per lane in number
- * order, then `{ slot }`: the holder's record, or null when the slot is free
+ * order, where a clone that cannot be read is `{ repo, error }`, then `{ slot }`: the holder's record, or null when the slot is free
  */
 export function laneStatus({ root }) {
   const agentsDir = join(root, '.agents')
@@ -194,7 +241,11 @@ export function laneStatus({ root }) {
       lane,
       repos: REPOS.filter((r) => existsSync(join(agentsDir, lane, r.dir, '.git'))).map(({ dir: repo }) => {
         const dir = join(agentsDir, lane, repo)
-        return { repo, branch: git(dir, 'branch', '--show-current'), ...pending(dir) }
+        try {
+          return { repo, branch: git(dir, 'branch', '--show-current'), ...pending(dir) }
+        } catch (e) {
+          return { repo, error: reason(e) }
+        }
       }),
     }))
   const holder = readHolder(agentsDir)

@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { execFileSync, spawn } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { createLanes, LANE_GRANTS, laneGrants, laneStatus, REPOS } from './lanes.mjs'
+import { withLock } from './state.mjs'
 import { APP_EMAIL, git, isolateGit, makeRepos, PICTURE, writeFiles } from './testRepos.js'
 
 const CLI = fileURLToPath(new URL('./lane.mjs', import.meta.url))
@@ -194,6 +195,53 @@ describe('createLanes', () => {
     for (const repo of DIRS) expect(git(lane(repo), 'rev-parse', 'HEAD')).toBe(git(main(repo), 'rev-parse', 'HEAD'))
   })
 
+  it('leaves a clone on another branch alone, even with nothing on it', () => {
+    make()
+    git(lane('warpcad'), 'switch', '-q', '-c', 'lane/app-001-1')
+    git(lane('step23mf'), 'switch', '-q', '--detach')
+    writeFileSync(join(lane('warpcad'), 'node_modules/marker'), 'mine')
+    for (const repo of DIRS) commitOnMain(repo)
+
+    const [a1] = make()
+
+    expect(a1.skipped).toEqual([
+      { repo: 'warpcad', why: 'on branch lane/app-001-1' },
+      { repo: 'step23mf', why: 'on a detached HEAD' },
+    ])
+    expect(git(lane('warpcad'), 'branch', '--show-current')).toBe('lane/app-001-1')
+    expect(readFileSync(join(lane('warpcad'), 'node_modules/marker'), 'utf8')).toBe('mine')
+  })
+
+  it('carries on past a clone that fails, and still writes its settings', () => {
+    make()
+    git(lane('warpcad-native'), 'remote', 'remove', 'origin') // the fetch fails
+    rmSync(join(lane('warpcad-native'), '.claude'), { recursive: true })
+
+    const [a1, a2] = make(2)
+
+    expect(a1.created).toEqual(['warpcad', 'warpcad.github.io', 'step23mf'])
+    expect(a1.skipped).toEqual([{ repo: 'warpcad-native', why: expect.stringMatching(/^failed: /) }])
+    expect(a2).toEqual({ lane: 'a2', created: DIRS, skipped: [] })
+    expect(existsSync(join(lane('warpcad-native'), '.claude/settings.local.json'))).toBe(true)
+  })
+
+  it('carries on past a failing npm ci', () => {
+    const lock = join(main('warpcad-native'), 'package-lock.json')
+    const good = readFileSync(lock, 'utf8')
+    writeFiles(main('warpcad-native'), { 'package-lock.json': '{' })
+    git(main('warpcad-native'), '-c', `user.email=${APP_EMAIL}`, 'commit', '-q', '-am', 'broken lockfile')
+    writeFileSync(lock, good) // beside the copied folder, so the lane's differs and `npm ci` runs
+
+    const [a1] = make()
+
+    expect(a1.created).toEqual(['warpcad', 'warpcad.github.io', 'step23mf'])
+    expect(a1.skipped).toEqual([{ repo: 'warpcad-native', why: expect.stringMatching(/^failed: /) }])
+    for (const repo of DIRS) {
+      expect(existsSync(join(lane(repo), '.claude/settings.local.json'))).toBe(true)
+      expect(git(lane(repo), 'status', '--porcelain')).toBe('')
+    }
+  })
+
   it('gives each lane its own port', () => {
     make(2)
     const env = (n) => JSON.parse(readFileSync(join(tmp, `.agents/a${n}/warpcad/.claude/settings.local.json`), 'utf8')).env
@@ -209,6 +257,23 @@ describe('laneStatus', () => {
     expect(a1.lane).toBe('a1')
     expect(a1.repos[0]).toEqual({ repo: 'warpcad', branch: 'main', uncommitted: 1, unlanded: 0 })
     expect(slot).toEqual({ slot: null })
+  })
+
+  it("does not write a clone's index", () => {
+    make()
+    const index = join(lane('warpcad'), '.git/index')
+    utimesSync(join(lane('warpcad'), 'package.json'), new Date(0), new Date(0)) // stale stat data in the index
+    const before = readFileSync(index)
+    laneStatus({ root: tmp })
+    expect(readFileSync(index).equals(before)).toBe(true)
+  })
+
+  it('reports a clone it cannot read beside the others', () => {
+    make()
+    git(lane('warpcad-native'), 'remote', 'remove', 'origin')
+    const [a1] = laneStatus({ root: tmp })
+    expect(a1.repos[1]).toEqual({ repo: 'warpcad-native', error: expect.any(String) })
+    expect(a1.repos[2]).toEqual({ repo: 'warpcad.github.io', branch: 'main', uncommitted: 0, unlanded: 0 })
   })
 
   it('names the slot holder only while its job is alive', async () => {
@@ -241,6 +306,38 @@ describe('lane.mjs', () => {
     const run = cli(main('warpcad'), 'create', '1')
     expect(run.code).toBe(0)
     expect(run.out).toContain('a1: ready warpcad, warpcad-native, warpcad.github.io, step23mf')
+  })
+
+  it.skipIf(!existsSync('/usr/bin/lockf'))('create waits for another create', async () => {
+    let child
+    let done
+    await withLock(join(tmp, '.agents'), async () => {
+      const env = { ...process.env }
+      for (const key of ['CI', 'WARPCAD_SLOT', 'WARPCAD_LANE_PORT', 'CLAUDE_PID']) delete env[key]
+      child = spawn(process.execPath, [CLI, 'create', '1'], { cwd: main('warpcad'), env, stdio: 'ignore' })
+      done = new Promise((resolve) => child.on('exit', resolve))
+      // Until it has queued on the lock, or has ended without doing so.
+      const queued = () => {
+        try {
+          execFileSync('pgrep', ['-P', String(child.pid), '-f', 'create.lock'], { stdio: 'ignore' })
+          return true
+        } catch {
+          return false
+        }
+      }
+      while (child.exitCode === null && !queued()) await new Promise((r) => setTimeout(r, 20))
+      expect(existsSync(join(tmp, '.agents/a1'))).toBe(false)
+    }, 'create.lock')
+    expect(await done).toBe(0)
+    expect(existsSync(lane('warpcad'))).toBe(true)
+  })
+
+  it('create exits 1 when a clone fails', () => {
+    expect(cli(main('warpcad'), 'create', '1').code).toBe(0)
+    git(lane('step23mf'), 'remote', 'remove', 'origin')
+    const run = cli(main('warpcad'), 'create', '1')
+    expect(run.code).toBe(1)
+    expect(run.out).toContain('a1: skipped step23mf (failed: ')
   })
 
   it('create refuses more than four lanes', () => {
