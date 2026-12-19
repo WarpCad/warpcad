@@ -5,7 +5,8 @@
 // Refreshing a lane never discards work: a lane whose session is alive is left alone, and so is a clone with
 // uncommitted or unlanded changes, or one that is not on `main`, because a session may be working there. A
 // `lane/` branch that no claim of the lane holds is released work (a failed task, or one another lane took
-// over): it is kept, and does not stop the refresh, which moves only `main`.
+// over): it is kept, does not stop the refresh, which moves only `main`, and a clean clone on it is switched
+// back to `main` first.
 
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
@@ -149,9 +150,15 @@ function setUp({ main, dir, email, name, held }) {
   } else if (!existsSync(join(dir, '.git'))) {
     return `${dir} is not a clone`
   } else {
-    // A clean clone on a task branch may be a session that has claimed work and not yet edited.
+    // A clean clone on a task branch may be a session that has claimed work and not yet edited. A released
+    // `lane/` branch (failed, or adopted by another lane) is left for `main` when nothing is uncommitted.
     const branch = git(dir, 'branch', '--show-current')
-    if (branch !== 'main') return branch ? `on branch ${branch}` : 'on a detached HEAD'
+    if (branch !== 'main') {
+      if (!branch.startsWith('lane/') || held.includes(branch)) return branch ? `on branch ${branch}` : 'on a detached HEAD'
+      const changed = git(dir, '--no-optional-locks', 'status', '--porcelain').split('\n').filter(Boolean).length
+      if (changed) return `on branch ${branch} with ${changed} uncommitted file(s)`
+      git(dir, 'switch', '--quiet', 'main')
+    }
     const { uncommitted } = pending(dir)
     if (uncommitted) return `${uncommitted} uncommitted file(s)`
     const unlanded = unreleased(dir, held)

@@ -222,8 +222,27 @@ describe('createLanes', () => {
     for (const repo of DIRS) expect(git(lane(repo), 'rev-parse', 'HEAD')).toBe(git(main(repo), 'rev-parse', 'HEAD'))
   })
 
+  it('takes a clean clone off a released lane branch, and keeps the branch', () => {
+    make()
+    git(lane('warpcad'), 'switch', '-q', '-c', 'lane/app-001-1') // no claim holds it
+    commitOnMain('warpcad')
+    expect(make()[0]).toEqual({ lane: 'a1', created: DIRS, skipped: [] })
+    expect(git(lane('warpcad'), 'branch', '--show-current')).toBe('main')
+    expect(git(lane('warpcad'), 'rev-parse', 'HEAD')).toBe(git(main('warpcad'), 'rev-parse', 'HEAD'))
+    expect(git(lane('warpcad'), 'branch', '--list', 'lane/app-001-1')).not.toBe('')
+  })
+
+  it('leaves a released lane branch with uncommitted work alone', () => {
+    make()
+    git(lane('warpcad'), 'switch', '-q', '-c', 'lane/app-001-1')
+    writeFileSync(join(lane('warpcad'), 'half-done.txt'), 'x\n')
+    expect(make()[0].skipped).toEqual([{ repo: 'warpcad', why: 'on branch lane/app-001-1 with 1 uncommitted file(s)' }])
+    expect(git(lane('warpcad'), 'branch', '--show-current')).toBe('lane/app-001-1')
+  })
+
   it('leaves a clone on another branch alone, even with nothing on it', () => {
     make()
+    writeState(join(tmp, '.agents'), 'claims/app-001.json', { key: 'app-001', lane: 'a1', repo: 'warpcad', branch: 'lane/app-001-1', owner: { pid: 2147483646, start: null }, seenAt: new Date(0).toISOString() })
     git(lane('warpcad'), 'switch', '-q', '-c', 'lane/app-001-1')
     git(lane('step23mf'), 'switch', '-q', '--detach')
     writeFileSync(join(lane('warpcad'), 'node_modules/marker'), 'mine')

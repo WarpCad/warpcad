@@ -15,7 +15,7 @@
 import { execFileSync } from 'node:child_process'
 import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { claimNext, enterClaim, failClaim, fetchLane, finishClaim, laneOf, readClaims, readStop, resumeAll, stopAll, undoClaim } from './claims.mjs'
+import { failClaim, finishClaim, laneOf, readClaims, readStop, resumeAll, stopAll, takeNext } from './claims.mjs'
 import { createLanes, laneStatus } from './lanes.mjs'
 import { claudeProcess } from './process.mjs'
 import { nextNumbers } from './queue.mjs'
@@ -61,7 +61,7 @@ function describeMade(made) {
 function describeStatus(status, agentsDir) {
   const lines = status.slice(0, -1).flatMap(({ lane, repos }) => repos.map((r) => `${lane}  ${r.repo}  ${r.error ? `error: ${r.error}` : `${r.branch || '(detached)'}  ${r.uncommitted} uncommitted, ${r.unlanded} unlanded`}`))
   const { slot } = status.at(-1)
-  const claims = readClaims(agentsDir).map((c) => `claim: ${c.key} by ${c.lane} in ${c.repo}, ${c.state}${c.branch ? ` on ${c.branch}` : ''}, last seen ${c.seenAt}`)
+  const claims = readClaims(agentsDir).map((c) => `claim: ${c.key} by ${c.lane} in ${c.repo}, ${c.state}${c.branch ? ` on ${c.branch}` : ''}, last seen ${c.seenAt}${c.adoptError ? `; cannot be adopted: ${c.adoptError}` : ''}`)
   const stop = readStop(agentsDir)
   return [
     ...lines,
@@ -115,15 +115,7 @@ async function main(argv) {
       return 1
     }
     const skip = (only(args, 'skip') ?? '').split(',').map((s) => s.trim()).filter(Boolean)
-    // Git work in the caller's own clones runs outside the lock, which every session queues on.
-    fetchLane(ws)
-    const result = await withLock(ws.agentsDir, () => claimNext({ workspace: ws, owner, skip }))
-    try {
-      enterClaim({ workspace: ws, result })
-    } catch (e) {
-      await withLock(ws.agentsDir, () => undoClaim({ workspace: ws, result }))
-      throw e
-    }
+    const result = await takeNext({ workspace: ws, owner, skip, lock: (fn) => withLock(ws.agentsDir, fn) })
     const { previous, ...shown } = result
     process.stdout.write(`${JSON.stringify(shown, null, 2)}\n`)
     return NEXT_EXIT[result.kind] ?? 0

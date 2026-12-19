@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { claimNext, failClaim, HOLD_MS, readClaims, resetFailures } from './claims.mjs'
+import { claimNext, failClaim, HOLD_MS, readClaims, resetFailures, touchClaim } from './claims.mjs'
 import { createLanes } from './lanes.mjs'
 import { processStart } from './process.mjs'
 import { writeState } from './state.mjs'
@@ -251,9 +251,57 @@ describe('claimNext', () => {
       expect(git(folder('a2', repo), 'rev-parse', 'HEAD')).toBe(sha)
     }
     expect(branchOf(folder('a2', 'warpcad-native'))).toBe('main')
-    // The dead lane is back on main, ready to refresh, and keeps its branch.
+    // Another lane's clones are left as they are; the next create takes the dead lane back to main.
+    expect(branchOf(folder('a1'))).toBe('lane/app-core-001-1')
+    expect(createLanes({ root: tmp, count: 1 })[0].skipped).toEqual([])
     expect(branchOf(folder('a1'))).toBe('main')
     expect(hasBranch(folder('a1'), 'lane/app-core-001-1')).toBe(true)
+  })
+
+  it('resume puts the lane on its branch when the session died before switching', () => {
+    createLanes({ root: tmp, count: 1 })
+    const { claim } = claimNext({ workspace: ws('a1'), owner: ownerOf(session()) }) // recorded, never entered
+    expect(branchOf(folder('a1'))).toBe('main')
+    const got = cli(folder('a1'), session(), 'next')
+    expect(got.json?.kind, got.err).toBe('resume')
+    for (const repo of ['warpcad', 'warpcad-native', 'warpcad.github.io', 'step23mf']) expect(branchOf(folder('a1', repo))).toBe(claim.branch)
+  })
+
+  it('takes a new claim back when the lane cannot switch, and the next call works', () => {
+    createLanes({ root: tmp, count: 1 })
+    writeFileSync(join(folder('a1', 'warpcad-native'), '.git/index.lock'), '')
+    const failed = cli(folder('a1'), session(), 'next')
+    expect(failed.code).toBe(1)
+    expect(readClaims(agentsDir)).toEqual([])
+    expect(branchOf(folder('a1'))).toBe('main')
+    rmSync(join(folder('a1', 'warpcad-native'), '.git/index.lock'))
+    const got = cli(folder('a1'), session(), 'next')
+    expect(got.json).toMatchObject({ kind: 'new', claim: { key: 'app-core-001' } })
+    for (const repo of ['warpcad', 'warpcad-native']) expect(branchOf(folder(`a1`, repo))).toBe(got.json.claim.branch)
+  })
+
+  it('puts back the claim it replaced when the lane cannot switch', async () => {
+    createLanes({ root: tmp, count: 2 })
+    const first = session()
+    cli(folder('a1'), first, 'next')
+    await first.kill()
+    age('app-core-001', 2 * HOLD_MS)
+    const before = stored('app-core-001')
+    writeFileSync(join(folder('a2', 'step23mf'), '.git/index.lock'), '')
+    expect(cli(folder('a2'), session(), 'next').code).toBe(1)
+    expect(stored('app-core-001')).toEqual(before)
+    expect(branchOf(folder('a2'))).toBe('main')
+  })
+
+  it("re-owns every claim of the caller, so a reopened lane's waiting task stays its own", async () => {
+    const dead = session()
+    handClaim({ owner: ownerOf(dead), state: 'waiting', blockedBy: ['warpcad/ledger.md'], shas: { warpcad: 'abc' }, seenAt: new Date(Date.now() - 2 * HOLD_MS).toISOString() })
+    await dead.kill()
+    const reopened = ownerOf(session())
+    expect(claimNext({ workspace: ws('a1'), owner: reopened }).claim.key).toBe('app-core-002')
+    expect(stored('app-core-001')).toMatchObject({ state: 'waiting', owner: reopened })
+    expect(Date.now() - Date.parse(stored('app-core-001').seenAt)).toBeLessThan(HOLD_MS)
+    expect(claimNext({ workspace: ws('a2'), owner: ownerOf(session()) }).kind).toBe('new')
   })
 
   it('restarts unfinished work on a new branch', async () => {
@@ -270,6 +318,7 @@ describe('claimNext', () => {
     expect(branchOf(folder('a2'))).toBe(got.json.claim.branch)
     expect(git(folder('a2'), 'rev-parse', 'HEAD')).toBe(git(join(tmp, 'warpcad'), 'rev-parse', 'main'))
     expect(hasBranch(folder('a1'), 'lane/app-core-001-1')).toBe(true)
+    expect(branchOf(folder('a1'))).toBe('lane/app-core-001-1') // another lane's clones are not switched
   })
 
   it('allows one waiting task', () => {
@@ -286,26 +335,6 @@ describe('claimNext', () => {
     expect(none.why).toContain('warpcad/ledger.md')
     expect(none.why).toContain('warpcad/src/f2.js')
     expect(readClaims(agentsDir)).toHaveLength(2)
-  })
-
-  it('two failures in a row stop every lane', () => {
-    createLanes({ root: tmp, count: 3 })
-    for (const lane of ['a1', 'a2']) expect(cli(folder(lane), session(), 'next').code).toBe(0)
-    commitIn(folder('a1'), 'src/f1.js')
-    expect(cli(folder('a1'), null, 'fail', '--why=red unit tests').code).toBe(0)
-    expect(cli(folder('a3'), session(), 'next').json.kind).not.toBe('stopped')
-    const second = cli(folder('a2'), null, 'fail', '--why=red e2e')
-    expect(second.out).toContain('every lane is stopped')
-
-    const third = session()
-    const stopped = cli(folder('a3'), third, 'next')
-    expect(stopped.code).toBe(4)
-    expect(stopped.json.kind).toBe('stopped')
-    expect(stopped.json.why).toContain('red e2e')
-    expect(cli(folder('a1'), session(), 'next').code).toBe(4)
-
-    expect(cli(folder('a1'), null, 'resume').code).toBe(0)
-    expect(cli(folder('a1'), session(), 'next').json.kind).toBe('new')
   })
 
   it('a landing between failures resets the count', () => {
@@ -386,6 +415,103 @@ describe('claimNext', () => {
     const got = cli(folder('main'), session(), 'next', `--skip=${skip}`)
     expect(got.code).toBe(5)
     expect(got.json.kind).toBe('none')
+  })
+})
+
+describe("a dead lane's finished work", () => {
+  /** @type {Record<string, string>} what lane a1 recorded */
+  let shas
+  // Lane a1 finishes core-001 with commits in warpcad and the website, and its session died long ago.
+  beforeEach(async () => {
+    createLanes({ root: tmp, count: 2 })
+    const first = session()
+    cli(folder('a1'), first, 'next')
+    shas = {
+      warpcad: commitIn(folder('a1'), 'src/f1.js'),
+      'warpcad.github.io': commitIn(folder('a1', 'warpcad.github.io'), 'docs/f1.md'),
+    }
+    expect(cli(folder('a1'), first, 'finished').code).toBe(0)
+    await first.kill()
+    age('app-core-001', 2 * HOLD_MS)
+  })
+
+  it('adopts from a dead lane that rewrote its branch', () => {
+    git(folder('a1'), 'commit', '-q', '--amend', '-m', 'rewritten') // the recorded sha is on no branch now
+    const got = cli(folder('a2'), session(), 'next')
+    expect(got.json?.kind, got.err).toBe('adopt')
+    expect(git(folder('a2'), 'rev-parse', 'HEAD')).toBe(shas.warpcad)
+  })
+
+  it('an adoption that cannot work does not block the queue', () => {
+    rmSync(folder('a1', 'warpcad.github.io'), { recursive: true }) // the dead lane's folder is gone
+    const got = cli(folder('a2'), session(), 'next')
+    expect(got.code, got.err).toBe(0)
+    expect(got.json).toMatchObject({ kind: 'new', claim: { key: 'app-core-002' } })
+    expect(stored('app-core-001')).toMatchObject({ lane: 'a1', adoptError: expect.stringContaining('warpcad.github.io') })
+    expect(cli(folder('a2'), null, 'status').out).toMatch(/app-core-001 .*cannot be adopted/)
+  })
+
+  it('does not adopt over a different branch of the same name', () => {
+    git(folder('a2'), 'branch', 'lane/app-core-001-1') // at main, not at the recorded sha
+    const got = cli(folder('a2'), session(), 'next')
+    expect(got.json?.kind, got.err).toBe('new')
+    expect(stored('app-core-001').adoptError).toContain('lane/app-core-001-1')
+  })
+
+  it('marks an adoption whose branch switch fails, and the next call moves on', () => {
+    writeFileSync(join(folder('a2', 'warpcad.github.io'), '.git/index.lock'), '')
+    const failed = cli(folder('a2'), session(), 'next')
+    expect(failed.code).toBe(1)
+    expect(stored('app-core-001')).toMatchObject({ lane: 'a1', adoptError: expect.any(String) })
+    expect(readClaims(agentsDir).map((c) => c.key)).toEqual(['app-core-001'])
+    for (const repo of ['warpcad', 'warpcad-native']) expect(branchOf(folder('a2', repo))).toBe('main')
+    rmSync(join(folder('a2', 'warpcad.github.io'), '.git/index.lock'))
+    expect(cli(folder('a2'), session(), 'next').json).toMatchObject({ kind: 'new', claim: { key: 'app-core-002' } })
+  })
+
+  it('resume brings an adopted branch the session never fetched', () => {
+    const adopted = claimNext({ workspace: ws('a2'), owner: ownerOf(session()) })
+    expect(adopted.kind).toBe('adopt')
+    const got = cli(folder('a2'), session(), 'next')
+    expect(got.json?.kind, got.err).toBe('resume')
+    for (const [repo, sha] of Object.entries(shas)) expect(git(folder('a2', repo), 'rev-parse', 'HEAD')).toBe(sha)
+  })
+})
+
+describe('the failure streak', () => {
+  beforeEach(() => {
+    createLanes({ root: tmp, count: 3 })
+  })
+
+  it('two failures in a row stop every lane', () => {
+    for (const lane of ['a1', 'a2']) expect(cli(folder(lane), session(), 'next').code).toBe(0)
+    commitIn(folder('a1'), 'src/f1.js')
+    expect(cli(folder('a1'), null, 'fail', '--why=red unit tests').code).toBe(0)
+    expect(existsSync(join(agentsDir, 'state/stop.json'))).toBe(false)
+    const second = cli(folder('a2'), null, 'fail', '--why=red e2e')
+    expect(second.out).toContain('every lane is stopped')
+
+    const third = session()
+    const stopped = cli(folder('a3'), third, 'next')
+    expect(stopped.code).toBe(4)
+    expect(stopped.json.kind).toBe('stopped')
+    expect(stopped.json.why).toContain('red e2e')
+
+    expect(cli(folder('a1'), null, 'resume').code).toBe(0)
+    expect(cli(folder('a3'), third, 'next').json.kind).toBe('new')
+  })
+})
+
+describe('touchClaim', () => {
+  it('refreshes every claim of the caller and no other', () => {
+    const old = new Date(0).toISOString()
+    handClaim({ owner: { pid: 2147483646, start: null }, seenAt: old })
+    handClaim({ key: 'app-core-002', id: 'core-002', owner: { pid: 2147483646, start: null }, state: 'waiting', seenAt: old })
+    handClaim({ key: 'app-core-003', id: 'core-003', lane: 'a2', owner: { pid: 2147483646, start: null }, seenAt: old })
+    const owner = ownerOf(session())
+    touchClaim({ workspace: ws('a1'), owner })
+    for (const key of ['app-core-001', 'app-core-002']) expect(stored(key)).toMatchObject({ owner, seenAt: expect.not.stringMatching(/^1970/) })
+    expect(stored('app-core-003').seenAt).toBe(old)
   })
 })
 

@@ -416,8 +416,9 @@ describe('step in a lane', () => {
     mkdirSync(dir, { recursive: true })
     mkdirSync(join(root, '.agents/claims'))
     execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: dir, env: gitEnv() })
-    const claim = (key, lane, repo) => writeFileSync(join(root, '.agents/claims', `${key}.json`), JSON.stringify({ key, lane, repo, state: 'working', seenAt: OLD }))
+    const claim = (key, lane, repo, state = 'working') => writeFileSync(join(root, '.agents/claims', `${key}.json`), JSON.stringify({ key, lane, repo, state, seenAt: OLD }))
     claim('app-core-001', 'a1', 'warpcad')
+    claim('app-core-003', 'a1', 'warpcad', 'waiting')
     claim('app-core-002', 'a2', 'warpcad')
     claim('site-docs-001', 'main', 'warpcad.github.io')
     const seen = (key) => JSON.parse(readFileSync(join(root, '.agents/claims', `${key}.json`), 'utf8')).seenAt
@@ -431,11 +432,12 @@ describe('step in a lane', () => {
     return env
   }
 
-  it("refreshes the caller's claim and no other", () => {
+  it("refreshes the caller's claims and no other", () => {
     const { dir, seen } = lane()
     const before = Date.now()
     execFileSync(process.execPath, [SCRIPT, 'step', 'core-001', '3'], { cwd: dir, env: gitEnv(), stdio: 'pipe' })
     expect(Date.parse(seen('app-core-001'))).toBeGreaterThanOrEqual(before - 1000)
+    expect(Date.parse(seen('app-core-003'))).toBeGreaterThanOrEqual(before - 1000)
     expect(seen('app-core-002')).toBe(OLD)
     expect(seen('site-docs-001')).toBe(OLD)
     expect(existsSync(join(dir, '.todo-progress/core-001.json'))).toBe(true)

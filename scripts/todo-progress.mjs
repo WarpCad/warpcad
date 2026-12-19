@@ -7,7 +7,7 @@
 //   node scripts/todo-progress.mjs batch <done>/<size>
 //   node scripts/todo-progress.mjs stamp check | results | attest | verify-push   (TODO/build-014)
 //
-// In an agents workspace `step` also records a sign of life on the caller's lane claim
+// In an agents workspace `step` also records a sign of life on the caller's lane claims
 // (`scripts/agents/claims.mjs`), so a session that is still working is never taken for a dead one.
 //
 // `step`/`done`/`batch` write small JSON files under `.todo-progress/` (gitignored). A
@@ -31,6 +31,7 @@ import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { touchClaim } from './agents/claims.mjs'
 import { callerWorkspace } from './agents/lane.mjs'
+import { claudeProcess } from './agents/process.mjs'
 import { withLock } from './agents/state.mjs'
 import { attestLines, fingerprint, greenStatus, prune, readRuns, verifyPush, REPORT_SUITES, SUITE_COMMANDS } from './todo-progress-lib.mjs'
 
@@ -65,7 +66,7 @@ function writeJson(path, value) {
 async function refreshClaim() {
   try {
     const ws = callerWorkspace()
-    if (ws) await withLock(ws.agentsDir, () => touchClaim({ workspace: ws }))
+    if (ws) await withLock(ws.agentsDir, () => touchClaim({ workspace: ws, owner: claudeProcess() }))
   } catch (e) {
     console.error(`todo-progress: the lane claim was not refreshed: ${e.message}`)
   }

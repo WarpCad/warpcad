@@ -24,7 +24,7 @@ import { readState, writeState } from './state.mjs'
  * @typedef {{ key: string, id: string, repo: string, title: string, model: string, file: string, files: string[],
  *   lane: string, branch: string|null, owner: Owner, claimedAt: string, seenAt: string,
  *   state: 'working' | 'finished' | 'waiting', shas: Record<string, string>, landed: string[],
- *   blockedBy?: string[] }} Claim
+ *   blockedBy?: string[], from?: string, adoptError?: string }} Claim
  * @typedef {{ kind: 'resume' | 'adopt' | 'new' | 'none' | 'stopped', claim?: Claim, passed?: object[], why?: string,
  *   from?: string, blockedBy?: string[], previous?: Claim }} NextResult
  */
@@ -204,8 +204,8 @@ function newBranch(agentsDir, key, repos, old) {
 }
 
 /**
- * Put a lane's clones that are on `branch`, and clean, back on `main`, so a refresh can bring them up to
- * date. The branch itself is kept.
+ * Put the caller's clones that are on `branch`, and clean, back on `main`, so a refresh can bring them up
+ * to date. The branch itself is kept. Best effort: `create` also takes a clean clone off a released branch.
  * @param {string} agentsDir
  * @param {string} lane
  * @param {string|null} branch
@@ -214,10 +214,62 @@ function newBranch(agentsDir, key, repos, old) {
 function backToMain(agentsDir, lane, branch) {
   if (!branch || lane === 'main') return
   for (const { dir } of laneRepos(agentsDir, lane)) {
-    if (git(dir, 'branch', '--show-current') !== branch) continue
-    if (git(dir, '--no-optional-locks', 'status', '--porcelain')) continue
-    git(dir, 'switch', '--quiet', 'main')
+    try {
+      if (git(dir, 'branch', '--show-current') !== branch) continue
+      if (git(dir, '--no-optional-locks', 'status', '--porcelain')) continue
+      git(dir, 'switch', '--quiet', 'main')
+    } catch (e) {
+      process.stderr.write(`lane: ${dir} stays on ${branch}: ${reason(e)}\n`)
+    }
   }
+}
+
+/**
+ * @param {Error & { stderr?: string }} e
+ * @returns {string} the first line of what went wrong
+ */
+function reason(e) {
+  return String(e.stderr || e.message).trim().split('\n')[0]
+}
+
+/**
+ * @param {string} dir
+ * @param {string} ancestor
+ * @param {string} ref
+ * @returns {boolean}
+ */
+function contains(dir, ancestor, ref) {
+  try {
+    git(dir, 'merge-base', '--is-ancestor', ancestor, ref)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Why a finished claim cannot be taken into this lane, or null when it can. Reads only.
+ * @param {string} agentsDir
+ * @param {string} lane the adopting lane
+ * @param {Claim} claim
+ * @returns {string|null}
+ */
+function adoptProblem(agentsDir, lane, claim) {
+  for (const [repo, sha] of Object.entries(claim.shas)) {
+    const dir = join(agentsDir, lane, repo)
+    if (!existsSync(join(dir, '.git'))) return `lane ${lane} has no ${repo} clone`
+    if (hasBranch(dir, claim.branch)) {
+      if (!contains(dir, sha, `refs/heads/${claim.branch}`)) return `${repo} in lane ${lane} already has a different ${claim.branch}`
+      continue
+    }
+    const source = join(agentsDir, claim.lane, repo)
+    try {
+      git(source, 'cat-file', '-e', `${sha}^{commit}`)
+    } catch {
+      return `${source} no longer holds ${sha.slice(0, 12)}`
+    }
+  }
+  return null
 }
 
 /**
@@ -279,26 +331,31 @@ export function claimNext({ workspace: ws, owner, skip = [], now = Date.now() })
   const { agentsDir, root } = ws
   const lane = laneOf(ws)
   const stamp = new Date(now).toISOString()
-  const claims = readClaims(agentsDir)
+  const all = readClaims(agentsDir)
 
   // One session per lane: another repository's claim in this lane means the session belongs there.
   if (ws.lane) {
-    const other = claims.find((c) => c.lane === lane && c.repo !== ws.repo)
+    const other = all.find((c) => c.lane === lane && c.repo !== ws.repo)
     if (other) {
       if (ownerAlive(other)) throw new LaneError(`lane ${lane} is in use by a live session in ${other.repo}`)
       throw new LaneError(`lane ${lane} has unfinished ${other.repo} work: open the session in .agents/${lane}/${other.repo}`)
     }
   }
 
+  // Every claim of the caller is this session's now, waiting ones too, so none looks abandoned.
+  const claims = all.map((c) => {
+    if (c.lane !== lane || c.repo !== ws.repo) return c
+    const { adoptError, ...mine } = c
+    const renewed = { ...mine, owner, seenAt: stamp }
+    writeClaim(agentsDir, renewed)
+    return renewed
+  })
+
   const stop = readStop(agentsDir)
   if (stop) return { kind: 'stopped', why: stop.why }
 
   const mine = current(claims, ws)
-  if (mine) {
-    const claim = { ...mine, owner, seenAt: stamp }
-    writeClaim(agentsDir, claim)
-    return { kind: 'resume', claim }
-  }
+  if (mine) return { kind: 'resume', claim: mine }
 
   const waiting = ownClaims(claims, ws).filter((c) => c.state === 'waiting')
   if (waiting.length >= 2) {
@@ -314,13 +371,17 @@ export function claimNext({ workspace: ws, owner, skip = [], now = Date.now() })
   const held = new Set(claims.filter((c) => isHeld(c, now)).map((c) => c.key))
   const free = claims.filter((c) => !held.has(c.key))
 
-  // A dead lane's finished branch is landed here, not redone. Only a numbered lane can take one in.
-  const finished = ws.lane && free.find((c) => c.repo === ws.repo && c.lane !== lane && c.state !== 'working' && c.branch && Object.keys(c.shas ?? {}).length)
-  if (finished) {
-    requireClean(repos, 'adopting finished work')
-    const missing = Object.keys(finished.shas).filter((repo) => !repos.some((r) => r.repo === repo))
-    if (missing.length) throw new LaneError(`lane ${lane} has no ${missing.join(', ')} clone to take ${finished.key} into: run lane.mjs create`)
-    const claim = { ...finished, lane, owner, seenAt: stamp, state: 'finished' }
+  // A dead lane's finished branch is landed here, not redone. Only a numbered lane can take one in. One that
+  // cannot be taken is marked, so it stops no lane; `status` shows it for the owner.
+  const adoptable = ws.lane ? free.filter((c) => c.repo === ws.repo && c.lane !== lane && c.state !== 'working' && c.branch && !c.adoptError && Object.keys(c.shas ?? {}).length) : []
+  if (adoptable.length) requireClean(repos, 'adopting finished work')
+  for (const finished of adoptable) {
+    const problem = adoptProblem(agentsDir, lane, finished)
+    if (problem) {
+      writeClaim(agentsDir, { ...finished, adoptError: problem })
+      continue
+    }
+    const claim = { ...finished, lane, owner, seenAt: stamp, state: 'finished', from: finished.lane }
     writeClaim(agentsDir, claim)
     return { kind: 'adopt', claim, from: finished.lane, previous: finished }
   }
@@ -364,58 +425,103 @@ export function claimNext({ workspace: ws, owner, skip = [], now = Date.now() })
 }
 
 /**
- * Put the caller's lane on the branch of a claim `claimNext` just made, without the state lock: the clones
- * are the caller's own. A new task's branch starts from `origin/main` as `fetchLane` left it; adopted work
- * is fetched from the dead lane's folder. The dead lane's clones go back to `main` where they are clean.
- * @param {{ workspace: Workspace, result: NextResult }} opts
- * @returns {void}
+ * Put one clone on `branch`, making it from `start` if it is missing.
+ * @param {string} dir
+ * @param {string} branch
+ * @param {string} start
+ * @returns {boolean} whether it switched
  */
-export function enterClaim({ workspace: ws, result }) {
-  const { kind, claim, previous } = result
-  if (!ws.lane || (kind !== 'new' && kind !== 'adopt')) return
-  const repos = laneRepos(ws.agentsDir, ws.lane)
-  const switched = []
-  try {
-    if (kind === 'new') {
-      for (const { dir } of repos) {
-        git(dir, 'switch', '--quiet', '--no-track', '-c', claim.branch, 'refs/remotes/origin/main')
-        switched.push(dir)
-      }
-    } else {
-      for (const [repo, sha] of Object.entries(claim.shas)) {
-        const dir = join(ws.agentsDir, ws.lane, repo)
-        if (!hasBranch(dir, claim.branch)) {
-          git(dir, 'fetch', '--quiet', join(ws.agentsDir, previous.lane, repo), claim.branch)
-          git(dir, 'branch', '--no-track', claim.branch, sha)
-        } else if (git(dir, 'rev-parse', claim.branch) !== sha) {
-          throw new LaneError(`${repo} in lane ${ws.lane} already has a different ${claim.branch}`)
-        }
-      }
-      for (const repo of Object.keys(claim.shas)) {
-        const dir = join(ws.agentsDir, ws.lane, repo)
-        git(dir, 'switch', '--quiet', claim.branch)
-        switched.push(dir)
-      }
-    }
-  } catch (e) {
-    for (const dir of switched) git(dir, 'switch', '--quiet', 'main')
-    throw e
-  }
-  if (previous) backToMain(ws.agentsDir, previous.lane, previous.branch)
+function ensureOn(dir, branch, start) {
+  if (git(dir, 'branch', '--show-current') === branch) return false
+  if (hasBranch(dir, branch)) git(dir, 'switch', '--quiet', branch)
+  else git(dir, 'switch', '--quiet', '--no-track', '-c', branch, start)
+  return true
 }
 
 /**
- * Take back a claim whose lane could not be entered: the claim as it was before, or none. Needs the lock.
+ * Put the caller's lane on the branch of the claim `claimNext` gave, without the state lock: the clones are
+ * the caller's own. Safe to repeat, so a resumed claim is entered again. A new task's branch starts from
+ * `origin/main` as `fetchLane` left it; adopted work is fetched, by sha, from the dead lane's folder.
+ * Another lane's clones are never switched: `create` takes a clean clone off a released branch.
  * @param {{ workspace: Workspace, result: NextResult }} opts
+ * @returns {void} on failure, the clones this call switched are back on `main`
+ */
+export function enterClaim({ workspace: ws, result }) {
+  const { kind, claim } = result
+  if (!ws.lane || !claim?.branch || !['new', 'adopt', 'resume'].includes(kind)) return
+  const shas = claim.shas ?? {}
+  const finished = Object.keys(shas).length > 0
+  const switched = []
+  try {
+    if (!finished) {
+      for (const { dir } of laneRepos(ws.agentsDir, ws.lane)) {
+        // A new claim's branch was checked to be unused; a resumed one may be anywhere.
+        if (kind === 'new') git(dir, 'switch', '--quiet', '--no-track', '-c', claim.branch, 'refs/remotes/origin/main')
+        else if (!ensureOn(dir, claim.branch, 'refs/remotes/origin/main')) continue
+        switched.push(dir)
+      }
+      return
+    }
+    for (const [repo, sha] of Object.entries(shas)) {
+      const dir = join(ws.agentsDir, ws.lane, repo)
+      if (!hasBranch(dir, claim.branch)) {
+        if (!claim.from) throw new LaneError(`${repo} in lane ${ws.lane} has no ${claim.branch}`)
+        git(dir, 'fetch', '--quiet', join(ws.agentsDir, claim.from, repo), sha)
+        git(dir, 'branch', '--no-track', claim.branch, sha)
+      } else if (!contains(dir, sha, `refs/heads/${claim.branch}`)) {
+        throw new LaneError(`${repo} in lane ${ws.lane} already has a different ${claim.branch}`)
+      }
+      if (ensureOn(dir, claim.branch, sha)) switched.push(dir)
+    }
+  } catch (e) {
+    for (const dir of switched) {
+      try {
+        git(dir, 'switch', '--quiet', 'main')
+      } catch (back) {
+        process.stderr.write(`lane: ${dir} stays on ${claim.branch}: ${reason(back)}\n`)
+      }
+    }
+    throw e
+  }
+}
+
+/**
+ * Take back a claim whose lane could not be entered. A new claim goes, or the claim it replaced comes back;
+ * adopted work goes back to its lane, marked so that no lane tries it again. Needs the lock.
+ * @param {{ workspace: Workspace, result: NextResult, why: string }} opts
  * @returns {void}
  */
-export function undoClaim({ workspace: ws, result }) {
-  const { claim, previous } = result
-  if (!claim) return
-  const now = readState(ws.agentsDir, `claims/${claim.key}.json`, null)
-  if (!now || now.lane !== claim.lane || now.owner?.pid !== claim.owner.pid) return // no longer ours
-  if (previous) writeClaim(ws.agentsDir, previous)
+export function undoClaim({ workspace: ws, result, why }) {
+  const { kind, claim, previous } = result
+  if (!claim || (kind !== 'new' && kind !== 'adopt')) return
+  const stored = readState(ws.agentsDir, `claims/${claim.key}.json`, null)
+  if (!stored || stored.lane !== claim.lane || stored.owner?.pid !== claim.owner.pid) return // no longer ours
+  if (kind === 'adopt') writeClaim(ws.agentsDir, { ...previous, adoptError: why })
+  else if (previous) writeClaim(ws.agentsDir, previous)
   else deleteClaim(ws.agentsDir, claim.key)
+}
+
+/**
+ * `next` as the command runs it: fetch, decide under the lock, enter the claim. An adoption that fails is
+ * marked and the choice made again, so it never stops the lane; any other failure takes the claim back.
+ * @param {{ workspace: Workspace, owner: Owner, skip?: string[], lock: <T>(fn: () => T) => Promise<T> }} opts
+ * `lock` runs a function under the state lock
+ * @returns {Promise<NextResult>}
+ */
+export async function takeNext({ workspace: ws, owner, skip = [], lock }) {
+  fetchLane(ws) // outside the lock, which every session queues on
+  // Ends: each failed adoption marks its claim (or the claim is no longer free), so it is not chosen again.
+  for (;;) {
+    const result = await lock(() => claimNext({ workspace: ws, owner, skip }))
+    try {
+      enterClaim({ workspace: ws, result })
+      return result
+    } catch (e) {
+      await lock(() => undoClaim({ workspace: ws, result, why: reason(e) }))
+      if (result.kind !== 'adopt') throw e
+      process.stderr.write(`lane: could not take ${result.claim.key} from ${result.from}: ${reason(e)}\n`)
+    }
+  }
 }
 
 /**
@@ -479,14 +585,15 @@ export function failClaim({ workspace: ws, why, now = Date.now() }) {
 }
 
 /**
- * Record a sign of life on the caller's claim in progress. Does nothing when it holds none.
- * @param {{ workspace: Workspace, now?: number }} opts
- * @returns {Claim|null}
+ * Record a sign of life on every claim of the caller, waiting ones too, and make them its own when given
+ * an owner.
+ * @param {{ workspace: Workspace, owner?: Owner|null, now?: number }} opts
+ * @returns {Claim[]} the claims refreshed
  */
-export function touchClaim({ workspace: ws, now = Date.now() }) {
-  const claim = current(readClaims(ws.agentsDir), ws)
-  if (!claim) return null
-  const seen = { ...claim, seenAt: new Date(now).toISOString() }
-  writeClaim(ws.agentsDir, seen)
-  return seen
+export function touchClaim({ workspace: ws, owner = null, now = Date.now() }) {
+  return ownClaims(readClaims(ws.agentsDir), ws).map((claim) => {
+    const seen = { ...claim, ...(owner ? { owner } : {}), seenAt: new Date(now).toISOString() }
+    writeClaim(ws.agentsDir, seen)
+    return seen
+  })
 }
