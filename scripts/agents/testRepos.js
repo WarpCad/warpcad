@@ -65,6 +65,12 @@ export function writeFiles(dir, files) {
   }
 }
 
+/** Stand-ins for the npm scripts `land check` runs, which pass at once. */
+const STUB_SCRIPTS = {
+  warpcad: { typecheck: 'node -e 0', 'roadmap:check': 'node -e 0' },
+  'warpcad-native': { check: 'node -e 0' },
+}
+
 /**
  * A package.json and matching lockfile with no dependencies, so `npm ci` needs no network.
  * @param {string} name
@@ -72,8 +78,9 @@ export function writeFiles(dir, files) {
  */
 function npmFiles(name) {
   const pkg = { name, version: '1.0.0' }
+  const scripts = STUB_SCRIPTS[name]
   return {
-    'package.json': `${JSON.stringify(pkg)}\n`,
+    'package.json': `${JSON.stringify(scripts ? { ...pkg, scripts } : pkg)}\n`,
     'package-lock.json': `${JSON.stringify({ ...pkg, lockfileVersion: 3, requires: true, packages: { '': pkg } })}\n`,
   }
 }
@@ -108,7 +115,7 @@ export function makeRepos(root, { lfs = true, repos = ['warpcad', 'warpcad-nativ
     if (app) git(dir, 'config', 'user.email', APP_EMAIL)
     writeFiles(dir, {
       ...npmFiles(name),
-      '.gitignore': 'node_modules/\n.env.*\n',
+      '.gitignore': 'node_modules/\n.env.*\n.todo-progress/\n',
       'scripts/.keep': '',
       'node_modules/marker': name,
     })

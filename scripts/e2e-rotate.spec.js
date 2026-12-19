@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { allProjects, hasExplicitProject, narrowsRun, pairFor, readFailedIds, readIndex, rerunFailed, storybookFor, writeIndex } from './e2e-rotate.mjs'
+import { allProjects, hasExplicitProject, landingHere, narrowsRun, pairFor, readFailedIds, readIndex, readRotation, recordRotation, rerunFailed, sharedRotation, storybookFor, writeIndex } from './e2e-rotate.mjs'
 
 describe('e2e rotation', () => {
   it('adds one Storybook project per engine in the pair', () => {
@@ -83,6 +83,57 @@ describe('e2e rotation', () => {
       writeIndex(3, pairFor(2), file)
       expect(readIndex(file)).toBe(3)
     })
+  })
+})
+
+describe('the rotation a workspace shares', () => {
+  let dir
+  afterEach(() => rmSync(dir, { recursive: true, force: true }))
+
+  /** @returns {{ shared: string, local: string, fallback: string, agentsDir: string }} paths in a temporary folder */
+  function paths() {
+    dir = mkdtempSync(join(tmpdir(), 'rotate-shared-'))
+    const agentsDir = join(dir, '.agents')
+    return { agentsDir, shared: sharedRotation(agentsDir), local: join(dir, 'lane', '_e2e-rotation.json'), fallback: join(dir, 'main', '_e2e-rotation.json') }
+  }
+
+  it("starts from the main checkout's own index until the shared one exists", () => {
+    const p = paths()
+    expect(p.shared).toBe(join(p.agentsDir, 'state', 'e2e-rotation.json'))
+    expect(readRotation({ shared: p.shared, fallback: p.fallback })).toBe(0)
+    writeIndex(5, pairFor(4), p.fallback)
+    expect(readRotation({ shared: p.shared, fallback: p.fallback })).toBe(5)
+    writeIndex(2, pairFor(1), p.shared)
+    expect(readRotation({ shared: p.shared, fallback: p.fallback })).toBe(2)
+    expect(readRotation({ shared: null, fallback: p.fallback })).toBe(5) // no workspace: the checkout's own
+  })
+
+  it('moves on after a clean whole run, in both files, unless a landing will', () => {
+    const p = paths()
+    expect(recordRotation({ index: 3, pair: pairFor(3), clean: true, whole: true, local: p.local, shared: p.shared })).toBeNull()
+    expect([readIndex(p.shared), readIndex(p.local)]).toEqual([4, 4])
+
+    const line = recordRotation({ index: 4, pair: pairFor(4), clean: true, whole: true, local: p.local, shared: p.shared, landing: true })
+    expect(line).toContain('land finish')
+    expect([readIndex(p.shared), readIndex(p.local)]).toEqual([4, 4])
+    expect(JSON.parse(readFileSync(p.local, 'utf8')).lastPair).toEqual(pairFor(4)) // e2e-dev follows the pair that ran
+
+    expect(recordRotation({ index: 4, pair: pairFor(4), clean: false, whole: true, local: p.local, shared: p.shared })).toContain('red')
+    recordRotation({ index: 4, pair: pairFor(4), clean: true, whole: false, local: p.local, shared: p.shared })
+    expect([readIndex(p.shared), readIndex(p.local)]).toEqual([4, 4])
+  })
+
+  it('knows when this checkout holds the landing turn', () => {
+    const p = paths()
+    const here = { agentsDir: p.agentsDir, lane: 'a1', repo: 'warpcad' }
+    expect(landingHere(here)).toBe(false)
+    mkdirSync(join(p.agentsDir, 'locks'), { recursive: true })
+    const turn = (over) => writeFileSync(join(p.agentsDir, 'locks', 'turn.json'), JSON.stringify({ lane: 'a1', repo: 'warpcad', owner: { pid: process.pid, start: null }, key: 'app-x', since: new Date().toISOString(), ...over }))
+    turn({})
+    expect(landingHere(here)).toBe(true)
+    expect(landingHere({ ...here, lane: null })).toBe(false)
+    turn({ owner: { pid: 2147483646, start: null } }) // its session is gone
+    expect(landingHere(here)).toBe(false)
   })
 })
 

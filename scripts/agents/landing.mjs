@@ -1,0 +1,761 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Landing: how a task's work reaches the owner's `main`, one task at a time. The landing turn is a lease,
+// `locks/turn.json` under `.agents` ({ lane, repo, owner, key, since }), tied to the Claude process that
+// holds it: it is free again as soon as that process is gone.
+//
+// In a lane:
+//   land begin    take the turn, rebase each changed clone on `origin/main` (the main checkout's `main`), and
+//                 squash the branch to staged changes. The full test run starts after this.
+//   land check    the checks of the table in docs/decisions/parallel-agents.md, section 4; prints the
+//                 `Known-failures:` trailer lines for the commit. Records each clone's tree.
+//   land finish   refuses work that changed since the check; fast-forwards each main checkout, in `REPOS`
+//                 order, skipping what already landed; then copies the stored runs, moves the e2e rotation
+//                 on, prunes the known failures, resets the failure streak, drops the claim, puts the lane
+//                 back on `main` and frees the turn. Each step can be repeated after a crash.
+//   land abort    gives up the turn and keeps the work on the branch.
+// In a main checkout `land begin` only takes the turn, and `land finish` only checks the result and does the
+// bookkeeping: neither rebases, squashes or merges there. `ledger` commits named paths there under the turn.
+//
+// `main` in a main checkout moves only by `git merge --ff-only`, and only over files the owner has not
+// edited: an uncommitted edit to a file being landed makes the task wait (exit 3), untouched.
+
+import { execFileSync, spawnSync } from 'node:child_process'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { allProjects, pairFor, readRotation, sharedRotation, writeIndex } from '../e2e-rotate.mjs'
+import { attestLines, fingerprint, fingerprintOfCommit, readJson, readRuns, RUNS_FILE } from '../todo-progress-lib.mjs'
+import { deleteClaim, hasBranch, LaneError, laneOf, laneRepos, readClaims, resetFailures, uncommitted, writeClaim } from './claims.mjs'
+import { isAlive } from './process.mjs'
+import { readState, writeState } from './state.mjs'
+import { judge, KNOWN, SUITES } from './verdict.mjs'
+
+/**
+ * @typedef {import('./workspace.mjs').Workspace} Workspace
+ * @typedef {import('./claims.mjs').Claim} Claim
+ * @typedef {import('./claims.mjs').Owner} Owner
+ * @typedef {{ before: string, rebased?: string, onto?: string }} RepoState a clone's branch head before the
+ *   rebase, after it, and the `main` it was rebased on
+ * @typedef {{ at: string, trees: Record<string, string>, fingerprint?: string, rotation?: number,
+ *   fixed?: Record<string, string[]> }} Check what `land check` passed: each clone's tree, and for the app's
+ *   tests the code they ran on, the rotation index of the pair, and the known failures that passed
+ * @typedef {{ lane: string, repo: string, owner: Owner, key: string|null, since: string,
+ *   repos?: Record<string, RepoState>, check?: Check }} Turn `key` is null for a ledger commit
+ * @typedef {<T>(fn: () => T) => Promise<T>} Lock runs a function under the state lock
+ * @typedef {(dir: string, script: string) => boolean} Runner runs one fixed npm script, true when it passed
+ */
+
+export const TURN = 'locks/turn.json'
+
+/** How often `land begin --wait` and `ledger` look at the turn again. */
+export const POLL_MS = 15_000
+
+/** The only npm scripts `land check` runs. */
+const CHECK_SCRIPTS = new Set(['roadmap:check', 'typecheck', 'check'])
+
+const APP = 'warpcad'
+const NATIVE = 'warpcad-native'
+
+/** App files that the stored test result does not cover and the landing turn edits: the app's only exemption. */
+const BOOKKEEPING = ['TODO/', 'chat/']
+
+const RERUN = join('.todo-progress', '_e2e-rerun.json')
+
+/** An error with the exit code `lane.mjs` gives it: 2 a rebase conflict, 3 waiting on the owner, 6 failures. */
+export class LandExit extends LaneError {
+  /**
+   * @param {string} message
+   * @param {number} code
+   */
+  constructor(message, code) {
+    super(message)
+    this.code = code
+  }
+}
+
+/**
+ * @param {string} cwd
+ * @param {...string} args
+ * @returns {string} trimmed standard output
+ */
+function git(cwd, ...args) {
+  return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 28 }).trim()
+}
+
+/**
+ * The `Git` function of `todo-progress-lib.mjs`, run in `dir`.
+ * @param {string} dir
+ * @returns {(args: string[], input?: string) => string}
+ */
+const gitIn = (dir) => (args, input) => execFileSync('git', args, { cwd: dir, input, maxBuffer: 1 << 28, stdio: ['pipe', 'pipe', 'pipe'] }).toString('utf8')
+
+/**
+ * @param {Error & { stderr?: string|Buffer }} e
+ * @returns {string} the first line of what went wrong
+ */
+function reason(e) {
+  return String(e.stderr || e.message).trim().split('\n')[0]
+}
+
+/** @param {number} ms @returns {Promise<void>} */
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+/**
+ * @param {Owner|undefined|null} a
+ * @param {Owner|undefined|null} b
+ * @returns {boolean}
+ */
+const sameOwner = (a, b) => !!a && !!b && a.pid === b.pid && a.start === b.start
+
+/**
+ * @param {string} agentsDir
+ * @returns {Turn|null}
+ */
+export const readTurn = (agentsDir) => readState(agentsDir, TURN, null)
+
+/** @param {Turn} t @returns {string} */
+const describeTurn = (t) => `${t.lane}/${t.repo} (${t.key ?? 'a ledger commit'}, since ${t.since})`
+
+/**
+ * Whether the caller may act on this turn: it holds it, or its own lane and repository do and the session
+ * that took it is gone (a reopened session carries on).
+ * @param {Turn|null} turn
+ * @param {Workspace} ws
+ * @param {Owner} owner
+ * @returns {boolean}
+ */
+function isMine(turn, ws, owner) {
+  return !!turn && turn.lane === laneOf(ws) && turn.repo === ws.repo && (sameOwner(turn.owner, owner) || !isAlive(turn.owner))
+}
+
+/**
+ * Free the turn if it is still the caller's. Needs the lock.
+ * @param {Workspace} ws
+ * @param {Owner} owner
+ * @returns {void}
+ */
+function freeTurn(ws, owner) {
+  if (isMine(readTurn(ws.agentsDir), ws, owner)) rmSync(join(ws.agentsDir, TURN), { force: true })
+}
+
+/**
+ * Free the turn when the caller's lane and repository hold it for `key`: a task given up with `lane.mjs fail`
+ * must not keep every other lane from landing. Needs the lock.
+ * @param {Workspace} ws
+ * @param {string} key
+ * @returns {boolean} whether it was freed
+ */
+export function dropTurn(ws, key) {
+  const t = readTurn(ws.agentsDir)
+  if (!t || t.lane !== laneOf(ws) || t.repo !== ws.repo || t.key !== key) return false
+  rmSync(join(ws.agentsDir, TURN), { force: true })
+  return true
+}
+
+/**
+ * Change the caller's turn under the lock.
+ * @param {{ ws: Workspace, owner: Owner, lock: Lock }} ctx
+ * @param {(t: Turn) => Turn} change
+ * @returns {Promise<Turn>}
+ */
+function updateTurn({ ws, owner, lock }, change) {
+  return lock(() => {
+    const t = readTurn(ws.agentsDir)
+    if (!isMine(t, ws, owner)) throw new LaneError(`the landing turn is no longer this session's${t ? `: ${describeTurn(t)} holds it` : ''}`)
+    const next = { ...change(t), owner }
+    writeState(ws.agentsDir, TURN, next)
+    return next
+  })
+}
+
+/**
+ * Change the caller's claim under the lock, refusing if another lane took it over.
+ * @param {{ ws: Workspace, lock: Lock }} ctx
+ * @param {string} key
+ * @param {(c: Claim) => Claim} change
+ * @returns {Promise<Claim>}
+ */
+function updateClaim({ ws, lock }, key, change) {
+  return lock(() => {
+    const c = readState(ws.agentsDir, `claims/${key}.json`, null)
+    if (!c || c.lane !== laneOf(ws) || c.repo !== ws.repo) throw new LaneError(`${key} is no longer this lane's claim`)
+    const next = change(c)
+    writeClaim(ws.agentsDir, next)
+    return next
+  })
+}
+
+/**
+ * The caller's claim that may land: in a lane a finished one, else a waiting one; in a main checkout the
+ * one in progress.
+ * @param {Workspace} ws
+ * @returns {Claim}
+ */
+function landable(ws) {
+  const own = readClaims(ws.agentsDir).filter((c) => c.lane === laneOf(ws) && c.repo === ws.repo)
+  const claim = ws.lane
+    ? (own.find((c) => c.state === 'finished') ?? own.find((c) => c.state === 'waiting'))
+    : (own.find((c) => c.state === 'working') ?? own.find((c) => c.state === 'finished'))
+  if (claim) return claim
+  if (own.some((c) => c.state === 'working')) throw new LaneError(`run lane.mjs finished first: lane ${laneOf(ws)} has not finished its task in ${ws.repo}`)
+  throw new LaneError(`lane ${laneOf(ws)} holds no task to land in ${ws.repo}`)
+}
+
+/**
+ * Take the turn for the caller's claim, or say who holds it. Needs the lock.
+ * @param {Workspace} ws
+ * @param {Owner} owner
+ * @param {number} now
+ * @returns {{ turn: Turn, claim: Claim } | { holder: Turn }}
+ */
+function takeTurn(ws, owner, now) {
+  let claim = landable(ws)
+  const turn = readTurn(ws.agentsDir)
+  const mine = isMine(turn, ws, owner)
+  if (turn && !mine && isAlive(turn.owner)) return { holder: turn }
+  if (mine && turn.key !== claim.key) throw new LaneError(`this session holds the landing turn for ${turn.key ?? 'a ledger commit'}: land finish or land abort it first`)
+  // Taken again by its holder, the turn keeps what the rebase recorded; `since` moves, so earlier runs no longer count.
+  /** @type {Turn} */
+  const next = { lane: laneOf(ws), repo: ws.repo, owner, key: claim.key, since: new Date(now).toISOString(), ...(mine && turn.repos ? { repos: turn.repos } : {}) }
+  writeState(ws.agentsDir, TURN, next)
+  if (claim.state === 'waiting') {
+    const { blockedBy, ...rest } = claim
+    claim = { ...rest, state: 'finished' }
+    writeClaim(ws.agentsDir, claim)
+  }
+  return { turn: next, claim }
+}
+
+/**
+ * @param {string} dir
+ * @returns {boolean} true while a rebase is stopped part way
+ */
+function rebasing(dir) {
+  const gitDir = resolve(dir, git(dir, 'rev-parse', '--git-dir'))
+  return existsSync(join(gitDir, 'rebase-merge')) || existsSync(join(gitDir, 'rebase-apply'))
+}
+
+/**
+ * `land begin`: take the turn, then in a lane rebase and squash each clone with work to land.
+ * @param {{ workspace: Workspace, owner: Owner, lock: Lock, wait?: boolean, pollMs?: number,
+ *   log?: (line: string) => void, now?: () => number }} opts
+ * @returns {Promise<{ turn: Turn, claim: Claim, repos: string[] }>} `repos` were rebased and squashed
+ */
+export async function landBegin({ workspace: ws, owner, lock, wait = false, pollMs = POLL_MS, log = () => {}, now = Date.now }) {
+  let told = ''
+  let taken
+  for (;;) {
+    taken = await lock(() => takeTurn(ws, owner, now()))
+    if (!('holder' in taken)) break
+    const who = describeTurn(taken.holder)
+    if (!wait) throw new LaneError(`the landing turn is held by ${who}: run land begin --wait to queue for it`)
+    if (who !== told) log(`land: waiting for the landing turn, held by ${who}`)
+    told = who
+    await sleep(pollMs)
+  }
+  const { turn, claim } = taken
+  if (!ws.lane) return { turn, claim, repos: [] }
+  return rebaseAndSquash({ ws, owner, lock }, turn, claim)
+}
+
+/**
+ * Rebase each clone of the lane that has commits to land on `origin/main`, record the heads in the claim,
+ * then squash each to staged changes. A clone already squashed in this turn is left as it is.
+ * @param {{ ws: Workspace, owner: Owner, lock: Lock }} ctx
+ * @param {Turn} turn
+ * @param {Claim} claim
+ * @returns {Promise<{ turn: Turn, claim: Claim, repos: string[] }>}
+ */
+async function rebaseAndSquash(ctx, turn, claim) {
+  const { ws } = ctx
+  const repos = laneRepos(ws.agentsDir, ws.lane).filter((r) => !(claim.landed ?? []).includes(r.repo))
+  for (const { repo, dir } of repos) {
+    if (rebasing(dir)) throw new LaneError(`a rebase is stopped part way in ${repo}: settle it (git rebase --continue) and run land begin again, or run land abort`)
+  }
+  for (const { dir } of repos) git(dir, 'fetch', '--quiet', 'origin')
+
+  const states = { ...(turn.repos ?? {}) }
+  const rebased = []
+  for (const { repo, dir } of repos) {
+    const st = states[repo]
+    const onto = git(dir, 'rev-parse', 'refs/remotes/origin/main')
+    const head = git(dir, 'rev-parse', 'HEAD')
+    if (st?.rebased && head === st.onto && st.onto !== st.rebased) {
+      // Squashed by an earlier `land begin` of this turn: the work is staged.
+      if (onto !== st.onto) throw new LaneError(`${repo} holds the squashed work, staged, and main has moved since: commit it (git commit -m "wip: ${claim.id}") and run land begin again`)
+      continue
+    }
+    if (!hasBranch(dir, claim.branch)) continue
+    const dirty = uncommitted([{ repo, dir }])
+    if (dirty.length) throw new LaneError(`commit the work first (git commit -m "wip: ${claim.id}"); uncommitted: ${dirty.join(', ')}`)
+    if (git(dir, 'branch', '--show-current') !== claim.branch) git(dir, 'switch', '--quiet', claim.branch)
+    if (Number(git(dir, 'rev-list', '--count', `${onto}..HEAD`)) === 0) continue
+    const before = st?.before ?? git(dir, 'rev-parse', 'HEAD')
+    states[repo] = { before }
+    await updateTurn(ctx, (t) => ({ ...t, repos: { ...t.repos, [repo]: { before } } }))
+    try {
+      git(dir, 'rebase', '--quiet', '--no-autostash', onto)
+    } catch (e) {
+      if (!rebasing(dir)) throw new LaneError(`${repo}: the rebase failed: ${reason(e)}`)
+      const files = git(dir, 'diff', '--name-only', '--diff-filter=U').split('\n').filter(Boolean)
+      throw new LandExit(
+        `rebase conflict in ${repo}: ${files.map((f) => `${repo}/${f}`).join(', ') || 'see git status'}. The turn stays yours: settle it once (git rebase --continue, then land begin again), or run land abort and fix it in the lane.`,
+        2,
+      )
+    }
+    states[repo] = { before, rebased: git(dir, 'rev-parse', 'HEAD'), onto }
+    rebased.push({ repo, dir })
+  }
+
+  // The rebased heads go into the claim before the squash, so a crash from here on loses nothing.
+  const heads = Object.fromEntries(rebased.map(({ repo }) => [repo, states[repo].rebased]))
+  const updated = await updateClaim(ctx, claim.key, (c) => ({ ...c, shas: { ...c.shas, ...heads } }))
+  const next = await updateTurn(ctx, (t) => ({ ...t, repos: states }))
+  for (const { repo, dir } of rebased) git(dir, 'reset', '--quiet', '--soft', states[repo].onto)
+  return { turn: next, claim: updated, repos: rebased.map((r) => r.repo) }
+}
+
+/**
+ * The tree the working tree would commit as, with untracked files, through a temporary index: the real
+ * index is never written.
+ * @param {string} dir
+ * @returns {string}
+ */
+function worktreeTree(dir) {
+  const tmp = mkdtempSync(join(tmpdir(), 'land-index-'))
+  try {
+    const index = join(tmp, 'index')
+    const real = resolve(dir, git(dir, 'rev-parse', '--git-path', 'index'))
+    if (existsSync(real)) copyFileSync(real, index) // keeps the stat data, so only changed files are read
+    const env = { ...process.env, GIT_INDEX_FILE: index }
+    execFileSync('git', ['add', '-A'], { cwd: dir, env, stdio: ['ignore', 'pipe', 'pipe'] })
+    return execFileSync('git', ['write-tree'], { cwd: dir, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+}
+
+/**
+ * @param {string} dir
+ * @param {string} a tree-ish
+ * @param {string} b tree-ish
+ * @returns {string[]} paths that differ
+ */
+function changedFiles(dir, a, b) {
+  return git(dir, 'diff', '--name-only', '--no-renames', a, b).split('\n').filter(Boolean)
+}
+
+/** @param {string} file an app path @returns {boolean} */
+const isBookkeeping = (file) => BOOKKEEPING.some((p) => file.startsWith(p))
+
+/**
+ * Run one of the fixed check scripts, its output going to standard error.
+ * @type {Runner}
+ */
+export function npmRun(dir, script) {
+  if (!CHECK_SCRIPTS.has(script)) throw new Error(`${script} is not a landing check`)
+  return spawnSync('npm', ['run', script], { cwd: dir, stdio: ['ignore', 2, 2] }).status === 0
+}
+
+/**
+ * The passed-alone ids of the pair's own re-run: none from a re-run older than the stored e2e run.
+ * @param {{ at?: string, passedAlone?: string[] }|null} rerun `_e2e-rerun.json`
+ * @param {{ startedAt?: string }|undefined} e2e the stored e2e run
+ * @returns {string[]}
+ */
+export function freshRerun(rerun, e2e) {
+  if (!rerun || !Array.isArray(rerun.passedAlone) || !e2e?.startedAt) return []
+  return Date.parse(rerun.at) > Date.parse(e2e.startedAt) ? rerun.passedAlone : []
+}
+
+/**
+ * Judge the app's stored runs in `dir` for this turn, refusing with exit 6 on a new failure and 1 when a
+ * run does not count.
+ * @param {Workspace} ws
+ * @param {string} dir an app checkout
+ * @param {string} since
+ * @param {string} fp the code's fingerprint
+ * @returns {{ lines: string[], trailer: string[], rotation: number, fixed: Record<string, string[]> }}
+ */
+function judgeApp(ws, dir, since, fp) {
+  const runs = readRuns(join(dir, RUNS_FILE))
+  const passedAlone = freshRerun(readJson(join(dir, RERUN)), runs.e2e)
+  const known = readState(ws.agentsDir, KNOWN, {})
+  const verdict = judge({ runs, fingerprint: fp, since, known, passedAlone })
+  if (verdict.newFailures.length) throw new LandExit(['new test failures (not on the known list, and not passed alone):', ...verdict.newFailures.map((n) => `  ${n}`), ...verdict.why].join('\n'), 6)
+  if (!verdict.ok) throw new LaneError(['the stored test runs do not count for this landing:', ...verdict.why.map((w) => `  ${w}`)].join('\n'))
+  const fixed = Object.fromEntries(SUITES.map((suite) => [suite, judge({ runs, fingerprint: fp, since, known, passedAlone, only: [suite] }).fixed]))
+  const rotation = readRotation({ shared: sharedRotation(ws.agentsDir), fallback: join(ws.root, APP, '.todo-progress', '_e2e-rotation.json') })
+  const lines = [
+    `${APP}: tests count for this landing${verdict.known.length ? `, with ${verdict.known.length} known failure(s)` : ''}`,
+    ...verdict.flakes.map((n) => `  passed alone (a flake, log it): ${n}`),
+    ...verdict.fixed.map((n) => `  fixed, leaves the known list: ${n}`),
+  ]
+  return { lines, trailer: attestLines(runs, fp), rotation, fixed }
+}
+
+/**
+ * @param {Runner} run
+ * @param {string} repo
+ * @param {string} dir
+ * @param {string} script
+ * @returns {string} the line to print
+ */
+function mustPass(run, repo, dir, script) {
+  if (!run(dir, script)) throw new LandExit(`${repo}: npm run ${script} failed (its output is above)`, 6)
+  return `${repo}: npm run ${script} passed`
+}
+
+/**
+ * Confirm the caller holds the turn for its own claim. Needs the lock. A turn whose claim is gone has landed.
+ * @param {Workspace} ws
+ * @param {Owner} owner
+ * @returns {{ turn: Turn, claim: Claim|null }}
+ */
+function confirm(ws, owner) {
+  const turn = readTurn(ws.agentsDir)
+  if (!isMine(turn, ws, owner)) throw new LaneError(turn ? `the landing turn is held by ${describeTurn(turn)}, not this session` : 'this session does not hold the landing turn: run land begin')
+  if (!turn.key) throw new LaneError('the turn is held for a ledger commit')
+  const claim = readState(ws.agentsDir, `claims/${turn.key}.json`, null)
+  if (claim && (claim.lane !== laneOf(ws) || claim.repo !== ws.repo)) {
+    throw new LaneError(`${turn.key} now belongs to lane ${claim.lane} in ${claim.repo}: another lane took it over, so this one may not land it`)
+  }
+  const held = sameOwner(turn.owner, owner) ? turn : { ...turn, owner }
+  if (held !== turn) writeState(ws.agentsDir, TURN, held)
+  return { turn: held, claim }
+}
+
+/**
+ * `land check`: run the checks for what the task changed and record what passed.
+ * @param {{ workspace: Workspace, owner: Owner, lock: Lock, run?: Runner }} opts
+ * @returns {Promise<{ lines: string[], trailer: string[] }>} `trailer` holds the `Known-failures:` lines
+ */
+export async function landCheck({ workspace: ws, owner, lock, run = npmRun }) {
+  const ctx = { ws, owner, lock }
+  const { turn, claim } = await lock(() => confirm(ws, owner))
+  if (!claim) throw new LaneError(`${turn.key} has already landed: run land finish`)
+  await updateTurn(ctx, ({ check, ...t }) => t) // a failed check leaves none behind
+  const lines = []
+  let trailer = []
+  /** @type {Check} */
+  const check = { at: new Date().toISOString(), trees: {} }
+  const judged = (dir, fp) => {
+    const got = judgeApp(ws, dir, turn.since, fp)
+    lines.push(...got.lines)
+    trailer = got.trailer
+    Object.assign(check, { fingerprint: fp, rotation: got.rotation, fixed: got.fixed })
+  }
+
+  if (ws.lane) {
+    const repos = laneRepos(ws.agentsDir, ws.lane)
+    for (const { repo, dir } of repos) {
+      if (rebasing(dir)) throw new LaneError(`a rebase is stopped part way in ${repo}: settle it and run land begin again`)
+    }
+    for (const { repo, dir } of repos) {
+      check.trees[repo] = worktreeTree(dir)
+      if ((claim.landed ?? []).includes(repo)) continue
+      const files = changedFiles(dir, 'refs/remotes/origin/main', check.trees[repo])
+      if (!files.length) continue
+      if (repo === APP) {
+        if (files.some((f) => f.startsWith('TODO/'))) lines.push(mustPass(run, repo, dir, 'roadmap:check'))
+        if (files.some((f) => !isBookkeeping(f))) {
+          lines.push(mustPass(run, repo, dir, 'typecheck'))
+          judged(dir, fingerprint({ git: gitIn(dir), exists: (p) => existsSync(join(dir, p)) }))
+        } else lines.push(`${repo}: only TODO/ and chat/ changed, so no test run is needed`)
+      } else if (repo === NATIVE) lines.push(mustPass(run, repo, dir, 'check'))
+      else throw new LaneError(`${repo} has no landing checks yet, so its changes cannot land: ${files.slice(0, 5).join(', ')}`)
+    }
+  } else {
+    const dir = join(ws.root, ws.repo)
+    if (ws.repo === APP) {
+      lines.push(mustPass(run, ws.repo, dir, 'typecheck'))
+      judged(dir, fingerprint({ git: gitIn(dir), exists: (p) => existsSync(join(dir, p)) }))
+    } else if (ws.repo === NATIVE) lines.push(mustPass(run, ws.repo, dir, 'check'))
+    else throw new LaneError(`${ws.repo} has no landing checks yet`)
+  }
+
+  await updateTurn(ctx, (t) => ({ ...t, check }))
+  return { lines, trailer }
+}
+
+/**
+ * In a lane: refuse unless every clone is committed and its commit is what `land check` saw. Outside `TODO/`
+ * and `chat/` in the app, any change since the check needs the check again.
+ * @param {Workspace} ws
+ * @param {Check} check
+ * @returns {void}
+ */
+function confirmLaneCheck(ws, check) {
+  const repos = laneRepos(ws.agentsDir, ws.lane)
+  for (const { repo, dir } of repos) {
+    if (rebasing(dir)) throw new LaneError(`a rebase is stopped part way in ${repo}`)
+  }
+  const dirty = uncommitted(repos)
+  if (dirty.length) throw new LaneError(`commit the work (land finish lands commits only); uncommitted: ${dirty.join(', ')}`)
+  const changed = repos.flatMap(({ repo, dir }) => {
+    const checked = check.trees?.[repo]
+    if (!checked) return [`${repo}/`]
+    const files = changedFiles(dir, checked, 'HEAD')
+    return (repo === APP ? files.filter((f) => !isBookkeeping(f)) : files).map((f) => `${repo}/${f}`)
+  })
+  if (changed.length) throw new LaneError(`changed since land check: ${changed.join(', ')}: run land check again`)
+}
+
+/**
+ * The files in the main checkout `dir` that a fast-forward from `from` to `to` would change and that hold
+ * uncommitted edits of the owner, untracked files included.
+ * @param {string} dir
+ * @param {string} from
+ * @param {string} to
+ * @returns {string[]}
+ */
+function blockers(dir, from, to) {
+  const changing = changedFiles(dir, from, to)
+  if (!changing.length) return []
+  // --no-optional-locks: status must not write the owner's index.
+  const out = execFileSync('git', ['--no-optional-locks', 'status', '--porcelain', '-z'], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+  const entries = out.split('\0').filter(Boolean)
+  const edited = []
+  for (let i = 0; i < entries.length; i++) {
+    edited.push(entries[i].slice(3))
+    if (/^[RC]/.test(entries[i])) edited.push(entries[++i]) // a rename's old name follows
+  }
+  return changing.filter((f) => edited.some((e) => e === f || (e.endsWith('/') && f.startsWith(e))))
+}
+
+/**
+ * The files git named when it refused to overwrite them.
+ * @param {Error & { stderr?: string }} e
+ * @returns {string[]}
+ */
+function overwritten(e) {
+  const text = String(e.stderr ?? '')
+  if (!/would be overwritten/.test(text)) return []
+  return text.split('\n').filter((l) => /^\t/.test(l)).map((l) => l.trim())
+}
+
+/**
+ * Put the lane's clean clones back on `main`, so a refresh can reach them; `next` fetches before it branches.
+ * Best effort.
+ * @param {Workspace} ws
+ * @returns {void}
+ */
+function laneToMain(ws) {
+  for (const { repo, dir } of laneRepos(ws.agentsDir, ws.lane)) {
+    try {
+      if (git(dir, 'branch', '--show-current') === 'main' || uncommitted([{ repo, dir }]).length) continue
+      git(dir, 'switch', '--quiet', 'main')
+    } catch (e) {
+      process.stderr.write(`lane: ${dir} was not put back on main: ${reason(e)}\n`)
+    }
+  }
+}
+
+/**
+ * Copy the lane's stored app runs that ran on the code now on the app's `main` into its main checkout, so
+ * the pre-push gate recognises them. A newer stored run on the same code is kept.
+ * @param {Workspace} ws
+ * @returns {void}
+ */
+function copyRuns(ws) {
+  const from = readRuns(join(ws.agentsDir, ws.lane, APP, RUNS_FILE))
+  const main = join(ws.root, APP)
+  const fp = fingerprintOfCommit('refs/heads/main', { git: gitIn(main) })
+  const target = join(main, RUNS_FILE)
+  const to = readRuns(target)
+  let changed = false
+  for (const suite of SUITES) {
+    const r = from[suite]
+    if (!r || r.fingerprint !== fp) continue
+    if (to[suite]?.fingerprint === fp && Date.parse(to[suite].at) >= Date.parse(r.at)) continue
+    to[suite] = r
+    changed = true
+  }
+  if (!changed) return
+  mkdirSync(dirname(target), { recursive: true })
+  writeFileSync(`${target}.${process.pid}.tmp`, `${JSON.stringify(to, null, 2)}\n`)
+  renameSync(`${target}.${process.pid}.tmp`, target)
+}
+
+/**
+ * `land finish`. In a lane: confirm the turn and the claim, confirm the check still matches, fast-forward each
+ * main checkout, then the bookkeeping. In a main checkout: confirm, check that the committed code is what was
+ * tested, then the bookkeeping. Every step can run again after a crash.
+ * @param {{ workspace: Workspace, owner: Owner, lock: Lock, crashAfter?: number }} opts `crashAfter` (tests
+ *   only) ends the process after that many steps
+ * @returns {Promise<{ landed: string[], lines: string[] }>} the repositories this call fast-forwarded
+ */
+export async function landFinish({ workspace: ws, owner, lock, crashAfter = 0 }) {
+  const ctx = { ws, owner, lock }
+  let steps = 0
+  const step = () => {
+    steps += 1
+    if (steps === crashAfter) process.exit(75)
+  }
+  const { turn, claim } = await lock(() => confirm(ws, owner))
+  if (!claim) {
+    // The claim goes only once everything landed: an interrupted finish left the lane and the turn.
+    if (ws.lane) laneToMain(ws)
+    await lock(() => freeTurn(ws, owner))
+    return { landed: [], lines: [`${turn.key} had already landed; the turn is free`] }
+  }
+  step() // 1: the turn and the claim
+  const check = turn.check
+  if (!check) throw new LaneError('run land check first: nothing has been checked in this turn')
+  if (ws.lane) confirmLaneCheck(ws, check)
+  else if (ws.repo === APP && fingerprintOfCommit('HEAD', { git: gitIn(join(ws.root, APP)) }) !== check.fingerprint) {
+    throw new LaneError('the code committed under src/ is not the code land check tested: commit exactly that work, or run land check again')
+  }
+  step() // 2: the check still matches
+
+  const landed = [...(claim.landed ?? [])]
+  const now = []
+  if (ws.lane) {
+    const plan = laneRepos(ws.agentsDir, ws.lane)
+      .filter(({ repo }) => !landed.includes(repo))
+      .map(({ repo, dir }) => ({ repo, dir, main: join(ws.root, repo), head: git(dir, 'rev-parse', 'HEAD') }))
+      .filter(({ dir, head }) => Number(git(dir, 'rev-list', '--count', `refs/remotes/origin/main..${head}`)) > 0)
+    for (const p of plan) {
+      const on = git(p.dir, 'branch', '--show-current')
+      if (on !== claim.branch) throw new LaneError(`${p.repo} in lane ${ws.lane} is on ${on || 'a detached HEAD'}, not ${claim.branch}: switch back to it`)
+      const branch = git(p.main, 'branch', '--show-current')
+      if (branch !== 'main') throw new LaneError(`the ${p.repo} main checkout is on ${branch || 'a detached HEAD'}, not main: nothing was landed. Ask the owner to switch it back to main`)
+    }
+    for (const p of plan) {
+      git(p.main, 'fetch', '--quiet', p.dir, `refs/heads/${claim.branch}`)
+      git(p.main, 'cat-file', '-e', `${p.head}^{commit}`)
+      try {
+        git(p.main, 'merge-base', '--is-ancestor', 'refs/heads/main', p.head)
+      } catch {
+        throw new LaneError(`main in ${p.repo} has moved since land begin: run land begin again (the turn stays yours), then land check`)
+      }
+    }
+    // Recorded before anything moves, so a lane that takes this over has the final commits.
+    await updateClaim(ctx, claim.key, (c) => ({ ...c, shas: { ...c.shas, ...Object.fromEntries(plan.map((p) => [p.repo, p.head])) } }))
+
+    for (const p of plan) {
+      let blocked = blockers(p.main, 'refs/heads/main', p.head)
+      if (!blocked.length) {
+        try {
+          git(p.main, 'merge', '--quiet', '--ff-only', p.head)
+        } catch (e) {
+          blocked = overwritten(e)
+          if (!blocked.length) throw new LaneError(`${p.repo}: the fast-forward was refused: ${reason(e)}`)
+        }
+      }
+      if (blocked.length) {
+        const files = blocked.map((f) => `${p.repo}/${f}`)
+        await lock(() => {
+          const c = readState(ws.agentsDir, `claims/${claim.key}.json`, null)
+          if (c) writeClaim(ws.agentsDir, { ...c, state: 'waiting', blockedBy: files, landed })
+          freeTurn(ws, owner)
+        })
+        laneToMain(ws)
+        throw new LandExit(
+          `${claim.key} waits: the owner has uncommitted edits to ${files.join(', ')}, which this task also changes; nothing of theirs was touched.${landed.length ? ` Landed: ${landed.join(', ')}.` : ''} lane.mjs next offers it again once they are committed or dropped; go on to another task.`,
+          3,
+        )
+      }
+      landed.push(p.repo)
+      now.push(p.repo)
+      await updateClaim(ctx, claim.key, (c) => ({ ...c, landed: [...landed] }))
+      step() // 3 and on: one per repository
+    }
+    if (landed.includes(APP)) copyRuns(ws)
+    step()
+  }
+
+  if (Number.isInteger(check.rotation)) {
+    await lock(() => writeIndex(check.rotation + 1, pairFor(check.rotation, allProjects()), sharedRotation(ws.agentsDir)))
+  }
+  step()
+  if (check.fixed) {
+    await lock(() => {
+      const known = readState(ws.agentsDir, KNOWN, {})
+      const pruned = Object.fromEntries(Object.entries(known).map(([suite, names]) => [suite, names.filter((n) => !(check.fixed[suite] ?? []).includes(n))]))
+      writeState(ws.agentsDir, KNOWN, pruned)
+    })
+  }
+  step()
+  await lock(() => resetFailures(ws.agentsDir))
+  step()
+  await lock(() => deleteClaim(ws.agentsDir, claim.key))
+  step()
+  if (ws.lane) laneToMain(ws)
+  step()
+  await lock(() => freeTurn(ws, owner))
+  return { landed: now, lines: [`${claim.key} landed${now.length ? ` in ${now.join(', ')}` : ''}; the turn is free`] }
+}
+
+/**
+ * `land abort`: give up the turn and keep the work. A stopped rebase is undone, which puts its branch back
+ * where it was; squashed work is put back as the rebased commits.
+ * @param {{ workspace: Workspace, owner: Owner, lock: Lock }} opts
+ * @returns {Promise<void>}
+ */
+export async function landAbort({ workspace: ws, owner, lock }) {
+  const turn = await lock(() => {
+    const t = readTurn(ws.agentsDir)
+    if (!isMine(t, ws, owner)) throw new LaneError(t ? `the landing turn is held by ${describeTurn(t)}, not this session` : 'this session does not hold the landing turn')
+    return t
+  })
+  if (ws.lane) {
+    for (const { repo, dir } of laneRepos(ws.agentsDir, ws.lane)) {
+      if (rebasing(dir)) {
+        git(dir, 'rebase', '--abort')
+        continue
+      }
+      const st = turn.repos?.[repo]
+      if (st?.rebased && st.onto !== st.rebased && git(dir, 'rev-parse', 'HEAD') === st.onto) git(dir, 'reset', '--quiet', '--soft', st.rebased)
+    }
+  }
+  await lock(() => freeTurn(ws, owner))
+}
+
+/**
+ * `ledger`: commit only `paths` in a main checkout, holding the turn for that moment. A session that holds
+ * the turn already keeps it. Waits while another session holds it.
+ * @param {{ workspace: Workspace, owner: Owner, lock: Lock, cwd: string, messageFile: string, paths: string[],
+ *   pollMs?: number, log?: (line: string) => void, now?: () => number }} opts `paths` are relative to `cwd`
+ * @returns {Promise<string>} the new commit
+ */
+export async function ledger({ workspace: ws, owner, lock, cwd, messageFile, paths, pollMs = POLL_MS, log = () => {}, now = Date.now }) {
+  if (ws.lane) throw new LaneError('ledger is for main checkouts: a lane lands its work with land begin, land check and land finish')
+  if (!paths.length) throw new LaneError('name the paths to commit after --')
+  const message = resolve(cwd, messageFile)
+  if (!existsSync(message)) throw new LaneError(`no message file at ${message}`)
+  let kept = false
+  let told = ''
+  for (;;) {
+    const got = await lock(() => {
+      const t = readTurn(ws.agentsDir)
+      if (t && sameOwner(t.owner, owner)) return { kept: true }
+      if (t && isAlive(t.owner)) return { holder: t }
+      writeState(ws.agentsDir, TURN, { lane: laneOf(ws), repo: ws.repo, owner, key: null, since: new Date(now()).toISOString() })
+      return { kept: false }
+    })
+    if (!got.holder) {
+      kept = got.kept
+      break
+    }
+    const who = describeTurn(got.holder)
+    if (who !== told) log(`ledger: waiting for the landing turn, held by ${who}`)
+    told = who
+    await sleep(pollMs)
+  }
+  try {
+    git(cwd, 'add', '-A', '--', ...paths)
+    git(cwd, 'commit', '--quiet', '-s', '-F', message, '--only', '--', ...paths)
+    return git(cwd, 'rev-parse', 'HEAD')
+  } catch (e) {
+    throw new LaneError(`the commit failed: ${reason(e)}`)
+  } finally {
+    if (!kept) {
+      await lock(() => {
+        const t = readTurn(ws.agentsDir)
+        if (t && sameOwner(t.owner, owner) && t.key === null) rmSync(join(ws.agentsDir, TURN), { force: true })
+      })
+    }
+  }
+}

@@ -26,7 +26,8 @@ import { readState, writeState } from './state.mjs'
  *   state: 'working' | 'finished' | 'waiting', shas: Record<string, string>, landed: string[],
  *   blockedBy?: string[], from?: string, adoptErrors?: Record<string, string> }} Claim
  * @typedef {{ kind: 'resume' | 'adopt' | 'new' | 'none' | 'stopped', claim?: Claim, passed?: object[], why?: string,
- *   from?: string, blockedBy?: string[], previous?: Claim }} NextResult
+ *   from?: string, blockedBy?: string[], previous?: Claim, retry?: boolean }} NextResult `retry` marks a waiting
+ *   task whose blocking edits are gone: it is finished work to land again
  */
 
 /** How long a dead session's claim is kept for it. */
@@ -74,7 +75,7 @@ export function readClaims(agentsDir) {
  * @param {Claim} claim
  * @returns {void}
  */
-function writeClaim(agentsDir, claim) {
+export function writeClaim(agentsDir, claim) {
   writeState(agentsDir, `claims/${claim.key}.json`, claim)
 }
 
@@ -139,7 +140,7 @@ const current = (claims, ws) => {
  * @param {string} lane a numbered lane
  * @returns {{ repo: string, dir: string }[]} the clones the lane holds
  */
-function laneRepos(agentsDir, lane) {
+export function laneRepos(agentsDir, lane) {
   return REPOS.map((r) => ({ repo: r.dir, dir: join(agentsDir, lane, r.dir) })).filter((r) => existsSync(join(r.dir, '.git')))
 }
 
@@ -147,7 +148,7 @@ function laneRepos(agentsDir, lane) {
  * @param {{ repo: string, dir: string }[]} repos
  * @returns {string[]} uncommitted files, as `<repository>/<path>`
  */
-function uncommitted(repos) {
+export function uncommitted(repos) {
   return repos.flatMap(({ repo, dir }) => {
     // Not trimmed: each entry starts with a two-letter status that may begin with a space. The clones are the
     // caller's own, so status may refresh the index: without that, every call re-reads each LFS picture
@@ -179,7 +180,7 @@ function requireClean(repos, doing) {
  * @param {string} branch
  * @returns {boolean}
  */
-const hasBranch = (dir, branch) => {
+export const hasBranch = (dir, branch) => {
   try {
     git(dir, 'rev-parse', '--verify', '--quiet', `refs/heads/${branch}`)
     return true
@@ -302,6 +303,23 @@ function adoptProblem(agentsDir, lane, claim) {
 }
 
 /**
+ * Whether the owner's uncommitted edits that stopped a landing are still there. A waiting claim names them
+ * as `<repository>/<path>`; once each is committed or dropped, the landing may be tried again.
+ * @param {string} root the folder holding the main checkouts
+ * @param {Claim} claim
+ * @returns {boolean}
+ */
+export function stillBlocked(root, claim) {
+  return (claim.blockedBy ?? []).some((entry) => {
+    const [repo, ...rest] = entry.split('/')
+    const dir = join(root, repo)
+    if (!rest.length || !existsSync(join(dir, '.git'))) return false
+    // --no-optional-locks: the main checkout is the owner's, and status must not write its index.
+    return git(dir, '--no-optional-locks', 'status', '--porcelain', '--', rest.join('/')) !== ''
+  })
+}
+
+/**
  * @param {string} agentsDir
  * @returns {{ why: string, at: string, by: string }|null} the stop switch, when it is on
  */
@@ -351,7 +369,8 @@ export function fetchLane(ws) {
 /**
  * Pick the caller's next task and claim it, or give back the one it already holds.
  * Order: refuse a second session in a numbered lane; the stop switch; the caller's own claim (`resume`);
- * the waiting limit; a dead lane's finished work (`adopt`); the first eligible task (`new`).
+ * the caller's waiting task once the owner's edits that blocked it are gone (`resume` with `retry`); the
+ * waiting limit; a dead lane's finished work (`adopt`); the first eligible task (`new`).
  * It only records the claim, under the caller's lock; `enterClaim` then switches the lane's clones.
  * @param {{ workspace: Workspace, owner: Owner, skip?: string[], now?: number }} opts
  * @returns {NextResult} `previous` is the claim this one replaced, if any
@@ -386,6 +405,15 @@ export function claimNext({ workspace: ws, owner, skip = [], now = Date.now() })
   const mine = current(claims, ws)
   if (mine) return { kind: 'resume', claim: mine }
 
+  // A task that waited on the owner's edits is landed before new work is taken, as soon as they are gone.
+  const unblocked = ownClaims(claims, ws).find((c) => c.state === 'waiting' && !stillBlocked(root, c))
+  if (unblocked) {
+    const { blockedBy, ...rest } = unblocked
+    const claim = { ...rest, state: 'finished' }
+    writeClaim(agentsDir, claim)
+    return { kind: 'resume', claim, retry: true }
+  }
+
   const waiting = ownClaims(claims, ws).filter((c) => c.state === 'waiting')
   if (waiting.length >= 2) {
     const blockedBy = [...new Set(waiting.flatMap((c) => c.blockedBy ?? []))]
@@ -411,14 +439,16 @@ export function claimNext({ workspace: ws, owner, skip = [], now = Date.now() })
       continue
     }
     // `from` stays the lane where the work was made; `previous` says which lane held it last.
-    const { adoptErrors, ...rest } = finished
+    const { adoptErrors, blockedBy, ...rest } = finished
     const claim = { ...rest, lane, owner, seenAt: stamp, state: 'finished', from: finished.from ?? finished.lane }
     writeClaim(agentsDir, claim)
     return { kind: 'adopt', claim, from: finished.lane, previous: finished }
   }
 
-  // A dead lane's unfinished claim no longer holds its task or its files.
-  const holding = claims.filter((c) => c.state !== 'working' || held.has(c.key))
+  // A dead lane's unfinished claim no longer holds its task or its files. Nor does a dead main checkout's
+  // finished or waiting one: it has no branch for a lane to adopt, its commits are already on that `main`,
+  // and kept for ever it would block its task.
+  const holding = claims.filter((c) => held.has(c.key) || (c.state !== 'working' && !!c.branch))
   const { task, passed } = pickNext({
     tasks: readQueue({ root, repo: ws.repo }),
     doneIds: doneIds({ root, repo: ws.repo }),

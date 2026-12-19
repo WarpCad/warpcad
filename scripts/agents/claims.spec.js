@@ -288,6 +288,7 @@ describe('claimNext', () => {
   it("re-owns every claim of the caller, so a reopened lane's waiting task stays its own", async () => {
     const dead = session()
     handClaim({ owner: ownerOf(dead), state: 'waiting', blockedBy: ['warpcad/ledger.md'], shas: { warpcad: 'abc' }, seenAt: new Date(Date.now() - 2 * HOLD_MS).toISOString() })
+    writeFiles(folder('main'), { 'ledger.md': 'the owner, unsaved\n' }) // still blocked
     await dead.kill()
     const reopened = ownerOf(session())
     expect(claimNext({ workspace: ws('a1'), owner: reopened }).claim.key).toBe('app-core-002')
@@ -298,6 +299,7 @@ describe('claimNext', () => {
 
   it('allows one waiting task', () => {
     const owner = ownerOf(session())
+    writeFiles(folder('main'), { 'ledger.md': 'the owner, unsaved\n', 'src/f2.js': 'the owner, unsaved\n' })
     handClaim({ owner, state: 'waiting', blockedBy: ['warpcad/ledger.md'] })
     const got = claimNext({ workspace: ws('a1'), owner })
     expect(got.kind).toBe('new')
@@ -310,6 +312,33 @@ describe('claimNext', () => {
     expect(none.why).toContain('warpcad/ledger.md')
     expect(none.why).toContain('warpcad/src/f2.js')
     expect(readClaims(agentsDir)).toHaveLength(2)
+  })
+
+  it("retries a waiting task once the owner's edits are gone", () => {
+    const owner = ownerOf(session())
+    handClaim({ owner, state: 'waiting', blockedBy: ['warpcad/ledger.md'], shas: { warpcad: 'abc' }, landed: [] })
+    writeFiles(folder('main'), { 'ledger.md': 'the owner, unsaved\n' })
+    const other = claimNext({ workspace: ws('a1'), owner })
+    expect(other.claim.key).toBe('app-core-002')
+    writeState(agentsDir, 'claims/app-core-002.json', { ...other.claim, state: 'finished', shas: { warpcad: 'def' } })
+    expect(claimNext({ workspace: ws('a1'), owner })).toMatchObject({ kind: 'resume', claim: { key: 'app-core-002' } })
+    writeState(agentsDir, 'claims/app-core-002.json', { ...stored('app-core-002'), state: 'waiting', blockedBy: ['warpcad/src/f2.js'] })
+    writeFiles(folder('main'), { 'src/f2.js': 'the owner, unsaved\n' })
+
+    rmSync(join(folder('main'), 'ledger.md')) // dropped by the owner: the first task may land now
+    const retry = claimNext({ workspace: ws('a1'), owner })
+    expect(retry).toMatchObject({ kind: 'resume', retry: true, claim: { key: 'app-core-001', state: 'finished' } })
+    expect(stored('app-core-001').blockedBy).toBeUndefined()
+    expect(stored('app-core-002').state).toBe('waiting')
+  })
+
+  it("frees a dead main checkout's finished task after the hold", async () => {
+    const dead = session()
+    handClaim({ lane: 'main', branch: null, owner: ownerOf(dead), state: 'finished', seenAt: new Date(Date.now() - 2 * HOLD_MS).toISOString() })
+    await dead.kill()
+    const got = claimNext({ workspace: ws('a1'), owner: ownerOf(session()) })
+    expect(got).toMatchObject({ kind: 'new', claim: { key: 'app-core-001', lane: 'a1' } })
+    expect(got.previous).toMatchObject({ lane: 'main', state: 'finished' })
   })
 
   it('a landing between failures resets the count', () => {

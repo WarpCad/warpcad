@@ -17,9 +17,10 @@ import { writeState } from './state.mjs'
  * @typedef {Record<Suite, string[]>} Known failure names per suite
  */
 
-const KNOWN = 'state/known-failures.json'
+/** The failures `main` already has, per suite, under `.agents`. */
+export const KNOWN = 'state/known-failures.json'
 const COMMANDS = { ...SUITE_COMMANDS, ...REPORT_SUITES }
-const SUITES = /** @type {Suite[]} */ (Object.keys(COMMANDS))
+export const SUITES = /** @type {Suite[]} */ (Object.keys(COMMANDS))
 
 /**
  * @param {RunRecord|undefined} r

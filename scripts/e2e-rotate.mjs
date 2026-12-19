@@ -17,6 +17,12 @@
 // leading `_` is required: the todo-progress mod reads every other file in that directory as a
 // step record, and `prune()` keeps `_` files so the rotation survives a day untouched.
 //
+// In an agents workspace (`scripts/agents/`) every checkout and lane shares one rotation, in
+// `.agents/state/e2e-rotation.json`, so lanes do not all repeat one pair. Until that file exists it
+// starts from the app main checkout's own index. A checkout that holds the landing turn does not move
+// it: `lane.mjs land finish` does, after the landing, whether the pair was clean or had only known
+// failures. The local file still names the pair that ran, which `npm run test:e2e:dev` follows.
+//
 // The run is also scaled to the machine (`scripts/e2e-load.mjs`, TODO/testing-068): the first line it
 // prints names the load and the worker count, a busy machine gets fewer workers (never a longer test
 // timeout), and a run that fails is followed by ONE re-run of just the failed tests with one worker.
@@ -27,6 +33,8 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isAlive } from './agents/process.mjs'
+import { findWorkspace } from './agents/workspace.mjs'
 import { planWorkers, splitRerun } from './e2e-load.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -87,8 +95,60 @@ export function readIndex(path = STATE_FILE) {
 /** @param {number} next @param {string[]} pair @param {string} [path] */
 export function writeIndex(next, pair, path = STATE_FILE) {
   mkdirSync(dirname(path), { recursive: true })
-  writeFileSync(`${path}.tmp`, JSON.stringify({ next, lastPair: pair, at: new Date().toISOString() }, null, 2) + '\n')
-  renameSync(`${path}.tmp`, path)
+  writeFileSync(`${path}.${process.pid}.tmp`, JSON.stringify({ next, lastPair: pair, at: new Date().toISOString() }, null, 2) + '\n')
+  renameSync(`${path}.${process.pid}.tmp`, path)
+}
+
+/**
+ * The rotation a workspace shares.
+ * @param {string} agentsDir the `.agents` folder
+ * @returns {string}
+ */
+export const sharedRotation = (agentsDir) => join(agentsDir, 'state', 'e2e-rotation.json')
+
+/**
+ * The next run's index: the shared one when it exists, else the one in `fallback`, so a workspace's
+ * rotation carries on where the app main checkout's left off instead of starting again.
+ * @param {{ shared?: string|null, fallback: string }} paths
+ * @returns {number}
+ */
+export function readRotation({ shared = null, fallback }) {
+  return shared && existsSync(shared) ? readIndex(shared) : readIndex(fallback)
+}
+
+/**
+ * Whether the checkout `ws` describes holds the landing turn, so that the landing moves the rotation on.
+ * @param {{ agentsDir: string, lane: string|null, repo: string }} ws
+ * @returns {boolean}
+ */
+export function landingHere(ws) {
+  let turn
+  try {
+    turn = JSON.parse(readFileSync(join(ws.agentsDir, 'locks', 'turn.json'), 'utf8'))
+  } catch {
+    return false
+  }
+  return turn?.lane === (ws.lane ?? 'main') && turn.repo === ws.repo && isAlive(turn.owner ?? null)
+}
+
+/**
+ * Record a finished run. A clean run of the whole suite moves the rotation on, in the shared file too
+ * when there is one, unless a landing will. `local` always names the pair that ran.
+ * @param {{ index: number, pair: string[], clean: boolean, whole: boolean, local: string, shared?: string|null,
+ *   landing?: boolean }} run `whole` is false for a run narrowed to some specs
+ * @returns {string|null} a line to print, if any
+ */
+export function recordRotation({ index, pair, clean, whole, local, shared = null, landing = false }) {
+  if (clean && whole && !landing) {
+    if (shared) writeIndex(index + 1, pair, shared)
+    writeIndex(index + 1, pair, local)
+    return null
+  }
+  // The rotation stays put, but `lastPair` names the pair that just ran, so `npm run test:e2e:dev` follows it.
+  writeIndex(index, pair, local)
+  if (landing && whole) return `e2e rotation: the pair moves on when this task lands (lane.mjs land finish)`
+  if (!clean) return `e2e rotation: red, the next run repeats ${pair.join(' + ')}`
+  return null
 }
 
 /**
@@ -171,7 +231,9 @@ export function rerunFailed({ cmd, pre, flags, env, lastRun = LAST_RUN, rerunFil
 function main(args) {
   const skipFirefox = process.env.CLAUDE_CODE_REMOTE === 'true' || process.env.E2E_SKIP_FIREFOX === '1'
   const projects = allProjects({ skipFirefox })
-  const index = readIndex()
+  const ws = findWorkspace(ROOT)
+  const shared = ws ? sharedRotation(ws.agentsDir) : null
+  const index = readRotation({ shared, fallback: ws ? join(ws.root, 'warpcad', '.todo-progress', '_e2e-rotation.json') : STATE_FILE })
   const pair = pairFor(index, projects)
 
   if (args.includes('--peek')) {
@@ -192,11 +254,9 @@ function main(args) {
   const result = spawnSync(cmd, [...pre, 'test', ...flags, ...args], { stdio: 'inherit', cwd: ROOT, env })
   const status = result.status ?? 1
   if (status !== 0 && !args.includes('--last-failed') && !args.includes('--list')) rerunFailed({ cmd, pre, flags: [...flags, ...args.filter((a) => a !== '-u' && a !== '--update-snapshots')], env })
-  if (!explicit && status === 0 && !narrowsRun(args)) writeIndex(index + 1, pair)
-  else if (!explicit) {
-    // The rotation stays put, but `lastPair` names the pair that just ran, so `npm run test:e2e:dev` follows it.
-    writeIndex(index, pair)
-    if (status !== 0) console.log(`e2e rotation: red, the next run repeats ${pair.join(' + ')}`)
+  if (!explicit) {
+    const line = recordRotation({ index, pair, clean: status === 0, whole: !narrowsRun(args), local: STATE_FILE, shared, landing: !!ws && landingHere(ws) })
+    if (line) console.log(line)
   }
   return status
 }
