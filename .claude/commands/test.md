@@ -252,8 +252,11 @@ output and apply the abort timeout from `slot: acquired` (from the start where n
 
 ## Step 2 — If a stage times out, abort and retry once
 
-1. Stop the timed-out process. Kill only processes this run started: a process on an e2e port may
-   belong to another lane's job, so leave it and report it.
+1. Stop the timed-out process. Kill only processes this run started, with one exception: while this
+   run holds the slot (`slot: acquired`) no other e2e can be running, so a process on port 5183, 5184
+   or 5185 is an orphan of a killed run; confirm with `ps` that it is a test server, then stop it.
+   Leave 6006, which may be a person's Storybook. Before the slot is held, or with no `.agents`
+   folder, leave it and report it.
 2. For any stage, re-run that single stage command once.
 3. **Only retry once per stage.** If it hangs or fails again on the retry, stop —
    don't loop. Report which stage, the exact command, and the last output captured

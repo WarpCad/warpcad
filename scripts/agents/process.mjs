@@ -87,6 +87,21 @@ export function isGroupAlive(who) {
 }
 
 /**
+ * The processes in a process group, as `ps` lists them: one `pid command` line each.
+ * @param {number} pgid
+ * @returns {string[]} empty when there are none, or `ps` cannot say
+ */
+export function groupMembers(pgid) {
+  if (!Number.isInteger(pgid) || pgid <= 1) return []
+  try {
+    const out = execFileSync('ps', ['-o', 'pid=,command=', '-g', String(pgid)], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+    return out.split('\n').map((l) => l.trim()).filter(Boolean)
+  } catch {
+    return []
+  }
+}
+
+/**
  * The Claude Code process this script runs under, from `CLAUDE_PID`.
  * @param {Record<string, string|undefined>} [env] default process.env
  * @returns {{ pid: number, start: string }|null}

@@ -17,7 +17,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync, rena
 import { constants } from 'node:os'
 import { basename, delimiter, join, win32 } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { isGroupAlive, processStart } from './process.mjs'
+import { groupMembers, isGroupAlive, processExists, processStart } from './process.mjs'
 import { findWorkspace } from './workspace.mjs'
 
 const SELF = fileURLToPath(import.meta.url)
@@ -184,6 +184,21 @@ function describe(h) {
 }
 
 /**
+ * A reporter for stalls: a job whose command has ended while processes of its group live on. It names them
+ * and says how to stop them, once per job, however often it is asked.
+ * @returns {(who: { pid: number, start: string|null, since?: string }|null) => void}
+ */
+function stallReporter() {
+  let reported = 0
+  return (who) => {
+    if (!who || who.pid === reported || processExists(who.pid) || !isGroupAlive(who)) return
+    reported = who.pid
+    const members = groupMembers(who.pid).map((m) => `slot:   ${m}\n`)
+    process.stderr.write(`slot: job ${who.pid} has ended, but its process group has not\n${members.join('')}slot: stop what is left with: kill -INT -${who.pid}\n`)
+  }
+}
+
+/**
  * Wait for the slot, run the command in its own process group, and release the slot once the whole group
  * is gone.
  * @param {import('./workspace.mjs').Workspace} ws
@@ -199,6 +214,7 @@ async function hold(ws, label, cmd, lockfPath) {
   const asked = Date.now()
   const queued = readHolder(ws.agentsDir)
   if (queued && isGroupAlive(queued)) process.stderr.write(`slot: waiting for ${describe(queued)}\n`)
+  const noteStall = stallReporter()
 
   const lockf = spawn(lockfPath, ['-k', join(ws.agentsDir, 'locks', 'slot.lock'), '/bin/cat'], { stdio: ['pipe', 'pipe', 'inherit'] })
   lockf.stdin.on('error', () => {}) // lockf gone: nothing to tell it
@@ -245,10 +261,13 @@ async function hold(ws, label, cmd, lockfPath) {
   }
 
   lockf.stdin.write('go\n')
+  // The holder may stall while this wrapper is still queued, so look while waiting.
+  const watch = setInterval(() => noteStall(readHolder(ws.agentsDir)), POLL_MS)
   const got = await new Promise((resolve) => {
     lockf.stdout.once('data', () => resolve(true))
     lockf.once('exit', () => resolve(false))
   })
+  clearInterval(watch)
   if (!got) {
     process.stderr.write('slot: lockf ended before the slot was free\n')
     process.exit(1)
@@ -263,6 +282,7 @@ async function hold(ws, label, cmd, lockfPath) {
       process.stderr.write(`slot: waiting for job ${h.pid} of ${describe(h)} to end (stop it with: kill -INT -${h.pid})\n`)
       announced = true
     }
+    noteStall(h)
     await sleep(POLL_MS)
   }
 
@@ -289,6 +309,7 @@ async function hold(ws, label, cmd, lockfPath) {
   if (err) process.stderr.write(`slot: cannot run ${cmd[0]}: ${err.message}\n`)
   if (pid && isGroupAlive({ pid, start })) {
     process.stderr.write('slot: the command ended; waiting for its helper processes\n')
+    noteStall({ pid, start })
     while (isGroupAlive({ pid, start })) await sleep(GROUP_POLL_MS)
   }
   clearTimeout(timer)

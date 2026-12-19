@@ -6,7 +6,7 @@
 //   <root>/.agents/a1/warpcad           a lane clone (lane 'a1')
 // With no `.agents` folder, or with CI set, there is no workspace and every caller does what it did before.
 
-import { existsSync, realpathSync } from 'node:fs'
+import { realpathSync, statSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -34,6 +34,6 @@ export function findWorkspace(repoDir = fileURLToPath(new URL('../..', import.me
   const inLane = /^a\d+$/.test(laneName) && basename(dirname(parent)) === '.agents'
   const root = inLane ? dirname(dirname(parent)) : parent
   const agentsDir = join(root, '.agents')
-  if (!existsSync(agentsDir)) return null
+  if (!statSync(agentsDir, { throwIfNoEntry: false })?.isDirectory()) return null
   return { agentsDir, root, lane: inLane ? laneName : null, repo }
 }

@@ -420,6 +420,69 @@ describe.skipIf(!HAS_LOCKF)('slot', () => {
     expect(await result('b')).toBe('ok')
   })
 
+  /**
+   * A job that waits for `a.go`, then exits and leaves a `sleep` behind in its process group.
+   * @returns {string[]}
+   */
+  function leaves() {
+    pidFiles.push(f('a.pid'), f('h.pid'))
+    return ['/bin/sh', '-c', `/bin/sleep 300 & echo $! > '${f('h.pid')}'; echo $$ > '${f('a.pid')}'; : > '${f('a.ready')}'; while [ ! -f '${f('a.go')}' ]; do /bin/sleep 0.02; done`]
+  }
+
+  /** @param {string} text @param {string} part @returns {number} how often `part` is in `text` */
+  const count = (text, part) => text.split(part).length - 1
+
+  /**
+   * Both wrappers name the leftover process and how to stop it, once each, however long they wait.
+   * @param {number} pid the job's group
+   * @param {...{ err: () => string }} wrappers
+   */
+  async function namesLeftover(pid, ...wrappers) {
+    const line = `${pidOf('h')} /bin/sleep 300`
+    for (const w of wrappers) await until(() => w.err().includes(line))
+    await sleep(300) // several polls
+    for (const w of wrappers) {
+      expect(count(w.err(), line)).toBe(1)
+      expect(w.err()).toContain(`kill -INT -${pid}`)
+    }
+  }
+
+  it('names the processes left in the group, to the holder and to a queued waiter, once each', async () => {
+    const a = run(['--', ...leaves()])
+    const pid = await running('a')
+    const b = run(['--', 'sh', '-c', 'true'])
+    await until(() => b.err().includes('slot: waiting for a1')) // queued while the job was still running
+    await sleep(150)
+    expect(b.err()).not.toContain('kill -INT')
+    touch('a.go')
+    await namesLeftover(pid, a, b)
+    process.kill(pidOf('h'), 'SIGKILL') // a process this test started, through its job
+    expect(await a.done).toBe(0)
+    expect(await b.done).toBe(0)
+  })
+
+  it('names them to the next in line when the wrapper is gone', async () => {
+    const a = run(['--', ...leaves()])
+    const pid = await running('a')
+    process.kill(a.child.pid, 'SIGKILL')
+    await a.done
+    const b = run(['--', 'sh', '-c', 'true'])
+    await until(() => b.err().includes(`job ${pid}`))
+    touch('a.go')
+    await namesLeftover(pid, b)
+    process.kill(pidOf('h'), 'SIGKILL')
+    expect(await b.done).toBe(0)
+  })
+
+  it('still says how to stop the group when ps fails', async () => {
+    const a = run(['--', ...leaves()], { env: { PATH: '/nonexistent' } })
+    const pid = await running('a')
+    touch('a.go')
+    await until(() => a.err().includes(`kill -INT -${pid}`))
+    process.kill(pidOf('h'), 'SIGKILL')
+    expect(await a.done).toBe(0)
+  })
+
   it('ends a waiting wrapper on a signal without starting its job or touching the holder', async () => {
     const a = run(['--', ...gated('a')])
     const pid = await running('a')
