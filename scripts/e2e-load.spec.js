@@ -139,13 +139,13 @@ describe('planWorkers', () => {
 })
 
 describe('splitRerun', () => {
-  it('splits the failures into passed alone and still failing', () => {
-    expect(splitRerun(['a', 'b', 'c'], ['b'])).toEqual({ passedAlone: ['a', 'c'], stillFailing: ['b'] })
-    expect(splitRerun(['a'], [])).toEqual({ passedAlone: ['a'], stillFailing: [] })
+  it('passes alone only what the re-run reported passed', () => {
+    expect(splitRerun(['a', 'b', 'c'], ['a', 'c'])).toEqual({ passedAlone: ['a', 'c'], stillFailing: ['b'] })
     expect(splitRerun([], [])).toEqual({ passedAlone: [], stillFailing: [] })
   })
 
-  it('counts a failure that is new in the re-run as still failing, never as passed', () => {
-    expect(splitRerun(['a'], ['a', 'z'])).toEqual({ passedAlone: [], stillFailing: ['a', 'z'] })
+  it('excuses nothing when the re-run reported nothing, or passed only other tests', () => {
+    expect(splitRerun(['a', 'b'], [])).toEqual({ passedAlone: [], stillFailing: ['a', 'b'] })
+    expect(splitRerun(['a'], ['z'])).toEqual({ passedAlone: [], stillFailing: ['a'] })
   })
 })

@@ -96,7 +96,7 @@ function main(args) {
   const result = spawnSync(existsSync(bin) ? bin : 'npx', [...(existsSync(bin) ? [] : ['playwright']), 'test', ...pair.map((p) => `--project=${p}`), ...specs, ...args], {
     stdio: 'inherit',
     cwd: ROOT,
-    env: { ...process.env, ...load.env, E2E_DEV: '1', WARPCAD_E2E_SUITE: 'e2e-dev', WARPCAD_E2E_PAIR: pair.join(',') },
+    env: { ...process.env, ...load.env, E2E_DEV: '1', WARPCAD_E2E_SUITE: 'e2e-dev', WARPCAD_E2E_PAIR: pair.join(','), WARPCAD_E2E_SPECS: specs.join(',') },
   })
   return result.status ?? 1
 }

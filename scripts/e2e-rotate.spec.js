@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { allProjects, hasExplicitProject, narrowsRun, pairFor, readFailedIds, readIndex, storybookFor, writeIndex } from './e2e-rotate.mjs'
+import { allProjects, hasExplicitProject, narrowsRun, pairFor, readFailedIds, readIndex, rerunFailed, storybookFor, writeIndex } from './e2e-rotate.mjs'
 
 describe('e2e rotation', () => {
   it('adds one Storybook project per engine in the pair', () => {
@@ -83,5 +83,34 @@ describe('e2e rotation', () => {
       writeIndex(3, pairFor(2), file)
       expect(readIndex(file)).toBe(3)
     })
+  })
+})
+
+describe('the one-worker re-run', () => {
+  let dir
+  afterEach(() => rmSync(dir, { recursive: true, force: true }))
+
+  /** Re-run two failed tests with `spawn` standing in for Playwright, and give back the note it leaves. */
+  function rerun(spawn) {
+    dir = mkdtempSync(join(tmpdir(), 'rerun-'))
+    const paths = { lastRun: join(dir, 'last.json'), rerunFile: join(dir, 'rerun.json'), passedFile: join(dir, 'passed.json') }
+    writeFileSync(paths.lastRun, JSON.stringify({ failedTests: ['a', 'b'] }))
+    writeFileSync(paths.passedFile, JSON.stringify(['a', 'b'])) // left by an earlier re-run
+    rerunFailed({ cmd: 'playwright', pre: [], flags: [], env: {}, ...paths, spawn: (cmd, args, { env }) => spawn(paths, env) })
+    return JSON.parse(readFileSync(paths.rerunFile, 'utf8'))
+  }
+
+  it('excuses nothing when the re-run fails to start', () => {
+    // A build error or a taken port: Playwright rewrites its last run with no failures, and runs no test.
+    const note = rerun((paths) => writeFileSync(paths.lastRun, JSON.stringify({ status: 'failed', failedTests: [] })))
+    expect(note).toMatchObject({ passedAlone: [], stillFailing: ['a', 'b'] })
+  })
+
+  it('excuses only the tests the re-run reported passed', () => {
+    const note = rerun((paths, env) => {
+      expect(env).toMatchObject({ WARPCAD_E2E_RERUN: '1', WARPCAD_E2E_RERUN_OUT: paths.passedFile })
+      writeFileSync(env.WARPCAD_E2E_RERUN_OUT, JSON.stringify(['b']))
+    })
+    expect(note).toMatchObject({ passedAlone: ['b'], stillFailing: ['a'] })
   })
 })

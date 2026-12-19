@@ -103,14 +103,15 @@ export function planWorkers({ args, env, readLoad = () => sampleBusyCpus(), cpus
 }
 
 /**
- * Split the first run's failed test ids by what a one-worker re-run of them did.
+ * Split the first run's failed test ids by what a one-worker re-run of them did. Only a test the re-run
+ * ran and saw pass is excused: a re-run that never started reports no failure either.
  * @param {string[]} failedFirst ids that failed in the first run
- * @param {string[]} failedAgain ids that failed in the re-run
+ * @param {string[]} passedAgain ids the re-run reported passed
  * @returns {{ passedAlone: string[], stillFailing: string[] }}
  */
-export function splitRerun(failedFirst, failedAgain) {
-  const again = new Set(failedAgain)
-  return { passedAlone: failedFirst.filter((id) => !again.has(id)), stillFailing: [...new Set([...failedFirst.filter((id) => again.has(id)), ...failedAgain])] }
+export function splitRerun(failedFirst, passedAgain) {
+  const passed = new Set(passedAgain)
+  return { passedAlone: failedFirst.filter((id) => passed.has(id)), stillFailing: failedFirst.filter((id) => !passed.has(id)) }
 }
 
 /** @param {number} ms */

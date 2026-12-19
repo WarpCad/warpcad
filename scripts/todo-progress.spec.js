@@ -323,6 +323,140 @@ describe('run record details for landing', () => {
   })
 })
 
+describe('only a complete, clean run is stored full', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  const names = ['chromium', 'firefox', 'webkit'].flatMap((e) => ['laptop', 'tablet', 'phone'].map((v) => `${e}-${v}`))
+  const argv = (...rest) => ['node', 'playwright', 'test', ...rest]
+  const test1 = (id, title = id) => ({ id, retries: 0, titlePath: () => ['', 'chromium-laptop', 'a.e2e.js', title] })
+  const passed = { status: 'passed', retry: 0, errors: [], steps: [] }
+
+  /** Run the reporter over a full matrix holding `total` tests and return what it stores. */
+  function report({ total = 2, ends = [['a', passed], ['b', passed]], status = 'passed', config = {}, errors = [], args = [] } = {}) {
+    const finish = vi.fn()
+    const reporter = new TestProgressReporter({ progress: { start: vi.fn(), tick: vi.fn(), end: vi.fn() }, runs: { start: vi.fn(), finish } })
+    reporter.onBegin({ argv: argv(...args), maxFailures: 0, ...config }, { allTests: () => Array(total), suites: names.map((title) => ({ title, allTests: () => [1] })) })
+    for (const [id, result] of ends) reporter.onTestEnd(test1(id), result)
+    for (const error of errors) reporter.onError(error)
+    reporter.onEnd({ status })
+    return finish.mock.calls[0]?.[0]
+  }
+
+  it('stores a clean run and a red one with named failures as full', () => {
+    expect(report()).toMatchObject({ scope: 'full', passed: 2 })
+    expect(report({ status: 'failed', ends: [['a', passed], ['b', { ...passed, status: 'failed' }]] })).toMatchObject({ scope: 'full', failed: 1 })
+  })
+
+  it.each([
+    ['stopped by --max-failures', { config: { maxFailures: 1 }, args: ['--max-failures=1'] }],
+    ['missing a test', { total: 3 }],
+    ['counting one test twice and another never', { ends: [['a', passed], ['a', passed]] }],
+    ['red with no named failure', { status: 'failed' }],
+    ['timed out as a whole', { status: 'timedout' }],
+    ['with an error outside any test', { status: 'failed', errors: [{ message: 'x' }], ends: [['a', passed], ['b', { ...passed, status: 'failed' }]] }],
+  ])('is partial when the run is %s', (_name, over) => {
+    expect(report(over).scope).toBe('partial')
+  })
+
+  it.each([['--max-failures=3'], ['--max-failures', '3'], ['-x']])('isFullRun refuses %s', (...args) => {
+    const suite = { suites: names.map((title) => ({ title, allTests: () => [1] })) }
+    expect(isFullRun({ argv: argv(...args) }, suite)).toBe(false)
+  })
+
+  it('names a hook that failed beside a failing test, apart from the test', () => {
+    const step = (title, error, steps = []) => ({ category: 'hook', title, error, steps })
+    const error = { message: 'boom' }
+    const after = step('After Hooks', error, [step('afterAll hook', error)])
+    const cleanup = step('Worker Cleanup', error)
+    const record = report({
+      status: 'failed',
+      ends: [
+        ['a', { status: 'failed', retry: 0, errors: [error, error, error], steps: [after, cleanup] }],
+        ['b', { status: 'failed', retry: 0, errors: [error], steps: [after] }], // the hook is all that failed it
+      ],
+    })
+    expect(record.failures).toEqual([
+      'a.e2e.js > a > chromium-laptop',
+      'a.e2e.js > (afterAll hook failed) > chromium-laptop',
+      'a.e2e.js > (worker cleanup failed) > chromium-laptop',
+      'a.e2e.js > b > chromium-laptop',
+    ])
+    expect(record.failureIds).toEqual(['a', '', '', 'b'])
+    expect(record).toMatchObject({ scope: 'full', failed: 4 })
+  })
+
+  describe('a dev-only run', () => {
+    const pair = 'chromium-phone,webkit-tablet'
+    const env = { WARPCAD_E2E_SUITE: 'e2e-dev', WARPCAD_E2E_PAIR: pair, WARPCAD_E2E_SPECS: 'e2e/a.e2e.js,e2e/b.e2e.js' }
+    const ran = { suites: pair.split(',').map((title) => ({ title, allTests: () => [1] })) }
+    const own = ['--project=chromium-phone', '--project=webkit-tablet', 'e2e/a.e2e.js', 'e2e/b.e2e.js']
+
+    it('is full with exactly the dev specs on the pair', () => {
+      expect(isFullRun({ argv: argv(...own) }, ran, env)).toBe(true)
+    })
+
+    it.each([['-g', 'x'], ['--list'], ['--shard=1/2'], ['--last-failed'], ['--project=firefox-phone'], ['e2e/c.e2e.js'], ['--max-failures=1']])('is partial with %s', (...extra) => {
+      expect(isFullRun({ argv: argv(...own, ...extra) }, ran, env)).toBe(false)
+    })
+
+    it('is partial without every dev spec', () => {
+      expect(isFullRun({ argv: argv(...own.slice(0, -1)) }, ran, env)).toBe(false)
+    })
+
+    it('is judged that way by the reporter', () => {
+      for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value)
+      expect(report({ args: ['-g', 'x'] }).scope).toBe('partial')
+    })
+  })
+
+  it('writes the ids a re-run saw pass, and stores no run', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tpo-'))
+    dirs.push(dir)
+    vi.stubEnv('WARPCAD_E2E_RERUN', '1')
+    vi.stubEnv('WARPCAD_E2E_RERUN_OUT', join(dir, 'passed.json'))
+    expect(report({ status: 'failed', ends: [['a', passed], ['b', { ...passed, status: 'failed' }], ['c', { ...passed, status: 'skipped' }]] })).toBeUndefined()
+    expect(JSON.parse(readFileSync(join(dir, 'passed.json'), 'utf8'))).toEqual(['a'])
+  })
+})
+
+describe('only a complete, clean unit run is stored full', () => {
+  const testCase = (fullName, state) => ({ fullName, result: () => ({ state }) })
+  const suite = (fullName, errors) => ({ fullName, errors: () => errors })
+  const mod = (state, cases, { errors = [], suites = [] } = {}) => ({
+    moduleId: `${process.cwd()}/a.spec.js`,
+    state: () => state,
+    errors: () => errors,
+    children: { allTests: () => cases, allSuites: () => suites },
+  })
+  const vitest = (cfg = {}) => ({ config: cfg, globTestSpecifications: async () => [0] })
+  const ok = [mod('passed', [testCase('t', 'passed'), testCase('todo', 'skipped')])]
+  const red = [mod('failed', [testCase('t', 'failed')])]
+  const boom = { message: 'boom' }
+
+  it('is full for a clean run, and for a red one with named failures', async () => {
+    expect((await summarize(vitest({ bail: 0 }), 1, ok, [], 'passed')).scope).toBe('full')
+    expect((await summarize(vitest(), 1, red, [], 'failed')).scope).toBe('full')
+  })
+
+  it.each([
+    ['with an unhandled error', vitest(), red, [boom], 'failed'],
+    ['with --bail', vitest({ bail: 1 }), red, [], 'failed'],
+    ['interrupted', vitest(), ok, [], 'interrupted'],
+    ['with --exclude', vitest({ cliExclude: ['b.spec.js'] }), ok, [], 'passed'],
+    ['with --dir', vitest({ dir: 'src' }), ok, [], 'passed'],
+    ['with a test never run', vitest(), [mod('passed', [testCase('t', 'pending')])], [], 'passed'],
+    ['red with no named failure', vitest(), ok, [], 'failed'],
+  ])('is partial %s', async (_name, v, modules, unhandled, reason) => {
+    expect((await summarize(v, 1, modules, unhandled, reason)).scope).toBe('partial')
+  })
+
+  it('names a hook that failed beside a failing test in the same file', async () => {
+    const s = await summarize(vitest(), 1, [mod('failed', [testCase('d > t', 'failed')], { errors: [boom], suites: [suite('d', [boom]), suite('e', [])] })], [], 'failed')
+    expect(s.failures).toEqual(['a.spec.js > d > t', 'a.spec.js > d > (hook failed)', 'a.spec.js > (file failed to run)'])
+    expect(s.failed).toBe(3)
+  })
+})
+
 describe('isFullRun (playwright)', () => {
   const names = ['chromium', 'firefox', 'webkit'].flatMap((e) => ['laptop', 'tablet', 'phone'].map((v) => `${e}-${v}`))
   const suite = (list = names) => ({ suites: list.map((title) => ({ title, allTests: () => [1] })) })

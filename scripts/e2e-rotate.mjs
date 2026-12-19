@@ -24,7 +24,7 @@
 // run's, so the pre-push gate is as strict as before.
 
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { planWorkers, splitRerun } from './e2e-load.mjs'
@@ -32,6 +32,8 @@ import { planWorkers, splitRerun } from './e2e-load.mjs'
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const LAST_RUN = join(ROOT, 'test-results', '.last-run.json')
 const RERUN_FILE = join(ROOT, '.todo-progress', '_e2e-rerun.json')
+/** Where the reporter writes the ids the re-run saw pass. */
+const RERUN_PASSED_FILE = join(ROOT, '.todo-progress', '_e2e-rerun-passed.json')
 /** A re-run is for load flakes; more failures than this is a real break and is left alone. */
 const MAX_RERUN = 100
 export const STATE_FILE = join(ROOT, '.todo-progress', '_e2e-rotation.json')
@@ -130,25 +132,37 @@ export function readFailedIds(path = LAST_RUN) {
   }
 }
 
+/** @param {string} path @returns {string[]} the ids written there, none when there is no list */
+function readPassedIds(path) {
+  try {
+    const ids = JSON.parse(readFileSync(path, 'utf8'))
+    return Array.isArray(ids) ? ids : []
+  } catch {
+    return []
+  }
+}
+
 /**
  * Re-run only the tests that failed, once, with one worker, and say which passed alone. Neither the
  * stored run nor the exit status changes: the first run stays the record (WARPCAD_E2E_RERUN stops the
- * progress reporter storing the re-run over it).
- * @param {{ cmd: string, pre: string[], flags: string[], env: NodeJS.ProcessEnv }} run
+ * progress reporter storing the re-run over it). A test passed alone only when that reporter saw it pass.
+ * @param {{ cmd: string, pre: string[], flags: string[], env: NodeJS.ProcessEnv, lastRun?: string,
+ *   rerunFile?: string, passedFile?: string, spawn?: typeof spawnSync }} run the paths and `spawn` are for specs
  */
-function rerunFailed({ cmd, pre, flags, env }) {
-  const failed = readFailedIds()
+export function rerunFailed({ cmd, pre, flags, env, lastRun = LAST_RUN, rerunFile = RERUN_FILE, passedFile = RERUN_PASSED_FILE, spawn = spawnSync }) {
+  const failed = readFailedIds(lastRun)
   if (failed.length === 0 || failed.length > MAX_RERUN) {
     if (failed.length > MAX_RERUN) console.log(`e2e re-run: ${failed.length} failures, too many to be load; not re-run`)
     return
   }
   console.log(`e2e re-run: ${failed.length} failed test(s), once more with one worker (this run stays red)`)
-  spawnSync(cmd, [...pre, 'test', ...flags, '--last-failed', '--workers=1'], { stdio: 'inherit', cwd: ROOT, env: { ...env, WARPCAD_E2E_RERUN: '1' } })
-  const { passedAlone, stillFailing } = splitRerun(failed, readFailedIds())
-  console.log(`e2e re-run: ${passedAlone.length} passed alone (timing under load, not a pass), ${stillFailing.length} still failing`)
+  rmSync(passedFile, { force: true }) // an earlier re-run's list must not speak for this one
+  spawn(cmd, [...pre, 'test', ...flags, '--last-failed', '--workers=1'], { stdio: 'inherit', cwd: ROOT, env: { ...env, WARPCAD_E2E_RERUN: '1', WARPCAD_E2E_RERUN_OUT: passedFile } })
+  const { passedAlone, stillFailing } = splitRerun(failed, readPassedIds(passedFile))
+  console.log(`e2e re-run: ${passedAlone.length} passed alone (timing under load, not a pass), ${stillFailing.length} did not`)
   try {
-    mkdirSync(dirname(RERUN_FILE), { recursive: true })
-    writeFileSync(RERUN_FILE, JSON.stringify({ at: new Date().toISOString(), passedAlone, stillFailing }, null, 2) + '\n')
+    mkdirSync(dirname(rerunFile), { recursive: true })
+    writeFileSync(rerunFile, JSON.stringify({ at: new Date().toISOString(), passedAlone, stillFailing }, null, 2) + '\n')
   } catch {
     // a note only
   }
