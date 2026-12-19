@@ -5240,3 +5240,13 @@ Built with Claude Code, reviewed by me.
 **Evidence:** `warpcad-native` commit c238ff2 (`scripts/probe-guard.sh`, `scripts/probe-guard.test.mjs`, `scripts/ios-release.sh`); `npm run check` green in that session (23 node tests, 115 cargo tests)
 **Not checked:** a real `validate` or upload run (waits on build-019); the `--check` results in scratch clones are from the commit message, not re-run for this post
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-19T01:16:53Z] — A project file can no longer quietly overwrite your own gist
+
+**Post:** A WarpCad project file could name one of your own gists as its save target, and Save would replace it. Now the gist must hold the same project, and the first write from a browser that has never written it asks, showing the gist's title and date. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TODO/done/io-056 (the problem, confirmed over a fake GitHub backend); the diff; gist and GitLab share specs green on all nine engine and screen-size combinations
+**Not checked:** real GitHub or GitLab, a real phone
+**To Add:** repo URL once public, docs site URL once it exists

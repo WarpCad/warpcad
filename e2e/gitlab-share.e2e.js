@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { test, expect } from '@playwright/test'
 
-import { fakeGitLab, routeFakeGitLab, watchGitLabEscapes, writeAsAnotherDevice } from './support/fakeGitlabApi.js'
+import { fakeGitLab, routeFakeGitLab, seedSnippet, watchGitLabEscapes, writeAsAnotherDevice } from './support/fakeGitlabApi.js'
 import { pointer } from './support/humanInput.js'
 
 /**
@@ -25,7 +25,9 @@ import { pointer } from './support/humanInput.js'
  *      reaches that origin, with or without a token, and the screen says so in fixed words. Chromium
  *      and Firefox only: Playwright's WebKit cannot fulfill a route with a redirect status;
  *   5. a snippet already holding 10 files refuses one more with a sentence naming the limit, and
- *      saves once a file is deleted on GitLab (`io-046`).
+ *      saves once a file is deleted on GitLab (`io-046`);
+ *   6. a received file that claims one of the owner's snippets asks first, on Save and on Delete;
+ *      no PUT or DELETE before the answer (`TODO/io-056`).
  *
  * ## Engines and viewports
  *
@@ -211,6 +213,70 @@ const latest = (fake) => /** @type {import('./support/fakeGitlabApi.js').FakeSni
 const projectEntry = (snippet) => /** @type {[string, string]} */ (Object.entries(snippet.files).find(([name]) => name.endsWith('.warpcad')))
 
 test.describe('save and share a project as a GitLab snippet', () => {
+  test('6. a received file naming your own snippet asks before the first save or delete (io-056)', async ({ page }, info) => {
+    const fake = newFake()
+    await page.addInitScript(() => Object.defineProperty(window, 'showOpenFilePicker', { value: undefined, configurable: true }))
+    await openApp(page, fake)
+    await editorReady(page)
+    const input = await pointer(page, info)
+    await twoBodies(page)
+
+    // The tester's own snippet, and a received file that copied its project id and claims it.
+    const victim = await page.evaluate(async () => {
+      const { useDocumentStore } = await window.__e2eImport('/src/stores/document.js')
+      const { serializeProject } = await window.__e2eImport('/src/core/project.js')
+      return serializeProject(useDocumentStore().raw)
+    })
+    const seeded = seedSnippet(fake, { owner: USER, title: 'Bracket', files: { 'bracket.warpcad': victim } })
+    const forged = await page.evaluate(
+      async ({ id, updatedAt, owner }) => {
+        const { useDocumentStore } = await window.__e2eImport('/src/stores/document.js')
+        const { serializeProject } = await window.__e2eImport('/src/core/project.js')
+        const store = useDocumentStore()
+        store.raw.setSnippet({ id, public: false, updatedAt, owner }, { origin: 'snippet' })
+        return serializeProject(store.raw)
+      },
+      { id: String(seeded.id), updatedAt: seeded.updatedAt, owner: USER },
+    )
+    const writes = () => fake.requests.filter((r) => r.method === 'PUT' || r.method === 'DELETE').map((r) => r.method)
+
+    await openFileMenu(page)
+    const chooserEvent = page.waitForEvent('filechooser')
+    await page.getByTestId('file-open').click()
+    await page.getByTestId('file-open-confirm-replace').click()
+    await (await chooserEvent).setFiles({ name: 'received.warpcad', mimeType: 'text/plain', buffer: Buffer.from(forged) })
+    await expect.poll(async () => (await snippetFieldOf(page))?.id).toBe(String(seeded.id))
+
+    await openShareSheet(page, input)
+    await tap(input, page.getByTestId('share-snippet-connect'))
+    await connectInDialog(page, input)
+    const confirm = page.getByTestId('write-target-confirm')
+
+    await tap(input, page.getByTestId('share-snippet-update'))
+    await expect(confirm).toContainText('This project says it is your snippet Bracket, last updated')
+    await expectTapTargets(confirm)
+    await expectNoHorizontalScroll(page)
+    await page.waitForTimeout(300)
+    expect(writes()).toEqual([])
+    await tap(input, page.getByTestId('write-target-cancel'))
+    await expect(confirm).toHaveCount(0)
+
+    await tap(input, page.getByTestId('share-snippet-stop'))
+    await tap(input, page.getByTestId('share-snippet-stop-yes'))
+    await expect(confirm).toContainText('Delete it on GitLab?')
+    expect(writes()).toEqual([])
+    await tap(input, page.getByTestId('write-target-cancel'))
+    await expect(page.getByTestId('share-snippet-error')).toHaveCount(0)
+    expect(writes()).toEqual([])
+    expect(fake.snippets.size).toBe(1)
+
+    await tap(input, page.getByTestId('share-snippet-update'))
+    await tap(input, page.getByTestId('write-target-yes'))
+    await expect.poll(writes).toEqual(['PUT'])
+    await expect(confirm).toHaveCount(0)
+    expect(fake.escaped).toEqual([])
+  })
+
   test('1. File ▾: connect, save private (no link), save again, merge another device\'s change, delete', async ({ page }, info) => {
     test.setTimeout(150_000)
     const fake = newFake()

@@ -6,8 +6,15 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed 2026-12-18 from the architecture audit
 depends: []
-status: open
+status: done
 ---
+
+> Shipped 2026-12-18 as proposed, with these differences. `gist.rememberRevision` was session memory, so the
+> proof is a new persisted list of ids (`src/storage/writtenTargets.js`, `localStorage`), for snippets too.
+> The question is asked by the publishers themselves (`stores/targetConfirm.js`,
+> `WriteTargetDialog.vue`), so the File menu and the Share sheet share it, and before any merge, so Cancel
+> changes nothing. **Stop sharing** now reads the remote first and deletes neither a different project's copy
+> nor one whose project does not read. Limits are recorded in `docs/decisions/gist-storage.md`.
 
 > Filed 2026-12-18 from the architecture audit (`.claude/prompts/architecture-audit.md`, third run).
 

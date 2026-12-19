@@ -14,6 +14,8 @@ status: open
 > **Started 2026-11-17 (owner, /owner, U2):** the owner launched this from the Claude desktop app with computer use. It is
 > not in the `/run-todos` queue, so the two runs never collide.
 
+**Decided 2026-12-18:** not starting it yet. It stays held, and `testing-027` stays blocked behind it.
+
 ## Problem
 
 Some `TODO/VERIFY.md` rows were left for a person only because they open a native dialog or window that

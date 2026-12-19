@@ -21,6 +21,8 @@ status: open
 > `johnwebbcole/warpcad-scratch` still exists for them; delete it with `gh repo delete johnwebbcole/warpcad-scratch --yes`
 > when they are done.
 
+**Decided 2026-12-18:** the owner will run this by hand later, not through the unattended runner.
+
 ## Problem
 
 Nine `TODO/VERIFY.md` rows need the real GitHub, not the e2e fake: gist titles and README rendering, "Update

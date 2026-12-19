@@ -381,12 +381,33 @@ Once a project is published, the group in the Share sheet offers:
 If publishing fails, the sheet says why in plain words (the token was rejected or has expired, no
 network, GitHub is busy). Your project is always still saved in this browser.
 
+### The first time this browser writes to a gist
+
+A project file remembers which gist it was published to, and anyone can make a file that names one
+of yours. So the first time **this browser** updates or deletes a gist it has never written (a file
+from your other device, or one somebody sent you), WarpCad asks, naming the gist by its own title and
+date:
+
+![A confirmation titled Update this gist? This project says it is your gist Bracket, last updated Dec 3, 2026. Update it with this project? with Cancel and Update buttons.](./screenshots/write-target-confirm.png)
+
+**Example.** You published *Bracket* from your laptop. On your phone, open the project file with
+**File ▾ → Open…**, connect GitHub, add a shape and tap **File ▾ → Save to gist**. WarpCad asks
+*This project says it is your gist Bracket, last updated Dec 3, 2026. Update it with this project?*
+Tap **Update**. This phone does not ask about that gist again. **Cancel** sends nothing and changes
+nothing. If the title is not the project you meant to share, cancel: the file claimed the wrong gist.
+
+**Stop sharing** asks the same way. And if the gist holds a different project from the one you have
+open, neither one happens: WarpCad says *This gist now holds a different project, so nothing was
+sent to it.* GitLab snippets work the same way. After this version you are asked once for each gist
+or snippet you published earlier.
+
 ### Save as gist, from the File menu
 
 You don't need the Share sheet to save to a gist. **File ▾ → Save as gist…** sits under **Save as…**,
 and it works the same way as **Publish to a gist**: it asks for the **Name** (pre-filled), **Secret**
 or **Public**, and, if no token is connected yet, shows the connect step first. Once the project has
-a gist, the same item reads **Save to gist**, and it updates that gist with no dialog.
+a gist, the same item reads **Save to gist**, and it updates that gist with no dialog (except
+[the first time this browser writes to it](#the-first-time-this-browser-writes-to-a-gist)).
 
 **Example.** Open a project that has at least one shape. Choose **File ▾ → Save as gist…**, keep the
 name, choose **Secret**, and tap **Save**. The save chip reads *Saved to gist · 14:05*, and a note
@@ -584,7 +605,9 @@ with **View on GitLab** under its name.
 ### Save to it again, open it on GitLab, or delete it
 
 Once the project has a snippet, **File ▾ → Save as snippet…** reads **Save to snippet** and saves at
-once, with no dialog. The Share sheet's GitLab group then offers:
+once, with no dialog. The first time this browser saves to or deletes a snippet it has never
+written, it [asks first](#the-first-time-this-browser-writes-to-a-gist), naming the snippet's title
+and date. The Share sheet's GitLab group then offers:
 
 - **Copy snippet link**, with the link in a box above it. Public snippets only; a private one shows
   *Private snippets have no share link: only you can open them, signed in to GitLab. To share a

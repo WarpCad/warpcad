@@ -107,6 +107,11 @@ export const useSnippetMenuStore = defineStore('snippetMenu', () => {
     const result = target.value
       ? await publisher.update()
       : await publisher.publish({ ...(choice.name === undefined ? {} : { name: choice.name }), public: choice.public === true })
+    // `TODO/io-056`: the person's Cancel to the first-write question; nothing to report.
+    if (!result.ok && result.kind === 'cancelled') {
+      saveOpen.value = false
+      return result
+    }
     if (!result.ok) {
       saveError.value = result.message
       saveOpen.value = true

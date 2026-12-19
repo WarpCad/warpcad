@@ -63,6 +63,31 @@ export const SNIPPET_PROVIDER = Object.freeze({ id: 'snippet', service: 'GitLab'
 /** @typedef {{ ok: false, kind: any, message: string }} ShareFailure */
 
 /**
+ * Whether the remote copy's project file is the open project (`TODO/io-056`): `null` when it is,
+ * else the refusal. Checked before **every** write and delete, not only when there is something to
+ * merge: a received file can name any gist or snippet of the person who opens it, with its current
+ * revision. Changes nothing.
+ *
+ * @param {ShareProvider} provider
+ * @param {string} text The remote project file.
+ * @param {import('../core/document.js').WarpDocument} live
+ * @param {'update' | 'stop'} context
+ * @returns {ShareFailure | null}
+ */
+export function remoteProjectRefusal(provider, text, live, context) {
+  /** @param {string} kind @returns {ShareFailure} */
+  const fail = (kind) => ({ ok: false, kind, message: provider.message(kind, context) })
+  /** @type {import('../core/merge/state.js').MergeState} */
+  let theirs
+  try {
+    theirs = mergeStateOfProject(parseProject(text), live.foldCache)
+  } catch {
+    return fail('unreadable')
+  }
+  return relatedness(live.mergeState(), theirs) === 'unrelated' ? fail('different-project') : null
+}
+
+/**
  * Merge a remote copy of the project (a gist's or a snippet's project file) into the open project
  * (`TODO/io-019`): the same `mergeIn` as **Merge file…** (`persistence.mergeText`, announced, with
  * its toast or conflict banner and **Undo merge**). Checked first, changing nothing when refused: a
@@ -78,14 +103,8 @@ export async function mergeRemoteProject(provider, text, live) {
   /** @param {string} kind @returns {ShareFailure} */
   const fail = (kind) => ({ ok: false, kind, message: provider.message(kind, 'update') })
   if (useMergeStore().unavailableReason !== '') return fail('merge-unavailable')
-  /** @type {import('../core/merge/state.js').MergeState} */
-  let theirs
-  try {
-    theirs = mergeStateOfProject(parseProject(text), live.foldCache)
-  } catch {
-    return fail('unreadable')
-  }
-  if (relatedness(live.mergeState(), theirs) === 'unrelated') return fail('different-project')
+  const refused = remoteProjectRefusal(provider, text, live, 'update')
+  if (refused !== null) return refused
   const outcome = await usePersistenceStore().mergeText(text, provider.mergeSource, { remoteCopy: true })
   if (!outcome.ok) return fail('merge-failed')
   return { ok: true, conflicted: outcome.conflicts.length > 0 }

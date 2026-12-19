@@ -119,8 +119,7 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 9 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate. Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 37 queued (ready) + 4 held + 1 waiting | The runner's queue: `io-056` first (decided 2026-12-18), then `testing-045`, `ai-058`, then the rest of the 2026-12-17 audit's: `core-127`, then the overnight run's `testing-069`, `testing-070`, then the rest of the 2026-12-18 audit's (rows 197–228, the last seven in `warpcad-native`); `ui-201` waits on `ui-197`. `testing-028` is not running (claim cleared 2026-12-17) and is held. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
-| 196 | ▶ Ready | `FIND` | [`io-056`](FIND-io-056-a-received-file-can-name-your-own-gist-as-its-target.md) A received project file can name one of your own gists or snippets as its Save target | sonnet |
+| [Findings](#findings-open-rows) | 36 queued (ready) + 4 held + 1 waiting | The runner's queue: `testing-045` first, `ai-058`, then the rest of the 2026-12-17 audit's: `core-127`, then the overnight run's `testing-069`, `testing-070`, then the rest of the 2026-12-18 audit's (rows 197–228, the last seven in `warpcad-native`); `ui-201` waits on `ui-197`. `testing-028` is not running (claim cleared 2026-12-17) and is held. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
 | 81 | ▶ Ready | `FIND` | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub, with the owner's `gh` login (OWNER.md U1) | sonnet |
 | 192 | ▶ Ready | `FIND` | [`core-127`](FIND-core-127-failed-batch-keeps-the-part-definition-it-adopted.md) A failed batch that placed a user part keeps the part definition it adopted | sonnet |
 | 193 | ▶ Ready | `FIND` | [`testing-069`](FIND-testing-069-mcp-merge-reload-refusal-races-the-opening-chip.md) The mcp-merge "file broken on disk is refused by name on Reload" spec fails under load | sonnet |
@@ -215,6 +214,8 @@ yet, to GitHub or to the App Store. The local rows run (owner, 2026-11-15); the 
 
 **Decided 2026-11-13:** push `main` (55 unpushed commits) after the current loop's check-in: commit `ui-113`, run the full unit and full e2e matrix once on the final HEAD, then push, still with the owner's go-ahead at the moment of the push. Supersedes the 2026-11-12 push count of 20. No reason beyond the recommendation was given.
 
+**Decided 2026-12-18:** push `main` (47 unpushed commits at the time) after a clean run: wait for the runner to finish, run the full tests on the final commit, then push, still with the owner's go-ahead at the moment of the push. No reason beyond the recommendation was given.
+
 **Deferred 2026-10-27:** start `build-017` (the Tauri scaffold) next? — parked, no decision yet.
 
 **Deferred 2026-10-29:** start `build-017` (the Tauri scaffold) next? — parked, no decision yet.
@@ -266,7 +267,6 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | [`core-127`](FIND-core-127-failed-batch-keeps-the-part-definition-it-adopted.md) A failed batch that placed a user part keeps the part definition it adopted | finding | low | sonnet | ▶ Ready (Next up row 192) |
 | [`testing-069`](FIND-testing-069-mcp-merge-reload-refusal-races-the-opening-chip.md) The mcp-merge "file broken on disk is refused by name on Reload" spec fails under load | finding | low | sonnet | ▶ Ready (Next up row 193) |
 | [`testing-070`](FIND-testing-070-fast-drag-specs-fail-under-heavy-load.md) The fast-drag specs (rotate dial, translate ruler) fail on assertions under heavy load | finding | low | sonnet | ▶ Ready (Next up row 194) |
-| [`io-056`](FIND-io-056-a-received-file-can-name-your-own-gist-as-its-target.md) A received project file can name one of your own gists or snippets as its Save target | finding | medium | sonnet | ▶ Ready (Next up row 196) |
 | [`ui-196`](FIND-ui-196-key-shortcuts-act-on-the-scene-behind-an-open-dialog.md) Delete, Undo, H, Shift+S and F2 act on the scene behind an open modal dialog | finding | medium | sonnet | ▶ Ready (Next up row 197) |
 | [`core-128`](FIND-core-128-a-records-own-segments-has-no-upper-bound.md) A record's own `segments` has no upper bound, so a 110-byte project exhausts memory | finding | medium | sonnet | ▶ Ready (Next up row 198) |
 | [`ui-189`](FIND-ui-189-fixed-overlays-ignore-the-top-safe-area.md) Help, toasts, dialogs and operation popovers ignore the top safe area in the iOS app | finding | medium | sonnet | ▶ Ready (Next up row 199) |
@@ -443,7 +443,6 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
-| `io-056` | A received project file can name one of your own gists or snippets as its Save target (decided 2026-12-18) | Finding | — | 30 |
 | `testing-045` | Gist and hosted-save checks against real GitHub (9 VERIFY.md rows), with the owner's `gh` login: secret gists and a private `warpcad-scratch` repo, all deleted after. Un-held 2026-11-17 by OWNER.md U1 | Finding | — | none |
 | `core-127` | A failed batch that placed a user part keeps the part definition it adopted | Finding | — | 10, 25 |
 | `testing-069` | The mcp-merge "file broken on disk is refused by name on Reload" spec fails under load | Finding | — | none |
@@ -575,7 +574,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 
 | Milestone | Open rows | What is left |
 |---|---|---|
-| [Findings](#findings-open-rows) | 37 queued + 4 held + 1 waiting | 37 ready for `/run-todos` (`testing-045`, 2 from the overnight run, 1 from the 2026-12-17 architecture audit, and 33 from the 2026-12-18 audit, rows 196–228); `ui-201` waits on `ui-197`; `testing-059`, `testing-027`, `testing-058` and `testing-028` held (`testing-028` is not running). |
+| [Findings](#findings-open-rows) | 36 queued + 4 held + 1 waiting | 36 ready for `/run-todos` (`testing-045`, 2 from the overnight run, 1 from the 2026-12-17 architecture audit, and 33 from the 2026-12-18 audit, rows 196–228); `ui-201` waits on `ui-197`; `testing-059`, `testing-027`, `testing-058` and `testing-028` held (`testing-028` is not running). |
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 9 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |

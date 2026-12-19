@@ -12,11 +12,13 @@ import { extraFileNamesOf } from '../core/gistReadme.js'
 import { parseProject, serializeProject } from '../core/project.js'
 import { defineVariable } from '../core/variables.js'
 import { GistError } from '../storage/gistBackend.js'
+import { hasWrittenTarget, setWrittenTargetsStorage } from '../storage/writtenTargets.js'
 import { useDocumentStore } from '../stores/document.js'
 import { useGistStlChoiceStore } from '../stores/gistStlChoice.js'
 import { setGistDependencies, useGistStore } from '../stores/gist.js'
 import { useMergeStore } from '../stores/merge.js'
 import { setPersistenceDependencies, usePersistenceStore } from '../stores/persistence.js'
+import { useTargetConfirmStore } from '../stores/targetConfirm.js'
 import { useTimelineStore } from '../stores/timeline.js'
 import { GIST_ORIGIN, useGistPublish } from './useGistPublish.js'
 
@@ -54,13 +56,30 @@ function memoryCredentials() {
   }
 }
 
+/** `localStorage`, in memory: what this browser has written (`TODO/io-056`). */
+function memoryStorage() {
+  const items = new Map()
+  return { getItem: (key) => items.get(key) ?? null, setItem: (key, value) => items.set(key, String(value)) }
+}
+
+/** A gist that holds the project file last written to it, as GitHub does. */
 function fakeBackend() {
+  let held = ''
+  const keep = (files) => {
+    held = Object.entries(files).find(([name]) => /\.(warpcad|ndjson)$/.test(name))?.[1] ?? held
+  }
   return {
     validateGistToken: vi.fn(async () => ({ login: 'octocat', expiresAt: null, broaderThanNeeded: false, tokenKind: 'fine-grained' })),
-    createGist: vi.fn(async () => ({ id: ID, revision: REV1, url: `https://gist.github.com/${ID}`, rawUrls: {} })),
-    updateGist: vi.fn(async () => ({ id: ID, revision: REV2, url: `https://gist.github.com/${ID}`, rawUrls: {} })),
+    createGist: vi.fn(async ({ files }) => {
+      keep(files)
+      return { id: ID, revision: REV1, url: `https://gist.github.com/${ID}`, rawUrls: {} }
+    }),
+    updateGist: vi.fn(async ({ files }) => {
+      keep(files)
+      return { id: ID, revision: REV2, url: `https://gist.github.com/${ID}`, rawUrls: {} }
+    }),
     deleteGist: vi.fn(async () => {}),
-    readGist: vi.fn(async () => ({ id: ID, description: '', text: '', revision: REV2, updatedAt: null, fileName: 'phone-stand.warpcad' })),
+    readGist: vi.fn(async () => ({ id: ID, description: '', text: held, revision: REV2, updatedAt: null, fileName: 'phone-stand.warpcad' })),
   }
 }
 
@@ -140,6 +159,7 @@ const idsOf = (text) => parseProject(text).entries.map((entry) => entry.record.i
 
 beforeEach(async () => {
   setActivePinia(createPinia())
+  setWrittenTargetsStorage(memoryStorage())
   backend = fakeBackend()
   files = fakeFiles()
   autosave = memoryBackend()
@@ -153,6 +173,7 @@ afterEach(() => {
   usePersistenceStore().stop()
   setGistDependencies(null)
   setPersistenceDependencies(null)
+  setWrittenTargetsStorage(undefined)
 })
 
 describe('publish — the gates', () => {
@@ -1484,6 +1505,122 @@ describe('Include STL files — hidden bodies are named and can be ticked (io-05
     const result = await api.publish({ includeStl: true, stlQuality: 'draft' })
     expect(result).toMatchObject({ ok: true, stlFiles: [], stlHidden: ['Base', 'Back plate'] })
     expect(Object.keys(backend.createGist.mock.calls[0][0].files).sort()).toEqual(['phone-stand.md', 'phone-stand.warpcad'])
+    scope.stop()
+  })
+})
+
+describe('a gist this browser has never written asks first (TODO/io-056)', () => {
+  const UPDATED = '2026-12-03T10:00:00Z'
+  const field = () => toRaw(useDocumentStore().raw).gist()
+
+  /** The open project, naming a gist a received file claims: never written from this browser. */
+  function received() {
+    buildProject()
+    const value = { id: ID, public: false, lastRevision: REV2, owner: 'octocat' }
+    toRaw(useDocumentStore().raw).setGist(value, { origin: GIST_ORIGIN })
+    useDocumentStore().refresh()
+    return value
+  }
+
+  /** What the gist holds: the project file `text`, titled Bracket. */
+  function remoteHolds(text) {
+    backend.readGist.mockResolvedValue({ id: ID, description: 'Bracket', text, revision: REV2, updatedAt: UPDATED, fileName: 'bracket.warpcad' })
+  }
+  const sameProjectText = () => serializeProject(toRaw(useDocumentStore().raw))
+  function strangerText() {
+    const stranger = createDocument({ foldCache: null })
+    stranger.append({ ...CUBE, id: 'x-1' }, { origin: 'local' })
+    return serializeProject(stranger)
+  }
+
+  async function asked() {
+    const confirm = useTargetConfirmStore()
+    await vi.waitFor(() => expect(confirm.pending).not.toBeNull())
+    return confirm
+  }
+
+  for (const [action, call] of /** @type {const} */ ([['update', 'updateGist'], ['stop', 'deleteGist']])) {
+    it(`${action}: names the gist's own title and date, and writes nothing until answered`, async () => {
+      received()
+      remoteHolds(sameProjectText())
+      const { scope, api } = mount()
+      const running = api[action]()
+      const confirm = await asked()
+      expect(confirm.pending).toEqual({ kind: 'gist', action, title: 'Bracket', updatedAt: UPDATED })
+      expect(backend[call]).not.toHaveBeenCalled()
+      confirm.answer(true)
+      expect((await running).ok).toBe(true)
+      expect(backend[call]).toHaveBeenCalledTimes(1)
+      scope.stop()
+    })
+
+    it(`${action}: Cancel writes nothing, keeps the field and shows no error`, async () => {
+      const before = received()
+      remoteHolds(sameProjectText())
+      const { scope, api } = mount()
+      const running = api[action]()
+      ;(await asked()).answer(false)
+      expect(await running).toMatchObject({ ok: false, kind: 'cancelled' })
+      expect(backend[call]).not.toHaveBeenCalled()
+      expect(field()).toEqual(before)
+      expect(useGistStore().lastErrorKind).toBe('')
+      expect(useGistStore().publishState).toBe('idle')
+      expect(hasWrittenTarget('gist', ID)).toBe(false)
+      scope.stop()
+    })
+
+    it(`${action}: a gist holding a different project is refused though the revision matches`, async () => {
+      received()
+      remoteHolds(strangerText())
+      const { scope, api } = mount()
+      expect(await api[action]()).toMatchObject({ ok: false, kind: 'different-project' })
+      expect(backend[call]).not.toHaveBeenCalled()
+      expect(useTargetConfirmStore().pending).toBeNull()
+      scope.stop()
+    })
+
+    it(`${action}: a gist whose project does not read is refused`, async () => {
+      received()
+      remoteHolds('not a project')
+      const { scope, api } = mount()
+      expect(await api[action]()).toMatchObject({ ok: false, kind: 'unreadable' })
+      expect(backend[call]).not.toHaveBeenCalled()
+      scope.stop()
+    })
+
+    it(`${action}: a gist this browser published does not ask`, async () => {
+      buildProject()
+      const { scope, api } = mount()
+      await api.publish()
+      expect((await api[action]()).ok).toBe(true)
+      expect(useTargetConfirmStore().pending).toBeNull()
+      scope.stop()
+    })
+  }
+
+  it('one confirmed write is remembered: the next Update does not ask', async () => {
+    received()
+    remoteHolds(sameProjectText())
+    const { scope, api } = mount()
+    const running = api.update()
+    ;(await asked()).answer(true)
+    await running
+    expect(hasWrittenTarget('gist', ID)).toBe(true)
+    remoteHolds(sameProjectText())
+    expect((await api.update()).ok).toBe(true)
+    scope.stop()
+  })
+
+  it('another project opened while the question is up is not written over the gist', async () => {
+    received()
+    remoteHolds(sameProjectText())
+    const { scope, api } = mount()
+    const running = api.update()
+    const confirm = await asked()
+    useDocumentStore().loadRevision += 1
+    confirm.answer(true)
+    expect((await running).ok).toBe(false)
+    expect(backend.updateGist).not.toHaveBeenCalled()
     scope.stop()
   })
 })

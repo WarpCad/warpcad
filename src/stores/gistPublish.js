@@ -44,6 +44,13 @@
  * person tapped, like Save merging a changed file with a menu open; it does not wait for the
  * quiet moment an unasked-for disk merge waits for.
  *
+ * ## The field is a claim until this browser has proof (`TODO/io-056`)
+ *
+ * The `gist` field is file data, so a received file can name any gist of the person who opens it.
+ * Before **every** Update and Stop the gist is read and its project must be the open one (the
+ * project id, {@link remoteProjectRefusal}), and a gist this browser has never written is asked
+ * about once, naming its own title and date (`stores/targetConfirm.js`).
+ *
  * ## The project file is Download copy's bytes
  *
  * `serializeProject` of the live document, the one serializer **Download copy** and autosave use.
@@ -78,11 +85,13 @@ import { gistReadme, promptBudget, promptBudgetNote } from '../core/gistReadme.j
 import { serializeProject } from '../core/project.js'
 import { stripProjectExtension } from '../core/projectFile.js'
 import { DEFAULT_SHARE_NAME } from '../core/shareLink.js'
+import { hasWrittenTarget } from '../storage/writtenTargets.js'
 import { useDocumentStore } from './document.js'
 import { useGistStore } from './gist.js'
 import { useGistStlChoiceStore } from './gistStlChoice.js'
 import { usePersistenceStore } from './persistence.js'
-import { GIST_PROVIDER, buildStagedExtras, measureStlLevels, mergeRemoteProject, planExtras, stlGroupsOf } from './remoteShare.js'
+import { GIST_PROVIDER, buildStagedExtras, measureStlLevels, mergeRemoteProject, planExtras, remoteProjectRefusal, stlGroupsOf } from './remoteShare.js'
+import { useTargetConfirmStore } from './targetConfirm.js'
 
 /** The transaction origin the gist field is written under. */
 export const GIST_ORIGIN = 'gist'
@@ -153,6 +162,7 @@ export function createGistPublisher(options = {}) {
   const documentStore = useDocumentStore()
   const persistence = usePersistenceStore()
   const gist = useGistStore()
+  const targetConfirm = useTargetConfirmStore()
   const stlChoice = useGistStlChoiceStore()
 
   /** The document's gist field; follows every change (the store's `version` moves on each). */
@@ -353,7 +363,9 @@ export function createGistPublisher(options = {}) {
    */
   function done(outcome, extra = {}) {
     gist.setPublishState('idle')
-    if (outcome.ok) {
+    // The person's Cancel is not a failure: nothing to show.
+    if (!outcome.ok && outcome.kind === 'cancelled') gist.noteOutcome({ ok: true })
+    else if (outcome.ok) {
       gist.noteOutcome({
         ok: true,
         ...('warning' in outcome && outcome.warning !== undefined ? { warning: outcome.warning } : {}),
@@ -363,6 +375,32 @@ export function createGistPublisher(options = {}) {
       gist.noteOutcome(/** @type {GistFailure} */ (outcome))
     }
     return outcome
+  }
+
+  /**
+   * The check before a write or a delete (`TODO/io-056`): the gist holds the open project, and
+   * this browser has written it before, or the person says yes now.
+   *
+   * @param {GistField} current
+   * @param {import('../storage/gistBackend.js').GistRead} remote
+   * @param {'update' | 'stop'} action
+   * @returns {Promise<GistFailure | null>} `null` to go on.
+   */
+  async function refusalBeforeWrite(current, remote, action) {
+    const refused = remoteProjectRefusal(GIST_PROVIDER, remote.text, toRaw(documentStore.raw), action)
+    if (refused !== null) return /** @type {GistFailure} */ (refused)
+    if (hasWrittenTarget('gist', current.id)) return null
+    const loadAt = documentStore.loadRevision
+    const yes = await targetConfirm.ask({
+      kind: 'gist',
+      action,
+      title: plainGistDescription(remote.description) || plainGistDescription(remote.fileName),
+      updatedAt: remote.updatedAt,
+    })
+    if (!yes) return { ok: false, kind: 'cancelled', message: '' }
+    // Another project, or another account, while the question was up: not the one asked about.
+    if (documentStore.loadRevision !== loadAt || gistField.value?.id !== current.id || !published.value) return fail('not-published', action)
+    return null
   }
 
   /**
@@ -536,6 +574,9 @@ export function createGistPublisher(options = {}) {
     // The project open now must still be the one published as this gist (an Open or New while
     // the read was out): never merge a gist into, or publish over it, another project.
     if (gistField.value?.id !== current.id || !published.value) return done(fail('not-published', 'update'))
+    // Before the merge: Cancel leaves the open project as it was.
+    const refused = await refusalBeforeWrite(current, remote, 'update')
+    if (refused !== null) return done(refused)
     /** The revisions whose content the project holds: a write landing on any other dropped one. */
     const held = new Set([current.lastRevision])
     if (remote.revision !== null) held.add(remote.revision)
@@ -643,7 +684,8 @@ export function createGistPublisher(options = {}) {
 
   /**
    * **Stop sharing**: delete the gist and clear the field. A gist already gone (404) counts as
-   * stopped; any other failure keeps the field, since the gist may still exist.
+   * stopped; any other failure keeps the field, since the gist may still exist. The gist is read
+   * first: one that holds another project, or none that reads, is not deleted (`TODO/io-056`).
    *
    * @returns {Promise<{ ok: true, alreadyGone: boolean } | GistFailure>}
    */
@@ -658,12 +700,27 @@ export function createGistPublisher(options = {}) {
     if (client === null) return done(fail('not-connected', 'stop'))
 
     let alreadyGone = false
+    /** @type {import('../storage/gistBackend.js').GistRead | null} */
+    let remote = null
     try {
-      await client.deleteGist({ id: current.id })
+      remote = await client.readGist({ id: current.id })
     } catch (error) {
       const failure = gistFailureOf(error, 'stop')
-      if (failure.kind !== 'not-found') return done(failure)
-      alreadyGone = true
+      if (failure.kind === 'not-found') alreadyGone = true
+      // A gist with no project file to compare is not known to be this project's.
+      else return done(['empty', 'no-project-file', 'ambiguous'].includes(failure.kind) ? fail('unreadable', 'stop') : failure)
+    }
+    if (remote !== null) {
+      if (gistField.value?.id !== current.id || !published.value) return done(fail('not-published', 'stop'))
+      const refused = await refusalBeforeWrite(current, remote, 'stop')
+      if (refused !== null) return done(refused)
+      try {
+        await client.deleteGist({ id: current.id })
+      } catch (error) {
+        const failure = gistFailureOf(error, 'stop')
+        if (failure.kind !== 'not-found') return done(failure)
+        alreadyGone = true
+      }
     }
     if (documentStore.loadRevision === loadAt) setField(null)
     return done({ ok: true, alreadyGone }, { publishedAt: null })

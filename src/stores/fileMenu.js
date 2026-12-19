@@ -604,6 +604,11 @@ export const useFileMenuStore = defineStore('fileMenu', () => {
     const result = gistTarget.value
       ? await publisher.update()
       : await publisher.publish({ ...(choice.name === undefined ? {} : { name: choice.name }), public: choice.public === true })
+    // `TODO/io-056`: the person's Cancel to the first-write question; nothing to report.
+    if (!result.ok && result.kind === 'cancelled') {
+      gistSaveOpen.value = false
+      return result
+    }
     if (!result.ok) {
       gistSaveError.value = result.message
       gistSaveOpen.value = true

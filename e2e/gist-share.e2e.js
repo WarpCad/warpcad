@@ -35,6 +35,10 @@ import { closeLibrary, isPhone, openLibrary, pointer, sleep, viewportPoint } fro
  *      and the gist end with every body. A's Update gets a read one revision stale even with the
  *      token (`TODO/io-038`): its write lands on B's revision, which A reads by its sha, merges and
  *      writes again, so the gist never silently loses B's body.
+ *  23. a received file that claims the owner's own gist (`TODO/io-056`): a different project is
+ *      refused though the revision matches; one that copied the project id asks first, naming the
+ *      gist's title and date, on Save to gist and Stop sharing; no PATCH or DELETE before the answer
+ *      (`gist-write-confirm.png`);
  * Plus: the hosted-repository and gist credentials never overwrite each other through the UI
  * (`io-002`'s closed findings, on the second key), and `#/gist/` coexisting with `#/help/<slug>`
  * (`M20-testing-012` has no spec yet, so the case lives here until it does).
@@ -660,6 +664,8 @@ test.describe('store and share a project as a GitHub gist', () => {
       await placeShapes(phone, pinput, info, ['primitive.cylinder'])
       await openShareSheet(phone, pinput)
       await tap(pinput, phone.getByTestId('share-gist-update'))
+      // `TODO/io-056`: this browser has never written that gist, so its first Update asks, once.
+      await tap(pinput, phone.getByTestId('write-target-yes'))
       await expect(phone.getByTestId('share-toast')).toHaveText('Gist updated')
       await expect(phone.getByTestId('merge-toast')).toHaveCount(0)
       await closeShareSheet(phone)
@@ -748,6 +754,8 @@ test.describe('store and share a project as a GitHub gist', () => {
       await placeShapes(phone, pinput, info, ['primitive.cylinder'])
       await openShareSheet(phone, pinput)
       await tap(pinput, phone.getByTestId('share-gist-update'))
+      // `TODO/io-056`: this browser has never written that gist, so its first Update asks, once.
+      await tap(pinput, phone.getByTestId('write-target-yes'))
       await expect(phone.getByTestId('share-toast')).toHaveText('Gist updated')
       await closeShareSheet(phone)
     } finally {
@@ -766,6 +774,102 @@ test.describe('store and share a project as a GitHub gist', () => {
     await expectBodyCount(page, 3)
     await expect(chip).toContainText('Merged 1 step from')
     await expect(chip).toHaveText(/Saved to gist · \d\d:\d\d/, { timeout: 10_000 })
+    expect(fake.escaped).toEqual([])
+  })
+
+  test('23. a received file naming your own gist: a different project is refused, the same one asks first (io-056)', async ({ page }, info) => {
+    test.setTimeout(150_000)
+    const fake = newFake()
+    await page.addInitScript(() => Object.defineProperty(window, 'showOpenFilePicker', { value: undefined, configurable: true }))
+    await openApp(page, fake)
+    await editorReady(page)
+    const input = await pointer(page, info)
+    const revision = 'a'.repeat(40)
+    const id = 'c0ffee00c0ffee00c0ffee00c0ffee00'
+
+    // The tester's own gist, *Bracket*, and two files someone else made that both claim it at its
+    // current revision: one of another project, one that copied the gist's project id.
+    const files = await page.evaluate(
+      async ({ id, revision, owner }) => {
+        const { createDocument } = await window.__e2eImport('/src/core/document.js')
+        const { parseProject, serializeProject } = await window.__e2eImport('/src/core/project.js')
+        const box = (name, x) => ({ id: name, op: 'primitive.cuboid', name, params: { size: [10, 10, 10], center: [x, 0, 5] } })
+        const field = { id, public: false, lastRevision: revision, owner }
+        const mine = createDocument({ foldCache: null })
+        mine.append(box('bracket', 0), { origin: 'local' })
+        const victim = serializeProject(mine)
+        const stranger = createDocument({ foldCache: null })
+        stranger.append(box('stranger', 20), { origin: 'local' })
+        stranger.setGist(field, { origin: 'gist' })
+        const parsed = parseProject(victim)
+        const copy = createDocument({ foldCache: null })
+        copy.loadEntries(parsed.entries, parsed.rollbackAt, parsed.resolution, parsed)
+        copy.append(box('extra', 20), { origin: 'local' })
+        copy.setGist(field, { origin: 'gist' })
+        return { victim, stranger: serializeProject(stranger), copy: serializeProject(copy) }
+      },
+      { id, revision, owner: LOGIN },
+    )
+    seedGist(fake, files.victim, 'Bracket', { 'bracket.warpcad': files.victim }, revision)
+    Object.assign(/** @type {object} */ (fake.gists.get(id)), { owner: LOGIN, updatedAt: '2026-12-03T10:00:00Z' })
+    const writes = () => fake.requests.filter((r) => r.method === 'PATCH' || r.method === 'DELETE').map((r) => r.method)
+
+    const openReceived = async (/** @type {string} */ text, /** @type {number} */ bodies) => {
+      await openFileMenu(page, input)
+      const asksToReplace = Number(await page.getByTestId('viewport').getAttribute('data-body-count')) > 0
+      const chooserEvent = page.waitForEvent('filechooser')
+      await page.getByTestId('file-open').click()
+      if (asksToReplace) await page.getByTestId('file-open-confirm-replace').click()
+      await (await chooserEvent).setFiles({ name: 'received.warpcad', mimeType: 'text/plain', buffer: Buffer.from(text) })
+      await expectBodyCount(page, bodies)
+    }
+    const saveToGist = async () => {
+      await openFileMenu(page, input)
+      await expect(page.getByTestId('file-save-as-gist')).toContainText('Save to gist')
+      await tap(input, page.getByTestId('file-save-as-gist'))
+    }
+
+    await connectFromMenu(page, input)
+    await openReceived(files.stranger, 1)
+    await saveToGist()
+    await expect(page.getByTestId('save-gist-dialog')).toContainText('This gist now holds a different project')
+    await expect(page.getByTestId('write-target-confirm')).toHaveCount(0)
+    await escapeFrom(page, 'save-gist-dialog')
+    expect(writes()).toEqual([])
+
+    await openReceived(files.copy, 2)
+    await saveToGist()
+    const confirm = page.getByTestId('write-target-confirm')
+    await expect(confirm).toContainText('This project says it is your gist Bracket, last updated Dec 3, 2026.')
+    await expect(page.getByTestId('write-target-cancel')).toBeFocused()
+    await expectTapTargets(confirm)
+    await expectNoHorizontalScroll(page)
+    await expect(confirm).toHaveScreenshot('gist-write-confirm.png', { maxDiffPixelRatio: 0.02 })
+    expect(writes()).toEqual([])
+    await escapeFrom(page, 'write-target-confirm')
+    await expect(page.getByTestId('save-gist-dialog')).toHaveCount(0)
+    expect(writes()).toEqual([])
+
+    // Stop sharing asks too: nothing is deleted on Cancel.
+    await openShareSheet(page, input)
+    await tap(input, page.getByTestId('share-gist-stop'))
+    await tap(input, page.getByTestId('share-gist-stop-yes'))
+    await expect(confirm).toContainText('Stop sharing deletes it on GitHub')
+    expect(writes()).toEqual([])
+    await tap(input, page.getByTestId('write-target-cancel'))
+    await expect(confirm).toHaveCount(0)
+    await expect(page.getByTestId('share-gist-error')).toHaveCount(0)
+    await closeShareSheet(page)
+    expect(writes()).toEqual([])
+
+    // Yes writes it, and the next Save to gist asks nothing.
+    await saveToGist()
+    await tap(input, page.getByTestId('write-target-yes'))
+    await expect(page.getByTestId('save-gist-toast')).toContainText('Saved to gist')
+    expect(writes()).toEqual(['PATCH'])
+    await saveToGist()
+    await expect.poll(writes).toEqual(['PATCH', 'PATCH'])
+    await expect(confirm).toHaveCount(0)
     expect(fake.escaped).toEqual([])
   })
 

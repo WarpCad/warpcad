@@ -2,7 +2,7 @@
 // @ts-nocheck — drives duck-typed fakes of the credential store and the file layer; the modules
 // under test are fully typed and checked by `npm run typecheck`.
 import { createPinia, setActivePinia } from 'pinia'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, toRaw } from 'vue'
 
 import { fakeGitLab, fakeGitLabFetch, seedSnippet, writeAsAnotherDevice } from '../../e2e/support/fakeGitlabApi.js'
@@ -10,12 +10,14 @@ import { createDocument } from '../core/document.js'
 import { snippetLink } from '../core/gitlabLink.js'
 import { parseProject, serializeProject } from '../core/project.js'
 import { snippetMessage } from '../core/snippetMessages.js'
+import { hasWrittenTarget, setWrittenTargetsStorage } from '../storage/writtenTargets.js'
 import * as client from '../storage/gitlabSnippetBackend.js'
 import { useDocumentStore } from './document.js'
 import { useFileMenuStore } from './fileMenu.js'
 import { setPersistenceDependencies, usePersistenceStore } from './persistence.js'
 import { setSnippetDependencies, useSnippetStore } from './snippet.js'
 import { SNIPPET_ORIGIN, createSnippetPublisher } from './snippetPublish.js'
+import { useTargetConfirmStore } from './targetConfirm.js'
 
 /**
  * `TODO/io-045` — saving a project as a GitLab snippet, saving to it again, and deleting it,
@@ -113,6 +115,8 @@ function otherDevice(text) {
 
 beforeEach(async () => {
   setActivePinia(createPinia())
+  const items = new Map()
+  setWrittenTargetsStorage({ getItem: (key) => items.get(key) ?? null, setItem: (key, value) => items.set(key, value) })
   fake = fakeGitLab({
     tokens: {
       [TOKEN]: { username: USER, kind: 'fine-grained', expiresAt: '2027-12-01' },
@@ -139,6 +143,7 @@ afterEach(() => {
   usePersistenceStore().stop()
   setSnippetDependencies(null)
   setPersistenceDependencies(null)
+  setWrittenTargetsStorage(undefined)
 })
 
 describe('connect', () => {
@@ -446,4 +451,72 @@ describe('the shared #/snippet/<id> link is read with no token', () => {
     expect(read.text).toBe('x')
     expect(fake.requests.map((request) => request.privateToken)).toEqual([undefined, undefined])
   })
+})
+
+describe('a snippet this browser has never written asks first (TODO/io-056)', () => {
+  beforeEach(async () => {
+    await useSnippetStore().connect(TOKEN)
+    buildProject()
+  })
+
+  /** A snippet of this account that the open project claims, never written from this browser. */
+  function received(text = serializeProject(raw())) {
+    const seeded = seedSnippet(fake, { owner: USER, title: 'Bracket', files: { 'bracket.warpcad': text } })
+    raw().setSnippet({ id: String(seeded.id), public: false, updatedAt: seeded.updatedAt, owner: USER }, { origin: SNIPPET_ORIGIN })
+    useDocumentStore().refresh()
+    return seeded
+  }
+  const writes = () => fake.requests.filter((request) => request.method === 'PUT' || request.method === 'DELETE')
+  async function asked() {
+    const confirm = useTargetConfirmStore()
+    await vi.waitFor(() => expect(confirm.pending).not.toBeNull())
+    return confirm
+  }
+
+  for (const action of /** @type {const} */ (['update', 'stop'])) {
+    it(`${action}: names the snippet's own title and date, and writes nothing until answered`, async () => {
+      const seeded = received()
+      const { scope, api } = mount()
+      const running = api[action]()
+      const confirm = await asked()
+      expect(confirm.pending).toEqual({ kind: 'snippet', action, title: 'Bracket', updatedAt: seeded.updatedAt })
+      expect(writes()).toEqual([])
+      confirm.answer(true)
+      expect((await running).ok).toBe(true)
+      expect(writes()).toHaveLength(1)
+      scope.stop()
+    })
+
+    it(`${action}: Cancel writes nothing and keeps the field`, async () => {
+      const seeded = received()
+      const { scope, api } = mount()
+      const running = api[action]()
+      ;(await asked()).answer(false)
+      expect(await running).toMatchObject({ ok: false, kind: 'cancelled' })
+      expect(writes()).toEqual([])
+      expect(raw().snippet().id).toBe(String(seeded.id))
+      expect(useSnippetStore().lastErrorKind).toBe('')
+      expect(hasWrittenTarget('snippet', String(seeded.id))).toBe(false)
+      scope.stop()
+    })
+
+    it(`${action}: a snippet holding a different project is refused though updated_at matches`, async () => {
+      const stranger = createDocument()
+      stranger.append({ ...structuredClone(PHONE_ROW), id: 'x-1' }, { origin: 'local' })
+      received(serializeProject(stranger))
+      const { scope, api } = mount()
+      expect(await api[action]()).toMatchObject({ ok: false, kind: 'different-project' })
+      expect(writes()).toEqual([])
+      expect(useTargetConfirmStore().pending).toBeNull()
+      scope.stop()
+    })
+
+    it(`${action}: a snippet this browser saved does not ask`, async () => {
+      const { scope, api } = mount()
+      await api.publish()
+      expect((await api[action]()).ok).toBe(true)
+      expect(useTargetConfirmStore().pending).toBeNull()
+      scope.stop()
+    })
+  }
 })

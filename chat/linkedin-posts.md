@@ -7651,3 +7651,18 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** `warpcad-native` commit c238ff2 (`scripts/probe-guard.sh`, `scripts/probe-guard.test.mjs`, `scripts/ios-release.sh`); `TODO/ROADMAP.md` and `TODO/ROADMAP-DONE.md` diffs (held count 11 to 9)
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-19T01:16:53Z] — Treating a file's "this is your gist" as a claim, not a fact
+
+**Post:** WarpCad can publish a project to a GitHub gist or a GitLab snippet, and it records which one inside the project file. That record is file data. Someone who knew one of your gists could send you a project naming it, and Save to gist would replace your gist with theirs; Stop sharing would delete it.
+
+The app now reads the remote copy before every save and delete and refuses if it holds a different project. For a gist or snippet this browser has never written, it asks once, naming the remote copy's own title and last-updated date, so you can see which one is about to change.
+
+One limit is written down with the decision: a file that copied a public gist's project id gets past the first check, and there the question is the guard.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #OpenSource #AppSec #CAD
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TODO/done/io-056; docs/decisions/gist-storage.md (the limit); e2e/gist-share.e2e.js case 23 and e2e/gitlab-share.e2e.js case 6
+**To Add:** repo URL once public, docs site URL once it exists

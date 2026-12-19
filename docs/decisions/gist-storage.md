@@ -94,6 +94,24 @@ Neither token can be limited to a single gist; the sheet says so in plain words.
   which is the safe direction. *(Since `io-019` a stale `lastRevision` makes Update merge again,
   which brings in nothing new.)*
 
+## The field is a claim until this browser has proof (`TODO/io-056`, 2026-12-18)
+
+`owner` is file data too, so it proves nothing: a received file can name any gist of the person who
+opens it, with that gist's current revision (both readable without a token for a public gist).
+
+- **The project id is compared before every Update and Stop sharing**, not only on the merge path.
+  A gist that holds a different project, or none that reads, is neither written nor deleted.
+- **Ask once** (owner's decision). A gist or snippet this browser has never written gets a
+  confirmation naming its own title and last-updated date. A successful write is remembered in
+  `localStorage` (`warpcad.writtenTargets`, ids only). Offered and not chosen: refusing an
+  unproven field, and leaving it documented.
+- **The same for GitLab snippets.**
+- **Limits.** A file that copied a public gist's project id passes the first check, so for a gist
+  this browser has never written the confirmation is the only guard, and it relies on the person
+  reading it. For a gist this browser **has** written, such a file is not asked about: it is the
+  same as any newer copy of the project, and an overwrite is recoverable from the gist's revisions.
+  A delete is not. Existing users are asked once for each gist they published before this change.
+
 ## The gist's name (`TODO/io-020`)
 
 - **One source of truth: the Share sheet's Name.** The sheet's `share-name` field is what the owner

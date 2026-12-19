@@ -271,4 +271,47 @@ test.describe('docs media: the Share sheet gist group', () => {
     await page.getByTestId('save-gist-name').blur()
     await shot(page, 'gist-stl-option.png', { locator: page.getByTestId('save-gist-dialog') })
   })
+
+  test('write-target-confirm.png: the question before the first write to a gist this browser never wrote', async ({ page }) => {
+    const fake = fakeGitHub({ tokens: { [TOKEN]: { login: 'janecoder', kind: 'fine-grained', expiry: '2026-11-27 14:05:00 UTC' } } })
+    await routeFakeGitHub(page, fake)
+    await openApp(page)
+    await loadScene(page, 'cube-and-sphere.ndjson', 2)
+    await page.getByTestId('file-menu-button').click()
+    await page.getByTestId('gist-connect-open').scrollIntoViewIfNeeded()
+    await page.getByTestId('gist-connect-open').click()
+    await page.getByTestId('gist-connect-token').fill(TOKEN)
+    await page.getByTestId('gist-connect-submit').click()
+    await expect(page.getByTestId('gist-connect-status')).toContainText('Connected as janecoder')
+    await page.getByTestId('gist-connect-done').click()
+
+    // The project names a gist this browser has not written, as a file from another device does.
+    const id = 'c0ffee00c0ffee00c0ffee00c0ffee00'
+    const revision = 'a'.repeat(40)
+    const text = await page.evaluate(
+      async ({ id, revision }) => {
+        const { useDocumentStore } = await window.__e2eImport('/src/stores/document.js')
+        const { serializeProject } = await window.__e2eImport('/src/core/project.js')
+        const store = useDocumentStore()
+        store.raw.setGist({ id, public: false, lastRevision: revision, owner: 'janecoder' }, { origin: 'gist' })
+        store.refresh()
+        return serializeProject(store.raw)
+      },
+      { id, revision },
+    )
+    fake.gists.set(id, {
+      id,
+      public: false,
+      description: 'Bracket',
+      owner: 'janecoder',
+      files: { 'bracket.warpcad': text },
+      revisions: [revision],
+      updatedAt: '2026-12-03T10:00:00Z',
+    })
+    await page.getByTestId('file-menu-button').click()
+    await page.getByTestId('file-save-as-gist').scrollIntoViewIfNeeded()
+    await page.getByTestId('file-save-as-gist').click()
+    await expect(page.getByTestId('write-target-text')).toContainText('your gist Bracket, last updated Dec 3, 2026')
+    await shot(page, 'write-target-confirm.png', { locator: page.getByTestId('write-target-confirm') })
+  })
 })

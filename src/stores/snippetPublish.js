@@ -31,6 +31,11 @@
  * (`changed-again` after that). The window left — a save landing between the client's re-read and
  * its `PUT` — is the decision record's.
  *
+ * ## The field is a claim until this browser has proof (`TODO/io-056`)
+ *
+ * As for gists (`gistPublish.js`): before every save and delete the snippet's project must be the
+ * open one, and a snippet this browser has never written is asked about once.
+ *
  * ## Left out, because GitLab cannot do them
  *
  * No README (the gist's README carries an **Open in WarpCad** link through a raw URL GitLab serves
@@ -51,10 +56,12 @@ import { serializeProject } from '../core/project.js'
 import { stripProjectExtension } from '../core/projectFile.js'
 import { DEFAULT_SHARE_NAME } from '../core/shareLink.js'
 import { snippetFailureOf, snippetMessage } from '../core/snippetMessages.js'
+import { hasWrittenTarget, rememberWrittenTarget } from '../storage/writtenTargets.js'
 import { useDocumentStore } from './document.js'
 import { usePersistenceStore } from './persistence.js'
-import { SNIPPET_PROVIDER, buildStagedExtras, mergeRemoteProject, planExtras } from './remoteShare.js'
+import { SNIPPET_PROVIDER, buildStagedExtras, mergeRemoteProject, planExtras, remoteProjectRefusal } from './remoteShare.js'
 import { useSnippetStore } from './snippet.js'
+import { useTargetConfirmStore } from './targetConfirm.js'
 
 /** The transaction origin the snippet field is written under. */
 export const SNIPPET_ORIGIN = 'snippet'
@@ -98,6 +105,7 @@ export function createSnippetPublisher(options = {}) {
   const documentStore = useDocumentStore()
   const persistence = usePersistenceStore()
   const snippet = useSnippetStore()
+  const targetConfirm = useTargetConfirmStore()
 
   /** The document's snippet field; follows every change. */
   const snippetField = computed(() => {
@@ -133,7 +141,9 @@ export function createSnippetPublisher(options = {}) {
    */
   function done(outcome, extra = {}) {
     snippet.setPublishState('idle')
-    if (outcome.ok) {
+    // The person's Cancel is not a failure: nothing to show.
+    if (!outcome.ok && outcome.kind === 'cancelled') snippet.noteOutcome({ ok: true })
+    else if (outcome.ok) {
       snippet.noteOutcome({
         ok: true,
         ...('warning' in outcome && outcome.warning !== undefined ? { warning: outcome.warning } : {}),
@@ -180,6 +190,32 @@ export function createSnippetPublisher(options = {}) {
   })
 
   /**
+   * The check before a write or a delete (`TODO/io-056`): the snippet holds the open project, and
+   * this browser has written it before, or the person says yes now.
+   *
+   * @param {SnippetField} current
+   * @param {SnippetRead} remote
+   * @param {'update' | 'stop'} action
+   * @returns {Promise<SnippetFailure | null>} `null` to go on.
+   */
+  async function refusalBeforeWrite(current, remote, action) {
+    const refused = remoteProjectRefusal(SNIPPET_PROVIDER, remote.text, toRaw(documentStore.raw), action)
+    if (refused !== null) return /** @type {SnippetFailure} */ (refused)
+    if (hasWrittenTarget('snippet', current.id)) return null
+    const loadAt = documentStore.loadRevision
+    const yes = await targetConfirm.ask({
+      kind: 'snippet',
+      action,
+      title: plainGistDescription(remote.title) || plainGistDescription(remote.fileName),
+      updatedAt: remote.updatedAt,
+    })
+    if (!yes) return { ok: false, kind: 'cancelled', message: '' }
+    // Another project, or another account, while the question was up: not the one asked about.
+    if (documentStore.loadRevision !== loadAt || snippetField.value?.id !== current.id || !published.value) return fail('not-published', action)
+    return null
+  }
+
+  /**
    * **Save as snippet**: a new snippet with the project file and any staged extra files, private
    * unless `public` is exactly `true`.
    *
@@ -220,6 +256,7 @@ export function createSnippetPublisher(options = {}) {
     } catch (error) {
       return done(snippetFailureOf(error, 'publish'))
     }
+    rememberWrittenTarget('snippet', created.id)
     const result = { ok: /** @type {const} */ (true), id: created.id, public: isPublic, link: isPublic ? snippetLink(created.id) : null, name, ...extrasOutcome(built) }
     if (documentStore.loadRevision !== loadAt) return done({ ...result, warning: /** @type {const} */ ('project-changed') }, { publishedAt })
     setField({ id: created.id, public: isPublic, updatedAt: created.updatedAt, owner })
@@ -273,6 +310,9 @@ export function createSnippetPublisher(options = {}) {
     /** The open project must still be the one saved as this snippet (an Open or New while reading). */
     const stillOurs = () => snippetField.value?.id === id && published.value
     if (!stillOurs()) return done(fail('not-published', 'update'))
+    // Before the merge: Cancel leaves the open project as it was.
+    const unproven = await refusalBeforeWrite(start, base, 'update')
+    if (unproven !== null) return done(unproven)
     if (start.updatedAt === null || base.updatedAt !== start.updatedAt) {
       const refused = await mergeRead(start, base)
       if (refused !== null) return done(refused)
@@ -321,6 +361,7 @@ export function createSnippetPublisher(options = {}) {
         if (write >= MAX_WRITES) return done(fail('changed-again', 'update'))
         continue
       }
+      rememberWrittenTarget('snippet', id)
       const result = { ok: /** @type {const} */ (true), id, public: current.public, link: current.public ? snippetLink(id) : null, name, ...extrasOutcome(built) }
       if (documentStore.loadRevision !== loadAt) return done({ ...result, warning: /** @type {const} */ ('project-changed') }, { publishedAt })
       setField({ ...current, updatedAt: written.updatedAt })
@@ -331,7 +372,8 @@ export function createSnippetPublisher(options = {}) {
 
   /**
    * **Delete snippet**: delete it on GitLab and clear the field. A snippet already gone (404) counts
-   * as deleted; any other failure keeps the field, since the snippet may still exist.
+   * as deleted; any other failure keeps the field, since the snippet may still exist. The snippet
+   * is read first: one that holds another project, or none that reads, is not deleted (`TODO/io-056`).
    *
    * @returns {Promise<{ ok: true, alreadyGone: boolean } | SnippetFailure>}
    */
@@ -345,12 +387,27 @@ export function createSnippetPublisher(options = {}) {
     const client = snippet.authorized()
     if (client === null) return done(fail('not-connected', 'stop'))
     let alreadyGone = false
+    /** @type {SnippetRead | null} */
+    let remote = null
     try {
-      await client.deleteSnippet({ id: current.id })
+      remote = await client.readSnippet({ id: current.id })
     } catch (error) {
       const failure = snippetFailureOf(error, 'stop')
-      if (failure.kind !== 'not-found') return done(failure)
-      alreadyGone = true
+      if (failure.kind === 'not-found') alreadyGone = true
+      // A snippet with no project file to compare is not known to be this project's.
+      else return done(['empty', 'no-project-file', 'ambiguous'].includes(failure.kind) ? fail('unreadable', 'stop') : failure)
+    }
+    if (remote !== null) {
+      if (snippetField.value?.id !== current.id || !published.value) return done(fail('not-published', 'stop'))
+      const refused = await refusalBeforeWrite(current, remote, 'stop')
+      if (refused !== null) return done(refused)
+      try {
+        await client.deleteSnippet({ id: current.id })
+      } catch (error) {
+        const failure = snippetFailureOf(error, 'stop')
+        if (failure.kind !== 'not-found') return done(failure)
+        alreadyGone = true
+      }
     }
     if (documentStore.loadRevision === loadAt) setField(null)
     return done({ ok: true, alreadyGone }, { publishedAt: null })

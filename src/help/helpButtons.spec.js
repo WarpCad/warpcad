@@ -39,6 +39,7 @@ const EXCEPTIONS = Object.freeze({
   'src/components/storage/FileMenu.vue': 'the menu that holds the Help entry; its dialogs are listed below',
   'src/components/storage/ReplaceConfirmDialog.vue': 'a one-question confirm; nothing to document beyond its own text',
   'src/components/storage/DiskChangeDialog.vue': 'a one-question confirm about a changed file',
+  'src/components/storage/WriteTargetDialog.vue': 'a one-question confirm before a first write to a gist or snippet',
   'src/components/storage/ConflictDialog.vue': 'a conflict prompt documented by the page it links from, not by a tool',
   'src/components/inspector/DependentRepairDialog.vue': 'a repair prompt named by what is broken, not a tool',
   'src/components/inspector/VariableUsageDialog.vue': 'a delete-confirm',

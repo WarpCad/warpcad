@@ -158,6 +158,7 @@ import ReplaceConfirmDialog from './ReplaceConfirmDialog.vue'
 import ResolutionPopover from './ResolutionPopover.vue'
 import SaveAsGistDialog from './SaveAsGistDialog.vue'
 import SaveAsSnippetDialog from './SaveAsSnippetDialog.vue'
+import WriteTargetDialog from './WriteTargetDialog.vue'
 import SnippetConnectDialog from './SnippetConnectDialog.vue'
 import NativeOpenSheet from './NativeOpenSheet.vue'
 import ProjectNameDialog from './ProjectNameDialog.vue'
@@ -819,6 +820,8 @@ onBeforeUnmount(() => {
     <SaveAsGistDialog />
     <GistConnectDialog />
     <SaveAsSnippetDialog />
+
+    <WriteTargetDialog />
     <SnippetConnectDialog />
     <ConflictDialog />
     <DiskChangeDialog />

@@ -38,6 +38,7 @@ import { isGitHubLogin } from '../core/gistLink.js'
 import { BROADER_THAN_NEEDED_MESSAGE, gistFailureOf, gistMessage } from '../core/gistMessages.js'
 import * as gistClient from '../storage/gistBackend.js'
 import { GIST_CREDENTIAL_KEY, createCredentialStore } from '../storage/tokenStorage.js'
+import { rememberWrittenTarget } from '../storage/writtenTargets.js'
 import { createCredentialSession } from './credentialSession.js'
 import { GIST_PROVIDER, createLinkState } from './remoteShare.js'
 import { useShareStore } from './share.js'
@@ -254,7 +255,8 @@ export const useGistStore = defineStore('gist', () => {
   }
 
   /**
-   * Note a revision this session wrote to a gist.
+   * Note a revision this session wrote to a gist. The gist's id is also kept past a reload, as
+   * the proof that this browser has written it (`TODO/io-056`, `storage/writtenTargets.js`).
    *
    * @param {string} id
    * @param {string} revision
@@ -266,6 +268,7 @@ export const useGistStore = defineStore('gist', () => {
       written.set(id, set)
     }
     set.add(revision)
+    rememberWrittenTarget('gist', id)
   }
 
   /**

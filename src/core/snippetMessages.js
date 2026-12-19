@@ -44,7 +44,7 @@ export const SNIPPET_BUSY_MESSAGE = 'GitLab is busy. Try again in a few minutes.
  * @typedef {import('../storage/gitlabSnippetBackend.js').SnippetFailureKind | 'unreadable' | 'invalid-link'
  *   | 'not-connected' | 'no-bodies' | 'busy' | 'already-published' | 'not-published' | 'storage'
  *   | 'different-project' | 'merge-conflict' | 'merge-unavailable' | 'merge-failed' | 'changed-again'
- *   | 'unknown'} SnippetMessageKind
+ *   | 'cancelled' | 'unknown'} SnippetMessageKind
  */
 
 /** @type {readonly SnippetMessageContext[]} */

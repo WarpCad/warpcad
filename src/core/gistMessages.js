@@ -55,7 +55,7 @@ export const MAX_GIST_DESCRIPTION_CHARS = 200
  * @typedef {import('../storage/gistBackend.js').GistFailureKind | 'unreadable' | 'invalid-link'
  *   | 'not-connected' | 'no-bodies' | 'busy' | 'already-published' | 'not-published' | 'storage'
  *   | 'different-project' | 'merge-conflict' | 'merge-unavailable' | 'merge-failed'
- *   | 'missed-revision' | 'unknown'} GistMessageKind
+ *   | 'missed-revision' | 'cancelled' | 'unknown'} GistMessageKind
  */
 
 /** @type {readonly GistMessageContext[]} */
