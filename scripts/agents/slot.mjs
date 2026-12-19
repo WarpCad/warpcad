@@ -15,7 +15,7 @@
 import { spawn } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
 import { constants } from 'node:os'
-import { basename, join } from 'node:path'
+import { basename, delimiter, join, win32 } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isGroupAlive, processStart } from './process.mjs'
 import { findWorkspace } from './workspace.mjs'
@@ -107,7 +107,46 @@ function exitCode(code, signal) {
  * @returns {Record<string, string|undefined>}
  */
 function slotEnv() {
-  return { ...process.env, WARPCAD_SLOT: '1', PATH: `${join(process.cwd(), 'node_modules', '.bin')}:${process.env.PATH ?? ''}` }
+  // Windows spells it `Path`; a second `PATH` key in the copy would hide the first.
+  const key = Object.keys(process.env).find((k) => k.toUpperCase() === 'PATH') ?? 'PATH'
+  return { ...process.env, WARPCAD_SLOT: '1', [key]: `${join(process.cwd(), 'node_modules', '.bin')}${delimiter}${process.env[key] ?? ''}` }
+}
+
+// The characters cmd.exe gives a meaning to; each is escaped with `^`.
+const CMD_META = /([()\][%!^"`<>&|;, *?])/g
+
+/**
+ * Quote one argument for a `.cmd` shim: quoted for the program's own parser, then escaped twice, because
+ * cmd.exe reads the line once and the shim's `%*` makes it read the arguments again.
+ * @param {string} arg
+ * @returns {string}
+ */
+function quoteForShim(arg) {
+  const quoted = `"${arg.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\*)$/, '$1$1')}"`
+  return quoted.replace(CMD_META, '^$1').replace(CMD_META, '^$1')
+}
+
+/**
+ * How to spawn a command without a shell. Off Windows, as given. On Windows the tools in
+ * `node_modules/.bin` are `.cmd` shims, which `spawn` cannot start by name: they run through cmd.exe.
+ * @param {string[]} cmd command and arguments
+ * @param {string} platform a `process.platform` value
+ * @param {Record<string, string|undefined>} env the environment the command will get
+ * @param {(file: string) => boolean} [found] whether a file exists
+ * @returns {{ file: string, args: string[], options: { windowsVerbatimArguments?: boolean } }}
+ */
+export function spawnPlan(cmd, platform, env, found = existsSync) {
+  const [name, ...args] = cmd
+  const asGiven = { file: name, args, options: {} }
+  if (platform !== 'win32') return asGiven
+  const get = (key) => env[Object.keys(env).find((k) => k.toUpperCase() === key)] ?? ''
+  const exts = win32.extname(name) ? [''] : (get('PATHEXT') || '.COM;.EXE;.BAT;.CMD').toLowerCase().split(';')
+  const dirs = /[\\/]/.test(name) ? [''] : get('PATH').split(';').filter(Boolean)
+  const file = dirs.flatMap((d) => exts.map((e) => (d ? win32.join(d, name + e) : name + e))).find((f) => found(f))
+  if (!file) return asGiven // spawn reports it
+  if (!/\.(cmd|bat)$/i.test(file)) return { file, args, options: {} }
+  const line = [file.replace(CMD_META, '^$1'), ...args.map(quoteForShim)].join(' ')
+  return { file: get('COMSPEC') || 'cmd.exe', args: ['/d', '/s', '/c', `"${line}"`], options: { windowsVerbatimArguments: true } }
 }
 
 /**
@@ -117,7 +156,8 @@ function slotEnv() {
  * @returns {void}
  */
 function runDirect(cmd, env) {
-  const child = spawn(cmd[0], cmd.slice(1), { stdio: 'inherit', env })
+  const { file, args, options } = spawnPlan(cmd, process.platform, env)
+  const child = spawn(file, args, { ...options, stdio: 'inherit', env })
   for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => child.kill(sig))
   child.on('error', (err) => {
     process.stderr.write(`slot: cannot run ${cmd[0]}: ${err.message}\n`)

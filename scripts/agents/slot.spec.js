@@ -4,6 +4,7 @@ import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rea
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { spawnPlan } from './slot.mjs'
 
 const HERE = new URL('.', import.meta.url).pathname
 const HAS_LOCKF = existsSync('/usr/bin/lockf')
@@ -464,5 +465,33 @@ describe.skipIf(!HAS_LOCKF)('slot', () => {
     touch('a.go')
     expect(await b.done).toBe(0)
     await a.done
+  })
+})
+
+describe('spawnPlan', () => {
+  const dir = 'C:\\repo\\node_modules\\.bin'
+  const env = { Path: `C:\\node;${dir}`, PATHEXT: '.EXE;.CMD', ComSpec: 'C:\\Windows\\cmd.exe' }
+  const files = new Set(['C:\\node\\node.exe', `${dir}\\vite.cmd`])
+  const found = (f) => files.has(f)
+
+  it('spawns as given off Windows', () => {
+    expect(spawnPlan(['vite', 'build', 'a b'], 'darwin', env, found)).toEqual({ file: 'vite', args: ['build', 'a b'], options: {} })
+  })
+  it('runs a .cmd shim through cmd.exe with every argument escaped twice', () => {
+    expect(spawnPlan(['vite', 'build', 'a b', 'x&y'], 'win32', env, found)).toEqual({
+      file: 'C:\\Windows\\cmd.exe',
+      args: ['/d', '/s', '/c', `"${dir}\\vite.cmd ^^^"build^^^" ^^^"a^^^ b^^^" ^^^"x^^^&y^^^""`],
+      options: { windowsVerbatimArguments: true },
+    })
+  })
+  it('keeps quotes and trailing backslashes inside their argument', () => {
+    const { args } = spawnPlan(['vite', 'say "hi"', 'dir\\'], 'win32', env, found)
+    expect(args[3]).toBe(`"${dir}\\vite.cmd ^^^"say^^^ \\^^^"hi\\^^^"^^^" ^^^"dir\\\\^^^""`)
+  })
+  it('spawns an .exe directly, so Node does the quoting', () => {
+    expect(spawnPlan(['node', 'a b'], 'win32', env, found)).toEqual({ file: 'C:\\node\\node.exe', args: ['a b'], options: {} })
+  })
+  it('leaves an unknown command for spawn to report', () => {
+    expect(spawnPlan(['nope'], 'win32', env, found)).toEqual({ file: 'nope', args: [], options: {} })
   })
 })

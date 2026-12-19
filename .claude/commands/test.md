@@ -79,10 +79,11 @@ when the run is clean and unfiltered. State is in `.todo-progress/_e2e-rotation.
 - **`npm run test:e2e:full`** is the whole 9-way matrix with no rotation. Use it at a milestone's
   last task, before a release, or when a failure only reproduces on an engine the pair skipped.
 - **The runner scales itself to the machine.** Before it starts, `scripts/e2e-rotate.mjs` reads the
-  CPU use over 3 seconds and prints one line first, e.g. `e2e load: 13.9 of 14 CPUs busy (very busy),
-  workers 1 of 7`. The rule (`scripts/e2e-load.mjs`): workers = min(Playwright's default of half the
-  CPUs, max(1, floor(CPUs - busy CPUs))); with every CPU busy it first waits up to 120 s
-  (`E2E_LOAD_WAIT_S`, 0 turns it off) for the load to fall, then runs with one worker. A `--workers`
+  CPU use over 3 seconds and prints one line first, e.g. `e2e load: 9.6 of 14 CPUs busy (busy),
+  workers 4 of 7`. The rule (`scripts/e2e-load.mjs`): workers = min(Playwright's default of half the
+  CPUs, max(1, floor(CPUs - busy CPUs))); only if every CPU is busy for the whole
+  sample does it first wait up to 120 s (`E2E_LOAD_WAIT_S`, 0 turns it off) for the load to fall, and if
+  it stays there, run with one worker. A `--workers`
   flag, or `WARPCAD_E2E_WORKERS`, overrides it. **Nobody needs to run `uptime` first any more.** The
   30 s test timeout is never raised for load (a hung test would take longer to report). Quote that
   first line in the report when it shows anything but `idle`.
@@ -237,20 +238,22 @@ not. Without `.agents`, or with `CI` set, they run at once, as before.
 - **Run heavy commands with `run_in_background`.** Waiting plus running can exceed the 10-minute
   command limit.
 - **The abort timeouts in the table count from `slot: acquired`**, not from when the command was
-  typed. Time spent waiting is not a hang.
-- In an agent lane a bare `playwright test` refuses to run: use the npm script. A few named specs run
-  with `npx vitest run <files>` skip the queue and are limited to 3 workers.
+  typed. Time spent waiting is not a hang. Where there is no `.agents` folder, or in CI, nothing queues
+  and they count from the start.
+- In an agent lane a bare `playwright test` refuses to run: use the npm script.
+- To run a few named specs without queueing, use `npx vitest run <files>`. In a lane this is limited to
+  3 workers.
 
 For typecheck, use the Bash tool's `timeout` parameter (milliseconds) so a hang is detected
 automatically instead of blocking the session indefinitely. For a heavy stage, watch the background
-output and apply the abort timeout once `slot: acquired` has printed.
+output and apply the abort timeout from `slot: acquired` (from the start where nothing queues).
 
 ---
 
 ## Step 2 — If a stage times out, abort and retry once
 
-1. Kill the timed-out process (and, for the e2e stage, any orphaned dev-server or
-   component-workshop process left on its port).
+1. Stop the timed-out process. Kill only processes this run started: a process on an e2e port may
+   belong to another lane's job, so leave it and report it.
 2. For any stage, re-run that single stage command once.
 3. **Only retry once per stage.** If it hangs or fails again on the retry, stop —
    don't loop. Report which stage, the exact command, and the last output captured

@@ -11,8 +11,9 @@
 //   workers = min(default, max(1, floor(free)))      default = max(1, floor(cpus / 2)), Playwright's own
 //   idle      the rule leaves the default            (load <= cpus - default)
 //   busy      the rule lowers it                     (load above that)
-//   very busy every CPU busy (load >= cpus): one worker, and the run first waits for the load to fall,
-//             at most `E2E_LOAD_WAIT_S` seconds (default 120, 0 turns the wait off), polled every 15 s
+//   very busy every CPU busy for the whole sample (load >= cpus): one worker, and the run first waits for
+//             the load to fall, at most `E2E_LOAD_WAIT_S` seconds (default 120, 0 turns the wait off),
+//             polled every 15 s. Short of that there is no wait
 //   unknown   no usable load figure: the default, as before this existed
 // `playwright.config.js` reads the result from `WARPCAD_E2E_WORKERS`, so the config stays the one place
 // that sets `workers`. A `--workers`/`-j` flag or a value already in that variable always wins.

@@ -36,7 +36,7 @@
     "docs:screenshots:dev": "E2E_DEV=1 node scripts/agents/slot.mjs --label=docs-screenshots-dev -- playwright test --project=docs-laptop --project=docs-tablet --project=docs-phone --project=docs-laptop-dark --project=docs-tablet-dark --project=docs-phone-dark --grep-invert @movie e2e/docs/ai-chat.docs.js e2e/docs/ai-live-bridge.docs.js e2e/docs/ai-live-mcp-header.docs.js",
     "docs:screenshots:update": "node scripts/agents/slot.mjs --label=docs-screenshots-update -- playwright test --project=docs-laptop --project=docs-tablet --project=docs-phone --project=docs-laptop-dark --project=docs-tablet-dark --project=docs-phone-dark --grep-invert @movie --update-snapshots",
     "docs:movies": "node scripts/agents/slot.mjs --label=docs-movies -- playwright test --project=docs-laptop --project=docs-tablet --project=docs-phone --project=docs-laptop-dark --project=docs-tablet-dark --project=docs-phone-dark --grep @movie",
-    "docs:gifs": "node scripts/docs-gifs.mjs",
+    "docs:gifs": "node scripts/agents/slot.mjs --label=docs-gifs -- node scripts/docs-gifs.mjs",
     "docs:montage": "node scripts/docs-montage.mjs",
     "icons": "node scripts/app-icons.mjs",
     "docs:agent": "node scripts/agent-docs.mjs && node scripts/agent-tools.mjs",
