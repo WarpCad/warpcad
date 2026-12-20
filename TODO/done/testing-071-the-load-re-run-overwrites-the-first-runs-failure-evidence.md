@@ -6,8 +6,17 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-18 from the architecture audit
 depends: []
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-20).** A red pair run copies its report to `test-report-first-run/` and its results to
+> `test-results-first-run/` before the one-worker re-run. The report copy is **not** inside
+> `test-report-for-coding-agents/`: the agent reporter removes that whole folder when a run starts. The whole result
+> folder is copied, not only the failed tests' folders. No trace is recorded by default (`playwright.config.js` sets
+> none), so `_e2e-rerun.json` (`firstRun`, `evidence`) and the console name each passed-alone test's folder, with its
+> `trace.zip` only when the run passed `--trace` (Q268 in `TODO/OWNER.md`). `test:e2e:full` is
+> `e2e-rotate.mjs --full`: load scaling and the wait, no pair, rotation or re-run. Driven with a throwaway spec that
+> failed once on each engine of the pair.
 
 > Filed 2026-12-18 from the architecture audit (`.claude/prompts/architecture-audit.md`, third run).
 

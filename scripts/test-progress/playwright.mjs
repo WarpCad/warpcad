@@ -22,6 +22,7 @@ export default class TestProgressReporter {
   #total = 0
   #finished = new Set()
   #passedIds = []
+  #failedFiles = {}
   #stopsEarly = false
   #outsideError = false
 
@@ -57,6 +58,10 @@ export default class TestProgressReporter {
       const [, project, file, ...titles] = test.titlePath()
       this.#failures.push(`${file} > ${titles.join(' > ')} > ${project}`)
       this.#failureIds.push(test.id) // the id `_e2e-rerun.json` names, so a flake can be matched
+      this.#failedFiles[test.id] = {
+        name: this.#failures.at(-1),
+        attachments: (result.attachments ?? []).filter((a) => a.path).map(({ name, path }) => ({ name, path })),
+      }
       // Playwright puts a failed afterAll or worker teardown on a test's result. Beside the test's own
       // failure it would hide behind the test's name, so it gets one of its own, with no id to excuse it.
       const hooks = failedHooks(result.steps)
@@ -80,9 +85,11 @@ export default class TestProgressReporter {
     // The one-worker re-run of a red run's failures (`scripts/e2e-rotate.mjs`) must not replace the stored
     // red result: what passed alone under one worker is not a green run.
     if (process.env.WARPCAD_E2E_RERUN === '1') {
-      writePassed(process.env.WARPCAD_E2E_RERUN_OUT, this.#passedIds)
+      writeNote(process.env.WARPCAD_E2E_RERUN_OUT, this.#passedIds)
       return
     }
+    // Which files each failed test left, so the runner can name them once it has copied them aside.
+    writeNote(process.env.WARPCAD_E2E_FAILED_OUT, this.#failedFiles)
     const complete = !this.#stopsEarly && this.#finished.size >= this.#total
     const unnamed = this.#outsideError || result.status === 'interrupted' || (result.status !== 'passed' && !this.#failed)
     this.#runs.finish({
@@ -97,14 +104,14 @@ export default class TestProgressReporter {
   }
 }
 
-/** @param {string|undefined} path @param {string[]} ids */
-function writePassed(path, ids) {
+/** @param {string|undefined} path where to write, if anywhere @param {unknown} value */
+function writeNote(path, value) {
   if (!path) return
   try {
     mkdirSync(dirname(path), { recursive: true })
-    writeFileSync(path, JSON.stringify(ids) + '\n')
+    writeFileSync(path, JSON.stringify(value) + '\n')
   } catch {
-    // no list: nothing is excused
+    // no list: nothing is excused, and no test's files are named
   }
 }
 

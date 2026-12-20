@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 194 (numbers between Q16 and Q267, with gaps; 98 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 195 (numbers between Q16 and Q268, with gaps; 98 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 34 | 114 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 10 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 14 + 10 | ~53 + 31 + 23 min | Gate 1 follow-ups, file types, Live MCP |
@@ -87,6 +87,17 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q268 · Keep e2e tracing off (testing-071)?
+
+**Question:** Assumed Playwright's trace recording stays off, so a red e2e run keeps each failed test's error text and pictures but no trace to replay. Keep it off?
+
+**Background:** The task asked for the first run's traces, but none are recorded: the config sets no `trace` option. Recording costs time on every test, and the failures this helps with are the ones that appear under load.
+
+**Options:**
+- **Keep it off (Recommended):** no work, runs stay as fast as now. A trace is one flag away (`-- --trace=retain-on-failure`).
+- **Record and keep on failure:** a one-line config follow-up; every test is traced and the traces of passing ones deleted.
+- **Explain more**
 
 #### Q266 · Keep "Back to my project" on a link opened inside the app (ui-191)?
 

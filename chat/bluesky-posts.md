@@ -5420,3 +5420,13 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **Evidence:** TODO/done/ui-191 finding text (Problem: the Shared view is reached only through location.hash, and native apps and installed PWAs have no address bar); staged diff (FileMenu.vue and OpenLinkDialog.vue add the File menu row and dialog; src/core/openLink.js decodes, never navigates); committed locally, not pushed (run brief)
 **Not checked:** a real phone, tablet or native app; committed locally only, not released or deployed
 **To Add:** repo URL once public, docs site URL once it exists
+
+## 2026-12-20T12:57:00-06:00 — Keep a red e2e run's evidence before its re-run
+
+**Post:** A red end-to-end run re-ran its failures once with one worker. That re-run cleared the first run's error folders, so a test could "pass alone" with no failure text left to read. The runner now copies the first run's results and report aside before the re-run. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TODO/done/testing-071 finding text (the re-run overwrites the first run's failure evidence); staged diff (scripts/e2e-rotate.mjs keepFirstRun, test-results-first-run/ and test-report-first-run/ in .gitignore); session live run with a throwaway spec failing once on webkit-phone and firefox-tablet kept both error-context.md folders and the report (run brief)
+**Not checked:** trace.zip (only kept when a run passes --trace, none recorded by default); committed locally, not pushed
+**To Add:** repo URL once public, docs site URL once it exists

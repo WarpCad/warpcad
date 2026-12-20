@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
-import { allProjects, hasExplicitProject, landingHere, narrowsRun, pairFor, readFailedIds, readIndex, readRotation, recordRotation, rerunFailed, sharedRotation, storybookFor, writeIndex } from './e2e-rotate.mjs'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { allProjects, hasExplicitProject, landingHere, main, narrowsRun, pairFor, readFailedIds, readIndex, readRotation, recordRotation, rerunFailed, sharedRotation, storybookFor, writeIndex } from './e2e-rotate.mjs'
 
 describe('e2e rotation', () => {
   it('adds one Storybook project per engine in the pair', () => {
@@ -144,7 +144,7 @@ describe('the one-worker re-run', () => {
   /** Re-run two failed tests with `spawn` standing in for Playwright, and give back the note it leaves. */
   function rerun(spawn) {
     dir = mkdtempSync(join(tmpdir(), 'rerun-'))
-    const paths = { lastRun: join(dir, 'last.json'), rerunFile: join(dir, 'rerun.json'), passedFile: join(dir, 'passed.json') }
+    const paths = { root: dir, lastRun: join(dir, 'last.json'), rerunFile: join(dir, 'rerun.json'), passedFile: join(dir, 'passed.json'), failedFile: join(dir, 'failed.json') }
     writeFileSync(paths.lastRun, JSON.stringify({ failedTests: ['a', 'b'] }))
     writeFileSync(paths.passedFile, JSON.stringify(['a', 'b'])) // left by an earlier re-run
     rerunFailed({ cmd: 'playwright', pre: [], flags: [], env: {}, ...paths, spawn: (cmd, args, { env }) => spawn(paths, env) })
@@ -163,5 +163,83 @@ describe('the one-worker re-run', () => {
       writeFileSync(env.WARPCAD_E2E_RERUN_OUT, JSON.stringify(['b']))
     })
     expect(note).toMatchObject({ passedAlone: ['b'], stillFailing: ['a'] })
+  })
+})
+
+describe("the first run's evidence", () => {
+  let dir
+  afterEach(() => rmSync(dir, { recursive: true, force: true }))
+
+  /** A red first run on disk, then a re-run that clears both folders as Playwright and the reporter do. */
+  function rerunOverEvidence() {
+    dir = mkdtempSync(join(tmpdir(), 'evidence-'))
+    const results = join(dir, 'test-results')
+    const report = join(dir, 'test-report-for-coding-agents')
+    for (const folder of ['a-webkit-phone', 'b-webkit-phone']) mkdirSync(join(results, folder), { recursive: true })
+    mkdirSync(report)
+    writeFileSync(join(report, 'report.md'), 'first run')
+    writeFileSync(join(results, 'a-webkit-phone', 'trace.zip'), 'trace a')
+    writeFileSync(join(results, 'b-webkit-phone', 'error-context.md'), 'context b')
+    writeFileSync(join(results, '.last-run.json'), JSON.stringify({ failedTests: ['a', 'b'] }))
+    writeFileSync(join(dir, 'failed.json'), JSON.stringify({
+      a: { name: 'x.e2e.js > a > webkit-phone', attachments: [{ name: 'trace', path: join(results, 'a-webkit-phone', 'trace.zip') }] },
+      b: { name: 'x.e2e.js > b > webkit-phone', attachments: [{ name: 'error-context', path: join(results, 'b-webkit-phone', 'error-context.md') }, { name: 'expected', path: join(dir, 'docs', 'b.png') }] },
+    }))
+    const lines = []
+    const log = vi.spyOn(console, 'log').mockImplementation((line) => lines.push(line))
+    rerunFailed({
+      cmd: 'playwright', pre: [], flags: [], env: {}, root: dir, lastRun: join(results, '.last-run.json'), rerunFile: join(dir, 'rerun.json'),
+      passedFile: join(dir, 'passed.json'), failedFile: join(dir, 'failed.json'), resultsDir: results, reportDir: report,
+      spawn: () => {
+        rmSync(results, { recursive: true })
+        rmSync(report, { recursive: true })
+        writeFileSync(join(dir, 'passed.json'), JSON.stringify(['a', 'b']))
+      },
+    })
+    log.mockRestore()
+    return { note: JSON.parse(readFileSync(join(dir, 'rerun.json'), 'utf8')), out: lines.join('\n') }
+  }
+
+  it('is copied aside before the re-run clears it', () => {
+    const { note, out } = rerunOverEvidence()
+    expect(readFileSync(join(dir, 'test-report-first-run', 'report.md'), 'utf8')).toBe('first run')
+    expect(readFileSync(join(dir, 'test-results-first-run', 'a-webkit-phone', 'trace.zip'), 'utf8')).toBe('trace a')
+    expect(readFileSync(join(dir, 'test-results-first-run', 'b-webkit-phone', 'error-context.md'), 'utf8')).toBe('context b')
+    expect(note.firstRun).toEqual({ report: 'test-report-first-run', results: 'test-results-first-run' })
+    expect(out).toContain('test-report-first-run')
+    expect(out).toContain('test-results-first-run')
+  })
+
+  it('is named for each test that passed alone', () => {
+    const { note, out } = rerunOverEvidence()
+    expect(note.evidence).toEqual([
+      { id: 'a', name: 'x.e2e.js > a > webkit-phone', folder: join('test-results-first-run', 'a-webkit-phone'), trace: join('test-results-first-run', 'a-webkit-phone', 'trace.zip') },
+      { id: 'b', name: 'x.e2e.js > b > webkit-phone', folder: join('test-results-first-run', 'b-webkit-phone'), trace: null },
+    ])
+    expect(out).toContain(join('test-results-first-run', 'a-webkit-phone', 'trace.zip'))
+    expect(out).toContain('x.e2e.js > b > webkit-phone')
+  })
+})
+
+describe('--full', () => {
+  let dir
+  afterEach(() => rmSync(dir, { recursive: true, force: true }))
+
+  it('plans workers, runs every project, and never writes the rotation index', () => {
+    dir = mkdtempSync(join(tmpdir(), 'full-'))
+    const state = join(dir, 'rotation.json')
+    const calls = []
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+    const status = main(['--full', '-u'], {
+      env: { KEEP: '1' }, stateFile: state,
+      plan: ({ args }) => ({ env: { WARPCAD_E2E_WORKERS: '2' }, line: `planned ${args.join(' ')}` }),
+      spawn: (cmd, args, options) => { calls.push({ args, env: options.env }); return { status: 1 } },
+    })
+    log.mockRestore()
+    expect(status).toBe(1)
+    expect(calls).toHaveLength(1) // no re-run
+    expect(calls[0].args.slice(calls[0].args.indexOf('test'))).toEqual(['test', '-u'])
+    expect(calls[0].env).toEqual({ KEEP: '1', WARPCAD_E2E_WORKERS: '2' })
+    expect(existsSync(state)).toBe(false)
   })
 })

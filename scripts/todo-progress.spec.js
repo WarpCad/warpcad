@@ -409,6 +409,17 @@ describe('only a complete, clean run is stored full', () => {
     })
   })
 
+  it('notes where each failed test left its files, for the re-run to keep', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tpo-'))
+    dirs.push(dir)
+    vi.stubEnv('WARPCAD_E2E_FAILED_OUT', join(dir, 'failed.json'))
+    const attachments = [{ name: 'trace', path: '/r/b/trace.zip' }, { name: 'note', body: 'x' }]
+    report({ status: 'failed', ends: [['a', passed], ['b', { ...passed, status: 'failed', attachments }]] })
+    const noted = JSON.parse(readFileSync(join(dir, 'failed.json'), 'utf8'))
+    expect(Object.keys(noted)).toEqual(['b'])
+    expect(noted.b).toEqual({ name: expect.stringContaining(' > '), attachments: [{ name: 'trace', path: '/r/b/trace.zip' }] })
+  })
+
   it('writes the ids a re-run saw pass, and stores no run', () => {
     const dir = mkdtempSync(join(tmpdir(), 'tpo-'))
     dirs.push(dir)

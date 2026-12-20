@@ -28,7 +28,7 @@
     "storybook": "storybook dev -p 6006",
     "build-storybook": "node scripts/agents/slot.mjs --label=build-storybook -- storybook build",
     "test:e2e:headless": "node scripts/agents/slot.mjs --label=e2e-headless -- node scripts/e2e-rotate.mjs",
-    "test:e2e:full": "node scripts/agents/slot.mjs --label=e2e-full -- playwright test",
+    "test:e2e:full": "node scripts/agents/slot.mjs --label=e2e-full -- node scripts/e2e-rotate.mjs --full",
     "test:e2e:dev": "node scripts/agents/slot.mjs --label=e2e-dev -- node scripts/e2e-dev.mjs",
     "test:e2e:next": "node scripts/e2e-rotate.mjs --peek",
     "test:e2e:smoke": "node scripts/agents/slot.mjs --label=e2e-smoke -- playwright test --project=smoke-chromium-laptop --project=smoke-webkit-tablet",

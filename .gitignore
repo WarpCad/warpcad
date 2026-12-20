@@ -24,6 +24,9 @@ NAME-ACCOUNTS.md
 PUBLISH-CHECKLIST.md
 .docs-movies/
 test-report-for-coding-agents/
+# A red e2e run's own results and report, kept before its one-worker re-run (scripts/e2e-rotate.mjs)
+test-results-first-run/
+test-report-first-run/
 
 # TODO-runner progress + stored test results (see scripts/todo-progress.mjs)
 .todo-progress/

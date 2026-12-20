@@ -7908,3 +7908,17 @@ It has not run on a real phone, tablet or native app yet. Built with Claude Code
 **Evidence:** TODO/done/ui-191 finding text (Problem, Proposed fix, Interaction model); staged diff (FileMenu.vue, OpenLinkDialog.vue, src/core/openLink.js, src/stores/openLink.spec.js); Back to my project and the dimmed row are assumptions Q266 and Q267 (run brief); committed locally, not pushed (run brief)
 **Not checked:** a real phone, tablet or native app; no release or deployment
 **To Add:** repo URL once public, docs site URL once it exists
+
+## 2026-12-20T12:57:00-06:00 — Keep a red e2e run's evidence before its re-run
+
+**Post:** Our end-to-end runner re-runs the failing tests once, with one worker, to separate load flakes from real breaks. That re-run was clearing the first run's results and report folders, so a test that passed on the second try had no failure text left to read. The runner now copies both folders aside before the re-run, and it names each passed-alone test's first-run folder in its output and in _e2e-rerun.json.
+
+The full matrix command (npm run test:e2e:full) now uses the same load scaling as the rotating pair run, with no re-run. Each run's failure files stay where they can be read after the re-run finishes.
+
+Checked on a live run with a throwaway spec that failed once on two engine and viewport projects: both error-context folders and the report were kept. Built with Claude Code, reviewed by me.
+
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TODO/done/testing-071 finding text (the re-run overwrites the first run's failure evidence); staged diff (scripts/e2e-rotate.mjs, package.json test:e2e:full, .gitignore); live run with a throwaway spec failing once on webkit-phone and firefox-tablet kept both error-context.md folders and the report (run brief); committed locally, not pushed (run brief)
+**Not checked:** trace.zip (only kept when a run passes --trace, none recorded by default); no release or deployment
+**To Add:** repo URL once public, docs site URL once it exists

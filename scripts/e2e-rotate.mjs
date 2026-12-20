@@ -7,7 +7,8 @@
 //   npm run test:e2e:headless              next pair in the rotation (+ guards)
 //   npm run test:e2e:headless -- e2e/x.e2e.js   same pair, only that spec
 //   npm run test:e2e:headless -- --project=webkit-phone   explicit project: no rotation, run as typed
-//   npm run test:e2e:full                  the whole 9-way matrix, no rotation
+//   npm run test:e2e:full                  the whole 9-way matrix, no rotation (`--full`): scaled to the
+//                                          machine like a pair run, with no re-run
 //   node scripts/e2e-rotate.mjs --peek     print the next pair, change nothing
 //
 // A clean run of a pair counts as a green run (the reporter stores it as `full`, see
@@ -28,10 +29,15 @@
 // timeout), and a run that fails is followed by ONE re-run of just the failed tests with one worker.
 // What passes alone is reported as "passed alone" and the run stays red: the stored result is the first
 // run's, so the pre-push gate is as strict as before.
+//
+// The re-run is a second `playwright test`, which clears `test-results/`, and the agent reporter clears its
+// report folder, so both are first copied to `test-results-first-run/` and `test-report-first-run/`
+// (TODO/testing-071; a folder inside the report folder would be cleared with it). `_e2e-rerun.json` and the
+// console name each passed-alone test's first-run folder, and its trace when the run recorded one.
 
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isAlive } from './agents/process.mjs'
 import { findWorkspace } from './agents/workspace.mjs'
@@ -42,6 +48,13 @@ const LAST_RUN = join(ROOT, 'test-results', '.last-run.json')
 const RERUN_FILE = join(ROOT, '.todo-progress', '_e2e-rerun.json')
 /** Where the reporter writes the ids the re-run saw pass. */
 const RERUN_PASSED_FILE = join(ROOT, '.todo-progress', '_e2e-rerun-passed.json')
+/** Where the reporter notes which files each failed test of the first run left. */
+const FAILED_FILE = join(ROOT, '.todo-progress', '_e2e-failed.json')
+const RESULTS_DIR = join(ROOT, 'test-results')
+/** The agent reporter's folder (`playwright.config.js`). */
+const REPORT_DIR = join(ROOT, 'test-report-for-coding-agents')
+const FIRST_RESULTS = 'test-results-first-run'
+const FIRST_REPORT = 'test-report-first-run'
 /** A re-run is for load flakes; more failures than this is a real break and is left alone. */
 const MAX_RERUN = 100
 export const STATE_FILE = join(ROOT, '.todo-progress', '_e2e-rotation.json')
@@ -203,13 +216,58 @@ function readPassedIds(path) {
 }
 
 /**
+ * Copy the first run's result and report folders aside, replacing an earlier copy.
+ * @param {{ root: string, resultsDir: string, reportDir: string }} dirs
+ * @returns {{ report: string|null, results: string|null }} folder names under `root`, null when not kept
+ */
+function keepFirstRun({ root, resultsDir, reportDir }) {
+  const keep = (from, name) => {
+    try {
+      rmSync(join(root, name), { recursive: true, force: true })
+      if (!existsSync(from)) return null
+      cpSync(from, join(root, name), { recursive: true })
+      return name
+    } catch (error) {
+      console.log(`e2e re-run: could not keep the first run's ${name} (${error.message})`)
+      return null
+    }
+  }
+  return { report: keep(reportDir, FIRST_REPORT), results: keep(resultsDir, FIRST_RESULTS) }
+}
+
+/** @param {string} path @returns {Record<string, { name: string, attachments: { name: string, path: string }[] }>} */
+function readFailedFiles(path) {
+  try {
+    return JSON.parse(readFileSync(path, 'utf8')) ?? {}
+  } catch {
+    return {}
+  }
+}
+
+/**
+ * Where a test's first-run files are now: its folder in the copy, and its trace when one was recorded.
+ * @param {string} id
+ * @param {{ name?: string, attachments?: { name: string, path: string }[] }} noted what the reporter saw
+ * @param {{ resultsDir: string, kept: string|null }} where
+ * @returns {{ id: string, name: string, folder: string|null, trace: string|null }} paths are relative to the repository
+ */
+function firstRunEvidence(id, noted, { resultsDir, kept }) {
+  // An attachment outside the result folder (a snapshot's committed baseline) was not copied.
+  const inside = (noted.attachments ?? []).map((a) => ({ name: a.name, path: relative(resultsDir, a.path) })).filter((a) => kept && !a.path.startsWith('..'))
+  const trace = inside.find((a) => a.name === 'trace')
+  return { id, name: noted.name ?? id, folder: inside.length ? join(kept, inside[0].path.split(sep)[0]) : null, trace: trace ? join(kept, trace.path) : null }
+}
+
+/**
  * Re-run only the tests that failed, once, with one worker, and say which passed alone. Neither the
  * stored run nor the exit status changes: the first run stays the record (WARPCAD_E2E_RERUN stops the
  * progress reporter storing the re-run over it). A test passed alone only when that reporter saw it pass.
+ * The first run's result and report folders are copied aside first, because the re-run clears both.
  * @param {{ cmd: string, pre: string[], flags: string[], env: NodeJS.ProcessEnv, lastRun?: string,
- *   rerunFile?: string, passedFile?: string, spawn?: typeof spawnSync }} run the paths and `spawn` are for specs
+ *   rerunFile?: string, passedFile?: string, failedFile?: string, root?: string, resultsDir?: string,
+ *   reportDir?: string, spawn?: typeof spawnSync }} run the paths and `spawn` are for specs
  */
-export function rerunFailed({ cmd, pre, flags, env, lastRun = LAST_RUN, rerunFile = RERUN_FILE, passedFile = RERUN_PASSED_FILE, spawn = spawnSync }) {
+export function rerunFailed({ cmd, pre, flags, env, lastRun = LAST_RUN, rerunFile = RERUN_FILE, passedFile = RERUN_PASSED_FILE, failedFile = FAILED_FILE, root = ROOT, resultsDir = RESULTS_DIR, reportDir = REPORT_DIR, spawn = spawnSync }) {
   const failed = readFailedIds(lastRun)
   if (failed.length === 0 || failed.length > MAX_RERUN) {
     if (failed.length > MAX_RERUN) console.log(`e2e re-run: ${failed.length} failures, too many to be load; not re-run`)
@@ -217,23 +275,51 @@ export function rerunFailed({ cmd, pre, flags, env, lastRun = LAST_RUN, rerunFil
   }
   console.log(`e2e re-run: ${failed.length} failed test(s), once more with one worker (this run stays red)`)
   rmSync(passedFile, { force: true }) // an earlier re-run's list must not speak for this one
+  const firstRun = keepFirstRun({ root, resultsDir, reportDir })
+  const noted = readFailedFiles(failedFile)
+  console.log(`e2e re-run: first run kept in ${[firstRun.report, firstRun.results].filter(Boolean).map((name) => `${name}/`).join(' and ') || 'no folder'}`)
   spawn(cmd, [...pre, 'test', ...flags, '--last-failed', '--workers=1'], { stdio: 'inherit', cwd: ROOT, env: { ...env, WARPCAD_E2E_RERUN: '1', WARPCAD_E2E_RERUN_OUT: passedFile } })
   const { passedAlone, stillFailing } = splitRerun(failed, readPassedIds(passedFile))
   console.log(`e2e re-run: ${passedAlone.length} passed alone (timing under load, not a pass), ${stillFailing.length} did not`)
+  const evidence = passedAlone.map((id) => firstRunEvidence(id, noted[id] ?? {}, { resultsDir, kept: firstRun.results }))
+  for (const e of evidence) console.log(`  passed alone: ${e.name}\n    first run: ${e.trace ?? e.folder ?? (firstRun.report ? `${firstRun.report}/ (no files of its own)` : 'not kept')}`)
   try {
     mkdirSync(dirname(rerunFile), { recursive: true })
-    writeFileSync(rerunFile, JSON.stringify({ at: new Date().toISOString(), passedAlone, stillFailing }, null, 2) + '\n')
+    writeFileSync(rerunFile, JSON.stringify({ at: new Date().toISOString(), passedAlone, stillFailing, firstRun, evidence }, null, 2) + '\n')
   } catch {
     // a note only
   }
 }
 
-function main(args) {
-  const skipFirefox = process.env.CLAUDE_CODE_REMOTE === 'true' || process.env.E2E_SKIP_FIREFOX === '1'
+/**
+ * The command that runs Playwright, and the arguments that go before `test`.
+ * @returns {{ cmd: string, pre: string[] }}
+ */
+function playwrightCommand() {
+  const bin = join(ROOT, 'node_modules', '.bin', 'playwright')
+  return existsSync(bin) ? { cmd: bin, pre: [] } : { cmd: 'npx', pre: ['playwright'] }
+}
+
+/**
+ * Run the rotating pair, or with `--full` every project: scaled to the machine, with no pair and no rotation.
+ * @param {string[]} args
+ * @param {{ env?: NodeJS.ProcessEnv, spawn?: typeof spawnSync, plan?: typeof planWorkers, stateFile?: string }} [deps] for specs
+ * @returns {number} the exit status
+ */
+export function main(args, { env: baseEnv = process.env, spawn = spawnSync, plan = planWorkers, stateFile = STATE_FILE } = {}) {
+  if (args.includes('--full')) {
+    const rest = args.filter((a) => a !== '--full')
+    const load = plan({ args: rest, env: baseEnv, log: console.log })
+    console.log(load.line)
+    const { cmd, pre } = playwrightCommand()
+    return spawn(cmd, [...pre, 'test', ...rest], { stdio: 'inherit', cwd: ROOT, env: { ...baseEnv, ...load.env } }).status ?? 1
+  }
+
+  const skipFirefox = baseEnv.CLAUDE_CODE_REMOTE === 'true' || baseEnv.E2E_SKIP_FIREFOX === '1'
   const projects = allProjects({ skipFirefox })
   const ws = findWorkspace(ROOT)
   const shared = ws ? sharedRotation(ws.agentsDir) : null
-  const index = readRotation({ shared, fallback: ws ? join(ws.root, 'warpcad', '.todo-progress', '_e2e-rotation.json') : STATE_FILE })
+  const index = readRotation({ shared, fallback: ws ? join(ws.root, 'warpcad', '.todo-progress', '_e2e-rotation.json') : stateFile })
   const pair = pairFor(index, projects)
 
   if (args.includes('--peek')) {
@@ -241,21 +327,20 @@ function main(args) {
     return 0
   }
 
-  const load = planWorkers({ args, env: process.env, log: console.log })
+  const load = plan({ args, env: baseEnv, log: console.log })
   console.log(load.line)
   const explicit = hasExplicitProject(args)
   const flags = explicit ? [] : [...pair, ...storybookFor(pair), 'guards'].map((p) => `--project=${p}`)
   if (!explicit) console.log(`e2e rotation: run ${index + 1}, projects ${pair.join(' + ')} (+ ${storybookFor(pair).join(' + ')} + guards)${skipFirefox ? ', firefox skipped' : ''}`)
 
-  const bin = join(ROOT, 'node_modules', '.bin', 'playwright')
-  const cmd = existsSync(bin) ? bin : 'npx'
-  const pre = existsSync(bin) ? [] : ['playwright']
-  const env = { ...process.env, ...load.env, ...(explicit ? {} : { WARPCAD_E2E_PAIR: pair.join(',') }) }
-  const result = spawnSync(cmd, [...pre, 'test', ...flags, ...args], { stdio: 'inherit', cwd: ROOT, env })
+  const { cmd, pre } = playwrightCommand()
+  rmSync(FAILED_FILE, { force: true }) // the reporter writes this run's
+  const env = { ...baseEnv, WARPCAD_E2E_FAILED_OUT: FAILED_FILE, ...load.env, ...(explicit ? {} : { WARPCAD_E2E_PAIR: pair.join(',') }) }
+  const result = spawn(cmd, [...pre, 'test', ...flags, ...args], { stdio: 'inherit', cwd: ROOT, env })
   const status = result.status ?? 1
-  if (status !== 0 && !args.includes('--last-failed') && !args.includes('--list')) rerunFailed({ cmd, pre, flags: [...flags, ...args.filter((a) => a !== '-u' && a !== '--update-snapshots')], env })
+  if (status !== 0 && !args.includes('--last-failed') && !args.includes('--list')) rerunFailed({ cmd, pre, flags: [...flags, ...args.filter((a) => a !== '-u' && a !== '--update-snapshots')], env, spawn })
   if (!explicit) {
-    const line = recordRotation({ index, pair, clean: status === 0, whole: !narrowsRun(args), local: STATE_FILE, shared, landing: !!ws && landingHere(ws) })
+    const line = recordRotation({ index, pair, clean: status === 0, whole: !narrowsRun(args), local: stateFile, shared, landing: !!ws && landingHere(ws) })
     if (line) console.log(line)
   }
   return status

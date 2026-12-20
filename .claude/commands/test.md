@@ -77,7 +77,8 @@ when the run is clean and unfiltered. State is in `.todo-progress/_e2e-rotation.
 - **An explicit `--project=<name>` bypasses the rotation** and runs exactly what was typed. It
   is always `partial`.
 - **`npm run test:e2e:full`** is the whole 9-way matrix with no rotation. Use it at a milestone's
-  last task, before a release, or when a failure only reproduces on an engine the pair skipped.
+  last task, before a release, or when a failure only reproduces on an engine the pair skipped. It is
+  scaled to the machine like a pair run (`e2e-rotate.mjs --full`), but has no re-run of its failures.
 - **The runner scales itself to the machine.** Before it starts, `scripts/e2e-rotate.mjs` reads the
   CPU use over 3 seconds and prints one line first, e.g. `e2e load: 9.6 of 14 CPUs busy (busy),
   workers 4 of 7`. The rule (`scripts/e2e-load.mjs`): workers = min(Playwright's default of half the
@@ -93,6 +94,8 @@ when the run is clean and unfiltered. State is in `.todo-progress/_e2e-rotation.
   put. Treat the "passed alone" tests as load-sensitive, not as passing. A test that fails alone too
   (the known baseline failures, a real regression) is simply still failing. The names of both groups are in
   `.todo-progress/_e2e-rerun.json`. More than 100 failures are never re-run (that is a break, not load).
+  The first run's report and results are kept in `test-report-first-run/` and `test-results-first-run/`; that
+  file and the console name each passed-alone test's folder there (`trace.zip` only if the run passed `--trace`).
 - **Report the pair.** The compact report names the pair that ran (`green (pair:
   chromium-phone + webkit-tablet)`) so a failure is reproducible with the same projects.
 - **Typecheck and unit always run in full.**
