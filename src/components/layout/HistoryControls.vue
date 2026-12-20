@@ -31,7 +31,7 @@
 import { computed, onBeforeUnmount, onMounted } from 'vue'
 
 import IconButton from '../controls/IconButton.vue'
-import { isTextEntry } from '../../composables/textEntry.js'
+import { shortcutBlocked } from '../../composables/textEntry.js'
 import { useDocumentStore } from '../../stores/document.js'
 import { usePersistenceStore } from '../../stores/persistence.js'
 import { useSketchEditorStore } from '../../stores/sketchEditor.js'
@@ -74,8 +74,8 @@ function run(action) {
   }
 }
 
-// `isTextEntry` lives in `composables/textEntry.js`, shared with the Delete shortcut
-// (`TODO/ui-051`) so the two can never disagree about what a text field is.
+// `shortcutBlocked` lives in `composables/textEntry.js`, shared with the Delete shortcut
+// (`TODO/ui-051`) so the two can never disagree about when a key is not theirs.
 
 /**
  * Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z and Ctrl+Y — additive to the buttons, never
@@ -86,7 +86,7 @@ function run(action) {
  */
 function onKeydown(event) {
   if (!(event.ctrlKey || event.metaKey) || event.altKey) return
-  if (isTextEntry(event.target)) return
+  if (shortcutBlocked(event)) return
   const key = event.key.toLowerCase()
   let action = null
   if (key === 'z') action = event.shiftKey ? 'redo' : 'undo'

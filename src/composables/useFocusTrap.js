@@ -45,6 +45,17 @@ export function focusableWithin(root) {
  */
 const traps = []
 
+/**
+ * Whether a modal overlay is open (`TODO/ui-196`): every modal holds a trap while it is up, so
+ * window-level shortcuts ask this before acting on the scene behind it. A non-modal popover or
+ * sheet holds none.
+ *
+ * @returns {boolean}
+ */
+export function modalOpen() {
+  return traps.length > 0
+}
+
 /** @param {KeyboardEvent} event */
 function onKeydown(event) {
   if (event.key !== 'Tab' || event.defaultPrevented) return

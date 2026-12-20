@@ -6,8 +6,13 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed 2026-12-18 from the architecture audit
 depends: []
-status: open
+status: done
 ---
+
+**Shipped as proposed, with one difference.** FileMenu's Ctrl+O and Ctrl+Alt+N check `modalOpen()`, not
+`shortcutBlocked`, so they keep working from inside a text field as before; only the hand list of dialog flags is
+gone. The new e2e spec suppresses Backspace's default action after the app's own listeners, because Playwright's
+WebKit navigates back on an unclaimed Backspace (seen on an empty scene with no dialog). Real Safari is `OWNER.md` M39.
 
 > Filed 2026-12-18 from the architecture audit (`.claude/prompts/architecture-audit.md`, third run).
 

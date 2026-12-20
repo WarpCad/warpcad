@@ -4,7 +4,7 @@
 import { mount, enableAutoUnmount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { defineComponent, h } from 'vue'
+import { defineComponent, effectScope, h } from 'vue'
 
 enableAutoUnmount(afterEach)
 
@@ -13,6 +13,7 @@ import { useSelectionStore } from '../stores/selection.js'
 import { useSketchEditorStore } from '../stores/sketchEditor.js'
 import { emptySketchParams } from '../sketch/profile.js'
 import { useDeleteShortcut } from './useDeleteShortcut.js'
+import { useFocusTrap } from './useFocusTrap.js'
 
 /**
  * Delete/Backspace while the sketch editor is open act on the selected *outline*, never
@@ -81,5 +82,19 @@ describe('useDeleteShortcut (TODO/ui-051, yielding to the sketch editor by TODO/
     press('Backspace', input)
     expect(editor.slice.profiles).toHaveLength(1)
     input.remove()
+  })
+
+  it('behind an open modal dialog, Delete and Backspace do nothing (TODO/ui-196)', () => {
+    useSelectionStore().select('a')
+    const scope = effectScope()
+    scope.run(() => useFocusTrap(() => null, () => true))
+    const button = document.body.appendChild(document.createElement('button'))
+    const events = [press('Delete', button), press('Backspace', button)]
+    expect(useDocumentStore().bodies).toHaveLength(1)
+    expect(events.some((event) => event.defaultPrevented)).toBe(false)
+    scope.stop()
+    press('Delete', button)
+    expect(useDocumentStore().bodies).toHaveLength(0)
+    button.remove()
   })
 })

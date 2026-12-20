@@ -5286,3 +5286,17 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** stall-injected repro failed all four fast-drag tests (steps seen 1, 0.1), and the old specs passed 24/24 at load 36 (caller's session output); new specs 400/400 over 20 repeats, 20/20 with the stall, 60/60 at load 36 with one worker, on firefox-tablet + chromium-laptop (caller's session output); no src/ change (diff stat); the clock and the two-frame wait are in the diff (e2e/dragClock.js, rotate-dial and translate-ruler specs)
 **To Add:** nothing; optional post
+
+## 2026-12-20T04:26:14Z — Shortcuts are off while a dialog is open (ui-196)
+
+**Post:** Fixed in WarpCad: with a dialog open, Backspace could delete the part hidden behind it. Shortcuts now ask whether a modal is up. That replaced a hand-kept list that had missed four dialogs.
+
+Built with Claude Code, reviewed by me. #CAD #Vue #OpenSource
+**Links:** [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #Vue #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:**
+Backspace deleted a body behind Project settings -> RED e2e run of e2e/shortcuts-behind-dialog.e2e.js, this session
+hand-kept list missed four dialogs (key sheet, Project settings, repair dialog, Share sheet) -> TODO/done/ui-196 Problem section
+modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/components/layout, useFocusTrap() call sites
+**To Add:** none

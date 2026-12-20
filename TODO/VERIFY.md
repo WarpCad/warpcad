@@ -59,6 +59,16 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ui-196 — Shortcuts are off while a dialog is open (2026-12-20 04:14)
+
+Driven by hand at chromium 1440x900 and WebKit 820x1180; the one thing emulation cannot settle is real Safari's
+own Backspace, which the app no longer swallows behind a dialog (Playwright's WebKit goes back on it; Safari
+should not).
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | In real Safari, Backspace with a dialog button focused does not navigate back | Owner | → `TODO/OWNER.md` M39. |
+
 ### ai-070 — The Wi-Fi switch cannot rule out a VPN on Windows or cellular on Android (2026-12-18 07:56)
 
 The `choose()` tests drive the new rules (an address no interface owns, `rmnet_data0`, `ccmni0`). No Android or Windows build exists, so the interface names are a hypothesis and the on-device refusal is untested.

@@ -164,6 +164,7 @@ import NativeOpenSheet from './NativeOpenSheet.vue'
 import ProjectNameDialog from './ProjectNameDialog.vue'
 import { useResolutionDialogStore } from '../../stores/resolutionDialog.js'
 import { useDocumentStore } from '../../stores/document.js'
+import { modalOpen } from '../../composables/useFocusTrap.js'
 import { useOverlayStack } from '../../composables/useOverlayStack.js'
 import { useShareStore } from '../../stores/share.js'
 import { useSnippetStore } from '../../stores/snippet.js'
@@ -346,7 +347,8 @@ function onKeydown(event) {
   if (event.altKey) {
     if (event.code === 'KeyN' && !event.shiftKey) {
       event.preventDefault()
-      if (menu.confirm === null && !menu.connectOpen && !menu.gistConnectOpen && !menu.gistSaveOpen && !snippetMenu.anyOpen && !hosted.conflictOpen) menu.requestNew()
+      // Not behind a modal dialog (`TODO/ui-196`); it works from inside a field.
+      if (!modalOpen()) menu.requestNew()
     }
     return
   }
@@ -357,18 +359,8 @@ function onKeydown(event) {
     menu.saveLocal()
   } else if (key === 'o' && !event.shiftKey) {
     event.preventDefault()
-    // A dialog already asking the question is not asked twice.
-    if (
-      menu.confirm === null &&
-      !menu.connectOpen &&
-      !menu.gistConnectOpen &&
-      !menu.gistSaveOpen &&
-      !snippetMenu.anyOpen &&
-      !hosted.conflictOpen &&
-      !persistence.diskPromptOpen
-    ) {
-      menu.requestOpen()
-    }
+    // Not behind a modal dialog, so one already asking is not asked twice (`TODO/ui-196`).
+    if (!modalOpen()) menu.requestOpen()
   }
 }
 

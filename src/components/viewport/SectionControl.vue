@@ -14,7 +14,7 @@
 import { computed } from 'vue'
 
 import { useOverlayStack } from '../../composables/useOverlayStack.js'
-import { isTextEntry } from '../../composables/textEntry.js'
+import { shortcutBlocked } from '../../composables/textEntry.js'
 import { useSectionViewStore } from '../../stores/sectionView.js'
 import { useSplitSheetStore } from '../../stores/splitSheet.js'
 import NumberField from '../controls/NumberField.vue'
@@ -61,7 +61,7 @@ useOverlayStack(
 function onKeydown(event) {
   if (event.key !== 'S' || !event.shiftKey) return
   if (event.ctrlKey || event.metaKey || event.altKey || event.repeat || event.defaultPrevented) return
-  if (isTextEntry(event.target)) return
+  if (shortcutBlocked(event)) return
   if (!section.on && blockedReason.value) return
   event.preventDefault()
   section.toggle()

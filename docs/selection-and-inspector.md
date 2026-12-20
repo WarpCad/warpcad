@@ -376,7 +376,7 @@ now read *Pi camera bolt* and *Screen bolt*.
 ![The object list after renaming: the rows read the new names](./screenshots/inspector-rename-list.png)
 
 - **Start**: tap or click the name, or the pencil beside it (it is always there, so it works
-  on a touchscreen), or press **F2** with a part selected.
+  on a touchscreen), or press **F2** with a part selected. Shortcuts are off while a dialog is open.
 - **Finish**: **Enter**, or tap away, keeps the new name. **Escape** puts the old one back
   and changes nothing — it does not cancel anything else you have armed.
 - **Blank** gives the generated name back (`Bolt / screw 1`), and the helper line under the field
@@ -1110,7 +1110,8 @@ deleted: hiding only changes what the 3D view draws.
   shape selected. Tap **Show all** to bring everything back at once, without deselecting.
 - **Keyboard.** Press **H** to hide the selected shape (or the piece you have selected
   inside it), or to show it again if it is already hidden. **Shift+H** is Show all. The
-  keys do nothing while you are typing in a field or editing a sketch.
+  keys do nothing while you are typing in a field or editing a sketch. Shortcuts are off while a
+  dialog is open.
 - **You cannot click a hidden shape.** A click where it was goes through to whatever is
   behind it, and a selection box never picks it up. Hiding a shape that is selected takes
   it out of the selection, so an operation never uses something you cannot see.
@@ -1166,6 +1167,7 @@ is the way to do it.
   with the same size, rotation and colour, and selects it again.
 - The keys do nothing while you are typing in a field. Backspace in a Position box only
   deletes a digit, never the shape.
+- Shortcuts are off while a dialog is open.
 - Delete is not available mid-drag, while a sketch is being edited, or while History is previewing an
   earlier step. The greyed-out button says which one applies.
 

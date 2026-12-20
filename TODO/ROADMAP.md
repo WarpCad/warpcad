@@ -119,8 +119,7 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 9 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate. Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 32 queued (ready) + 4 held + 1 waiting | The runner's queue: `ai-058`, then the rest of the 2026-12-18 audit's (rows 197–228, the last seven in `warpcad-native`); `ui-201` waits on `ui-197`. `testing-028` is not running (claim cleared 2026-12-17) and is held. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
-| 197 | ▶ Ready | `FIND` | [`ui-196`](FIND-ui-196-key-shortcuts-act-on-the-scene-behind-an-open-dialog.md) Delete, Undo, H, Shift+S and F2 act on the scene behind an open modal dialog | sonnet |
+| [Findings](#findings-open-rows) | 31 queued (ready) + 4 held + 1 waiting | The runner's queue: `ai-058`, then the rest of the 2026-12-18 audit's (rows 198–228, the last seven in `warpcad-native`); `ui-201` waits on `ui-197`. `testing-028` is not running (claim cleared 2026-12-17) and is held. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
 | 198 | ▶ Ready | `FIND` | [`core-128`](FIND-core-128-a-records-own-segments-has-no-upper-bound.md) A record's own `segments` has no upper bound, so a 110-byte project exhausts memory | sonnet |
 | 199 | ▶ Ready | `FIND` | [`ui-189`](FIND-ui-189-fixed-overlays-ignore-the-top-safe-area.md) Help, toasts, dialogs and operation popovers ignore the top safe area in the iOS app | sonnet |
 | 200 | ▶ Ready | `FIND` | [`ui-192`](FIND-ui-192-forced-light-or-dark-leaves-color-scheme-on-the-device-setting.md) Choosing Light or Dark leaves `color-scheme` on the device's setting | sonnet |
@@ -260,7 +259,6 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | `io-013` Import another project's bodies into this one (id remap) | reserved | — | — | 📝 no file yet |
 | `ai-019` Standalone live-bridge host: `mcp/server.js --live` over a loopback WebSocket | reserved | — | — | 📝 no file yet |
 | `ai-018` Relax `ai-012`'s one-writer refusals now that a merge exists | reserved | — | — | 📝 no file yet |
-| [`ui-196`](FIND-ui-196-key-shortcuts-act-on-the-scene-behind-an-open-dialog.md) Delete, Undo, H, Shift+S and F2 act on the scene behind an open modal dialog | finding | medium | sonnet | ▶ Ready (Next up row 197) |
 | [`core-128`](FIND-core-128-a-records-own-segments-has-no-upper-bound.md) A record's own `segments` has no upper bound, so a 110-byte project exhausts memory | finding | medium | sonnet | ▶ Ready (Next up row 198) |
 | [`ui-189`](FIND-ui-189-fixed-overlays-ignore-the-top-safe-area.md) Help, toasts, dialogs and operation popovers ignore the top safe area in the iOS app | finding | medium | sonnet | ▶ Ready (Next up row 199) |
 | [`ui-192`](FIND-ui-192-forced-light-or-dark-leaves-color-scheme-on-the-device-setting.md) Choosing Light or Dark leaves `color-scheme` on the device's setting | finding | medium | sonnet | ▶ Ready (Next up row 200) |
@@ -436,7 +434,6 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
-| `ui-196` | Delete, Undo, H, Shift+S and F2 act on the scene behind an open modal dialog | Finding | — | 12, 14 |
 | `core-128` | A record's own `segments` has no upper bound, so a 110-byte project exhausts memory | Finding | — | 8, 10 |
 | `ui-189` | Help, toasts, dialogs and operation popovers ignore the top safe area in the iOS app (device check in the file) | Finding | — | 7, 28 |
 | `ui-192` | Choosing Light or Dark leaves `color-scheme` on the device's setting | Finding | — | none |
@@ -565,7 +562,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 
 | Milestone | Open rows | What is left |
 |---|---|---|
-| [Findings](#findings-open-rows) | 32 queued + 4 held + 1 waiting | 32 ready for `/run-todos` (from the 2026-12-18 audit, rows 197–228); `ui-201` waits on `ui-197`; `testing-059`, `testing-027`, `testing-058` and `testing-028` held (`testing-028` is not running). |
+| [Findings](#findings-open-rows) | 31 queued + 4 held + 1 waiting | 31 ready for `/run-todos` (from the 2026-12-18 audit, rows 198–228); `ui-201` waits on `ui-197`; `testing-059`, `testing-027`, `testing-058` and `testing-028` held (`testing-028` is not running). |
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 9 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |

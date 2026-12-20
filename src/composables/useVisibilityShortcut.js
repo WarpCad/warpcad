@@ -9,8 +9,8 @@
  * `showAll`, which also refuse while History previews). "The selection" is each selected body,
  * or the part it is drilled into.
  *
- * Inactive while the sketch editor is open and while a text field has focus (the shared
- * `isTextEntry` guard): typing an `h` into a name must not hide the body. Ignored with
+ * Inactive while the sketch editor is open, a modal dialog is open or a text field has focus (the
+ * shared `shortcutBlocked` guard): typing an `h` into a name must not hide the body. Ignored with
  * Ctrl/Cmd/Alt held and on key auto-repeat, so holding the key does not flicker the body.
  *
  * @module composables/useVisibilityShortcut
@@ -20,7 +20,7 @@ import { onBeforeUnmount, onMounted } from 'vue'
 
 import { useObjectListStore } from '../stores/objectList.js'
 import { useSketchEditorStore } from '../stores/sketchEditor.js'
-import { isTextEntry } from './textEntry.js'
+import { shortcutBlocked } from './textEntry.js'
 
 export function useVisibilityShortcut() {
   const objects = useObjectListStore()
@@ -31,7 +31,7 @@ export function useVisibilityShortcut() {
     if (event.key !== 'h' && event.key !== 'H') return
     if (event.ctrlKey || event.metaKey || event.altKey) return
     if (event.repeat || event.defaultPrevented) return
-    if (isTextEntry(event.target)) return
+    if (shortcutBlocked(event)) return
     if (sketchEditor.active) return
     const changed = event.shiftKey
       ? objects.hiddenCount > 0 && objects.showAll()

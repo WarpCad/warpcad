@@ -52,6 +52,8 @@ it. **↷** brings it back.
 The shortcuts are a convenience, not the only way in: everything they do, the two buttons
 do as well. That matters on a phone or tablet, where there is no Ctrl key at all.
 
+Shortcuts are off while a dialog is open.
+
 **One exception**, on purpose: while you are typing in a numeric field in the Inspector,
 Ctrl+Z undoes your *typing* rather than your last modelling change — that is the browser's
 own undo, and taking it away would make fixing a typo in a dimension harder than getting

@@ -28,7 +28,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { isDuplicateName, MAX_NAME_LENGTH } from '../../core/naming.js'
 import { MAX_PART_NAME_LENGTH } from '../../core/kernel/group.js'
 import { useRenameSelected } from '../../composables/useSelectedBody.js'
-import { isTextEntry } from '../../composables/textEntry.js'
+import { shortcutBlocked } from '../../composables/textEntry.js'
 import { useEscapeYield } from '../../composables/useOverlayStack.js'
 import { useDocumentStore } from '../../stores/document.js'
 import TextInput from '../controls/TextInput.vue'
@@ -148,7 +148,7 @@ function onInputKeydown(event) {
 function onWindowKeydown(event) {
   if (event.key !== 'F2' || event.defaultPrevented) return
   if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
-  if (isTextEntry(event.target)) return
+  if (shortcutBlocked(event)) return
   const el = rootEl.value
   if (!el || !el.isConnected) return
   event.preventDefault()

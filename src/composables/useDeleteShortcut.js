@@ -7,8 +7,8 @@
  * Inside the sketch editor they delete the selected outline instead (`TODO/sketch-005`),
  * or its picked point when one is picked (`TODO/sketch-002`).
  *
- * Ignored when focus is in a text field (the shared `isTextEntry` guard Ctrl/Cmd+Z
- * uses): without it, Backspace while correcting a Position digit would delete the
+ * Ignored behind an open modal dialog (`TODO/ui-196`) and when focus is in a text field
+ * (the shared `shortcutBlocked` guard Ctrl/Cmd+Z uses): without the second, Backspace while correcting a Position digit would delete the
  * body. Ignored with any modifier held, and on key auto-repeat, so holding the key
  * does one delete. A phone has no Delete key, which is why the Inspector's button is
  * the primary route and this is additive to it.
@@ -19,7 +19,7 @@
 import { onBeforeUnmount, onMounted } from 'vue'
 
 import { useSketchEditorStore } from '../stores/sketchEditor.js'
-import { isTextEntry } from './textEntry.js'
+import { shortcutBlocked } from './textEntry.js'
 import { useDeleteCommands } from './useDeleteCommands.js'
 
 export function useDeleteShortcut() {
@@ -31,7 +31,7 @@ export function useDeleteShortcut() {
     if (event.key !== 'Delete' && event.key !== 'Backspace') return
     if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
     if (event.repeat || event.defaultPrevented) return
-    if (isTextEntry(event.target)) return
+    if (shortcutBlocked(event)) return
     // While the sketch editor is open the keys belong to it (`TODO/sketch-005`): they remove
     // the selected *outline* from the draft, and never fall through to the body underneath —
     // `useDeleteCommands` is disabled in the editor, but a future reader should not have to

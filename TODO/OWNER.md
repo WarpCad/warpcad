@@ -16,7 +16,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
 | [2](#2-questions--answer-from-anywhere) | Questions | 187 (numbers between Q16 and Q226, with gaps; 98 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
-| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 31 | 106 min total | closes rows |
+| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 32 | 107 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 10 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 13 + 10 | ~53 + 28 + 23 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 7 | a few minutes, days apart | closes rows |
@@ -3266,6 +3266,16 @@ Since `core-100` (2026-12-03) the app’s export of this cut logs nothing in Cur
 **Steps:** 1. In Terminal: `cd ~/src/@WarpCad/warpcad-native && npm run mac:build`, then `open src-tauri/target/release/bundle/macos/WarpCad.app`. 2. In WarpCad choose **Assistant → Live MCP access…**, pick **15 minutes**, and **Enable access**. Connect an agent (Claude Code or Claude desktop) so it can make a call. 3. In Terminal run `lsof -iTCP:5184 -sTCP:LISTEN` and see WarpCad listed. 4. Sleep the Mac: `pmset sleepnow`. Leave it 20 minutes, then wake it. 5. At once, ask the agent for one call (*what is in the scene?*). It should be refused as expired. 6. Run `lsof -iTCP:5184 -sTCP:LISTEN` again.
 
 **Pass if:** The step 5 call is refused (the lease has expired) and the step 6 command prints nothing, so nothing is listening on 5184 (or the next free port the sheet showed). The sheet reads **expired**. In Other, say what you saw if WarpCad still showed in the list.
+
+**Answer:** validation
+
+#### M39 · Safari: Backspace behind a dialog stays on the page
+
+`ui-196` #1 · Mac · 1 min · filed 2026-12-19
+
+**Steps:** 1. In Safari open `https://example.com`, then in the same tab go to the WarpCad build you normally use (one that includes `ui-196`), so there is a page to go back to. 2. Choose **File ▾ → Project settings…**. 3. Press Tab until **Cancel** is outlined (or click an empty part of the dialog). 4. Press Backspace (the Mac's Delete key) once.
+
+**Pass if:** Nothing happens: the dialog stays open and Safari does not go back to the previous page. In Other, say what happened if it did.
 
 **Answer:** validation
 

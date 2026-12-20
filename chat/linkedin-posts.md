@@ -7719,3 +7719,19 @@ Before the fix, a 250 ms stall before each move failed all four fast-drag tests.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** stall-injected repro failed all four fast-drag tests (steps seen 1, 0.1) and old specs 24/24 at load 36 (caller's session output); new specs 400/400, 20/20 with stall, 60/60 at load 36 one worker, firefox-tablet + chromium-laptop (caller's session output); no src/ change (diff stat); clock and two-frame wait in the diff (e2e/dragClock.js and the two specs)
 **To Add:** nothing; optional post
+
+## 2026-12-20T04:26:14Z — Shortcuts are off while a dialog is open (ui-196)
+
+**Post:** A small WarpCad bug with a general lesson. Keyboard shortcuts checked whether you were typing, but not whether a dialog was open, so Delete or Undo could change a model you couldn't see.
+
+One place already worked around it with a list of dialog flags, and that list was four dialogs behind. The focus trap every modal already registers is now the source of truth, so a dialog built on the shared frame is covered without anyone remembering to add it.
+
+Built with Claude Code, reviewed by me.
+**Links:** [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #Vue #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:**
+Backspace deleted a body behind Project settings -> RED e2e run of e2e/shortcuts-behind-dialog.e2e.js, this session
+hand-kept list missed four dialogs (key sheet, Project settings, repair dialog, Share sheet) -> TODO/done/ui-196 Problem section
+modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/components/layout, useFocusTrap() call sites
+**To Add:** none
