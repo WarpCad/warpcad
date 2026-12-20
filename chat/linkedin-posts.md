@@ -7852,3 +7852,17 @@ Tested against a stand-in app and the development server, not yet from Claude De
 **Evidence:** drive of server/index.js on real sockets this session (silent listener on 127.0.0.1:5184, stand-in app on 5185): no initialize reply in 15 s before, 1,549 ms after; hung tools/call answered at 71,514 ms and sent once; staged diff (forwarder.js, manifest 1.0.4)
 **Not checked:** a real Claude Desktop with a rebuilt Mac app (TODO/OWNER.md M40); Windows
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-20T17:54:00Z] — The hosted app sends its page view without Google's script
+
+**Post:** The hosted WarpCad app counts visits with Google Analytics. Until this change, its build loaded Google's gtag.js, about 150 kB of third-party code, into the same web origin that holds the Assistant API key and the GitHub and GitLab tokens. Nothing has been found that exploits this, but an injected script could have used the tag's allowed hosts to send the key to an Analytics property of its choosing.
+
+The app now sends its one page view with a single request of its own. Google's script no longer runs there, no cookie is set, and each load gets a new random visitor number, so two visits cannot be linked. The referring site is reduced to its address without its path, and the page title is not sent. The policy gains one Google host instead of a script host, an image host and wildcard hosts.
+
+Two things are still open. An injected script could still send data to that one host under another Analytics property. I have also not confirmed that Google counts the hand-built request, since no event sent this way has reached Google yet. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #Privacy #WebGL #CAD
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TODO/done/build-046 (about 150 kB, owner decision 2026-12-18); staged diff (src/analytics/analytics.js: one fetch POST to /g/collect, credentials omitted, random cid, referrer origin only, no title; scripts/analytics-build.mjs: connect-src only); docs/decisions/analytics.md (no event has reached Google); unit run 13,596 passed and e2e pair 1,685 passed this session (run brief)
+**Not checked:** whether GA4 counts the hand-built request; nothing is deployed or pushed
+**To Add:** repo URL once public, docs site URL once it exists

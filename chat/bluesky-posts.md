@@ -5380,3 +5380,13 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **Evidence:** drive of server/index.js on real sockets this session (silent listener on 127.0.0.1:5184, stand-in app on 5185): no initialize reply in 15 s before, 1,549 ms after; hung tools/call answered at 71,514 ms and sent once; staged diff (forwarder.js, manifest 1.0.4)
 **Not checked:** a real Claude Desktop with a rebuilt Mac app (TODO/OWNER.md M40); Windows
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-20T17:54:00Z] — The hosted app sends its page view without Google's script
+
+**Post:** The hosted WarpCad app no longer loads Google's tag script beside the API key it keeps in your browser. It sends its one page view with its own request, sets no cookie, and its policy allows one Google host. Built with Claude Code, reviewed by me. #CAD #Privacy
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #Privacy
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TODO/done/build-046 (problem, owner decision 2026-12-18); staged diff (src/analytics/analytics.js: one fetch POST, credentials omitted, no title; scripts/analytics-build.mjs: connect-src only, one host); unit run 13,596 passed and e2e pair 1,685 passed this session (run brief)
+**Not checked:** whether GA4 counts the hand-built request; nothing is deployed or pushed; real phones and tablets
+**To Add:** repo URL once public, docs site URL once it exists

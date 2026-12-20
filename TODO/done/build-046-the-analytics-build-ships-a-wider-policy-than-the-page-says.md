@@ -6,8 +6,12 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-18 from the architecture audit
 depends: []
-status: open
+status: done
 ---
+
+> **Shipped 2026-12-20**, as proposed. The client ID is new on each load and stored nowhere (Q265), the referrer is cut to its
+> origin, and the document title is not sent. The one added host is `connect-src https://www.google-analytics.com`.
+> Whether GA4 counts the hand-built request is not verified: OWNER.md M14, after the next push and deploy.
 
 > Filed 2026-12-18 from the architecture audit (`.claude/prompts/architecture-audit.md`, third run).
 

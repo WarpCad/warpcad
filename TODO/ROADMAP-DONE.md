@@ -854,6 +854,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
+| ✅ `build-046` | The hosted build no longer loads Google's `gtag.js`: the app sends its page view with one `fetch` of its own, sets no cookie, and the build's policy gains only `connect-src https://www.google-analytics.com` (no script host, no image host, no wildcard) | Finding | — | none |
 | ✅ `ui-196` | Delete, Backspace, Undo, H, Shift+S, F2, Ctrl+O and Ctrl+Alt+N no longer act on the scene behind an open modal dialog: one `modalOpen()` from the focus traps, asked by `shortcutBlocked` | Finding | — | 12, 14 |
 | ✅ `core-127` | A failed batch or re-fold that placed a user part no longer keeps the part definition, its merge stamp or its published entry | Finding | — | 10, 25 |
 | ✅ `io-056` | A received project file can no longer overwrite or delete one of your own gists or snippets unseen: every save and delete checks the remote project is the open one, and the first write to an id this browser has never written asks, naming the remote title and date | Finding | — | 30 |
@@ -1885,6 +1886,7 @@ convention going forward.
 | `core-126` | 2026-12-18 15:05 | ~30m (Sonnet; tests on Haiku: typecheck, 13,033 unit, rotating pair firefox-tablet + chromium-laptop 1,649 passed 1 failed: the known mcp-merge:372 flake, which passes alone) |
 | `build-042` | 2026-12-18 16:01 | ~10m (Sonnet; native only: `npm run check` with 23 node tests and 115 cargo tests; `ios:release -- --check` driven in scratch clones) |
 | `io-055` | 2026-12-18 20:50 | ~25m of work after the resume, plus a long wait for the e2e pair under load (Sonnet; tests on Haiku: typecheck, 13,058 unit, rotating pair firefox-tablet + chromium-laptop) |
+| `build-046` | 2026-12-20 17:38 | ~15m plus the landing run (Sonnet; tests on Haiku: RED, the analytics and policy unit specs, typecheck, the CSP and analytics-guard specs on three engines with and without an ID, a real-app drive on three engines) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
 | `io-056` | 2026-12-19 01:16 | ~2h50m, mostly test runs and waits on a shared, loaded machine for another session's e2e run (Sonnet, tests on Haiku; 13,107 unit, gist and gitlab share specs on all nine) |

@@ -11,17 +11,11 @@
 const ID_PATTERN = /^G-[A-Z0-9]{4,20}$/
 
 /**
- * The Google hosts a GA4 page view needs, per directive, found by reading the real `gtag.js`
- * (2026-10-17): it is a script from `www.googletagmanager.com`; hits go to
- * `https://{www|regionN}.google-analytics.com/g/collect` (the region label is chosen at run time,
- * hence one wildcard label) and `https://{regionN.}analytics.google.com/g/s/collect`; the image
- * beacon fallback uses the first. Ads hosts (`doubleclick.net`, `google.com`) are only for Google
- * signals and ad features, which the app turns off, so they are deliberately absent.
+ * The one Google host a page view needs (`TODO/build-046`): `src/analytics/analytics.js` sends it
+ * with its own `fetch`, so no `script-src` or `img-src` entry and no wildcard is allowed.
  */
 export const GA_SOURCES = Object.freeze({
-  script: Object.freeze(['https://www.googletagmanager.com']),
-  connect: Object.freeze(['https://*.google-analytics.com', 'https://*.analytics.google.com']),
-  img: Object.freeze(['https://*.google-analytics.com']),
+  connect: Object.freeze(['https://www.google-analytics.com']),
 })
 
 /**
@@ -41,7 +35,7 @@ export function measurementId(env) {
  * Appends hosts to one directive of the policy string in `index.html`.
  *
  * @param {string} html
- * @param {string} directive e.g. `script-src`
+ * @param {string} directive e.g. `connect-src`
  * @param {readonly string[]} hosts
  * @returns {string}
  */
@@ -53,16 +47,13 @@ function extend(html, directive, hosts) {
 }
 
 /**
- * Adds the Google Analytics hosts to the production policy. Without an ID the page is returned
- * untouched, so a build that is not configured for analytics allows nothing extra.
+ * Adds the Google Analytics collect host to the production policy. Without an ID the page is
+ * returned untouched, so a build that is not configured for analytics allows nothing extra.
  *
  * @param {string} html
  * @param {string} id From {@link measurementId}; `''` leaves the page untouched.
  * @returns {string}
  */
 export function addAnalyticsSources(html, id) {
-  if (id === '') return html
-  let out = extend(html, 'script-src', GA_SOURCES.script)
-  out = extend(out, 'connect-src', GA_SOURCES.connect)
-  return extend(out, 'img-src', GA_SOURCES.img)
+  return id === '' ? html : extend(html, 'connect-src', GA_SOURCES.connect)
 }

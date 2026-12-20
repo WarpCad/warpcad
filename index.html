@@ -8,7 +8,9 @@
          because GitHub Pages cannot set response headers; a meta policy cannot express
          `frame-ancestors` or reporting. The part that matters is `connect-src`: script injected
          on this origin cannot post the stored API key anywhere but the two hosts the app already
-         talks to, plus `gist.githubusercontent.com` (TODO/io-017: the only way to the full text of
+         talks to (and, in a build with an analytics ID, `www.google-analytics.com`, added by
+         scripts/analytics-build.mjs: an injected script could send it there, to another GA
+         property), plus `gist.githubusercontent.com` (TODO/io-017: the only way to the full text of
          a gist file over about 1 MB, docs/decisions/gist-storage.md), and `gitlab.com` (TODO/io-045: GitLab
          snippets, read and written only under /api/v4, docs/decisions/snippet-storage.md). `img-src` has no remote host, which closes the image-beacon exfiltration route.
          `style-src` allows inline because Vue and Vite emit inline styles (CSS cannot run script);

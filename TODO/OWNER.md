@@ -15,8 +15,8 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 191 (numbers between Q16 and Q263, with gaps; 98 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
-| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 33 | 112 min total | closes rows |
+| [2](#2-questions--answer-from-anywhere) | Questions | 192 (numbers between Q16 and Q265, with gaps; 98 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 34 | 114 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 10 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 13 + 10 | ~53 + 28 + 23 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 7 | a few minutes, days apart | closes rows |
@@ -87,6 +87,22 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q265 · Keep counting every page load as a new visitor (build-046)?
+
+**Question:** Assumed the page view sends a random visitor number made new on each load and stored nowhere, so Google Analytics counts page loads, not people: a returning visitor is counted again. Keep that?
+
+**Background:** `build-046` replaced Google's script with one request from the app, which sets no cookie. Telling a returning visitor apart needs a number kept in the browser. The privacy page now says two visits cannot be linked.
+
+**Options:**
+- **Keep it (Recommended):** no work, nothing stored.
+- **Keep a random number in this browser's storage:** reports can count returning visitors; an XS task, with the privacy page changed to say so.
+
+**If deferred:** it stays as shipped.
+
+**Answer:** question
+
+---
 
 #### Q264 · Keep the header buttons at the header's size in every style?
 
@@ -3082,11 +3098,11 @@ Each takes 1-5 minutes at this Mac or in a desktop browser. Any order.
 
 #### M14 · GA4 Realtime shows a page view
 
-`build-007` #4 · 3 min · filed 2026-10-17
+`build-007` #4, `build-046` #1 · 3 min · filed 2026-10-17 · **waits on:** `build-046` pushed and deployed
 
-**Steps:** 1. Open analytics.google.com → WarpCad property → Reports → Realtime. 2. In another tab open https://app.warpcad.com.
+**Steps:** 1. Open analytics.google.com → WarpCad property → Reports → Realtime. 2. In another tab, with Do Not Track off and no content blocker, open https://app.warpcad.com.
 
-**Pass if:** Realtime shows 1 active user and a page path without a `#` part.
+**Pass if:** Realtime shows 1 active user and a page path without a `#` part. Since `build-046` the app builds this request itself, so **Fail** here means GA4 is not counting it.
 
 **Answer:** validation
 
@@ -3344,6 +3360,18 @@ Since `core-100` (2026-12-03) the app’s export of this cut logs nothing in Cur
 
 **Answer:** validation
 
+#### M41 · Revoke and replace the GitHub token in `WARPCAD_GIST_TOKEN`
+
+`ai-075` · Mac · 2 min · filed 2026-12-20
+
+Lane a3's `ai-075` agent printed the token into its session transcript on 2026-12-20. If you have already replaced it, answer **Done**.
+
+**Steps:** 1. github.com → Settings → Developer settings → Personal access tokens. 2. Delete (revoke) the token used for `WARPCAD_GIST_TOKEN`. 3. Create a new one with the same access (gists). 4. Put it where `WARPCAD_GIST_TOKEN` is set on your Mac, then open a new terminal. Never paste the token into a chat or a file in a repository.
+
+**Pass if:** The old token is gone from the GitHub list and the new one is set.
+
+**Answer:** action
+
 ## 4. Accounts and settings
 
 Things only your signed-in accounts can do.
@@ -3376,9 +3404,11 @@ Things only your signed-in accounts can do.
 
 `build-007` #3 · 5 min · filed 2026-10-17
 
-**Steps:** 1. analytics.google.com → Admin → Data streams → the WarpCad stream. 2. Enhanced measurement: OFF (every toggle, especially "Page changes based on browser history events"). 3. Admin → Data retention: 2 months. 4. Admin → Data collection: Google signals OFF.
+**Narrowed 2026-12-20 (`build-046`):** the app no longer loads `gtag.js`, so enhanced measurement (the old step 2) cannot run in it. Only the two server-side settings are left.
 
-**Pass if:** All four set.
+**Steps:** 1. analytics.google.com → Admin → Data retention: 2 months. 2. Admin → Data collection: Google signals OFF.
+
+**Pass if:** Both set.
 
 **Answer:** action
 

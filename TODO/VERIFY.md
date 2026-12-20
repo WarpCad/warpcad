@@ -59,6 +59,16 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### build-046 — The app sends its own page view (2026-12-20 17:38)
+
+The request was driven from a build with a fake ID on Chromium, Firefox and WebKit, served under a made-up `https` host
+with every request intercepted, so nothing reached Google. Whether GA4 counts it needs the deployed app and the account.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | GA4 Realtime counts the hand-built page view from the deployed app | Owner | → `TODO/OWNER.md` M14. |
+| 2 | One POST per load, no body or cookie, no `#` part, query or referrer path, no policy violation | OK | 2026-12-20 17:38 drive: one request on each of the three engines (WebKit at 390x844). |
+
 ### ai-075 — Time limits in the Claude desktop extension (2026-12-20 07:32)
 
 The forwarder was driven on real sockets and against the dev server over stdio, but not from a real Claude Desktop with

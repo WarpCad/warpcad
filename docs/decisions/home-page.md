@@ -57,10 +57,11 @@ than a handful of pages that the docs-groups list cannot cover.
 ## Consequences that are still open
 
 - **Analytics: Google Analytics 4 (owner, 2026-10-31).** The earlier proposal's `script-src 'none'` and "no
-  third-party requests" no longer hold for this page. The app already runs GA4 under the policy in
-  `docs/decisions/analytics.md` (`script-src` on `www.googletagmanager.com`; `connect-src` and `img-src` on
-  `*.google-analytics.com` and `*.analytics.google.com`). The home page should use that same policy, not a
-  looser one. `docs-027` (the page content) and `build-021` (the scaffold) must be corrected to match.
+  third-party requests" no longer hold for this page. The app then ran GA4 with `gtag.js` (`script-src` on
+  `www.googletagmanager.com`; `connect-src` and `img-src` on `*.google-analytics.com` and
+  `*.analytics.google.com`), and the home page took that same policy, not a looser one. Since `build-046` the
+  app sends its page view itself and allows only one host (`analytics.md`); the home page, which holds no key
+  or token, keeps the tag. `docs-027` (the page content) and `build-021` (the scaffold) must be corrected to match.
 - **Which GA4 property? A new one, for `warpcad.com` (owner, 2026-10-31).** The home page has its own GA4
   property, its own web data stream for `https://warpcad.com`, and Measurement ID `G-JQS0CFWW6C`. The app's
   property (`G-JFYXCZJ1HN`, `TODO/VERIFY.md` build-007) is untouched, so each site's reports show only its own

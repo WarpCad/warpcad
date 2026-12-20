@@ -3,6 +3,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { addAnalyticsSources } from '../scripts/analytics-build.mjs'
 
 /**
  * `TODO/ai-004`, decision 8: the Content-Security-Policy is a `<meta http-equiv>` tag (GitHub
@@ -78,6 +79,38 @@ describe('index.html Content-Security-Policy', () => {
 
   it('does not gain the native app’s help host: the web build serves Help from its own origin (TODO/ui-119)', () => {
     expect(meta?.[1] ?? '').not.toContain('app.warpcad.com')
+  })
+})
+
+/**
+ * `TODO/build-046`: the production build is given a measurement ID, so the policy that ships is this
+ * one and not the committed tag's. Pinned host by host, every directive.
+ */
+describe('the policy a build with an analytics ID ships (TODO/build-046)', () => {
+  const built = addAnalyticsSources(html, 'G-TEST000000')
+  const shipped = directives(built.match(/<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]*)"/)?.[1] ?? '')
+
+  it('is exactly this, every directive and every host', () => {
+    expect(shipped).toEqual({
+      'default-src': ["'self'"],
+      'script-src': ["'self'"],
+      'style-src': ["'self'", "'unsafe-inline'"],
+      'object-src': ["'none'"],
+      'base-uri': ["'self'"],
+      'form-action': ["'self'"],
+      'connect-src': [
+        "'self'",
+        'https://api.anthropic.com',
+        'https://api.github.com',
+        'https://gist.githubusercontent.com',
+        'https://gitlab.com',
+        'https://www.google-analytics.com',
+      ],
+      'img-src': ["'self'", 'blob:', 'data:'],
+      'font-src': ["'self'", 'data:'],
+      'manifest-src': ["'self'"],
+      'worker-src': ["'self'", 'blob:'],
+    })
   })
 })
 

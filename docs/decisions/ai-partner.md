@@ -644,6 +644,21 @@ on it. Two things make the AI path a *new* XSS surface:
    create the key in a Console workspace with a monthly spend limit. That's the honest
    answer to "what if it leaks anyway".
 
+### Amendment — the policy the hosted build ships (`build-046`, 2026-12-20)
+
+The starting point above has since gained the GitHub gist raw host and `gitlab.com`
+(`index.html` is the current list). The hosted build is also given an analytics ID, and then the
+build adds **one** host, `connect-src https://www.google-analytics.com`, for the page view the app
+sends with its own `fetch` ([Analytics](analytics.md)). `script-src` stays `'self'` and `img-src`
+keeps no remote host, so no third-party script runs in the origin that holds the key and the image
+beacon stays closed.
+
+**What it leaves open, stated once.** In a build with an ID, injected script can send the key with
+`fetch` to `www.google-analytics.com` under the attacker's own Analytics property. "Cannot post the
+key anywhere else" is true only of builds without an ID. Closing it means turning analytics off for
+the app's origin, which the owner did not choose (2026-12-18). `src/csp.spec.js` pins the shipped
+policy host by host.
+
 ### Amendment — the native app keeps the key in the Keychain (`ai-025`, 2026-11-11)
 
 **What changed.** In the native shell (`isNativeShell()`), `chooseCredentialStore()`, the caller of

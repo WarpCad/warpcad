@@ -31,8 +31,8 @@ import { clickAssistant } from './support/assistantEntry.js'
 
 /** `TODO/build-007`: the GA4 measurement id the production build was given, if any (build-time only). */
 const GA_ID = (process.env.GA_MEASUREMENT_ID ?? process.env.VITE_GA_MEASUREMENT_ID ?? '').trim()
-const GA_CONNECT = ['https://*.google-analytics.com', 'https://*.analytics.google.com']
-const GA_SCRIPT = 'https://www.googletagmanager.com'
+/** `TODO/build-046`: the one host a build with an id may add, and only to `connect-src`. */
+const GA_CONNECT = ['https://www.google-analytics.com']
 const PREVIEW = process.env.E2E_PREVIEW === '1'
 
 const FIXTURE = join(process.cwd(), 'e2e', 'docs', 'fixtures', 'cube-and-cylinder.ndjson')
@@ -70,14 +70,13 @@ test('the policy is present on the page the browser actually loaded', async ({ p
     (source) => !["'self'", 'https://api.anthropic.com', 'https://api.github.com', 'https://gist.githubusercontent.com', 'https://gitlab.com'].includes(source),
   )
   expect(sources).not.toContain('https:')
-  // `TODO/build-007`: the only wildcards are Google's two single-label Analytics collection hosts,
-  // and only in a build given a GA4 measurement id.
+  // `TODO/build-046`: no wildcard at all; a build given a GA4 measurement id adds one exact host.
   const wildcards = sources.filter((source) => source.includes('*'))
   const dsn = process.env.VITE_SENTRY_DSN ?? ''
   if (process.env.E2E_PREVIEW === '1') {
     const sentry = dsn ? ['https://' + new URL(dsn).hostname] : []
     expect(extras).toEqual([...sentry, ...(GA_ID ? GA_CONNECT : [])])
-    expect(wildcards).toEqual(GA_ID ? GA_CONNECT : [])
+    expect(wildcards).toEqual([])
     if (dsn) expect(extras[0]).toMatch(/\.sentry\.io$/)
   } else {
     expect(extras.length).toBeLessThanOrEqual(3)
@@ -177,13 +176,11 @@ test('the policy is live: inline script, an unlisted host and an image beacon ar
  * never contacted: every Google host is answered by a stub from `page.context().route`, so the
  * only thing proved is what the policy permits or refuses.
  *
- * - Without a measurement id (the default build): `script-src`, `connect-src` and `img-src` carry
- *   no Google host, and a gtag.js script injected into the page is refused.
- * - With one (`GA_MEASUREMENT_ID=G-TEST000000 E2E_PREVIEW=1`): exactly `www.googletagmanager.com`
- *   in `script-src`, the two collection wildcards in `connect-src`, the one in `img-src`; the
- *   stubbed gtag.js, a collect `fetch` and a collect image raise no violation, while a Google host
- *   that is not on the list (`www.google.com`) is still refused. Nothing broader (`https:`, a bare
- *   `*`) appears in any directive.
+ * - Without a measurement id (the default build): no directive carries a Google host.
+ * - With one (`GA_MEASUREMENT_ID=G-TEST000000 E2E_PREVIEW=1`): exactly `www.google-analytics.com`
+ *   in `connect-src`, and nothing in `script-src` or `img-src` (`TODO/build-046`). The page-view
+ *   `fetch` to `/g/collect` raises no violation, while a Google script, a Google image and any
+ *   other Google host are refused. Nothing broader (`https:`, a bare `*`) appears anywhere.
  */
 function directives(content) {
   const out = {}
@@ -201,16 +198,21 @@ test('Google Analytics hosts are in the production policy only when the build wa
   const policy = directives(content)
   expect(content).not.toMatch(/(^|[\s;])https:([\s;]|$)/)
   expect(content).not.toMatch(/\s\*([\s;]|$)/)
-  expect(policy['script-src']).toEqual(GA_ID ? ["'self'", GA_SCRIPT] : ["'self'"])
-  expect(policy['img-src']).toEqual(GA_ID ? ["'self'", 'blob:', 'data:', 'https://*.google-analytics.com'] : ["'self'", 'blob:', 'data:'])
+  expect(policy['script-src']).toEqual(["'self'"])
+  expect(policy['img-src']).toEqual(["'self'", 'blob:', 'data:'])
   expect(policy['connect-src'].filter((source) => /google|analytics/.test(source))).toEqual(GA_ID ? GA_CONNECT : [])
-  // The production page has no tag in it either way: the app adds it at runtime, never from the HTML.
+  // No Google host in any other directive, and no third-party script in the page.
+  const elsewhere = Object.entries(policy).filter(([name]) => name !== 'connect-src').flatMap(([, values]) => values)
+  expect(elsewhere.filter((source) => /google/.test(source))).toEqual([])
   expect(await page.locator('script[src*="googletagmanager"]').count()).toBe(0)
 })
 
-test('the policy lets a stubbed gtag.js, collect call and collect image through only in a GA build', async ({ page }) => {
+test('the policy lets only the page-view fetch through, and only in a GA build', async ({ page }) => {
   test.skip(!PREVIEW, 'Asserted on the production build only.')
+  // Every Google request the policy lets out is answered here, so no test ever sends a real hit.
+  const reached = []
   await page.context().route(/^https:\/\/([a-z0-9-]+\.)?(googletagmanager|google-analytics|analytics\.google|google)\.com\//, async (route) => {
+    reached.push(route.request().url())
     const headers = { 'access-control-allow-origin': '*' }
     if (route.request().resourceType() === 'script') return route.fulfill({ status: 200, headers, contentType: 'text/javascript', body: 'window.__gtagStubRan = true' })
     if (route.request().resourceType() === 'image') return route.fulfill({ status: 200, headers, contentType: 'image/gif', body: Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64') })
@@ -219,21 +221,16 @@ test('the policy lets a stubbed gtag.js, collect call and collect image through 
   await page.goto('/')
   await expect(page.getByTestId('viewport')).toBeVisible()
   const outcome = await page.evaluate(async () => {
-    const script = document.createElement('script')
-    script.src = 'https://www.googletagmanager.com/gtag/js?id=G-TEST000000'
-    const scriptDone = new Promise((resolve) => {
-      script.onload = () => resolve(true)
-      script.onerror = () => resolve(false)
-    })
-    document.head.append(script)
-    const refused = document.createElement('script')
-    refused.src = 'https://www.google.com/other.js'
-    const refusedDone = new Promise((resolve) => {
-      refused.onload = () => resolve(false)
-      refused.onerror = () => resolve(true)
-    })
-    document.head.append(refused)
-    const tryFetch = (url) => fetch(url, { method: 'POST', mode: 'no-cors' }).then(() => true, () => false)
+    const loadScript = (src) =>
+      new Promise((resolve) => {
+        const script = document.createElement('script')
+        script.src = src
+        script.onload = () => resolve(true)
+        script.onerror = () => resolve(false)
+        document.head.append(script)
+      })
+    // The options `src/analytics/analytics.js` sends with.
+    const tryFetch = (url) => fetch(url, { method: 'POST', mode: 'no-cors', credentials: 'omit', keepalive: true }).then(() => true, () => false)
     const tryImage = (url) =>
       new Promise((resolve) => {
         const image = new Image()
@@ -242,26 +239,27 @@ test('the policy lets a stubbed gtag.js, collect call and collect image through 
         image.src = url
       })
     const result = {
-      scriptLoaded: await scriptDone,
-      otherGoogleScriptRefused: await refusedDone,
-      collectWww: await tryFetch('https://www.google-analytics.com/g/collect?v=2'),
+      collect: await tryFetch('https://www.google-analytics.com/g/collect?v=2&en=page_view'),
+      tagScript: await loadScript('https://www.googletagmanager.com/gtag/js?id=G-TEST000000'),
+      collectImage: await tryImage('https://www.google-analytics.com/g/collect?v=2'),
       collectRegion: await tryFetch('https://region1.google-analytics.com/g/collect?v=2'),
       collectAnalyticsGoogle: await tryFetch('https://region1.analytics.google.com/g/s/collect?v=2'),
       otherGoogleFetch: await tryFetch('https://www.google.com/collect'),
-      collectImage: await tryImage('https://region1.google-analytics.com/g/collect?v=2'),
     }
     await new Promise((resolve) => setTimeout(resolve, 100))
     return result
   })
+  expect(outcome).toEqual({
+    collect: Boolean(GA_ID),
+    tagScript: false,
+    collectImage: false,
+    collectRegion: false,
+    collectAnalyticsGoogle: false,
+    otherGoogleFetch: false,
+  })
+  expect(reached).toEqual(GA_ID ? ['https://www.google-analytics.com/g/collect?v=2&en=page_view'] : [])
   const blocked = (await violations(page)).map((v) => v.blocked)
-  expect(outcome.otherGoogleScriptRefused).toBe(true)
-  expect(outcome.otherGoogleFetch).toBe(false)
-  expect(blocked.some((uri) => uri.includes('www.google.com'))).toBe(true)
-  if (GA_ID) {
-    expect(outcome).toMatchObject({ scriptLoaded: true, collectWww: true, collectRegion: true, collectAnalyticsGoogle: true, collectImage: true })
-    expect(blocked.filter((uri) => /googletagmanager|google-analytics|analytics\.google/.test(uri))).toEqual([])
-  } else {
-    expect(outcome).toMatchObject({ scriptLoaded: false, collectWww: false, collectRegion: false, collectAnalyticsGoogle: false, collectImage: false })
-    expect(blocked.some((uri) => uri.includes('googletagmanager'))).toBe(true)
-  }
+  expect(blocked.some((uri) => uri.includes('googletagmanager'))).toBe(true)
+  // In a GA build the collect fetch raised nothing: the only violation on that host is the image.
+  if (GA_ID) expect(blocked.filter((uri) => uri.startsWith('https://www.google-analytics.com'))).toHaveLength(1)
 })

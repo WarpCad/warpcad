@@ -21,17 +21,13 @@ describe('addAnalyticsSources', () => {
   it('is a byte-for-byte no-op without an id', () => {
     expect(addAnalyticsSources(html, '')).toBe(html)
   })
-  it('adds exactly the Google hosts to script-src, connect-src and img-src, and touches nothing else', () => {
+  it('adds exactly the collect host to connect-src, and touches nothing else', () => {
     const out = addAnalyticsSources(html, 'G-TEST000000')
-    expect(out).toContain("script-src 'self' https://www.googletagmanager.com;")
-    expect(out).toContain('connect-src \'self\' https://api.anthropic.com https://api.github.com https://*.google-analytics.com https://*.analytics.google.com;')
-    expect(out).toContain("img-src 'self' blob: data: https://*.google-analytics.com;")
-    expect(out).toContain("style-src 'self' 'unsafe-inline';")
-    expect(out).not.toMatch(/https:(?!\/\/)/)
-    const stripped = [...GA_SOURCES.script, ...GA_SOURCES.connect, ...GA_SOURCES.img].reduce((s, h) => s.replace(` ${h}`, ''), out)
-    expect(stripped).toBe(html)
+    expect(GA_SOURCES).toEqual({ connect: ['https://www.google-analytics.com'] })
+    expect(out).toContain('connect-src \'self\' https://api.anthropic.com https://api.github.com https://www.google-analytics.com;')
+    expect(out.replace(' https://www.google-analytics.com', '')).toBe(html)
   })
   it('throws when a directive to extend is missing', () => {
-    expect(() => addAnalyticsSources('<html></html>', 'G-TEST000000')).toThrow(/script-src/)
+    expect(() => addAnalyticsSources('<html></html>', 'G-TEST000000')).toThrow(/connect-src/)
   })
 })

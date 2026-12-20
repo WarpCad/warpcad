@@ -238,7 +238,7 @@ nothing to install. The home page, **https://warpcad.com**, links every page her
   usable photo, accuracy tips, and what happens to the photo when you share the project.
 - [Privacy: what the hosted app measures](privacy.md) — the one page view Google Analytics
   counts when the hosted app loads, what is never sent (the `#` part of the address, your
-  projects, your Assistant key), the cookies it sets, and how to opt out.
+  projects, your Assistant key), that it sets no cookie, and how to opt out.
 
 ## Decisions
 

@@ -6,19 +6,21 @@ WarpCad keeps your projects in your own browser (or in the files you save). This
 ## Page views, through Google Analytics
 
 When the hosted app was built with a Google Analytics 4 measurement ID, it counts visits with
-Google Analytics. A copy you build or run yourself has no ID and sends nothing.
+Google Analytics. The app sends the count itself, with one request; no Google script runs in it. A
+copy you build or run yourself has no ID and sends nothing.
 
 | What is sent | What is never sent |
 |---|---|
-| One **page view** each time the app loads: the site address and path (for example `https://app.warpcad.com/`), your browser and operating system, screen size and language, and a rough location Google derives from your IP address | The part of the address after `#` (shared-project and help links), your project, its name or its parts, anything you type, your Assistant API key, or anything stored in your browser's database |
+| One **page view** each time the app loads: the site address and path (for example `https://app.warpcad.com/`), your browser and operating system, screen size and language, the address of the website that linked you here (its name only, never the page), a random number made new on each load, and a rough location Google derives from your IP address | The part of the address after `#` (shared-project and help links), your project, its name or its parts, anything you type, your Assistant API key, or anything stored in your browser's database |
 
-- **Cookies.** Google Analytics sets cookies (named `_ga` and `_ga_` followed by the property) to tell one
-  visitor from another. There is no consent banner. If that is a problem where you live, use one of
-  the ways to opt out below.
+- **No cookies.** The app sets no analytics cookie and stores nothing about your visit, so two visits
+  cannot be linked: each load counts as a new visitor. If you used WarpCad when it loaded Google's tag,
+  cookies named `_ga` may still be in your browser; the app no longer reads or sends them to Google, and
+  clearing the site's data removes them.
 - **IP address.** Google Analytics 4 does not log or store IP addresses; it uses the address to work
   out a rough location (country and city) and then discards it.
-- **Google signals and ad personalisation are switched off** in the tag. The app asks for no
-  advertising features and no cross-device tracking.
+- **Ad personalisation is switched off** in the request. The app asks for no advertising features
+  and no cross-device tracking.
 - **Where your Assistant API key and GitHub repository token are kept depends on where you run WarpCad.** In the
   iOS and Mac apps they are in the Keychain, not in the app's web storage, and stay on that device (an iPhone
   keeps them out of backups). Deleting the app removes them. In a web browser, and in the Android and Windows
@@ -97,17 +99,16 @@ scroll to **App Privacy** and tap **See Details**. It lists **Diagnostics: Crash
 
 - Turn on **Do Not Track** or **Global Privacy Control** in your browser. The app checks both, and
   sends no page view and no load times. Crash reports are separate and do not depend on it.
-- To stop only page views, install Google's opt-out extension, [Google Analytics Opt-out Browser Add-on](https://tools.google.com/dlpage/gaoptout), or use a content blocker that blocks `googletagmanager.com`.
+- To stop only page views, use a content blocker that blocks `google-analytics.com`. Google's opt-out
+  browser add-on works on Google's own script, which the app does not load, so it has no effect here.
 - To stop load times (and web crash reports), use a content blocker that blocks `sentry.io`.
-- A private window with site data cleared when you close it stops your visits being linked by the
-  analytics cookie.
 
 ## Try it: check what a visit sends
 
 1. Open the hosted app in a desktop browser and press **F12** to open the developer tools.
 2. Open the **Network** tab and reload the page. Type `collect` in the filter box.
-3. Click the request to `google-analytics.com`. Its **Payload** shows the page address (`dl`)
-   with no `#` part, next to `en=page_view`. If you turned on Do
+3. Click the request to `google-analytics.com`. Its **Payload** lists everything that is sent:
+   the page address (`dl`) has no `#` part, next to `en=page_view`. If you turned on Do
    Not Track first, no request appears.
 4. To see the load times, open the **Console** tab and type
    `performance.getEntriesByType('mark').map((m) => [m.name, Math.round(m.startTime)])`, then press

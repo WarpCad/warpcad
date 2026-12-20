@@ -105,7 +105,7 @@ function sentryConnectSrc() {
 const GA_ID = measurementId(process.env)
 
 /**
- * Allows the production build to load `gtag.js` and send page views, and to nothing broader
+ * Allows the production build to send page views to the collect host, and nothing broader
  * (`scripts/analytics-build.mjs`). Without an ID `index.html` is untouched, so a build that is not
  * configured for analytics allows no Google host at all (`docs/decisions/analytics.md`).
  *
