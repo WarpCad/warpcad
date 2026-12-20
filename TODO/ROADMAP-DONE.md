@@ -1094,6 +1094,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `ui-168` | The camera stays still until a drag is decided, so a box-select or a wobbly click no longer turns the view; an orbit or pan catches up from the press point. [`done/ui-168`](done/ui-168-box-select-nudges-the-camera.md) | Finding | none | 7 |
 | ✅ `perf-008` | Each load time now carries a `browser` word (`chromium`, `firefox`, `webkit`, `unknown`) worked out in the page; the privacy page no longer says Sentry works it out. [`done/perf-008`](done/perf-008-load-times-by-browser-engine.md) | Finding | `perf-007` | none |
 | ✅ `ui-170` | Read-only boxes in the Inspector are drawn as plain text, with no border or field fill. [`done/ui-170`](done/ui-170-read-only-size-fields-read-weakly-as-read-only.md) | Finding | — | none |
+| ✅ `testing-069` | The mcp-merge "file broken on disk is refused by name on Reload" spec waits up to 30 s for the refusal, so a busy machine no longer fails it while the chip still reads `Opening bracket.warpcad…`. [`done/testing-069`](done/testing-069-mcp-merge-reload-refusal-races-the-opening-chip.md) | Finding | — | none (test only) |
 
 ---
 ---
@@ -1876,3 +1877,4 @@ convention going forward.
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
 | `io-056` | 2026-12-19 01:16 | ~2h50m, mostly test runs and waits on a shared, loaded machine for another session's e2e run (Sonnet, tests on Haiku; 13,107 unit, gist and gitlab share specs on all nine) |
+| `testing-069` | 2026-12-20 03:18 | ~15m (Sonnet; tests on Haiku: forced-stall RED and GREEN, the spec 20 times idle and 20 times under load on chromium-laptop, then the landing run) |

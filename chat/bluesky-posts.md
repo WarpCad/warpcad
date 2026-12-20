@@ -5259,3 +5259,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** expected/actual/diff images from this session; e2e pair run 1658/1939 passed, 281 skipped, 2026-12-19
 **To Add:** nothing; optional post
+
+## [2026-12-20T03:30:36Z] — Test waits longer for a refusal on a busy machine
+
+**Post:** A WarpCad browser test failed on busy machines. It checked a save status after 5 seconds while the app still said Opening. That one check now waits 30 seconds. A 7 second stall reproduced it, and the fixed test passed 120/120 idle and 120/120 under load. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #OpenSource #Testing
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** unmodified spec 20/20 idle and 20/20 under synthetic load (no repro); 7 s stall of the paint wait reproduced the failure before the fix and passed after (session output); 120/120 idle and 120/120 under load on chromium-laptop after the fix (session output); the 30 s limit is in the diff; app code unchanged (diff stat)
+**To Add:** repo URL once public, docs site URL once it exists

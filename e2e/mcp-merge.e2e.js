@@ -36,6 +36,9 @@ import { join } from 'node:path'
 const SNAPSHOT_DIR = join(process.cwd(), 'test-results', 'mcp-merge-snapshots')
 test.beforeAll(() => mkdirSync(SNAPSHOT_DIR, { recursive: true }))
 
+/** For an assertion that waits on the app's own work: a busy machine can starve the page past the 5 s default. */
+const SLOW_MACHINE_TIMEOUT_MS = 30_000
+
 const NAME = 'bracket.warpcad'
 const REQUEST = 'add a 20 mm sphere beside the bracket'
 const BRACKET = '{"id":"bracket","op":"primitive.cuboid","name":"Bracket","params":{"size":[30,10,20],"center":[0,0,13]}}\n'
@@ -369,7 +372,11 @@ test('a file broken on disk is refused by name on Reload, and the project is lef
   await focusBack(page)
   await expect(page.getByTestId('disk-change-reason')).toContainText("Couldn't read bracket.warpcad: line 2 is not valid JSON")
   await page.getByTestId('disk-change-reload').click()
-  await expect(page.getByTestId('save-status')).toHaveAttribute('aria-label', /^Couldn't open bracket\.warpcad: line 2 is not valid JSON/)
+  // The chip reads `Opening bracket.warpcad…` until the load has been announced, painted and refused
+  // (`TODO/testing-069`), so the refusal gets the slow-machine limit.
+  await expect(page.getByTestId('save-status')).toHaveAttribute('aria-label', /^Couldn't open bracket\.warpcad: line 2 is not valid JSON/, {
+    timeout: SLOW_MACHINE_TIMEOUT_MS,
+  })
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
 })
 

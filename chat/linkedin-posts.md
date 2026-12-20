@@ -7677,3 +7677,17 @@ Both pictures are re-recorded, and the browser test pair passes. Built with Clau
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** expected/actual/diff images from this session; e2e pair run green, 2026-12-19
 **To Add:** nothing; optional post
+
+## [2026-12-20T03:30:36Z] — Test waits longer for a refusal on a busy machine
+
+**Post:** A browser test in WarpCad failed only on a busy machine. It checked a save-status label after five seconds, and the app had not yet replaced its Opening message with the refusal the test was waiting for.
+
+The fix gives that one assertion a 30 second limit. No app code changed. To reproduce the failure I added a temporary 7 second stall to the page's paint wait, which failed the old test and passed the new one. With the stall removed, the fixed test passed 120 of 120 runs on an idle machine and 120 of 120 under synthetic load, on the Chromium laptop project.
+
+The landing run passed 13,480 unit tests and 1,629 browser tests on the firefox-phone and chromium-tablet projects. Built with Claude Code, reviewed by me.
+
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #Testing
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** unmodified spec 20/20 idle and 20/20 under synthetic load (no repro); 7 s stall of the paint wait reproduced the failure before the fix and passed after (session output); 120/120 idle and 120/120 under load on chromium-laptop after the fix (session output); landing run unit 13480 passed, e2e firefox-phone + chromium-tablet 1629 passed, 310 skipped (session output); 30 s limit in the diff; app code unchanged (diff stat)
+**To Add:** repo URL once public, docs site URL once it exists

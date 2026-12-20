@@ -6,8 +6,15 @@ priority: low
 model: sonnet
 milestone: none — Findings table, found in the 2026-12-18 overnight run-todos run
 depends: []
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-19).** The refusal-text assertion in that one test has an explicit 30 s limit
+> (`SLOW_MACHINE_TIMEOUT_MS` in the spec). There is no separate wait for the `Opening …` label: it needs the same
+> longer limit, and the refusal text is already the state that ends the load. `SaveStatus.vue` is unchanged.
+> Natural and synthetic load did not reproduce the failure (20 of 20 passed before the change). A temporary stall
+> of the page's paint wait (7 s) did: `Received: "Opening bracket.warpcad…"` after 5000 ms, and the same stall
+> passed with the change. The single sighting of `File changed on disk — Reload` was not reproduced.
 
 ## Problem
 
