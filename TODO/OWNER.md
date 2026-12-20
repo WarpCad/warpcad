@@ -15,10 +15,10 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 192 (numbers between Q16 and Q265, with gaps; 98 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 194 (numbers between Q16 and Q267, with gaps; 98 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 34 | 114 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 10 | 68 min total | closes rows |
-| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 13 + 10 | ~53 + 28 + 23 min | Gate 1 follow-ups, file types, Live MCP |
+| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 14 + 10 | ~53 + 31 + 23 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 7 | a few minutes, days apart | closes rows |
 | [7](#7-at-the-printer-or-bench) | At the printer or bench | 18 | print time | closes rows |
 | [8](#8-older-device-feel-checks) | Older device feel checks | closed (Q1) | none | — |
@@ -87,6 +87,28 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q266 · Keep "Back to my project" on a link opened inside the app (ui-191)?
+
+**Question:** Assumed a link opened with **File ▾ → Open link…** shows **Back to my project** under its name, which the finding did not ask for. Keep it?
+
+**Background:** Before this, the only ways out of the Shared view were to copy the project or reload the page, and the native apps have neither an address bar nor a reload. A link tapped in a browser is unchanged.
+
+**Options:**
+- **Keep it (Recommended):** no work.
+- **Remove it:** looking at a link in an app ends with a copy of it, or closing the app.
+- **Explain more**
+
+#### Q267 · Keep "Open link…" greyed out while a sketch is open (ui-191)?
+
+**Question:** Assumed **File ▾ → Open link…** is dimmed with *Finish or cancel the sketch first* while a sketch is open, because opening a link threw the unfinished sketch away. Keep it?
+
+**Background:** Found while driving: the Shared view unmounts the editor, and **Back to my project** could not bring the drawing back.
+
+**Options:**
+- **Keep it (Recommended):** no work, nothing can be lost.
+- **Keep the sketch through the visit instead:** a follow-up that holds the draft while the Shared view shows.
+- **Explain more**
 
 #### Q265 · Keep counting every page load as a new visitor (build-046)?
 
@@ -3721,7 +3743,7 @@ The agent has already done sizes (Mac build), wry's handling of a killed web vie
 
 **Answer:** validation
 
-### 5b. iPhone session (13 checks, ~28 min)
+### 5b. iPhone session (14 checks, ~31 min)
 
 **Setup (action):** iPhone in hand, Safari on https://app.warpcad.com (or the home-screen app where a check
 says so). Unless a check says otherwise, start each from a fresh project (File ▾ → New).
@@ -3825,6 +3847,16 @@ free-form · iPhone · 10 min · added 2026-11-17 by Q1
 `core-076` #2 · iPhone · filed 2026-11-02
 
 **Check:** With five or more rows (two Pis and three Cubes) on the same phone, does the list scroll inside the panel without the page moving behind it?
+
+**Answer:** validation
+
+#### H12 · Paste a link into the iOS app
+
+`ui-191` #1 · iPhone · 3 min · filed 2026-12-20 · **waits on:** an app build that includes `ui-191`
+
+**Steps:** 1. In Safari or Messages, copy a WarpCad link (in WarpCad on any device: **Share → Copy link**). 2. In the WarpCad app, tap **File ▾ → Open link…**. 3. Tap **Paste**, and allow it if iOS asks. 4. Tap **Open**. 5. Tap **Back to my project**.
+
+**Pass if:** the link appears in the field, the model opens under its name, and **Back to my project** returns to what you had.
 
 **Answer:** validation
 

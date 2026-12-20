@@ -7894,3 +7894,17 @@ One gap stays open. The flag that remembers a past save lives in web storage too
 **Evidence:** TODO/done/io-058 finding text (iOS-only mirror in nativeMirror.js; bootStorage skipped the watch for every native shell); staged diff (useStorageBoot.js nativeMirrorRuns; persistentStorage.js clearedDataMessage wording); TODO/FIND-io-064 (flag in localStorage, open); landing run unit 13,622 passed, e2e 1,697 passed, 280 skipped, 0 failed (run brief, land check green)
 **Not checked:** real Android, Windows or Mac hardware; a full "Clear storage" is not caught
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-20T18:44:45Z] — Open a pasted WarpCad link from the File menu
+
+**Post:** The WarpCad Shared view could only be reached by pasting a link into the browser's address bar. Native apps and installed web apps have no address bar, so a link someone sent to a user of the app had nowhere to go.
+
+File ▾ → Open link… now takes a share, gist or snippet link from a pasted message, decodes it with the same code the address bar used, and opens it. The link is read, never navigated to. A link opened this way gets a Back to my project button in the Shared view, since a native app has no reload to return with. That button is an assumption pending the owner's review. The menu row is dimmed, with its reason, while a sketch is open, because leaving the editor discarded the unfinished sketch.
+
+It has not run on a real phone, tablet or native app yet. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TODO/done/ui-191 finding text (Problem, Proposed fix, Interaction model); staged diff (FileMenu.vue, OpenLinkDialog.vue, src/core/openLink.js, src/stores/openLink.spec.js); Back to my project and the dimmed row are assumptions Q266 and Q267 (run brief); committed locally, not pushed (run brief)
+**Not checked:** a real phone, tablet or native app; no release or deployment
+**To Add:** repo URL once public, docs site URL once it exists

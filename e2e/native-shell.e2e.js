@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test, expect } from '@playwright/test'
 
+import { parseNdjson } from '../src/core/ndjson.js'
+import { encodeShareLink } from '../src/core/shareLink.js'
 import { installNativeShell, nativeCalls } from './fixtures/nativeShell.js'
 import { clickAssistant } from './support/assistantEntry.js'
 import { closeLibrary, isPhone, openLibrary, pointer, sceneBodies, sleep, viewportPoint } from './support/humanInput.js'
@@ -80,6 +82,25 @@ test.describe('the shell itself', () => {
     await expect(page.getByTestId('viewport')).toBeVisible()
     await openHelp(page)
     await expect(page.getByTestId('help-version')).toHaveText(new RegExp(` · macOS app 0\\.2\\.0$`))
+  })
+
+  // `TODO/ui-191`: the shell has no address bar, so a link comes in through File ▾ → Open link….
+  test('inside the native shell, a pasted link opens the Shared view and Back to my project returns', async ({ page }) => {
+    const project = readFileSync(join(process.cwd(), 'e2e', 'docs', 'fixtures', 'cube-and-sphere.ndjson'), 'utf8')
+    const link = await encodeShareLink(parseNdjson(project).records, { name: 'Phone stand' })
+    await installNativeShell(page, { platform: 'ios', version: '1.13.0' })
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+
+    await page.getByTestId('file-menu-button').click()
+    await page.getByTestId('file-open-link').click()
+    await page.getByTestId('open-link-input').fill(link)
+    await page.getByTestId('open-link-submit').click()
+    await expect(page.getByTestId('shared-title')).toHaveText('Phone stand')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '2')
+    await page.getByTestId('shared-back').click()
+    await expect(page.getByTestId('app-header')).toBeVisible()
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '0')
   })
 
   test('without the shell, the web app is unchanged: `WarpCad build <commit>`, and its worker registers', async ({ page }) => {

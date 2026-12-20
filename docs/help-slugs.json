@@ -90,7 +90,8 @@
     "tutorial-pi-case",
     "tutorial-threaded-jar",
     "tutorial-trace-a-photo",
-    "tutorial-variable-bracket"
+    "tutorial-variable-bracket",
+    "open-link"
   ],
   "aliases": {}
 }

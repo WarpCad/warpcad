@@ -375,6 +375,7 @@ describe('FileMenu — Export… (TODO/ui-034, data-002 §12)', () => {
       'file-share',
       'file-export',
       'file-open',
+      'file-open-link',
       'file-merge',
       'file-import-model',
       'file-import-part',

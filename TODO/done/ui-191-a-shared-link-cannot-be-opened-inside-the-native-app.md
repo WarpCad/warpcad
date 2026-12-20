@@ -6,8 +6,14 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-18 from the architecture audit
 depends: []
-status: open
+status: done
 ---
+
+> **Shipped 2026-12-20:** File ▾ → Open link… as proposed, plus three things the text did not name. The dialog finds the
+> link inside the whole message **Copy link** puts on the clipboard. A link opened this way has **Back to my project** in
+> the Shared view, since a native app has no reload or address bar to return with (Q266). The row is dimmed with its
+> reason while a sketch is open, because leaving the editor threw the unfinished sketch away (Q267). The refusal
+> words and the link finder are in `src/core/openLink.js`.
 
 > Filed 2026-12-18 from the architecture audit (`.claude/prompts/architecture-audit.md`, third run).
 

@@ -65,6 +65,8 @@ const SURFACES = Object.freeze([
   // TODO/io-045: the GitLab snippet dialogs.
   'src/components/storage/SaveAsSnippetDialog.vue',
   'src/components/storage/ProjectNameDialog.vue',
+  // TODO/ui-191: File → Open link….
+  'src/components/storage/OpenLinkDialog.vue',
   'src/components/storage/NativeOpenSheet.vue',
   'src/components/layout/SharedAboutPopup.vue',
   'src/components/sketch/SketchPanelSheet.vue',

@@ -149,7 +149,7 @@ Everything on this page beyond autosave starts at **File ▾**, in the top bar, 
 **Share** and the status light. It works the same on a laptop, a tablet and a phone: tap
 it and a menu opens under it, with four groups: the items for **this device** at the top
 (**New**, the save item, **Save as gist…**, **Save as snippet…**, **Share…**, **Export…**,
-**Open…**, **Merge file…**, **Import model…**, **Import part file…**), a **Design** group holding the **Resolution**
+**Open…**, **Open link…**, **Merge file…**, **Import model…**, **Import part file…**), a **Design** group holding the **Resolution**
 setting and **Project settings…** (see [Design intent](design-intent.md)), **Hosted storage**,
 and **Short links**, the GitHub token for gist links ([Two GitHub tokens, and how they
 differ](#two-github-tokens-and-how-they-differ)) and the GitLab token for
@@ -157,11 +157,14 @@ differ](#two-github-tokens-and-how-they-differ)) and the GitLab token for
 status message in full, which is how you read it on a phone, where the status light in the bar
 is only a dot.
 
+**Open link…** takes a WarpCad link someone sent you: see
+[Open a link someone sent you](sharing.md#open-a-link-someone-sent-you).
+
 **Import model…** brings an STL or 3MF file into the open project, placed in the 3D view, and
 **Import part file…** adds the parts in a WarpCad part file to the Library's My parts. Both are
 explained in [Importing a model file](import.md).
 
-![The File menu open: a status line, then New, Download copy, Save as gist…, Save as snippet…, Share…, Export…, Open…, Merge file…, Import model… and Import part file…, a Design group with Resolution: Normal… and Project settings…, a Hosted storage group with Connect repository…, and a Short links group with Connect GitHub for gists… and Connect GitLab for snippets…](./screenshots/file-menu.png)
+![The File menu open: a status line, then New, Download copy, Save as gist…, Save as snippet…, Share…, Export…, Open…, Open link…, Merge file…, Import model… and Import part file…, a Design group with Resolution: Normal… and Project settings…, a Hosted storage group with Connect repository…, and a Short links group with Connect GitHub for gists… and Connect GitLab for snippets…](./screenshots/file-menu.png)
 
 Opening the menu never changes what is selected, and nothing in it is greyed out because of
 what is selected.

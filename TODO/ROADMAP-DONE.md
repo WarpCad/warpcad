@@ -854,6 +854,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
+| ✅ `ui-191` | **File ▾ → Open link…** opens a pasted share, gist or snippet link in the Shared view, for the native and installed apps that have no address bar; **Back to my project** returns, and the row is dimmed while a sketch is open | Finding | — | 29, 30 |
 | ✅ `io-058` | The Android, Windows and Mac apps now say when their saved data is gone, as the browser does; only the iOS app, which keeps a backup copy, skips the check | Finding | — | 10, 28 |
 | ✅ `build-046` | The hosted build no longer loads Google's `gtag.js`: the app sends its page view with one `fetch` of its own, sets no cookie, and the build's policy gains only `connect-src https://www.google-analytics.com` (no script host, no image host, no wildcard) | Finding | — | none |
 | ✅ `ui-196` | Delete, Backspace, Undo, H, Shift+S, F2, Ctrl+O and Ctrl+Alt+N no longer act on the scene behind an open modal dialog: one `modalOpen()` from the focus traps, asked by `shortcutBlocked` | Finding | — | 12, 14 |
@@ -1905,5 +1906,6 @@ convention going forward.
 | `ai-075` | 2026-12-20 07:32 | ~18m, no wait for the landing turn (Sonnet, no test agents: RED, the forwarder specs, the stall reproduced and re-run on real sockets, scenario 25 driven through the extension against the dev server, then the landing run) |
 | `ui-190` | 2026-12-20 17:55 | ~40m plus a wait for the landing turn (Sonnet; tests on Haiku: RED, 2,609 unit in the changed areas, the native-shell spec on Chromium at three widths, the Help baselines and docs picture regenerated, a drive of the faked shell at phone width, then the landing run) |
 | `io-058` | 2026-12-20 18:12 | ~20m, no wait for the landing turn (Sonnet, tests on Haiku) |
+| `ui-191` | 2026-12-20 18:31 | ~45m plus waits for the test slot (Sonnet; tests on Haiku for the landing run, targeted runs direct: RED, 9,217 unit in the changed areas, the new spec 54/54 on nine projects, the native-shell and share-link specs, the docs stills compare and update, a drive on three engines and viewports) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

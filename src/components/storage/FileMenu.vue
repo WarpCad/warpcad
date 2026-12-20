@@ -53,6 +53,11 @@
  * description (`aria-describedby`), and on a phone — where a `title` tooltip never shows — the
  * reason is simply printed under the label. Pressing a dimmed item does nothing.
  *
+ * ## `Open link…` (`TODO/ui-191`)
+ *
+ * Directly under `Open…`: a dialog that takes a pasted WarpCad link (`OpenLinkDialog.vue`), for where there is no
+ * address bar.
+ *
  * ## `Merge file…` (`TODO/ui-062`)
  *
  * Directly under `Open…`: the same picker, but nothing is replaced, so there is no
@@ -162,6 +167,7 @@ import SaveAsSnippetDialog from './SaveAsSnippetDialog.vue'
 import WriteTargetDialog from './WriteTargetDialog.vue'
 import SnippetConnectDialog from './SnippetConnectDialog.vue'
 import NativeOpenSheet from './NativeOpenSheet.vue'
+import OpenLinkDialog from './OpenLinkDialog.vue'
 import ProjectNameDialog from './ProjectNameDialog.vue'
 import { useResolutionDialogStore } from '../../stores/resolutionDialog.js'
 import { useDocumentStore } from '../../stores/document.js'
@@ -608,6 +614,22 @@ onBeforeUnmount(() => {
               type="button"
               role="menuitem"
               class="file-menu__item file-menu__item--stacked"
+              data-testid="file-open-link"
+              :disabled="persistence.loading !== ''"
+              :aria-disabled="menu.openLinkReason !== '' ? 'true' : undefined"
+              :aria-describedby="menu.openLinkReason !== '' ? 'file-open-link-reason' : undefined"
+              title="Open a WarpCad link someone sent you"
+              @click="menu.requestOpenLink()"
+            >
+              <span>Open link…</span>
+              <span v-if="menu.openLinkReason !== ''" id="file-open-link-reason" class="file-menu__reason" data-testid="file-open-link-reason">
+                {{ menu.openLinkReason }}
+              </span>
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              class="file-menu__item file-menu__item--stacked"
               data-testid="file-merge"
               :disabled="persistence.loading !== ''"
               :aria-disabled="merge.unavailableReason !== '' ? 'true' : undefined"
@@ -812,6 +834,7 @@ onBeforeUnmount(() => {
     <SaveAsGistDialog />
     <GistConnectDialog />
     <SaveAsSnippetDialog />
+    <OpenLinkDialog />
 
     <WriteTargetDialog />
     <SnippetConnectDialog />

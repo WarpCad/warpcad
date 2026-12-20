@@ -43,7 +43,7 @@
  * @module composables/useShareLink
  */
 
-import { getCurrentScope, onScopeDispose, toRaw } from 'vue'
+import { getCurrentScope, onScopeDispose, toRaw, watch } from 'vue'
 
 import { isGistLink, parseGistHash } from '../core/gistLink.js'
 import { isSnippetLink, parseSnippetHash } from '../core/gitlabLink.js'
@@ -280,6 +280,25 @@ export function openSnippetLink(hash, { env, share, snippet, gist, restored }) {
 }
 
 /**
+ * Open a link **File ▾ → Open link…** found in what was pasted (`TODO/ui-191`), by the path a hash takes. The address
+ * bar is not read or written: `env.hash()` answers nothing, so nothing is cleared either. The Shared view's opening
+ * state is set before this returns. `stores/fileMenu.js` has already decoded a share link and checked a gist or snippet id.
+ *
+ * @param {import('../core/openLink.js').PastedLink} pasted
+ * @param {{ share: ReturnType<typeof useShareStore>, gist: ReturnType<typeof useGistStore>,
+ *   snippet: ReturnType<typeof useSnippetStore>, restored: () => Promise<void> }} deps
+ * @returns {Promise<void>}
+ */
+function openPastedLink({ kind, link }, deps) {
+  /** @type {ShareLinkEnv} */
+  const env = { hash: () => '', clearHash: () => {}, onHashChange: () => () => {} }
+  const all = { env, ...deps }
+  if (kind === 'gist') return openGistLink(link, all)
+  if (kind === 'snippet') return openSnippetLink(link, all)
+  return openShareLink(link, all)
+}
+
+/**
  * Wire the share route into the root view. Call once, from `AppView`'s `setup`.
  *
  * @param {{ env?: ShareLinkEnv }} [options]
@@ -314,6 +333,18 @@ export function useShareLink(options = {}) {
   // A link pasted into a tab that is already open arrives as a hash change.
   const unsubscribe = env.onHashChange(fromHash)
   if (getCurrentScope()) onScopeDispose(unsubscribe)
+
+  // `TODO/ui-191`: and one from File ▾ → Open link…. Sync, so autosave is suspended before the click's handler ends.
+  watch(
+    () => share.pastedLink,
+    (pasted) => {
+      if (pasted === null) return
+      share.pastedLink = null
+      void openPastedLink(pasted, { share, gist, snippet, restored })
+      share.offerReturn()
+    },
+    { flush: 'sync' },
+  )
 
   return {
     leave() {

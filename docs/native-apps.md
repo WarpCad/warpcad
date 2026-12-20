@@ -88,6 +88,11 @@ The same applies to **Open GitHub's token page** (Connect to GitHub), **Open on 
 you share a gist), and **Source code** and **Third-party notices** at the foot of a help
 page, and to any link inside a help page. Only `https://` pages open this way.
 
+## Open a WarpCad link in the app
+
+A WarpCad link someone sends you opens in your browser when you tap it. To see it in the app instead, copy it and use
+**File ▾ → Open link…**: see [Open a link someone sent you](sharing.md#open-a-link-someone-sent-you).
+
 ## iPhone and iPad
 
 One app runs on both. It opens straight into the 3D view, with the Library and Inspector as

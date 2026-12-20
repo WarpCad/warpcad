@@ -59,6 +59,16 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ui-191 — A shared link opened inside the app (2026-12-20 18:31)
+
+Open link… was driven on three engines and viewports with the real clipboard in Chromium, and the native case ran under
+the faked shell. What a browser cannot show is the clipboard read inside a real app's web view, where iOS asks before it
+lets the app paste.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | In the iOS app, **Paste** in File ▾ → Open link… fills the field (or the field's own paste does), and the link opens | Owner | → `TODO/OWNER.md` H12. |
+
 ### build-046 — The app sends its own page view (2026-12-20 17:38)
 
 The request was driven from a build with a fake ID on Chromium, Firefox and WebKit, served under a made-up `https` host

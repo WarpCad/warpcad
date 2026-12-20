@@ -21,6 +21,12 @@
  *
  * Name and note arrived in a link: untrusted text, rendered as text only.
  *
+ * ## Opened from inside the app (`TODO/ui-191`)
+ *
+ * A link from **File ▾ → Open link…** has a project behind it, and the native app has no reload or address bar to get
+ * back with: the header has **Back to my project** (`shared-back`, `share.returnable`). The person's own project was
+ * never touched.
+ *
  * ## A heavy link: Cancel and the time limit (`TODO/FIND-core-123`)
  *
  * The project is built in a worker while the opening screen shows (`stores/share.js`), so the
@@ -176,7 +182,10 @@ async function closeAbout() {
         <h1 class="shared__title" data-testid="shared-title">{{ share.phase === 'ready' ? share.name : 'Opening…' }}</h1>
         <p v-if="share.note" class="shared__note" data-testid="shared-note">{{ share.note }}</p>
         <p v-if="description" class="shared__note" data-testid="shared-description">{{ description }}</p>
-        <div v-if="hasAbout || remotePage" class="shared__links">
+        <div v-if="share.returnable || hasAbout || remotePage" class="shared__links">
+          <BaseButton v-if="share.returnable" variant="link" data-testid="shared-back" @click="$emit('start')">
+            Back to my project
+          </BaseButton>
           <BaseButton
             v-if="hasAbout"
             ref="aboutButton"

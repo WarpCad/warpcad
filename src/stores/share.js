@@ -44,7 +44,7 @@
  */
 
 import { defineStore } from 'pinia'
-import { ref, toRaw, watch } from 'vue'
+import { ref, shallowRef, toRaw, watch } from 'vue'
 
 import { serializeNdjson } from '../core/ndjson.js'
 import { PROJECT_MIME } from '../core/projectFile.js'
@@ -99,6 +99,16 @@ export const useShareStore = defineStore('share', () => {
   let aboutOffered = false
   /** A one-line result for **Save a copy of the file** (the Shared view has no status chip). */
   const status = ref('')
+  /**
+   * `TODO/ui-191`: the link was opened from inside the app (**Open link…**), so there is a project to go back to and
+   * the Shared view offers it. A link read from the address bar leaves this `false`.
+   */
+  const returnable = ref(false)
+  /**
+   * `TODO/ui-191`: the link **Open link…** found, until `composables/useShareLink.js` (which this and the File menu's
+   * store cannot import) takes it.
+   */
+  const pastedLink = shallowRef(/** @type {import('../core/openLink.js').PastedLink | null} */ (null))
   /** Moves when the shared document is replaced; what Watch re-renders on. */
   const revision = ref(0)
   /** Moves when **File ▾ → Share…** asks for the sender's Share sheet (`ShareSheet.vue` watches it). */
@@ -167,6 +177,7 @@ export const useShareStore = defineStore('share', () => {
     description.value = ''
     aboutOpen.value = false
     aboutOffered = false
+    returnable.value = false
     persistence.setAutosaveSuspended(true)
     return generation
   }
@@ -257,6 +268,7 @@ export const useShareStore = defineStore('share', () => {
     const wasShowing = shared !== null
     shared = null
     phase.value = 'off'
+    returnable.value = false
     reason.value = ''
     status.value = ''
     description.value = ''
@@ -326,6 +338,20 @@ export const useShareStore = defineStore('share', () => {
     aboutOpen.value = false
   }
 
+  /**
+   * Ask for a pasted link to be opened (`TODO/ui-191`). Taken at once: the Shared view is opening when this returns.
+   *
+   * @param {import('../core/openLink.js').PastedLink} pasted
+   */
+  function openPasted(pasted) {
+    pastedLink.value = pasted
+  }
+
+  /** Offer the way back to the person's own project; call after {@link begin}. */
+  function offerReturn() {
+    if (phase.value !== 'off') returnable.value = true
+  }
+
   /** **File ▾ → Share…**: open the sender's Share sheet, as the header's Share button does. */
   function requestSheet() {
     sheetRequests.value += 1
@@ -337,6 +363,10 @@ export const useShareStore = defineStore('share', () => {
   }
 
   return {
+    returnable,
+    offerReturn,
+    pastedLink,
+    openPasted,
     phase,
     reason,
     name,

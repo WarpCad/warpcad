@@ -52,6 +52,8 @@ export const TOPICS = Object.freeze({
   share: { page: 'sharing', anchor: 'send-a-project', title: 'Share' },
   // The About popup a share or gist link opens with (`TODO/ui-091`).
   'shared-link': { page: 'sharing', anchor: 'if-someone-sent-you-a-warpcad-link', title: 'Opening a shared link' },
+  // File → Open link… (`TODO/ui-191`).
+  'open-link': { page: 'sharing', anchor: 'open-a-link-someone-sent-you', title: 'Open link' },
   // The Shared view's Export STL sheet (`TODO/ui-166`).
   'shared-export': { page: 'sharing', anchor: 'download-parts-to-3d-print', title: 'Export STL' },
   gist: { page: 'sharing', anchor: 'publish-a-project-as-a-gist', title: 'Short link with GitHub' },

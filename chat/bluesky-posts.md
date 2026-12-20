@@ -5410,3 +5410,13 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **Evidence:** TODO/done/io-058 finding text (bootStorage skipped the watch for every native shell; only iOS runs the app-data mirror); staged diff (useStorageBoot.js nativeMirrorRuns; persistentStorage.js clearedDataMessage); TODO/FIND-io-064 (flag in localStorage, open); landing run unit 13,622 passed, e2e chromium-laptop + firefox-phone 1,697 passed, 280 skipped, 0 failed (run brief, land check green)
 **Not checked:** a real Android, Windows or Mac device
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-20T18:44:45Z] — Open a pasted WarpCad link from the File menu
+
+**Post:** Native WarpCad apps and installed web apps have no address bar, so a shared link had nowhere to go. File ▾ → Open link… now takes a pasted share, gist or snippet link and opens it in the Shared view. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TODO/done/ui-191 finding text (Problem: the Shared view is reached only through location.hash, and native apps and installed PWAs have no address bar); staged diff (FileMenu.vue and OpenLinkDialog.vue add the File menu row and dialog; src/core/openLink.js decodes, never navigates); committed locally, not pushed (run brief)
+**Not checked:** a real phone, tablet or native app; committed locally only, not released or deployed
+**To Add:** repo URL once public, docs site URL once it exists

@@ -108,6 +108,34 @@ There are three buttons:
 long links short. Ask the person who sent it to send it again, or to send the file instead. Tap
 **Start WarpCad** to go to the app anyway.
 
+### Open a link someone sent you
+
+In a web browser, tapping the link is enough. The **WarpCad app** and an **installed web app** have no address bar to put
+a link in, so give it to them this way. It works in a browser too.
+
+1. **Copy the link** where it reached you. Copying the whole message is fine; WarpCad finds the link inside it.
+2. In WarpCad, tap **File ▾ → Open link…**, just under **Open…**.
+3. Tap **Paste**. If there is no Paste button, or your device won't let WarpCad read the clipboard, tap the field and
+   paste with your device's own menu (on a computer, **Ctrl+V** or **Cmd+V**).
+4. Tap **Open**. The model appears on the same screen a tapped link opens.
+5. Look around, then either tap **Make my own copy to edit**, or tap **Back to my project** under the name to return to
+   your own work. Looking changes nothing of yours.
+
+![The Open link dialog on a phone: the WarpCad link field holding a gist link, with Paste, Cancel and Open buttons under it.](./screenshots/open-link.png)
+
+While you are drawing a sketch, **Open link…** is greyed out and says *Finish or cancel the sketch first*, so a drawing
+is never lost.
+
+It takes all three kinds of link: one with the project inside it (`#/share/`), a GitHub gist (`#/gist/`) and a GitLab
+snippet (`#/snippet/`). Anything else is refused in the dialog, and nothing on your screen changes:
+
+- **That isn't a WarpCad link** means none of those three is in what you pasted.
+- **This link looks incomplete** means it was cut short on the way. Ask for it again, or for the file.
+
+**Example.** Your dad texts *"Here's a model I made in WarpCad: Phone stand"* and a link. Hold the message and tap
+**Copy**. Open the WarpCad app, tap **File ▾ → Open link…**, tap **Paste**, then **Open**. Turn the stand around. Tap
+**Make my own copy to edit** to keep it: it is now your own project, saved with your others.
+
 ### If a link takes a long time to open
 
 Most links open in a moment. A very large project, or one made to be slow to build, can take

@@ -24,6 +24,13 @@
  * `persistence.saveFile`, which has no route into the hosted store, connected or not, with
  * auto-push on or off.
  *
+ * ## Open link… (`TODO/ui-191`)
+ *
+ * The only way into the Shared view used to be the address bar, which the native apps and an installed PWA do not have.
+ * **File ▾ → Open link…** takes a pasted link ({@link submitOpenLink}, `OpenLinkDialog.vue`): refused in the dialog
+ * when it cannot be read (and dimmed while a sketch is open, {@link openLinkReason}), else handed (`share.openPasted`)
+ * to `composables/useShareLink.js`'s own path. The Shared view then offers **Back to my project** (`share.returnable`).
+ *
  * ## A shared project (`TODO/io-016`)
  *
  * The Shared view's **Make my own copy to edit** is an Open of text that is already in hand, so it
@@ -86,11 +93,16 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef, toRaw, watch } from 'vue'
 
+import { gistMessage } from '../core/gistMessages.js'
 import { hiddenNoStlWords } from '../core/gistExtras.js'
+import { parseGistHash } from '../core/gistLink.js'
+import { parseSnippetHash } from '../core/gitlabLink.js'
 import { resolutionLabel } from '../core/kernel/tessellation.js'
 import { parseNdjson } from '../core/ndjson.js'
+import { NOT_A_LINK_MESSAGE, findWarpCadLink, shareRefusal } from '../core/openLink.js'
 import { projectIdOfRecords } from '../core/shareCopy.js'
-import { DEFAULT_SHARE_NAME } from '../core/shareLink.js'
+import { DEFAULT_SHARE_NAME, decodeShareLink } from '../core/shareLink.js'
+import { snippetMessage } from '../core/snippetMessages.js'
 import { importOpenedFile, readProjectFile, takeOpenedFiles } from '../native/files.js'
 import { useAlignReferenceStore } from './alignReference.js'
 import { useDocumentStore } from './document.js'
@@ -102,7 +114,9 @@ import { useMergeStore } from './merge.js'
 import { usePersistenceStore } from './persistence.js'
 import { useProjectSettingsStore } from './projectSettings.js'
 import { useResolutionDialogStore } from './resolutionDialog.js'
+import { useShareStore } from './share.js'
 import { useSharedOpenStore } from './sharedOpen.js'
+import { useSketchEditorStore } from './sketchEditor.js'
 import { useSnippetMenuStore } from './snippetMenu.js'
 import { IMPORT_PREVIEW_REASON } from './modelImport.js'
 import { useTimelineStore } from './timeline.js'
@@ -172,6 +186,14 @@ export const useFileMenuStore = defineStore('fileMenu', () => {
   const nameBusy = ref(false)
   /** `TODO/io-014`: the native app's Open sheet. */
   const openSheetOpen = ref(false)
+  /** `TODO/ui-191`: the **Open link…** dialog. */
+  const openLinkOpen = ref(false)
+  /** Why the dialog refused what was pasted, or `''`. */
+  const openLinkError = ref('')
+  /** A share link is being decoded: the dialog's Open button waits. */
+  const openLinkBusy = ref(false)
+  /** Which paste is being read; closing the dialog moves it, so a late decode opens nothing. */
+  let openLinkTurn = 0
   /** `TODO/io-021`: the **Save as gist…** dialog. */
   const gistSaveOpen = ref(false)
   /** The last gist save's failure, in `gistMessages.js`'s wording, for that dialog — or `''`. */
@@ -207,6 +229,7 @@ export const useFileMenuStore = defineStore('fileMenu', () => {
       confirm.value !== null ||
       nameRequest.value !== null ||
       openSheetOpen.value ||
+      openLinkOpen.value ||
       exportDialog.isOpen ||
       resolutionDialog.isOpen ||
       projectSettings.isOpen
@@ -392,6 +415,69 @@ export const useFileMenuStore = defineStore('fileMenu', () => {
       return
     }
     beginOpen()
+  }
+
+  /**
+   * Why **Open link…** is dimmed, or `''`: the Shared view unmounts the editor, which would throw away an unfinished
+   * sketch that **Back to my project** could not bring back.
+   */
+  const openLinkReason = computed(() => (useSketchEditorStore().active ? 'Finish or cancel the sketch first' : ''))
+
+  /** **Open link…** (`TODO/ui-191`): swap the menu for its dialog. Nothing is replaced, so nothing is confirmed. */
+  function requestOpenLink() {
+    if (openLinkReason.value !== '') return
+    menuOpen.value = false
+    if (persistence.loading) return
+    exportDialog.close()
+    resolutionDialog.close()
+    openLinkError.value = ''
+    openLinkOpen.value = true
+  }
+
+  function closeOpenLink() {
+    openLinkTurn += 1
+    openLinkBusy.value = false
+    openLinkError.value = ''
+    openLinkOpen.value = false
+  }
+
+  /** The field changed: the last refusal was about something else. */
+  function clearOpenLinkError() {
+    openLinkError.value = ''
+  }
+
+  /**
+   * The dialog's **Open**: find the link in what was pasted and open it the way its `#/…` hash would. What cannot be
+   * read is refused here, in the dialog, and nothing else changes.
+   *
+   * @param {string} text As pasted.
+   * @returns {Promise<boolean>} Whether the Shared view is opening.
+   */
+  async function submitOpenLink(text) {
+    const turn = ++openLinkTurn
+    openLinkError.value = ''
+    const pasted = findWarpCadLink(text)
+    /** @type {string} */
+    let refusal = ''
+    if (pasted === null) refusal = NOT_A_LINK_MESSAGE
+    else if (pasted.kind === 'gist' && parseGistHash(pasted.link) === null) refusal = gistMessage('invalid-link', 'open')
+    else if (pasted.kind === 'snippet' && parseSnippetHash(pasted.link) === null) refusal = snippetMessage('invalid-link', 'open')
+    else if (pasted.kind === 'share') {
+      openLinkBusy.value = true
+      const decoded = await decodeShareLink(pasted.link)
+      if (turn !== openLinkTurn) return false
+      openLinkBusy.value = false
+      if (!decoded.ok) refusal = shareRefusal(decoded.reason)
+    }
+    if (pasted === null || refusal !== '') {
+      openLinkError.value = refusal
+      return false
+    }
+    closeOpenLink()
+    // An edit still waiting out the autosave delay is written now: the Shared view suspends writing.
+    void persistence.flush()
+    useShareStore().openPasted(pasted)
+    return true
   }
 
   /**
@@ -709,6 +795,10 @@ export const useFileMenuStore = defineStore('fileMenu', () => {
       cancelNamed()
       return true
     }
+    if (openLinkOpen.value) {
+      closeOpenLink()
+      return true
+    }
     if (openSheetOpen.value) {
       openSheetOpen.value = false
       return true
@@ -778,6 +868,14 @@ export const useFileMenuStore = defineStore('fileMenu', () => {
     requestResolution,
     requestProjectSettings,
     requestOpen,
+    openLinkOpen,
+    openLinkError,
+    openLinkBusy,
+    openLinkReason,
+    requestOpenLink,
+    closeOpenLink,
+    clearOpenLinkError,
+    submitOpenLink,
     requestNew,
     requestMerge,
     importReason,
