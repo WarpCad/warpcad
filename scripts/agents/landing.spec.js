@@ -255,6 +255,22 @@ async function landed(lane, owner, { changes, run = passes(), runs } = {}) {
 /** @param {string} lane @returns {Promise<object>} */
 const finish = (lane, owner) => landFinish({ workspace: ws(lane), owner: ownerOf(owner), lock })
 
+/**
+ * Commit a file in a lane clone after the check, expect `land finish` to refuse it, and take it back.
+ * @param {string} repo
+ * @param {string} file
+ * @param {{ pid: number, start: string }} owner
+ * @returns {Promise<void>}
+ */
+async function refusedAfterCheck(repo, file, owner) {
+  const dir = folder('a1', repo)
+  writeFiles(dir, { [file]: 'late\n' })
+  git(dir, 'add', '-A')
+  git(dir, 'commit', '-q', '-m', 'after the check')
+  await expect(finish('a1', owner), `${repo}/${file}`).rejects.toThrow(`changed since land check: ${repo}/${file}`)
+  git(dir, 'reset', '-q', '--keep', 'HEAD~1')
+}
+
 describe('land', () => {
   it('lands a task as one commit', () => {
     createLanes({ root: tmp, count: 1 })
@@ -282,17 +298,6 @@ describe('land', () => {
     expect(readClaims(agentsDir)).toEqual([])
     expect(readTurn(agentsDir)).toBeNull()
     for (const repo of ['warpcad', 'warpcad-native']) expect(git(folder('a1', repo), 'branch', '--show-current')).toBe('main')
-  })
-
-  it('brings pictures across', async () => {
-    useFixture('lfs')
-    createLanes({ root: tmp, count: 1 })
-    const owner = session()
-    const picture = `${PICTURE}a second picture\n`
-    await landed('a1', owner, { changes: { warpcad: { 'docs/media/b.gif': picture } } })
-    await finish('a1', owner)
-    expect(git(folder('main'), 'show', 'main:docs/media/b.gif')).toContain('git-lfs.github.com/spec')
-    expect(readFileSync(join(folder('main'), 'docs/media/b.gif'), 'utf8')).toBe(picture)
   })
 
   it("keeps the owner's uncommitted edit", async () => {
@@ -347,27 +352,6 @@ describe('land', () => {
     expect(stored('app-core-001').state).toBe('finished')
   })
 
-  it('one landing at a time', async () => {
-    createLanes({ root: tmp, count: 2 })
-    const first = session()
-    const second = session()
-    ready('a1', first)
-    ready('a2', second, { warpcad: { 'src/b.js': 'b changed\n' } })
-    await landBegin({ workspace: ws('a1'), owner: ownerOf(first), lock })
-
-    await expect(landBegin({ workspace: ws('a2'), owner: ownerOf(second), lock })).rejects.toThrow('held by a1/warpcad (app-core-001')
-    const lines = []
-    const waiting = landBegin({ workspace: ws('a2'), owner: ownerOf(second), lock, wait: true, pollMs: 10, log: (l) => lines.push(l) })
-    storeRuns(folder('a1'))
-    await landCheck({ workspace: ws('a1'), owner: ownerOf(first), lock, run: passes() })
-    commitSquash('a1')
-    await finish('a1', first)
-    const { turn } = await waiting
-    expect(lines[0]).toContain('waiting for the landing turn, held by a1/warpcad')
-    expect(turn).toMatchObject({ lane: 'a2', key: 'app-core-002' })
-    expect(readTurn(agentsDir)).toMatchObject({ lane: 'a2' })
-  })
-
   it("frees a dead session's turn at once", async () => {
     createLanes({ root: tmp, count: 1 })
     const dead = session()
@@ -392,35 +376,6 @@ describe('land', () => {
     expect(mainOf()).toBe(before)
   })
 
-  /**
-   * Commit a file in a lane clone after the check, expect `land finish` to refuse it, and take it back.
-   * @param {string} repo
-   * @param {string} file
-   * @param {{ pid: number, start: string }} owner
-   * @returns {Promise<void>}
-   */
-  async function refusedAfterCheck(repo, file, owner) {
-    const dir = folder('a1', repo)
-    writeFiles(dir, { [file]: 'late\n' })
-    git(dir, 'add', '-A')
-    git(dir, 'commit', '-q', '-m', 'after the check')
-    await expect(finish('a1', owner), `${repo}/${file}`).rejects.toThrow(`changed since land check: ${repo}/${file}`)
-    git(dir, 'reset', '-q', '--keep', 'HEAD~1')
-  }
-
-  it('refuses to finish unchecked work in any other repository', async () => {
-    useFixture('all')
-    createLanes({ root: tmp, count: 1 })
-    const owner = session()
-    await landed('a1', owner)
-    const before = mainOf()
-    // TODO/ is exempt in the app only.
-    for (const [repo, file] of [['warpcad-native', 'TODO/x.md'], ['warpcad.github.io', 'index.md'], ['step23mf', 'TODO/x.md']]) await refusedAfterCheck(repo, file, owner)
-    writeFiles(folder('a1', 'warpcad.github.io'), { 'notes.txt': 'not committed\n' })
-    await expect(finish('a1', owner)).rejects.toThrow('uncommitted: warpcad.github.io/notes.txt')
-    expect(mainOf()).toBe(before)
-  })
-
   it('refuses to finish unchecked work in the app outside TODO/ and chat/', async () => {
     createLanes({ root: tmp, count: 1 })
     const owner = session()
@@ -435,45 +390,6 @@ describe('land', () => {
     git(folder('a1'), 'commit', '-q', '-m', 'bookkeeping after the check')
     await finish('a1', owner)
     expect(readFileSync(join(folder('main'), 'chat/post.md'), 'utf8')).toBe('a post\n')
-  })
-
-  it('finishes a half-landed task', async () => {
-    createLanes({ root: tmp, count: 1 })
-    const owner = session()
-    const before = { app: mainOf(), native: mainOf('warpcad-native') }
-    const calls = []
-    await landed('a1', owner, { changes: { warpcad: { 'src/a.js': 'a changed\n' }, 'warpcad-native': { 'src/n.rs': 'the task\n' } }, run: passes(calls) })
-    expect(calls).toEqual(['typecheck', 'check'])
-    writeFiles(folder('main', 'warpcad-native'), { 'src/n.rs': 'the owner, untracked\n' })
-
-    await expect(finish('a1', owner)).rejects.toMatchObject({ code: 3 })
-    expect(stored('app-core-001')).toMatchObject({ state: 'waiting', landed: ['warpcad'], blockedBy: ['warpcad-native/src/n.rs'] })
-    const app = mainOf()
-    expect(git(folder('main'), 'rev-parse', 'main~1')).toBe(before.app)
-    expect(mainOf('warpcad-native')).toBe(before.native)
-    // What the app's landing settles is done with it, not left for the retry, whose check does not judge the app.
-    expect(readIndex(sharedRotation(agentsDir))).toBe(1)
-    expect(readRuns(join(folder('main'), RUNS_FILE)).unit).toBeDefined()
-
-    // Still blocked: the lane takes another task. Once the owner drops the file, `next` offers it again.
-    rmSync(join(folder('main', 'warpcad-native'), 'src/n.rs'))
-    const again = claimNext({ workspace: ws('a1'), owner: ownerOf(owner) })
-    expect(again).toMatchObject({ kind: 'resume', retry: true, claim: { key: 'app-core-001', state: 'finished' } })
-    enterClaim({ workspace: ws('a1'), result: again })
-    expect(() => failClaim({ workspace: ws('a1'), why: 'gave up' })).toThrow('already on main in warpcad')
-    const { repos } = await landBegin({ workspace: ws('a1'), owner: ownerOf(owner), lock })
-    expect(repos).toEqual(['warpcad-native'])
-    const retry = []
-    await landCheck({ workspace: ws('a1'), owner: ownerOf(owner), lock, run: passes(retry) })
-    expect(retry).toEqual(['check'])
-    commitSquash('a1')
-    const { landed: now } = await finish('a1', owner)
-    expect(now).toEqual(['warpcad-native'])
-    expect(readIndex(sharedRotation(agentsDir))).toBe(1) // moved on once
-    expect(mainOf()).toBe(app)
-    expect(git(folder('main', 'warpcad-native'), 'rev-parse', 'main~1')).toBe(before.native)
-    expect(readFileSync(join(folder('main', 'warpcad-native'), 'src/n.rs'), 'utf8')).toBe('the task\n')
-    expect(readClaims(agentsDir)).toEqual([])
   })
 
   it('refuses when the main checkout is on another branch', async () => {
@@ -850,6 +766,120 @@ describe('land', () => {
     rerun(new Date(Date.parse(startedAt) + 60_000).toISOString())
     const { lines } = await check()
     expect(lines.join('\n')).toContain('passed alone (a flake, log it): flaky')
+  })
+})
+
+/*
+ * The landing specs with the most setup: it goes in `beforeEach`, which has its own time limit, so that
+ * each test's limit covers only what the test asserts while the whole suite loads the machine.
+ */
+describe('land brings pictures', () => {
+  const picture = `${PICTURE}a second picture\n`
+  let owner
+  beforeEach(async () => {
+    useFixture('lfs')
+    createLanes({ root: tmp, count: 1 })
+    owner = session()
+    await landed('a1', owner, { changes: { warpcad: { 'docs/media/b.gif': picture } } })
+  })
+
+  it('brings pictures across', async () => {
+    await finish('a1', owner)
+    expect(git(folder('main'), 'show', 'main:docs/media/b.gif')).toContain('git-lfs.github.com/spec')
+    expect(readFileSync(join(folder('main'), 'docs/media/b.gif'), 'utf8')).toBe(picture)
+  })
+})
+
+describe('land with two lanes', () => {
+  let first
+  let second
+  beforeEach(() => {
+    createLanes({ root: tmp, count: 2 })
+    first = session()
+    second = session()
+    ready('a1', first)
+    ready('a2', second, { warpcad: { 'src/b.js': 'b changed\n' } })
+  })
+
+  it('one landing at a time', async () => {
+    await landBegin({ workspace: ws('a1'), owner: ownerOf(first), lock })
+
+    await expect(landBegin({ workspace: ws('a2'), owner: ownerOf(second), lock })).rejects.toThrow('held by a1/warpcad (app-core-001')
+    const lines = []
+    const waiting = landBegin({ workspace: ws('a2'), owner: ownerOf(second), lock, wait: true, pollMs: 10, log: (l) => lines.push(l) })
+    storeRuns(folder('a1'))
+    await landCheck({ workspace: ws('a1'), owner: ownerOf(first), lock, run: passes() })
+    commitSquash('a1')
+    await finish('a1', first)
+    const { turn } = await waiting
+    expect(lines[0]).toContain('waiting for the landing turn, held by a1/warpcad')
+    expect(turn).toMatchObject({ lane: 'a2', key: 'app-core-002' })
+    expect(readTurn(agentsDir)).toMatchObject({ lane: 'a2' })
+  })
+})
+
+describe('land with every repository', () => {
+  let owner
+  beforeEach(async () => {
+    useFixture('all')
+    createLanes({ root: tmp, count: 1 })
+    owner = session()
+    await landed('a1', owner)
+  })
+
+  it('refuses to finish unchecked work in any other repository', async () => {
+    const before = mainOf()
+    // TODO/ is exempt in the app only.
+    for (const [repo, file] of [['warpcad-native', 'TODO/x.md'], ['warpcad.github.io', 'index.md'], ['step23mf', 'TODO/x.md']]) await refusedAfterCheck(repo, file, owner)
+    writeFiles(folder('a1', 'warpcad.github.io'), { 'notes.txt': 'not committed\n' })
+    await expect(finish('a1', owner)).rejects.toThrow('uncommitted: warpcad.github.io/notes.txt')
+    expect(mainOf()).toBe(before)
+  })
+})
+
+describe('land with a file in the way of the second repository', () => {
+  let owner
+  let before
+  let calls
+  beforeEach(async () => {
+    createLanes({ root: tmp, count: 1 })
+    owner = session()
+    before = { app: mainOf(), native: mainOf('warpcad-native') }
+    calls = []
+    await landed('a1', owner, { changes: { warpcad: { 'src/a.js': 'a changed\n' }, 'warpcad-native': { 'src/n.rs': 'the task\n' } }, run: passes(calls) })
+    writeFiles(folder('main', 'warpcad-native'), { 'src/n.rs': 'the owner, untracked\n' })
+  })
+
+  it('finishes a half-landed task', async () => {
+    expect(calls).toEqual(['typecheck', 'check'])
+    await expect(finish('a1', owner)).rejects.toMatchObject({ code: 3 })
+    expect(stored('app-core-001')).toMatchObject({ state: 'waiting', landed: ['warpcad'], blockedBy: ['warpcad-native/src/n.rs'] })
+    const app = mainOf()
+    expect(git(folder('main'), 'rev-parse', 'main~1')).toBe(before.app)
+    expect(mainOf('warpcad-native')).toBe(before.native)
+    // What the app's landing settles is done with it, not left for the retry, whose check does not judge the app.
+    expect(readIndex(sharedRotation(agentsDir))).toBe(1)
+    expect(readRuns(join(folder('main'), RUNS_FILE)).unit).toBeDefined()
+
+    // Still blocked: the lane takes another task. Once the owner drops the file, `next` offers it again.
+    rmSync(join(folder('main', 'warpcad-native'), 'src/n.rs'))
+    const again = claimNext({ workspace: ws('a1'), owner: ownerOf(owner) })
+    expect(again).toMatchObject({ kind: 'resume', retry: true, claim: { key: 'app-core-001', state: 'finished' } })
+    enterClaim({ workspace: ws('a1'), result: again })
+    expect(() => failClaim({ workspace: ws('a1'), why: 'gave up' })).toThrow('already on main in warpcad')
+    const { repos } = await landBegin({ workspace: ws('a1'), owner: ownerOf(owner), lock })
+    expect(repos).toEqual(['warpcad-native'])
+    const retry = []
+    await landCheck({ workspace: ws('a1'), owner: ownerOf(owner), lock, run: passes(retry) })
+    expect(retry).toEqual(['check'])
+    commitSquash('a1')
+    const { landed: now } = await finish('a1', owner)
+    expect(now).toEqual(['warpcad-native'])
+    expect(readIndex(sharedRotation(agentsDir))).toBe(1) // moved on once
+    expect(mainOf()).toBe(app)
+    expect(git(folder('main', 'warpcad-native'), 'rev-parse', 'main~1')).toBe(before.native)
+    expect(readFileSync(join(folder('main', 'warpcad-native'), 'src/n.rs'), 'utf8')).toBe('the task\n')
+    expect(readClaims(agentsDir)).toEqual([])
   })
 })
 

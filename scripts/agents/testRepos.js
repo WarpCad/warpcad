@@ -35,6 +35,10 @@ export function isolateGit(dir) {
 \temail = personal@example.com
 [init]
 \tdefaultBranch = main
+[gc]
+\tauto = 0
+[maintenance]
+\tauto = false
 [filter "lfs"]
 \tclean = git-lfs clean -- %f
 \tsmudge = git-lfs smudge -- %f

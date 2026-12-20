@@ -517,16 +517,21 @@ describe("a dead lane's finished work", () => {
     expect(git(folder('a3'), 'rev-parse', 'HEAD')).toBe(shas.warpcad)
   })
 
-  it('adopts work another lane took over and never fetched, keeping where it was made', async () => {
-    const between = session()
-    expect(claimNext({ workspace: ws('a2'), owner: ownerOf(between) }).kind).toBe('adopt') // recorded, never entered
-    await between.kill()
-    age('app-core-001', 2 * HOLD_MS)
-    createLanes({ root: tmp, count: 3 })
-    const got = cli(folder('a3'), session(), 'next')
-    expect(got.json, got.err).toMatchObject({ kind: 'adopt', claim: { lane: 'a3', from: 'a1' } })
-    expect(stored('app-core-001').adoptErrors).toBeUndefined()
-    for (const [repo, sha] of Object.entries(shas)) expect(git(folder('a3', repo), 'rev-parse', 'HEAD')).toBe(sha)
+  describe('after another lane took it over', () => {
+    beforeEach(async () => {
+      const between = session()
+      expect(claimNext({ workspace: ws('a2'), owner: ownerOf(between) }).kind).toBe('adopt') // recorded, never entered
+      await between.kill()
+      age('app-core-001', 2 * HOLD_MS)
+      createLanes({ root: tmp, count: 3 })
+    })
+
+    it('adopts work another lane took over and never fetched, keeping where it was made', () => {
+      const got = cli(folder('a3'), session(), 'next')
+      expect(got.json, got.err).toMatchObject({ kind: 'adopt', claim: { lane: 'a3', from: 'a1' } })
+      expect(stored('app-core-001').adoptErrors).toBeUndefined()
+      for (const [repo, sha] of Object.entries(shas)) expect(git(folder('a3', repo), 'rev-parse', 'HEAD')).toBe(sha)
+    })
   })
 
   it('marks an adoption whose branch switch fails, and the next call moves on', () => {
