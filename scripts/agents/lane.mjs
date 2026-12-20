@@ -6,8 +6,8 @@
 //   numbers        the next free question number and task ids, as JSON
 //   next [--skip=id,id]   claim the next task, or resume this lane's own; prints JSON
 //   finished       record the branch heads of the caller's task: ready to land
-//   fail --why=<text>     give the task up; the branch stays, the lane goes back to main, and in a lane its
-//                         roadmap rows are marked ⚠ on main under the landing turn
+//   fail --why=<text>     give the task up; the branch stays, the lane goes back to main, and its roadmap rows
+//                         are marked ⚠ on main under the landing turn (waiting for it 5 minutes at most)
 //   stop --why=<text>     stop every lane;   resume   start them again
 //   baseline       in the app's main checkout: record the failures `main` already has, from its stored runs
 //   land begin [--wait]   take the landing turn; in a lane, rebase on main and squash to staged changes
@@ -27,7 +27,7 @@ import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { BATCH_ACTIONS, changeBatch, parseBatch, readBatch } from './batch.mjs'
 import { failClaim, finishClaim, laneOf, readClaims, readStop, resumeAll, stopAll, takeNext } from './claims.mjs'
-import { dropTurn, landAbort, landBegin, landCheck, LandExit, landFinish, ledger, markFailed, POLL_MS, readTurn } from './landing.mjs'
+import { dropTurn, FAIL_WAIT_MS, landAbort, landBegin, landCheck, LandExit, landFinish, ledger, markFailed, POLL_MS, readTurn } from './landing.mjs'
 import { createLanes, laneStatus } from './lanes.mjs'
 import { claudeProcess } from './process.mjs'
 import { nextNumbers } from './queue.mjs'
@@ -196,14 +196,20 @@ async function main(argv) {
       return { ...failed, freed: dropTurn(ws, failed.claim.key) }
     })
     process.stdout.write(`${claim.key} released${claim.branch ? `; its work stays on ${claim.branch}` : ''}${freed ? '; the landing turn is free' : ''}\n`)
-    if (ws.lane) {
+    // The ⚠ mark never makes `fail` fail: whatever stops it, the line says the mark is owed.
+    let mark
+    try {
       const owner = claudeProcess()
-      const pollMs = Number(process.env.WARPCAD_LAND_POLL_MS) || POLL_MS // test-only override
-      const mark = owner
-        ? await markFailed({ workspace: ws, owner, lock: (fn) => withLock(ws.agentsDir, fn), claim, why: only(args, 'why'), pollMs, log: (l) => process.stderr.write(`${l}\n`) })
+      // Test-only overrides: a shorter poll, and a shorter bound on the wait for the turn.
+      const pollMs = Number(process.env.WARPCAD_LAND_POLL_MS) || POLL_MS
+      const maxWaitMs = Number(process.env.WARPCAD_FAIL_WAIT_MS) || FAIL_WAIT_MS
+      mark = owner
+        ? await markFailed({ workspace: ws, owner, lock: (fn) => withLock(ws.agentsDir, fn), claim, why: only(args, 'why'), pollMs, maxWaitMs, log: (l) => process.stderr.write(`${l}\n`) })
         : { line: `the ⚠ mark for ${claim.id} was not made (CLAUDE_PID is not set): it is owed to the next landing` }
-      process.stdout.write(`${mark.line}\n`)
+    } catch (e) {
+      mark = { line: `the ⚠ mark for ${claim.id} was not made (${e.message}): it is owed to the next landing` }
     }
+    process.stdout.write(`${mark.line}\n`)
     if (stopped) process.stdout.write('two failures in a row: every lane is stopped until lane.mjs resume\n')
     return 0
   }

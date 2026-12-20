@@ -30,6 +30,7 @@ import { deleteClaim, gitEnv, hasBranch, LaneError, laneOf, laneRepos, readClaim
 import { isAlive } from './process.mjs'
 import { readState, writeState } from './state.mjs'
 import { judge, KNOWN, SUITES } from './verdict.mjs'
+import { staleCounts, staleWaits } from '../roadmap-waits.mjs'
 
 /**
  * @typedef {import('./workspace.mjs').Workspace} Workspace
@@ -788,25 +789,8 @@ export async function ledger({ workspace: ws, owner, lock, cwd, messageFile, pat
   if (!paths.length) throw new LaneError('name the paths to commit after --')
   const message = resolve(cwd, messageFile)
   if (!existsSync(message)) throw new LaneError(`no message file at ${message}`)
-  let kept = false
-  let told = ''
-  for (;;) {
-    const got = await lock(() => {
-      const t = readTurn(ws.agentsDir)
-      if (t && sameOwner(t.owner, owner)) return { kept: true }
-      if (t && isAlive(t.owner)) return { holder: t }
-      writeState(ws.agentsDir, TURN, { lane: laneOf(ws), repo: ws.repo, owner, key: null, since: new Date(now()).toISOString() })
-      return { kept: false }
-    })
-    if (!got.holder) {
-      kept = got.kept
-      break
-    }
-    const who = describeTurn(got.holder)
-    if (who !== told) log(`ledger: waiting for the landing turn, held by ${who}`)
-    told = who
-    await sleep(pollMs)
-  }
+  const got = await briefTurn({ ws, owner, lock, pollMs, log, now, what: 'ledger' })
+  const kept = 'kept' in got && got.kept
   try {
     git(cwd, 'add', '-A', '--', ...paths)
     git(cwd, 'commit', '--quiet', '-s', '-F', message, '--only', '--', ...paths)
@@ -814,53 +798,66 @@ export async function ledger({ workspace: ws, owner, lock, cwd, messageFile, pat
   } catch (e) {
     throw new LaneError(`the commit failed: ${reason(e)}`)
   } finally {
-    if (!kept) {
-      await lock(() => {
-        const t = readTurn(ws.agentsDir)
-        if (t && sameOwner(t.owner, owner) && t.key === null) rmSync(join(ws.agentsDir, TURN), { force: true })
-      })
-    }
+    if (!kept) await endBriefTurn({ ws, owner, lock })
   }
 }
 
+/** How long `fail` waits for the landing turn to mark the roadmap before leaving the mark owed. */
+export const FAIL_WAIT_MS = 5 * 60 * 1000
+
+/** The heading of the roadmap section that holds the queue. */
+const NEXT_UP = '## Next up — recommended TODOs'
+
 /**
- * Mark a task's rows failed in the roadmap text: its **Next up** row's state becomes `label`, and its Findings
- * row's Task cell gets a leading `⚠`.
+ * Mark a task failed in the roadmap text, as `TODO/BUDGET.md` describes it: its **Next up** row's state becomes
+ * `label`; its rows in **All open work** and in **Findings (open rows)** get a leading `⚠`; and the summary row's
+ * "N queued" and "N ready for" counts become the number of ready rows left. The result must pass
+ * `npm run roadmap:check` (`scripts/roadmap-waits.mjs`) whenever the text did.
  * @param {string} text `TODO/ROADMAP.md`
  * @param {string} id such as `ui-199`
- * @param {string} label such as `⚠ Failed 2026-12-19, branch lane/app-ui-199-1 in lane a2`
- * @returns {string|null} the new text, or null when there is no ready Next up row for `id`
+ * @param {string} label such as `⚠ Failed 2026-12-19, branch lane/app-ui-199-1 in lane a2: red`
+ * @returns {{ text: string } | { why: string }}
  */
 export function markRows(text, id, label) {
   const link = `[\`${id}\`](`
+  const next = /^(\|\s*\d+\s*\|)\s*▶ Ready[^|]*\|/
   let found = false
   const lines = text.split('\n').map((line) => {
-    if (!line.includes(link)) return line
-    const next = /^(\|\s*\d+\s*\|)\s*▶ Ready[^|]*\|/
-    if (next.test(line)) {
+    if (line.includes(link) && next.test(line)) {
       found = true
       return line.replace(next, `$1 ${label} |`)
     }
-    return line.startsWith(`| ${link}`) ? `| ⚠ ${line.slice(2)}` : line
+    if (line.startsWith(`| ${link}`)) return `| ⚠ ${line.slice(2)}` // All open work
+    if (line.startsWith(`| \`${id}\` |`)) return `| ⚠ ${line.slice(2)}` // Findings (open rows)
+    return line
   })
-  return found ? lines.join('\n') : null
+  if (!found) return { why: `no ▶ Ready Next up row for ${id}` }
+  let marked = lines.join('\n')
+  const start = marked.indexOf(NEXT_UP)
+  if (start !== -1) {
+    const rest = marked.slice(start + NEXT_UP.length).search(/\n#{2,3} /)
+    const section = rest === -1 ? marked.slice(start) : marked.slice(start, start + NEXT_UP.length + rest)
+    const ready = section.split('\n').filter((l) => /^\|\s*\d+\s*\|\s*▶ Ready[^|]*\|[^|]*\|\s*\[`[a-z]+-\d+[a-z]?`\]/.test(l)).length
+    marked = marked
+      .split('\n')
+      .map((l) => (l.startsWith('| [Findings](#findings-open-rows) |') ? l.replace(/\d+ (queued|ready for)/g, `${ready} $1`) : l))
+      .join('\n')
+  }
+  const problems = (md) => new Set([...staleWaits(md), ...staleCounts(md)])
+  const before = problems(text)
+  const added = [...problems(marked)].filter((p) => !before.has(p))
+  if (added.length) return { why: `the mark would break npm run roadmap:check: ${added[0]}` }
+  return { text: marked }
 }
 
 /**
- * After `lane.mjs fail` in a lane: mark the task's roadmap rows `⚠` on the owner's `main`, holding the turn for
- * that moment. The edit is committed in the lane's app clone, on `main`, and fast-forwarded into the main
- * checkout like a landing, but it resets no failure streak. Nothing is changed when the clone is not clean on
- * `main`, or when the owner has uncommitted edits to the roadmap.
- * @param {{ workspace: Workspace, owner: Owner, lock: Lock, claim: Claim, why: string, pollMs?: number,
- *   log?: (line: string) => void, now?: () => number }} opts
- * @returns {Promise<{ marked: boolean, line: string }>}
+ * Take the landing turn for a moment's commit (a ledger commit or a failure mark): the caller's own turn is kept;
+ * another live holder is waited for, until `deadline` when one is given.
+ * @param {{ ws: Workspace, owner: Owner, lock: Lock, pollMs: number, log: (line: string) => void, now: () => number,
+ *   deadline?: number, what: string }} opts
+ * @returns {Promise<{ kept: boolean } | { holder: Turn }>} `holder` when the deadline passed first
  */
-export async function markFailed({ workspace: ws, owner, lock, claim, why, pollMs = POLL_MS, log = () => {}, now = Date.now }) {
-  const dir = join(ws.agentsDir, ws.lane, APP)
-  const main = join(ws.root, APP)
-  const roadmap = 'TODO/ROADMAP.md'
-  const not = (reasonText) => ({ marked: false, line: `the ⚠ mark for ${claim.id} was not made (${reasonText}): it is owed to the next landing` })
-  let kept = false
+async function briefTurn({ ws, owner, lock, pollMs, log, now, deadline = Infinity, what }) {
   let told = ''
   for (;;) {
     const got = await lock(() => {
@@ -870,47 +867,129 @@ export async function markFailed({ workspace: ws, owner, lock, claim, why, pollM
       writeState(ws.agentsDir, TURN, { lane: laneOf(ws), repo: ws.repo, owner, key: null, since: new Date(now()).toISOString() })
       return { kept: false }
     })
-    if (!got.holder) {
-      kept = got.kept
-      break
-    }
+    if (!('holder' in got) || now() + pollMs > deadline) return got
     const who = describeTurn(got.holder)
-    if (who !== told) log(`fail: waiting for the landing turn to mark the roadmap, held by ${who}`)
+    if (who !== told) log(`${what}: waiting for the landing turn, held by ${who}`)
     told = who
     await sleep(pollMs)
   }
+}
+
+/**
+ * Free a turn that `briefTurn` took.
+ * @param {{ ws: Workspace, owner: Owner, lock: Lock }} ctx
+ * @returns {Promise<void>}
+ */
+function endBriefTurn({ ws, owner, lock }) {
+  return lock(() => {
+    const t = readTurn(ws.agentsDir)
+    if (t && sameOwner(t.owner, owner) && t.key === null) rmSync(join(ws.agentsDir, TURN), { force: true })
+  })
+}
+
+/**
+ * After `lane.mjs fail`: mark the task's roadmap rows `⚠` on the owner's `main`, holding the turn for that moment
+ * and waiting for it at most `maxWaitMs`. In a lane the edit is committed in the lane's app clone, on `main`, and
+ * fast-forwarded into the main checkout like a landing; in a main checkout it is committed there by path, as
+ * `ledger` does. It resets no failure streak. It never throws: whatever stops it, nothing is left changed (no
+ * commit on the lane's `main`, no edited file) and the result says the mark is owed.
+ * @param {{ workspace: Workspace, owner: Owner, lock: Lock, claim: Claim, why: string, pollMs?: number,
+ *   maxWaitMs?: number, log?: (line: string) => void, now?: () => number }} opts
+ * @returns {Promise<{ marked: boolean, line: string }>}
+ */
+export async function markFailed({ workspace: ws, owner, lock, claim, why, pollMs = POLL_MS, maxWaitMs = FAIL_WAIT_MS, log = () => {}, now = Date.now }) {
+  const owed = (text) => ({ marked: false, line: `the ⚠ mark for ${claim.id} was not made (${text}): it is owed to the next landing` })
+  let got
   try {
-    if (git(dir, 'branch', '--show-current') !== 'main' || uncommitted([{ repo: APP, dir }]).length) return not(`the lane's ${APP} clone is not clean on main`)
-    if (git(main, 'branch', '--show-current') !== 'main') return not(`the ${APP} main checkout is not on main`)
-    git(dir, 'fetch', '--quiet', 'origin')
-    git(dir, 'merge', '--quiet', '--ff-only', 'refs/remotes/origin/main')
+    got = await briefTurn({ ws, owner, lock, pollMs, log, now, deadline: now() + maxWaitMs, what: 'fail' })
+  } catch (e) {
+    return owed(reason(e))
+  }
+  if ('holder' in got) return owed(`the landing turn stayed with ${describeTurn(got.holder)}`)
+  try {
     const date = new Date(now()).toISOString().slice(0, 10)
-    const reasonText = why.replace(/[|\n]/g, '/').slice(0, 120)
-    const text = markRows(readFileSync(join(dir, roadmap), 'utf8'), claim.id, `⚠ Failed ${date}, branch ${claim.branch} in lane ${ws.lane}: ${reasonText}`)
-    if (text === null) return not(`no ▶ Ready Next up row for ${claim.id}`)
-    writeFileSync(join(dir, roadmap), text)
-    git(dir, 'add', '--', roadmap)
-    git(dir, 'commit', '--quiet', '-s', '-m', `todo(${claim.id}): mark it failed in lane ${ws.lane}`, '-m', `Its work stays on ${claim.branch}. ${reasonText}`)
+    const text = why.replace(/[|\n]/g, '/').slice(0, 120)
+    const where = ws.lane ? `branch ${claim.branch} in lane ${ws.lane}` : `in the ${ws.repo} main checkout`
+    const label = `⚠ Failed ${date}, ${where}: ${text}`
+    const message = ['-m', `todo(${claim.id}): mark it failed ${ws.lane ? `in lane ${ws.lane}` : 'in the main checkout'}`, '-m', `${claim.branch ? `Its work stays on ${claim.branch}. ` : ''}${text}`]
+    const done = ws.lane ? markInLane(ws, claim, label, message) : markInMain(ws, claim, label, message)
+    return done ? owed(done) : { marked: true, line: `${claim.id} is marked ⚠ in TODO/ROADMAP.md on main` }
+  } catch (e) {
+    return owed(reason(e))
+  } finally {
+    if (!got.kept) await endBriefTurn({ ws, owner, lock }).catch(() => {})
+  }
+}
+
+const ROADMAP = 'TODO/ROADMAP.md'
+
+/**
+ * Commit the mark in the lane's app clone on `main` and fast-forward the main checkout to it. Whatever goes
+ * wrong, the clone's `main` ends where it began and its roadmap unedited.
+ * @param {Workspace} ws
+ * @param {Claim} claim
+ * @param {string} label
+ * @param {string[]} message `git commit` message flags
+ * @returns {string|null} why it was not made, or null
+ */
+function markInLane(ws, claim, label, message) {
+  const dir = join(ws.agentsDir, ws.lane, APP)
+  const main = join(ws.root, APP)
+  if (git(dir, 'branch', '--show-current') !== 'main' || uncommitted([{ repo: APP, dir }]).length) return `the lane's ${APP} clone is not clean on main`
+  if (git(main, 'branch', '--show-current') !== 'main') return `the ${APP} main checkout is not on main`
+  git(dir, 'fetch', '--quiet', 'origin')
+  git(dir, 'merge', '--quiet', '--ff-only', 'refs/remotes/origin/main')
+  const start = git(dir, 'rev-parse', 'HEAD')
+  const original = readFileSync(join(dir, ROADMAP), 'utf8')
+  const marked = markRows(original, claim.id, label)
+  if ('why' in marked) return marked.why
+  let landed = false
+  try {
+    writeFileSync(join(dir, ROADMAP), marked.text)
+    git(dir, 'commit', '--quiet', '-s', ...message, '--only', '--', ROADMAP)
     const head = git(dir, 'rev-parse', 'HEAD')
-    const undo = (reasonText2) => {
-      git(dir, 'reset', '--quiet', '--keep', 'HEAD~1')
-      return not(reasonText2)
-    }
     git(main, 'fetch', '--quiet', dir, 'refs/heads/main')
     const blocked = blockers(main, 'refs/heads/main', head)
-    if (blocked.length) return undo(`the owner has uncommitted edits to ${blocked.map((f) => `${APP}/${f}`).join(', ')}`)
+    if (blocked.length) return `the owner has uncommitted edits to ${blocked.map((f) => `${APP}/${f}`).join(', ')}`
     try {
       git(main, 'merge', '--quiet', '--ff-only', '--no-overwrite-ignore', head)
     } catch (e) {
-      return undo(`the fast-forward was refused: ${reason(e)}`)
+      return `the fast-forward was refused: ${reason(e)}`
     }
-    return { marked: true, line: `${claim.id} is marked ⚠ in ${roadmap} on main` }
+    landed = true
+    return null
   } finally {
-    if (!kept) {
-      await lock(() => {
-        const t = readTurn(ws.agentsDir)
-        if (t && sameOwner(t.owner, owner) && t.key === null) rmSync(join(ws.agentsDir, TURN), { force: true })
-      })
+    if (!landed) {
+      // No stray commit and no edit left behind: the clone's main goes back where it began.
+      if (git(dir, 'rev-parse', 'HEAD') !== start) git(dir, 'reset', '--quiet', '--keep', start)
+      else if (readFileSync(join(dir, ROADMAP), 'utf8') !== original) writeFileSync(join(dir, ROADMAP), original)
     }
+  }
+}
+
+/**
+ * Commit the mark in the app main checkout by path, as `ledger` does, when nothing else edits the roadmap there.
+ * Whatever goes wrong, the file is put back.
+ * @param {Workspace} ws
+ * @param {Claim} claim
+ * @param {string} label
+ * @param {string[]} message `git commit` message flags
+ * @returns {string|null} why it was not made, or null
+ */
+function markInMain(ws, claim, label, message) {
+  const dir = join(ws.root, APP)
+  if (git(dir, 'branch', '--show-current') !== 'main') return `the ${APP} main checkout is not on main`
+  if (git(dir, '--no-optional-locks', 'status', '--porcelain', '--', ROADMAP)) return `${APP}/${ROADMAP} has uncommitted edits`
+  const original = readFileSync(join(dir, ROADMAP), 'utf8')
+  const marked = markRows(original, claim.id, label)
+  if ('why' in marked) return marked.why
+  let committed = false
+  try {
+    writeFileSync(join(dir, ROADMAP), marked.text)
+    git(dir, 'commit', '--quiet', '-s', ...message, '--only', '--', ROADMAP)
+    committed = true
+    return null
+  } finally {
+    if (!committed) writeFileSync(join(dir, ROADMAP), original)
   }
 }

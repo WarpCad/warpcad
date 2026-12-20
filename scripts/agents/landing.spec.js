@@ -8,6 +8,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { pairFor, readIndex, sharedRotation, writeIndex } from '../e2e-rotate.mjs'
 import { fingerprint, readRuns, RUNS_FILE } from '../todo-progress-lib.mjs'
 import { claimNext, enterClaim, failClaim, finishClaim, readClaims } from './claims.mjs'
+import { staleCounts, staleWaits } from '../roadmap-waits.mjs'
 import { freshRerun, landAbort, landBegin, landCheck, landFinish, ledger, markRows, readTurn } from './landing.mjs'
 import { createLanes } from './lanes.mjs'
 import { processStart } from './process.mjs'
@@ -15,6 +16,53 @@ import { readState, writeState } from './state.mjs'
 import { APP_EMAIL, git, isolateGit, makeRepos, PICTURE, writeFiles } from './testRepos.js'
 
 const CLI = fileURLToPath(new URL('./lane.mjs', import.meta.url))
+const CHECKER = fileURLToPath(new URL('../roadmap-waits.mjs', import.meta.url))
+
+/** A roadmap in the real file's format: the summary row, Next up, All open work and Findings (open rows). */
+const ROADMAP = `# Roadmap
+
+## Next up — recommended TODOs
+
+| Table | Rows | Notes |
+|---|---|---|
+| [Findings](#findings-open-rows) | 2 queued (ready) + 1 waiting | The runner's queue: \`core-001\`, \`core-002\`. |
+
+| # | State | Milestone | Task | Model |
+|---|---|---|---|---|
+| 1 | ▶ Ready | \`FIND\` | [\`core-001\`](core-001-first.md) The first task | sonnet |
+| 2 | ▶ Ready | \`FIND\` | [\`core-002\`](core-002-second.md) The second task | sonnet |
+| 3 | ⏳ Waits on 1 | \`FIND\` | [\`core-003\`](core-003-third.md) The third task | sonnet |
+
+## All open work
+
+| Task | Kind | Severity | Model | State |
+|---|---|---|---|---|
+| [\`core-001\`](core-001-first.md) The first task | finding | low | sonnet | ▶ Ready (Next up row 1) |
+| [\`core-002\`](core-002-second.md) The second task | finding | low | sonnet | ▶ Ready (Next up row 2) |
+
+## Open milestones
+
+### Findings (open rows)
+
+| Id | Title | Kind | Depends | Rows |
+|---|---|---|---|---|
+| \`core-001\` | The first task | Finding | — | none |
+| \`core-002\` | The second task | Finding | — | none |
+`
+
+/**
+ * Run \`npm run roadmap:check\`'s script on a checkout.
+ * @param {string} dir
+ * @returns {{ code: number, err: string }}
+ */
+function roadmapCheck(dir) {
+  try {
+    execFileSync(process.execPath, [CHECKER], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+    return { code: 0, err: '' }
+  } catch (e) {
+    return { code: e.status, err: e.stderr }
+  }
+}
 
 let base
 let restore
@@ -30,7 +78,7 @@ let agentsDir
 function fixture(name, opts) {
   const app = join(makeRepos(join(base, name), opts), 'warpcad')
   writeFiles(app, {
-    'TODO/ROADMAP.md': '# Roadmap\n\n## Next up\n\n| # | State | Milestone | Task | Model |\n|---|---|---|---|---|\n| 1 | ▶ Ready | `FIND` | [`core-001`](core-001-first.md) The first task | sonnet |\n| 2 | ▶ Ready | `FIND` | [`core-002`](core-002-second.md) The second task | sonnet |\n',
+    'TODO/ROADMAP.md': ROADMAP,
     'TODO/core-002-second.md': '# core-002\n\n## Affected files\n\n- `src/b.js`\n',
     'ledger.md': 'ledger\n',
     'src/a.js': 'a\n',
@@ -546,10 +594,56 @@ describe('land', () => {
     expect(git(folder('a1'), 'branch', '--show-current')).toBe('main')
     expect(git(folder('main'), 'rev-parse', 'main~1')).toBe(before)
     expect(git(folder('main'), 'show', '--name-only', '--format=', 'main')).toBe('TODO/ROADMAP.md')
-    const row = readFileSync(join(folder('main'), 'TODO/ROADMAP.md'), 'utf8').split('\n').find((l) => l.includes('core-001'))
+    const row = readFileSync(join(folder('main'), 'TODO/ROADMAP.md'), 'utf8').split('\n').find((l) => l.startsWith('| 1 |'))
     expect(row.startsWith('| 1 | ⚠ Failed 20')).toBe(true)
     expect(row).toContain(`, branch ${claim.branch} in lane a1: red / at landing | \`FIND\` | [\`core-001\`]`)
     expect(readState(agentsDir, 'state/failures.json', null).streak).toHaveLength(1) // the mark resets nothing
+    expect(roadmapCheck(folder('main'))).toEqual({ code: 0, err: '' })
+    expect(roadmapCheck(folder('a1'))).toEqual({ code: 0, err: '' })
+  })
+
+  it('fail marks the row in a main checkout by path, leaving other edits alone', async () => {
+    const owner = session()
+    claimNext({ workspace: ws(null), owner: ownerOf(owner) })
+    writeFiles(folder('main'), { 'ledger.md': 'the owner\n', 'staged.txt': 'staged\n' })
+    git(folder('main'), 'add', 'staged.txt')
+    const status = git(folder('main'), 'status', '--porcelain')
+    const before = mainOf()
+    const got = cli(folder('main'), owner, ['fail', '--why=red'])
+    expect(got.code, got.err).toBe(0)
+    expect(got.out).toContain('core-001 is marked ⚠')
+    expect(git(folder('main'), 'rev-parse', 'main~1')).toBe(before)
+    expect(git(folder('main'), 'show', '--name-only', '--format=', 'main')).toBe('TODO/ROADMAP.md')
+    expect(git(folder('main'), 'status', '--porcelain')).toBe(status)
+    expect(roadmapCheck(folder('main'))).toEqual({ code: 0, err: '' })
+    expect(readTurn(agentsDir)).toBeNull()
+  })
+
+  it('fail waits a bounded time for the turn, and leaves no commit when the mark cannot land', async () => {
+    createLanes({ root: tmp, count: 1 })
+    const owner = session()
+    const other = session()
+    const before = mainOf()
+    ready('a1', owner)
+    writeState(agentsDir, 'locks/turn.json', { lane: 'a2', repo: 'warpcad', owner: ownerOf(other), key: 'app-core-002', since: new Date().toISOString() })
+    const waited = cli(folder('a1'), owner, ['fail', '--why=red'], { WARPCAD_FAIL_WAIT_MS: '300', WARPCAD_LAND_POLL_MS: '50' })
+    expect(waited.code, waited.err).toBe(0)
+    expect(waited.out).toContain('was not made (the landing turn stayed with a2/warpcad (app-core-002')
+    expect(readTurn(agentsDir)).toMatchObject({ lane: 'a2' }) // not taken from its live holder
+
+    // Now the fast-forward itself fails, after the lane committed the mark: the commit goes again.
+    rmSync(join(agentsDir, 'locks/turn.json'))
+    ready('a1', owner, { warpcad: { 'src/b.js': 'b changed\n' } })
+    writeFileSync(join(folder('main'), '.git', 'index.lock'), '')
+    const refused = cli(folder('a1'), owner, ['fail', '--why=red again'])
+    rmSync(join(folder('main'), '.git', 'index.lock'))
+    expect(refused.code, refused.err).toBe(0)
+    expect(refused.out).toContain('was not made (the fast-forward was refused')
+    expect(refused.out).toContain('two failures in a row')
+    expect(mainOf()).toBe(before)
+    expect(git(folder('a1'), 'rev-parse', 'main')).toBe(before)
+    expect(git(folder('a1'), 'status', '--porcelain')).toBe('')
+    expect(readTurn(agentsDir)).toBeNull()
   })
 
   it("fail leaves the roadmap alone while the owner is editing it", async () => {
@@ -567,10 +661,31 @@ describe('land', () => {
     expect(readTurn(agentsDir)).toBeNull()
   })
 
-  it('marks only a ready row and its Findings row', () => {
-    const text = '| 3 | ▶ Ready | `FIND` | [`ui-1`](FIND-ui-1-a.md) A | sonnet |\n| [`ui-1`](FIND-ui-1-a.md) A | finding | low | sonnet | ▶ Ready (Next up row 3) |\n| [`ui-10`](x.md) B |'
-    expect(markRows(text, 'ui-1', '⚠ Failed X')).toBe('| 3 | ⚠ Failed X | `FIND` | [`ui-1`](FIND-ui-1-a.md) A | sonnet |\n| ⚠ [`ui-1`](FIND-ui-1-a.md) A | finding | low | sonnet | ▶ Ready (Next up row 3) |\n| [`ui-10`](x.md) B |')
-    expect(markRows(text.replace('▶ Ready |', '⏳ Waiting |'), 'ui-1', '⚠')).toBeNull()
+  it('marks a failed task so that roadmap:check still passes', () => {
+    const problems = (md) => [...staleWaits(md), ...staleCounts(md)]
+    expect(problems(ROADMAP)).toEqual([])
+    const { text } = markRows(ROADMAP, 'core-001', '⚠ Failed 2026-12-19, branch lane/app-core-001-1 in lane a2: red')
+    expect(problems(text)).toEqual([])
+    const lines = text.split('\n')
+    expect(lines).toContain('| 1 | ⚠ Failed 2026-12-19, branch lane/app-core-001-1 in lane a2: red | `FIND` | [`core-001`](core-001-first.md) The first task | sonnet |')
+    expect(lines).toContain('| ⚠ [`core-001`](core-001-first.md) The first task | finding | low | sonnet | ▶ Ready (Next up row 1) |')
+    expect(lines).toContain('| ⚠ `core-001` | The first task | Finding | — | none |')
+    expect(lines.find((l) => l.startsWith('| [Findings]'))).toContain('| 1 queued (ready) + 1 waiting |')
+    expect(lines.filter((l) => l.includes('core-002')).every((l) => !l.includes('⚠'))).toBe(true)
+    expect(markRows(ROADMAP, 'core-003', '⚠')).toEqual({ why: 'no ▶ Ready Next up row for core-003' })
+    // A roadmap that already fails the check is marked without adding to its problems.
+    const broken = ROADMAP.replace('| `core-001` | The first task', '| `core-009` | The first task')
+    expect(problems(markRows(broken, 'core-002', '⚠').text)).toEqual(problems(broken))
+  })
+
+  it("marks the real roadmap's first ready task without breaking roadmap:check", () => {
+    const real = git(join(fileURLToPath(new URL('../..', import.meta.url))), 'show', 'HEAD:TODO/ROADMAP.md')
+    const problems = (md) => [...staleWaits(md), ...staleCounts(md)]
+    const id = real.match(/^\|\s*\d+\s*\|\s*▶ Ready[^|]*\|[^|]*\|\s*\[`([a-z]+-\d+[a-z]?)`\]/m)?.[1]
+    if (!id || problems(real).length) return // nothing to try on this roadmap
+    const marked = markRows(real, id, '⚠ Failed 2026-12-19, branch lane/app-x-1 in lane a1: red')
+    expect(marked.why).toBeUndefined()
+    expect(problems(marked.text)).toEqual([])
   })
 
   it('checks only what the task changed, after other work lands', async () => {
