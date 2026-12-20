@@ -982,7 +982,12 @@ onBeforeUnmount(() => {
 .file-menu__item:hover:not(:disabled):not([aria-disabled='true']),
 .file-menu__item:focus-visible {
   background: var(--surface-2);
-  outline: none;
+}
+
+/* Inset: the menu scrolls, and an outer ring would be clipped at its edges. */
+.file-menu__item:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
 }
 
 .file-menu__item:disabled {

@@ -5440,3 +5440,13 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **Evidence:** staged diff src/stores/fileMenu.js (parseProject runs before importOpenedFile; a parse failure returns before the copy); staged diff src/native/files.js (readOpenedFile stats the file and refuses above MAX_OPENED_FILE_BYTES = 100 MiB before readPickedFile); TODO/done/io-057 text (platforms iOS, iPadOS, macOS; refusal shown as an alert)
 **Not checked:** on-device behaviour (owner item H13); committed locally, not pushed
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-20T20:49:07Z] — Keyboard focus draws the style's ring everywhere
+
+**Post:** Seven focus rules in WarpCad hid the outline and showed focus as a border or shade, so no style's focus ring reached them. File menu rows, the toolbar and the view cube now draw it, and a guard rule catches the next one. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TODO/done/ui-193 text (seven rules, token bypass); staged diff (six components, guardScan.js style-focus-outline, overlay-focus.e2e.js); committed locally, not pushed (run brief)
+**Not checked:** a real phone, tablet or screen reader; no release or deployment
+**To Add:** repo URL once public, docs site URL once it exists

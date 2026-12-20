@@ -2755,7 +2755,11 @@ onBeforeUnmount(() => closeGroup())
 .ops__btn:focus-visible:not(:disabled) {
   border-color: var(--accent);
   color: var(--accent);
-  outline: none;
+}
+
+.ops__btn:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 1px;
 }
 
 .ops__btn:active:not(:disabled) {

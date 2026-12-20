@@ -6,8 +6,14 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-18 from the architecture audit
 depends: []
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-20).** All seven rules draw `var(--focus-ring)` and keep their border or background change.
+> The library tile's `box-shadow` was dropped in favour of the ring. File menu rows and overlap result rows take an
+> inset ring, because their lists scroll and clip an outer one. The guard rule is `style-focus-outline`; it also reads
+> the style sheets, where Deco's two clipped buttons are exempt (`FOCUS_OUTLINE_EXEMPT`). `LibraryRail.vue`'s launcher
+> already passed, since its named child draws the ring. `pixel.css` needed no edit.
 
 > Filed 2026-12-18 from the architecture audit (`.claude/prompts/architecture-audit.md`, third run).
 

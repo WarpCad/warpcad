@@ -185,7 +185,11 @@ const emit = defineEmits({
 .ops-group__member:focus-visible:not(:disabled) {
   border-color: var(--accent);
   color: var(--accent);
-  outline: none;
+}
+
+.ops-group__member:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 1px;
 }
 
 .ops-group__member:active:not(:disabled) {

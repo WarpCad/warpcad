@@ -160,7 +160,12 @@ body :global(.sheet.overlap-results) {
 .overlap-results__row:hover,
 .overlap-results__row:focus-visible {
   border-color: var(--accent);
-  outline: none;
+}
+
+/* Inset: the list scrolls, and an outer ring is clipped at its edges. */
+.overlap-results__row:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -3px;
 }
 
 .overlap-results__name {

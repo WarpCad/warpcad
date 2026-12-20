@@ -854,6 +854,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
+| ✅ `ui-193` | Keyboard focus now draws the style's ring on the toolbar, its group popover, the view cube and picker, overlap results, File menu rows and library tiles; a guard rule stops a `:focus-visible` rule dropping the outline without it. [`done/ui-193`](done/ui-193-seven-focus-rules-drop-the-outline-without-the-ring-token.md) | Finding | — | none |
 | ✅ `ui-191` | **File ▾ → Open link…** opens a pasted share, gist or snippet link in the Shared view, for the native and installed apps that have no address bar; **Back to my project** returns, and the row is dimmed while a sketch is open | Finding | — | 29, 30 |
 | ✅ `io-058` | The Android, Windows and Mac apps now say when their saved data is gone, as the browser does; only the iOS app, which keeps a backup copy, skips the check | Finding | — | 10, 28 |
 | ✅ `build-046` | The hosted build no longer loads Google's `gtag.js`: the app sends its page view with one `fetch` of its own, sets no cookie, and the build's policy gains only `connect-src https://www.google-analytics.com` (no script host, no image host, no wildcard) | Finding | — | none |
@@ -1911,5 +1912,6 @@ convention going forward.
 | `ui-191` | 2026-12-20 18:31 | ~45m plus waits for the test slot (Sonnet; tests on Haiku for the landing run, targeted runs direct: RED, 9,217 unit in the changed areas, the new spec 54/54 on nine projects, the native-shell and share-link specs, the docs stills compare and update, a drive on three engines and viewports) |
 | `testing-071` | 2026-12-20 18:45 | ~35m plus a wait of 12 min for the landing turn (Sonnet; tests on Haiku: RED, 188 unit and typecheck, a live run with a throwaway flaky spec, then the landing run) |
 | `io-057` | 2026-12-20 18:59 | ~15m plus waits for the test slot (Sonnet; tests on Haiku for RED and the landing run, targeted runs and a drive on two engines direct) |
+| `ui-193` | 2026-12-20 19:43 | ~25m plus waits for the test slot and the landing turn (Sonnet; tests on Haiku, a drive in four styles direct) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

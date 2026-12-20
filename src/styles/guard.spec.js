@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import { existsSync, readFileSync } from 'node:fs'
 import { REPO_ROOT, rel, sourceFiles, surface0 } from './cssTokens.js'
-import { BUTTON_WHY, TAP_EXEMPT, compareToAllowlist, definedVariables, scanFile, scanScriptColours, scanStyleBlocks } from './guardScan.js'
+import { BUTTON_WHY, FOCUS_OUTLINE_EXEMPT, TAP_EXEMPT, compareToAllowlist, definedVariables, scanFile, scanScriptColours, scanStyleBlocks } from './guardScan.js'
 
 const srcRoot = `${REPO_ROOT}src`
 const files = sourceFiles(srcRoot, ['.vue', '.js', '.css']).filter((f) => !f.includes('/__fixtures__/'))
@@ -49,7 +49,43 @@ describe('the tree is strict', () => {
   })
 })
 
+describe('focus-outline exemptions', () => {
+  it('every exemption still matches a rule, and says why', () => {
+    for (const e of FOCUS_OUTLINE_EXEMPT) {
+      const text = texts.get(e.file)
+      expect(text, `${e.file} does not exist`).toBeDefined()
+      expect(/** @type {string} */ (text).replace(/\s+/g, ' '), `${e.file} no longer has "${e.selector}"; delete its exemption`).toContain(e.selector)
+      expect(e.why.length).toBeGreaterThan(10)
+    }
+  })
+})
+
 describe('each rule bites, naming the file, line and fix', () => {
+  it('a :focus-visible rule that drops the outline without drawing var(--focus-ring) (TODO/ui-193)', () => {
+    const bad = [
+      '.a:focus-visible { outline: none; border-color: var(--accent); }',
+      '.b:hover,\n.b:focus-visible:not(:disabled) { outline: 0; }',
+      '.c:focus-visible { outline-style: none; box-shadow: 0 0 0 2px var(--accent); }',
+    ].join('\n')
+    const vs = scanStyleBlocks(vue(bad), defined)
+    expect(names(vs)).toEqual(Array(3).fill('style-focus-outline'))
+    expect(vs[0].line).toBe(3)
+    expect(vs[0].fix).toContain('--focus-ring')
+    const ok = [
+      '.a:focus { outline: none; }',
+      '.b:focus-visible { outline: none; outline: var(--focus-ring); }',
+      '.c:focus-visible { outline: none; }\n.c:focus-visible .c__glyph { outline: var(--focus-ring); }',
+      '.d:not(.x, .y):focus-visible { outline: none; }\n.d:not(.x, .y):focus-visible::after { outline: var(--focus-ring); }',
+      '.e:focus-visible { outline: var(--focus-ring); }',
+    ].join('\n')
+    expect(scanStyleBlocks(vue(ok), defined)).toEqual([])
+  })
+
+  it('the focus-outline rule also reaches the style sheets, where only an exempt selector passes', () => {
+    const css = '.z:focus-visible { outline: none; }'
+    expect(names(scanFile('src/styles/skins/x.css', css, defined))).toEqual(['style-focus-outline'])
+  })
+
   it('colour literals in a style block: hex, rgb(), hsla() and named colours', () => {
     const vs = scanStyleBlocks(vue('.a {\n  color: #ff0000;\n  background: rgba(0, 0, 0, 0.5);\n  border: 1px solid red;\n  fill: hsl(10 20% 30%);\n}'), defined)
     expect(names(vs)).toEqual(['style-color', 'style-color', 'style-color', 'style-color'])

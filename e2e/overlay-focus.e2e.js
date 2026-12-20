@@ -344,3 +344,69 @@ test.describe('Escape reaches the thing in use before Section or the Assistant',
     await expect(panel).toHaveCount(0)
   })
 })
+
+// --- `TODO/ui-193`: keyboard focus draws the style's ring -------------------------------------------
+
+/**
+ * Press Tab until the focused element matches, then report its computed outline. WebKit Tabs onto text
+ * fields only; Alt+Tab is its every-control Tab.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {string} selector
+ * @returns {Promise<{ style: string, width: number }>}
+ */
+async function tabTo(page, selector) {
+  const key = page.context().browser()?.browserType().name() === 'webkit' ? 'Alt+Tab' : 'Tab'
+  for (let press = 0; press < 150; press += 1) {
+    await page.keyboard.press(key)
+    const outline = await page.evaluate((sel) => {
+      const el = document.activeElement
+      if (!el?.matches(sel)) return null
+      const style = getComputedStyle(el)
+      return { style: style.outlineStyle, width: parseFloat(style.outlineWidth) }
+    }, selector)
+    if (outline) return outline
+  }
+  throw new Error(`Tab never reached ${selector}`)
+}
+
+/**
+ * @param {import('@playwright/test').Page} page
+ * @param {string} selector
+ */
+async function expectRingOn(page, selector) {
+  const outline = await tabTo(page, selector)
+  expect(outline.style, `${selector} outline-style`).not.toBe('none')
+  expect(outline.width, `${selector} outline-width`).toBeGreaterThan(0)
+}
+
+test.describe('keyboard focus draws the focus ring', () => {
+  test.beforeEach(async ({ page }, info) => {
+    test.skip(info.project.name.endsWith('-phone'), 'laptop and tablet, where a keyboard is the norm')
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toBeVisible()
+  })
+
+  test('on a File menu row', async ({ page }, info) => {
+    await page.getByTestId('file-menu-button').focus()
+    await page.keyboard.press('Enter')
+    await expect(page.getByTestId('file-menu')).toBeVisible()
+    await expectRingOn(page, '.file-menu__item')
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `file-menu-focus-${info.project.name}.png`) })
+  })
+
+  test('on an operations toolbar button', async ({ page }, info) => {
+    await seedSelectedBody(page)
+    await expectRingOn(page, '[data-testid="operations-toolbar"] .ops__btn')
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `toolbar-focus-${info.project.name}.png`) })
+  })
+
+  test('on the view cube buttons and the view picker', async ({ page }, info) => {
+    await expectRingOn(page, '.gizmo__btn')
+    await expectRingOn(page, '[data-testid="gizmo-views"]')
+    await page.keyboard.press('Enter')
+    await expect(page.getByTestId('gizmo-picker')).toBeVisible()
+    await expectRingOn(page, '.gizmo__picker-cell')
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `view-picker-focus-${info.project.name}.png`) })
+  })
+})

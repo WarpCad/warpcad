@@ -379,7 +379,11 @@ const orientationLabel = computed(() => `${Math.round(props.azimuthDeg)}° az ·
 .gizmo__btn[aria-expanded='true'] {
   border-color: var(--accent);
   color: var(--accent);
-  outline: none;
+}
+
+.gizmo__btn:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 1px;
 }
 
 /* Bare on the canvas, so the caption gets its own glass behind it to stay readable over the grid. */
@@ -488,7 +492,11 @@ const orientationLabel = computed(() => `${Math.round(props.azimuthDeg)}° az ·
 .gizmo__picker-cell:focus-visible {
   border-color: var(--accent);
   color: var(--accent);
-  outline: none;
+}
+
+.gizmo__picker-cell:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 1px;
 }
 
 .gizmo__picker-axis {

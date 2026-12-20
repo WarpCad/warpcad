@@ -7936,3 +7936,17 @@ The change is in a local commit and has not been pushed. Built with Claude Code,
 **Evidence:** staged diff src/stores/fileMenu.js (parseProject runs before importOpenedFile; a parse failure returns before the copy); staged diff src/native/files.js (readOpenedFile stats before the read, cap MAX_OPENED_FILE_BYTES = 100 MiB); TODO/done/io-057 text (old behaviour, announceRefusal, 100 MB as an assumption, Q269); TODO/OWNER.md Q269 (owner to confirm the cap); committed locally, not pushed (run brief)
 **Not checked:** on-device behaviour (owner item H13); no release or deployment
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-20T20:49:07Z] — Keyboard focus draws the style's ring everywhere
+
+**Post:** WarpCad draws its keyboard focus ring from one token, and each visual style sets its own width, line and colour. Seven rules skipped it: they removed the outline and showed focus as a border or background change. In the File menu that was a surface shade against a nearly identical surface, and in the Pixel style the toolbar buttons have no border to recolour.
+
+Those rules now draw the ring and keep their old highlight. File menu rows and the overlap result rows take an inset ring, because their lists scroll and an outer ring is clipped. A new guard rule fails any :focus-visible rule that removes the outline without drawing the ring, in the same rule or on a named child. Deco's two clipped buttons are on a short exempt list with the reason.
+
+A new end-to-end spec Tabs to a File menu row, a toolbar button and the view cube and asserts a drawn outline, on laptop and tablet widths in Chromium, Firefox and WebKit. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TODO/done/ui-193 text (seven rules, 1.1 to 1 File menu contrast, Pixel border 0); staged diff (inset offsets in FileMenu.vue and OverlapResults.vue, FOCUS_OUTLINE_EXEMPT in guardScan.js, overlay-focus.e2e.js); overlay-focus spec 78/78 on six projects this session; committed locally, not pushed (run brief)
+**Not checked:** a real phone, tablet or screen reader; no release or deployment
+**To Add:** repo URL once public, docs site URL once it exists

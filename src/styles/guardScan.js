@@ -9,7 +9,7 @@ import { V1_CSS_COLOR_HEX } from '../core/kernel/colors.js'
 /** The rule ids, in report order. */
 export const RULES = [
   'style-color', 'style-z-index', 'style-font', 'style-radius', 'style-spacing', 'style-var-fallback', 'style-var-undefined',
-  'style-focus-ring', 'style-tap', 'style-blur', 'style-font-stack', 'style-fixed-top', 'style-error-line',
+  'style-focus-ring', 'style-tap', 'style-blur', 'style-font-stack', 'style-fixed-top', 'style-error-line', 'style-focus-outline',
   'inline-style-color', 'svg-attr-color', 'js-color',
   'raw-select', 'raw-text-input', 'raw-textarea', 'raw-checkbox', 'raw-range', 'raw-file', 'raw-button',
 ]
@@ -166,6 +166,66 @@ function scanErrorLines(blocks) {
   return found
 }
 
+/** Selectors that may drop the outline without drawing `--focus-ring`, each with what shows focus instead. `guard.spec.js` fails on an entry whose rule is gone. */
+export const FOCUS_OUTLINE_EXEMPT = [
+  { file: 'src/styles/skins/deco.css', selector: '.base-button:not(.base-button--quiet, .base-button--link, .base-button--link-danger):focus-visible', why: 'the button is clipped, which clips an outline with it, so focus thickens the inner line on ::after' },
+  { file: 'src/styles/skins/deco.css', selector: '.segmented__option:focus-visible', why: 'clipped like the Deco buttons: focus thickens the inner line on ::after' },
+]
+
+/** An outline switched off, in any of the three ways of writing it. */
+const OUTLINE_OFF = /(?<![\w-])outline(?:-style|-width)?\s*:\s*(?:none|0(?:px)?)\s*(?=;|!|$)/
+/** An outline drawn from the style's ring token. */
+const OUTLINE_RING = /(?<![\w-])outline\s*:\s*var\(\s*--focus-ring\s*\)/
+
+/**
+ * The parts of a selector list, split at the commas outside brackets (`:not(.a, .b)` stays whole).
+ * @param {string} selector
+ * @returns {string[]}
+ */
+function selectorParts(selector) {
+  /** @type {string[]} */
+  const parts = []
+  let depth = 0
+  let part = ''
+  for (const c of selector.replace(/\s+/g, ' ')) {
+    if (c === '(') depth++
+    else if (c === ')') depth--
+    if (c === ',' && depth === 0) {
+      parts.push(part.trim())
+      part = ''
+    } else part += c
+  }
+  parts.push(part.trim())
+  return parts
+}
+
+/**
+ * A `:focus-visible` rule that drops the outline and draws no ring (`TODO/ui-193`): a border or background change
+ * alone is faint in some style, or gone where a style removes the border. The ring may be in the same rule, or on a
+ * named child or pseudo-element of the same selector.
+ * @param {string[]} blocks comment-free style blocks, line-padded
+ * @param {string} [file] the file's repository path, for the exemptions
+ * @returns {Violation[]}
+ */
+function scanFocusOutlines(blocks, file) {
+  const rules = blocks.flatMap((bare) => [...bare.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
+    bare, parts: selectorParts(m[1]), body: m[2], from: m.index + m[1].length + 1,
+  })))
+  const ringed = rules.filter((r) => OUTLINE_RING.test(r.body)).flatMap((r) => r.parts)
+  /** @type {Violation[]} */
+  const found = []
+  for (const r of rules) {
+    const off = OUTLINE_OFF.exec(r.body)
+    if (!off || OUTLINE_RING.test(r.body)) continue
+    const bare = r.parts.filter((p) => p.includes(':focus-visible')
+      && !ringed.some((c) => c.startsWith(p) && /^(?:\s|>|::)/.test(c.slice(p.length)))
+      && !FOCUS_OUTLINE_EXEMPT.some((e) => e.file === file && e.selector === p))
+    if (bare.length === 0) continue
+    found.push({ rule: 'style-focus-outline', line: lineOf(r.bare, r.from + off.index), text: `${bare[0]} { ${off[0].trim()} }`, fix: 'write `outline: var(--focus-ring)` with an outline-offset (in this rule or on a named child), so keyboard focus shows in every style; or list the selector in FOCUS_OUTLINE_EXEMPT with why' })
+  }
+  return found
+}
+
 /**
  * Rules for the `<style>` blocks of a .vue file outside `src/styles/`.
  * @param {string} text the whole .vue file
@@ -220,6 +280,7 @@ export function scanStyleBlocks(text, defined) {
   }
   found.push(...scanFixedTops(styleBlocks(text).map(blankComments)))
   found.push(...scanErrorLines(styleBlocks(text).map(blankComments)))
+  found.push(...scanFocusOutlines(styleBlocks(text).map(blankComments)))
   return found
 }
 
@@ -443,6 +504,7 @@ export function scanFile(relPath, text, defined) {
     out.push(...style, ...scanInlineStyles(text))
     if (!relPath.startsWith('src/components/controls/')) out.push(...scanRawControls(text), ...scanRawButtons(text))
   }
+  if (relPath.endsWith('.css')) out.push(...scanFocusOutlines([blankComments(text)], relPath))
   if (scansScriptColours(relPath)) out.push(...scanScriptColours(text, { hexMask: relPath.startsWith('src/render/') || relPath.startsWith('src/components/') }))
   return out
 }

@@ -657,11 +657,11 @@ onBeforeUnmount(() => {
 .library__tile:hover,
 .library__tile:focus-visible {
   border-color: var(--border-strong);
-  outline: none;
 }
 
 .library__tile:focus-visible {
-  box-shadow: 0 0 0 2px var(--accent);
+  outline: var(--focus-ring);
+  outline-offset: 1px;
 }
 
 .library__tile[aria-expanded='true'],
