@@ -407,6 +407,11 @@
   .chrome .base-button {
     margin: 2px;
   }
+
+  /* The same in the header row, where the outlines of neighbours would otherwise meet. */
+  .app__bar .base-button.header-button:not(.base-button--quiet) {
+    margin: 2px;
+  }
 }
 
 /* The blinking cursors are decoration; the selection and hover still show without them. */

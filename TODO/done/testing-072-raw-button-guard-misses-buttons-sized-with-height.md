@@ -6,8 +6,10 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed 2026-12-18 from the architecture audit
 depends: []
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-20):** the rule now matches `height` or `min-height` (anchored, so `line-height` and `max-height` are not tap sizes). History, Share, File, Help, Assistant and the AI menu trigger (it shares the Assistant's look) are `BaseButton`s; the Library rail button and two tiles are allow-listed with reasons. A style paints the header buttons but does not size them: `src/styles/header-button.css` keeps the header's padding, width and tap floor, Blueprint's corner strokes are shorter there (they ran 1 px past the phone header) and Pixel gives them 2 px of margin so their outlines do not meet. Dark and Light measure the same as before. Only the Appearance still and its movie were re-recorded.
 
 > Filed 2026-12-18 from the architecture audit (`.claude/prompts/architecture-audit.md`, third run).
 

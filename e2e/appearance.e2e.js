@@ -346,6 +346,53 @@ test.describe('Appearance sheet', () => {
   })
 })
 
+/** The header's own buttons beside Undo and Redo (`TODO/testing-072`). Share leaves below 481 px and Help below 641 px. */
+const HEADER_BUTTONS = ['timeline-toggle', 'share-open', 'file-menu-button', 'help-open', 'assistant-button']
+
+test.describe('the header buttons take the style (TODO/testing-072)', () => {
+  test('every header button is a base button with Undo\'s border in each style, stays tap size, and the header does not overflow', async ({ page }, testInfo) => {
+    await openApp(page)
+    for (const style of ['dark', 'kids', 'pixel', 'glass', 'deco', 'minimal', 'blueprint']) {
+      await openAppearance(page)
+      await choose(page, style)
+      await page.getByTestId('appearance-close').click()
+      await expect(page.getByTestId('appearance-sheet')).toHaveCount(0)
+      await page.evaluate(() => document.fonts.ready)
+
+      const undoBorder = await page.getByTestId('undo-button').evaluate((el) => getComputedStyle(el).borderTopWidth)
+      let seen = 0
+      for (const id of HEADER_BUTTONS) {
+        const button = page.getByTestId(id)
+        if (!(await button.isVisible())) continue
+        seen += 1
+        await expect(button, `${id} in ${style}`).toHaveClass(/(^| )base-button( |$)/)
+        // Blueprint draws a base button's edges on pseudo-elements and leaves Undo its own border.
+        if (style === 'kids' || style === 'pixel') await expect(button, `${id} border in ${style}`).toHaveCSS('border-top-width', undoBorder)
+        const box = await button.boundingBox()
+        expect(Math.min(box?.width ?? 0, box?.height ?? 0), `${id} tap size in ${style}`).toBeGreaterThanOrEqual(43.5)
+      }
+      expect(seen).toBeGreaterThanOrEqual(3)
+      const faults = await page.getByTestId('app-header').evaluate((bar) => {
+        const shown = [...bar.querySelectorAll('button')].filter((el) => el.getBoundingClientRect().width > 1)
+        // The button's own children, not `scrollWidth`: Blueprint's corner strokes run past every button by design.
+        const spills = (el) => {
+          const box = el.getBoundingClientRect()
+          return [...el.children].some((c) => {
+            const r = c.getBoundingClientRect()
+            return r.width > 1 && (r.left < box.left - 1 || r.right > box.right + 1)
+          })
+        }
+        const out = shown.filter((el) => spills(el) || el.getBoundingClientRect().right > innerWidth + 0.5).map((el) => el.dataset.testid ?? el.className)
+        if (bar.scrollWidth > bar.clientWidth) out.push(`header ${bar.scrollWidth} in ${bar.clientWidth}`)
+        return out
+      })
+      expect(faults, `header faults in ${style}`).toEqual([])
+      const header = await page.getByTestId('app-header').boundingBox()
+      await page.screenshot({ path: join(SNAPSHOT_DIR, `${testInfo.project.name}-header-${style}.png`), clip: { x: 0, y: 0, width: header?.width ?? 390, height: (header?.height ?? 60) + 12 } })
+    }
+  })
+})
+
 test.describe('the picker in Help', () => {
   test('still works when the Help page cannot be fetched', async ({ page }) => {
     // By path prefix, not a glob: under `E2E_DEV=1` a `**/help/**` glob also aborts the app's own

@@ -21,6 +21,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 import { useOutsideClick } from '../../composables/useOutsideClick.js'
 import { useOverlayStack } from '../../composables/useOverlayStack.js'
+import BaseButton from '../controls/BaseButton.vue'
 import ConnectionDot from '../display/ConnectionDot.vue'
 import AssistantButton from './AssistantButton.vue'
 import { useAiChatStore } from '../../stores/aiChat.js'
@@ -43,7 +44,7 @@ function onQuery(e) {
 const grouped = computed(() => phone.value && chat.bridge !== 'unavailable')
 const open = ref(false)
 const root = ref(/** @type {HTMLElement | null} */ (null))
-const trigger = ref(/** @type {HTMLElement | null} */ (null))
+const trigger = ref(/** @type {InstanceType<typeof BaseButton> | null} */ (null))
 // A press outside the menu, or Escape, closes it (`TODO/ui-110`); the trigger lives inside `root`.
 useOutsideClick(root, () => open.value, () => (open.value = false))
 useOverlayStack(() => open.value, () => (open.value = false))
@@ -80,10 +81,9 @@ onBeforeUnmount(() => {
 
 <template>
   <div v-if="grouped" ref="root" class="ai-entry">
-    <button
+    <BaseButton
       ref="trigger"
-      type="button"
-      class="ai-entry__trigger"
+      class="ai-entry__trigger header-button header-button--icon"
       data-testid="ai-menu-button"
       :data-state="chat.bridge"
       :aria-expanded="open"
@@ -97,7 +97,7 @@ onBeforeUnmount(() => {
       <span v-else-if="triggerDot !== 'none'" class="ai-entry__dot">
         <ConnectionDot :state="triggerDot" testid="assistant-dot" />
       </span>
-    </button>
+    </BaseButton>
     <div v-if="open" class="ai-entry__menu" role="menu" data-testid="ai-menu">
       <button
         type="button"
@@ -135,7 +135,7 @@ onBeforeUnmount(() => {
   flex: none;
 }
 
-.ai-entry__trigger {
+.base-button.ai-entry__trigger {
   position: relative;
   display: flex;
   align-items: center;
@@ -143,19 +143,13 @@ onBeforeUnmount(() => {
   width: var(--tap);
   height: var(--tap);
   box-sizing: border-box;
-  padding: 0;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
   background: var(--surface-1);
   color: var(--text-2);
-  font-family: inherit;
   font-size: var(--text-size-xl);
   line-height: 1;
-  cursor: pointer;
-  touch-action: manipulation;
 }
 
-.ai-entry__trigger[aria-expanded='true'] {
+.base-button.ai-entry__trigger:where([aria-expanded='true']) {
   border-color: var(--accent);
   color: var(--accent);
 }

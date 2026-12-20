@@ -107,7 +107,7 @@ let typedName = ''
 /** The `loadRevision` {@link typedName} was typed under; a new project forgets it. */
 let typedFor = -1
 
-const buttonRef = ref(/** @type {HTMLButtonElement | null} */ (null))
+const buttonRef = ref(/** @type {InstanceType<typeof BaseButton> | null} */ (null))
 const nameInput = ref(/** @type {{ focus(): void, select(): void } | null} */ (null))
 const manualField = ref(/** @type {HTMLTextAreaElement | null} */ (null))
 /** The popover's width from 641px, and the gap it keeps from the window's edges. */
@@ -153,7 +153,7 @@ async function rebuildLink() {
 }
 
 function placePopover() {
-  const rect = buttonRef.value?.getBoundingClientRect()
+  const rect = buttonRef.value?.el?.getBoundingClientRect()
   if (!rect) return
   // A long save status pushes the button left, so the right edges line up only while the popover
   // still fits on screen; past that it stops at the left edge.
@@ -279,10 +279,9 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="share-root">
-    <button
+    <BaseButton
       ref="buttonRef"
-      type="button"
-      class="share-button"
+      class="share-button header-button header-button--icon-narrow"
       data-testid="share-open"
       aria-haspopup="dialog"
       :aria-expanded="open"
@@ -295,7 +294,7 @@ onBeforeUnmount(() => {
         <path d="M10 2.5v10M6 6l4-3.5L14 6M4.5 10v6.5h11V10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
       </svg>
       <span class="share-button__label visually-hidden-narrow">Share</span>
-    </button>
+    </BaseButton>
     <span v-if="empty" id="share-open-reason" class="share-reason visually-hidden-narrow" data-testid="share-reason">{{ EMPTY_REASON }}</span>
     <BaseChip
       v-else-if="gistPublish.published.value"
@@ -418,33 +417,25 @@ onBeforeUnmount(() => {
   gap: var(--space-3);
 }
 
-.share-button {
+.base-button.share-button {
   flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-3);
-  min-width: var(--tap);
   height: var(--tap);
-  padding: 0 var(--space-4h);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
   background: var(--surface-1);
   color: var(--text-2);
-  font-family: inherit;
   font-size: var(--text-size-md);
   line-height: 1;
-  cursor: pointer;
-  touch-action: manipulation;
 }
 
-.share-button:hover:not([aria-disabled='true']),
-.share-button[aria-expanded='true'] {
+.base-button.share-button:where(:hover:not([aria-disabled='true']), [aria-expanded='true']) {
   border-color: var(--accent);
   color: var(--accent);
 }
 
-.share-button[aria-disabled='true'] {
+.base-button.share-button:where([aria-disabled='true']) {
   opacity: 0.5;
   cursor: default;
 }
@@ -513,10 +504,6 @@ body :global(.sheet.share-sheet .sheet__title) {
   /* Below laptop width the header has no room for words (measured at the 820px tablet: the label
      and the reason pushed the Assistant button 141px off the row). The icon is the 44px target; a
      tap on the dimmed button opens the sheet with the reason. Both stay in the accessibility tree. */
-  .share-button {
-    padding: 0;
-  }
-
   /* The chip becomes its dot, tucked against the button's corner; the words stay for assistive tech. */
   .share-root {
     position: relative;

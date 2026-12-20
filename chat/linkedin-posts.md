@@ -7795,3 +7795,16 @@ Twenty-nine Light-theme screenshots in the docs were regenerated for that colour
 **Evidence:** diff (theme files, Kids and Glass skins, contrast spec, the three components that use --text-positive); RED run this session (Kids ring 1.32 to 1.44:1, Glass ring 2.22 to 2.38:1); teal-700 on the Light surface recomputed this session from base.css (#0c7560 on #f7f9fc = 5.34:1; teal-600 #0f8a72 = 4.06:1); 29 Light docs stills changed in the staged diff; landing run this session (unit 13575 passed; e2e 1641 passed, 318 skipped; e2e:dev 64 passed, 22 skipped)
 **Not checked:** real phones and tablets
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-20T06:50:00Z] — A lint rule with a one-word blind spot
+
+**Post:** WarpCad has six visual styles, and a lint rule meant to catch any hand-drawn button that a style would miss. It looked for `min-height` at tap size. Nine buttons used `height` instead, so they passed, and six of them sat in the header looking plain beside restyled Undo and Redo.
+
+The rule now matches both. The six header buttons use the shared button, and each style paints them while the header keeps control of their size, so the row still fits a 390 px screen. Dark and Light measured the same before and after.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #CSS #DesignSystems
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TODO/done/testing-072 (nine buttons, eight files); diff (guardScan.js, six components, header-button.css); computed-style comparison of old and new production builds this session at 1440, 820, 700 and 390 px; drive this session at 390 px with no overflow
+**To Add:** side-by-side of the Kids header before and after

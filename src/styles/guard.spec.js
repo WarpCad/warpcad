@@ -226,6 +226,15 @@ describe('each rule bites, naming the file, line and fix', () => {
     expect(scanFile('src/components/controls/BaseButton.vue', tpl('<button class="go">Go</button>'), defined)).toEqual([])
   })
 
+  it('a tap-size height is a tap floor too (`height` or `min-height`), and `line-height` is not one', () => {
+    const css = (/** @type {string} */ size) => `<template>\n<button class="go">Go</button>\n</template>\n<style scoped>\n.go {\n ${size};\n border: 1px solid var(--border);\n border-radius: var(--radius-sm);\n background: var(--surface-1);\n}\n</style>\n`
+    const hits = (/** @type {string} */ size) => names(scanFile('src/components/x/X.vue', css(size), defined))
+    expect(hits('height: var(--tap)')).toContain('raw-button')
+    expect(hits('width: var(--tap); height: var(--tap)')).toContain('raw-button')
+    expect(hits('line-height: var(--tap)')).not.toContain('raw-button')
+    expect(hits('max-height: var(--tap)')).not.toContain('raw-button')
+  })
+
   it('every hand-styled button the allow-list keeps has a one-line reason, and no reason outlives its entry', () => {
     const kept = Object.keys(ALLOW['raw-button'] ?? {})
     for (const file of kept) expect(BUTTON_WHY[file]?.length ?? 0, `${file} is allow-listed for raw-button without a reason in BUTTON_WHY`).toBeGreaterThan(10)

@@ -1096,16 +1096,16 @@
   "appearance-pick-style.dark.gif": {
     "spec": "e2e/docs/appearance.docs.js",
     "theme": "dark",
-    "specHash": "c0f8cfd7e643d8d97beaca453c92616ce97549423ea8c411f01d8dce0ca1993c",
-    "bytes": 1137987,
-    "seconds": 10.2
+    "specHash": "b61460bc31448446b982b4e912d040170b7eb56585dbe7bf30625c83b235c156",
+    "bytes": 1870714,
+    "seconds": 10.4
   },
   "appearance-pick-style.gif": {
     "spec": "e2e/docs/appearance.docs.js",
     "theme": "light",
-    "specHash": "c0f8cfd7e643d8d97beaca453c92616ce97549423ea8c411f01d8dce0ca1993c",
-    "bytes": 983710,
-    "seconds": 10.4
+    "specHash": "b61460bc31448446b982b4e912d040170b7eb56585dbe7bf30625c83b235c156",
+    "bytes": 1726003,
+    "seconds": 10.5
   },
   "threads-place.dark.gif": {
     "spec": "e2e/docs/threads.docs.js",

@@ -6,15 +6,15 @@
  * **File ▾ → Help** (`file-help`) is the entry, and `?` / F1 on a keyboard. It opens the Getting
  * started page and changes neither the selection nor the active tool.
  */
+import BaseButton from '../controls/BaseButton.vue'
 import { useHelpStore } from '../../stores/help.js'
 
 const help = useHelpStore()
 </script>
 
 <template>
-  <button
-    type="button"
-    class="help-entry"
+  <BaseButton
+    class="help-entry header-button header-button--icon"
     data-testid="help-open"
     aria-label="Help"
     title="Help (?)"
@@ -22,29 +22,21 @@ const help = useHelpStore()
     @click="help.toggle()"
   >
     <span class="help-entry__glyph" aria-hidden="true">?</span>
-  </button>
+  </BaseButton>
 </template>
 
 <style scoped>
-.help-entry {
+.base-button.help-entry {
   flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-width: var(--tap);
   height: var(--tap);
-  padding: 0;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
   background: var(--surface-1);
   color: var(--text-2);
-  font-family: inherit;
-  cursor: pointer;
-  touch-action: manipulation;
 }
 
-.help-entry:hover,
-.help-entry[aria-expanded='true'] {
+.base-button.help-entry:where(:hover, [aria-expanded='true']) {
   border-color: var(--accent);
   color: var(--accent);
 }
@@ -57,7 +49,7 @@ const help = useHelpStore()
 
 /* The File menu's Help row is the phone-width route. */
 @media (max-width: 640px) {
-  .help-entry {
+  .base-button.help-entry {
     display: none;
   }
 }

@@ -147,6 +147,7 @@ import { usePlacementStore } from '../../stores/placement.js'
 import { useSketchEditorStore } from '../../stores/sketchEditor.js'
 import { useTimelineStore } from '../../stores/timeline.js'
 import { useTransformPreviewStore } from '../../stores/transformPreview.js'
+import BaseButton from '../controls/BaseButton.vue'
 import HostedDot from '../display/HostedDot.vue'
 import ConflictDialog from './ConflictDialog.vue'
 import DiskChangeDialog from './DiskChangeDialog.vue'
@@ -243,7 +244,7 @@ function requestShare() {
 // Reactive: a refused in-place write flips this to the download shape mid-session (`TODO/io-008`).
 const capabilities = computed(() => persistence.fileCapabilities)
 
-/** @type {import('vue').Ref<HTMLButtonElement | null>} */
+/** @type {import('vue').Ref<InstanceType<typeof BaseButton> | null>} */
 const buttonRef = ref(null)
 /** @type {import('vue').Ref<HTMLElement | null>} */
 const menuRef = ref(null)
@@ -254,8 +255,8 @@ const anchor = ref({ top: 60, left: 8, width: 320 })
  * opens (and on resize while it is open), never per frame: this is layout, not a gesture.
  */
 function measure() {
-  const button = buttonRef.value
-  if (button === null) return
+  const button = buttonRef.value?.el
+  if (!button) return
   const box = button.getBoundingClientRect()
   const viewportWidth = window.innerWidth
   const width = Math.min(320, viewportWidth - 16)
@@ -439,10 +440,9 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="file-menu-root" data-testid="file-menu-root">
-    <button
+    <BaseButton
       ref="buttonRef"
-      type="button"
-      class="file-button"
+      class="file-button header-button header-button--snug"
       data-testid="file-menu-button"
       aria-haspopup="menu"
       :aria-expanded="menu.menuOpen"
@@ -458,7 +458,7 @@ onBeforeUnmount(() => {
       </span>
       <span v-else class="file-button__caret" aria-hidden="true">▾</span>
       <HostedDot :state="hosted.dotState" />
-    </button>
+    </BaseButton>
 
     <!-- Teleported to <body>, like the Operations popovers: this header cluster is a normal
          flex row, but a fixed-position popover inside any ancestor with a transform, filter or
@@ -804,8 +804,8 @@ onBeforeUnmount(() => {
       </template>
     </Teleport>
 
-    <ExportPopover :anchor="buttonRef" />
-    <ResolutionPopover :anchor="buttonRef" />
+    <ExportPopover :anchor="buttonRef?.el ?? null" />
+    <ResolutionPopover :anchor="buttonRef?.el ?? null" />
     <ProjectSettingsDialog />
     <ReplaceConfirmDialog />
     <ConnectDialog />
@@ -834,28 +834,20 @@ onBeforeUnmount(() => {
   display: flex;
 }
 
-.file-button {
+.base-button.file-button {
   position: relative;
-  min-width: var(--tap);
   height: var(--tap);
   display: flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  padding: 0 var(--space-4h);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
   background: var(--surface-1);
   color: var(--text-2);
-  font-family: inherit;
   font-size: var(--text-size-md);
   line-height: 1;
-  cursor: pointer;
-  touch-action: manipulation;
 }
 
-.file-button:hover,
-.file-button[aria-expanded='true'] {
+.base-button.file-button:where(:hover, [aria-expanded='true']) {
   border-color: var(--accent);
   color: var(--accent);
 }
@@ -1042,10 +1034,6 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 640px) {
-  .file-button {
-    padding: 0 var(--space-4);
-  }
-
   /* The header is tight at phone width: the spinner stays, the word moves to the label. */
 }
 </style>

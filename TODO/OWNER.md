@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 190 (numbers between Q16 and Q263, with gaps; 98 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 191 (numbers between Q16 and Q263, with gaps; 98 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 32 | 107 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 10 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 13 + 10 | ~53 + 28 + 23 min | Gate 1 follow-ups, file types, Live MCP |
@@ -87,6 +87,22 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q264 · Keep the header buttons at the header's size in every style?
+
+**Question:** Assumed each style paints the header buttons (border, fill, shadow, typeface) but does not set their padding or spacing, which stay the header's so the row fits a phone. Keep that?
+
+**Background:** `testing-072` moved History, Share, File, Help, Assistant and the AI menu onto the shared button, so every style now reaches them. A style's own side padding (20 to 24 px) would push the header past a 390 px screen. For the same reason Blueprint's corner strokes cross by 5 px there instead of 7, and Pixel leaves 2 px between buttons. To see it: File ▾ → Appearance…, then tap each style and look at the top row, on a phone and on a laptop.
+
+**Options:**
+- **Keep it (Recommended):** no work.
+- **Change one style's header look:** say which and what in Other. An XS or S task.
+
+**If deferred:** it stays as shipped.
+
+**Answer:** question
+
+---
 
 #### Q263 · Keep the two-tone Kids focus ring (testing-073)?
 

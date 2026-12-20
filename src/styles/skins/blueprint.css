@@ -126,6 +126,15 @@
     pointer-events: none;
   }
 
+  /* The header row has 6px beside its last button on a phone, so its corners cross by less. */
+  .app__bar .base-button.header-button::before {
+    inset: 0 -5px;
+  }
+
+  .app__bar .base-button.header-button::after {
+    inset: -5px 0;
+  }
+
   .sb-surface {
     background: rgba(13, 47, 107, 0.55);
     color: var(--bp-line);

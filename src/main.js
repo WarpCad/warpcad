@@ -4,6 +4,7 @@ import { createPinia } from 'pinia'
 import './styles/index.css'
 // The styles (Help → Style). Separate from the token layers, which hold no component rules.
 import './styles/skins/index.css'
+import './styles/header-button.css'
 import AppView from './views/AppView.vue'
 import { startPwa } from './pwa.js'
 import { useTheme } from './composables/useTheme.js'

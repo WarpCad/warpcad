@@ -119,8 +119,7 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 9 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate. Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 29 queued (ready) + 4 held + 1 waiting | The runner's queue: `ai-058`, then the rest of the 2026-12-18 audit's (rows 198–228, the last seven in `warpcad-native`); `ui-201` waits on `ui-197`. `testing-028` is not running (claim cleared 2026-12-17) and is held. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
-| 201 | ▶ Ready | `FIND` | [`testing-072`](FIND-testing-072-raw-button-guard-misses-buttons-sized-with-height.md) The raw-button guard misses `height: var(--tap)`, so the header's buttons keep the stock shape in all six styles | sonnet |
+| [Findings](#findings-open-rows) | 28 queued (ready) + 4 held + 1 waiting | The runner's queue: `ai-058`, then the rest of the 2026-12-18 audit's (rows 198–228, the last seven in `warpcad-native`); `ui-201` waits on `ui-197`. `testing-028` is not running (claim cleared 2026-12-17) and is held. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
 | 203 | ▶ Ready | `FIND` | [`ui-197`](FIND-ui-197-inline-error-lines-are-hand-written-and-four-are-silent.md) Inline error lines are hand-written about 45 times; four are silent to a screen reader | sonnet |
 | 204 | ▶ Ready | `FIND` | [`core-129`](FIND-core-129-make-my-own-copy-rebuilds-the-shared-project-on-the-main-thread.md) "Make my own copy to edit" rebuilds the shared project on the main thread | opus |
 | 205 | ▶ Ready | `FIND` | [`ai-075`](FIND-ai-075-desktop-extension-has-no-timeout-on-a-probe-or-a-call.md) The Claude desktop extension has no timeout on a probe or a call | sonnet |
@@ -257,7 +256,6 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | `io-013` Import another project's bodies into this one (id remap) | reserved | — | — | 📝 no file yet |
 | `ai-019` Standalone live-bridge host: `mcp/server.js --live` over a loopback WebSocket | reserved | — | — | 📝 no file yet |
 | `ai-018` Relax `ai-012`'s one-writer refusals now that a merge exists | reserved | — | — | 📝 no file yet |
-| [`testing-072`](FIND-testing-072-raw-button-guard-misses-buttons-sized-with-height.md) The raw-button guard misses `height: var(--tap)`, so the header's buttons keep the stock shape in all six styles | finding | medium | sonnet | ▶ Ready (Next up row 201) |
 | [`core-132`](FIND-core-132-a-helical-sketchs-turns-and-a-labels-text-have-no-ceiling.md) A helical sketch's `turns` and a label's `text` have no upper bound | finding | low | sonnet | ▶ Ready (Next up row 229) |
 | [`ui-197`](FIND-ui-197-inline-error-lines-are-hand-written-and-four-are-silent.md) Inline error lines are hand-written about 45 times; four are silent to a screen reader | finding | medium | sonnet | ▶ Ready (Next up row 203) |
 | [`core-129`](FIND-core-129-make-my-own-copy-rebuilds-the-shared-project-on-the-main-thread.md) "Make my own copy to edit" rebuilds the shared project on the main thread | finding | low | opus | ▶ Ready (Next up row 204) |
@@ -430,7 +428,6 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
-| `testing-072` | The raw-button guard misses `height: var(--tap)`, so the header's buttons keep the stock shape in all six styles (decided 2026-12-18) | Finding | — | 7, 10, 24 |
 | `ui-197` | Inline error lines are hand-written about 45 times; four are silent to a screen reader | Finding | — | 4, 32 |
 | `core-129` | "Make my own copy to edit" rebuilds the shared project on the main thread | Finding | — | 29, 30 |
 | `ai-075` | The Claude desktop extension has no timeout on a probe or a call | Finding | — | 25 |
@@ -556,7 +553,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 
 | Milestone | Open rows | What is left |
 |---|---|---|
-| [Findings](#findings-open-rows) | 29 queued + 4 held + 1 waiting | 29 ready for `/run-todos` (from the 2026-12-18 audit, rows 198–228, and two filed since); `ui-201` waits on `ui-197`; `testing-059`, `testing-027`, `testing-058` and `testing-028` held (`testing-028` is not running). |
+| [Findings](#findings-open-rows) | 28 queued + 4 held + 1 waiting | 28 ready for `/run-todos` (from the 2026-12-18 audit, rows 198–228, and two filed since); `ui-201` waits on `ui-197`; `testing-059`, `testing-027`, `testing-058` and `testing-028` held (`testing-028` is not running). |
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 9 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |

@@ -286,9 +286,9 @@ export function scanRawControls(text) {
 
 /**
  * Hand-drawn text buttons in a .vue file: a `<button>` whose own scoped CSS gives it a fill, a 1px border, a radius and a
- * `--tap` floor, which is what `BaseButton` is (`TODO/ui-186`). In any style but the default these keep the stock shape beside
+ * `--tap` size (`height` or `min-height`), which is what `BaseButton` is (`TODO/ui-186`). In any style but the default these keep the stock shape beside
  * restyled neighbours. Icon buttons, tabs, chips and list rows are other things, and the fixed look they have
- * (a transparent fill, no border, no tap floor) is not flagged. A button that is deliberately its own control stays
+ * (a transparent fill, no border, no tap size) is not flagged. A button that is deliberately its own control stays
  * on the allow-list under `raw-button` with a reason in `BUTTON_WHY`.
  * @param {string} text the whole .vue file
  * @returns {Violation[]}
@@ -304,7 +304,7 @@ export function scanRawButtons(text) {
   const styled = new Set()
   for (const { selector, body } of rules) {
     if (!/(?:^|[;\s])background(?:-color)?\s*:(?!\s*(?:transparent|none)\b)/.test(body) || !/border-radius\s*:/.test(body)) continue
-    if (!/min-height\s*:[^;]*var\(\s*--tap/.test(body) || !/(?:^|[;\s])border\s*:\s*1px/.test(body)) continue
+    if (!/(?:^|[;\s])(?:min-)?height\s*:[^;]*var\(\s*--tap/.test(body) || !/(?:^|[;\s])border\s*:\s*1px/.test(body)) continue
     for (const part of selector.split(',')) {
       const last = part.trim().split(/\s+/).pop() ?? ''
       if (/:(?:hover|active|focus)/.test(last)) continue
@@ -343,7 +343,8 @@ export const BUTTON_WHY = /** @type {Record<string, string>} */ ({
   'src/components/inspector/SketchBodyFields.vue': 'an accent-outlined action; BaseButton has no outline-accent variant yet (follow-up, OWNER Q221)',
   'src/components/inspector/VariableRow.vue': 'the row\'s more-actions menu trigger',
   'src/components/inspector/VariablesPanel.vue': 'the panel header\'s compact + toggle',
-  'src/components/layout/LibraryRow.vue': 'library list rows and their reset chips',
+  'src/components/layout/LibraryRail.vue': 'the rail\'s own square section toggle, a glyph with a count badge, drawn like the tiles around it',
+  'src/components/layout/LibraryRow.vue': 'library list rows and their reset chips, and the rail tiles, which are picture buttons to drag, not text buttons',
   'src/components/layout/UserPartMenu.vue': 'a row menu trigger',
   'src/components/sketch/CurveSheet.vue': 'accent-outlined sheet actions; BaseButton has no outline-accent variant yet (follow-up, OWNER Q221)',
   'src/components/sketch/SlicePanel.vue': 'a selectable slice card with a count line',

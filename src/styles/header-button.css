@@ -1,0 +1,41 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/*
+ * The header's text buttons (`TODO/testing-072`) are `BaseButton`s, so each style gives them its
+ * border, fill, shadow and typeface. Their geometry stays the header's: the row has no room for a
+ * style's side padding or margin, and no style may take one under tap size. The selectors outrank
+ * every style's `.base-button` rules. The modifiers: `--icon` is always icon-only, `--icon-compact`
+ * and `--icon-narrow` below the narrow and the wide header, `--snug` has less padding on a phone, and
+ * `--assistant` holds that button's one width, which a style with a wider typeface may grow.
+ */
+:root .app__bar .base-button.header-button:not(.base-button--quiet) {
+  min-width: var(--tap);
+  margin: 0;
+  padding: 0 var(--space-4h);
+}
+
+:root .app__bar .base-button.header-button.header-button--icon:not(.base-button--quiet) {
+  padding: 0;
+}
+
+:root .app__bar .base-button.header-button.header-button--assistant:not(.base-button--quiet) {
+  min-width: 118px;
+}
+
+@media (max-width: 1099px) {
+  :root .app__bar .base-button.header-button.header-button--icon-narrow:not(.base-button--quiet) {
+    padding: 0;
+  }
+}
+
+@media (max-width: 819px) {
+  :root .app__bar .base-button.header-button.header-button--icon-compact:not(.base-button--quiet) {
+    min-width: var(--tap);
+    padding: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  :root .app__bar .base-button.header-button.header-button--snug:not(.base-button--quiet) {
+    padding: 0 var(--space-4);
+  }
+}

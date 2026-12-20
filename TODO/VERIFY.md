@@ -59,6 +59,14 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### testing-072 — Header buttons take each style (2026-12-20 06:30)
+
+Driven on a production build: all eight themes at 390, 820 and 1440 px on Chromium, WebKit and Firefox found no button under tap size, overlapping or off screen. How it looks in each style is a taste call.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | The header buttons at the header's own padding, beside each style's Undo and Redo | Owner | → `TODO/OWNER.md` Q264. |
+
 ### ui-189 — Overlays below the header and the top safe area (2026-12-20 04:55)
 
 The CSS is asserted with faked insets on every engine; what iOS does with the real ones cannot be seen without the shell.
