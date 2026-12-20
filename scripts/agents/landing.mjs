@@ -975,8 +975,9 @@ export function markRows(text, id, label) {
 
 /**
  * Mark a website task failed in its `TODO/ROADMAP.md`: its ready **Findings queue** row's state becomes `label`, so
- * the queue (`queue-site.mjs`) no longer offers it. The website has no roadmap checker; the result must keep every
- * row's cells and leave every other line as it was.
+ * the queue (`queue-site.mjs`) no longer offers it, and so does the State cell of its **Open tasks** row, when it has
+ * one. The website has no roadmap checker; the result must keep every row's cells and leave every other line as it
+ * was.
  * @param {string} text the website's `TODO/ROADMAP.md`
  * @param {string} id such as `build-049`
  * @param {string} label as for `markRows`
@@ -989,7 +990,15 @@ export function markSiteRow(text, id, label) {
   const ready = /^(\|\s*\d+\s*\|)\s*▶ Ready[^|]*\|/
   const at = start === -1 ? -1 : lines.findIndex((l, i) => i > start && (end === -1 || i < end) && ready.test(l) && l.includes(`[\`${id}\`](`))
   if (at === -1) return { why: `no ▶ Ready Findings queue row for ${id}` }
-  return keepsCells(lines, at, lines[at].replace(ready, `$1 ${label} |`))
+  const queued = keepsCells(lines, at, lines[at].replace(ready, `$1 ${label} |`))
+  if ('why' in queued) return queued
+  const marked = queued.text.split('\n')
+  const open = marked.findIndex((l) => /^## Open tasks/.test(l))
+  const close = open === -1 ? -1 : marked.findIndex((l, i) => i > open && /^## /.test(l))
+  const row = open === -1 ? -1 : marked.findIndex((l, i) => i > open && (close === -1 || i < close) && l.startsWith(`| [\`${id}\`](`))
+  if (row === -1) return queued
+  // The State cell is the last one.
+  return keepsCells(marked, row, marked[row].replace(/\|[^|]*\|\s*$/, `| ${label} |`))
 }
 
 /**
@@ -1105,7 +1114,8 @@ export async function markFailed({ workspace: ws, owner, lock, claim, why, pollM
     if (done) return owed(done)
     // Best effort: `next` forgets it anyway once it sees the row is no longer ▶ Ready.
     await lock(() => forgetUnmarked(ws.agentsDir, claim.key)).catch(() => {})
-    return { marked: true, line: `${claim.id} is marked ⚠ in ${target.repo}/TODO/ROADMAP.md on main${target.repo === SITE ? `\n${SITE_UNRECORDED}` : ''}` }
+    // The session is in the repository whose roadmap this is, so the path is the one the prompts quote.
+    return { marked: true, line: `${claim.id} is marked ⚠ in ${ROADMAP} on main${target.repo === SITE ? `\n${SITE_UNRECORDED}` : ''}` }
   } catch (e) {
     return owed(reason(e))
   } finally {

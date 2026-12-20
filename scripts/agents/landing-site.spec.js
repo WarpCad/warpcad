@@ -344,7 +344,7 @@ describe('landing a website task', () => {
     const appRoadmap = readFileSync(join(folder('main', 'warpcad'), 'TODO/ROADMAP.md'), 'utf8')
     const got = cli(folder('a1', SITE), owner, ['fail', '--why=red'])
     expect(got.code, got.err).toBe(0)
-    expect(got.out).toContain(`build-901 is marked ⚠ in ${SITE}/TODO/ROADMAP.md on main`)
+    expect(got.out).toContain('build-901 is marked ⚠ in TODO/ROADMAP.md on main\nsite: main has no passing test record now')
     expect(readFileSync(join(folder('main', 'warpcad'), 'TODO/ROADMAP.md'), 'utf8')).toBe(appRoadmap)
     const row = readFileSync(join(folder('main', SITE), 'TODO/ROADMAP.md'), 'utf8').split('\n').find((l) => l.includes('build-901'))
     expect(row).toMatch(/^\| 1 \| ⚠ Failed 20\d\d-\d\d-\d\d, branch lane\/site-build-901-1 in lane a1: red \| `FIND` \| \[`build-901`\]/)
@@ -382,10 +382,24 @@ describe('landing a step23mf task', () => {
     const appRoadmap = readFileSync(join(folder('main', 'warpcad'), 'TODO/ROADMAP.md'), 'utf8')
     const got = cli(folder('a1', STEP), owner, ['fail', '--why=red'])
     expect(got.code, got.err).toBe(0)
-    expect(got.out).toContain(`3mf-901 is marked ⚠ in ${STEP}/TODO/ROADMAP.md on main`)
+    expect(got.out).toContain('3mf-901 is marked ⚠ in TODO/ROADMAP.md on main')
     expect(readFileSync(join(folder('main', 'warpcad'), 'TODO/ROADMAP.md'), 'utf8')).toBe(appRoadmap)
     const [task] = readStepQueue({ root: tmp })
     expect(task.problem).toMatch(/^needs the owner: the roadmap row says The first task \(\*\*blocked:\*\* ⚠ Failed 20.*, branch lane\/step-3mf-901-1 in lane a1: red\)$/)
+  })
+
+  it('an owed step23mf mark is forgotten once the row is marked by hand', () => {
+    const main = folder('main', STEP)
+    const roadmap = readFileSync(join(main, 'TODO/ROADMAP.md'), 'utf8')
+    writeFiles(main, { 'TODO/ROADMAP.md': `${roadmap}\nthe owner's edit\n` })
+    const got = cli(folder('a1', STEP), owner, ['fail', '--why=red'], { WARPCAD_LAND_POLL_MS: '10' })
+    expect(got.code, got.err).toBe(0)
+    expect(got.out).toContain('the ⚠ mark for 3mf-901 was not made')
+    expect(Object.keys(readState(agentsDir, 'state/unmarked.json', {}))).toEqual(['step-3mf-901'])
+    writeFiles(main, { 'TODO/ROADMAP.md': roadmap.replace('| The first task |', '| The first task (**blocked:** ⚠ Failed by hand) |') })
+    git(main, 'commit', '-q', '-am', 'mark it by hand')
+    expect(cli(folder('a1', STEP), owner, ['next']).code).toBe(5)
+    expect(readState(agentsDir, 'state/unmarked.json', {})).toEqual({})
   })
 })
 
@@ -395,6 +409,23 @@ describe('marking a failed row', () => {
     const { text: marked } = markSiteRow(text, 'docs-1', '⚠ Failed')
     expect(marked).toBe(text.replace('| 1 | ▶ Ready |', '| 1 | ⚠ Failed |'))
     expect(markSiteRow(text, 'docs-2', '⚠')).toEqual({ why: 'no ▶ Ready Findings queue row for docs-2' })
+  })
+
+  it('marks the Open tasks row State too, as /run-todos says', () => {
+    const text = [
+      '## Findings queue', '', '| # | State | Milestone | Task | Model |', '|---|---|---|---|---|',
+      '| 186 | ▶ Ready | `FIND` | [`build-048`](FIND-build-048-x.md) X | sonnet |', '',
+      '## Open tasks', '', '| Task | Kind | Priority | Model | State |', '|---|---|---|---|---|',
+      '| [`build-048`](FIND-build-048-x.md) X | feature | high | sonnet | ▶ Ready (Next up row 186) |',
+      '| [`build-049`](FIND-build-049-y.md) Y | finding | medium | sonnet | ▶ Ready (Next up row 187) |', '',
+      '## Dependencies', '', '| ID | Task |', '|---|---|', '| `build-048` | X |', '',
+    ].join('\n')
+    const { text: marked } = markSiteRow(text, 'build-048', '⚠ Failed 2026-12-19, branch b in lane a1: red')
+    expect(marked).toBe(
+      text
+        .replace('| 186 | ▶ Ready |', '| 186 | ⚠ Failed 2026-12-19, branch b in lane a1: red |')
+        .replace('| sonnet | ▶ Ready (Next up row 186) |', '| sonnet | ⚠ Failed 2026-12-19, branch b in lane a1: red |'),
+    )
   })
 
   it('marks a step23mf row once, in the first table only', () => {

@@ -12,6 +12,8 @@ const ID = /\b[a-z0-9]*[a-z][a-z0-9]*-\d+[a-z]?\b/g
 const OWNERS = /needs user|blocked|closed|deferred|done/i
 /** A mark in the roadmap row's Task cell that step23mf's `/run-todos` skips. Narrower than `OWNERS`: a title may say "done". */
 const ROW_OWNERS = /needs user|blocked/i
+/** How a task that only the owner can move starts its `problem`. */
+export const NEEDS_OWNER = 'needs the owner: '
 
 /**
  * @param {string} roadmap
@@ -48,7 +50,7 @@ export function readStepQueue({ root }) {
     return {
       ...task,
       files: [...new Set(affectedFiles(text).map((p) => inRepo(tree, REPO, p)))],
-      ...(owners ? { problem: `needs the owner: ${owners}` } : {}),
+      ...(owners ? { problem: `${NEEDS_OWNER}${owners}` } : {}),
     }
   })
 }

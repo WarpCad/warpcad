@@ -17,6 +17,7 @@ import { join } from 'node:path'
 import { REPOS } from './lanes.mjs'
 import { isAlive } from './process.mjs'
 import { doneIds, pickNext, readQueue, sameQueue } from './queue.mjs'
+import { NEEDS_OWNER } from './queue-step.mjs'
 import { readState, writeState } from './state.mjs'
 
 /**
@@ -485,9 +486,10 @@ export function claimNext({ workspace: ws, owner, skip = [], now = Date.now() })
   const holding = claims.filter((c) => held.has(c.key) || (c.state !== 'working' && !!c.branch))
   const tasks = readQueue({ root, repo: ws.repo })
   // A failed task stays out until its row is no longer ▶ Ready: marked ⚠ (by `fail`, or by a landing that paid
-  // the mark it owed), or taken out of the queue. Only this queue's tasks can be judged from it.
+  // the mark it owed), or taken out of the queue. Only this queue's tasks can be judged from it. step23mf's queue
+  // keeps a row marked for the owner, as one that needs the owner, so that row counts as marked.
   const unmarked = readUnmarked(agentsDir)
-  const ready = new Set(tasks.map((t) => t.key))
+  const ready = new Set(tasks.filter((t) => !t.problem?.startsWith(NEEDS_OWNER)).map((t) => t.key))
   const kept = Object.fromEntries(Object.entries(unmarked).filter(([key, u]) => !sameQueue(u.repo, ws.repo) || ready.has(key)))
   if (Object.keys(kept).length !== Object.keys(unmarked).length) writeState(agentsDir, UNMARKED, kept)
   const { task, passed } = pickNext({
