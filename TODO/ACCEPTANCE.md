@@ -4653,7 +4653,7 @@ changes the project open in a WarpCad tab after the user explicitly enables a le
 client does not need to provide a code or identify itself as Claude Code.
 
 **Steps** (laptop 1440x900, then phone 390x844 for access-control reachability):
-1. Run `npm run dev`, register WarpCad's loopback MCP endpoint with a client, and open
+1. Run `WARPCAD_LIVE_ACCESS=explicit npm run dev` (without it the tab turns access on by itself), register WarpCad's loopback MCP endpoint with a client, and open
    `http://localhost:5183` in a browser on the same computer.
 2. Before enabling access, ask the client to add a 40 mm cube.
 3. In WarpCad choose **Assistant → Live MCP access…**, select **15 minutes**, and enable access.
@@ -4689,6 +4689,7 @@ client does not need to provide a code or identify itself as Claude Code.
 
 **Also re-drive**: drive by hand with the Assistant sheets overlaying the viewport at phone width; both bodies stay visible after closing (ai-029).
 
+**Last run**: 2026-12-20 07:22 UTC (`ai-075`, uncommitted tree, dev server with `WARPCAD_LIVE_ACCESS=explicit`, hand-driven: the real desktop-extension entry point over stdio, finding the server by port search behind a silent listener, plus a Playwright laptop page; spec vs driven: **driven**) — **PASS** for steps 2, 3, 4 (cube and sphere added, chip read *MCP agent · connected*), step 5's **Undo AI turn** (both bodies removed) and turning access off refusing the next call. Not driven (page behaviour this change does not touch): the gizmo move, `get_selection`, step 6 and the phone check.
 **Last run**: 2026-12-20 03:21 UTC (`core-127`, uncommitted tree, covered by spec, not hand-driven; spec vs driven: **spec**) — **PASS (by spec)**: `ai-mcp-agent-pairing`, `mcp-connected-assistant`, `live-mcp-header-entry`, `ai-live-bridge-preview` and `live-bridge-opt-out` e2e on firefox-phone + chromium-tablet, 0 failed.
 **Last run**: 2026-12-18 05:35 UTC (`ai-073`, uncommitted tree, production build via `vite preview`, covered by spec, not hand-driven with the run skill; spec vs driven: **spec**) — **PASS (by spec)** for what the change touches (`set_color` with opacity alone): the `ai-073` test in `e2e/webmcp.e2e.js` (the in-page WebMCP stand-in, all nine projects) and `src/ai/tools/style.spec.js`; `npm run test:e2e:dev` (the live-bridge specs) 70 passed, 0 failed. The lease steps were not re-driven and no real MCP client was used.
 **Last run**: 2026-12-18 02:50 UTC (`ai-068`, uncommitted trees, covered by spec, not hand-driven: no Mac app was launched; spec vs driven: **spec**) — **PASS (by spec)**: scenario 25's lease steps (3 and 7) on the native host, by `../warpcad-native` `host_tests.rs`: a 15-minute lease whose end passed before any timer ran is closed by a late call, by the sweep tick and by the timer, and the status reads `expired` each time (three new tests, RED before the fix, green after); `become_active_does_not_reopen_once_the_lease_expired_in_the_background` and the access-off tests stay green. Closed finding `ai-036`'s repro (listener hardening: 413 over 1 MiB, Host and Origin checks, the Wi-Fi token, loopback-only bind) re-run by the host tests that carry it, all green in the same run. The real sleep-through-expiry case waits on OWNER.md M38 (Mac, by hand).

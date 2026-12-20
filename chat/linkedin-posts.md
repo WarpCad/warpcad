@@ -7838,3 +7838,17 @@ Built with Claude Code, reviewed by me.
 **Evidence:** TODO/done/ui-197 (four silent lines; three more found in OperationsToolbar); staged diff (42 ErrorLine, 15 BaseBanner tags; guardScan.js style-error-line; CSS removed); unit specs red first for the alert role and the raw Align text; full unit run (13,587 passed) and the firefox-tablet + chromium-laptop pair (1,696 passed)
 **Not checked:** a real screen reader (VoiceOver, TalkBack), and real phones or tablets
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-20T07:23:51Z] — The Claude desktop extension no longer waits for ever
+
+**Post:** The WarpCad extension for Claude Desktop finds the app by trying ports on the same computer. It put no time limit on those tries. I ran it with a silent program on the first port and a stand-in app on the next: after 15 seconds there was still no reply to the first message.
+
+Each port now gets 1.5 seconds, and the same run connected in about 1.5. A request the app never answers now ends after 70 seconds with a note that the change may or may not have happened, and the extension does not send it again. The access token also goes only to an address you typed in, never to anything found by the port search.
+
+Tested against a stand-in app and the development server, not yet from Claude Desktop with the Mac app. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #MCP #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** drive of server/index.js on real sockets this session (silent listener on 127.0.0.1:5184, stand-in app on 5185): no initialize reply in 15 s before, 1,549 ms after; hung tools/call answered at 71,514 ms and sent once; staged diff (forwarder.js, manifest 1.0.4)
+**Not checked:** a real Claude Desktop with a rebuilt Mac app (TODO/OWNER.md M40); Windows
+**To Add:** repo URL once public, docs site URL once it exists

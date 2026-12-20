@@ -1,7 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
 
-import { FIRST_PORT, NOT_REACHABLE, createForwarder, parseReply, settingOrUndefined } from './forwarder.js'
+import {
+  CALL_TIMEOUT_MS,
+  FIRST_PORT,
+  NOT_REACHABLE,
+  PROBE_TIMEOUT_MS,
+  createForwarder,
+  parseReply,
+  settingOrUndefined,
+} from './forwarder.js'
 
 const INIT = { jsonrpc: '2.0', id: 1, method: 'initialize', params: {} }
 const WARPCAD_INIT = { jsonrpc: '2.0', id: 1, result: { serverInfo: { name: 'warpcad-native' } } }
@@ -341,24 +349,12 @@ describe('createForwarder keeps the token off the port search (ai-071)', () => {
     expect(headersOf(calls[0].init).authorization).toBe('Bearer secret')
   })
 
-  it('sends the token after a 401 from an endpoint that identified itself as WarpCad, and the call succeeds', async () => {
-    const { fetch, calls } = fakeFetch((url, init) => {
-      if (!url.includes(`:${FIRST_PORT + 2}/`)) return refused()
-      return headersOf(init).authorization === 'Bearer secret'
-        ? json(WARPCAD_INIT, { 'mcp-session-id': 's9' })
-        : hostRefusal()
-    })
-    const forwarder = createForwarder({ fetch, token: 'secret' })
-    expect(await forwarder.forward(INIT)).toEqual([WARPCAD_INIT])
-    // The first request to that port carried no token; the retry did.
-    const there = calls.filter((c) => c.url.includes(`:${FIRST_PORT + 2}/`))
-    expect(hasToken(there[0].init)).toBe(false)
-    expect(hasToken(there[1].init)).toBe(true)
-    // Nothing else on the search saw it.
-    expect(calls.filter((c) => hasToken(c.init) && !c.url.includes(`:${FIRST_PORT + 2}/`))).toEqual([])
-    // Later calls to the found endpoint keep it.
-    await forwarder.forward({ jsonrpc: '2.0', id: 2, method: 'tools/list' })
-    expect(hasToken(calls[calls.length - 1].init)).toBe(true)
+  it('sends a searched port that answers with the app\'s own 401 no second request and no token (ai-075)', async () => {
+    const { fetch, calls } = fakeFetch((url) => (url.includes(`:${FIRST_PORT + 2}/`) ? hostRefusal() : refused()))
+    const [reply] = await createForwarder({ fetch, token: 'secret' }).forward(INIT)
+    expect(reply.error?.code).toBe(NOT_REACHABLE)
+    expect(calls.filter((c) => c.url.includes(`:${FIRST_PORT + 2}/`))).toHaveLength(1)
+    expect(calls.filter((c) => hasToken(c.init))).toEqual([])
   })
 
   it('never sends the token to a 401 that does not identify itself as WarpCad', async () => {
@@ -378,43 +374,105 @@ describe('createForwarder keeps the token off the port search (ai-071)', () => {
     await createForwarder({ fetch, token: 'secret' }).forward(INIT)
     expect(calls.filter((c) => hasToken(c.init))).toEqual([])
   })
+})
 
-  it('drops its trust when the app goes away, so a squatter on that port never gets the token', async () => {
-    let appUp = true
-    /** @type {RequestInit[]} */
-    const afterQuit = []
+describe('createForwarder gives up on a listener that never answers (ai-075)', () => {
+  const LIST = { jsonrpc: '2.0', id: 5, method: 'tools/list' }
+
+  /**
+   * A listener that accepts a request and never answers it: only the request's own signal ends it,
+   * as with the real `fetch`.
+   *
+   * @param {RequestInit} init
+   * @returns {Response}
+   */
+  const hang = (init) =>
+    /** @type {Response} */ (
+      /** @type {unknown} */ (
+        new Promise((_resolve, reject) =>
+          init.signal?.addEventListener('abort', () => reject(init.signal?.reason)),
+        )
+      )
+    )
+
+  it('moves the search on to the next port and finds the app there', async () => {
     const { fetch } = fakeFetch((url, init) => {
-      if (!url.includes(`:${FIRST_PORT}/`)) return refused()
-      if (appUp) {
-        return headersOf(init).authorization ? json(WARPCAD_INIT, { 'mcp-session-id': 's1' }) : hostRefusal()
-      }
-      afterQuit.push(init)
-      return new Response('squatter', { status: 404 })
+      if (url.includes(`:${FIRST_PORT}/`)) return hang(init)
+      return url.includes(`:${FIRST_PORT + 1}/`) ? json(WARPCAD_INIT) : refused()
     })
-    const forwarder = createForwarder({ fetch, token: 'secret' })
-    await forwarder.forward(INIT)
-    appUp = false
-    await forwarder.forward({ jsonrpc: '2.0', id: 2, method: 'tools/list' })
-    expect(afterQuit.length).toBeGreaterThan(0)
-    expect(afterQuit.filter((init) => hasToken(init)).length).toBe(1) // only the call to the endpoint that had earned it
+    const started = Date.now()
+    expect(await createForwarder({ fetch }).forward(INIT)).toEqual([WARPCAD_INIT])
+    expect(Date.now() - started).toBeLessThan(PROBE_TIMEOUT_MS + 1_000)
   })
 
-  it('earns the token again after the app restarts and forgets the session', async () => {
+  it('keeps the limits under the host\'s patience: short for a probe, past 60 s for a call', () => {
+    expect(PROBE_TIMEOUT_MS).toBe(1_500)
+    expect(CALL_TIMEOUT_MS).toBe(70_000)
+  })
+
+  it('answers a hung call once with "may or may not have completed" and does not send it again', async () => {
+    let listCalls = 0
+    const { fetch } = fakeFetch((url, init) => {
+      const message = JSON.parse(String(init.body))
+      if (message.method === 'initialize') return json(WARPCAD_INIT, { 'mcp-session-id': 's1' })
+      if (message.method === 'notifications/initialized') return new Response(null, { status: 202 })
+      listCalls += 1
+      return hang(init)
+    })
+    const forwarder = createForwarder({ fetch, callTimeoutMs: 40, probeTimeoutMs: 40 })
+    await forwarder.forward(INIT)
+    const replies = await forwarder.forward(LIST)
+    expect(replies).toHaveLength(1)
+    expect(replies[0].error?.message).toMatch(/may or may not have completed/)
+    expect(listCalls).toBe(1)
+  })
+
+  it('still says the call may have completed when the app has stopped answering altogether', async () => {
+    let hung = false
+    const { fetch, calls } = fakeFetch((url, init) => {
+      if (!url.includes(`:${FIRST_PORT}/`)) return refused()
+      if (hung) return hang(init)
+      return json(WARPCAD_INIT, { 'mcp-session-id': 's1' })
+    })
+    const forwarder = createForwarder({ fetch, callTimeoutMs: 40, probeTimeoutMs: 40 })
+    await forwarder.forward(INIT)
+    hung = true
+    const [reply] = await forwarder.forward(LIST)
+    expect(reply.error?.message).toMatch(/may or may not have completed/)
+    expect(reply.error?.message).not.toMatch(/reconnected/)
+    expect(calls.filter((c) => String(c.init.body).includes('tools/list'))).toHaveLength(1)
+  })
+
+  it('gives up on a hung call resent after the app forgot the session', async () => {
     let restarted = false
     const { fetch } = fakeFetch((url, init) => {
-      if (!url.includes(`:${FIRST_PORT}/`)) return refused()
-      const method = JSON.parse(String(init.body)).method
-      if (method === 'initialize') {
-        return hasToken(init) ? json(WARPCAD_INIT, { 'mcp-session-id': restarted ? 's2' : 's1' }) : hostRefusal()
-      }
-      if (headersOf(init)['mcp-session-id'] === 's1' && restarted) return new Response('gone', { status: 404 })
-      return json({ jsonrpc: '2.0', id: 2, result: { tools: [] } })
+      const message = JSON.parse(String(init.body))
+      if (message.method === 'initialize') return json(WARPCAD_INIT, { 'mcp-session-id': restarted ? 's2' : 's1' })
+      if (message.method === 'notifications/initialized') return new Response(null, { status: 202 })
+      if (headersOf(init)['mcp-session-id'] === 's1') return new Response('gone', { status: 404 })
+      return hang(init)
     })
-    const forwarder = createForwarder({ fetch, token: 'secret' })
+    const forwarder = createForwarder({ fetch, endpoint: 'http://127.0.0.1:5184/mcp', callTimeoutMs: 40 })
     await forwarder.forward(INIT)
     restarted = true
-    expect(await forwarder.forward({ jsonrpc: '2.0', id: 2, method: 'tools/list' })).toEqual([
-      { jsonrpc: '2.0', id: 2, result: { tools: [] } },
-    ])
+    const [reply] = await forwarder.forward(LIST)
+    expect(reply.error?.message).toMatch(/may or may not have completed/)
+  })
+
+  it('answers initialize with the not-open error when a configured address never answers', async () => {
+    const { fetch } = fakeFetch((url, init) => hang(init))
+    const forwarder = createForwarder({ fetch, endpoint: 'http://192.168.1.20:5184/mcp', probeTimeoutMs: 40 })
+    const [reply] = await forwarder.forward(INIT)
+    expect(reply.error?.message).toMatch(/Open the WarpCad app on this computer/)
+  })
+
+  it('closes within its limit while a probe hangs', async () => {
+    const { fetch, calls } = fakeFetch((url, init) => hang(init))
+    const forwarder = createForwarder({ fetch, probeTimeoutMs: 5_000 })
+    void forwarder.forward(INIT)
+    const started = Date.now()
+    await forwarder.close({ timeoutMs: 50 })
+    expect(Date.now() - started).toBeLessThan(1_000)
+    expect(calls.filter((c) => c.init.method === 'DELETE')).toEqual([])
   })
 })

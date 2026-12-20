@@ -762,14 +762,19 @@ If the button reports it could not open the extension, choose **Show in Finder**
 `warpcad.mcpb` yourself. A build of the app made without the extension says so.
 
 If WarpCad is closed or access is off, Claude gets *WarpCad is not reachable. Open the WarpCad app
-on this Mac, then turn on Assistant → Live MCP access, and try again.* Open the app and ask again;
-nothing needs restarting. The extension finds the app by itself even when it moved off port 5184.
+on this computer, then turn on Assistant → Live MCP access, and try again.* Open the app and ask again;
+nothing needs restarting. The extension finds the app by itself even when it moved off port 5184,
+and passes over a program on a lower port that never answers.
+
+If WarpCad stops answering in the middle of a request, the extension gives up after about a minute.
+Claude is told the change may or may not have happened, and to check before repeating it; the
+extension does not send it again by itself.
 
 To reach WarpCad on another device (an iPad with **Allow devices on this Wi-Fi** on), open the
 extension's settings in Claude and fill in **WarpCad address** and **Access token** from the
-**Live MCP access** sheet. The token goes only to that address, or to a WarpCad it found on this
-Mac that asked for it. While the extension looks for the app on ports 5184 to 5199, it sends no
-token, so another program holding one of those ports never sees it.
+**Live MCP access** sheet. The token goes only to that address. With **WarpCad address** empty
+the extension sends no token at all, so another program holding one of the ports it searches
+(5184 to 5199) never sees it.
 
 ### Several clients at once
 

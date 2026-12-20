@@ -16,12 +16,9 @@
  * - **Finds the app.** The app serves on 5184 or the next free port, so the forwarder tries
  *   5184…5199 and keeps the first that answers `initialize` as a WarpCad server. An explicit
  *   `endpoint` (the extension's optional setting) skips the search.
- * - **Keeps the token off the search** (`TODO/ai-071`). Any program may hold one of those ports, so a
- *   probe never carries the access token. The token goes to the configured `endpoint`, or to a
- *   found one that has shown it is WarpCad: it answered `initialize` as `warpcad…`, or it refused
- *   the probe with the app's own 401 ("this WarpCad server needs its access token"), after which
- *   the probe is repeated with the token. That 401 text is an identity claim, not a proof: a
- *   program that copies it would get the token, so the token is for an app you chose to run.
+ * - **Sends the token only to the configured `endpoint`** (`TODO/ai-071`, `TODO/ai-075`). Any program
+ *   may hold one of those ports, so nothing found by search ever gets it. The app on this computer
+ *   asks a loopback client for none.
  * - **Carries the session.** The `mcp-session-id` the app returns is sent on every later call.
  *   When the app restarts and forgets it (HTTP 404), the forwarder initialises again and retries
  *   once, so the user need not restart Claude Desktop.
@@ -33,8 +30,10 @@
  *   come out as one JSON-RPC message per line.
  * - **Says what is wrong in plain words** when WarpCad is not open or access is off, as a
  *   JSON-RPC error the model can relay.
+ * - **Never waits for ever** (`TODO/ai-075`). Every request has a time limit: a silent port is passed
+ *   over by the search, and a call that gets no answer is reported as possibly done and not re-sent.
  * - **Ends its session when Claude Desktop lets go** (`TODO/ai-067`): `close` sends DELETE, with a
- *   short timeout, so the app forgets the link at once instead of at its five-minute idle sweep.
+ *   short timeout that also covers a search still running, so the app forgets the link at once instead of at its five-minute idle sweep.
  *
  * @module mcp/desktop-extension/server/forwarder
  */
@@ -47,14 +46,18 @@ export const PORT_SPAN = 16
 /** JSON-RPC error code for "the app is not reachable" (server-defined range). */
 export const NOT_REACHABLE = -32001
 
-/** How long `close` waits for the app to answer its DELETE (`TODO/ai-067`). */
+/** How long the search waits for one port to answer `initialize` (`TODO/ai-075`). */
+export const PROBE_TIMEOUT_MS = 1_500
+/** How long `initialize` waits for the configured address, which may be a phone on Wi-Fi. */
+export const FIXED_INIT_TIMEOUT_MS = 10_000
+/** How long a forwarded message waits for its reply; longer than the host's own 60 s limit. */
+export const CALL_TIMEOUT_MS = 70_000
+
+/** How long `close` waits for the app, DELETE and any search in progress together (`TODO/ai-067`). */
 export const CLOSE_TIMEOUT_MS = 1_000
 
-/** The text of the Mac app's 401 for a missing token (`warpcad-native` `gate.rs`, `TOKEN_REFUSAL`). */
-const HOST_TOKEN_REFUSAL = 'this WarpCad server needs its access token'
-
 const NOT_OPEN_MESSAGE =
-  'WarpCad is not reachable. Open the WarpCad app on this Mac, then turn on Assistant → Live MCP access, and try again.'
+  'WarpCad is not reachable. Open the WarpCad app on this computer, then turn on Assistant → Live MCP access, and try again.'
 
 /**
  * @typedef {object} JsonRpcMessage
@@ -116,7 +119,10 @@ export function settingOrUndefined(value) {
  * @param {object} [options]
  * @param {string} [options.endpoint] A full MCP URL; skips the port search.
  * @param {string} [options.token] A bearer token, for an endpoint that needs one (a phone, or the
- *   Wi-Fi address).
+ *   Wi-Fi address). Sent only with `endpoint`.
+ * @param {number} [options.probeTimeoutMs] The limit on `initialize` and the session notification;
+ *   {@link PROBE_TIMEOUT_MS} for a searched port and {@link FIXED_INIT_TIMEOUT_MS} for `endpoint`.
+ * @param {number} [options.callTimeoutMs] The limit on a forwarded message, {@link CALL_TIMEOUT_MS}.
  * @param {typeof fetch} [options.fetch] The HTTP client; a test passes a fake.
  * @param {(line: string) => void} [options.log] Diagnostics; Claude Desktop writes stderr to its log.
  * @returns {{ forward: (message: JsonRpcMessage) => Promise<JsonRpcMessage[]>, close: (options?: { timeoutMs?: number }) => Promise<void> }}
@@ -130,6 +136,9 @@ export function createForwarder(options = {}) {
   const log = options.log ?? (() => {})
   const fixedEndpoint = settingOrUndefined(options.endpoint)
   const token = settingOrUndefined(options.token)
+  const probeTimeoutMs = options.probeTimeoutMs ?? PROBE_TIMEOUT_MS
+  const initTimeoutMs = options.probeTimeoutMs ?? (fixedEndpoint ? FIXED_INIT_TIMEOUT_MS : PROBE_TIMEOUT_MS)
+  const callTimeoutMs = options.callTimeoutMs ?? CALL_TIMEOUT_MS
 
   /** @type {string|undefined} */
   let endpoint = fixedEndpoint
@@ -137,27 +146,22 @@ export function createForwarder(options = {}) {
   let sessionId
   /** @type {JsonRpcMessage|undefined} */
   let initializeMessage
-  /** @type {string|undefined} A found URL that has shown it is WarpCad, so the token may go to it. */
-  let trustedUrl
   /** @type {Promise<void>} Serialises initialize so concurrent calls wait for the session. */
   let sessionReady = Promise.resolve()
 
   /**
-   * May the access token go to this URL? Only to the address the user set, or one that has shown it
-   * is WarpCad (`TODO/ai-071`).
+   * The `authorization` header: only for the address the user set, never one found by search
+   * (`TODO/ai-071`, `TODO/ai-075`).
    *
-   * @param {string} url
-   * @returns {boolean}
+   * @returns {Record<string, string>}
    */
-  function mayCarryToken(url) {
-    return Boolean(token) && (Boolean(fixedEndpoint) || url === trustedUrl)
+  function authHeaders() {
+    return token && fixedEndpoint ? { authorization: `Bearer ${token}` } : {}
   }
 
-  /** Forget an endpoint that was found by search, and with it the right to the token. */
+  /** Forget an endpoint that was found by search. */
   function forgetFoundEndpoint() {
-    if (fixedEndpoint) return
-    endpoint = undefined
-    trustedUrl = undefined
+    if (!fixedEndpoint) endpoint = undefined
   }
 
   /**
@@ -165,52 +169,30 @@ export function createForwarder(options = {}) {
    *
    * @param {string} url
    * @param {JsonRpcMessage} message
-   * @returns {Promise<{ status: number, headers: Headers, messages: JsonRpcMessage[], refusedAsWarpCad: boolean }>}
-   *   `refusedAsWarpCad` is true for the app's own 401 for a missing token.
+   * @param {number} timeoutMs How long to wait for the whole reply.
+   * @returns {Promise<{ status: number, headers: Headers, messages: JsonRpcMessage[] }>}
+   *   Rejects with a `TimeoutError` when no reply comes in time.
    */
-  async function post(url, message) {
+  async function post(url, message, timeoutMs) {
     /** @type {Record<string, string>} */
     const headers = {
       'content-type': 'application/json',
       accept: 'application/json, text/event-stream',
+      ...authHeaders(),
     }
     if (sessionId) headers['mcp-session-id'] = sessionId
-    if (mayCarryToken(url)) headers.authorization = `Bearer ${token}`
-    const response = await doFetch(url, { method: 'POST', headers, body: JSON.stringify(message) })
+    const signal = AbortSignal.timeout(timeoutMs)
+    const response = await doFetch(url, { method: 'POST', headers, body: JSON.stringify(message), signal })
     const body = await response.text()
     /** @type {JsonRpcMessage[]} */
     let messages = []
     try {
-      messages = parseReply(response.headers.get('content-type') ?? '', body)
+      // Only a success carries replies.
+      if (response.ok) messages = parseReply(response.headers.get('content-type') ?? '', body)
     } catch {
       messages = []
     }
-    const refusedAsWarpCad =
-      response.status === 401 &&
-      typeof messages[0]?.error?.message === 'string' &&
-      messages[0].error.message.includes(HOST_TOKEN_REFUSAL)
-    // Only a success carries replies; an error body is read just to recognise the app's refusal.
-    if (!response.ok) messages = []
-    return { status: response.status, headers: response.headers, messages, refusedAsWarpCad }
-  }
-
-  /**
-   * POST, and when the URL answers with the app's own "needs its access token" refusal and a token
-   * is set, trust that URL and send the same message again with the token.
-   *
-   * @param {string} url
-   * @param {JsonRpcMessage} message
-   * @returns {ReturnType<typeof post>}
-   */
-  async function postEarningToken(url, message) {
-    const reply = await post(url, message)
-    if (reply.refusedAsWarpCad && token && !mayCarryToken(url)) {
-      trustedUrl = url
-      const again = await post(url, message)
-      if (again.status === 401 || again.status === 403) trustedUrl = undefined
-      return again
-    }
-    return reply
+    return { status: response.status, headers: response.headers, messages }
   }
 
   /**
@@ -233,7 +215,7 @@ export function createForwarder(options = {}) {
     for (let port = FIRST_PORT; port < FIRST_PORT + PORT_SPAN; port += 1) {
       const url = `http://127.0.0.1:${port}/mcp`
       try {
-        const reply = await postEarningToken(url, message)
+        const reply = await post(url, message, probeTimeoutMs)
         const name = reply.messages[0]?.result?.serverInfo?.name
         if (reply.status === 200 && typeof name === 'string' && name.startsWith('warpcad')) {
           endpoint = url
@@ -241,10 +223,8 @@ export function createForwarder(options = {}) {
           log(`found WarpCad at ${url}`)
           return reply.messages
         }
-        if (url === trustedUrl) trustedUrl = undefined
       } catch {
-        if (url === trustedUrl) trustedUrl = undefined
-        // Nothing listening on this port; try the next.
+        // Nothing listening on this port, or nothing that answers; try the next.
       }
     }
     return undefined
@@ -263,7 +243,7 @@ export function createForwarder(options = {}) {
     let messages
     if (endpoint) {
       try {
-        const reply = await postEarningToken(endpoint, message)
+        const reply = await post(endpoint, message, initTimeoutMs)
         if (reply.status === 200) {
           sessionId = reply.headers.get('mcp-session-id') ?? undefined
           messages = reply.messages
@@ -294,7 +274,8 @@ export function createForwarder(options = {}) {
         try {
           const again = await initialize(/** @type {JsonRpcMessage} */ (initializeMessage))
           if (again[0]?.error || !endpoint) return false
-          await post(endpoint, { jsonrpc: '2.0', method: 'notifications/initialized' }).catch(() => {})
+          const ready = { jsonrpc: '2.0', method: 'notifications/initialized' }
+          await post(endpoint, ready, initTimeoutMs).catch(() => {})
           return true
         } finally {
           reconnecting = undefined
@@ -318,6 +299,29 @@ export function createForwarder(options = {}) {
   }
 
   /**
+   * Did the request run out of time, so it may have reached the app?
+   *
+   * @param {unknown} error
+   * @returns {boolean}
+   */
+  function isTimeout(error) {
+    return /** @type {{ name?: string }} */ (error ?? {}).name === 'TimeoutError'
+  }
+
+  /**
+   * The answer to a call that got none: it must not be repeated blindly.
+   *
+   * @param {JsonRpcMessage} message
+   * @returns {JsonRpcMessage[]}
+   */
+  function unansweredReply(message) {
+    return errorReply(
+      message,
+      'WarpCad did not answer this call in time. The call may or may not have completed; check before repeating it.',
+    )
+  }
+
+  /**
    * @param {JsonRpcMessage} message
    * @param {boolean} [retried] True on the one automatic resend after a refused connection.
    * @returns {Promise<JsonRpcMessage[]>}
@@ -328,9 +332,13 @@ export function createForwarder(options = {}) {
     if (!endpoint) return errorReply(message, NOT_OPEN_MESSAGE)
     let reply
     try {
-      reply = await postEarningToken(endpoint, message)
+      reply = await post(endpoint, message, callTimeoutMs)
     } catch (error) {
       forgetFoundEndpoint()
+      if (isTimeout(error)) {
+        await reconnect()
+        return unansweredReply(message)
+      }
       if (retried) return errorReply(message, NOT_OPEN_MESSAGE)
       const back = await reconnect()
       // Resend only when the connection was refused: any other failure may have landed the call.
@@ -345,11 +353,12 @@ export function createForwarder(options = {}) {
     }
     if (reply.status === 404 && initializeMessage && message.method !== 'initialize') {
       // The app restarted and forgot the session: start another and retry once.
-      // Whatever answers now may not be the app that earned the token; it must show it again.
-      if (!fixedEndpoint) trustedUrl = undefined
       if (!(await reconnect()) || !endpoint) return errorReply(message, NOT_OPEN_MESSAGE)
-      reply = await post(endpoint, message).catch(() => undefined)
-      if (!reply) return errorReply(message, NOT_OPEN_MESSAGE)
+      try {
+        reply = await post(endpoint, message, callTimeoutMs)
+      } catch (error) {
+        return isTimeout(error) ? unansweredReply(message) : errorReply(message, NOT_OPEN_MESSAGE)
+      }
     }
     if (reply.status === 401 || reply.status === 403) {
       return errorReply(
@@ -375,14 +384,10 @@ export function createForwarder(options = {}) {
     },
 
     async close({ timeoutMs = CLOSE_TIMEOUT_MS } = {}) {
-      await sessionReady
-      if (!endpoint || !sessionId) return
-      /** @type {Record<string, string>} */
-      const headers = { 'mcp-session-id': sessionId }
-      if (mayCarryToken(endpoint)) headers.authorization = `Bearer ${token}`
       const controller = new AbortController()
       /** @type {ReturnType<typeof setTimeout> | undefined} */
       let timer
+      // One limit for both waits: a search still running, then the DELETE.
       const timedOut = new Promise((resolve) => {
         timer = setTimeout(() => {
           controller.abort()
@@ -390,6 +395,9 @@ export function createForwarder(options = {}) {
         }, timeoutMs)
       })
       try {
+        await Promise.race([sessionReady, timedOut])
+        if (controller.signal.aborted || !endpoint || !sessionId) return
+        const headers = { 'mcp-session-id': sessionId, ...authHeaders() }
         await Promise.race([doFetch(endpoint, { method: 'DELETE', headers, signal: controller.signal }), timedOut])
         sessionId = undefined
       } catch {

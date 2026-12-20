@@ -6,8 +6,15 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-18 from the architecture audit
 depends: []
-status: open
+status: done
 ---
+
+**Shipped 2026-12-20 (extension 1.0.4).** As proposed, with three differences. `initialize` sent to a configured
+address waits 10 s rather than 1.5 s, since there is no next port to try and the address may be a phone on Wi-Fi.
+`close` has one 1 s limit for the search still running and the DELETE together. A timed-out call says *WarpCad did not
+answer this call in time. The call may or may not have completed; check before repeating it*, whether or not the app
+can be reached again. The stall was run before the fix (no `initialize` reply in 15 s behind a silent listener on 5184)
+and after it (1.5 s).
 
 > Filed 2026-12-18 from the architecture audit (`.claude/prompts/architecture-audit.md`, third run).
 

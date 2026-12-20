@@ -59,6 +59,15 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ai-075 — Time limits in the Claude desktop extension (2026-12-20 07:32)
+
+The forwarder was driven on real sockets and against the dev server over stdio, but not from a real Claude Desktop with
+the Mac app, which carries the extension inside it and was not rebuilt here.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | Claude Desktop with extension 1.0.4, installed from a rebuilt Mac app, finds WarpCad behind a silent program on port 5184 and adds a body | Owner | → `TODO/OWNER.md` M40. |
+
 ### testing-072 — Header buttons take each style (2026-12-20 06:30)
 
 Driven on a production build: all eight themes at 390, 820 and 1440 px on Chromium, WebKit and Firefox found no button under tap size, overlapping or off screen. How it looks in each style is a taste call.

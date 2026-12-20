@@ -16,7 +16,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
 | [2](#2-questions--answer-from-anywhere) | Questions | 191 (numbers between Q16 and Q263, with gaps; 98 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
-| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 32 | 107 min total | closes rows |
+| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 33 | 112 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 10 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 13 + 10 | ~53 + 28 + 23 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 7 | a few minutes, days apart | closes rows |
@@ -3331,6 +3331,16 @@ Since `core-100` (2026-12-03) the app’s export of this cut logs nothing in Cur
 **Steps:** 1. In Safari open `https://example.com`, then in the same tab go to the WarpCad build you normally use (one that includes `ui-196`), so there is a page to go back to. 2. Choose **File ▾ → Project settings…**. 3. Press Tab until **Cancel** is outlined (or click an empty part of the dialog). 4. Press Backspace (the Mac's Delete key) once.
 
 **Pass if:** Nothing happens: the dialog stays open and Safari does not go back to the previous page. In Other, say what happened if it did.
+
+**Answer:** validation
+
+#### M40 · Rebuild the Mac app and reinstall the Claude desktop extension (1.0.4)
+
+`ai-075` #1 · Mac · 5 min · filed 2026-12-20
+
+**Steps:** 1. In Terminal: `cd ~/src/@WarpCad/warpcad-native && npm run mac:build`. 2. Quit WarpCad and Claude. In a Terminal window run `nc -lk 127.0.0.1 5184` and leave it running (it takes the port and never answers). 3. `open src-tauri/target/release/bundle/macos/WarpCad.app`, choose **Assistant → Live MCP access…**, **Enable access**, then **Install for Claude desktop**, and choose **Install** in Claude with both settings empty. 4. In a new Claude chat ask *add a 40 mm cube*. 5. Stop `nc` with Ctrl+C.
+
+**Pass if:** Claude's extension settings show WarpCad **1.0.4**, and the cube appears in WarpCad within a few seconds of step 4.
 
 **Answer:** validation
 

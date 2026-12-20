@@ -5370,3 +5370,13 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **Evidence:** TODO/done/ui-197 (four silent lines; three more found in OperationsToolbar); staged diff (42 ErrorLine, 15 BaseBanner tags; guardScan.js style-error-line; CSS removed); unit specs red first for the alert role and the raw Align text; full unit run (13,587 passed) and the firefox-tablet + chromium-laptop pair (1,696 passed)
 **Not checked:** a real screen reader (VoiceOver, TalkBack), and real phones or tablets
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-20T07:23:51Z] — The Claude desktop extension no longer waits for ever
+
+**Post:** A silent program on the wrong port could stall WarpCad's Claude Desktop extension: no reply after 15 s in my test. Each port now gets 1.5 s, and an unanswered request ends at 70 s without being re-sent. Built with Claude Code, reviewed by me. #MCP #CAD
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #MCP #CAD
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** drive of server/index.js on real sockets this session (silent listener on 127.0.0.1:5184, stand-in app on 5185): no initialize reply in 15 s before, 1,549 ms after; hung tools/call answered at 71,514 ms and sent once; staged diff (forwarder.js, manifest 1.0.4)
+**Not checked:** a real Claude Desktop with a rebuilt Mac app (TODO/OWNER.md M40); Windows
+**To Add:** repo URL once public, docs site URL once it exists
