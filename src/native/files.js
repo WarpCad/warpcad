@@ -380,20 +380,44 @@ export async function takeOpenedFiles(global = /** @type {FilesGlobal} */ (globa
 }
 
 /**
- * Make an opened file one of the app's own projects and return its name in Documents. A file
- * already there is used where it is; one from elsewhere is read and **copied** in (the inbox Mail
- * leaves an attachment in cannot be written, and iCloud Drive is out of scope), under its own name
- * or the next free one (`bracket 2.warpcad`), so an existing project is never overwritten. The copy
- * keeps the file's own project extension, a legacy `.ndjson` included (`TODO/io-035`); a name with
- * no project extension gets `.warpcad`.
+ * The most a file opened from elsewhere may weigh (`TODO/io-057`): it is read whole into the web
+ * view. Far above any project (a stored mesh is at most 5 MiB), low enough to stop a runaway file.
+ */
+export const MAX_OPENED_FILE_BYTES = 100 * 1024 * 1024
+
+/**
+ * The text of an opened file, read once, **before** anything is written (`TODO/io-057`). A file
+ * from elsewhere over {@link MAX_OPENED_FILE_BYTES} is refused unread. One already in the project
+ * folder is one of the app's own and has no cap, as in the Open sheet.
  *
  * @param {OpenedFile} opened
  * @param {FilesGlobal} [global]
  * @returns {Promise<string>}
  */
-export async function importOpenedFile(opened, global = /** @type {FilesGlobal} */ (globalThis)) {
+export async function readOpenedFile(opened, global = /** @type {FilesGlobal} */ (globalThis)) {
+  if (opened.path === null) return (await readProjectFile(opened.name, global)).text
+  const info = /** @type {{ size?: unknown } | null} */ (await call('plugin:fs|stat', { path: opened.path }, global))
+  if (typeof info?.size === 'number' && info.size > MAX_OPENED_FILE_BYTES) {
+    throw new UserFacingError('files/opened-file-too-large', `That file is larger than ${MAX_OPENED_FILE_BYTES / (1024 * 1024)} MB`)
+  }
+  return readPickedFile(opened.path, global)
+}
+
+/**
+ * Make an opened file one of the app's own projects and return its name in Documents. A file
+ * already there is used where it is; one from elsewhere is **copied** in from the text
+ * {@link readOpenedFile} returned (the inbox Mail leaves an attachment in cannot be written, and
+ * iCloud Drive is out of scope), under its own name or the next free one (`bracket 2.warpcad`), so
+ * an existing project is never overwritten. The copy keeps the file's own project extension, a
+ * legacy `.ndjson` included (`TODO/io-035`); a name with no project extension gets `.warpcad`.
+ *
+ * @param {OpenedFile} opened
+ * @param {string} text
+ * @param {FilesGlobal} [global]
+ * @returns {Promise<string>}
+ */
+export async function importOpenedFile(opened, text, global = /** @type {FilesGlobal} */ (globalThis)) {
   if (opened.path === null) return opened.name
-  const text = await readPickedFile(opened.path, global)
   const stem = stripProjectExtension(opened.name)
   const extension = projectExtensionOf(opened.name) ?? PROJECT_EXTENSION
   for (let n = 1; n < 1000; n += 1) {

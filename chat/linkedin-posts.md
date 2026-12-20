@@ -7922,3 +7922,17 @@ Checked on a live run with a throwaway spec that failed once on two engine and v
 **Evidence:** TODO/done/testing-071 finding text (the re-run overwrites the first run's failure evidence); staged diff (scripts/e2e-rotate.mjs, package.json test:e2e:full, .gitignore); live run with a throwaway spec failing once on webkit-phone and firefox-tablet kept both error-context.md folders and the report (run brief); committed locally, not pushed (run brief)
 **Not checked:** trace.zip (only kept when a run passes --trace, none recorded by default); no release or deployment
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-20T19:41:41Z] — Check a file opened from outside before copying it in
+
+**Post:** Opening a file in WarpCad from another app used to copy it into the projects folder first and check it afterwards. A stray .ndjson that was not a project stayed behind in the project list, and nothing capped the size before the whole file was read into the web view.
+
+The native app now reads the file once, parses it, and copies it in only if it parses. A file from outside over 100 MB is refused before its body is read, and the refusal shows as an alert. A file already in the projects folder keeps the old behaviour with no cap. The 100 MB figure is an assumption that the owner still has to confirm.
+
+The change is in a local commit and has not been pushed. Built with Claude Code, reviewed by me.
+
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** staged diff src/stores/fileMenu.js (parseProject runs before importOpenedFile; a parse failure returns before the copy); staged diff src/native/files.js (readOpenedFile stats before the read, cap MAX_OPENED_FILE_BYTES = 100 MiB); TODO/done/io-057 text (old behaviour, announceRefusal, 100 MB as an assumption, Q269); TODO/OWNER.md Q269 (owner to confirm the cap); committed locally, not pushed (run brief)
+**Not checked:** on-device behaviour (owner item H13); no release or deployment
+**To Add:** repo URL once public, docs site URL once it exists

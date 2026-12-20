@@ -77,7 +77,8 @@
  * nothing is replaced until a file is chosen.
  *
  * A `.warpcad` (or legacy `.ndjson`) tapped in the Files app or Mail reaches the app through the shell's open-URL queue
- * ({@link openInbound}): it is copied into Documents if it lives elsewhere, then goes through
+ * ({@link openInbound}): it is read once and parsed, so a file that is not a project is refused and
+ * leaves nothing behind (`TODO/io-057`); then it is copied into Documents if it lives elsewhere, then goes through
  * {@link requestOpenShared}, so a copy of the open project asks **Merge their changes** or **Open
  * theirs instead** (`ui-062`), anything to lose asks **Replace the project?**, and an empty
  * project opens it at once.
@@ -100,10 +101,11 @@ import { parseSnippetHash } from '../core/gitlabLink.js'
 import { resolutionLabel } from '../core/kernel/tessellation.js'
 import { parseNdjson } from '../core/ndjson.js'
 import { NOT_A_LINK_MESSAGE, findWarpCadLink, shareRefusal } from '../core/openLink.js'
+import { parseProject } from '../core/project.js'
 import { projectIdOfRecords } from '../core/shareCopy.js'
 import { DEFAULT_SHARE_NAME, decodeShareLink } from '../core/shareLink.js'
 import { snippetMessage } from '../core/snippetMessages.js'
-import { importOpenedFile, readProjectFile, takeOpenedFiles } from '../native/files.js'
+import { importOpenedFile, readOpenedFile, takeOpenedFiles } from '../native/files.js'
 import { useAlignReferenceStore } from './alignReference.js'
 import { useDocumentStore } from './document.js'
 import { useExportDialogStore } from './exportDialog.js'
@@ -349,19 +351,16 @@ export const useFileMenuStore = defineStore('fileMenu', () => {
       /** @type {string} */
       let text
       try {
-        name = await importOpenedFile(last)
-        text = (await readProjectFile(name)).text
+        // `TODO/io-057`: read once and parse before copying, so a file that is not a project
+        // leaves nothing behind.
+        text = await readOpenedFile(last)
+        parseProject(text)
+        name = await importOpenedFile(last, text)
       } catch (error) {
-        persistence.announce(`Couldn't open ${last.name}: ${error instanceof Error ? error.message : String(error)}`)
+        persistence.announceRefusal(`Couldn't open ${last.name}: ${error instanceof Error ? error.message : String(error)}`)
         return
       }
-      /** @type {string | null} */
-      let projectId = null
-      try {
-        projectId = projectIdOfRecords(parseNdjson(text).records)
-      } catch {
-        // Not readable as a project: Open refuses it by name, as for any file.
-      }
+      const projectId = projectIdOfRecords(parseNdjson(text).records)
       requestOpenShared({ name, copyText: text, theirText: text, projectId, leave: () => {}, fileName: name })
     } finally {
       inboundBusy = false

@@ -6,8 +6,13 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-18 from the architecture audit
 depends: []
-status: open
+status: done
 ---
+
+> **Shipped 2026-12-20 (`io-057`).** As proposed, with one difference: Open had no size cap on a picked file and no
+> "too large" wording, so this adds one for a file copied in from elsewhere (100 MB, "That file is larger than
+> 100 MB"; `Q269`). A file already in the projects folder has no cap. The refusal is shown as an alert
+> (`announceRefusal`).
 
 > Filed 2026-12-18 from the architecture audit (`.claude/prompts/architecture-audit.md`, third run).
 

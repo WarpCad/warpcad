@@ -59,6 +59,16 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### io-057 — A file opened from outside is checked before it is copied (2026-12-20 18:59)
+
+Driven in a production build on Chromium (phone) and WebKit (tablet) with the faked shell: log files, a file over the
+cap, a real `.warpcad` and an old `.ndjson`. The fix asks the real shell for the file's size (`stat`) before reading,
+which the fake cannot prove on a device.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | In the iOS app, a project attached to a Mail message opens from the share sheet, and a plain log sent the same way is refused and adds nothing to the Files folder | Owner | → `TODO/OWNER.md` H13. |
+
 ### ui-191 — A shared link opened inside the app (2026-12-20 18:31)
 
 Open link… was driven on three engines and viewports with the real clipboard in Chromium, and the native case ran under

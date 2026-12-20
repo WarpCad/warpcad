@@ -143,6 +143,11 @@ export function createFakeTauriFs(options = {}) {
       return files.has(target) || dirs.has(target)
     },
     'plugin:fs|stat': (args) => {
+      // A file outside Documents that joined the scope is stat-able, as it is readable.
+      if (isAbsolute(args.path)) {
+        const size = read(args).length
+        return { isFile: true, isDirectory: false, isSymlink: false, size, mtime: null, atime: null, birthtime: null, readonly: false }
+      }
       const target = inDocuments(args.path, args.options?.baseDir)
       const file = files.get(target)
       if (file === undefined && !dirs.has(target)) throw `failed to get metadata of path: ${args.path} with error: No such file or directory (os error 2)`

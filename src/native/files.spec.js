@@ -16,6 +16,7 @@ import {
   statProjectFile,
   takeOpenedFiles,
   importOpenedFile,
+  readOpenedFile,
   listAppData,
   readAppData,
   removeAppData,
@@ -281,7 +282,7 @@ describe('takeOpenedFiles and importOpenedFile — a project tapped in the Files
   it('a file already in Documents is opened where it is: nothing is copied', async () => {
     const { fs, global } = shell()
     fs.put('bracket.ndjson', 'x')
-    await expect(importOpenedFile({ name: 'bracket.ndjson', path: null }, global)).resolves.toBe('bracket.ndjson')
+    await expect(importOpenedFile({ name: 'bracket.ndjson', path: null }, 'x', global)).resolves.toBe('bracket.ndjson')
     expect(fs.documents()).toEqual(['bracket.ndjson'])
     expect(fs.calls.filter((c) => c.cmd.startsWith('plugin:fs|write'))).toEqual([])
   })
@@ -290,7 +291,7 @@ describe('takeOpenedFiles and importOpenedFile — a project tapped in the Files
     const { fs, global } = shell()
     fs.queueOpened({ name: 'from-mail.ndjson', path: '/var/mobile/Documents/Inbox/from-mail.ndjson' }, 'mailed\n')
     const [entry] = await takeOpenedFiles(global)
-    await expect(importOpenedFile(entry, global)).resolves.toBe('from-mail.ndjson')
+    await expect(importOpenedFile(entry, await readOpenedFile(entry, global), global)).resolves.toBe('from-mail.ndjson')
     expect(fs.text('from-mail.ndjson')).toBe('mailed\n')
   })
 
@@ -300,7 +301,7 @@ describe('takeOpenedFiles and importOpenedFile — a project tapped in the Files
     fs.put('bracket 2.warpcad', 'also mine')
     fs.queueOpened({ name: 'bracket.warpcad', path: '/iCloud/bracket.warpcad' }, 'theirs')
     const [entry] = await takeOpenedFiles(global)
-    await expect(importOpenedFile(entry, global)).resolves.toBe('bracket 3.warpcad')
+    await expect(importOpenedFile(entry, await readOpenedFile(entry, global), global)).resolves.toBe('bracket 3.warpcad')
     expect(fs.text('bracket.warpcad')).toBe('mine')
     expect(fs.text('bracket 3.warpcad')).toBe('theirs')
   })
@@ -310,7 +311,7 @@ describe('takeOpenedFiles and importOpenedFile — a project tapped in the Files
     fs.put('bracket.ndjson', 'mine')
     fs.queueOpened({ name: 'bracket.ndjson', path: '/iCloud/bracket.ndjson' }, 'theirs')
     const [entry] = await takeOpenedFiles(global)
-    await expect(importOpenedFile(entry, global)).resolves.toBe('bracket 2.ndjson')
+    await expect(importOpenedFile(entry, await readOpenedFile(entry, global), global)).resolves.toBe('bracket 2.ndjson')
     expect(fs.text('bracket 2.ndjson')).toBe('theirs')
   })
 
@@ -318,7 +319,7 @@ describe('takeOpenedFiles and importOpenedFile — a project tapped in the Files
     const { fs, global } = shell()
     fs.queueOpened({ name: 'bracket.txt', path: '/var/mobile/Documents/Inbox/bracket.txt' }, 'mailed\n')
     const [entry] = await takeOpenedFiles(global)
-    await expect(importOpenedFile(entry, global)).resolves.toBe('bracket.txt.warpcad')
+    await expect(importOpenedFile(entry, await readOpenedFile(entry, global), global)).resolves.toBe('bracket.txt.warpcad')
   })
 })
 
@@ -420,10 +421,10 @@ describe('the desktop project folder (TODO/io-029) — Documents/WarpCad on maco
     it('a file the shell opened directly in the project folder is opened by name; one from elsewhere is copied in', async () => {
       const { fs, global } = shell({ platform, userAgent: 'Mozilla/5.0 (Macintosh)' })
       fs.put('WarpCad/here.ndjson', 'x')
-      await expect(importOpenedFile({ name: 'here.ndjson', path: null }, global)).resolves.toBe('here.ndjson')
+      await expect(importOpenedFile({ name: 'here.ndjson', path: null }, '', global)).resolves.toBe('here.ndjson')
       fs.queueOpened({ name: 'there.ndjson', path: '/Users/me/Desktop/there.ndjson' }, 'copied\n')
       const [entry] = await takeOpenedFiles(global)
-      await expect(importOpenedFile(entry, global)).resolves.toBe('there.ndjson')
+      await expect(importOpenedFile(entry, await readOpenedFile(entry, global), global)).resolves.toBe('there.ndjson')
       expect(fs.documents()).toEqual(['WarpCad/here.ndjson', 'WarpCad/there.ndjson'])
     })
 

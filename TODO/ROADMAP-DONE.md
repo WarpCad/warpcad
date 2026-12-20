@@ -1184,6 +1184,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `ui-197` | Every error line now announces itself: one `ErrorLine` part for the plain lines, `BaseBanner` boxes for the boxed ones, plain-language refusals in Align and Mesh, and a guard rule against hand-coloured `__error` lines | Finding | — | 4, 32 |
 | ✅ `ui-190` | The native app no longer says "this browser" or "Download": the Replace dialog offers *Save yours first*, the token notes, failure lines, autosave line, WebGL, image and blocked-storage errors name the app, and Help shows *Updates come from the store you installed it from* where Check for updates was. A wording guard in `secretWording.spec.js` fails on a new one outside its allow-list. [`done/ui-190`](done/ui-190-native-app-still-shows-browser-wording-and-a-dead-update-button.md) | Finding | — | 28 (not driven: device only, `testing-011`); `ui-188` and `build-040` re-run by spec |
 | ✅ `testing-071` | A red e2e pair run keeps its own report and result folders before the one-worker re-run clears them, names each passed-alone test's folder there, and `test:e2e:full` is scaled to the machine like the pair. [`done/testing-071`](done/testing-071-the-load-re-run-overwrites-the-first-runs-failure-evidence.md) | Finding | — | none (`testing-068`'s re-run behaviour seen live) |
+| ✅ `io-057` | A file sent to the native app is read once and parsed before it is copied: one that is not a project, or is over 100 MB, is refused and leaves nothing in the projects folder. [`done/io-057`](done/io-057-a-file-opened-from-outside-is-copied-before-it-is-checked.md) | Finding | — | 28 (not driven: device only; inbound steps driven with the faked shell); `io-036` cases re-run |
 
 ## M11 — Gears: the `jscad-gears` library, ported and extended
 
@@ -1909,5 +1910,6 @@ convention going forward.
 | `io-058` | 2026-12-20 18:12 | ~20m, no wait for the landing turn (Sonnet, tests on Haiku) |
 | `ui-191` | 2026-12-20 18:31 | ~45m plus waits for the test slot (Sonnet; tests on Haiku for the landing run, targeted runs direct: RED, 9,217 unit in the changed areas, the new spec 54/54 on nine projects, the native-shell and share-link specs, the docs stills compare and update, a drive on three engines and viewports) |
 | `testing-071` | 2026-12-20 18:45 | ~35m plus a wait of 12 min for the landing turn (Sonnet; tests on Haiku: RED, 188 unit and typecheck, a live run with a throwaway flaky spec, then the landing run) |
+| `io-057` | 2026-12-20 18:59 | ~15m plus waits for the test slot (Sonnet; tests on Haiku for RED and the landing run, targeted runs and a drive on two engines direct) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

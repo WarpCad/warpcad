@@ -15,10 +15,10 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 195 (numbers between Q16 and Q268, with gaps; 98 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 196 (numbers between Q16 and Q269, with gaps; 98 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 34 | 114 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 10 | 68 min total | closes rows |
-| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 14 + 10 | ~53 + 31 + 23 min | Gate 1 follow-ups, file types, Live MCP |
+| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 15 + 10 | ~53 + 35 + 23 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 7 | a few minutes, days apart | closes rows |
 | [7](#7-at-the-printer-or-bench) | At the printer or bench | 18 | print time | closes rows |
 | [8](#8-older-device-feel-checks) | Older device feel checks | closed (Q1) | none | — |
@@ -87,6 +87,18 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q269 · Keep the 100 MB limit on a file opened from outside the app (io-057)?
+
+**Question:** Assumed a file sent to WarpCad from elsewhere ("Open in WarpCad", a share sheet) is refused above 100 MB with *That file is larger than 100 MB*. Keep it?
+
+**Background:** The task asked for "the same size cap Open uses", but Open has none, so a number had to be chosen. The file is read whole into the app. Projects with several imported meshes can reach tens of megabytes. Open… and Browse… are unchanged.
+
+**Options:**
+- **Keep 100 MB (Recommended):** no work.
+- **Another number:** a one-line follow-up.
+- **No limit:** remove the check; a huge file can stall the app.
+- **Explain more**
 
 #### Q268 · Keep e2e tracing off (testing-071)?
 
@@ -3754,7 +3766,7 @@ The agent has already done sizes (Mac build), wry's handling of a killed web vie
 
 **Answer:** validation
 
-### 5b. iPhone session (14 checks, ~31 min)
+### 5b. iPhone session (15 checks, ~35 min)
 
 **Setup (action):** iPhone in hand, Safari on https://app.warpcad.com (or the home-screen app where a check
 says so). Unless a check says otherwise, start each from a fresh project (File ▾ → New).
@@ -3868,6 +3880,16 @@ free-form · iPhone · 10 min · added 2026-11-17 by Q1
 **Steps:** 1. In Safari or Messages, copy a WarpCad link (in WarpCad on any device: **Share → Copy link**). 2. In the WarpCad app, tap **File ▾ → Open link…**. 3. Tap **Paste**, and allow it if iOS asks. 4. Tap **Open**. 5. Tap **Back to my project**.
 
 **Pass if:** the link appears in the field, the model opens under its name, and **Back to my project** returns to what you had.
+
+**Answer:** validation
+
+#### H13 · Open a Mail attachment in the iOS app
+
+`io-057` #1 · iPhone · 4 min · filed 2026-12-20 · **waits on:** an app build that includes `io-057`
+
+**Steps:** 1. Mail yourself a project saved from WarpCad and a small text log renamed `log.ndjson`. 2. In Mail, touch and hold the project attachment, then **Share → Open in WarpCad**. 3. Do the same with `log.ndjson`. 4. In the Files app, open **On My iPhone → WarpCad**.
+
+**Pass if:** the project opens; the log says *Couldn't open log.ndjson*; the folder has a copy of the project and no `log.ndjson`.
 
 **Answer:** validation
 

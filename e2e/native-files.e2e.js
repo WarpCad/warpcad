@@ -297,6 +297,29 @@ test('a project tapped in Mail is copied into WarpCad’s folder, opened, and be
   expect(await downloads.all()).toEqual([])
 })
 
+test('a file that is not a project, sent to the app, is refused and leaves the project list unchanged (TODO/io-057)', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+  const text = await twoBoxProject(page)
+  await page.evaluate((text) => /** @type {any} */ (window).__nativeShell.fs.put('keep.warpcad', text), text)
+
+  await page.evaluate(() =>
+    /** @type {any} */ (window).__nativeShell.fs.queueOpened(
+      { name: 'log.ndjson', path: '/var/mobile/Documents/Inbox/log.ndjson' },
+      '{"level":"info","message":"not a project"}\n',
+    ),
+  )
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await expect(page.getByTestId('save-status')).toContainText("Couldn't open log.ndjson")
+  expect(await nativeDocuments(page)).toEqual(['keep.warpcad'])
+
+  await openFileMenu(page)
+  await page.getByTestId('file-open').click()
+  await expect(page.getByTestId('file-open-row')).toHaveCount(1)
+  await expect(page.getByTestId('file-open-sheet')).toContainText('keep.warpcad')
+  await expect(page.getByTestId('file-open-sheet')).not.toContainText('log.ndjson')
+})
+
 test('a project saved before .warpcad is listed beside new ones, opens, and saves in place under its old name (TODO/io-035)', async ({ page }) => {
   const downloads = await watchDownloads(page)
   await page.goto('/')

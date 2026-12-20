@@ -119,8 +119,7 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 9 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate. Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 23 queued (ready) + 4 held | The runner's queue: `ai-058`, then the rest of the 2026-12-18 audit's (rows 198–228, the last seven in `warpcad-native`); `ui-201` is row 232. `testing-028` is not running (claim cleared 2026-12-17) and is held. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
-| 209 | ▶ Ready | `FIND` | [`io-057`](FIND-io-057-a-file-opened-from-outside-is-copied-before-it-is-checked.md) In the native app a file opened from outside is copied into the projects folder before it is checked | sonnet |
+| [Findings](#findings-open-rows) | 23 queued (ready) + 4 held | The runner's queue: `ai-058`, then the rest of the 2026-12-18 audit's (rows 198–228, the last seven in `warpcad-native`); `ui-201` is row 232, `testing-074` row 234. `testing-028` is not running (claim cleared 2026-12-17) and is held. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
 | 212 | ▶ Ready | `FIND` | [`ui-193`](FIND-ui-193-seven-focus-rules-drop-the-outline-without-the-ring-token.md) Seven focus rules drop the outline without drawing the focus-ring token | sonnet |
 | 213 | ▶ Ready | `FIND` | [`ui-194`](FIND-ui-194-installed-app-title-bar-stays-dark-whatever-theme-is-chosen.md) The installed app's title bar and Android status colour stay dark whatever theme is chosen | sonnet |
 | 214 | ▶ Ready | `FIND` | [`ui-195`](FIND-ui-195-tokens-a-restyler-edits-to-no-effect.md) Some tokens change nothing when a style sets them, and some looks have no token | sonnet |
@@ -143,6 +142,7 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | 231 | ▶ Ready | `FIND` | [`core-133`](FIND-core-133-own-link-open-and-copy-rebuild-on-the-main-thread.md) Open it to edit and Make a copy on your own link rebuild the project on the main thread | sonnet |
 | 232 | ▶ Ready | `FIND` | [`ui-201`](FIND-ui-201-operations-toolbar-holds-three-popovers-its-siblings-extracted.md) OperationsToolbar.vue is 3,200 lines and still holds three operation popovers that its siblings have extracted | sonnet |
 | 233 | ▶ Ready | `FIND` | [`io-064`](FIND-io-064-the-cleared-notice-flag-is-lost-with-the-data-it-guards.md) The "storage was cleared" notice cannot fire when all web storage is cleared, because its flag is stored there | sonnet |
+| 234 | ▶ Ready | `FIND` | [`testing-074`](FIND-testing-074-two-dev-only-specs-fail-when-the-dev-set-runs-in-parallel.md) Two dev-only specs fail when the dev set runs in parallel, and it has no one-worker re-run | sonnet |
 
 ---
 
@@ -248,7 +248,6 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | `ai-019` Standalone live-bridge host: `mcp/server.js --live` over a loopback WebSocket | reserved | — | — | 📝 no file yet |
 | `ai-018` Relax `ai-012`'s one-writer refusals now that a merge exists | reserved | — | — | 📝 no file yet |
 | [`core-132`](FIND-core-132-a-helical-sketchs-turns-and-a-labels-text-have-no-ceiling.md) A helical sketch's `turns` and a label's `text` have no upper bound | finding | low | sonnet | ▶ Ready (Next up row 229) |
-| [`io-057`](FIND-io-057-a-file-opened-from-outside-is-copied-before-it-is-checked.md) In the native app a file opened from outside is copied into the projects folder before it is checked | finding | low | sonnet | ▶ Ready (Next up row 209) |
 | [`ui-193`](FIND-ui-193-seven-focus-rules-drop-the-outline-without-the-ring-token.md) Seven focus rules drop the outline without drawing the focus-ring token | finding | low | sonnet | ▶ Ready (Next up row 212) |
 | [`ui-194`](FIND-ui-194-installed-app-title-bar-stays-dark-whatever-theme-is-chosen.md) The installed app's title bar and Android status colour stay dark whatever theme is chosen | finding | low | sonnet | ▶ Ready (Next up row 213) |
 | [`ui-195`](FIND-ui-195-tokens-a-restyler-edits-to-no-effect.md) Some tokens change nothing when a style sets them, and some looks have no token | finding | low | sonnet | ▶ Ready (Next up row 214) |
@@ -270,6 +269,7 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | [`core-133`](FIND-core-133-own-link-open-and-copy-rebuild-on-the-main-thread.md) Open it to edit and Make a copy on your own link rebuild the project on the main thread | finding | low | sonnet | ▶ Ready (Next up row 231) |
 | [`ui-201`](FIND-ui-201-operations-toolbar-holds-three-popovers-its-siblings-extracted.md) OperationsToolbar.vue is 3,200 lines and still holds three operation popovers that its siblings have extracted | finding | low | sonnet | ▶ Ready (Next up row 232) |
 | [`io-064`](FIND-io-064-the-cleared-notice-flag-is-lost-with-the-data-it-guards.md) The "storage was cleared" notice cannot fire when all web storage is cleared, because its flag is stored there | finding | low | sonnet | ▶ Ready (Next up row 233) |
+| [`testing-074`](FIND-testing-074-two-dev-only-specs-fail-when-the-dev-set-runs-in-parallel.md) Two dev-only specs fail when the dev set runs in parallel, and it has no one-worker re-run | finding | medium | sonnet | ▶ Ready (Next up row 234) |
 
 ---
 
@@ -413,7 +413,6 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
-| `io-057` | In the native app a file opened from outside is copied into the projects folder before it is checked | Finding | — | 28 |
 | `ui-193` | Seven focus rules drop the outline without drawing the focus-ring token | Finding | — | none |
 | `ui-194` | The installed app's title bar and Android status colour stay dark whatever theme is chosen | Finding | — | none |
 | `ui-195` | Some tokens change nothing when a style sets them, and some looks have no token | Finding | — | none |
@@ -436,6 +435,7 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 | `core-133` | Open it to edit and Make a copy on your own link rebuild the project on the main thread | Finding | — | 30 |
 | `ui-201` | OperationsToolbar.vue is 3,200 lines and still holds three operation popovers that its siblings have extracted | Finding | — | 4, 32 |
 | `io-064` | The "storage was cleared" notice cannot fire when all web storage is cleared, because its flag is stored there | Finding | — | 10, 28 |
+| `testing-074` | Two dev-only specs fail when the dev set runs in parallel, and it has no one-worker re-run | Finding | — | none |
 
 ---
 
@@ -533,7 +533,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 
 | Milestone | Open rows | What is left |
 |---|---|---|
-| [Findings](#findings-open-rows) | 23 queued + 4 held | 23 ready for `/run-todos` (from the 2026-12-18 audit, rows 198–228, and three filed since); `ui-201` is row 232; `testing-059`, `testing-027`, `testing-058` and `testing-028` held (`testing-028` is not running). |
+| [Findings](#findings-open-rows) | 23 queued + 4 held | 23 ready for `/run-todos` (from the 2026-12-18 audit, rows 198–228, and three filed since); `ui-201` is row 232, `testing-074` row 234; `testing-059`, `testing-027`, `testing-058` and `testing-028` held (`testing-028` is not running). |
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 9 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |

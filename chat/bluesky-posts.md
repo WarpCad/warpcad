@@ -5430,3 +5430,13 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **Evidence:** TODO/done/testing-071 finding text (the re-run overwrites the first run's failure evidence); staged diff (scripts/e2e-rotate.mjs keepFirstRun, test-results-first-run/ and test-report-first-run/ in .gitignore); session live run with a throwaway spec failing once on webkit-phone and firefox-tablet kept both error-context.md folders and the report (run brief)
 **Not checked:** trace.zip (only kept when a run passes --trace, none recorded by default); committed locally, not pushed
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-20T19:41:32Z] — Check a file opened from outside before copying it in
+
+**Post:** Opening a WarpCad file from Files or Mail on iOS, iPadOS and macOS now checks that it is a project before copying it in. A non-project file leaves nothing behind. Files from outside over 100 MB are refused before they are read. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** staged diff src/stores/fileMenu.js (parseProject runs before importOpenedFile; a parse failure returns before the copy); staged diff src/native/files.js (readOpenedFile stats the file and refuses above MAX_OPENED_FILE_BYTES = 100 MiB before readPickedFile); TODO/done/io-057 text (platforms iOS, iPadOS, macOS; refusal shown as an alert)
+**Not checked:** on-device behaviour (owner item H13); committed locally, not pushed
+**To Add:** repo URL once public, docs site URL once it exists

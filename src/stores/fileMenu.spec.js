@@ -8,6 +8,7 @@ import { toRaw } from 'vue'
 
 import { createDocument } from '../core/document.js'
 import { gistMessage } from '../core/gistMessages.js'
+import { createFakeTauriFs } from '../native/__fixtures__/fakeFs.js'
 import { parseProject, serializeProject } from '../core/project.js'
 import { GistError } from '../storage/gistBackend.js'
 import { useDocumentStore } from './document.js'
@@ -567,5 +568,71 @@ describe('useFileMenuStore — Save as gist (TODO/io-021)', () => {
     expect(menu.gistSaveOpen).toBe(true)
     expect(menu.dismissTopmost()).toBe(true)
     expect(menu.gistSaveOpen).toBe(false)
+  })
+})
+
+describe('useFileMenuStore — a file opened from outside the app is checked before it is copied (TODO/io-057)', () => {
+  const INBOX = '/var/mobile/Documents/Inbox/'
+  let files
+  let fs
+  let invoke
+
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    files = {
+      ...fakeFiles(),
+      capabilities: { mode: 'native-app', canSaveInPlace: true, saveLabel: 'Save', saveAsLabel: 'Save As…', openLabel: 'Open…' },
+      openNamed: vi.fn(async () => ({ ok: false, cancelled: true })),
+    }
+    setPersistenceDependencies({
+      backend: { async load() { return null }, async save() {}, async keepUnreadable() {} },
+      files,
+    })
+    fs = createFakeTauriFs()
+    invoke = vi.fn(fs.invoke)
+    vi.stubGlobal('__TAURI_INTERNALS__', { invoke })
+  })
+
+  afterEach(() => vi.unstubAllGlobals())
+
+  async function inbound(name, text) {
+    fs.queueOpened({ name, path: `${INBOX}${name}` }, text)
+    const announce = vi.spyOn(usePersistenceStore(), 'announceRefusal')
+    await useFileMenuStore().openInbound()
+    return announce
+  }
+
+  const reads = () => invoke.mock.calls.filter(([cmd]) => cmd === 'plugin:fs|read_text_file')
+
+  function projectText() {
+    const doc = createDocument()
+    doc.append(cube('cube-1'), { origin: 'local' })
+    return serializeProject(doc)
+  }
+
+  it('a file that is not a project writes nothing to Documents and says why', async () => {
+    const announce = await inbound('log.ndjson', '{"level":"info","message":"not a project"}\n')
+    expect(announce).toHaveBeenCalledWith(expect.stringMatching(/^Couldn't open log\.ndjson: .*not an action record/))
+    expect(fs.documents()).toEqual([])
+    expect(files.openNamed).not.toHaveBeenCalled()
+  })
+
+  it('a file over the size cap is refused before any read of its body', async () => {
+    invoke.mockImplementation((cmd, args, options) =>
+      cmd === 'plugin:fs|stat' ? Promise.resolve({ size: 100 * 1024 * 1024 + 1 }) : fs.invoke(cmd, args, options),
+    )
+    const announce = await inbound('huge.ndjson', projectText())
+    expect(announce).toHaveBeenCalledWith("Couldn't open huge.ndjson: That file is larger than 100 MB")
+    expect(reads()).toEqual([])
+    expect(fs.documents()).toEqual([])
+  })
+
+  it('a real project is read once, copied once and opened', async () => {
+    const text = projectText()
+    await inbound('bracket.warpcad', text)
+    expect(reads()).toHaveLength(1)
+    expect(fs.documents()).toEqual(['bracket.warpcad'])
+    expect(fs.text('bracket.warpcad')).toBe(text)
+    expect(files.openNamed).toHaveBeenCalledWith('bracket.warpcad')
   })
 })
