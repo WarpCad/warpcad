@@ -4,7 +4,8 @@
 // so it needs no browser, and checks:
 //   1. every colour token a theme must state is stated (a style may inherit the view-cube set from Dark);
 //   2. the scene tokens the WebGL view reads resolve to plain `#rrggbb`;
-//   3. each style's `color-scheme` equals `THEME_SCHEMES` in `composables/useTheme.js`;
+//   3. each theme's own `[data-theme]` rule states its `color-scheme` (a style's equals `THEME_SCHEMES` in
+//      `composables/useTheme.js`), so the browser's own parts match the tokens (`TODO/ui-192`);
 //   4. the text/surface pairs the components really use reach WCAG AA, by two lists:
 //      - DERIVED: read from the components' own CSS, every rule that sets both `color: var(--a)` and
 //        `background: var(--b)` (so a new pair is checked without anyone remembering to add it);
@@ -15,7 +16,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { REPO_ROOT, allThemes, contrast, resolveToken, rgb, sourceFiles } from './cssTokens.js'
-import { THEME_SCHEMES } from '../composables/useTheme.js'
+import { THEME_SCHEMES, schemeOf } from '../composables/useTheme.js'
 import { SCENE_TOKENS } from '../render/theme.js'
 
 const themes = allThemes()
@@ -46,6 +47,31 @@ function colour(decls, name) {
   const ground = colour(decls, '--surface-0')
   const a = Number(m[4])
   return [1, 2, 3].map((i, k) => Number(m[i]) * a + ground[k] * (1 - a))
+}
+
+/**
+ * Every `color-scheme` declaration in a theme file, with the selector of the top-level rule holding it
+ * (the styles nest their own rules, so a flat rule match would lose the selector).
+ * @param {string} css @returns {[string, string][]} [selector, value]
+ */
+function colorSchemes(css) {
+  /** @type {[string, string][]} */
+  const out = []
+  let depth = 0
+  let selector = ''
+  let pending = ''
+  for (const [token] of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/[{};]|[^{};]+/g)) {
+    if (token === '{') {
+      if (depth++ === 0) selector = pending.trim()
+      pending = ''
+    } else if (token === '}' || token === ';') {
+      const value = pending.match(/^\s*color-scheme:\s*(.+?)\s*$/)?.[1]
+      if (value) out.push([selector, value])
+      if (token === '}') depth--
+      pending = ''
+    } else pending = token
+  }
+  return out
 }
 
 /** Tokens a same-rule pair may name: text colours and the surfaces they sit on. */
@@ -119,9 +145,15 @@ describe('theme files are complete (TODO/testing-067)', () => {
     expect(bad).toEqual([])
   })
 
-  it.each(themes.filter((t) => t.style).map((t) => [t.name, t]))('style %s: color-scheme equals THEME_SCHEMES', (name, t) => {
-    const scheme = t.source.match(/color-scheme:\s*(dark|light)\s*;/)?.[1]
-    expect(scheme).toBe(THEME_SCHEMES[/** @type {keyof typeof THEME_SCHEMES} */ (name)])
+  // The selector list must be exactly `:root[data-theme='x']`: a list that also names bare `:root` would
+  // stop the frame before `useTheme` sets `data-theme` following the device.
+  it.each(themes.map((t) => [t.name, t]))('%s: its own data-theme rule states color-scheme', (name, t) => {
+    expect(colorSchemes(t.source)).toEqual([[`:root[data-theme='${name}']`, schemeOf(/** @type {any} */ (name))]])
+  })
+
+  it('bare :root leaves color-scheme to the device', () => {
+    const css = readFileSync(`${REPO_ROOT}src/styles/semantic.css`, 'utf8')
+    expect(css.match(/color-scheme:\s*([^;]+);/)?.[1]).toBe('dark light')
   })
 
   it('THEME_SCHEMES names exactly the styles that exist', () => {

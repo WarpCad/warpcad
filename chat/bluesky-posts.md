@@ -5320,3 +5320,14 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **Evidence:** diff; `e2e/safe-area.e2e.js` and the `style-fixed-top` fixture in `src/styles/guard.spec.js`, red first
 **Not checked:** the real iOS app (insets were faked in browsers)
 **To Add:** repo URL once public, docs site URL once it exists
+
+
+## [2026-12-20T05:29:11Z] — Forced Light or Dark now sets the browser's own color scheme
+
+**Post:** A forced Light or Dark in WarpCad now sets the browser's own color-scheme too. Native tick boxes, scrollbars and select popups follow the chosen theme, not the device. Built with Claude Code, reviewed by me. #CSS #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CSS #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** diff (src/styles/themes/dark.css and light.css set color-scheme on their own `:root[data-theme]` rules; bare :root left at `dark light`); the problem statement in TODO/done/ui-192-forced-light-or-dark-leaves-color-scheme-on-the-device-setting.md; landing run 2026-12-20 (13,512 unit passed; 1,598 E2E passed on webkit-phone and firefox-tablet, 357 skipped)
+**Not checked:** real phones and tablets
+**To Add:** repo URL once public, docs site URL once it exists

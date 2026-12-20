@@ -5,6 +5,13 @@
  * (and under `prefers-color-scheme: light` until `useTheme` has set the attribute).
  */
 
+/* A forced Dark sets the scheme of what the browser draws itself (tick boxes, scrollbars, select popups), whatever
+   the device says (`TODO/ui-192`). Its own rule: on bare `:root` it would pin the frame before `useTheme` sets
+   `data-theme`, which follows the device (`semantic.css`). Under System the attribute is the device's scheme. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
 :root,
 :root[data-theme='dark'] {
   --surface-0: var(--slate-950);

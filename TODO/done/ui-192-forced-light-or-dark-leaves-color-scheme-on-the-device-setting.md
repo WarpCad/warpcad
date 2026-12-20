@@ -6,8 +6,13 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed 2026-12-18 from the architecture audit
 depends: []
-status: open
+status: done
 ---
+
+> **Shipped 2026-12-20** as proposed. Two points differ from the Testing section. A native tick box has no computed
+> `background-color` to read, so the E2E samples its painted pixel, on the Section view panel's **Only selected** box.
+> And under **System** the computed `color-scheme` is the device's own scheme, because `useTheme` writes `data-theme`
+> from it; `dark light` on bare `:root` covers only the frame before the script runs.
 
 > Filed 2026-12-18 from the architecture audit (`.claude/prompts/architecture-audit.md`, third run).
 

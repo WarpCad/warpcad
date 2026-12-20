@@ -16,7 +16,8 @@ import { installNativeShell } from './fixtures/nativeShell.js'
  * ## Engines and viewports, stated (`CLAUDE.md`)
  *
  * All three viewports with a snapshot at each, on all three engines: it reads WebGL canvas pixels
- * and persists a preference, and the control must be tappable at phone width.
+ * and persists a preference, and the control must be tappable at phone width. The `color-scheme`
+ * specs (`TODO/ui-192`) need them too: each engine draws its own native tick box.
  */
 
 const SNAPSHOT_DIR = join(process.cwd(), 'test-results', 'theme-switch')
@@ -66,6 +67,28 @@ async function panelLuma(page) {
   const box = await page.getByTestId('help-sheet').boundingBox()
   if (!box) throw new Error('help sheet has no box')
   const png = await page.screenshot({ clip: { x: box.x + 4, y: box.y + box.height / 2, width: 2, height: 2 } })
+  return pngLuma(page, png)
+}
+
+/**
+ * Luminance 0-255 of the middle of an element, from a screenshot.
+ * @param {import('@playwright/test').Page} page
+ * @param {import('@playwright/test').Locator} locator
+ * @returns {Promise<number>}
+ */
+async function elementLuma(page, locator) {
+  const box = await locator.boundingBox()
+  if (!box) throw new Error('element has no box')
+  const png = await page.screenshot({ clip: { x: box.x + box.width / 2 - 1, y: box.y + box.height / 2 - 1, width: 2, height: 2 } })
+  return pngLuma(page, png)
+}
+
+/**
+ * @param {import('@playwright/test').Page} page
+ * @param {Buffer} png
+ * @returns {Promise<number>} luminance of its first pixel
+ */
+function pngLuma(page, png) {
   return page.evaluate(async (b64) => {
     const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))
     const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }))
@@ -77,6 +100,31 @@ async function panelLuma(page) {
     const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data
     return (r + g + b) / 3
   }, png.toString('base64'))
+}
+
+/**
+ * File ▾ → Appearance…, then pick a segment. The sheet stays open.
+ * @param {import('@playwright/test').Page} page
+ * @param {'system' | 'dark' | 'light'} choice
+ */
+async function chooseInAppearance(page, choice) {
+  await page.getByTestId('file-menu-button').click()
+  await page.getByTestId('file-appearance').click()
+  const button = page.getByTestId(`appearance-theme-${choice}`)
+  await button.click()
+  await expect(button).toHaveAttribute('aria-pressed', 'true')
+}
+
+/**
+ * The Section button needs a body, so put one in the document.
+ * @param {import('@playwright/test').Page} page
+ */
+async function addBody(page) {
+  await page.evaluate(async () => {
+    const { useDocumentStore } = await window.__e2eImport('/src/stores/document.js')
+    useDocumentStore().append({ id: 'board', op: 'primitive.cuboid', name: 'Board', params: { size: [60, 40, 6], center: [0, 0, 3] } })
+  })
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
 }
 
 /**
@@ -167,6 +215,47 @@ test.describe('theme switch on a light system', () => {
     await expectPainted(page, 'dark')
   })
 })
+
+/**
+ * `TODO/ui-192`: a forced Light or Dark also sets `color-scheme`, so what the browser draws itself (an
+ * unticked native tick box here) comes out in the chosen scheme, not the device's. Chosen in File ▾ →
+ * Appearance, then read on the Section view panel's **Only selected** box. An unticked native box has no
+ * computed background to read, so its painted pixel is sampled.
+ */
+for (const [device, forced] of /** @type {const} */ ([['dark', 'light'], ['light', 'dark']])) {
+  test.describe(`native parts on a ${device} device with ${forced} chosen`, () => {
+    test.use({ colorScheme: device })
+
+    test(`color-scheme and the tick box are ${forced}, and System follows the device again`, async ({ page }, testInfo) => {
+      await openApp(page)
+      const rootScheme = () => page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)
+      expect(await rootScheme()).toBe(device) // System: `data-theme` is the device's own scheme
+
+      await chooseInAppearance(page, forced)
+      await expect.poll(rootScheme).toBe(forced)
+      await snapshot(page, testInfo, `appearance-${forced}-on-${device}`)
+      await page.getByTestId('appearance-close').click()
+
+      await addBody(page)
+      await page.getByTestId('section-toggle').click()
+      const tick = page.getByTestId('section-selected-only')
+      await expect(tick).not.toBeChecked()
+      await tick.scrollIntoViewIfNeeded()
+      const boxLuma = () => elementLuma(page, tick)
+      await expect.poll(boxLuma, { message: `the box is ${forced}` })[forced === 'light' ? 'toBeGreaterThan' : 'toBeLessThan'](forced === 'light' ? 200 : 120)
+      await snapshot(page, testInfo, `tickbox-${forced}-on-${device}`)
+
+      await chooseInAppearance(page, 'system')
+      await expect.poll(rootScheme).toBe(device)
+      await page.emulateMedia({ colorScheme: forced })
+      await expect.poll(rootScheme).toBe(forced)
+      await page.emulateMedia({ colorScheme: device })
+      await expect.poll(rootScheme).toBe(device)
+      await page.getByTestId('appearance-close').click()
+      await expect.poll(() => elementLuma(page, tick), { message: `the box is ${device} again` })[device === 'light' ? 'toBeGreaterThan' : 'toBeLessThan'](device === 'light' ? 200 : 120)
+    })
+  })
+}
 
 /**
  * `TODO/ui-121`: inside the native shell the theme is told to the shell as `system`, `light` or `dark`

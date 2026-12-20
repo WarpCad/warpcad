@@ -7766,3 +7766,18 @@ Built with Claude Code.
 **Evidence:** diff; RED run of `e2e/safe-area.e2e.js` this session (toast 60, Help close 61, Appearance and Align 64, header bottom 114.5)
 **Not checked:** the real iOS app
 **To Add:** repo URL once public, docs site URL once it exists
+
+
+## [2026-12-20T05:29:11Z] — The browser's own parts now follow the chosen theme
+
+**Post:** WarpCad's theme switch had a gap. Choosing Light or Dark in the app changed the colors the app draws, but not the scheme the browser uses for its own parts: tick boxes, scrollbars and select popups. On a device in dark mode with Light chosen, unticked boxes came out as dark squares on white panels, and the reverse on a light device.
+
+The fix sets color-scheme on each theme's own data-theme rule. The bare root still says dark light, so the page follows the device before the script runs and under System. The contrast spec now checks all eight themes, and a new end-to-end spec reads the tick box's painted pixel for both mismatches.
+
+A scripted browser drive of both mismatches ran on a production build in Chromium, Firefox and WebKit, at laptop, tablet and phone sizes. The computed scheme matched the choice in all 18 runs. Real phones and tablets have not been tried yet. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CSS #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** diff (theme files, contrast spec, E2E spec); RED run this session (8 unit failures; both new E2E cases failed on webkit-phone and firefox-tablet with computed `dark light`); landing run this session (typecheck passed; 13,512 unit; 1,598 E2E passed, 357 skipped, on webkit-phone and firefox-tablet); hand drive this session (18 combinations, computed scheme matched the choice in all 18)
+**Not checked:** real phones and tablets
+**To Add:** repo URL once public, docs site URL once it exists

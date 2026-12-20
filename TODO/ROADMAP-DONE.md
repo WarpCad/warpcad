@@ -1173,6 +1173,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `testing-070` | The fast-drag specs (rotate dial, translate ruler) own the drag's clock (`e2e/dragClock.js`), so a busy machine cannot turn a fling into a creep. [`done/testing-070`](done/testing-070-fast-drag-specs-fail-under-heavy-load.md) | Finding | — | none |
 | ✅ `core-128` | A record's own `segments` is a whole number from 4 to 256; a project asking for more opens with those rows broken. [`done/core-128`](done/core-128-a-records-own-segments-has-no-upper-bound.md) | Finding | — | 8, 10 |
 | ✅ `ui-189` | Help, toasts, dialogs and operation popovers sit below the header and the top safe area, from one `--layout-header-bottom` token; a style-guard rule refuses a literal header offset on a fixed rule. [`done/ui-189`](done/ui-189-fixed-overlays-ignore-the-top-safe-area.md) | Finding | — | 7, 28 |
+| ✅ `ui-192` | A forced **Light** or **Dark** now sets `color-scheme`, so native tick boxes, scrollbars and select popups match the theme and not the device; the contrast spec checks all eight themes. [`done/ui-192`](done/ui-192-forced-light-or-dark-leaves-color-scheme-on-the-device-setting.md) | Finding | — |
 
 ## M11 — Gears: the `jscad-gears` library, ported and extended
 
@@ -1888,3 +1889,4 @@ convention going forward.
 | `ui-196` | 2026-12-20 04:14 | ~30m plus a wait for the landing turn (Sonnet; tests on Haiku: RED, 518 unit, eight specs on the pair, the new spec on the six laptop and tablet projects, a hand drive at chromium laptop and WebKit tablet, then the landing run) |
 | `core-128` | 2026-12-20 04:27 | ~17m, including a wait for the landing turn (Sonnet; tests on Haiku: RED, 8,355 core, store and mcp unit, ten specs on chromium-phone + webkit-tablet, a File ▾ → Open… drive of a hostile file, then the landing run) |
 | `ui-189` | 2026-12-20 04:55 | ~30m (Sonnet; tests on Haiku: RED, 495 unit in the changed areas, the safe-area, help and appearance specs on the pair, safe-area on the phone projects and Firefox, a touch drive on Chromium and WebKit, then the landing run) |
+| `ui-192` | 2026-12-20 05:17 | ~25m (Sonnet; tests on Haiku: RED, the style unit specs, the theme, appearance and section specs on the pair, the docs stills compare, a drive on three engines and viewports, then the landing run) |
