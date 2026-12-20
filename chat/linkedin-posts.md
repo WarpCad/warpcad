@@ -7950,3 +7950,17 @@ A new end-to-end spec Tabs to a File menu row, a toolbar button and the view cub
 **Evidence:** TODO/done/ui-193 text (seven rules, 1.1 to 1 File menu contrast, Pixel border 0); staged diff (inset offsets in FileMenu.vue and OverlapResults.vue, FOCUS_OUTLINE_EXEMPT in guardScan.js, overlay-focus.e2e.js); overlay-focus spec 78/78 on six projects this session; committed locally, not pushed (run brief)
 **Not checked:** a real phone, tablet or screen reader; no release or deployment
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-20T20:58:00Z] — Installed app's title bar follows the theme
+
+**Post:** WarpCad's installed app took its title bar and Android status bar colour from the web manifest, which is fixed at the dark background. Choosing Light, Kids or Minimal left that strip near-black over a pale app.
+
+Two static theme-color tags now cover first paint for a dark and a light device, and when you choose a theme the app writes one more tag from that theme's background colour, once per change. Choosing System removes it so the device decides again.
+
+The check on a real installed app is still to do. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #PWA #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TODO/done/ui-194 text (manifest colour hard-coded dark, apply() wrote only data-theme); staged diff (two theme-color tags in index.html, syncChromeColor in useTheme.js); theme-switch e2e 12/12 and unit 13666/13666 this session
+**Not checked:** an installed app on desktop Chrome or Android (owner item E12); no release or deployment
+**To Add:** a screenshot of the installed title bar in Light, repo URL once public, docs site URL once it exists

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { nextTick } from 'vue'
 
+import { allThemes, resolveToken } from '../styles/cssTokens.js'
 import { stopTheme, useTheme } from './useTheme.js'
 
 /**
@@ -245,3 +246,47 @@ describe('useTheme and the native shell', () => {
   })
 })
 
+
+describe('the browser chrome colour (TODO/ui-194)', () => {
+  const themes = allThemes()
+  const metas = () => document.head.querySelectorAll('meta[name="theme-color"][data-script-owned]')
+  const surface0 = (/** @type {string} */ name) => resolveToken('--surface-0', /** @type {any} */ (themes.find((t) => t.name === name)).decls)?.toLowerCase()
+
+  beforeEach(() => {
+    // jsdom loads no stylesheet, so answer the custom-property read from the token files for the theme on <html>.
+    vi.stubGlobal('getComputedStyle', () => ({
+      getPropertyValue: (/** @type {string} */ k) => {
+        const t = themes.find((x) => x.name === document.documentElement.dataset.theme)
+        return t ? resolveToken(k, t.decls) ?? '' : ''
+      },
+    }))
+    document.head.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.remove())
+  })
+
+  it.each(['dark', 'light', 'kids', 'minimal'])('choosing %s sets one meta to that theme\'s --surface-0', (choice) => {
+    boot(false)
+    const theme = useTheme()
+    theme.setPreference(choice)
+    expect(metas()).toHaveLength(1)
+    expect(metas()[0].getAttribute('content')?.toLowerCase()).toBe(surface0(choice))
+    expect(metas()[0].hasAttribute('media')).toBe(false)
+  })
+
+  it('changing theme again updates the same meta rather than adding one', () => {
+    boot(false)
+    const theme = useTheme()
+    theme.setPreference('light')
+    theme.setPreference('dark')
+    expect(metas()).toHaveLength(1)
+    expect(metas()[0].getAttribute('content')?.toLowerCase()).toBe(surface0('dark'))
+  })
+
+  it('System removes it, so the two static tags take over', () => {
+    boot(false)
+    const theme = useTheme()
+    theme.setPreference('light')
+    expect(metas()).toHaveLength(1)
+    theme.setPreference('system')
+    expect(metas()).toHaveLength(0)
+  })
+})

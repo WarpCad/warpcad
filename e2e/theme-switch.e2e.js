@@ -180,6 +180,9 @@ test.describe('theme switch on a dark system', () => {
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
     await expectPainted(page, 'light')
     await snapshot(page, testInfo, 'forced-light')
+    // TODO/ui-194: an installed app's title bar follows the chosen theme.
+    const chrome = page.locator('meta[name="theme-color"][data-script-owned]')
+    await expect(chrome).toHaveAttribute('content', /^#e[0-9a-f]{5}$/i)
 
     await page.reload()
     await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
@@ -191,6 +194,7 @@ test.describe('theme switch on a dark system', () => {
     await choose(page, 'system')
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
     await expectPainted(page, 'dark')
+    await expect(page.locator('meta[name="theme-color"][data-script-owned]')).toHaveCount(0)
     await snapshot(page, testInfo, 'system-again')
   })
 })

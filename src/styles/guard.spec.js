@@ -349,6 +349,15 @@ describe('first-paint copies of --surface-0', () => {
     expect(vite.match(/theme_color:\s*'(#[0-9a-f]{6})'/i)?.[1].toLowerCase()).toBe(dark)
   })
 
+  it('index.html carries one theme-color tag per base scheme, equal to the token (TODO/ui-194)', () => {
+    const { light } = surface0()
+    const html = readFileSync(`${REPO_ROOT}index.html`, 'utf-8').toLowerCase()
+    const tag = (/** @type {string} */ scheme, /** @type {string | undefined} */ value) =>
+      new RegExp(`<meta\\s+name="theme-color"\\s+media="\\(prefers-color-scheme: ${scheme}\\)"\\s+content="${value}"`)
+    expect(html).toMatch(tag('dark', dark))
+    expect(html).toMatch(tag('light', light))
+  })
+
   it('the native shell window backgroundColor equals it, when warpcad-native is checked out', () => {
     const conf = `${REPO_ROOT}../warpcad-native/src-tauri/tauri.conf.json`
     if (!existsSync(conf)) {

@@ -6,7 +6,14 @@ import { fileURLToPath } from 'node:url'
 import { join, relative } from 'node:path'
 
 /** Absolute path of the repository root, with a trailing slash. */
-export const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url))
+export const REPO_ROOT = (() => {
+  try {
+    return fileURLToPath(new URL('../../', import.meta.url))
+  } catch {
+    // A jsdom spec sees a non-file `import.meta.url`; vitest runs from the repo root.
+    return `${process.cwd()}/`
+  }
+})()
 
 /** The token files, relative to `src/styles/`. `index.css` imports the others in this order. */
 export const TOKEN_FILES = ['base.css', 'semantic.css', 'themes/dark.css', 'themes/light.css', 'reset.css', 'index.css']

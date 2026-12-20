@@ -5450,3 +5450,13 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **Evidence:** TODO/done/ui-193 text (seven rules, token bypass); staged diff (six components, guardScan.js style-focus-outline, overlay-focus.e2e.js); committed locally, not pushed (run brief)
 **Not checked:** a real phone, tablet or screen reader; no release or deployment
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-20T20:58:00Z] — Installed app's title bar follows the theme
+
+**Post:** An installed WarpCad kept a near-black title bar and status bar even with Light chosen. The page now sets its theme-color from the chosen theme's background, and System goes back to following the device. Built with Claude Code, reviewed by me. #CAD #PWA
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #PWA #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TODO/done/ui-194 text (manifest colour hard-coded dark, apply() wrote only data-theme); staged diff (two theme-color tags in index.html, syncChromeColor in useTheme.js); theme-switch e2e 12/12 and unit 13666/13666 this session
+**Not checked:** an installed app on desktop Chrome or Android (owner item E12); no release or deployment
+**To Add:** a screenshot of the installed title bar in Light, repo URL once public, docs site URL once it exists

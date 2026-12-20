@@ -38,6 +38,11 @@
         }
       }
     </style>
+    <!-- The installed app's title bar and Android's status bar (TODO/ui-194). The same two literals as
+         `--surface-0` above (src/styles/guard.spec.js checks them). useTheme.apply() adds one
+         script-owned tag with no media query for a chosen theme, and removes it again for System. -->
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10131a" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eef1f6" />
     <!-- Tab and home-screen icons, all from public/favicon.svg (`npm run icons`). The .ico is
          for browsers that ignore an SVG icon; Safari's tab and iOS's home screen use the
          apple-touch-icon. The install icons live in the web app manifest (vite.config.js). -->

@@ -59,6 +59,14 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ui-194 — Installed app's title bar follows the theme (2026-12-20 20:55)
+
+The meta tags are asserted in unit and e2e; only the installed-app chrome itself needs a device.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | Installed PWA title bar and Android status bar go pale with Light chosen | Owner | → `TODO/OWNER.md` E12. |
+
 ### io-057 — A file opened from outside is checked before it is copied (2026-12-20 18:59)
 
 Driven in a production build on Chromium (phone) and WebKit (tablet) with the faked shell: log files, a file over the

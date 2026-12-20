@@ -6,8 +6,10 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-18 from the architecture audit
 depends: []
-status: open
+status: done
 ---
+
+> **Shipped as filed.** Two static `theme-color` tags in `index.html` (dark and light `--surface-0`), plus `useTheme.syncChromeColor()` writing one script-owned tag for a chosen theme and removing it for System. `src/styles/cssTokens.js` `REPO_ROOT` now falls back to `process.cwd()` so a jsdom spec can use the token helpers. The device check is `TODO/OWNER.md` E12.
 
 > Filed 2026-12-18 from the architecture audit (`.claude/prompts/architecture-audit.md`, third run).
 

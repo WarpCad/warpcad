@@ -18,7 +18,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 | [2](#2-questions--answer-from-anywhere) | Questions | 196 (numbers between Q16 and Q269, with gaps; 98 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 34 | 114 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 10 | 68 min total | closes rows |
-| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 15 + 10 | ~53 + 35 + 23 min | Gate 1 follow-ups, file types, Live MCP |
+| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 15 + 11 | ~53 + 35 + 25 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 7 | a few minutes, days apart | closes rows |
 | [7](#7-at-the-printer-or-bench) | At the printer or bench | 18 | print time | closes rows |
 | [8](#8-older-device-feel-checks) | Older device feel checks | closed (Q1) | none | — |
@@ -3903,7 +3903,7 @@ free-form · iPhone · 10 min · added 2026-11-17 by Q1
 
 **Answer:** validation
 
-### 5c. Either device (10 checks, ~23 min)
+### 5c. Either device (11 checks, ~25 min)
 
 Do these on whichever device you are holding at the end of 5a or 5b.
 
@@ -4002,6 +4002,18 @@ Do these on whichever device you are holding at the end of 5a or 5b.
 **Pass if:** the cube follows the finger the whole way (it does not stop part-way), the parts it touches turn red while the finger is still down, a note above it names what it hits after you lift, the page never scrolls, and Undo puts it back with the red gone.
 
 **Answer:** validation
+
+#### E12 · Installed app's title bar follows the chosen theme (ui-194)
+
+`ui-194` #1 · either (desktop Chrome, then Android) · 2 min · filed 2026-12-20
+
+**Steps:** 1. Install the app from the live site (Chrome: the install icon in the address bar; Android Chrome: Add to Home screen). Open the installed app. 2. File ▾ → Appearance…, choose **Light**. 3. Look at the title bar (desktop) or status bar (Android), then open the task switcher and look at the app's card. 4. Choose **System** again and, if the device is dark, look once more.
+
+**Pass if:** with Light chosen the title bar and status bar are the pale grey-blue of the app's background, not near-black; with System they follow the device again.
+
+**Answer:** validation
+
+---
 
 ## 6. Start now, check later
 

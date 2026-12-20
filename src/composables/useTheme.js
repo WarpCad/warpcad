@@ -107,10 +107,39 @@ function syncShell() {
   setNativeTheme(mode).catch(() => {})
 }
 
+/**
+ * Keep the browser chrome (an installed app's title bar, Android's status bar) on the chosen theme's
+ * `--surface-0` (`TODO/ui-194`). A chosen theme writes one script-owned `theme-color` tag with no media
+ * query; System removes it so the two static tags in `index.html` follow the device. One
+ * `getComputedStyle` read per theme change, never per frame.
+ */
+function syncChromeColor() {
+  if (typeof document === 'undefined') return
+  const existing = document.head.querySelector('meta[name="theme-color"][data-script-owned]')
+  const colour =
+    (preferenceRef?.value ?? 'system') === 'system'
+      ? ''
+      : getComputedStyle(document.documentElement).getPropertyValue('--surface-0').trim()
+  if (!colour) {
+    existing?.remove()
+    return
+  }
+  if (existing) {
+    existing.setAttribute('content', colour)
+    return
+  }
+  const meta = document.createElement('meta')
+  meta.name = 'theme-color'
+  meta.setAttribute('data-script-owned', '')
+  meta.content = colour
+  document.head.append(meta)
+}
+
 /** Recompute `resolved`, write it to the root element and tell the listeners if it moved. */
 function apply() {
   const next = resolve(preferenceRef?.value)
   if (typeof document !== 'undefined') document.documentElement.dataset.theme = next
+  syncChromeColor()
   if (next === resolved.value) {
     syncShell()
     return
