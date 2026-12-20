@@ -1178,6 +1178,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `testing-070` | The fast-drag specs (rotate dial, translate ruler) own the drag's clock (`e2e/dragClock.js`), so a busy machine cannot turn a fling into a creep. [`done/testing-070`](done/testing-070-fast-drag-specs-fail-under-heavy-load.md) | Finding | — | none |
 | ✅ `core-128` | A record's own `segments` is a whole number from 4 to 256; a project asking for more opens with those rows broken. [`done/core-128`](done/core-128-a-records-own-segments-has-no-upper-bound.md) | Finding | — | 8, 10 |
 | ✅ `ui-189` | Help, toasts, dialogs and operation popovers sit below the header and the top safe area, from one `--layout-header-bottom` token; a style-guard rule refuses a literal header offset on a fixed rule. [`done/ui-189`](done/ui-189-fixed-overlays-ignore-the-top-safe-area.md) | Finding | — | 7, 28 |
+| ✅ `ui-200` | The Anthropic key sheet takes its uncontrolled secret field from `useTokenField()` like the two connect dialogs, so a change to how a pasted secret is read and wiped lands once; a guard fails a password field that does not. [`done/ui-200`](done/ui-200-key-sheet-is-a-fourth-copy-of-the-secret-field.md) | Finding | — | 24 |
 | ✅ `ui-194` | An installed app's title bar and Android's status bar follow the chosen theme: two static `theme-color` tags for first paint, and a script-owned tag set from the resolved `--surface-0` for any chosen theme (removed for System) | Finding | — | none |
 | ✅ `ui-192` | A forced **Light** or **Dark** now sets `color-scheme`, so native tick boxes, scrollbars and select popups match the theme and not the device; the contrast spec checks all eight themes. [`done/ui-192`](done/ui-192-forced-light-or-dark-leaves-color-scheme-on-the-device-setting.md) | Finding | — |
 | ✅ `testing-073` | Every style's focus ring now shows: Kids draws an ink ring with a yellow halo, Glass a stronger blue, and the Light "fits" badge and menu tick reach AA in a new `--text-positive` green; the contrast spec checks rings and coloured text in all eight themes. [`done/testing-073`](done/testing-073-contrast-spec-checks-no-focus-ring-or-non-text-pair.md) | Finding | — | none (`testing-066` and `testing-067` repros re-run by spec) |
@@ -1915,5 +1916,6 @@ convention going forward.
 | `io-057` | 2026-12-20 18:59 | ~15m plus waits for the test slot (Sonnet; tests on Haiku for RED and the landing run, targeted runs and a drive on two engines direct) |
 | `ui-193` | 2026-12-20 19:43 | ~25m plus waits for the test slot and the landing turn (Sonnet; tests on Haiku, a drive in four styles direct) |
 | `ui-194` | 2026-12-20 20:55 | ~25m (Sonnet; tests on Haiku: RED, targeted unit, the theme-switch spec, then the landing run) |
+| `ui-200` | 2026-12-20 21:25 | ~17m (Sonnet; tests on Haiku: guard RED, targeted unit and typecheck, the key-sheet e2e on the pair, then the landing run) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

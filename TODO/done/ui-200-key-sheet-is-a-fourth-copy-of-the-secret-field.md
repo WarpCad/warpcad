@@ -6,10 +6,12 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-18 from the architecture audit
 depends: []
-status: open
+status: done
 ---
 
 > Filed 2026-12-18 from the architecture audit (`.claude/prompts/architecture-audit.md`, third run).
+
+> **What shipped:** as proposed. `KeySheet.vue` destructures `useTokenField()` under its old names (`keyInput`, `keyFilled`, `wipeKey`, `onKeyInput`), so the template and `KeySheet.spec.js` did not move. The guard is a new `src/components/secretField.guard.spec.js`: every component with a `type="password"` input must call `useTokenField()` and may not empty an input itself.
 
 ## Problem
 

@@ -34,10 +34,11 @@
  * cannot cover the field (`interaction-model-qa.md` §10 Q16 — the same reason `Connect` is not a
  * bottom sheet). It scrolls rather than clips, and never scrolls sideways.
  */
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import { MODELS } from '../../ai/models.js'
 import { useEscapeToClose } from '../../composables/useEscapeToClose.js'
+import { useTokenField } from '../../composables/useTokenField.js'
 import { useAssistantStore } from '../../stores/assistant.js'
 import { useSettingsStore } from '../../stores/settings.js'
 import ConnectionDot from '../display/ConnectionDot.vue'
@@ -60,28 +61,17 @@ const open = computed(() => assistant.view === 'key')
 /** @type {import('vue').Ref<'form' | 'saved'>} */
 const mode = ref('form')
 const busy = ref(false)
-/** Whether the key field has anything in it — a flag about the field, never its value. */
-const keyFilled = ref(false)
-
-/** @type {import('vue').Ref<HTMLInputElement | null>} */
-const keyInput = ref(null)
+/** The uncontrolled key field (`composables/useTokenField.js`): `keyFilled` is a flag about it, never its value. */
+const { tokenInput: keyInput, tokenFilled: keyFilled, read, wipe: wipeKey, onInput: onKeyInput, focus } = useTokenField()
 
 const canSave = computed(() => keyFilled.value && !busy.value)
-
-function wipeKey() {
-  if (keyInput.value) keyInput.value.value = ''
-  keyFilled.value = false
-}
 
 watch(open, async (isOpen) => {
   if (isOpen) {
     mode.value = assistant.hasKey ? 'saved' : 'form'
     busy.value = false
     keyFilled.value = false
-    if (mode.value === 'form') {
-      await nextTick()
-      keyInput.value?.focus()
-    }
+    if (mode.value === 'form') await focus()
   } else {
     wipeKey()
   }
@@ -94,20 +84,15 @@ watch(
     if (has || !open.value) return
     mode.value = 'form'
     keyFilled.value = false
-    await nextTick()
-    keyInput.value?.focus()
+    await focus()
   },
 )
 
 useEscapeToClose(() => open.value, () => cancel())
 
-function onKeyInput() {
-  keyFilled.value = (keyInput.value?.value ?? '') !== ''
-}
-
 async function save() {
   if (!canSave.value) return
-  const pasted = keyInput.value?.value ?? ''
+  const pasted = read()
   busy.value = true
   wipeKey()
   try {
@@ -130,8 +115,7 @@ async function test() {
 async function replaceKey() {
   mode.value = 'form'
   keyFilled.value = false
-  await nextTick()
-  keyInput.value?.focus()
+  await focus()
 }
 
 async function forget() {

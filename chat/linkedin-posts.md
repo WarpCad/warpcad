@@ -7964,3 +7964,15 @@ The check on a real installed app is still to do. Built with Claude Code, review
 **Evidence:** TODO/done/ui-194 text (manifest colour hard-coded dark, apply() wrote only data-theme); staged diff (two theme-color tags in index.html, syncChromeColor in useTheme.js); theme-switch e2e 12/12 and unit 13666/13666 this session
 **Not checked:** an installed app on desktop Chrome or Android (owner item E12); no release or deployment
 **To Add:** a screenshot of the installed title bar in Light, repo URL once public, docs site URL once it exists
+
+## [2026-12-20T21:13:49Z] — The key sheet shares the secret-field code
+
+**Post:** A pasted secret in WarpCad is never held in reactive state: the field is read once when you submit and wiped straight after, and only a flag says whether it has anything in it. That logic lived in a shared composable used by the two connect dialogs, and the Anthropic key sheet still carried its own copy of it.
+
+The key sheet now uses the shared one under its old names, so its template and tests did not change. A new guard test fails any component with a password input that does not take its field from the composable or that empties an input itself, so a change to how a pasted secret is handled has one place to land, including for the most valuable secret in the app. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TODO/done/ui-200 text (fourth copy of the uncontrolled field); staged diff (KeySheet.vue uses useTokenField, secretField.guard.spec.js); unit 613/613 on the touched areas and ai-key, ai-chat, csp e2e 60/60 on firefox-laptop + webkit-phone this session
+**Not checked:** a real key against the live API; no release or deployment
+**To Add:** repo URL once public, docs site URL once it exists

@@ -5460,3 +5460,13 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **Evidence:** TODO/done/ui-194 text (manifest colour hard-coded dark, apply() wrote only data-theme); staged diff (two theme-color tags in index.html, syncChromeColor in useTheme.js); theme-switch e2e 12/12 and unit 13666/13666 this session
 **Not checked:** an installed app on desktop Chrome or Android (owner item E12); no release or deployment
 **To Add:** a screenshot of the installed title bar in Light, repo URL once public, docs site URL once it exists
+
+## [2026-12-20T21:13:49Z] — The key sheet shares the secret-field code
+
+**Post:** The Anthropic key sheet in WarpCad kept its own copy of the code that reads a pasted secret and wipes the field, beside a shared version the connect dialogs already used. It now uses the shared one, and a new guard fails any password field that does not. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TODO/done/ui-200 text (fourth copy of the uncontrolled field); staged diff (KeySheet.vue uses useTokenField, secretField.guard.spec.js); unit 613/613 on the touched areas and ai-key, ai-chat, csp e2e 60/60 this session
+**Not checked:** a real key against the live API; no release or deployment
+**To Add:** repo URL once public, docs site URL once it exists
