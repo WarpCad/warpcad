@@ -5331,3 +5331,13 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **Evidence:** diff (src/styles/themes/dark.css and light.css set color-scheme on their own `:root[data-theme]` rules; bare :root left at `dark light`); the problem statement in TODO/done/ui-192-forced-light-or-dark-leaves-color-scheme-on-the-device-setting.md; landing run 2026-12-20 (13,512 unit passed; 1,598 E2E passed on webkit-phone and firefox-tablet, 357 skipped)
 **Not checked:** real phones and tablets
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-20T06:19:55Z] — Focus rings and text colours now checked in every theme
+
+**Post:** WarpCad's Kids theme drew its focus ring in yellow, about 1.3:1 against its surfaces. The ring is now ink with a yellow halo, and a contrast spec checks every theme's focus ring at 3:1 or better. Built with Claude Code, reviewed by me. #CSS #A11y #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CSS #A11y #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** diff (src/styles/skins/kids.css, glass.css, semantic.css, themeContrast.spec.js); RED run this session (Kids ring 1.32 to 1.44:1, Glass ring 2.22 to 2.38:1, both below 3:1); landing run this session (unit 13575 passed; e2e 1641 passed, 318 skipped on webkit-tablet and firefox-laptop; e2e:dev 64 passed, 22 skipped)
+**Not checked:** real phones and tablets; the Help stills (TODO/docs-049)
+**To Add:** repo URL once public, docs site URL once it exists

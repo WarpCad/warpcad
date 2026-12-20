@@ -88,6 +88,10 @@
      (`TODO/testing-066`). */
   --focus-ring: 2px solid var(--accent);
 
+  /* Green text: a fit badge, a menu tick. `--accent-secondary` is the 3D secondary-selection colour, so
+     text takes this role and a theme can darken it without moving the scene (`TODO/testing-073`). */
+  --text-positive: var(--accent-secondary);
+
   /* The blur behind a floating panel (toolbars, sheets, popouts): the standard step and the larger one the Library's popouts use.
      A style with no blur (Pixel) sets both to `none`. */
   --blur-panel: blur(6px);

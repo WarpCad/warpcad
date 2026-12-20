@@ -1174,6 +1174,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `core-128` | A record's own `segments` is a whole number from 4 to 256; a project asking for more opens with those rows broken. [`done/core-128`](done/core-128-a-records-own-segments-has-no-upper-bound.md) | Finding | — | 8, 10 |
 | ✅ `ui-189` | Help, toasts, dialogs and operation popovers sit below the header and the top safe area, from one `--layout-header-bottom` token; a style-guard rule refuses a literal header offset on a fixed rule. [`done/ui-189`](done/ui-189-fixed-overlays-ignore-the-top-safe-area.md) | Finding | — | 7, 28 |
 | ✅ `ui-192` | A forced **Light** or **Dark** now sets `color-scheme`, so native tick boxes, scrollbars and select popups match the theme and not the device; the contrast spec checks all eight themes. [`done/ui-192`](done/ui-192-forced-light-or-dark-leaves-color-scheme-on-the-device-setting.md) | Finding | — |
+| ✅ `testing-073` | Every style's focus ring now shows: Kids draws an ink ring with a yellow halo, Glass a stronger blue, and the Light "fits" badge and menu tick reach AA in a new `--text-positive` green; the contrast spec checks rings and coloured text in all eight themes. [`done/testing-073`](done/testing-073-contrast-spec-checks-no-focus-ring-or-non-text-pair.md) | Finding | — | none (`testing-066` and `testing-067` repros re-run by spec) |
 
 ## M11 — Gears: the `jscad-gears` library, ported and extended
 
@@ -1890,3 +1891,4 @@ convention going forward.
 | `core-128` | 2026-12-20 04:27 | ~17m, including a wait for the landing turn (Sonnet; tests on Haiku: RED, 8,355 core, store and mcp unit, ten specs on chromium-phone + webkit-tablet, a File ▾ → Open… drive of a hostile file, then the landing run) |
 | `ui-189` | 2026-12-20 04:55 | ~30m (Sonnet; tests on Haiku: RED, 495 unit in the changed areas, the safe-area, help and appearance specs on the pair, safe-area on the phone projects and Firefox, a touch drive on Chromium and WebKit, then the landing run) |
 | `ui-192` | 2026-12-20 05:17 | ~25m (Sonnet; tests on Haiku: RED, the style unit specs, the theme, appearance and section specs on the pair, the docs stills compare, a drive on three engines and viewports, then the landing run) |
+| `testing-073` | 2026-12-20 05:57 | ~40m (Sonnet; tests on Haiku: RED, the style unit specs, the appearance and overlay-focus specs on nine projects, the docs stills compare and update, then the landing run) |

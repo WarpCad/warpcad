@@ -13,6 +13,9 @@
 //        cannot see (body text on the four surfaces a panel, control, popover or glass bar paints).
 // Threshold: 4.5:1 for text. 3:1 (WCAG 1.4.11) only for a pair named in GRAPHIC, an `aria-hidden` glyph.
 // `--surface-glass` is translucent, so it is composited over `--surface-0` first (the ground a bar sits on).
+//   5. each theme's `--focus-ring` colour reaches 3:1 (WCAG 1.4.11) on `--surface-0/1/2`, and `--accent`,
+//      `--accent-secondary`, `--warn` and `--danger` reach 4.5:1 as text on `--surface-1`; the colour and a
+//      translucent surface are composited first (`TODO/testing-073`).
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { REPO_ROOT, allThemes, contrast, resolveToken, rgb, sourceFiles } from './cssTokens.js'
@@ -50,6 +53,21 @@ function colour(decls, name) {
 }
 
 /**
+ * A CSS colour (`#rrggbb`, `rgba()` or one `var()` of either) as [r, g, b], a translucent one composited
+ * over `ground`.
+ * @param {Map<string, string>} decls @param {string} value @param {number[]} ground @returns {number[]}
+ */
+function paint(decls, value, ground) {
+  const ref = value.match(/^var\(\s*(--[a-z0-9-]+)\s*\)$/i)?.[1]
+  const v = (ref ? resolveToken(ref, decls) ?? '' : value).trim()
+  if (hex.test(v)) return rgb(v)
+  const m = v.match(/^rgba\(\s*(\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\s*\)$/)
+  if (!m) throw new Error(`"${value}" resolves to "${v}", not #rrggbb or rgba()`)
+  const a = Number(m[4])
+  return [1, 2, 3].map((i, k) => Number(m[i]) * a + ground[k] * (1 - a))
+}
+
+/**
  * Every `color-scheme` declaration in a theme file, with the selector of the top-level rule holding it
  * (the styles nest their own rules, so a flat rule match would lose the selector).
  * @param {string} css @returns {[string, string][]} [selector, value]
@@ -75,7 +93,7 @@ function colorSchemes(css) {
 }
 
 /** Tokens a same-rule pair may name: text colours and the surfaces they sit on. */
-const FOREGROUND = ['--text-1', '--text-2', '--text-3', '--accent', '--accent-contrast', '--danger', '--warn', '--surface-0', '--surface-1']
+const FOREGROUND = ['--text-1', '--text-2', '--text-3', '--accent', '--accent-contrast', '--text-positive', '--danger', '--warn', '--surface-0', '--surface-1']
 const BACKGROUND = ['--surface-0', '--surface-1', '--surface-2', '--surface-glass', '--accent', '--danger', '--warn']
 
 /**
@@ -191,5 +209,47 @@ describe('contrast of the pairs the components use (TODO/testing-067)', () => {
     const [fg, bg] = pair.split(' on ')
     const t = /** @type {(typeof themes)[number]} */ (themes.find((x) => x.name === name))
     expect(contrast(colour(t.decls, fg), colour(t.decls, bg))).toBeLessThan(4.5)
+  })
+})
+
+describe('focus rings and colours used as text (TODO/testing-073)', () => {
+  const grounds = ['--surface-0', '--surface-1', '--surface-2']
+
+  /** @typedef {(typeof themes)[number]} Theme */
+  /** @param {string[]} tokens @returns {[string, string, Theme][]} every theme with every token */
+  const perTheme = (tokens) => themes.flatMap((t) => tokens.map((token) => /** @type {[string, string, Theme]} */ ([t.name, token, t])))
+
+  it.each(perTheme(grounds))('%s: the focus ring on %s is 3:1', (name, bg, t) => {
+    const color = (resolveToken('--focus-ring', t.decls) ?? '').match(/^\S+\s+\S+\s+(.+)$/)?.[1]
+    expect(color, `${name} --focus-ring is "width style colour"`).toBeTruthy()
+    const ground = colour(t.decls, bg)
+    const ratio = contrast(paint(t.decls, /** @type {string} */ (color), ground), ground)
+    expect(ratio, `focus ring on ${bg} in ${name} is ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(3)
+  })
+
+  // A style may hand-write an outline in its own `:focus` rule instead of `--focus-ring`; same floor.
+  it.each(themes.filter((t) => t.style).map((t) => [t.name, t]))('%s: outlines its :focus rules write are 3:1', (name, t) => {
+    const css = t.source.replace(/\/\*[\s\S]*?\*\//g, '')
+    const rings = [...css.matchAll(/([^{};]*:focus[^{}]*)\{([^{}]*)\}/g)]
+      .map((m) => m[2].match(/(?:^|[;\s])outline:\s*\d+px\s+\w+\s+([^;]+);/)?.[1])
+      .filter((c) => c !== undefined)
+    const low = rings.flatMap((color) =>
+      grounds.filter((bg) => contrast(paint(t.decls, color, colour(t.decls, bg)), colour(t.decls, bg)) < 3).map((bg) => `${color} on ${bg}`))
+    expect(low, `${name} hand-written focus outlines under 3:1`).toEqual([])
+  })
+
+  // `--text-positive` is the role for green text. `--accent-secondary` is the 3D secondary-selection colour,
+  // so components draw text in the role instead, and the second test below keeps it that way.
+  const texts = ['--accent', '--text-positive', '--warn', '--danger']
+  it.each(perTheme(texts))('%s: %s as text on --surface-1 is 4.5:1', (name, fg, t) => {
+    const ratio = contrast(colour(t.decls, fg), colour(t.decls, '--surface-1'))
+    expect(ratio, `${fg} on --surface-1 in ${name} is ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it('no component draws text in --accent-secondary', () => {
+    const users = sourceFiles(`${REPO_ROOT}src/components`, ['.vue'])
+      .filter((f) => /(?:^|[;{\s])color:\s*var\(--accent-secondary/.test(readFileSync(f, 'utf8')))
+      .map((f) => f.slice(REPO_ROOT.length))
+    expect(users).toEqual([])
   })
 })

@@ -94,7 +94,7 @@ const volumeText = computed(() => {
 }
 
 .fit__badge[data-fit='fits'] {
-  color: var(--accent-secondary);
+  color: var(--text-positive);
 }
 
 .fit__badge[data-fit='fits-rotated'] {

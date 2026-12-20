@@ -6,10 +6,21 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed 2026-12-18 from the architecture audit
 depends: []
-status: open
+status: done
 ---
 
 > Filed 2026-12-18 from the architecture audit (`.claude/prompts/architecture-audit.md`, third run).
+
+> **What shipped (2026-12-20):** `themeContrast.spec.js` now holds every theme's `--focus-ring` colour to 3:1 on
+> `--surface-0/1/2`, outlines a style hand-writes in a `:focus` rule to the same, and `--accent`, `--text-positive`,
+> `--warn` and `--danger` as text on `--surface-1` to 4.5:1. It failed first on Kids (1.32 to 1.44), Glass (2.22 to
+> 2.38) and the missing green role. Kids draws an ink outline with the yellow kept as a `box-shadow` halo
+> (`--kids-halo`, which each Kids ledge shadow appends; its input rule uses the ring too). Glass's alpha went from
+> 0.55 to 0.8. **Beyond the three in the finding:** Glass's input rule hand-wrote a fainter ring (alpha 0.4), now
+> `var(--focus-ring)`; and two more components drew `--accent-secondary` as text (the File menu's tick, the Split
+> sheet's "fits" badge), now `--text-positive` like `FitBadge`, with a spec that keeps any component from doing it
+> again. Light's `--text-positive` is a new `--teal-700` (#0c7560, 5.34:1). No other theme or pair failed. The
+> E2E case is in `e2e/appearance.e2e.js`; 29 Light docs stills were refreshed (the badge colour).
 
 ## Problem
 

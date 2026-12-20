@@ -204,6 +204,43 @@ test.describe('Appearance sheet', () => {
     await snapshot(page, testInfo, 'fit')
   })
 
+  // `TODO/testing-073`: Kids' ring was yellow on white (1.3:1) and Glass's was a half-transparent blue (2.2:1).
+  // The row is focused after a Tab (a modifier key alone does not count), which gives it `:focus-visible` on every engine (WebKit does not Tab onto buttons).
+  for (const style of /** @type {const} */ (['kids', 'glass'])) {
+    test(`a focused list row in ${style} draws a ring that shows on the panel (TODO/testing-073)`, async ({ page }, testInfo) => {
+      await openApp(page)
+      await openAppearance(page)
+      await choose(page, style)
+      await page.getByTestId('appearance-close').click()
+      await placeCube(page)
+      const inspector = page.getByTestId('inspector')
+      if ((await inspector.getAttribute('data-open')) !== 'true' && (await page.getByTestId('inspector-tab').isVisible())) {
+        await page.getByTestId('inspector-tab').click()
+        await expect(inspector).toHaveAttribute('data-open', 'true')
+      }
+      // The Objects list is collapsed while a body is selected; its header opens it.
+      const header = page.getByTestId('inspector-objects-header')
+      await header.scrollIntoViewIfNeeded()
+      if ((await header.getAttribute('aria-expanded')) !== 'true') await header.click()
+      const row = page.locator('[data-testid^="objects-row-"]:not([data-testid="objects-row-name"])').first()
+      await row.scrollIntoViewIfNeeded()
+      await page.keyboard.press('Tab')
+      await row.focus()
+      await expect(row).toBeFocused()
+      const ring = await row.evaluate((el) => {
+        const cs = getComputedStyle(el)
+        return { style: cs.outlineStyle, color: cs.outlineColor, shadow: cs.boxShadow }
+      })
+      expect(ring.style).toBe('solid')
+      if (style === 'kids') {
+        // Ink outline, with the yellow kept as a halo around it.
+        expect(ring.color).toBe('rgb(43, 26, 94)')
+        expect(ring.shadow).toContain('rgb(255, 210, 63)')
+      } else expect(ring.color).toBe('rgba(0, 100, 210, 0.8)')
+      await snapshot(page, testInfo, `${style}-row-focus`)
+    })
+  }
+
   test('a focused Inspector control (the Objects header) wears the chosen style\'s focus ring and tap size (TODO/testing-066)', async ({ page }) => {
     await openApp(page)
     await openAppearance(page)

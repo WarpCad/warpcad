@@ -54,6 +54,8 @@
   --sky-700: #0369a1;
   --teal-300: #66d9c0;
   --teal-600: #0f8a72;
+  /* Green text on a light panel (`--text-positive`, `TODO/testing-073`): --teal-600 is 4.06:1 there. */
+  --teal-700: #0c7560;
   --red-400: #e06c75;
   --red-700: #b3261e;
   --rust-500: #c75c5c;

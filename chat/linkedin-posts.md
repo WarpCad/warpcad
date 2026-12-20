@@ -7781,3 +7781,17 @@ A scripted browser drive of both mismatches ran on a production build in Chromiu
 **Evidence:** diff (theme files, contrast spec, E2E spec); RED run this session (8 unit failures; both new E2E cases failed on webkit-phone and firefox-tablet with computed `dark light`); landing run this session (typecheck passed; 13,512 unit; 1,598 E2E passed, 357 skipped, on webkit-phone and firefox-tablet); hand drive this session (18 combinations, computed scheme matched the choice in all 18)
 **Not checked:** real phones and tablets
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-20T06:19:55Z] — Focus rings and text colours now checked in every theme
+
+**Post:** WarpCad's contrast spec checked text colours, but not the focus ring a keyboard user actually sees. It now checks each theme's focus ring at 3:1 on every surface it can sit on, and checks the status colours used as text at 4.5:1.
+
+The new checks failed before any fix. The Kids ring measured 1.32 to 1.44:1 and the Glass ring 2.22 to 2.38:1. Kids now uses an ink outline with a yellow halo, and Glass's ring is stronger. The green status text used by the fit badge, a File menu tick and the Split sheet's "fits" badge moved to a darker teal in the Light theme, from 4.06:1 to 5.34:1 on the panel.
+
+Twenty-nine Light-theme screenshots in the docs were regenerated for that colour change. The Help stills still drift from the app in one place, which is logged separately and was not caused by this change. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CSS #A11y #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** diff (theme files, Kids and Glass skins, contrast spec, the three components that use --text-positive); RED run this session (Kids ring 1.32 to 1.44:1, Glass ring 2.22 to 2.38:1); teal-700 on the Light surface recomputed this session from base.css (#0c7560 on #f7f9fc = 5.34:1; teal-600 #0f8a72 = 4.06:1); 29 Light docs stills changed in the staged diff; landing run this session (unit 13575 passed; e2e 1641 passed, 318 skipped; e2e:dev 64 passed, 22 skipped)
+**Not checked:** real phones and tablets
+**To Add:** repo URL once public, docs site URL once it exists

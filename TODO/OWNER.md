@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 189 (numbers between Q16 and Q262, with gaps; 98 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 190 (numbers between Q16 and Q263, with gaps; 98 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 32 | 107 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 10 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 13 + 10 | ~53 + 28 + 23 min | Gate 1 follow-ups, file types, Live MCP |
@@ -87,6 +87,21 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q263 · Keep the two-tone Kids focus ring (testing-073)?
+
+**Question:** Assumed the Kids focus ring is now an ink outline with the yellow as a halo around it, and Glass's blue ring is stronger (alpha 0.55 to 0.8). Keep that?
+
+**Background:** Yellow on Kids' cream and white was 1.3 to 1, under the 3 to 1 a focus indicator needs; ink passes and the halo keeps the style's colour. To see it: File ▾ → Appearance… → Kids, then Tab through the Inspector.
+
+**Options:**
+- **Keep it (Recommended):** no work.
+- **Ink only, no halo:** an XS follow-up.
+- **Explain more**
+
+**Answer:** question
+
+---
 
 #### Q261 · Keep how a project with too many segments opens (core-128)?
 

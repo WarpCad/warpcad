@@ -588,7 +588,7 @@ body :global(.sheet.split) {
 }
 
 .split__badge[data-fit='fits'] {
-  color: var(--accent-secondary);
+  color: var(--text-positive);
 }
 
 .split__badge[data-fit='fits-rotated'] {

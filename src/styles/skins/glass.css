@@ -71,7 +71,7 @@
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-bold: 600;
-  --focus-ring: 3px solid rgba(0, 100, 210, 0.55);
+  --focus-ring: 3px solid rgba(0, 100, 210, 0.8);
   --ease-standard: cubic-bezier(0.25, 0.1, 0.25, 1);
 
   /* The wallpaper. Glass is only glass when there is something behind it. */
@@ -192,7 +192,7 @@
   .text-input:focus,
   .number-field:focus,
   .select-input:focus {
-    outline: 3px solid rgba(0, 100, 210, 0.4);
+    outline: var(--focus-ring);
     background: rgba(255, 255, 255, 0.6);
   }
 

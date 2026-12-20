@@ -1014,7 +1014,7 @@ onBeforeUnmount(() => {
 .file-menu__check {
   flex: none;
   width: 14px;
-  color: var(--accent-secondary);
+  color: var(--text-positive);
   font-weight: var(--weight-bold);
 }
 
