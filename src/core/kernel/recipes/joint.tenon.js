@@ -38,13 +38,15 @@
  */
 
 import {
-  JOINT_EMBED_MM,
-  JOINT_WALL_MM,
+  clamp,
   clearanceBelow,
   clearanceTo,
   contains,
   faceAxes,
+  fmt,
   footprintsOverlap,
+  JOINT_EMBED_MM,
+  JOINT_WALL_MM,
   nearestFieldPoint,
   offsetOutline,
   outlinePrismAlong,
@@ -89,11 +91,6 @@ const END_SEGMENTS = 16
  * @param {number} low
  * @param {number} high
  */
-const clamp = (value, low, high) => Math.min(high, Math.max(low, value))
-
-/** @param {number} mm */
-const fmt = (mm) => String(Number(mm.toFixed(2)))
-
 /**
  * A tenon's sizing — the one rule the search, a hand placement, the Split sheet's pieces list and
  * `assembly.txt` all use.

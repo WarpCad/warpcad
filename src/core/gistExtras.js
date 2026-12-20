@@ -49,6 +49,7 @@
  */
 
 import { gistFileName, gistReadmeFileName } from './gistLink.js'
+import { formatFileSize } from './byteSize.js'
 import { CHOOSABLE_RESOLUTIONS, resolutionLabel } from './kernel/tessellation.js'
 import { stripProjectExtension } from './projectFile.js'
 import { isBodyDrawn } from './visibility.js'
@@ -502,18 +503,6 @@ export const SHARE_FILE_LIMITS = Object.freeze({
   gist: Object.freeze({ service: 'GitHub', container: 'a gist', maxFileBytes: 10_000_000, maxFiles: 300, maxTotalBytes: null }),
   snippet: Object.freeze({ service: 'GitLab', container: 'a snippet', maxFileBytes: null, maxFiles: 10, maxTotalBytes: 50_000_000 }),
 })
-
-/**
- * A size as a person would say it: `512 bytes`, `12 KB`, `1.3 MB`.
- *
- * @param {number} bytes
- * @returns {string}
- */
-export function formatFileSize(bytes) {
-  if (bytes >= 1_000_000) return `${(bytes / 1_000_000).toFixed(1)} MB`
-  if (bytes >= 1000) return `${Math.round(bytes / 1000)} KB`
-  return `${Math.max(0, Math.round(bytes))} bytes`
-}
 
 /** `about 1.3 MB`, but `900 bytes` exactly. @param {number} bytes */
 const approx = (bytes) => (bytes >= 1000 ? `about ${formatFileSize(bytes)}` : formatFileSize(bytes))

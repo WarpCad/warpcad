@@ -51,6 +51,7 @@
  */
 import { computed, nextTick, ref, watch } from 'vue'
 
+import { formatFileSize } from '../../core/byteSize.js'
 import { EXPORT_FORMATS } from '../../core/export.js'
 import BaseButton from '../controls/BaseButton.vue'
 import HelpButton from '../controls/HelpButton.vue'
@@ -107,17 +108,6 @@ watch(
   { immediate: true },
 )
 
-/**
- * A file size for the Print pieces list: bytes under 1 KB, else KB or MB to one decimal.
- *
- * @param {number} bytes
- * @returns {string}
- */
-function sizeLabel(bytes) {
-  if (bytes < 1024) return `${bytes} bytes`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-}
 </script>
 
 <template>
@@ -231,7 +221,7 @@ function sizeLabel(bytes) {
             :data-size-bytes="file.sizeBytes"
           >
             <span class="export__piece-name">{{ file.filename }}</span>
-            <span class="export__piece-size">{{ sizeLabel(file.sizeBytes) }}</span>
+            <span class="export__piece-size">{{ formatFileSize(file.sizeBytes) }}</span>
             <span v-if="file.mayNeedSupports" class="export__piece-note" title="A heuristic: a face points down more than 45° from vertical, off the bed.">may need supports</span>
           </li>
         </ul>

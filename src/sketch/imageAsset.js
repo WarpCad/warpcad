@@ -305,22 +305,8 @@ function webpHeader(bytes) {
 
 // --- base64 --------------------------------------------------------------------------
 
-const CHUNK = 0x8000
-
-/**
- * Bytes to base64, in chunks — `String.fromCharCode(...bytes)` on a megabyte overflows the
- * argument limit.
- *
- * @param {Uint8Array} bytes
- * @returns {string}
- */
-export function base64FromBytes(bytes) {
-  let binary = ''
-  for (let index = 0; index < bytes.length; index += CHUNK) {
-    binary += String.fromCharCode.apply(null, /** @type {any} */ (bytes.subarray(index, index + CHUNK)))
-  }
-  return btoa(binary)
-}
+/** Bytes to base64, in chunks: the one implementation lives in `core/byteSize.js`. */
+export { bytesToBase64 as base64FromBytes } from '../core/byteSize.js'
 
 /**
  * Base64 to bytes. The caller has already checked the charset.

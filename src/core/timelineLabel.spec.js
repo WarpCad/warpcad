@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { createDocument } from './document.js'
 import { recordsForDrop } from './library.js'
-import { buildNameIndex, describeRow } from './timelineLabel.js'
+import { buildNameIndex, describeRow, formatMmBare } from './timelineLabel.js'
 
 /**
  * The History panel's **rich** row label (`TODO/ui-032`).
@@ -359,5 +359,13 @@ describe('describeRow — renaming a part (TODO/ui-094)', () => {
 
   it('still says something with no names or subject', () => {
     expect(describeRow({ op: 'group.renamePart', params: {} }, new Map())).toBe('Rename part to a new name')
+  })
+})
+
+describe('formatMmBare', () => {
+  it('words a millimetre value with no unit, three decimals at most', () => {
+    expect(formatMmBare(5)).toBe('5')
+    expect(formatMmBare(2.50000001)).toBe('2.5')
+    expect(formatMmBare(Number.NaN)).toBe('?')
   })
 })

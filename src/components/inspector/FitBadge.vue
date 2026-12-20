@@ -18,6 +18,7 @@
  */
 import { computed } from 'vue'
 
+import { sizeText } from '../../core/units.js'
 import { bodyFit } from '../../core/printPrep.js'
 import { useDocumentStore } from '../../stores/document.js'
 
@@ -34,8 +35,6 @@ const fit = computed(() => {
   return body ? bodyFit(body, documentStore.buildVolume) : null
 })
 
-/** @param {readonly number[]} size */
-const sizeText = (size) => `${size.map((mm) => Number(mm.toFixed(1))).join(' × ')} mm`
 
 const volumeText = computed(() => {
   const volume = documentStore.buildVolume

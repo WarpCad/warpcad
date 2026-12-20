@@ -36,14 +36,16 @@
 import modeling from '@jscad/modeling'
 
 import {
-  JOINT_EMBED_MM,
-  JOINT_SEGMENTS,
-  JOINT_WALL_MM,
+  clamp,
   clearanceBelow,
   clearanceTo,
   contains,
   faceAxes,
+  fmt,
   footprintsOverlap,
+  JOINT_EMBED_MM,
+  JOINT_SEGMENTS,
+  JOINT_WALL_MM,
   prismAlong,
 } from './joint.common.js'
 
@@ -86,11 +88,6 @@ const STEEL_LENGTHS_MM = Object.freeze([4, 5, 6, 8, 10, 12, 14, 16, 18, 20, 24, 
  * @param {number} low
  * @param {number} high
  */
-const clamp = (value, low, high) => Math.min(high, Math.max(low, value))
-
-/** @param {number} mm */
-const fmt = (mm) => String(Number(mm.toFixed(2)))
-
 /**
  * The largest standard steel pin at or under `diameterMm` (never under the smallest).
  *

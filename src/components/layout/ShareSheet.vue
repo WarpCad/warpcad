@@ -46,6 +46,7 @@ import DescriptionHint from './DescriptionHint.vue'
 import ShareGistGroup from './ShareGistGroup.vue'
 import ShareSnippetGroup from './ShareSnippetGroup.vue'
 import { useGistPublish } from '../../composables/useGistPublish.js'
+import { formatFileSize } from '../../core/byteSize.js'
 import { parseNdjson } from '../../core/ndjson.js'
 import { serializeProject } from '../../core/project.js'
 import { PROJECT_MIME } from '../../core/projectFile.js'
@@ -125,7 +126,7 @@ const message = computed(() => `Here's a model I made in WarpCad: ${shareName.va
 /** What Send… hands over and Copy link copies: the message, then the link on its own line. */
 const shareText = computed(() => `${message.value}\n${link.value}`)
 /** The link's size as the toast and the sheet word it ("2.3 KB"). */
-const sizeText = computed(() => `${(link.value.length / 1000).toFixed(1)} KB`)
+const sizeText = computed(() => formatFileSize(link.value.length, { tenths: true }))
 
 /** Whether this browser can hand a link to the OS share sheet. */
 const canSend = computed(() => {

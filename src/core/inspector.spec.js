@@ -5,7 +5,7 @@ import { createDocument } from './document.js'
 import { recordsForDrop } from './library.js'
 import { describeBody, describeSelection, describeSubPart } from './inspector.js'
 import { rotateRecord, translateRecord } from './transform.js'
-import { formatDeg, formatMm } from './units.js'
+import { formatDeg, formatMm, sizeText } from './units.js'
 
 /**
  * What the Inspector panel shows for a selection (TODO/ui-011).
@@ -50,6 +50,12 @@ function placed(op, pointMm = { x: 0, y: 0 }, overrides = {}) {
   document.append(record, { origin: 'local' })
   return { document, body: document.bodies()[0] }
 }
+
+describe('sizeText', () => {
+  it('words a size in millimetres, one decimal at most', () => {
+    expect(sizeText([40, 20.04, 12.5])).toBe('40 × 20 × 12.5 mm')
+  })
+})
 
 describe('formatMm / formatDeg', () => {
   it('drops meaningless trailing decimals', () => {

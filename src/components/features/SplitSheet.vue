@@ -30,6 +30,7 @@
  */
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 
+import { sizeText } from '../../core/units.js'
 import BaseButton from '../controls/BaseButton.vue'
 import HelpButton from '../controls/HelpButton.vue'
 import NumberField from '../controls/NumberField.vue'
@@ -111,8 +112,6 @@ function setProfileValue(field, value) {
   /** @type {any} */ (sheet)[field] = value
 }
 
-/** @param {readonly number[]} size */
-const sizeText = (size) => `${size.map((mm) => Number(mm.toFixed(1))).join(' × ')} mm`
 </script>
 
 <template>

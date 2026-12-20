@@ -57,7 +57,7 @@ describe('storageEstimate', () => {
 
 describe('formatEstimate', () => {
   it('words usage against quota', () => {
-    expect(formatEstimate({ usageBytes: 480 * 1024 * 1024, quotaBytes: 500 * 1024 * 1024 })).toBe('using 480 MB of 500 MB')
+    expect(formatEstimate({ usageBytes: 480_000_000, quotaBytes: 500_000_000 })).toBe('using 480.0 MB of 500.0 MB')
     expect(formatEstimate({ usageBytes: 2048, quotaBytes: 4096 })).toBe('using 2 KB of 4 KB')
   })
 })

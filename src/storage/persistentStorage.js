@@ -15,6 +15,7 @@
  * @module storage/persistentStorage
  */
 
+import { formatFileSize } from '../core/byteSize.js'
 import { hostWord } from './secretPlace.js'
 
 /** What the status chip says when a browser that held a saved project now holds nothing. */
@@ -92,21 +93,11 @@ export async function storageEstimate(manager = defaultManager()) {
 }
 
 /**
- * @param {number} bytes
- * @returns {string}
- */
-function size(bytes) {
-  if (bytes >= 1024 * 1024 * 1024) return `${Math.round(bytes / (1024 * 1024 * 1024))} GB`
-  if (bytes >= 1024 * 1024) return `${Math.round(bytes / (1024 * 1024))} MB`
-  return `${Math.round(bytes / 1024)} KB`
-}
-
-/**
  * @param {StorageEstimate} estimate
  * @returns {string} e.g. `using 480 MB of 500 MB`
  */
 export function formatEstimate(estimate) {
-  return `using ${size(estimate.usageBytes)} of ${size(estimate.quotaBytes)}`
+  return `using ${formatFileSize(estimate.usageBytes)} of ${formatFileSize(estimate.quotaBytes)}`
 }
 
 /**

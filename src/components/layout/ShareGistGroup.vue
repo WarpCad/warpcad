@@ -31,6 +31,7 @@
  */
 import { computed, nextTick, ref, watch } from 'vue'
 
+import { formatFileSize } from '../../core/byteSize.js'
 import { hiddenNoStlWords } from '../../core/gistExtras.js'
 import { MAX_PROMPT_CHARS } from '../../core/gistReadme.js'
 import { resolutionLabel } from '../../core/kernel/tessellation.js'
@@ -225,9 +226,7 @@ function filesWords(result) {
 
 /** @param {number} bytes */
 function sizeWords(bytes) {
-  if (bytes >= 1_000_000) return `about ${(bytes / 1_000_000).toFixed(1)} MB`
-  if (bytes >= 1000) return `about ${Math.round(bytes / 1000)} KB`
-  return `${bytes} bytes`
+  return bytes >= 1000 ? `about ${formatFileSize(bytes)}` : formatFileSize(bytes)
 }
 
 /** @param {string} name */

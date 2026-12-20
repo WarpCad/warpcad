@@ -19,6 +19,7 @@
  * @module core/shareLink
  */
 
+import { bytesToBase64 } from './byteSize.js'
 import { parseNdjson, serializeNdjson } from './ndjson.js'
 
 /** The canonical host (`docs/decisions/hosting.md`) — never `location.origin`, which is
@@ -61,12 +62,7 @@ const ROUTE_PATTERN = /#\/share\/([^/?#\s]*)\/?([^\s]*)$/
  * @returns {string} Unpadded base64url.
  */
 function toBase64Url(bytes) {
-  let binary = ''
-  const chunk = 0x8000
-  for (let i = 0; i < bytes.length; i += chunk) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + chunk))
-  }
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+  return bytesToBase64(bytes).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
 
 /**

@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
 
-import { formatDeg, formatVolumeMm3, hitsLine, isOuterTwin, liftingEdge, partKeyOf, tickRanges } from './tiltReadout.js'
+import { formatTiltDeg, formatVolumeMm3, hitsLine, isOuterTwin, liftingEdge, partKeyOf, tickRanges } from './tiltReadout.js'
 
 const PI = { id: 'pi', name: 'Pi 5', part: 'ethernet' }
 
-describe('formatDeg and formatVolumeMm3', () => {
+describe('formatTiltDeg and formatVolumeMm3', () => {
   it('rounds to a tenth, drops a trailing .0, and uses a true minus sign', () => {
-    expect(formatDeg(14)).toBe('14°')
-    expect(formatDeg(8.366)).toBe('8.4°')
-    expect(formatDeg(-45)).toBe('−45°')
-    expect(formatDeg(-0.01)).toBe('0°')
+    expect(formatTiltDeg(14)).toBe('14°')
+    expect(formatTiltDeg(8.366)).toBe('8.4°')
+    expect(formatTiltDeg(-45)).toBe('−45°')
+    expect(formatTiltDeg(-0.01)).toBe('0°')
   })
 
   it('gives whole mm³ from 10 up, a tenth below, and never claims zero', () => {

@@ -48,11 +48,13 @@
 
 import { boundsOf } from '../group.js'
 import {
-  JOINT_WALL_MM,
+  clamp,
   clipToSolid,
   contains,
   faceAxes,
+  fmt,
   footprintsOverlap,
+  JOINT_WALL_MM,
   offsetOutline,
   outlinePrismAlong,
   sectionOutline,
@@ -113,11 +115,6 @@ export const BUTTERFLY_SIDES = Object.freeze(/** @type {const} */ (['u-', 'u+', 
  * @param {number} low
  * @param {number} high
  */
-const clamp = (value, low, high) => Math.min(high, Math.max(low, value))
-
-/** @param {number} mm */
-const fmt = (mm) => String(Number(mm.toFixed(2)))
-
 /** Document directions, by axis and sign, as a person names the side of a part. */
 const SIDE_WORDS = Object.freeze([
   ['Left', 'Right'],

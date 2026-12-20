@@ -23,12 +23,13 @@
  */
 
 import {
-  JOINT_BASE_DEPTH_MM,
-  JOINT_EMBED_MM,
-  JOINT_WALL_MM,
+  clamp,
   clearanceTo,
   contains,
   footprintsOverlap,
+  JOINT_BASE_DEPTH_MM,
+  JOINT_EMBED_MM,
+  JOINT_WALL_MM,
   prismAlong,
 } from './joint.common.js'
 
@@ -48,8 +49,6 @@ export const PIN_MAX_REACH_MM = 12 + 1 + JOINT_WALL_MM
  * @param {number} low
  * @param {number} high
  */
-const clamp = (value, low, high) => Math.min(high, Math.max(low, value))
-
 /**
  * One connector on the cut face, as built (`TODO/core-059`): where it is, how big, and whether
  * a search or a person put it there — what a caller needs to show it, or to place the same

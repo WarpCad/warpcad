@@ -44,7 +44,7 @@
 import modeling from '@jscad/modeling'
 
 import { boundsOf } from '../group.js'
-import { JOINT_EMBED_MM, JOINT_SEGMENTS, JOINT_WALL_MM, faceAxes, offsetOutline, outlinePrismAlong, sectionOutline } from './joint.common.js'
+import { clamp, faceAxes, fmt, JOINT_EMBED_MM, JOINT_SEGMENTS, JOINT_WALL_MM, offsetOutline, outlinePrismAlong, sectionOutline } from './joint.common.js'
 
 const { booleans, primitives } = modeling
 
@@ -99,11 +99,6 @@ const TAN_FLARE = Math.tan((DOVETAIL_FLARE_DEG * Math.PI) / 180)
 
 /** A profile's refusal; the op prefixes its own name. */
 export class ProfileRefusal extends Error {}
-
-/** @param {number} mm */
-const fmt = (mm) => String(Number(mm.toFixed(2)))
-/** @param {number} value @param {number} low @param {number} high */
-const clamp = (value, low, high) => Math.min(high, Math.max(low, value))
 
 /**
  * The cut face in the profile's frame.

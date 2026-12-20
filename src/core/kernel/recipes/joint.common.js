@@ -38,6 +38,17 @@ const { booleans, geometries, primitives, transforms } = modeling
 /** @typedef {import('@jscad/modeling').geometries.geom3.Geom3} Geom3 */
 /** @typedef {[number, number, number]} Vec3Mm */
 
+/** @param {number} value @param {number} low @param {number} high */
+export const clamp = (value, low, high) => Math.min(high, Math.max(low, value))
+
+/**
+ * A millimetre value as the names and intent text of a joint write it: two decimals at most, no
+ * trailing zeros. Goldens pin its output.
+ *
+ * @param {number} mm
+ */
+export const fmt = (mm) => String(Number(mm.toFixed(2)))
+
 /** Wall of plastic left around a socket or groove, mm — three 0.4 mm perimeters. */
 export const JOINT_WALL_MM = 1.2
 

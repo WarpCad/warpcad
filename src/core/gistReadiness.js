@@ -20,6 +20,7 @@
 import { gistReadme, promptBudget, promptBudgetNote } from './gistReadme.js'
 import { toGeom3 } from './kernel/group.js'
 import { responseTextOf } from './prompt.js'
+import { formatFileSize } from './byteSize.js'
 import { DEFAULT_SHARE_NAME } from './shareLink.js'
 import { displayFormulaOf, isFormula, variablesOf } from './variables.js'
 
@@ -259,7 +260,7 @@ export function publishReadiness(document, options = {}) {
       gaps.push(`${JSON.stringify(extra.name)} names bodies that are no longer on screen (${missingIds.join(', ')}); a later step consumed or deleted them. Call stage_gist_files again with ids from describe_scene.`)
     }
     if (approxBytes > GIST_INLINE_BYTES) {
-      gaps.push(`${JSON.stringify(extra.name)} is about ${(approxBytes / 1_000_000).toFixed(1)} MB: it will publish, but GitHub's API shows files over 1 MB in full only through their raw link.`)
+      gaps.push(`${JSON.stringify(extra.name)} is about ${formatFileSize(approxBytes)}: it will publish, but GitHub's API shows files over 1 MB in full only through their raw link.`)
     }
   }
   const budget = promptBudget(brief.prompts ?? [], options.promptChars)

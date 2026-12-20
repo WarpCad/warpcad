@@ -70,6 +70,16 @@ export function formatMmValue(valueMm) {
 }
 
 /**
+ * A bounding size as a row reads it: each side to a tenth, no trailing zero.
+ *
+ * @param {readonly number[]} sizeMm
+ * @returns {string} e.g. `"40 × 20 × 12.5 mm"`
+ */
+export function sizeText(sizeMm) {
+  return `${sizeMm.map((mm) => Number(mm.toFixed(1))).join(' × ')} mm`
+}
+
+/**
  * An angle in degrees. Degrees, not radians, everywhere a human can see it —
  * `src/core/kernel/registry.js` is the single place the conversion happens.
  *

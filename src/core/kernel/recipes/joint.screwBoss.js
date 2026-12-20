@@ -34,7 +34,7 @@
  */
 
 import { boundsOf } from '../group.js'
-import { JOINT_BASE_DEPTH_MM, JOINT_EMBED_MM, JOINT_WALL_MM, contains, prismAlong } from './joint.common.js'
+import { clamp, contains, JOINT_BASE_DEPTH_MM, JOINT_EMBED_MM, JOINT_WALL_MM, prismAlong } from './joint.common.js'
 
 /** @typedef {import('@jscad/modeling').geometries.geom3.Geom3} Geom3 */
 /** @typedef {import('./joint.common.js').ClearanceField} ClearanceField */
@@ -61,8 +61,6 @@ export const INSERT_MAX_RATIO = 2.5
  * @param {number} low
  * @param {number} high
  */
-const clamp = (value, low, high) => Math.min(high, Math.max(low, value))
-
 /**
  * @typedef {object} ScrewBossSizing
  * @property {number} clearanceBoreMm The screw's bore through the boss and piece A.

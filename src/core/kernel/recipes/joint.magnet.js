@@ -29,12 +29,13 @@
  */
 
 import {
-  JOINT_EMBED_MM,
-  JOINT_WALL_MM,
   clearanceBelow,
   clearanceTo,
   contains,
+  fmt,
   footprintsOverlap,
+  JOINT_EMBED_MM,
+  JOINT_WALL_MM,
   prismAlong,
 } from './joint.common.js'
 
@@ -69,9 +70,6 @@ export const MAGNET_SIZES = Object.freeze(
     [12, 3],
   ].map(([diameterMm, thicknessMm]) => Object.freeze({ diameterMm, thicknessMm }))
 )
-
-/** @param {number} mm */
-const fmt = (mm) => String(Number(mm.toFixed(2)))
 
 /**
  * A magnet pocket's sizing.

@@ -30,10 +30,11 @@
  */
 
 import {
+  clamp,
+  contains,
   JOINT_BASE_DEPTH_MM,
   JOINT_EMBED_MM,
   JOINT_WALL_MM,
-  contains,
   offsetTrapezoid,
   outlinePrismAlong,
   trapezoidOutline,
@@ -55,8 +56,6 @@ export const WEDGE_MAX_WIDTH_MM = 10
  * @param {number} low
  * @param {number} high
  */
-const clamp = (value, low, high) => Math.min(high, Math.max(low, value))
-
 /**
  * A wedge's sizing from the width of its wide end.
  *

@@ -7988,3 +7988,15 @@ Each is now a token or a role name the styles reach: popovers use `--shadow-popo
 **Evidence:** TODO/done/ui-195 text; staged diff (semantic.css, pixel.css, guardScan.js, 22 components, 38 refreshed docs pictures); styles unit specs 348/348 and appearance e2e 90/90 on three engines at three viewports this session; a driven check in Kids and Pixel
 **Not checked:** the Deco, Glass and Blueprint looks by eye; no release or deployment
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-20T21:50:00Z] — File sizes now read the same everywhere
+
+**Post:** WarpCad worded a file size in six places, on two unit bases. The Export popover and the storage estimate counted 1024 bytes to a KB; the gist limits, the share link and the gist file list counted 1000. So the same STL read about 4.6% smaller in the print-pieces list than in the message that refuses it for being over GitHub's limit, and that only shows near the limit, where it matters most.
+
+There is now one `formatFileSize`, in decimal, which is how GitHub and every file manager count, and one `bytesToBase64` where there were three copies of the same chunk loop. The same pass gave the joint recipes one shared `clamp` and `fmt` (their output is pinned by golden files, which did not change), and renamed two pairs of same-named formatters so an import cannot pick the wrong one. Five more private formatters round to different decimals on purpose, so they were left and filed as their own task.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TODO/done/core-130 text (six size sites on two bases); staged diff (core/byteSize.js and its spec, the callers); unit 8,877/8,877 on the touched areas and the share, export, print and storage e2e green on chromium-tablet + webkit-laptop this session; a driven Cube, Cylinder, Union and Export in Chromium
+**Not checked:** a real GitHub gist near the 10 MB limit; no release or deployment
+**To Add:** repo URL once public, docs site URL once it exists

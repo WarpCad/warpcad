@@ -6,10 +6,12 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-18 from the architecture audit
 depends: []
-status: open
+status: done
 ---
 
 > Filed 2026-12-18 from the architecture audit (`.claude/prompts/architecture-audit.md`, third run).
+
+> **What shipped (2026-12-20).** All of it, with one deliberate limit. `src/core/byteSize.js` holds `formatFileSize(bytes, { tenths })` (decimal; 999,500 bytes and up read as MB so nothing prints `1000 KB`; GB added for the storage estimate) and `bytesToBase64`. The six size sites and the three base64 callers use them (`imageAsset`'s `base64FromBytes` is now a re-export, since a dozen specs and `meshAsset` import that name). The Export popover's piece list and the storage estimate now count in 1000s, so `using 480.0 MB of 500.0 MB` replaces `using 480 MB of 500 MB` for the same bytes. The link size in the Share sheet keeps its `0.5 KB` look through `tenths`. `clamp` and the two-decimal `fmt` moved to `joint.common.js` for the nine recipes that carried them. `formatMm` in `timelineLabel.js` is `formatMmBare`, `formatDeg` in `tiltReadout.js` is `formatTiltDeg`, and `sizeText` is in `core/units.js`. **Not merged, on purpose:** `joint.placements.js`, `split.js` and `splitSheet.js` write millimetres to *three* decimals, `gear/mesh.js` to four, and the private `formatMm` in `tessellation.js` and `curves.js` have their own rounding (filed as `core-134`), so folding them into the two-decimal `fmt` would change names and intent text that goldens and saved projects hold.
 
 ## Problem
 

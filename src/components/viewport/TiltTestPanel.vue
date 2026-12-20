@@ -15,7 +15,7 @@ import BaseButton from '../controls/BaseButton.vue'
 import NumberField from '../controls/NumberField.vue'
 import BaseSheet from '../layout/BaseSheet.vue'
 import { useBelowToolbar } from '../../composables/useBelowToolbar.js'
-import { formatDeg } from '../../core/tiltReadout.js'
+import { formatTiltDeg } from '../../core/tiltReadout.js'
 import { useTiltTestStore } from '../../stores/tiltTest.js'
 import CheckboxRow from '../controls/CheckboxRow.vue'
 import RangeInput from '../controls/RangeInput.vue'
@@ -40,7 +40,7 @@ const marks = computed(() =>
       ...tick,
       names: tick.parts.join(', '),
       style: { '--layout-tilt-from': (tick.fromDeg - minDeg) / spanDeg, '--layout-tilt-width': (tick.toDeg - tick.fromDeg) / spanDeg },
-      label: `${names}: ${tick.seated ? 'overlaps where it sits, ' : 'hit '}from ${formatDeg(tick.fromDeg)} to ${formatDeg(tick.toDeg)}`,
+      label: `${names}: ${tick.seated ? 'overlaps where it sits, ' : 'hit '}from ${formatTiltDeg(tick.fromDeg)} to ${formatTiltDeg(tick.toDeg)}`,
     }
   }),
 )

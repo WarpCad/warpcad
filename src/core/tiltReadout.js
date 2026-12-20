@@ -32,7 +32,7 @@ export function partKeyOf(ref) {
  * @param {number} degrees
  * @returns {string}
  */
-export function formatDeg(degrees) {
+export function formatTiltDeg(degrees) {
   const tenths = Math.round(degrees * 10) / 10
   const text = String(Math.abs(tenths))
   return `${tenths < 0 ? '−' : ''}${text}°`
@@ -59,7 +59,7 @@ export function formatVolumeMm3(volumeMm3) {
  */
 export function hitsLine({ angleDeg, hits, volumes, rangeDeg, neverHit }) {
   if (hits.length === 0) {
-    return neverHit ? `Clear from ${formatDeg(rangeDeg[0])} to ${formatDeg(rangeDeg[1])}` : `Clear at ${formatDeg(angleDeg)}`
+    return neverHit ? `Clear from ${formatTiltDeg(rangeDeg[0])} to ${formatTiltDeg(rangeDeg[1])}` : `Clear at ${formatTiltDeg(angleDeg)}`
   }
   const named = hits.map((hit) => {
     const label = labelOf(hit)
@@ -67,7 +67,7 @@ export function hitsLine({ angleDeg, hits, volumes, rangeDeg, neverHit }) {
     const notes = [volume === undefined ? '' : `${formatVolumeMm3(volume)} mm³`, hit.seated === true ? 'where it sits' : ''].filter(Boolean)
     return notes.length === 0 ? label : `${label} (${notes.join(', ')})`
   })
-  return `At ${formatDeg(angleDeg)}: ${named.join(', ')}`
+  return `At ${formatTiltDeg(angleDeg)}: ${named.join(', ')}`
 }
 
 /**

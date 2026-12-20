@@ -13,7 +13,6 @@ import {
   bodyStlExtras,
   checkGistStlLevel,
   defaultGistStlQuality,
-  formatFileSize,
   gistStlEstimateLine,
   gistStlOptionLabel,
   hiddenNoStlWords,
@@ -102,14 +101,6 @@ describe('bodyStlExtras — one STL per body, named from the body', () => {
     expect(entry.name).not.toContain('/')
     expect(entry.name.startsWith('.')).toBe(false)
     expect(entry.name.endsWith('.stl')).toBe(true)
-  })
-})
-
-describe('formatFileSize', () => {
-  it('reads as a person would say it', () => {
-    expect(formatFileSize(512)).toBe('512 bytes')
-    expect(formatFileSize(12_400)).toBe('12 KB')
-    expect(formatFileSize(1_250_000)).toBe('1.3 MB')
   })
 })
 

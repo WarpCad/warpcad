@@ -123,7 +123,6 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | 215 | ▶ Ready | `FIND` | [`ui-198`](FIND-ui-198-only-number-fields-have-an-invalid-state-and-styles-override-it.md) Only NumberField has an invalid state, and every style overrides it | sonnet |
 | 216 | ▶ Ready | `FIND` | [`ui-199`](FIND-ui-199-row-hover-input-rules-exist-twice-and-one-dialog-skips-them.md) The row-hover input rules exist twice, and the repair dialog uses neither copy | sonnet |
 | 218 | ▶ Ready | `FIND` | [`docs-048`](FIND-docs-048-theming-record-is-wrong-in-three-places-and-has-no-add-a-style-list.md) The theming decision record is wrong in three places; adding a style has seven hand-kept steps | sonnet |
-| 219 | ▶ Ready | `FIND` | [`core-130`](FIND-core-130-byte-sizes-are-worded-in-six-places-with-two-unit-bases.md) Byte sizes are worded in six places with two unit bases, beside other formatter copies | sonnet |
 | 220 | ▶ Ready | `FIND` | [`io-059`](FIND-io-059-four-worker-clients-and-the-hardening-reached-one.md) Four worker request/reply clients, and the crashed-worker hardening reached one | sonnet |
 | 221 | ▶ Ready | `FIND` | [`core-131`](FIND-core-131-more-exports-that-only-their-own-specs-call.md) Three exports nothing references, and fourteen more that only their own specs call | sonnet |
 | 222 | ▶ Ready | `M19` | [`io-060`](../../warpcad-native/TODO/M19-io-060-a-file-drop-does-nothing-in-the-mac-and-windows-apps.md) Dropping a file does nothing in the Mac and Windows apps (local only, never pushed) | sonnet |
@@ -139,6 +138,7 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | 232 | ▶ Ready | `FIND` | [`ui-201`](FIND-ui-201-operations-toolbar-holds-three-popovers-its-siblings-extracted.md) OperationsToolbar.vue is 3,200 lines and still holds three operation popovers that its siblings have extracted | sonnet |
 | 233 | ▶ Ready | `FIND` | [`io-064`](FIND-io-064-the-cleared-notice-flag-is-lost-with-the-data-it-guards.md) The "storage was cleared" notice cannot fire when all web storage is cleared, because its flag is stored there | sonnet |
 | 234 | ▶ Ready | `FIND` | [`testing-074`](FIND-testing-074-two-dev-only-specs-fail-when-the-dev-set-runs-in-parallel.md) Two dev-only specs fail when the dev set runs in parallel, and it has no one-worker re-run | sonnet |
+| 235 | ▶ Ready | `FIND` | [`core-134`](FIND-core-134-five-private-millimetre-formatters-differ-by-decimals-only.md) Five private millimetre formatters differ from the shared ones by decimal count only | sonnet |
 
 ---
 
@@ -247,7 +247,6 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | [`ui-198`](FIND-ui-198-only-number-fields-have-an-invalid-state-and-styles-override-it.md) Only NumberField has an invalid state, and every style overrides it | finding | low | sonnet | ▶ Ready (Next up row 215) |
 | [`ui-199`](FIND-ui-199-row-hover-input-rules-exist-twice-and-one-dialog-skips-them.md) The row-hover input rules exist twice, and the repair dialog uses neither copy | finding | low | sonnet | ▶ Ready (Next up row 216) |
 | [`docs-048`](FIND-docs-048-theming-record-is-wrong-in-three-places-and-has-no-add-a-style-list.md) The theming decision record is wrong in three places; adding a style has seven hand-kept steps | finding | low | sonnet | ▶ Ready (Next up row 218) |
-| [`core-130`](FIND-core-130-byte-sizes-are-worded-in-six-places-with-two-unit-bases.md) Byte sizes are worded in six places with two unit bases, beside other formatter copies | finding | low | sonnet | ▶ Ready (Next up row 219) |
 | [`io-059`](FIND-io-059-four-worker-clients-and-the-hardening-reached-one.md) Four worker request/reply clients, and the crashed-worker hardening reached one | finding | low | sonnet | ▶ Ready (Next up row 220) |
 | [`core-131`](FIND-core-131-more-exports-that-only-their-own-specs-call.md) Three exports nothing references, and fourteen more that only their own specs call | finding | low | sonnet | ▶ Ready (Next up row 221) |
 | [`io-060`](../../warpcad-native/TODO/M19-io-060-a-file-drop-does-nothing-in-the-mac-and-windows-apps.md) Dropping a file does nothing in the Mac and Windows apps (local only, never pushed) | finding | medium | sonnet | ▶ Ready (Next up row 222) |
@@ -262,6 +261,7 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | [`ui-201`](FIND-ui-201-operations-toolbar-holds-three-popovers-its-siblings-extracted.md) OperationsToolbar.vue is 3,200 lines and still holds three operation popovers that its siblings have extracted | finding | low | sonnet | ▶ Ready (Next up row 232) |
 | [`io-064`](FIND-io-064-the-cleared-notice-flag-is-lost-with-the-data-it-guards.md) The "storage was cleared" notice cannot fire when all web storage is cleared, because its flag is stored there | finding | low | sonnet | ▶ Ready (Next up row 233) |
 | [`testing-074`](FIND-testing-074-two-dev-only-specs-fail-when-the-dev-set-runs-in-parallel.md) Two dev-only specs fail when the dev set runs in parallel, and it has no one-worker re-run | finding | medium | sonnet | ▶ Ready (Next up row 234) |
+| [`core-134`](FIND-core-134-five-private-millimetre-formatters-differ-by-decimals-only.md) Five private millimetre formatters differ from the shared ones by decimal count only | finding | low | sonnet | ▶ Ready (Next up row 235) |
 
 ---
 
@@ -408,7 +408,6 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 | `ui-198` | Only NumberField has an invalid state, and every style overrides it | Finding | — | 21 |
 | `ui-199` | The row-hover input rules exist twice, and the repair dialog uses neither copy | Finding | — | 6, 15 |
 | `docs-048` | The theming decision record is wrong in three places; adding a style has seven hand-kept steps | Finding | — | none |
-| `core-130` | Byte sizes are worded in six places with two unit bases, beside other formatter copies | Finding | — | 11, 30 |
 | `io-059` | Four worker request/reply clients, and the crashed-worker hardening reached one | Finding | — | 11, 20, 26, 31 |
 | `core-131` | Three exports nothing references, and fourteen more that only their own specs call | Finding | — | none |
 | `io-060` | Dropping a file does nothing in the Mac and Windows apps; works in `../warpcad-native`, never pushed | Finding | — | 28 |
@@ -424,6 +423,7 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 | `ui-201` | OperationsToolbar.vue is 3,200 lines and still holds three operation popovers that its siblings have extracted | Finding | — | 4, 32 |
 | `io-064` | The "storage was cleared" notice cannot fire when all web storage is cleared, because its flag is stored there | Finding | — | 10, 28 |
 | `testing-074` | Two dev-only specs fail when the dev set runs in parallel, and it has no one-worker re-run | Finding | — | none |
+| `core-134` | Five private millimetre formatters differ from the shared ones by decimal count only | Finding | — | none |
 
 ---
 

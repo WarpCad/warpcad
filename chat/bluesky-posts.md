@@ -5480,3 +5480,13 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **Evidence:** TODO/done/ui-195 text; staged diff (semantic.css, pixel.css, guardScan.js, 22 components); styles unit specs 348/348 and appearance e2e 90/90 on three engines at three viewports this session; a driven check in Kids and Pixel
 **Not checked:** the Deco, Glass and Blueprint looks by eye; no release or deployment
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-20T21:50:00Z] — File sizes now read the same everywhere
+
+**Post:** The same STL read about 4.6% smaller in WarpCad's Export list than in the GitHub gist size warning, because one used 1000 bytes per KB and the other 1024. Sizes now come from one function in decimal, as GitHub counts them, and the three copies of the bytes-to-base64 loop became one.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TODO/done/core-130 text (six size sites on two bases); staged diff (core/byteSize.js and its spec, the callers); unit 8,877/8,877 on the touched areas and the share, export, print and storage e2e green on chromium-tablet + webkit-laptop this session
+**Not checked:** a real GitHub gist near the 10 MB limit; no release or deployment
+**To Add:** repo URL once public, docs site URL once it exists

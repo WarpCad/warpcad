@@ -108,7 +108,7 @@ const RIM_OPS = new Set(['modify.filletRim', 'modify.chamferRim'])
  * @param {unknown} value
  * @returns {string}
  */
-export function formatMm(value) {
+export function formatMmBare(value) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '?'
   // Three decimals is past anything a rim radius field offers and short of
   // floating-point noise; `Number` then drops the trailing zeros.
@@ -330,7 +330,7 @@ export function describeRow(record, names) {
 
   if (RIM_OPS.has(record.op)) {
     const face = FACE_LABELS[params.orientation] ?? FACE_LABELS['z+']
-    const size = `${face} ${formatMm(params.radius)} mm`
+    const size = `${face} ${formatMmBare(params.radius)} mm`
     return subject === undefined ? `${verb} ${size}` : `${verb} ${size} on ${subject}`
   }
 

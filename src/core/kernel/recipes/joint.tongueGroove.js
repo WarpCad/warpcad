@@ -24,12 +24,13 @@
  */
 
 import {
-  JOINT_BASE_DEPTH_MM,
-  JOINT_EMBED_MM,
-  JOINT_WALL_MM,
+  clamp,
   clearanceTo,
   contains,
   footprintsOverlap,
+  JOINT_BASE_DEPTH_MM,
+  JOINT_EMBED_MM,
+  JOINT_WALL_MM,
   prismAlong,
 } from './joint.common.js'
 
@@ -50,8 +51,6 @@ export const TONGUE_MAX_REACH_MM = 10 + 1 + JOINT_WALL_MM
  * @param {number} low
  * @param {number} high
  */
-const clamp = (value, low, high) => Math.min(high, Math.max(low, value))
-
 /**
  * One rib on the face: its centre, its width across and length along, and which face axis it
  * runs along.

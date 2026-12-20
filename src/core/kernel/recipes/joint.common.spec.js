@@ -4,7 +4,7 @@ import modeling from '@jscad/modeling'
 
 import { boundsOf, volumeOf } from '../group.js'
 import { makeWatertight, openEdgesOf } from '../watertight.js'
-import { footprintsOverlap, outlinePrismAlong, prismAlong } from './joint.common.js'
+import { clamp, fmt, footprintsOverlap, outlinePrismAlong, prismAlong } from './joint.common.js'
 
 const { booleans, primitives } = modeling
 
@@ -90,5 +90,20 @@ describe('prismAlong is unchanged', () => {
     const prism = prismAlong(2, 0, 4, 0, 0, { radiusMm: 1 })
     const primitive = primitives.cylinder({ radius: 1, height: 4, segments: 32, center: [0, 0, 2] })
     expect(volumeOf(prism)).toBeCloseTo(volumeOf(primitive), 9)
+  })
+})
+
+describe('clamp and fmt, the numbers every joint recipe shares', () => {
+  it('clamp holds a value inside its bounds', () => {
+    expect(clamp(5, 0, 10)).toBe(5)
+    expect(clamp(-1, 0, 10)).toBe(0)
+    expect(clamp(11, 0, 10)).toBe(10)
+  })
+
+  it('fmt words a millimetre value to two decimals with no trailing zeros', () => {
+    expect(fmt(5)).toBe('5')
+    expect(fmt(2.5)).toBe('2.5')
+    expect(fmt(1.23456)).toBe('1.23')
+    expect(fmt(0.1 + 0.2)).toBe('0.3')
   })
 })

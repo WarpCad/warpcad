@@ -53,6 +53,7 @@
  * @module storage/hostedBackend
  */
 
+import { bytesToBase64 } from '../core/byteSize.js'
 import { LEGACY_PROJECT_EXTENSIONS, PROJECT_EXTENSION } from '../core/projectFile.js'
 
 /** The only origin a token is ever sent to. */
@@ -120,9 +121,6 @@ export function isTransient(/** @type {HostedError<string>} */ error) {
 
 /* ------------------------------------------------------------------ base64 */
 
-/** `btoa` takes a binary string; build it in chunks so a multi-MB log cannot blow the stack. */
-const CHUNK = 0x8000
-
 /**
  * UTF-8 safe base64, for the Contents API (which is base64-only).
  *
@@ -134,12 +132,7 @@ const CHUNK = 0x8000
  * @returns {string}
  */
 export function encodeBase64(text) {
-  const bytes = new TextEncoder().encode(text)
-  let binary = ''
-  for (let index = 0; index < bytes.length; index += CHUNK) {
-    binary += String.fromCharCode.apply(null, /** @type {any} */ (bytes.subarray(index, index + CHUNK)))
-  }
-  return btoa(binary)
+  return bytesToBase64(new TextEncoder().encode(text))
 }
 
 /**
