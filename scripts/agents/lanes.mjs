@@ -9,7 +9,7 @@
 // back to `main` first.
 
 import { execFileSync } from 'node:child_process'
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { laneClaims, ownerAlive } from './claims.mjs'
 import { isGroupAlive } from './process.mjs'
@@ -30,6 +30,41 @@ export const LANE_GRANTS = [
   'Bash(npx vitest *)', 'Bash(printf * >> TODO/BUDGET.md)', 'Bash(wc -l *)', 'Edit(TODO/BUDGET.md)',
   'Bash(node scripts/agents/lane.mjs *)',
 ]
+
+const START = 'lane.sh'
+const STARTED_BY = '# Written by `npm run lanes -- create`.'
+// The app's queue covers native tasks too, so native has no session of its own.
+const START_SCRIPT = `#!/usr/bin/env bash
+${STARTED_BY} It is rewritten each time.
+# Start a backlog agent in a lane: ./lane.sh <lane> [app|website|step23mf] [claude options]
+set -euo pipefail
+
+usage() {
+  echo "usage: $0 <lane, such as a1 or 1> [app|website|step23mf] [claude options]" >&2
+  exit 2
+}
+
+[ $# -ge 1 ] || usage
+lane="a\${1#a}"
+shift
+
+repo=warpcad
+case "\${1-}" in
+  app) shift ;;
+  website) repo=warpcad.github.io; shift ;;
+  step23mf) repo=step23mf; shift ;;
+  '' | -*) ;;
+  *) usage ;;
+esac
+
+dir="$(cd "$(dirname "\${BASH_SOURCE[0]}")" && pwd)/.agents/$lane/$repo"
+if [ ! -d "$dir" ]; then
+  echo "$0: no $dir; create lanes with: npm run lanes -- create <1-4> (in warpcad)" >&2
+  exit 1
+fi
+cd "$dir"
+exec claude "$@" '/loop /run-todos'
+`
 
 const SETTINGS = '.claude/settings.local.json'
 const PACKAGES = ['.', 'mcp'] // folders that may hold their own node_modules
@@ -196,6 +231,18 @@ function writeSettings(agentsDir, lane, repo) {
 }
 
 /**
+ * Writes `<root>/lane.sh`, which starts an agent in a lane. A file of that name from elsewhere is left alone.
+ * @param {string} root
+ * @returns {void}
+ */
+function writeStartScript(root) {
+  const file = join(root, START)
+  if (existsSync(file) && !readFileSync(file, 'utf8').includes(STARTED_BY)) return
+  writeFileSync(file, START_SCRIPT)
+  chmodSync(file, 0o755)
+}
+
+/**
  * Make or refresh lanes `a1` to `a<count>`.
  * @param {{ root: string, count: number }} opts `root` is the folder holding the main checkouts
  * @returns {{ lane: string, created: string[], skipped: { repo: string, why: string }[] }[]} `created`
@@ -209,6 +256,8 @@ export function createLanes({ root: given, count }) {
   if (!email) throw new Error(`set user.email in ${app} (git config --local user.email): lanes commit with it`)
   const name = config(app, 'user.name')
   const agentsDir = join(root, '.agents')
+
+  writeStartScript(root)
 
   return Array.from({ length: count }, (_, i) => {
     const lane = `a${i + 1}`

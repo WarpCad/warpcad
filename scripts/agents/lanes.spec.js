@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { execFileSync, spawn } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -89,6 +89,45 @@ describe('grants', () => {
       { dir: 'warpcad.github.io', prefix: 'site' },
       { dir: 'step23mf', prefix: 'step' },
     ])
+  })
+})
+
+describe('the start script', () => {
+  const script = () => join(tmp, 'lane.sh')
+  // A stand-in `claude` that reports where it was started and with what.
+  const run = (...args) => {
+    writeFiles(tmp, { 'bin/claude': '#!/bin/sh\npwd -P\nprintf "%s\\n" "$@"\n' })
+    chmodSync(join(tmp, 'bin/claude'), 0o755)
+    return spawnSync(script(), args, { cwd: '/', encoding: 'utf8', env: { ...process.env, PATH: `${join(tmp, 'bin')}:${process.env.PATH}` } })
+  }
+
+  beforeEach(() => {
+    make()
+  })
+
+  it('starts the loop in the lane and repository asked for, passing options on', () => {
+    const out = run('a1', 'website', '--permission-mode', 'auto').stdout.trim().split('\n')
+    expect(out).toEqual([realpathSync(join(tmp, '.agents/a1/warpcad.github.io')), '--permission-mode', 'auto', '/loop /run-todos'])
+  })
+
+  it('takes a lane number and defaults to the app', () => {
+    expect(run('1').stdout.split('\n')[0]).toBe(realpathSync(join(tmp, '.agents/a1/warpcad')))
+  })
+
+  it('takes options without a repository', () => {
+    expect(run('a1', '--model', 'opus').stdout.trim().split('\n').slice(1)).toEqual(['--model', 'opus', '/loop /run-todos'])
+  })
+
+  it('refuses a lane that does not exist, and an unknown repository', () => {
+    expect(run('a9').status).not.toBe(0)
+    expect(run('a1', 'nope').status).not.toBe(0)
+    expect(run().stderr).toContain('usage:')
+  })
+
+  it('leaves a lane.sh it did not write alone', () => {
+    writeFileSync(script(), 'mine\n')
+    make()
+    expect(readFileSync(script(), 'utf8')).toBe('mine\n')
   })
 })
 

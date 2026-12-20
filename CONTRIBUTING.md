@@ -122,6 +122,10 @@ row stop them too. `lane.mjs resume` starts them again.
 keep it, run `git fetch <lane clone> <branch>:<branch>` in the main checkout. `status` does not show
 stashes, so check `git stash list` in each clone. Then delete the folder, for example `rm -rf ../.agents/a2`.
 
+`npm run lanes -- create` also writes `lane.sh` beside the repositories. It starts a session in a lane with
+`/loop /run-todos`, for example `./lane.sh a3 website --permission-mode auto`. The second word is `app`
+(the default), `website` or `step23mf`; anything after it is passed to `claude`.
+
 ## Cutting a release (maintainers)
 
 A push to `main` runs no workflow and deploys nothing. Pages is built only by a release
