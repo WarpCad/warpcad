@@ -10,6 +10,8 @@ import { affectedFiles, inRepo, list, show, showMany, trees } from './queue.mjs'
 const REPO = 'step23mf'
 const ID = /\b[a-z0-9]*[a-z][a-z0-9]*-\d+[a-z]?\b/g
 const OWNERS = /needs user|blocked|closed|deferred|done/i
+/** A mark in the roadmap row's Task cell that step23mf's `/run-todos` skips. Narrower than `OWNERS`: a title may say "done". */
+const ROW_OWNERS = /needs user|blocked/i
 
 /**
  * @param {string} roadmap
@@ -42,10 +44,11 @@ export function readStepQueue({ root }) {
     const text = texts.get(file) ?? null
     if (text === null) return { ...task, problem: `no task file TODO/${id}-*.md on main` }
     const status = /\*\*Status:\*\*[ \t]*(.*)$/m.exec(text)?.[1].trim() ?? ''
+    const owners = OWNERS.test(status) ? status : ROW_OWNERS.test(title) ? `the roadmap row says ${title}` : ''
     return {
       ...task,
       files: [...new Set(affectedFiles(text).map((p) => inRepo(tree, REPO, p)))],
-      ...(OWNERS.test(status) ? { problem: `needs the owner: ${status}` } : {}),
+      ...(owners ? { problem: `needs the owner: ${owners}` } : {}),
     }
   })
 }

@@ -69,10 +69,39 @@ export function writeFiles(dir, files) {
   }
 }
 
+/**
+ * The website's `test:record` stand-in: it stores `{ tree, passed, at, command }` for the working tree as the
+ * website's `scripts/test-stamp.mjs` does (a temporary index, `git add -A`, then `write-tree`), with no tests to run.
+ * It exits 1, storing a failed run, when `TEST_RECORD_FAIL` is set.
+ */
+export const TEST_RECORD_SCRIPT = `import { execFileSync } from 'node:child_process'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+const dir = mkdtempSync(join(tmpdir(), 'site-index-'))
+const env = { ...process.env, GIT_INDEX_FILE: join(dir, 'index') }
+const git = (...args) => execFileSync('git', args, { env, encoding: 'utf8' }).trim()
+git('read-tree', 'HEAD')
+git('add', '-A')
+const tree = git('write-tree')
+rmSync(dir, { recursive: true, force: true })
+const passed = !process.env.TEST_RECORD_FAIL
+writeFileSync('.test-record.json', JSON.stringify({ tree, passed, at: new Date().toISOString(), command: 'npm test' }, null, 2) + '\\n')
+process.exit(passed ? 0 : 1)
+`
+
 /** Stand-ins for the npm scripts `land check` runs, which pass at once. */
 const STUB_SCRIPTS = {
   warpcad: { typecheck: 'node -e 0', 'roadmap:check': 'node -e 0' },
   'warpcad-native': { check: 'node -e 0' },
+  'warpcad.github.io': { build: 'node -e 0', check: 'node -e 0', spdx: 'node -e 0', 'test:record': 'node scripts/test-record.mjs' },
+  step23mf: { typecheck: 'node -e 0', test: 'node -e 0' },
+}
+
+/** Files each fixture repository adds, past its backlog. */
+const EXTRA_FILES = {
+  // As in the real website, which ignores its stored result and its build.
+  'warpcad.github.io': { 'scripts/test-record.mjs': TEST_RECORD_SCRIPT, '.gitignore': 'node_modules/\n.env.*\n.todo-progress/\n.test-record.json\ndist/\n' },
 }
 
 /** The website's and step23mf's roadmaps and one ready task each, in their own formats. */
@@ -135,6 +164,7 @@ export function makeRepos(root, { lfs = true, repos = ['warpcad', 'warpcad-nativ
       'scripts/.keep': '',
       'node_modules/marker': name,
       ...BACKLOGS[name],
+      ...EXTRA_FILES[name],
     })
     if (app) {
       writeFiles(dir, {

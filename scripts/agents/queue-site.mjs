@@ -5,43 +5,54 @@
 
 import { join, posix } from 'node:path'
 import { REPOS } from './lanes.mjs'
-import { doneIds, frontMatter, ID, list, ROW, show, showMany } from './queue.mjs'
+import { doneIds, frontMatter, ID, inRepo, list, ROW, show, showMany, trees } from './queue.mjs'
 
 const SITE = 'warpcad.github.io'
 const APP = 'warpcad'
 const HOME = /^~\/src\/@WarpCad\//
 
+/** A word that names a file: a known extension, no spaces. */
+const FILE = /^[\w.~@-][\w./*@~-]*\.(?:[mc]?js|ts|vue|css|json|md|html|svg|png|gif|jpg|ya?ml|txt|webmanifest)$/
+
 /**
+ * @param {ReturnType<typeof trees>} tree
  * @param {string} word a path as a website task file writes it
- * @returns {string} `<repository folder>/<path>`; a bare path is the app's
+ * @returns {string} `<repository folder>/<path>`. A path that names its repository is taken at its word; a bare
+ * one is looked for on `main` in the website, then in the app. One found in neither is the website's, except
+ * under `docs/`, which the website only builds from the app's pages (it ignores its own `/docs/`)
  */
-function qualify(word) {
+function qualify(tree, word) {
   const path = word.replace(HOME, '').replace(/^(?:\.\.\/)+/, '').replace(/:\d[\d\s,:-]*$/, '')
   const [first, ...rest] = path.split('/')
-  if (!REPOS.some((r) => r.dir === first)) return `${APP}/${path}`
-  return rest.length ? path : `${first}/`
+  if (REPOS.some((r) => r.dir === first)) return rest.length && rest.join('/') ? path : `${first}/`
+  const found = inRepo(tree, SITE, path)
+  return found === `${SITE}/${path}` && path.startsWith('docs/') && !tree(SITE).includes(path) ? `${APP}/${path}` : found
 }
 
 /**
  * The files named in a website task's "Affected files" section: the first backticked word of each list item
- * that starts with one, after an optional `New:`.
+ * (after an optional `New:`), which may be a folder, and every other backticked word there that names a file,
+ * in a list or in prose.
  * @param {string} markdown
+ * @param {ReturnType<typeof trees>} [tree] the main checkouts' files; without it nothing is looked up
  * @returns {string[]} `<repository folder>/<path>`, each once
  */
-export function siteFiles(markdown) {
-  const section = markdown.split(/^## Affected files[^\n]*$/m)[1]?.split(/^## /m)[0] ?? ''
-  const words = [...section.matchAll(/^[ \t]*(?:[-*+]|\d+\.)[ \t]+(?:New:[ \t]*)?`([^`\s]+)`/gm)].map((m) => m[1])
-  return [...new Set(words.map(qualify))]
+export function siteFiles(markdown, tree = () => []) {
+  const section = (markdown.split(/^## Affected files[^\n]*$/m)[1]?.split(/^## /m)[0] ?? '').replace(/^\s*```[\s\S]*?^\s*```/gm, '')
+  const firsts = [...section.matchAll(/^[ \t]*(?:[-*+]|\d+\.)[ \t]+(?:New:[ \t]*)?`([^`\s]+)`/gm)].map((m) => m[1])
+  const named = [...section.matchAll(/`([^`\s]+)`/g)].map((m) => m[1].replace(/:\d[\d\s,:-]*$/, '')).filter((w) => FILE.test(w))
+  return [...new Set([...firsts, ...named].map((w) => qualify(tree, w)))]
 }
 
 /**
  * @param {Map<string, string|null>} texts the task files, read beforehand
  * @param {Set<string>} known every open and done website id
+ * @param {ReturnType<typeof trees>} tree
  * @param {string} line a ready row of the Findings queue
  * @returns {import('./queue.mjs').Task|null} null when the task is not to be run. A row or task that cannot
  * be run is a task with a `problem`, so that it is reported
  */
-function readRow(texts, known, line) {
+function readRow(texts, known, tree, line) {
   const row = ROW.exec(line.replace(/\|\s*$/, ''))
   const base = { repo: SITE, model: 'sonnet', depends: [], files: [] }
   if (!row) {
@@ -63,7 +74,7 @@ function readRow(texts, known, line) {
     ...task,
     title: meta.title?.replace(/^(["'])(.*)\1$/, '$2') || task.title,
     depends,
-    files: siteFiles(text),
+    files: siteFiles(text, tree),
     ...(unknown.length ? { problem: `depends on ${unknown.join(', ')}, which no website task has` } : {}),
   }
 }
@@ -84,5 +95,6 @@ export function readSiteQueue({ root }) {
   const texts = showMany(root, lines.map((l) => ROW.exec(l.replace(/\|\s*$/, ''))?.[2]).filter(Boolean).map((link) => posix.join(SITE, 'TODO', link)))
   const open = list(root, SITE, 'TODO').map((name) => ID.exec(name)?.[0].replace(/^(?:[A-Z][A-Z0-9]*-)+/, '')).filter(Boolean)
   const known = new Set([...open, ...doneIds({ root, repo: SITE })])
-  return lines.map((line) => readRow(texts, known, line)).filter(Boolean)
+  const tree = trees(root)
+  return lines.map((line) => readRow(texts, known, tree, line)).filter(Boolean)
 }

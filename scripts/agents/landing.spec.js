@@ -906,3 +906,50 @@ describe('a crash at every step of land finish', () => {
     expect(git(folder('a1'), 'branch', '--show-current')).toBe('main')
   })
 })
+
+describe('a crash at every step of a website landing', () => {
+  // Steps: the turn and claim, the check, the website, its test record, the failure streak, the claim, the lane
+  // back on main. The turn is freed last.
+  const SITE = 'warpcad.github.io'
+  let owner
+  let before
+  let after
+  beforeEach(async () => {
+    useFixture('site')
+    createLanes({ root: tmp, count: 1 })
+    owner = session()
+    before = mainOf(SITE)
+    const site = ws('a1', SITE)
+    const result = claimNext({ workspace: site, owner: ownerOf(owner) })
+    enterClaim({ workspace: site, result })
+    writeFiles(folder('a1', SITE), { 'index.md': 'the task\n' })
+    git(folder('a1', SITE), 'add', '-A')
+    git(folder('a1', SITE), 'commit', '-q', '-m', 'wip: build-901')
+    finishClaim({ workspace: site })
+    await landBegin({ workspace: site, owner: ownerOf(owner), lock })
+    // The website's checks pass, and its stub test:record stores a passing record for the tree.
+    const run = (dir, script) => {
+      if (script === 'test:record') execFileSync(process.execPath, ['scripts/test-record.mjs'], { cwd: dir, stdio: 'ignore' })
+      return true
+    }
+    await landCheck({ workspace: site, owner: ownerOf(owner), lock, run })
+    commitSquash('a1')
+    after = git(folder('a1', SITE), 'rev-parse', 'HEAD')
+  })
+
+  it.each([1, 2, 3, 4, 5, 6, 7])('leaves main unchanged or landed after step %i, and finishes when run again', (n) => {
+    const crashed = cli(folder('a1', SITE), owner, ['land', 'finish'], { WARPCAD_LAND_CRASH_AFTER: String(n) })
+    expect(crashed.code, crashed.err).toBe(75)
+    expect([before, after]).toContain(mainOf(SITE))
+
+    const again = cli(folder('a1', SITE), owner, ['land', 'finish'])
+    expect(again.code, again.err).toBe(0)
+    expect(mainOf(SITE)).toBe(after)
+    // A crash between the fast-forward and the copy of the test record is completed by running it again.
+    const record = JSON.parse(readFileSync(join(folder('main', SITE), '.test-record.json'), 'utf8'))
+    expect(record).toMatchObject({ passed: true, tree: git(folder('main', SITE), 'rev-parse', 'main^{tree}') })
+    expect(readClaims(agentsDir)).toEqual([])
+    expect(readTurn(agentsDir)).toBeNull()
+    expect(git(folder('a1', SITE), 'branch', '--show-current')).toBe('main')
+  })
+})

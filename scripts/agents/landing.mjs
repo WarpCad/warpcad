@@ -10,7 +10,8 @@
 //   land check    the checks of the table in docs/decisions/parallel-agents.md, section 4; prints the
 //                 `Known-failures:` trailer lines for the commit. Records each clone's tree.
 //   land finish   refuses work that changed since the check; fast-forwards each main checkout, in `REPOS`
-//                 order, skipping what already landed; then copies the stored runs, moves the e2e rotation
+//                 order, skipping what already landed; then copies the stored runs (the app's, and the website's
+//                 `.test-record.json`, which must be for the very tree committed), moves the e2e rotation
 //                 on, prunes the known failures, resets the failure streak, drops the claim, puts the lane
 //                 back on `main` and frees the turn. Each step can be repeated after a crash.
 //   land abort    gives up the turn and keeps the work on the branch.
@@ -39,14 +40,16 @@ import { staleCounts, staleWaits } from '../roadmap-waits.mjs'
  * @typedef {{ before: string, rebased?: string, onto?: string }} RepoState a clone's branch head before the
  *   rebase, after it, and the `main` it was rebased on
  * @typedef {{ at: string, trees: Record<string, string>, tested: boolean, fingerprint?: string, rotation?: number,
- *   fixed?: Record<string, string[]> }} Check what `land check` passed: each clone's tree, whether any test or
- *   check ran (a landing of bookkeeping alone proves nothing about `main`), and for the app's tests the code
- *   they ran on, the rotation index of the pair, and the known failures that passed
+ *   fixed?: Record<string, string[]>, siteTree?: string }} Check what `land check` passed: each clone's tree, whether
+ *   any test or check ran (a landing of bookkeeping alone proves nothing about `main`), for the app's tests the code
+ *   they ran on, the rotation index of the pair, and the known failures that passed, and the tree of the website's
+ *   passing test record
  * @typedef {{ lane: string, repo: string, owner: Owner, key: string|null, since: string,
  *   repos?: Record<string, RepoState>, begun?: string, check?: Check }} Turn `key` is null for a ledger or
  *   failure-mark commit; `begun` is the app clone's tree as `land begin` left it
  * @typedef {<T>(fn: () => T) => Promise<T>} Lock runs a function under the state lock
- * @typedef {(dir: string, script: string) => boolean} Runner runs one fixed npm script, true when it passed
+ * @typedef {(dir: string, script: string, slot?: { file: string, label: string }) => boolean} Runner runs one fixed
+ *   npm script, inside the heavy-work slot of `slot.file` when given; true when it passed
  */
 
 export const TURN = 'locks/turn.json'
@@ -54,11 +57,26 @@ export const TURN = 'locks/turn.json'
 /** How often `land begin --wait` and `ledger` look at the turn again. */
 export const POLL_MS = 15_000
 
-/** The only npm scripts `land check` runs. */
-const CHECK_SCRIPTS = new Set(['roadmap:check', 'typecheck', 'check'])
-
 const APP = 'warpcad'
 const NATIVE = 'warpcad-native'
+const SITE = 'warpcad.github.io'
+const STEP = 'step23mf'
+
+/**
+ * The npm scripts `land check` runs itself, in order, in a website or step23mf session: each changed repository's
+ * list. The app's runs only when the task changed the app, and its result then goes through `judge`.
+ */
+export const CHECKS = Object.freeze({
+  [SITE]: ['build', 'check', 'spdx', 'test:record'],
+  [STEP]: ['typecheck', 'test'],
+  [APP]: ['typecheck', 'test:unit', 'test:e2e:headless', 'test:e2e:dev'],
+})
+
+/** The only npm scripts `land check` runs. */
+const CHECK_SCRIPTS = new Set(['roadmap:check', 'check', ...Object.values(CHECKS).flat()])
+
+/** The website's stored test result, `{ tree, passed, at, command }`, which its pre-push gate reads. */
+const SITE_RECORD = '.test-record.json'
 
 /** App files that the stored test result does not cover and the landing turn edits: the app's only exemption. */
 const BOOKKEEPING = ['TODO/', 'chat/']
@@ -375,13 +393,64 @@ function changedFiles(dir, a, b) {
 const isBookkeeping = (file) => BOOKKEEPING.some((p) => file.startsWith(p))
 
 /**
- * Run one of the fixed check scripts, its output going to standard error.
+ * Run one of the fixed check scripts, its output going to standard error. Every argument is fixed: no shell.
  * @type {Runner}
  */
-export function npmRun(dir, script) {
+export function npmRun(dir, script, slot) {
   if (!CHECK_SCRIPTS.has(script)) throw new Error(`${script} is not a landing check`)
-  return spawnSync('npm', ['run', script], { cwd: dir, stdio: ['ignore', 2, 2] }).status === 0
+  const npm = ['npm', 'run', script]
+  const [file, ...args] = slot ? [process.execPath, slot.file, `--label=${slot.label}`, '--', ...npm] : npm
+  return spawnSync(file, args, { cwd: dir, stdio: ['ignore', 2, 2] }).status === 0
 }
+
+/**
+ * The app checkout beside the caller: the lane's clone, or the main checkout.
+ * @param {Workspace} ws
+ * @returns {string}
+ */
+const appDir = (ws) => (ws.lane ? join(ws.agentsDir, ws.lane, APP) : join(ws.root, APP))
+
+/**
+ * The website's test record in `dir`, refused unless it passed after `since` on the tree `tree`.
+ * @param {string} dir a website checkout
+ * @param {string} since
+ * @param {string} tree what the working tree commits as now
+ * @returns {string} the record's tree
+ */
+function siteRecord(dir, since, tree) {
+  const record = readJson(join(dir, SITE_RECORD))
+  const why = !record
+    ? `no ${SITE_RECORD}`
+    : record.passed !== true
+      ? `${SITE_RECORD} does not record a passing run`
+      : !(Date.parse(record.at) > Date.parse(since))
+        ? `${SITE_RECORD} is from before this landing turn (${record.at})`
+        : record.tree !== tree
+          ? `${SITE_RECORD} is for tree ${String(record.tree).slice(0, 9)}, not the working tree ${tree.slice(0, 9)}: files changed while the tests ran`
+          : null
+  if (why) throw new LaneError(`${SITE}: ${why}: run land check again`)
+  return record.tree
+}
+
+/**
+ * Copy the lane's website test record to the website's main checkout, once its `main` is the tree the record
+ * is for. Safe to repeat.
+ * @param {Workspace} ws
+ * @returns {void}
+ */
+function copySiteRecord(ws) {
+  const from = join(ws.agentsDir, ws.lane, SITE, SITE_RECORD)
+  const main = join(ws.root, SITE)
+  if (!existsSync(from) || readJson(from)?.tree !== git(main, 'rev-parse', 'refs/heads/main^{tree}')) return
+  const text = readFileSync(from, 'utf8')
+  const target = join(main, SITE_RECORD)
+  if (existsSync(target) && readFileSync(target, 'utf8') === text) return
+  writeFileSync(`${target}.${process.pid}.tmp`, text)
+  renameSync(`${target}.${process.pid}.tmp`, target)
+}
+
+/** What a website landing of bookkeeping alone leaves for the owner. */
+export const SITE_UNRECORDED = `site: main has no passing test record now; run npm run test:record there before pushing`
 
 /**
  * The passed-alone ids of the pair's own re-run: none from a re-run older than the stored e2e run.
@@ -425,10 +494,11 @@ function judgeApp(ws, dir, since, fp) {
  * @param {string} repo
  * @param {string} dir
  * @param {string} script
+ * @param {{ file: string, label: string }} [slot]
  * @returns {string} the line to print
  */
-function mustPass(run, repo, dir, script) {
-  if (!run(dir, script)) throw new LandExit(`${repo}: npm run ${script} failed (its output is above)`, 6)
+function mustPass(run, repo, dir, script, slot) {
+  if (!(slot ? run(dir, script, slot) : run(dir, script))) throw new LandExit(`${repo}: npm run ${script} failed (its output is above)`, 6)
   return `${repo}: npm run ${script} passed`
 }
 
@@ -452,7 +522,8 @@ function confirm(ws, owner) {
 }
 
 /**
- * `land check`: run the checks for what the task changed and record what passed.
+ * `land check`: run the checks for what the task changed and record what passed. In a website or step23mf
+ * session it runs every check itself, the app's tests included, so those sessions need no grant for them.
  * @param {{ workspace: Workspace, owner: Owner, lock: Lock, run?: Runner }} opts
  * @returns {Promise<{ lines: string[], trailer: string[] }>} `trailer` holds the `Known-failures:` lines
  */
@@ -465,8 +536,8 @@ export async function landCheck({ workspace: ws, owner, lock, run = npmRun }) {
   let trailer = []
   /** @type {Check} */
   const check = { at: new Date().toISOString(), trees: {}, tested: false }
-  const passing = (repo, dir, script) => {
-    lines.push(mustPass(run, repo, dir, script))
+  const passing = (repo, dir, script, slot) => {
+    lines.push(mustPass(run, repo, dir, script, slot))
     if (script !== 'roadmap:check') check.tested = true
   }
   const judged = (dir, fp) => {
@@ -474,6 +545,41 @@ export async function landCheck({ workspace: ws, owner, lock, run = npmRun }) {
     lines.push(...got.lines)
     trailer = got.trailer
     Object.assign(check, { fingerprint: fp, rotation: got.rotation, fixed: got.fixed, tested: true })
+  }
+  /** The app's code changed: its typecheck, then its stored runs judged. */
+  const appTests = (dir) => {
+    const [typecheck, ...suites] = CHECKS[APP]
+    passing(APP, dir, typecheck)
+    if (ws.repo === SITE || ws.repo === STEP) {
+      for (const suite of suites) {
+        // Each stores its run; whether a failure is new is judged from those, not from the exit code.
+        run(dir, suite)
+        lines.push(`${APP}: npm run ${suite} ran`)
+      }
+    }
+    judged(dir, fingerprint({ git: gitIn(dir), exists: (p) => existsSync(join(dir, p)) }))
+  }
+  /** Native's, the website's or step23mf's checks, in `dir` whose working tree commits as `tree`. */
+  const repoChecks = (repo, dir, tree) => {
+    if (repo === NATIVE) return passing(repo, dir, 'check')
+    if (!CHECKS[repo] || repo === APP) throw new LaneError(`${repo} has no landing checks`)
+    const slot = repo === STEP ? { file: join(appDir(ws), 'scripts', 'agents', 'slot.mjs'), label: 'step' } : undefined
+    if (slot && !existsSync(slot.file)) throw new LaneError(`${STEP}'s tests run in the app's slot, and there is no ${slot.file}`)
+    for (const script of CHECKS[repo]) {
+      if (repo === SITE && script === 'check') {
+        // The link check reads the network, so a failure may be the network's: it runs once more.
+        if (run(dir, script)) {
+          lines.push(`${repo}: npm run ${script} passed`)
+          continue
+        }
+        lines.push(`${repo}: npm run ${script} failed; it reads the network, so it runs once more`)
+      }
+      passing(repo, dir, script, script === 'test' ? slot : undefined)
+    }
+    if (repo === SITE) {
+      check.siteTree = siteRecord(dir, turn.since, tree)
+      lines.push(`${repo}: ${SITE_RECORD} records a passing run on tree ${tree.slice(0, 9)}`)
+    }
   }
 
   if (ws.lane) {
@@ -495,20 +601,16 @@ export async function landCheck({ workspace: ws, owner, lock, run = npmRun }) {
       if (!files.length) continue
       if (repo === APP) {
         if (files.some((f) => f.startsWith('TODO/'))) passing(repo, dir, 'roadmap:check')
-        if (files.some((f) => !isBookkeeping(f))) {
-          passing(repo, dir, 'typecheck')
-          judged(dir, fingerprint({ git: gitIn(dir), exists: (p) => existsSync(join(dir, p)) }))
-        } else lines.push(`${repo}: only TODO/ and chat/ changed, so no test run is needed`)
-      } else if (repo === NATIVE) passing(repo, dir, 'check')
-      else throw new LaneError(`${repo} has no landing checks yet, so its changes cannot land: ${files.slice(0, 5).join(', ')}`)
+        if (files.some((f) => !isBookkeeping(f))) appTests(dir)
+        else lines.push(`${repo}: only TODO/ and chat/ changed, so no test run is needed`)
+      } else if (repo === SITE && files.every((f) => f.startsWith('TODO/'))) {
+        lines.push(`${repo}: only TODO/ changed, so no check runs`, SITE_UNRECORDED)
+      } else repoChecks(repo, dir, check.trees[repo])
     }
   } else {
     const dir = join(ws.root, ws.repo)
-    if (ws.repo === APP) {
-      passing(ws.repo, dir, 'typecheck')
-      judged(dir, fingerprint({ git: gitIn(dir), exists: (p) => existsSync(join(dir, p)) }))
-    } else if (ws.repo === NATIVE) passing(ws.repo, dir, 'check')
-    else throw new LaneError(`${ws.repo} has no landing checks yet`)
+    if (ws.repo === APP) appTests(dir)
+    else repoChecks(ws.repo, dir, worktreeTree(dir))
   }
 
   await updateTurn(ctx, (t) => ({ ...t, check }))
@@ -517,12 +619,14 @@ export async function landCheck({ workspace: ws, owner, lock, run = npmRun }) {
 
 /**
  * In a lane: refuse unless every clone is committed and its commit is what `land check` saw. Outside `TODO/`
- * and `chat/` in the app, any change since the check needs the check again.
+ * and `chat/` in the app, any change since the check needs the check again. The website's commit must be the
+ * very tree its test record is for, since the record is copied to its `main`.
  * @param {Workspace} ws
  * @param {Check} check
+ * @param {string[]} landed repositories already on `main`
  * @returns {void}
  */
-function confirmLaneCheck(ws, check) {
+function confirmLaneCheck(ws, check, landed) {
   const repos = laneRepos(ws.agentsDir, ws.lane)
   for (const { repo, dir } of repos) {
     if (rebasing(dir)) throw new LaneError(`a rebase is stopped part way in ${repo}`)
@@ -536,6 +640,19 @@ function confirmLaneCheck(ws, check) {
     return (repo === APP ? files.filter((f) => !isBookkeeping(f)) : files).map((f) => `${repo}/${f}`)
   })
   if (changed.length) throw new LaneError(`changed since land check: ${changed.join(', ')}: run land check again`)
+  const site = repos.find((r) => r.repo === SITE)
+  if (check.siteTree && site && !landed.includes(SITE)) siteCommitted(site.dir, check.siteTree)
+}
+
+/**
+ * Refuse unless the website's commit is the tree its passing test record is for.
+ * @param {string} dir a website checkout
+ * @param {string} tree
+ * @returns {void}
+ */
+function siteCommitted(dir, tree) {
+  const head = git(dir, 'rev-parse', 'HEAD^{tree}')
+  if (head !== tree) throw new LaneError(`${SITE}: the commit (tree ${head.slice(0, 9)}) is not the tree land check tested (${tree.slice(0, 9)}): commit exactly that work, or run land check again`)
 }
 
 /**
@@ -647,10 +764,10 @@ export async function landFinish({ workspace: ws, owner, lock, crashAfter = 0 })
   step() // 1: the turn and the claim
   const check = turn.check
   if (!check) throw new LaneError('run land check first: nothing has been checked in this turn')
-  if (ws.lane) confirmLaneCheck(ws, check)
+  if (ws.lane) confirmLaneCheck(ws, check, claim.landed ?? [])
   else if (ws.repo === APP && fingerprintOfCommit('HEAD', { git: gitIn(join(ws.root, APP)) }) !== check.fingerprint) {
     throw new LaneError('the code committed under src/ is not the code land check tested: commit exactly that work, or run land check again')
-  }
+  } else if (ws.repo === SITE && check.siteTree) siteCommitted(join(ws.root, SITE), check.siteTree)
   step() // 2: the check still matches
 
   const landed = [...(claim.landed ?? [])]
@@ -709,6 +826,7 @@ export async function landFinish({ workspace: ws, owner, lock, crashAfter = 0 })
       await updateClaim(ctx, claim.key, (x) => ({ ...x, booked: true }))
     }
     if (landed.includes(APP) && current.booked === false) await booked() // landed before an interruption
+    if (landed.includes(SITE)) copySiteRecord(ws) // likewise
 
     for (const p of plan) {
       let blocked = blockers(p.main, 'refs/heads/main', p.head)
@@ -738,6 +856,10 @@ export async function landFinish({ workspace: ws, owner, lock, crashAfter = 0 })
       await updateClaim(ctx, claim.key, (c) => ({ ...c, landed: [...landed] }))
       step() // one per repository
       if (p.repo === APP) await booked()
+      if (p.repo === SITE) {
+        copySiteRecord(ws)
+        step()
+      }
     }
   } else await bookApp(books)
 
@@ -749,7 +871,8 @@ export async function landFinish({ workspace: ws, owner, lock, crashAfter = 0 })
   if (ws.lane) laneToMain(ws)
   step()
   await lock(() => freeTurn(ws, owner))
-  return { landed: now, lines: [`${claim.key} landed${now.length ? ` in ${now.join(', ')}` : ''}; the turn is free`] }
+  const unrecorded = now.includes(SITE) && !check.siteTree ? [SITE_UNRECORDED] : []
+  return { landed: now, lines: [`${claim.key} landed${now.length ? ` in ${now.join(', ')}` : ''}; the turn is free`, ...unrecorded] }
 }
 
 /**
@@ -851,6 +974,70 @@ export function markRows(text, id, label) {
 }
 
 /**
+ * Mark a website task failed in its `TODO/ROADMAP.md`: its ready **Findings queue** row's state becomes `label`, so
+ * the queue (`queue-site.mjs`) no longer offers it. The website has no roadmap checker; the result must keep every
+ * row's cells and leave every other line as it was.
+ * @param {string} text the website's `TODO/ROADMAP.md`
+ * @param {string} id such as `build-049`
+ * @param {string} label as for `markRows`
+ * @returns {{ text: string } | { why: string }}
+ */
+export function markSiteRow(text, id, label) {
+  const lines = text.split('\n')
+  const start = lines.findIndex((l) => /^## Findings queue/.test(l))
+  const end = start === -1 ? -1 : lines.findIndex((l, i) => i > start && /^## /.test(l))
+  const ready = /^(\|\s*\d+\s*\|)\s*▶ Ready[^|]*\|/
+  const at = start === -1 ? -1 : lines.findIndex((l, i) => i > start && (end === -1 || i < end) && ready.test(l) && l.includes(`[\`${id}\`](`))
+  if (at === -1) return { why: `no ▶ Ready Findings queue row for ${id}` }
+  return keepsCells(lines, at, lines[at].replace(ready, `$1 ${label} |`))
+}
+
+/**
+ * Mark a step23mf task failed in its `TODO/ROADMAP.md`: its row in the first table gets `**blocked:** <label>` in its
+ * Task cell, which step23mf's `/run-todos` and its queue (`queue-step.mjs`) skip. step23mf has no roadmap checker;
+ * the result must keep every row's cells and leave every other line as it was.
+ * @param {string} text step23mf's `TODO/ROADMAP.md`
+ * @param {string} id such as `3mf-002`
+ * @param {string} label as for `markRows`
+ * @returns {{ text: string } | { why: string }}
+ */
+export function markStepRow(text, id, label) {
+  const lines = text.split('\n')
+  const first = lines.findIndex((l) => l.startsWith('|'))
+  let at = -1
+  for (let i = first + 2; first !== -1 && i < lines.length && lines[i].startsWith('|'); i++) {
+    if (lines[i].split('|')[2]?.trim() === id) at = i
+  }
+  if (at === -1) return { why: `no row for ${id} in the first table` }
+  const task = lines[at].replace(/\|\s*$/, '').split('|').at(-1)
+  if (/needs user|blocked/i.test(task)) return { why: `the row for ${id} is already marked for the owner` }
+  return keepsCells(lines, at, lines[at].replace(/\s*\|\s*$/, ` (**blocked:** ${label}) |`))
+}
+
+/**
+ * @param {string[]} lines
+ * @param {number} at the line to change
+ * @param {string} line what it becomes
+ * @returns {{ text: string } | { why: string }}
+ */
+function keepsCells(lines, at, line) {
+  const cells = (l) => l.split('|').length
+  if (cells(line) !== cells(lines[at])) return { why: 'the mark would change the row\'s cells' }
+  return { text: lines.map((l, i) => (i === at ? line : l)).join('\n') }
+}
+
+/**
+ * The repository whose roadmap lists a claim's task, and how to mark it there: native's tasks are in the app's.
+ * @param {Claim} claim
+ * @returns {{ repo: string, mark: (text: string, id: string, label: string) => { text: string } | { why: string } }}
+ */
+function roadmapOf(claim) {
+  if (claim.repo === SITE) return { repo: SITE, mark: markSiteRow }
+  if (claim.repo === STEP) return { repo: STEP, mark: markStepRow }
+  return { repo: APP, mark: markRows }
+}
+
+/**
  * Take the landing turn for a moment's commit (a ledger commit or a failure mark): the caller's own turn is kept;
  * another live holder is waited for, until `deadline` when one is given.
  * @param {{ ws: Workspace, owner: Owner, lock: Lock, pollMs: number, log: (line: string) => void, now: () => number,
@@ -889,9 +1076,10 @@ function endBriefTurn({ ws, owner, lock }) {
 
 /**
  * After `lane.mjs fail`: mark the task's roadmap rows `⚠` on the owner's `main`, holding the turn for that moment
- * and waiting for it at most `maxWaitMs`. In a lane the edit is committed in the lane's app clone, on `main`, and
- * fast-forwarded into the main checkout like a landing; in a main checkout it is committed there by path, as
- * `ledger` does. It resets no failure streak. It never throws: whatever stops it, nothing is left changed (no
+ * and waiting for it at most `maxWaitMs`. The roadmap is the one of the task's own repository (`roadmapOf`): never
+ * the app's for a website or step23mf task, even when the app has a row with the same id. In a lane the edit is
+ * committed in the lane's clone of that repository, on `main`, and fast-forwarded into the main checkout like a
+ * landing; in a main checkout it is committed there by path, as `ledger` does. It resets no failure streak. It never throws: whatever stops it, nothing is left changed (no
  * commit on the lane's `main`, no edited file) and the result says the mark is owed.
  * @param {{ workspace: Workspace, owner: Owner, lock: Lock, claim: Claim, why: string, pollMs?: number,
  *   maxWaitMs?: number, log?: (line: string) => void, now?: () => number }} opts
@@ -912,11 +1100,12 @@ export async function markFailed({ workspace: ws, owner, lock, claim, why, pollM
     const where = ws.lane ? `branch ${claim.branch} in lane ${ws.lane}` : `in the ${ws.repo} main checkout`
     const label = `⚠ Failed ${date}, ${where}: ${text}`
     const message = ['-m', `todo(${claim.id}): mark it failed ${ws.lane ? `in lane ${ws.lane}` : 'in the main checkout'}`, '-m', `${claim.branch ? `Its work stays on ${claim.branch}. ` : ''}${text}`]
-    const done = ws.lane ? markInLane(ws, claim, label, message) : markInMain(ws, claim, label, message)
+    const target = roadmapOf(claim)
+    const done = ws.lane ? markInLane(ws, claim, target, label, message) : markInMain(ws, claim, target, label, message)
     if (done) return owed(done)
     // Best effort: `next` forgets it anyway once it sees the row is no longer ▶ Ready.
     await lock(() => forgetUnmarked(ws.agentsDir, claim.key)).catch(() => {})
-    return { marked: true, line: `${claim.id} is marked ⚠ in TODO/ROADMAP.md on main` }
+    return { marked: true, line: `${claim.id} is marked ⚠ in ${target.repo}/TODO/ROADMAP.md on main${target.repo === SITE ? `\n${SITE_UNRECORDED}` : ''}` }
   } catch (e) {
     return owed(reason(e))
   } finally {
@@ -927,24 +1116,26 @@ export async function markFailed({ workspace: ws, owner, lock, claim, why, pollM
 const ROADMAP = 'TODO/ROADMAP.md'
 
 /**
- * Commit the mark in the lane's app clone on `main` and fast-forward the main checkout to it. Whatever goes
- * wrong, the clone's `main` ends where it began and its roadmap unedited.
+ * Commit the mark in the lane's clone of the roadmap's repository on `main` and fast-forward the main checkout to
+ * it. Whatever goes wrong, the clone's `main` ends where it began and its roadmap unedited.
  * @param {Workspace} ws
  * @param {Claim} claim
+ * @param {ReturnType<typeof roadmapOf>} target
  * @param {string} label
  * @param {string[]} message `git commit` message flags
  * @returns {string|null} why it was not made, or null
  */
-function markInLane(ws, claim, label, message) {
-  const dir = join(ws.agentsDir, ws.lane, APP)
-  const main = join(ws.root, APP)
-  if (git(dir, 'branch', '--show-current') !== 'main' || uncommitted([{ repo: APP, dir }]).length) return `the lane's ${APP} clone is not clean on main`
-  if (git(main, 'branch', '--show-current') !== 'main') return `the ${APP} main checkout is not on main`
+function markInLane(ws, claim, { repo, mark }, label, message) {
+  const dir = join(ws.agentsDir, ws.lane, repo)
+  const main = join(ws.root, repo)
+  if (!existsSync(join(dir, '.git'))) return `lane ${ws.lane} has no ${repo} clone`
+  if (git(dir, 'branch', '--show-current') !== 'main' || uncommitted([{ repo, dir }]).length) return `the lane's ${repo} clone is not clean on main`
+  if (git(main, 'branch', '--show-current') !== 'main') return `the ${repo} main checkout is not on main`
   git(dir, 'fetch', '--quiet', 'origin')
   git(dir, 'merge', '--quiet', '--ff-only', 'refs/remotes/origin/main')
   const start = git(dir, 'rev-parse', 'HEAD')
   const original = readFileSync(join(dir, ROADMAP), 'utf8')
-  const marked = markRows(original, claim.id, label)
+  const marked = mark(original, claim.id, label)
   if ('why' in marked) return marked.why
   let landed = false
   try {
@@ -953,7 +1144,7 @@ function markInLane(ws, claim, label, message) {
     const head = git(dir, 'rev-parse', 'HEAD')
     git(main, 'fetch', '--quiet', dir, 'refs/heads/main')
     const blocked = blockers(main, 'refs/heads/main', head)
-    if (blocked.length) return `the owner has uncommitted edits to ${blocked.map((f) => `${APP}/${f}`).join(', ')}`
+    if (blocked.length) return `the owner has uncommitted edits to ${blocked.map((f) => `${repo}/${f}`).join(', ')}`
     try {
       git(main, 'merge', '--quiet', '--ff-only', '--no-overwrite-ignore', head)
     } catch (e) {
@@ -971,20 +1162,21 @@ function markInLane(ws, claim, label, message) {
 }
 
 /**
- * Commit the mark in the app main checkout by path, as `ledger` does, when nothing else edits the roadmap there.
- * Whatever goes wrong, the file is put back.
+ * Commit the mark in the main checkout of the roadmap's repository by path, as `ledger` does, when nothing else
+ * edits the roadmap there. Whatever goes wrong, the file is put back.
  * @param {Workspace} ws
  * @param {Claim} claim
+ * @param {ReturnType<typeof roadmapOf>} target
  * @param {string} label
  * @param {string[]} message `git commit` message flags
  * @returns {string|null} why it was not made, or null
  */
-function markInMain(ws, claim, label, message) {
-  const dir = join(ws.root, APP)
-  if (git(dir, 'branch', '--show-current') !== 'main') return `the ${APP} main checkout is not on main`
-  if (git(dir, '--no-optional-locks', 'status', '--porcelain', '--', ROADMAP)) return `${APP}/${ROADMAP} has uncommitted edits`
+function markInMain(ws, claim, { repo, mark }, label, message) {
+  const dir = join(ws.root, repo)
+  if (git(dir, 'branch', '--show-current') !== 'main') return `the ${repo} main checkout is not on main`
+  if (git(dir, '--no-optional-locks', 'status', '--porcelain', '--', ROADMAP)) return `${repo}/${ROADMAP} has uncommitted edits`
   const original = readFileSync(join(dir, ROADMAP), 'utf8')
-  const marked = markRows(original, claim.id, label)
+  const marked = mark(original, claim.id, label)
   if ('why' in marked) return marked.why
   let committed = false
   try {

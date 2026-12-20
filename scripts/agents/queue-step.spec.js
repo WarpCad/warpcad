@@ -79,6 +79,24 @@ describe('readStepQueue', () => {
     expect(tasks[1].problem).toBeUndefined()
   })
 
+  it('leaves a row whose Task cell says needs user or blocked, but not one whose title says done', () => {
+    commit({
+      'TODO/ROADMAP.md': roadmap(
+        '| 1 | cli-004 | M1 | — | Publish (**needs user:** the account) |',
+        '| 2 | cli-005 | M1 | — | Convert (**blocked:** ⚠ Failed 2026-12-19) |',
+        '| 3 | cli-006 | M1 | — | Mark parts done and closed |',
+      ),
+      'TODO/cli-004-x.md': '**Status:** open\n',
+      'TODO/cli-005-x.md': '**Status:** open\n',
+      'TODO/cli-006-x.md': '**Status:** open\n',
+    })
+    const tasks = readStepQueue({ root: tmp })
+    expect(tasks[0].problem).toBe('needs the owner: the roadmap row says Publish (**needs user:** the account)')
+    expect(tasks[1].problem).toContain('needs the owner: the roadmap row says Convert (**blocked:**')
+    expect(tasks[2].problem).toBeUndefined()
+    expect(pickNext({ tasks, doneIds: new Set(), claims: [], skip: [] }).task?.id).toBe('cli-006')
+  })
+
   it('ignores uncommitted edits', () => {
     writeFiles(join(tmp, 'step23mf'), { 'TODO/ROADMAP.md': roadmap() })
     expect(readStepQueue({ root: tmp })).toHaveLength(2)

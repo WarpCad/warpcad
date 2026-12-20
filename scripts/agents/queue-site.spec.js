@@ -51,20 +51,27 @@ ${row(9, '▶ Ready', 'docs-999')}
 const taskFile = (extra = '') => `---\ntitle: A title\n${extra}---\n\n## Affected files\n\n- \`docs/mcp.md\`\n`
 
 describe('siteFiles', () => {
-  it('takes the first path of each list item, and a bare path is the app’s', () => {
+  it('takes the first path of each list item, and every file named in the section', () => {
     expect(siteFiles([
       '## Affected files', '',
-      '- `~/src/@WarpCad/warpcad.github.io/.vitepress/config.mjs` (sidebar)',
+      '- `~/src/@WarpCad/warpcad.github.io/.vitepress/config.mjs` (sidebar from `docs-groups.json`, `search: { x }`)',
       '- `~/src/@WarpCad/warpcad.github.io/` (a `docs/` route)',
       '- `docs/decisions/home-page.md:12-30` (the decision)',
-      "- the app's `help/` contract", '', '## Proposed fix', '- `index.md`',
-    ].join('\n'))).toEqual(['warpcad.github.io/.vitepress/config.mjs', 'warpcad.github.io/', 'warpcad/docs/decisions/home-page.md'])
-    expect(siteFiles('## Affected files\n\nApp repository: `src/ai/mcpPrompts.js` and its specs')).toEqual([])
+      "- the app's `help/` contract (`docs-028`)", '', '## Proposed fix', '- `index.md`',
+    ].join('\n'))).toEqual(['warpcad.github.io/.vitepress/config.mjs', 'warpcad.github.io/', 'warpcad/docs/decisions/home-page.md', 'warpcad.github.io/docs-groups.json'])
   })
 
-  it('reads New: and paths that name their repository', () => {
+  it('reads New:, several paths in an item, and paths that name their repository', () => {
     expect(siteFiles('## Affected files\n\n- New: `docs/faq.md`\n- `../warpcad/README.md`\n- `warpcad.github.io/index.md`, `about.md`\n'))
-      .toEqual(['warpcad/docs/faq.md', 'warpcad/README.md', 'warpcad.github.io/index.md'])
+      .toEqual(['warpcad/docs/faq.md', 'warpcad/README.md', 'warpcad.github.io/index.md', 'warpcad.github.io/about.md'])
+  })
+
+  it('looks a bare path up in the website first, then in the app', () => {
+    const tree = (repo) => ({ 'warpcad.github.io': ['index.md', '.vitepress/', '.vitepress/config.mjs'], warpcad: ['index.md', 'src/ai/mcpPrompts.js', 'docs/mcp.md'] })[repo] ?? []
+    expect(siteFiles('## Affected files\n\n- `index.md`\n- `config.mjs`\n', tree)).toEqual(['warpcad.github.io/index.md', 'warpcad.github.io/.vitepress/config.mjs'])
+    // Files named only in prose, as website build-049 does, are claimed too.
+    const prose = '## Affected files\n\nApp repository: `src/ai/mcpPrompts.js` and its specs, the `npm start` message, and the docs that quote the\ncommand (`docs/claude-code.md`, `docs/mcp.md`).\n\n## Proposed fix\n'
+    expect(siteFiles(prose, tree)).toEqual(['warpcad/src/ai/mcpPrompts.js', 'warpcad/docs/claude-code.md', 'warpcad/docs/mcp.md'])
   })
 })
 
