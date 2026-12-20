@@ -39,7 +39,8 @@ first, 0.1 steps after slowing down, camera not orbited).
 
 - `e2e/rotate-dial.e2e.js`
 - `e2e/translate-ruler.e2e.js`
-- the pointer-speed source in `src/` only if it cannot take a controlled clock (read it first)
+- `src/components/viewport/Viewport.vue`: hands the gizmo drag its clock (`now: () => performance.now()`); change it
+  only if the specs cannot control that clock. The drag and speed modules under it already take an injected clock.
 
 ## Effort
 

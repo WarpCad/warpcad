@@ -6,7 +6,7 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed 2026-11-17 from the owner-queue triage (TODO/OWNER.md)
 depends: []
-status: open
+status: deferred
 ---
 
 > **Decided 2026-11-17 (owner, /owner, U1):** use the owner's `gh` login. Secret gists and a private `warpcad-scratch`
