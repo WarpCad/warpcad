@@ -50,7 +50,7 @@ const props = defineProps({
   /** The card's width, a CSS length. */
   width: { type: String, default: '340px' },
   /** The card's offset from the top and right edge, CSS lengths; a Share sheet anchors under its button with them. */
-  top: { type: String, default: '64px' },
+  top: { type: String, default: 'calc(var(--layout-header-bottom) + 12px)' },
   right: { type: String, default: '16px' },
   teleport: { type: Boolean, default: true },
   tier: { type: String, default: 'popover', validator: (/** @type {string} */ v) => ['popover', 'modal', 'help', 'dock'].includes(v) },
@@ -151,7 +151,7 @@ const frameStyle = computed(() => ({
 }
 
 .sheet--right {
-  top: 0;
+  top: var(--layout-safe-top);
   right: 0;
   bottom: 0;
   width: min(var(--layout-sheet-width), 100vw);

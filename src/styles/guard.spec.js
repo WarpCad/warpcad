@@ -232,6 +232,23 @@ describe('each rule bites, naming the file, line and fix', () => {
     for (const file of Object.keys(BUTTON_WHY)) expect(kept, `${file} has a reason but no raw-button entry`).toContain(file)
   })
 
+  it('a fixed rule with a literal top in the header range (48 to 72 px), in the rule or through a shared class', () => {
+    const flag = (/** @type {string} */ css) => names(scanStyleBlocks(vue(css), defined)).filter((n) => n === 'style-fixed-top')
+    expect(flag('.a {\n  position: fixed;\n  top: 64px;\n}')).toEqual(['style-fixed-top'])
+    expect(flag('.a { position: fixed; top: calc(52px + var(--layout-safe-top)); }')).toEqual(['style-fixed-top'])
+    // `body .popover.a` has no position of its own: the class it shares with the fixed rule names it.
+    expect(flag('.a { position: fixed; }\nbody .popover.a { top: 56px; }')).toEqual(['style-fixed-top'])
+    expect(flag('@media (max-width: 640px) { .a { position: fixed; top: 48px; } }')).toEqual(['style-fixed-top'])
+    expect(flag('.a { position: fixed; top: 72px; }')).toEqual(['style-fixed-top'])
+    expect(flag('.a { position: fixed; top: calc(var(--layout-header-bottom) + 4px); }')).toEqual([])
+    expect(flag('.a { position: fixed; top: 8px; }\n.b { position: fixed; top: 80px; }')).toEqual([])
+    expect(flag('.a { position: absolute; top: 60px; }')).toEqual([])
+    expect(flag('.a { position: fixed; margin-top: 60px; }')).toEqual([])
+    const [hit] = scanStyleBlocks(vue('.a {\n  position: fixed;\n  top: 64px;\n}'), defined).filter((v) => v.rule === 'style-fixed-top')
+    expect(hit.line).toBe(5)
+    expect(hit.fix).toContain('--layout-header-bottom')
+  })
+
   it('the failure message names the file, line and fix', () => {
     const scanned = [{ file: 'src/components/x/X.vue', violations: scanStyleBlocks(vue('.a {\n color: #ff0000;\n}'), defined) }]
     const [msg] = compareToAllowlist({}, scanned)

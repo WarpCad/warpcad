@@ -107,6 +107,7 @@ Each one has a failing fixture in `guard.spec.js`. Every style redefines the tok
 | `style-tap` | a `width`/`height` (or `min-`/`max-`, `inline-size`, `block-size`) literal of 36 to 48 px | `var(--tap)`, `var(--tap-compact)`, or `max(48px, var(--tap))` for a larger floor |
 | `style-blur` | `backdrop-filter: blur(6px)` | `var(--blur-panel)` (6px) or `var(--blur-panel-lg)` (8px); Pixel sets both to `none` |
 | `style-font-stack` | a `font-family` (or `font` shorthand) naming faces | `var(--font)` or `var(--font-mono)` |
+| `style-fixed-top` | `position: fixed; top: 64px` (any literal from 48 to 72 px) | `calc(var(--layout-header-bottom) + 12px)`, so the overlay clears the top safe area (`TODO/ui-189`) |
 | `raw-select`, `raw-text-input`, `raw-textarea`, `raw-checkbox`, `raw-range`, `raw-file` | a native control in a template outside `src/components/controls/` | the base part (`SelectInput`, `TextInput`, `NumberField`, `TextArea`, `CheckboxRow`, `RangeInput`, `FileInput`) |
 | `svg-attr-color` | a colour literal or named colour in an SVG `fill`, `stroke`, `stop-color` ... attribute | a token through CSS, or `currentColor` |
 

@@ -7750,3 +7750,19 @@ Each operation that reads that setting now accepts a whole number from 4 to 256,
 **Evidence:** eight operations refuse a count outside 4 to 256 (diff: src/core/kernel/registry.js, requireSegments and its call sites; src/core/kernel/tessellation.js MAX_SEGMENTS); out-of-range rows open broken, rest builds, local edit refused (diff: src/core/document.js; src/core/project.spec.js); File ▾ → Open… drive at chromium laptop and webkit phone (caller's session output); shipped note 2026-12-20 (TODO/done/core-128-a-records-own-segments-has-no-upper-bound.md, What shipped)
 **To Add:** nothing; optional post
 
+
+## [2026-12-20T04:56:00Z] — One name for the bottom of the header
+
+**Post:** WarpCad's iOS web view now covers the whole screen, so the page itself has to stay clear of the status bar and Dynamic Island. The header did. Help, toasts, dialogs and tool popovers were positioned with numbers like 56, 60 and 64 pixels, each a copy of "just under the header" that knew nothing about the device inset.
+
+They are now placed from a single CSS value, the header's height plus the top safe area, and each keeps its old gap, so nothing moves on screens without an inset. A style check fails the build's tests if a fixed element hardcodes a top offset in the header's range again.
+
+The tests fake a 62 pixel inset, since Playwright's engines report none. Before the change the overlays sat at 60 to 64 pixels with the header ending at 114.5. How it looks inside the real iOS app has not been checked yet.
+
+Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CSS #iOS #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** diff; RED run of `e2e/safe-area.e2e.js` this session (toast 60, Help close 61, Appearance and Align 64, header bottom 114.5)
+**Not checked:** the real iOS app
+**To Add:** repo URL once public, docs site URL once it exists

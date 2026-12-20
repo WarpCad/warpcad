@@ -2852,7 +2852,7 @@ onBeforeUnmount(() => closeGroup())
 
 .ops__popover {
   position: fixed;
-  top: 64px;
+  top: calc(var(--layout-header-bottom) + 12px);
   left: 50%;
   transform: translateX(-50%);
   width: min(260px, calc(100vw - 32px));
@@ -2862,7 +2862,7 @@ onBeforeUnmount(() => closeGroup())
      descendant of the element that sets it. That precision is unnecessary
      now: the backdrop above is what keeps this popover's on-screen position
      safe to interact with, not this cap. */
-  max-height: calc(100vh - 96px);
+  max-height: calc(100vh - var(--layout-header-bottom) - 12px - 32px);
   overflow-y: auto;
   box-sizing: border-box;
   display: flex;
@@ -3185,11 +3185,11 @@ onBeforeUnmount(() => closeGroup())
      frame's own one-class rule. -->
 <style>
 body .popover.ops__popover {
-  top: 64px;
+  top: calc(var(--layout-header-bottom) + 12px);
   left: 50%;
   transform: translateX(-50%);
   width: min(260px, calc(100vw - 32px));
-  max-height: calc(100vh - 96px);
+  max-height: calc(100vh - var(--layout-header-bottom) - 12px - 32px);
   display: flex;
   flex-direction: column;
   gap: var(--space-4);

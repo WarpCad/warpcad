@@ -175,3 +175,106 @@ for (const insets of [PORTRAIT, { top: 0, right: 0, bottom: 0, left: 0 }]) {
     })
   }
 }
+
+// `TODO/ui-189`: what is teleported to <body> clears the header too. Each overlay is measured
+// against the header's own bottom edge, with a 62 px top inset (an iPhone's status bar and
+// Dynamic Island). The phone Help sheet covers the header by design, so it only clears the inset.
+const TOP_INSET = { top: 62, right: 0, bottom: 34, left: 0 }
+
+/**
+ * @param {import('@playwright/test').Page} page
+ * @param {string} source run with `load(path)` for the app's modules
+ */
+async function inApp(page, source) {
+  await page.evaluate(async (body) => {
+    const load = (/** @type {string} */ path) => /** @type {any} */ (window).__e2eImport(path)
+    await new Function('load', `return (async () => ${body})()`)(load)
+  }, source)
+}
+
+/**
+ * The top of `locator` is at or below `floor` (default: the header's bottom edge).
+ * @param {import('@playwright/test').Page} page
+ * @param {import('@playwright/test').Locator} locator
+ * @param {string} name
+ * @param {number} [floor]
+ */
+async function expectBelow(page, locator, name, floor) {
+  await expect(locator).toBeVisible()
+  const header = await page.getByTestId('app-header').boundingBox()
+  if (!header) throw new Error('the header has no box')
+  const limit = floor ?? header.y + header.height
+  // Polled: a toast or sheet may still be sliding into place.
+  await expect.poll(async () => (await locator.boundingBox())?.y ?? -1, { message: `${name} top` }).toBeGreaterThanOrEqual(limit - 0.5)
+}
+
+test.describe('overlays clear the header and the top inset', () => {
+  test.beforeEach(async ({ page }) => {
+    await setInsets(page, TOP_INSET)
+  })
+
+  test('Help: the sheet and its close button', async ({ page }, testInfo) => {
+    const phone = (testInfo.project.use.viewport?.width ?? 0) <= 640
+    await page.getByTestId('file-menu-button').click()
+    await page.getByTestId('file-help').click()
+    await expectBelow(page, page.getByTestId('help-close'), 'Help close button', phone ? TOP_INSET.top : undefined)
+    const sheet = await page.getByTestId('help-sheet').boundingBox()
+    const size = page.viewportSize()
+    if (!sheet || !size) throw new Error('no Help sheet box')
+    expect(sheet.y + sheet.height).toBeLessThanOrEqual(size.height + 0.5)
+    await page.screenshot({ path: testInfo.outputPath('overlay-help.png') })
+  })
+
+  test('a toast and a dialog', async ({ page }, testInfo) => {
+    await inApp(page, `{ (await load('/src/stores/toasts.js')).useToastsStore().show({ text: 'Exported part.stl', testid: 'e2e-toast', lingerMs: null }) }`)
+    await expectBelow(page, page.getByTestId('e2e-toast'), 'toast')
+    await inApp(page, `{ (await load('/src/stores/projectSettings.js')).useProjectSettingsStore().open() }`)
+    await expectBelow(page, page.getByTestId('project-settings-dialog'), 'dialog')
+    await page.screenshot({ path: testInfo.outputPath('overlay-toast-dialog.png') })
+  })
+
+  test('the Appearance card sheet', async ({ page }, testInfo) => {
+    test.skip((testInfo.project.use.viewport?.width ?? 0) <= 640, 'a bottom sheet at phone width')
+    await page.getByTestId('file-menu-button').click()
+    await page.getByTestId('file-appearance').click()
+    await expectBelow(page, page.getByTestId('appearance-sheet'), 'Appearance sheet')
+  })
+
+  test('the Align and Fillet popovers, with a phone snapshot', async ({ page }, testInfo) => {
+    await placeCube(page)
+    for (const [button, popover] of [['operation-align', 'align-popover'], ['operation-fillet', 'fillet-chamfer-popover']]) {
+      await page.getByTestId(button).click()
+      await expectBelow(page, page.getByTestId(popover), popover)
+      if (popover === 'align-popover' && testInfo.project.name.endsWith('phone')) {
+        await page.screenshot({ path: testInfo.outputPath('overlay-align-phone.png') })
+      }
+      await page.keyboard.press('Escape')
+      await expect(page.getByTestId(popover)).toHaveCount(0)
+    }
+  })
+})
+
+/**
+ * Drag the Library's Cube row into the viewport (the drop selects it), then put the Library away.
+ * @param {import('@playwright/test').Page} page
+ */
+async function placeCube(page) {
+  if (!(await page.getByTestId('library-rows').isVisible())) await page.getByTestId('library-tab').click()
+  const row = page.getByTestId('library-row-primitive.cuboid')
+  await expect(row).toBeVisible()
+  await page.evaluate(() => {
+    const from = document.querySelector('[data-testid="library-row-primitive.cuboid"]')?.getBoundingClientRect()
+    const to = document.querySelector('[data-testid="viewport"]')?.getBoundingClientRect()
+    const target = document.querySelector('[data-testid="library-row-primitive.cuboid"]')
+    if (!from || !to || !target) throw new Error('no Cube row or viewport')
+    const fire = (/** @type {EventTarget} */ el, /** @type {string} */ type, /** @type {number} */ x, /** @type {number} */ y) =>
+      el.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: 'mouse', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y, bubbles: true, cancelable: true }))
+    const [sx, sy] = [from.left + from.width / 2, from.top + from.height / 2]
+    const [ex, ey] = [to.left + to.width * 0.5, to.top + to.height * 0.34]
+    fire(target, 'pointerdown', sx, sy)
+    for (const t of [0.25, 0.5, 0.75, 1]) fire(window, 'pointermove', sx + (ex - sx) * t, sy + (ey - sy) * t)
+    fire(window, 'pointerup', ex, ey)
+  })
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '1')
+  if (await page.getByTestId('library-tab').isVisible() && await page.getByTestId('library-rows').isVisible()) await page.getByTestId('library-tab').click()
+}

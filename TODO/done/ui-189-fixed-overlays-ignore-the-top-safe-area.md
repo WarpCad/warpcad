@@ -6,8 +6,15 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed 2026-12-18 from the architecture audit
 depends: []
-status: open
+status: done
 ---
+
+> **What shipped:** `--layout-header-bottom` (52px plus `--layout-safe-top`) in `src/styles/semantic.css`; Help, toasts,
+> dialogs, the Align, Group, Fillet, Resize and Mirror popovers, BaseSheet cards and the save-status notice are placed from
+> it, each keeping its old gap, so nothing moves at zero inset. The guard rule `style-fixed-top` fails a `position: fixed`
+> rule with a literal `top` from 48 to 72 px. The unused right-hand drawer takes `top: var(--layout-safe-top)`. One
+> difference from Testing: the phone Help sheet still covers the header (OWNER Q262), so only its clearance of
+> the inset is asserted. The on-screen effect in the iOS app is still unseen: row 10 of `M19-testing-035`.
 
 > Filed 2026-12-18 from the architecture audit (`.claude/prompts/architecture-audit.md`, third run).
 

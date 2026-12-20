@@ -5310,3 +5310,13 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **Evidence:** a count outside 4 to 256 is refused at eight operations (diff: src/core/kernel/registry.js, requireSegments and its eight call sites; MAX_SEGMENTS in src/core/kernel/tessellation.js); out-of-range rows open broken and the rest builds (diff: src/core/document.js overLimit; src/core/project.spec.js first test); a local edit is still refused (src/core/project.spec.js third test); a file with an out-of-range count opened through File ▾ → Open… in Chromium and WebKit, good shape built, other row broken, no page error (caller's session output); shipped note 2026-12-20 (TODO/done/core-128-a-records-own-segments-has-no-upper-bound.md, What shipped)
 **To Add:** nothing; optional post
 
+
+## [2026-12-20T04:56:00Z] — Pop-ups stay below the status bar
+
+**Post:** In WarpCad's iOS build the page runs under the status bar. The header allowed for that; Help, toasts, dialogs and tool popovers did not. They are now all placed from one "bottom of the header" value, and a style check rejects the old hardcoded numbers. #CSS #OpenSource Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CSS #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** diff; `e2e/safe-area.e2e.js` and the `style-fixed-top` fixture in `src/styles/guard.spec.js`, red first
+**Not checked:** the real iOS app (insets were faked in browsers)
+**To Add:** repo URL once public, docs site URL once it exists

@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 188 (numbers between Q16 and Q261, with gaps; 98 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 189 (numbers between Q16 and Q262, with gaps; 98 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 32 | 107 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 10 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 13 + 10 | ~53 + 28 + 23 min | Gate 1 follow-ups, file types, Live MCP |
@@ -1894,6 +1894,19 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 **Options:**
 - **Leave it (Recommended):** no work. Hide the bodies you are not testing if the slider lags.
 - **Do it:** `perf-010` joins the queue, an Opus task inside the geometry code.
+- **Explain more**
+
+**Answer:** question
+
+#### Q262 · Should the phone Help sheet keep covering the header (ui-189)?
+
+**Question:** Assumed yes: on a phone the Help sheet still covers the app's header, and now starts 8 px below the status bar and Dynamic Island instead of 8 px from the top of the screen. Keep that?
+
+**Background:** `ui-189` moved the other overlays (toasts, dialogs, operation popovers, the tablet and laptop Help sheet) below the header. The phone Help sheet has always been full screen over the header for reading room; moving it below would cost about 52 px of text. Its close button is clear of the status bar either way.
+
+**Options:**
+- **Keep it (Recommended):** no work.
+- **Put it below the header too:** an XS follow-up in `HelpSheet.vue`.
 - **Explain more**
 
 **Answer:** question

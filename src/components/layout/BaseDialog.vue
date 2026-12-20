@@ -115,12 +115,12 @@ const frameStyle = computed(() => ({
 
 .modal {
   position: fixed;
-  top: 64px;
+  top: calc(var(--layout-header-bottom) + 12px);
   left: 50%;
   transform: translateX(-50%);
   box-sizing: border-box;
   width: min(var(--layout-modal-width), calc(100vw - 16px));
-  max-height: calc(100dvh - 76px);
+  max-height: calc(100dvh - var(--layout-header-bottom) - 24px);
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -137,7 +137,7 @@ const frameStyle = computed(() => ({
 .modal--center {
   top: 50%;
   transform: translate(-50%, -50%);
-  max-height: calc(100dvh - 32px);
+  max-height: calc(100dvh - 32px - 2 * var(--layout-safe-top));
 }
 
 .modal--danger {
@@ -176,7 +176,7 @@ const frameStyle = computed(() => ({
     left: 0;
     transform: none;
     width: 100%;
-    max-height: calc(100dvh - 24px - var(--layout-modal-keyboard));
+    max-height: calc(100dvh - 24px - var(--layout-safe-top) - var(--layout-modal-keyboard));
     padding: var(--space-5h) var(--space-6) calc(var(--space-5h) + var(--layout-safe-bottom));
     border-width: 1px 0 0;
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;

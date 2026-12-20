@@ -59,6 +59,14 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ui-189 — Overlays below the header and the top safe area (2026-12-20 04:55)
+
+The CSS is asserted with faked insets on every engine; what iOS does with the real ones cannot be seen without the shell.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | In the iOS app, Help, an export toast and the Align popover clear the status bar and Dynamic Island | Moved | `M19-testing-035` row 10 (desktop app and simulator; no person needed). Driven here with a 62 px faked inset on Chromium and WebKit, tablet and phone. |
+
 ### ui-196 — Shortcuts are off while a dialog is open (2026-12-20 04:14)
 
 Driven by hand at chromium 1440x900 and WebKit 820x1180; the one thing emulation cannot settle is real Safari's

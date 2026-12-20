@@ -9,7 +9,7 @@ import { V1_CSS_COLOR_HEX } from '../core/kernel/colors.js'
 /** The rule ids, in report order. */
 export const RULES = [
   'style-color', 'style-z-index', 'style-font', 'style-radius', 'style-spacing', 'style-var-fallback', 'style-var-undefined',
-  'style-focus-ring', 'style-tap', 'style-blur', 'style-font-stack',
+  'style-focus-ring', 'style-tap', 'style-blur', 'style-font-stack', 'style-fixed-top',
   'inline-style-color', 'svg-attr-color', 'js-color',
   'raw-select', 'raw-text-input', 'raw-textarea', 'raw-checkbox', 'raw-range', 'raw-file', 'raw-button',
 ]
@@ -111,6 +111,42 @@ function hasColourLiteral(value, prop) {
   return (v.toLowerCase().match(/[a-z]+/g) ?? []).some((w) => NAMED_COLOURS.has(w))
 }
 
+/** A literal length from 48 to 72 px: a header height written out, where the header's bottom edge was meant. */
+const HEADER_PX = /(?<![\w.-])(?:4[89]|5\d|6\d|7[0-2])(?:\.\d+)?px\b/
+
+/**
+ * The classes of each selector's last compound: the elements a CSS rule styles.
+ * @param {string} selector
+ * @returns {string[]}
+ */
+function targetClasses(selector) {
+  return selector.split(',').flatMap((part) => [...(part.trim().split(/[\s>+~]+/).pop() ?? '').matchAll(/\.([\w-]+)/g)].map((c) => c[1]))
+}
+
+/**
+ * `position: fixed` rules with a literal `top` in the header range (`TODO/ui-189`): the overlay ignores the top safe
+ * area, so it lands under the status bar or over the header. A rule counts as fixed when it says so, or when it styles
+ * a class another rule in the file makes fixed (`body .popover.ops__popover` beside `.ops__popover`).
+ * @param {string[]} blocks comment-free style blocks, line-padded
+ * @returns {Violation[]}
+ */
+function scanFixedTops(blocks) {
+  const rules = blocks.flatMap((bare) => [...bare.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
+    bare, selector: m[1], body: m[2], from: m.index + m[1].length + 1, fixed: /(?<![\w-])position\s*:\s*fixed/.test(m[2]),
+  })))
+  const fixed = new Set(rules.filter((r) => r.fixed).flatMap((r) => targetClasses(r.selector)))
+  /** @type {Violation[]} */
+  const found = []
+  for (const r of rules) {
+    if (!r.fixed && !targetClasses(r.selector).some((c) => fixed.has(c))) continue
+    for (const d of r.body.matchAll(/(?<![\w-])top\s*:\s*([^;]+?)\s*(?=;|$)/g)) {
+      if (!HEADER_PX.test(d[1])) continue
+      found.push({ rule: 'style-fixed-top', line: lineOf(r.bare, r.from + d.index), text: d[0].trim(), fix: 'place it from var(--layout-header-bottom) (src/styles/semantic.css), e.g. calc(var(--layout-header-bottom) + 8px), so it clears the top safe area' })
+    }
+  }
+  return found
+}
+
 /**
  * Rules for the `<style>` blocks of a .vue file outside `src/styles/`.
  * @param {string} text the whole .vue file
@@ -163,6 +199,7 @@ export function scanStyleBlocks(text, defined) {
       }
     }
   }
+  found.push(...scanFixedTops(styleBlocks(text).map(blankComments)))
   return found
 }
 

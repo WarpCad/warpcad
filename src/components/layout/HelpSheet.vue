@@ -402,12 +402,12 @@ onBeforeUnmount(() => {
 
 .help {
   position: fixed;
-  top: 56px;
+  top: calc(var(--layout-header-bottom) + 4px);
   left: 50%;
   transform: translateX(-50%);
   box-sizing: border-box;
   width: min(880px, calc(100vw - 16px));
-  height: calc(100dvh - 72px);
+  height: calc(100dvh - var(--layout-header-bottom) - 20px);
   display: flex;
   flex-direction: column;
   border: 1px solid var(--border-strong);
@@ -657,12 +657,13 @@ onBeforeUnmount(() => {
    folded behind a button. */
 @media (max-width: 640px) {
   .help {
-    top: 8px;
+    /* Over the header on purpose, for reading room; only the status bar stays clear. */
+    top: calc(var(--layout-safe-top) + 8px);
     left: 8px;
     right: 8px;
     transform: none;
     width: auto;
-    height: calc(100dvh - 16px);
+    height: calc(100dvh - var(--layout-safe-top) - 16px);
   }
 
   .help__contents-toggle {

@@ -43,7 +43,7 @@ const toasts = useToastsStore()
 <style scoped>
 .toast-host {
   position: fixed;
-  top: 60px;
+  top: calc(var(--layout-header-bottom) + 8px);
   left: 50%;
   z-index: var(--z-toast);
   display: flex;

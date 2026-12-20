@@ -199,7 +199,7 @@ const title = computed(() => {
      with the same 14px gutter instead. */
   .save-status.save-status--refusal .save-status__text {
     position: fixed;
-    top: calc(52px + var(--layout-safe-top));
+    top: var(--layout-header-bottom);
     right: calc(14px + var(--layout-safe-right));
     left: calc(14px + var(--layout-safe-left));
     width: auto;
