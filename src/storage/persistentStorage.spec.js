@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import {
   CLEARED_DATA_MESSAGE,
+  clearedDataMessage,
   formatEstimate,
   hasSavedBefore,
   markSavedBefore,
@@ -88,5 +89,8 @@ describe('the saved-before flag', () => {
   })
   it('has the wording the task specifies', () => {
     expect(CLEARED_DATA_MESSAGE).toBe("Your browser cleared WarpCad's saved data. Open a project file to carry on.")
+    expect(clearedDataMessage(false)).toBe(CLEARED_DATA_MESSAGE)
+    // `TODO/io-058`: in a native app there is no browser to name.
+    expect(clearedDataMessage(true)).toBe("WarpCad's saved data in this app was cleared. Open a project file to carry on.")
   })
 })

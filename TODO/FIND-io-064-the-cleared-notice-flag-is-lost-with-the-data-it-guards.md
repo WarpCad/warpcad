@@ -1,0 +1,49 @@
+---
+title: The "storage was cleared" notice cannot fire when all web storage is cleared, because its flag is stored there
+category: io
+kind: finding
+priority: low
+model: sonnet
+milestone: none — Findings table, filed 2026-12-20 while closing io-058
+depends: []
+status: open
+---
+
+> Filed 2026-12-20 while closing [`io-058`](done/io-058-three-native-platforms-get-neither-the-mirror-nor-the-cleared-notice.md).
+
+## Problem
+
+The notice fires when the autosave database opens empty and `warpcad.savedBefore` is set
+(`useStorageBoot.js`, `watchPersistence`). The flag is in `localStorage` (`persistentStorage.js`, `SAVED_BEFORE_KEY`),
+which is web storage like the IndexedDB it guards. A system **Clear storage**, a profile reset or a whole-origin
+eviction removes both, and the app then opens empty and says nothing. The notice only fires when IndexedDB is lost
+and `localStorage` survives, which is also what its specs set up.
+
+- **Status:** read from the code. Not reproduced on a device.
+
+## Affected files
+
+- `src/storage/persistentStorage.js` (`hasSavedBefore`, `markSavedBefore`)
+- `src/composables/useStorageBoot.js`
+- `src/native/files.js` (existing app-data reads and writes)
+
+## Proposed fix
+
+In a native shell, keep the flag in app data as well as in `localStorage`, and read either. A browser has no store
+that survives its own eviction, so leave the browser as it is and say so in `docs/save-load.md`. An Android system
+**Clear storage** also removes app data, so it stays silent there; say which cases the native copy covers.
+
+## Effort
+
+S
+
+## Testing
+
+- Unit: `useStorageBoot.spec.js`: with `localStorage` empty and the app-data flag present, a native shell reports the
+  cleared notice; a browser does not.
+- E2E at `/`: one case in `e2e/native-restore.e2e.js`, faked `windows` shell, app-data flag seeded, web storage empty.
+  Chromium, WebKit and Firefox, one viewport each from the pair.
+- No new control. **Documentation:** one sentence each in `docs/native-apps.md` and `docs/save-load.md`.
+- **Acceptance scenarios:** 10, 28. **Closed findings to re-run:** `io-028`, `io-058`.
+
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

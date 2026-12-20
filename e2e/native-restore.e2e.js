@@ -15,6 +15,9 @@ import { closeLibrary, isPhone, openLibrary, pointer, viewportPoint } from './su
  * `Application Support/autosave.ndjson`. When iOS clears IndexedDB, the next launch finds the
  * project there, restores it and says so once with the **native-restore-toast**.
  *
+ * The other native apps keep no app copy, so there a cleared store gets the `io-028` notice instead
+ * (`TODO/io-058`), checked with the shell reporting Android.
+ *
  * The fake `$APPDATA` lives in the page and a reload empties it; the spec carries it across the
  * reload by hand (`nativeAppData` then `seedNativeAppData`), as the real folder is carried by the OS.
  * Reclaiming the web view's storage is `indexedDB.deleteDatabase`.
@@ -28,6 +31,7 @@ import { closeLibrary, isPhone, openLibrary, pointer, viewportPoint } from './su
 const SNAPSHOT_DIR = join(process.cwd(), 'test-results', 'native-restore-snapshots')
 test.beforeAll(() => mkdirSync(SNAPSHOT_DIR, { recursive: true }))
 
+const CLEARED_TEXT = "WarpCad's saved data in this app was cleared. Open a project file to carry on."
 const RESTORED_TEXT = "Restored your last session from the app's backup copy."
 
 /**
@@ -128,6 +132,15 @@ test('with nothing in the app copy and nothing in IndexedDB, the app starts empt
   await page.goto('/')
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '0')
   await expect(page.getByTestId('native-restore-toast')).toHaveCount(0)
+})
+
+test('Android has no app copy, so a cleared web view store is announced rather than opening as new', async ({ page }) => {
+  await installNativeShell(page, { platform: 'android', version: '1.13.0' })
+  // What a cleared store looks like: the "saved before" flag survived, the autosave database did not.
+  await page.addInitScript(() => localStorage.setItem('warpcad.savedBefore', '1'))
+  await page.goto('/')
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '0')
+  await expect(page.getByTestId('save-status-text')).toHaveText(CLEARED_TEXT)
 })
 
 test('in the plain browser nothing is mirrored and nothing is announced', async ({ page }, info) => {

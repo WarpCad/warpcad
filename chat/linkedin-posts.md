@@ -7880,3 +7880,17 @@ I drove the faked native shell by hand at phone width and read the New, Save as 
 **Evidence:** TODO/done/ui-190 (finding text); staged diff (HelpSheet.vue native line and v-else button; secretPlace.js hostWord(); ReplaceConfirmDialog.vue "Save yours first" when canSaveInPlace; secretWording.spec.js guard); hand drive of the faked shell at phone width, this session (run brief); unit 13,619 and e2e 1,712 passed (run brief, land check green)
 **Not checked:** a real phone or tablet running the native shell (acceptance scenario 28)
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-20T18:25:22Z] — The native apps now warn when their saved data is cleared
+
+**Post:** WarpCad's iPhone and iPad app keeps a backup copy of your project in its own app folder, so when iOS clears the web storage it can restore the project. The Android, Windows and Mac apps keep no such copy. Until now they also skipped the cleared-storage warning the browser shows, so a cleared store opened as an empty project with no message.
+
+The fix asks the autosave mirror whether it runs on the current page, instead of checking for a native shell. Only the iOS app skips the warning now. The other native apps get the notice in their own wording: "WarpCad's saved data in this app was cleared. Open a project file to carry on."
+
+One gap stays open. The flag that remembers a past save lives in web storage too, so clearing all storage in one step still says nothing. That is filed as its own finding, and none of this has been tried on a real Android, Windows or Mac device yet. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TODO/done/io-058 finding text (iOS-only mirror in nativeMirror.js; bootStorage skipped the watch for every native shell); staged diff (useStorageBoot.js nativeMirrorRuns; persistentStorage.js clearedDataMessage wording); TODO/FIND-io-064 (flag in localStorage, open); landing run unit 13,622 passed, e2e 1,697 passed, 280 skipped, 0 failed (run brief, land check green)
+**Not checked:** real Android, Windows or Mac hardware; a full "Clear storage" is not caught
+**To Add:** repo URL once public, docs site URL once it exists

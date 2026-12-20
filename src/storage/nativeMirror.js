@@ -43,6 +43,18 @@ function iosGate(global) {
 }
 
 /**
+ * Whether the mirror runs where this page is, the same answer the mirrors themselves get
+ * (`TODO/io-058`): where it does not, the cleared-storage notice applies.
+ *
+ * @param {object} [options]
+ * @param {FilesGlobal} [options.global]
+ * @returns {Promise<boolean>}
+ */
+export function nativeMirrorRuns({ global = /** @type {FilesGlobal} */ (globalThis) } = {}) {
+  return iosGate(global)()
+}
+
+/**
  * @typedef {object} NativeAutosaveMirror
  * @property {(record: import('./autosave.js').StoredProject) => Promise<void>} write Replace the copy with `record.text`.
  * @property {() => Promise<string | null>} read The copy's text, `null` when there is none (or this is not the iOS app).

@@ -122,7 +122,6 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | [Findings](#findings-open-rows) | 25 queued (ready) + 4 held | The runner's queue: `ai-058`, then the rest of the 2026-12-18 audit's (rows 198–228, the last seven in `warpcad-native`); `ui-201` is row 232. `testing-028` is not running (claim cleared 2026-12-17) and is held. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
 | 208 | ▶ Ready | `FIND` | [`ui-191`](FIND-ui-191-a-shared-link-cannot-be-opened-inside-the-native-app.md) A shared link cannot be opened inside the native app | sonnet |
 | 209 | ▶ Ready | `FIND` | [`io-057`](FIND-io-057-a-file-opened-from-outside-is-copied-before-it-is-checked.md) In the native app a file opened from outside is copied into the projects folder before it is checked | sonnet |
-| 210 | ▶ Ready | `FIND` | [`io-058`](FIND-io-058-three-native-platforms-get-neither-the-mirror-nor-the-cleared-notice.md) The Android, Windows and Mac apps get neither the app-data mirror nor the "storage was cleared" notice | sonnet |
 | 211 | ▶ Ready | `FIND` | [`testing-071`](FIND-testing-071-the-load-re-run-overwrites-the-first-runs-failure-evidence.md) The e2e load re-run overwrites the first run's failure report and traces | sonnet |
 | 212 | ▶ Ready | `FIND` | [`ui-193`](FIND-ui-193-seven-focus-rules-drop-the-outline-without-the-ring-token.md) Seven focus rules drop the outline without drawing the focus-ring token | sonnet |
 | 213 | ▶ Ready | `FIND` | [`ui-194`](FIND-ui-194-installed-app-title-bar-stays-dark-whatever-theme-is-chosen.md) The installed app's title bar and Android status colour stay dark whatever theme is chosen | sonnet |
@@ -145,6 +144,7 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | 230 | ▶ Ready | `FIND` | [`docs-049`](FIND-docs-049-help-contents-and-from-popup-stills-drift.md) The two Help stills no longer match the app's Contents titles and order | sonnet |
 | 231 | ▶ Ready | `FIND` | [`core-133`](FIND-core-133-own-link-open-and-copy-rebuild-on-the-main-thread.md) Open it to edit and Make a copy on your own link rebuild the project on the main thread | sonnet |
 | 232 | ▶ Ready | `FIND` | [`ui-201`](FIND-ui-201-operations-toolbar-holds-three-popovers-its-siblings-extracted.md) OperationsToolbar.vue is 3,200 lines and still holds three operation popovers that its siblings have extracted | sonnet |
+| 233 | ▶ Ready | `FIND` | [`io-064`](FIND-io-064-the-cleared-notice-flag-is-lost-with-the-data-it-guards.md) The "storage was cleared" notice cannot fire when all web storage is cleared, because its flag is stored there | sonnet |
 
 ---
 
@@ -252,7 +252,6 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | [`core-132`](FIND-core-132-a-helical-sketchs-turns-and-a-labels-text-have-no-ceiling.md) A helical sketch's `turns` and a label's `text` have no upper bound | finding | low | sonnet | ▶ Ready (Next up row 229) |
 | [`ui-191`](FIND-ui-191-a-shared-link-cannot-be-opened-inside-the-native-app.md) A shared link cannot be opened inside the native app | finding | low | sonnet | ▶ Ready (Next up row 208) |
 | [`io-057`](FIND-io-057-a-file-opened-from-outside-is-copied-before-it-is-checked.md) In the native app a file opened from outside is copied into the projects folder before it is checked | finding | low | sonnet | ▶ Ready (Next up row 209) |
-| [`io-058`](FIND-io-058-three-native-platforms-get-neither-the-mirror-nor-the-cleared-notice.md) The Android, Windows and Mac apps get neither the app-data mirror nor the "storage was cleared" notice | finding | low | sonnet | ▶ Ready (Next up row 210) |
 | [`testing-071`](FIND-testing-071-the-load-re-run-overwrites-the-first-runs-failure-evidence.md) The e2e load re-run overwrites the first run's failure report and traces | finding | low | sonnet | ▶ Ready (Next up row 211) |
 | [`ui-193`](FIND-ui-193-seven-focus-rules-drop-the-outline-without-the-ring-token.md) Seven focus rules drop the outline without drawing the focus-ring token | finding | low | sonnet | ▶ Ready (Next up row 212) |
 | [`ui-194`](FIND-ui-194-installed-app-title-bar-stays-dark-whatever-theme-is-chosen.md) The installed app's title bar and Android status colour stay dark whatever theme is chosen | finding | low | sonnet | ▶ Ready (Next up row 213) |
@@ -274,6 +273,7 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | [`docs-049`](FIND-docs-049-help-contents-and-from-popup-stills-drift.md) The two Help stills no longer match the app's Contents titles and order | finding | low | sonnet | ▶ Ready (Next up row 230) |
 | [`core-133`](FIND-core-133-own-link-open-and-copy-rebuild-on-the-main-thread.md) Open it to edit and Make a copy on your own link rebuild the project on the main thread | finding | low | sonnet | ▶ Ready (Next up row 231) |
 | [`ui-201`](FIND-ui-201-operations-toolbar-holds-three-popovers-its-siblings-extracted.md) OperationsToolbar.vue is 3,200 lines and still holds three operation popovers that its siblings have extracted | finding | low | sonnet | ▶ Ready (Next up row 232) |
+| [`io-064`](FIND-io-064-the-cleared-notice-flag-is-lost-with-the-data-it-guards.md) The "storage was cleared" notice cannot fire when all web storage is cleared, because its flag is stored there | finding | low | sonnet | ▶ Ready (Next up row 233) |
 
 ---
 
@@ -419,7 +419,6 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 |---|---|---|---|---|
 | `ui-191` | A shared link cannot be opened inside the native app (decided 2026-12-18) | Finding | — | 29, 30 |
 | `io-057` | In the native app a file opened from outside is copied into the projects folder before it is checked | Finding | — | 28 |
-| `io-058` | The Android, Windows and Mac apps get neither the app-data mirror nor the "storage was cleared" notice | Finding | — | 10, 28 |
 | `testing-071` | The e2e load re-run overwrites the first run's failure report and traces | Finding | — | none |
 | `ui-193` | Seven focus rules drop the outline without drawing the focus-ring token | Finding | — | none |
 | `ui-194` | The installed app's title bar and Android status colour stay dark whatever theme is chosen | Finding | — | none |
@@ -442,6 +441,7 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 | `docs-049` | The two Help stills no longer match the app's Contents titles and order | Finding | — | none |
 | `core-133` | Open it to edit and Make a copy on your own link rebuild the project on the main thread | Finding | — | 30 |
 | `ui-201` | OperationsToolbar.vue is 3,200 lines and still holds three operation popovers that its siblings have extracted | Finding | — | 4, 32 |
+| `io-064` | The "storage was cleared" notice cannot fire when all web storage is cleared, because its flag is stored there | Finding | — | 10, 28 |
 
 ---
 

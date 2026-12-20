@@ -6,8 +6,13 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-18 from the architecture audit
 depends: []
-status: open
+status: done
 ---
+
+> **Shipped:** as proposed. `bootStorage` asks `nativeMirrorRuns()` instead of testing `native`, and the native
+> notice reads *WarpCad's saved data in this app was cleared.* (the browser's sentence is unchanged). The notice
+> still depends on a flag kept in web storage, so clearing all of it stays silent:
+> [`io-064`](../FIND-io-064-the-cleared-notice-flag-is-lost-with-the-data-it-guards.md).
 
 > Filed 2026-12-18 from the architecture audit (`.claude/prompts/architecture-audit.md`, third run).
 

@@ -5400,3 +5400,13 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **Evidence:** TODO/done/ui-190 (finding: native screens said "this browser" or "Download", Help showed Check for updates); staged diff (HelpSheet.vue: v-else button, native line "Updates come from the store you installed it from."; secretPlace.js hostWord(); src/components/secretWording.spec.js reads string literals with the TypeScript parser); unit run 13,619 passed and e2e 1,712 passed this session (run brief, land check green)
 **Not checked:** a real phone or tablet running the native shell (acceptance scenario 28); the native shell itself
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-20T18:25:22Z] — Android, Windows and Mac apps now say when saved data is gone
+
+**Post:** WarpCad's Android, Windows and Mac apps opened empty when their saved data was cleared, and said nothing. Now they say so, as the browser does. The iOS app keeps its own backup, so it stays quiet. A full storage wipe still goes unnoticed. Built with Claude Code, reviewed by me. #CAD
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TODO/done/io-058 finding text (bootStorage skipped the watch for every native shell; only iOS runs the app-data mirror); staged diff (useStorageBoot.js nativeMirrorRuns; persistentStorage.js clearedDataMessage); TODO/FIND-io-064 (flag in localStorage, open); landing run unit 13,622 passed, e2e chromium-laptop + firefox-phone 1,697 passed, 280 skipped, 0 failed (run brief, land check green)
+**Not checked:** a real Android, Windows or Mac device
+**To Add:** repo URL once public, docs site URL once it exists

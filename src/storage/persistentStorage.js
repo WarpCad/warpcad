@@ -15,8 +15,22 @@
  * @module storage/persistentStorage
  */
 
+import { hostWord } from './secretPlace.js'
+
 /** What the status chip says when a browser that held a saved project now holds nothing. */
 export const CLEARED_DATA_MESSAGE = "Your browser cleared WarpCad's saved data. Open a project file to carry on."
+
+/**
+ * The cleared-storage notice for where the page runs: a native app has no browser to name
+ * (`TODO/io-058`).
+ *
+ * @param {boolean} native whether the page runs in the native shell
+ * @returns {string}
+ */
+export function clearedDataMessage(native) {
+  if (!native) return CLEARED_DATA_MESSAGE
+  return `WarpCad's saved data in this ${hostWord(native)} was cleared. Open a project file to carry on.`
+}
 
 /** The `localStorage` key that remembers this browser has autosaved a project before. */
 export const SAVED_BEFORE_KEY = 'warpcad.savedBefore'

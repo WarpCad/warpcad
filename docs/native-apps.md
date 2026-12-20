@@ -144,7 +144,9 @@ kept in iCloud Drive, opens the same way.
 In the iPhone and iPad app, your open project and your My parts are kept in two places on the
 device: the app's web storage, where the editor saves as you work, and a backup copy in the
 app's own Application Support folder. iOS can clear web storage on its own to free space. The
-backup copy is what lets WarpCad recover from that.
+backup copy is what lets WarpCad recover from that. The Android, Windows and Mac apps keep no
+backup copy: if one of them finds that the project it had saved is gone, the top bar says
+*WarpCad's saved data in this app was cleared. Open a project file to carry on.*
 
 **What you'll see:** if iOS clears the web storage, WarpCad finds the backup copy the next time
 you open the app and shows *Restored your last session from the app's backup copy.* The project

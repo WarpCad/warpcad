@@ -3,7 +3,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { nextTick, reactive } from 'vue'
 
-import { CLEARED_DATA_MESSAGE } from '../storage/persistentStorage.js'
+import { CLEARED_DATA_MESSAGE, clearedDataMessage } from '../storage/persistentStorage.js'
 import { bootStorage } from './useStorageBoot.js'
 
 /**
@@ -53,7 +53,7 @@ describe('bootStorage', () => {
 
 /** `TODO/io-028`: ask for persistent storage after a save with content; notice a cleared database. */
 describe('bootStorage persistence (io-028)', () => {
-  function setup({ flag = false, restoreKind = 'empty', native = false, persistResult = true } = {}) {
+  function setup({ flag = false, restoreKind = 'empty', native = false, persistResult = true, platform = '' } = {}) {
     const persistence = reactive({
       restoreKind: '',
       savedAt: 0,
@@ -68,7 +68,11 @@ describe('bootStorage persistence (io-028)', () => {
     const manager = { persist: vi.fn(async () => persistResult) }
     const items = new Map(flag ? [['warpcad.savedBefore', '1']] : [])
     const flagStorage = { getItem: (k) => items.get(k) ?? null, setItem: (k, v) => items.set(k, v) }
-    return { persistence, hosted, manager, flagStorage, native }
+    // A fake bridge for a native shell, answering `shell_info`; a browser has none.
+    const global = platform || native
+      ? { __TAURI_INTERNALS__: { invoke: async () => ({ platform: platform || 'android', version: '1.0.0' }) } }
+      : {}
+    return { persistence, hosted, manager, flagStorage, global }
   }
 
   it('does not ask at boot, nor after a save with no content', async () => {
@@ -107,14 +111,25 @@ describe('bootStorage persistence (io-028)', () => {
     expect(found.persistence.reportStorageCleared).not.toHaveBeenCalled()
   })
 
-  it('does nothing inside the native shell', async () => {
-    const t = setup({ flag: true, native: true })
+  // `TODO/io-058`: only the iOS app has a second copy (`io-015`), so only it skips the watch.
+  it('does nothing inside the iOS app, where the mirror owns durability', async () => {
+    const t = setup({ flag: true, platform: 'ios' })
     await bootStorage(t)
     t.persistence.content = true
     t.persistence.savedAt = 1
     await nextTick()
     expect(t.manager.persist).not.toHaveBeenCalled()
     expect(t.persistence.reportStorageCleared).not.toHaveBeenCalled()
+  })
+
+  it.each(['android', 'windows', 'macos'])('watches inside the %s app, which has no mirror, and says the app', async (platform) => {
+    const t = setup({ flag: true, platform })
+    await bootStorage(t)
+    expect(t.persistence.reportStorageCleared).toHaveBeenCalledWith(clearedDataMessage(true))
+    t.persistence.content = true
+    t.persistence.savedAt = 1
+    await nextTick()
+    expect(t.manager.persist).toHaveBeenCalledTimes(1)
   })
 
   it('a restored session counts as a save with content', async () => {

@@ -854,6 +854,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
+| ✅ `io-058` | The Android, Windows and Mac apps now say when their saved data is gone, as the browser does; only the iOS app, which keeps a backup copy, skips the check | Finding | — | 10, 28 |
 | ✅ `build-046` | The hosted build no longer loads Google's `gtag.js`: the app sends its page view with one `fetch` of its own, sets no cookie, and the build's policy gains only `connect-src https://www.google-analytics.com` (no script host, no image host, no wildcard) | Finding | — | none |
 | ✅ `ui-196` | Delete, Backspace, Undo, H, Shift+S, F2, Ctrl+O and Ctrl+Alt+N no longer act on the scene behind an open modal dialog: one `modalOpen()` from the focus traps, asked by `shortcutBlocked` | Finding | — | 12, 14 |
 | ✅ `core-127` | A failed batch or re-fold that placed a user part no longer keeps the part definition, its merge stamp or its published entry | Finding | — | 10, 25 |
@@ -1889,7 +1890,6 @@ convention going forward.
 | `io-055` | 2026-12-18 20:50 | ~25m of work after the resume, plus a long wait for the e2e pair under load (Sonnet; tests on Haiku: typecheck, 13,058 unit, rotating pair firefox-tablet + chromium-laptop) |
 | `build-046` | 2026-12-20 17:38 | ~15m plus the landing run (Sonnet; tests on Haiku: RED, the analytics and policy unit specs, typecheck, the CSP and analytics-guard specs on three engines with and without an ID, a real-app drive on three engines) |
 
-<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
 | `io-056` | 2026-12-19 01:16 | ~2h50m, mostly test runs and waits on a shared, loaded machine for another session's e2e run (Sonnet, tests on Haiku; 13,107 unit, gist and gitlab share specs on all nine) |
 | `testing-069` | 2026-12-20 03:18 | ~15m (Sonnet; tests on Haiku: forced-stall RED and GREEN, the spec 20 times idle and 20 times under load on chromium-laptop, then the landing run) |
 | `core-127` | 2026-12-20 03:33 | ~30m plus a wait for the landing turn (Sonnet; tests on Haiku: typecheck, 9,599 unit in the changed areas, 11 save and MCP specs on firefox-phone + chromium-tablet, then the landing run) |
@@ -1904,3 +1904,6 @@ convention going forward.
 | `ui-197` | 2026-12-20 07:04 | ~1h15m including waits for the test slot and the landing turn (Sonnet; RED on Haiku, the rest run directly: 1,992 unit in the changed areas, align, boolean and closed-finding specs on the pair, scenarios 4 and 32 driven) |
 | `ai-075` | 2026-12-20 07:32 | ~18m, no wait for the landing turn (Sonnet, no test agents: RED, the forwarder specs, the stall reproduced and re-run on real sockets, scenario 25 driven through the extension against the dev server, then the landing run) |
 | `ui-190` | 2026-12-20 17:55 | ~40m plus a wait for the landing turn (Sonnet; tests on Haiku: RED, 2,609 unit in the changed areas, the native-shell spec on Chromium at three widths, the Help baselines and docs picture regenerated, a drive of the faked shell at phone width, then the landing run) |
+| `io-058` | 2026-12-20 18:12 | ~20m, no wait for the landing turn (Sonnet, tests on Haiku) |
+
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

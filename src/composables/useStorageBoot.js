@@ -19,7 +19,8 @@
  * our data (`requestPersistence`) — once, and only after a save with content, because Firefox
  * prompts and a request made before anything exists gets denied. It remembers that this browser
  * has saved before, so a database that now opens empty is reported as cleared, not new. Neither
- * runs inside the native shell, which has its own storage.
+ * runs where the app-data mirror does (the iOS app, `TODO/io-015`), which has its own copy; a browser
+ * and every other native app get both (`TODO/io-058`).
  *
  * @module composables/useStorageBoot
  */
@@ -27,7 +28,8 @@
 import { watch } from 'vue'
 
 import { isNativeShell, probeShell } from '../native/shell.js'
-import { CLEARED_DATA_MESSAGE, hasSavedBefore, markSavedBefore, requestPersistence } from '../storage/persistentStorage.js'
+import { nativeMirrorRuns } from '../storage/nativeMirror.js'
+import { clearedDataMessage, hasSavedBefore, markSavedBefore, requestPersistence } from '../storage/persistentStorage.js'
 
 /**
  * @param {{
@@ -35,22 +37,23 @@ import { CLEARED_DATA_MESSAGE, hasSavedBefore, markSavedBefore, requestPersisten
  *   hosted: { start: () => Promise<void> },
  *   manager?: import('../storage/persistentStorage.js').StorageManagerLike | null,
  *   flagStorage?: import('../storage/persistentStorage.js').FlagStorage | null,
- *   native?: boolean,
- * }} stores `manager`, `flagStorage` and `native` default to the browser's own; tests inject them.
+ *   global?: import('../storage/nativeMirror.js').FilesGlobal,
+ * }} stores `manager`, `flagStorage` and `global` (where the native bridge is read from) default to
+ *   the page's own; tests inject them.
  * @returns {Promise<void>}
  */
-export async function bootStorage({ persistence, hosted, manager, flagStorage, native = isNativeShell(probeShell()) }) {
+export async function bootStorage({ persistence, hosted, manager, flagStorage, global = /** @type {import('../storage/nativeMirror.js').FilesGlobal} */ (globalThis) }) {
   try {
     await persistence.start()
   } catch {
     /* the local store reports its own failure on the chip; hosted must still start */
   }
-  if (!native) {
-    try {
-      watchPersistence({ persistence, manager, flagStorage })
-    } catch {
-      /* persistence is a courtesy; it must never stop the hosted store starting */
+  try {
+    if (!(await nativeMirrorRuns({ global }))) {
+      watchPersistence({ persistence, manager, flagStorage, native: isNativeShell(probeShell(global)) })
     }
+  } catch {
+    /* persistence is a courtesy; it must never stop the hosted store starting */
   }
   try {
     await hosted.start()
@@ -60,13 +63,13 @@ export async function bootStorage({ persistence, hosted, manager, flagStorage, n
 }
 
 /**
- * @param {{ persistence: Parameters<typeof bootStorage>[0]['persistence'], manager?: Parameters<typeof bootStorage>[0]['manager'], flagStorage?: Parameters<typeof bootStorage>[0]['flagStorage'] }} deps
+ * @param {{ native: boolean, persistence: Parameters<typeof bootStorage>[0]['persistence'], manager?: Parameters<typeof bootStorage>[0]['manager'], flagStorage?: Parameters<typeof bootStorage>[0]['flagStorage'] }} deps
  * @returns {void}
  */
-function watchPersistence({ persistence, manager, flagStorage }) {
-  // Cleared data: this browser saved before, and the autosave database now opens empty.
+function watchPersistence({ persistence, manager, flagStorage, native }) {
+  // Cleared data: this browser or app saved before, and the autosave database now opens empty.
   if (persistence.restoreKind === 'empty' && hasSavedBefore(flagStorage)) {
-    persistence.reportStorageCleared?.(CLEARED_DATA_MESSAGE)
+    persistence.reportStorageCleared?.(clearedDataMessage(native))
   }
 
   let done = false
