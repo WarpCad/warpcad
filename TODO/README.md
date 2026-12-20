@@ -6,6 +6,8 @@ re-reading the whole roadmap or audit.
 
 Implement one with `/fix-todo <id>` (the id alone, without the milestone prefix). Not sure which
 one? Open `TODO/ROADMAP.md`: its first section, **Next up**, is the ranked list, and row 1 is the answer.
+Several sessions can work the list at once: see
+[Running several agents](../CONTRIBUTING.md#running-several-agents).
 
 ## Naming convention
 

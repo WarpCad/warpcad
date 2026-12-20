@@ -9,8 +9,11 @@ item in the briefing must make sense on its own. Never reply with bare ids such 
 or `M15`: say what the thing is, in plain words, the first time it appears.
 
 **What this command may change:** only the file that owns a decision the user just gave you
-(Step 6). It never commits, never runs `/fix-todo` or `/run-todos`, and never changes a
-`TODO/` file's `status:` field.
+(Step 6). It never runs `/fix-todo` or `/run-todos`, and never changes a `TODO/` file's
+`status:` field. It commits only where `.agents` exists: each write, as it is made, by
+"Committing what you write" in `.claude/commands/owner.md`. Read that section before the
+first write. It also says where new question numbers come from, and that this command
+does not write from a lane. Without `.agents`, it never commits.
 
 ---
 
@@ -169,10 +172,11 @@ until the list is done or the user types `stop` in Other. Do not start any other
   they gave one>`. The owning file is usually a `docs/decisions/` page, a `TODO/<id>.md` file for
   scope, or `TODO/ROADMAP.md` for order. If the decision changes order or readiness, update the
   roadmap's **Next up** and **All open work** tables and bump its **Last reviewed** date. Do not
-  implement the decision. Do not commit. Name every file you changed and say those changes are
-  uncommitted.
+  implement the decision. Where `.agents` exists, commit the files at once with `lane.mjs ledger`
+  (`docs(todo): record owner answers (<codes>)`) and name what you committed. Without it, do not
+  commit: name every file you changed and say those changes are uncommitted.
 - **Defer:** record `**Deferred YYYY-MM-DD:** <question> — parked, no decision yet.` in the same
-  place, and leave the question on the list for the next run. Change nothing else.
+  place, and leave the question on the list for the next run. Change nothing else. Commit it the same way.
 - **Explain more:** read the code, the decision page, and the task file the question depends
   on. Then answer with: what the decision changes in the code, what evidence exists (cite
   `file:line`), what each option would do, and your recommendation with its reason. Then ask the

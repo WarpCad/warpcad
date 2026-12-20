@@ -66,6 +66,48 @@ changing one. Each run uses the next pair of projects, so over five runs every e
 `git push --no-verify` skips the hook; the Git LFS upload of the docs GIFs is part of the same hook,
 so `--no-verify` skips that too.
 
+## Running several agents
+
+Two or three `/run-todos` sessions can work at once, each in its own **lane**, and take turns to land on
+your local `main`. The design is in [`docs/decisions/parallel-agents.md`](docs/decisions/parallel-agents.md).
+Everything goes through one command, `node scripts/agents/lane.mjs <subcommand>`.
+
+**Create lanes.** From the `warpcad` main checkout, with the other WarpCad repositories cloned beside it:
+
+```
+git config --local user.email <your noreply address>   # once; lanes commit with it
+mkdir -p ../.agents                                    # once
+node scripts/agents/lane.mjs create 2                  # lanes a1 and a2 (1 to 4)
+```
+
+Each lane is `../.agents/a<n>`, with a clone of every repository. Run `create` again to bring lanes up to
+date: a lane in use, or a clone with work in it, is reported and left alone. In the main checkout, after a
+full test run, `lane.mjs baseline` records the failures `main` already has, so that a landing does not
+count them.
+
+**Start a session in each.** One session per lane, opened in the repository whose backlog it runs, then
+`/loop /run-todos`. Only the app's backlog has a lane queue so far, and it includes the native tasks:
+
+```
+cd ../.agents/a1/warpcad && claude
+```
+
+**Read the status** from any checkout with `lane.mjs status`. It lists each lane's clones (branch,
+uncommitted files, unlanded commits), who holds the heavy-work slot and the landing turn, every claim, and
+`running` or `stopped: <why>`. A claim that is `waiting on` files needs you to commit or drop your own
+uncommitted edits to them in the main checkout.
+
+**Shared files.** `/owner`, `/whats-next` and the audits, run in a main checkout, commit each write with
+`lane.mjs ledger`, so they do not hold up a landing.
+
+**Stop and resume.** `lane.mjs stop --why="<reason>"` stops every lane from taking tasks. Two failures in a
+row stop them too. `lane.mjs resume` starts them again.
+
+**Remove a lane** by hand. First end its session, then check that `lane.mjs status` shows `0 uncommitted,
+0 unlanded` for each of its clones and no claim of its own. A failed task's branch counts as unlanded: to
+keep it, run `git fetch <lane clone> <branch>:<branch>` in the main checkout. `status` does not show
+stashes, so check `git stash list` in each clone. Then delete the folder, for example `rm -rf ../.agents/a2`.
+
 ## Cutting a release (maintainers)
 
 A push to `main` runs no workflow and deploys nothing. Pages is built only by a release

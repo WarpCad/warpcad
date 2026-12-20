@@ -1,7 +1,8 @@
 # CAD — Full-Project Audit Prompt
 
 It is a read-only audit: it must not edit, refactor, or "fix" any source file. Its
-only writable output is new files under `TODO/`.
+only writable output is new files under `TODO/`. Where an `.agents` folder exists, it also
+commits each of those files as it writes it (see Output format).
 
 **This audit is necessary but not sufficient — see `CLAUDE.md`'s Verification
 section.** Sections 4 and 7 below check that a capability is mounted, tested by a
@@ -45,7 +46,8 @@ something that already exists — if an existing mechanism is incomplete or has 
 say what the gap is.
 
 Do not write or edit any file outside `TODO/`. Do not run the app, run tests, or
-install anything — this is a static read-through.
+install anything — this is a static read-through. The `lane.mjs` commands under Output
+format are the exception.
 
 ### 1. Geometry kernel audit (`src/core/`)
 
@@ -230,6 +232,11 @@ that's already handled elsewhere (e.g. don't flag "no `/refactor-ui` skill" — 
 exists). Skip vague or stylistic-only nits; every file must name specific
 files/functions and explain a concrete failure mode or cost, not just "this could be
 cleaner."
+
+**Where an `.agents` folder exists**, follow "Committing what you write" in
+`.claude/commands/owner.md`: commit each new file with `lane.mjs ledger` as soon as it is
+written (`docs(todo): file <id>`), take each id's `NNN`, and any new question number, from
+`lane.mjs numbers`, and do not run this audit from a lane.
 
 When finished, do not modify any file outside `TODO/`. Reply with a short summary: how
 many findings per category, and which one you consider highest priority — a reachability

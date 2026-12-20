@@ -364,7 +364,8 @@ This project is copyleft on purpose. Full map in `LICENSING.md`.
   background decisions and the Completion Log move to `TODO/ROADMAP-DONE.md`.
 - `TODO/` holds one file per feature or finding while open, named with its milestone prefix.
   Closed items move to `TODO/done/`. Naming and status rules are in `TODO/README.md`. Run one
-  with `/fix-todo <id>`, or run the backlog with `/loop /run-todos`.
+  with `/fix-todo <id>`, or run the backlog with `/loop /run-todos`. To run several sessions at once,
+  see [Running several agents](CONTRIBUTING.md#running-several-agents).
 - `TODO/ACCEPTANCE.md`: the named end-to-end use cases the AI drives and reports PASS/FAIL on.
 - `TODO/BUDGET.md`: the `/run-todos` batch size, check-in cadence and append-only Runner Log.
 - `TODO/VERIFY.md`: the record of one-off manual checks. Appended by `/fix-todo` only for items not

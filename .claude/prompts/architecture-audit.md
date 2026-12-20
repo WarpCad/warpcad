@@ -1,7 +1,8 @@
 # Architecture Audit: Organization, Reuse, Theming, Security, Native
 
 An analysis pass over both repositories (`warpcad` and `../warpcad-native`). Its only output is new
-TODO files and their roadmap rows. It doesn't edit source code, and it doesn't commit.
+TODO files and their roadmap rows. It doesn't edit source code. It commits only where an `.agents`
+folder exists, and then only what it has just written under `TODO/` (see "Rules for the TODO files").
 
 Written for Claude Fable 5.2. Start a session in this repository with
 `claude --model claude-fable-5-2` (high effort is the right starting point), then say
@@ -21,7 +22,8 @@ that prompt.
 Audit WarpCad for code organization, code reuse (Vue components above all), themability,
 security, and problems that appear only in the native app builds. Record every problem worth
 fixing as a TODO file that `/fix-todo` can pick up later without re-reading this audit. This is
-analysis only: change nothing outside `TODO/` in either repository, and don't commit.
+analysis only: change nothing outside `TODO/` in either repository. Commit only as "Rules for the TODO
+files" says.
 
 ### Read first
 
@@ -155,6 +157,12 @@ Testing section.
   work belongs to M19).
 - Ids are shared across both repositories. Take the next free `NNN` in each category by checking
   `TODO/` and `TODO/done/` in **both** repositories.
+- **Where an `.agents` folder exists**, follow "Committing what you write" in
+  `.claude/commands/owner.md`, and do not run this audit from a lane. Ids, and any new question number,
+  come from `lane.mjs numbers` instead of the check above. Commit with `lane.mjs ledger` as soon as each
+  file and its row are written (`docs(todo): file <id>`): here for `TODO/`, and from
+  `../warpcad-native` for its `TODO/`, including the `TODO/ROADMAP.md` that `roadmap:sync` rewrites
+  there. Commit a decision you record at the end the same way.
 - File native-shell work (`src-tauri/`, capabilities, signing, platform configuration) in
   `../warpcad-native/TODO/`. File web code that misbehaves in the shell in `TODO/` here. Work that
   edits both repositories carries the `> Two repositories` banner that the native `TODO/README.md`

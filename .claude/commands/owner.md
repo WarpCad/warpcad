@@ -26,6 +26,39 @@ Trigger on `/owner`, "ask me the owner items", "let's do the iPad checks", "what
 - **Skip what cannot be answered yet.** An item whose `waits on:` is not met is passed over silently, and the
   closing summary lists it.
 - Re-read `TODO/OWNER.md` fresh at the start. Another session may have changed it.
+- **Find out whether lanes are in use**, before the first write: see the next section.
+
+## Committing what you write (where `.agents` exists)
+
+Lanes land their work on the owner's `main` (`CONTRIBUTING.md`, "Running several agents"), and a landing
+waits while a file it changes has uncommitted edits there. So a session that writes shared files commits
+**each write as it makes it**, never once at the end.
+
+Run `node scripts/agents/lane.mjs status`:
+
+- **`no agents workspace here`** (exit 1): no `.agents` folder. Skip this section and commit as the command
+  you are running says.
+- **`You are in lane a<n>`**: this command writes the owner's files, so it does not run in a lane. Say to
+  run it in the main checkout, and stop.
+- **`You are in lane main`**: right after every write, put a commit message in a file in your scratch folder
+  and run
+
+  ```
+  node scripts/agents/lane.mjs ledger --message-file=<file> -- <paths>
+  ```
+
+  with the paths this write changed. It runs `git commit -s` on those paths only, holding the landing turn
+  for that moment. It waits while a lane is landing, so run it in the background if it has not returned.
+  For files in `../warpcad-native`, run it from that folder:
+  `(cd ../warpcad-native && node ../warpcad/scripts/agents/lane.mjs ledger --message-file=<file> -- <paths>)`.
+  If a file already had uncommitted edits before you wrote to it, those are the owner's: leave it
+  uncommitted and name it in the closing summary.
+
+**New numbers** (a question `Q<NNN>`, a task or finding id) come from `node scripts/agents/lane.mjs
+numbers`, not from reading the files: it prints the next free `question` and, per category, `ids` (a
+category it does not list starts at `001`). It reads committed `main`, so commit what uses a number before
+asking again, or count on from the one answer. A landing lane takes numbers too: if `status` shows the
+landing turn held, wait until it is free before taking one.
 
 ## The three prompt kinds
 
@@ -45,14 +78,16 @@ prompt: **Accept all recommendations (Recommended)** · **Go through them one by
 ## What each answer does
 
 Keep a list in memory of what to write. Write after every few answers, never only at the end, so a dropped
-session loses little.
+session loses little. Where `.agents` exists, commit each of those writes at once (above), with the message
+`docs(todo): record owner answers (<codes>)`.
 
 - **Pass:** the item's VERIFY.md row(s) become `OK`, with Notes prefixed
   `YYYY-MM-DD owner, <device or "Mac">: pass.` The item leaves OWNER.md and gets a line in **Answered**.
 - **Fail:** ask one follow-up `question`: "What did you see? Type it in Other." Options: **Broken: file a
   finding (Recommended)** · **Works but feels wrong: file a finding** · **Explain more** · **Defer**. The row
   becomes `Issue` with the owner's words. Add the finding to a to-file list. At the end of the sitting, write each
-  as `TODO/FIND-<category>-<next free NNN>-<slug>.md` (template in `TODO/README.md`; the owner's words go in
+  as `TODO/FIND-<category>-<next free NNN>-<slug>.md` (where `.agents` exists, the NNN is from
+  `lane.mjs numbers`; template in `TODO/README.md`; the owner's words go in
   Problem, the item's steps become the reproduction) and add its row at the bottom of the Findings table and
   Next up in `TODO/ROADMAP.md`.
 - **Explain more:** read the item's source (its VERIFY.md entry, the task in `TODO/done/`, the docs page),
@@ -86,11 +121,14 @@ After each answer, update the counts in OWNER.md's **At a glance** table and the
 3. Name what comes next for both sides:
    - **Next for you:** the first open item in OWNER.md that can be answered now, with its minutes.
    - **Runner next:** row 1 of the runner's queue (`TODO/ROADMAP.md` Next up, first ▶ row), with its title.
-4. Ask one last prompt: **Commit the answers and start the runner (Recommended)** · **Commit, don't start
-   it** · **Explain more** · **Pause**. On a commit option, commit only the files this sitting changed
-   (`TODO/`, `docs/decisions/`, any skill file a decision edited) with `git commit -s`, message
-   `docs(todo): record owner answers (<codes>)`. On the first option, also start the runner by invoking
-   `/loop /run-todos`.
+4. Ask one last prompt.
+   - **Where `.agents` exists**, everything is already committed: **Start the runner (Recommended)** ·
+     **Don't start it** · **Explain more** · **Pause**. On the first option, invoke `/loop /run-todos`.
+   - **Without `.agents`**: **Commit the answers and start the runner (Recommended)** · **Commit, don't
+     start it** · **Explain more** · **Pause**. On a commit option, commit only the files this sitting changed
+     (`TODO/`, `docs/decisions/`, any skill file a decision edited) with `git commit -s`, message
+     `docs(todo): record owner answers (<codes>)`. On the first option, also start the runner by invoking
+     `/loop /run-todos`.
 
 ## Notes
 
