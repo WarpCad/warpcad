@@ -2,6 +2,7 @@
 import { test, expect } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { holdDragClock } from './dragClock.js'
 
 /**
  * The rotate dial and snapped rotation (`TODO/ui-064`), driven against `/`, the
@@ -20,12 +21,11 @@ import { join } from 'node:path'
  *
  * ## Timing, and why the step assertions are about bands
  *
- * The touch step depends on event *timestamps*. Each drag phase is dispatched
- * from one in-page `evaluate` with in-browser timers between events, not one
- * Playwright round trip per event, whose latency would swamp the pacing. The
- * spec asserts the *band* (a coarse step was seen while flinging, `0.1°` once
- * slowed and paused), never an exact angle. The exact maths, including the stall
- * decay, is pinned by `src/render/rotateSnap.spec.js` with an injected clock.
+ * The step depends on how fast the pointer moves. The spec owns that clock
+ * (`dragClock.js`), so a move's interval is what the spec says and not how long
+ * a busy machine took. The spec asserts the *band* (a coarse step was seen while
+ * flinging, `0.1°` once slowed and at rest), never an exact angle. The exact
+ * maths, including the stall decay, is pinned by `src/render/rotateSnap.spec.js`.
  *
  * An rAF poll records what the readout showed on every frame, so "a multiple of
  * 5 at every sampled move" means every frame actually painted, not just the
@@ -150,6 +150,7 @@ async function placeCube(page) {
  * @param {{ pointerType: 'mouse' | 'touch', shiftKey?: boolean }} options
  */
 async function pressRing(page, { pointerType, shiftKey = false }) {
+  await holdDragClock(page)
   await page.evaluate(
     ({ pointerType, shiftKey }) => {
       const el = document.querySelector('[data-testid="gizmo-grab-ring-z"]')
@@ -226,19 +227,20 @@ async function pressRing(page, { pointerType, shiftKey = false }) {
 
 /**
  * Continue the drag round the hub: `sweepDeg` of screen angle in `steps` moves,
- * `intervalMs` apart, all paced in-page.
+ * `intervalMs` apart on the drag clock, then `restMs` of stillness.
  *
  * @param {import('@playwright/test').Page} page
- * @param {{ sweepDeg: number, steps: number, intervalMs: number, shiftKey?: boolean }} phase
+ * @param {{ sweepDeg: number, steps: number, intervalMs: number, restMs?: number, shiftKey?: boolean }} phase
  */
-async function sweepRing(page, { sweepDeg, steps, intervalMs, shiftKey = false }) {
+async function sweepRing(page, { sweepDeg, steps, intervalMs, restMs = 0, shiftKey = false }) {
   await page.evaluate(
-    async ({ sweepDeg, steps, intervalMs, shiftKey }) => {
+    async ({ sweepDeg, steps, intervalMs, restMs, shiftKey }) => {
       // @ts-ignore — test-only handle
       const state = window.__ringDrag
       const perStep = ((sweepDeg / steps) * Math.PI) / 180
       for (let index = 0; index < steps; index += 1) {
-        await new Promise((resolve) => setTimeout(resolve, intervalMs))
+        // @ts-ignore — test-only handle
+        window.__dragClock.advance(intervalMs)
         state.angle += perStep
         state.x = state.cx + state.radius * Math.cos(state.angle)
         state.y = state.cy + state.radius * Math.sin(state.angle)
@@ -256,11 +258,14 @@ async function sweepRing(page, { sweepDeg, steps, intervalMs, shiftKey = false }
             cancelable: true,
           }),
         )
+        // A rest goes in before any wait, so the app's stall timer cannot fire ahead of it.
+        // @ts-ignore — test-only handle
+        if (index === steps - 1) window.__dragClock.advance(restMs)
+        // Every move is painted, and so polled, before the next.
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
       }
-      // One more frame, so the last move has been painted and polled.
-      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
     },
-    { sweepDeg, steps, intervalMs, shiftKey },
+    { sweepDeg, steps, intervalMs, restMs, shiftKey },
   )
 }
 
@@ -273,7 +278,9 @@ async function sweepRing(page, { sweepDeg, steps, intervalMs, shiftKey = false }
  */
 async function releaseRing(page, { shiftKey = false } = {}) {
   const samples = await page.evaluate(
-    ({ shiftKey }) => {
+    async ({ shiftKey }) => {
+      // A stall may just have changed the readout: let a frame record it.
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
       // @ts-ignore — test-only handle
       const state = window.__ringDrag
       state.el.dispatchEvent(
@@ -291,6 +298,8 @@ async function releaseRing(page, { shiftKey = false } = {}) {
         }),
       )
       state.polling = false
+      // @ts-ignore — test-only handle
+      window.__dragClock.restore()
       return state.samples
     },
     { shiftKey },
@@ -461,9 +470,8 @@ test(`on ${pointerType}, a fast drag steps coarsely and slowing down falls to 0.
   // Fling: ~15° of screen angle per 16 ms frame.
   await sweepRing(page, { sweepDeg: 120, steps: 8, intervalMs: 16 })
   // Creep: 0.2° per 40 ms.
-  await sweepRing(page, { sweepDeg: 3, steps: 15, intervalMs: 40 })
   // Then rest the finger: stalling counts as slow.
-  await page.waitForTimeout(200)
+  await sweepRing(page, { sweepDeg: 3, steps: 15, intervalMs: 40, restMs: 200 })
   await expect(page.getByTestId('gizmo-dial-step')).toHaveText('fine 0.1°')
   await page.screenshot({ path: join(SNAPSHOT_DIR, `dial-${pointerType}-fine-${testInfo.project.name}.png`) })
   const samples = await releaseRing(page)

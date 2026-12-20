@@ -2,6 +2,7 @@
 import { test, expect } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { holdDragClock } from './dragClock.js'
 
 /**
  * The translate ruler and stepped moves (`TODO/ui-065`), driven against `/`, the
@@ -20,12 +21,12 @@ import { join } from 'node:path'
  *
  * ## Timing, and why the step assertions are about bands
  *
- * As in `rotate-dial.e2e.js`: each drag phase is dispatched from one in-page
- * `evaluate` with in-browser timers between events, and the spec asserts the
- * *band* (a coarse step while moving fast, `0.1 mm` once slowed and paused),
- * never an exact distance. The exact maths, stall decay included, is pinned by
- * `src/render/dragSteps.spec.js` and `translateSnap.spec.js` with an injected
- * clock. An rAF poll records the readout on every painted frame.
+ * As in `rotate-dial.e2e.js`: the spec owns the drag's clock (`dragClock.js`),
+ * so a busy machine cannot turn a fling into a creep. It asserts the *band* (a
+ * coarse step while moving fast, `0.1 mm` once slowed and at rest), never an
+ * exact distance. The exact maths, stall decay included, is pinned by
+ * `src/render/dragSteps.spec.js` and `translateSnap.spec.js`. An rAF poll
+ * records the readout on every painted frame.
  */
 
 const SNAPSHOT_DIR = join(process.cwd(), 'test-results', 'translate-ruler-snapshots')
@@ -153,6 +154,7 @@ async function placeCube(page) {
  * @param {{ pointerType: 'mouse' | 'touch', shiftKey?: boolean }} options
  */
 async function pressArm(page, { pointerType, shiftKey = false }) {
+  await holdDragClock(page)
   await page.evaluate(
     ({ pointerType, shiftKey }) => {
       const el = document.querySelector('[data-testid="gizmo-grab-arm-x"]')
@@ -217,19 +219,20 @@ async function pressArm(page, { pointerType, shiftKey = false }) {
 
 /**
  * Continue the drag along the arm: `px` of travel (negative is toward the hub)
- * in `steps` moves, `intervalMs` apart, paced in-page. Each move also wobbles a
- * little across the arm, which must not count.
+ * in `steps` moves, `intervalMs` apart on the drag clock, then `restMs` of
+ * stillness. Each move also wobbles a little across the arm, which must not count.
  *
  * @param {import('@playwright/test').Page} page
- * @param {{ px: number, steps: number, intervalMs: number, shiftKey?: boolean }} phase
+ * @param {{ px: number, steps: number, intervalMs: number, restMs?: number, shiftKey?: boolean }} phase
  */
-async function slideArm(page, { px, steps, intervalMs, shiftKey = false }) {
+async function slideArm(page, { px, steps, intervalMs, restMs = 0, shiftKey = false }) {
   await page.evaluate(
-    async ({ px, steps, intervalMs, shiftKey }) => {
+    async ({ px, steps, intervalMs, restMs, shiftKey }) => {
       // @ts-ignore — test-only handle
       const state = window.__armDrag
       for (let index = 0; index < steps; index += 1) {
-        await new Promise((resolve) => setTimeout(resolve, intervalMs))
+        // @ts-ignore — test-only handle
+        window.__dragClock.advance(intervalMs)
         state.x += (state.ux * px) / steps
         state.y += (state.uy * px) / steps
         const wobble = index % 2 === 0 ? 1.5 : -1.5
@@ -247,10 +250,14 @@ async function slideArm(page, { px, steps, intervalMs, shiftKey = false }) {
             cancelable: true,
           }),
         )
+        // A rest goes in before any wait, so the app's stall timer cannot fire ahead of it.
+        // @ts-ignore — test-only handle
+        if (index === steps - 1) window.__dragClock.advance(restMs)
+        // Every move is painted, and so polled, before the next.
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
       }
-      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
     },
-    { px, steps, intervalMs, shiftKey },
+    { px, steps, intervalMs, restMs, shiftKey },
   )
 }
 
@@ -263,7 +270,9 @@ async function slideArm(page, { px, steps, intervalMs, shiftKey = false }) {
  */
 async function releaseArm(page, { shiftKey = false } = {}) {
   const samples = await page.evaluate(
-    ({ shiftKey }) => {
+    async ({ shiftKey }) => {
+      // A stall may just have changed the readout: let a frame record it.
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
       // @ts-ignore — test-only handle
       const state = window.__armDrag
       state.el.dispatchEvent(
@@ -281,6 +290,8 @@ async function releaseArm(page, { shiftKey = false } = {}) {
         }),
       )
       state.polling = false
+      // @ts-ignore — test-only handle
+      window.__dragClock.restore()
       return state.samples
     },
     { shiftKey },
@@ -325,9 +336,8 @@ test('an arm drag draws a ruler and a readout, Position X agrees, release commit
   await expect(page.getByTestId('gizmo-ruler')).toHaveCount(0)
 
   await pressArm(page, { pointerType: 'mouse' })
-  await slideArm(page, { px: 60, steps: 12, intervalMs: 16 })
   // Rest, so the step settles to fine and the readout tracks the pointer.
-  await page.waitForTimeout(200)
+  await slideArm(page, { px: 60, steps: 12, intervalMs: 16, restMs: 200 })
 
   // Mid-drag: the ruler is on screen, in the X arm's colour, with its parts.
   const ruler = page.getByTestId('gizmo-ruler')
@@ -411,8 +421,7 @@ test('pressing and releasing Shift mid-drag snaps and unsnaps at once, without m
   await placeCube(page)
   await pressArm(page, { pointerType: 'mouse' })
   // 0.35 px a move: lands between whole millimetres almost anywhere.
-  await slideArm(page, { px: 23.3, steps: 12, intervalMs: 40 })
-  await page.waitForTimeout(200)
+  await slideArm(page, { px: 23.3, steps: 12, intervalMs: 40, restMs: 200 })
   const value = page.getByTestId('gizmo-ruler-readout')
   await expect(page.getByTestId('gizmo-ruler-step')).toHaveText('fine 0.1 mm')
   const raw = millimetres((await value.getAttribute('data-value')) ?? '')
@@ -445,9 +454,8 @@ for (const pointerType of /** @type {const} */ (['mouse', 'touch'])) {
     // Fling: 16 px per 16 ms frame, about 1000 px/s along the arm.
     await slideArm(page, { px: 160, steps: 10, intervalMs: 16 })
     // Creep: half a pixel per 40 ms.
-    await slideArm(page, { px: 7.5, steps: 15, intervalMs: 40 })
     // Then rest: stalling counts as slow.
-    await page.waitForTimeout(200)
+    await slideArm(page, { px: 7.5, steps: 15, intervalMs: 40, restMs: 200 })
     await expect(page.getByTestId('gizmo-ruler-step')).toHaveText('fine 0.1 mm')
     await page.screenshot({ path: join(SNAPSHOT_DIR, `ruler-${pointerType}-fine-${testInfo.project.name}.png`) })
     const samples = await releaseArm(page)

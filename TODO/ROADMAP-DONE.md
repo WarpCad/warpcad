@@ -1169,6 +1169,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `io-047` | **Open it to edit** with nothing new leaves the save chip as it was, instead of *1 change not saved*; so does any merge that leaves the project file unchanged. [`done/io-047`](done/io-047-open-it-to-edit-marks-the-gist-one-change-behind.md) | Finding | `io-045` | 30 |
 | ✅ `ui-173` | With a release build's version label History keeps its padding at 820 px and during an AI turn at 1100 px: it never shrinks, and the version stacks under the title up to 859 px (1139 px during a turn). [`done/ui-173`](done/ui-173-release-version-label-leaves-history-no-padding-at-820-and-1100.md) | Finding | — | 12 |
 | ✅ `ui-188` | Every screen where a secret is pasted now says where it really goes, in one phrase from the credential store: *in this browser*, *in this device's Keychain* (iPhone and iPad), *in this Mac's Keychain*, or *in this app* (Android, Windows, and the gist and snippet tokens in any native app). The key sheet, the repository, gist and snippet dialogs and the key store's description all use it. [`done/ui-188`](done/ui-188-native-app-says-secrets-are-in-this-browser.md) | Finding | — | none; `ai-025` repro re-run by `native-keychain.e2e.js` |
+| ✅ `testing-070` | The fast-drag specs (rotate dial, translate ruler) own the drag's clock (`e2e/dragClock.js`), so a busy machine cannot turn a fling into a creep. [`done/testing-070`](done/testing-070-fast-drag-specs-fail-under-heavy-load.md) | Finding | — | none |
 
 ## M11 — Gears: the `jscad-gears` library, ported and extended
 
@@ -1880,3 +1881,4 @@ convention going forward.
 | `io-056` | 2026-12-19 01:16 | ~2h50m, mostly test runs and waits on a shared, loaded machine for another session's e2e run (Sonnet, tests on Haiku; 13,107 unit, gist and gitlab share specs on all nine) |
 | `testing-069` | 2026-12-20 03:18 | ~15m (Sonnet; tests on Haiku: forced-stall RED and GREEN, the spec 20 times idle and 20 times under load on chromium-laptop, then the landing run) |
 | `core-127` | 2026-12-20 03:33 | ~30m plus a wait for the landing turn (Sonnet; tests on Haiku: typecheck, 9,599 unit in the changed areas, 11 save and MCP specs on firefox-phone + chromium-tablet, then the landing run) |
+| `testing-070` | 2026-12-20 04:00 | ~40m, much of it test runs and a wait for the landing turn (Sonnet; tests on Haiku: stall-injected RED, both specs 20 times over, the same with the stall and at load 36, typecheck, then the landing run) |

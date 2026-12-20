@@ -6,8 +6,16 @@ priority: low
 model: sonnet
 milestone: none — Findings table, found in the 2026-12-18 overnight run-todos run
 depends: []
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-20).** `e2e/dragClock.js` (new): for the length of a drag the spec holds the app's
+> `performance.now()` still and advances it itself, one interval per move and one rest at the end, so the speed the
+> app measures no longer depends on how late a busy machine delivers the moves. `Viewport.vue` needed no change.
+> Each move now waits two frames, so every one is painted and polled. Under real load 36 the old specs did **not**
+> fail (24 of 24 passed); a 250 ms stall injected before each move failed all four fast-drag tests (`steps seen:
+> 1, 0.1`, no coarse step). After the change: 400 of 400 (both specs, 20 repeats), 20 of 20 with the stall, 60 of 60
+> at load 36 with one worker, on firefox-tablet + chromium-laptop.
 
 ## Problem
 

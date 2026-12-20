@@ -5277,3 +5277,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** RED run of src/ai/tools/batch.spec.js, 2 failed 14 passed before the fix (session output); typecheck clean and 9,599 unit tests passed in src/core, src/ai, src/stores, src/storage, src/io after the fix (session output); the fix is in the diff (src/core/document.js); the reproduction through apply_records does not happen, per TODO/done/core-127 (TODO text)
 **To Add:** nothing; optional post
+
+## [2026-12-20T04:11:01Z] — Fast-drag browser tests own their own clock
+
+**Post:** WarpCad's browser tests paced gizmo drags with real timers, and the app picks coarse or fine steps from pointer speed. On a busy machine a late timer made a fling read as a creep. The tests now own the drag clock. Built with Claude Code, reviewed by me. #CAD #Testing
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #Testing
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** stall-injected repro failed all four fast-drag tests (steps seen 1, 0.1), and the old specs passed 24/24 at load 36 (caller's session output); new specs 400/400 over 20 repeats, 20/20 with the stall, 60/60 at load 36 with one worker, on firefox-tablet + chromium-laptop (caller's session output); no src/ change (diff stat); the clock and the two-frame wait are in the diff (e2e/dragClock.js, rotate-dial and translate-ruler specs)
+**To Add:** nothing; optional post

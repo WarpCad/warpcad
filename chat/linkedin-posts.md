@@ -7705,3 +7705,17 @@ Before the fix, the two failing-batch cases failed in src/ai/tools/batch.spec.js
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** RED run of src/ai/tools/batch.spec.js, 2 failed 14 passed before the fix (session output); typecheck clean and 9,599 unit tests passed in src/core, src/ai, src/stores, src/storage, src/io after the fix (session output); landing run unit 13,483 passed and e2e rotating pair (firefox-tablet, chromium-laptop) 1,666 passed, 273 skipped, 0 failed (session output, reported by the caller); the fix is in the diff; the reproduction through apply_records does not happen, per TODO/done/core-127 (TODO text)
 **To Add:** nothing; optional post
+
+## [2026-12-20T04:11:01Z] — Fast-drag browser tests own their own clock
+
+**Post:** WarpCad's gizmo drags pick a coarse or fine step from how fast the pointer moves. The app measures that with performance.now() as each move arrives. Our browser tests paced their moves with real timers, so on a busy machine a late timer could deliver a fling late, and the test read it as a slow creep.
+
+The fix holds performance.now() still for the length of each drag. The spec advances it once per move and once for any rest, so the speed the app measures is the speed the test describes. Each move also waits two frames to paint before the next. No app code changed.
+
+Before the fix, a 250 ms stall before each move failed all four fast-drag tests. At load 36 the old tests had passed 24 of 24, so the stall is what reproduced it. After the fix, both specs passed 400 of 400 over 20 repeats, 20 of 20 with the stall, and 60 of 60 at load 36 with one worker. Built with Claude Code, reviewed by me.
+
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #OpenSource #Testing #CAD
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** stall-injected repro failed all four fast-drag tests (steps seen 1, 0.1) and old specs 24/24 at load 36 (caller's session output); new specs 400/400, 20/20 with stall, 60/60 at load 36 one worker, firefox-tablet + chromium-laptop (caller's session output); no src/ change (diff stat); clock and two-frame wait in the diff (e2e/dragClock.js and the two specs)
+**To Add:** nothing; optional post
