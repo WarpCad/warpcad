@@ -105,9 +105,18 @@ describe('the start script', () => {
     make()
   })
 
-  it('starts the loop in the lane and repository asked for, passing options on', () => {
-    const out = run('a1', 'website', '--permission-mode', 'auto').stdout.trim().split('\n')
-    expect(out).toEqual([realpathSync(join(tmp, '.agents/a1/warpcad.github.io')), '--permission-mode', 'auto', '/loop /run-todos'])
+  const args = (...given) => run(...given).stdout.trim().split('\n').slice(1)
+
+  it('starts the loop in the lane and repository asked for, in auto mode with Remote Control', () => {
+    const out = run('a1', 'website').stdout.trim().split('\n')
+    expect(out).toEqual([realpathSync(join(tmp, '.agents/a1/warpcad.github.io')),
+      '--permission-mode', 'auto', '--remote-control', 'a1 website', '/loop /run-todos'])
+  })
+
+  it('lets either default be changed, and Remote Control be turned off', () => {
+    expect(args('a1', '--permission-mode', 'manual', '--no-remote-control')).toEqual(['--permission-mode', 'manual', '/loop /run-todos'])
+    expect(args('a1', '--permission-mode=plan', '--remote-control', 'mine'))
+      .toEqual(['--permission-mode=plan', '--remote-control', 'mine', '/loop /run-todos'])
   })
 
   it('takes a lane number and defaults to the app', () => {
@@ -115,7 +124,7 @@ describe('the start script', () => {
   })
 
   it('takes options without a repository', () => {
-    expect(run('a1', '--model', 'opus').stdout.trim().split('\n').slice(1)).toEqual(['--model', 'opus', '/loop /run-todos'])
+    expect(args('a1', '--model', 'opus')).toEqual(['--permission-mode', 'auto', '--remote-control', 'a1 app', '--model', 'opus', '/loop /run-todos'])
   })
 
   it('refuses a lane that does not exist, and an unknown repository', () => {

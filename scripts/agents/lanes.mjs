@@ -37,6 +37,8 @@ const STARTED_BY = '# Written by `npm run lanes -- create`.'
 const START_SCRIPT = `#!/usr/bin/env bash
 ${STARTED_BY} It is rewritten each time.
 # Start a backlog agent in a lane: ./lane.sh <lane> [app|website|step23mf] [claude options]
+# It starts in auto mode with Remote Control. --permission-mode <mode> changes the mode;
+# --no-remote-control turns Remote Control off.
 set -euo pipefail
 
 usage() {
@@ -49,10 +51,11 @@ lane="a\${1#a}"
 shift
 
 repo=warpcad
+label=app
 case "\${1-}" in
   app) shift ;;
-  website) repo=warpcad.github.io; shift ;;
-  step23mf) repo=step23mf; shift ;;
+  website) label=website; repo=warpcad.github.io; shift ;;
+  step23mf) label=step23mf; repo=step23mf; shift ;;
   '' | -*) ;;
   *) usage ;;
 esac
@@ -63,6 +66,22 @@ if [ ! -d "$dir" ]; then
   exit 1
 fi
 cd "$dir"
+
+mode=default
+remote=default
+for arg in "$@"; do
+  shift
+  case "$arg" in
+    --no-remote-control) remote=given; continue ;;
+    --remote-control | --remote-control=*) remote=given ;;
+    --permission-mode | --permission-mode=*) mode=given ;;
+  esac
+  set -- "$@" "$arg"
+done
+# The name goes with the flag, or claude would read the prompt as the name.
+if [ $remote = default ]; then set -- --remote-control "$lane $label" "$@"; fi
+if [ $mode = default ]; then set -- --permission-mode auto "$@"; fi
+
 exec claude "$@" '/loop /run-todos'
 `
 

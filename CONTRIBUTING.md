@@ -123,8 +123,9 @@ keep it, run `git fetch <lane clone> <branch>:<branch>` in the main checkout. `s
 stashes, so check `git stash list` in each clone. Then delete the folder, for example `rm -rf ../.agents/a2`.
 
 `npm run lanes -- create` also writes `lane.sh` beside the repositories. It starts a session in a lane with
-`/loop /run-todos`, for example `./lane.sh a3 website --permission-mode auto`. The second word is `app`
-(the default), `website` or `step23mf`; anything after it is passed to `claude`.
+`/loop /run-todos`, for example `./lane.sh a3 website`. The second word is `app` (the default), `website`
+or `step23mf`. The session starts in auto permission mode with Remote Control on; `--permission-mode <mode>`
+changes the mode and `--no-remote-control` turns Remote Control off. Other options are passed to `claude`.
 
 ## Cutting a release (maintainers)
 
