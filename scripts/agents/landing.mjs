@@ -26,7 +26,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { allProjects, pairFor, readRotation, sharedRotation, writeIndex } from '../e2e-rotate.mjs'
 import { attestLines, fingerprint, fingerprintOfCommit, readJson, readRuns, RUNS_FILE } from '../todo-progress-lib.mjs'
-import { deleteClaim, gitEnv, hasBranch, LaneError, laneOf, laneRepos, readClaims, resetFailures, uncommitted, writeClaim } from './claims.mjs'
+import { deleteClaim, forgetUnmarked, gitEnv, hasBranch, LaneError, laneOf, laneRepos, readClaims, resetFailures, uncommitted, writeClaim } from './claims.mjs'
 import { isAlive } from './process.mjs'
 import { readState, writeState } from './state.mjs'
 import { judge, KNOWN, SUITES } from './verdict.mjs'
@@ -913,7 +913,10 @@ export async function markFailed({ workspace: ws, owner, lock, claim, why, pollM
     const label = `⚠ Failed ${date}, ${where}: ${text}`
     const message = ['-m', `todo(${claim.id}): mark it failed ${ws.lane ? `in lane ${ws.lane}` : 'in the main checkout'}`, '-m', `${claim.branch ? `Its work stays on ${claim.branch}. ` : ''}${text}`]
     const done = ws.lane ? markInLane(ws, claim, label, message) : markInMain(ws, claim, label, message)
-    return done ? owed(done) : { marked: true, line: `${claim.id} is marked ⚠ in TODO/ROADMAP.md on main` }
+    if (done) return owed(done)
+    // Best effort: `next` forgets it anyway once it sees the row is no longer ▶ Ready.
+    await lock(() => forgetUnmarked(ws.agentsDir, claim.key)).catch(() => {})
+    return { marked: true, line: `${claim.id} is marked ⚠ in TODO/ROADMAP.md on main` }
   } catch (e) {
     return owed(reason(e))
   } finally {

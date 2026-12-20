@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { affectedFiles, doneIds, filesOverlap, nextNumbers, pickNext, readQueue } from './queue.mjs'
+import { affectedFiles, doneIds, filesOverlap, nextNumbers, pickNext, readQueue, sameQueue } from './queue.mjs'
 import { APP_EMAIL, git, isolateGit, makeRepos, writeFiles } from './testRepos.js'
 
 const CLI = fileURLToPath(new URL('./lane.mjs', import.meta.url))
@@ -264,6 +264,18 @@ describe('pickNext', () => {
     expect(passed[2].why).not.toContain('a-000')
     expect(passed[3].why).toContain('skip')
     expect(passed[4].why).toContain('no such file')
+  })
+
+  it('passes over a failed task whose ⚠ mark is not made yet', () => {
+    const { task: got, passed } = pick([task('a-001'), task('a-002')], { failed: { 'app-a-001': 'a1' } })
+    expect(got.id).toBe('a-002')
+    expect(passed).toEqual([{ id: 'a-001', why: 'failed in a1, and its ⚠ mark is not made yet' }])
+  })
+
+  it('tells which repositories read one queue', () => {
+    expect(sameQueue('warpcad', 'warpcad-native')).toBe(true)
+    expect(sameQueue('warpcad', 'warpcad.github.io')).toBe(false)
+    expect(sameQueue('step23mf', 'step23mf')).toBe(true)
   })
 
   it('can pick a task with no file list', () => {

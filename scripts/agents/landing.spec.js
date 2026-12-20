@@ -598,6 +598,7 @@ describe('land', () => {
     expect(row.startsWith('| 1 | ⚠ Failed 20')).toBe(true)
     expect(row).toContain(`, branch ${claim.branch} in lane a1: red / at landing | \`FIND\` | [\`core-001\`]`)
     expect(readState(agentsDir, 'state/failures.json', null).streak).toHaveLength(1) // the mark resets nothing
+    expect(readState(agentsDir, 'state/unmarked.json', {})).toEqual({}) // marked: nothing for next to pass over
     expect(roadmapCheck(folder('main'))).toEqual({ code: 0, err: '' })
     expect(roadmapCheck(folder('a1'))).toEqual({ code: 0, err: '' })
   })
@@ -630,10 +631,12 @@ describe('land', () => {
     expect(waited.code, waited.err).toBe(0)
     expect(waited.out).toContain('was not made (the landing turn stayed with a2/warpcad (app-core-002')
     expect(readTurn(agentsDir)).toMatchObject({ lane: 'a2' }) // not taken from its live holder
+    expect(readState(agentsDir, 'state/unmarked.json', {})).toMatchObject({ 'app-core-001': { id: 'core-001', lane: 'a1', why: 'red' } })
 
     // Now the fast-forward itself fails, after the lane committed the mark: the commit goes again.
     rmSync(join(agentsDir, 'locks/turn.json'))
-    ready('a1', owner, { warpcad: { 'src/b.js': 'b changed\n' } })
+    // core-001's row is still ▶ Ready, unmarked, so next passes over it.
+    expect(ready('a1', owner, { warpcad: { 'src/b.js': 'b changed\n' } }).key).toBe('app-core-002')
     writeFileSync(join(folder('main'), '.git', 'index.lock'), '')
     const refused = cli(folder('a1'), owner, ['fail', '--why=red again'])
     rmSync(join(folder('main'), '.git', 'index.lock'))
@@ -785,6 +788,46 @@ describe('land', () => {
     commitSquash('a1')
     await finish('a1', owner)
     expect(readFileSync(join(folder('main'), 'src/a.js'), 'utf8')).toBe('a changed\n')
+  })
+
+  it('resumes its own landing after the squash was committed, from wherever the clone is', async () => {
+    createLanes({ root: tmp, count: 1 })
+    const dead = session()
+    const claim = ready('a1', dead)
+    await landBegin({ workspace: ws('a1'), owner: ownerOf(dead), lock })
+    storeRuns(folder('a1'))
+    await landCheck({ workspace: ws('a1'), owner: ownerOf(dead), lock, run: passes() })
+    commitSquash('a1') // the session dies here, before land finish records the new head
+    const squash = git(folder('a1'), 'rev-parse', 'HEAD')
+    expect(stored(claim.key).shas.warpcad).not.toBe(squash)
+    await dead.kill()
+    git(folder('a1'), 'switch', '-q', 'main') // say a half-landed stop moved it
+
+    const owner = session()
+    for (let i = 0; i < 2; i++) {
+      const got = claimNext({ workspace: ws('a1'), owner: ownerOf(owner) })
+      expect(got).toMatchObject({ kind: 'resume', claim: { key: claim.key, state: 'finished' } })
+      expect(() => enterClaim({ workspace: ws('a1'), result: got })).not.toThrow()
+      expect(git(folder('a1'), 'branch', '--show-current')).toBe(claim.branch)
+      expect(git(folder('a1'), 'rev-parse', 'HEAD')).toBe(squash)
+      expect(git(folder('a1'), 'status', '--porcelain')).toBe('')
+    }
+    await landBegin({ workspace: ws('a1'), owner: ownerOf(owner), lock })
+    storeRuns(folder('a1'))
+    await landCheck({ workspace: ws('a1'), owner: ownerOf(owner), lock, run: passes() })
+    commitSquash('a1')
+    await finish('a1', owner)
+    expect(readFileSync(join(folder('main'), 'src/a.js'), 'utf8')).toBe('a changed\n')
+    expect(readClaims(agentsDir)).toEqual([])
+  })
+
+  it('still refuses to adopt over a different branch of the same name', () => {
+    createLanes({ root: tmp, count: 2 })
+    const dead = session()
+    const claim = ready('a1', dead)
+    git(folder('a2'), 'branch', claim.branch) // at main, not at the recorded sha
+    const result = { kind: 'adopt', claim: { ...claim, lane: 'a2', from: 'a1' }, from: 'a1', previous: claim }
+    expect(() => enterClaim({ workspace: ws('a2'), result })).toThrow(`already has a different ${claim.branch}`)
   })
 
   it('takes passed-alone tests only from the re-run of the stored run', async () => {

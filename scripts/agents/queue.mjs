@@ -289,15 +289,25 @@ export function doneIds({ root, repo }) {
 }
 
 /**
+ * Whether two repositories read the same queue: the app and native share the app's roadmap.
+ * @param {string} a
+ * @param {string} b
+ * @returns {boolean}
+ */
+export const sameQueue = (a, b) => a === b || (APP_REPOS.includes(a) && APP_REPOS.includes(b))
+
+/**
  * The first task in the queue that a lane may take now.
- * @param {{ tasks: Task[], doneIds: Set<string>, claims: { key: string, files: string[] }[], skip: string[] }} opts
- * `skip` holds ids this session will not take
+ * @param {{ tasks: Task[], doneIds: Set<string>, claims: { key: string, files: string[] }[], skip: string[],
+ *   failed?: Record<string, string> }} opts `skip` holds ids this session will not take; `failed` maps the key
+ *   of each failed task whose row is not marked yet to the lane it failed in
  * @returns {{ task: Task|null, passed: { id: string, why: string }[] }} `passed` says why each earlier
  * task was left
  */
-export function pickNext({ tasks, doneIds: done, claims, skip }) {
+export function pickNext({ tasks, doneIds: done, claims, skip, failed = {} }) {
   const why = (task) => {
     if (claims.some((c) => c.key === task.key)) return 'already claimed'
+    if (Object.hasOwn(failed, task.key)) return `failed in ${failed[task.key]}, and its ⚠ mark is not made yet`
     if (skip.includes(task.id)) return 'in the skip list'
     if (task.problem) return task.problem
     const unmet = task.depends.filter((d) => !done.has(d))

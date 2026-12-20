@@ -6,7 +6,8 @@
 // is held for 90 minutes from its last sign of life, so the lane can be reopened and carry on; after that
 // another lane may land its finished work or start its unfinished work again.
 //
-// Also the failure streak and the stop switch: two failures in a row across all lanes stop every lane.
+// Also the failure streak and the stop switch: two failures in a row across all lanes stop every lane. And
+// the failed tasks whose ⚠ mark is not made yet: `next` passes over each while its row is still ▶ Ready.
 //
 // Every function that changes state expects its caller to hold the state lock (`withLock`).
 
@@ -15,7 +16,7 @@ import { existsSync, readdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { REPOS } from './lanes.mjs'
 import { isAlive } from './process.mjs'
-import { doneIds, pickNext, readQueue } from './queue.mjs'
+import { doneIds, pickNext, readQueue, sameQueue } from './queue.mjs'
 import { readState, writeState } from './state.mjs'
 
 /**
@@ -36,6 +37,12 @@ export const HOLD_MS = 90 * 60 * 1000
 const STOP = 'state/stop.json'
 const FAILURES = 'state/failures.json'
 const NUMBERS = 'state/branch-numbers.json'
+
+/**
+ * @typedef {{ key: string, id: string, repo: string, lane: string, branch: string|null, why: string, at: string }} Unmarked
+ * a failed task whose roadmap row may still be ▶ Ready
+ */
+const UNMARKED = 'state/unmarked.json'
 
 /** An error that `lane.mjs` reports as it is, with exit code 1. */
 export class LaneError extends Error {}
@@ -363,6 +370,26 @@ export function resetFailures(agentsDir) {
 }
 
 /**
+ * The failed tasks whose ⚠ mark may not be made yet, by key.
+ * @param {string} agentsDir
+ * @returns {Record<string, Unmarked>}
+ */
+export function readUnmarked(agentsDir) {
+  return readState(agentsDir, UNMARKED, {})
+}
+
+/**
+ * Forget a failed task once its ⚠ mark is made. Needs the lock.
+ * @param {string} agentsDir
+ * @param {string} key
+ * @returns {void}
+ */
+export function forgetUnmarked(agentsDir, key) {
+  const { [key]: gone, ...rest } = readUnmarked(agentsDir)
+  if (gone) writeState(agentsDir, UNMARKED, rest)
+}
+
+/**
  * Fetch `origin` in every clone of the caller's lane. It moves only remote-tracking refs, so it needs no
  * lock: `lane.mjs next` calls it before taking the lock, which keeps the lock short.
  * @param {Workspace} ws
@@ -456,11 +483,19 @@ export function claimNext({ workspace: ws, owner, skip = [], now = Date.now() })
   // finished or waiting one: it has no branch for a lane to adopt, its commits are already on that `main`,
   // and kept for ever it would block its task.
   const holding = claims.filter((c) => held.has(c.key) || (c.state !== 'working' && !!c.branch))
+  const tasks = readQueue({ root, repo: ws.repo })
+  // A failed task stays out until its row is no longer ▶ Ready: marked ⚠ (by `fail`, or by a landing that paid
+  // the mark it owed), or taken out of the queue. Only this queue's tasks can be judged from it.
+  const unmarked = readUnmarked(agentsDir)
+  const ready = new Set(tasks.map((t) => t.key))
+  const kept = Object.fromEntries(Object.entries(unmarked).filter(([key, u]) => !sameQueue(u.repo, ws.repo) || ready.has(key)))
+  if (Object.keys(kept).length !== Object.keys(unmarked).length) writeState(agentsDir, UNMARKED, kept)
   const { task, passed } = pickNext({
-    tasks: readQueue({ root, repo: ws.repo }),
+    tasks,
     doneIds: doneIds({ root, repo: ws.repo }),
     claims: holding,
     skip,
+    failed: Object.fromEntries(Object.entries(kept).map(([key, u]) => [key, u.lane])),
   })
   if (!task) return { kind: 'none', passed, why: 'no task is eligible now' }
 
@@ -539,13 +574,18 @@ export function enterClaim({ workspace: ws, result }) {
         git(dir, 'fetch', '--quiet', source, sha)
         git(dir, 'branch', '--no-track', claim.branch, sha)
       } else if (!contains(dir, sha, `refs/heads/${claim.branch}`)) {
-        // `land begin` squashed the branch onto `main` and its session died before the commit: the work is
-        // staged on the branch, and `sha` is the rebased commit the claim recorded. Put that commit back under it.
-        // Only then: on that branch, behind `sha`, with changes staged. A branch merely behind is not touched.
-        const squashed = kind === 'resume' && git(dir, 'branch', '--show-current') === claim.branch && contains(dir, `refs/heads/${claim.branch}`, sha) && git(dir, 'diff', '--cached', '--name-only') !== ''
-        if (!squashed) throw new LaneError(`${repo} in lane ${ws.lane} already has a different ${claim.branch}`)
-        git(dir, 'reset', '--quiet', '--soft', sha)
-        continue
+        // Adopted work must be the commit its claim recorded: a branch of that name holding anything else is not it.
+        if (kind !== 'resume') throw new LaneError(`${repo} in lane ${ws.lane} already has a different ${claim.branch}`)
+        // The lane's own branch is its own work whatever it holds. `land begin` records the rebased commit, then
+        // squashes it onto `main`; only `land finish` records what comes after. A session that died with the
+        // squash staged on the branch (on it, behind `sha`, changes staged) gets the rebased commit back under
+        // the staged work. One that died after committing the squash, or whose clone was moved off the branch
+        // since, is switched back onto the branch as it is.
+        const squashed = git(dir, 'branch', '--show-current') === claim.branch && contains(dir, `refs/heads/${claim.branch}`, sha) && git(dir, 'diff', '--cached', '--name-only') !== ''
+        if (squashed) {
+          git(dir, 'reset', '--quiet', '--soft', sha)
+          continue
+        }
       }
       if (ensureOn(dir, claim.branch, sha)) switched.push(dir)
     }
@@ -635,7 +675,8 @@ export function finishClaim({ workspace: ws, now = Date.now() }) {
 
 /**
  * Give up the caller's task: the claim goes, its branch stays in the clone, and the lane goes back to
- * `main`. Two failures in a row, in any lanes, stop every lane.
+ * `main`. The task is recorded as failed and unmarked until `markFailed` marks its row, or `next` sees the row
+ * is no longer ▶ Ready. Two failures in a row, in any lanes, stop every lane.
  * @param {{ workspace: Workspace, why: string, now?: number }} opts
  * @returns {{ claim: Claim, stopped: boolean }}
  */
@@ -649,9 +690,12 @@ export function failClaim({ workspace: ws, why, now = Date.now() }) {
     if (files.length) throw new LaneError(`commit the work first (git commit -m "wip: ${claim.id}"), so the branch keeps it; uncommitted: ${files.join(', ')}`)
   }
   backToMain(ws.agentsDir, lane, claim.branch)
+  // Recorded with the claim's going, under the same lock: no `next` can see the task free and its row unmarked.
+  const at = new Date(now).toISOString()
+  writeState(ws.agentsDir, UNMARKED, { ...readUnmarked(ws.agentsDir), [claim.key]: { key: claim.key, id: claim.id, repo: ws.repo, lane, branch: claim.branch, why, at } })
   deleteClaim(ws.agentsDir, claim.key)
   const { streak } = readState(ws.agentsDir, FAILURES, { streak: [] })
-  const next = [...streak, { key: claim.key, lane, repo: ws.repo, why, at: new Date(now).toISOString() }]
+  const next = [...streak, { key: claim.key, lane, repo: ws.repo, why, at }]
   writeState(ws.agentsDir, FAILURES, { streak: next })
   const stopped = next.length >= 2
   if (stopped) {

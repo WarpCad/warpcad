@@ -636,6 +636,35 @@ describe('fail', () => {
     expect(hasBranch(folder('a1'), 'lane/app-core-001-1')).toBe(true)
   })
 
+  it('next passes over a failed task until its row is no longer ▶ Ready, and status shows it', () => {
+    const owner = ownerOf(session())
+    const unmarked = () => JSON.parse(readFileSync(join(agentsDir, 'state/unmarked.json'), 'utf8'))
+    claimNext({ workspace: ws('a1'), owner })
+    failClaim({ workspace: ws('a1'), why: 'red unit tests' }) // its ⚠ mark is owed, as when fail could not make it
+    expect(unmarked()).toMatchObject({ 'app-core-001': { id: 'core-001', lane: 'a1', repo: 'warpcad', why: 'red unit tests' } })
+
+    const next = claimNext({ workspace: ws('a1'), owner })
+    expect(next).toMatchObject({ kind: 'new', claim: { key: 'app-core-002' } })
+    expect(next.passed).toContainEqual({ id: 'core-001', why: 'failed in a1, and its ⚠ mark is not made yet' })
+    expect(claimNext({ workspace: ws(null), owner }).claim.key).toBe('app-core-003') // the main checkout reads the same queue
+    expect(claimNext({ workspace: ws('a3', 'warpcad.github.io'), owner }).kind).toBe('none') // another queue forgets nothing
+    expect(Object.keys(unmarked())).toEqual(['app-core-001'])
+    expect(cli(folder('main'), null, 'status').out).toContain('failed: app-core-001 in a1, its ⚠ mark not made yet (red unit tests)')
+
+    // The owed mark is made: the entry goes once next sees the row.
+    const main = join(tmp, 'warpcad')
+    const text = readFileSync(join(main, 'TODO/ROADMAP.md'), 'utf8')
+    writeFiles(main, { 'TODO/ROADMAP.md': text.replace('| 1 | ▶ Ready |', '| 1 | ⚠ Failed, red |') })
+    git(main, '-c', `user.email=${APP_EMAIL}`, 'commit', '-q', '-am', 'mark core-001')
+    expect(claimNext({ workspace: ws('a2'), owner }).claim.key).toBe('app-core-004')
+    expect(unmarked()).toEqual({})
+
+    // The owner queues it again: it is offered as any task.
+    writeFiles(main, { 'TODO/ROADMAP.md': text })
+    git(main, '-c', `user.email=${APP_EMAIL}`, 'commit', '-q', '-am', 'queue core-001 again')
+    expect(claimNext({ workspace: ws('a4'), owner }).claim.key).toBe('app-core-001')
+  })
+
   it('refuses without a claim', () => {
     createLanes({ root: tmp, count: 1 })
     const got = cli(folder('a1'), null, 'fail', '--why=red')

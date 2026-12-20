@@ -197,7 +197,8 @@ When the agent stops without landing, on a failure it could not settle or on a q
    count drops by one, so that `npm run roadmap:check` still passes. It
    prints `<id> is marked ⚠ in TODO/ROADMAP.md on main`. If it prints `the ⚠ mark for <id> was not made (<why>):
    it is owed to the next landing` instead (the owner was editing the roadmap, or the turn stayed busy), nothing
-   was changed: run `lane.mjs batch owe --what="<id>: mark it failed (Next up ⚠ Failed <date>, branch <branch> in
+   was changed, and `lane.mjs next` passes over the task in every lane until its row is no longer `▶ Ready`
+   (`lane.mjs status` lists it as `failed: …`): run `lane.mjs batch owe --what="<id>: mark it failed (Next up ⚠ Failed <date>, branch <branch> in
    lane a2; ⚠ on its All open work and Findings rows; summary queued count minus one), then npm run
    roadmap:check"`. If it prints `two failures in a row: every lane is stopped until lane.mjs resume`, the failure
    question in Step 6 is this lane's to ask.

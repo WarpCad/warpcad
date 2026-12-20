@@ -26,7 +26,7 @@ import { execFileSync } from 'node:child_process'
 import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { BATCH_ACTIONS, changeBatch, parseBatch, readBatch } from './batch.mjs'
-import { failClaim, finishClaim, laneOf, readClaims, readStop, resumeAll, stopAll, takeNext } from './claims.mjs'
+import { failClaim, finishClaim, laneOf, readClaims, readStop, readUnmarked, resumeAll, stopAll, takeNext } from './claims.mjs'
 import { dropTurn, FAIL_WAIT_MS, landAbort, landBegin, landCheck, LandExit, landFinish, ledger, markFailed, POLL_MS, readTurn } from './landing.mjs'
 import { createLanes, laneStatus } from './lanes.mjs'
 import { claudeProcess } from './process.mjs'
@@ -77,6 +77,8 @@ function describeStatus(status, agentsDir) {
   const lines = status.slice(0, -1).flatMap(({ lane, repos }) => repos.map((r) => `${lane}  ${r.repo}  ${r.error ? `error: ${r.error}` : `${r.branch || '(detached)'}  ${r.uncommitted} uncommitted, ${r.unlanded} unlanded`}`))
   const { slot } = status.at(-1)
   const claims = readClaims(agentsDir).map((c) => `claim: ${c.key} by ${c.lane} in ${c.repo}, ${c.state}${c.branch ? ` on ${c.branch}` : ''}${c.blockedBy?.length ? `, waiting on ${c.blockedBy.join(', ')}` : ''}${c.landed?.length ? `, landed in ${c.landed.join(', ')}` : ''}, last seen ${c.seenAt}${Object.entries(c.adoptErrors ?? {}).map(([l, why]) => `; cannot be adopted by ${l}: ${why}`).join('')}`)
+  // Until next sees its row is no longer ▶ Ready, which a landing that pays the owed mark also does.
+  const failed = Object.values(readUnmarked(agentsDir)).map((u) => `failed: ${u.key} in ${u.lane}, its ⚠ mark not made yet (${u.why}); next passes over it while its row is ▶ Ready`)
   const stop = readStop(agentsDir)
   const turn = readTurn(agentsDir)
   return [
@@ -84,6 +86,7 @@ function describeStatus(status, agentsDir) {
     slot ? `slot: held by ${slot.lane ?? 'main'} in ${slot.repo} (${slot.label}, since ${slot.since})` : 'slot: free',
     turn ? `landing turn: held by ${turn.lane} in ${turn.repo} for ${turn.key ?? 'a ledger commit'}, since ${turn.since}` : 'landing turn: free',
     ...claims,
+    ...failed,
     stop ? `stopped: ${stop.why} (lane.mjs resume starts every lane again)` : 'running',
   ].join('\n')
 }
