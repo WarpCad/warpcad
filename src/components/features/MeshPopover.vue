@@ -271,7 +271,7 @@ function commit() {
 }
 
 .mesh-popover__check:has(input:disabled) {
-  opacity: 0.45;
+  opacity: var(--opacity-disabled);
   cursor: not-allowed;
 }
 

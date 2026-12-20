@@ -389,7 +389,7 @@ const STEPS = Object.freeze([
 
 .chrome__expand-word {
   font-size: var(--text-size-2xs);
-  font-weight: var(--font-weight-1);
+  font-weight: var(--weight-medium);
 }
 
 .chrome .chrome__expand[aria-expanded='true'],

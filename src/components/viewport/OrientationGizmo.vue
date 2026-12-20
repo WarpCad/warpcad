@@ -345,12 +345,12 @@ const orientationLabel = computed(() => `${Math.round(props.azimuthDeg)}° az ·
 /* Visibly unavailable rather than silently inert, per CLAUDE.md's rule that a control whose
    precondition does not hold is disabled, not dead. The cube still turns. */
 .gizmo[data-disabled='true'] .gizmo__face {
-  opacity: 0.55;
+  opacity: var(--opacity-disabled);
   cursor: not-allowed;
 }
 
 .gizmo[data-disabled='true'] .gizmo__btn {
-  opacity: 0.4;
+  opacity: var(--opacity-disabled);
   cursor: not-allowed;
 }
 

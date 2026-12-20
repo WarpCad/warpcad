@@ -6,10 +6,12 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-18 from the architecture audit
 depends: []
-status: open
+status: done
 ---
 
 > Filed 2026-12-18 from the architecture audit (`.claude/prompts/architecture-audit.md`, third run).
+
+> **What shipped (2026-12-20).** As proposed, with these differences. `--opacity-disabled` is 0.45 (the value on the most-seen buttons: Base, Icon, Operations). 21 disabled rules use it, including `ParamFields`' disabled select (0.8 before) and the view cube's disabled faces (0.55 and 0.4). The easing guard found two more animations the finding missed (`LibrarySectionPopout`, `OperationsGroupPopover`), and `BillOfMaterials` had no easing at all; all now read `--ease-standard`. `tokens.spec.js` checks that every role token is read outside `src/styles/`, and that Pixel squares every semantic radius. No Pixel snapshots exist in `appearance.e2e.js`; 38 docs pictures moved by the dimming change and the popover shadow and were refreshed. Closed finding `testing-066` was re-driven by hand (Kids, real Tab focus: 4 px ring, 48 px tap).
 
 ## Problem
 

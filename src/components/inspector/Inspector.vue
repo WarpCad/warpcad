@@ -1239,14 +1239,14 @@ watch([() => body.value?.id, colorPart], () => {
 
 .inspector__objects-show-all:disabled {
   cursor: not-allowed;
-  opacity: 0.55;
+  opacity: var(--opacity-disabled);
 }
 
 .inspector__objects-chevron {
   margin-left: auto;
   padding-right: var(--space-4);
   font-size: var(--text-size-md);
-  transition: transform var(--duration-fast) ease;
+  transition: transform var(--duration-fast) var(--ease-standard);
 }
 
 .inspector__objects-chevron--open {

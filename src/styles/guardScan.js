@@ -10,6 +10,7 @@ import { V1_CSS_COLOR_HEX } from '../core/kernel/colors.js'
 export const RULES = [
   'style-color', 'style-z-index', 'style-font', 'style-radius', 'style-spacing', 'style-var-fallback', 'style-var-undefined',
   'style-focus-ring', 'style-tap', 'style-blur', 'style-font-stack', 'style-fixed-top', 'style-error-line', 'style-focus-outline',
+  'style-easing', 'style-disabled-opacity', 'style-base-name',
   'inline-style-color', 'svg-attr-color', 'js-color',
   'raw-select', 'raw-text-input', 'raw-textarea', 'raw-checkbox', 'raw-range', 'raw-file', 'raw-button',
 ]
@@ -227,6 +228,26 @@ function scanFocusOutlines(blocks, file) {
 }
 
 /**
+ * A literal opacity in a rule whose selector says "disabled" (`TODO/ui-195`): the disabled look is `--opacity-disabled`,
+ * so a style or theme can change every dimmed control at once. `opacity: 1` (a reset) and `0` are not a look.
+ * @param {string[]} blocks comment-free style blocks, line-padded
+ * @returns {Violation[]}
+ */
+function scanDisabledOpacity(blocks) {
+  /** @type {Violation[]} */
+  const found = []
+  for (const bare of blocks) {
+    for (const m of bare.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      if (!/disabled/i.test(m[1])) continue
+      for (const d of m[2].matchAll(/(?<![\w-])opacity\s*:\s*(0?\.\d+)\s*(?=;|$)/g)) {
+        found.push({ rule: 'style-disabled-opacity', line: lineOf(bare, m.index + m[1].length + 1 + d.index), text: d[0].trim(), fix: 'write `opacity: var(--opacity-disabled)` (src/styles/semantic.css), so every disabled control dims the same and a style can change it' })
+      }
+    }
+  }
+  return found
+}
+
+/**
  * Rules for the `<style>` blocks of a .vue file outside `src/styles/`.
  * @param {string} text the whole .vue file
  * @param {Set<string>} defined every custom property defined anywhere under `src/`
@@ -260,6 +281,12 @@ export function scanStyleBlocks(text, defined) {
       if ((prop === 'font-family' && !/^(?:inherit|initial|unset|var\(\s*--[a-z-]+\s*\))$/i.test(value)) || (prop === 'font' && FONT_FAMILY_WORD.test(value.replace(/var\([^)]*\)/gi, ' ')))) {
         found.push({ rule: 'style-font-stack', line, text: shown, fix: 'use var(--font) or var(--font-mono) from src/styles/semantic.css, so a style that sets its own face reaches this text' })
       }
+      if (/^(?:transition|animation)$/.test(prop) && /var\(\s*--duration/.test(value) && /(?<![\w-])(?:ease|ease-in|ease-out|ease-in-out|linear|step-start|step-end)(?![\w-])|cubic-bezier\(|steps\(/.test(value)) {
+        found.push({ rule: 'style-easing', line, text: shown, fix: 'write var(--ease-standard) after the duration token: a style that sets its own easing (Pixel steps it) reaches only the transitions that read it' })
+      }
+      if (/var\(\s*--(?:font-size|font-weight)-\d/.test(value)) {
+        found.push({ rule: 'style-base-name', line, text: shown, fix: 'read the role name, not the base scale: --text-size-* for a size, --weight-regular|medium|bold for a weight. A style overrides the roles, so a base name does not follow it' })
+      }
       if (/^border(?:-(?:top|bottom|start|end)-(?:left|right|start|end))?-radius$/.test(prop) && /[1-9]/.test(value.replace(/var\([^)]*\)/gi, ' '))) {
         found.push({ rule: 'style-radius', line, text: shown, fix: 'use --radius-xs / -sm / -md / -lg / -pill / -round from src/styles/semantic.css, or 0' })
       }
@@ -281,6 +308,7 @@ export function scanStyleBlocks(text, defined) {
   found.push(...scanFixedTops(styleBlocks(text).map(blankComments)))
   found.push(...scanErrorLines(styleBlocks(text).map(blankComments)))
   found.push(...scanFocusOutlines(styleBlocks(text).map(blankComments)))
+  found.push(...scanDisabledOpacity(styleBlocks(text).map(blankComments)))
   return found
 }
 

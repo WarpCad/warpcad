@@ -81,6 +81,34 @@ describe('each rule bites, naming the file, line and fix', () => {
     expect(scanStyleBlocks(vue(ok), defined)).toEqual([])
   })
 
+  it('a transition or animation that names a duration token but a literal easing (TODO/ui-195)', () => {
+    const d = new Set([...defined, '--duration-fast', '--duration-base', '--ease-standard'])
+    const bad = '.a { transition: transform var(--duration-fast) ease; }\n.b { transition: grid-template-columns var(--duration-base) ease-out; }\n.c { animation: spin var(--duration-base) linear infinite; }'
+    const vs = scanStyleBlocks(vue(bad), d)
+    expect(names(vs)).toEqual(Array(3).fill('style-easing'))
+    expect(vs[0].fix).toContain('--ease-standard')
+    const ok = '.a { transition: transform var(--duration-fast) var(--ease-standard); }\n.b { transition: none; }\n.c { animation: spin 1s linear infinite; }'
+    expect(scanStyleBlocks(vue(ok), d)).toEqual([])
+  })
+
+  it('a literal opacity in a disabled rule (TODO/ui-195)', () => {
+    const d = new Set([...defined, '--opacity-disabled'])
+    const bad = '.a:disabled { opacity: 0.45; }\n.b[aria-disabled=\'true\'] > span { opacity: 0.5; }\n.c[data-disabled=\'true\'] .c__face { opacity: 0.55; }'
+    const vs = scanStyleBlocks(vue(bad), d)
+    expect(names(vs)).toEqual(Array(3).fill('style-disabled-opacity'))
+    expect(vs[0].fix).toContain('--opacity-disabled')
+    const ok = '.a:disabled { opacity: var(--opacity-disabled); }\n.b:disabled { opacity: 1; }\n.c:hover { opacity: 0.5; }'
+    expect(scanStyleBlocks(vue(ok), d)).toEqual([])
+  })
+
+  it('a base scale name read from a component (TODO/ui-195)', () => {
+    const d = new Set([...defined, '--font-size-5', '--font-weight-1', '--text-size-lg', '--weight-medium'])
+    const vs = scanStyleBlocks(vue('.a { font-size: var(--font-size-5); font-weight: var(--font-weight-1); }'), d)
+    expect(names(vs)).toEqual(['style-base-name', 'style-base-name'])
+    expect(vs[0].fix).toContain('--text-size-')
+    expect(scanStyleBlocks(vue('.a { font-size: var(--text-size-lg); font-weight: var(--weight-medium); }'), d)).toEqual([])
+  })
+
   it('the focus-outline rule also reaches the style sheets, where only an exempt selector passes', () => {
     const css = '.z:focus-visible { outline: none; }'
     expect(names(scanFile('src/styles/skins/x.css', css, defined))).toEqual(['style-focus-outline'])

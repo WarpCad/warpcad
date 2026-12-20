@@ -91,7 +91,7 @@ const title = computed(() => props.section?.title ?? 'My parts')
   background: var(--surface-glass);
   backdrop-filter: var(--blur-panel-lg);
   box-shadow: var(--shadow-overlay);
-  animation: library-section-popout-in var(--duration-fast) ease-out;
+  animation: library-section-popout-in var(--duration-fast) var(--ease-standard);
 }
 
 @keyframes library-section-popout-in {

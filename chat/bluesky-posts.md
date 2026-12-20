@@ -5470,3 +5470,13 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **Evidence:** TODO/done/ui-200 text (fourth copy of the uncontrolled field); staged diff (KeySheet.vue uses useTokenField, secretField.guard.spec.js); unit 613/613 on the touched areas and ai-key, ai-chat, csp e2e 60/60 this session
 **Not checked:** a real key against the live API; no release or deployment
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-20T21:40:00Z] — Restyling now reaches the popovers, the easing and the dimmed controls
+
+**Post:** Editing a WarpCad style file did nothing for a few things: the popover shadow, the easing of seven transitions, two corner radii that Pixel left rounded, and the dimming of 21 disabled rules, each hand-written. They are now tokens every style can set, and three new guard rules stop them coming back. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TODO/done/ui-195 text; staged diff (semantic.css, pixel.css, guardScan.js, 22 components); styles unit specs 348/348 and appearance e2e 90/90 on three engines at three viewports this session; a driven check in Kids and Pixel
+**Not checked:** the Deco, Glass and Blueprint looks by eye; no release or deployment
+**To Add:** repo URL once public, docs site URL once it exists

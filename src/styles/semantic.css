@@ -60,7 +60,12 @@
   /* Motion */
   --duration-fast: var(--duration-1);
   --duration-base: var(--duration-2);
+  /* The easing of every transition that writes a duration token: `transition: transform var(--duration-fast) var(--ease-standard)`.
+     Kids overshoots, Glass eases gently, Pixel steps it (`TODO/ui-195`). */
   --ease-standard: ease;
+
+  /* How far a disabled control dims. Write `opacity: var(--opacity-disabled)` in a disabled rule, never a literal (`TODO/ui-195`). */
+  --opacity-disabled: 0.45;
 
   /* Layers. A tier is a base number; a surface that has a backdrop and a frame takes the tier for
      the backdrop and the tier plus one for the frame (`--z-modal` is the backdrop, `--z-modal-frame`
@@ -97,7 +102,7 @@
   --blur-panel: blur(6px);
   --blur-panel-lg: blur(8px);
 
-  /* The shadow four dialogs hand-write (0 12px 40px). The same in both themes. */
+  /* The shadow of a popover's floating panel (0 12px 40px), BasePopover's. The same in both themes. */
   --shadow-popover: 0 12px 40px var(--black-35);
 
   /* The 3D view's roles that do not change with the theme (`TODO/render-008`); the themed ones

@@ -293,7 +293,7 @@ useOverlayStack(
 }
 
 .umenu__item:disabled {
-  opacity: 0.5;
+  opacity: var(--opacity-disabled);
   cursor: not-allowed;
 }
 

@@ -59,7 +59,7 @@ const open = computed(() => ui.popoverKey === props.popoverKey)
 .bindbtn__axis {
   margin-left: var(--space-1);
   font-size: var(--text-size-xs);
-  font-weight: var(--font-weight-1);
+  font-weight: var(--weight-medium);
 }
 
 .bindbtn[aria-expanded='true'] {

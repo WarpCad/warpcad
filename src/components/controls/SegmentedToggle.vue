@@ -98,7 +98,7 @@ function onKeydown(event, index) {
 }
 
 .segmented__option:disabled {
-  opacity: 0.5;
+  opacity: var(--opacity-disabled);
   cursor: not-allowed;
 }
 </style>

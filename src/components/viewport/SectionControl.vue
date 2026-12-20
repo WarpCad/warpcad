@@ -188,7 +188,7 @@ const range = computed(() => section.range ?? [0, 0])
 }
 
 .section__btn:disabled {
-  opacity: 0.5;
+  opacity: var(--opacity-disabled);
   cursor: not-allowed;
 }
 

@@ -302,7 +302,7 @@ watch(
 .row__chevron {
   grid-area: chevron;
   color: var(--text-3);
-  transition: transform var(--duration-fast) ease;
+  transition: transform var(--duration-fast) var(--ease-standard);
 }
 
 .row__chevron--open {

@@ -34,6 +34,7 @@ const SCALES = [
   '--z-canvas-overlay', '--z-panel', '--z-chat', '--z-popover', '--z-modal', '--z-help', '--z-toast',
   '--radius-pill', '--radius-round', '--duration-fast', '--duration-base', '--ease-standard',
   '--scrim', '--focus-ring', '--shadow-popover', '--blur-panel', '--blur-panel-lg',
+  '--radius-xs', '--radius-thumb', '--opacity-disabled',
 ]
 
 const all = new Map()
@@ -98,6 +99,12 @@ describe('token files', () => {
     expect(SCALES.filter((n) => !all.has(n))).toEqual([])
   })
 
+  it('every role token is read by a file outside src/styles/, so editing it can change something (TODO/ui-195)', () => {
+    const outside = [...text].filter(([f]) => !f.includes('/src/styles/')).map(([, t]) => t.replace(/\/\*[\s\S]*?\*\//g, '')).join('\n')
+    const unused = SCALES.filter((n) => !/^--(?:font-size|radius|duration)-\d$/.test(n)).filter((n) => !outside.includes(`var(${n}`))
+    expect(unused).toEqual([])
+  })
+
   it('puts the reset in reset.css and no rule in the token layers', () => {
     expect(readTokenFile('reset.css')).toMatch(/box-sizing:\s*border-box/)
     expect(readTokenFile('reset.css')).toMatch(/#app/)
@@ -114,6 +121,13 @@ describe('skins (TODO/ui-162)', () => {
     const decls = declarationsOf(readFileSync(new URL(`./skins/${f}`, import.meta.url), 'utf8'))
     expect(decls.has('--axis-x') && decls.has('--axis-y')).toBe(true)
     expect(decls.has('--axis-z')).toBe(true)
+  })
+
+  it('Pixel squares every semantic radius, so no corner stays rounded (TODO/ui-195)', () => {
+    const pixel = declarationsOf(readFileSync(new URL('./skins/pixel.css', import.meta.url), 'utf8'))
+    const radii = [...declarationsOf(readTokenFile('semantic.css')).keys()].filter((n) => /^--radius-[a-z]/.test(n))
+    expect(radii).toEqual(expect.arrayContaining(['--radius-xs', '--radius-thumb']))
+    expect(radii.filter((n) => !/^0(px)?$/.test(pixel.get(n) ?? ''))).toEqual([])
   })
 
   it('Pixel has no blur: both panel blur tokens resolve to none there, and a blurring style keeps the default (TODO/testing-066)', () => {

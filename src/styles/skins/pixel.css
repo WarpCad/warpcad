@@ -85,6 +85,8 @@
   --radius-lg: 0px;
   --radius-pill: 0px;
   --radius-round: 0px;
+  --radius-xs: 0px;
+  --radius-thumb: 0px;
   /* Body text stays monospace: Silkscreen is a display face, set on labels, buttons and headings below. */
   --font: ui-monospace, Menlo, monospace;
   --font-mono: ui-monospace, Menlo, monospace;

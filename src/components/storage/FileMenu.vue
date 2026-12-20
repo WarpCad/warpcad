@@ -991,7 +991,7 @@ onBeforeUnmount(() => {
 }
 
 .file-menu__item:disabled {
-  opacity: 0.45;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }
 
@@ -1002,7 +1002,7 @@ onBeforeUnmount(() => {
 }
 
 .file-menu__item[aria-disabled='true'] > span:first-child {
-  opacity: 0.5;
+  opacity: var(--opacity-disabled);
 }
 
 /* A label with a reason printed under it (Export…, when dimmed). Padding rather than a fixed

@@ -152,7 +152,7 @@ watch(
 }
 
 .resolution__row:has(input:disabled) {
-  opacity: 0.5;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }
 

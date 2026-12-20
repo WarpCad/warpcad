@@ -101,7 +101,7 @@ const emit = defineEmits({
      inconsistently across engines. */
   background: var(--surface-1);
   box-shadow: var(--shadow-overlay);
-  animation: ops-group-in var(--duration-fast) ease-out;
+  animation: ops-group-in var(--duration-fast) var(--ease-standard);
 }
 
 @keyframes ops-group-in {
@@ -199,7 +199,7 @@ const emit = defineEmits({
 
 .ops-group__member:disabled {
   /* Dimmed, not hidden, as on the flat row: the member exists, it just cannot run yet. */
-  opacity: 0.55;
+  opacity: var(--opacity-disabled);
   cursor: not-allowed;
   color: var(--text-3);
 }

@@ -7976,3 +7976,15 @@ The key sheet now uses the shared one under its old names, so its template and t
 **Evidence:** TODO/done/ui-200 text (fourth copy of the uncontrolled field); staged diff (KeySheet.vue uses useTokenField, secretField.guard.spec.js); unit 613/613 on the touched areas and ai-key, ai-chat, csp e2e 60/60 on firefox-laptop + webkit-phone this session
 **Not checked:** a real key against the live API; no release or deployment
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-20T21:40:00Z] — Restyling now reaches the popovers, the easing and the dimmed controls
+
+**Post:** WarpCad is meant to be restyled by editing token and style files, and an architecture audit found five places where an edit there changed nothing. A popover shadow token that every style set and no component read. An easing token that three styles overrode while seven component transitions wrote `ease` instead. Two corner-radius tokens that Pixel, the style with no curves, forgot to zero. A disabled look written as a literal opacity in 21 separate rules. And four components that read the base size and weight names, which no style overrides.
+
+Each is now a token or a role name the styles reach: popovers use `--shadow-popover`, transitions use `--ease-standard` (Pixel steps it), Pixel squares every radius, and `--opacity-disabled` holds the dimming. Three guard rules fail a literal easing beside a duration token, a literal opacity in a disabled rule, and a base size or weight name in a component, and a unit test checks every role token is read somewhere outside the style files. Sweeping the rules also turned up two more animations the audit had missed. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TODO/done/ui-195 text; staged diff (semantic.css, pixel.css, guardScan.js, 22 components, 38 refreshed docs pictures); styles unit specs 348/348 and appearance e2e 90/90 on three engines at three viewports this session; a driven check in Kids and Pixel
+**Not checked:** the Deco, Glass and Blueprint looks by eye; no release or deployment
+**To Add:** repo URL once public, docs site URL once it exists

@@ -772,7 +772,7 @@ function onInspectorClaim() {
      and the new tracks land in the same style change, which is what starts the transition. All
      three engines interpolate these `var()`-built tracks (the e2e samples the in-between widths). */
   .app__body[data-panel-animating] {
-    transition: grid-template-columns var(--duration-base) ease-out;
+    transition: grid-template-columns var(--duration-base) var(--ease-standard);
   }
 }
 

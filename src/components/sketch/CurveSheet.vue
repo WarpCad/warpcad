@@ -199,7 +199,7 @@ const invalid = (field) => (errorField.value === field ? 'true' : 'false')
 }
 
 .curve__go:disabled {
-  opacity: 0.45;
+  opacity: var(--opacity-disabled);
   cursor: not-allowed;
 }
 

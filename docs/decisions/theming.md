@@ -108,6 +108,9 @@ Each one has a failing fixture in `guard.spec.js`. Every style redefines the tok
 | `style-blur` | `backdrop-filter: blur(6px)` | `var(--blur-panel)` (6px) or `var(--blur-panel-lg)` (8px); Pixel sets both to `none` |
 | `style-font-stack` | a `font-family` (or `font` shorthand) naming faces | `var(--font)` or `var(--font-mono)` |
 | `style-fixed-top` | `position: fixed; top: 64px` (any literal from 48 to 72 px) | `calc(var(--layout-header-bottom) + 12px)`, so the overlay clears the top safe area (`TODO/ui-189`) |
+| `style-easing` | a `transition` or `animation` with a duration token and a literal easing (`ease`, `ease-out`, `linear`, `cubic-bezier()`, `steps()`) | `var(--ease-standard)` after the duration; Kids overshoots, Glass eases gently, Pixel steps it (`TODO/ui-195`) |
+| `style-disabled-opacity` | a literal `opacity` (other than `1`) in a rule whose selector says `disabled` | `opacity: var(--opacity-disabled)` (0.45); one value dims every disabled control (`TODO/ui-195`) |
+| `style-base-name` | `var(--font-size-N)` or `var(--font-weight-N)` in a component | the role: `--text-size-*`, `--weight-regular`/`-medium`/`-bold`. A style overrides the roles, not the base scale (`TODO/ui-195`) |
 | `raw-select`, `raw-text-input`, `raw-textarea`, `raw-checkbox`, `raw-range`, `raw-file` | a native control in a template outside `src/components/controls/` | the base part (`SelectInput`, `TextInput`, `NumberField`, `TextArea`, `CheckboxRow`, `RangeInput`, `FileInput`) |
 | `svg-attr-color` | a colour literal or named colour in an SVG `fill`, `stroke`, `stop-color` ... attribute | a token through CSS, or `currentColor` |
 

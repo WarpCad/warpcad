@@ -51,7 +51,7 @@ const appearance = useAppearanceStore()
 
 .appearance__title {
   margin: 0;
-  font-size: var(--font-size-5);
+  font-size: var(--text-size-lg);
   font-weight: var(--weight-medium);
 }
 

@@ -2770,7 +2770,7 @@ onBeforeUnmount(() => closeGroup())
 .ops__btn:disabled {
   /* Dimmed rather than hidden: the control has to be visible while it is
      unavailable, or the user never learns the operation exists. */
-  opacity: 0.45;
+  opacity: var(--opacity-disabled);
   cursor: not-allowed;
   color: var(--text-3);
 }

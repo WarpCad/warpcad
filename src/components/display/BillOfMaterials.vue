@@ -88,7 +88,7 @@ const open = ref(true)
 
 .bom__chevron {
   margin-left: auto;
-  transition: transform var(--duration-fast);
+  transition: transform var(--duration-fast) var(--ease-standard);
 }
 
 .bom__chevron--open {

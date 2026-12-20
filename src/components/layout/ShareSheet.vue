@@ -437,7 +437,7 @@ onBeforeUnmount(() => {
 }
 
 .base-button.share-button:where([aria-disabled='true']) {
-  opacity: 0.5;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }
 

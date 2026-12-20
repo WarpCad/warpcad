@@ -79,6 +79,6 @@ const valueAttr = computed(() => (props.modelValue === undefined ? {} : { value:
 
 .range-input:disabled {
   cursor: default;
-  opacity: 0.45;
+  opacity: var(--opacity-disabled);
 }
 </style>

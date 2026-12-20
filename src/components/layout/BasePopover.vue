@@ -149,7 +149,7 @@ const frameStyle = computed(() => (position.value ? { left: `${position.value.le
   border-radius: var(--radius-lg);
   background: var(--surface-1);
   color: var(--text-1);
-  box-shadow: var(--shadow-overlay);
+  box-shadow: var(--shadow-popover);
   z-index: var(--z-popover-frame);
 }
 </style>

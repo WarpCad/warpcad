@@ -922,7 +922,7 @@ function onEnumChange(event, field) {
 
 .params__select:disabled {
   color: var(--text-2);
-  opacity: 0.8;
+  opacity: var(--opacity-disabled);
 }
 
 /* Held while the repair dialog decides — visibly not yet the body's value. */

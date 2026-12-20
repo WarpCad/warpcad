@@ -149,7 +149,7 @@ defineExpose({ focus: (/** @type {FocusOptions} */ options = {}) => button.value
 }
 
 .base-button:disabled {
-  opacity: 0.45;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }
 </style>

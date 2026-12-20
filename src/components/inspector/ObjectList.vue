@@ -910,7 +910,7 @@ watch(
 
 .row__chevron span {
   display: inline-block;
-  transition: transform var(--duration-fast) ease;
+  transition: transform var(--duration-fast) var(--ease-standard);
 }
 
 .row__chevron--open span {
@@ -1032,6 +1032,6 @@ watch(
 .part__body:disabled,
 .row__check:disabled {
   cursor: not-allowed;
-  opacity: 0.55;
+  opacity: var(--opacity-disabled);
 }
 </style>
