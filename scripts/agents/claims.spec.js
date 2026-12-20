@@ -652,7 +652,7 @@ describe('fail', () => {
     expect(next).toMatchObject({ kind: 'new', claim: { key: 'app-core-002' } })
     expect(next.passed).toContainEqual({ id: 'core-001', why: 'failed in a1, and its ⚠ mark is not made yet' })
     expect(claimNext({ workspace: ws(null), owner }).claim.key).toBe('app-core-003') // the main checkout reads the same queue
-    expect(claimNext({ workspace: ws('a3', 'warpcad.github.io'), owner }).kind).toBe('none') // another queue forgets nothing
+    expect(claimNext({ workspace: ws('a3', 'warpcad.github.io'), owner }).claim.key).toBe('site-build-901') // another queue forgets nothing
     expect(Object.keys(unmarked())).toEqual(['app-core-001'])
     expect(cli(folder('main'), null, 'status').out).toContain('failed: app-core-001 in a1, its ⚠ mark not made yet (red unit tests)')
 

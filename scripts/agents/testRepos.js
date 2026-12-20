@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Test helper: temporary main checkouts of all four repositories, side by side with their own `.agents`
-// folder, with an LFS picture, a roadmap and a task. Git reads only a temporary global config while these
+// folder, with an LFS picture and, in each but native, a roadmap and a task. Git reads only a temporary global config while these
 // are in use, so nothing on this Mac (the owner's address, hooks, ignore rules) leaks into a test.
 
 import { execFileSync } from 'node:child_process'
@@ -75,6 +75,18 @@ const STUB_SCRIPTS = {
   'warpcad-native': { check: 'node -e 0' },
 }
 
+/** The website's and step23mf's roadmaps and one ready task each, in their own formats. */
+const BACKLOGS = {
+  'warpcad.github.io': {
+    'TODO/ROADMAP.md': '# Roadmap\n\n## Findings queue\n\n| # | State | Milestone | Task | Model |\n|---|---|---|---|---|\n| 1 | ▶ Ready | `FIND` | [`build-901`](FIND-build-901-first.md) The first task | sonnet |\n',
+    'TODO/FIND-build-901-first.md': '---\ntitle: The first task\ndepends: []\nstatus: open\n---\n\n## Affected files\n\n- `~/src/@WarpCad/warpcad.github.io/index.md`\n',
+  },
+  step23mf: {
+    'TODO/ROADMAP.md': '# Roadmap\n\n| Order | Id | Milestone | Depends on | Task |\n|---|---|---|---|---|\n| 1 | 3mf-901 | M1 | — | The first task |\n',
+    'TODO/3mf-901-first.md': '# 3mf-901\n\n**Milestone:** M1 · **Status:** open\n',
+  },
+}
+
 /**
  * A package.json and matching lockfile with no dependencies, so `npm ci` needs no network.
  * @param {string} name
@@ -122,6 +134,7 @@ export function makeRepos(root, { lfs = true, repos = ['warpcad', 'warpcad-nativ
       '.gitignore': 'node_modules/\n.env.*\n.todo-progress/\n',
       'scripts/.keep': '',
       'node_modules/marker': name,
+      ...BACKLOGS[name],
     })
     if (app) {
       writeFiles(dir, {

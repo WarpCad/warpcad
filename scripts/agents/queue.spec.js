@@ -153,11 +153,6 @@ describe('readQueue', () => {
     expect(tasks).toHaveLength(4)
     expect(tasks[2].problem).toBeDefined()
   })
-
-  it('has no queue yet for the website and step23mf', () => {
-    expect(readQueue({ root: tmp, repo: 'warpcad.github.io' })).toEqual([])
-    expect(readQueue({ root: tmp, repo: 'step23mf' })).toEqual([])
-  })
 })
 
 describe('readQueue, paths as task files really write them', () => {
@@ -305,15 +300,15 @@ describe('nextNumbers', () => {
   })
 
   it('numbers ids per category', () => {
-    expect(nextNumbers({ root: tmp, repo: 'warpcad.github.io' }).ids).toEqual({ build: 'build-050' })
+    expect(nextNumbers({ root: tmp, repo: 'warpcad.github.io' }).ids).toEqual({ build: 'build-902' })
     expect(nextNumbers({ root: tmp, repo: 'warpcad' }).ids).toEqual({ build: 'build-047', core: 'core-002', io: 'io-064' })
-    expect(nextNumbers({ root: tmp, repo: 'step23mf' }).ids).toEqual({ '3mf': '3mf-002' })
+    expect(nextNumbers({ root: tmp, repo: 'step23mf' }).ids).toEqual({ '3mf': '3mf-902' })
   })
 
   it('prints them for the caller’s repository', () => {
     const env = { ...process.env }
     for (const key of ['CI', 'WARPCAD_SLOT', 'WARPCAD_LANE_PORT', 'CLAUDE_PID']) delete env[key]
     const out = execFileSync(process.execPath, [CLI, 'numbers'], { cwd: join(tmp, 'warpcad.github.io'), env, encoding: 'utf8' })
-    expect(JSON.parse(out)).toEqual({ question: 'Q261', ids: { build: 'build-050' } })
+    expect(JSON.parse(out)).toEqual({ question: 'Q261', ids: { build: 'build-902' } })
   })
 })

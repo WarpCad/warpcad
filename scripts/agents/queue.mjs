@@ -12,6 +12,9 @@ import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { join, posix } from 'node:path'
 import { REPOS } from './lanes.mjs'
+// These two import helpers from here in turn: safe, since neither side calls the other while loading.
+import { readSiteQueue } from './queue-site.mjs'
+import { readStepQueue } from './queue-step.mjs'
 
 /**
  * @typedef {{ key: string, id: string, repo: string, title: string, file: string, model: string,
@@ -19,7 +22,7 @@ import { REPOS } from './lanes.mjs'
  */
 
 const APP_REPOS = ['warpcad', 'warpcad-native'] // one numbering and one roadmap
-const ID = /^(?:[A-Z][A-Z0-9]*-)*([0-9]*[a-z][a-z0-9]*)-(\d+)[a-z]?(?=-|\.md$)/
+export const ID = /^(?:[A-Z][A-Z0-9]*-)*([0-9]*[a-z][a-z0-9]*)-(\d+)[a-z]?(?=-|\.md$)/
 const EXTENSIONS = /\.(?:[mc]?js|ts|vue|css|json|md|html|rs|swift|toml|ya?ml|plist|xml|svg|png|gif|jpg|kts?|gradle|sh|ps1|py|txt|lock|entitlements|webmanifest)$/
 
 /**
@@ -37,7 +40,7 @@ function git(dir, ...args) {
  * @param {string} path `<repository folder>/<path in it>`
  * @returns {string|null} the file as committed on `main`, or null when it is not there
  */
-function show(root, path) {
+export function show(root, path) {
   const [repo, ...rest] = path.split('/')
   try {
     return git(join(root, repo), 'show', `main:${rest.join('/')}`)
@@ -52,7 +55,7 @@ function show(root, path) {
  * @param {string[]} paths `<repository folder>/<path in it>`
  * @returns {Map<string, string|null>} each path's text, or null when it is not there
  */
-function showMany(root, paths) {
+export function showMany(root, paths) {
   const texts = new Map()
   const byRepo = new Map()
   for (const path of new Set(paths)) {
@@ -95,7 +98,7 @@ function showMany(root, paths) {
  * @param {string} folder
  * @returns {string[]} names of the files directly in `folder` on `main`
  */
-function list(root, repo, folder) {
+export function list(root, repo, folder) {
   if (!existsSync(join(root, repo, '.git'))) return []
   return git(join(root, repo), 'ls-tree', '--name-only', 'main', `${folder}/`)
     .split('\n')
@@ -143,7 +146,7 @@ export function filesOverlap(a, b) {
  * @param {string} text a task file
  * @returns {Record<string, string>} its front matter, one string per key
  */
-function frontMatter(text) {
+export function frontMatter(text) {
   const block = /^---\n([\s\S]*?)\n---/.exec(text)?.[1] ?? ''
   return Object.fromEntries([...block.matchAll(/^(\w+):[ \t]*(.*)$/gm)].map((m) => [m[1], m[2].trim()]))
 }
@@ -152,7 +155,7 @@ function frontMatter(text) {
  * @param {string} root
  * @returns {(repo: string) => string[]} every file on `main` and every folder, which ends in `/`; read once
  */
-function trees(root) {
+export function trees(root) {
   const read = new Map()
   return (repo) => {
     if (!read.has(repo)) {
@@ -192,7 +195,7 @@ function find(tree, path) {
  * @param {string} path as the task file writes it
  * @returns {string} `<repository folder>/<path>`
  */
-function inRepo(tree, repo, path) {
+export function inRepo(tree, repo, path) {
   if (path.startsWith('../')) return posix.join(repo, path)
   if (path.includes('/') && REPOS.some((r) => r.dir === path.split('/')[0])) return path
   for (const r of new Set([repo, 'warpcad'])) {
@@ -218,7 +221,7 @@ function taskPaths(text) {
   return [...new Set([...listed, ...named])]
 }
 
-const ROW = /^\|\s*\d+\s*\|\s*▶ Ready[^|]*\|[^|]*\|\s*\[`([a-z]+-\d+[a-z]?)`\]\(([^)#]+)[^)]*\)(.*)\|([^|]*)$/
+export const ROW = /^\|\s*\d+\s*\|\s*▶ Ready[^|]*\|[^|]*\|\s*\[`([a-z]+-\d+[a-z]?)`\]\(([^)#]+)[^)]*\)(.*)\|([^|]*)$/
 
 /**
  * @param {Map<string, string|null>} texts the task files, read beforehand
@@ -254,12 +257,13 @@ function readRow(texts, tree, line) {
 }
 
 /**
- * The tasks ready to run, in queue order. The website's and step23mf's queues are not read yet.
+ * The tasks ready to run in the queue that `repo` reads, in queue order.
  * @param {{ root: string, repo?: string }} opts `root` is the folder holding the main checkouts
  * @returns {Task[]}
  */
 export function readQueue({ root, repo = 'warpcad' }) {
-  if (!APP_REPOS.includes(repo)) return []
+  if (repo === 'warpcad.github.io') return readSiteQueue({ root })
+  if (repo === 'step23mf') return readStepQueue({ root })
   const roadmap = show(root, 'warpcad/TODO/ROADMAP.md')
   if (roadmap === null) throw new Error(`no TODO/ROADMAP.md on main in ${join(root, 'warpcad')}`)
   const tree = trees(root)
