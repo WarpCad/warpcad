@@ -88,7 +88,7 @@ describe('the token on this device (loopback)', () => {
     expect(row.find('[data-testid="ai-connect-loopback-token"]').text()).toBe(TOKEN)
     expect(row.text()).toMatch(/needs this token/)
     expect(copied(wrapper, 'ai-connect-copy-loopback-token')).toBe(TOKEN)
-    expect(copied(wrapper, 'ai-connect-copy-loopback-cmd')).toBe(`claude mcp add --transport http warpcad http://127.0.0.1:5184/mcp --header "Authorization: Bearer ${TOKEN}"`)
+    expect(copied(wrapper, 'ai-connect-copy-loopback-cmd')).toBe(`claude mcp add --scope user --transport http warpcad http://127.0.0.1:5184/mcp --header "Authorization: Bearer ${TOKEN}"`)
     // The Wi-Fi half is still off: its address, token and command stay hidden.
     for (const id of ['ai-connect-lan-url', 'ai-connect-token', 'ai-connect-copy-cmd']) {
       expect(wrapper.find(`[data-testid="${id}"]`).exists(), id).toBe(false)

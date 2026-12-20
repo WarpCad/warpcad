@@ -77,7 +77,7 @@ describe('the native MCP host commands (ai-026)', () => {
 
   it('builds the ready-to-paste Claude Code command for the Wi-Fi address and token', () => {
     expect(claudeCodeCommand({ lanUrl: 'http://192.168.1.20:5184/mcp', token: 'abc123' })).toBe(
-      'claude mcp add --transport http warpcad http://192.168.1.20:5184/mcp --header "Authorization: Bearer abc123"'
+      'claude mcp add --scope user --transport http warpcad http://192.168.1.20:5184/mcp --header "Authorization: Bearer abc123"'
     )
     expect(claudeCodeCommand({ lanUrl: '', token: '' })).toBe('')
   })
@@ -95,9 +95,9 @@ describe('the native MCP host commands (ai-026)', () => {
   it('builds the loopback Claude Code command with the token header when the host requires it, and without it otherwise', () => {
     const url = 'http://127.0.0.1:5184/mcp'
     expect(loopbackClaudeCodeCommand({ url, token: 'abc123', loopbackNeedsToken: true })).toBe(
-      'claude mcp add --transport http warpcad http://127.0.0.1:5184/mcp --header "Authorization: Bearer abc123"'
+      'claude mcp add --scope user --transport http warpcad http://127.0.0.1:5184/mcp --header "Authorization: Bearer abc123"'
     )
-    expect(loopbackClaudeCodeCommand({ url, token: '', loopbackNeedsToken: false })).toBe('claude mcp add --transport http warpcad http://127.0.0.1:5184/mcp')
+    expect(loopbackClaudeCodeCommand({ url, token: '', loopbackNeedsToken: false })).toBe('claude mcp add --scope user --transport http warpcad http://127.0.0.1:5184/mcp')
     // Required but not there yet: no line rather than one that would be refused.
     expect(loopbackClaudeCodeCommand({ url, token: '', loopbackNeedsToken: true })).toBe('')
     expect(loopbackClaudeCodeCommand({ url: '', token: 'abc123', loopbackNeedsToken: true })).toBe('')

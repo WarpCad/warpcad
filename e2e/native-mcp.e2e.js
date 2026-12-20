@@ -117,7 +117,7 @@ test('enable a lease and Wi-Fi access, a create lands via mcp, Undo AI turn remo
   if (browserName === 'chromium') {
     await expect(page.getByTestId('ai-connect-copy-cmd')).toHaveText('Copied')
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-      `claude mcp add --transport http warpcad http://192.168.1.20:5184/mcp --header "Authorization: Bearer ${token}"`
+      `claude mcp add --scope user --transport http warpcad http://192.168.1.20:5184/mcp --header "Authorization: Bearer ${token}"`
     )
   } else {
     await expect(page.getByTestId('ai-connect-copy-cmd').or(page.getByTestId('ai-connect-copy-cmd-status'))).toBeVisible()

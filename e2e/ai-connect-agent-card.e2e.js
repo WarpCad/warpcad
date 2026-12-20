@@ -60,7 +60,7 @@ test('the card is offered without a click, lists the three steps, fits, and Not 
   await expect(page.getByTestId('ai-card-step-prompt')).toBeVisible()
   // Access is off until the user enables it: discovery never enables anything.
   await expect(card).toHaveAttribute('data-access', 'off')
-  await expect(page.getByTestId('ai-card-setup-command')).toHaveText('claude mcp add --transport http warpcad http://127.0.0.1:5185/mcp')
+  await expect(page.getByTestId('ai-card-setup-command')).toHaveText('claude mcp add --scope user --transport http warpcad http://127.0.0.1:5185/mcp')
 
   const box = await card.boundingBox()
   const viewport = page.viewportSize()
@@ -85,7 +85,7 @@ test('enable, copy both commands, a first MCP call folds the card into the conne
   await expect(page.getByTestId('ai-connect-card')).toHaveAttribute('data-access', 'on')
 
   await page.getByTestId('ai-card-copy-setup').click()
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('claude mcp add --transport http warpcad http://127.0.0.1:5185/mcp')
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('claude mcp add --scope user --transport http warpcad http://127.0.0.1:5185/mcp')
   await page.getByTestId('ai-card-copy-starter').click()
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('/mcp__warpcad__start')
 

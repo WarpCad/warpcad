@@ -36,7 +36,7 @@ describe('npm start (TODO/ai-058)', () => {
 
   it('prints the URL and the claude mcp add line for the same port', () => {
     expect(banner()).toContain('http://127.0.0.1:5183')
-    expect(banner()).toContain('claude mcp add --transport http warpcad http://127.0.0.1:5183/mcp')
+    expect(banner()).toContain('claude mcp add --scope user --transport http warpcad http://127.0.0.1:5183/mcp')
   })
 
   it('turns a taken port into a message naming npm run dev', () => {

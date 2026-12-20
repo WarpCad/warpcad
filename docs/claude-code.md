@@ -109,9 +109,8 @@ mode does not offer skills.
    claude mcp add --scope user --transport http warpcad http://127.0.0.1:5183/mcp
    ```
 
-   The first line says there is nothing to remove if you never added one. Without
-   `--scope user`, Claude Code registers the server for the current folder only. **Copy setup
-   command** in WarpCad copies the line without it.
+   The first line says there is nothing to remove if you never added one. **Copy setup command** in
+   WarpCad copies the second line.
 4. Start Claude Code and type `/mcp__warpcad__start`, then ask for your part.
 
 The changes appear in the viewport as they land. **Undo AI turn** takes them back. To return to a

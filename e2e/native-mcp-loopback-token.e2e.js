@@ -79,7 +79,7 @@ test('the loopback Copy command carries the Authorization header', async ({ page
   const { token } = await nativeMcpState(page)
   await page.getByTestId('ai-connect-copy-loopback-cmd').click()
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(
-    `claude mcp add --transport http warpcad http://127.0.0.1:5184/mcp --header "Authorization: Bearer ${token}"`
+    `claude mcp add --scope user --transport http warpcad http://127.0.0.1:5184/mcp --header "Authorization: Bearer ${token}"`
   )
 })
 

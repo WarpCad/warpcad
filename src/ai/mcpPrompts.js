@@ -170,8 +170,9 @@ export function promptMessages(name, args, { live }) {
 
 /**
  * The one-time Claude Code registration line (`TODO/ai-058`), shared by the browser card and the
- * native sheet: `claude mcp add --transport http warpcad <url>`, with the token's `Authorization`
- * header when the host needs one. `''` when there is no URL yet.
+ * native sheet: `claude mcp add --scope user --transport http warpcad <url>`, with the token's
+ * `Authorization` header when the host needs one. `''` when there is no URL yet. `--scope user`
+ * registers it for every folder, not only the one the line is run in (owner, Q235).
  *
  * @param {string} url the server's `/mcp` address
  * @param {string} [token] `''` or omitted for no header
@@ -179,7 +180,7 @@ export function promptMessages(name, args, { live }) {
  */
 export function claudeMcpAddLine(url, token = '') {
   if (!url) return ''
-  const line = `claude mcp add --transport http ${MCP_SERVER_NAME} ${url}`
+  const line = `claude mcp add --scope user --transport http ${MCP_SERVER_NAME} ${url}`
   return token ? `${line} --header "Authorization: Bearer ${token}"` : line
 }
 

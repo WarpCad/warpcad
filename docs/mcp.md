@@ -429,9 +429,10 @@ turn it on, start the server with `WARPCAD_LIVE_ACCESS=explicit npm start`.
    client can use the tab, and you can turn access off from the same card.
 
 4. Select **Copy setup command**, paste it into a terminal and press Return. It runs
-   `claude mcp add --transport http warpcad http://127.0.0.1:5183/mcp` and is needed once:
-   `npm run dev` uses the same address, so it keeps working when you switch. As copied, it registers
-   the server for the folder you run it in; add `--scope user` after `add` to have it in every folder.
+   `claude mcp add --scope user --transport http warpcad http://127.0.0.1:5183/mcp`, which
+   registers the server for every folder, and is needed once: `npm run dev` uses the same address, so
+   it keeps working when you switch. If it says `warpcad` already exists, run
+   `claude mcp remove warpcad --scope user` first.
 
 5. Start Claude Code. Select **Copy starter prompt → Copy for Claude Code** (it copies
    `/mcp__warpcad__start`) and paste it as your first message, or **Copy for another agent** for a
@@ -612,7 +613,7 @@ Code *add a 40 mm cube*. The cube appears on your phone. Keep WarpCad on screen 
 The command looks like this, with your phone's address and its token:
 
 ```sh
-claude mcp add --transport http warpcad http://192.168.1.20:5184/mcp --header "Authorization: Bearer <token>"
+claude mcp add --scope user --transport http warpcad http://192.168.1.20:5184/mcp --header "Authorization: Bearer <token>"
 ```
 
 ![The Live MCP access sheet in the iPhone app with 1 hour enabled: first the on-device address http://127.0.0.1:5184/mcp with the token and Copy token and Copy Claude Code command buttons, then Allow devices on this Wi-Fi turned on, with the address http://192.168.1.20:5184/mcp, the token, and the Copy address, Copy token, Copy Claude Code command and New token buttons.](./screenshots/native-mcp-sheet.png)
@@ -632,7 +633,7 @@ computer. On a Mac the on-device address needs no token.
    looks like this:
 
 ```sh
-claude mcp add --transport http warpcad http://127.0.0.1:5184/mcp --header "Authorization: Bearer <token>"
+claude mcp add --scope user --transport http warpcad http://127.0.0.1:5184/mcp --header "Authorization: Bearer <token>"
 ```
 
 5. Without the header the client gets `401` and the message *Refused: this WarpCad server needs its access
@@ -777,8 +778,8 @@ Any number of clients can be connected to the Mac app at the same time, such as 
 time, in the order they arrive, so neither client is refused and neither lands on top of the other.
 The sheet and the header chip read *connected* with one client or with several.
 
-Try it: with access on, install the extension (steps above) and run `claude mcp add --transport http
-warpcad http://127.0.0.1:5184/mcp` in a terminal.
+Try it: with access on, install the extension (steps above) and run `claude mcp add --scope user
+--transport http warpcad http://127.0.0.1:5184/mcp` in a terminal.
 
 1. In Claude desktop, ask *add a 40 mm cube*.
 2. In Claude Code, ask *add a 30 mm sphere next to it*.
