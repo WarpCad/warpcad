@@ -44,8 +44,9 @@ don't rebuild the estimation math without one.
      matches the baseline afterwards. **Never a bare `git stash push -u`**: another session's uncommitted edits can be in
      the tree, and a whole-tree stash would bury them in a failed task's stash (owner, 2026-11-15). If a path in the
      baseline was also changed by the task, stop and ask instead of stashing it;
-  2. marks the task's Next up row `⚠ Failed <date>, stash "<message>"` in `TODO/ROADMAP.md` and its
-     Findings row's Task cell with a leading `⚠`, commits only that roadmap edit
+  2. marks the task's Next up row `⚠ Failed <date>, stash "<message>"` in `TODO/ROADMAP.md`, puts a leading `⚠` on
+     its All open work row and on its Findings (open rows) row (`` | `<id>` | ``), lowers the Findings summary row's
+     "N queued" count by one, checks `npm run roadmap:check` passes, commits only that roadmap edit
      (`chore(todo): park <id> after a failed run`), and records the failure and the agent's report in
      this batch's Runner Log row;
   3. treats the id as not done, so anything that depends on it stays blocked, and goes on to the next

@@ -512,7 +512,10 @@ fails is not a red baseline in Step 3 and not a failure of this task: say it is 
    landing turn, so `land check` replaces its Step 8 gate, and paste the trailer lines `land check` printed. When
    native changed, commit there too with the same message: `git log -1 --format=%B > <scratch>/msg.txt`, then
    `git -C ../warpcad-native add -A` and `git -C ../warpcad-native commit -s -F <scratch>/msg.txt`. After the
-   check, only `TODO/` and `chat/` may still change; anything else needs `land check` again.
+   check, only `TODO/` and `chat/` may still change. Anything else (a fix, or a licensing marker `/commit` added to a
+   new file) needs `land begin` again: save the commit message first if the commit was made (`git log -1
+   --format=%B > <scratch>/msg.txt`), then `lane.mjs land begin`, step 5's full run, `land check`, and the commit
+   again with that message.
 9. **`lane.mjs land finish`.** It fast-forwards `main` in each main checkout, app first, then frees the claim and
    the turn and puts the lane back on `main`.
    - exit 0: `<key> landed in <repositories>; the turn is free`. Run `node scripts/todo-progress.mjs done <id>`
@@ -553,7 +556,9 @@ from step 4 to the end, with these differences:
 - In step 7, after `land check` passes, replace any placeholders left (`git grep -n NEW- -- TODO chat`). An earlier
   attempt may have committed real numbers that another lane has taken since: for each question or task number this
   task introduced, `git grep -n -w <number> refs/remotes/origin/main -- TODO chat` (and in `../warpcad-native`). Any
-  that `main` already has is renumbered from `lane.mjs numbers`, with every link and row fixed.
+  that `main` already has is renumbered from `lane.mjs numbers`, with every link and row fixed. **Except a half-landed
+  task's own numbers:** when `claim.landed` is not empty, the numbers that landed with it are already final on
+  `main`, so `main` having them is no clash. Keep them, and make the half still to land use the same ones.
 - In step 8, if the newest commit the claim recorded is a real message, not `wip:`, reuse it: `git log -1
   --format=%B <claim.shas.warpcad>` (or another repository's sha in `claim.shas`, run in that clone) into a file, its `Known-failures:` lines replaced by the ones `land check`
   prints, then `git commit -s -F <file>` in each clone with staged changes. Otherwise use `/commit`.

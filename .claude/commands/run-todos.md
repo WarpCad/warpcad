@@ -76,8 +76,13 @@ landing turn, every claim, and `running` or `stopped: <why>`.
 - **`lane main`**: the owner's main checkout, with `.agents` beside it. The steps stand as written, with three
   changes, so that no lane takes the same task and no landing moves `main` under a test run: Step 2 takes its task
   with `lane.mjs next` (the table below; there is no branch), `/fix-todo` takes the landing turn (its **In a lane**
-  section, last part), and a failure runs `lane.mjs fail --why="<one line>"` after the stash, then commits the `⚠`
-  edit with `lane.mjs ledger --message-file=<file> -- TODO/ROADMAP.md` instead of a plain commit.
+  section, last part), and a failure runs `lane.mjs fail --why="<one line>"` (in the background, as below) after the
+  stash, instead of BUDGET.md's own `⚠` edit and commit. `fail` marks the rows itself and commits only
+  `TODO/ROADMAP.md`. If it prints that the mark is owed, make it by hand once the roadmap is free, all four parts at
+  once: the Next up row's state becomes `⚠ Failed …`; the task's **All open work** row and its **Findings (open rows)**
+  row (`` | `<id>` | ``) each get a leading `⚠`; and the `[Findings](#findings-open-rows)` summary row's "N queued"
+  count drops by one, so that `npm run roadmap:check` still passes. Run `npm run roadmap:check`, then commit with
+  `lane.mjs ledger --message-file=<file> -- TODO/ROADMAP.md`.
 - **Exit 1, `lane: no agents workspace here`**: no `.agents` folder. Skip this whole section.
 
 ### The batch (replaces Step 1's reading of the Runner Log)
@@ -185,15 +190,25 @@ When the agent stops without landing, on a failure it could not settle or on a q
    rebase, puts squashed work back as commits, and frees the turn for the other lanes.
 2. **No stash.** In each clone with changes (`git status`, and `git -C ../warpcad-native status`), run `git add -A`
    and `git commit -s -m "wip: <id>"`, so the branch keeps the work.
-3. `lane.mjs fail --why="<one line>"`. It releases the claim, keeps the branch, puts the lane back on `main`, and
-   marks the row on the owner's `main` itself, holding the landing turn for that moment: the Next up row becomes
-   `⚠ Failed <date>, branch <branch> in lane a2: <why>` and the Findings row's Task cell gets a leading `⚠`. It
+3. `lane.mjs fail --why="<one line>"`, **with `run_in_background`**, then wait for it to end: it may wait up to five
+   minutes for the landing turn. It releases the claim, keeps the branch, puts the lane back on `main`, and marks the
+   task on the owner's `main` itself, holding the landing turn for that moment: the Next up row's state becomes `⚠ Failed …`; the task's **All open work** row and its **Findings (open rows)**
+   row (`` | `<id>` | ``) each get a leading `⚠`; and the `[Findings](#findings-open-rows)` summary row's "N queued"
+   count drops by one, so that `npm run roadmap:check` still passes. It
    prints `<id> is marked ⚠ in TODO/ROADMAP.md on main`. If it prints `the ⚠ mark for <id> was not made (<why>):
-   it is owed to the next landing` instead (the owner was editing the roadmap, say), run `lane.mjs batch owe
-   --what="<id>: mark its Next up row ⚠ Failed <date>, branch <branch> in lane a2, and its Findings row's Task cell
-   with a leading ⚠"`. If it prints `two failures in a row: every lane is stopped until lane.mjs resume`, the
-   failure question in Step 6 is this lane's to ask. It refuses a task already partly on `main` (`claim.landed`):
-   that one must be landed, not given up.
+   it is owed to the next landing` instead (the owner was editing the roadmap, or the turn stayed busy), nothing
+   was changed: run `lane.mjs batch owe --what="<id>: mark it failed (Next up ⚠ Failed <date>, branch <branch> in
+   lane a2; ⚠ on its All open work and Findings rows; summary queued count minus one), then npm run
+   roadmap:check"`. If it prints `two failures in a row: every lane is stopped until lane.mjs resume`, the failure
+   question in Step 6 is this lane's to ask.
+
+   **A task already partly on `main`** (`fail` exits 1 with `<key> is already on main in <repositories>, so it
+   cannot be given up`): its other half must land, and `next` will keep offering it. Run `lane.mjs stop
+   --why="<key> is on main in <landed> but the rest cannot land: <one line>"`, which stops every lane, since `main`
+   holds half a task. Then ask: "Lane a2: <key> landed in <landed>, but its <other repositories> half cannot land:
+   <why>. Every lane is stopped. Land or revert that half by hand, then answer." Options **Done (Recommended)**:
+   run `lane.mjs resume`, then Step 2 (`next` resumes the task and lands the rest, or offers new work if you
+   finished it), **Explain more**, **Pause**. Skip steps 4 and 5 for it.
 4. `lane.mjs batch failed --id=<id> --why="<one line>" --branch=<branch>`, and add the id to `--skip` for the rest
    of the batch.
 5. `node scripts/todo-progress.mjs step <id> <n> --state=failed --note="<why>"`, and copy the agent's report or
