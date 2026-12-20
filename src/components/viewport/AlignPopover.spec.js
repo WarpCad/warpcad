@@ -404,7 +404,19 @@ describe('AlignPopover (TODO/ui-060, ui-086)', () => {
       const before = documentStore.raw.records.length
       await wrapper.get('[data-testid="align-x-center"]').trigger('click')
       expect(wrapper.get('[data-testid="align-error"]').text().length).toBeGreaterThan(0)
+      expect(wrapper.get('[data-testid="align-error"]').attributes('role')).toBe('alert')
       expect(documentStore.raw.records.length).toBe(before)
+    })
+
+    it('a refusal reads in plain words, not the kernel\'s (TODO/ui-197)', async () => {
+      placeAandB()
+      selection.selectMany(['a', 'b'])
+      const wrapper = mount(AlignPopover)
+      vi.spyOn(documentStore, 'append').mockImplementation(() => {
+        throw new Error('document.append: group.snap could not be applied — primitive.cylinder: height must be a positive number of millimetres, got 0')
+      })
+      await wrapper.get('[data-testid="align-x-center"]').trigger('click')
+      expect(wrapper.get('[data-testid="align-error"]').text()).toBe('Height must be more than 0 mm.')
     })
   })
 

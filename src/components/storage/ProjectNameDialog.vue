@@ -20,6 +20,7 @@ import BaseButton from '../controls/BaseButton.vue'
 import BaseDialog from '../layout/BaseDialog.vue'
 import TextInput from '../controls/TextInput.vue'
 import FieldLabel from '../controls/FieldLabel.vue'
+import ErrorLine from '../display/ErrorLine.vue'
 
 const menu = useFileMenuStore()
 
@@ -67,7 +68,7 @@ function submit() {
         />
       </FieldLabel>
       <p class="file-name__note">Saved in WarpCad's folder, which the Files app shows as On My iPhone › WarpCad.</p>
-      <p v-if="menu.nameError" class="file-name__error" role="alert" data-testid="file-name-error">{{ menu.nameError }}</p>
+      <ErrorLine v-if="menu.nameError" class="file-name__error" data-testid="file-name-error" :text="menu.nameError" />
       <div class="file-name__actions">
         <BaseButton data-testid="file-name-cancel" @click="menu.cancelNamed()">Cancel</BaseButton>
         <BaseButton type="submit" variant="primary" data-testid="file-name-save" :disabled="menu.nameBusy || name.trim() === ''">
@@ -89,8 +90,7 @@ function submit() {
   width: 100%;
 }
 
-.file-name__note,
-.file-name__error {
+.file-name__note {
   margin: 0;
   font-size: var(--text-size-md);
   line-height: 1.4;
@@ -99,7 +99,8 @@ function submit() {
 }
 
 .file-name__error {
-  color: var(--danger);
+  font-size: var(--text-size-md);
+  line-height: 1.4;
 }
 
 .file-name__actions {
@@ -108,7 +109,4 @@ function submit() {
   gap: var(--space-4);
   justify-content: flex-end;
 }
-
-
-
 </style>

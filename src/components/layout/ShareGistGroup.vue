@@ -44,6 +44,7 @@ import ExternalLink from '../controls/ExternalLink.vue'
 import BaseButton from '../controls/BaseButton.vue'
 import TextInput from '../controls/TextInput.vue'
 import CheckboxRow from '../controls/CheckboxRow.vue'
+import ErrorLine from '../display/ErrorLine.vue'
 
 const props = defineProps({
   /** The long link is over its ceiling: the gist is the way to share this project. */
@@ -459,7 +460,7 @@ async function stop() {
     <p v-if="stlResult" class="share-gist__note" role="status" data-testid="share-gist-stl-result">{{ stlResult }}</p>
 
     <p v-if="busyText" class="share-gist__busy" role="status" data-testid="share-gist-busy">{{ busyText }}</p>
-    <p v-if="errorText" class="share-gist__error" role="alert" data-testid="share-gist-error">{{ errorText }}</p>
+    <ErrorLine v-if="errorText" class="share-gist__error" data-testid="share-gist-error" :text="errorText" />
     <TextInput
       v-if="manualLink"
       ref="manualField"
@@ -505,7 +506,6 @@ async function stop() {
 .share-gist__note,
 .share-gist__status,
 .share-gist__busy,
-.share-gist__error,
 .share-gist__disclosure,
 .share-gist__confirm-text {
   margin: 0;
@@ -529,7 +529,8 @@ async function stop() {
 }
 
 .share-gist__error {
-  color: var(--danger);
+  font-size: var(--text-size-md);
+  line-height: 1.4;
 }
 
 .share-gist__disclosure {
@@ -635,5 +636,4 @@ async function stop() {
 .share-gist__manual {
   width: 100%;
 }
-
 </style>

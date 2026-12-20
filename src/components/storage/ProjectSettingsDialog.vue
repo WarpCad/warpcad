@@ -38,6 +38,7 @@ import DescriptionText from '../display/DescriptionText.vue'
 import BaseDialog from '../layout/BaseDialog.vue'
 import BaseButton from '../controls/BaseButton.vue'
 import TextArea from '../controls/TextArea.vue'
+import ErrorLine from '../display/ErrorLine.vue'
 
 const settings = useProjectSettingsStore()
 const documentStore = useDocumentStore()
@@ -160,7 +161,7 @@ function save() {
             <NumberField v-model="volume.heightMm" class="settings__number" unit="mm" :min="1" live data-testid="project-settings-build-height" />
           </label>
         </div>
-        <p v-if="volumeError" class="settings__error" role="alert" data-testid="project-settings-build-error">{{ volumeError }}</p>
+        <ErrorLine v-if="volumeError" class="settings__error" data-testid="project-settings-build-error" :text="volumeError" />
       </fieldset>
 
       <div class="settings__actions">
@@ -264,12 +265,6 @@ function save() {
   font-family: inherit;
   /* 16px for the same iOS focus-zoom reason as the instructions field. */
   font-size: var(--text-size-xl);
-}
-
-.settings__error {
-  margin: 0;
-  font-size: var(--text-size-sm);
-  color: var(--danger);
 }
 
 .settings__actions {

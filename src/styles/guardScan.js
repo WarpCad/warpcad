@@ -9,7 +9,7 @@ import { V1_CSS_COLOR_HEX } from '../core/kernel/colors.js'
 /** The rule ids, in report order. */
 export const RULES = [
   'style-color', 'style-z-index', 'style-font', 'style-radius', 'style-spacing', 'style-var-fallback', 'style-var-undefined',
-  'style-focus-ring', 'style-tap', 'style-blur', 'style-font-stack', 'style-fixed-top',
+  'style-focus-ring', 'style-tap', 'style-blur', 'style-font-stack', 'style-fixed-top', 'style-error-line',
   'inline-style-color', 'svg-attr-color', 'js-color',
   'raw-select', 'raw-text-input', 'raw-textarea', 'raw-checkbox', 'raw-range', 'raw-file', 'raw-button',
 ]
@@ -148,6 +148,25 @@ function scanFixedTops(blocks) {
 }
 
 /**
+ * An `__error` class that colours itself (`TODO/ui-197`): the line is `ErrorLine`'s, or a `BaseBanner` box, and a
+ * hand-written one drifts and forgets its `role="alert"`.
+ * @param {string[]} blocks comment-free style blocks, line-padded
+ * @returns {Violation[]}
+ */
+function scanErrorLines(blocks) {
+  /** @type {Violation[]} */
+  const found = []
+  for (const bare of blocks) {
+    for (const m of bare.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const colour = /(?<![\w-])color\s*:\s*var\(\s*--danger\s*\)/.exec(m[2])
+      if (!colour || !targetClasses(m[1]).some((c) => c.endsWith('__error'))) continue
+      found.push({ rule: 'style-error-line', line: lineOf(bare, m.index + m[1].length + 1 + colour.index), text: colour[0], fix: 'draw the line with ErrorLine from src/components/display/ (or BaseBanner layout="box" tone="danger") and drop this colour' })
+    }
+  }
+  return found
+}
+
+/**
  * Rules for the `<style>` blocks of a .vue file outside `src/styles/`.
  * @param {string} text the whole .vue file
  * @param {Set<string>} defined every custom property defined anywhere under `src/`
@@ -200,6 +219,7 @@ export function scanStyleBlocks(text, defined) {
     }
   }
   found.push(...scanFixedTops(styleBlocks(text).map(blankComments)))
+  found.push(...scanErrorLines(styleBlocks(text).map(blankComments)))
   return found
 }
 

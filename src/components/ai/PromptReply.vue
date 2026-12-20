@@ -26,6 +26,7 @@ import { responseTextOf } from '../../core/prompt.js'
 import { useDocumentStore } from '../../stores/document.js'
 import BaseButton from '../controls/BaseButton.vue'
 import TextArea from '../controls/TextArea.vue'
+import ErrorLine from '../display/ErrorLine.vue'
 
 const props = defineProps({
   /** The prompt, as `promptsForBody` hands it out. */
@@ -136,7 +137,7 @@ watch(
     <form v-if="editing" class="reply__form" data-testid="prompt-reply-edit-form" @submit.prevent="saveEdit">
       <label class="reply__label" :for="`reply-edit-${prompt.id}`">Reply</label>
       <TextArea :id="`reply-edit-${prompt.id}`" ref="editField" v-model="editDraft" class="reply__field" rows="8" data-testid="prompt-reply-edit-input" />
-      <p v-if="problem !== ''" class="reply__problem" role="alert" data-testid="prompt-reply-problem">{{ problem }}</p>
+      <ErrorLine v-if="problem !== ''" class="reply__problem" data-testid="prompt-reply-problem" :text="problem" />
       <div class="reply__actions">
         <BaseButton narrow data-testid="prompt-reply-edit-cancel" @click="cancelEdit">Cancel</BaseButton>
         <BaseButton type="submit" variant="primary" narrow data-testid="prompt-reply-edit-save" :disabled="editDraft.trim() === ''">Save</BaseButton>
@@ -146,12 +147,12 @@ watch(
       <BaseButton narrow data-testid="prompt-reply-edit" @click="openEdit">Edit reply</BaseButton>
       <BaseButton narrow data-testid="prompt-reply-remove" @click="remove">Remove reply</BaseButton>
     </div>
-    <p v-if="problem !== '' && !editing && !adding" class="reply__problem" role="alert" data-testid="prompt-reply-problem">{{ problem }}</p>
+    <ErrorLine v-if="problem !== '' && !editing && !adding" class="reply__problem" data-testid="prompt-reply-problem" :text="problem" />
     <BaseButton v-if="!readOnly && !editing && !adding" class="reply__add" data-testid="prompt-reply-add" @click="open">Add reply…</BaseButton>
     <form v-else-if="!readOnly && adding" class="reply__form" data-testid="prompt-reply-form" @submit.prevent="add">
       <label class="reply__label" :for="`reply-${prompt.id}`">Paste the agent's reply</label>
       <TextArea :id="`reply-${prompt.id}`" ref="field" v-model="draft" class="reply__field" rows="6" data-testid="prompt-reply-input" />
-      <p v-if="problem !== ''" class="reply__problem" role="alert" data-testid="prompt-reply-problem">{{ problem }}</p>
+      <ErrorLine v-if="problem !== ''" class="reply__problem" data-testid="prompt-reply-problem" :text="problem" />
       <div class="reply__actions">
         <BaseButton narrow data-testid="prompt-reply-cancel" @click="cancel">Cancel</BaseButton>
         <BaseButton type="submit" variant="primary" narrow data-testid="prompt-reply-submit" :disabled="draft.trim() === ''">Add</BaseButton>
@@ -215,11 +216,6 @@ watch(
 }
 
 
-.reply__problem {
-  margin: 0;
-  color: var(--danger);
-}
-
 .reply__actions {
   display: flex;
   justify-content: flex-end;
@@ -232,5 +228,4 @@ watch(
   flex-wrap: wrap;
   gap: var(--space-4);
 }
-
 </style>

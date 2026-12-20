@@ -15,6 +15,7 @@ import { VARIABLE_LIMITS } from '../../core/variables.js'
 import BaseButton from '../controls/BaseButton.vue'
 import TextInput from '../controls/TextInput.vue'
 import TextArea from '../controls/TextArea.vue'
+import ErrorLine from '../display/ErrorLine.vue'
 
 const props = defineProps({
   name: { type: String, required: true },
@@ -67,7 +68,7 @@ function save() {
     <label class="vdesc__field">Description
       <TextArea v-model="description" class="vdesc__input" rows="3" :maxlength="VARIABLE_LIMITS.maxDescriptionLength" :aria-label="`Description for ${name}`" :data-testid="`variable-description-input-${name}`" />
     </label>
-    <p v-if="error" class="vdesc__error" role="alert" :data-testid="`variable-describe-error-${name}`">{{ error }}</p>
+    <ErrorLine v-if="error" class="vdesc__error" :data-testid="`variable-describe-error-${name}`" :text="error" />
     <div class="vdesc__actions">
       <BaseButton type="submit" variant="primary" narrow :data-testid="`variable-describe-save-${name}`">Save</BaseButton>
       <BaseButton narrow :data-testid="`variable-describe-cancel-${name}`" @click="emit('cancel')">Cancel</BaseButton>
@@ -90,12 +91,6 @@ function save() {
   color: var(--text-3);
 }
 
-
-.vdesc__error {
-  margin: 0;
-  font-size: var(--text-size-sm);
-  color: var(--danger);
-}
 
 .vdesc__actions {
   display: flex;

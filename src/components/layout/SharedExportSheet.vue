@@ -20,6 +20,7 @@ import SelectInput from '../controls/SelectInput.vue'
 import { useSharedExportStore } from '../../stores/sharedExport.js'
 import BaseSheet from './BaseSheet.vue'
 import CheckboxRow from '../controls/CheckboxRow.vue'
+import BaseBanner from '../display/BaseBanner.vue'
 
 const store = useSharedExportStore()
 </script>
@@ -90,7 +91,7 @@ const store = useSharedExportStore()
       <div class="shared-export__foot">
         <p v-if="store.summary" class="shared-export__line" data-testid="shared-export-summary">{{ store.summary }}</p>
         <p v-if="store.blockedText" class="shared-export__line" role="status" data-testid="shared-export-blocked">{{ store.blockedText }}</p>
-        <p v-if="store.error" class="shared-export__error" role="alert" data-testid="shared-export-error">{{ store.error }}</p>
+        <BaseBanner v-if="store.error" class="shared-export__error" role="alert" data-testid="shared-export-error" layout="box" tone="danger">{{ store.error }}</BaseBanner>
         <p v-if="store.pending" class="shared-export__line" role="status" data-testid="shared-export-pending">Writing {{ store.pendingFile }}…</p>
         <div class="shared-export__actions">
           <BaseButton fill size="large" data-testid="shared-export-cancel" @click="store.close()">Cancel</BaseButton>
@@ -228,15 +229,8 @@ const store = useSharedExportStore()
   overflow-wrap: anywhere;
 }
 
-.shared-export__error {
+.shared-export__error.base-banner {
   margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--danger);
-  border-radius: var(--radius-sm);
-  font-size: var(--text-size-sm);
-  line-height: 1.35;
-  color: var(--danger);
-  overflow-wrap: anywhere;
 }
 
 .shared-export__actions {

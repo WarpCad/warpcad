@@ -22,6 +22,7 @@ import { useAiLimitStore } from '../../stores/aiLimit.js'
 import BaseDialog from '../layout/BaseDialog.vue'
 import BaseButton from '../controls/BaseButton.vue'
 import TextInput from '../controls/TextInput.vue'
+import ErrorLine from '../display/ErrorLine.vue'
 
 const limit = useAiLimitStore()
 
@@ -75,7 +76,7 @@ function save() {
           data-testid="ai-step-limit-input"
         />
       </label>
-      <p v-if="limit.error" id="ai-step-limit-error" class="limit__error" role="alert" data-testid="ai-step-limit-error">{{ limit.error }}</p>
+      <ErrorLine v-if="limit.error" id="ai-step-limit-error" class="limit__error" data-testid="ai-step-limit-error" :text="limit.error" />
       <p class="limit__note">A higher limit lets one turn spend more of your API budget.</p>
       <div class="limit__actions">
         <BaseButton data-testid="ai-step-limit-cancel" @click="limit.close()">Cancel</BaseButton>
@@ -121,12 +122,6 @@ function save() {
 
 .limit__input[aria-invalid='true'] {
   border-color: var(--danger);
-}
-
-.limit__error {
-  margin: 0;
-  font-size: var(--text-size-sm);
-  color: var(--danger);
 }
 
 .limit__actions {

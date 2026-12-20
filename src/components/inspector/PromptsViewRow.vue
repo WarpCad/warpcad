@@ -29,6 +29,7 @@ import { useDocumentStore } from '../../stores/document.js'
 import PromptReply from '../ai/PromptReply.vue'
 import BaseButton from '../controls/BaseButton.vue'
 import TextArea from '../controls/TextArea.vue'
+import ErrorLine from '../display/ErrorLine.vue'
 
 const props = defineProps({
   /** The request, as the document hands it out. */
@@ -202,7 +203,7 @@ watch(
         <BaseButton narrow data-testid="prompts-remove-request" @click="removeRequest">Remove request</BaseButton>
         <BaseButton v-if="nextId !== ''" narrow data-testid="prompts-combine-next" @click="combineWithNext">Combine with next</BaseButton>
       </div>
-      <p v-if="problem !== ''" class="edit__problem" role="alert" data-testid="prompts-row-problem">{{ problem }}</p>
+      <ErrorLine v-if="problem !== ''" class="edit__problem" data-testid="prompts-row-problem" :text="problem" />
       <PromptReply :prompt="prompt" :edits="editable" :read-only="!editable" />
       <template v-if="parts.length > 0">
         <span class="detail__label">Parts</span>
@@ -366,11 +367,6 @@ watch(
 .edit__button:focus-visible {
   outline: var(--focus-ring);
   outline-offset: 1px;
-}
-
-.edit__problem {
-  margin: 0;
-  color: var(--danger);
 }
 
 .parts {

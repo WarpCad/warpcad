@@ -26,6 +26,7 @@ import BaseButton from '../controls/BaseButton.vue'
 import BaseSheet from '../layout/BaseSheet.vue'
 import FormulaEditor from './FormulaEditor.vue'
 import TextInput from '../controls/TextInput.vue'
+import ErrorLine from '../display/ErrorLine.vue'
 
 const props = defineProps({
   recordId: { type: String, required: true },
@@ -62,7 +63,7 @@ const frameProps = computed(() =>
 const naming = ref(false)
 const name = ref('')
 const error = ref('')
-const errorLine = ref(/** @type {HTMLElement | null} */ (null))
+const errorLine = ref(/** @type {InstanceType<typeof ErrorLine> | null} */ (null))
 /** **New formula from this value…** is open (`TODO/FIND-core-078`). */
 const formulaMode = ref(false)
 const formulaText = ref('')
@@ -100,7 +101,7 @@ function attempt(action) {
     ui.popoverKey = ''
   } catch (failure) {
     error.value = failure instanceof Error ? failure.message : String(failure)
-    void nextTick(() => errorLine.value?.scrollIntoView?.({ block: 'nearest' }))
+    void nextTick(() => errorLine.value?.$el.scrollIntoView?.({ block: 'nearest' }))
   }
 }
 
@@ -158,7 +159,7 @@ function create() {
       </li>
       <li v-if="compatible.length === 0" class="bind__empty" data-testid="param-bind-empty">No variable of this kind yet.</li>
     </ul>
-    <p v-if="error" ref="errorLine" class="bind__error" role="alert" data-testid="param-bind-error">{{ error }}</p>
+    <ErrorLine v-if="error" ref="errorLine" class="bind__error" data-testid="param-bind-error" :text="error" />
     <BaseButton align="start" class="bind__btn" data-testid="param-bind-close" @click="ui.popoverKey = ''">Close</BaseButton>
   </component>
 </template>
@@ -236,8 +237,5 @@ function create() {
 .bind__error {
   /* The pinned Delete row's height, as on `ParamFields`' param errors, so `nearest` stops short of it. */
   scroll-margin-bottom: 96px;
-  margin: 0;
-  font-size: var(--text-size-sm);
-  color: var(--danger);
 }
 </style>

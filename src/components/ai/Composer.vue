@@ -18,6 +18,7 @@ import { useAssistantStore } from '../../stores/assistant.js'
 import BaseButton from '../controls/BaseButton.vue'
 import TextArea from '../controls/TextArea.vue'
 import FileInput from '../controls/FileInput.vue'
+import ErrorLine from '../display/ErrorLine.vue'
 
 const chat = useAiChatStore()
 const assistant = useAssistantStore()
@@ -61,7 +62,7 @@ async function onPicked(files) {
       </li>
     </ul>
     <p v-if="chat.attaching > 0" class="composer__pending" role="status" data-testid="ai-attach-pending">Preparing image…</p>
-    <p v-if="chat.attachError" class="composer__error" role="alert" data-testid="ai-attach-error">{{ chat.attachError }}</p>
+    <ErrorLine v-if="chat.attachError" class="composer__error" data-testid="ai-attach-error" :text="chat.attachError" />
     <div class="composer__row">
       <BaseButton
         class="composer__button"
@@ -207,11 +208,5 @@ async function onPicked(files) {
   background: var(--surface-1);
   color: var(--text-1);
   font-size: var(--text-size-sm);
-}
-
-.composer__error {
-  margin: 0;
-  font-size: var(--text-size-sm);
-  color: var(--danger);
 }
 </style>

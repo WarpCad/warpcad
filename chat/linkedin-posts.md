@@ -7800,7 +7800,7 @@ Twenty-nine Light-theme screenshots in the docs were regenerated for that colour
 
 **Post:** WarpCad has six visual styles, and a lint rule meant to catch any hand-drawn button that a style would miss. It looked for `min-height` at tap size. Nine buttons used `height` instead, so they passed, and six of them sat in the header looking plain beside restyled Undo and Redo.
 
-The rule now matches both. The six header buttons use the shared button, and each style paints them while the header keeps control of their size, so the row still fits a 390 px screen. Dark and Light measured the same before and after.
+The rule now matches both. The six header buttons use the shared button, and each style paints them while the header keeps control of their size, so the row still fits a 390 px screen. Dark measured the same before and after.
 
 Built with Claude Code, reviewed by me.
 **Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
@@ -7821,4 +7821,20 @@ Not covered yet: the no-worker fallback, a merge row whose operand the browser a
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** docs/decisions/kernel-evaluation-worker.md amendment: frame gaps 5.7-5.9 s and 6.25-6.5 s before, 183 ms and 24 ms after, production build, Playwright projects chromium-laptop and webkit-phone; share.spec.js (suppress after copy runs no boolean); seededFoldCache and cacheHit checks in src/core/kernel/index.js
 **Not checked:** real phones and tablets; TODO/FIND-core-133 (own link)
+**To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-20T07:15:36Z] — Error messages now say they are errors
+
+**Post:** WarpCad had a shared part for every form control and every banner, but none for the small line that says what went wrong. So each panel wrote its own, and the copies drifted. Seven failure messages showed on screen without announcing themselves to a screen reader, and two popovers printed the geometry kernel's raw wording.
+
+There is now one error line component that announces itself and puts kernel messages into plain words, and the boxed messages use the shared banner. 42 lines moved to the first and 15 to the second. A style rule now fails the build's tests if an error class colours itself red by hand.
+
+One visible change: refusals from the operation popovers used to sit in a grey box. They are now tinted red. Tests check the alert role in the page; I have not listened to it with a real screen reader.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #Accessibility #Vue #CAD
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TODO/done/ui-197 (four silent lines; three more found in OperationsToolbar); staged diff (42 ErrorLine, 15 BaseBanner tags; guardScan.js style-error-line; CSS removed); unit specs red first for the alert role and the raw Align text; full unit run (13,587 passed) and the firefox-tablet + chromium-laptop pair (1,696 passed)
+**Not checked:** a real screen reader (VoiceOver, TalkBack), and real phones or tablets
 **To Add:** repo URL once public, docs site URL once it exists

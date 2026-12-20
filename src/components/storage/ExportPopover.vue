@@ -58,6 +58,7 @@ import BasePopover from '../layout/BasePopover.vue'
 import { useExportDialogStore } from '../../stores/exportDialog.js'
 import SelectInput from '../controls/SelectInput.vue'
 import CheckboxRow from '../controls/CheckboxRow.vue'
+import BaseBanner from '../display/BaseBanner.vue'
 
 const props = defineProps({
   /** The File button — the popover anchors under it and gives focus back to it. */
@@ -208,7 +209,7 @@ function sizeLabel(bytes) {
         <p v-if="blockedText" class="export__note export__note--warn" role="status" data-testid="export-blocked">
           {{ blockedText }}
         </p>
-        <p v-if="dialog.error" class="export__error" role="alert" data-testid="export-error">{{ dialog.error }}</p>
+        <BaseBanner v-if="dialog.error" class="export__error" role="alert" data-testid="export-error" layout="box" tone="danger">{{ dialog.error }}</BaseBanner>
         <p v-if="dialog.pending" class="export__note export__pending" role="status" data-testid="export-pending">
           Writing {{ dialog.pendingFile }}…
         </p>
@@ -374,17 +375,6 @@ function sizeLabel(bytes) {
   color: var(--text-2);
 }
 
-.export__error {
-  margin: 8px 0 0;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--danger);
-  border-radius: var(--radius-sm);
-  font-size: var(--text-size-sm);
-  line-height: 1.35;
-  color: var(--danger);
-  overflow-wrap: anywhere;
-}
-
 .export__button--wide {
   width: 100%;
 }
@@ -423,5 +413,4 @@ function sizeLabel(bytes) {
   gap: var(--space-4);
   margin-top: 10px;
 }
-
 </style>

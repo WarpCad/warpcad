@@ -27,6 +27,8 @@ import { useSelectedOperands } from '../../composables/useSelectedBody.js'
 import { meshLabel, meshRatioLabel, meshRecord, planMesh } from '../../core/gear/meshOperation.js'
 import { useDocumentStore } from '../../stores/document.js'
 import CheckboxRow from '../controls/CheckboxRow.vue'
+import BaseBanner from '../display/BaseBanner.vue'
+import { userReason } from '../../core/userReason.js'
 
 const documentStore = useDocumentStore()
 const operands = useSelectedOperands()
@@ -176,7 +178,7 @@ function commit() {
     <p v-if="plan?.alreadyMeshed" class="mesh-popover__status" data-testid="mesh-status" role="status">
       Meshed — nothing left to move. Dragging either gear afterwards un-meshes them.
     </p>
-    <p v-if="opError" class="mesh-popover__error" data-testid="mesh-error">{{ opError }}</p>
+    <BaseBanner v-if="opError" class="mesh-popover__error" data-testid="mesh-error" role="alert" layout="box" tone="danger">{{ userReason(opError) }}</BaseBanner>
 
     <BaseButton variant="primary" fill :disabled="!canCommit" data-testid="mesh-commit" @click="commit">Mesh</BaseButton>
 
@@ -281,14 +283,7 @@ function commit() {
 }
 
 /* Same neutral treatment as the toolbar's other popover errors: no danger token exists. */
-.mesh-popover__error {
+.mesh-popover__error.base-banner {
   margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-1);
-  color: var(--text-1);
-  font-size: var(--text-size-xs);
-  line-height: 1.4;
 }
 </style>

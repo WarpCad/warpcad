@@ -33,6 +33,7 @@ import ListRow from '../display/ListRow.vue'
 import SelectInput from '../controls/SelectInput.vue'
 import TextInput from '../controls/TextInput.vue'
 import CheckboxRow from '../controls/CheckboxRow.vue'
+import ErrorLine from '../display/ErrorLine.vue'
 
 const props = defineProps({
   row: {
@@ -223,7 +224,7 @@ function commitRename() {
         <span v-if="unit" class="vrow__unit">{{ unit }}</span>
       </template>
     </div>
-    <p v-if="refusal?.field === 'value'" class="vrow__error" role="alert" :data-testid="`variable-value-error-${variable.name}`">{{ refusal.text }}</p>
+    <ErrorLine v-if="refusal?.field === 'value'" class="vrow__error" :data-testid="`variable-value-error-${variable.name}`" :text="refusal.text" />
     <div v-if="row.formula === undefined && variable.kind === 'number'" class="vrow__range">
       <label class="vrow__limit">Min
         <NumberField class="vrow__input" nullable placeholder="none" :unit="unit === 'mm' || unit === 'deg' ? unit : ''" :invalid="refusal?.field === 'min'" :model-value="variable.min ?? null" :aria-label="`${variable.name} minimum`" :data-testid="`variable-min-${variable.name}`" @update:model-value="(/** @type {number | null} */ limit) => onRangeCommit('min', limit)" />
@@ -232,7 +233,7 @@ function commitRename() {
         <NumberField class="vrow__input" nullable placeholder="none" :unit="unit === 'mm' || unit === 'deg' ? unit : ''" :invalid="refusal?.field === 'max'" :model-value="variable.max ?? null" :aria-label="`${variable.name} maximum`" :data-testid="`variable-max-${variable.name}`" @update:model-value="(/** @type {number | null} */ limit) => onRangeCommit('max', limit)" />
       </label>
     </div>
-    <p v-if="refusal && refusal.field !== 'value'" class="vrow__error" role="alert" :data-testid="`variable-${refusal.field}-error-${variable.name}`">{{ refusal.text }}</p>
+    <ErrorLine v-if="refusal && refusal.field !== 'value'" class="vrow__error" :data-testid="`variable-${refusal.field}-error-${variable.name}`" :text="refusal.text" />
     <div v-if="renaming" class="vrow__rename">
       <TextInput v-model="newName" class="vrow__input" mono type="text" autocapitalize="off" spellcheck="false" :aria-label="`New name for ${variable.name}`" :data-testid="`variable-rename-input-${variable.name}`" @keydown.enter.prevent="commitRename" />
       <BaseButton narrow :data-testid="`variable-rename-save-${variable.name}`" @click="commitRename">Rename</BaseButton>
@@ -402,12 +403,6 @@ function commitRename() {
   min-width: 0;
   font-size: var(--text-size-xs);
   color: var(--text-3);
-}
-
-.vrow__error {
-  margin: 0;
-  font-size: var(--text-size-sm);
-  color: var(--danger);
 }
 
 .vrow__unit {

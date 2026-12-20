@@ -102,6 +102,14 @@ describe('each rule bites, naming the file, line and fix', () => {
     expect(vs[0].fix).toContain('--nope-nothing')
   })
 
+  it('an error line that colours itself instead of drawing through ErrorLine (TODO/ui-197)', () => {
+    const vs = scanStyleBlocks(vue('.a__error,\n.a__note { color: var(--danger); }\n@media (max-width: 9px) { .b .b__error { color: var(--danger); } }'), defined)
+    expect(names(vs)).toEqual(['style-error-line', 'style-error-line'])
+    expect(vs[0].fix).toContain('ErrorLine')
+    const ok = '.a__error { margin: 0; border-color: var(--danger); }\n.a__error .a__icon { color: var(--danger); }\n.a__warning { color: var(--danger); }'
+    expect(scanStyleBlocks(vue(ok), defined)).toEqual([])
+  })
+
   it('colour literals in style= and :style= attributes', () => {
     const t = '<template>\n<div style="color: #fff" />\n<div :style="{ background: \'rgb(1,2,3)\' }" />\n<div :style="{ width: w }" />\n</template>'
     const vs = scanFile('src/components/x/X.vue', t, defined)

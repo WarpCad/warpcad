@@ -34,6 +34,7 @@ import BaseDialog from '../layout/BaseDialog.vue'
 import BaseButton from '../controls/BaseButton.vue'
 import TextInput from '../controls/TextInput.vue'
 import FieldLabel from '../controls/FieldLabel.vue'
+import ErrorLine from '../display/ErrorLine.vue'
 
 /**
  * What differs between two token services, as plain data.
@@ -165,7 +166,7 @@ function close() {
             @input="onInput"
           />
         </FieldLabel>
-        <p v-if="error" class="token-connect__error" role="alert" :data-testid="tid('connect-error')">{{ error }}</p>
+        <ErrorLine v-if="error" class="token-connect__error" :data-testid="tid('connect-error')" :text="error" />
         <p v-if="note" class="token-connect__note" role="status" :data-testid="tid('connect-note')">{{ note }}</p>
         <div class="token-connect__actions">
           <BaseButton :data-testid="tid('connect-cancel')" @click="close()">Cancel</BaseButton>
@@ -266,10 +267,6 @@ function close() {
   font-size: var(--text-size-md);
   line-height: 1.4;
   overflow-wrap: anywhere;
-}
-
-.token-connect__error {
-  color: var(--danger);
 }
 
 :slotted(.token-connect__warning) {

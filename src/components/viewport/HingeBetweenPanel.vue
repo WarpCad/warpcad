@@ -18,6 +18,7 @@ import BaseSheet from '../layout/BaseSheet.vue'
 import { HINGE_BETWEEN_KINDS } from '../../core/hinge/between.js'
 import { userReason } from '../../core/userReason.js'
 import { useHingeBetweenStore } from '../../stores/hingeBetween.js'
+import ErrorLine from '../display/ErrorLine.vue'
 
 const hinge = useHingeBetweenStore()
 
@@ -57,7 +58,7 @@ const kindModel = computed({
         Swap sides
       </BaseButton>
     </div>
-    <p v-if="hinge.error" class="hinge-between__error" role="alert" data-testid="hinge-between-error">{{ userReason(hinge.error) }}</p>
+    <ErrorLine v-if="hinge.error" class="hinge-between__error" data-testid="hinge-between-error" :text="hinge.error" />
     <div class="hinge-between__actions">
       <BaseButton variant="quiet" data-testid="hinge-between-cancel" @click="hinge.cancel()">Cancel</BaseButton>
       <BaseButton
@@ -130,10 +131,7 @@ body :global(.sheet.hinge-between) {
 }
 
 .hinge-between__error {
-  margin: 0;
-  font-size: var(--text-size-sm);
   line-height: 1.4;
-  color: var(--danger);
 }
 
 /* Tablet: the pane between the Library and the Inspector is narrow; lift clear of the chrome. */

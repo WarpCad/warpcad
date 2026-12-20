@@ -397,6 +397,24 @@ test('drilled into the Pi’s "usb1", the top line names the part; stepping back
   await expect(page.getByTestId('align-reference')).toHaveValue('usb1')
 })
 
+test('a refused alignment is announced as an alert, in plain words (TODO/ui-197)', async ({ page }) => {
+  await openLibrary(page)
+  await dragRowIntoViewport(page, { op: 'primitive.cuboid', ...CUBE.drop })
+  await closeLibrary(page)
+  await clickViewportAt(page, CUBE.click.fx, CUBE.click.fy)
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '1')
+  await openAlign(page)
+  // No user gesture makes the kernel refuse an alignment on a plain cube, so the append is made to.
+  await page.evaluate(async () => {
+    const { useDocumentStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/document.js')
+    useDocumentStore().append = () => {
+      throw new Error('document.append: group.align could not be applied — primitive.cylinder: height must be a positive number of millimetres, got 0')
+    }
+  })
+  await page.getByTestId('align-x-inside-plus').click()
+  await expect(page.getByTestId('align-popover').getByRole('alert')).toHaveText('Height must be more than 0 mm.')
+})
+
 test('after aligning, dragging the gizmo still keeps the Position fields and the mesh in sync', async ({ page }) => {
   await openLibrary(page)
   await dragRowIntoViewport(page, { op: 'primitive.cuboid', ...CUBE.drop })

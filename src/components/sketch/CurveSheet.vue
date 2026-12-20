@@ -26,6 +26,7 @@ import { DEFAULT_AIRFOIL_POINTS, DEFAULT_ELLIPSE_POINTS } from '../../sketch/cur
 import { isClosed } from '../../sketch/profile.js'
 import { useSketchEditorStore } from '../../stores/sketchEditor.js'
 import TextInput from '../controls/TextInput.vue'
+import ErrorLine from '../display/ErrorLine.vue'
 
 const editor = useSketchEditorStore()
 
@@ -146,7 +147,7 @@ const invalid = (field) => (errorField.value === field ? 'true' : 'false')
       <p v-if="splineProblem" class="curve__note" data-testid="sketch-curve-spline-reason">{{ splineProblem }}</p>
     </div>
 
-    <p v-if="error" class="curve__error" data-testid="sketch-curve-error" :data-field="errorField" role="alert">{{ error }}</p>
+    <ErrorLine v-if="error" class="curve__error" data-testid="sketch-curve-error" :data-field="errorField" :text="error" />
   </div>
 </template>
 
@@ -206,11 +207,5 @@ const invalid = (field) => (errorField.value === field ? 'true' : 'false')
   margin: 0;
   font-size: var(--text-size-xs);
   color: var(--text-3);
-}
-
-.curve__error {
-  margin: 0;
-  font-size: var(--text-size-sm);
-  color: var(--danger);
 }
 </style>

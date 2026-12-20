@@ -39,6 +39,7 @@ import { useRepairDialogStore } from '../../stores/repairDialog.js'
 import BaseButton from '../controls/BaseButton.vue'
 import BaseDialog from '../layout/BaseDialog.vue'
 import SelectInput from '../controls/SelectInput.vue'
+import ErrorLine from '../display/ErrorLine.vue'
 
 /** @typedef {import('../../core/dependents.js').Breakage} Breakage */
 /** @typedef {import('../../core/repair.js').Fix} Fix */
@@ -380,7 +381,7 @@ function apply() {
         </li>
       </ul>
 
-      <p v-if="dialog.error" class="repair__error" role="alert" data-testid="repair-error">{{ dialog.error }}</p>
+      <ErrorLine v-if="dialog.error" class="repair__error" data-testid="repair-error" :text="dialog.error" />
 
       <footer class="repair__footer">
         <BaseButton class="repair__btn" data-testid="repair-cancel" @click="cancel()">Cancel</BaseButton>
@@ -487,8 +488,6 @@ function apply() {
 
 .repair__error {
   margin: 8px 0 0;
-  font-size: var(--text-size-sm);
-  color: var(--danger);
 }
 
 .repair__footer {

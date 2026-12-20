@@ -6,8 +6,15 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed 2026-12-18 from the architecture audit
 depends: []
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-20):** both steps. `src/components/display/ErrorLine.vue` draws the plain lines, the boxed ones are `BaseBanner layout="box" tone="danger"`,
+> the four silent lines and three the count missed (Fillet, Resize and Mirror popovers, class `ops__popover-error`) are `role="alert"`, Align and Mesh word their
+> failures through `userReason`, and `guard.spec.js` fails an `__error` class that colours itself `--danger`. Problem item 3 was not a visible difference: in each
+> file a second rule already overrode `--text-2` / `--warn` with `--danger`, so "save failed" looked the same before. The neutral-bordered boxes (operation,
+> Align, Mesh, group-merge and popover refusals) are now red-tinted. Left as they were: the Inspector's transform error line and the Library import error (both
+> already `role="alert"`), and the field-level box in `ParamFields` (its `--danger` border is overridden by a later rule, as before this task).
 
 > Filed 2026-12-18 from the architecture audit (`.claude/prompts/architecture-audit.md`, third run).
 

@@ -17,6 +17,7 @@ import { formulaPreviewLine } from '../../composables/variableEntry.js'
 import { useRepairDialogStore } from '../../stores/repairDialog.js'
 import FormulaEditor from './FormulaEditor.vue'
 import BaseButton from '../controls/BaseButton.vue'
+import ErrorLine from '../display/ErrorLine.vue'
 
 const props = defineProps({
   row: {
@@ -68,8 +69,8 @@ function save() {
       </div>
     </template>
     <button v-else type="button" class="vformula__text" :aria-label="`Edit the formula for ${variable.name}`" :data-testid="`variable-formula-${variable.name}`" @click="startEdit">{{ row.formula }}</button>
-    <p v-if="error" class="vformula__error" role="alert" :data-testid="`variable-formula-save-error-${variable.name}`">{{ error }}</p>
-    <p v-if="variable.error" class="vformula__error" :data-testid="`variable-formula-error-${variable.name}`">Can't be used: {{ variable.error }}</p>
+    <ErrorLine v-if="error" class="vformula__error" :data-testid="`variable-formula-save-error-${variable.name}`" :text="error" />
+    <ErrorLine v-if="variable.error" class="vformula__error" :data-testid="`variable-formula-error-${variable.name}`" role="" :text="`Can't be used: ${variable.error}`" />
     <p v-for="entry in variable.varies ?? []" :key="`${entry.recordId}:${entry.path}`" class="vformula__note" :data-testid="`variable-varies-${variable.name}`">{{ entry.note }}</p>
   </div>
 </template>
@@ -123,13 +124,6 @@ function save() {
 .vformula__text:focus-visible {
   outline: var(--focus-ring);
   outline-offset: 1px;
-}
-
-.vformula__error {
-  margin: 0;
-  font-size: var(--text-size-sm);
-  color: var(--danger);
-  overflow-wrap: anywhere;
 }
 
 .vformula__note {

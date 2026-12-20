@@ -48,6 +48,7 @@ import ShaftFeatureFields from './ShaftFeatureFields.vue'
 import SectionHeading from '../display/SectionHeading.vue'
 import SelectInput from '../controls/SelectInput.vue'
 import TextInput from '../controls/TextInput.vue'
+import BaseBanner from '../display/BaseBanner.vue'
 
 const props = defineProps({
   body: {
@@ -729,7 +730,7 @@ function onEnumChange(event, field) {
     />
     </template>
 
-    <p v-if="orphanError" class="params__error" role="alert" data-testid="inspector-param-error">{{ userReason(paramError) }}</p>
+    <BaseBanner v-if="orphanError" class="params__orphan" role="alert" data-testid="inspector-param-error" layout="box" tone="danger">{{ userReason(paramError) }}</BaseBanner>
 
     <!-- Drilled into one part of a composite: its parent's choices, read-only, and the way
          back up to where they can be changed (TODO/ui-052). -->
@@ -1049,6 +1050,11 @@ function onEnumChange(event, field) {
   font: inherit;
   text-decoration: underline;
   cursor: pointer;
+}
+
+/* The pinned Delete row's height, as on `.params__error`. */
+.params__orphan {
+  scroll-margin-bottom: 96px;
 }
 
 .params__error--field {

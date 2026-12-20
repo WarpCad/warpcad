@@ -40,6 +40,7 @@ import BaseDialog from '../layout/BaseDialog.vue'
 import BaseButton from '../controls/BaseButton.vue'
 import TextInput from '../controls/TextInput.vue'
 import FieldLabel from '../controls/FieldLabel.vue'
+import ErrorLine from '../display/ErrorLine.vue'
 
 const menu = useFileMenuStore()
 const hosted = useHostedStore()
@@ -175,9 +176,7 @@ function cancel() {
             data-testid="hosted-path"
           />
         </FieldLabel>
-        <p v-if="error" class="connect__error" role="alert" data-testid="hosted-connect-error">
-          {{ error }}
-        </p>
+        <ErrorLine v-if="error" class="connect__error" data-testid="hosted-connect-error" :text="error" />
         <div class="connect__actions">
           <BaseButton
             data-testid="hosted-connect-cancel"
@@ -253,11 +252,8 @@ function cancel() {
 }
 
 .connect__error {
-  margin: 0;
   font-size: var(--text-size-md);
   line-height: 1.4;
-  color: var(--danger);
-  overflow-wrap: anywhere;
 }
 
 .connect__actions {

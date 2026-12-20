@@ -66,6 +66,7 @@ import BaseChip from '../display/BaseChip.vue'
 import TextInput from '../controls/TextInput.vue'
 import FieldLabel from '../controls/FieldLabel.vue'
 import TextArea from '../controls/TextArea.vue'
+import ErrorLine from '../display/ErrorLine.vue'
 
 /**
  * The longest link the sheet will offer, in URL characters (`docs/decisions/share-link.md`,
@@ -376,7 +377,7 @@ onBeforeUnmount(() => {
         <!-- TODO/ui-091: what the recipient will see first; Edit… / Add… open Project settings. -->
         <DescriptionHint @edit="closeSheet()" />
 
-        <p v-if="problem" class="share-sheet__problem" role="alert" data-testid="share-problem">{{ problem }}</p>
+        <ErrorLine v-if="problem" class="share-sheet__problem" data-testid="share-problem" :text="problem" />
         <TextArea
           v-if="manualText"
           ref="manualField"
@@ -479,8 +480,7 @@ body :global(.sheet.share-sheet .sheet__title) {
   align-self: flex-start;
 }
 
-.share-sheet__too-big,
-.share-sheet__problem {
+.share-sheet__too-big {
   margin: 0;
   font-size: var(--text-size-md);
   line-height: 1.4;
@@ -489,7 +489,8 @@ body :global(.sheet.share-sheet .sheet__title) {
 }
 
 .share-sheet__problem {
-  color: var(--danger);
+  font-size: var(--text-size-md);
+  line-height: 1.4;
 }
 
 

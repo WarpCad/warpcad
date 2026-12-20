@@ -26,6 +26,7 @@ const STORIES = [
   { id: 'controls-segmentedtoggle--default' },
   { id: 'display-basechip--danger' },
   { id: 'display-basebanner--warn' },
+  { id: 'display-errorline--danger' },
 ]
 
 for (const scheme of /** @type {const} */ (['light', 'dark'])) {

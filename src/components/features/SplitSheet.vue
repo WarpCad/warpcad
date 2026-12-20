@@ -48,6 +48,7 @@ import {
   STOCK_LABELS,
   useSplitSheetStore,
 } from '../../stores/splitSheet.js'
+import ErrorLine from '../display/ErrorLine.vue'
 
 const sheet = useSplitSheetStore()
 const overlays = useOverlaysStore()
@@ -448,9 +449,7 @@ const sizeText = (size) => `${size.map((mm) => Number(mm.toFixed(1))).join(' × 
           </FieldLabel>
         </template>
       </template>
-      <p v-if="sheet.manual && sheet.notice" class="split__problem" role="status" data-testid="split-notice">
-        {{ sheet.notice }}
-      </p>
+      <ErrorLine v-if="sheet.manual && sheet.notice" class="split__problem" role="status" data-testid="split-notice" :text="sheet.notice" />
 
       <FieldLabel v-if="sheet.manual || sheet.joint !== 'none'" class="split__field">
         Clearance per side (mm)
@@ -495,11 +494,11 @@ const sizeText = (size) => `${size.map((mm) => Number(mm.toFixed(1))).join(' × 
         You'll also need: {{ sheet.hardwareRows.join('; ') }}
       </p>
 
-      <p v-if="sheet.problem" class="split__problem" data-testid="split-problem">{{ sheet.problem }}</p>
+      <ErrorLine v-if="sheet.problem" class="split__problem" data-testid="split-problem" role="" :text="sheet.problem" />
       <p v-for="warning in sheet.warnings" :key="warning" class="split__warning" data-testid="split-warning">
         {{ warning }}
       </p>
-      <p v-if="sheet.error" class="split__problem" role="alert" data-testid="split-error">{{ sheet.error }}</p>
+      <ErrorLine v-if="sheet.error" class="split__problem" data-testid="split-error" :text="sheet.error" />
 
       <div class="split__actions">
         <BaseButton data-testid="split-cancel" @click="sheet.close()">Cancel</BaseButton>
@@ -599,16 +598,11 @@ body :global(.sheet.split) {
   color: var(--danger);
 }
 
-.split__problem,
 .split__warning {
   margin: 0;
   font-size: var(--text-size-sm);
   line-height: 1.4;
   overflow-wrap: anywhere;
-}
-
-.split__problem {
-  color: var(--danger);
 }
 
 .split__warning {

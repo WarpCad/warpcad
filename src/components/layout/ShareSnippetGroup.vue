@@ -31,6 +31,7 @@ import ExternalLink from '../controls/ExternalLink.vue'
 import BaseButton from '../controls/BaseButton.vue'
 import TextInput from '../controls/TextInput.vue'
 import CheckboxRow from '../controls/CheckboxRow.vue'
+import ErrorLine from '../display/ErrorLine.vue'
 
 const props = defineProps({
   /** The Share sheet's Name: the snippet's title and file name on the first save. */
@@ -191,7 +192,7 @@ async function copyLink() {
     </template>
 
     <p v-if="busyText" class="share-snippet__busy" role="status" data-testid="share-snippet-busy">{{ busyText }}</p>
-    <p v-if="errorText" class="share-snippet__error" role="alert" data-testid="share-snippet-error">{{ errorText }}</p>
+    <ErrorLine v-if="errorText" class="share-snippet__error" data-testid="share-snippet-error" :text="errorText" />
     <!-- A saved private snippet's note above already says this. -->
     <p v-if="snippet.connected && !(published && !field?.public)" class="share-snippet__disclosure" data-testid="share-snippet-disclosure">{{ disclosure }}</p>
     <BaseButton v-if="snippet.connected" variant="link" class="share-snippet__text-button" data-testid="share-snippet-manage" @click="openConnect()">
@@ -219,7 +220,6 @@ async function copyLink() {
 .share-snippet__note,
 .share-snippet__status,
 .share-snippet__busy,
-.share-snippet__error,
 .share-snippet__disclosure,
 .share-snippet__confirm-text {
   margin: 0;
@@ -243,7 +243,8 @@ async function copyLink() {
 }
 
 .share-snippet__error {
-  color: var(--danger);
+  font-size: var(--text-size-md);
+  line-height: 1.4;
 }
 
 .share-snippet__disclosure {
@@ -304,5 +305,4 @@ async function copyLink() {
 .share-snippet__manual {
   width: 100%;
 }
-
 </style>

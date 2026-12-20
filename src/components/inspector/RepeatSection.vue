@@ -20,6 +20,7 @@ import { computed, ref } from 'vue'
 import { useDocumentStore } from '../../stores/document.js'
 import { useSelectionStore } from '../../stores/selection.js'
 import BaseButton from '../controls/BaseButton.vue'
+import ErrorLine from '../display/ErrorLine.vue'
 
 const props = defineProps({
   /** The Inspector's body description; carries `repeat` (`core/inspector.js`). */
@@ -119,7 +120,7 @@ function detach() {
     <p v-if="!member && detachReason" class="repeat-info__line repeat-info__line--quiet" data-testid="repeat-detach-reason">
       {{ detachReason }}
     </p>
-    <p v-if="error" class="repeat-info__error" role="alert" data-testid="repeat-detach-error">{{ error }}</p>
+    <ErrorLine v-if="error" class="repeat-info__error" data-testid="repeat-detach-error" :text="error" />
   </section>
 </template>
 
@@ -159,11 +160,5 @@ function detach() {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
-}
-
-.repeat-info__error {
-  margin: 0;
-  font-size: var(--text-size-sm);
-  color: var(--danger);
 }
 </style>

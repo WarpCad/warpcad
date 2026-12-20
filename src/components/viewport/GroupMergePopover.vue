@@ -32,6 +32,7 @@ import { useDocumentStore } from '../../stores/document.js'
 import { useSelectionStore } from '../../stores/selection.js'
 import TextInput from '../controls/TextInput.vue'
 import CheckboxRow from '../controls/CheckboxRow.vue'
+import BaseBanner from '../display/BaseBanner.vue'
 
 const emit = defineEmits(['close'])
 
@@ -177,7 +178,7 @@ function commit() {
       Hidden parts stay out of the size, export and whole-object cuts, and you can still cut with them.
     </p>
 
-    <p v-if="errorText" class="group-merge__error" data-testid="group-merge-error" role="alert">{{ errorText }}</p>
+    <BaseBanner v-if="errorText" class="group-merge__error" data-testid="group-merge-error" role="alert" layout="box" tone="danger">{{ errorText }}</BaseBanner>
 
     <div class="group-merge__actions">
       <BaseButton fill data-testid="group-merge-cancel" @click="emit('close')">Cancel</BaseButton>
@@ -261,16 +262,8 @@ function commit() {
   overflow-wrap: anywhere;
 }
 
-.group-merge__error {
+.group-merge__error.base-banner {
   margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-1);
-  color: var(--text-1);
-  font-size: var(--text-size-xs);
-  line-height: 1.4;
-  overflow-wrap: anywhere;
 }
 
 .group-merge__actions {

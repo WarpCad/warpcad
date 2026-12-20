@@ -25,6 +25,7 @@ import BaseButton from '../controls/BaseButton.vue'
 import TextInput from '../controls/TextInput.vue'
 import FieldLabel from '../controls/FieldLabel.vue'
 import CheckboxRow from '../controls/CheckboxRow.vue'
+import ErrorLine from '../display/ErrorLine.vue'
 
 const menu = useSnippetMenuStore()
 
@@ -80,7 +81,7 @@ function submit() {
       </template>
       <DescriptionHint @edit="menu.closeSave()" />
       <p v-if="menu.busy" class="save-snippet__note" role="status" data-testid="save-snippet-busy">Saving to GitLab…</p>
-      <p v-if="menu.saveError" class="save-snippet__error" role="alert" data-testid="save-snippet-error">{{ menu.saveError }}</p>
+      <ErrorLine v-if="menu.saveError" class="save-snippet__error" data-testid="save-snippet-error" :text="menu.saveError" />
       <div class="save-snippet__actions">
         <BaseButton data-testid="save-snippet-cancel" @click="menu.closeSave()">Cancel</BaseButton>
         <BaseButton variant="primary" type="submit" data-testid="save-snippet-submit" :disabled="menu.busy">
@@ -106,8 +107,7 @@ function submit() {
   font-size: var(--text-size-lg);
 }
 
-.save-snippet__note,
-.save-snippet__error {
+.save-snippet__note {
   margin: 0;
   font-size: var(--text-size-md);
   line-height: 1.4;
@@ -116,7 +116,8 @@ function submit() {
 }
 
 .save-snippet__error {
-  color: var(--danger);
+  font-size: var(--text-size-md);
+  line-height: 1.4;
 }
 
 .save-snippet__actions {

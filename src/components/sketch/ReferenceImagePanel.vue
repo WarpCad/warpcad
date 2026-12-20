@@ -30,6 +30,7 @@ import { useSketchEditorStore } from '../../stores/sketchEditor.js'
 import BaseButton from '../controls/BaseButton.vue'
 import RangeInput from '../controls/RangeInput.vue'
 import FileInput from '../controls/FileInput.vue'
+import ErrorLine from '../display/ErrorLine.vue'
 
 const editor = useSketchEditorStore()
 const input = ref(/** @type {{ open: () => void } | null} */ (null))
@@ -129,7 +130,7 @@ function commitRotation(value) {
       </BaseButton>
     </div>
 
-    <p v-if="editor.imageError" class="ref-image__error" data-testid="sketch-image-error" role="alert">{{ editor.imageError }}</p>
+    <ErrorLine v-if="editor.imageError" class="ref-image__error" data-testid="sketch-image-error" tone="warn" :text="editor.imageError" />
 
     <template v-if="shown && placement">
       <label class="ref-image__field ref-image__field--wide">
@@ -247,8 +248,7 @@ function commitRotation(value) {
   background: color-mix(in srgb, var(--warn) 22%, transparent);
 }
 
-.ref-image__removed,
-.ref-image__error {
+.ref-image__removed {
   margin: 0;
   font-size: var(--text-size-sm);
   color: var(--warn);

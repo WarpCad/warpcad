@@ -22,6 +22,7 @@ import HelpButton from '../controls/HelpButton.vue'
 import { useSketchEditorStore } from '../../stores/sketchEditor.js'
 import BaseButton from '../controls/BaseButton.vue'
 import SelectInput from '../controls/SelectInput.vue'
+import ErrorLine from '../display/ErrorLine.vue'
 
 const editor = useSketchEditorStore()
 
@@ -131,7 +132,7 @@ function cancel() {
         <BaseButton narrow data-testid="sketch-scale-cancel" @click="cancel">Cancel</BaseButton>
       </div>
     </template>
-    <p v-if="error" class="scale-tool__error" role="alert" data-testid="sketch-scale-error">{{ error }}</p>
+    <ErrorLine v-if="error" class="scale-tool__error" data-testid="sketch-scale-error" tone="warn" :text="error" />
   </div>
 </template>
 
@@ -192,8 +193,5 @@ function cancel() {
 
 .scale-tool__error {
   flex: 1 1 100%;
-  margin: 0;
-  font-size: var(--text-size-sm);
-  color: var(--warn);
 }
 </style>

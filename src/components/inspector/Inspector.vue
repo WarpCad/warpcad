@@ -1449,24 +1449,6 @@ watch([() => body.value?.id, colorPart], () => {
   color: var(--danger);
 }
 
-/*
- * A kernel validation error from a typed param (TODO/ui-029). Deliberately the
- * same neutral treatment `OperationsToolbar.vue`'s `.ops__popover-error`
- * (TODO/ui-027) already uses — no dedicated "danger" custom property exists in
- * this codebase yet, and inventing a red token for the second message of this
- * kind would leave the two error surfaces looking like different features.
- */
-.inspector__error {
-  margin: 8px 0 0;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--text-1);
-  font-size: var(--text-size-xs);
-  line-height: 1.4;
-}
-
 /* The Prompts view (TODO/ui-092) replaces the rest of the sheet at every width; at phone width the
    view tabs stay above it. */
 .inspector[data-view='prompts'] .inspector__sheet > :not(.prompts-view):not(.views) {

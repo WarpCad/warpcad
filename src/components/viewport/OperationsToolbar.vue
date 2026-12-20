@@ -343,6 +343,7 @@ import { useTierCrossfade } from '../../composables/useTierCrossfade.js'
 import { usePopoverDrag } from '../../composables/usePopoverDrag.js'
 import SelectInput from '../controls/SelectInput.vue'
 import CheckboxRow from '../controls/CheckboxRow.vue'
+import BaseBanner from '../display/BaseBanner.vue'
 
 const documentStore = useDocumentStore()
 const selection = useSelectionStore()
@@ -2168,7 +2169,7 @@ onBeforeUnmount(() => closeGroup())
     <!-- A `pieces` address the kernel rejects, surfaced where it happened
          rather than in the console — the path Fillet/Chamfer established and
          Snap/Align reused (TODO/ui-040). -->
-    <p v-if="runError" class="ops__error" data-testid="operation-error">{{ userReason(runError) }}</p>
+    <BaseBanner v-if="runError" class="ops__error" data-testid="operation-error" role="alert" layout="box" tone="danger">{{ userReason(runError) }}</BaseBanner>
 
     <!-- TODO/core-079: a cut with a whole multi-part model runs in the evaluation worker, so the
          app keeps drawing; this line is the feedback that it is on its way. -->
@@ -2226,9 +2227,7 @@ onBeforeUnmount(() => closeGroup())
 
         <!-- The first user-facing runtime kernel-error path on this toolbar —
              see the module doc's §3 and `commitFilletChamfer`'s own comment. -->
-        <p v-if="opError" class="ops__popover-error" data-testid="fillet-chamfer-error">
-          {{ userReason(opError) }}
-        </p>
+        <BaseBanner v-if="opError" class="ops__popover-error" role="alert" layout="box" tone="danger" data-testid="fillet-chamfer-error">{{ userReason(opError) }}</BaseBanner>
 
         <div class="ops__popover-actions">
           <BaseButton size="compact" fill data-testid="fillet-chamfer-cancel" @click="closePopover">
@@ -2352,9 +2351,7 @@ onBeforeUnmount(() => closeGroup())
         </template>
 
         <!-- Same first-user-facing-kernel-error path Fillet/Chamfer established. -->
-        <p v-if="opError" class="ops__popover-error" data-testid="resize-error">
-          {{ userReason(opError) }}
-        </p>
+        <BaseBanner v-if="opError" class="ops__popover-error" role="alert" layout="box" tone="danger" data-testid="resize-error">{{ userReason(opError) }}</BaseBanner>
 
         <div class="ops__popover-actions">
           <BaseButton size="compact" fill data-testid="resize-cancel" @click="closePopover">
@@ -2398,9 +2395,7 @@ onBeforeUnmount(() => closeGroup())
           0 is the world plane. Clearing it mirrors about the shape's own
           centre — a symmetric shape then lands exactly on itself.
         </p>
-        <p v-if="opError" class="ops__popover-error" data-testid="mirror-error">
-          {{ userReason(opError) }}
-        </p>
+        <BaseBanner v-if="opError" class="ops__popover-error" role="alert" layout="box" tone="danger" data-testid="mirror-error">{{ userReason(opError) }}</BaseBanner>
         <div class="ops__popover-actions">
           <BaseButton size="compact" fill data-testid="mirror-cancel" @click="closePopover">
             Cancel
@@ -2696,11 +2691,7 @@ onBeforeUnmount(() => closeGroup())
   color: var(--text-3);
 }
 
-/*
- * Same neutral treatment as `.ops__popover-error` — this codebase has no
- * "danger" custom property, and that pair's own comment records the decision
- * not to introduce one for a single message.
- */
+/* A neutral box: something is still working, not wrong. */
 .ops__pending {
   margin: 0;
   padding: var(--space-3) var(--space-4);
@@ -2712,16 +2703,8 @@ onBeforeUnmount(() => closeGroup())
   line-height: 1.4;
 }
 
-.ops__error {
+.ops__error.base-banner {
   margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-1);
-  color: var(--text-1);
-  font-size: var(--text-size-xs);
-  line-height: 1.4;
-  overflow-wrap: anywhere;
 }
 
 .ops__swatch {
@@ -2939,15 +2922,8 @@ onBeforeUnmount(() => closeGroup())
  * is neutral surface/text colours, not a red), so this follows that same
  * established convention rather than introducing a new token for one message.
  */
-.ops__popover-error {
+.ops__popover-error.base-banner {
   margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-1);
-  color: var(--text-1);
-  font-size: var(--text-size-xs);
-  line-height: 1.4;
 }
 
 .ops__checkbox {

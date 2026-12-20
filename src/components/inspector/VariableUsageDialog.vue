@@ -7,6 +7,7 @@
  */
 import BaseButton from '../controls/BaseButton.vue'
 import BaseDialog from '../layout/BaseDialog.vue'
+import ErrorLine from '../display/ErrorLine.vue'
 
 defineProps({
   name: { type: String, required: true },
@@ -43,7 +44,7 @@ const emit = defineEmits(['keep', 'cancel'])
         {{ consumer.name }}<span class="usage__what"> — {{ consumer.kind === 'condition' ? 'condition' : (consumer.path ?? 'parameter') }}</span>
       </li>
     </ul>
-    <p v-if="error" class="usage__error" role="alert" data-testid="variable-usage-error">{{ error }}</p>
+    <ErrorLine v-if="error" class="usage__error" data-testid="variable-usage-error" :text="error" />
     <footer class="usage__footer">
       <BaseButton data-testid="variable-usage-cancel" @click="emit('cancel')">Cancel</BaseButton>
       <BaseButton variant="primary" data-testid="variable-usage-keep" @click="emit('keep')">Delete and keep current values</BaseButton>
@@ -75,12 +76,6 @@ const emit = defineEmits(['keep', 'cancel'])
 
 .usage__what {
   color: var(--text-3);
-}
-
-.usage__error {
-  margin: 0;
-  font-size: var(--text-size-sm);
-  color: var(--danger);
 }
 
 .usage__footer {

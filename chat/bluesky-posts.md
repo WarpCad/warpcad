@@ -5360,3 +5360,13 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **Evidence:** docs/decisions/kernel-evaluation-worker.md amendment (TODO/FIND-core-129): longest frame gap from the Replace tap, 5.7-5.9 s before and 183 ms after on chromium-laptop, 6.25-6.5 s before and 24 ms after on webkit-phone, production build, 60-union link; diff (src/stores/share.js keeps the seeds; src/core/kernel/index.js seededFoldCache keeps each offer)
 **Not checked:** real phones and tablets; the no-worker fallback; the owner's own link (TODO/core-133)
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-20T07:15:36Z] — Error messages now say they are errors
+
+**Post:** Seven error messages in WarpCad appeared on screen without telling a screen reader anything had failed. Every error line now comes from one component or the shared banner box, both announced as alerts, and a lint rule fails a hand-coloured one. Built with Claude Code, reviewed by me. #a11y
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #a11y
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TODO/done/ui-197 (four silent lines; three more found in OperationsToolbar); staged diff (42 ErrorLine, 15 BaseBanner tags; guardScan.js style-error-line; CSS removed); unit specs red first for the alert role and the raw Align text; full unit run (13,587 passed) and the firefox-tablet + chromium-laptop pair (1,696 passed)
+**Not checked:** a real screen reader (VoiceOver, TalkBack), and real phones or tablets
+**To Add:** repo URL once public, docs site URL once it exists

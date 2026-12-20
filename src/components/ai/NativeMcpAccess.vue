@@ -39,6 +39,7 @@ import { useAiChatStore } from '../../stores/aiChat.js'
 import BaseButton from '../controls/BaseButton.vue'
 import StarterCopy from './StarterCopy.vue'
 import CheckboxRow from '../controls/CheckboxRow.vue'
+import BaseBanner from '../display/BaseBanner.vue'
 
 const props = defineProps({
   /** A lease is on. */
@@ -103,7 +104,7 @@ function toggle(event) {
       <BaseButton data-testid="mcp-install-claude-desktop" @click="installExtension(false)">Install for Claude desktop</BaseButton>
       <p v-if="install === 'opened'" class="lan__note" role="status" data-testid="mcp-install-claude-desktop-status">Opened in Claude: choose Install there, then ask Claude to change this project.</p>
       <template v-else-if="install === 'failed'">
-        <p class="lan__error" role="alert" data-testid="mcp-install-claude-desktop-status">Could not open the Claude extension: {{ installError }}</p>
+        <BaseBanner class="lan__error" role="alert" data-testid="mcp-install-claude-desktop-status" layout="box" tone="danger">Could not open the Claude extension: {{ installError }}</BaseBanner>
         <BaseButton data-testid="mcp-install-claude-desktop-reveal" @click="installExtension(true)">Show in Finder</BaseButton>
       </template>
       <p v-else class="lan__note">Adds WarpCad to the Claude desktop app on this computer. Turn on Live MCP access above, then ask Claude to add a cube.</p>
@@ -125,7 +126,7 @@ function toggle(event) {
       <CheckboxRow class="lan__switch" role="switch" data-testid="ai-connect-lan" :checked="checked" :disabled="!enabled" @change="toggle($event)">
         <span>Allow devices on this Wi-Fi</span>
       </CheckboxRow>
-      <p v-if="chat.nativeMcp.lanError" class="lan__error" role="alert" data-testid="ai-connect-lan-error">{{ chat.nativeMcp.lanError }}</p>
+      <BaseBanner v-if="chat.nativeMcp.lanError" class="lan__error" role="alert" data-testid="ai-connect-lan-error" layout="box" tone="danger">{{ chat.nativeMcp.lanError }}</BaseBanner>
       <p class="lan__note">Lets an agent on another computer on this Wi-Fi connect, with the token below. Off by default.</p>
       <p class="lan__note" data-testid="ai-connect-lan-unencrypted">The address and token are sent unencrypted, so turn this on only on a network you trust: at home, not a café or conference.</p>
       <template v-if="shown">
@@ -166,15 +167,8 @@ function toggle(event) {
   color: var(--text-2);
 }
 
-.lan__error {
+.lan__error.base-banner {
   margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--danger);
-  border-radius: var(--radius-sm);
-  font-size: var(--text-size-sm);
-  line-height: 1.5;
-  color: var(--danger);
-  overflow-wrap: anywhere;
 }
 
 .lan__values {
@@ -209,5 +203,4 @@ function toggle(event) {
     flex-direction: column;
   }
 }
-
 </style>

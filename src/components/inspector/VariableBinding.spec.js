@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment jsdom
 // @ts-nocheck — test doubles.
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it , vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
@@ -146,8 +146,14 @@ describe('Inspector — variables (TODO/ui-059)', () => {
     await wrapper.get('[data-testid="param-bind-size-y"]').trigger('click')
     await wrapper.get('[data-testid="param-bind-new"]').trigger('click')
     await wrapper.get('[data-testid="param-bind-new-name"]').setValue('tiny')
+    // jsdom has no scrollIntoView; the line must still be brought into view (`TODO/ui-197`).
+    const scroll = vi.fn()
+    Element.prototype.scrollIntoView = scroll
     await wrapper.get('[data-testid="param-bind-new-create"]').trigger('click')
     expect(wrapper.get('[data-testid="param-bind-error"]').text()).toMatch(/already defined/)
+    await nextTick()
+    expect(scroll).toHaveBeenCalledWith({ block: 'nearest' })
+    delete (/** @type {any} */ (Element.prototype)).scrollIntoView
     expect(doc.raw.entries.length).toBe(before)
   })
 

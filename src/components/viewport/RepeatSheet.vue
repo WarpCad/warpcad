@@ -30,6 +30,7 @@ import IconButton from '../controls/IconButton.vue'
 import { useRepeatStore } from '../../stores/repeat.js'
 import BaseSheet from '../layout/BaseSheet.vue'
 import CheckboxRow from '../controls/CheckboxRow.vue'
+import ErrorLine from '../display/ErrorLine.vue'
 
 const repeat = useRepeatStore()
 
@@ -139,8 +140,8 @@ onBeforeUnmount(() => window.removeEventListener('pointerdown', onWindowPointerD
           </ul>
         </div>
 
-        <p v-if="shownReason" class="repeat__reason" data-testid="repeat-reason">{{ shownReason }}</p>
-        <p v-if="repeat.error" class="repeat__reason" role="alert" data-testid="repeat-error">{{ repeat.error }}</p>
+        <ErrorLine v-if="shownReason" class="repeat__reason" data-testid="repeat-reason" role="" :text="shownReason" />
+        <ErrorLine v-if="repeat.error" class="repeat__reason" data-testid="repeat-error" :text="repeat.error" />
 
         <div class="repeat__actions">
           <BaseButton data-testid="repeat-cancel" @click="repeat.cancel()">Cancel</BaseButton>
@@ -274,10 +275,7 @@ body :global(.sheet.repeat) {
 }
 
 .repeat__reason {
-  margin: 0;
-  font-size: var(--text-size-sm);
   line-height: 1.4;
-  color: var(--danger);
 }
 
 .repeat__actions {

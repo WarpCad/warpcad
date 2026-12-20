@@ -14,6 +14,7 @@ import { featureDefault } from '../../core/gear/features.js'
 import { userReason } from '../../core/userReason.js'
 import SelectInput from '../controls/SelectInput.vue'
 import CheckboxRow from '../controls/CheckboxRow.vue'
+import BaseBanner from '../display/BaseBanner.vue'
 
 const props = defineProps({
   /** The selected gear, with `shaft` set. */
@@ -118,7 +119,7 @@ const testIdOf = (feature, field) => `gear-${feature}${field === '' ? '' : `-${f
         <option value="loose">Loose</option>
       </SelectInput>
     </div>
-    <p v-if="error && errorKey === 'boreFit'" class="shaft__error" role="alert" data-testid="gear-shaft-error">{{ userReason(error) }}</p>
+    <BaseBanner v-if="error && errorKey === 'boreFit'" class="shaft__error" role="alert" data-testid="gear-shaft-error" layout="box" tone="danger">{{ userReason(error) }}</BaseBanner>
     <div class="shaft__row">
       <span class="shaft__label">Bore angle (deg)</span>
       <NumberField
@@ -130,7 +131,7 @@ const testIdOf = (feature, field) => `gear-${feature}${field === '' ? '' : `-${f
         @update:model-value="run('boreAngleDeg', () => ({ boreAngleDeg: $event }))"
       />
     </div>
-    <p v-if="error && errorKey === 'boreAngleDeg'" class="shaft__error" role="alert" data-testid="gear-shaft-error">{{ userReason(error) }}</p>
+    <BaseBanner v-if="error && errorKey === 'boreAngleDeg'" class="shaft__error" role="alert" data-testid="gear-shaft-error" layout="box" tone="danger">{{ userReason(error) }}</BaseBanner>
 
     <fieldset v-for="feature in body.shaft.features" :key="feature.key" class="shaft__feature">
       <CheckboxRow
@@ -168,7 +169,7 @@ const testIdOf = (feature, field) => `gear-${feature}${field === '' ? '' : `-${f
           @update:model-value="setField(feature, field.key, $event)"
         />
       </div>
-      <p v-if="error && errorKey === feature.key" class="shaft__error" role="alert" data-testid="gear-shaft-error">{{ userReason(error) }}</p>
+      <BaseBanner v-if="error && errorKey === feature.key" class="shaft__error" role="alert" data-testid="gear-shaft-error" layout="box" tone="danger">{{ userReason(error) }}</BaseBanner>
     </fieldset>
   </div>
 </template>
@@ -229,15 +230,8 @@ const testIdOf = (feature, field) => `gear-${feature}${field === '' ? '' : `-${f
   outline-offset: 1px;
 }
 
-.shaft__error {
+.shaft__error.base-banner {
   scroll-margin-bottom: 96px;
   margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--danger);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--text-1);
-  font-size: var(--text-size-xs);
-  line-height: 1.4;
 }
 </style>

@@ -36,6 +36,7 @@ import BaseButton from '../controls/BaseButton.vue'
 import TextInput from '../controls/TextInput.vue'
 import FieldLabel from '../controls/FieldLabel.vue'
 import CheckboxRow from '../controls/CheckboxRow.vue'
+import ErrorLine from '../display/ErrorLine.vue'
 
 const SECRET_NOTE = 'A secret gist is not private: anyone with the link can read it. Saving sends the whole project to GitHub.'
 const PUBLIC_NOTE = "Anyone can find a public gist on GitHub. Saving sends the whole project to GitHub. This can't be changed later."
@@ -108,7 +109,7 @@ function submit() {
       <GistStlOption testid-prefix="save-gist-stl" :disabled="menu.gistSaveBusy" :refusal="stlChoice.refusal" />
       <DescriptionHint @edit="menu.closeSaveAsGist()" />
       <p v-if="menu.gistSaveBusy" class="save-gist__note" role="status" data-testid="save-gist-busy">Saving to GitHub…</p>
-      <p v-if="menu.gistSaveError" class="save-gist__error" role="alert" data-testid="save-gist-error">{{ menu.gistSaveError }}</p>
+      <ErrorLine v-if="menu.gistSaveError" class="save-gist__error" data-testid="save-gist-error" :text="menu.gistSaveError" />
       <div class="save-gist__actions">
         <BaseButton data-testid="save-gist-cancel" @click="menu.closeSaveAsGist()">Cancel</BaseButton>
         <BaseButton variant="primary" type="submit" data-testid="save-gist-submit" :disabled="menu.gistSaveBusy || stlChoice.refusal !== ''">
@@ -149,8 +150,7 @@ function submit() {
   font-size: var(--text-size-lg);
 }
 
-.save-gist__note,
-.save-gist__error {
+.save-gist__note {
   margin: 0;
   font-size: var(--text-size-md);
   line-height: 1.4;
@@ -159,7 +159,8 @@ function submit() {
 }
 
 .save-gist__error {
-  color: var(--danger);
+  font-size: var(--text-size-md);
+  line-height: 1.4;
 }
 
 .save-gist__actions {

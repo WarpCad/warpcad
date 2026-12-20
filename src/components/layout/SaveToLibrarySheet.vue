@@ -27,6 +27,7 @@ import BaseSheet from './BaseSheet.vue'
 import SelectInput from '../controls/SelectInput.vue'
 import TextInput from '../controls/TextInput.vue'
 import FieldLabel from '../controls/FieldLabel.vue'
+import ErrorLine from '../display/ErrorLine.vue'
 
 const library = useLibraryStore()
 const overlays = useOverlaysStore()
@@ -76,14 +77,11 @@ onBeforeUnmount(() => overlays.setOpen('save-library-sheet', false))
           aria-describedby="save-library-name-problem"
         />
       </FieldLabel>
-      <p
+      <ErrorLine
         id="save-library-name-problem"
         class="save-sheet__problem"
         data-testid="save-library-name-problem"
-        :hidden="library.nameProblem === ''"
-      >
-        {{ library.nameProblem }}
-      </p>
+        :hidden="library.nameProblem === ''" role="" :text="library.nameProblem" />
 
       <FieldLabel class="save-sheet__field">
         Category
@@ -92,9 +90,7 @@ onBeforeUnmount(() => overlays.setOpen('save-library-sheet', false))
         </SelectInput>
       </FieldLabel>
 
-      <p v-if="library.saveError" class="save-sheet__problem" role="alert" data-testid="save-library-error">
-        {{ library.saveError }}
-      </p>
+      <ErrorLine v-if="library.saveError" class="save-sheet__problem" data-testid="save-library-error" :text="library.saveError" />
 
       <div class="save-sheet__actions">
         <BaseButton size="large" fill data-testid="save-library-cancel" @click="library.closeSave()">
@@ -127,11 +123,7 @@ onBeforeUnmount(() => overlays.setOpen('save-library-sheet', false))
 }
 
 .save-sheet__problem {
-  margin: 0;
-  font-size: var(--text-size-sm);
   line-height: 1.4;
-  color: var(--danger);
-  overflow-wrap: anywhere;
 }
 
 .save-sheet__actions {

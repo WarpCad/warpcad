@@ -12,6 +12,7 @@
  * (uses 34 mm, now 41 mm)`).
  */
 import { ref } from 'vue'
+import ErrorLine from '../display/ErrorLine.vue'
 
 defineProps({
   /** The test-id suffix: the param key (and component), e.g. `model`, `size-x`. */
@@ -38,7 +39,7 @@ const menu = ref(false)
       <span class="chip__text">{{ name }}</span>
     </button>
     <span v-if="!problem" class="chip__value" data-testid="param-chip-value">{{ shown }}</span>
-    <p v-if="problem" class="chip__error" role="alert" data-testid="param-chip-error">Variable {{ problem }}</p>
+    <ErrorLine v-if="problem" class="chip__error" data-testid="param-chip-error" :text="`Variable ${problem}`" />
     <p v-if="note && !problem" class="chip__note" data-testid="param-chip-note">{{ note }}</p>
     <div v-if="menu" class="chip__menu" data-testid="param-chip-menu">
       <p class="chip__full">{{ name }}</p>
@@ -102,9 +103,6 @@ const menu = ref(false)
 
 .chip__error {
   flex-basis: 100%;
-  margin: 0;
-  font-size: var(--text-size-sm);
-  color: var(--danger);
 }
 
 .chip__note {

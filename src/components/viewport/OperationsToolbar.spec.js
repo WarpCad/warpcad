@@ -185,6 +185,7 @@ describe('OperationsToolbar — Fillet/Chamfer (TODO/ui-027)', () => {
     await body().get('[data-testid="fillet-chamfer-commit"]').trigger('click')
 
     const error = body().get('[data-testid="fillet-chamfer-error"]')
+    expect(error.attributes('role')).toBe('alert')
     expect(error.text().length).toBeGreaterThan(0)
     // The popover stays open on failure — nothing committed, nothing closed.
     expect(body().find('[data-testid="fillet-chamfer-popover"]').exists()).toBe(true)
@@ -1024,6 +1025,7 @@ describe('OperationsToolbar — sub-part-addressed boolean operands (TODO/ui-040
 
     const error = wrapper.get('[data-testid="operation-error"]')
     expect(error.text().length).toBeGreaterThan(0)
+    expect(error.attributes('role')).toBe('alert')
     // Nothing committed: both bodies still there, selection untouched.
     expect(documentStore.bodies).toHaveLength(2)
     expect(selection.ids).toEqual(['base-1', 'group-1'])

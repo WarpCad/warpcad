@@ -25,6 +25,7 @@ import { useLibraryStore } from '../../stores/library.js'
 import BaseButton from '../controls/BaseButton.vue'
 import TextInput from '../controls/TextInput.vue'
 import FieldLabel from '../controls/FieldLabel.vue'
+import ErrorLine from '../display/ErrorLine.vue'
 
 const props = defineProps({
   row: {
@@ -174,8 +175,8 @@ useOverlayStack(
             data-testid="user-part-rename-input"
           />
         </FieldLabel>
-        <p v-if="library.renameProblem" class="udialog__problem" data-testid="user-part-rename-problem">{{ library.renameProblem }}</p>
-        <p v-if="library.renameError" class="udialog__problem" role="alert">{{ library.renameError }}</p>
+        <ErrorLine v-if="library.renameProblem" class="udialog__problem" data-testid="user-part-rename-problem" role="" :text="library.renameProblem" />
+        <ErrorLine v-if="library.renameError" class="udialog__problem" :text="library.renameError" />
         <div class="udialog__actions">
           <BaseButton size="large" fill data-testid="user-part-rename-cancel" @click="library.cancelRename()">Cancel</BaseButton>
           <BaseButton
@@ -305,8 +306,7 @@ useOverlayStack(
   text-align: center;
 }
 
-.udialog__text,
-.udialog__problem {
+.udialog__text {
   margin: 0;
   font-size: var(--text-size-md);
   line-height: 1.45;
@@ -315,7 +315,8 @@ useOverlayStack(
 }
 
 .udialog__problem {
-  color: var(--danger);
+  font-size: var(--text-size-md);
+  line-height: 1.45;
 }
 
 .udialog__actions {

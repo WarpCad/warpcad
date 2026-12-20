@@ -24,6 +24,7 @@ import { useVariablesUiStore } from '../../stores/variablesUi.js'
 import VariableAddForm from './VariableAddForm.vue'
 import VariableRow from './VariableRow.vue'
 import VariableUsageDialog from './VariableUsageDialog.vue'
+import ErrorLine from '../display/ErrorLine.vue'
 
 const documentStore = useDocumentStore()
 const repairDialog = useRepairDialogStore()
@@ -134,7 +135,7 @@ function onKeep() {
     <template v-if="ui.open">
       <VariableAddForm v-if="adding" @submit="onAdd" @cancel="adding = false" />
       <p v-if="ui.announcement && ui.announcementVersion === documentStore.version" class="variables__note" role="status" data-testid="variable-announcement">{{ ui.announcement }}</p>
-      <p v-if="error" class="variables__error" role="alert" data-testid="variable-error">{{ error }}</p>
+      <ErrorLine v-if="error" class="variables__error" data-testid="variable-error" :text="error" />
       <ul class="variables__list">
         <VariableRow v-for="row in rows" :key="row.variable.name" :row="row" @set="onSet" @range="onRange" @rename="(from, to) => attempt(() => commands.rename(from, to))" @describe="onDescribe" @remove="onRemove" />
       </ul>
@@ -217,7 +218,5 @@ function onKeep() {
 
 .variables__error {
   margin: 6px 0 0;
-  font-size: var(--text-size-sm);
-  color: var(--danger);
 }
 </style>

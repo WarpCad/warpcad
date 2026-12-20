@@ -32,6 +32,7 @@ import BaseButton from '../controls/BaseButton.vue'
 import SectionHeading from '../display/SectionHeading.vue'
 import SelectInput from '../controls/SelectInput.vue'
 import CheckboxRow from '../controls/CheckboxRow.vue'
+import ErrorLine from '../display/ErrorLine.vue'
 
 const props = defineProps({
   /** The record that carries `when` — a body's creation record for a whole-body condition. */
@@ -178,7 +179,7 @@ function remove() {
         <BaseButton v-if="condition" narrow data-testid="inspector-condition-remove" @click="remove()">Remove</BaseButton>
       </template>
     </div>
-    <p v-if="error" class="condition__error" role="alert" data-testid="inspector-condition-error">{{ error }}</p>
+    <ErrorLine v-if="error" class="condition__error" data-testid="inspector-condition-error" :text="error" />
   </section>
 </template>
 
@@ -239,7 +240,5 @@ function remove() {
 
 .condition__error {
   margin: 6px 0 0;
-  font-size: var(--text-size-sm);
-  color: var(--danger);
 }
 </style>

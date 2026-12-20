@@ -17,6 +17,7 @@ import BaseSheet from '../layout/BaseSheet.vue'
 import { useBelowToolbar } from '../../composables/useBelowToolbar.js'
 import { useOverlapCheckStore } from '../../stores/overlapCheck.js'
 import CheckboxRow from '../controls/CheckboxRow.vue'
+import ErrorLine from '../display/ErrorLine.vue'
 
 const check = useOverlapCheckStore()
 const anchor = useBelowToolbar(() => check.open)
@@ -57,7 +58,7 @@ watch(
       <BaseButton variant="quiet" data-testid="overlap-close" @click="check.close()">Done</BaseButton>
     </div>
     <p v-if="check.gapLine" class="overlap-results__gap" data-testid="overlap-gap">{{ check.gapLine }}</p>
-    <p v-if="check.error" class="overlap-results__error" role="alert" data-testid="overlap-error">{{ check.error }}</p>
+    <ErrorLine v-if="check.error" class="overlap-results__error" data-testid="overlap-error" :text="check.error" />
     <ul v-if="check.rows.length > 0" class="overlap-results__list" data-testid="overlap-list">
       <li v-for="(row, index) in check.rows" :key="row.key">
         <button type="button" class="overlap-results__row" data-testid="overlap-row" :data-clearance="row.clearance ? 'true' : 'false'" @click="check.focusRow(index)">
@@ -113,15 +114,10 @@ body :global(.sheet.overlap-results) {
   color: var(--danger);
 }
 
-.overlap-results__gap,
-.overlap-results__error {
+.overlap-results__gap {
   margin: 0;
   font-size: var(--text-size-sm);
   overflow-wrap: anywhere;
-}
-
-.overlap-results__error {
-  color: var(--danger);
 }
 
 .overlap-results__list {

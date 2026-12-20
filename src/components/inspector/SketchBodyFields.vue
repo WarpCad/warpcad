@@ -17,6 +17,7 @@ import { useParamCommands } from '../../composables/useParamCommands.js'
 import { useSketchEditorCommands } from '../../composables/useSketchEditorCommands.js'
 import { currentParamsOf } from '../../core/paramEdit.js'
 import { useDocumentStore } from '../../stores/document.js'
+import ErrorLine from '../display/ErrorLine.vue'
 
 const props = defineProps({
   body: {
@@ -115,7 +116,7 @@ function commit(field, value) {
         </dd>
       </template>
     </dl>
-    <p v-if="error" class="sketch-body__error" data-testid="inspector-sketch-error">{{ error }}</p>
+    <ErrorLine v-if="error" class="sketch-body__error" data-testid="inspector-sketch-error" tone="warn" :text="error" />
     <button
       type="button"
       class="sketch-body__edit"
@@ -198,8 +199,7 @@ function commit(field, value) {
   cursor: not-allowed;
 }
 
-.sketch-body__note,
-.sketch-body__error {
+.sketch-body__note {
   margin: 0;
   font-size: var(--text-size-xs);
   line-height: 1.4;
@@ -207,6 +207,7 @@ function commit(field, value) {
 }
 
 .sketch-body__error {
-  color: var(--warn);
+  font-size: var(--text-size-xs);
+  line-height: 1.4;
 }
 </style>

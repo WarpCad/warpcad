@@ -62,6 +62,8 @@ import { useAlignReferenceStore } from '../../stores/alignReference.js'
 import { useDocumentStore } from '../../stores/document.js'
 import { useSelectionStore } from '../../stores/selection.js'
 import SelectInput from '../controls/SelectInput.vue'
+import BaseBanner from '../display/BaseBanner.vue'
+import { userReason } from '../../core/userReason.js'
 
 /** @typedef {'x' | 'y' | 'z'} Axis */
 
@@ -395,7 +397,7 @@ const positionColumns = POSITIONS.map(({ key, header }) => ({ key, header, mirro
       <NumberField v-model="offsetMm" unit="mm" live data-testid="align-offset" />
     </label>
 
-    <p v-if="opError" class="align-popover__error" data-testid="align-error">{{ opError }}</p>
+    <BaseBanner v-if="opError" class="align-popover__error" data-testid="align-error" role="alert" layout="box" tone="danger">{{ userReason(opError) }}</BaseBanner>
 
     <HelpButton topic="align" class="align-popover__help" />
   </div>
@@ -461,14 +463,7 @@ const positionColumns = POSITIONS.map(({ key, header }) => ({ key, header, mirro
 }
 
 /* Same neutral treatment as the toolbar's other popover errors: no danger token exists. */
-.align-popover__error {
+.align-popover__error.base-banner {
   margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-1);
-  color: var(--text-1);
-  font-size: var(--text-size-xs);
-  line-height: 1.4;
 }
 </style>
