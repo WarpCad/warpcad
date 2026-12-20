@@ -33,6 +33,8 @@
  */
 import { computed, ref, watch } from 'vue'
 
+import './fieldInvalid.css'
+
 import { useEscapeYield } from '../../composables/useOverlayStack.js'
 import { formatNumeric, liveNumeric, resolveNumeric, stepNumeric } from '../../composables/numericEntry.js'
 
@@ -51,6 +53,7 @@ const props = defineProps({
   nullable: { type: Boolean, default: false },
   /** Also emit while typing, valid values only. */
   live: { type: Boolean, default: false },
+  /** Marks the field invalid: sets `aria-invalid`, which `fieldInvalid.css` draws from `--field-invalid-border`. */
   invalid: { type: Boolean, default: false },
   readonly: { type: Boolean, default: false },
   placeholder: { type: String, default: undefined },
@@ -239,9 +242,5 @@ function onKeydown(event) {
   font-family: inherit;
   /* 16px: iOS Safari zooms the page on focus of anything smaller. Do not restyle this down. */
   font-size: var(--text-size-xl);
-}
-
-:where(.number-field[aria-invalid='true']) {
-  border-color: var(--danger);
 }
 </style>

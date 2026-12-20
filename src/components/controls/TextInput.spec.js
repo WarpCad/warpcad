@@ -53,4 +53,9 @@ describe('TextInput (TODO/ui-115)', () => {
     expect(mount(TextInput, { props: { mono: true, dense: true } }).classes()).toEqual(expect.arrayContaining(['text-input--mono', 'text-input--dense']))
     expect(mount(TextInput).classes()).toEqual(['text-input'])
   })
+
+  it('invalid sets aria-invalid, and is absent otherwise (TODO/ui-198)', () => {
+    expect(mount(TextInput, { props: { invalid: true } }).attributes('aria-invalid')).toBe('true')
+    expect(mount(TextInput, { props: {} }).attributes('aria-invalid')).toBeUndefined()
+  })
 })

@@ -855,6 +855,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
 | ✅ `ui-193` | Keyboard focus now draws the style's ring on the toolbar, its group popover, the view cube and picker, overlap results, File menu rows and library tiles; a guard rule stops a `:focus-visible` rule dropping the outline without it. [`done/ui-193`](done/ui-193-seven-focus-rules-drop-the-outline-without-the-ring-token.md) | Finding | — | none |
+| ✅ `ui-198` | `TextInput`, `SelectInput`, `TextArea` and `NumberField` all take `invalid`, and one rule (`fieldInvalid.css`, five classes of specificity) draws it from the new `--field-invalid-border` token, so an invalid field is marked under all six styles. The four callers' own copies are gone, and a guard rule (`style-invalid-field`) stops a fifth. [`done/ui-198`](done/ui-198-only-number-fields-have-an-invalid-state-and-styles-override-it.md) | Finding | — | 21 |
 | ✅ `ui-195` | Every token a style sets now changes something: popovers draw `--shadow-popover`, seven transitions and animations use `--ease-standard`, Pixel squares `--radius-xs` and `--radius-thumb`, 21 disabled rules use the new `--opacity-disabled` (0.45), and four components read role names. Three guard rules (`style-easing`, `style-disabled-opacity`, `style-base-name`) keep it so. [`done/ui-195`](done/ui-195-tokens-a-restyler-edits-to-no-effect.md) | Finding | — | none |
 | ✅ `ui-191` | **File ▾ → Open link…** opens a pasted share, gist or snippet link in the Shared view, for the native and installed apps that have no address bar; **Back to my project** returns, and the row is dimmed while a sketch is open | Finding | — | 29, 30 |
 | ✅ `io-058` | The Android, Windows and Mac apps now say when their saved data is gone, as the browser does; only the iOS app, which keeps a backup copy, skips the check | Finding | — | 10, 28 |
@@ -1921,5 +1922,6 @@ convention going forward.
 | `ui-200` | 2026-12-20 21:25 | ~17m (Sonnet; tests on Haiku: guard RED, targeted unit and typecheck, the key-sheet e2e on the pair, then the landing run) |
 | `ui-195` | 2026-12-20 21:15 | ~1h20m plus waits for the test slot (Sonnet; targeted runs and the docs-picture refresh direct, a drive in Kids and Pixel) |
 | `core-130` | 2026-12-20 21:47 | ~55m plus waits for the test slot (Sonnet; tests on Haiku: RED, typecheck and related unit, the share, export and storage e2e on the pair, then the landing run) |
+| `ui-198` | 2026-12-20 22:15 | ~45m plus waits for the test slot (Sonnet; targeted runs direct, the invalid-border e2e on three engines at three viewports) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

@@ -71,7 +71,7 @@ function save() {
           type="text"
           inputmode="numeric"
           autocomplete="off"
-          :aria-invalid="limit.error !== '' ? 'true' : 'false'"
+          :invalid="limit.error !== ''"
           aria-describedby="ai-step-limit-error"
           data-testid="ai-step-limit-input"
         />
@@ -118,10 +118,6 @@ function save() {
   gap: var(--space-2);
   font-size: var(--text-size-md);
   color: var(--text-1);
-}
-
-.limit__input[aria-invalid='true'] {
-  border-color: var(--danger);
 }
 
 .limit__actions {

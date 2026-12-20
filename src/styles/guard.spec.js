@@ -101,6 +101,16 @@ describe('each rule bites, naming the file, line and fix', () => {
     expect(scanStyleBlocks(vue(ok), d)).toEqual([])
   })
 
+  it('a caller rule that draws an invalid field itself (TODO/ui-198)', () => {
+    const d = new Set([...defined, '--field-invalid-border'])
+    const bad = ".a[aria-invalid='true'] { border-color: var(--danger); }\n.b input[aria-invalid] { outline: 1px solid var(--danger); }\n.c--invalid { border-color: var(--danger); }"
+    const vs = scanStyleBlocks(vue(bad), d)
+    expect(names(vs)).toEqual(Array(3).fill('style-invalid-field'))
+    expect(vs[0].fix).toContain('invalid')
+    const ok = ".a:focus { border-color: var(--accent); }\n.b__hint { color: var(--text-2); }\n.c[aria-busy='true'] { opacity: 1; }"
+    expect(scanStyleBlocks(vue(ok), d)).toEqual([])
+  })
+
   it('a base scale name read from a component (TODO/ui-195)', () => {
     const d = new Set([...defined, '--font-size-5', '--font-weight-1', '--text-size-lg', '--weight-medium'])
     const vs = scanStyleBlocks(vue('.a { font-size: var(--font-size-5); font-weight: var(--font-weight-1); }'), d)

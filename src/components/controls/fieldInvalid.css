@@ -1,0 +1,15 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/*
+ * The one definition of an invalid field (`TODO/ui-198`), for the four base parts: `TextInput` (and `TextArea`, which wears
+ * `.text-input`), `SelectInput` and `NumberField`. Each takes `invalid`, which sets `aria-invalid`; this reads
+ * `--field-invalid-border`, so a style changes the mark by setting the token.
+ *
+ * Imported by each part, unscoped and not in `:where()`, on purpose. Every style restyles these classes under
+ * `:root[data-theme='<name>']` with an unlayered `border`, three classes of specificity, so a plain rule here lost to all six.
+ * `:root:root:root` plus a class and an attribute is five, and wins whatever the order the styles load in.
+ */
+:root:root:root .text-input[aria-invalid='true'],
+:root:root:root .number-field[aria-invalid='true'],
+:root:root:root .select-input[aria-invalid='true'] {
+  border-color: var(--field-invalid-border);
+}

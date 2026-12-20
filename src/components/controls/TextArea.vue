@@ -11,6 +11,8 @@
  */
 import { computed, ref } from 'vue'
 
+import './fieldInvalid.css'
+
 const props = defineProps({
   /** The text. Omit it for a field bound with `:value`. */
   modelValue: { type: String, default: undefined },
@@ -18,6 +20,8 @@ const props = defineProps({
   mono: { type: Boolean, default: false },
   /** No drag handle: for a box that sits in a row or is only read. */
   fixed: { type: Boolean, default: false },
+  /** Marks the field invalid: sets `aria-invalid`, which `fieldInvalid.css` draws from `--field-invalid-border`. */
+  invalid: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['update:modelValue'])
@@ -44,6 +48,7 @@ defineExpose({
     ref="el"
     class="text-input text-area"
     :class="{ 'text-area--mono': mono, 'text-area--fixed': fixed }"
+    :aria-invalid="invalid ? 'true' : undefined"
     v-bind="valueAttr"
     @input="emit('update:modelValue', /** @type {HTMLTextAreaElement} */ ($event.target).value)"
   />

@@ -64,6 +64,11 @@
      Kids overshoots, Glass eases gently, Pixel steps it (`TODO/ui-195`). */
   --ease-standard: ease;
 
+  /* The border of a field marked invalid (`TODO/ui-198`): `TextInput`, `SelectInput`, `TextArea` and `NumberField` take `invalid`, and one rule in
+     `src/components/controls/fieldInvalid.css` reads this, written to outrank every style's own field border. A style that wants another
+     mark sets this token; it never writes an `[aria-invalid]` rule. */
+  --field-invalid-border: var(--danger);
+
   /* How far a disabled control dims. Write `opacity: var(--opacity-disabled)` in a disabled rule, never a literal (`TODO/ui-195`). */
   --opacity-disabled: 0.45;
 

@@ -18,6 +18,8 @@
  */
 import { computed, ref } from 'vue'
 
+import './fieldInvalid.css'
+
 const props = defineProps({
   /** The text. Omit it for an uncontrolled field. */
   modelValue: { type: String, default: undefined },
@@ -26,6 +28,8 @@ const props = defineProps({
   mono: { type: Boolean, default: false },
   /** The compact 34 px, 14 px variant for a read-only value in a list. */
   dense: { type: Boolean, default: false },
+  /** Marks the field invalid: sets `aria-invalid`, which `fieldInvalid.css` draws from `--field-invalid-border`. */
+  invalid: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['update:modelValue'])
@@ -53,6 +57,7 @@ defineExpose({
     class="text-input"
     :class="{ 'text-input--mono': mono, 'text-input--dense': dense }"
     :type="type"
+    :aria-invalid="invalid ? 'true' : undefined"
     v-bind="valueAttr"
     @input="emit('update:modelValue', /** @type {HTMLInputElement} */ ($event.target).value)"
   />

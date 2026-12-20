@@ -10,7 +10,7 @@ import { V1_CSS_COLOR_HEX } from '../core/kernel/colors.js'
 export const RULES = [
   'style-color', 'style-z-index', 'style-font', 'style-radius', 'style-spacing', 'style-var-fallback', 'style-var-undefined',
   'style-focus-ring', 'style-tap', 'style-blur', 'style-font-stack', 'style-fixed-top', 'style-error-line', 'style-focus-outline',
-  'style-easing', 'style-disabled-opacity', 'style-base-name',
+  'style-easing', 'style-disabled-opacity', 'style-base-name', 'style-invalid-field',
   'inline-style-color', 'svg-attr-color', 'js-color',
   'raw-select', 'raw-text-input', 'raw-textarea', 'raw-checkbox', 'raw-range', 'raw-file', 'raw-button',
 ]
@@ -228,6 +228,27 @@ function scanFocusOutlines(blocks, file) {
 }
 
 /**
+ * A rule outside the base parts that draws an invalid field itself (`TODO/ui-198`): `TextInput`, `SelectInput`, `TextArea` and
+ * `NumberField` take `invalid`, and one rule in `src/components/controls/fieldInvalid.css` draws it from `--field-invalid-border`,
+ * written to outrank every style's own `border`. A caller's own `[aria-invalid]` or `--invalid` rule is the second definition
+ * that loses to a style (or, with an outline, adds a mark the others lack).
+ * @param {string[]} blocks comment-free style blocks, line-padded
+ * @returns {Violation[]}
+ */
+function scanInvalidField(blocks) {
+  /** @type {Violation[]} */
+  const found = []
+  for (const bare of blocks) {
+    for (const m of bare.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const hit = /\[aria-invalid|--invalid(?![\w-])/.exec(m[1])
+      if (!hit) continue
+      found.push({ rule: 'style-invalid-field', line: lineOf(bare, m.index + m[1].length - m[1].trimStart().length), text: m[1].trim().replace(/\s+/g, ' '), fix: 'pass `invalid` to the base part (TextInput, SelectInput, TextArea, NumberField): one rule draws it from --field-invalid-border and outranks every style, so do not write an invalid rule of your own' })
+    }
+  }
+  return found
+}
+
+/**
  * A literal opacity in a rule whose selector says "disabled" (`TODO/ui-195`): the disabled look is `--opacity-disabled`,
  * so a style or theme can change every dimmed control at once. `opacity: 1` (a reset) and `0` are not a look.
  * @param {string[]} blocks comment-free style blocks, line-padded
@@ -309,6 +330,7 @@ export function scanStyleBlocks(text, defined) {
   found.push(...scanErrorLines(styleBlocks(text).map(blankComments)))
   found.push(...scanFocusOutlines(styleBlocks(text).map(blankComments)))
   found.push(...scanDisabledOpacity(styleBlocks(text).map(blankComments)))
+  found.push(...scanInvalidField(styleBlocks(text).map(blankComments)))
   return found
 }
 

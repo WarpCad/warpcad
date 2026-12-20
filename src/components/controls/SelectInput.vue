@@ -5,7 +5,11 @@
  * wheel with `<optgroup>` headings, which the Split sheet's joint list relies on. Options go in the
  * default slot; `v-model` is the selected value.
  */
+import './fieldInvalid.css'
+
 defineProps({
+  /** Marks the field invalid: sets `aria-invalid`, which `fieldInvalid.css` draws from `--field-invalid-border`. */
+  invalid: { type: Boolean, default: false },
   /** The selected value. An option bound with `:value="4"` reports the number `4`, not the text. */
   modelValue: { type: [String, Number, Boolean, Object], default: '' },
   /** The compact 32 px variant for a row that lists many selects (the Library rows). */
@@ -30,6 +34,7 @@ function onChange(event) {
   <select
     class="select-input"
     :class="{ 'select-input--dense': dense }"
+    :aria-invalid="invalid ? 'true' : undefined"
     :value="modelValue"
     @change="onChange"
   >

@@ -7999,4 +7999,17 @@ There is now one `formatFileSize`, in decimal, which is how GitHub and every fil
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** TODO/done/core-130 text (six size sites on two bases); staged diff (core/byteSize.js and its spec, the callers); unit 8,877/8,877 on the touched areas and the share, export, print and storage e2e green on chromium-tablet + webkit-laptop this session; a driven Cube, Cylinder, Union and Export in Chromium
 **Not checked:** a real GitHub gist near the 10 MB limit; no release or deployment
+
+## [2026-12-20T21:58:00Z] — An invalid field is marked in every style
+
+**Post:** WarpCad's number field had an invalid state: set `invalid` and it drew a red border and told assistive tech. The text box, dropdown and text area had no such thing, so four screens drew their own red border, one of them with an extra outline.
+
+The number field's own rule also never worked under a chosen style. Each of the six styles sets the border of every field under a selector three classes deep, and the invalid rule had no specificity at all, so a variable's minimum field that the app had just refused looked like any other. The audit found this by reading the cascade; driving Kids showed the dark ink border where the danger colour belonged.
+
+All four parts now take `invalid`, and one rule written five classes deep draws it from a `--field-invalid-border` token, so it wins under every style and a style can change the mark by setting the token. The four hand-written copies are gone, and a guard rule fails any component that writes its own invalid rule again. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TODO/done/ui-198 text; staged diff (fieldInvalid.css, semantic.css, guardScan.js, four base parts, four callers); the new appearance e2e 18/18 on three engines at three viewports; variables, formula, inspector-param-edit, user-library, rounded-cube, sketch-airfoil and ai-step-limit specs green on three projects this session; styles and components unit specs 1080/1080
+**Not checked:** the other five styles by eye; no release or deployment
 **To Add:** repo URL once public, docs site URL once it exists

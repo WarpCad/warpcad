@@ -44,4 +44,9 @@ describe('SelectInput (TODO/ui-115)', () => {
     await wrapper.find('select').setValue(5)
     expect(/** @type {any} */ (wrapper.vm).model).toBe(5)
   })
+
+  it('invalid sets aria-invalid, and is absent otherwise (TODO/ui-198)', () => {
+    expect(mount(SelectInput, { props: { invalid: true } }).attributes('aria-invalid')).toBe('true')
+    expect(mount(SelectInput, { props: {} }).attributes('aria-invalid')).toBeUndefined()
+  })
 })

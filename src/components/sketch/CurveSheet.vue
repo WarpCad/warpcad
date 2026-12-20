@@ -93,7 +93,7 @@ function spline() {
 }
 
 /** @param {string} field */
-const invalid = (field) => (errorField.value === field ? 'true' : 'false')
+const invalid = (field) => errorField.value === field
 </script>
 
 <template>
@@ -110,15 +110,15 @@ const invalid = (field) => (errorField.value === field ? 'true' : 'false')
     <form v-if="kind === 'naca4'" class="curve__fields" @submit.prevent="place">
       <label class="curve__field">
         <span>Code</span>
-        <TextInput v-model="code" type="text" inputmode="numeric" maxlength="4" data-testid="sketch-curve-code" :aria-invalid="invalid('code')" />
+        <TextInput v-model="code" type="text" inputmode="numeric" maxlength="4" data-testid="sketch-curve-code" :invalid="invalid('code')" />
       </label>
       <label class="curve__field">
         <span>Chord <span class="curve__unit">(mm)</span></span>
-        <NumberField v-model="chordMm" unit="mm" live data-testid="sketch-curve-chord" :invalid="invalid('chordMm') === 'true'" />
+        <NumberField v-model="chordMm" unit="mm" live data-testid="sketch-curve-chord" :invalid="invalid('chordMm')" />
       </label>
       <label class="curve__field">
         <span>Points</span>
-        <NumberField v-model="airfoilPoints" integer unit="" live data-testid="sketch-curve-points" :invalid="invalid('points') === 'true'" />
+        <NumberField v-model="airfoilPoints" integer unit="" live data-testid="sketch-curve-points" :invalid="invalid('points')" />
       </label>
       <button type="submit" class="curve__go" data-testid="sketch-curve-place">Place — then drag it into position</button>
     </form>
@@ -126,15 +126,15 @@ const invalid = (field) => (errorField.value === field ? 'true' : 'false')
     <form v-else-if="kind === 'ellipse'" class="curve__fields" @submit.prevent="place">
       <label class="curve__field">
         <span>Width <span class="curve__unit">(mm)</span></span>
-        <NumberField v-model="widthMm" unit="mm" live data-testid="sketch-curve-width" :invalid="invalid('widthMm') === 'true'" />
+        <NumberField v-model="widthMm" unit="mm" live data-testid="sketch-curve-width" :invalid="invalid('widthMm')" />
       </label>
       <label class="curve__field">
         <span>Height <span class="curve__unit">(mm)</span></span>
-        <NumberField v-model="heightMm" unit="mm" live data-testid="sketch-curve-height" :invalid="invalid('heightMm') === 'true'" />
+        <NumberField v-model="heightMm" unit="mm" live data-testid="sketch-curve-height" :invalid="invalid('heightMm')" />
       </label>
       <label class="curve__field">
         <span>Points</span>
-        <NumberField v-model="ellipsePoints" integer unit="" live data-testid="sketch-curve-ellipse-points" :invalid="invalid('points') === 'true'" />
+        <NumberField v-model="ellipsePoints" integer unit="" live data-testid="sketch-curve-ellipse-points" :invalid="invalid('points')" />
       </label>
       <button type="submit" class="curve__go" data-testid="sketch-curve-place">Place — then drag it into position</button>
     </form>
@@ -176,10 +176,6 @@ const invalid = (field) => (errorField.value === field ? 'true' : 'false')
 
 .curve__field input {
   width: 72px;
-}
-
-.curve__field input[aria-invalid='true'] {
-  border-color: var(--danger);
 }
 
 .curve__unit {

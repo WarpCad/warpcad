@@ -6,10 +6,12 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-18 from the architecture audit
 depends: []
-status: open
+status: done
 ---
 
 > Filed 2026-12-18 from the architecture audit (`.claude/prompts/architecture-audit.md`, third run).
+
+> **What shipped (2026-12-20).** As proposed. The rule lives in `src/components/controls/fieldInvalid.css`, imported by the four parts, not in `src/styles/`, because `tokens.spec.js` wants every role token read outside `src/styles/`. It is `:root:root:root .text-input[aria-invalid='true'], …` (five classes), so it outranks every style's three-class `border` whatever the load order. Callers' `.params__*--invalid` outline went too: the mark is the border alone. A caller now sees `aria-invalid` absent, not `"false"`, when valid. The guard is `style-invalid-field` plus a spec that no skin file mentions `aria-invalid`.
 
 ## Problem
 

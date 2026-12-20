@@ -526,7 +526,7 @@ function onEnumChange(event, field) {
                 <span class="params__component-label">{{ component.label }}</span>
                 <NumberField
                   class="params__input"
-                  :class="{ 'params__input--editable': fieldEditable(field), 'params__input--invalid': invalidFor(field.key) }"
+                  :class="{ 'params__input--editable': fieldEditable(field) }"
                   :unit="field.unit === 'mm' ? 'mm' : ''"
                   :readonly="!fieldEditable(field)"
                   :invalid="invalidFor(field.key)"
@@ -585,10 +585,10 @@ function onEnumChange(event, field) {
               v-else
               :id="`param-select-${field.key}`"
               class="params__select"
-              :class="{ 'params__select--pending': pendingFor(field), 'params__select--invalid': invalidFor(field.key) }"
+              :class="{ 'params__select--pending': pendingFor(field) }"
               :disabled="!fieldEditable(field)"
               :data-testid="testIdOf(field)"
-              :aria-invalid="invalidFor(field.key) ? 'true' : undefined"
+              :invalid="invalidFor(field.key)"
               :data-pending="pendingFor(field) ? 'true' : 'false'"
               :value="selectedValue(field)"
               @change="onEnumChange($event, field)"
@@ -633,11 +633,11 @@ function onEnumChange(event, field) {
                 v-if="field.kind === 'text'"
                 class="params__input"
                 mono
-                :class="{ 'params__input--editable': fieldEditable(field), 'params__input--invalid': invalidFor(field.key) }"
+                :class="{ 'params__input--editable': fieldEditable(field) }"
                 type="text"
                 :readonly="!fieldEditable(field)"
                 :data-testid="testIdOf(field)"
-                :aria-invalid="invalidFor(field.key) ? 'true' : undefined"
+                :invalid="invalidFor(field.key)"
                 :aria-label="`${field.label}`"
                 :value="fieldValue(`param-${field.key}`, displayValue(field.value, field.unit))"
                 @focus="onFieldFocus($event, `param-${field.key}`)"
@@ -660,7 +660,6 @@ function onEnumChange(event, field) {
                 class="params__input"
                 :class="{
                   'params__input--editable': fieldEditable(field),
-                  'params__input--invalid': invalidFor(field.key),
                   'params__input--tall': field.testId,
                 }"
                 :unit="field.unit === 'mm' ? 'mm' : ''"
@@ -898,12 +897,6 @@ function onEnumChange(event, field) {
 .params__input--editable {
   border-color: var(--border-strong);
   color: var(--text-1);
-}
-
-.params__input--invalid,
-.params__select.params__select--invalid {
-  border-color: var(--danger);
-  outline: 1px solid var(--danger);
 }
 
 .params__input--editable:focus-visible,

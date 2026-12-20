@@ -112,6 +112,7 @@ Each one has a failing fixture in `guard.spec.js`. Every style redefines the tok
 | `style-disabled-opacity` | a literal `opacity` (other than `1`) in a rule whose selector says `disabled` | `opacity: var(--opacity-disabled)` (0.45); one value dims every disabled control (`TODO/ui-195`) |
 | `style-base-name` | `var(--font-size-N)` or `var(--font-weight-N)` in a component | the role: `--text-size-*`, `--weight-regular`/`-medium`/`-bold`. A style overrides the roles, not the base scale (`TODO/ui-195`) |
 | `raw-select`, `raw-text-input`, `raw-textarea`, `raw-checkbox`, `raw-range`, `raw-file` | a native control in a template outside `src/components/controls/` | the base part (`SelectInput`, `TextInput`, `NumberField`, `TextArea`, `CheckboxRow`, `RangeInput`, `FileInput`) |
+| `style-invalid-field` | a rule outside the base parts whose selector holds `[aria-invalid` or `--invalid` | pass `invalid` to `TextInput`, `SelectInput`, `TextArea` or `NumberField`: one rule in `src/components/controls/fieldInvalid.css` draws `--field-invalid-border` (default `--danger`) at a specificity that beats every style's own field `border`. A style changes the mark by setting the token, never by writing an invalid rule (`TODO/ui-198`) |
 | `svg-attr-color` | a colour literal or named colour in an SVG `fill`, `stroke`, `stop-color` ... attribute | a token through CSS, or `currentColor` |
 
 The colour rules also catch `oklch()`, `oklab()`, `lab()`, `lch()`, `hwb()` and `color()` (`color-mix()` of tokens is fine), named colours in `style=` / `:style=`,

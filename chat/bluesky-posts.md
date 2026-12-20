@@ -5490,3 +5490,13 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **Evidence:** TODO/done/core-130 text (six size sites on two bases); staged diff (core/byteSize.js and its spec, the callers); unit 8,877/8,877 on the touched areas and the share, export, print and storage e2e green on chromium-tablet + webkit-laptop this session
 **Not checked:** a real GitHub gist near the 10 MB limit; no release or deployment
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-20T21:58:00Z] — An invalid field is marked in every style
+
+**Post:** In WarpCad, a number field marked invalid lost its red border under all six styles, because each style's plain field border outranked it. Text boxes, dropdowns and text areas now take the same invalid flag, and one rule draws it. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TODO/done/ui-198 text (cascade read, then rendered: Kids showed its ink border); staged diff (fieldInvalid.css, four base parts, four callers' copies deleted); the new appearance e2e 18/18 on three engines at three viewports, and variables, formula, inspector and user-library specs green on three projects this session
+**Not checked:** the look under Deco, Glass, Blueprint, Minimal and Pixel by eye (the rule is shared and the spec reads the colour under Dark and Kids); no release or deployment
+**To Add:** a screenshot of a refused Min under Kids, repo URL once public, docs site URL once it exists

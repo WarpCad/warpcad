@@ -34,7 +34,7 @@ const SCALES = [
   '--z-canvas-overlay', '--z-panel', '--z-chat', '--z-popover', '--z-modal', '--z-help', '--z-toast',
   '--radius-pill', '--radius-round', '--duration-fast', '--duration-base', '--ease-standard',
   '--scrim', '--focus-ring', '--shadow-popover', '--blur-panel', '--blur-panel-lg',
-  '--radius-xs', '--radius-thumb', '--opacity-disabled',
+  '--radius-xs', '--radius-thumb', '--opacity-disabled', '--field-invalid-border',
 ]
 
 const all = new Map()
@@ -121,6 +121,15 @@ describe('skins (TODO/ui-162)', () => {
     const decls = declarationsOf(readFileSync(new URL(`./skins/${f}`, import.meta.url), 'utf8'))
     expect(decls.has('--axis-x') && decls.has('--axis-y')).toBe(true)
     expect(decls.has('--axis-z')).toBe(true)
+  })
+
+  it.each(skinFiles)('skins/%s leaves invalid fields to the one rule: it sets --field-invalid-border or says nothing about invalid (TODO/ui-198)', (f) => {
+    const css = readFileSync(new URL(`./skins/${f}`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(css).not.toMatch(/\[aria-invalid|--invalid(?![\w-])/)
+  })
+
+  it('--field-invalid-border defaults to the danger colour (TODO/ui-198)', () => {
+    expect(all.get('--field-invalid-border')).toBe('var(--danger)')
   })
 
   it('Pixel squares every semantic radius, so no corner stays rounded (TODO/ui-195)', () => {

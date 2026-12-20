@@ -241,6 +241,48 @@ test.describe('Appearance sheet', () => {
     })
   }
 
+  // `TODO/ui-198`: the invalid mark is one token (`--field-invalid-border`) read by one rule that outranks every style's own
+  // `border`, so an invalid field is marked under Dark and under Kids alike (Kids restyles `.number-field` with a 3px ink border).
+  for (const choice of /** @type {const} */ (['dark', 'kids'])) {
+    test(`a refused Min in a variable row draws the danger border under ${choice} (TODO/ui-198)`, async ({ page }, testInfo) => {
+      await openApp(page)
+      await openAppearance(page)
+      await choose(page, choice)
+      await page.getByTestId('appearance-close').click()
+      await expect(page.getByTestId('appearance-sheet')).toHaveCount(0)
+      // A selected body is what puts the Inspector's Variables tab on the phone sheet.
+      await placeCube(page)
+      const inspector = page.getByTestId('inspector')
+      if ((await inspector.getAttribute('data-open')) !== 'true' && (await page.getByTestId('inspector-tab').isVisible())) {
+        await page.getByTestId('inspector-tab').click()
+        await expect(inspector).toHaveAttribute('data-open', 'true')
+      }
+      const tab = page.getByTestId('inspector-view-variables')
+      if (await tab.isVisible()) await tab.click()
+      await expect(page.getByTestId('inspector-variables')).toBeVisible()
+      await page.getByTestId('variable-add').click()
+      await page.getByTestId('variable-add-name').fill('width')
+      await page.getByTestId('variable-add-create').click()
+      const min = page.getByTestId('variable-min-width')
+      await min.scrollIntoViewIfNeeded()
+      // The variable starts at its default value; a Min far above it is refused under the field.
+      await min.fill('5000')
+      await min.press('Enter')
+      await expect(page.getByTestId('variable-min-error-width')).toBeVisible()
+      await expect(min).toHaveAttribute('aria-invalid', 'true')
+      const colours = await min.evaluate((el) => {
+        const probe = document.createElement('div')
+        probe.style.borderColor = 'var(--danger)'
+        document.body.append(probe)
+        const danger = getComputedStyle(probe).borderTopColor
+        probe.remove()
+        return { border: getComputedStyle(el).borderTopColor, danger }
+      })
+      expect(colours.border).toBe(colours.danger)
+      await snapshot(page, testInfo, `${choice}-min-refused`)
+    })
+  }
+
   test('a focused Inspector control (the Objects header) wears the chosen style\'s focus ring and tap size (TODO/testing-066)', async ({ page }) => {
     await openApp(page)
     await openAppearance(page)

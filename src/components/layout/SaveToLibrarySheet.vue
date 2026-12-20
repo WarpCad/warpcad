@@ -73,7 +73,7 @@ onBeforeUnmount(() => overlays.setOpen('save-library-sheet', false))
           autocomplete="off"
           autocapitalize="sentences"
           data-testid="save-library-name"
-          :aria-invalid="library.nameProblem !== ''"
+          :invalid="library.nameProblem !== ''"
           aria-describedby="save-library-name-problem"
         />
       </FieldLabel>
@@ -116,10 +116,6 @@ onBeforeUnmount(() => overlays.setOpen('save-library-sheet', false))
   font-size: var(--text-size-sm);
   line-height: 1.4;
   color: var(--text-2);
-}
-
-.save-sheet__input[aria-invalid='true'] {
-  border-color: var(--danger);
 }
 
 .save-sheet__problem {

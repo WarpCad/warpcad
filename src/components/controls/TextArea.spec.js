@@ -36,4 +36,9 @@ describe('TextArea (TODO/ui-185)', () => {
     expect(mount(TextArea).classes()).not.toContain('text-area--mono')
     expect(mount(TextArea).classes()).not.toContain('text-area--fixed')
   })
+
+  it('invalid sets aria-invalid, and is absent otherwise (TODO/ui-198)', () => {
+    expect(mount(TextArea, { props: { invalid: true } }).attributes('aria-invalid')).toBe('true')
+    expect(mount(TextArea, { props: {} }).attributes('aria-invalid')).toBeUndefined()
+  })
 })
