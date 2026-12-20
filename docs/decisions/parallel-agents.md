@@ -1,7 +1,8 @@
 # Running two or three backlog agents at once
 
 Status: **accepted** (owner, 2026-12-19), including claim files as the coordination method and the lane
-permissions below. Not built yet.
+permissions below. Built 2026-12-19, for the app, native, website and step23mf. The supervised trial runs
+(plan 2 Task 8, plan 3 Task 6) have not been done.
 
 ## Intent
 
