@@ -86,11 +86,25 @@ full test run, `lane.mjs baseline` records the failures `main` already has, so t
 count them.
 
 **Start a session in each.** One session per lane, opened in the repository whose backlog it runs, then
-`/loop /run-todos`. Only the app's backlog has a lane queue so far, and it includes the native tasks:
+`/loop /run-todos`. Three backlogs have a lane queue:
+
+| Session folder | Queue | Task keys |
+|---|---|---|
+| `../.agents/a<n>/warpcad` | the app's `TODO/ROADMAP.md` **Next up** rows, native tasks included | `app-<id>` |
+| `../.agents/a<n>/warpcad.github.io` | the website's **Findings queue** rows | `site-<id>` |
+| `../.agents/a<n>/step23mf` | the first table of step23mf's `TODO/ROADMAP.md` (nothing runs while every row needs you) | `step-<id>` |
 
 ```
-cd ../.agents/a1/warpcad && claude
+cd ../.agents/a1/warpcad && claude               # the app's backlog in lane a1
+cd ../.agents/a2/warpcad.github.io && claude     # the website's in lane a2
 ```
+
+Outside the app, a session runs the lane command as `node ../warpcad/scripts/agents/lane.mjs`, the lane's own app
+clone. A website task may change the app's `docs/` too: both land, the app first, and the website's
+`.test-record.json` is copied to its main checkout, so its pre-push gate accepts the landed `main`. In a website or
+step23mf session `land check` runs every check itself: the website's build, link check, licence markers and
+`npm run test:record`, or step23mf's typecheck and tests, plus the app's suites when the task changed the app. In a
+lane, the website's tests use port 4170 inside the heavy-work slot, and `npm run serve` uses the lane's port.
 
 **Read the status** from any checkout with `lane.mjs status`. It lists each lane's clones (branch,
 uncommitted files, unlanded commits), who holds the heavy-work slot and the landing turn, every claim, and
