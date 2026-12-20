@@ -1274,3 +1274,70 @@ describe('tombstones are dropped in one pass (TODO/FIND-core-123)', () => {
     expect(elapsedMs).toBeLessThan(300)
   })
 })
+
+describe('a record with a segments count over the ceiling (TODO/core-128)', () => {
+  /** A saved project whose second cylinder was edited to ask for far too many segments. */
+  function hostileText() {
+    const document = createDocument()
+    const cylinder = (/** @type {string} */ id, /** @type {number} */ x, /** @type {number} */ segments) => ({
+      id,
+      op: 'primitive.cylinder',
+      name: id,
+      params: { diameter: 10, height: 5, segments, center: [x, 0, 0] },
+    })
+    document.append(cylinder('cyl-1', 0, 16), local)
+    document.append(cylinder('cyl-2', 20, 20), local)
+    document.append({ id: 'cyl-2-move', op: 'transform.translate', supersedes: 'cyl-2', target: 'cyl-2', params: { vector: [1, 0, 0] } }, local)
+    document.append(cylinder('cyl-3', 40, 24), local)
+    return serializeProject(document).replace('"segments":20', '"segments":100000')
+  }
+
+  it('loads with that row and the rows built on it broken, and the others built', () => {
+    const { entries, rollbackAt, merge } = parseProject(hostileText())
+    const document = createDocument()
+    document.loadEntries(entries, rollbackAt, undefined, { merge })
+
+    expect(document.bodies().map((body) => body.id)).toEqual(['cyl-1', 'cyl-3'])
+    const broken = document.brokenSteps()
+    expect(broken.map((step) => step.id)).toEqual(['cyl-2', 'cyl-2-move'])
+    expect(broken[0].reason).toContain('segments must be a whole number from 4 to 256')
+  })
+
+  it('stays editable and reopens the same way', () => {
+    const { entries, rollbackAt, merge } = parseProject(hostileText())
+    const document = createDocument()
+    document.loadEntries(entries, rollbackAt, undefined, { merge })
+    document.append({ id: 'cube-9', op: 'primitive.cuboid', params: { size: [1, 1, 1], center: [60, 0, 0] } }, local)
+
+    const again = parseProject(serializeProject(document))
+    const reopened = createDocument()
+    reopened.loadEntries(again.entries, again.rollbackAt, undefined, { merge: again.merge })
+    expect(reopened.bodies().map((body) => body.id)).toEqual(['cyl-1', 'cyl-3', 'cube-9'])
+    expect(reopened.brokenSteps()).toHaveLength(2)
+  })
+
+  it('a local edit asking for too many is still refused outright', () => {
+    const document = createDocument()
+    expect(() =>
+      document.append({ id: 'c', op: 'primitive.cylinder', params: { diameter: 10, height: 5, segments: 257 } }, local),
+    ).toThrow(/segments must be a whole number from 4 to 256/)
+    expect(document.records).toHaveLength(0)
+  })
+})
+
+describe('a rolled-back row with too many segments (TODO/core-128)', () => {
+  it('loads with the tail row flagged, and Roll forward is refused with the reason', () => {
+    const source = createDocument()
+    source.append({ id: 'a', op: 'primitive.cylinder', params: { diameter: 10, height: 5 } }, local)
+    source.append({ id: 'b', op: 'primitive.cylinder', params: { diameter: 10, height: 5, segments: 20 } }, local)
+    source.rollBackTo('a', local)
+    const { entries, rollbackAt, merge } = parseProject(serializeProject(source).replace('"segments":20', '"segments":100000'))
+
+    const document = createDocument()
+    document.loadEntries(entries, rollbackAt, undefined, { merge })
+    expect(document.bodies().map((body) => body.id)).toEqual(['a'])
+    expect(document.brokenSteps().map((step) => step.id)).toEqual(['b'])
+    expect(() => document.rollForward(local)).toThrow(/segments must be a whole number from 4 to 256/)
+    expect(document.bodies().map((body) => body.id)).toEqual(['a'])
+  })
+})

@@ -2410,3 +2410,34 @@ describe('boolean.* params.keepParts — a boolean on part of a group keeps the 
     ).toThrow(/name one part/)
   })
 })
+
+describe('an explicit segments count is bounded (TODO/core-128)', () => {
+  const cube = () => primitives.cuboid({ size: [20, 20, 20] })
+  /** @type {[string, Record<string, any>, (() => any[])?][]} */
+  const cases = [
+    ['primitive.cuboid', { size: [20, 20, 20], roundRadius: 2 }],
+    ['primitive.cylinder', { diameter: 10, height: 5 }],
+    ['primitive.cone', { diameter: 10, height: 5 }],
+    ['primitive.tube', { diameter: 10, innerDiameter: 6, height: 5 }],
+    ['primitive.sphere', { diameter: 10 }],
+    ['profile.roundedRectangle', { size: [20, 20], roundRadius: 2 }],
+    ['profile.circle', { diameter: 10 }],
+    ['modify.filletRim', { radius: 2 }, () => [cube()]],
+  ]
+
+  describe.each(cases)('%s', (op, params, inputs = () => []) => {
+    const run = (/** @type {unknown} */ segments) =>
+      build(op, { params: { ...params, segments }, inputs: inputs() })
+
+    it('refuses a count that is not a whole number from 4 to 256', () => {
+      // 257 goes first: were the ceiling missing, the loop would stop there, before 1e9.
+      for (const bad of [257, 1e9, Number.NaN, Number.POSITIVE_INFINITY, 16.5, -8, 3, '32']) {
+        expect(() => run(bad), String(bad)).toThrow(`${op}: segments must be a whole number from 4 to 256`)
+      }
+    })
+
+    it('accepts 4, 256 and no count at all', () => {
+      for (const good of [4, 256, undefined]) expect(() => run(good), String(good)).not.toThrow()
+    })
+  })
+})

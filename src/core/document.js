@@ -442,7 +442,7 @@
  */
 
 import { registry as defaultRegistry } from './kernel/registry.js'
-import { isResolution, policyFor, resolutionLabel } from './kernel/tessellation.js'
+import { isResolution, isSegments, policyFor, resolutionLabel } from './kernel/tessellation.js'
 import { conditionContextOf, conditionShapeError, describeCondition, evaluateCondition } from './condition.js'
 import { INSTRUCTIONS_MAX_LENGTH, INTENT_MAX_LENGTH, cleanText } from './intent.js'
 import { normalizeBuildVolume, sameBuildVolume } from './buildVolume.js'
@@ -5445,10 +5445,23 @@ export function createDocument(options = {}) {
       userParts = new Map(loadedParts.map((definition) => [definition.op, definition]))
       if (publishesUserParts) setProjectParts(loadedParts, options.unavailableParts ?? {})
       else if (loadedParts.length > 0) ensureProjectParts(loadedParts)
+      // `TODO/core-128`: a file asking for more segments than the kernel is given must still
+      // open, so the rows that cannot build load as left broken rather than refusing it all.
+      const overLimit = nextEntries.some(({ record }) => {
+        const segments = record.params?.segments
+        return typeof segments === 'number' && !isSegments(segments)
+      })
       try {
         rebuildFrom(nextEntries.map(foldableEntry), nextRollbackAt, nextResolution, {
-          tolerateAll: options.tolerateAll === true,
+          tolerateAll: overLimit || options.tolerateAll === true,
+          flagTolerated: overLimit,
         })
+        if (overLimit) {
+          // Flagged, so the next edit's re-fold tolerates the same rows.
+          entries.forEach((entry, index) => {
+            if (lastTolerated.has(entry.record.id ?? `#${index + 1}`)) entries[index] = withLeftBroken(entry, true)
+          })
+        }
       } catch (error) {
         // Atomic, like the rest of a refused load: the current project's parts stay its own.
         userParts = previousParts

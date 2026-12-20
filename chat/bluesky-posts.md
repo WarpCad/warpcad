@@ -5300,3 +5300,13 @@ Backspace deleted a body behind Project settings -> RED e2e run of e2e/shortcuts
 hand-kept list missed four dialogs (key sheet, Project settings, repair dialog, Share sheet) -> TODO/done/ui-196 Problem section
 modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/components/layout, useFocusTrap() call sites
 **To Add:** none
+
+## 2026-12-20T04:40:09Z — A project's shape detail is bounded (core-128)
+
+**Post:** WarpCad now checks the detail count on each shape in a project file. A file that asks for more detail than the modeling kernel can handle opens with just those shapes marked broken; everything else still builds. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** a count outside 4 to 256 is refused at eight operations (diff: src/core/kernel/registry.js, requireSegments and its eight call sites; MAX_SEGMENTS in src/core/kernel/tessellation.js); out-of-range rows open broken and the rest builds (diff: src/core/document.js overLimit; src/core/project.spec.js first test); a local edit is still refused (src/core/project.spec.js third test); a file with an out-of-range count opened through File ▾ → Open… in Chromium and WebKit, good shape built, other row broken, no page error (caller's session output); shipped note 2026-12-20 (TODO/done/core-128-a-records-own-segments-has-no-upper-bound.md, What shipped)
+**To Add:** nothing; optional post
+

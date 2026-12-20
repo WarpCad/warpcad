@@ -41,6 +41,20 @@ export const LEGACY_SEGMENTS = 32
 /** The ceiling for every preset. */
 export const MAX_SEGMENTS = 256
 
+/** The fewest segments a record may ask for itself. */
+export const MIN_EXPLICIT_SEGMENTS = 4
+
+/**
+ * Whether a record's own `segments` may reach the kernel (`TODO/core-128`). A project is
+ * untrusted input, and an unbounded count exhausts memory.
+ *
+ * @param {unknown} value
+ * @returns {boolean} A whole number from {@link MIN_EXPLICIT_SEGMENTS} to {@link MAX_SEGMENTS}.
+ */
+export function isSegments(value) {
+  return Number.isInteger(value) && /** @type {number} */ (value) >= MIN_EXPLICIT_SEGMENTS && /** @type {number} */ (value) <= MAX_SEGMENTS
+}
+
 /** What a brand-new document starts at. */
 export const DEFAULT_RESOLUTION = 'normal'
 

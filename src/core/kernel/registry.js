@@ -82,6 +82,9 @@ import {
   MAX_TWIST_STEPS,
   minTwistSteps,
   rimSlicesFor,
+  isSegments,
+  MAX_SEGMENTS,
+  MIN_EXPLICIT_SEGMENTS,
   segmentsFor,
   twistStepsFor,
 } from './tessellation.js'
@@ -683,6 +686,24 @@ function requirePositive(value, label, op) {
     throw new Error(`${op}: ${label} must be a positive number of millimetres, got ${String(value)}`)
   }
   return value
+}
+
+/**
+ * A record's own `segments` count (`TODO/core-128`), checked before JSCAD sees it. Absent
+ * stays absent, so the caller's `??` takes the design resolution's count.
+ *
+ * @param {unknown} value
+ * @param {string} op
+ * @returns {number | null}
+ */
+function requireSegments(value, op) {
+  if (value === undefined || value === null) return null
+  if (!isSegments(value)) {
+    throw new Error(
+      `${op}: segments must be a whole number from ${MIN_EXPLICIT_SEGMENTS} to ${MAX_SEGMENTS}, got ${String(value)}`
+    )
+  }
+  return /** @type {number} */ (value)
 }
 
 /**
@@ -1712,7 +1733,7 @@ export const registry = Object.freeze({
       const roundAxis = requireRoundAxis(params.roundAxis ?? 'z', op)
       const roundRadius = requireNonNegative(params.roundRadius ?? 0, 'roundRadius', op)
       if (roundRadius === 0) return primitives.cuboid({ size, center })
-      return roundedCuboid(size, center, roundRadius, roundAxis, params.segments ?? null, policy)
+      return roundedCuboid(size, center, roundRadius, roundAxis, requireSegments(params.segments, op), policy)
     },
     { label: 'Cube', defaults: { size: [40, 40, 40] } }
   ),
@@ -1724,7 +1745,7 @@ export const registry = Object.freeze({
       return primitives.cylinder({
         radius,
         height: requirePositive(params.height, 'height', 'primitive.cylinder'),
-        segments: params.segments ?? segmentsFor(radius, policy),
+        segments: requireSegments(params.segments, 'primitive.cylinder') ?? segmentsFor(radius, policy),
         center: params.center ?? [0, 0, 0],
       })
     },
@@ -1753,7 +1774,8 @@ export const registry = Object.freeze({
         height: requirePositive(params.height, 'height', 'primitive.cone'),
         startRadius: [baseRadius, baseRadius],
         endRadius: [topRadius, topRadius],
-        segments: params.segments ?? segmentsFor(Math.max(baseRadius, topRadius), policy),
+        segments:
+          requireSegments(params.segments, 'primitive.cone') ?? segmentsFor(Math.max(baseRadius, topRadius), policy),
         center: params.center ?? [0, 0, 0],
       })
     },
@@ -1837,7 +1859,7 @@ export const registry = Object.freeze({
       const height = requirePositive(params.height, 'height', op)
       // One count for both walls, taken from the outer: the bore and the outside keep
       // matching vertices, as they always have.
-      const segments = params.segments ?? segmentsFor(outerRadius, policy)
+      const segments = requireSegments(params.segments, op) ?? segmentsFor(outerRadius, policy)
       const center = params.center ?? [0, 0, 0]
       return booleans.subtract(
         primitives.cylinder({ radius: outerRadius, height, segments, center }),
@@ -1859,7 +1881,7 @@ export const registry = Object.freeze({
       const radius = requirePositive(params.diameter, 'diameter', 'primitive.sphere') / 2
       return primitives.sphere({
         radius,
-        segments: params.segments ?? segmentsFor(radius, policy),
+        segments: requireSegments(params.segments, 'primitive.sphere') ?? segmentsFor(radius, policy),
         center: params.center ?? [0, 0, 0],
       })
     },
@@ -1896,7 +1918,7 @@ export const registry = Object.freeze({
       roundRadius,
       // A full circle's count at the corner radius; `roundedRectangle` spends a quarter
       // of it on each corner, which is why every count is a multiple of 4.
-      segments: params.segments ?? segmentsFor(roundRadius, policy),
+      segments: requireSegments(params.segments, op) ?? segmentsFor(roundRadius, policy),
       center: params.center ?? [0, 0],
     })
   }),
@@ -1943,7 +1965,7 @@ export const registry = Object.freeze({
     const radius = requirePositive(params.diameter, 'diameter', op) / 2
     return primitives.circle({
       radius,
-      segments: params.segments ?? segmentsFor(radius, policy),
+      segments: requireSegments(params.segments, op) ?? segmentsFor(radius, policy),
       center: params.center ?? [0, 0],
     })
   }),
@@ -2398,7 +2420,8 @@ export const registry = Object.freeze({
       {
         radius: params.radius,
         orientation: params.orientation ?? 'z+',
-        segments: params.segments ?? rimSlicesFor(Number(params.radius) || 0, policy),
+        segments:
+          requireSegments(params.segments, 'modify.filletRim') ?? rimSlicesFor(Number(params.radius) || 0, policy),
       },
       inputs[0]
     )

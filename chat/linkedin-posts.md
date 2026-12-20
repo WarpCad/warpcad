@@ -7735,3 +7735,18 @@ Backspace deleted a body behind Project settings -> RED e2e run of e2e/shortcuts
 hand-kept list missed four dialogs (key sheet, Project settings, repair dialog, Share sheet) -> TODO/done/ui-196 Problem section
 modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/components/layout, useFocusTrap() call sites
 **To Add:** none
+
+## 2026-12-20T04:40:09Z — A project's shape detail is bounded (core-128)
+
+**Post:** A WarpCad project file is untrusted input. Someone can send you one by email, a gist or a share link, so the app cannot assume every number in it is sensible.
+
+One of those numbers, how many segments a curved surface is split into, went to the geometry kernel with only a minimum check. A file asking for an absurd count could run the browser out of memory when it opened.
+
+Each operation that reads that setting now accepts a whole number from 4 to 256, the same ceiling the app's own presets use. A file that asks for more still opens: the affected shapes show as broken with the reason, and the rest of the project builds. A local edit that asks for too much is refused outright. Unit tests cover each shape type, and a test file with an out-of-range count, opened through File > Open in Chromium and WebKit, built its good shape and marked the other as broken with no page error. Built with Claude Code, reviewed by me.
+
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource #Security
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** eight operations refuse a count outside 4 to 256 (diff: src/core/kernel/registry.js, requireSegments and its call sites; src/core/kernel/tessellation.js MAX_SEGMENTS); out-of-range rows open broken, rest builds, local edit refused (diff: src/core/document.js; src/core/project.spec.js); File ▾ → Open… drive at chromium laptop and webkit phone (caller's session output); shipped note 2026-12-20 (TODO/done/core-128-a-records-own-segments-has-no-upper-bound.md, What shipped)
+**To Add:** nothing; optional post
+

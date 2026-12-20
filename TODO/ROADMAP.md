@@ -120,7 +120,6 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 9 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate. Never push `warpcad-native`; nothing to App Store Connect. |
 | [Findings](#findings-open-rows) | 31 queued (ready) + 4 held + 1 waiting | The runner's queue: `ai-058`, then the rest of the 2026-12-18 audit's (rows 198–228, the last seven in `warpcad-native`); `ui-201` waits on `ui-197`. `testing-028` is not running (claim cleared 2026-12-17) and is held. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
-| 198 | ▶ Ready | `FIND` | [`core-128`](FIND-core-128-a-records-own-segments-has-no-upper-bound.md) A record's own `segments` has no upper bound, so a 110-byte project exhausts memory | sonnet |
 | 199 | ▶ Ready | `FIND` | [`ui-189`](FIND-ui-189-fixed-overlays-ignore-the-top-safe-area.md) Help, toasts, dialogs and operation popovers ignore the top safe area in the iOS app | sonnet |
 | 200 | ▶ Ready | `FIND` | [`ui-192`](FIND-ui-192-forced-light-or-dark-leaves-color-scheme-on-the-device-setting.md) Choosing Light or Dark leaves `color-scheme` on the device's setting | sonnet |
 | 201 | ▶ Ready | `FIND` | [`testing-072`](FIND-testing-072-raw-button-guard-misses-buttons-sized-with-height.md) The raw-button guard misses `height: var(--tap)`, so the header's buttons keep the stock shape in all six styles | sonnet |
@@ -151,6 +150,7 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | 226 | ▶ Ready | `M19` | [`io-062`](../../warpcad-native/TODO/M19-io-062-open-with-warpcad-is-not-wired-on-mac-windows-or-android.md) "Open with WarpCad" is not wired on macOS, Windows or Android (local only, never pushed) | sonnet |
 | 227 | ▶ Ready | `M19` | [`io-063`](../../warpcad-native/TODO/M19-io-063-a-file-opened-while-the-app-is-in-front-waits-in-the-queue.md) A file opened while the app is already in front may sit in the queue (hypothesis) (local only, never pushed) | sonnet |
 | 228 | ▶ Ready | `M19` | [`build-047`](../../warpcad-native/TODO/M19-build-047-the-shell-grants-two-permissions-nothing-uses.md) The shell grants a file-read permission and a desktop folder scope that nothing uses (local only, never pushed) | sonnet |
+| 229 | ▶ Ready | `FIND` | [`core-132`](FIND-core-132-a-helical-sketchs-turns-and-a-labels-text-have-no-ceiling.md) A helical sketch's `turns` and a label's `text` have no upper bound | sonnet |
 
 ---
 
@@ -259,11 +259,11 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | `io-013` Import another project's bodies into this one (id remap) | reserved | — | — | 📝 no file yet |
 | `ai-019` Standalone live-bridge host: `mcp/server.js --live` over a loopback WebSocket | reserved | — | — | 📝 no file yet |
 | `ai-018` Relax `ai-012`'s one-writer refusals now that a merge exists | reserved | — | — | 📝 no file yet |
-| [`core-128`](FIND-core-128-a-records-own-segments-has-no-upper-bound.md) A record's own `segments` has no upper bound, so a 110-byte project exhausts memory | finding | medium | sonnet | ▶ Ready (Next up row 198) |
 | [`ui-189`](FIND-ui-189-fixed-overlays-ignore-the-top-safe-area.md) Help, toasts, dialogs and operation popovers ignore the top safe area in the iOS app | finding | medium | sonnet | ▶ Ready (Next up row 199) |
 | [`ui-192`](FIND-ui-192-forced-light-or-dark-leaves-color-scheme-on-the-device-setting.md) Choosing Light or Dark leaves `color-scheme` on the device's setting | finding | medium | sonnet | ▶ Ready (Next up row 200) |
 | [`testing-072`](FIND-testing-072-raw-button-guard-misses-buttons-sized-with-height.md) The raw-button guard misses `height: var(--tap)`, so the header's buttons keep the stock shape in all six styles | finding | medium | sonnet | ▶ Ready (Next up row 201) |
 | [`testing-073`](FIND-testing-073-contrast-spec-checks-no-focus-ring-or-non-text-pair.md) The contrast spec checks no focus ring; the Kids ring is about 1.4 to 1 | finding | medium | sonnet | ▶ Ready (Next up row 202) |
+| [`core-132`](FIND-core-132-a-helical-sketchs-turns-and-a-labels-text-have-no-ceiling.md) A helical sketch's `turns` and a label's `text` have no upper bound | finding | low | sonnet | ▶ Ready (Next up row 229) |
 | [`ui-197`](FIND-ui-197-inline-error-lines-are-hand-written-and-four-are-silent.md) Inline error lines are hand-written about 45 times; four are silent to a screen reader | finding | medium | sonnet | ▶ Ready (Next up row 203) |
 | [`core-129`](FIND-core-129-make-my-own-copy-rebuilds-the-shared-project-on-the-main-thread.md) "Make my own copy to edit" rebuilds the shared project on the main thread | finding | low | opus | ▶ Ready (Next up row 204) |
 | [`ai-075`](FIND-ai-075-desktop-extension-has-no-timeout-on-a-probe-or-a-call.md) The Claude desktop extension has no timeout on a probe or a call | finding | low | sonnet | ▶ Ready (Next up row 205) |
@@ -434,7 +434,6 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
-| `core-128` | A record's own `segments` has no upper bound, so a 110-byte project exhausts memory | Finding | — | 8, 10 |
 | `ui-189` | Help, toasts, dialogs and operation popovers ignore the top safe area in the iOS app (device check in the file) | Finding | — | 7, 28 |
 | `ui-192` | Choosing Light or Dark leaves `color-scheme` on the device's setting | Finding | — | none |
 | `testing-072` | The raw-button guard misses `height: var(--tap)`, so the header's buttons keep the stock shape in all six styles (decided 2026-12-18) | Finding | — | 7, 10, 24 |
@@ -465,6 +464,7 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 | `io-062` | "Open with WarpCad" is not wired on macOS, Windows or Android; works in `../warpcad-native`, never pushed | Finding | — | 28 |
 | `io-063` | A file opened while the app is already in front may sit in the queue (hypothesis); works in `../warpcad-native`, never pushed | Finding | — | 28 |
 | `build-047` | The shell grants a file-read permission and a desktop folder scope that nothing uses; works in `../warpcad-native`, never pushed | Finding | — | 28 |
+| `core-132` | A helical sketch's `turns` and a label's `text` have no upper bound | Finding | — | 8, 9, 10 |
 
 ---
 

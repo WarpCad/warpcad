@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 187 (numbers between Q16 and Q226, with gaps; 98 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 188 (numbers between Q16 and Q261, with gaps; 98 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 32 | 107 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 10 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 13 + 10 | ~53 + 28 + 23 min | Gate 1 follow-ups, file types, Live MCP |
@@ -87,6 +87,17 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q261 · Keep how a project with too many segments opens (core-128)?
+
+**Question:** Assumed a project asking for more than 256 segments (or fewer than 4) opens with that step, and the steps built on it, marked **broken**, and everything else built. It does not refuse the whole file. Keep that?
+
+**Background:** `core-128` closes a hole where a tiny received file could run the tab out of memory. Other unbuildable steps still refuse the whole load. The floor of 4 also refuses a 3-segment circle and a 1 to 3 slice fillet, which built before; nothing in the app writes either.
+
+**Options:**
+- **Keep it (Recommended):** no work.
+- **Refuse the whole file instead:** an S-size follow-up.
+- **Explain more**
 
 #### Q226 · Is it right that Stop sharing will not delete a gist whose project it cannot read or match (io-056)?
 
