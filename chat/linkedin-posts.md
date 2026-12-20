@@ -7866,3 +7866,17 @@ Two things are still open. An injected script could still send data to that one 
 **Evidence:** TODO/done/build-046 (about 150 kB, owner decision 2026-12-18); staged diff (src/analytics/analytics.js: one fetch POST to /g/collect, credentials omitted, random cid, referrer origin only, no title; scripts/analytics-build.mjs: connect-src only); docs/decisions/analytics.md (no event has reached Google); unit run 13,596 passed and e2e pair 1,685 passed this session (run brief)
 **Not checked:** whether GA4 counts the hand-built request; nothing is deployed or pushed
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-20T18:06:33Z] — The native app stops calling itself a browser
+
+**Post:** The WarpCad native app is a Tauri shell, so there is no browser behind it and nothing to download. Several screens still said "this browser" or "Download", and Help had a Check for updates button that could only report that updates were not available. The store installs updates, so the app now says where they come from instead.
+
+One helper, hostWord(), picks "app" or "browser" for every sentence that names where a project is kept. The Replace dialog says "Save yours first" wherever Save writes in place. A wording guard reads the string literals in the source and fails on "this browser" or "Download" anywhere outside a short allow-list, and each allow-list entry states why it is safe.
+
+I drove the faked native shell by hand at phone width and read the New, Save as gist and Save as snippet dialogs. The real-device check is still open. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TODO/done/ui-190 (finding text); staged diff (HelpSheet.vue native line and v-else button; secretPlace.js hostWord(); ReplaceConfirmDialog.vue "Save yours first" when canSaveInPlace; secretWording.spec.js guard); hand drive of the faked shell at phone width, this session (run brief); unit 13,619 and e2e 1,712 passed (run brief, land check green)
+**Not checked:** a real phone or tablet running the native shell (acceptance scenario 28)
+**To Add:** repo URL once public, docs site URL once it exists

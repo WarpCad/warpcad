@@ -49,8 +49,14 @@ const theme = useTheme()
  * hosts a modified copy points this at its own repository.
  */
 const SOURCE_URL = 'https://github.com/WarpCad/warpcad'
+/**
+ * Inside the native shell Help comes from app.warpcad.com (`TODO/ui-119`), so a failed load means
+ * no connection rather than an empty cache; and the store installs updates, so Help offers no check
+ * (`TODO/ui-190`).
+ */
+const native = isNativeShell(probeShell())
 /** The licence notices of the bundled libraries, emitted by `scripts/vite-plugin-notices.mjs`. */
-const NOTICES_URL = isNativeShell(probeShell())
+const NOTICES_URL = native
   ? 'https://app.warpcad.com/THIRD-PARTY-NOTICES.txt' // the shell opens https pages only, so it points at the hosted copy
   : `${import.meta.env.BASE_URL}THIRD-PARTY-NOTICES.txt`
 
@@ -78,12 +84,6 @@ watch(
   },
   { flush: 'post', immediate: true },
 )
-
-/**
- * Inside the native shell Help comes from app.warpcad.com (`TODO/ui-119`), so a failed load means
- * no connection rather than an empty cache.
- */
-const native = isNativeShell(probeShell())
 
 /**
  * `TODO/ui-119`: the fetched Help can be newer or older than the app (the native app reads it from
@@ -359,7 +359,9 @@ onBeforeUnmount(() => {
                  (`TODO/build-040`): Help in the native app is fetched, so a failed fetch left the iPad with no version. -->
             <div class="help__version" data-testid="help-version-row">
               <span data-testid="help-version">{{ update.helpVersionLine }}</span>
+              <span v-if="native" data-testid="help-store-updates">Updates come from the store you installed it from.</span>
               <BaseButton
+                v-else
                 data-testid="pwa-check-update"
                 :disabled="update.checking"
                 @click="update.check()"

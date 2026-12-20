@@ -34,7 +34,8 @@ The app shows its own version in **Help**, on the line that reads *WarpCad 1.17.
   pages, which the app reads from `app.warpcad.com` (see [Help in the app](#help-in-the-app)
   below). There is no "Install app"
   prompt, no browser address bar, and no update banner: a new version arrives as an app
-  update from the store.
+  update from the store. **Help** has no **Check for updates** button in the app: it shows the
+  version, then *Updates come from the store you installed it from.*
 - **It has its own storage.** Projects you make in the app are kept by the app. They are
   **not shared** with the projects you saved in Safari, Chrome or any other browser at
   `app.warpcad.com`, and the browser cannot see the app's projects either. Moving a project

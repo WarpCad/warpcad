@@ -37,10 +37,14 @@ import { modelLabel } from '../ai/models.js'
 import { BROWSER_DESCRIPTION, createAiKeyStore } from '../storage/aiKey.js'
 import { useAiChatStore } from './aiChat.js'
 import { useSettingsStore } from './settings.js'
+import { hostWord, webStoragePlace } from '../storage/secretPlace.js'
 
 /** Shown beside the key sheet whenever the key could not be written to browser storage. */
 export const SESSION_ONLY_NOTE =
   'This browser blocked storage (a private window?), so the key is kept for this session only and will be gone after a reload.'
+
+/** The same note in the native app, which has no browser to block anything (`TODO/ui-190`). */
+const SESSION_ONLY_NOTE_IN_APP = "This app couldn't store the key, so it is kept for this session only and will be gone when you close the app."
 
 /**
  * `TODO/ai-024`: the no-key line when **Browser agents** is on — the Assistant header and the
@@ -100,9 +104,9 @@ export const useAssistantStore = defineStore('assistant', () => {
    * Where the key is kept, as the phrase every screen uses (`TODO/ui-188`). Refreshed after each load,
    * save and forget, because a native build that names no platform learns its store on first use.
    */
-  const keyPlace = ref(deps.keyStore.place ?? 'in this browser')
+  const keyPlace = ref(deps.keyStore.place ?? webStoragePlace())
   const refreshKeyPlace = () => {
-    keyPlace.value = deps.keyStore.place ?? 'in this browser'
+    keyPlace.value = deps.keyStore.place ?? webStoragePlace()
   }
   /** @type {import('vue').Ref<'none' | 'saved' | 'testing' | 'ok' | 'failed'>} */
   const status = ref('none')
@@ -122,7 +126,7 @@ export const useAssistantStore = defineStore('assistant', () => {
   let scriptedClient = null
 
   const modelName = computed(() => (scripted.value ? 'Scripted' : modelLabel(settings.aiModel)))
-  const storageNote = computed(() => (hasKey.value && !persisted.value ? SESSION_ONLY_NOTE : ''))
+  const storageNote = computed(() => (hasKey.value && !persisted.value ? (hostWord() === 'app' ? SESSION_ONLY_NOTE_IN_APP : SESSION_ONLY_NOTE) : ''))
 
   /**
   * `TODO/ai-020`: live MCP access is enabled and there is no key, so the panel is a status window,

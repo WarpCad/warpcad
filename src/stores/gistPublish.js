@@ -86,6 +86,7 @@ import { serializeProject } from '../core/project.js'
 import { stripProjectExtension } from '../core/projectFile.js'
 import { DEFAULT_SHARE_NAME } from '../core/shareLink.js'
 import { hasWrittenTarget } from '../storage/writtenTargets.js'
+import { hostWord } from '../storage/secretPlace.js'
 import { useDocumentStore } from './document.js'
 import { useGistStore } from './gist.js'
 import { useGistStlChoiceStore } from './gistStlChoice.js'
@@ -147,7 +148,7 @@ function chooseReadmeName(projectFile, taken) {
  * @returns {GistFailure}
  */
 function fail(kind, context) {
-  return { ok: false, kind, message: gistMessage(kind, context) }
+  return { ok: false, kind, message: gistMessage(kind, context, hostWord()) }
 }
 
 /**
@@ -457,7 +458,7 @@ export function createGistPublisher(options = {}) {
         public: isPublic,
       })
     } catch (error) {
-      return done(gistFailureOf(error, 'publish'))
+      return done(gistFailureOf(error, 'publish', hostWord()))
     }
     gist.rememberRevision(created.id, created.revision)
     const link = gistLink(created.id)
@@ -523,7 +524,7 @@ export function createGistPublisher(options = {}) {
       try {
         read = await client.readGist({ id, revision })
       } catch (error) {
-        return gistFailureOf(error, 'update')
+        return gistFailureOf(error, 'update', hostWord())
       }
       if (gistField.value?.id !== id || !published.value) return fail('not-published', 'update')
       const merged = await mergeRemote(read.text)
@@ -569,7 +570,7 @@ export function createGistPublisher(options = {}) {
     try {
       remote = await client.readGist({ id: current.id })
     } catch (error) {
-      return done(gistFailureOf(error, 'update'))
+      return done(gistFailureOf(error, 'update', hostWord()))
     }
     // The project open now must still be the one published as this gist (an Open or New while
     // the read was out): never merge a gist into, or publish over it, another project.
@@ -662,7 +663,7 @@ export function createGistPublisher(options = {}) {
       try {
         updated = await client.updateGist({ id: current.id, files, description: descriptionOf(name) })
       } catch (error) {
-        return done(gistFailureOf(error, 'update'))
+        return done(gistFailureOf(error, 'update', hostWord()))
       }
       gist.rememberRevision(current.id, updated.revision)
       existingFile = fileName
@@ -705,7 +706,7 @@ export function createGistPublisher(options = {}) {
     try {
       remote = await client.readGist({ id: current.id })
     } catch (error) {
-      const failure = gistFailureOf(error, 'stop')
+      const failure = gistFailureOf(error, 'stop', hostWord())
       if (failure.kind === 'not-found') alreadyGone = true
       // A gist with no project file to compare is not known to be this project's.
       else return done(['empty', 'no-project-file', 'ambiguous'].includes(failure.kind) ? fail('unreadable', 'stop') : failure)
@@ -717,7 +718,7 @@ export function createGistPublisher(options = {}) {
       try {
         await client.deleteGist({ id: current.id })
       } catch (error) {
-        const failure = gistFailureOf(error, 'stop')
+        const failure = gistFailureOf(error, 'stop', hostWord())
         if (failure.kind !== 'not-found') return done(failure)
         alreadyGone = true
       }

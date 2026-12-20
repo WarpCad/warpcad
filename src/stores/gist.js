@@ -39,6 +39,7 @@ import { BROADER_THAN_NEEDED_MESSAGE, gistFailureOf, gistMessage } from '../core
 import * as gistClient from '../storage/gistBackend.js'
 import { GIST_CREDENTIAL_KEY, createCredentialStore } from '../storage/tokenStorage.js'
 import { rememberWrittenTarget } from '../storage/writtenTargets.js'
+import { hostWord } from '../storage/secretPlace.js'
 import { createCredentialSession } from './credentialSession.js'
 import { GIST_PROVIDER, createLinkState } from './remoteShare.js'
 import { useShareStore } from './share.js'
@@ -179,8 +180,8 @@ export const useGistStore = defineStore('gist', () => {
       expiresAt.value = null
       broaderThanNeeded.value = false
     },
-    failureOf: (error) => gistFailureOf(error, 'connect'),
-    storageFailure: () => ({ ok: false, kind: 'storage', message: gistMessage('storage', 'connect') }),
+    failureOf: (error) => gistFailureOf(error, 'connect', hostWord()),
+    storageFailure: () => ({ ok: false, kind: 'storage', message: gistMessage('storage', 'connect', hostWord()) }),
     noteFailure(failure) {
       lastErrorKind.value = failure === null ? '' : /** @type {GistMessageKind} */ (failure.kind)
       lastErrorMessage.value = failure === null ? '' : failure.message

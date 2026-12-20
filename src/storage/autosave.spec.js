@@ -236,6 +236,26 @@ describe('createAutosaver', () => {
     }
   })
 
+  it('in the native app the message names the app, never a browser (ui-190)', async () => {
+    const shell = /** @type {{ __TAURI_INTERNALS__?: object }} */ (globalThis)
+    shell.__TAURI_INTERNALS__ = {}
+    try {
+      for (const [name, expected] of [['QuotaExceededError', 'Not saved — app storage is full'], ['UnknownError', 'Not saved — app storage unavailable']]) {
+        const backend = memoryBackend({
+          save: async () => {
+            throw new DOMException('no', name)
+          },
+        })
+        const { saver, last } = autosaver({ backend })
+        saver.notifyChange()
+        await saver.flush()
+        expect(last().message).toBe(expected)
+      }
+    } finally {
+      delete shell.__TAURI_INTERNALS__
+    }
+  })
+
   it('a hung store times out into the same error rather than sitting on Saving… forever', async () => {
     const backend = memoryBackend({ save: () => new Promise(() => {}) })
     const { saver, last } = autosaver({ backend })

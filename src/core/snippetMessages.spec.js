@@ -71,3 +71,20 @@ describe('snippetFailureOf', () => {
     expect(snippetFailureOf('nope', 'update').message).not.toContain('nope')
   })
 })
+
+describe('where the project is kept (ui-190)', () => {
+  it.each(['offline', 'server', 'malformed', 'invalid', 'too-large'])('a %s failure to publish names the app when told it runs there', (kind) => {
+    expect(snippetMessage(/** @type {any} */ (kind), 'publish', 'app')).toMatch(/Your project is still saved in this app\.$/)
+    expect(snippetMessage(/** @type {any} */ (kind), 'publish')).toMatch(/Your project is still saved in this browser\.$/)
+  })
+
+  it('a token the store would not take names the app, with no word of site storage', () => {
+    expect(snippetMessage('storage', 'connect', 'app')).toBe("This app wouldn't store the token, so it is not connected.")
+    expect(snippetMessage('storage', 'connect')).toMatch(/^This browser wouldn't store the token/)
+  })
+
+  it('a thrown failure carries the same place', () => {
+    const failure = snippetFailureOf(Object.assign(new Error('x'), { kind: 'offline' }), 'update', 'app')
+    expect(failure.message).toBe('No network. Your project is still saved in this app.')
+  })
+})

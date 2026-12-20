@@ -32,6 +32,7 @@ import { isGitLabUsername } from '../core/gitlabLink.js'
 import { snippetFailureOf, snippetMessage } from '../core/snippetMessages.js'
 import * as snippetClient from '../storage/gitlabSnippetBackend.js'
 import { GITLAB_SNIPPET_CREDENTIAL_KEY, createCredentialStore } from '../storage/tokenStorage.js'
+import { hostWord } from '../storage/secretPlace.js'
 import { createCredentialSession } from './credentialSession.js'
 import { SNIPPET_PROVIDER, createLinkState } from './remoteShare.js'
 import { useShareStore } from './share.js'
@@ -144,8 +145,8 @@ export const useSnippetStore = defineStore('snippet', () => {
       username.value = null
       expiresAt.value = null
     },
-    failureOf: (error) => snippetFailureOf(error, 'connect'),
-    storageFailure: () => ({ ok: false, kind: 'storage', message: snippetMessage('storage', 'connect') }),
+    failureOf: (error) => snippetFailureOf(error, 'connect', hostWord()),
+    storageFailure: () => ({ ok: false, kind: 'storage', message: snippetMessage('storage', 'connect', hostWord()) }),
     noteFailure(failure) {
       lastErrorKind.value = failure === null ? '' : /** @type {SnippetMessageKind} */ (failure.kind)
       lastErrorMessage.value = failure === null ? '' : failure.message

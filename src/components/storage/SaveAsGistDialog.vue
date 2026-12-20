@@ -37,7 +37,10 @@ import TextInput from '../controls/TextInput.vue'
 import FieldLabel from '../controls/FieldLabel.vue'
 import CheckboxRow from '../controls/CheckboxRow.vue'
 import ErrorLine from '../display/ErrorLine.vue'
+import { webStoragePlace } from '../../storage/secretPlace.js'
 
+/** `TODO/ui-190`: the token stays in web storage, "in this app" in the native shell. */
+const tokenPlace = webStoragePlace()
 const SECRET_NOTE = 'A secret gist is not private: anyone with the link can read it. Saving sends the whole project to GitHub.'
 const PUBLIC_NOTE = "Anyone can find a public gist on GitHub. Saving sends the whole project to GitHub. This can't be changed later."
 
@@ -71,7 +74,7 @@ function submit() {
 <template>
   <BaseDialog :open="menu.gistSaveOpen" sheet testid="save-gist-dialog" :title="title" help-topic="gist" @backdrop="menu.closeSaveAsGist()">
     <template v-if="menu.gistSaveStep === 'connect'">
-      <p class="save-gist__note">Connect GitHub for gists first. The token is kept in this browser only.</p>
+      <p class="save-gist__note">Connect GitHub for gists first. The token is kept {{ tokenPlace }} only.</p>
       <div class="save-gist__actions">
         <BaseButton data-testid="save-gist-cancel" @click="menu.closeSaveAsGist()">Cancel</BaseButton>
         <BaseButton variant="primary" data-testid="save-gist-connect" @click="menu.openGistConnect()">

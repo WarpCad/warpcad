@@ -108,7 +108,7 @@ navigation controls and the chat stay fully visible above it.
    newer version is found.
 
 If you never see the banner, open **Help**, scroll to the version line at the bottom of any
-page and click **Check for updates**. It answers *You are on the latest version* or *Update
+page and click **Check for updates** (the [native app](native-apps.md) has no such button: its store installs updates). It answers *You are on the latest version* or *Update
 found, reload to apply*. The code on that line (for example *build a1b2c3d*) is the build you
 are running; after **Reload** it changes to the new one.
 

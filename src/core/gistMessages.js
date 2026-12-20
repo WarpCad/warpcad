@@ -93,7 +93,8 @@ export const GIST_MESSAGE_KINDS = Object.freeze([
   'unknown',
 ])
 
-const SAFE = 'Your project is still saved in this browser.'
+/** Stands for the sentence that names where the project is kept; {@link gistMessage} fills it in. */
+const SAFE = '{safe}'
 const CANT_BE_FOUND = "This shared project can't be found."
 const CANT_BE_OPENED = "This shared project can't be opened."
 const GENERIC = 'Something went wrong talking to GitHub. Try again in a few minutes.'
@@ -163,15 +164,18 @@ const CONNECT = {
  *
  * @param {GistMessageKind} kind
  * @param {GistMessageContext} context
+ * @param {'app' | 'browser'} [host] what the page runs in (`storage/secretPlace.js` `hostWord`), passed in: core
+ *   cannot look for itself (`TODO/ui-190`).
  * @returns {string} Fixed wording, never anything passed in.
  */
-export function gistMessage(kind, context) {
+export function gistMessage(kind, context, host = 'browser') {
   const known = typeof kind === 'string' && GIST_MESSAGE_KINDS.includes(kind)
   if (!known) return GENERIC
   /** @type {Partial<Record<GistMessageKind, string>>[]} */
   const tables = context === 'open' ? [OPEN] : context === 'connect' ? [CONNECT, SEND] : [SEND]
+  if (kind === 'storage' && host === 'app') return "This app wouldn't store the token, so it is not connected."
   for (const table of tables) {
-    if (Object.hasOwn(table, kind)) return /** @type {string} */ (table[kind])
+    if (Object.hasOwn(table, kind)) return /** @type {string} */ (table[kind]).replace(SAFE, `Your project is still saved in this ${host}.`)
   }
   return GENERIC
 }
@@ -187,15 +191,16 @@ export function gistMessage(kind, context) {
  *
  * @param {unknown} error
  * @param {GistMessageContext} context
+ * @param {'app' | 'browser'} [host] as for {@link gistMessage}
  * @returns {GistFailure}
  */
-export function gistFailureOf(error, context) {
+export function gistFailureOf(error, context, host = 'browser') {
   const kind = /** @type {any} */ (error)?.kind
   /** @type {GistMessageKind} */
   const known = error instanceof Error && typeof kind === 'string' && GIST_MESSAGE_KINDS.includes(/** @type {any} */ (kind))
     ? /** @type {GistMessageKind} */ (kind)
     : 'unknown'
-  return { ok: false, kind: known, message: gistMessage(known, context) }
+  return { ok: false, kind: known, message: gistMessage(known, context, host) }
 }
 
 /** Bidi embedding, override and isolate controls: they reorder what a reader sees. */

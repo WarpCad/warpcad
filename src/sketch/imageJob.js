@@ -159,7 +159,7 @@ export async function importImage(file) {
       const context = /** @type {CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D} */ (
         canvas.getContext('2d', { willReadFrequently: mayHaveAlpha })
       )
-      if (!context) return { ok: false, reason: 'This browser could not prepare the image' }
+      if (!context) return { ok: false, reason: 'The image could not be prepared here' }
       context.drawImage(source, 0, 0, size.widthPx, size.heightPx)
       const alpha = mayHaveAlpha && hasTransparency(context, size.widthPx, size.heightPx)
       const attempts = alpha ? [/** @type {[string, number | undefined]} */ (['image/png', undefined])] : JPEG_QUALITIES.map((quality) => /** @type {[string, number | undefined]} */ (['image/jpeg', quality]))
@@ -221,7 +221,7 @@ export async function loadGray(record) {
     const context = /** @type {CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D} */ (
       canvas.getContext('2d', { willReadFrequently: true })
     )
-    if (!context) throw new Error('this browser could not read the image')
+    if (!context) throw new Error('the image could not be read here')
     context.drawImage(bitmap, 0, 0)
     const pixels = context.getImageData(0, 0, bitmap.width, bitmap.height)
     return { width: bitmap.width, height: bitmap.height, gray: grayscaleOf(pixels) }

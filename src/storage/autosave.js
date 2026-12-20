@@ -43,6 +43,7 @@
 
 import { counterOfId, isReplicaId } from '../core/replica.js'
 import { formatEstimate } from './persistentStorage.js'
+import { hostWord } from './secretPlace.js'
 
 /**
  * @typedef {object} StoredProject
@@ -92,8 +93,19 @@ import { formatEstimate } from './persistentStorage.js'
  */
 
 /** What the chip says, and what `docs/save-load.md` quotes. */
-export const STORAGE_UNAVAILABLE_MESSAGE = 'Not saved — browser storage unavailable'
-export const STORAGE_FULL_MESSAGE = 'Not saved — browser storage is full'
+export const STORAGE_UNAVAILABLE_MESSAGE = storageMessage(false, 'browser')
+export const STORAGE_FULL_MESSAGE = storageMessage(true, 'browser')
+
+/**
+ * The same two lines in the native app name the app's storage (`TODO/ui-190`).
+ *
+ * @param {boolean} full
+ * @param {'app' | 'browser'} host
+ * @returns {string}
+ */
+function storageMessage(full, host) {
+  return `Not saved — ${host} storage ${full ? 'is full' : 'unavailable'}`
+}
 
 /** What the log says of a backup copy that cannot be used (`TODO/io-015`). */
 export const NATIVE_COPY_UNUSABLE_MESSAGE = "The app's backup copy of your last session could not be read, so it was ignored"
@@ -135,12 +147,12 @@ export function lamportOfText(text) {
 
 /**
  * @param {unknown} error
- * @returns {{ message: string, detail: string }}
+ * @returns {{ message: string, detail: string, full: boolean }}
  */
 function describeFailure(error) {
   const detail = error instanceof Error ? `${error.name}: ${error.message}` : String(error)
   const full = error instanceof Error && error.name === 'QuotaExceededError'
-  return { message: full ? STORAGE_FULL_MESSAGE : STORAGE_UNAVAILABLE_MESSAGE, detail }
+  return { message: storageMessage(full, hostWord()), detail, full }
 }
 
 /**
@@ -285,16 +297,16 @@ export function createAutosaver({
       // `savedCount` stays behind `changeCount`, so the next change (or flush)
       // retries. The error is a persistent status until a write succeeds.
       const failure = describeFailure(error)
-      if (failure.message === STORAGE_FULL_MESSAGE && estimate) {
+      if (failure.full && estimate) {
         // `TODO/io-028`: say how full, when the browser will tell us. Never lets this throw.
         try {
           const known = await estimate()
-          if (known) failure.message = `${STORAGE_FULL_MESSAGE} (${formatEstimate(known)})`
+          if (known) failure.message = `${failure.message} (${formatEstimate(known)})`
         } catch {
           /* the plain message is still true */
         }
       }
-      onStatus({ state: 'error', ...failure })
+      onStatus({ state: 'error', message: failure.message, detail: failure.detail })
     }
     // After the IndexedDB write, whichever way it went: the app copy is the one that survives
     // when that store is reclaimed. Not awaited, so it can never slow or fail the path above.

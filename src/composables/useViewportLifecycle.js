@@ -13,6 +13,7 @@
 import { onBeforeUnmount, onMounted } from 'vue'
 import { createOffscreenCapture, setViewportCapture } from '../render/offscreenCapture.js'
 import { createViewport } from '../render/scene.js'
+import { hostWord } from '../storage/secretPlace.js'
 import { registerViewportWatchers } from './useViewportWatchers.js'
 import { registerEscapeYield } from './useOverlayStack.js'
 import { useTheme } from './useTheme.js'
@@ -95,7 +96,7 @@ export function useViewportLifecycle(d) {
       // The chrome, gizmo and readout stay live: the camera model does not need
       // WebGL, so navigation still works and the failure is visible rather than a
       // silently blank rectangle.
-      d.webglError.value = `This browser could not start WebGL: ${String(error)}`
+      d.webglError.value = `This ${hostWord()} could not start WebGL: ${String(error)}`
     }
     d.attachContextListeners(canvas)
 

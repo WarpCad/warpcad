@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test'
 
 import { installNativeShell, nativeCalls } from './fixtures/nativeShell.js'
 import { clickAssistant } from './support/assistantEntry.js'
-import { closeLibrary, openLibrary, pointer, sceneBodies, sleep, viewportPoint } from './support/humanInput.js'
+import { closeLibrary, isPhone, openLibrary, pointer, sceneBodies, sleep, viewportPoint } from './support/humanInput.js'
 
 /**
  * The app inside the native shell (`TODO/build-017`), driven against `/` with a fake Tauri bridge
@@ -272,5 +272,70 @@ test.describe('links that leave the app (build-029)', () => {
     await expect(link).toHaveAttribute('href', CONSOLE)
     await expect(link).toHaveAttribute('target', '_blank')
     await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+  })
+})
+
+/**
+ * `TODO/ui-190`: in the app nothing says "browser" or "Download", and Help offers no update check, since the
+ * store installs updates. Text only, no canvas or storage: Chromium, at every width.
+ *
+ *     npx playwright test e2e/native-shell.e2e.js --project=chromium-phone --project=chromium-tablet --project=chromium-laptop
+ */
+test.describe('wording in the native app (ui-190)', () => {
+  test.skip(({ browserName }) => browserName !== 'chromium', 'text only: one engine at every width')
+
+  test.beforeEach(async ({ page }) => {
+    await installNativeShell(page, { platform: 'ios', version: '1.13.0' })
+  })
+
+  test('Help has no Check for updates button: one line says updates come from the store', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toBeVisible()
+    await openHelp(page)
+    await expect(page.getByTestId('help-store-updates')).toHaveText('Updates come from the store you installed it from.')
+    await expect(page.getByTestId('pwa-check-update')).toHaveCount(0)
+    await expect(page.getByTestId('help-version')).toContainText('iOS app 1.13.0')
+  })
+
+  test('on the web the button is still there, and no store line', async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, serviceWorkers: 'block' })
+    try {
+      const web = await context.newPage()
+      await web.goto('/')
+      await expect(web.getByTestId('viewport')).toBeVisible()
+      await openHelp(web)
+      await expect(web.getByTestId('pwa-check-update')).toBeVisible()
+      await expect(web.getByTestId('help-store-updates')).toHaveCount(0)
+    } finally {
+      await context.close()
+    }
+  })
+
+  test('a shared link over your own project: the Replace dialog says "Save yours first" and names this app', async ({ page }, info) => {
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+    const input = await pointer(page, info)
+    await openLibrary(page, input.press)
+    const drop = await viewportPoint(page, 0.4, isPhone(info) ? 0.22 : 0.5)
+    await input.dragRow(page.getByTestId('library-row-primitive.cuboid'), drop.x, drop.y)
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
+    await closeLibrary(page, input.press)
+
+    // A link to someone else's project, made by the app's own encoder and opened in the running app.
+    await page.evaluate(async () => {
+      const { createDocument } = await window.__e2eImport('/src/core/document.js')
+      const { serializeProject } = await window.__e2eImport('/src/core/project.js')
+      const { parseNdjson } = await window.__e2eImport('/src/core/ndjson.js')
+      const { encodeShareLink } = await window.__e2eImport('/src/core/shareLink.js')
+      const doc = createDocument()
+      doc.append({ id: 'sphere-1', op: 'primitive.sphere', name: 'Sphere 1', params: { diameter: 20, center: [0, 0, 10] } }, { origin: 'local' })
+      const url = await encodeShareLink(parseNdjson(serializeProject(doc)).records, { name: 'Their project' })
+      window.location.hash = url.slice(url.indexOf('#'))
+    })
+    await expect(page.getByTestId('shared-view')).toHaveAttribute('data-state', 'ready')
+    await input.press(page.getByTestId('shared-copy'))
+    await expect(page.getByTestId('file-open-confirm-save')).toHaveText('Save yours first')
+    await expect(page.getByTestId('file-open-confirm')).toContainText('the project this app has open')
+    await expect(page.getByTestId('file-open-confirm')).not.toContainText(/browser|Download/)
   })
 })

@@ -26,7 +26,10 @@ import TextInput from '../controls/TextInput.vue'
 import FieldLabel from '../controls/FieldLabel.vue'
 import CheckboxRow from '../controls/CheckboxRow.vue'
 import ErrorLine from '../display/ErrorLine.vue'
+import { webStoragePlace } from '../../storage/secretPlace.js'
 
+/** `TODO/ui-190`: the token stays in web storage, "in this app" in the native shell. */
+const tokenPlace = webStoragePlace()
 const menu = useSnippetMenuStore()
 
 const name = ref('')
@@ -54,7 +57,7 @@ function submit() {
 <template>
   <BaseDialog :open="menu.saveOpen" sheet testid="save-snippet-dialog" :title="title" help-topic="snippet" @backdrop="menu.closeSave()">
     <template v-if="menu.saveStep === 'connect'">
-      <p class="save-snippet__note">Connect GitLab for snippets first. The token is kept in this browser only.</p>
+      <p class="save-snippet__note">Connect GitLab for snippets first. The token is kept {{ tokenPlace }} only.</p>
       <div class="save-snippet__actions">
         <BaseButton data-testid="save-snippet-cancel" @click="menu.closeSave()">Cancel</BaseButton>
         <BaseButton variant="primary" data-testid="save-snippet-connect" @click="menu.openConnect()">

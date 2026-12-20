@@ -38,6 +38,7 @@ import { stripProjectExtension } from '../core/projectFile.js'
 import { createProjectId } from '../core/replica.js'
 import { withProjectId } from '../core/shareCopy.js'
 import { snippetMessage } from '../core/snippetMessages.js'
+import { hostWord } from '../storage/secretPlace.js'
 import { mergeStateOfProject, useMergeStore } from './merge.js'
 import { usePersistenceStore } from './persistence.js'
 import { useSharedOpenStore } from './sharedOpen.js'
@@ -51,7 +52,7 @@ import { useSharedOpenStore } from './sharedOpen.js'
  * @property {'gist' | 'snippet'} id The document field and transaction origin it writes.
  * @property {string} service `GitHub` or `GitLab`, for screens.
  * @property {string} mergeSource What the merge strip calls the remote copy: `Merged 2 steps from the gist`.
- * @property {(kind: any, context: ShareContext) => string} message The fixed sentence for a failure.
+ * @property {(kind: any, context: ShareContext, host?: 'app' | 'browser') => string} message The fixed sentence for a failure.
  */
 
 /** @type {ShareProvider} */
@@ -76,7 +77,7 @@ export const SNIPPET_PROVIDER = Object.freeze({ id: 'snippet', service: 'GitLab'
  */
 export function remoteProjectRefusal(provider, text, live, context) {
   /** @param {string} kind @returns {ShareFailure} */
-  const fail = (kind) => ({ ok: false, kind, message: provider.message(kind, context) })
+  const fail = (kind) => ({ ok: false, kind, message: provider.message(kind, context, hostWord()) })
   /** @type {import('../core/merge/state.js').MergeState} */
   let theirs
   try {
@@ -101,7 +102,7 @@ export function remoteProjectRefusal(provider, text, live, context) {
  */
 export async function mergeRemoteProject(provider, text, live) {
   /** @param {string} kind @returns {ShareFailure} */
-  const fail = (kind) => ({ ok: false, kind, message: provider.message(kind, 'update') })
+  const fail = (kind) => ({ ok: false, kind, message: provider.message(kind, 'update', hostWord()) })
   if (useMergeStore().unavailableReason !== '') return fail('merge-unavailable')
   const refused = remoteProjectRefusal(provider, text, live, 'update')
   if (refused !== null) return refused
@@ -392,7 +393,7 @@ export function createLinkState(provider, share) {
     linkProject = null
     linkPhase.value = 'failed'
     linkReason.value = reason
-    linkMessage.value = provider.message(reason, 'open')
+    linkMessage.value = provider.message(reason, 'open', hostWord())
   }
 
   /**

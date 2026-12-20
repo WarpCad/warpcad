@@ -21,6 +21,17 @@
 import { isNativeShell, probeShell } from '../native/shell.js'
 
 /**
+ * What the page runs in, as the screens name it (`TODO/ui-190`): where a project is kept
+ * (`in this app`), whose storage failed (`browser storage`). The one word every such sentence uses.
+ *
+ * @param {boolean} [native] Injected in tests; whether the page runs in the native shell.
+ * @returns {'app' | 'browser'}
+ */
+export function hostWord(native = isNativeShell(probeShell())) {
+  return native ? 'app' : 'browser'
+}
+
+/**
  * @typedef {object} SecretPlaceOptions
  * @property {'browser' | 'keychain'} location the credential store's `location`
  * @property {string} platform the shell's OS (`ios`, `macos`, ...), `''` when not known
@@ -33,7 +44,7 @@ import { isNativeShell, probeShell } from '../native/shell.js'
  */
 export function secretPlace({ location, platform, native }) {
   if (location === 'keychain') return platform === 'macos' ? "in this Mac's Keychain" : "in this device's Keychain"
-  return native ? 'in this app' : 'in this browser'
+  return `in this ${hostWord(native)}`
 }
 
 /**

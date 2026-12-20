@@ -5390,3 +5390,13 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **Evidence:** TODO/done/build-046 (problem, owner decision 2026-12-18); staged diff (src/analytics/analytics.js: one fetch POST, credentials omitted, no title; scripts/analytics-build.mjs: connect-src only, one host); unit run 13,596 passed and e2e pair 1,685 passed this session (run brief)
 **Not checked:** whether GA4 counts the hand-built request; nothing is deployed or pushed; real phones and tablets
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-20T18:06:33Z] — The native app stops calling itself a browser
+
+**Post:** WarpCad's native app still said "this browser" in several places, and Help had a Check for updates button that could only say no. Now the screens say "this app", and Help says updates come from the store you installed it from. A test guards the wording. Built with Claude Code, reviewed by me. #CAD
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TODO/done/ui-190 (finding: native screens said "this browser" or "Download", Help showed Check for updates); staged diff (HelpSheet.vue: v-else button, native line "Updates come from the store you installed it from."; secretPlace.js hostWord(); src/components/secretWording.spec.js reads string literals with the TypeScript parser); unit run 13,619 passed and e2e 1,712 passed this session (run brief, land check green)
+**Not checked:** a real phone or tablet running the native shell (acceptance scenario 28); the native shell itself
+**To Add:** repo URL once public, docs site URL once it exists

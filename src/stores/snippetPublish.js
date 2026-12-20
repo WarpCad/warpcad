@@ -57,6 +57,7 @@ import { stripProjectExtension } from '../core/projectFile.js'
 import { DEFAULT_SHARE_NAME } from '../core/shareLink.js'
 import { snippetFailureOf, snippetMessage } from '../core/snippetMessages.js'
 import { hasWrittenTarget, rememberWrittenTarget } from '../storage/writtenTargets.js'
+import { hostWord } from '../storage/secretPlace.js'
 import { useDocumentStore } from './document.js'
 import { usePersistenceStore } from './persistence.js'
 import { SNIPPET_PROVIDER, buildStagedExtras, mergeRemoteProject, planExtras, remoteProjectRefusal } from './remoteShare.js'
@@ -89,7 +90,7 @@ const MAX_WRITES = 3
  * @returns {SnippetFailure}
  */
 function fail(kind, context) {
-  return { ok: false, kind, message: snippetMessage(kind, context) }
+  return { ok: false, kind, message: snippetMessage(kind, context, hostWord()) }
 }
 
 /** The snippet's title: the project's name as one plain line. @param {string} name */
@@ -254,7 +255,7 @@ export function createSnippetPublisher(options = {}) {
     try {
       created = await client.createSnippet({ files: { [fileName]: text, ...built.files }, title: titleOf(name), public: isPublic })
     } catch (error) {
-      return done(snippetFailureOf(error, 'publish'))
+      return done(snippetFailureOf(error, 'publish', hostWord()))
     }
     rememberWrittenTarget('snippet', created.id)
     const result = { ok: /** @type {const} */ (true), id: created.id, public: isPublic, link: isPublic ? snippetLink(created.id) : null, name, ...extrasOutcome(built) }
@@ -305,7 +306,7 @@ export function createSnippetPublisher(options = {}) {
     try {
       base = await client.readSnippet({ id })
     } catch (error) {
-      return done(snippetFailureOf(error, 'update'))
+      return done(snippetFailureOf(error, 'update', hostWord()))
     }
     /** The open project must still be the one saved as this snippet (an Open or New while reading). */
     const stillOurs = () => snippetField.value?.id === id && published.value
@@ -350,7 +351,7 @@ export function createSnippetPublisher(options = {}) {
           ...(choice.name === undefined ? {} : { title: titleOf(name) }),
         })
       } catch (error) {
-        return done(snippetFailureOf(error, 'update'))
+        return done(snippetFailureOf(error, 'update', hostWord()))
       }
       if (written.stale) {
         // Another device saved between the read and the write: nothing was written. Merge, retry.
@@ -392,7 +393,7 @@ export function createSnippetPublisher(options = {}) {
     try {
       remote = await client.readSnippet({ id: current.id })
     } catch (error) {
-      const failure = snippetFailureOf(error, 'stop')
+      const failure = snippetFailureOf(error, 'stop', hostWord())
       if (failure.kind === 'not-found') alreadyGone = true
       // A snippet with no project file to compare is not known to be this project's.
       else return done(['empty', 'no-project-file', 'ambiguous'].includes(failure.kind) ? fail('unreadable', 'stop') : failure)
@@ -404,7 +405,7 @@ export function createSnippetPublisher(options = {}) {
       try {
         await client.deleteSnippet({ id: current.id })
       } catch (error) {
-        const failure = snippetFailureOf(error, 'stop')
+        const failure = snippetFailureOf(error, 'stop', hostWord())
         if (failure.kind !== 'not-found') return done(failure)
         alreadyGone = true
       }

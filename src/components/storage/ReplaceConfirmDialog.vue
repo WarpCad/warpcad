@@ -24,12 +24,16 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { useFileMenuStore } from '../../stores/fileMenu.js'
 import { useHostedStore } from '../../stores/hosted.js'
 import { usePersistenceStore } from '../../stores/persistence.js'
+import { hostWord } from '../../storage/secretPlace.js'
 import BaseDialog from '../layout/BaseDialog.vue'
 import BaseButton from '../controls/BaseButton.vue'
 
 const menu = useFileMenuStore()
 const hosted = useHostedStore()
 const persistence = usePersistenceStore()
+
+/** `TODO/ui-190`: "this browser", or "this app" in the native shell. */
+const host = hostWord()
 
 /** `TODO/io-016`: the shared project's title, for the two share questions. Untrusted text. */
 const sharedName = computed(() => menu.pendingShared?.name ?? 'this project')
@@ -56,10 +60,10 @@ const sentence = computed(() => {
   }
   // New resets the browser's autosave copy too — so, like Open, it only promises what a Save does.
   if (menu.confirm === 'new') {
-    return 'New replaces the current project with an empty one. Save or download it first if you want to keep it — the copy this browser keeps is replaced too.'
+    return `New replaces the current project with an empty one. Save or download it first if you want to keep it — the copy this ${host} keeps is replaced too.`
   }
   if (menu.confirm === 'share') {
-    return `Your own copy of ${sharedName.value} replaces the project this browser has open. Save or download yours first if you want to keep it.`
+    return `Your own copy of ${sharedName.value} replaces the project this ${host} has open. Save or download yours first if you want to keep it.`
   }
   if (menu.confirm === 'share-update') {
     return `${sharedName.value} is a newer copy of the project you have open. Merge their changes into yours, or open theirs instead (it replaces yours).`
@@ -106,7 +110,7 @@ watch(
         data-testid="file-open-confirm-save"
         @click="menu.saveLocal()"
       >
-        {{ persistence.fileCapabilities.mode === 'native' ? 'Save yours first' : 'Download yours first' }}
+        {{ persistence.fileCapabilities.canSaveInPlace ? 'Save yours first' : 'Download yours first' }}
       </BaseButton>
       <BaseButton
         variant="danger"

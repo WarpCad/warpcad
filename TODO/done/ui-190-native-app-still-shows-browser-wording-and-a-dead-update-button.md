@@ -6,8 +6,13 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-18 from the architecture audit
 depends: []
-status: open
+status: done
 ---
+
+> **Shipped, a little wider than proposed.** The wording guard found more strings than the finding lists, so the WebGL,
+> image-preparation and blocked-storage errors were reworded too; the rest (web-only paths and text sent to the model)
+> are on the guard's allow-list with the reason. The one helper is `hostWord()` in `storage/secretPlace.js`. Scenario 28
+> needs a real device (`testing-011` owns its first run), so it was not driven.
 
 > Filed 2026-12-18 from the architecture audit (`.claude/prompts/architecture-audit.md`, third run).
 

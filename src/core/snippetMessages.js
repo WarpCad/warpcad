@@ -84,7 +84,8 @@ export const SNIPPET_MESSAGE_KINDS = Object.freeze([
   'unknown',
 ])
 
-const SAFE = 'Your project is still saved in this browser.'
+/** Stands for the sentence that names where the project is kept; {@link snippetMessage} fills it in. */
+const SAFE = '{safe}'
 const CANT_BE_FOUND = "This shared project can't be found."
 const CANT_BE_OPENED = "This shared project can't be opened."
 const GENERIC = 'Something went wrong talking to GitLab. Try again in a few minutes.'
@@ -153,15 +154,18 @@ const CONNECT = {
  *
  * @param {SnippetMessageKind} kind
  * @param {SnippetMessageContext} context
+ * @param {'app' | 'browser'} [host] what the page runs in (`storage/secretPlace.js` `hostWord`), passed in: core
+ *   cannot look for itself (`TODO/ui-190`).
  * @returns {string} Fixed wording, never anything passed in.
  */
-export function snippetMessage(kind, context) {
+export function snippetMessage(kind, context, host = 'browser') {
   const known = typeof kind === 'string' && SNIPPET_MESSAGE_KINDS.includes(kind)
   if (!known) return GENERIC
   /** @type {Partial<Record<SnippetMessageKind, string>>[]} */
   const tables = context === 'open' ? [OPEN] : context === 'connect' ? [CONNECT, SEND] : [SEND]
+  if (kind === 'storage' && host === 'app') return "This app wouldn't store the token, so it is not connected."
   for (const table of tables) {
-    if (Object.hasOwn(table, kind)) return /** @type {string} */ (table[kind])
+    if (Object.hasOwn(table, kind)) return /** @type {string} */ (table[kind]).replace(SAFE, `Your project is still saved in this ${host}.`)
   }
   return GENERIC
 }
@@ -174,13 +178,14 @@ export function snippetMessage(kind, context) {
  *
  * @param {unknown} error
  * @param {SnippetMessageContext} context
+ * @param {'app' | 'browser'} [host] as for {@link snippetMessage}
  * @returns {SnippetFailure}
  */
-export function snippetFailureOf(error, context) {
+export function snippetFailureOf(error, context, host = 'browser') {
   const kind = /** @type {any} */ (error)?.kind
   /** @type {SnippetMessageKind} */
   const known = error instanceof Error && typeof kind === 'string' && SNIPPET_MESSAGE_KINDS.includes(/** @type {any} */ (kind))
     ? /** @type {SnippetMessageKind} */ (kind)
     : 'unknown'
-  return { ok: false, kind: known, message: snippetMessage(known, context) }
+  return { ok: false, kind: known, message: snippetMessage(known, context, host) }
 }
