@@ -8,7 +8,10 @@ that choice. Health-check figures were taken from `gh api` and `npm view` on 202
 ## What the page needs
 
 - **One page now, a few later.** A hero, what WarpCad does, a list of the docs, and source and support
-  links. The docs themselves stay in the app's Help (`https://app.warpcad.com/#/help/<slug>`).
+  links. The docs stay in the app's Help (`https://app.warpcad.com/#/help/<slug>`) as the source.
+  **Amended 2026-12-18 (owner, Q210):** every Help page is also published as a static page under
+  `warpcad.com/docs/<slug>`, built from the app's `help/` contract at build time, so search engines can index
+  each page and each page can be linked from outside the app. Each page keeps an "Open in WarpCad" link.
 - **A generator that already fits the stack.** The app is Vue 3 and Vite, so a Vue-and-Vite generator adds
   no new framework family to learn or to keep current.
 - **A stable release.** The site is public, so the generator must have a tagged stable version, not an alpha.
