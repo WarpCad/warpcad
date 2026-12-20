@@ -7788,7 +7788,7 @@ A scripted browser drive of both mismatches ran on a production build in Chromiu
 
 The new checks failed before any fix. The Kids ring measured 1.32 to 1.44:1 and the Glass ring 2.22 to 2.38:1. Kids now uses an ink outline with a yellow halo, and Glass's ring is stronger. The green status text used by the fit badge, a File menu tick and the Split sheet's "fits" badge moved to a darker teal in the Light theme, from 4.06:1 to 5.34:1 on the panel.
 
-Twenty-nine Light-theme screenshots in the docs were regenerated for that colour change. The Help stills still drift from the app in one place, which is logged separately and was not caused by this change. Built with Claude Code, reviewed by me.
+Twenty-nine Light-theme screenshots in the docs were regenerated for that colour change. Two Help stills still drift from the app, which is logged separately and was not caused by this change. Built with Claude Code, reviewed by me.
 **Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
 **Hashtags:** #CSS #A11y #OpenSource
 **Disclosure:** Built with Claude Code, reviewed by me.
@@ -7808,3 +7808,17 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** TODO/done/testing-072 (nine buttons, eight files); diff (guardScan.js, six components, header-button.css); computed-style comparison of old and new production builds this session at 1440, 820, 700 and 390 px; drive this session at 390 px with no overflow
 **To Add:** side-by-side of the Kids header before and after
+
+## [2026-12-20T07:02:46Z] — Your own copy of a shared project no longer freezes the tab
+
+**Post:** Making your own copy of a shared WarpCad project froze the page for 5.7 to 6.5 seconds on a link with a 60-sphere union. The copy was parsed into new record objects that the geometry cache did not recognise, so every boolean was built again on the main thread, although the worker had already built them for the shared view.
+
+The copy now loads from the worker's builds. A build is used only when its record's JSON, inputs and resolution match what the worker built, so a record that differs is rebuilt as before. A unit test checks that suppressing the last union after the copy runs no boolean. The longest frame gap went from 5.7 to 5.9 seconds to 183 ms in Chromium at laptop size, and from 6.25 to 6.5 seconds to 24 ms in WebKit at phone size.
+
+Not covered yet: the no-worker fallback, a merge row whose operand the browser already holds, and the owner's own gist or snippet link, which is logged as a follow-up. The numbers come from Playwright runs on a production build, not from a real phone. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #WebGL #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** docs/decisions/kernel-evaluation-worker.md amendment: frame gaps 5.7-5.9 s and 6.25-6.5 s before, 183 ms and 24 ms after, production build, Playwright projects chromium-laptop and webkit-phone; share.spec.js (suppress after copy runs no boolean); seededFoldCache and cacheHit checks in src/core/kernel/index.js
+**Not checked:** real phones and tablets; TODO/FIND-core-133 (own link)
+**To Add:** repo URL once public, docs site URL once it exists

@@ -113,7 +113,7 @@ run first; the audit's files are committed locally, nothing pushed.
 `ui-108`; the numbers of the rows that closed are gone. What is left is the three
 follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.md drives filed, in the order they were filed
 (43–66). Row numbers are stable ids, not positions: a gap means a row closed.
-**Opus tasks** (each splits into an Opus half and a Sonnet half): 204.
+**Opus tasks** (each splits into an Opus half and a Sonnet half): none open.
 **New findings a task files** get a Findings row at the bottom of the table and the next free Next up number, unless the owner re-ranks them.
 
 | # | State | Milestone | Task | Model |
@@ -121,7 +121,6 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 9 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate. Never push `warpcad-native`; nothing to App Store Connect. |
 | [Findings](#findings-open-rows) | 28 queued (ready) + 4 held + 1 waiting | The runner's queue: `ai-058`, then the rest of the 2026-12-18 audit's (rows 198–228, the last seven in `warpcad-native`); `ui-201` waits on `ui-197`. `testing-028` is not running (claim cleared 2026-12-17) and is held. Held: `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
 | 203 | ▶ Ready | `FIND` | [`ui-197`](FIND-ui-197-inline-error-lines-are-hand-written-and-four-are-silent.md) Inline error lines are hand-written about 45 times; four are silent to a screen reader | sonnet |
-| 204 | ▶ Ready | `FIND` | [`core-129`](FIND-core-129-make-my-own-copy-rebuilds-the-shared-project-on-the-main-thread.md) "Make my own copy to edit" rebuilds the shared project on the main thread | opus |
 | 205 | ▶ Ready | `FIND` | [`ai-075`](FIND-ai-075-desktop-extension-has-no-timeout-on-a-probe-or-a-call.md) The Claude desktop extension has no timeout on a probe or a call | sonnet |
 | 206 | ▶ Ready | `FIND` | [`build-046`](FIND-build-046-the-analytics-build-ships-a-wider-policy-than-the-page-says.md) The analytics build ships a wider Content Security Policy than the page and the decision record describe | sonnet |
 | 207 | ▶ Ready | `FIND` | [`ui-190`](FIND-ui-190-native-app-still-shows-browser-wording-and-a-dead-update-button.md) The native app still says "this browser" and "Download", and shows a dead Check for updates button | sonnet |
@@ -148,6 +147,7 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | 228 | ▶ Ready | `M19` | [`build-047`](../../warpcad-native/TODO/M19-build-047-the-shell-grants-two-permissions-nothing-uses.md) The shell grants a file-read permission and a desktop folder scope that nothing uses (local only, never pushed) | sonnet |
 | 229 | ▶ Ready | `FIND` | [`core-132`](FIND-core-132-a-helical-sketchs-turns-and-a-labels-text-have-no-ceiling.md) A helical sketch's `turns` and a label's `text` have no upper bound | sonnet |
 | 230 | ▶ Ready | `FIND` | [`docs-049`](FIND-docs-049-help-contents-and-from-popup-stills-drift.md) The two Help stills no longer match the app's Contents titles and order | sonnet |
+| 231 | ▶ Ready | `FIND` | [`core-133`](FIND-core-133-own-link-open-and-copy-rebuild-on-the-main-thread.md) Open it to edit and Make a copy on your own link rebuild the project on the main thread | sonnet |
 
 ---
 
@@ -258,7 +258,6 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | `ai-018` Relax `ai-012`'s one-writer refusals now that a merge exists | reserved | — | — | 📝 no file yet |
 | [`core-132`](FIND-core-132-a-helical-sketchs-turns-and-a-labels-text-have-no-ceiling.md) A helical sketch's `turns` and a label's `text` have no upper bound | finding | low | sonnet | ▶ Ready (Next up row 229) |
 | [`ui-197`](FIND-ui-197-inline-error-lines-are-hand-written-and-four-are-silent.md) Inline error lines are hand-written about 45 times; four are silent to a screen reader | finding | medium | sonnet | ▶ Ready (Next up row 203) |
-| [`core-129`](FIND-core-129-make-my-own-copy-rebuilds-the-shared-project-on-the-main-thread.md) "Make my own copy to edit" rebuilds the shared project on the main thread | finding | low | opus | ▶ Ready (Next up row 204) |
 | [`ai-075`](FIND-ai-075-desktop-extension-has-no-timeout-on-a-probe-or-a-call.md) The Claude desktop extension has no timeout on a probe or a call | finding | low | sonnet | ▶ Ready (Next up row 205) |
 | [`build-046`](FIND-build-046-the-analytics-build-ships-a-wider-policy-than-the-page-says.md) The analytics build ships a wider Content Security Policy than the page and the decision record describe | finding | low | sonnet | ▶ Ready (Next up row 206) |
 | [`ui-190`](FIND-ui-190-native-app-still-shows-browser-wording-and-a-dead-update-button.md) The native app still says "this browser" and "Download", and shows a dead Check for updates button | finding | low | sonnet | ▶ Ready (Next up row 207) |
@@ -284,6 +283,7 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | [`io-063`](../../warpcad-native/TODO/M19-io-063-a-file-opened-while-the-app-is-in-front-waits-in-the-queue.md) A file opened while the app is already in front may sit in the queue (hypothesis) (local only, never pushed) | finding | low | sonnet | ▶ Ready (Next up row 227) |
 | [`build-047`](../../warpcad-native/TODO/M19-build-047-the-shell-grants-two-permissions-nothing-uses.md) The shell grants a file-read permission and a desktop folder scope that nothing uses (local only, never pushed) | finding | low | sonnet | ▶ Ready (Next up row 228) |
 | [`docs-049`](FIND-docs-049-help-contents-and-from-popup-stills-drift.md) The two Help stills no longer match the app's Contents titles and order | finding | low | sonnet | ▶ Ready (Next up row 230) |
+| [`core-133`](FIND-core-133-own-link-open-and-copy-rebuild-on-the-main-thread.md) Open it to edit and Make a copy on your own link rebuild the project on the main thread | finding | low | sonnet | ▶ Ready (Next up row 231) |
 | [`ui-201`](FIND-ui-201-operations-toolbar-holds-three-popovers-its-siblings-extracted.md) OperationsToolbar.vue is 3,200 lines and still holds three operation popovers that its siblings have extracted | finding | low | sonnet | ⏳ Waits on `ui-197` |
 
 ---
@@ -429,7 +429,6 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
 | `ui-197` | Inline error lines are hand-written about 45 times; four are silent to a screen reader | Finding | — | 4, 32 |
-| `core-129` | "Make my own copy to edit" rebuilds the shared project on the main thread | Finding | — | 29, 30 |
 | `ai-075` | The Claude desktop extension has no timeout on a probe or a call | Finding | — | 25 |
 | `build-046` | The analytics build ships a wider Content Security Policy than the page and the decision record describe (decided 2026-12-18) | Finding | — | none |
 | `ui-190` | The native app still says "this browser" and "Download", and shows a dead Check for updates button | Finding | — | 28 |
@@ -456,6 +455,7 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 | `build-047` | The shell grants a file-read permission and a desktop folder scope that nothing uses; works in `../warpcad-native`, never pushed | Finding | — | 28 |
 | `core-132` | A helical sketch's `turns` and a label's `text` have no upper bound | Finding | — | 8, 9, 10 |
 | `docs-049` | The two Help stills no longer match the app's Contents titles and order | Finding | — | none |
+| `core-133` | Open it to edit and Make a copy on your own link rebuild the project on the main thread | Finding | — | 30 |
 
 ---
 
@@ -553,7 +553,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 
 | Milestone | Open rows | What is left |
 |---|---|---|
-| [Findings](#findings-open-rows) | 28 queued + 4 held + 1 waiting | 28 ready for `/run-todos` (from the 2026-12-18 audit, rows 198–228, and two filed since); `ui-201` waits on `ui-197`; `testing-059`, `testing-027`, `testing-058` and `testing-028` held (`testing-028` is not running). |
+| [Findings](#findings-open-rows) | 28 queued + 4 held + 1 waiting | 28 ready for `/run-todos` (from the 2026-12-18 audit, rows 198–228, and three filed since); `ui-201` waits on `ui-197`; `testing-059`, `testing-027`, `testing-058` and `testing-028` held (`testing-028` is not running). |
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 9 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |

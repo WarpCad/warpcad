@@ -93,6 +93,7 @@ import { canonicalJSON } from '../core/merge/state.js'
 import { DEFAULT_RESOLUTION } from '../core/kernel/tessellation.js'
 import { ProjectFormatError, parseProject, serializeProject } from '../core/project.js'
 import { stripProjectExtension } from '../core/projectFile.js'
+import { foldSeedsFor, seededCacheFor } from '../core/sharedBuild.js'
 import { createAutosaver } from '../storage/autosave.js'
 import { createFileStorage, projectFileName } from '../storage/fileSystem.js'
 import { createIndexedDbBackend } from '../storage/indexeddb.js'
@@ -129,6 +130,8 @@ export const MAY_HAVE_CHANGED_TEXT = 'This file may have changed. Use File ▾ �
 export const OPENED_COPY_TEXT = "Opened a copy — Save writes to WarpCad's folder"
 /** What the merge toast calls the source when every incoming row has origin `mcp`. */
 const MCP_SOURCE_NAME = 'Claude Code'
+
+/** @typedef {import('../core/kernel/index.js').FoldSeed} FoldSeed */
 
 /**
  * @typedef {object} PersistenceDependencies
@@ -558,14 +561,20 @@ export const usePersistenceStore = defineStore('persistence', () => {
    * A record this build has retired is skipped rather than refusing the file
    * (`TODO/sketch-001`), and comes back as a `skipped` sentence the caller must show.
    *
+   * `TODO/FIND-core-129`: `seeds`, the builds the Shared view's worker made for this very project,
+   * are offered to the load, so a copy of a shared project is not built again on this thread.
+   *
    * @param {string} text
+   * @param {readonly FoldSeed[]} [seeds]
    * @returns {{ ok: true, steps: number, skipped: string } | { ok: false, message: string }}
    */
-  function loadText(text) {
+  function loadText(text, seeds) {
     try {
       const { entries, rollbackAt, resolution, standingInstructions, buildVolume, userParts, unavailableParts, merge, viewHidden, warnings } =
         parseProject(text)
       documentStore.load(entries, rollbackAt, resolution, {
+        // Read before the load swaps the file's parts in (`core/sharedBuild.js`, User parts).
+        ...(seeds === undefined ? {} : { foldSeeds: foldSeedsFor(seeds, userParts) }),
         standingInstructions,
         buildVolume,
         userParts,
@@ -860,12 +869,16 @@ export const usePersistenceStore = defineStore('persistence', () => {
    * `TODO/io-055`: a load changes which project is open, so it drops the Save target and the
    * watched file of the old one; {@link openPicked} adopts the picked file straight after.
    *
+   * `TODO/FIND-core-129`: `foldSeeds` — the Shared view's builds for this project — are offered to
+   * the load ({@link loadText}).
+   *
    * @param {string} text
    * @param {string} name File name, for the chip and for a refusal.
+   * @param {{ foldSeeds?: readonly FoldSeed[] }} [options]
    * @returns {Promise<{ ok: true, name: string, steps: number } | { ok: false, message: string }>}
    */
-  function openText(text, name) {
-    return replaceProject(text, name, { keepTarget: false })
+  function openText(text, name, options = {}) {
+    return replaceProject(text, name, { keepTarget: false, ...(options.foldSeeds === undefined ? {} : { foldSeeds: options.foldSeeds }) })
   }
 
   /**
@@ -874,12 +887,12 @@ export const usePersistenceStore = defineStore('persistence', () => {
    *
    * @param {string} text
    * @param {string} name
-   * @param {{ keepTarget: boolean }} options
+   * @param {{ keepTarget: boolean, foldSeeds?: readonly FoldSeed[] }} options
    * @returns {Promise<{ ok: true, name: string, steps: number } | { ok: false, message: string }>}
    */
-  async function replaceProject(text, name, { keepTarget }) {
+  async function replaceProject(text, name, { keepTarget, foldSeeds }) {
     if (loading.value) return { ok: false, message: 'Another file is still opening' }
-    const loaded = await announced(`Opening ${name}…`, () => loadText(text))
+    const loaded = await announced(`Opening ${name}…`, () => loadText(text, foldSeeds))
     if (!loaded.ok) {
       clearNotice()
       errorMessage.value = `Couldn't open ${name}: ${loaded.message}`
@@ -988,7 +1001,9 @@ export const usePersistenceStore = defineStore('persistence', () => {
    *
    * @param {string} text
    * @param {string} name
-   * @param {{ remoteCopy?: boolean }} [options] `remoteCopy`: the text is the gist's or snippet's own copy (`TODO/io-051`).
+   * @param {{ remoteCopy?: boolean, foldSeeds?: readonly FoldSeed[] }} [options] `remoteCopy`: the text is the gist's or snippet's own copy (`TODO/io-051`).
+   *   `foldSeeds` (`TODO/FIND-core-129`): the Shared view's builds for this project, offered to the
+   *   fold of the incoming side.
    * @returns {Promise<import('./merge.js').MergeResult | { ok: false, message: string }>}
    */
   async function mergeText(text, name, options = {}) {
@@ -998,7 +1013,10 @@ export const usePersistenceStore = defineStore('persistence', () => {
       /** @type {import('../core/merge/state.js').MergeState} */
       let state
       try {
-        state = mergeStateOfProject(parseProject(text), toRaw(documentStore.raw).foldCache)
+        const parsed = parseProject(text)
+        const own = toRaw(documentStore.raw).foldCache
+        const seeds = options.foldSeeds
+        state = mergeStateOfProject(parsed, seeds === undefined ? own : seededCacheFor(own, foldSeedsFor(seeds, parsed.userParts), parsed.resolution))
       } catch (error) {
         return { ok: /** @type {const} */ (false), unreadable: reasonOf(error) }
       }

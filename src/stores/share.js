@@ -49,7 +49,7 @@ import { ref, toRaw, watch } from 'vue'
 import { serializeNdjson } from '../core/ndjson.js'
 import { PROJECT_MIME } from '../core/projectFile.js'
 import { createProjectId } from '../core/replica.js'
-import { foldProjectText, foldProjectTextWithBuild } from '../core/sharedBuild.js'
+import { foldProjectText, foldProjectTextWithSeeds, foldSeedsOf } from '../core/sharedBuild.js'
 import { buildSharedProject } from '../core/sharedBuildClient.js'
 import { projectIdOfRecords, shareFileName, withProjectId } from '../core/shareCopy.js'
 import { saveBytes } from '../storage/download.js'
@@ -108,7 +108,10 @@ export const useShareStore = defineStore('share', () => {
    * The shared project, plain and non-reactive: the document holds kernel geometry (CLAUDE.md,
    * Performance) and the records can be large.
    *
-   * @type {{ doc: import('../core/document.js').WarpDocument, records: object[], text: string } | null}
+   * `seeds` (`TODO/FIND-core-129`): the worker's builds, kept so **Make my own copy to edit** loads
+   * from them instead of building the project again on the main thread; empty when no worker built it.
+   *
+   * @type {{ doc: import('../core/document.js').WarpDocument, records: object[], text: string, seeds: readonly import('../core/kernel/index.js').FoldSeed[] } | null}
    */
   let shared = null
   /** Which link read is current; a newer one (another pasted link) supersedes an older one. */
@@ -196,14 +199,21 @@ export const useShareStore = defineStore('share', () => {
     }
     /** @type {import('../core/document.js').WarpDocument} */
     let doc
+    /** @type {import('../core/kernel/index.js').FoldSeed[]} */
+    let seeds = []
     try {
       const foldCache = toRaw(documentStore.raw).foldCache
-      doc = outcome.status === 'built' ? foldProjectTextWithBuild(text, foldCache, outcome.result) : foldProjectText(text, foldCache)
+      if (outcome.status === 'built') {
+        seeds = foldSeedsOf(outcome.result)
+        doc = foldProjectTextWithSeeds(text, foldCache, seeds)
+      } else {
+        doc = foldProjectText(text, foldCache)
+      }
     } catch {
       fail(token, 'unreadable')
       return false
     }
-    shared = { doc, records: decoded.records, text }
+    shared = { doc, records: decoded.records, text, seeds }
     name.value = decoded.name
     note.value = decoded.note
     description.value = doc.description?.() ?? ''
@@ -260,16 +270,22 @@ export const useShareStore = defineStore('share', () => {
    * **Make my own copy to edit**: through the File menu's open flow, so the browser's own
    * project is never replaced without the existing **Replace the project?** question, and the
    * same project re-sent is offered as a merge.
+   *
+   * `TODO/FIND-core-129`: the request carries the worker's builds. `withProjectId` changes the state
+   * line, not the records, so every record's id and JSON are what the worker built, and the copy's
+   * load (or the merge's fold of the incoming side) takes those values rather than spending the
+   * worker's seconds again on the main thread. A record that differs builds as it always did.
    */
   function makeCopy() {
     if (phase.value !== 'ready' || shared === null) return
-    const { records, text } = shared
+    const { records, text, seeds } = shared
     useSharedOpenStore().ask({
       name: name.value,
       copyText: serializeNdjson(withProjectId(records, createProjectId())),
       theirText: text,
       projectId: projectIdOfRecords(records),
       leave,
+      ...(seeds.length === 0 ? {} : { foldSeeds: seeds }),
     })
   }
 

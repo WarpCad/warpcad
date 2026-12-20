@@ -25,6 +25,9 @@ import { shallowRef } from 'vue'
  * @property {string} [fileName] `TODO/io-014`: a project in the native app's Documents folder (one
  *   tapped in the Files app or Mail). Open, either answer, opens that file, so it becomes the Save
  *   target; Merge merges its text as for any shared copy.
+ * @property {readonly import('../core/kernel/index.js').FoldSeed[]} [foldSeeds] `TODO/FIND-core-129`:
+ *   the builds the Shared view's worker made for this project, so opening or merging it does not
+ *   build it again on the main thread. Plain geometry: the request is held in a `shallowRef`.
  */
 
 export const useSharedOpenStore = defineStore('sharedOpen', () => {

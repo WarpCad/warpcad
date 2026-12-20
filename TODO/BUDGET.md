@@ -1172,3 +1172,4 @@ Note on the `ui-118` row: the owner answered "Done — continue" to the free-for
 | 2026-12-20 02:44 | 2026-12-20 03:06 | `build-049` (lane a2) | nothing eligible, lane a2 | no |
 | 2026-12-20 03:09 | 2026-12-20 04:27 | `testing-069`, `testing-070`, `core-128` (lane a2) | task-count reached (3) | no |
 | 2026-12-20 03:09 | 2026-12-20 04:55 | `core-127`, `ui-196`, `ui-189` (lane a3) | batch size reached (3), lane a3 | no |
+| 2026-12-20 05:02 | 2026-12-20 07:00 | `ui-192`, `testing-073`, `core-129` (lane a2) | task-count reached (3) | no |

@@ -1081,11 +1081,12 @@ export const useDocumentStore = defineStore('document', () => {
    * @param {number | null} [rollbackAt]
    * @param {string} [nextResolution] The loaded design's resolution (`TODO/core-035`);
    *   `parseProject` supplies it. Omitted: the current one.
-   * @param {{ standingInstructions?: string, buildVolume?: import('../core/buildVolume.js').BuildVolume, userParts?: readonly import('../core/userPart.js').UserPartDefinition[], unavailableParts?: Readonly<Record<string, string>>, merge?: import('../core/merge/validate.js').MergeOverlay, viewHidden?: import('../core/visibility.js').ViewHiddenState }} [options]
+   * @param {{ standingInstructions?: string, buildVolume?: import('../core/buildVolume.js').BuildVolume, userParts?: readonly import('../core/userPart.js').UserPartDefinition[], unavailableParts?: Readonly<Record<string, string>>, merge?: import('../core/merge/validate.js').MergeOverlay, viewHidden?: import('../core/visibility.js').ViewHiddenState, foldSeeds?: import('../core/document.js').FoldSeeds }} [options]
    *   `TODO/ai-003`: the loaded project's standing instructions; omitted, the loaded project has
    *   none. `TODO/io-007`: its build volume; omitted, the default. `TODO/core-037`: the user-part
    *   definitions it carries and the parts it names that could not be loaded; omitted, none.
    *   `TODO/ui-089`: what its user hid in the view; omitted, everything is shown.
+   *   `TODO/FIND-core-129`: builds already made for this project, offered to this load only.
    */
   function load(entries, rollbackAt = null, nextResolution = raw.resolution(), options = {}) {
     raw.loadEntries(entries, rollbackAt, nextResolution, {
@@ -1095,6 +1096,7 @@ export const useDocumentStore = defineStore('document', () => {
       unavailableParts: options.unavailableParts ?? {},
       ...(options.merge === undefined ? {} : { merge: options.merge }),
       ...(options.viewHidden === undefined ? {} : { viewHidden: options.viewHidden }),
+      ...(options.foldSeeds === undefined ? {} : { foldSeeds: options.foldSeeds }),
     })
     useSelectionStore().clear()
     loadRevision.value += 1

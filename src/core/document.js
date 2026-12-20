@@ -469,6 +469,7 @@ import {
 import { currentParamsRecordOf } from './paramEdit.js'
 import { RENAME_OP, nameOverrideOf, normalizeBodyName } from './naming.js'
 import { applyAction, emptyScene } from './replay.js'
+import { seededFoldCache } from './kernel/index.js'
 import {
   bakedRecolorsOf,
   effectiveUserPart,
@@ -874,6 +875,20 @@ export class ReplayRejection extends Error {
  *   validated merge section of a version-2 project file; omitted, the metadata is derived.
  * @property {import('./visibility.js').ViewHiddenState} [viewHidden] `TODO/ui-089`: what the
  *   loaded project's user hid; omitted, everything is shown.
+ * @property {FoldSeeds} [foldSeeds] `TODO/FIND-core-129`: builds made elsewhere for this very
+ *   project (the shared-project worker's), offered to this one load's fold. A seed is taken only
+ *   for a record with its id and JSON that resolves to the operands the seed names, so the load
+ *   can be faster but never different; what it builds is kept in the document's own cache.
+ */
+
+/**
+ * Builds offered to one load (`TODO/FIND-core-129`). `seedable`: whether a seed may be offered for
+ * an op (`core/sharedBuild.js` turns `user.*` ops down when the file's parts disagree with this
+ * page's).
+ *
+ * @typedef {object} FoldSeeds
+ * @property {readonly import('./kernel/index.js').FoldSeed[]} seeds
+ * @property {(op: string) => boolean} [seedable]
  */
 
 /**
@@ -1729,6 +1744,13 @@ export function createDocument(options = {}) {
   policyFor(resolution) // refuse an unknown preset by name, before anything else
   /** @type {import('./kernel/index.js').FoldCache | null} */
   const foldCache = options.foldCache === undefined ? new WeakMap() : options.foldCache
+  /**
+   * What the fold reads: {@link foldCache}, or for the length of one seeded load a cache over it
+   * that also offers that load's seeds (`TODO/FIND-core-129`). Writes reach {@link foldCache}.
+   *
+   * @type {import('./kernel/index.js').FoldCache | null}
+   */
+  let activeFoldCache = foldCache
   const restorableSteps = Math.max(0, Math.floor(options.restorableSteps ?? DEFAULT_RESTORABLE_STEPS))
 
   /** @type {DocumentEntry[]} */
@@ -2956,7 +2978,7 @@ export function createDocument(options = {}) {
       byIdNext.set(record.id, value)
       candidate = { ...scene, byId: byIdNext }
     } else {
-      candidate = applyAction(scene, foldRecord, ops, foldCache, policyFor(resolution))
+      candidate = applyAction(scene, foldRecord, ops, activeFoldCache, policyFor(resolution))
     }
     if (candidate.errors.length > errorsBefore) {
       const failure = candidate.errors[candidate.errors.length - 1]
@@ -3176,7 +3198,7 @@ export function createDocument(options = {}) {
       rootOf: (id) => rootById.get(id),
       byId: scene.byId,
       registry: ops,
-      cache: foldCache,
+      cache: activeFoldCache,
       policy: policyFor(resolution),
       seedName: view.nameOf(params.seed.id),
       resolve: (step) => {
@@ -3378,7 +3400,7 @@ export function createDocument(options = {}) {
     // Same resolution as the fold it shadows (`TODO/core-035`): the cache is keyed on it,
     // so a mismatch here would rebuild every row and could flag a row "broken" at a
     // tessellation the document is not actually using.
-    const scratch = createDocument({ registry: ops, foldCache, resolution })
+    const scratch = createDocument({ registry: ops, foldCache: activeFoldCache, resolution })
     /** @type {Set<string>} */
     const built = new Set()
     /** @param {DocumentEntry} entry */
@@ -5451,6 +5473,13 @@ export function createDocument(options = {}) {
         const segments = record.params?.segments
         return typeof segments === 'number' && !isSegments(segments)
       })
+      // `TODO/FIND-core-129`: seeds offered for this load only, at the resolution it folds at.
+      if (options.foldSeeds !== undefined) {
+        activeFoldCache = seededFoldCache(foldCache, options.foldSeeds.seeds, {
+          policy: policyFor(nextResolution),
+          ...(options.foldSeeds.seedable === undefined ? {} : { seedable: options.foldSeeds.seedable }),
+        })
+      }
       try {
         rebuildFrom(nextEntries.map(foldableEntry), nextRollbackAt, nextResolution, {
           tolerateAll: overLimit || options.tolerateAll === true,
@@ -5467,6 +5496,9 @@ export function createDocument(options = {}) {
         userParts = previousParts
         if (previousLayer !== null) restoreProjectParts(previousLayer)
         throw error
+      } finally {
+        // The seeds were for this load; every later fold reads the document's own cache.
+        activeFoldCache = foldCache
       }
       // After the fold, so a refused load leaves the current project's settings alone.
       settings = loadedSettings

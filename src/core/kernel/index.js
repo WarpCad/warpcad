@@ -283,8 +283,22 @@ export function seededFoldCache(base, seeds, options) {
   }
 
   const cache = /** @type {FoldCache} */ (/** @type {unknown} */ ({
-    /** @param {object} record */
-    get: (record) => inner.get(record) ?? offer(record),
+    /**
+     * `TODO/FIND-core-129`: an offer is kept in `inner` as it is handed out. The fold calls `set`
+     * only after a build, so a seed it takes would otherwise leave `inner` with nothing for the
+     * record, and the next re-fold of a document loaded from seeds — which reads `inner` alone —
+     * would build every row again. Kept, it is an ordinary entry: {@link cacheHit} still decides,
+     * against the operand objects it names, and a fold that builds the record instead replaces it.
+     *
+     * @param {object} record
+     */
+    get(record) {
+      const own = inner.get(record)
+      if (own !== undefined) return own
+      const offered = offer(record)
+      if (offered !== undefined) inner.set(record, offered)
+      return offered
+    },
     /** @param {object} record @param {CachedBuild} built */
     set(record, built) {
       inner.set(record, built)

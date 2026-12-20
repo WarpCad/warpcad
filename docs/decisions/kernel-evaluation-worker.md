@@ -415,6 +415,47 @@ The tombstone loop in `project.js` was also quadratic (1.2 s at 40,000 deleted r
 - **Not covered.** Formula variables that measure bodies (`resolveMeasured`) still run in the
   main-thread fold. The landing frame on a dense result is 68-317 ms, not zero.
 
+### Amendment (`TODO/FIND-core-129`): Make my own copy loads from the same builds
+
+The step after the Shared view was not moved: **Make my own copy to edit → Replace** handed the
+copy's text to `persistence.openText`, whose parse makes new record objects, so the identity-keyed
+cache missed everywhere and the whole project was built again on the main thread. Measured in the
+production build with this spec's 60-union link, from the Replace tap to the editor: longest frame
+gap **5.7-5.9 s** (chromium-laptop) and **6.25-6.5 s** (webkit-phone), the same freeze the slice
+removed, one tap later.
+
+**Decision: the copy's load takes the worker's builds.** `withProjectId` changes the state line, not
+the records, so every record's id and JSON match what the worker built.
+
+- `stores/share.js` keeps the worker's answer, unpacked once (`foldSeedsOf`), beside the shared
+  document, non-reactive, and `makeCopy` passes it on the `sharedOpen` request. The File menu hands
+  it to `openText` or `mergeText`.
+- `loadEntries` takes `foldSeeds` for **one load**: the fold reads a `seededFoldCache` over the
+  document's own cache, at the resolution being loaded, and goes back to the plain cache afterwards.
+  The user-part rule is the Shared view's (`foldSeedsFor`), read before the load swaps the file's
+  parts in.
+- The merge offered for the same project re-sent folds the incoming side through the same seeds.
+- **What slice 4's rejection asked for.** Slice 4 refused to seed the cache for Open because the
+  cache would then have to be right for every edit afterwards. A seed is an ordinary `CachedBuild`,
+  and `cacheHit` still checks it against the record's JSON, the registry entry, the tables, the
+  resolution policy and the identical operand objects. `seededFoldCache` now also keeps each offer
+  it hands out in the base cache. Without that, a seed the fold took left the document's own cache
+  empty for that record (the fold writes only after a build), and the first full re-fold after the
+  copy (a suppress, an Undo) built the whole project again. `stores/share.spec.js` covers this:
+  after the copy, suppressing the last union runs no boolean. A record that differs from what the
+  worker built misses and builds as before, and the copied document equals a plain load of the same
+  text.
+- **Measured after** (production build, same link): longest frame gap from the Replace tap to the
+  editor **183 ms** (chromium-laptop) and **24 ms** (webkit-phone), with the copy in the editor
+  550 ms and 371 ms after the tap. `e2e/share-link-heavy.e2e.js` holds it to the 400 ms bound the
+  view itself uses.
+- **Not covered.** With no worker (the main-thread fallback) there are no seeds, and the copy
+  builds on the main thread, as the view itself did. In a merge, a new row whose operand is a row
+  the browser already holds builds on the main thread, because its operand is the browser's own
+  value and not the worker's. The incoming side's fold takes every build. On the owner's **own** gist
+  or snippet link, **Open it to edit** and **Make a copy** (`stores/remoteShare.js`) pass no seeds
+  (`TODO/` follow-up to `core-129`).
+
 ### Amendment to slices 2 and 3 (`core-030`, `core-031`)
 
 Those records weighed a worker fold for **trusted** projects (the live document and its row

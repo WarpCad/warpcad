@@ -6,10 +6,15 @@ priority: low
 model: opus
 milestone: none — Findings table, filed 2026-12-18 from the architecture audit
 depends: []
-status: open
+status: done
 ---
 
 > Filed 2026-12-18 from the architecture audit (`.claude/prompts/architecture-audit.md`, third run).
+
+> **What shipped (2026-12-20):** as proposed. The Shared view keeps the worker's answer as fold seeds and the File menu
+> passes them to the copy's load or merge. One addition: `seededFoldCache` keeps each offer it hands out in the base cache,
+> or the first suppress or Undo after the copy rebuilt everything. Not covered: the no-worker fallback, a merge's new rows
+> whose operand the browser already holds, and the owner's own link (`core-133`). Numbers: `docs/decisions/kernel-evaluation-worker.md`.
 
 ## Problem
 

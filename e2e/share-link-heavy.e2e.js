@@ -22,6 +22,9 @@ import { encodeShareLink } from '../src/core/shareLink.js'
  *   records the longest gap between frames while the build runs. A frozen main thread shows as a
  *   gap of seconds.
  * - **Cancel answers**: the time from the click to the stopped screen.
+ * - **Make my own copy → Replace keeps moving too** (`TODO/FIND-core-129`): the copy's load takes
+ *   the values the worker built for the Shared view instead of building the project again on the
+ *   main thread, so the same frame-gap bound holds from the Replace tap until the editor shows it.
  *
  * ## Engines and viewports, stated (`CLAUDE.md`, Browser Support / Responsive Layout)
  *
@@ -155,6 +158,44 @@ test.describe('a heavy share link (TODO/FIND-core-123)', () => {
     await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
     await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '0')
     expect(new URL(page.url()).hash).toBe('')
+  })
+
+  test('Make my own copy → Replace loads the heavy project without freezing the tab (TODO/FIND-core-129)', async ({ page }, info) => {
+    test.setTimeout(150_000)
+    await page.addInitScript(FRAME_CLOCK)
+    // Something of the person's own first, so the copy asks **Replace the project?**: a light link's
+    // copy, opened into the empty editor.
+    const light = await encodeShareLink(heavyRecords(1), { name: 'Two spheres', note: '' })
+    await page.goto(`/${light.slice(light.indexOf('#'))}`)
+    await expect(page.getByTestId('shared-view')).toHaveAttribute('data-state', 'ready')
+    await page.getByTestId('shared-copy').click()
+    await expect(page.getByTestId('shared-view')).toHaveCount(0)
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
+
+    // The heavy link, pasted into the open tab, built in the worker as before.
+    const hash = await heavyHash()
+    await page.evaluate((next) => {
+      window.location.hash = next
+    }, hash)
+    await expect(page.getByTestId('shared-view')).toHaveAttribute('data-state', 'ready', { timeout: 80_000 })
+    await page.getByTestId('shared-copy').click()
+    await expect(page.getByTestId('file-open-confirm')).toBeVisible()
+
+    // Replace, and the frame clock from the tap until the editor holds the copy.
+    await resetFrameGap(page)
+    const tappedAt = Date.now()
+    await page.getByTestId('file-open-confirm-replace').click()
+    await expect(page.getByTestId('shared-view')).toHaveCount(0, { timeout: 80_000 })
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1', { timeout: 80_000 })
+    await expect(page.getByTestId('file-open-pending')).toHaveCount(0, { timeout: 80_000 })
+    // A few frames after the load, so a gap that ended with it is counted.
+    await page.waitForTimeout(300)
+    const after = await frames(page)
+    info.annotations.push({
+      type: 'copy-frame-gap',
+      description: `Replace to editor ${Date.now() - tappedAt} ms; longest frame gap ${Math.round(after.maxGap)} ms`,
+    })
+    expect(after.maxGap).toBeLessThan(MAX_FRAME_GAP_MS)
   })
 
   test('a light link still opens straight into the Shared view through the worker', async ({ page }) => {

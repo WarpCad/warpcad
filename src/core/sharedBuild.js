@@ -169,20 +169,21 @@ function userPartsAgree(definitions) {
 }
 
 /**
- * Fold project text on this thread, taking every value the worker built for it.
+ * The worker's answer as seeds for this thread's folds: each value unpacked **once**, so two seeds
+ * that shared a value there share one here, and a seed's operands are the very objects its
+ * upstream seeds hand out — which is what lets a whole chain hit. An entry that names a value the
+ * answer does not hold is dropped.
  *
- * @param {string} text The text the worker was given.
- * @param {FoldCache | null} foldCache Where this document's builds are kept (the live document's,
- *   shared, or `null` for a fresh one).
- * @param {SharedBuildResult} build {@link runSharedBuildJob}'s answer for `text`.
- * @returns {WarpDocument}
- * @throws When the text is not a project this build can load, exactly as {@link foldProjectText}.
+ * `TODO/FIND-core-129`: the Shared view keeps these, so **Make my own copy to edit** loads from the
+ * same builds instead of building the project again on the main thread.
+ *
+ * @param {SharedBuildResult} build {@link runSharedBuildJob}'s answer.
+ * @returns {import('./kernel/index.js').FoldSeed[]}
  */
-export function foldProjectTextWithBuild(text, foldCache, build) {
-  const parsed = parseProject(text)
+export function foldSeedsOf(build) {
   const values = build.values.map((packed) => unpackGeometry(packed))
   const inRange = (/** @type {number} */ index) => Number.isInteger(index) && index >= 0 && index < values.length
-  const seeds = build.builds
+  return build.builds
     .filter((entry) => inRange(entry.value) && entry.inputs.every(inRange))
     .map((entry) => ({
       id: entry.id,
@@ -191,10 +192,64 @@ export function foldProjectTextWithBuild(text, foldCache, build) {
       pieces: entry.pieces,
       value: values[entry.value],
     }))
-  const agree = userPartsAgree(parsed.userParts)
-  const cache = seededFoldCache(foldCache, seeds, {
-    policy: policyFor(parsed.resolution),
-    seedable: (op) => agree || !isUserPartOp(op),
+}
+
+/**
+ * Seeds for one fold of a project, with the rule for user parts: a `user.*` op is offered only when
+ * every part the file carries is registered here as the file defines it (see the module note).
+ * Read **before** a load swaps the project's parts in, so a project whose own copy of a part
+ * differs never takes the worker's build of it.
+ *
+ * @param {readonly import('./kernel/index.js').FoldSeed[]} seeds
+ * @param {readonly import('./userPart.js').UserPartDefinition[]} userParts What `parseProject` read.
+ * @returns {import('./document.js').FoldSeeds}
+ */
+export function foldSeedsFor(seeds, userParts) {
+  const agree = userPartsAgree(userParts)
+  return { seeds, seedable: (op) => agree || !isUserPartOp(op) }
+}
+
+/**
+ * A fold cache over `base` that offers `foldSeeds` at `resolution` — for a fold that is not a
+ * document's `loadEntries` (which takes the seeds itself): the Shared view's own, and the incoming
+ * side of a merge.
+ *
+ * @param {FoldCache | null} base
+ * @param {import('./document.js').FoldSeeds} foldSeeds
+ * @param {string} resolution
+ * @returns {FoldCache}
+ */
+export function seededCacheFor(base, foldSeeds, resolution) {
+  return seededFoldCache(base, foldSeeds.seeds, {
+    policy: policyFor(resolution),
+    ...(foldSeeds.seedable === undefined ? {} : { seedable: foldSeeds.seedable }),
   })
-  return loadParsed(parsed, cache)
+}
+
+/**
+ * Fold project text on this thread, taking every value the worker built for it.
+ *
+ * @param {string} text The text the worker was given.
+ * @param {FoldCache | null} foldCache Where this document's builds are kept (the live document's,
+ *   shared, or `null` for a fresh one).
+ * @param {readonly import('./kernel/index.js').FoldSeed[]} seeds {@link foldSeedsOf} of the
+ *   worker's answer for `text`.
+ * @returns {WarpDocument}
+ * @throws When the text is not a project this build can load, exactly as {@link foldProjectText}.
+ */
+export function foldProjectTextWithSeeds(text, foldCache, seeds) {
+  const parsed = parseProject(text)
+  return loadParsed(parsed, seededCacheFor(foldCache, foldSeedsFor(seeds, parsed.userParts), parsed.resolution))
+}
+
+/**
+ * {@link foldProjectTextWithSeeds} straight from the worker's answer.
+ *
+ * @param {string} text
+ * @param {FoldCache | null} foldCache
+ * @param {SharedBuildResult} build
+ * @returns {WarpDocument}
+ */
+export function foldProjectTextWithBuild(text, foldCache, build) {
+  return foldProjectTextWithSeeds(text, foldCache, foldSeedsOf(build))
 }

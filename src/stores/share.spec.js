@@ -1,14 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import modeling from '@jscad/modeling'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { toRaw } from 'vue'
 
+import { observe } from '../core/__fixtures__/documentObservation.js'
 import { createDocument } from '../core/document.js'
-import { parseNdjson } from '../core/ndjson.js'
+import { parseNdjson, serializeNdjson } from '../core/ndjson.js'
 import { serializeProject } from '../core/project.js'
-import { runSharedBuildJob } from '../core/sharedBuild.js'
+import { foldProjectText, runSharedBuildJob } from '../core/sharedBuild.js'
 import { SHARED_BUILD_TIME_LIMIT_MS, setSharedBuildWorkerFactory } from '../core/sharedBuildClient.js'
+import { useDocumentStore } from './document.js'
+import { useFileMenuStore } from './fileMenu.js'
 import { usePersistenceStore } from './persistence.js'
 import { useShareStore } from './share.js'
+import { useSharedOpenStore } from './sharedOpen.js'
 import { useTimelineStore } from './timeline.js'
 
 /**
@@ -252,5 +258,138 @@ describe('share store — a shared project is built in a worker, with Cancel and
     await expect(older).resolves.toBe(false)
     expect(made[0].terminated).toBe(true)
     expect(share.phase).toBe('opening')
+  })
+})
+
+/**
+ * `TODO/FIND-core-129`: **Make my own copy to edit** loads the copy into the live document. The
+ * copy is the shared text with a new project id, so every record matches what the worker built for
+ * the Shared view; the load takes those values instead of building the project again on the main
+ * thread. Counted, not timed: the copy's load runs no boolean here.
+ */
+describe('share store — Make my own copy takes what the Shared view built (TODO/FIND-core-129)', () => {
+  afterEach(() => {
+    setSharedBuildWorkerFactory(null)
+    vi.restoreAllMocks()
+  })
+
+  /**
+   * A chain of spheres, each unioned into the last: every row past the first is a boolean. Also
+   * the project as it stood one union earlier — the same project, an ancestor of it.
+   */
+  function chainProject(lastDiameter = 20) {
+    const doc = createDocument({ mintProjectId: () => 'chainproject0001' })
+    doc.append({ id: 's0', op: 'primitive.sphere', name: 'S0', params: { diameter: 20, center: [0, 0, 10] } }, { origin: 'local' })
+    let previous = 's0'
+    let earlier = ''
+    for (let index = 1; index <= 4; index += 1) {
+      if (index === 4) earlier = serializeProject(doc)
+      const diameter = index === 4 ? lastDiameter : 20
+      doc.append({ id: `s${index}`, op: 'primitive.sphere', name: `S${index}`, params: { diameter, center: [index * 7, 0, 10] } }, { origin: 'local' })
+      doc.append({ id: `u${index}`, op: 'boolean.union', name: `U${index}`, target: previous, operands: [`s${index}`], consumes: [previous, `s${index}`] }, { origin: 'local' })
+      previous = `u${index}`
+    }
+    return { records: parseNdjson(serializeProject(doc)).records, earlier }
+  }
+
+  /** @param {number} [lastDiameter] */
+  const chainRecords = (lastDiameter) => chainProject(lastDiameter).records
+
+  /**
+   * Count the kernel's booleans while `run` runs (and settles).
+   *
+   * @param {() => Promise<unknown>} run
+   */
+  async function countingBooleans(run) {
+    const spies = ['union', 'subtract', 'intersect'].map((name) => vi.spyOn(/** @type {any} */ (modeling.booleans), name))
+    try {
+      await run()
+      return spies.reduce((sum, spy) => sum + spy.mock.calls.length, 0)
+    } finally {
+      for (const spy of spies) spy.mockRestore()
+    }
+  }
+
+  it('the copy’s load builds nothing the Shared view already built, and equals a plain load of the same text', async () => {
+    useFakeBuildWorker('answer')
+    const share = useShareStore()
+    const persistence = usePersistenceStore()
+    const sharedOpen = useSharedOpenStore()
+    expect(await share.show(share.begin(), decoded(chainRecords()))).toBe(true)
+
+    // Taken by hand so the copy's text is in reach; the File menu takes it the same way.
+    share.makeCopy()
+    const request = /** @type {import('./sharedOpen.js').SharedOpenRequest} */ (sharedOpen.request)
+    expect(request).not.toBeNull()
+    sharedOpen.request = null
+    const menu = useFileMenuStore()
+    const booleans = await countingBooleans(async () => {
+      menu.requestOpenShared(request)
+      await vi.waitFor(() => expect(persistence.loading).toBe(''))
+      await settle()
+    })
+    const live = toRaw(useDocumentStore().raw)
+    expect(live.bodies().map((body) => body.id)).toEqual(['u4'])
+    expect(booleans).toBe(0)
+    expect(observe(live)).toEqual(observe(foldProjectText(request.copyText, null)))
+
+    // The values it took are the document's own now: the next re-fold of the whole log (here,
+    // suppressing the last union) takes every unchanged row from its cache, as after any load.
+    const refold = await countingBooleans(async () => {
+      live.setSuppressed('u4', true, { origin: 'local' })
+    })
+    expect(live.bodies().map((body) => body.id)).toEqual(['u3', 's4'])
+    expect(refold).toBe(0)
+  })
+
+  it('a record that differs from what the Shared view built builds here, and the result matches a plain load', async () => {
+    useFakeBuildWorker('answer')
+    const share = useShareStore()
+    const persistence = usePersistenceStore()
+    const sharedOpen = useSharedOpenStore()
+    expect(await share.show(share.begin(), decoded(chainRecords(20)))).toBe(true)
+    share.makeCopy()
+    const request = /** @type {import('./sharedOpen.js').SharedOpenRequest} */ (sharedOpen.request)
+    request.leave()
+
+    // The last sphere differs: it and the union that takes it build; the rest is taken as built.
+    const other = serializeNdjson(chainRecords(26))
+    const plain = await countingBooleans(async () => {
+      foldProjectText(other, null)
+    })
+    const seeded = await countingBooleans(() => persistence.openText(other, 'Chain', /** @type {any} */ ({ foldSeeds: request.foldSeeds })))
+    expect(seeded).toBeGreaterThan(0)
+    expect(seeded).toBeLessThan(plain)
+    expect(observe(toRaw(useDocumentStore().raw))).toEqual(observe(foldProjectText(other, null)))
+  })
+
+  it('Merge their changes of the same project re-sent folds the incoming side from the same builds', async () => {
+    useFakeBuildWorker('answer')
+    const share = useShareStore()
+    const persistence = usePersistenceStore()
+    const sharedOpen = useSharedOpenStore()
+    const { records, earlier } = chainProject()
+    // The browser holds the same project (same id), one union short: the merge offer applies.
+    expect((await persistence.openText(earlier, 'Chain')).ok).toBe(true)
+    expect(await share.show(share.begin(), decoded(records))).toBe(true)
+    share.makeCopy()
+    const request = /** @type {import('./sharedOpen.js').SharedOpenRequest} */ (sharedOpen.request)
+    sharedOpen.request = null
+    const menu = useFileMenuStore()
+    menu.requestOpenShared(request)
+    expect(menu.confirm).toBe('share-update')
+    const before = await countingBooleans(async () => {
+      foldProjectText(request.theirText, null)
+    })
+    const booleans = await countingBooleans(async () => {
+      menu.confirmMerge()
+      await vi.waitFor(() => expect(persistence.loading).toBe(''))
+      await settle()
+    })
+    expect(toRaw(useDocumentStore().raw).bodies().map((body) => body.id)).toEqual(['u4'])
+    // The incoming side's fold takes every build. The one boolean left is the live re-fold of the
+    // row new to this browser: its operand is the browser's own `u3`, not the worker's, so it builds.
+    expect(before).toBe(4)
+    expect(booleans).toBe(1)
   })
 })

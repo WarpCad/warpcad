@@ -479,9 +479,11 @@ export const useFileMenuStore = defineStore('fileMenu', () => {
     pendingShared.value = null
     if (request === null) return
     request.leave()
-    if (how === 'merge') void persistence.mergeText(request.theirText, request.name)
+    // `TODO/FIND-core-129`: what the Shared view already built, so the load does not build it again.
+    const seeded = request.foldSeeds === undefined ? {} : { foldSeeds: request.foldSeeds }
+    if (how === 'merge') void persistence.mergeText(request.theirText, request.name, seeded)
     else if (request.fileName !== undefined) void persistence.openProjectFile(request.fileName)
-    else void persistence.openText(how === 'copy' ? request.copyText : request.theirText, request.name)
+    else void persistence.openText(how === 'copy' ? request.copyText : request.theirText, request.name, seeded)
   }
 
   /** **Merge their changes** — the `share-update` question's merge answer. */

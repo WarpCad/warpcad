@@ -5350,3 +5350,13 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** diff (six header components use BaseButton; guardScan.js matches `height` and `min-height`); TODO/done/testing-072 Problem section; landing run this session
 **To Add:** side-by-side of the Kids header before and after
+
+## [2026-12-20T07:02:46Z] — Your own copy of a shared project no longer freezes the tab
+
+**Post:** Making your own copy of a shared WarpCad project froze the tab for about 6 seconds on a 60-sphere union. It now reuses the worker's builds: the longest frame gap fell to 183 ms (Chromium, laptop) and 24 ms (WebKit, phone). Built with Claude Code, reviewed by me. #CAD #WebGL
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #WebGL
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** docs/decisions/kernel-evaluation-worker.md amendment (TODO/FIND-core-129): longest frame gap from the Replace tap, 5.7-5.9 s before and 183 ms after on chromium-laptop, 6.25-6.5 s before and 24 ms after on webkit-phone, production build, 60-union link; diff (src/stores/share.js keeps the seeds; src/core/kernel/index.js seededFoldCache keeps each offer)
+**Not checked:** real phones and tablets; the no-worker fallback; the owner's own link (TODO/core-133)
+**To Add:** repo URL once public, docs site URL once it exists
