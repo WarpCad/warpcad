@@ -1920,6 +1920,8 @@ export function createDocument(options = {}) {
    * undo stacks: a definition builds nothing by itself, and keeping one after its last
    * instance is undone costs nothing — serialising writes only the ones still used.
    * Filled by {@link loadEntries} and by placing a part ({@link adoptUserPart}).
+   * Replaced, never mutated in place, so a captured {@link DocumentState} holds it by
+   * reference (`TODO/core-127`).
    * @type {Map<string, import('./userPart.js').UserPartDefinition>}
    */
   let userParts = new Map()
@@ -2025,6 +2027,11 @@ export function createDocument(options = {}) {
    * @property {ReadonlyMap<string, true>} viewHidden `TODO/ui-089`: put back like `settings`.
    * @property {Map<string, import('./prompt.js').PromptEntry>} prompts `TODO/ai-031`: put back like
    *   `settings`; an Undo of a reply reverses it through its own step instead.
+   * @property {Map<string, import('./userPart.js').UserPartDefinition>} userParts
+   *   `TODO/core-127`: the part definitions carried, by reference; put back like `settings`, so
+   *   an Undo keeps a placed part's copy (see {@link restoreParts}).
+   * @property {import('./userPart.js').ProjectPartsSnapshot | null} partsLayer The published
+   *   project layer beside them, `null` for a document that does not publish.
    * @property {{ meta: Map<string, EntryMeta>, dead: Map<string, import('./replica.js').Stamp>,
    *   registers: import('./merge/state.js').MergeRegisters, partStamps: Map<string, import('./replica.js').Stamp>,
    *   projectId: string | null, viewStamps: Map<string, [boolean, import('./replica.js').Stamp]> }} merge
@@ -2082,8 +2089,22 @@ export function createDocument(options = {}) {
       settings,
       viewHidden,
       prompts,
+      userParts,
+      partsLayer: publishesUserParts ? projectPartsSnapshot() : null,
       merge: { meta: metaById, dead, registers, partStamps, projectId, viewStamps },
     }
+  }
+
+  /**
+   * `TODO/core-127`: drop the part definitions adopted since `state` was captured, from this
+   * project's copies and from the published layer. Nothing adopted: the layer is left alone.
+   *
+   * @param {DocumentState} state
+   */
+  function restoreParts(state) {
+    if (userParts === state.userParts) return
+    userParts = state.userParts
+    if (state.partsLayer !== null) restoreProjectParts(state.partsLayer)
   }
 
   /**
@@ -2093,7 +2114,8 @@ export function createDocument(options = {}) {
    * index maps are the captured copies.
    *
    * `TODO/FIND-core-124`: what "a throw puts everything back" means — a failed batch, merge or
-   * composite step — puts back the document settings, the view hides and the prompts too. An
+   * composite step — puts back the document settings, the view hides, the prompts and the
+   * adopted part definitions (`TODO/core-127`) too. An
    * Undo or Redo that restores the state before a step passes `{ settings: false }`: they are not
    * undo steps, so a setting changed after the step was recorded keeps its value (and the
    * transaction's stamping keeps its stamp).
@@ -2119,6 +2141,7 @@ export function createDocument(options = {}) {
       viewHidden = state.viewHidden
       viewStamps = state.merge.viewStamps
       prompts = state.prompts
+      restoreParts(state)
     }
     // `TODO/data-013`: the project id is deliberately **not** put back. It is minted once, on
     // the first change, and an Undo of that change restores a snapshot from before it: putting
@@ -3227,9 +3250,9 @@ export function createDocument(options = {}) {
     const adopted = []
     for (const definition of definitions) {
       if (userParts.has(definition.op)) continue
-      userParts.set(definition.op, definition)
       adopted.push(definition)
     }
+    if (adopted.length > 0) userParts = new Map([...userParts, ...adopted.map((definition) => /** @type {const} */ ([definition.op, definition]))])
     if (publishesUserParts && adopted.length > 0) ensureProjectParts(adopted)
   }
 
@@ -3448,6 +3471,8 @@ export function createDocument(options = {}) {
     } catch (error) {
       resetDerived(snapshot)
       resolution = prior.resolution
+      // `TODO/core-127`: the rows before the one that threw may have adopted a part.
+      restoreParts(prior)
       throw error
     }
     entries.length = 0
@@ -4745,7 +4770,6 @@ export function createDocument(options = {}) {
       }
       const layer = projectPartsSnapshot()
       const partsBefore = userParts
-      userParts = new Map(userParts)
       try {
         ensureProjectParts([part])
         const records = build()
@@ -7142,11 +7166,10 @@ export function createDocument(options = {}) {
       }
 
       const snapshot = captureState()
-      // The snapshot carries the settings, view hides and prompts (`TODO/FIND-core-124`); what
-      // it deliberately does not (see restoreState) is kept here.
+      // The snapshot carries the settings, view hides, prompts and part definitions
+      // (`TODO/FIND-core-124`, `core-127`); what it deliberately does not (see restoreState) is
+      // kept here.
       const previous = {
-        userParts,
-        layer: publishesUserParts ? projectPartsSnapshot() : null,
         projectId,
         mintable,
       }
@@ -7243,8 +7266,6 @@ export function createDocument(options = {}) {
         restoreState(snapshot)
         projectId = previous.projectId
         mintable = previous.mintable
-        userParts = previous.userParts
-        if (previous.layer !== null) restoreProjectParts(previous.layer)
         throw error
       }
     },

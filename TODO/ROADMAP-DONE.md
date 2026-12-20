@@ -854,6 +854,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
+| ✅ `core-127` | A failed batch or re-fold that placed a user part no longer keeps the part definition, its merge stamp or its published entry | Finding | — | 10, 25 |
 | ✅ `io-056` | A received project file can no longer overwrite or delete one of your own gists or snippets unseen: every save and delete checks the remote project is the open one, and the first write to an id this browser has never written asks, naming the remote title and date | Finding | — | 30 |
 | ✅ `io-055` | Opening another project drops the old project's write targets: `openText` forgets the Save file handle and the watched file (Reload keeps them), and the hosted store remembers the project id it adopted, pauses auto-push with a visible note when another project replaces it, and refuses a write of a different project as a conflict. The Replace dialog says "Auto-push to owner/repo will pause." Filed 2026-12-18 from the architecture audit. [`done/io-055`](done/io-055-opening-another-project-keeps-the-old-save-targets.md) | Finding | — | 8, 10, 29, 30 (covered by spec on the pair; ui-054 and io-011 repros re-run by spec, see Completion Log) |
 | ✅ `core-124` | Document settings are wired by hand in a dozen places, and batch rollback misses them: one `DOCUMENT_SETTINGS` table that the capture, stamping, load, merge and the section's writer and reader walk; a failed batch or merge restores every setting | Finding | — | 10, 22, 25, 32 |
@@ -1878,3 +1879,4 @@ convention going forward.
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
 | `io-056` | 2026-12-19 01:16 | ~2h50m, mostly test runs and waits on a shared, loaded machine for another session's e2e run (Sonnet, tests on Haiku; 13,107 unit, gist and gitlab share specs on all nine) |
 | `testing-069` | 2026-12-20 03:18 | ~15m (Sonnet; tests on Haiku: forced-stall RED and GREEN, the spec 20 times idle and 20 times under load on chromium-laptop, then the landing run) |
+| `core-127` | 2026-12-20 03:33 | ~30m plus a wait for the landing turn (Sonnet; tests on Haiku: typecheck, 9,599 unit in the changed areas, 11 save and MCP specs on firefox-phone + chromium-tablet, then the landing run) |

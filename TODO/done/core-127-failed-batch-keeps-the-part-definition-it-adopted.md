@@ -6,9 +6,16 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-18 from `core-124`
 depends: []
-status: open
+status: done
 ---
 
+> **What shipped (2026-12-19).** The reproduction below does not happen through `apply_records`: its `create` step offers
+> no `user.*` op, so no tool call places a My parts part. It does happen through `document.batch` itself and through a
+> re-fold that throws (`insertAt`), where the rows before the bad one had already adopted their part. Both are fixed: the
+> definitions are now replaced rather than mutated, the captured state holds them with the published layer, and a failed
+> batch, merge, composite step or re-fold puts them back. An Undo still keeps a placed part's copy. The specs in
+> `src/ai/tools/batch.spec.js` drive the document directly.
+>
 > Filed 2026-12-18 by `core-124`, which made a failed batch put the document settings back. User parts are not settings.
 
 ## Problem

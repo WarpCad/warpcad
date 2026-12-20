@@ -5268,3 +5268,12 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** unmodified spec 20/20 idle and 20/20 under synthetic load (no repro); 7 s stall of the paint wait reproduced the failure before the fix and passed after (session output); 120/120 idle and 120/120 under load on chromium-laptop after the fix (session output); the 30 s limit is in the diff; app code unchanged (diff stat)
 **To Add:** repo URL once public, docs site URL once it exists
+
+## 2026-12-20T03:57:59Z — A failed batch no longer keeps a part definition it adopted
+
+**Post:** WarpCad fix: a batch that failed after placing a My parts part left that part's definition in the project. Now a failed batch, or a re-fold that throws, puts it back, and Undo still keeps a placed part's copy. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** RED run of src/ai/tools/batch.spec.js, 2 failed 14 passed before the fix (session output); typecheck clean and 9,599 unit tests passed in src/core, src/ai, src/stores, src/storage, src/io after the fix (session output); the fix is in the diff (src/core/document.js); the reproduction through apply_records does not happen, per TODO/done/core-127 (TODO text)
+**To Add:** nothing; optional post

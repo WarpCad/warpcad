@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { createDocument } from '../../core/document.js'
-import { recordsForDrop } from '../../core/library.js'
+import { definePartFromSelection, recordsForDrop } from '../../core/library.js'
 import { canonicalJSON } from '../../core/merge/state.js'
+import { projectPartsSnapshot, resetUserParts, setLibraryParts } from '../../core/userPart.js'
 import { makeContext } from './__fixtures__/context.js'
 import { createToolRegistry } from './index.js'
 import { LIMITS, createTurn } from './limits.js'
 
 const tools = createToolRegistry()
+
+afterEach(() => resetUserParts())
 
 /**
  * Everything a rejected batch must leave exactly as it was.
@@ -93,6 +96,50 @@ describe('apply_records — several steps, one atomic append', () => {
     expect(state(document)).toBe(before)
     expect(document.viewHidden()).toEqual(hidden)
     expect(canonicalJSON(document.mergeState())).toBe(merge)
+  })
+
+  // `create` offers no `user.*` op, so no tool call places a My parts part: the batch and the
+  // re-fold under it are driven directly.
+  it.each([
+    ['a batch whose later step throws', (/** @type {any} */ document, /** @type {any[]} */ records) =>
+      document.batch(() => {
+        document.appendAll(records.slice(0, 1), { origin: 'ai' })
+        document.appendAll(records.slice(1), { origin: 'ai' })
+      })],
+    ['an insert whose later record throws', (/** @type {any} */ document, /** @type {any[]} */ records) =>
+      document.insertAt(document.entries.length, records, { origin: 'ai' })],
+  ])('%s after placing a library part adopts nothing (TODO/core-127)', (_name, run) => {
+    const source = createDocument({ replica: 'aaaaaa' })
+    source.append({ id: 'cube-1', op: 'primitive.cuboid', params: { size: [10, 10, 10], center: [0, 0, 5] } }, { origin: 'local' })
+    const part = definePartFromSelection(source, 'cube-1', { name: 'Block' })
+    setLibraryParts([part])
+    const document = createDocument({ replica: 'abcdef', publishesUserParts: true })
+    tools.run(makeContext({ document }), 'apply_records', { steps: [CUBE] })
+    const before = state(document)
+    const merge = canonicalJSON(document.mergeState())
+    const layer = projectPartsSnapshot()
+    const records = [
+      { id: 'block-1', op: part.op, params: {} },
+      { id: 'bool-1', op: 'boolean.subtract', target: 'block-1', operands: ['ghost-9'], consumes: ['block-1', 'ghost-9'], params: {} },
+    ]
+
+    expect(() => run(document, records)).toThrow(/ghost-9/)
+
+    expect(state(document)).toBe(before)
+    expect(document.userParts()).toEqual([])
+    expect(canonicalJSON(document.mergeState())).toBe(merge)
+    expect(projectPartsSnapshot()).toEqual(layer)
+  })
+
+  it('Undo of a placed part keeps its definition, as before', () => {
+    const source = createDocument({ replica: 'aaaaaa' })
+    source.append({ id: 'cube-1', op: 'primitive.cuboid', params: { size: [10, 10, 10], center: [0, 0, 5] } }, { origin: 'local' })
+    const part = definePartFromSelection(source, 'cube-1', { name: 'Block' })
+    setLibraryParts([part])
+    const document = createDocument({ replica: 'abcdef' })
+    document.batch(() => document.append({ id: 'block-1', op: part.op, params: {} }, { origin: 'local' }))
+    document.undo()
+    expect(document.userParts().map((carried) => carried.op)).toEqual([part.op])
   })
 
   it('refuses an @n that points at itself, a later step, or nothing', () => {

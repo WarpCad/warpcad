@@ -7691,3 +7691,17 @@ The landing run passed 13,480 unit tests and 1,629 browser tests on the firefox-
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** unmodified spec 20/20 idle and 20/20 under synthetic load (no repro); 7 s stall of the paint wait reproduced the failure before the fix and passed after (session output); 120/120 idle and 120/120 under load on chromium-laptop after the fix (session output); landing run unit 13480 passed, e2e firefox-phone + chromium-tablet 1629 passed, 310 skipped (session output); 30 s limit in the diff; app code unchanged (diff stat)
 **To Add:** repo URL once public, docs site URL once it exists
+
+## 2026-12-20T03:57:59Z — A failed batch no longer keeps a part definition it adopted
+
+**Post:** WarpCad's batch edits are meant to be all or nothing. A batch that threw after placing a part from My parts still kept that part's definition, with its merge stamp and its entry in the published parts layer. A re-fold that threw after an earlier row had adopted a part did the same.
+
+The fix replaces the definitions instead of mutating them, carries them in the captured state, and puts them back on a failed batch, merge, composite step or re-fold. Undo still keeps a placed part's copy. The new specs call the document directly, because the AI tool path offers no way to place a part in this case.
+
+Before the fix, the two failing-batch cases failed in src/ai/tools/batch.spec.js (2 failed, 14 passed). After it, typecheck is clean and 9,599 unit tests pass across the touched folders. The landing run passed 13,483 unit tests and 1,666 browser tests on two engine and viewport projects. Built with Claude Code, reviewed by me.
+
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** RED run of src/ai/tools/batch.spec.js, 2 failed 14 passed before the fix (session output); typecheck clean and 9,599 unit tests passed in src/core, src/ai, src/stores, src/storage, src/io after the fix (session output); landing run unit 13,483 passed and e2e rotating pair (firefox-tablet, chromium-laptop) 1,666 passed, 273 skipped, 0 failed (session output, reported by the caller); the fix is in the diff; the reproduction through apply_records does not happen, per TODO/done/core-127 (TODO text)
+**To Add:** nothing; optional post
