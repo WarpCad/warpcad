@@ -139,7 +139,8 @@ kept in iCloud Drive, opens the same way.
 1. In the Files app, open **On My iPad → WarpCad** (**On My iPhone → WarpCad** on a phone).
 2. Tap `bracket.warpcad`.
 3. The project opens, and the chip reads `Opened bracket.warpcad` followed by its number of steps,
-   for example `Opened bracket.warpcad · 3 steps`.
+   for example `Opened bracket.warpcad · 3 steps`. With WarpCad and Files side by side in Split
+   View, the project opens as soon as you tap it, without a touch on WarpCad.
 4. For a project saved before November 2026, touch and hold `bracket.ndjson`, choose **Share**,
    then **Open in WarpCad**. It opens the same way and keeps its name when you **Save** it;
    **File ▾ → Save As…** gives it the `.warpcad` name.
@@ -214,7 +215,8 @@ WarpCad project and still opens in whatever opened it before.
 2. WarpCad starts and the project opens, and the chip reads `Opened bracket.warpcad` followed by
    its number of steps, for example `Opened bracket.warpcad · 3 steps`.
 3. With WarpCad still open, double-click `plate.warpcad` in Finder. WarpCad comes to the front and
-   opens `plate.warpcad` the same way.
+   opens `plate.warpcad` the same way. A file opened from Terminal with `open -a WarpCad
+   plate.warpcad` opens at once, whichever window has the focus.
 4. For a project saved before November 2026, right-click `old.ndjson`, choose **Open With →
    WarpCad**, and it opens the same way. **File ▾ → Save As…** gives it the `.warpcad` name.
 

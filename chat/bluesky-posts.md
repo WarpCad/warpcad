@@ -5590,3 +5590,13 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **Evidence:** TODO/done/io-065 text; 16 cargo tests for the name cleaning and the staged-folder reader and 6 new manifest tests, written before the code; `cargo check --target aarch64-linux-android` compiles the Android-only Rust
 **Not checked:** the Kotlin has never been compiled (no JDK or Android SDK here) and nothing has run on an Android device or emulator; no release or deployment
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-21T02:46:00Z] — A file opened beside WarpCad now opens at once (a guess, not yet seen on a device)
+
+**Post:** If WarpCad is already on screen and a project arrives from Files in Split View, the app only looked for it when you left and came back. I couldn't confirm that on a device, so the native shell now just tells the page "a file is waiting" and the page opens it. Harmless if it was never needed. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TODO/done/io-063 text; one cargo test for the script, one unit test and one e2e case on three engines
+**Not checked:** whether the original problem exists on an iPad or Mac; nothing ran on a device; no release or deployment
+**To Add:** repo URL once public, docs site URL once it exists

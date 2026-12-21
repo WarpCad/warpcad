@@ -135,6 +135,7 @@
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
+import { NATIVE_OPENED_EVENT } from '../../native/shell.js'
 import { useStatusSurface } from '../../composables/useStatusSurface.js'
 import { acceptAttribute } from '../../io/meshFormats/index.js'
 import { useLibraryStore } from '../../stores/library.js'
@@ -414,7 +415,9 @@ function disconnect() {
 
 /**
  * `TODO/io-014`: a project tapped in the Files app or Mail is queued by the shell. Ask for it when
- * this mounts, whenever the app comes back to the front, and once a pending load has finished.
+ * this mounts, whenever the app comes back to the front, when the shell says it queued a file
+ * (`TODO/io-063`, for a file that arrives with the app already in front), and once a pending load
+ * has finished.
  */
 function checkInbound() {
   if (document.visibilityState === 'hidden') return
@@ -429,6 +432,7 @@ watch(
 onMounted(() => {
   window.addEventListener('keydown', onKeydown)
   window.addEventListener('focus', checkInbound)
+  window.addEventListener(NATIVE_OPENED_EVENT, checkInbound)
   document.addEventListener('visibilitychange', checkInbound)
   // `TODO/io-017`: restore a stored gist connection (no network) for the menu row and the Share sheet.
   void gist.start().catch(() => {})
@@ -440,6 +444,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
   window.removeEventListener('resize', measure)
   window.removeEventListener('focus', checkInbound)
+  window.removeEventListener(NATIVE_OPENED_EVENT, checkInbound)
   document.removeEventListener('visibilitychange', checkInbound)
 })
 </script>

@@ -627,6 +627,19 @@ describe('useFileMenuStore — a file opened from outside the app is checked bef
     expect(fs.documents()).toEqual([])
   })
 
+  it('a file queued while a check is under way is opened by a second check afterwards (TODO/io-063)', async () => {
+    const text = projectText()
+    fs.queueOpened({ name: 'first.warpcad', path: `${INBOX}first.warpcad` }, text)
+    const menu = useFileMenuStore()
+    const first = menu.openInbound()
+    // The shell's event arrives while the first check is still reading the queue.
+    fs.queueOpened({ name: 'second.warpcad', path: `${INBOX}second.warpcad` }, text)
+    const second = menu.openInbound()
+    await Promise.all([first, second])
+    await vi.waitFor(() => expect(files.openNamed).toHaveBeenCalledTimes(2))
+    expect(files.openNamed.mock.calls.map(([name]) => name)).toEqual(['first.warpcad', 'second.warpcad'])
+  })
+
   it('a real project is read once, copied once and opened', async () => {
     const text = projectText()
     await inbound('bracket.warpcad', text)

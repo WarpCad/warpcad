@@ -333,15 +333,23 @@ export const useFileMenuStore = defineStore('fileMenu', () => {
 
   /** One {@link openInbound} at a time. */
   let inboundBusy = false
+  /** A check was asked for while one was under way: run once more when it ends (`TODO/io-063`). */
+  let inboundAgain = false
 
   /**
    * Open the newest project the shell was asked to open (`TODO/io-014`). A no-op outside the
-   * native app and while a load is pending; the shell keeps the file queued until then.
+   * native app and while a load is pending; the shell keeps the file queued until then. A call
+   * made while another is under way is not lost: it runs once more when that one ends, so a second
+   * file queued meanwhile is found.
    *
    * @returns {Promise<void>}
    */
   async function openInbound() {
-    if (inboundBusy || persistence.loading || persistence.fileCapabilities.mode !== 'native-app') return
+    if (persistence.loading || persistence.fileCapabilities.mode !== 'native-app') return
+    if (inboundBusy) {
+      inboundAgain = true
+      return
+    }
     inboundBusy = true
     try {
       const last = (await takeOpenedFiles()).at(-1)
@@ -364,6 +372,10 @@ export const useFileMenuStore = defineStore('fileMenu', () => {
       requestOpenShared({ name, copyText: text, theirText: text, projectId, leave: () => {}, fileName: name })
     } finally {
       inboundBusy = false
+      if (inboundAgain) {
+        inboundAgain = false
+        void openInbound()
+      }
     }
   }
 

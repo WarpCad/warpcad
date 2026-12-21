@@ -81,6 +81,18 @@ SDK or Gradle. No emulator or device exists, so nothing has opened a file on And
 |---|---|---|---|
 | 1 | Tap a `.warpcad` in Files, Gmail and Drive: WarpCad is offered and the project opens; a second tap while the app runs opens the next | Owner | → `TODO/OWNER.md` Z20 (parked: no Android hardware). The Kotlin has also never been compiled. |
 
+### io-063 — A file opened while the app is in front (2026-12-21 02:46)
+
+A `cargo test` pins the script the shell evaluates (`opened_script`), a store unit test pins that a check asked for while
+another is busy reruns, and `e2e/native-shell.e2e.js` drives the event with the faked shell on Chromium, Firefox and WebKit.
+The hypothesis (a file arriving with the app in front fires no focus or visibility change) was never seen on a device, so
+the fix is defensive.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | iPad Split View: tap a `.warpcad` in Files beside WarpCad and it opens without touching WarpCad | Owner | → `TODO/OWNER.md` I24. |
+| 2 | Mac: with WarpCad frontmost, `open -a WarpCad x.warpcad` from Terminal opens it at once | Owner | → `TODO/OWNER.md` M46. |
+
 ### ai-076 — A session-less MCP client's first tool call was refused (2026-12-21 01:30)
 
 The host tests drive the first call and the first call after the idle sweep over real local sockets, both RED before the

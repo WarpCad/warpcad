@@ -84,6 +84,39 @@ test.describe('the shell itself', () => {
     await expect(page.getByTestId('help-version')).toHaveText(new RegExp(` · macOS app 0\\.2\\.0$`))
   })
 
+  // `TODO/io-063`: a file the shell queues while the app is already in front fires no focus and no
+  // visibility change. The shell dispatches `warpcad-native-opened` on the window instead.
+  test('a file queued while the app is in front opens when the shell says so, and a second event finds nothing', async ({ page }) => {
+    await installNativeShell(page, { platform: 'ios', version: '1.13.0' })
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+    const text = await page.evaluate(async () => {
+      const w = /** @type {any} */ (window)
+      const documentStore = (await w.__e2eImport('/src/stores/document.js')).useDocumentStore()
+      const persistence = (await w.__e2eImport('/src/stores/persistence.js')).usePersistenceStore()
+      const project = await w.__e2eImport('/src/core/project.js')
+      documentStore.append({ id: 'c1', op: 'primitive.cuboid', name: 'Cube 1', params: { size: [20, 20, 20], center: [0, 0, 10] } })
+      const serialized = project.serializeProject(documentStore.raw)
+      persistence.newProject()
+      return serialized
+    })
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '0')
+
+    await page.evaluate(
+      (text) => /** @type {any} */ (window).__nativeShell.fs.queueOpened({ name: 'bracket.warpcad', path: '/iCloud/bracket.warpcad' }, text),
+      text,
+    )
+    await page.evaluate(() => window.dispatchEvent(new Event('warpcad-native-opened')))
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
+    await expect(page.getByTestId('save-status')).toContainText('Opened bracket.warpcad')
+
+    // Sent again, or sent with nothing queued, the event changes nothing: the queue is taken once.
+    await page.evaluate(() => window.dispatchEvent(new Event('warpcad-native-opened')))
+    await page.evaluate(() => window.dispatchEvent(new Event('warpcad-native-opened')))
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
+    await expect(page.getByTestId('save-status')).toContainText('Opened bracket.warpcad')
+  })
+
   // `TODO/ui-191`: the shell has no address bar, so a link comes in through File ▾ → Open link….
   test('inside the native shell, a pasted link opens the Shared view and Back to my project returns', async ({ page }) => {
     const project = readFileSync(join(process.cwd(), 'e2e', 'docs', 'fixtures', 'cube-and-sphere.ndjson'), 'utf8')

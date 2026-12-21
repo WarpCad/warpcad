@@ -8143,3 +8143,19 @@ Built with Claude Code, reviewed by me.
 **Evidence:** TODO/done/io-065 text and `docs/decisions/native-mobile-shell.md`; tauri-build 2.7.4 `mobile.rs` read for what the generator writes; 16 cargo tests and 6 manifest tests failed before the code; `cargo check --target aarch64-linux-android` passes
 **Not checked:** the Kotlin is unbuilt and no device or emulator ran it; whether Gmail and Drive offer WarpCad for an attachment; no release or deployment
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-21T02:46:00Z] — Telling the page a file is waiting, in case it was waiting too long
+
+**Post:** A defensive fix, and I want to be plain about that. WarpCad's native shell queues a project when you open one from Files or Finder, and the page asked for the queue when the app came to the front. If the app was already in front (iPad Split View, or `open -a` from a terminal on a Mac), none of those moments may happen, and the file could wait until you left and returned. I couldn't check that on a device from here.
+
+The fix is small and safe to be wrong about: after queuing, the shell sends the page a no-data event, and the page asks for the file then. Asking twice finds nothing the second time, because the queue is taken once. While at it I closed a smaller hole: a check asked for while another was running was dropped, so a second file queued in between could still sit there. It now reruns once.
+
+One cargo test pins the script, a unit test covers the second file, and an end-to-end case drives the event on Chromium, Firefox and WebKit. Two owner checks, on an iPad and a Mac, will say whether the original problem was ever real.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TODO/done/io-063 text; the new unit test failed before the store change and the cargo test failed to compile before the script existed
+**Not checked:** the hypothesis itself on any device; the e2e case was written with the page change, not run red first; no release or deployment
+**To Add:** repo URL once public, docs site URL once it exists

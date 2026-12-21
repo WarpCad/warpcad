@@ -43,6 +43,13 @@
  */
 export const NATIVE_PAUSE_EVENT = 'warpcad-native-pause'
 
+/**
+ * The DOM event the shell dispatches on `window` after it queues a file to open (`warpcad-native`'s
+ * `queue_opened`, `TODO/io-063`). It carries no data: the page asks `take_opened_files`. Sent
+ * because a file can arrive while the app is already in front, when no focus or visibility event fires.
+ */
+export const NATIVE_OPENED_EVENT = 'warpcad-native-opened'
+
 /** The command the shell registers for {@link loadShellDetails}. */
 export const SHELL_INFO_COMMAND = 'shell_info'
 

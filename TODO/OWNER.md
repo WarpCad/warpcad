@@ -16,9 +16,9 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
 | [2](#2-questions--answer-from-anywhere) | Questions | 196 (numbers between Q16 and Q269, with gaps; 98 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
-| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 38 | 134 min total | closes rows |
+| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 39 | 139 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 10 | 68 min total | closes rows |
-| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 22 + 15 + 11 | ~58 + 35 + 25 min | Gate 1 follow-ups, file types, Live MCP |
+| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 15 + 11 | ~63 + 35 + 25 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 7 | a few minutes, days apart | closes rows |
 | [7](#7-at-the-printer-or-bench) | At the printer or bench | 18 | print time | closes rows |
 | [8](#8-older-device-feel-checks) | Older device feel checks | closed (Q1) | none | — |
@@ -3461,6 +3461,18 @@ Lane a3's `ai-075` agent printed the token into its session transcript on 2026-1
 
 **Answer:** validation
 
+#### M46 · Open a file while WarpCad is already in front: does it open at once (io-063)?
+
+`io-063` · Mac · 5 min · filed 2026-12-21
+
+**Why:** A file the shell queues while the app is already in front fires no window focus and no visibility change, which are the two things the page used to wait for. Whether the Mac does this is not confirmed. The shell now tells the page when it queues a file (a `warpcad-native-opened` event), and the page asks for it then; the fix is defensive and has not been seen on a device. A lane cannot run `open -a` against the built app.
+
+**Steps:** 1. In Terminal: `cd ~/src/@WarpCad/warpcad-native && npm run mac:build`, drag the built `WarpCad.app` into Applications and open it. Make sure `~/Documents/WarpCad/bracket.warpcad` exists (File ▾ → Save as `bracket`, then File ▾ → New). 2. Click the WarpCad window so it is frontmost. 3. Click once in Terminal (it takes focus), type `open -a WarpCad ~/Documents/WarpCad/bracket.warpcad` and press Return, then at once click WarpCad's title bar (not Terminal) to look. Note whether the project opened without WarpCad ever leaving the front. 4. Run the same `open -a` command ten times with different files if you have them, or the same one, and note that each press opens a project and none waits.
+
+**Pass if:** the chip reads `Opened bracket.warpcad` followed by its step count within a second of step 3, without you leaving and re-entering WarpCad. A pass closes `io-063` as verified for the Mac. **Fail if** the file only opens after you click another app and come back: say so. A fail means the event does not reach the page on the Mac: read the Safari Web Inspector console for errors, then open a task.
+
+**Answer:** validation
+
 ## 4. Accounts and settings
 
 Things only your signed-in accounts can do.
@@ -3581,7 +3593,7 @@ warpcad.com's new picture (a Pi 5 case) is published by the app, so it exists on
 
 ## 5. Device sessions
 
-### 5a. iPad session (22 checks, ~58 min)
+### 5a. iPad session (23 checks, ~63 min)
 
 **Setup (action):** 1. Plug Socrates in over the cable and unlock it. 2. Say `/owner ipad`. The agent
 installs the current local build (`scripts/ios-release.sh --install "Socrates"`) and writes three test files to
@@ -3819,6 +3831,18 @@ The agent has already done sizes (Mac build), wry's handling of a killed web vie
 **Steps:** 1. With a local build installed (`scripts/ios-release.sh --install "Socrates"`), open WarpCad on the iPad, build a small project and **Save** it, then in **Files → iCloud Drive** save or move a copy of a `.warpcad` file there (AirDrop `x.warpcad` from `~/Desktop/warpcad-ipad-test/` and choose iCloud Drive). 2. Quit WarpCad. In Files, tap the `.warpcad` in iCloud Drive. 3. Note whether WarpCad opens the project or shows *Couldn't open <name>*. 4. In Files → iCloud Drive, long-press `y.ndjson` → **Share → Open in WarpCad** (or **Open in…**). Note the same. 5. In Files → On My iPad, open the folder of another app (any app that keeps files there), tap a `.ndjson` there, and choose WarpCad. Note the same.
 
 **Pass if:** all three open the project and it shows in the Library with its bodies. **Fail if** any shows *Couldn't open <name>* or nothing happens. A pass closes `io-061` as verified with no code change. A fail runs its fix: start security-scoped access for the delivered URL, preferably in the shell around a copy into Documents (`src-tauri/src/lib.rs`, `queue_opened`), else hand the page the `file://` URL (`src/native/files.js`, `importOpenedFile`). Then re-run this item, acceptance scenario 28, `io-014` and `io-036`.
+
+**Answer:** validation
+
+#### I24 · A project tapped in Files while WarpCad is beside it in Split View opens (io-063)
+
+`io-063` · iPad · 5 min · filed 2026-12-21
+
+**Why:** With WarpCad and Files side by side in Split View, WarpCad is in front the whole time, so the file arrives with no focus change and no return to the front. Before this change the page asked for a queued file only on those two events, so the file may have waited until you left and re-entered WarpCad. The shell now tells the page when it queues a file. That fix is defensive and unseen on a device.
+
+**Steps:** 1. With a local build installed, open WarpCad on the iPad, then open Files in Split View beside it (drag Files up from the Dock onto a screen edge). 2. In Files → On My iPad → WarpCad, tap `bracket.warpcad` (any saved project). Do not touch WarpCad. 3. Note whether WarpCad opens the project, and how long it takes. 4. Tap a second project the same way and note the same.
+
+**Pass if:** each tap opens its project in WarpCad within a second or two, without you touching WarpCad, and the chip reads `Opened <name>`. A pass closes `io-063` as verified for the iPad. **Fail if** the project opens only after you tap WarpCad or leave and return: say so. A fail means the event does not reach the page: open a task, with whether the first or second tap failed.
 
 **Answer:** validation
 
