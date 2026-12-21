@@ -84,19 +84,6 @@ export function frameApply(frame, localMm) {
 }
 
 /**
- * A world point back in sketch-local millimetres.
- *
- * @param {readonly number[]} frame
- * @param {readonly number[]} worldMm
- * @returns {[number, number, number]}
- */
-export function frameInverseApply(frame, worldMm) {
-  const inverse = /** @type {any} */ (mat4).invert(mat4.create(), /** @type {any} */ (frame))
-  const out = vec3.transform(vec3.create(), /** @type {any} */ (worldMm), inverse)
-  return [out[0], out[1], out[2]]
-}
-
-/**
  * The frame of a sketch that has not been committed yet: its origin is the drop point.
  *
  * @param {readonly number[]} originMm

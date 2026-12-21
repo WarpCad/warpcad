@@ -15,6 +15,11 @@ import { useDocumentStore } from './document.js'
 import { useLibraryStore } from './library.js'
 import { useSelectionStore } from './selection.js'
 import { useTimelineStore } from './timeline.js'
+import { useToastsStore } from './toasts.js'
+
+/** @returns {string | undefined} The words of the library's toast, as the toast host shows them. */
+const libraryToastText = () => useToastsStore().items.find((toast) => toast.key === 'library')?.text
+
 
 /**
  * `TODO/ui-055` — the Library's UI state: the Save to library gate by selection count, the
@@ -178,7 +183,7 @@ describe('the Save sheet', () => {
 
     expect(library.saveOpen).toBe(false)
     expect(library.expanded).toBe(true)
-    expect(library.toast.text).toBe('Saved Standoff')
+    expect(libraryToastText()).toBe('Saved Standoff')
     expect(backend.rows.has('user.standoff')).toBe(true)
     expect(backend.rows.get('user.standoff').thumbnail).toMatch(/^data:image\/png/)
     // A saved part is fixed: no sizes are exposed (TODO/ui-105).
@@ -267,7 +272,7 @@ describe('My parts rows', () => {
     const { library, backend } = setup()
     expect(await library.importText(text)).toMatchObject({ added: ['Standoff'], skipped: [], problems: [] })
     expect(backend.rows.has('user.standoff')).toBe(true)
-    expect(library.toast.text).toBe('Added Standoff to My parts. Open Library to place it')
+    expect(libraryToastText()).toBe('Added Standoff to My parts. Open Library to place it')
     expect(await library.importText(text)).toMatchObject({ added: [], skipped: ['Standoff'] })
     const bad = await library.importText('{nope')
     expect(bad.problems[0].reason).toMatch(/JSON/)
@@ -416,7 +421,7 @@ describe('A stored part that fails to load (TODO/ui-095)', () => {
     expect(library.brokenRows.map((row) => row.op)).toEqual(['user.other'])
     expect(library.loadProblem).not.toMatch(/Feather enclosure/)
     expect(library.loadProblem).toMatch(/Other/)
-    expect(library.toast.text).toBe('Deleted Feather enclosure from My parts')
+    expect(libraryToastText()).toBe('Deleted Feather enclosure from My parts')
     library.beginDelete('user.other')
     await library.confirmDelete()
     expect(library.loadProblem).toBe('')

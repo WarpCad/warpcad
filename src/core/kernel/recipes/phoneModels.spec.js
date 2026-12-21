@@ -6,8 +6,10 @@ import {
   DEFAULT_PHONE_MODEL,
   PHONE_CASES,
   PHONE_MODELS,
-  phoneModelById,
 } from './phoneModels.js'
+
+/** @param {string} id @returns {import('./phoneModels.js').PhoneModel | undefined} The row with that id. */
+const phoneModelById = (id) => PHONE_MODELS.find((row) => row.id === id)
 
 const STATUSES = ['verified', 'estimate']
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/

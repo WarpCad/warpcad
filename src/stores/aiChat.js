@@ -40,9 +40,6 @@ import { applyEvent } from '../ai/transcript.js'
 import * as webMcpStatusText from '../ai/webmcp/status.js'
 import { useDocumentStore } from './document.js'
 
-/** The bottom sheet's three snap heights at phone and tablet width. */
-export const SHEET_HEIGHTS = /** @type {const} */ (['peek', 'half', 'full'])
-
 /**
  * @typedef {object} Attachment
  * @property {string} name

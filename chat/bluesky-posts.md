@@ -5550,3 +5550,13 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **Evidence:** TODO/done/ai-076 text; diff (gate_layer in src-tauri/src/mcp/mod.rs, five new tests in host_tests.rs); the first-call and after-idle tests failed first with the refusal text, then all 121 cargo tests and npm run check passed this session
 **Not checked:** the built Mac app and a real client (TODO/OWNER.md M43); no release or deployment
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-21T01:45:00Z] — A guard now fails on any export that no code uses
+
+**Post:** WarpCad had 17 exports that only their own specs called, so the tests read as coverage of code the app never reaches. I deleted them and added a spec that lists every named export in src and mcp that no code uses. It failed on 36 names first. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TODO/done/core-131 text; scripts/export-use.spec.js failed on 36 names before the cleanup (the 16 audited names plus 20 constants and seams, run this session) and on one throwaway export, then passed; 107 targeted files (3569 tests), 13,732 unit tests and the e2e pair run green this session
+**Not checked:** no release or deployment
+**To Add:** repo URL once public, docs site URL once it exists

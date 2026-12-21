@@ -6,7 +6,7 @@ import { isGroup } from '../group.js'
 import { evaluate, evaluateOp, expand } from '../index.js'
 import { FIT_CLEARANCE_MM } from '../tables/fit-clearances.js'
 import { MetricWashers, washerSpecs } from '../tables/washer-specs.js'
-import { hexToUnitRgb } from '../colors.js'
+import { hexToUnitRgb } from './__fixtures__/hexToUnitRgb.js'
 import { washer } from './hardware.washer.js'
 
 import v1Reference from './__fixtures__/hardware.washer.v1-reference.json'

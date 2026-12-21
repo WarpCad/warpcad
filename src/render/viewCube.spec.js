@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { STANDARD_VIEWS, positionFromSpherical, rightFromSpherical, upFromSpherical } from './camera.js'
-import { FACING_EPSILON, VIEW_CUBE_FACES, cubeMatrix, faceTransforms, facingFaces, isFacing } from './viewCube.js'
+import { FACING_EPSILON, VIEW_CUBE_FACES, faceTransforms, facingFaces, isFacing } from './viewCube.js'
 
 /**
  * The view cube's maths (`TODO/ui-158`). A world direction `v` lands at CSS screen `(R·v, −U·v)` with
@@ -19,6 +19,24 @@ const SIX = ['top', 'bottom', 'front', 'back', 'left', 'right']
 function facingAt(az, el) {
   const depths = facingFaces(az, el, new Float64Array(6))
   return FACE_NAMES.filter((_, i) => isFacing(depths[i])).sort()
+}
+
+/**
+ * The cube's world-to-screen linear map, row-major 3×3, built from `camera.js`'s own basis: rows R,
+ * −U, C, so `M·v` is a world direction's CSS screen x, CSS screen y (down) and depth toward the
+ * viewer. The oracle the face transforms are held to; the cube itself never needs it.
+ * @param {number} azimuthDeg
+ * @param {number} elevationDeg
+ * @param {Float64Array} out length 9
+ * @returns {Float64Array} `out`
+ */
+function cubeMatrix(azimuthDeg, elevationDeg, out) {
+  const zero = { x: 0, y: 0, z: 0 }
+  const r = rightFromSpherical(azimuthDeg, elevationDeg, { ...zero })
+  const u = upFromSpherical(azimuthDeg, elevationDeg, { ...zero })
+  const c = positionFromSpherical(azimuthDeg, elevationDeg, 1, { ...zero }, { ...zero })
+  out.set([r.x, r.y, r.z, -u.x, -u.y, -u.z, c.x, c.y, c.z])
+  return out
 }
 
 /**
@@ -91,15 +109,6 @@ describe('facingFaces', () => {
 })
 
 describe('cubeMatrix', () => {
-  it('has camera.js basis rows: right, negated up, to-camera', () => {
-    const m = cubeMatrix(-30, 25, new Float64Array(9))
-    const r = rightFromSpherical(-30, 25, { x: 0, y: 0, z: 0 })
-    const u = upFromSpherical(-30, 25, { x: 0, y: 0, z: 0 })
-    const c = positionFromSpherical(-30, 25, 1, { x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 })
-    const expected = [r.x, r.y, r.z, -u.x, -u.y, -u.z, c.x, c.y, c.z]
-    for (let i = 0; i < 9; i++) expect(m[i]).toBeCloseTo(expected[i], 9)
-  })
-
   it('at Top, +X runs right and +Y runs up the screen', () => {
     const m = cubeMatrix(STANDARD_VIEWS.top.azimuthDeg, STANDARD_VIEWS.top.elevationDeg, new Float64Array(9))
     const x = project(m, [1, 0, 0])

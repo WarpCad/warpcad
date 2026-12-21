@@ -75,16 +75,6 @@ export function moduleMmToCircularPitchMm(moduleMm) {
 }
 
 /**
- * A standard (inch) diametral pitch — teeth per inch of pitch diameter — as a module.
- *
- * @param {number} diametralPitchPerInch
- * @returns {number} module, mm
- */
-export function diametralPitchPerInchToModuleMm(diametralPitchPerInch) {
-  return 25.4 / diametralPitchPerInch
-}
-
-/**
  * V1's `diametralPitch`, which is **1/module in 1/mm** (`π / circularPitch` with
  * `circularPitch` in mm), not teeth per inch — Decision 5 defect 7.
  *

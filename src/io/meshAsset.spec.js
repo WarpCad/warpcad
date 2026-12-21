@@ -12,6 +12,7 @@ import {
   WELD_TOLERANCE_RATIO,
   buildMeshAsset,
   decodeMeshAsset,
+  formatCount,
   meshBounds,
   validateMeshAsset,
   validateMeshAssetParams,
@@ -277,5 +278,13 @@ describe('the verdict memo holds a whole 3MF assembly (TODO/io-024)', () => {
     const first = records.map((record) => decode(record).positions)
     const second = records.map((record) => decode(JSON.parse(JSON.stringify(record))).positions)
     second.forEach((positions, index) => expect(positions).toBe(first[index]))
+  })
+})
+
+describe('formatCount', () => {
+  it('groups thousands and shortens millions', () => {
+    expect(formatCount(12)).toBe('12')
+    expect(formatCount(12408)).toBe('12,408')
+    expect(formatCount(1_200_000)).toBe('1.2 M')
   })
 })

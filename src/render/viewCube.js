@@ -79,28 +79,6 @@ export function isFacing(depth) {
 }
 
 /**
- * The world-to-screen linear map of the cube, row-major 3×3: rows R, −U, C, so `M·v` is a world
- * direction's CSS screen x, CSS screen y (down) and depth toward the viewer.
- * @param {number} azimuthDeg
- * @param {number} elevationDeg
- * @param {Float64Array} out length 9, written in place
- * @returns {Float64Array} `out`
- */
-export function cubeMatrix(azimuthDeg, elevationDeg, out) {
-  basis(azimuthDeg, elevationDeg)
-  out[0] = right.x
-  out[1] = right.y
-  out[2] = right.z
-  out[3] = -up.x
-  out[4] = -up.y
-  out[5] = -up.z
-  out[6] = toCamera.x
-  out[7] = toCamera.y
-  out[8] = toCamera.z
-  return out
-}
-
-/**
  * Each face's depth toward the viewer (`C·n`), in `VIEW_CUBE_FACES` order. Positive means it faces
  * the camera; test with `isFacing`, not `> 0`.
  * @param {number} azimuthDeg

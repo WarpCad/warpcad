@@ -64,19 +64,6 @@ export function multiplyMatrices(outer, inner) {
 }
 
 /**
- * A point moved by an affine matrix.
- *
- * @param {Matrix16} m
- * @param {number} x
- * @param {number} y
- * @param {number} z
- * @returns {[number, number, number]}
- */
-export function transformPoint(m, x, y, z) {
-  return [m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]]
-}
-
-/**
  * The determinant of the matrix's 3 × 3 part: negative for a mirror, which must reverse a
  * triangle's winding to keep its normal pointing out.
  *

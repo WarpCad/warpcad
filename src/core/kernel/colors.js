@@ -234,17 +234,6 @@ export function v1ColorToRecord(name, alpha) {
 }
 
 /**
- * A `0xRRGGBB` colour as `[r, g, b]` in 0-1, by the same `/ 255` V1's `.color()` used,
- * so a V1 fixture's recorded colour compares with exact equality.
- *
- * @param {number} hex
- * @returns {[number, number, number]}
- */
-export function hexToUnitRgb(hex) {
-  return [((hex >> 16) & 0xff) / 255, ((hex >> 8) & 0xff) / 255, (hex & 0xff) / 255]
-}
-
-/**
  * @param {unknown} alpha
  * @param {string} label
  */

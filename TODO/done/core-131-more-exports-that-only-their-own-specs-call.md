@@ -6,8 +6,25 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-18 from the architecture audit
 depends: []
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-21).** `scripts/export-use.spec.js` lists every named export under `src/` and `mcp/` that no code
+> uses (a name only specs mention counts as unused), with an allow-list for the documented test seams and for constants a
+> spec pins, each with its reason. It failed on the 17 names plus 20 constants and seams (RED), passes now, and fails on a
+> throwaway unused export (proved, then removed). Per name:
+>
+> | Name | Decision |
+> |---|---|
+> | `runtimeOps`, `SHEET_HEIGHTS`, `GIST_PROJECT_FILES` | deleted (no reference anywhere); the now unused `PROJECT_FILE_PREFERENCE` import in `gistBackend.js` went too |
+> | `containsSecret` | deleted. `core-122`'s scrubber tests `KEY_PATTERN` directly on every path (`leaksPrivateText`, `scrubEvent`, `scrubBreadcrumb`), so it was a spare wrapper, not a gap; its spec cases now assert through `scrubEvent` |
+> | `transformPoint`, `cubeMatrix` | deleted from the modules; each is now a private oracle inside its spec |
+> | `frameInverseApply`, `isStamp`, `formatTriangleCount`, `involuteHalfAngleRadAt`, `diametralPitchPerInchToModuleMm` | deleted with their spec cases (the gear case calls `involuteHalfAngleFn(dims)(r)`; `formatCount`'s case moved to `meshAsset.spec.js`; `docs/decisions/gears.md` no longer lists the DP function) |
+> | `phoneModelById`, `hexToUnitRgb`, `emptyMergeState`, `mentionedToolNames`, `mentionedOpNames` (and `codeIn`) | deleted from the modules; spec-only helpers now live in `__fixtures__/` beside their specs |
+> | `toast` ref in `stores/library.js` | deleted; specs read the `library` toast from the toasts store |
+> | none wired in | nothing was meant to be called by the app |
+>
+> Left in the allow-list, not this task's names: `stopTheme`, `setWrittenTargetsStorage`, and twelve spec-pinned tables and limits. `src/styles/cssTokens.js` and `guardScan.js` are treated as test-support modules.
 
 > Filed 2026-12-18 from the architecture audit (`.claude/prompts/architecture-audit.md`, third run).
 

@@ -13,6 +13,11 @@ vi.mock('../core/userPartFile.js', async (importOriginal) => ({
 
 import { resetUserParts, setLibraryParts } from '../core/userPart.js'
 import { useLibraryStore } from './library.js'
+import { useToastsStore } from './toasts.js'
+
+/** @returns {string | undefined} The words of the library's toast, as the toast host shows them. */
+const libraryToastText = () => useToastsStore().items.find((toast) => toast.key === 'library')?.text
+
 
 /**
  * `TODO/io-009`: **Export part file** must not hand over a file that **Import part file…**
@@ -41,7 +46,7 @@ describe('Export part file over MAX_PART_FILE_CHARS', () => {
     setLibraryParts([definition])
     expect(library.exportPart('user.standoff')).toBe(false)
     expect(downloads).toHaveLength(0)
-    expect(library.toast.text).toMatch(/Could not export Standoff/)
-    expect(library.toast.text).toMatch(/Import part file/)
+    expect(libraryToastText()).toMatch(/Could not export Standoff/)
+    expect(libraryToastText()).toMatch(/Import part file/)
   })
 })

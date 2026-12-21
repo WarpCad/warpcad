@@ -6,7 +6,8 @@
 import { describe, expect, it } from 'vitest'
 import { liveOrder, mergeStates } from './merge.js'
 import { compareKeys, insertTag, keyBetween } from './positionKey.js'
-import { canonicalJSON, emptyMergeState, highestCounter } from './state.js'
+import { canonicalJSON, highestCounter } from './state.js'
+import { emptyMergeState } from './__fixtures__/emptyMergeState.js'
 import { compareStamps } from '../replica.js'
 
 /** @typedef {import('./state.js').MergeState} MergeState */

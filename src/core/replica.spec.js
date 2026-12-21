@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { compareStamps, counterOfId, createClock, createReplicaId, isReplicaId, isStamp, REPLICA_ID_LENGTH } from './replica.js'
+import { compareStamps, counterOfId, createClock, createReplicaId, isReplicaId, REPLICA_ID_LENGTH } from './replica.js'
 
 describe('createReplicaId', () => {
   it('is six characters from the 32-symbol lower-case alphabet', () => {
@@ -55,24 +55,6 @@ describe('compareStamps', () => {
     const backward = [...stamps].reverse().sort(compareStamps)
     expect(forward).toEqual(backward)
     expect(forward[0].counter).toBe(1)
-  })
-})
-
-describe('isStamp', () => {
-  it('accepts a counter and a replica id', () => {
-    expect(isStamp({ counter: 0, replica: 'abcdef' })).toBe(true)
-    expect(isStamp({ counter: 12, replica: 'k3f5xa' })).toBe(true)
-  })
-
-  it('rejects anything malformed', () => {
-    expect(isStamp(null)).toBe(false)
-    expect(isStamp('3')).toBe(false)
-    expect(isStamp({ counter: -1, replica: 'abcdef' })).toBe(false)
-    expect(isStamp({ counter: 1.5, replica: 'abcdef' })).toBe(false)
-    expect(isStamp({ counter: Number.NaN, replica: 'abcdef' })).toBe(false)
-    expect(isStamp({ counter: 1, replica: 'ABCDEF' })).toBe(false)
-    expect(isStamp({ counter: 1 })).toBe(false)
-    expect(isStamp({ replica: 'abcdef' })).toBe(false)
   })
 })
 

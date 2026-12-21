@@ -110,7 +110,7 @@ describe('the phone recipe refuses what cannot be built', () => {
 // ---------------------------------------------------------------------------------------
 
 import { buildPhone, phoneDisplayName, resolvePhone } from './kit.phone.js'
-import { PHONE_MODELS, phoneModelById } from './phoneModels.js'
+import { PHONE_MODELS } from './phoneModels.js'
 
 /**
  * @param {any} value
@@ -271,7 +271,7 @@ describe('the result is one group with separately addressable parts', () => {
 
   it('a three-part model (a table row with two extra raised features) names plateau, plateau2, plateau3', () => {
     const row = /** @type {any} */ ({
-      ...phoneModelById('iphone-17-pro'),
+      ...PHONE_MODELS.find((model) => model.id === 'iphone-17-pro'),
       id: 'test-three',
       plateaus: [
         { name: 'plateau', widthMm: 30, lengthMm: 30, heightMm: 3, cornerRadiusMm: 6, xMm: 0, fromTopMm: 4, status: 'estimate', source: 't' },

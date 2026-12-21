@@ -297,12 +297,3 @@ export const TECHWEAVE_IPHONE_17_PRO = Object.freeze({
   cornerRadiusMm: 12,
   plateau: Object.freeze({ widthMm: 74, lengthMm: 46, heightMm: 4, cornerRadiusMm: 10, xMm: 0, fromTopMm: 0 }),
 })
-
-/**
- * @param {string} id
- * @param {readonly PhoneModel[]} [models]
- * @returns {PhoneModel | undefined}
- */
-export function phoneModelById(id, models = PHONE_MODELS) {
-  return models.find((row) => row.id === id)
-}

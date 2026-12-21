@@ -40,9 +40,6 @@ const INVALID = 'Not a valid STL'
 const NUMBER_PATTERN = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/
 const NON_FINITE_PATTERN = /^[+-]?(?:nan|inf|infinity)$/i
 
-/** `12,408` / `1.2 M` — how a triangle count reads in the Library's messages. */
-export const formatTriangleCount = formatCount
-
 /** @param {string} detail @returns {{ ok: false, reason: string }} */
 function invalid(detail) {
   return { ok: false, reason: `${INVALID}: ${detail}` }

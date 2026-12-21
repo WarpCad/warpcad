@@ -5,7 +5,7 @@ import modeling from '@jscad/modeling'
 import { calcSnap, combine, isGroup } from '../group.js'
 import { evaluate, evaluateOp, expand } from '../index.js'
 import { boltSpecs, FIT_CLASSES } from '../tables/bolt-specs.js'
-import { hexToUnitRgb } from '../colors.js'
+import { hexToUnitRgb } from './__fixtures__/hexToUnitRgb.js'
 import { bolt } from './hardware.bolt.js'
 
 import expansionFixture from './__fixtures__/hardware.bolt.m10-hex-20-loose.json'

@@ -104,16 +104,6 @@ export function counterOfId(id) {
  */
 
 /**
- * @param {unknown} value
- * @returns {value is Stamp}
- */
-export function isStamp(value) {
-  if (typeof value !== 'object' || value === null) return false
-  const { counter, replica } = /** @type {Record<string, unknown>} */ (value)
-  return Number.isSafeInteger(counter) && /** @type {number} */ (counter) >= 0 && isReplicaId(replica)
-}
-
-/**
  * Total order on stamps: lower counter first, and the replica id breaks a tie.
  *
  * @param {Stamp} a

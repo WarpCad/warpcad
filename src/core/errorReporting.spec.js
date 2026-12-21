@@ -10,7 +10,7 @@ vi.mock('@sentry/vue', () => ({
 
 import * as Sentry from '@sentry/vue'
 import { UserFacingError } from './userError.js'
-import { MAX_BUFFERED, containsSecret, errorReportingReady, initErrorReporting, scrubBreadcrumb, scrubEvent, scrubMetric, sendLoadMetrics } from './errorReporting.js'
+import { MAX_BUFFERED, errorReportingReady, initErrorReporting, scrubBreadcrumb, scrubEvent, scrubMetric, sendLoadMetrics } from './errorReporting.js'
 
 // Shapes only, never a real credential.
 const ANTHROPIC_KEY = 'sk-ant-api03-AAAAAAAAAAAAAAAAAAAAAAAA'
@@ -162,17 +162,20 @@ describe('initErrorReporting start scheduling (TODO/perf-006)', () => {
   })
 })
 
-describe('containsSecret', () => {
-  it('recognises the stored key shapes', () => {
-    expect(containsSecret(`error with ${ANTHROPIC_KEY} inside`)).toBe(true)
-    expect(containsSecret(GITHUB_TOKEN)).toBe(true)
-    expect(containsSecret('github_pat_' + 'C'.repeat(30))).toBe(true)
+/** Whether the scrubber drops an event whose message is `text`: it holds a stored-key shape. */
+const dropsAsSecret = (/** @type {string} */ text) => scrubEvent({ message: text }) === null
+
+describe('stored key shapes', () => {
+  it('drops an event that holds one', () => {
+    expect(dropsAsSecret(`error with ${ANTHROPIC_KEY} inside`)).toBe(true)
+    expect(dropsAsSecret(GITHUB_TOKEN)).toBe(true)
+    expect(dropsAsSecret('github_pat_' + 'C'.repeat(30))).toBe(true)
   })
 
-  it('does not flag ordinary text', () => {
-    expect(containsSecret('TypeError: x is undefined')).toBe(false)
-    expect(containsSecret('sk-ant-')).toBe(false)
-    expect(containsSecret('')).toBe(false)
+  it('does not drop ordinary text', () => {
+    expect(dropsAsSecret('TypeError: x is undefined')).toBe(false)
+    expect(dropsAsSecret('sk-ant-')).toBe(false)
+    expect(dropsAsSecret('')).toBe(false)
   })
 })
 
@@ -402,9 +405,9 @@ describe('credentials GitLab adds (TODO/core-122)', () => {
   const GITLAB_TOKEN = 'glpat-' + 'C'.repeat(20)
 
   it('recognises a GitLab personal access token shape, with the dash and underscore it may hold', () => {
-    expect(containsSecret(GITLAB_TOKEN)).toBe(true)
-    expect(containsSecret('glpat-ab_cd-' + 'D'.repeat(10))).toBe(true)
-    expect(containsSecret('glpat-short')).toBe(false)
+    expect(dropsAsSecret(GITLAB_TOKEN)).toBe(true)
+    expect(dropsAsSecret('glpat-ab_cd-' + 'D'.repeat(10))).toBe(true)
+    expect(dropsAsSecret('glpat-short')).toBe(false)
     expect(scrubEvent({ message: `token ${GITLAB_TOKEN} rejected` })).toBeNull()
     expect(scrubBreadcrumb({ category: 'x', message: GITLAB_TOKEN })).toBeNull()
   })

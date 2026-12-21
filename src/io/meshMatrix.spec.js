@@ -11,9 +11,21 @@ import {
   matrixFromThreeMf,
   matrixProblem,
   multiplyMatrices,
-  transformPoint,
   withTranslation,
 } from './meshMatrix.js'
+
+/**
+ * A point moved by an affine matrix (the check the matrices are held to; the importer moves whole meshes).
+ *
+ * @param {number[]} m
+ * @param {number} x
+ * @param {number} y
+ * @param {number} z
+ * @returns {[number, number, number]}
+ */
+function transformPoint(m, x, y, z) {
+  return [m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]]
+}
 
 describe('matrixFromThreeMf', () => {
   it('maps the twelve numbers onto mat4 order, translation last', () => {

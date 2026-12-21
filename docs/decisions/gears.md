@@ -175,7 +175,7 @@ Conversions, named at the import/Inspector boundary and nowhere else:
 
 - `circularPitchMmToModuleMm(cp) = cp / π`
 - `moduleMmToCircularPitchMm(m) = π · m`
-- `diametralPitchPerInchToModuleMm(dp) = 25.4 / dp` — for a user typing a standard inch DP.
+- A standard inch DP is `25.4 / dp` mm of module; no function does it, because nothing asks for it (TODO/core-131 deleted the unused one).
 - `v1DiametralPitchToModuleMm(dpV1) = 1 / dpV1`. **V1's `diametralPitch` is not teeth per
   inch.** `gear.js` sets `diametralPitch = π / circularPitch` with `circularPitch` in mm,
   so V1's value is 1/module in 1/mm. An importer that read it as per-inch would scale the

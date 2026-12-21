@@ -5,7 +5,7 @@ import modeling from '@jscad/modeling'
 import { combine, isGroup } from '../group.js'
 import { evaluate, evaluateOp, expand } from '../index.js'
 import { screwSpecs } from '../tables/screw-specs.js'
-import { hexToUnitRgb } from '../colors.js'
+import { hexToUnitRgb } from './__fixtures__/hexToUnitRgb.js'
 import { SCREW_HEADS, screw } from './hardware.screw.js'
 
 import v1Reference from './__fixtures__/hardware.screw.v1-reference.json'

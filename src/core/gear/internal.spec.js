@@ -10,7 +10,7 @@ import {
   ringGearDimensions,
   ringToothHalfAngleRadAt,
 } from './internal.js'
-import { involuteHalfAngleRadAt } from './involute.js'
+import { involuteHalfAngleFn } from './involute.js'
 import internalSource from './internal.js?raw'
 
 /** @param {readonly (readonly number[])[]} points */
@@ -94,7 +94,7 @@ describe('ringGearDimensions: an internal gear is the external involute with tip
 
   it('shares the flank equation with the external gear: the space is an external tooth of the space width', () => {
     const r = dims.pitchRadiusMm + 1.1
-    const spaceHalf = involuteHalfAngleRadAt({ ...dims, toothThicknessAtPitchMm: dims.spaceWidthAtPitchMm }, r)
+    const spaceHalf = involuteHalfAngleFn({ ...dims, toothThicknessAtPitchMm: dims.spaceWidthAtPitchMm })(r)
     expect(ringToothHalfAngleRadAt(dims, r)).toBeCloseTo(Math.PI / 64 - spaceHalf, 14)
   })
 

@@ -46,7 +46,6 @@ import { extraFileNamesOf, isGeneratedReadme } from '../core/gistReadme.js'
 import { MAX_DECOMPRESSED_BYTES } from '../core/shareLink.js'
 import { GITHUB_API_ORIGIN, HostedError, classifyGitHubFailure, githubHeaders, isWellFormedToken } from './hostedBackend.js'
 import {
-  PROJECT_FILE_PREFERENCE,
   cappedBytes as cappedBytesWith,
   chooseProjectFile as chooseProjectFileWith,
   decodeUtf8,
@@ -63,12 +62,6 @@ export { GIST_RAW_HOST }
 
 /** Largest project file read from a gist, in bytes (`io-016`'s decompressed cap). */
 export const MAX_GIST_PROJECT_BYTES = MAX_DECOMPRESSED_BYTES
-
-/**
- * The file chosen when a gist holds several project files, in order of preference: the saved
- * extension's `project.warpcad`, then the legacy `project.ndjson` (`TODO/io-035`).
- */
-export const GIST_PROJECT_FILES = PROJECT_FILE_PREFERENCE
 
 const MAX_FILES = 10
 const MAX_DESCRIPTION_CHARS = 1000

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { createDocument } from '../document.js'
 import { rotateRecord, translateRecord } from '../transform.js'
-import { frameApply, frameInverseApply, sketchFrameOf } from './sketchFrame.js'
+import { frameApply, sketchFrameOf } from './sketchFrame.js'
 
 const local = { origin: 'local' }
 
@@ -58,15 +58,6 @@ describe('sketchFrameOf — where a sketch body’s local plane is now', () => {
     // The pivot is the body's centre (0, 0, 2): the sketch origin (0, 0, 0) sits 2 mm
     // below it, so after the turn it is 2 mm along world +Y from the pivot.
     expectClose(origin, [0, 2, 2])
-  })
-
-  it('inverts exactly, so a pointer on the plane maps back to sketch millimetres', () => {
-    const document = sketchDocument([3, -4, 1])
-    document.append(rotateRecord(document, 'sketch-1', [30, 15, 60]), local)
-    document.append(translateRecord(document, 'sketch-1', [-8, 2, 5]), local)
-    const frame = sketchFrameOf(document.lineageOf('sketch-1'))
-    const world = frameApply(frame, [12.5, -7.25, 0])
-    expectClose(frameInverseApply(frame, world), [12.5, -7.25, 0])
   })
 
   it('ignores records that do not move the body', () => {

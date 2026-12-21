@@ -130,24 +130,6 @@ export function emptyRegisters() {
 }
 
 /**
- * A state with nothing in it.
- *
- * @param {string | null} [projectId]
- * @returns {MergeState}
- */
-export function emptyMergeState(projectId = null) {
-  return {
-    projectId,
-    entries: new Map(),
-    dead: new Map(),
-    registers: emptyRegisters(),
-    parts: new Map(),
-    viewHidden: new Map(),
-    prompts: new Map(),
-  }
-}
-
-/**
  * @param {MergeEntry} entry
  * @returns {Record<string, unknown>}
  */

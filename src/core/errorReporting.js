@@ -81,16 +81,6 @@ function stringsIn(value) {
 }
 
 /**
- * Whether `text` contains a stored-key shape.
- *
- * @param {string} text
- * @returns {boolean}
- */
-export function containsSecret(text) {
-  return KEY_PATTERN.test(text)
-}
-
-/**
  * Whether anything inside `value` is a key, a URL fragment or a gist named by id. Strings are tested one by one and
  * also joined, so a key split across two adjacent fields is still caught; a false positive only
  * drops one event, which is the safe direction.

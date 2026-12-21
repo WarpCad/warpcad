@@ -8079,3 +8079,19 @@ The server now notes the client before it runs the call, and forgets it again if
 **Evidence:** TODO/done/ai-076 text; diff (gate_layer and five tests in host_tests.rs, run over real local sockets); the first-call and after-idle tests failed first with the refusal text; 121 cargo tests and npm run check passed this session
 **Not checked:** the built Mac app and a real client (TODO/OWNER.md M43); no release or deployment
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-21T01:45:00Z] — Exports that only a spec calls are now caught by a test
+
+**Post:** A test of a function the app never calls reads as coverage of the app. A search of WarpCad turned up seventeen such exports, sixteen of them functions or constants and one a store field, left behind by an earlier cleanup.
+
+I removed them. A few were useful as test oracles, so those moved into the specs or into fixture files beside them. One, the secret check in the error reporter, looked like a possible gap, so I read the reporter before deleting it: every scrubbing path already tests the key pattern directly, so nothing was missing.
+
+The part that keeps it fixed is a new spec, scripts/export-use.spec.js. It lists every named export under src and mcp that no code uses, with a short allow-list of test seams and spec-pinned constants, each with a reason. Before the cleanup it failed on 36 names; it also fails on a single throwaway unused export.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TODO/done/core-131 text; guard output this session (36 names before cleanup, 1 throwaway export caught); containsSecret decision from src/core/errorReporting.js (scrubbing paths test KEY_PATTERN directly)
+**Not checked:** no release or deployment
+**To Add:** repo URL once public, docs site URL once it exists

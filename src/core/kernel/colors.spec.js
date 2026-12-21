@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import v1ColorSource from 'jscad-utils/jscad-utils-color.jscad?raw'
 
-import { assertRecordColor, hexToUnitRgb, V1_CSS_COLOR_HEX, v1ColorToRecord } from './colors.js'
+import { assertRecordColor, V1_CSS_COLOR_HEX, v1ColorToRecord } from './colors.js'
 
 /**
  * V1's own colour-name table, parsed out of the installed `jscad-utils@3.2.0`'s
@@ -71,20 +71,6 @@ describe('v1ColorToRecord', () => {
     expect(() => v1ColorToRecord('red', 1.5)).toThrow(/alpha/)
     expect(() => v1ColorToRecord('red', -0.25)).toThrow(/alpha/)
     expect(() => v1ColorToRecord('red', Number.NaN)).toThrow(/alpha/)
-  })
-})
-
-describe('hexToUnitRgb', () => {
-  it("reproduces V1's own name2rgb(...) / 255 arithmetic exactly", () => {
-    // V1: `Colors.name2rgb(r).map(x => x / 255)`. Same division, same doubles.
-    expect(hexToUnitRgb(0x808080)).toEqual([128 / 255, 128 / 255, 128 / 255])
-    expect(hexToUnitRgb(0xff0000)).toEqual([1, 0, 0])
-    expect(hexToUnitRgb(0x006400)).toEqual([0, 100 / 255, 0])
-  })
-
-  it('handles the two extremes', () => {
-    expect(hexToUnitRgb(0x000000)).toEqual([0, 0, 0])
-    expect(hexToUnitRgb(0xffffff)).toEqual([1, 1, 1])
   })
 })
 

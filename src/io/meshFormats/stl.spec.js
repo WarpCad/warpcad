@@ -7,7 +7,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { MESH_LIMITS } from '../meshAsset.js'
-import { formatTriangleCount, parseStl, sniffStl } from './stl.js'
+import { parseStl, sniffStl } from './stl.js'
 import { acceptAttribute, formatForName, parseMeshFile } from './index.js'
 import { asciiBytes, asciiStl, binaryStl, cubeTriangles } from '../__fixtures__/stl.js'
 
@@ -196,14 +196,6 @@ describe('parseStl — refusals, never throws', () => {
       expect(() => parseStl(/** @type {any} */ (input))).not.toThrow()
       expect(parseStl(/** @type {any} */ (input)).ok).toBe(false)
     }
-  })
-})
-
-describe('formatTriangleCount', () => {
-  it('groups thousands and shortens millions', () => {
-    expect(formatTriangleCount(12)).toBe('12')
-    expect(formatTriangleCount(12408)).toBe('12,408')
-    expect(formatTriangleCount(1_200_000)).toBe('1.2 M')
   })
 })
 

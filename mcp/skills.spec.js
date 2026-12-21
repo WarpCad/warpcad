@@ -15,12 +15,11 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { createToolRegistry } from '../src/ai/tools/index.js'
+import { mentionedOpNames, mentionedToolNames } from './__fixtures__/skillMentions.js'
 import {
   SKILLS_EXTENSION,
   SKILLS_ROOT,
   loadSkills,
-  mentionedOpNames,
-  mentionedToolNames,
   parseFrontmatter,
   readSkillResource,
   skillEntry,

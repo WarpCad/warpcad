@@ -214,8 +214,6 @@ export const useLibraryStore = defineStore('library', () => {
       ? openSections.value.filter((open) => open !== id)
       : [...openSections.value, id]
   }
-  /** The last toast this store raised (its words and a count); the pill itself lives in `stores/toasts.js`. */
-  const toast = ref({ text: '', id: 0 })
   const toasts = useToastsStore()
 
   function backendOf() {
@@ -240,7 +238,6 @@ export const useLibraryStore = defineStore('library', () => {
    * @param {'neutral' | 'danger'} [tone] `danger` for a failure, which is announced as an alert
    */
   function showToast(text, tone = 'neutral') {
-    toast.value = { text, id: toast.value.id + 1 }
     toasts.show({ key: 'library', testid: 'library-toast', text, tone })
   }
 
@@ -881,7 +878,6 @@ export const useLibraryStore = defineStore('library', () => {
     expanded,
     openSections,
     toggleSection,
-    toast,
     useBackend,
     start,
     userRows,

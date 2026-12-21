@@ -2900,15 +2900,6 @@ export function setRuntimeEntries(entries) {
 }
 
 /**
- * Every runtime op currently registered, in registration order.
- *
- * @returns {string[]}
- */
-export function runtimeOps() {
-  return [...runtimeEntries.keys()]
-}
-
-/**
  * Look an op up without throwing: the catalogue's own entry, else — for the real
  * catalogue only — a runtime `user.*` entry.
  *

@@ -115,17 +115,6 @@ export function involuteHalfAngleFn(dims) {
 }
 
 /**
- * {@link involuteHalfAngleFn} at one radius.
- *
- * @param {InvoluteFlankDims} dims
- * @param {number} radiusMm
- * @returns {number} radians
- */
-export function involuteHalfAngleRadAt(dims, radiusMm) {
-  return involuteHalfAngleFn(dims)(radiusMm)
-}
-
-/**
  * The involute's straight-line limit — a rack tooth (TODO/core-043). As the tooth count
  * grows without bound the pitch circle becomes the pitch line and every involute becomes a
  * straight flank at the pressure angle, so the half-width of the tooth at height `y` above

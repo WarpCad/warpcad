@@ -6,7 +6,6 @@ import {
   GearToothVanishedError,
   circularPitchMmToModuleMm,
   defaultClearanceMm,
-  diametralPitchPerInchToModuleMm,
   gearDimensions,
   moduleMmToCircularPitchMm,
   v1BacklashToBacklashMm,
@@ -20,11 +19,6 @@ describe('gear unit conversions (docs/decisions/gears.md Decision 2)', () => {
     expect(circularPitchMmToModuleMm(Math.PI * 2)).toBeCloseTo(2, 12)
     expect(moduleMmToCircularPitchMm(1.5)).toBeCloseTo(1.5 * Math.PI, 12)
     expect(circularPitchMmToModuleMm(moduleMmToCircularPitchMm(0.7))).toBeCloseTo(0.7, 12)
-  })
-
-  it('reads a standard inch diametral pitch as teeth per inch (25.4 / DP)', () => {
-    expect(diametralPitchPerInchToModuleMm(25.4)).toBeCloseTo(1, 12)
-    expect(diametralPitchPerInchToModuleMm(32)).toBeCloseTo(0.79375, 12)
   })
 
   it("reads V1's diametralPitch as 1/module in 1/mm, not teeth per inch", () => {
