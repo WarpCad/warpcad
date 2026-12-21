@@ -35,6 +35,7 @@
  * @module core/kernel/recipes/joint.placements
  */
 
+import { trimMm } from '../../units.js'
 import { JOINT_WALL_MM, footprintsOverlap, solidAt } from './joint.common.js'
 import {
   BUTTERFLY_MAX_WIDTH_MM,
@@ -96,7 +97,7 @@ const TONGUE_DEFAULT_LENGTH_RATIO = 4
 
 /** @param {number} mm */
 function fmt(mm) {
-  return String(Number(mm.toFixed(3)))
+  return trimMm(mm, 3)
 }
 
 const AXIS_NAMES = /** @type {const} */ (['x', 'y', 'z'])

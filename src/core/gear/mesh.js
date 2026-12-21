@@ -119,6 +119,7 @@
  * @module core/gear/mesh
  */
 
+import { trimMm } from '../units.js'
 import { DEFAULT_SHAFT_ANGLE_DEG, bevelGearDimensions } from './bevel.js'
 import { GearParameterError, gearDimensions } from './dimensions.js'
 import { helixTwistRad } from './helix.js'
@@ -322,7 +323,7 @@ const BLOCKING = new Set(
  * @param {number} x
  * @returns {string} At most four decimals, no trailing zeros.
  */
-const fmt = (x) => String(Number(x.toFixed(4)))
+const fmt = (x) => trimMm(x, 4)
 
 /**
  * @param {MeshReasonCode} code

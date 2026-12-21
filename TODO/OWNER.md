@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 196 (numbers between Q16 and Q269, with gaps; 98 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 197 (numbers between Q16 and Q270, with gaps; 99 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 41 | 149 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 10 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 15 + 11 | ~63 + 35 + 25 min | Gate 1 follow-ups, file types, Live MCP |
@@ -87,6 +87,17 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q270 · Keep the two `formatMm` helpers with their own rounding (core-134)?
+
+**Question:** Assumed the curve description (`curves.js`) and the resolution hint (`tessellation.js`) keep their private `formatMm` instead of the shared `trimMm`. Keep them?
+
+**Background:** The finding said all six helpers differ by decimal count only. These two do not: the curve one breaks ties the other way (`-0.125 mm` reads `-0.12`, the shared one `-0.13`), and the hint keeps a zero (`1.0`, `0.00`) where the shared one writes `1` and `0`. Merging them would change text the app shows.
+
+**Options:**
+- **Keep them (Recommended):** no work, nothing on screen changes.
+- **Merge them too:** a small follow-up; some curve descriptions and resolution hints change by a hundredth or a zero.
+- **Explain more**
 
 #### Q269 · Keep the 100 MB limit on a file opened from outside the app (io-057)?
 

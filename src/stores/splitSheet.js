@@ -62,6 +62,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, shallowRef, watch } from 'vue'
 
 import { fitVerdict } from '../core/buildVolume.js'
+import { trimMm } from '../core/units.js'
 import { createEvaluationChannel } from '../core/kernel/evaluationClient.js'
 import { boundsOf, hasNamedParts, partMetaOf } from '../core/kernel/group.js'
 import {
@@ -234,7 +235,7 @@ export const PROFILE_FIELDS = Object.freeze({
 export const DRAG_STEP_MM = 0.5
 
 /** @param {number} mm */
-const fmt = (mm) => String(Number(mm.toFixed(3)))
+const fmt = (mm) => trimMm(mm, 3)
 
 export const useSplitSheetStore = defineStore('splitSheet', () => {
   const documentStore = useDocumentStore()

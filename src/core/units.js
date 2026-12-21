@@ -35,17 +35,26 @@ const MM_DECIMALS = 2
  * Round to a fixed number of decimals and drop the trailing zeros, so `40`
  * prints as `40` rather than `40.000` and `12.5` keeps its half.
  *
+ * For messages and names that word a number at their own precision. A non-finite
+ * value is written as it is (`NaN`); the formatters below write a dash instead.
+ *
+ * @param {number} value
+ * @param {number} decimals
+ * @returns {string} Never `"-0"`: `String(-0)` is `"0"`.
+ */
+export function trimMm(value, decimals) {
+  // `Number()` of the fixed string is what removes the trailing zeros; doing it
+  // with a regex would mangle an exponent-formatted value.
+  return String(Number(value.toFixed(decimals)))
+}
+
+/**
  * @param {number} value
  * @param {number} decimals
  * @returns {string}
  */
 function trim(value, decimals) {
-  if (!Number.isFinite(value)) return '—'
-  // `Number()` of the fixed string is what removes the trailing zeros; doing it
-  // with a regex would mangle an exponent-formatted value.
-  const rounded = Number(value.toFixed(decimals))
-  // Normalise a rounded-to-nothing negative so no field ever shows "-0".
-  return String(rounded === 0 ? 0 : rounded)
+  return Number.isFinite(value) ? trimMm(value, decimals) : '—'
 }
 
 /**

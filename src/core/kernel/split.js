@@ -64,6 +64,7 @@
  */
 
 import { add, bisect, boundsOf, createGroup, hasNamedParts, hiddenNamesOf, partMetaOf, toGeom3 } from './group.js'
+import { trimMm } from '../units.js'
 import { makeWatertight, openEdgesOf } from './watertight.js'
 import { JOINT_WALL_MM, clearanceField, clearanceTo, faceAxes } from './recipes/joint.common.js'
 import {
@@ -681,7 +682,7 @@ function crossedPiece(value, axisIndex, cutMm) {
 
 /** @param {number} mm */
 function fmt(mm) {
-  return String(Number(mm.toFixed(3)))
+  return trimMm(mm, 3)
 }
 
 /**

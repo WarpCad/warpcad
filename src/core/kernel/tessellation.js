@@ -287,6 +287,8 @@ export function resolutionHint(id, diameterMm = 20) {
 }
 
 /**
+ * Not `trimMm`: from 0.1 up this drops one zero at most (`1.0`), and below it none (`0.00`).
+ *
  * @param {number} mm
  * @returns {string}
  */

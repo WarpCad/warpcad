@@ -473,7 +473,11 @@ export function curvePoints(source) {
   return local.map((point) => /** @type {Vec2Mm} */ ([point[0] + ax, point[1] + ay]))
 }
 
-/** @param {number} value */
+/**
+ * Not `trimMm`: `Math.round` breaks ties the other way from `toFixed` (`-0.125` reads `-0.12`).
+ *
+ * @param {number} value
+ */
 function formatMm(value) {
   return String(Math.round(value * 100) / 100)
 }
