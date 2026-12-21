@@ -52,6 +52,7 @@
 import { EXPORT_FORMATS, exportBodies, exportFilename } from './export.js'
 import { runExportJob, runGistStlJob, runPartsJob, runPrintPiecesJob, unpackError } from './exportJob.js'
 import { packBodies, unpackSolids } from './kernel/transport.js'
+import { WORKER_TIME_LIMIT, createWorkerAsker } from './kernel/workerAsk.js'
 
 /** @typedef {import('./export.js').ExportBody} ExportBody */
 /** @typedef {import('./export.js').ExportFormat} ExportFormat */
@@ -71,21 +72,38 @@ import { packBodies, unpackSolids } from './kernel/transport.js'
 /** The name of the error an export rejects with when {@link cancelExport} stopped it. */
 export const EXPORT_CANCELLED = 'ExportCancelled'
 
-/**
- * The job in flight, if any — so {@link cancelExport} can reject it after terminating
- * the worker that would have answered.
- *
- * @type {{ reject: (error: Error) => void } | null}
- */
-let inFlight = null
-
 /** @type {(() => Worker) | null} */
 let factory = null
-/** @type {Worker | null} */
-let worker = null
-/** True once constructing a worker has failed; stops retrying on every export. */
+/** True once no worker can be made, or one failed in a way that a retry will not mend. */
 let workerUnavailable = false
-let nextId = 0
+
+/**
+ * How long one export job may run before it is given up: the measured jobs are well under a second
+ * (`bench/results/2026-09-28-core-035.md`), so three minutes is generous.
+ */
+export const EXPORT_TIME_LIMIT_MS = 180_000
+
+function makeAsker() {
+  return createWorkerAsker(
+    () =>
+      factory?.() ??
+      // `new URL(…, import.meta.url)` is the form Vite understands for both the dev
+      // server and the production build; `type: 'module'` is what lets the worker use
+      // the same ES imports the rest of `src/core/` does.
+      new Worker(new URL('./export.worker.js', import.meta.url), { type: 'module', name: 'warpcad-export' }),
+    {
+      timeLimitMs: EXPORT_TIME_LIMIT_MS,
+      stoppedMessage: 'the export worker stopped before it answered',
+      timeLimitMessage: 'the export took more than three minutes and was stopped — try fewer bodies or a coarser resolution',
+      unpackError,
+    }
+  )
+}
+
+/** The request/reply plumbing and crash handling are `createWorkerAsker` (`TODO/io-059`). */
+let asker = makeAsker()
+/** Requests sent and not yet settled, so {@link cancelExport} knows whether anything is in flight. */
+let pending = 0
 
 /**
  * Replace how a worker is constructed. `null` restores the real one.
@@ -100,8 +118,8 @@ export function setExportWorkerFactory(next) {
 
 /** Drop the current worker, if any. The next export makes a fresh one. */
 export function disposeExportWorker() {
-  worker?.terminate()
-  worker = null
+  asker.dispose()
+  asker = makeAsker()
 }
 
 /** @returns {boolean} Whether the last {@link runExport} used the worker. */
@@ -110,87 +128,39 @@ export function workerAvailable() {
 }
 
 /**
- * @returns {Worker | null} The shared worker, or `null` when one cannot be made.
+ * @returns {boolean} Whether a worker can be used; `false` sends the caller to the main-thread path.
  */
 function resolveWorker() {
-  if (workerUnavailable) return null
-  if (worker) return worker
-  try {
-    worker =
-      factory?.() ??
-      // `new URL(…, import.meta.url)` is the form Vite understands for both the dev
-      // server and the production build; `type: 'module'` is what lets the worker use
-      // the same ES imports the rest of `src/core/` does.
-      new Worker(new URL('./export.worker.js', import.meta.url), { type: 'module', name: 'warpcad-export' })
-  } catch {
-    workerUnavailable = true
-    worker = null
-    return null
-  }
-  worker.addEventListener('error', () => {
-    // A worker that failed to load its own module will never answer; fall back from now on.
-    workerUnavailable = true
-    disposeExportWorker()
-  })
-  return worker
+  if (workerUnavailable) return false
+  if (!asker.isAvailable()) workerUnavailable = true
+  return !workerUnavailable
 }
 
 /**
  * Ask the worker for one export.
  *
- * @param {Worker} active
  * @param {ExportFormat} format
  * @param {readonly ExportBody[]} bodies
  * @param {import('./exportJob.js').RefoldRequest} [refold]
  * @param {boolean} [ascii]
  * @returns {Promise<import('./exportJob.js').ExportJobResult>}
  */
-function ask(active, format, bodies, refold, ascii) {
-  return post(
-    active,
-    refold === undefined ? { format, bodies: packBodies(bodies), ascii } : { format, bodies: [], refold, ascii }
-  )
+function ask(format, bodies, refold, ascii) {
+  return post(refold === undefined ? { format, bodies: packBodies(bodies), ascii } : { format, bodies: [], refold, ascii })
 }
 
 /**
  * Send one job to the worker and wait for the answer with the same `id`.
  *
- * @param {Worker} active
  * @param {Record<string, any>} message Everything but the `id`.
  * @returns {Promise<any>}
  */
-function post(active, message) {
-  const id = (nextId += 1)
-  return new Promise((resolve, reject) => {
-    /** @param {MessageEvent} event */
-    const onMessage = (event) => {
-      if (event.data?.id !== id) return
-      cleanup()
-      if (event.data.ok) resolve(event.data.result)
-      else reject(unpackError(event.data.error))
-    }
-    const onError = () => {
-      cleanup()
-      reject(new Error('the export worker stopped before it answered'))
-    }
-    function cleanup() {
-      active.removeEventListener('message', onMessage)
-      active.removeEventListener('error', onError)
-      if (inFlight === entry) inFlight = null
-    }
-    const entry = {
-      /** @param {Error} error */
-      reject(error) {
-        cleanup()
-        reject(error)
-      },
-    }
-    inFlight = entry
-    active.addEventListener('message', onMessage)
-    active.addEventListener('error', onError)
-    // A re-fold sends records, not geometry: packing the design-resolution bodies would
-    // be work (and a copy) the worker throws away (see `ask`).
-    active.postMessage({ id, ...message })
+function post(message) {
+  pending += 1
+  // A re-fold sends records, not geometry: packing the design-resolution bodies would
+  // be work (and a copy) the worker throws away (see `ask`).
+  return asker.ask(message).finally(() => {
+    pending -= 1
   })
 }
 
@@ -202,13 +172,11 @@ function post(active, message) {
  * @returns {boolean} Whether anything was in flight.
  */
 export function cancelExport() {
-  if (inFlight === null) return false
-  const pending = inFlight
-  inFlight = null
-  disposeExportWorker()
+  if (pending === 0) return false
   const error = new Error('export cancelled')
   error.name = EXPORT_CANCELLED
-  pending.reject(error)
+  asker.abandon(error)
+  asker = makeAsker()
   return true
 }
 
@@ -229,10 +197,9 @@ export function cancelExport() {
  */
 export async function runExport(bodies, format, options) {
   const refold = options.refold
-  const active = resolveWorker()
-  if (active) {
+  if (resolveWorker()) {
     try {
-      const job = await ask(active, format, bodies, refold, options.ascii)
+      const job = await ask(format, bodies, refold, options.ascii)
       if (job.kind === 'bytes') {
         return {
           bytes: /** @type {Uint8Array} */ (job.bytes),
@@ -248,7 +215,7 @@ export async function runExport(bodies, format, options) {
       // name, not be retried on the main thread where it would refuse identically.
       // Nor is a cancel — retrying it on the main thread would do exactly the work the
       // user just asked to stop.
-      if (failure instanceof Error && (failure.name === 'ExportError' || failure.name === EXPORT_CANCELLED)) {
+      if (failure instanceof Error && (failure.name === 'ExportError' || failure.name === EXPORT_CANCELLED || failure.name === WORKER_TIME_LIMIT)) {
         throw failure
       }
       workerUnavailable = true
@@ -292,12 +259,11 @@ export async function runExport(bodies, format, options) {
  * @returns {Promise<any>}
  */
 async function runZipJob(message, fallback) {
-  const active = resolveWorker()
-  if (active) {
+  if (resolveWorker()) {
     try {
-      return await post(active, message)
+      return await post(message)
     } catch (failure) {
-      if (failure instanceof Error && (failure.name === 'ExportError' || failure.name === EXPORT_CANCELLED)) {
+      if (failure instanceof Error && (failure.name === 'ExportError' || failure.name === EXPORT_CANCELLED || failure.name === WORKER_TIME_LIMIT)) {
         throw failure
       }
       workerUnavailable = true

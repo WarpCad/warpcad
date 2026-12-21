@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ExportError, exportBodies } from './export.js'
-import { EXPORT_CANCELLED, cancelExport, runExport, runPartsExport, runPrintPiecesExport, setExportWorkerFactory, workerAvailable, disposeExportWorker } from './exportClient.js'
+import { EXPORT_CANCELLED, EXPORT_TIME_LIMIT_MS, cancelExport, runExport, runPartsExport, runPrintPiecesExport, setExportWorkerFactory, workerAvailable, disposeExportWorker } from './exportClient.js'
 import { packError, refoldRequestOf, runExportJob, runPartsJob, runPrintPiecesJob } from './exportJob.js'
 import { readZip } from './zip.js'
 import { createDocument } from './document.js'
@@ -34,7 +34,7 @@ class FakeWorker {
     if (behaviour.fail === 'construct') throw new Error('no worker here')
     this.behaviour = behaviour
     /** @type {Record<string, Function[]>} */
-    this.listeners = { message: [], error: [] }
+    this.listeners = { message: [], error: [], messageerror: [] }
     this.posted = []
     this.terminated = false
   }
@@ -340,5 +340,29 @@ describe('runPartsExport and Print pieces with a re-fold (TODO/ui-166)', () => {
       const fine = await runPrintPiecesExport(document.bodies(), { refold })
       expect(fine.files[0].triangleCount).toBeGreaterThan(plain.files[0].triangleCount)
     }
+  })
+})
+
+describe('runExport with a worker that stops answering (TODO/io-059)', () => {
+  it('gives up at the time limit, says how to get out, and does NOT redo the job on the main thread', async () => {
+    vi.useFakeTimers()
+    try {
+      useFakeWorker({ fail: 'silent' })
+      const pending = runExport([unionBody()], 'stl', fakeGltf()).catch((error) => error)
+      await vi.advanceTimersByTimeAsync(EXPORT_TIME_LIMIT_MS + 1)
+      const error = await pending
+      expect(error).toBeInstanceOf(Error)
+      expect(error.message).toMatch(/fewer bodies or a coarser resolution/)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('a reply that cannot be deserialized (messageerror) falls back like a crash instead of hanging', async () => {
+    const workers = useFakeWorker({ fail: 'silent' })
+    const pending = runExport([unionBody()], 'stl', fakeGltf())
+    workers[workers.length - 1].emit('messageerror', {})
+    const result = await pending
+    expect(result.bytes.byteLength).toBeGreaterThan(0)
   })
 })

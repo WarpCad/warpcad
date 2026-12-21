@@ -17,6 +17,13 @@
  *   worker). The caller takes the old main-thread path, slower and blocking, as every other worker
  *   client in this codebase falls back (`exportClient.js`, `kernel/evaluationClient.js`).
  *
+ * ## Not built on `workerAsk`, on purpose
+ *
+ * The long-lived clients (`sketch/imageClient.js`, `io/meshClient.js`, `exportClient.js`) share
+ * `kernel/workerAsk.js`: one reusable worker, an outstanding map, crash and time-limit handling. This
+ * client's lifecycle is the other one (a worker per build, terminated at its end), so it keeps its own
+ * timer and follows the same rules. A new request/reply client starts from `createWorkerAsker`.
+ *
  * ## The boundary, for tests
  *
  * {@link setSharedBuildWorkerFactory} replaces `new Worker(…)`, the seam `CLAUDE.md` means by

@@ -8,7 +8,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { importMeshBytes, importMeshFile, meshNameFromFile } from './meshJob.js'
-import { cancelModelImport, importModelFile, setMeshWorkerFactory } from './meshClient.js'
+import { MESH_IMPORT_TIME_LIMIT_MS, cancelModelImport, importModelFile, setMeshWorkerFactory } from './meshClient.js'
 import { IMPORT_MESH_OP, UNIT_SCALES, meshPartDefinition, meshPartInfo, meshPartSizeMm, withUnits } from './meshPart.js'
 import { MESH_LIMITS, validateMeshAsset } from './meshAsset.js'
 import { validateUserPart } from '../core/userPart.js'
@@ -227,5 +227,54 @@ describe('meshPartDefinition — an import is an ordinary user part', () => {
     meshPartSizeMm(inch).forEach((size) => expect(size).toBeCloseTo(254, 3))
     expect(validateUserPart(inch).ok).toBe(true)
     expect(() => withUnits(definition, /** @type {any} */ ('furlong'))).toThrow(/units/)
+  })
+})
+
+describe('meshClient: a worker that stops answering (TODO/io-059)', () => {
+  /** A fake that also has `error` and `messageerror`. */
+  class EventedWorker extends FakeWorker {
+    constructor() {
+      super()
+      /** @type {Record<string, Set<(event: any) => void>>} */
+      this.others = { error: new Set(), messageerror: new Set() }
+    }
+    /** @param {string} type @param {(event: any) => void} listener */
+    addEventListener(type, listener) {
+      if (this.others[type]) this.others[type].add(listener)
+      else super.addEventListener(type, listener)
+    }
+    /** @param {string} type */
+    fire(type) {
+      for (const listener of [...this.others[type]]) listener({})
+    }
+  }
+
+  it('a silent worker gives up at the time limit with a way out, as a refusal in words', async () => {
+    vi.useFakeTimers()
+    try {
+      setMeshWorkerFactory(() => /** @type {any} */ (new EventedWorker()))
+      const pending = importModelFile(fileOf(binaryStl(cubeTriangles(10)), 'huge.stl'))
+      await vi.advanceTimersByTimeAsync(MESH_IMPORT_TIME_LIMIT_MS + 1)
+      const outcome = await pending
+      expect(outcome.superseded).toBe(false)
+      if (!outcome.superseded && !outcome.result.ok) expect(outcome.result.reason).toMatch(/smaller or simpler file/)
+      else throw new Error('expected a refusal')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('a reply that cannot be deserialized (messageerror) is a refusal, not a hang', async () => {
+    /** @type {EventedWorker | null} */
+    let worker = null
+    setMeshWorkerFactory(() => {
+      worker = new EventedWorker()
+      return /** @type {any} */ (worker)
+    })
+    const pending = importModelFile(fileOf(binaryStl(cubeTriangles(10)), 'cube.stl'))
+    ;/** @type {EventedWorker} */ (/** @type {unknown} */ (worker)).fire('messageerror')
+    const outcome = await pending
+    expect(outcome.superseded).toBe(false)
+    if (!outcome.superseded) expect(outcome.result.ok).toBe(false)
   })
 })

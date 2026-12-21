@@ -43,7 +43,7 @@ async function openLink(build = cubeAndCylinder, name = 'Closet fan duct') {
 function useWorker({ silent = false } = {}) {
   const posted = []
   setExportWorkerFactory(() => {
-    const listeners = { message: [], error: [] }
+    const listeners = { message: [], error: [], messageerror: [] }
     return /** @type {any} */ ({
       addEventListener: (type, fn) => listeners[type].push(fn),
       removeEventListener: (type, fn) => (listeners[type] = listeners[type].filter((entry) => entry !== fn)),

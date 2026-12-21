@@ -15,6 +15,7 @@
  * @module io/meshClient
  */
 
+import { createWorkerAsker } from '../core/kernel/workerAsk.js'
 import { importMeshFile } from './meshJob.js'
 
 /** @typedef {import('./meshJob.js').MeshImportResult} MeshImportResult */
@@ -22,13 +23,28 @@ import { importMeshFile } from './meshJob.js'
 
 /** @type {(() => Worker) | null} */
 let factory = null
-/** @type {Worker | null} */
-let worker = null
-let workerUnavailable = false
-let nextId = 0
 let generation = 0
-/** @type {((error?: Error) => void) | null} Settles the in-flight request: superseded, or with `error`. */
-let abandonInFlight = null
+let inFlight = false
+
+/**
+ * How long a model import may run before it is given up: measured parses are seconds, so three
+ * minutes is generous (`bench/results/2026-11-15-io-031.md`: ~0.6 s for 240,960 triangles).
+ */
+export const MESH_IMPORT_TIME_LIMIT_MS = 180_000
+
+function makeAsker() {
+  return createWorkerAsker(
+    () => factory?.() ?? new Worker(new URL('./mesh.worker.js', import.meta.url), { type: 'module', name: 'warpcad-mesh' }),
+    {
+      timeLimitMs: MESH_IMPORT_TIME_LIMIT_MS,
+      stoppedMessage: 'the model reader stopped unexpectedly — try again',
+      timeLimitMessage: 'the model reader took more than three minutes and was stopped — try a smaller or simpler file',
+    }
+  )
+}
+
+/** The request/reply plumbing and crash handling are `createWorkerAsker` (`TODO/io-059`). */
+let asker = makeAsker()
 
 /**
  * Replace how the worker is constructed; `null` restores the real one.
@@ -38,60 +54,8 @@ let abandonInFlight = null
  */
 export function setMeshWorkerFactory(next) {
   factory = next
-  workerUnavailable = false
-  stopWorker()
-}
-
-function stopWorker() {
-  worker?.terminate()
-  worker = null
-}
-
-/** @returns {Worker | null} */
-function resolveWorker() {
-  if (workerUnavailable) return null
-  if (worker) return worker
-  try {
-    worker = factory?.() ?? new Worker(new URL('./mesh.worker.js', import.meta.url), { type: 'module', name: 'warpcad-mesh' })
-  } catch {
-    workerUnavailable = true
-    return null
-  }
-  const made = worker
-  made.addEventListener('error', () => {
-    workerUnavailable = true
-    if (worker === made) stopWorker()
-    abandonInFlight?.(new Error('the model reader stopped unexpectedly — try again'))
-  })
-  return made
-}
-
-/**
- * One request to the worker. Rejects with `'superseded'` when abandoned.
- *
- * @param {Worker} active
- * @param {Record<string, unknown>} message
- * @returns {Promise<any>}
- */
-function ask(active, message) {
-  const id = (nextId += 1)
-  return new Promise((resolve, reject) => {
-    /** @param {MessageEvent} event */
-    const onMessage = (event) => {
-      if (event.data?.id !== id) return
-      active.removeEventListener('message', onMessage)
-      abandonInFlight = null
-      if (event.data.ok) resolve(event.data.result)
-      else reject(new Error(String(event.data.error)))
-    }
-    abandonInFlight = (error = new Error('superseded')) => {
-      active.removeEventListener('message', onMessage)
-      abandonInFlight = null
-      reject(error)
-    }
-    active.addEventListener('message', onMessage)
-    active.postMessage({ id, ...message })
-  })
+  asker.dispose()
+  asker = makeAsker()
 }
 
 /**
@@ -101,10 +65,7 @@ function ask(active, message) {
  */
 export function cancelModelImport() {
   generation += 1
-  if (abandonInFlight !== null) {
-    abandonInFlight()
-    stopWorker()
-  }
+  if (inFlight) asker.abandon(new Error('superseded'))
 }
 
 /**
@@ -118,12 +79,15 @@ export async function importModelFile(file) {
   const mine = generation
   /** @type {MeshImportResult} */
   let result
-  const active = resolveWorker()
+  const active = asker.isAvailable()
   try {
-    result = active ? await ask(active, { kind: 'import', file }) : await importMeshFile(file)
+    if (active) inFlight = true
+    result = active ? await asker.ask({ kind: 'import', file }) : await importMeshFile(file)
   } catch (error) {
     if (mine !== generation) return { superseded: true }
     result = { ok: false, reason: `That model could not be read (${error instanceof Error ? error.message : String(error)})` }
+  } finally {
+    if (mine === generation) inFlight = false
   }
   if (mine !== generation) return { superseded: true }
   return { superseded: false, result }

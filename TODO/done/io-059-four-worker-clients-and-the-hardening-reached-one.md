@@ -6,10 +6,12 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-18 from the architecture audit
 depends: []
-status: open
+status: done
 ---
 
 > Filed 2026-12-18 from the architecture audit (`.claude/prompts/architecture-audit.md`, third run).
+
+> **What shipped (2026-12-21):** as proposed. `src/core/kernel/workerAsk.js` (`createWorkerAsker`: `ask(message, transfer?)`, `isAvailable()`, `abandon(error?)`, `dispose()`) owns the outstanding map, rejects everything on `error` and `messageerror`, applies an optional time limit (a silent worker is terminated and replaced), and replaces a crashed worker; one that dies before ever answering (its module did not load) reports unavailable so the client falls back to the main thread. The image, mesh and export clients now use it; mesh import and export carry a three-minute limit (the benchmarks measure sub-second jobs, `bench/results/2026-11-15-io-031.md`, `2026-09-28-core-035.md`) whose message names the way out. Behaviour change in the image client: a crash after the worker had answered now yields a fresh worker on the next call instead of permanent main-thread fallback. An export that times out is not retried on the main thread. The shared-build client stays as it was; its header names the helper.
 
 ## Problem
 

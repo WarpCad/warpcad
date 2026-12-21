@@ -5520,3 +5520,13 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **Evidence:** TODO/done/ui-199 text (two copies of the row-hover rules, the dialog on neither); staged diff (useRowHover.js, DependentRepairDialog.vue); new two-row dialog case failed on the touch projects before the fix, then 424 passed, 0 failed on nine projects this session
 **Not checked:** a real phone or iPad; no release or deployment
 **To Add:** a short capture of a tap in the dialog, repo URL once public, docs site URL once it exists
+
+## [2026-12-21T01:10:00Z] — A model import or export that goes quiet now ends instead of hanging
+
+**Post:** In WarpCad, a model import or export whose worker went silent left "Importing…" or "Exporting…" on screen until you reloaded the page. Four hand-copied worker clients are down to one shared helper that rejects every pending request when a worker dies, and gives up after three minutes with a way out. Built with Claude Code, reviewed by me. #CAD #WebWorkers
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #WebWorkers
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TODO/done/io-059 text (only the image client listened for messageerror, only the shared-build client had a time limit); staged diff (src/core/kernel/workerAsk.js and its 11-case spec, imageClient.js, meshClient.js, exportClient.js); the new spec failed first on the missing module; import, export, photo and assistant e2e specs green on chromium, firefox and webkit this session
+**Not checked:** a real out-of-memory worker on a large file; a real phone or iPad; no release or deployment
+**To Add:** repo URL once public, docs site URL once it exists

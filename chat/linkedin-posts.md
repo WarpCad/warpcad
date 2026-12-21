@@ -8041,3 +8041,15 @@ The rules now live in one small composable, useRowHover: a real mouse only, and 
 **Evidence:** TODO/done/ui-199 text (two copies of the row-hover rules, the dialog on neither); staged diff (useRowHover.js and its spec, DependentRepairDialog.vue); new two-row dialog case failed on the touch projects before the fix, then 424 passed, 0 failed on nine projects this session
 **Not checked:** a real phone or iPad; no release or deployment
 **To Add:** a short capture of a tap in the dialog, repo URL once public, docs site URL once it exists
+
+## [2026-12-21T01:10:00Z] — One helper for "ask a worker and wait", so a silent worker can no longer hang the page
+
+**Post:** WarpCad does its heavy work in Web Workers: reading a model file, exporting STL or 3MF, decoding a photo. Four modules each carried their own copy of "post a request, keep it in a map, settle it on the reply". An earlier fix taught only the image one to notice a crashed worker, so a model import or an export whose worker stopped answering still showed "Importing…" until you reloaded.
+
+The image, mesh and export clients now share one helper, createWorkerAsker. It rejects everything in flight when a worker errors or sends a reply that cannot be read, starts a fresh worker for the next request, and gives a silent one up after three minutes with a sentence that says what to try. The measured jobs take well under a second, so three minutes is a wide margin. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #WebWorkers
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TODO/done/io-059 text; staged diff (workerAsk.js and spec, the three clients); bench/results/2026-11-15-io-031.md (about 0.6 s for 240,960 triangles) and 2026-09-28-core-035.md (172 ms Print export, 24 bodies) for the sub-second claim; the new spec failed first on the missing module; e2e green on three engines this session
+**Not checked:** a real out-of-memory worker on a large file; a real phone or iPad; no release or deployment
+**To Add:** repo URL once public, docs site URL once it exists
