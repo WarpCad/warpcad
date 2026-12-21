@@ -22,6 +22,7 @@
 import { computed, watch } from 'vue'
 
 import { usePromptHighlight, usePromptParts } from '../../composables/usePromptHighlight.js'
+import { useRowHover } from '../../composables/useRowHover.js'
 import { useDocumentStore } from '../../stores/document.js'
 import { usePromptsUiStore } from '../../stores/promptsUi.js'
 
@@ -34,6 +35,7 @@ const documentStore = useDocumentStore()
 const promptsUi = usePromptsUiStore()
 const { drawnIdsOf } = usePromptParts()
 const highlight = usePromptHighlight()
+const rowHover = useRowHover()
 
 // A different selection drops a mouse highlight the old one left.
 watch(
@@ -85,7 +87,7 @@ function openLink() {
 
 /** @param {PointerEvent} event */
 function onLinkMove(event) {
-  if (!highlight.isRealMouse(event)) return
+  if (!rowHover.isRealMouse(event)) return
   highlight.show({ bodyIds: drawnIdsOf(linked.value.map((entry) => entry.promptId)) })
 }
 

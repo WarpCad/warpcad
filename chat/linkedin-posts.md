@@ -8029,3 +8029,15 @@ Built with Claude Code, reviewed by me.
 **Evidence:** TODO/done/docs-048 text; staged diff; RED proofs run this session; seven places and "wrong in three spots" from the finding's text
 **Not checked:** no release or deployment
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-21T00:55:00Z] — The repair dialog stops lighting the wrong row on a tap
+
+**Post:** A row in WarpCad's lists lights its part in the 3D view when you point at it. That is harder than it sounds on a touch screen: after a tap, WebKit keeps a phantom mouse at the tap point and, if the panel reflows, fires mouse events at whatever row slid underneath. The object list and the Prompts view learned to ignore that, each with its own copy of the rule. The dialog that lists what a part change would break had neither, so a tap there could light the wrong item.
+
+The rules now live in one small composable, useRowHover: a real mouse only, and focus only when it came from the keyboard. The list and the Prompts view take them from it, and the dialog takes them too, so a tap lights the item you tapped and nothing below it. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TODO/done/ui-199 text (two copies of the row-hover rules, the dialog on neither); staged diff (useRowHover.js and its spec, DependentRepairDialog.vue); new two-row dialog case failed on the touch projects before the fix, then 424 passed, 0 failed on nine projects this session
+**Not checked:** a real phone or iPad; no release or deployment
+**To Add:** a short capture of a tap in the dialog, repo URL once public, docs site URL once it exists

@@ -6,8 +6,10 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-18 from the architecture audit
 depends: []
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-21):** `src/composables/useRowHover.js` (`useRowHover()` returning `isRealMouse`, `notePress`, `isKeyboardFocus`, and `PRESS_FOCUS_MS`); `ObjectList`, `PromptsView` and `PromptRow` take the rules from it and `usePromptHighlight` is now only the writer. The repair dialog's name button lights on a real mouse's `pointermove`, on keyboard focus, and on a tap (`click`), never on `pointerenter` or a press's own focus. The tap lighting the *tapped* row is the one deliberate difference from the list, which lights nothing on a tap, because the dialog's only job is "find this dependent" and a finger has no hover.
 
 > Filed 2026-12-18 from the architecture audit (`.claude/prompts/architecture-audit.md`, third run).
 

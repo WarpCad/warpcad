@@ -12,7 +12,7 @@ import { useHoverHighlightStore } from '../../stores/hoverHighlight.js'
 import { usePromptsUiStore } from '../../stores/promptsUi.js'
 import { useSelectionStore } from '../../stores/selection.js'
 import { useVariablesUiStore } from '../../stores/variablesUi.js'
-import { PRESS_FOCUS_MS } from '../../composables/usePromptHighlight.js'
+import { PRESS_FOCUS_MS } from '../../composables/useRowHover.js'
 import PromptsView from './PromptsView.vue'
 import PromptRow from './PromptRow.vue'
 

@@ -45,10 +45,11 @@
  * (`TODO/ui-090`), so it stays on screen while the section is collapsed. A hidden row still selects, so a cutter can be hidden and still ticked as an
  * operand (rule 5).
  */
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 
 import EyeToggle from './EyeToggle.vue'
 
+import { useRowHover } from '../../composables/useRowHover.js'
 import { useDocumentStore } from '../../stores/document.js'
 import { useHiddenPartVisibilityStore } from '../../stores/hiddenPartVisibility.js'
 import { useHoverHighlightStore } from '../../stores/hoverHighlight.js'
@@ -211,11 +212,8 @@ function onToggleExpanded(id) {
 /** The last target this list wrote, by identity — what unmount may clear, and nothing else. */
 let written = /** @type {object | null} */ (null)
 
-/** When a pointer last pressed inside the list, so a focus it causes is not taken as keyboard focus. */
-let pressedAt = -Infinity
-
-/** A focus this soon after a press is the press's own focus, not a keyboard user arriving. */
-const PRESS_FOCUS_MS = 800
+/** When a row may light (`TODO/ui-199`): a real mouse only, and focus only from the keyboard. */
+const rowHover = useRowHover()
 
 /**
  * @param {string} bodyId
@@ -225,24 +223,6 @@ function hoverOn(bodyId, partName) {
   hover.setHover(bodyId, partName)
   written = hover.target
 }
-
-/**
- * Where the last touch or pen press happened, while no real mouse has moved since — or
- * `null`. WebKit keeps a phantom mouse at exactly that point after a tap (see
- * {@link onPointerMove}); a mouse event there is that phantom, and a mouse moving
- * anywhere else means a real mouse has taken over.
- *
- * @type {{ x: number, y: number } | null}
- */
-let phantomAt = null
-
-/** @param {PointerEvent} event */
-function onWindowPointerDown(event) {
-  if (event.pointerType !== 'mouse') phantomAt = { x: event.clientX, y: event.clientY }
-}
-
-onMounted(() => window.addEventListener('pointerdown', onWindowPointerDown, { capture: true, passive: true }))
-onBeforeUnmount(() => window.removeEventListener('pointerdown', onWindowPointerDown, { capture: true }))
 
 /**
  * A **moving** mouse over a row hovers it — deliberately not `pointerenter`.
@@ -262,11 +242,7 @@ onBeforeUnmount(() => window.removeEventListener('pointerdown', onWindowPointerD
  * @param {string | null} partName
  */
 function onPointerMove(event, bodyId, partName) {
-  if (event.pointerType !== 'mouse') return
-  if (phantomAt) {
-    if (Math.abs(event.clientX - phantomAt.x) < 2 && Math.abs(event.clientY - phantomAt.y) < 2) return
-    phantomAt = null
-  }
+  if (!rowHover.isRealMouse(event)) return
   if (isHovered(bodyId, partName)) return
   hoverOn(bodyId, partName)
 }
@@ -282,7 +258,7 @@ function onPointerLeave(event, bodyId, partName) {
 }
 
 function onPointerDown() {
-  pressedAt = performance.now()
+  rowHover.notePress()
 }
 
 /**
@@ -290,7 +266,7 @@ function onPointerDown() {
  * @param {string | null} partName
  */
 function onFocusIn(bodyId, partName) {
-  if (performance.now() - pressedAt < PRESS_FOCUS_MS) return
+  if (!rowHover.isKeyboardFocus()) return
   hoverOn(bodyId, partName)
 }
 

@@ -20,6 +20,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 
 import { promptTouchedParts } from '../../core/prompt.js'
 import { usePromptHighlight, usePromptParts } from '../../composables/usePromptHighlight.js'
+import { useRowHover } from '../../composables/useRowHover.js'
 import { useDocumentStore } from '../../stores/document.js'
 import { usePromptsUiStore } from '../../stores/promptsUi.js'
 import { useSelectionStore } from '../../stores/selection.js'
@@ -32,6 +33,7 @@ const ui = usePromptsUiStore()
 const timeline = useTimelineStore()
 const { partsOf } = usePromptParts()
 const highlight = usePromptHighlight()
+const rowHover = useRowHover()
 
 /** @type {import('vue').Ref<HTMLElement | null>} */
 const root = ref(null)
@@ -114,7 +116,7 @@ function highlightingOf(row) {
  * @param {PointerEvent} event
  */
 function onEnter(promptId, target, event) {
-  if (!highlight.isRealMouse(event)) return
+  if (!rowHover.isRealMouse(event)) return
   if (target === '') {
     if (pointerPrompt.value !== promptId) pointerPrompt.value = promptId
     if (pointerBody.value !== '') pointerBody.value = ''
@@ -140,7 +142,7 @@ function onLeave(promptId, target, event) {
 
 /** @param {string} promptId @param {string} target */
 function onFocus(promptId, target) {
-  if (!highlight.isKeyboardFocus()) return
+  if (!rowHover.isKeyboardFocus()) return
   if (target === '') focusPrompt.value = promptId
   else focusBody.value = target
 }
@@ -199,7 +201,7 @@ watch(
         @leave="(target, event) => onLeave(row.prompt.id, target, event)"
         @focus="(target) => onFocus(row.prompt.id, target)"
         @blur="(target) => onBlur(row.prompt.id, target)"
-        @press="highlight.notePress()"
+        @press="rowHover.notePress()"
         @select="onSelect"
       />
     </ol>

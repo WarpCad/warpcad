@@ -5510,3 +5510,13 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **Evidence:** TODO/done/docs-048 text; staged diff (themeContrast.spec.js, skinSelectors.spec.js); each check failed first against a throwaway style file, a renamed class, a dropped scene token and a dropped label (this session); unit 13,712 passed, landing run this session
 **Not checked:** no release or deployment
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-21T00:55:00Z] — The repair dialog stops lighting the wrong row on a tap
+
+**Post:** In WarpCad, the dialog that lists what a part change would break lit the wrong item in the 3D view on a phone, because it never learned the touch rules the object list already had. Both now share one small module for them, so a tap lights the item you tapped. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TODO/done/ui-199 text (two copies of the row-hover rules, the dialog on neither); staged diff (useRowHover.js, DependentRepairDialog.vue); new two-row dialog case failed on the touch projects before the fix, then 424 passed, 0 failed on nine projects this session
+**Not checked:** a real phone or iPad; no release or deployment
+**To Add:** a short capture of a tap in the dialog, repo URL once public, docs site URL once it exists

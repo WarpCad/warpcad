@@ -7,7 +7,7 @@
  * @module composables/usePromptHighlight
  */
 
-import { computed, onBeforeUnmount, onMounted } from 'vue'
+import { computed, onBeforeUnmount } from 'vue'
 
 import { isBodyDrawn } from '../core/visibility.js'
 import { useDocumentStore } from '../stores/document.js'
@@ -65,24 +65,13 @@ export function usePromptParts() {
  * @typedef {{ bodyId: string } | { bodyIds: readonly string[] } | null} PromptHighlight
  */
 
-/** A focus this soon after a press is the press's own focus, not a keyboard user arriving. */
-export const PRESS_FOCUS_MS = 800
-
 /**
  * Write the hover highlight for one prompt surface. Only what this surface lit is ever cleared:
  * the object list and the repair dialog share the store. Clears itself on unmount.
  *
- * Also the input rules the object list uses (`TODO/ui-049`): a hover is a **real mouse** moving —
- * never a touch, and never the phantom mouse WebKit leaves at a tap point after a reflow — and a
- * focus counts only when it is not a press's own focus, so a tap lights a row only by expanding it.
+ * When a row may light is `useRowHover`'s question, not this writer's.
  *
- * @returns {{
- *   show: (want: PromptHighlight) => void,
- *   clear: () => void,
- *   isRealMouse: (event: PointerEvent) => boolean,
- *   notePress: () => void,
- *   isKeyboardFocus: () => boolean,
- * }}
+ * @returns {{ show: (want: PromptHighlight) => void, clear: () => void }}
  */
 export function usePromptHighlight() {
   const hover = useHoverHighlightStore()
@@ -127,36 +116,7 @@ export function usePromptHighlight() {
     dropTarget()
   }
 
-  /** @type {{ x: number, y: number } | null} Where the last touch or pen press was, until a mouse moves elsewhere. */
-  let phantomAt = null
-  /** @param {PointerEvent} event */
-  function onWindowPointerDown(event) {
-    if (event.pointerType !== 'mouse') phantomAt = { x: event.clientX, y: event.clientY }
-  }
-  onMounted(() => window.addEventListener('pointerdown', onWindowPointerDown, { capture: true, passive: true }))
+  onBeforeUnmount(clear)
 
-  /** @param {PointerEvent} event */
-  function isRealMouse(event) {
-    if (event.pointerType !== 'mouse') return false
-    if (phantomAt) {
-      if (Math.abs(event.clientX - phantomAt.x) < 2 && Math.abs(event.clientY - phantomAt.y) < 2) return false
-      phantomAt = null
-    }
-    return true
-  }
-
-  let pressedAt = -Infinity
-  function notePress() {
-    pressedAt = performance.now()
-  }
-  function isKeyboardFocus() {
-    return performance.now() - pressedAt >= PRESS_FOCUS_MS
-  }
-
-  onBeforeUnmount(() => {
-    window.removeEventListener('pointerdown', onWindowPointerDown, { capture: true })
-    clear()
-  })
-
-  return { show, clear, isRealMouse, notePress, isKeyboardFocus }
+  return { show, clear }
 }

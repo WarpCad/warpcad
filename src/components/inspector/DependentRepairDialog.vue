@@ -30,6 +30,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, toRaw } from 'vue'
 
 import { useParamCommands } from '../../composables/useParamCommands.js'
+import { useRowHover } from '../../composables/useRowHover.js'
 import { paramOptions } from '../../core/kernel/registry.js'
 import { fixKeyOf, offeredFixesOf } from '../../core/repair.js'
 import { variableValueLabel, variablesOf } from '../../core/variables.js'
@@ -266,9 +267,40 @@ const canApply = computed(() => dialog.breakages.length > 0 && dialog.breakages.
 
 // --- hover: find the dependent in the viewport -----------------------------------
 
+/** When a row may light (`TODO/ui-199`): the same rules as the object list, so a tap lights the tapped row only. */
+const rowHover = useRowHover()
+
 /** @param {Breakage} breakage */
 function hoverOn(breakage) {
   hover.setHover(breakage.dependentBodyId, null)
+}
+
+/**
+ * A **moving** real mouse lights the row; a touch, a pen and WebKit's phantom mouse (which fires `pointerenter`
+ * at whatever row slid under the tap point) do not.
+ *
+ * @param {PointerEvent} event
+ * @param {Breakage} breakage
+ */
+function onPointerMove(event, breakage) {
+  if (rowHover.isRealMouse(event)) hoverOn(breakage)
+}
+
+/**
+ * @param {PointerEvent} event
+ * @param {Breakage} breakage
+ */
+function onPointerLeave(event, breakage) {
+  if (event.pointerType === 'mouse') hoverOff(breakage)
+}
+
+/**
+ * Focus lights the row only when the keyboard brought it: a press's own focus is the click's business.
+ *
+ * @param {Breakage} breakage
+ */
+function onFocus(breakage) {
+  if (rowHover.isKeyboardFocus()) hoverOn(breakage)
 }
 
 /** @param {Breakage} breakage */
@@ -330,9 +362,11 @@ function apply() {
               type="button"
               class="repair__name"
               data-testid="repair-row-name"
-              @pointerenter="hoverOn(breakage)"
-              @pointerleave="hoverOff(breakage)"
-              @focus="hoverOn(breakage)"
+              @pointermove="onPointerMove($event, breakage)"
+              @pointerleave="onPointerLeave($event, breakage)"
+              @pointerdown="rowHover.notePress()"
+              @click="hoverOn(breakage)"
+              @focus="onFocus(breakage)"
               @blur="hoverOff(breakage)"
             >{{ breakage.dependentName }}</button>
             <span class="repair__relationship" data-testid="repair-row-relationship">{{ breakage.relationship }}</span>

@@ -149,21 +149,24 @@ async function selectFromList(page, id) {
 }
 
 /**
- * Snap the cube onto one named part of the Pi, the no-raycast way a user can on every
+ * Snap a cube onto one named part of the Pi, the no-raycast way a user can on every
  * device: the cube's check, the Pi's ▸, that part's check (so the cube moves and the part
  * is the reference), then Snap on X, Y and Z.
  *
  * @param {import('@playwright/test').Page} page
  * @param {string} part
+ * @param {{ id: string, name: string }} [cube]
  */
-async function snapCubeTo(page, part) {
+async function snapCubeTo(page, part, cube = { id: 'cube', name: 'Cube 1' }) {
   await storeApi(page).run((api) => api.selection.clear())
   await openObjectList(page)
-  await page.getByTestId('objects-check-cube').click()
-  await page.getByTestId('objects-expand-pi').click()
-  await page.getByTestId(`objects-part-check-pi-${part}`).click()
+  await page.getByTestId(`objects-check-${cube.id}`).click()
+  const partCheck = page.getByTestId(`objects-part-check-pi-${part}`)
+  // A second snap finds the Pi already expanded: a tap on ▸ would fold it again.
+  if (!(await partCheck.isVisible())) await page.getByTestId('objects-expand-pi').click()
+  await partCheck.click()
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '2')
-  const before = await centerOf(page, 'Cube 1')
+  const before = await centerOf(page, cube.name)
   await page.getByTestId('operation-align').click()
   await expect(page.getByTestId('align-popover')).toBeVisible()
   // One Y tap, one record (`TODO/ui-060` commits per tap, and the repair dialog lists one
@@ -174,7 +177,7 @@ async function snapCubeTo(page, part) {
   await expect(page.getByTestId('align-error')).toHaveCount(0)
   await page.keyboard.press('Escape')
   await expect(page.getByTestId('align-popover')).toHaveCount(0)
-  await expect.poll(async () => (await centerOf(page, 'Cube 1'))[1]).not.toBeCloseTo(before[1], 1)
+  await expect.poll(async () => (await centerOf(page, cube.name))[1]).not.toBeCloseTo(before[1], 1)
 }
 
 /**
@@ -435,6 +438,51 @@ test('Pi 4 + cube snapped to its AV jack → Pi 5: the dialog lists the cube; Ca
   await openHistory(page)
   await expect(page.getByTestId('timeline-rows')).toContainText('Snap')
   await expect(page.getByTestId('chip-broken')).toHaveCount(0)
+})
+
+test('ui-199: the repair dialog lights a row by the same input rules as the object list: a tap lights the tapped row, never the next; a real mouse lights what it moves over', async ({
+  page,
+}, testInfo) => {
+  await seedPiAndCube(page)
+  await storeApi(page).run((api) => {
+    api.documentStore.append({
+      id: 'cube2',
+      op: 'primitive.cuboid',
+      name: 'Cube 2',
+      params: { size: [12, 12, 12], center: [110, -110, 6] },
+    })
+  })
+  await expectBodyCount(page, 3)
+  await snapCubeTo(page, 'avjack')
+  await snapCubeTo(page, 'avjack', { id: 'cube2', name: 'Cube 2' })
+  await chooseModel(page, '5')
+  await expect(page.getByTestId('repair-dialog')).toBeVisible()
+  const rows = page.getByTestId('repair-row')
+  await expect(rows).toHaveCount(2)
+  await expect(rows.nth(0).getByTestId('repair-row-name')).toHaveText('Cube 1')
+  await expect(rows.nth(1).getByTestId('repair-row-name')).toHaveText('Cube 2')
+  const viewport = page.getByTestId('viewport')
+  const first = rows.nth(0).getByTestId('repair-row-name')
+  const second = rows.nth(1).getByTestId('repair-row-name')
+  await first.scrollIntoViewIfNeeded()
+
+  if (testInfo.project.name.startsWith('firefox') || testInfo.project.name.endsWith('laptop')) {
+    // A real mouse: what it moves over lights, and leaving takes it away.
+    await first.hover()
+    await expect(viewport).toHaveAttribute('data-hover', 'cube')
+    await second.hover()
+    await expect(viewport).toHaveAttribute('data-hover', 'cube2')
+    await page.getByTestId('repair-title').hover()
+    await expect(viewport).toHaveAttribute('data-hover', '')
+  } else {
+    // A finger: the tapped row lights, and the phantom mouse the browser leaves at the tap
+    // point lights nothing else, however long it takes to arrive.
+    const box = /** @type {any} */ (await first.boundingBox())
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
+    await expect(viewport).toHaveAttribute('data-hover', 'cube')
+    await page.waitForTimeout(400)
+    await expect(viewport).toHaveAttribute('data-hover', 'cube')
+  }
 })
 
 test('Leave broken flags the Pi, the cube and the History row; Re-link… reopens the dialog and a Remap clears it', async ({ page }) => {
