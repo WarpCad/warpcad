@@ -13,6 +13,7 @@ import { SHARED_BUILD_TIME_LIMIT_MS, setSharedBuildWorkerFactory } from '../core
 import { useDocumentStore } from './document.js'
 import { useFileMenuStore } from './fileMenu.js'
 import { usePersistenceStore } from './persistence.js'
+import { GIST_PROVIDER, createLinkState } from './remoteShare.js'
 import { useShareStore } from './share.js'
 import { useSharedOpenStore } from './sharedOpen.js'
 import { useTimelineStore } from './timeline.js'
@@ -391,5 +392,59 @@ describe('share store — Make my own copy takes what the Shared view built (TOD
     // row new to this browser: its operand is the browser's own `u3`, not the worker's, so it builds.
     expect(before).toBe(4)
     expect(booleans).toBe(1)
+  })
+
+  /**
+   * The owner's own gist or snippet link on screen (`TODO/FIND-core-133`): the Shared view built
+   * it, and the link state holds the file as read, as `gist.js` and `snippet.js` hand it over.
+   *
+   * @param {object[]} records
+   */
+  async function showOwnLink(records) {
+    const share = useShareStore()
+    expect(await share.show(share.begin(), decoded(records))).toBe(true)
+    const link = createLinkState(GIST_PROVIDER, share)
+    const text = serializeNdjson(records)
+    link.showLink(link.beginLink('abc123'), { description: '', own: true, text, records, name: 'Chain' })
+    return { link, text }
+  }
+
+  it('Make a copy on your own link builds nothing the Shared view already built (TODO/FIND-core-133)', async () => {
+    useFakeBuildWorker('answer')
+    const persistence = usePersistenceStore()
+    const sharedOpen = useSharedOpenStore()
+    const { link } = await showOwnLink(chainRecords())
+    link.makeOwnCopy()
+    const request = /** @type {import('./sharedOpen.js').SharedOpenRequest} */ (sharedOpen.request)
+    sharedOpen.request = null
+    const menu = useFileMenuStore()
+    const booleans = await countingBooleans(async () => {
+      menu.requestOpenShared(request)
+      await vi.waitFor(() => expect(persistence.loading).toBe(''))
+      await settle()
+    })
+    const live = toRaw(useDocumentStore().raw)
+    expect(live.bodies().map((body) => body.id)).toEqual(['u4'])
+    expect(booleans).toBe(0)
+    expect(observe(live)).toEqual(observe(foldProjectText(request.copyText, null)))
+  })
+
+  it('Open it to edit folds the gist’s side from the Shared view’s builds (TODO/FIND-core-133)', async () => {
+    useFakeBuildWorker('answer')
+    const persistence = usePersistenceStore()
+    const { records, earlier } = chainProject()
+    // The browser holds the same project, one union short.
+    expect((await persistence.openText(earlier, 'Chain')).ok).toBe(true)
+    const { link, text } = await showOwnLink(records)
+    const booleans = await countingBooleans(async () => {
+      expect(await link.openOwnToEdit()).toMatchObject({ ok: true })
+      await settle()
+    })
+    const live = toRaw(useDocumentStore().raw)
+    expect(live.bodies().map((body) => body.id)).toEqual(['u4'])
+    // As for the visitor's merge above: only the live re-fold of the new union builds (its operand
+    // is the browser's own `u3`). Unseeded, the incoming side's four unions build as well.
+    expect(booleans).toBe(1)
+    expect(observe(live)).toEqual(observe(foldProjectText(text, null)))
   })
 })

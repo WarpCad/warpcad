@@ -152,6 +152,18 @@ export const useShareStore = defineStore('share', () => {
     return shared?.doc ?? null
   }
 
+  /**
+   * The worker's builds of the shared project (`TODO/FIND-core-129`), for the other ways out of
+   * this view: the owner's own link (`remoteShare.js`, `TODO/FIND-core-133`). Read them before
+   * {@link leave}, which drops them. Never put them in reactive state.
+   *
+   * @returns {readonly import('../core/kernel/index.js').FoldSeed[]} Empty outside the Shared view
+   *   and when no worker built the project.
+   */
+  function foldSeeds() {
+    return shared?.seeds ?? []
+  }
+
   // Watch is ended by any whole-document load and by "Back to latest"; while the Shared view is
   // up nothing else may take the viewport back to the live document.
   watch(
@@ -374,6 +386,7 @@ export const useShareStore = defineStore('share', () => {
     description,
     aboutOpen,
     document: sharedDocument,
+    foldSeeds,
     offerAbout,
     openAbout,
     closeAbout,

@@ -6,10 +6,14 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-20 from `core-129`
 depends: []
-status: open
+status: done
 ---
 
 > Filed by `core-129`, which seeded the visitor's **Make my own copy to edit** and left these two paths.
+
+> **What shipped (2026-12-21):** as proposed. `stores/share.js` gained `foldSeeds()`, and `remoteShare.js` reads it before
+> leaving the Shared view. Neither path was timed; `stores/share.spec.js` counts the kernel's booleans instead (4 to 0 for
+> the copy, 5 to 1 for Open it to edit, the one being `core-129`'s merge limit: a new row over the browser's own operand).
 
 ## Problem
 

@@ -452,9 +452,11 @@ the records, so every record's id and JSON match what the worker built.
 - **Not covered.** With no worker (the main-thread fallback) there are no seeds, and the copy
   builds on the main thread, as the view itself did. In a merge, a new row whose operand is a row
   the browser already holds builds on the main thread, because its operand is the browser's own
-  value and not the worker's. The incoming side's fold takes every build. On the owner's **own** gist
-  or snippet link, **Open it to edit** and **Make a copy** (`stores/remoteShare.js`) pass no seeds
-  (`TODO/` follow-up to `core-129`).
+  value and not the worker's. The incoming side's fold takes every build.
+- **The owner's own link (`TODO/FIND-core-133`).** On the person's own gist or snippet link,
+  **Make a copy** and **Open it to edit** (`stores/remoteShare.js`) now pass the same seeds, read from
+  `stores/share.js` before the Shared view is left, to the `sharedOpen` request and to `mergeText`.
+  `stores/share.spec.js` counts the booleans (none for the copy); neither path was timed.
 
 ### Amendment to slices 2 and 3 (`core-030`, `core-031`)
 

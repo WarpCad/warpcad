@@ -5619,3 +5619,13 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** Help spec 4 passed, 8 skipped; full docs:screenshots 390 passed, 4 failed (print-prep), 818 skipped, this session; TODO/done/docs-049
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-21T04:08:47Z] — Your own shared link's copy and edit reuse the builds the Shared view made (not timed)
+
+**Post:** Making a copy of your own shared WarpCad link rebuilt the whole project on the page's main thread. Now it reuses the builds the Shared view already made, and so does Open to edit. Not timed or driven by hand yet. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** before-state read from the pre-change `src/stores/remoteShare.js` (not timed); `src/stores/share.js` `foldSeeds()` and the `remoteShare.js` diff passing it to both paths; two new unit tests in `share.spec.js` failed first (4 kernel booleans, expected 0; 5, expected 1) and pass now; typecheck clean, unit 13,745 passed, this session
+**Not checked:** timing of either path; a hand drive; real GitHub or GitLab (fakes only); Open to edit still runs one boolean, for a new row whose operand is the browser's own
+**To Add:** repo URL once public, docs site URL once it exists

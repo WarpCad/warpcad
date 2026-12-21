@@ -8184,3 +8184,17 @@ Running the check showed both already matched: a later styling commit had re-rec
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** TODO/done/docs-049; ui-195 (a7729ee7) re-recorded the four stills; full docs:screenshots 390 passed, 4 failed, 818 skipped, this session
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-21T04:08:47Z] — Your own shared link's copy and edit now reuse the builds the Shared view made (not timed)
+
+**Post:** WarpCad lets you share a project as a gist or snippet link. A visitor opening that link already had the Shared view's builds reused, but the owner's own link did not. Making a copy rebuilt the whole project on the page's main thread, and Open to edit built the incoming side there too.
+
+Both actions now pass those builds along with their request. The page reads them before it leaves the Shared view, so the copy and the merge do not build the project again. Two new unit tests failed before the change and pass after it. One boolean operation still runs in Open to edit, for a new row whose operand is the browser's own copy.
+
+I have not timed either path, and the tests run against fakes, not real GitHub or GitLab. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** before-state read from the pre-change `src/stores/remoteShare.js` (not timed); `share.js` `foldSeeds()` and the `remoteShare.js` diff; two new unit tests in `share.spec.js` failed first (4 kernel booleans, expected 0; 5, expected 1) then passed; typecheck clean; unit 13,745 passed; e2e pair chromium-laptop and firefox-phone 1,722 passed, 0 failed; gist-share and gitlab-share on chromium, firefox and webkit laptop 84 passed, 3 skipped; this session
+**Not checked:** timing of either path; a hand drive of the app; real GitHub or GitLab (fakes only); no release or deployment
+**To Add:** repo URL once public, docs site URL once it exists

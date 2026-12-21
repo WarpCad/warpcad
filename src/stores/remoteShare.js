@@ -401,20 +401,25 @@ export function createLinkState(provider, share) {
    * copy in through `mergeIn` (`persistence.mergeText`, with its Undo-merge toast), after leaving the
    * Shared view so autosave resumes and the merge is the change that saves.
    *
+   * `TODO/FIND-core-133`: the merge folds the incoming side from the Shared view's builds, read
+   * before leaving it.
+   *
    * @returns {Promise<import('./merge.js').MergeResult | { ok: false, message: string } | null>}
    *   The merge's result; `null` when there is no own link on screen.
    */
   async function openOwnToEdit() {
     if (linkPhase.value !== 'own-link' || linkProject === null) return null
     const { text, name } = linkProject
+    const foldSeeds = share.foldSeeds()
     share.leave()
-    return usePersistenceStore().mergeText(text, name, { remoteCopy: true })
+    return usePersistenceStore().mergeText(text, name, { remoteCopy: true, foldSeeds })
   }
 
   /**
    * **Make a copy** — the owner's own link, as a separate new project: the File menu's open flow
    * with the **Replace the project?** question (never Merge: the copy is a new project with a new
-   * id, and no gist or snippet, `withProjectId`).
+   * id, and no gist or snippet, `withProjectId`). The request carries the Shared view's builds, so
+   * the load does not build the project again here (`TODO/FIND-core-133`).
    */
   function makeOwnCopy() {
     if (linkPhase.value !== 'own-link' || linkProject === null) return
@@ -425,6 +430,7 @@ export function createLinkState(provider, share) {
       theirText: text,
       projectId: null,
       leave: () => share.leave(),
+      foldSeeds: share.foldSeeds(),
     })
   }
 
