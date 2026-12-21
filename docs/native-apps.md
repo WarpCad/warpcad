@@ -153,6 +153,9 @@ app's own Application Support folder. iOS can clear web storage on its own to fr
 backup copy is what lets WarpCad recover from that. The Android, Windows and Mac apps keep no
 backup copy: if one of them finds that the project it had saved is gone, the top bar says
 *WarpCad's saved data in this app was cleared. Open a project file to carry on.*
+Those three also note in the app's own data folder that a project was saved, so you get the message
+even when all their web storage was cleared, but not when the app's data went too (Android's
+**Clear storage** removes both), in which case WarpCad opens as new.
 
 **What you'll see:** if iOS clears the web storage, WarpCad finds the backup copy the next time
 you open the app and shows *Restored your last session from the app's backup copy.* The project

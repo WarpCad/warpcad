@@ -16,7 +16,8 @@ import { closeLibrary, isPhone, openLibrary, pointer, viewportPoint } from './su
  * project there, restores it and says so once with the **native-restore-toast**.
  *
  * The other native apps keep no app copy, so there a cleared store gets the `io-028` notice instead
- * (`TODO/io-058`), checked with the shell reporting Android.
+ * (`TODO/io-058`), checked with the shell reporting Android. The notice's flag is also kept in app data
+ * (`TODO/io-064`), so it survives clearing all web storage; checked with the shell reporting Windows.
  *
  * The fake `$APPDATA` lives in the page and a reload empties it; the spec carries it across the
  * reload by hand (`nativeAppData` then `seedNativeAppData`), as the real folder is carried by the OS.
@@ -140,6 +141,16 @@ test('Android has no app copy, so a cleared web view store is announced rather t
   await page.addInitScript(() => localStorage.setItem('warpcad.savedBefore', '1'))
   await page.goto('/')
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '0')
+  await expect(page.getByTestId('save-status-text')).toHaveText(CLEARED_TEXT)
+})
+
+test('the Windows app, with all web storage cleared, still says so from the flag it keeps in app data', async ({ page }) => {
+  await installNativeShell(page, { platform: 'windows', version: '1.13.0' })
+  // Web storage is empty: no database and no `localStorage` flag. Only the app-data flag survived.
+  await seedNativeAppData(page, { 'saved-before': '1' })
+  await page.goto('/')
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '0')
+  expect(await page.evaluate(() => localStorage.getItem('warpcad.savedBefore'))).toBeNull()
   await expect(page.getByTestId('save-status-text')).toHaveText(CLEARED_TEXT)
 })
 

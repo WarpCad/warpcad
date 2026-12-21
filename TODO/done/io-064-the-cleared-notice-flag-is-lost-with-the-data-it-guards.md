@@ -6,10 +6,17 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-20 while closing io-058
 depends: []
-status: open
+status: done
 ---
 
-> Filed 2026-12-20 while closing [`io-058`](done/io-058-three-native-platforms-get-neither-the-mirror-nor-the-cleared-notice.md).
+> **What shipped (2026-12-21).** The shell keeps the second flag itself, through two commands with no arguments
+> (`saved_before_get`, `saved_before_set`; `warpcad-native/src-tauri/src/saved_flag.rs`) that touch one file,
+> `saved-before`, in the app's data folder. No capability was widened: `desktop.json` still grants no app folder and
+> `desktop_capabilities_never_grant_the_app_folders` is unchanged. The page side is `src/native/savedFlag.js`, not
+> `src/native/files.js`. The second copy covers loss of the web view's storage while the app's data survives; it does
+> not cover Android's **Clear storage**, which removes both. The built app has not been driven (`TODO/OWNER.md` M48).
+
+> Filed 2026-12-20 while closing [`io-058`](io-058-three-native-platforms-get-neither-the-mirror-nor-the-cleared-notice.md).
 
 ## Problem
 

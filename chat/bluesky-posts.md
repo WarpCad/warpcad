@@ -5638,3 +5638,12 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** OperationsToolbar.vue 3,180 lines at HEAD (git show HEAD), 2,407 now (wc -l, this session); fillet-chamfer, resize-bisect and mirror specs on all nine engine-viewport projects 138 passed, 6 skipped, 0 failed, before landing, this session; landing unit run 13,758 passed, 0 failed, this session
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-21T04:34:42Z] — The native apps keep the cleared-data flag outside web storage (io-064)
+
+**Post:** WarpCad's "saved data was cleared" notice read a flag from web storage, which a full clear wipes, so the app opened empty and said nothing. Android, Windows and Mac now keep a second copy in app data. Browser unchanged. Built apps untested. #CAD #WebGL Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #WebGL
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** notice read a localStorage flag, cleared with web storage → pre-change src/composables/useStorageBoot.js and TODO/done/io-064 text; second copy in app data read by either → diff of src/composables/useStorageBoot.js (readSavedBeforeFlag) and src/native/savedFlag.js; browser unchanged → diff of docs/save-load.md; built apps not driven → TODO/OWNER.md M48; unit 13,767 passed, e2e pair 1,683 passed, 326 skipped, 0 failed, native check 150 cargo tests passed, landing turn this session
+**To Add:** repo URL once public, docs site URL once it exists

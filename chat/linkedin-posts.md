@@ -8211,3 +8211,17 @@ Before landing, the three popovers' end-to-end specs ran on all nine browser and
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** OperationsToolbar.vue 3,180 lines at HEAD (git show HEAD:src/components/viewport/OperationsToolbar.vue | wc -l), 2,407 now (wc -l), this session; fillet-chamfer, resize-bisect and mirror specs 138 passed, 6 skipped, 0 failed on nine engine-viewport projects, before landing, this session; landing unit run 13,758 passed, 0 failed, this session; data-testids unchanged (diff of the three components and OperationsToolbar.vue)
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-21T04:34:42Z] — The native apps keep the cleared-data flag outside web storage (io-064)
+
+**Post:** WarpCad can tell you when the browser has wiped your saved project. That notice relied on a flag kept in localStorage, and a full clear of site data wipes localStorage along with the project database, so the app opened empty and said nothing.
+
+The Android, Windows and Mac apps now keep a second copy of the flag as a small file in the app's data folder, and they read either copy. Two argument-less shell commands handle it, so the page gets no new file access. The browser is unchanged, because it has nowhere else to keep the flag.
+
+Android's Clear storage also removes app data, so the notice stays silent there. The built apps have not been checked by hand yet. Built with Claude Code, reviewed by me.
+
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #WebGL #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** notice read a localStorage flag, cleared with web storage → pre-change src/composables/useStorageBoot.js and TODO/done/io-064 text; second copy as file saved-before, read either way → diff of src/composables/useStorageBoot.js and src-tauri/src/saved_flag.rs (warpcad-native); no new file access → saved_flag.rs header and TODO/done/io-064 "What shipped"; Android Clear storage removes app data → docs/native-apps.md diff; built apps not checked → TODO/OWNER.md M48; test counts from the landing turn this session (unit 13,767, e2e pair 1,683 passed, 326 skipped, native check 150 cargo tests)
+**To Add:** repo URL once public, docs site URL once it exists

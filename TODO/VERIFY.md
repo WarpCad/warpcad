@@ -59,6 +59,16 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### io-064 — The cleared-data flag kept by the native shell (2026-12-21)
+
+The web side is a unit and e2e case against a faked shell (Chromium, Firefox and WebKit), and the Rust side two
+`cargo test`s of the flag file. Nothing has called the two commands in a built app.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | The built Mac app writes `saved-before`, and says its data was cleared once its web storage is gone | Owner | → `TODO/OWNER.md` M48. |
+| 2 | The same on Windows and on Android | Moved | → `build-038` (Windows distribution) for Windows; Android has no machine or device here. |
+
 
 ### build-047 — Two unused shell permissions removed (2026-12-21 03:38)
 

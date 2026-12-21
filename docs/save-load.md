@@ -134,6 +134,9 @@ permission prompt, or decide on its own, and may say no.
 If your browser has saved a project before and later finds nothing, WarpCad says so in the top bar:
 **Your browser cleared WarpCad's saved data. Open a project file to carry on.** To dismiss it,
 open **File ▾**, which clears the message.
+In a browser, clearing all of WarpCad's site data also removes the note that you had saved, so
+WarpCad opens as new and says nothing; the Android, Windows and Mac apps keep a second note
+outside web storage ([The native apps](native-apps.md#where-your-work-is-kept)).
 
 1. Make something: drag a **Cube** into the 3D view and wait for **Saved · 14:02** in the top bar.
 2. Open **File ▾** and choose **Save**, so the project is also a file you control (see

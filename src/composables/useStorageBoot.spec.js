@@ -53,7 +53,7 @@ describe('bootStorage', () => {
 
 /** `TODO/io-028`: ask for persistent storage after a save with content; notice a cleared database. */
 describe('bootStorage persistence (io-028)', () => {
-  function setup({ flag = false, restoreKind = 'empty', native = false, persistResult = true, platform = '' } = {}) {
+  function setup({ flag = false, restoreKind = 'empty', native = false, persistResult = true, platform = '', appFlag = false } = {}) {
     const persistence = reactive({
       restoreKind: '',
       savedAt: 0,
@@ -68,11 +68,19 @@ describe('bootStorage persistence (io-028)', () => {
     const manager = { persist: vi.fn(async () => persistResult) }
     const items = new Map(flag ? [['warpcad.savedBefore', '1']] : [])
     const flagStorage = { getItem: (k) => items.get(k) ?? null, setItem: (k, v) => items.set(k, v) }
-    // A fake bridge for a native shell, answering `shell_info`; a browser has none.
-    const global = platform || native
-      ? { __TAURI_INTERNALS__: { invoke: async () => ({ platform: platform || 'android', version: '1.0.0' }) } }
-      : {}
-    return { persistence, hosted, manager, flagStorage, global }
+    // A fake bridge for a native shell, answering `shell_info` and the app-data copy of the flag
+    // (`TODO/io-064`); a browser has none.
+    const app = { flag: appFlag }
+    const invoke = vi.fn(async (cmd) => {
+      if (cmd === 'saved_before_get') return app.flag
+      if (cmd === 'saved_before_set') {
+        app.flag = true
+        return null
+      }
+      return { platform: platform || 'android', version: '1.0.0' }
+    })
+    const global = platform || native ? { __TAURI_INTERNALS__: { invoke } } : {}
+    return { persistence, hosted, manager, flagStorage, global, app, invoke }
   }
 
   it('does not ask at boot, nor after a save with no content', async () => {
@@ -126,6 +134,46 @@ describe('bootStorage persistence (io-028)', () => {
     const t = setup({ flag: true, platform })
     await bootStorage(t)
     expect(t.persistence.reportStorageCleared).toHaveBeenCalledWith(clearedDataMessage(true))
+    t.persistence.content = true
+    t.persistence.savedAt = 1
+    await nextTick()
+    expect(t.manager.persist).toHaveBeenCalledTimes(1)
+  })
+
+  // `TODO/io-064`: clearing all web storage takes the `localStorage` flag with the database.
+  it.each(['android', 'windows', 'macos'])('says so in the %s app when only the app-data flag is left', async (platform) => {
+    const t = setup({ flag: false, appFlag: true, platform })
+    await bootStorage(t)
+    expect(t.persistence.reportStorageCleared).toHaveBeenCalledWith(clearedDataMessage(true))
+    expect(t.persistence.reportStorageCleared).toHaveBeenCalledTimes(1)
+  })
+
+  it('a browser with no localStorage flag says nothing, and has no app data to ask', async () => {
+    const t = setup({ flag: false, appFlag: true })
+    await bootStorage(t)
+    expect(t.persistence.reportStorageCleared).not.toHaveBeenCalled()
+    expect(t.invoke).not.toHaveBeenCalled()
+  })
+
+  it('writes the app-data flag as well as localStorage after a save with content', async () => {
+    const t = setup({ platform: 'windows' })
+    await bootStorage(t)
+    expect(t.app.flag).toBe(false)
+    t.persistence.content = true
+    t.persistence.savedAt = 1
+    await nextTick()
+    expect(t.flagStorage.getItem('warpcad.savedBefore')).toBe('1')
+    expect(t.app.flag).toBe(true)
+  })
+
+  it('a shell without the flag commands still notices by localStorage and never rejects', async () => {
+    const t = setup({ flag: false, platform: 'windows' })
+    t.invoke.mockImplementation(async (cmd) => {
+      if (cmd.startsWith('saved_before')) throw new Error(`Command ${cmd} not found`)
+      return { platform: 'windows', version: '1.0.0' }
+    })
+    await bootStorage(t)
+    expect(t.persistence.reportStorageCleared).not.toHaveBeenCalled()
     t.persistence.content = true
     t.persistence.savedAt = 1
     await nextTick()

@@ -119,8 +119,7 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 9 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate. Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 5 queued (ready) + 6 held | The runner's queue: `ai-058`, then the rest of the 2026-12-18 audit's (rows 198–227, the last six in `warpcad-native`); `testing-074` is row 234. `testing-028` is not running (claim cleared 2026-12-17) and is held. Held: `io-061` (waits on the iPad check, OWNER.md I23), `data-016` (waits on the Mac quit check, OWNER.md M44), `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
-| 233 | ▶ Ready | `FIND` | [`io-064`](FIND-io-064-the-cleared-notice-flag-is-lost-with-the-data-it-guards.md) The "storage was cleared" notice cannot fire when all web storage is cleared, because its flag is stored there | sonnet |
+| [Findings](#findings-open-rows) | 4 queued (ready) + 6 held | The runner's queue: `ai-058`, then the rest of the 2026-12-18 audit's (rows 198–227, the last six in `warpcad-native`); `testing-074` is row 234. `testing-028` is not running (claim cleared 2026-12-17) and is held. Held: `io-061` (waits on the iPad check, OWNER.md I23), `data-016` (waits on the Mac quit check, OWNER.md M44), `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
 | 234 | ▶ Ready | `FIND` | [`testing-074`](FIND-testing-074-two-dev-only-specs-fail-when-the-dev-set-runs-in-parallel.md) Two dev-only specs fail when the dev set runs in parallel, and it has no one-worker re-run | sonnet |
 | 235 | ▶ Ready | `FIND` | [`core-134`](FIND-core-134-five-private-millimetre-formatters-differ-by-decimals-only.md) Five private millimetre formatters differ from the shared ones by decimal count only | sonnet |
 | 236 | ▶ Ready | `FIND` | [`docs-050`](FIND-docs-050-print-pieces-stills-show-the-old-file-sizes.md) The two Print pieces stills still show the old file sizes | sonnet |
@@ -235,7 +234,6 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | `ai-018` Relax `ai-012`'s one-writer refusals now that a merge exists | reserved | — | — | 📝 no file yet |
 | [`io-061`](../../warpcad-native/TODO/M19-io-061-an-icloud-drive-project-may-not-read-on-ios.md) A project opened in place from iCloud Drive may not be readable on iOS (hypothesis, device check) (local only, never pushed) | finding | medium | sonnet | Held (owner device check, OWNER.md I23) |
 | [`data-016`](../../warpcad-native/TODO/M19-data-016-quitting-within-half-a-second-of-an-edit-may-lose-it.md) Quitting the desktop app within half a second of an edit may lose it (hypothesis) (local only, never pushed) | finding | medium | sonnet | Held (owner Mac check, OWNER.md M44) |
-| [`io-064`](FIND-io-064-the-cleared-notice-flag-is-lost-with-the-data-it-guards.md) The "storage was cleared" notice cannot fire when all web storage is cleared, because its flag is stored there | finding | low | sonnet | ▶ Ready (Next up row 233) |
 | [`testing-074`](FIND-testing-074-two-dev-only-specs-fail-when-the-dev-set-runs-in-parallel.md) Two dev-only specs fail when the dev set runs in parallel, and it has no one-worker re-run | finding | medium | sonnet | ▶ Ready (Next up row 234) |
 | [`core-134`](FIND-core-134-five-private-millimetre-formatters-differ-by-decimals-only.md) Five private millimetre formatters differ from the shared ones by decimal count only | finding | low | sonnet | ▶ Ready (Next up row 235) |
 | [`docs-050`](FIND-docs-050-print-pieces-stills-show-the-old-file-sizes.md) The two Print pieces stills still show the old file sizes | finding | low | sonnet | ▶ Ready (Next up row 236) |
@@ -383,7 +381,6 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
-| `io-064` | The "storage was cleared" notice cannot fire when all web storage is cleared, because its flag is stored there | Finding | — | 10, 28 |
 | `testing-074` | Two dev-only specs fail when the dev set runs in parallel, and it has no one-worker re-run | Finding | — | none |
 | `core-134` | Five private millimetre formatters differ from the shared ones by decimal count only | Finding | — | none |
 | `docs-050` | The two Print pieces stills still show the old file sizes | Finding | — | none |
@@ -485,7 +482,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 
 | Milestone | Open rows | What is left |
 |---|---|---|
-| [Findings](#findings-open-rows) | 5 queued + 6 held | 5 ready for `/run-todos` (from the 2026-12-18 audit, rows 198–227, and filed since); `testing-074` is row 234; `io-061`, `data-016`, `testing-059`, `testing-027`, `testing-058` and `testing-028` held (`testing-028` is not running). |
+| [Findings](#findings-open-rows) | 4 queued + 6 held | 4 ready for `/run-todos` (from the 2026-12-18 audit, rows 198–227, and filed since); `testing-074` is row 234; `io-061`, `data-016`, `testing-059`, `testing-027`, `testing-058` and `testing-028` held (`testing-028` is not running). |
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 9 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |

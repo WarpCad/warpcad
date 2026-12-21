@@ -132,6 +132,10 @@ function installInPage(commands, createFs, desktop) {
         setTimeout(() => emit('warpcad-mcp-host', mcpStatus()), 0)
         return Promise.resolve(mcpEndpoint())
       }
+      // `TODO/io-064`: as `warpcad-native/src-tauri/src/saved_flag.rs`, one file in `$APPDATA`, kept by
+      // the shell itself, so it works on the Mac and Windows scope, which grants the page no app folder.
+      if (cmd === 'saved_before_get') return Promise.resolve(fs.appText('saved-before') !== null)
+      if (cmd === 'saved_before_set') return Promise.resolve(void fs.putAppData('saved-before', '1'))
       // `TODO/ui-180`: the desktop shell opens its bundled `warpcad.mcpb`; `extension.fail` makes it refuse.
       if (cmd === 'open_claude_extension') {
         if (extension.fail !== null) return Promise.reject(extension.fail)

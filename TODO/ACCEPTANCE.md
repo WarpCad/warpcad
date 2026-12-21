@@ -3606,6 +3606,8 @@ Hosted half not driven (no scratch repo/token in this session). Console clean.
 
 **Re-checked**: 2026-10-15 UTC — **PASS (hosted half against a mocked host)** (`io-011`). Steps 8-10 were re-driven with `api.github.com` mocked in the browser (same drive as scenario 22): a Save after the repository's copy of the *same* project moved on **merged** and pushed with no dialog (the old step-8 dialog now appears only for a *different* project: seen, Cancel left the dot at `!`, the repository unchanged, no token text on the page). **NOT DRIVEN against a real scratch repository** — no token available; recorded in `TODO/VERIFY.md`. Local steps 1-7 untouched by this change.
 
+**Last run**: 2026-12-21 UTC (`io-064`, uncommitted tree) — **PASS (by spec, not hand-driven)**: only the boot path for an empty database and the native flag changed. Save and reload specs green in the landing pair (firefox-laptop + webkit-tablet, 1,683 passed, 326 skipped), with `native-restore` and `storage-persistence` also targeted on chromium-laptop (22/22 with `native-shell`). `io-028`'s and `io-058`'s reproductions are `storage-persistence.e2e.js` and the Android case of `native-restore.e2e.js`.
+
 ### 11. Export a solid and confirm it opens elsewhere
 
 Added 2026-09-17 alongside `TODO/ROADMAP.md`'s M6, same rule as scenario 10. Steps
@@ -4902,6 +4904,8 @@ five-minute free-form pass (CLAUDE.md, Verification) on the iPad and the iPhone,
 becomes findings, not fixes in the run.
 
 **Last run**: 2026-12-21 UTC (`io-060`, uncommitted tree) — **NOT DRIVEN (config pinned by `cargo test`)**: the Mac and Windows windows now set `dragDropEnabled: false`, so a file dragged from Finder or Explorer reaches the page's drop handlers. `npm run check` is green in `warpcad-native` (the new `the_window_leaves_file_drops_to_the_page` failed first). The built Mac app was not driven; the three drops (STL on the viewport, PNG into the composer, file on the header) are `TODO/OWNER.md` M42. Windows: no machine (`build-038`).
+
+**Last run**: 2026-12-21 UTC (`io-064`) — **NOT DRIVEN** (device only; the iOS app keeps its app-data mirror and skips the changed check, per the unit and `native-restore` iOS specs).
 
 ### 29. Send a project to someone who has never seen WarpCad
 

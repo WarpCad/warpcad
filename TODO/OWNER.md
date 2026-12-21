@@ -16,7 +16,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
 | [2](#2-questions--answer-from-anywhere) | Questions | 196 (numbers between Q16 and Q269, with gaps; 98 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
-| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 40 | 144 min total | closes rows |
+| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 41 | 149 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 10 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 15 + 11 | ~63 + 35 + 25 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 7 | a few minutes, days apart | closes rows |
@@ -3482,6 +3482,18 @@ Lane a3's `ai-075` agent printed the token into its session transcript on 2026-1
 **Steps:** 1. In Terminal: `cd ~/src/@WarpCad/warpcad-native && npm run mac:build`, then open the built `WarpCad.app`. 2. Add a cube (drag it into the viewport). Choose **File ▾ → Save** and name it `trim`. 3. Quit (Cmd+Q), open the app again, then **File ▾ → Open…** and pick `trim`. 4. Select the cube and choose **File ▾ → Export** → **STL**. Look in **Documents → WarpCad → Exports**. 5. In Finder, copy `~/Documents/WarpCad/trim.warpcad` to the Desktop. In the app choose **File ▾ → Open…**, then **Browse…**, and pick the Desktop copy.
 
 **Pass if:** step 2 saves with no error, step 3 shows the cube again, step 4 leaves an `.stl` file in Exports, and step 5 opens the Desktop copy. **Fail if** any step shows an error that says `not allowed` or `forbidden path`: say which step and copy the message.
+
+**Answer:** validation
+
+#### M48 · Mac app: clear the web storage, is the cleared-data message there (io-064)?
+
+`io-064` #1 · Mac · 5 min · filed 2026-12-21
+
+**Why:** The app now also notes in its own data folder that a project was saved, through two new commands in the shell. The Rust tests and the web specs against a faked shell pass, but nothing has run them in a built app, and a lane cannot drive one.
+
+**Steps:** 1. In Terminal: `cd ~/src/@WarpCad/warpcad-native && npm run mac:build`, then open the built `WarpCad.app`. 2. Add a cube (drag it into the viewport), wait for **Saved** in the top bar, choose **File ▾ → Save** (name it `flag`), then quit (Cmd+Q). 3. In Terminal: `ls ~/Library/Application\ Support/com.warpcad.app/saved-before`. 4. Move the app's web storage aside (this keeps it, nothing is deleted): `mv ~/Library/WebKit/com.warpcad.app ~/Desktop/warpcad-webkit-aside`. 5. Open `WarpCad.app` again and read the top bar. 6. Quit it. To get your old web storage back: `mv ~/Library/WebKit/com.warpcad.app ~/Desktop/warpcad-webkit-empty && mv ~/Desktop/warpcad-webkit-aside ~/Library/WebKit/com.warpcad.app`.
+
+**Pass if:** step 3 lists the file, and step 5 shows *WarpCad's saved data in this app was cleared. Open a project file to carry on.* over an empty view. **Fail if** the file is missing or the app opens saying nothing: say which. If the folder in step 4 does not exist, say so.
 
 **Answer:** validation
 

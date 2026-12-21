@@ -20,13 +20,16 @@
  * prompts and a request made before anything exists gets denied. It remembers that this browser
  * has saved before, so a database that now opens empty is reported as cleared, not new. Neither
  * runs where the app-data mirror does (the iOS app, `TODO/io-015`), which has its own copy; a browser
- * and every other native app get both (`TODO/io-058`).
+ * and every other native app get both (`TODO/io-058`). A native app also keeps the flag in its app
+ * data, so clearing all web storage does not take the flag with the database (`TODO/io-064`); a
+ * browser has nowhere else to keep it.
  *
  * @module composables/useStorageBoot
  */
 
 import { watch } from 'vue'
 
+import { readSavedBeforeFlag, writeSavedBeforeFlag } from '../native/savedFlag.js'
 import { isNativeShell, probeShell } from '../native/shell.js'
 import { nativeMirrorRuns } from '../storage/nativeMirror.js'
 import { clearedDataMessage, hasSavedBefore, markSavedBefore, requestPersistence } from '../storage/persistentStorage.js'
@@ -50,7 +53,7 @@ export async function bootStorage({ persistence, hosted, manager, flagStorage, g
   }
   try {
     if (!(await nativeMirrorRuns({ global }))) {
-      watchPersistence({ persistence, manager, flagStorage, native: isNativeShell(probeShell(global)) })
+      await watchPersistence({ persistence, manager, flagStorage, global, native: isNativeShell(probeShell(global)) })
     }
   } catch {
     /* persistence is a courtesy; it must never stop the hosted store starting */
@@ -63,12 +66,12 @@ export async function bootStorage({ persistence, hosted, manager, flagStorage, g
 }
 
 /**
- * @param {{ native: boolean, persistence: Parameters<typeof bootStorage>[0]['persistence'], manager?: Parameters<typeof bootStorage>[0]['manager'], flagStorage?: Parameters<typeof bootStorage>[0]['flagStorage'] }} deps
- * @returns {void}
+ * @param {{ native: boolean, global: NonNullable<Parameters<typeof bootStorage>[0]['global']>, persistence: Parameters<typeof bootStorage>[0]['persistence'], manager?: Parameters<typeof bootStorage>[0]['manager'], flagStorage?: Parameters<typeof bootStorage>[0]['flagStorage'] }} deps
+ * @returns {Promise<void>}
  */
-function watchPersistence({ persistence, manager, flagStorage, native }) {
+async function watchPersistence({ persistence, manager, flagStorage, native, global }) {
   // Cleared data: this browser or app saved before, and the autosave database now opens empty.
-  if (persistence.restoreKind === 'empty' && hasSavedBefore(flagStorage)) {
+  if (persistence.restoreKind === 'empty' && (hasSavedBefore(flagStorage) || (native && (await readSavedBeforeFlag(global))))) {
     persistence.reportStorageCleared?.(clearedDataMessage(native))
   }
 
@@ -77,6 +80,7 @@ function watchPersistence({ persistence, manager, flagStorage, native }) {
     if (done) return
     done = true
     markSavedBefore(flagStorage)
+    if (native) void writeSavedBeforeFlag(global)
     void requestPersistence(manager)
   }
 

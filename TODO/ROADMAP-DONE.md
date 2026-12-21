@@ -1112,6 +1112,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `perf-008` | Each load time now carries a `browser` word (`chromium`, `firefox`, `webkit`, `unknown`) worked out in the page; the privacy page no longer says Sentry works it out. [`done/perf-008`](done/perf-008-load-times-by-browser-engine.md) | Finding | `perf-007` | none |
 | ✅ `ui-170` | Read-only boxes in the Inspector are drawn as plain text, with no border or field fill. [`done/ui-170`](done/ui-170-read-only-size-fields-read-weakly-as-read-only.md) | Finding | — | none |
 | ✅ `testing-069` | The mcp-merge "file broken on disk is refused by name on Reload" spec waits up to 30 s for the refusal, so a busy machine no longer fails it while the chip still reads `Opening bracket.warpcad…`. [`done/testing-069`](done/testing-069-mcp-merge-reload-refusal-races-the-opening-chip.md) | Finding | — | none (test only) |
+| ✅ `io-064` | The Android, Windows and Mac apps now keep a second note that a project was saved outside web storage, so clearing all web storage still gets the cleared-data message | Finding | — | 10, 28 |
 
 ---
 ---
@@ -1950,5 +1951,6 @@ convention going forward.
 | `docs-049` | 2026-12-21 03:47 | ~15m (Sonnet; verification only: the Help spec and one full `docs:screenshots` run, no picture changed) |
 | `core-133` | 2026-12-21 03:48 | ~10m (Sonnet; two unit tests RED first, share and heavy-link specs on three engines, then the landing run; tests on Haiku) |
 | `ui-201` | 2026-12-21 04:09 | ~25m (Sonnet; three component specs RED first, the fillet, resize/bisect and mirror specs on all nine projects, scenarios 4 and 16 driven, then the landing run; tests on Haiku) |
+| `io-064` | 2026-12-21 04:23 | ~20m, plus a wait for the landing turn (Sonnet; unit and e2e cases RED first, two Rust tests, no capability widened, tests on Haiku) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
