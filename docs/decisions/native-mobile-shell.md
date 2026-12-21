@@ -654,6 +654,26 @@ The `ipc:` half was not observed: the `ipc://localhost` fall-back to `postMessag
 
 *Still owed.* In the real shell (`npm run mac:dev`, then the iPad): Help opens with its pictures, Wi-Fi off shows the offline message, and Retry works once Wi-Fi returns. That is `testing-037`.
 
+### Health check: `tauri-plugin-single-instance`, 2026-12-21 (`io-062`)
+
+Run at pull-in time, as the library-decisions rule requires. Needed so that opening a `.warpcad` file in
+File Explorer while WarpCad runs on Windows hands the path to the running copy and does not start a second one.
+Windows only: macOS routes a second open to the running app itself (`RunEvent::Opened`), and iOS and Android never
+start a second copy.
+
+| Option | Result |
+|---|---|
+| `tauri-plugin-single-instance` **2.5.5** | **Chosen**, pinned exactly in `[target.'cfg(windows)'.dependencies]`. First-party (`tauri-apps/plugins-workspace`: 1,867 stars, pushed 2026-12-20, one maintainer team). Apache-2.0 OR MIT, both on `deny.toml`'s list. 2.5.5 released 2026-10-28, ~9.7M recent downloads, no yank. The callback receives the second launch's arguments and working directory. `cargo deny check`: advisories, bans, licenses and sources ok. |
+| `tauri-plugin-single-instance` 3.0.0-alpha.3 | Rejected: a pre-release, and this project pins the 2.x line (Question 8). |
+| `tauri-plugin-deep-link` with its `single-instance` feature | Rejected: it needs this plugin anyway, and adds URL-scheme registration that nothing here uses (`build-030` owns universal links). |
+| A named mutex and pipe written by hand | Rejected: re-implements what the plugin does, and a second copy that hangs on a stuck pipe is worse than none. |
+
+How the files travel: the shell reads the file paths out of the arguments (`launch_files` in `src/lib.rs`: flags,
+URLs, missing files and dot-files are skipped) and pushes them onto the queue that `RunEvent::Opened` already
+feeds, so the page's one reading path serves macOS, Windows and iOS. The `.warpcad` and `.ndjson` declarations
+live in `tauri.macos.conf.json` and `tauri.windows.conf.json`, not in `tauri.conf.json`, because Tauri also reads
+`bundle.fileAssociations` for iOS (which has `Info.ios.plist`) and Android (a separate row).
+
 ### Measured on device (`build-018`, 2026-11-23)
 
 What the shell does that Question 7 left unmeasured, one row per item of `build-018`. The agent half ran on the Mac on 2026-11-23: the build from `main` at `99566ae`, wry's source at the version in `Cargo.lock`, the current Claude help pages, and the iPad simulator. **Device cells read "waits on OWNER.md I13"**: that sitting installs the probe build (`probe/build-018`, never merged; its exact commit is in I13) on the owner's iPad and fills them. Nothing here is estimated: every number names the command that produced it.

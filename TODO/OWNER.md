@@ -16,7 +16,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
 | [2](#2-questions--answer-from-anywhere) | Questions | 196 (numbers between Q16 and Q269, with gaps; 98 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
-| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 37 | 129 min total | closes rows |
+| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 38 | 134 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 10 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 22 + 15 + 11 | ~58 + 35 + 25 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 7 | a few minutes, days apart | closes rows |
@@ -3446,6 +3446,18 @@ Lane a3's `ai-075` agent printed the token into its session transcript on 2026-1
 **Steps:** 1. In Terminal: `cd ~/src/@WarpCad/warpcad-native && npm run mac:build`, then open the built `WarpCad.app`. 2. Place a box in the 3D view (Add cube, then drag in the viewport), and press **Cmd+Q** at once (within a second). 3. Reopen `WarpCad.app` and note whether the box is there. 4. Repeat 2 and 3 with the window's red close button instead of Cmd+Q (then reopen the app from the Dock or Finder). Do each of the two ways five times.
 
 **Pass if:** the box is back every time, ten of ten. Close `data-016` as verified with no code change. **Fail if** it is missing even once: say which way (Cmd+Q or the close button) and how many of five. A fail runs the task's fix: on `CloseRequested` and `ExitRequested` run `pause_script()` and give the page a short, bounded wait to flush before the exit goes on (a `cargo test` for the bounded wait first), then re-run this item and acceptance scenarios 10 and 28. Windows stays `not driven` until a machine exists (`build-038`).
+
+**Answer:** validation
+
+#### M45 · Double-click a `.warpcad` file in Finder: does the Mac app open it (io-062)?
+
+`io-062` · Mac · 5 min · filed 2026-12-21
+
+**Why:** The Mac bundle now declares `.warpcad` as WarpCad's own file type and `.ndjson` as an alternate (read back from a real build's `Info.plist`), and the app's open-file handler is the one iOS already uses. A lane cannot double-click in Finder, and registering a test build with Launch Services would change your Mac's file associations, so nothing has opened a file by Finder yet. Windows and Android are not driven.
+
+**Steps:** 1. In Terminal: `cd ~/src/@WarpCad/warpcad-native && npm run mac:build`, then drag the built `WarpCad.app` into Applications and open it once. 2. Choose **File ▾ → Save**, name the project `bracket`, then **File ▾ → Save** again after placing another cube under the name `plate` (two files in `~/Documents/WarpCad`). Quit WarpCad (Cmd+Q). 3. In Finder, open **Documents → WarpCad**. The two files should read **WarpCad project** in the Kind column. Double-click `bracket.warpcad` with WarpCad closed. 4. With WarpCad now open, go back to Finder and double-click `plate.warpcad`. 5. Right-click an old `.ndjson` project (or `bracket.warpcad` renamed to `old.ndjson` in a scratch folder) and open the **Open With** submenu.
+
+**Pass if:** step 3 starts WarpCad and the chip reads `Opened bracket.warpcad` followed by its step count; step 4 brings the same window forward and the chip reads `Opened plate.warpcad` (no second copy in the Dock); step 5 lists **WarpCad** under Open With, without becoming the default for `.ndjson`. **Fail if** Finder names another app for `.warpcad`, the app opens empty, or a second copy starts. Say which step. A fail reads `Info.plist` first (`plutil -p WarpCad.app/Contents/Info.plist`, look for `CFBundleDocumentTypes`). If the file is waiting and does not show while the app is in front, that is `io-063`, not this item.
 
 **Answer:** validation
 

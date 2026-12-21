@@ -60,6 +60,16 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 ## Queue
 
 
+### io-062 — "Open with WarpCad" on macOS and Windows (2026-12-21 02:12)
+
+The Mac bundle's `Info.plist` was read back from a real build (`plutil -p`): `.warpcad` exported as `com.warpcad.project` at rank Owner, `.ndjson` as an alternate. What no lane can do is double-click in Finder (registering a test build would change the owner's Launch Services) or run Windows.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | A `.warpcad` double-clicked in Finder opens in the Mac app, closed and open | Owner | → `TODO/OWNER.md` M45. |
+| 2 | The Windows association and a second launch handing its file to the running copy | Moved | → `build-038` (Windows distribution): no machine exists, and the `cfg(windows)` code has not been compiled. |
+| 3 | Android `VIEW` intent and `content://` read | Moved | → `io-065`. |
+
 ### ai-076 — A session-less MCP client's first tool call was refused (2026-12-21 01:30)
 
 The host tests drive the first call and the first call after the idle sweep over real local sockets, both RED before the

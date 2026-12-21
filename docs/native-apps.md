@@ -200,6 +200,27 @@ the rest of Documents, and the app cannot read, change or delete anything else i
 3. Choose **File ▾ → Export**, tick **STL** and press **Export**. The status line says
    *Saved to Documents › WarpCad › Exports › …*, and the file is in `WarpCad/Exports`.
 
+### Open in WarpCad (Mac)
+
+WarpCad projects are `.warpcad` files. In Finder they show as **WarpCad project**, and
+double-clicking one opens it in WarpCad, starting the app first if it is closed. Projects saved
+before the `.warpcad` name, as `.ndjson` files, still open: **Open With → WarpCad** is offered for
+them, but WarpCad doesn't claim them, so a `.ndjson` file from another app isn't labelled a
+WarpCad project and still opens in whatever opened it before.
+
+**Try it:**
+
+1. Quit WarpCad. In Finder, open **Documents → WarpCad** and double-click `bracket.warpcad`.
+2. WarpCad starts and the project opens, and the chip reads `Opened bracket.warpcad` followed by
+   its number of steps, for example `Opened bracket.warpcad · 3 steps`.
+3. With WarpCad still open, double-click `plate.warpcad` in Finder. WarpCad comes to the front and
+   opens `plate.warpcad` the same way.
+4. For a project saved before November 2026, right-click `old.ndjson`, choose **Open With →
+   WarpCad**, and it opens the same way. **File ▾ → Save As…** gives it the `.warpcad` name.
+
+If Finder still names another app for a `.warpcad` file, right-click one, choose **Get Info**,
+pick **WarpCad** under **Open with** and press **Change All…**.
+
 An MCP client on the same Mac, such as Claude Code, can edit the open project through the app's
 own endpoint, `http://127.0.0.1:5184/mcp`, once you enable **Assistant → Live MCP access…**. See
 [From the iOS app](mcp.md#from-the-ios-app); the Mac app works the same way, and keeps serving
@@ -220,6 +241,25 @@ Documents folder (`Documents\WarpCad`, made on your first save), and exports go 
 `Documents\WarpCad\Exports`. **Open…** lists the projects in that folder only; **Browse…**
 opens a file from anywhere else. The steps are the same as on the Mac: **File ▾ → Save**, name
 the project, and look in **Documents › WarpCad** in File Explorer.
+
+### Open in WarpCad (Windows)
+
+The installer makes WarpCad the app for `.warpcad` files, which File Explorer shows as **WarpCad
+project**. Double-clicking one opens it in WarpCad. WarpCad runs one window at a time: when it is
+already open, the second double-click does not start a second copy, it brings the open window to
+the front and opens the project there. A `.ndjson` project saved before November 2026 opens from
+**Open with → WarpCad**, and WarpCad doesn't claim `.ndjson` files for itself.
+
+**Try it:**
+
+1. Close WarpCad. In File Explorer, open **Documents › WarpCad** and double-click `bracket.warpcad`.
+2. WarpCad starts and the project opens, and the chip reads `Opened bracket.warpcad` followed by
+   its number of steps, for example `Opened bracket.warpcad · 3 steps`.
+3. With WarpCad still open, double-click `plate.warpcad`. The Taskbar still shows one WarpCad
+   window, and it opens `plate.warpcad`.
+
+Windows decides which app opens a type the first time you double-click it after install; if it
+asks, choose **WarpCad**.
 
 ## Installing a test build
 

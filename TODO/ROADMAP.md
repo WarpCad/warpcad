@@ -120,7 +120,7 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 9 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate. Never push `warpcad-native`; nothing to App Store Connect. |
 | [Findings](#findings-open-rows) | 10 queued (ready) + 6 held | The runner's queue: `ai-058`, then the rest of the 2026-12-18 audit's (rows 198–228, the last seven in `warpcad-native`); `ui-201` is row 232, `testing-074` row 234. `testing-028` is not running (claim cleared 2026-12-17) and is held. Held: `io-061` (waits on the iPad check, OWNER.md I23), `data-016` (waits on the Mac quit check, OWNER.md M44), `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
-| 226 | ▶ Ready | `M19` | [`io-062`](../../warpcad-native/TODO/M19-io-062-open-with-warpcad-is-not-wired-on-mac-windows-or-android.md) "Open with WarpCad" is not wired on macOS, Windows or Android (local only, never pushed) | sonnet |
+| 226 | ▶ Ready | `M19` | [`io-065`](../../warpcad-native/TODO/M19-io-065-open-with-warpcad-is-not-wired-on-android.md) "Open with WarpCad" is not wired on Android (split from `io-062`; local only, never pushed) | sonnet |
 | 227 | ▶ Ready | `M19` | [`io-063`](../../warpcad-native/TODO/M19-io-063-a-file-opened-while-the-app-is-in-front-waits-in-the-queue.md) A file opened while the app is already in front may sit in the queue (hypothesis) (local only, never pushed) | sonnet |
 | 228 | ▶ Ready | `M19` | [`build-047`](../../warpcad-native/TODO/M19-build-047-the-shell-grants-two-permissions-nothing-uses.md) The shell grants a file-read permission and a desktop folder scope that nothing uses (local only, never pushed) | sonnet |
 | 229 | ▶ Ready | `FIND` | [`core-132`](FIND-core-132-a-helical-sketchs-turns-and-a-labels-text-have-no-ceiling.md) A helical sketch's `turns` and a label's `text` have no upper bound | sonnet |
@@ -241,7 +241,7 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | [`core-132`](FIND-core-132-a-helical-sketchs-turns-and-a-labels-text-have-no-ceiling.md) A helical sketch's `turns` and a label's `text` have no upper bound | finding | low | sonnet | ▶ Ready (Next up row 229) |
 | [`io-061`](../../warpcad-native/TODO/M19-io-061-an-icloud-drive-project-may-not-read-on-ios.md) A project opened in place from iCloud Drive may not be readable on iOS (hypothesis, device check) (local only, never pushed) | finding | medium | sonnet | Held (owner device check, OWNER.md I23) |
 | [`data-016`](../../warpcad-native/TODO/M19-data-016-quitting-within-half-a-second-of-an-edit-may-lose-it.md) Quitting the desktop app within half a second of an edit may lose it (hypothesis) (local only, never pushed) | finding | medium | sonnet | Held (owner Mac check, OWNER.md M44) |
-| [`io-062`](../../warpcad-native/TODO/M19-io-062-open-with-warpcad-is-not-wired-on-mac-windows-or-android.md) "Open with WarpCad" is not wired on macOS, Windows or Android (local only, never pushed) | finding | medium | sonnet | ▶ Ready (Next up row 226) |
+| [`io-065`](../../warpcad-native/TODO/M19-io-065-open-with-warpcad-is-not-wired-on-android.md) "Open with WarpCad" is not wired on Android (split from `io-062`; local only, never pushed) | finding | low | sonnet | ▶ Ready (Next up row 226) |
 | [`io-063`](../../warpcad-native/TODO/M19-io-063-a-file-opened-while-the-app-is-in-front-waits-in-the-queue.md) A file opened while the app is already in front may sit in the queue (hypothesis) (local only, never pushed) | finding | low | sonnet | ▶ Ready (Next up row 227) |
 | [`build-047`](../../warpcad-native/TODO/M19-build-047-the-shell-grants-two-permissions-nothing-uses.md) The shell grants a file-read permission and a desktop folder scope that nothing uses (local only, never pushed) | finding | low | sonnet | ▶ Ready (Next up row 228) |
 | [`docs-049`](FIND-docs-049-help-contents-and-from-popup-stills-drift.md) The two Help stills no longer match the app's Contents titles and order | finding | low | sonnet | ▶ Ready (Next up row 230) |
@@ -393,7 +393,7 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
-| `io-062` | "Open with WarpCad" is not wired on macOS, Windows or Android; works in `../warpcad-native`, never pushed | Finding | — | 28 |
+| `io-065` | "Open with WarpCad" is not wired on Android (split from `io-062`); works in `../warpcad-native`, never pushed | Finding | — | 28 |
 | `io-063` | A file opened while the app is already in front may sit in the queue (hypothesis); works in `../warpcad-native`, never pushed | Finding | — | 28 |
 | `build-047` | The shell grants a file-read permission and a desktop folder scope that nothing uses; works in `../warpcad-native`, never pushed | Finding | — | 28 |
 | `core-132` | A helical sketch's `turns` and a label's `text` have no upper bound | Finding | — | 8, 9, 10 |

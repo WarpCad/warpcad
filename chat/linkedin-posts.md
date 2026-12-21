@@ -1,5 +1,19 @@
 # LinkedIn Posts
 
+## [2026-12-21T02:15:00Z] — A file type is a promise the operating system has to hear
+
+**Post:** WarpCad saves projects as .warpcad files. On iPhone and iPad the app declared that type a month ago, so tapping one opens it. The Mac and Windows apps had the code to receive a file but never told Finder or Explorer they could, so a double-click did nothing useful.
+
+Two details were worth the care. The declarations sit in per-platform config files, because the shared one is also read when building for iOS and Android, where they would collide with hand-written ones. And on Windows a file opened while the app is running arrives as a second process: a first-party plugin hands its arguments to the running copy, and a small pure function decides which arguments are files (not flags, links, dot-files or missing paths), with tests for each.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #OpenSource #Rust #Tauri
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** the native check suite passes (129 Rust tests, seven new and red first); a built Mac app's Info.plist lists the two types; cargo deny passes with the new plugin
+**Not checked:** a real Finder double-click, Windows and Android (no machine)
+**To Add:** repo URL once public, docs site URL once it exists
+
 ## [2026-12-21T01:25:00Z] — The shell must not eat the file drag
 
 **Post:** WarpCad runs inside a native window on Mac and Windows. That window's framework turns on its own file-drop handling by default, which catches a file dragged in from Finder or Explorer before the web page ever sees it. The page's drop code, which places an STL at the point you drop it or attaches an image to the Assistant, never ran.

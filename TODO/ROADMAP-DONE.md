@@ -854,6 +854,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
+| ✅ `io-062` | Finder and File Explorer now offer WarpCad for `.warpcad` files: the Mac and Windows bundles declare `.warpcad` as WarpCad's own type (exported `com.warpcad.project`, rank Owner) and `.ndjson` as an alternate, in `tauri.macos.conf.json` and `tauri.windows.conf.json` (not the shared config, which iOS and Android also read); Windows reads file paths from launch arguments (`launch_files`) and `tauri-plugin-single-instance` hands a second launch to the running copy; Android split to `io-065` (`../warpcad-native`, local only, never pushed; a real Mac build's `Info.plist` read back, the Finder double-click is `OWNER.md` M45, Windows not driven). [`done/io-062`](../../warpcad-native/TODO/done/io-062-open-with-warpcad-is-not-wired-on-mac-windows-or-android.md) | Finding | — | 28 |
 | ✅ `ai-076` | A session-less MCP client's first tool call, and its first after five idle minutes, now reach the page: `gate_layer` opens the link before the handler runs and closes it again if that request opened it and failed (`../warpcad-native`, local only) | [`ai-076`](../../warpcad-native/TODO/done/ai-076-a-sessionless-clients-first-tool-call-is-refused.md) | Finding | — | 25 |
 | ✅ `io-060` | Dropping a file works in the Mac and Windows apps again: the main window sets `dragDropEnabled: false`, so the shell stops taking the operating system's file drag and the viewport's drop handlers (STL, 3MF, images) run; a `cargo test` pins it, and the navigation guard already refuses a dropped `file:` URL. The built Mac app was not driven (OWNER.md M42); Windows not driven (`build-038`). [`done/io-060`](../../warpcad-native/TODO/done/io-060-a-file-drop-does-nothing-in-the-mac-and-windows-apps.md) | Finding | — | 28 |
 | ✅ `ui-193` | Keyboard focus now draws the style's ring on the toolbar, its group popover, the view cube and picker, overlap results, File menu rows and library tiles; a guard rule stops a `:focus-visible` rule dropping the outline without it. [`done/ui-193`](done/ui-193-seven-focus-rules-drop-the-outline-without-the-ring-token.md) | Finding | — | none |
@@ -1935,5 +1936,6 @@ convention going forward.
 | `io-060` | 2026-12-21 01:20 | ~35m plus waits for the build slot (Sonnet; one `npm run check`; the built app not driven) |
 | `ai-076` | 2026-12-21 01:30 | ~15m (Sonnet; five host tests, two RED before the fix, then one `npm run check`; the Mac app not driven) |
 | `core-131` | 2026-12-21 01:24 | ~25m (Sonnet; tests on Haiku: RED guard on 36 names, targeted unit and typecheck, then the landing run) |
+| `io-062` | 2026-12-21 02:12 | ~20m (Sonnet; seven cargo tests RED first, one `npm run check`, a real `cargo tauri build --bundles app` for the plist, then the landing run; Finder, Windows and Android not driven) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

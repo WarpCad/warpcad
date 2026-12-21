@@ -1,5 +1,15 @@
 # BlueSky Posts
 
+## [2026-12-21T02:15:00Z] — Double-click a project and WarpCad opens it, on Mac and Windows
+
+**Post:** WarpCad projects are .warpcad files, and until now the Mac and Windows apps never told the system so: Finder and Explorer had no idea the app could open one. The bundles now declare .warpcad as WarpCad's own type and .ndjson as an old-format alternate, and on Windows a second double-click hands its file to the open window instead of starting another copy.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 129 Rust tests pass and the seven new ones failed before the change; a real Mac build's Info.plist lists both types; the dependency check passes
+**Not checked:** a Finder double-click, and anything on Windows or Android (no machine; the Windows code was never compiled here)
+**To Add:** repo URL once public, docs site URL once it exists
+
 ## [2026-12-21T01:25:00Z] — Dropping a file works in the Mac app again
 
 **Post:** Drag an STL, a 3MF or an image from Finder onto WarpCad's Mac app and nothing happened: the app's window shell was taking the drag before the page saw it. One window setting, and a test that pins it, hands the drop back to the page.
