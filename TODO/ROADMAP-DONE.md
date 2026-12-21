@@ -1208,6 +1208,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `core-133` | **Open it to edit** and **Make a copy** on your own gist or snippet link load from the builds the worker made for the Shared view, so a heavy project is not built a second time on the main thread. [`done/core-133`](done/core-133-own-link-open-and-copy-rebuild-on-the-main-thread.md) | Finding | — | 30 |
 | ✅ `ui-201` | The Fillet/Chamfer, Enlarge/Fit/Bisect and Mirror popovers are their own components beside `AlignPopover.vue`; `OperationsToolbar.vue` is about 770 lines shorter and behaves the same. [`done/ui-201`](done/ui-201-operations-toolbar-holds-three-popovers-its-siblings-extracted.md) | Finding | — | 4, 16 |
 | ✅ `core-134` | One `trimMm(value, decimals)` in `core/units.js` words the three- and four-decimal numbers of the joint recipes, Split and the gear check. The two private `formatMm` (`curves.js`, `tessellation.js`) round differently and stay (Q270). Filed 2026-12-20 while closing `core-130`. [`done/core-134`](done/core-134-five-private-millimetre-formatters-differ-by-decimals-only.md) | Finding | — | none |
+| ✅ `docs-050` | The two Print pieces stills, light and dark, show the sizes the app shows (`2 KB`, not `2.2 KB`); the wording change was `core-130`'s, so no code changed. [`done/docs-050`](done/docs-050-print-pieces-stills-show-the-old-file-sizes.md) | S |
 
 ## M11 — Gears: the `jscad-gears` library, ported and extended
 
@@ -1956,5 +1957,6 @@ convention going forward.
 | `io-064` | 2026-12-21 04:23 | ~20m, plus a wait for the landing turn (Sonnet; unit and e2e cases RED first, two Rust tests, no capability widened, tests on Haiku) |
 | `testing-074` | 2026-12-21 04:45 | ~20m (Sonnet; both failures reproduced first, one app fix and two spec changes, three dev runs green, then the landing run; tests on Haiku) |
 | `core-134` | 2026-12-21 05:10 | ~20m, plus a wait for the landing turn (Sonnet; seven unit tests RED first, then typecheck, related specs and the landing run; tests on Haiku) |
+| `docs-050` | 2026-12-21 05:23 | ~20m (Sonnet; four stills re-recorded and looked at, then the landing run; tests on Haiku) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

@@ -6,8 +6,13 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-21 from the docs-049 run
 depends: []
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-21).** As proposed: only the four stills were re-recorded. The whole-kilobyte wording was
+> checked first. The old popover showed one decimal (`2.2 KB`, 1024-byte units); `core-130` moved every size site to
+> the one shared wording, which has whole kilobytes, and kept a decimal (`tenths`) only for the Share link. So
+> `2 KB` is what the app should say, and no code changed.
 
 > Filed 2026-12-21. The `docs-049` run of `npm run docs:screenshots` had 390 passed, 4 failed, 818 skipped.
 

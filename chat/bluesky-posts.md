@@ -5657,11 +5657,20 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **Evidence:** click during the registry import opened the key sheet → diff of src/composables/useWebMcp.js (chat.webMcp set before the import) and the new unit case in useWebMcp.spec.js, unit case RED first (landing evidence); bolt volume read once → diff of e2e/library-remember-params.e2e.js; dev set on chromium-phone + webkit-laptop 7 workers, 72 passed, 16 skipped, 0 failed, three runs in a row (landing evidence supplied with the commit request, not re-run in this session)
 **To Add:** repo URL once public, docs site URL once it exists
 
-## [2026-12-21T05:10:16Z] — Five millimetre formatters share one rounding helper (core-134)
+## [2026-12-21T05:10:16Z] — Four millimetre formatters share one rounding helper (core-134)
 
-**Post:** WarpCad had five copies of one millimetre rounding line. They now share trimMm from units.js, with the same output, NaN included. Two formatters stay separate on purpose: they break rounding ties differently. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Post:** WarpCad had six private millimetre formatters. Four fmt copies now share trimMm from units.js, same output, NaN included. Two formatMm stay separate: one breaks rounding ties differently, the other differs in trailing zeros. Built with Claude Code, reviewed by me. #CAD #OpenSource
 **Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
 **Hashtags:** #CAD #OpenSource
 **Disclosure:** Built with Claude Code, reviewed by me.
-**Evidence:** four of five formatters were `String(Number(x.toFixed(n)))` → diff of src/core/units.js (trimMm exported), joint.placements.js, split.js, splitSheet.js (3 decimals) and gear/mesh.js (4 decimals); NaN and Infinity output unchanged → src/core/units.spec.js (7 tests, RED first); two formatMm kept separate, -0.125 ties → comments in src/sketch/curves.js and src/core/kernel/tessellation.js, Q270 in TODO/OWNER.md; unit 13,775/13,775 and e2e no failures → landing evidence supplied with the commit request, not re-run in this session
+**Evidence:** four of six formatters were `String(Number(x.toFixed(n)))` → diff of src/core/units.js (trimMm exported), joint.placements.js, split.js, splitSheet.js (3 decimals) and gear/mesh.js (4 decimals); NaN and Infinity output unchanged → src/core/units.spec.js (7 tests, RED first); two formatMm kept separate (curves.js -0.125 ties, tessellation.js trailing zeros) → comments in src/sketch/curves.js and src/core/kernel/tessellation.js, Q270 in TODO/OWNER.md; unit 13,775/13,775 and e2e no failures → landing evidence supplied with the commit request, not re-run in this session
+**To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-21T05:25:16Z] — Print pieces stills re-recorded with the current file sizes (docs-050)
+
+**Post:** WarpCad's Print pieces docs stills showed "2.2 KB" where the app shows "2 KB". The wording changed in an earlier commit, and the screenshots were not re-recorded after that change. All four stills are re-recorded and checked by eye. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** stills read "2.2 KB" where the app shows "2 KB" → TODO/FIND-docs-050 text; wording is core-130's shared formatFileSize, no code change → TODO/FIND-docs-050 text and commit ed080f7a; four stills re-recorded and looked at → docs/screenshots diff in this commit, e2e/docs/print-prep.docs.js; landing run unit 13,775/13,775, e2e pair 1,733 passed 0 failed → landing evidence supplied with the commit request, not re-run in this session
 **To Add:** repo URL once public, docs site URL once it exists

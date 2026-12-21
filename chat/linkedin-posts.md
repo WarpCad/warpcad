@@ -8239,15 +8239,29 @@ Three runs of the dev set in a row, on Chromium at phone size and WebKit at lapt
 **Evidence:** click during the registry import opened the key sheet → diff of src/composables/useWebMcp.js (chat.webMcp set before the import); new e2e case in e2e/webmcp.e2e.js failed on both projects without the fix and passed with it, and the unit case was RED first (landing evidence supplied with the commit request); bolt volume read once → diff of e2e/library-remember-params.e2e.js and the composite-measurement note in TODO/done/testing-074; dev set three runs 72 passed, 16 skipped, 0 failed (landing evidence supplied with the commit request, not re-run in this session)
 **To Add:** repo URL once public, docs site URL once it exists
 
-## [2026-12-21T05:10:16Z] — Five millimetre formatters share one rounding helper (core-134)
+## [2026-12-21T05:10:16Z] — Four millimetre formatters share one rounding helper (core-134)
 
-**Post:** WarpCad had five private functions that turned a millimetre value into text, and four of them were the same line: round to a fixed number of decimals, then drop the trailing zeros. A rounding change would have meant five edits. Those four now call one exported function, trimMm, in the units module. The output is unchanged, including NaN and Infinity.
+**Post:** WarpCad had six private functions that turned a millimetre value into text, and four of them were the same line: round to a fixed number of decimals, then drop the trailing zeros. A rounding change would have meant four edits. Those four now call one exported function, trimMm, in the units module. The output is unchanged, including NaN and Infinity.
 
-Two of the five stayed separate. One rounds ties in the opposite direction from toFixed, so -0.125 prints as -0.12 instead of -0.13. The other drops at most one trailing zero. Each carries a comment saying why, and an open owner question asks whether to keep them.
+Two of the six stayed separate. One rounds ties in the opposite direction from toFixed, so -0.125 prints as -0.12 instead of -0.13. The other drops at most one trailing zero. Each carries a comment saying why, and an open owner question asks whether to keep them.
 
 The change is a refactor with a new unit spec of seven tests, written to fail first. The unit suite passed 13,775 of 13,775, and the end-to-end runs reported no failures. Built with Claude Code, reviewed by me.
 **Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
 **Hashtags:** #CAD #WebGL #OpenSource
 **Disclosure:** Built with Claude Code, reviewed by me.
-**Evidence:** four formatters shared one rounding line, now trimMm → diff of src/core/units.js and the four callers; output unchanged incl. NaN → src/core/units.spec.js (7 tests, RED first); two formatMm kept, tie-rounding and trailing-zero differences → comments in src/sketch/curves.js and src/core/kernel/tessellation.js, Q270 in TODO/OWNER.md; unit 13,775/13,775 and e2e no failures → landing evidence supplied with the commit request, not re-run in this session
+**Evidence:** four of six formatters shared one rounding line, now trimMm → diff of src/core/units.js and the four callers; output unchanged incl. NaN → src/core/units.spec.js (7 tests, RED first); two formatMm kept, tie-rounding and trailing-zero differences → comments in src/sketch/curves.js and src/core/kernel/tessellation.js, Q270 in TODO/OWNER.md; unit 13,775/13,775 and e2e no failures → landing evidence supplied with the commit request, not re-run in this session
+**To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-21T05:25:16Z] — Print pieces stills re-recorded with the current file sizes (docs-050)
+
+**Post:**
+The Print pieces panel in WarpCad's docs showed a file size of 2.2 KB where the app shows 2 KB. The app changed that wording in an earlier commit, and the four screenshots that show the panel were not re-recorded after that change.
+
+The fix re-records the popover and the with-keys screenshots, in light and dark, from the docs media spec, then looks at each one. No application code changed. The popover now reads 2 KB, and the with-keys shots read 14 KB, 14 KB, 11 KB and 525 bytes.
+
+The unit suite passed 13,775 of 13,775, and the end-to-end pair and docs checks reported no failures. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #WebGL #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** stills read 2.2 KB where the app shows 2 KB → TODO/FIND-docs-050 text; wording from core-130, no code change → TODO/FIND-docs-050 text and commit ed080f7a; popover and with-keys stills, light and dark, re-recorded and each looked at → docs/screenshots diff in this commit; with-keys sizes 14 KB, 14 KB, 11 KB, 525 bytes → same; landing run unit 13,775/13,775, e2e pair 1,733 passed 0 failed, docs check 4 passed → landing evidence supplied with the commit request, not re-run in this session
 **To Add:** repo URL once public, docs site URL once it exists
