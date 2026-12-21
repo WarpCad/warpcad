@@ -147,6 +147,22 @@ describe('startWebMcp → the chip and the diagnostic', () => {
     expect(api.names.size).toBe(chat.webMcpTools)
   })
 
+  it('the tool registry chunk fails to load: the chip says unavailable, not on with nothing behind it', async () => {
+    vi.doMock('../ai/webmcp/register.js', () => {
+      throw new Error('Failed to fetch dynamically imported module')
+    })
+    try {
+      const api = fakeApi()
+      const { startWebMcp, chat } = await load()
+      setDocumentApi(api)
+      await startWebMcp({ env: { document }, preference })
+      expect(chat.webMcp).toBe('unavailable')
+      expect(api.names.size).toBe(0)
+    } finally {
+      vi.doUnmock('../ai/webmcp/register.js')
+    }
+  })
+
   it('no WebMCP: no chip, and the diagnostic still says api=none, once', async () => {
     const { startWebMcp, chat } = await load()
     await startWebMcp({ env: { document, navigator: {} } })

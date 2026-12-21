@@ -358,6 +358,24 @@ describe('runExport with a worker that stops answering (TODO/io-059)', () => {
     }
   })
 
+  it('an export stopped because ANOTHER one ran past the limit is not a broken worker: no main-thread fallback', async () => {
+    vi.useFakeTimers()
+    try {
+      useFakeWorker({ fail: 'silent' })
+      const slow = runExport([unionBody()], 'stl', fakeGltf()).catch((error) => error)
+      await vi.advanceTimersByTimeAsync(EXPORT_TIME_LIMIT_MS / 2)
+      const bystander = runExport([unionBody()], 'stl', fakeGltf()).catch((error) => error)
+      await vi.advanceTimersByTimeAsync(EXPORT_TIME_LIMIT_MS / 2 + 1)
+      expect((await slow).message).toMatch(/fewer bodies or a coarser resolution/)
+      const stopped = await bystander
+      expect(stopped).toBeInstanceOf(Error)
+      expect(stopped.name).toBe('WorkerPreempted')
+      expect(workerAvailable()).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('a reply that cannot be deserialized (messageerror) falls back like a crash instead of hanging', async () => {
     const workers = useFakeWorker({ fail: 'silent' })
     const pending = runExport([unionBody()], 'stl', fakeGltf())

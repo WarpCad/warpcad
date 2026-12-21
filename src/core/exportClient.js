@@ -52,7 +52,7 @@
 import { EXPORT_FORMATS, exportBodies, exportFilename } from './export.js'
 import { runExportJob, runGistStlJob, runPartsJob, runPrintPiecesJob, unpackError } from './exportJob.js'
 import { packBodies, unpackSolids } from './kernel/transport.js'
-import { WORKER_TIME_LIMIT, createWorkerAsker } from './kernel/workerAsk.js'
+import { WORKER_PREEMPTED, WORKER_TIME_LIMIT, createWorkerAsker } from './kernel/workerAsk.js'
 
 /** @typedef {import('./export.js').ExportBody} ExportBody */
 /** @typedef {import('./export.js').ExportFormat} ExportFormat */
@@ -214,8 +214,9 @@ export async function runExport(bodies, format, options) {
       // A refusal is an answer, not a worker problem: it must reach the popover by
       // name, not be retried on the main thread where it would refuse identically.
       // Nor is a cancel — retrying it on the main thread would do exactly the work the
-      // user just asked to stop.
-      if (failure instanceof Error && (failure.name === 'ExportError' || failure.name === EXPORT_CANCELLED || failure.name === WORKER_TIME_LIMIT)) {
+      // user just asked to stop. Nor is a worker stopped because ANOTHER export ran past
+      // the time limit (`WORKER_PREEMPTED`): the worker is fine and the next export gets a fresh one.
+      if (failure instanceof Error && (failure.name === 'ExportError' || failure.name === EXPORT_CANCELLED || failure.name === WORKER_TIME_LIMIT || failure.name === WORKER_PREEMPTED)) {
         throw failure
       }
       workerUnavailable = true
@@ -263,7 +264,7 @@ async function runZipJob(message, fallback) {
     try {
       return await post(message)
     } catch (failure) {
-      if (failure instanceof Error && (failure.name === 'ExportError' || failure.name === EXPORT_CANCELLED || failure.name === WORKER_TIME_LIMIT)) {
+      if (failure instanceof Error && (failure.name === 'ExportError' || failure.name === EXPORT_CANCELLED || failure.name === WORKER_TIME_LIMIT || failure.name === WORKER_PREEMPTED)) {
         throw failure
       }
       workerUnavailable = true

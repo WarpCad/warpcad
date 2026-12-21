@@ -132,7 +132,9 @@ function syncChromeColor() {
   meta.name = 'theme-color'
   meta.setAttribute('data-script-owned', '')
   meta.content = colour
-  document.head.append(meta)
+  // Before the static tags: a browser uses the FIRST `theme-color` whose media matches, and one of
+  // `index.html`'s two always does.
+  document.head.insertBefore(meta, document.head.querySelector('meta[name="theme-color"]'))
 }
 
 /** Recompute `resolved`, write it to the root element and tell the listeners if it moved. */

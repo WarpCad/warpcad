@@ -8279,3 +8279,18 @@ The finding is closed and its file has moved to the done folder. Built with Clau
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** check counted ids in numbered form only, and the lane had to renumber first → TODO/done/build-048-roadmap-check-rejects-lane-placeholder-ids.md, Problem section; both id patterns accept the placeholder form → diff of scripts/roadmap-waits.mjs in this commit; new unit case red before the change ("summary says 2 queued, Next up has 1 ready rows") and spec 8/8 after → session evidence supplied with the commit request, not re-run in this session
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-21T20:55:40Z] — theme colour, WebMCP chip and export fallback fixes (fix(core))
+
+**Post:**
+WarpCad had a theme bug that was easy to miss. Choosing Light or Dark did not change the title bar of an installed app, because the script-owned theme-color tag came after two static tags with media queries, and browsers use the first matching one. The tag now goes first, with a unit test for a dark device choosing Light.
+
+The same review fixed three more problems. A failed load of the WebMCP tool registry left the Browser agents chip on with no tools behind it, and a worker request that could not be posted left a timer that later stopped the worker. A third problem let one export that hit its time limit push every other export in the session onto the main thread. Those other exports now fail with "the export worker stopped before it answered", and the worker stays in use.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #OpenSource #WebGL
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** theme-color tag after the two static media-query tags, browsers use the first match → index.html lines 44-45 and the diff of src/composables/useTheme.js; WebMCP chip left on after a failed import → diff of src/composables/useWebMcp.js; unposted worker request leaves a timer → diff of src/core/kernel/workerAsk.js; other exports rejected as broken worker → diff of src/core/exportClient.js; rejection text "the export worker stopped before it answered" → src/core/exportClient.js line 96; new unit tests, 5 red with the fixes stashed earlier this session → session run output; stored unit and e2e runs green on the committed tree → stamp check 2026-12-21T20:55Z
+**To Add:** repo URL once public, docs site URL once it exists
+---

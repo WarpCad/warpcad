@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @ts-nocheck — FakeWorker duck-types the slice of Worker the asker uses.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createWorkerAsker } from './workerAsk.js'
+import { WORKER_PREEMPTED, WORKER_TIME_LIMIT, createWorkerAsker } from './workerAsk.js'
 
 class FakeWorker {
   constructor() {
@@ -116,6 +116,36 @@ describe('createWorkerAsker', () => {
     expect(asker.isAvailable()).toBe(true)
     void asker.ask({}).catch(() => {})
     expect(made).toHaveLength(2)
+  })
+
+  it('the other requests a time-limit stop takes with it reject as preempted, not as a broken worker', async () => {
+    const { make } = factory()
+    const asker = createWorkerAsker(/** @type {any} */ (make), { timeLimitMs: 1000 })
+    const slow = asker.ask({}).catch((error) => error)
+    await vi.advanceTimersByTimeAsync(500)
+    const bystander = asker.ask({}).catch((error) => error)
+    await vi.advanceTimersByTimeAsync(501)
+    expect((await slow).name).toBe(WORKER_TIME_LIMIT)
+    expect((await bystander).name).toBe(WORKER_PREEMPTED)
+    expect(asker.isAvailable()).toBe(true)
+  })
+
+  it('a postMessage that throws rejects that request and leaves no timer to stop the worker later', async () => {
+    const { made, make } = factory()
+    const asker = createWorkerAsker(/** @type {any} */ (make), { timeLimitMs: 1000 })
+    asker.isAvailable()
+    const real = made[0].postMessage.bind(made[0])
+    made[0].postMessage = () => {
+      throw new DOMException('could not be cloned', 'DataCloneError')
+    }
+    await expect(asker.ask({})).rejects.toThrow('could not be cloned')
+    made[0].postMessage = real
+    await vi.advanceTimersByTimeAsync(500)
+    const later = asker.ask({})
+    await vi.advanceTimersByTimeAsync(600) // past the failed request's would-be deadline
+    expect(made[0].terminated).toBe(false)
+    made[0].reply(made[0].posted[0].message.id, { ok: true, result: 'fine' })
+    await expect(later).resolves.toBe('fine')
   })
 
   it('a reply in time clears the timer', async () => {

@@ -281,6 +281,22 @@ describe('the browser chrome colour (TODO/ui-194)', () => {
     expect(metas()[0].getAttribute('content')?.toLowerCase()).toBe(surface0('dark'))
   })
 
+  it('goes BEFORE index.html\'s two static tags, since a browser uses the first one that matches', () => {
+    for (const [media, content] of [['(prefers-color-scheme: dark)', '#10131a'], ['(prefers-color-scheme: light)', '#eef1f6']]) {
+      const tag = document.createElement('meta')
+      tag.name = 'theme-color'
+      tag.media = media
+      tag.content = content
+      document.head.append(tag)
+    }
+    boot(false) // a dark device choosing Light: the dark static tag matches and must not win
+    const theme = useTheme()
+    theme.setPreference('light')
+    const first = document.head.querySelector('meta[name="theme-color"]')
+    expect(first?.hasAttribute('data-script-owned')).toBe(true)
+    expect(first?.getAttribute('content')?.toLowerCase()).toBe(surface0('light'))
+  })
+
   it('System removes it, so the two static tags take over', () => {
     boot(false)
     const theme = useTheme()

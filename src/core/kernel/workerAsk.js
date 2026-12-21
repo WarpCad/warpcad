@@ -25,6 +25,12 @@
 export const WORKER_TIME_LIMIT = 'WorkerTimeLimit'
 
 /**
+ * The `name` of the error the *other* outstanding requests reject with when one request ran past its
+ * time limit and the worker was stopped for it. The worker is not broken: the next `ask` gets a fresh one.
+ */
+export const WORKER_PREEMPTED = 'WorkerPreempted'
+
+/**
  * @typedef {object} WorkerAskerOptions
  * @property {number} [timeLimitMs] Reject a request the worker has not answered by then.
  * @property {string} [stoppedMessage] The sentence for a worker that died with requests in flight.
@@ -130,11 +136,20 @@ export function createWorkerAsker(makeWorker, options = {}) {
             late.name = WORKER_TIME_LIMIT
             reject(late)
             stopWorker()
-            failAll(new Error(stoppedMessage))
+            const preempted = new Error(stoppedMessage)
+            preempted.name = WORKER_PREEMPTED
+            failAll(preempted)
           }, options.timeLimitMs)
         }
         outstanding.set(id, { resolve, reject, timer })
-        active.postMessage({ id, ...message }, transfer ?? [])
+        try {
+          active.postMessage({ id, ...message }, transfer ?? [])
+        } catch (error) {
+          // Never sent (a DataCloneError, say): forget it, so its timer cannot stop the worker later.
+          outstanding.delete(id)
+          clearTimeout(timer)
+          reject(error)
+        }
       })
     },
     isAvailable() {

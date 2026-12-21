@@ -5683,3 +5683,13 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** count was wrong for placeholder ids, and the lane had to renumber first → TODO/done/build-048-roadmap-check-rejects-lane-placeholder-ids.md, Problem section; both id patterns now accept the placeholder form → diff of scripts/roadmap-waits.mjs in this commit; placeholder row in both tables counted → new case in scripts/roadmap-waits.spec.js; unit case red before the fix and spec 8/8 after → session evidence supplied with the commit request, not re-run in this session
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-21T20:55:40Z] — theme colour, WebMCP chip and export fallback fixes (fix(core))
+
+**Post:** WarpCad: Light or Dark now recolours an installed app's title bar. The theme-color tag came after the static ones. Also fixed: a failed WebMCP load no longer leaves its chip on, and a timed-out export no longer sends later exports to the main thread. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #OpenSource #WebGL
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** Light or Dark not recolouring the title bar, theme-color tag after the static tags → index.html lines 44-45 and the diff of src/composables/useTheme.js in this commit; WebMCP chip stuck on → diff of src/composables/useWebMcp.js; export fallback to main thread for the session → diff of src/core/exportClient.js and src/core/kernel/workerAsk.js; new unit tests for each fix, 5 red with the fix stashed earlier this session → session run output; stored unit and e2e runs green on the committed tree → stamp check 2026-12-21T20:55Z
+**To Add:** repo URL once public, docs site URL once it exists
+---

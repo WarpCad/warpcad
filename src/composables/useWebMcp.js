@@ -110,7 +110,16 @@ export async function startWebMcp(options = {}) {
   // is known to be here, and a click during the import below opened the key sheet instead.
   chat.webMcp = 'on'
   // `TODO/perf-003`: the tool registry arrives only where the browser has WebMCP.
-  const { createWebMcpLink } = await import('../ai/webmcp/register.js')
+  /** @type {typeof import('../ai/webmcp/register.js').createWebMcpLink} */
+  let createWebMcpLink
+  try {
+    ;({ createWebMcpLink } = await import('../ai/webmcp/register.js'))
+  } catch {
+    // The chunk did not load (a stale deploy, a dropped connection): no tools can register, so the
+    // chip must not stay on `'on'` with a toggle that does nothing.
+    chat.webMcp = 'unavailable'
+    return
+  }
   link = createWebMcpLink({
     modelContext,
     endpoint,
