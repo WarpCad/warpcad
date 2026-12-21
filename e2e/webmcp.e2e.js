@@ -16,6 +16,8 @@ import { clickAssistant, revealAssistantButton } from './support/assistantEntry.
  * endpoint, the document, the viewport, History and **Undo AI turn**.
  *
  * - **Default on.** With the API present the tools are registered on load, with no opt-in.
+ * - **Early click** (`TODO/testing-074`). **Assistant** opens the panel even before the lazily loaded
+ *   tool registry has arrived.
  * - **The switch.** **Browser agents · on/off** in the Assistant header unregisters everything
  *   and is remembered across a reload (per browser profile, IndexedDB).
  * - **Visibility.** A hidden tab unregisters; visible again re-registers (Decision 13 point 5).
@@ -254,6 +256,30 @@ test('a browser agent makes a body see-through with set_color; the viewport draw
   await page.getByTestId('ai-undo-turn').click()
   await expect.poll(async () => (await drawn())[0]).toMatchObject({ opacity: 1, transparent: false })
   expect(errors).toEqual([])
+})
+
+test('a click on Assistant while the tool registry is still loading opens the panel, not the key sheet (testing-074)', async ({ page }) => {
+  await installFakeWebMcp(page)
+  // Hold the lazily loaded registry (the dev server's module, or the build's chunk) until the panel is checked.
+  /** @type {() => void} */
+  let release = () => {}
+  const held = new Promise((resolve) => (release = () => resolve(undefined)))
+  let requested = false
+  await page.route(/\/register(\.js|-[\w-]{8}\.js)(\?|$)/, async (route) => {
+    requested = true
+    await held
+    await route.continue()
+  })
+  await page.goto('/', { waitUntil: 'commit' })
+  await expect(page.getByTestId('viewport')).toBeVisible()
+  await expect.poll(() => requested).toBe(true)
+
+  await clickAssistant(page)
+  await expect(page.getByTestId('assistant-panel')).toBeVisible()
+  await expect(page.getByTestId('ai-webmcp-switch')).toHaveText('Browser agents · on — registering…')
+
+  release()
+  await expect(page.getByTestId('ai-webmcp-switch')).toHaveText(/^Browser agents · on — \d+ tools$/)
 })
 
 // `TODO/FIND-ai-073`: `set_color` with opacity alone took the colour from the dark theme whatever

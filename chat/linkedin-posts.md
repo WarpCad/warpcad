@@ -8225,3 +8225,16 @@ Android's Clear storage also removes app data, so the notice stays silent there.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** notice read a localStorage flag, cleared with web storage → pre-change src/composables/useStorageBoot.js and TODO/done/io-064 text; second copy as file saved-before, read either way → diff of src/composables/useStorageBoot.js and src-tauri/src/saved_flag.rs (warpcad-native); no new file access → saved_flag.rs header and TODO/done/io-064 "What shipped"; Android Clear storage removes app data → docs/native-apps.md diff; built apps not checked → TODO/OWNER.md M48; test counts from the landing turn this session (unit 13,767, e2e pair 1,683 passed, 326 skipped, native check 150 cargo tests)
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-21T04:57:23Z] — Assistant opens the panel while WebMCP tools load (testing-074)
+
+**Post:** WarpCad's browser agent tools load lazily, and until they arrived the app did not yet know WebMCP was there. Clicking Assistant in that gap opened the API key sheet, even on a browser that had WebMCP. The fix marks WebMCP present before the import starts, so the panel opens and the chip shows that the tools are registering.
+
+A new end-to-end case holds the tool registry back and clicks Assistant. It failed on both projects it ran on before the fix, and it passes after. The same work fixed a second flaky spec that read a bolt's volume once, before the evaluation worker had measured it. It now waits for both volumes.
+
+Three runs of the dev set in a row, on Chromium at phone size and WebKit at laptop size with seven workers, each came back 72 passed, 16 skipped, 0 failed. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #WebGL #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** click during the registry import opened the key sheet → diff of src/composables/useWebMcp.js (chat.webMcp set before the import); new e2e case in e2e/webmcp.e2e.js failed on both projects without the fix and passed with it, and the unit case was RED first (landing evidence supplied with the commit request); bolt volume read once → diff of e2e/library-remember-params.e2e.js and the composite-measurement note in TODO/done/testing-074; dev set three runs 72 passed, 16 skipped, 0 failed (landing evidence supplied with the commit request, not re-run in this session)
+**To Add:** repo URL once public, docs site URL once it exists

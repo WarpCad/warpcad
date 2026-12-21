@@ -6,8 +6,17 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed 2026-12-20 while landing io-057
 depends: []
-status: open
+status: done
 ---
+
+**What shipped** (2026-12-21). Both specs were fixed at their cause, so `scripts/e2e-dev.mjs` is unchanged (no
+one-worker re-run). The volume `NaN`: a bolt is a composite, measured in the evaluation worker, and
+`data-body-volume` is absent until the answer lands; the spec now waits for both volumes (reproduced on both
+projects by delaying the worker's answer 3 s, green with the same delay after the fix). The missing switch was an
+app bug: `startWebMcp` marked WebMCP present only after the lazily loaded tool registry arrived, so an early click on
+**Assistant** opened the API key sheet (failed 3 of 5 dev runs before the fix). It now marks it present before the
+import; a unit case and a `webmcp.e2e.js` case that holds the registry back cover it. After the fix: three dev runs
+in a row on `chromium-phone` + `webkit-laptop` at 7 workers, 72 passed, 16 skipped, 0 failed each.
 
 ## Problem
 

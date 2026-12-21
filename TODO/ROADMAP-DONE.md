@@ -1113,6 +1113,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `ui-170` | Read-only boxes in the Inspector are drawn as plain text, with no border or field fill. [`done/ui-170`](done/ui-170-read-only-size-fields-read-weakly-as-read-only.md) | Finding | — | none |
 | ✅ `testing-069` | The mcp-merge "file broken on disk is refused by name on Reload" spec waits up to 30 s for the refusal, so a busy machine no longer fails it while the chip still reads `Opening bracket.warpcad…`. [`done/testing-069`](done/testing-069-mcp-merge-reload-refusal-races-the-opening-chip.md) | Finding | — | none (test only) |
 | ✅ `io-064` | The Android, Windows and Mac apps now keep a second note that a project was saved outside web storage, so clearing all web storage still gets the cleared-data message | Finding | — | 10, 28 |
+| ✅ `testing-074` | Two dev-only specs failed when the dev set ran in parallel: one read a volume before the worker had measured it, and an early click on **Assistant** opened the key sheet on a browser with WebMCP (an app bug, fixed) | Finding | — | none |
 
 ---
 ---
@@ -1952,5 +1953,6 @@ convention going forward.
 | `core-133` | 2026-12-21 03:48 | ~10m (Sonnet; two unit tests RED first, share and heavy-link specs on three engines, then the landing run; tests on Haiku) |
 | `ui-201` | 2026-12-21 04:09 | ~25m (Sonnet; three component specs RED first, the fillet, resize/bisect and mirror specs on all nine projects, scenarios 4 and 16 driven, then the landing run; tests on Haiku) |
 | `io-064` | 2026-12-21 04:23 | ~20m, plus a wait for the landing turn (Sonnet; unit and e2e cases RED first, two Rust tests, no capability widened, tests on Haiku) |
+| `testing-074` | 2026-12-21 04:45 | ~20m (Sonnet; both failures reproduced first, one app fix and two spec changes, three dev runs green, then the landing run; tests on Haiku) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

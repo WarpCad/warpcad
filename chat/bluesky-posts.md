@@ -5647,3 +5647,12 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** notice read a localStorage flag, cleared with web storage → pre-change src/composables/useStorageBoot.js and TODO/done/io-064 text; second copy in app data read by either → diff of src/composables/useStorageBoot.js (readSavedBeforeFlag) and src/native/savedFlag.js; browser unchanged → diff of docs/save-load.md; built apps not driven → TODO/OWNER.md M48; unit 13,767 passed, e2e pair 1,683 passed, 326 skipped, 0 failed, native check 150 cargo tests passed, landing turn this session
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-21T04:57:23Z] — Assistant opens the panel while WebMCP tools load (testing-074)
+
+**Post:** WarpCad's Assistant could open the API key sheet on a browser with WebMCP, if clicked while its tools were still loading. It now opens the panel. A dev spec that read a bolt's volume too early now waits for it. Built with Claude Code, reviewed by me. #CAD #WebGL
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #WebGL
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** click during the registry import opened the key sheet → diff of src/composables/useWebMcp.js (chat.webMcp set before the import) and the new unit case in useWebMcp.spec.js, unit case RED first (landing evidence); bolt volume read once → diff of e2e/library-remember-params.e2e.js; dev set on chromium-phone + webkit-laptop 7 workers, 72 passed, 16 skipped, 0 failed, three runs in a row (landing evidence supplied with the commit request, not re-run in this session)
+**To Add:** repo URL once public, docs site URL once it exists

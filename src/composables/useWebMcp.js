@@ -105,6 +105,10 @@ export async function startWebMcp(options = {}) {
   }
   aliasNavigatorModelContext(options.env ?? globalThis)
   preference = options.preference ?? createWebMcpPreference()
+  // On until the stored preference says otherwise; the chip shows the default straight away. Set
+  // before anything is awaited (`TODO/testing-074`): **Assistant** opens the panel only once WebMCP
+  // is known to be here, and a click during the import below opened the key sheet instead.
+  chat.webMcp = 'on'
   // `TODO/perf-003`: the tool registry arrives only where the browser has WebMCP.
   const { createWebMcpLink } = await import('../ai/webmcp/register.js')
   link = createWebMcpLink({
@@ -116,8 +120,6 @@ export async function startWebMcp(options = {}) {
       chat.webMcpFailed = state.failed
     },
   })
-  // On until the stored preference says otherwise; the chip shows the default straight away.
-  chat.webMcp = 'on'
   const on = await preference.load()
   chat.webMcp = on ? 'on' : 'off'
 

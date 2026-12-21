@@ -167,7 +167,10 @@ test('drag a screw in, make it an M2.5 socket cap 8 mm, drag again: the second o
   await expect(page.getByTestId('inspector-param-spec')).toHaveValue('m2.5')
   await expect(page.getByTestId('inspector-param-length')).toHaveValue(/^8/)
 
-  // Two bodies, same part: neither overwrote the other.
+  // Two bodies, same part: neither overwrote the other. A bolt is a composite, so its volume is
+  // measured in the evaluation worker and the attribute is absent until the answer lands
+  // (`TODO/testing-074`): wait for both before reading them.
+  await expect.poll(async () => (await sceneBodies(page)).filter((body) => Number.isFinite(body.volume)).length).toBe(2)
   const bodies = await sceneBodies(page)
   expect(bodies).toHaveLength(2)
   expect(bodies[0].id).not.toBe(bodies[1].id)

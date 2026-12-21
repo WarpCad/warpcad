@@ -86,6 +86,16 @@ describe('startWebMcp → the chip and the diagnostic', () => {
     expect(info).toHaveBeenLastCalledWith(`WarpCad WebMCP: ${chat.webMcpDiagnostic}`)
   })
 
+  it('present from the first tick, before the tool registry has loaded (testing-074)', async () => {
+    const { startWebMcp, chat } = await load()
+    setDocumentApi(fakeApi())
+    // Not awaited: this is the moment a click on **Assistant** can land, and it decides panel or key sheet.
+    const started = startWebMcp({ env: { document }, preference })
+    expect(chat.webMcp).toBe('on')
+    expect(chat.webMcpLabel).toBe('Browser agents · on — registering…')
+    await started
+  })
+
   it('a tab hidden at load: on, nothing registered, and the chip says why', async () => {
     setVisibility('hidden')
     const api = fakeApi()
