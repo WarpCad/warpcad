@@ -69,6 +69,14 @@ fix. Only the built Mac app with a real session-less client is open.
 |---|---|---|---|
 | 1 | A curl `tools/call` with no session id, as the first request and again after six quiet minutes, is answered by the page | Owner | → `TODO/OWNER.md` M43. |
 
+### data-016 — Quitting the desktop app within half a second of an edit may lose it (2026-12-21 02:10)
+
+A hypothesis from the architecture audit: the synchronous safety copy is written only on `pagehide`, `visibilitychange` or the shell's pause event, and the shell sends that only on `Focused(false)`, never on `CloseRequested` or `ExitRequested`. Nothing here can show it either way (a Cmd+Q on the built app cannot be scripted from the lane, and computer use was not available), so no code changed and the task stays open and held. A change to the shell's exit path that cannot be tested was not written, because a wrong one can block or hang a quit.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | A box placed and Cmd+Q pressed at once, and the same with the close button, five times each, is there after relaunch | Owner | → `TODO/OWNER.md` M44. A fail runs the fix in the task file. Windows: not driven (`build-038`). |
+
 ### io-061 — A project opened in place from iCloud Drive may not be readable on iOS (2026-12-21 02:00)
 
 A hypothesis from the architecture audit: `tauri-plugin-fs` starts iOS security-scoped access only for a `file://` URL, and the shell hands the page a plain path. Nothing here can show it either way (no iPad in the lane, and the simulator's iCloud Drive proves nothing), so no code changed and the task stays open and held. A speculative iOS change that cannot be tested was not written.
