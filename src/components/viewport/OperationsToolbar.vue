@@ -128,9 +128,9 @@
  *
  * This is also the first Snap/Align commit that can be *rejected* by the kernel:
  * a `pieces` naming a part the group does not have, or a bare solid with a stale
- * pick depth hung off it, throws inside the fold (`index.js`). So this pair now
- * carries the same `opError` display Fillet/Chamfer introduced, rather than
- * letting a thrown error vanish into the console mid-click.
+ * pick depth hung off it, throws inside the fold (`index.js`). So the Align popover
+ * shows the rejection on its own error line, rather than letting a thrown error
+ * vanish into the console mid-click.
  *
  * `deltaMm`'s two ops do not actually share a shape, which the popover's single
  * offset field respects rather than papering over: `group.js`'s `calcSnap`
@@ -196,133 +196,31 @@
  *
  * ## Fillet and Chamfer are a third shape (`TODO/ui-027`)
  *
- * `core-003` ported `modify.filletRim`/`modify.chamferRim` — rounding or
- * bevelling the whole rim of one axis-aligned **face**. Not an edge: this is
- * the one fillet semantics `@jscad/modeling` can support at all (see the
- * `TODO/core-003` addendum in `docs/decisions/geometry-kernel.md`), and every
- * label in this popover says "face" for exactly that reason.
+ * Their popover is `FilletChamferPopover.vue` (`TODO/ui-201`), whose doc says why; this file keeps the two
+ * buttons and their exactly-1 gate.
  *
- * 1. **Exactly 1 operand — CLAUDE.md's own named example.** "A fillet on one
- *    edge... stays disabled unless exactly one applicable object is selected"
- *    is CLAUDE.md's literal wording for a single-object tool; both registry
- *    entries are `native(1, ...)`, a lone `inputs[0]`. So this pair gates
- *    `disabled` on `selection.count !== 1`, its own genuine divergence from
- *    every other button on this toolbar (2+ above, exactly 2 for Snap/Align).
- * 2. **`supersedes`, not `consumes` — but unlike Snap/Align, unnamed.** The op
- *    edits the one solid it targets and replaces it in place, the same shape
- *    `src/core/transform.js`'s `translateRecord`/`rotateRecord` use — so the
- *    record here targets/supersedes the selected solid's current terminal id,
- *    never `operands`/`consumes`. `TODO/ui-027`'s own Affected files note
- *    lists a `name` field in this record's shape; deliberately **not**
- *    followed here, because `transform.js`'s own "Why transform records are
- *    unnamed" section gives a specific, checked reason a supersedes-based
- *    record must stay unnamed (`Body.name` reads from a lineage's *root*
- *    record only, so a name here is dead weight at best and, if this id is
- *    ever handed to `combine()`, a duplicate `group.js` does not deduplicate).
- *    Same precedent Snap/Align already followed one section up.
- * 3. **The first user-facing runtime kernel-error display.** Every op above
- *    validates only shape (enough operands, a real axis string). Fillet/
- *    Chamfer's own registry entries validate a *value* — is this radius
- *    positive, and does it fit the solid it's aimed at (`fillet.js`'s
- *    `requireRadius`/`assertPrismaticBand`/`assertRadiusFits`) — and throw a
- *    real `Error` when it doesn't. Nothing before this task has needed to
- *    show a thrown kernel error to a user rather than let it vanish into the
- *    console, so `opError` below and its popover `<p>` are new ground, not a
- *    third copy of an existing pattern.
+ * ## Resize and Bisect are a fourth shape (`TODO/ui-028`, angled Bisect `TODO/ui-036`)
  *
- * ## Resize and Bisect are a fourth shape (`TODO/ui-028`)
- *
- * `core-019` ported `modify.enlarge`/`modify.fit`/`modify.bisect` — grow/shrink by
- * a per-axis delta, resize to an absolute per-axis target, and cut one solid into a
- * two-part `negative`/`positive` group. All three are `operandCount: 1`, so they
- * join Fillet/Chamfer's exactly-1 gate (`exactOneDisabled` below, generalised from
- * that pair's own `filletChamferDisabled` rather than duplicated) instead of
- * starting a third selection-count computed.
- *
- * 1. **`supersedes`, not `consumes` — same reasoning as Fillet/Chamfer.** Enlarge
- *    and Fit replace the selected body's geometry in place; Bisect does too, even
- *    though what it replaces it *with* is a two-part group rather than another
- *    solid — `document.js`'s own module doc states `supersedes` says nothing about
- *    the *kind* of geometry on either side of it, only that one logical body's
- *    identity continues. No `name` on the record, for the identical reason
- *    Fillet/Chamfer's own section above gives.
- * 2. **Fit's `0`-means-unchanged sentinel gets a UI affordance, not a silent kernel
- *    match.** Each field defaults to the selected body's own *current* size on that
- *    axis (read from `documentStore.bodies`' own pre-computed `bounds`, never from
- *    raw kernel `geometry` — `stores/document.js`'s own module doc keeps geometry
- *    out of this summary on purpose) rather than `0`, so an untouched field commits
- *    as a no-op scale (target equals current size) without
- *    the user ever having typed the sentinel value by accident. A field the user
- *    *does* set to `0` still means "leave this axis alone" per `fit`'s own doc
- *    comment — the popover's own hint text says so, since typing `0` reads as
- *    "shrink to nothing" to anyone who hasn't read that kernel comment. Commit
- *    stays disabled until at least one field differs from its own opening value,
- *    the same no-op guard Enlarge uses for a zero delta.
- * 3. **Bisect's axis is a dropdown, its offset has no default.** Free axis text
- *    would let a typo reach the kernel as a thrown error instead of a disabled
- *    control; `bisect`'s own doc comment flags `-0`-means-max-face as an easy
- *    convention to get backwards, which is exactly why the offset field is left
- *    blank rather than pre-filled with a value that *looks* safe (`0`, which cuts
- *    at the minimum face, not the centre — `bisect` distinguishes an omitted
- *    offset from a literal `0`, and this popover never omits one).
- *
- * ## Angled Bisect (`TODO/ui-036`)
- *
- * `core-021` shipped `modify.bisect`'s tilted-cut-plane form
- * (`angleDeg`/`rotateAxis`/`rotateOffsetMm`) at the kernel level with, by that
- * file's own admission, "no control anywhere that can reach it." This task adds
- * the three fields to the existing Bisect popover above — no new commit path, no
- * new gating logic, the same `isResizeOp`/`canCommitResize`/`commitResize`
- * plumbing `ui-028` already built, per `core-021`'s own Interaction model section
- * (reused here rather than re-derived, per that file's own note).
- *
- * 1. **Angle defaults to `0`, unlike every other field on this popover.** Every
- *    other field here (Offset, Rotate-offset) is deliberately left blank so a
- *    pre-filled value can never look like a safe default for something that
- *    isn't. Angle is the opposite case: `0` genuinely *is* "no tilt" — the exact
- *    falsy short-circuit `bisect()` itself applies — so defaulting to `0` is
- *    accurate, not a trap.
- * 2. **A falsy Angle must produce a record with the exact same shape as before
- *    this task** — only `axis`/`offsetMm`, no `angleDeg`/`rotateAxis`/
- *    `rotateOffsetMm` keys at all, not those three keys present with falsy
- *    values. `commitResize`'s own regression guard is this shape, not a value
- *    check, per the TODO's own Testing section.
- * 3. **Rotate-axis's default follows the kernel's own per-cut-axis table**
- *    (`DEFAULT_ROTATE_AXIS`, imported from `group.js` rather than duplicated —
- *    the same "import the kernel's constant instead of hand-copying it"
- *    precedent `Viewport.vue` already set for `boundsOf`), and its dropdown only
- *    ever offers the two axes perpendicular to the current cut axis — the
- *    cut axis itself is never a legal tilt axis (`bisect()` throws on that
- *    combination by name). Changing the cut axis re-defaults Rotate-axis rather
- *    than leaving it stranded on a now-invalid value.
- * 4. **Rotate-offset has no default, same convention as the straight Offset
- *    field** — but unlike Offset, an unset Rotate-offset does not block Commit:
- *    the kernel's own default (the third axis's centre) is a real, sensible
- *    answer to "leave it alone," which is exactly the flow this task's own Goal
- *    names as the expected one ("leaving Rotate-offset at its default"). Left
- *    blank, it is *omitted* from `params`, not sent as `0` or `null` — `bisect`'s
- *    doc comment distinguishes an omitted `rotateOffsetMm` (centre) from a
- *    literal `0` (the minimum face), the identical distinction the straight
- *    Offset field already has to make.
+ * Their popover is `ResizeBisectPopover.vue` (`TODO/ui-201`), whose doc says why; this file keeps the three
+ * buttons and their exactly-1 gate. Mirror's (`TODO/ui-039`) is `MirrorPopover.vue`, under the same gate.
  */
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, toRaw, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, toRaw, watch } from 'vue'
 
-import BaseButton from '../controls/BaseButton.vue'
 import HelpButton from '../controls/HelpButton.vue'
-import BasePopover from '../layout/BasePopover.vue'
-import NumberField from '../controls/NumberField.vue'
 import AlignPopover from './AlignPopover.vue'
+import FilletChamferPopover from './FilletChamferPopover.vue'
+import ResizeBisectPopover from './ResizeBisectPopover.vue'
+import MirrorPopover from './MirrorPopover.vue'
 import MeshPopover from '../features/MeshPopover.vue'
 import GroupMergePopover from './GroupMergePopover.vue'
 import OperationsGroupPopover from './OperationsGroupPopover.vue'
 
 import { operandsHaveParts } from '../../core/groupMerge.js'
 import { MESH_DISABLED_HINT, isGearOp } from '../../core/gear/meshOperation.js'
-import { bisectParams, booleanRecord, groupRecord, inPlaceRecord, mirrorRecord, operandFromSelection } from '../../core/operationRecords.js'
+import { booleanRecord, groupRecord, operandFromSelection } from '../../core/operationRecords.js'
 import { OPERATION_GROUPS, groupStates } from '../../core/operationGroups.js'
 import { useOutsideClick } from '../../composables/useOutsideClick.js'
 import { overlayStackDepth, useOverlayStack } from '../../composables/useOverlayStack.js'
-import { DEFAULT_ROTATE_AXIS } from '../../core/kernel/group.js'
 import { useSelectedOperands } from '../../composables/useSelectedBody.js'
 import { useDocumentStore } from '../../stores/document.js'
 import { useLibraryStore } from '../../stores/library.js'
@@ -335,14 +233,11 @@ import { useTiltTestStore } from '../../stores/tiltTest.js'
 import { useOverlapCheckStore } from '../../stores/overlapCheck.js'
 import { MAX_OVERLAP_BODIES } from '../../core/overlap.js'
 import { isHingeSummary } from '../../core/hinge/between.js'
-import { RIM_FACE_OPTIONS } from '../../core/timelineLabel.js'
 import { useTimelineStore } from '../../stores/timeline.js'
 import { userReason } from '../../core/userReason.js'
 import { usePanelLayoutStore } from '../../stores/panelLayout.js'
 import { useTierCrossfade } from '../../composables/useTierCrossfade.js'
 import { usePopoverDrag } from '../../composables/usePopoverDrag.js'
-import SelectInput from '../controls/SelectInput.vue'
-import CheckboxRow from '../controls/CheckboxRow.vue'
 import BaseBanner from '../display/BaseBanner.vue'
 
 const documentStore = useDocumentStore()
@@ -454,11 +349,10 @@ function titleFor(operation) {
 
 /**
  * The error from the last stateless-button commit that the kernel rejected, or
- * `null` (`TODO/ui-040`). Separate from {@link opError}, which belongs to the
- * popovers: the two can be on screen at the same time (a Snap popover is open
- * while Union/Subtract/Intersect are also enabled, since both gates are met at
- * exactly 2 selected), and one shared ref would print the same message twice in
- * two places.
+ * `null` (`TODO/ui-040`). Separate from each popover's own error line: the two can
+ * be on screen at the same time (a Snap popover is open while
+ * Union/Subtract/Intersect are also enabled, since both gates are met at exactly 2
+ * selected).
  *
  * @type {import('vue').Ref<string | null>}
  */
@@ -607,9 +501,6 @@ const ALIGN_OPERATION = Object.freeze({
   hint: 'Line the first-picked solid up with the second, or with the origin',
 })
 
-/** @type {ReadonlyArray<'x' | 'y' | 'z'>} */
-const AXES = Object.freeze(['x', 'y', 'z'])
-
 /**
  * Align's precondition: **1 or 2** selected (`TODO/ui-060`). One body aligns to the world
  * origin; two align the first to the second (or the first alone to the origin). Three or more
@@ -744,7 +635,7 @@ function toggleRepeat() {
  * The two rim ops. See the module doc's "Fillet and Chamfer are a third
  * shape" section for why exactly-1, `supersedes`, and no `name`.
  *
- * @type {ReadonlyArray<{ op: 'modify.filletRim' | 'modify.chamferRim', label: string, glyph: string, hint: string, scopeNote: string }>}
+ * @type {ReadonlyArray<{ op: 'modify.filletRim' | 'modify.chamferRim', label: string, glyph: string, hint: string }>}
  */
 const FILLET_CHAMFER_OPERATIONS = Object.freeze([
   {
@@ -752,28 +643,14 @@ const FILLET_CHAMFER_OPERATIONS = Object.freeze([
     label: 'Fillet',
     glyph: '◠',
     hint: 'Round the rim of one face',
-    scopeNote: 'Rounds the whole rim of the chosen face — not a single edge.',
   },
   {
     op: 'modify.chamferRim',
     label: 'Chamfer',
     glyph: '◢',
     hint: 'Bevel the rim of one face',
-    scopeNote: 'Bevels the whole rim of the chosen face — not a single edge.',
   },
 ])
-
-/**
- * The six `RIM_ORIENTATIONS` (`src/core/kernel/fillet.js`) by plain-language
- * face label — never "edge", per this task's own labelling requirement.
- *
- * @type {ReadonlyArray<{ value: string, label: string }>}
- */
-// Canonical since `TODO/ui-032`: the History panel has to label a *past*
-// chamfer with the same words this popover offered when it was created, and two
-// copies of this table would drift into a row reading `Top (+Z)` beside a form
-// reading `z+`.
-const FACE_OPTIONS = RIM_FACE_OPTIONS
 
 /**
  * The exactly-1 precondition, shared by Fillet, Chamfer, Enlarge, Fit and Bisect —
@@ -814,36 +691,6 @@ function isFilletChamferOp(op) {
 function isResizeOp(op) {
   return op === 'modify.enlarge' || op === 'modify.fit' || op === 'modify.bisect'
 }
-
-/** Face dropdown state — defaults to the first option, unlike Radius below. */
-const faceOrientation = ref(FACE_OPTIONS[0].value)
-
-/**
- * Radius (mm). No default — `modify.filletRim`/`chamferRim`'s own registry
- * entries have none either, and this task's Interaction model says so
- * explicitly, so the popover's commit button stays disabled until a value is
- * actually typed rather than silently committing whatever a stale default was.
- *
- * @type {import('vue').Ref<number | null>}
- */
-const radiusMm = ref(/** @type {number | null} */ (null))
-
-/**
- * The first user-facing runtime kernel-error message (see module doc §3), or
- * `null` when nothing has failed. Cleared every time a popover opens or closes
- * so a stale failure from a previous attempt never lingers into the next one.
- *
- * @type {import('vue').Ref<string | null>}
- */
-const opError = ref(/** @type {string | null} */ (null))
-
-const canCommitFilletChamfer = computed(
-  () =>
-    !exactOneDisabled.value &&
-    typeof radiusMm.value === 'number' &&
-    Number.isFinite(radiusMm.value) &&
-    radiusMm.value > 0,
-)
 
 /** Which popover is open, or none. */
 const openPopover = ref(
@@ -935,116 +782,6 @@ const RESIZE_OPERATIONS = Object.freeze([
     hint: 'Cut into two independently selectable parts along one axis',
   },
 ])
-
-/** Enlarge's per-axis delta (mm) — defaults to 0 (no-op) on every open. */
-const enlargeDeltaMm = reactive(/** @type {Record<'x' | 'y' | 'z', number>} */ ({
-  x: 0,
-  y: 0,
-  z: 0,
-}))
-
-/**
- * Fit's per-axis target size (mm) — defaults to the selected body's own
- * *current* size on open, not `0` (`fit`'s own sentinel for "leave this axis
- * alone" — see the module doc). `fitOpenedSizeMm` is a frozen snapshot of that
- * same default, used only to detect whether the user actually changed
- * anything (the same no-op guard Enlarge gets from "at least one field
- * non-zero").
- */
-const fitSizeMm = reactive(/** @type {Record<'x' | 'y' | 'z', number>} */ ({ x: 0, y: 0, z: 0 }))
-const fitOpenedSizeMm = reactive(
-  /** @type {Record<'x' | 'y' | 'z', number>} */ ({ x: 0, y: 0, z: 0 }),
-)
-
-/** Fit's aspect-ratio checkbox — defaults unchecked on every open. */
-const fitKeepAspectRatio = ref(false)
-
-/** Bisect's axis dropdown — defaults to the first option, like Fillet/Chamfer's Face. */
-const bisectAxis = ref(/** @type {'x' | 'y' | 'z'} */ (AXES[0]))
-
-/**
- * Bisect's offset (mm). No default — see the module doc's §3: `bisect` treats
- * an omitted offset as "cut at the centre" and a literal `0` as "cut at the
- * minimum face," two different things, so this popover never pre-fills either.
- *
- * @type {import('vue').Ref<number | null>}
- */
-const bisectOffsetMm = ref(/** @type {number | null} */ (null))
-
-/**
- * Bisect's tilt angle, degrees. Defaults to `0` — "no tilt," the exact falsy
- * short-circuit `bisect()` itself applies (`TODO/ui-036`; see the module doc's
- * "Angled Bisect" section for why this is the one field on this popover that
- * *should* default to a real value rather than start blank).
- *
- * @type {import('vue').Ref<number | null>}
- */
-const bisectAngleDeg = ref(/** @type {number | null} */ (0))
-
-/**
- * Bisect's tilt axis — the world axis the cut plane rotates about. Only the two
- * axes perpendicular to the current cut axis are legal ({@link bisectRotateAxisOptions}),
- * and this ref is re-defaulted to {@link DEFAULT_ROTATE_AXIS}'s entry for the
- * current cut axis whenever that axis changes (see the `watch` below).
- *
- * @type {import('vue').Ref<'x' | 'y' | 'z'>}
- */
-const bisectRotateAxis = ref(/** @type {'x' | 'y' | 'z'} */ (DEFAULT_ROTATE_AXIS[bisectAxis.value]))
-
-/**
- * The two axes perpendicular to the current cut axis — the only legal values
- * for {@link bisectRotateAxis}'s dropdown (`bisect()` throws if the tilt axis
- * equals the cut axis).
- *
- * @type {import('vue').ComputedRef<Array<'x' | 'y' | 'z'>>}
- */
-const bisectRotateAxisOptions = computed(() => AXES.filter((axis) => axis !== bisectAxis.value))
-
-// Changing the cut axis can strand Rotate-axis on a value that is no longer in
-// `bisectRotateAxisOptions` (e.g. cut axis x -> z with Rotate-axis left on
-// 'y', still valid, vs. cut axis x -> y with Rotate-axis on 'y', now invalid
-// since it equals the new cut axis) — re-default it to the kernel's own table
-// every time, rather than only when the stale value would actually be illegal,
-// so "leaving it alone" always reproduces the documented common case.
-watch(bisectAxis, (axis) => {
-  bisectRotateAxis.value = /** @type {'x' | 'y' | 'z'} */ (DEFAULT_ROTATE_AXIS[axis])
-})
-
-/**
- * Bisect's tilt hinge position along the third axis (neither the cut axis nor
- * the tilt axis), millimetres. No default — see the module doc's "Angled
- * Bisect" §4: left blank, this is *omitted* from the record at commit time so
- * the kernel's own default (that axis's centre) applies, rather than sent as a
- * literal `0` or `null`.
- *
- * @type {import('vue').Ref<number | null>}
- */
-const bisectRotateOffsetMm = ref(/** @type {number | null} */ (null))
-
-const canCommitResize = computed(() => {
-  const op = openPopover.value
-  if (!isResizeOp(op) || exactOneDisabled.value) return false
-  if (op === 'modify.enlarge') {
-    return [enlargeDeltaMm.x, enlargeDeltaMm.y, enlargeDeltaMm.z].some(
-      (value) => typeof value === 'number' && Number.isFinite(value) && value !== 0,
-    )
-  }
-  if (op === 'modify.fit') {
-    const values = [fitSizeMm.x, fitSizeMm.y, fitSizeMm.z]
-    if (!values.every((value) => typeof value === 'number' && Number.isFinite(value) && value >= 0)) {
-      return false
-    }
-    // A no-op guard, mirroring Enlarge's "at least one non-zero": every field
-    // still at the value it opened with means nothing was actually asked for.
-    return (
-      fitSizeMm.x !== fitOpenedSizeMm.x ||
-      fitSizeMm.y !== fitOpenedSizeMm.y ||
-      fitSizeMm.z !== fitOpenedSizeMm.z
-    )
-  }
-  // modify.bisect
-  return typeof bisectOffsetMm.value === 'number' && Number.isFinite(bisectOffsetMm.value)
-})
 
 /** @typedef {import('../../composables/useSelectedBody.js').SelectedOperand} SelectedOperand */
 
@@ -1154,7 +891,6 @@ watch(exactOneDisabled, (isDisabled) => {
  */
 function toggleAlignPopover() {
   if (alignDisabled.value) return
-  opError.value = null
   openPopover.value = openPopover.value === 'align' ? null : 'align'
 }
 
@@ -1166,209 +902,24 @@ function toggleAlignPopover() {
  */
 function toggleMeshPopover() {
   if (meshDisabled.value) return
-  opError.value = null
   openPopover.value = openPopover.value === 'mesh' ? null : 'mesh'
 }
 
 /**
- * Open the Fillet or Chamfer popover, or close it if its own button is
- * clicked again — same toggle mechanism as {@link toggleAlignPopover}, reused
- * rather than reinvented a third time, per this task's own Interaction model.
+ * Open one of the exactly-1 popovers (Fillet, Chamfer, Enlarge, Fit, Bisect, Mirror), or close it if its own button
+ * is clicked again. Each popover component is mounted fresh on every open, so its fields start at their defaults.
  *
- * @param {'modify.filletRim' | 'modify.chamferRim'} op
+ * @param {'modify.filletRim' | 'modify.chamferRim' | 'modify.enlarge' | 'modify.fit' | 'modify.bisect' | 'transform.mirror'} op
  * @returns {void}
  */
-function toggleFilletChamferPopover(op) {
+function toggleExactOnePopover(op) {
   if (exactOneDisabled.value) return
-  if (openPopover.value === op) {
-    openPopover.value = null
-    return
-  }
-  // A fresh form every time — a face/radius left over from a previous Fillet
-  // would otherwise silently carry over onto a different solid or a Chamfer.
-  faceOrientation.value = FACE_OPTIONS[0].value
-  radiusMm.value = null
-  opError.value = null
-  openPopover.value = op
+  openPopover.value = openPopover.value === op ? null : op
 }
 
 /** Close whichever popover is open without appending anything. */
 function closePopover() {
   openPopover.value = null
-  opError.value = null
-}
-
-/**
- * Commit the open popover's Fillet or Chamfer. See the module doc's "Fillet
- * and Chamfer are a third shape" section for why this record is `supersedes`-
- * based and unnamed, and for why a thrown kernel error is caught and shown
- * here rather than left to the console — `filletRim`/`chamferRim` validate the
- * radius against the solid's own geometry (`assertPrismaticBand`,
- * `assertRadiusFits`, `requireRadius` in `src/core/kernel/fillet.js`) and
- * throw on a perfectly well-formed request against the wrong shape or size,
- * which no button on this toolbar before this one has needed to surface.
- *
- * @returns {void}
- */
-function commitFilletChamfer() {
-  const op = openPopover.value
-  if (!isFilletChamferOp(op) || !canCommitFilletChamfer.value) return
-
-  const onlyId = selection.onlyId
-  if (!onlyId) return
-
-  const operand = selectedOperands.value[0]
-  if (!operand) return
-
-  try {
-    // Unnamed, `supersedes` the terminal record: `core/operationRecords.js`'s in-place rule.
-    const record = inPlaceRecord(toRaw(documentStore.raw), op, operandFromSelection(operand), {
-      radius: radiusMm.value,
-      orientation: faceOrientation.value,
-    })
-    documentStore.append(record, { origin: 'local' })
-  } catch (error) {
-    // The first user-facing runtime kernel-error path on this toolbar — shown
-    // in the popover itself rather than only thrown to the console, per the
-    // module doc's §3. The popover stays open so the value can be corrected.
-    opError.value = error instanceof Error ? error.message : String(error)
-    return
-  }
-
-  // `supersedes` keeps `onlyId` — the lineage root — valid throughout, the
-  // same reason a gizmo drag or a Snap/Align commit never has to reselect.
-  selection.select(onlyId)
-  closePopover()
-}
-
-/**
- * Open the Enlarge, Fit or Bisect popover, or close it if its own button is
- * clicked again — same toggle mechanism as {@link toggleFilletChamferPopover},
- * reused a third time rather than reinvented, per this task's own Interaction
- * model. Each op's fields get their own fresh defaults on open; see the module
- * doc's "Resize and Bisect are a fourth shape" section for why Fit's default is
- * the selected body's own current size rather than `0`.
- *
- * @param {'modify.enlarge' | 'modify.fit' | 'modify.bisect'} op
- * @returns {void}
- */
-function toggleResizePopover(op) {
-  if (exactOneDisabled.value) return
-  if (openPopover.value === op) {
-    openPopover.value = null
-    return
-  }
-  opError.value = null
-  if (op === 'modify.enlarge') {
-    // A fresh delta every time — a value left over from a previous Enlarge
-    // would otherwise silently carry over onto a different solid.
-    enlargeDeltaMm.x = 0
-    enlargeDeltaMm.y = 0
-    enlargeDeltaMm.z = 0
-  } else if (op === 'modify.fit') {
-    // `selection.onlyId` is the lineage root; `documentStore.bodies` is keyed
-    // by that same root id (`document.js`'s own `bodies()` convention). Its
-    // `bounds` — not `geometry` — is what this reads: the store's own module
-    // doc states geometry is deliberately kept out of this summary (Vue deep
-    // reactivity over a multi-thousand-vertex solid is a performance bug per
-    // CLAUDE.md), so `bounds` (already measured off the body's *current*
-    // evaluated shape, not its original creation params — a moved/resized
-    // body's own params can be stale, per `document.js`'s supersession note)
-    // is the pre-computed size this popover needs without reaching past the
-    // store's own boundary.
-    const onlyId = selection.onlyId
-    const body = onlyId ? documentStore.bodies.find((candidate) => candidate.id === onlyId) : undefined
-    const [min, max] = body?.bounds ?? [
-      [0, 0, 0],
-      [0, 0, 0],
-    ]
-    const sizeX = max[0] - min[0]
-    const sizeY = max[1] - min[1]
-    const sizeZ = max[2] - min[2]
-    fitSizeMm.x = sizeX
-    fitSizeMm.y = sizeY
-    fitSizeMm.z = sizeZ
-    fitOpenedSizeMm.x = sizeX
-    fitOpenedSizeMm.y = sizeY
-    fitOpenedSizeMm.z = sizeZ
-    fitKeepAspectRatio.value = false
-  } else {
-    // modify.bisect — axis resets to the first option; offset stays blank
-    // (see the module doc's §3 for why no default is pre-filled here).
-    // Angle/Rotate-axis/Rotate-offset (TODO/ui-036) reset too: Angle to its
-    // own falsy default, Rotate-axis to the kernel's table entry for the
-    // just-reset axis (the `watch` above also fires from this assignment, but
-    // setting it here too keeps this branch a complete, self-contained reset
-    // rather than relying on watcher ordering), Rotate-offset left blank.
-    bisectAxis.value = AXES[0]
-    bisectOffsetMm.value = null
-    bisectAngleDeg.value = 0
-    bisectRotateAxis.value = /** @type {'x' | 'y' | 'z'} */ (DEFAULT_ROTATE_AXIS[AXES[0]])
-    bisectRotateOffsetMm.value = null
-  }
-  openPopover.value = op
-}
-
-/**
- * Commit the open popover's Enlarge, Fit or Bisect. See the module doc's
- * "Resize and Bisect are a fourth shape" section for why this record is
- * `supersedes`-based and unnamed even for Bisect, whose result is a two-part
- * `Group` rather than another bare solid — `supersedes` continues one body's
- * *identity*, and says nothing about which `KernelGeometry` kind sits on
- * either side of it.
- *
- * @returns {void}
- */
-function commitResize() {
-  const op = openPopover.value
-  if (!isResizeOp(op) || !canCommitResize.value) return
-
-  const onlyId = selection.onlyId
-  if (!onlyId) return
-
-  const operand = selectedOperands.value[0]
-  if (!operand) return
-
-  /** @type {Record<string, any>} */
-  let params
-  if (op === 'modify.enlarge') {
-    // A per-axis `[x, y, z]` vector — deliberately not the scalar
-    // `group.snap`'s identically-named `deltaMm` param takes (`registry.js`'s
-    // own comment on the naming collision, and the module doc's §1 above).
-    params = { deltaMm: [enlargeDeltaMm.x, enlargeDeltaMm.y, enlargeDeltaMm.z] }
-  } else if (op === 'modify.fit') {
-    params = {
-      sizeMm: [fitSizeMm.x, fitSizeMm.y, fitSizeMm.z],
-      keepAspectRatio: fitKeepAspectRatio.value,
-    }
-  } else {
-    // modify.bisect (TODO/ui-036 extends this with the angled form). A falsy Angle keeps the
-    // plain two-field shape, and a blank Rotate-offset is omitted: `bisectParams`'s rules.
-    params = bisectParams({
-      axis: bisectAxis.value,
-      offsetMm: bisectOffsetMm.value,
-      angleDeg: bisectAngleDeg.value,
-      rotateAxis: bisectRotateAxis.value,
-      rotateOffsetMm: bisectRotateOffsetMm.value,
-    })
-  }
-
-  try {
-    // Unnamed, `supersedes` the terminal record — the same in-place rule as Fillet/Chamfer.
-    documentStore.append(inPlaceRecord(toRaw(documentStore.raw), op, operandFromSelection(operand), params), { origin: 'local' })
-  } catch (error) {
-    // Same first-user-facing-kernel-error path Fillet/Chamfer established —
-    // an out-of-range Enlarge/Fit delta or an unknown Bisect axis surfaces
-    // here rather than only in the console. The popover stays open so the
-    // value can be corrected.
-    opError.value = error instanceof Error ? error.message : String(error)
-    return
-  }
-
-  // `supersedes` keeps `onlyId` — the lineage root — valid throughout, the
-  // same reason a gizmo drag or a Fillet/Chamfer commit never has to reselect.
-  selection.select(onlyId)
-  closePopover()
 }
 
 // --- Split (TODO/io-007) ----------------------------------------------------
@@ -1420,74 +971,6 @@ const MIRROR_OPERATION = Object.freeze({
   glyph: '⇋',
   hint: 'Add a reflected copy across an axis plane',
 })
-
-
-/** Mirror's plane normal — defaults to the first axis on every open. */
-const mirrorAxis = ref(/** @type {'x' | 'y' | 'z'} */ (AXES[0]))
-
-/**
- * Where the mirror plane sits along {@link mirrorAxis}, mm. Defaults to `0` (the
- * world plane), not blank: a blank value falls back to the body's own centre in
- * the kernel, and a symmetric body mirrored about its own centre lands exactly
- * on itself, so a default of "centre" would make the first commit look like
- * nothing happened (`core-028`'s retirement note). Blank stays reachable on
- * purpose — it is how a user asks for the centre.
- */
-const mirrorPlaneMm = ref(/** @type {number | null} */ (0))
-
-/**
- * Open the Mirror popover, or close it if its own button is clicked again.
- *
- * @returns {void}
- */
-function toggleMirrorPopover() {
-  if (exactOneDisabled.value) return
-  if (openPopover.value === 'transform.mirror') {
-    openPopover.value = null
-    return
-  }
-  opError.value = null
-  mirrorAxis.value = AXES[0]
-  mirrorPlaneMm.value = 0
-  openPopover.value = 'transform.mirror'
-}
-
-/**
- * Commit Mirror.
- *
- * Deliberately **not** `supersedes`-based, unlike every other exactly-1 control
- * on this toolbar (Fillet, Chamfer, Enlarge, Fit, Bisect): those edit one body
- * in place, so the lineage root — and the selection — stay valid. Mirror
- * appends a record with `target` and *neither* `supersedes` nor `consumes`,
- * which `document.js` treats as a brand-new lineage root: the source body is
- * untouched and a second one appears (`core-028`'s retirement note). The new
- * body is then selected, matching a library drop and a boolean result.
- *
- * @returns {void}
- */
-function commitMirror() {
-  if (openPopover.value !== 'transform.mirror' || exactOneDisabled.value) return
-  const onlyId = selection.onlyId
-  if (!onlyId) return
-
-  const operand = selectedOperands.value[0]
-  if (!operand) return
-
-  /** @type {import('../../core/kernel/registry.js').OpRecord} */
-  let record
-  try {
-    // A blank plane is left out, so the kernel's own default (the body's centre) applies.
-    record = mirrorRecord(toRaw(documentStore.raw), operandFromSelection(operand), { axis: mirrorAxis.value, planeMm: mirrorPlaneMm.value })
-    documentStore.append(record, { origin: 'local' })
-  } catch (error) {
-    opError.value = error instanceof Error ? error.message : String(error)
-    return
-  }
-
-  // The new lineage root's id is the record's own id.
-  selection.select(/** @type {string} */ (record.id))
-  closePopover()
-}
 
 // --- Tilt test (TODO/ui-177) ------------------------------------------------
 
@@ -1667,7 +1150,7 @@ const groupMembers = computed(() => {
     disabled: exactOneDisabled.value,
     title: exactOneTitleFor(MIRROR_OPERATION),
     expanded: openPopover.value === 'transform.mirror',
-    action: toggleMirrorPopover,
+    action: () => toggleExactOnePopover('transform.mirror'),
   }
   for (const operation of FILLET_CHAMFER_OPERATIONS) {
     const key = operation.label.toLowerCase()
@@ -1680,7 +1163,7 @@ const groupMembers = computed(() => {
       disabled: exactOneDisabled.value,
       title: exactOneTitleFor(operation),
       expanded: openPopover.value === operation.op,
-      action: () => toggleFilletChamferPopover(operation.op),
+      action: () => toggleExactOnePopover(operation.op),
     }
   }
   for (const operation of RESIZE_OPERATIONS) {
@@ -1694,7 +1177,7 @@ const groupMembers = computed(() => {
       disabled: exactOneDisabled.value,
       title: exactOneTitleFor(operation),
       expanded: openPopover.value === operation.op,
-      action: () => toggleResizePopover(operation.op),
+      action: () => toggleExactOnePopover(operation.op),
     }
   }
   members.tilt = {
@@ -2030,7 +1513,7 @@ onBeforeUnmount(() => closeGroup())
         :aria-expanded="openPopover === operation.op"
         :title="exactOneTitleFor(operation)"
         :aria-label="exactOneTitleFor(operation)"
-        @click="toggleFilletChamferPopover(operation.op)"
+        @click="toggleExactOnePopover(operation.op)"
       >
         <span class="ops__glyph" aria-hidden="true">{{ operation.glyph }}</span>
         <span class="ops__label">{{ operation.label }}</span>
@@ -2051,7 +1534,7 @@ onBeforeUnmount(() => closeGroup())
         :aria-expanded="openPopover === operation.op"
         :title="exactOneTitleFor(operation)"
         :aria-label="exactOneTitleFor(operation)"
-        @click="toggleResizePopover(operation.op)"
+        @click="toggleExactOnePopover(operation.op)"
       >
         <span class="ops__glyph" aria-hidden="true">{{ operation.glyph }}</span>
         <span class="ops__label">{{ operation.label }}</span>
@@ -2102,7 +1585,7 @@ onBeforeUnmount(() => closeGroup())
         :aria-expanded="openPopover === 'transform.mirror'"
         :title="exactOneTitleFor(MIRROR_OPERATION)"
         :aria-label="exactOneTitleFor(MIRROR_OPERATION)"
-        @click="toggleMirrorPopover"
+        @click="toggleExactOnePopover('transform.mirror')"
       >
         <span class="ops__glyph" aria-hidden="true">{{ MIRROR_OPERATION.glyph }}</span>
         <span class="ops__label">{{ MIRROR_OPERATION.label }}</span>
@@ -2194,218 +1677,27 @@ onBeforeUnmount(() => closeGroup())
         class="ops__popover-backdrop"
         @click="closePopover"
       />
-      <BasePopover
+      <FilletChamferPopover
         v-if="openPopover && isFilletChamferOp(openPopover)"
-        open
-        modal
-        draggable
-        :teleport="false"
-        :drag-key="openPopover"
-        class="ops__popover"
-        testid="fillet-chamfer-popover"
-        :title="openPopover === 'modify.filletRim' ? 'Fillet' : 'Chamfer'"
-        :data-op="openPopover"
+        :key="openPopover"
+        :op="openPopover"
+        :operand="selectedOperands[0]"
         @close="closePopover"
-      >
-        <p class="ops__popover-note">
-          {{ FILLET_CHAMFER_OPERATIONS.find((operation) => operation.op === openPopover)?.scopeNote }}
-        </p>
+      />
 
-        <label class="ops__popover-field">
-          Face
-          <SelectInput v-model="faceOrientation" data-testid="fillet-chamfer-face">
-            <option v-for="choice in FACE_OPTIONS" :key="choice.value" :value="choice.value">
-              {{ choice.label }}
-            </option>
-          </SelectInput>
-        </label>
-
-        <label class="ops__popover-field">
-          Radius (mm)
-          <NumberField v-model="radiusMm" unit="mm" :min="0" nullable live data-testid="fillet-chamfer-radius" />
-        </label>
-
-        <!-- The first user-facing runtime kernel-error path on this toolbar —
-             see the module doc's §3 and `commitFilletChamfer`'s own comment. -->
-        <BaseBanner v-if="opError" class="ops__popover-error" role="alert" layout="box" tone="danger" data-testid="fillet-chamfer-error">{{ userReason(opError) }}</BaseBanner>
-
-        <div class="ops__popover-actions">
-          <BaseButton size="compact" fill data-testid="fillet-chamfer-cancel" @click="closePopover">
-            Cancel
-          </BaseButton>
-          <BaseButton size="compact" fill variant="primary" :disabled="!canCommitFilletChamfer" data-testid="fillet-chamfer-commit" @click="commitFilletChamfer">
-            {{ openPopover === 'modify.filletRim' ? 'Fillet' : 'Chamfer' }}
-          </BaseButton>
-        </div>
-        <HelpButton :topic="openPopover === 'modify.filletRim' ? 'fillet' : 'chamfer'" class="ops__popover-help" />
-      </BasePopover>
-
-      <!-- Enlarge/Fit/Bisect (TODO/ui-028): this toolbar's third popover
-           shape, reusing the Teleport/backdrop mechanism above verbatim.
-           One `data-testid="resize-popover"` shared across all three ops,
-           distinguished by `data-op` and the field set inside — the same
-           "one popover, `data-op` tells them apart" shape Fillet/Chamfer's
-           own popover above already established. -->
-      <BasePopover
+      <ResizeBisectPopover
         v-else-if="openPopover && isResizeOp(openPopover)"
-        open
-        modal
-        draggable
-        :teleport="false"
-        :drag-key="openPopover"
-        class="ops__popover"
-        testid="resize-popover"
-        title="Enlarge, fit or bisect"
-        :data-op="openPopover"
+        :key="openPopover"
+        :op="openPopover"
+        :operand="selectedOperands[0]"
         @close="closePopover"
-      >
-        <template v-if="openPopover === 'modify.enlarge'">
-          <p class="ops__popover-note">
-            Grows (positive) or shrinks (negative) the shape by this many
-            millimetres on each axis, scaled about its own centre.
-          </p>
-          <label class="ops__popover-field">
-            X delta (mm)
-            <NumberField v-model="enlargeDeltaMm.x" unit="mm" live data-testid="resize-enlarge-dx" />
-          </label>
-          <label class="ops__popover-field">
-            Y delta (mm)
-            <NumberField v-model="enlargeDeltaMm.y" unit="mm" live data-testid="resize-enlarge-dy" />
-          </label>
-          <label class="ops__popover-field">
-            Z delta (mm)
-            <NumberField v-model="enlargeDeltaMm.z" unit="mm" live data-testid="resize-enlarge-dz" />
-          </label>
-        </template>
+      />
 
-        <template v-else-if="openPopover === 'modify.fit'">
-          <p class="ops__popover-note">
-            Resizes the shape to this exact size on each axis. Fields start at
-            the shape's own current size — leaving a field as-is, or setting it
-            back to <strong>0</strong>, leaves that axis unchanged rather than
-            shrinking it to nothing.
-          </p>
-          <label class="ops__popover-field">
-            X size (mm)
-            <NumberField v-model="fitSizeMm.x" unit="mm" :min="0" live data-testid="resize-fit-x" />
-          </label>
-          <label class="ops__popover-field">
-            Y size (mm)
-            <NumberField v-model="fitSizeMm.y" unit="mm" :min="0" live data-testid="resize-fit-y" />
-          </label>
-          <label class="ops__popover-field">
-            Z size (mm)
-            <NumberField v-model="fitSizeMm.z" unit="mm" :min="0" live data-testid="resize-fit-z" />
-          </label>
-          <CheckboxRow compact class="ops__checkbox" v-model="fitKeepAspectRatio" data-testid="resize-fit-keep-aspect">
-            Keep aspect ratio
-          </CheckboxRow>
-        </template>
-
-        <template v-else>
-          <p class="ops__popover-note">
-            Cuts the shape into two independently selectable parts along one
-            axis — the near part becomes <strong>negative</strong>, the far
-            part <strong>positive</strong>.
-          </p>
-          <label class="ops__popover-field">
-            Axis
-            <SelectInput v-model="bisectAxis" data-testid="resize-bisect-axis">
-              <option v-for="axis in AXES" :key="axis" :value="axis">{{ axis.toUpperCase() }}</option>
-            </SelectInput>
-          </label>
-          <label class="ops__popover-field">
-            Offset (mm)
-            <NumberField v-model="bisectOffsetMm" unit="mm" nullable live data-testid="resize-bisect-offset" />
-          </label>
-          <p class="ops__popover-hint">
-            No default on purpose — type where along the axis to cut, measured
-            from that axis's minimum face.
-          </p>
-
-          <!-- Angled Bisect (TODO/ui-036): tilts the cut plane instead of
-               leaving it perpendicular to Axis. Angle at 0 (its own default)
-               collapses to exactly the straight cut above, down to the
-               record's own shape — see the module doc's "Angled Bisect"
-               section. -->
-          <label class="ops__popover-field">
-            Angle (degrees)
-            <NumberField v-model="bisectAngleDeg" unit="deg" nullable live data-testid="resize-bisect-angle" />
-          </label>
-          <label class="ops__popover-field">
-            Rotate-axis
-            <SelectInput v-model="bisectRotateAxis" data-testid="resize-bisect-rotate-axis">
-              <option v-for="axis in bisectRotateAxisOptions" :key="axis" :value="axis">
-                {{ axis.toUpperCase() }}
-              </option>
-            </SelectInput>
-          </label>
-          <label class="ops__popover-field">
-            Rotate-offset (mm)
-            <NumberField v-model="bisectRotateOffsetMm" unit="mm" nullable live data-testid="resize-bisect-rotate-offset" />
-          </label>
-          <p class="ops__popover-hint">
-            No default on purpose, same as Offset above — left blank, the tilt
-            hinges on the third axis's own centre.
-          </p>
-        </template>
-
-        <!-- Same first-user-facing-kernel-error path Fillet/Chamfer established. -->
-        <BaseBanner v-if="opError" class="ops__popover-error" role="alert" layout="box" tone="danger" data-testid="resize-error">{{ userReason(opError) }}</BaseBanner>
-
-        <div class="ops__popover-actions">
-          <BaseButton size="compact" fill data-testid="resize-cancel" @click="closePopover">
-            Cancel
-          </BaseButton>
-          <BaseButton size="compact" fill variant="primary" :disabled="!canCommitResize" data-testid="resize-commit" @click="commitResize">
-            {{ RESIZE_OPERATIONS.find((operation) => operation.op === openPopover)?.label }}
-          </BaseButton>
-        </div>
-        <HelpButton :topic="openPopover === 'modify.bisect' ? 'bisect' : 'resize'" class="ops__popover-help" />
-      </BasePopover>
-
-      <BasePopover
+      <MirrorPopover
         v-else-if="openPopover === 'transform.mirror'"
-        open
-        modal
-        draggable
-        :teleport="false"
-        drag-key="transform.mirror"
-        class="ops__popover"
-        testid="mirror-popover"
-        title="Mirror"
-        data-op="transform.mirror"
+        :operand="selectedOperands[0]"
         @close="closePopover"
-      >
-        <p class="ops__popover-note">
-          Adds a reflected <strong>copy</strong> on the other side of a plane.
-          The original stays exactly where it is; the copy becomes the selection.
-        </p>
-        <label class="ops__popover-field">
-          Mirror across
-          <SelectInput v-model="mirrorAxis" data-testid="mirror-axis">
-            <option v-for="axis in AXES" :key="axis" :value="axis">{{ axis.toUpperCase() }} plane</option>
-          </SelectInput>
-        </label>
-        <label class="ops__popover-field">
-          Plane position (mm)
-          <NumberField v-model="mirrorPlaneMm" unit="mm" nullable live data-testid="mirror-plane" />
-        </label>
-        <p class="ops__popover-hint">
-          0 is the world plane. Clearing it mirrors about the shape's own
-          centre — a symmetric shape then lands exactly on itself.
-        </p>
-        <BaseBanner v-if="opError" class="ops__popover-error" role="alert" layout="box" tone="danger" data-testid="mirror-error">{{ userReason(opError) }}</BaseBanner>
-        <div class="ops__popover-actions">
-          <BaseButton size="compact" fill data-testid="mirror-cancel" @click="closePopover">
-            Cancel
-          </BaseButton>
-          <BaseButton size="compact" fill variant="primary" data-testid="mirror-commit" @click="commitMirror">
-            Mirror
-          </BaseButton>
-        </div>
-        <HelpButton topic="mirror" class="ops__popover-help" />
-      </BasePopover>
+      />
 
       <!-- Align (TODO/ui-060): the frame is this file's `.ops__popover`, the contents are
            AlignPopover's. It stays open across taps; Escape or the backdrop closes it. -->
@@ -2870,32 +2162,6 @@ onBeforeUnmount(() => closeGroup())
   width: min(352px, calc(100vw - 32px));
 }
 
-/* The ? sits in the popover's top-right corner (`TODO/ui-061`), out of flow so no field moves;
-   the first line of the popover keeps clear of it. The button is the last child on purpose. */
-.ops__popover-help {
-  position: absolute;
-  top: 0;
-  right: 0;
-}
-
-.ops__popover > :first-child {
-  padding-right: var(--space-8);
-}
-
-.ops__popover-note {
-  margin: 0;
-  font-size: var(--text-size-xs);
-  line-height: 1.4;
-  color: var(--text-2);
-}
-
-.ops__popover-hint {
-  margin: 0;
-  font-size: var(--text-size-2xs);
-  line-height: 1.3;
-  color: var(--text-3);
-}
-
 /*
  * The named operands (TODO/ui-035). Deliberately *not* `.ops__popover-hint`'s
  * 10px muted grey: this is the line that says which of two visually identical
@@ -2917,45 +2183,6 @@ onBeforeUnmount(() => closeGroup())
 .ops__popover-operands strong {
   color: var(--text-1);
   font-weight: var(--weight-bold);
-}
-
-/*
- * The first user-facing runtime kernel-error display on this toolbar
- * (TODO/ui-027 — see the module doc's §3). No dedicated "danger" custom
- * property exists in this codebase yet (`Viewport.vue`'s own `.viewport__error`
- * is neutral surface/text colours, not a red), so this follows that same
- * established convention rather than introducing a new token for one message.
- */
-.ops__popover-error.base-banner {
-  margin: 0;
-}
-
-.ops__checkbox {
-  font-size: var(--text-size-sm);
-}
-
-.ops__popover-field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  font-size: var(--text-size-xs);
-  color: var(--text-2);
-}
-
-.ops__popover-field input {
-  min-height: var(--tap-compact);
-  padding: 0 var(--space-4);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-1);
-  color: var(--text-1);
-  font-size: var(--text-size-md);
-}
-
-.ops__popover-actions {
-  display: flex;
-  gap: var(--space-3);
-  margin-top: 2px;
 }
 
 /*

@@ -6,8 +6,15 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-18 from the architecture audit
 depends: [ui-197]
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-21):** `FilletChamferPopover.vue`, `ResizeBisectPopover.vue` and `MirrorPopover.vue`, each with
+> its fields, commit and error line, handed the selected operand as a prop; their shared styles are `operationPopover.css`.
+> Three differences from the proposal. The error line stays `BaseBanner layout="box"`, not `ErrorLine`: `ui-197` draws boxed
+> refusals with the banner, and `ErrorLine` would have changed the look. The style guard's allow-list entry stays at 14: all
+> 14 raw buttons are launchers, and the popovers already used `BaseButton`. `helpButtons.spec.js` names the three new
+> pop-ups. No story files: the Testing section asked for component specs and the app-level e2e specs.
 
 > Filed 2026-12-18 from the architecture audit (`.claude/prompts/architecture-audit.md`, third run).
 

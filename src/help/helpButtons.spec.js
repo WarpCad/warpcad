@@ -55,6 +55,10 @@ const EXCEPTIONS = Object.freeze({
 const SURFACES = Object.freeze([
   'src/components/viewport/OperationsToolbar.vue',
   'src/components/viewport/AlignPopover.vue',
+  // TODO/ui-201: the Operations toolbar's own popovers.
+  'src/components/viewport/FilletChamferPopover.vue',
+  'src/components/viewport/ResizeBisectPopover.vue',
+  'src/components/viewport/MirrorPopover.vue',
   'src/components/storage/ExportPopover.vue',
   'src/components/storage/ResolutionPopover.vue',
   'src/components/storage/ProjectSettingsDialog.vue',

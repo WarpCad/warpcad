@@ -55,7 +55,7 @@
  *
  * `{ op: 'modify.splitWithJoint', target, supersedes: target, params: { axis, offsetMm, joint,
  * clearanceMm, names, placements? } }` — unnamed and `supersedes`-based, exactly like Bisect's
- * (`OperationsToolbar.vue`'s "Resize and Bisect are a fourth shape"): the body keeps its
+ * (`ResizeBisectPopover.vue`'s "Resize and Bisect are a fourth shape"): the body keeps its
  * identity, its geometry becomes the two-part group.
  *
  * Millimetres, Z-up, framework-free.

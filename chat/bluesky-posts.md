@@ -5629,3 +5629,12 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **Evidence:** before-state read from the pre-change `src/stores/remoteShare.js` (not timed); `src/stores/share.js` `foldSeeds()` and the `remoteShare.js` diff passing it to both paths; two new unit tests in `share.spec.js` failed first (4 kernel booleans, expected 0; 5, expected 1) and pass now; typecheck clean, unit 13,745 passed, this session
 **Not checked:** timing of either path; a hand drive; real GitHub or GitLab (fakes only); Open to edit still runs one boolean, for a new row whose operand is the browser's own
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-21T04:21:34Z] — The operations toolbar's three popovers get their own components (ui-201)
+
+**Post:** The operations toolbar in WarpCad was 3,180 lines. Fillet/Chamfer, Resize/Bisect and Mirror are now their own popover components, and the toolbar is 2,407 lines. Their specs pass on all nine engine and viewport pairs. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** OperationsToolbar.vue 3,180 lines at HEAD (git show HEAD), 2,407 now (wc -l, this session); fillet-chamfer, resize-bisect and mirror specs on all nine engine-viewport projects 138 passed, 6 skipped, 0 failed, before landing, this session; landing unit run 13,758 passed, 0 failed, this session
+**To Add:** repo URL once public, docs site URL once it exists

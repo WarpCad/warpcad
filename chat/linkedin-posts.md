@@ -8198,3 +8198,16 @@ I have not timed either path, and the tests run against fakes, not real GitHub o
 **Evidence:** before-state read from the pre-change `src/stores/remoteShare.js` (not timed); `share.js` `foldSeeds()` and the `remoteShare.js` diff; two new unit tests in `share.spec.js` failed first (4 kernel booleans, expected 0; 5, expected 1) then passed; typecheck clean; unit 13,745 passed; e2e pair chromium-laptop and firefox-phone 1,722 passed, 0 failed; gist-share and gitlab-share on chromium, firefox and webkit laptop 84 passed, 3 skipped; this session
 **Not checked:** timing of either path; a hand drive of the app; real GitHub or GitLab (fakes only); no release or deployment
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-21T04:21:34Z] — The operations toolbar's three popovers get their own components (ui-201)
+
+**Post:** WarpCad's operations toolbar had grown to 3,180 lines. Its Align popover had already been split out into a component of its own, but Fillet/Chamfer, Resize/Bisect and Mirror were still inline in the toolbar file.
+
+Each of the three is now a component beside Align, with its fields, commit and error line. The styles they share live in one stylesheet. The toolbar keeps the launch buttons, the rules that enable each tool and the run path. The file is 2,407 lines now, and the test IDs the specs use did not change.
+
+Before landing, the three popovers' end-to-end specs ran on all nine browser and viewport combinations: 138 passed, 6 skipped, none failed. The full unit suite passed as well, 13,758 tests. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource #Vue
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** OperationsToolbar.vue 3,180 lines at HEAD (git show HEAD:src/components/viewport/OperationsToolbar.vue | wc -l), 2,407 now (wc -l), this session; fillet-chamfer, resize-bisect and mirror specs 138 passed, 6 skipped, 0 failed on nine engine-viewport projects, before landing, this session; landing unit run 13,758 passed, 0 failed, this session; data-testids unchanged (diff of the three components and OperationsToolbar.vue)
+**To Add:** repo URL once public, docs site URL once it exists

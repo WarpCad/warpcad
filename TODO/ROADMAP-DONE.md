@@ -1204,6 +1204,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `io-057` | A file sent to the native app is read once and parsed before it is copied: one that is not a project, or is over 100 MB, is refused and leaves nothing in the projects folder. [`done/io-057`](done/io-057-a-file-opened-from-outside-is-copied-before-it-is-checked.md) | Finding | — | 28 (not driven: device only; inbound steps driven with the faked shell); `io-036` cases re-run |
 | ✅ `docs-049` | The two Help stills matched the app again: `ui-195` had re-recorded them after 13 new pages changed Help's Contents; verified, nothing changed. [`done/docs-049`](done/docs-049-help-contents-and-from-popup-stills-drift.md) | Finding | — | none (`docs-042` re-run) |
 | ✅ `core-133` | **Open it to edit** and **Make a copy** on your own gist or snippet link load from the builds the worker made for the Shared view, so a heavy project is not built a second time on the main thread. [`done/core-133`](done/core-133-own-link-open-and-copy-rebuild-on-the-main-thread.md) | Finding | — | 30 |
+| ✅ `ui-201` | The Fillet/Chamfer, Enlarge/Fit/Bisect and Mirror popovers are their own components beside `AlignPopover.vue`; `OperationsToolbar.vue` is about 770 lines shorter and behaves the same. [`done/ui-201`](done/ui-201-operations-toolbar-holds-three-popovers-its-siblings-extracted.md) | Finding | — | 4, 16 |
 
 ## M11 — Gears: the `jscad-gears` library, ported and extended
 
@@ -1948,5 +1949,6 @@ convention going forward.
 | `build-047` | 2026-12-21 03:38 | ~5m (Sonnet; native only: two cargo tests RED first, `npm run check` with 148 cargo tests, native E2E specs on three engines; the Mac window not driven) |
 | `docs-049` | 2026-12-21 03:47 | ~15m (Sonnet; verification only: the Help spec and one full `docs:screenshots` run, no picture changed) |
 | `core-133` | 2026-12-21 03:48 | ~10m (Sonnet; two unit tests RED first, share and heavy-link specs on three engines, then the landing run; tests on Haiku) |
+| `ui-201` | 2026-12-21 04:09 | ~25m (Sonnet; three component specs RED first, the fillet, resize/bisect and mirror specs on all nine projects, scenarios 4 and 16 driven, then the landing run; tests on Haiku) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
