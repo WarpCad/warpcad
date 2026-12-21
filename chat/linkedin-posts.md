@@ -8067,3 +8067,15 @@ The image, mesh and export clients now share one helper, createWorkerAsker. It r
 **Evidence:** TODO/done/io-059 text; staged diff (workerAsk.js and spec, the three clients); bench/results/2026-11-15-io-031.md (about 0.6 s for 240,960 triangles) and 2026-09-28-core-035.md (172 ms Print export, 24 bodies) for the sub-second claim; the new spec failed first on the missing module; e2e green on three engines this session
 **Not checked:** a real out-of-memory worker on a large file; a real phone or iPad; no release or deployment
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-21T01:35:00Z] — A client that never says hello now gets its first tool call answered
+
+**Post:** WarpCad's Mac app runs a small local server so an AI agent can edit the open project. Newer clients skip the opening handshake and just send a tool call. The server only noticed such a client after answering its first request, so that call was refused with "this session is not known", and so was the first call after five idle minutes, when the server forgets quiet clients.
+
+The server now notes the client before it runs the call, and forgets it again if the request fails, so a failed request leaves nothing behind. Access that is switched off or expired still refuses the call, and clients that send a session id are handled as before. The existing tests always sent a list request first, which hid the bug. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #MCP
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TODO/done/ai-076 text; diff (gate_layer and five tests in host_tests.rs, run over real local sockets); the first-call and after-idle tests failed first with the refusal text; 121 cargo tests and npm run check passed this session
+**Not checked:** the built Mac app and a real client (TODO/OWNER.md M43); no release or deployment
+**To Add:** repo URL once public, docs site URL once it exists

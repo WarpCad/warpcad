@@ -60,6 +60,15 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 ## Queue
 
 
+### ai-076 — A session-less MCP client's first tool call was refused (2026-12-21 01:30)
+
+The host tests drive the first call and the first call after the idle sweep over real local sockets, both RED before the
+fix. Only the built Mac app with a real session-less client is open.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | A curl `tools/call` with no session id, as the first request and again after six quiet minutes, is answered by the page | Owner | → `TODO/OWNER.md` M43. |
+
 ### io-060 — Dropping a file does nothing in the Mac and Windows apps (2026-12-21 01:20)
 
 The window now sets `dragDropEnabled: false` and a `cargo test` pins it. The built Mac app was not driven (build slot busy, and a Finder drag cannot be scripted here), so the three drops wait for the owner. Windows has no machine (`build-038`).

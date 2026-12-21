@@ -16,7 +16,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
 | [2](#2-questions--answer-from-anywhere) | Questions | 196 (numbers between Q16 and Q269, with gaps; 98 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
-| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 35 | 119 min total | closes rows |
+| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 36 | 124 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 10 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 15 + 11 | ~53 + 35 + 25 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 7 | a few minutes, days apart | closes rows |
@@ -3424,6 +3424,16 @@ Lane a3's `ai-075` agent printed the token into its session transcript on 2026-1
 **Steps:** 1. In Terminal: `cd ~/src/@WarpCad/warpcad-native && npm run mac:build`, then open the built `WarpCad.app` (no API key needed). 2. Drag an `.stl` from Finder onto the middle of the 3D viewport and let go. 3. Open the Assistant, then drag a `.png` from Finder onto the viewport. 4. Drag any file from Finder onto the header (the top bar) and let go.
 
 **Pass if:** The STL appears as a body at the point where you dropped it. The PNG shows as an attachment in the Assistant's composer and nothing is sent. Dropping on the header changes nothing and the app stays on the same screen (it does not navigate to the file). In Other, say which of the three failed.
+
+**Answer:** validation
+
+#### M43 · A session-less MCP client's first call, and its first after five quiet minutes, reach the page (ai-076)
+
+`ai-076` #1 · Mac · 5 min, plus 6 min waiting · filed 2026-12-21
+
+**Steps:** 1. In Terminal: `cd ~/src/@WarpCad/warpcad-native && npm run mac:build`, then open the built `WarpCad.app`. 2. Choose **Assistant → Live MCP access…**, pick **15 minutes**, and **Enable access**. Open a project. Nothing else connects. 3. In Terminal, run this as the very first request (port 5184, or the port the sheet shows): `curl -s -X POST http://127.0.0.1:5184/mcp -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -H 'Mcp-Protocol-Version: 2026-07-28' -H 'Mcp-Method: tools/call' -H 'Mcp-Name: get_timeline' -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_timeline","arguments":{},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"0"}}}}'`. 4. Wait 6 minutes without any other request, then run the same command again.
+
+**Pass if:** Both runs answer with the timeline (not "This MCP session is not known to the WarpCad bridge"), and the sheet reads **connected** after each. In Other, paste the reply if either was refused.
 
 **Answer:** validation
 

@@ -5540,3 +5540,13 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **Evidence:** TODO/done/io-059 text (only the image client listened for messageerror, only the shared-build client had a time limit); staged diff (src/core/kernel/workerAsk.js and its 11-case spec, imageClient.js, meshClient.js, exportClient.js); the new spec failed first on the missing module; import, export, photo and assistant e2e specs green on chromium, firefox and webkit this session
 **Not checked:** a real out-of-memory worker on a large file; a real phone or iPad; no release or deployment
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-21T01:35:00Z] — An AI client with no handshake no longer has its first call refused
+
+**Post:** In WarpCad's Mac app, an AI client that skips the handshake had its first tool call refused as "session not known", and again after five quiet minutes. The host now registers the client before the call runs, and forgets it if the request fails. Built with Claude Code, reviewed by me. #CAD #MCP
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #MCP
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TODO/done/ai-076 text; diff (gate_layer in src-tauri/src/mcp/mod.rs, five new tests in host_tests.rs); the first-call and after-idle tests failed first with the refusal text, then all 121 cargo tests and npm run check passed this session
+**Not checked:** the built Mac app and a real client (TODO/OWNER.md M43); no release or deployment
+**To Add:** repo URL once public, docs site URL once it exists
