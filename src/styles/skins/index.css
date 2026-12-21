@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 /*
- * The styles, chosen under Help → Style (`src/composables/useTheme.js`, `THEME_STYLES` in
+ * The styles, chosen under File ▾ → Appearance (`ThemePicker.vue`; `src/composables/useTheme.js`, `THEME_STYLES` in
  * `src/stores/settings.js`). Imported by `main.js` after the token layers, and by Storybook's
  * preview. Each file keys every rule on its own `:root[data-theme]`, so the order here does not matter.
  *

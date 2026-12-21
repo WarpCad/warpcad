@@ -6,10 +6,12 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-18 from the architecture audit
 depends: []
-status: open
+status: done
 ---
 
 > Filed 2026-12-18 from the architecture audit (`.claude/prompts/architecture-audit.md`, third run).
+
+> **What shipped (2026-12-21):** `docs/decisions/theming.md` and the `skins/index.css` comment are corrected, and the record has a "To add a style" checklist. `themeContrast.spec.js` reads the style names from `skins/*.css`, and `THEME_STYLES`, the `ThemeStyle` typedef, `THEME_SCHEMES`, `STYLE_LABELS` (read from `ThemePicker.vue`'s text, it is not exported), Storybook's `THEMES` and `skins/index.css` must each equal that set; the hard-coded list is gone, and `REQUIRED` gained the scene and body tokens. The new `src/styles/skinSelectors.spec.js` fails on a class a style names that no `.vue` has; its allow-list is `.sb-surface`, `.showcase*` and `.theme-swatch--<style>` (built in a template expression). `fieldInvalid.css` needed no entry, since no style file names its selectors. The checklist's seventh place is now the `docs/appearance.md` style list, which no spec can check. Each check failed first against a throwaway style file, a renamed class, a dropped scene token and a dropped label.
 
 ## Problem
 

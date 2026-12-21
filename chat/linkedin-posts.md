@@ -8013,3 +8013,19 @@ All four parts now take `invalid`, and one rule written five classes deep draws 
 **Evidence:** TODO/done/ui-198 text; staged diff (fieldInvalid.css, semantic.css, guardScan.js, four base parts, four callers); the new appearance e2e 18/18 on three engines at three viewports; variables, formula, inspector-param-edit, user-library, rounded-cube, sketch-airfoil and ai-step-limit specs green on three projects this session; styles and components unit specs 1080/1080
 **Not checked:** the other five styles by eye; no release or deployment
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-21T00:50:00Z] — Adding a WarpCad style is now checked, not remembered
+
+WarpCad has six visual styles, and adding a seventh meant editing seven places by hand: the style file, its import, two lists in the settings and theme code, the picker's labels, Storybook's menu and a hard-coded list in a test. Only two of those were cross-checked, and the decision record that told you where to look was wrong in three spots.
+
+The record is corrected and now carries a "To add a style" checklist. The contrast spec reads style names from the files on disk, and the store, the colour-scheme table, the picker labels, Storybook's theme menu and the import file must each match that set. Every style must also state its own scene and body colours, not inherit Dark's. A new spec fails when a style names a CSS class that no component carries.
+
+Each check failed first against a throwaway style file, a renamed class, a dropped token and a dropped label before it went green.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TODO/done/docs-048 text; staged diff; RED proofs run this session; seven places and "wrong in three spots" from the finding's text
+**Not checked:** no release or deployment
+**To Add:** repo URL once public, docs site URL once it exists

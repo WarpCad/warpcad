@@ -38,20 +38,34 @@ explicit `height` `SelectInput` sets. **Text areas** are a new part, `TextArea`:
 
 Besides the two base themes there are six **styles**: `kids`, `glass`, `deco`, `minimal`, `blueprint` and `pixel`, one file
 each in `src/styles/skins/`, imported by `src/main.js` through `src/styles/skins/index.css` (and by Storybook, whose Theme
-menu and `Themes/Showcase` story show them). The user picks one under Help → Style; the end-user page is
+menu and `Themes/Showcase` story show them). The user picks one under File ▾ → Appearance (`ThemePicker.vue`, since `TODO/ui-151`); the end-user page is
 [`docs/help.md`](../help.md#styles).
 
 A style is more than a theme. A theme only redefines tokens; a style also restyles the base components by class name
 (button shape, borders, textures, ornament, type), because recolouring alone gave six versions of the same interface. Every
 rule in a style file is nested under its own `:root[data-theme='<name>']`, so it applies only while that style is chosen.
-The one exception is the top-level `.theme-swatch--<name>` rule, which draws the style's tile in the Help sheet.
+The one exception is the top-level `.theme-swatch--<name>` rule, which draws the style's tile in the Appearance picker.
 
 | To change | Edit |
 |---|---|
 | A style's look | its file in `src/styles/skins/` |
-| The list of styles, their order | `THEME_STYLES` in `src/stores/settings.js`, `STYLE_LABELS` in `HelpSheet.vue`, `skins/index.css` |
+| The list of styles, their order | `THEME_STYLES` in `src/stores/settings.js`, `STYLE_LABELS` in `src/components/controls/ThemePicker.vue`, `skins/index.css` |
 | Whether a style is light or dark | `THEME_SCHEMES` in `src/composables/useTheme.js` and the file's `color-scheme`; keep them in step |
-| A style's Help tile | the `.theme-swatch--<name>` rule at the top of its file |
+| A style's picker tile | the `.theme-swatch--<name>` rule at the top of its file |
+
+### To add a style (`TODO/docs-048`)
+
+Seven places (six of them checked), and `src/styles/themeContrast.spec.js` fails on any that is missed (the style names are read from `skins/*.css` on disk):
+
+1. `src/styles/skins/<name>.css`: every rule nested under `:root[data-theme='<name>']`, its own `color-scheme`, every colour token in `REQUIRED` (including the `--scene-*` and `--body*` ones, stated in the file and not inherited from Dark), and a top-level `.theme-swatch--<name>` rule.
+2. `src/styles/skins/index.css`: the `@import './<name>.css'`.
+3. `THEME_STYLES` and the `ThemeStyle` typedef in `src/stores/settings.js`.
+4. `THEME_SCHEMES` in `src/composables/useTheme.js` (`'light'` or `'dark'`, equal to the file's `color-scheme`).
+5. `STYLE_LABELS` in `src/components/controls/ThemePicker.vue`.
+6. `THEMES` in `.storybook/preview.js`.
+7. The style list and a sentence on its look in [`docs/appearance.md`](../appearance.md#styles), which the spec cannot check.
+
+The old seventh place, a hard-coded list of names in `themeContrast.spec.js`, is gone. `src/styles/skinSelectors.spec.js` also fails when a class a style file names exists in no `.vue` under `src/components/` or `src/views/` (a renamed component class would otherwise drop that style's treatment without a sound). Its allow-list is the Storybook stand-ins `.sb-surface` and `.showcase*`, and `.theme-swatch--<style>`, which `ThemePicker.vue` builds in a template expression. `src/components/controls/fieldInvalid.css` is a base-part stylesheet, not a style file: a style never writes an invalid rule (`style-invalid-field`), so the test has nothing to allow for it.
 
 How it fits the rest:
 
@@ -75,7 +89,7 @@ How it fits the rest:
   | Hand-copied `.woff2` files under `public/` | No version or licence record; an update means re-downloading by hand. |
   | No web fonts | Pixel and Blueprint lose the lettering their look depends on. |
 
-- **`src/styles/themeContrast.spec.js` covers all eight themes** (`TODO/testing-067`): every required colour token is stated by
+- **`src/styles/themeContrast.spec.js` covers all eight themes** (`TODO/testing-067`): every required colour token, the scene and body ones included, is stated by
   the theme itself (a style may inherit the view-cube set from Dark), the scene tokens are plain `#rrggbb`, each style's
   `color-scheme` equals `THEME_SCHEMES`, and the text and surface pairs the components use reach WCAG AA (4.5:1; 3:1 only for an
   `aria-hidden` glyph). The pairs are read from the components' own CSS (a rule setting both `color` and `background` from tokens),
@@ -89,7 +103,7 @@ How it fits the rest:
 
 - `index.html`, the first-paint background, dark and light. `src/styles/tokens.spec.js` fails if it drifts from the token.
 - `vite.config.js`, the web manifest's `background_color` and `theme_color`. The same spec checks it.
-- `../warpcad-native/src-tauri/tauri.conf.json`, `backgroundColor`. **Nothing checks this one**; change it by hand when `--surface-0` changes.
+- `../warpcad-native/src-tauri/tauri.conf.json`, `backgroundColor`. `src/styles/guard.spec.js` checks it whenever the native repository is checked out beside this one (it is skipped otherwise), so change it with `--surface-0` and run the spec in a workspace that has both.
 
 ## The guard
 

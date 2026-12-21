@@ -17,9 +17,10 @@
 //      `--accent-secondary`, `--warn` and `--danger` reach 4.5:1 as text on `--surface-1`; the colour and a
 //      translucent surface are composited first (`TODO/testing-073`).
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { REPO_ROOT, allThemes, contrast, resolveToken, rgb, sourceFiles } from './cssTokens.js'
 import { THEME_SCHEMES, schemeOf } from '../composables/useTheme.js'
+import { THEME_STYLES } from '../stores/settings.js'
 import { SCENE_TOKENS } from '../render/theme.js'
 
 const themes = allThemes()
@@ -31,6 +32,10 @@ const REQUIRED = [
   '--text-1', '--text-2', '--text-3', '--accent', '--accent-contrast', '--axis-x', '--axis-y', '--axis-z',
   '--snap-guide', '--accent-secondary', '--hover-highlight', '--role-moving', '--role-target',
   '--sketch-stroke', '--danger', '--warn', '--shadow-overlay', '--scrim', '--overlay-drop',
+  // The scene and body tokens (`TODO/docs-048`): a light style that left them out would inherit Dark's ground,
+  // and the plain-hex test would pass on the inherited value.
+  '--scene-background', '--scene-grid-minor', '--scene-grid-major',
+  '--body', '--body-selected', '--body-secondary', '--body-ghost', '--body-hover',
 ]
 /** Dark and Light state the view-cube set; a style inherits it (`viewCubeContrast.spec.js` checks the result). */
 const VIEW_CUBE = [
@@ -147,9 +152,57 @@ const TRACKED = new Map([
   ['pixel|--danger on --surface-2', 3.0],
 ])
 
+/** The style names on disk: one `src/styles/skins/<name>.css` each, `index.css` being the import list. */
+const onDisk = readdirSync(`${REPO_ROOT}src/styles/skins`)
+  .filter((f) => f.endsWith('.css') && f !== 'index.css')
+  .map((f) => f.replace(/\.css$/, ''))
+  .sort()
+
+/**
+ * The quoted keys or `value:` entries of a source text's list, found by pattern because the list is not exported.
+ * @param {string} file path from the repository root @param {RegExp} pattern one capture group, global
+ * @returns {string[]} sorted
+ */
+const namesIn = (file, pattern) => [...readFileSync(`${REPO_ROOT}${file}`, 'utf8').matchAll(pattern)].map((m) => m[1]).sort()
+
+describe('the list of styles is one set (TODO/docs-048)', () => {
+  it('the styles on disk are the themes read, after Dark and Light', () => {
+    expect(onDisk.length).toBeGreaterThan(0)
+    expect(themes.map((t) => t.name)).toEqual(['dark', 'light', ...onDisk])
+  })
+
+  it('skins/index.css imports each style file', () => {
+    expect(namesIn('src/styles/skins/index.css', /@import '\.\/([a-z0-9-]+)\.css'/g)).toEqual(onDisk)
+  })
+
+  it('THEME_STYLES names the styles on disk', () => {
+    expect([...THEME_STYLES].sort()).toEqual(onDisk)
+  })
+
+  it('the ThemeStyle typedef in settings.js names the styles on disk', () => {
+    const typedef = readFileSync(`${REPO_ROOT}src/stores/settings.js`, 'utf8').match(/@typedef \{([^}]*)\} ThemeStyle/)?.[1] ?? ''
+    expect([...typedef.matchAll(/'([a-z0-9-]+)'/g)].map((m) => m[1]).sort()).toEqual(onDisk)
+  })
+
+  it('THEME_SCHEMES names the styles on disk', () => {
+    expect(Object.keys(THEME_SCHEMES).sort()).toEqual(onDisk)
+  })
+
+  it('STYLE_LABELS in ThemePicker.vue names the styles on disk', () => {
+    const body = readFileSync(`${REPO_ROOT}src/components/controls/ThemePicker.vue`, 'utf8').match(/const STYLE_LABELS = \{([^}]*)\}/)?.[1] ?? ''
+    expect([...body.matchAll(/(?:^|,)\s*([a-z0-9-]+)\s*:/g)].map((m) => m[1]).sort()).toEqual(onDisk)
+  })
+
+  it("Storybook's THEMES lists system, dark, light and the styles on disk", () => {
+    const values = namesIn('.storybook/preview.js', /value: '([a-z0-9-]+)'/g)
+    expect(values).toEqual(['dark', 'light', 'system', ...onDisk].sort())
+  })
+})
+
 describe('theme files are complete (TODO/testing-067)', () => {
-  it('finds all eight themes', () => {
-    expect(themes.map((t) => t.name)).toEqual(['dark', 'light', 'blueprint', 'deco', 'glass', 'kids', 'minimal', 'pixel'])
+  it('finds Dark, Light and every style on disk', () => {
+    expect(themes.map((t) => t.name).slice(0, 2)).toEqual(['dark', 'light'])
+    expect(themes.filter((t) => t.style).map((t) => t.name)).toEqual(onDisk)
   })
 
   it.each(themes.map((t) => [t.name, t]))('%s states every required colour token itself', (_n, t) => {
@@ -174,9 +227,6 @@ describe('theme files are complete (TODO/testing-067)', () => {
     expect(css.match(/color-scheme:\s*([^;]+);/)?.[1]).toBe('dark light')
   })
 
-  it('THEME_SCHEMES names exactly the styles that exist', () => {
-    expect(Object.keys(THEME_SCHEMES).sort()).toEqual(themes.filter((t) => t.style).map((t) => t.name).sort())
-  })
 })
 
 describe('contrast of the pairs the components use (TODO/testing-067)', () => {

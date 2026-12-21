@@ -5500,3 +5500,13 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **Evidence:** TODO/done/ui-198 text (cascade read, then rendered: Kids showed its ink border); staged diff (fieldInvalid.css, four base parts, four callers' copies deleted); the new appearance e2e 18/18 on three engines at three viewports, and variables, formula, inspector and user-library specs green on three projects this session
 **Not checked:** the look under Deco, Glass, Blueprint, Minimal and Pixel by eye (the rule is shared and the spec reads the colour under Dark and Kids); no release or deployment
 **To Add:** a screenshot of a refused Min under Kids, repo URL once public, docs site URL once it exists
+
+## [2026-12-21T00:50:00Z] — Adding a WarpCad style is now checked, not remembered
+
+**Post:** Adding a visual style to WarpCad meant editing seven places by hand, and only two were cross-checked. A spec now reads the style names off disk and fails if any list disagrees, or if a style names a CSS class no component has. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TODO/done/docs-048 text; staged diff (themeContrast.spec.js, skinSelectors.spec.js); each check failed first against a throwaway style file, a renamed class, a dropped scene token and a dropped label (this session); unit 13,712 passed, landing run this session
+**Not checked:** no release or deployment
+**To Add:** repo URL once public, docs site URL once it exists
