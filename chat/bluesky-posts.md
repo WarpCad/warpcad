@@ -5692,4 +5692,13 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** Light or Dark not recolouring the title bar, theme-color tag after the static tags → index.html lines 44-45 and the diff of src/composables/useTheme.js in this commit; WebMCP chip stuck on → diff of src/composables/useWebMcp.js; export fallback to main thread for the session → diff of src/core/exportClient.js and src/core/kernel/workerAsk.js; new unit tests for each fix, 5 red with the fix stashed earlier this session → session run output; stored unit and e2e runs green on the committed tree → stamp check 2026-12-21T20:55Z
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-21T22:12:15Z] — WarpCad app screenshots with labelled region IDs (design/app-sections, v1.33.0)
+
+**Post:** WarpCad's design folder now has 77 labelled screenshots of the v1.33.0 app, laptop and phone. Every region has an ID (A12 is the operations toolbar), so a change can be asked for by ID. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 77 screenshots, index.md and capture.mjs added → diff of this commit (79 files under design/app-sections); v1.33.0 → design/app-sections/index.md line 3 and package.json version 1.33.0; laptop and phone sets → index.md sections A to R; A12 is the operations toolbar → index.md section A table; change asked for by ID → index.md line 3
+**To Add:** repo URL once public, docs site URL once it exists
 ---

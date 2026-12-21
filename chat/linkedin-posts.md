@@ -8293,4 +8293,18 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** theme-color tag after the two static media-query tags, browsers use the first match → index.html lines 44-45 and the diff of src/composables/useTheme.js; WebMCP chip left on after a failed import → diff of src/composables/useWebMcp.js; unposted worker request leaves a timer → diff of src/core/kernel/workerAsk.js; other exports rejected as broken worker → diff of src/core/exportClient.js; rejection text "the export worker stopped before it answered" → src/core/exportClient.js line 96; new unit tests, 5 red with the fixes stashed earlier this session → session run output; stored unit and e2e runs green on the committed tree → stamp check 2026-12-21T20:55Z
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-21T22:12:15Z] — WarpCad app screenshots with labelled region IDs (design/app-sections, v1.33.0)
+
+**Post:**
+WarpCad's design folder now holds 77 labelled screenshots of the running app at version 1.33.0. Each screen state has an overview of the whole window, with every region outlined, plus a close-up of each region. The set covers the laptop layout at 1440 × 900 and the phone layout at 390 × 844.
+
+Each region has an ID, such as A12 for the operations toolbar or P9 for the phone's toolbar, so a change can be requested by pointing at an ID rather than describing a place on screen. The screenshots are open on a sample Pi tray file, and the script that made them drives the app with Playwright.
+
+The capture script sits beside the images and is not part of the build, the tests or the docs media. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 77 screenshots, version 1.33.0 → diff of this commit (79 files under design/app-sections) and design/app-sections/index.md line 3; laptop 1440 × 900 and phone 390 × 844 → index.md sections A and P; file(1) this session: laptop-A00-overview.png 2880 × 1800 (2x), phone-P00-overview.png 1170 × 2532 (3x); A12 operations toolbar and P9 phone toolbar → index.md tables; Pi tray open in every shot → index.md, and laptop-A00-overview.png viewed this session shows Opened pi-tray.ndjson; Playwright → capture.mjs import line; not part of build, tests or docs media → index.md Re-capturing section and capture.mjs header
+**To Add:** repo URL once public, docs site URL once it exists
 ---
