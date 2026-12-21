@@ -3,6 +3,24 @@
 What each release lets you do, newest first. The web app [updates itself](help.md#updating-warpcad). Every change, fixes included, is in the
 [full changelog](https://github.com/WarpCad/warpcad/blob/main/CHANGELOG.md).
 
+## 1.34.0 (21 December 2026)
+
+- Claim backlog tasks through files
+- Create isolated lanes for backlog agents
+- Find the agents workspace and identify processes
+- Land lane work on main one task at a time
+- Land website and step23mf tasks
+- Pick the next unclaimed backlog task
+- Queue heavy npm scripts for the slot
+- Read the website's and step23mf's backlogs
+- Run one heavy job at a time
+- Start lanes in auto mode with Remote Control by default
+- Write lane.sh to start an agent in a lane
+- Tell new failures from known ones
+- Open a pasted WarpCad link from the File menu
+
+Also 55 fixes.
+
 ## 1.33.0 (14 December 2026)
 
 You can now see inside a model with [Section](checking-fit.md#cut-the-model-open), find where parts
