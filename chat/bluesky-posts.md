@@ -5600,3 +5600,13 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **Evidence:** TODO/done/io-063 text; one cargo test for the script, one unit test and one e2e case on three engines
 **Not checked:** whether the original problem exists on an iPad or Mac; nothing ran on a device; no release or deployment
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-21T03:37:00Z] — Two unused shell permissions removed from the native app (not yet checked by hand on a Mac)
+
+**Post:** WarpCad's native shell asked for two permissions nothing used: reading any file as raw bytes, and the desktop app-data folder. Both are gone, so injected page script has less to reach. The Mac build hasn't been checked by hand yet. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** commit body (`build-047`): each grant widened what injected page script could do; the page reads with `read_text_file` only; desktop app-data has no caller; two new cargo tests failed before and pass after; `npm run check` in warpcad-native passed (148 cargo tests); native E2E specs green on chromium-laptop, webkit-tablet, firefox-phone
+**Not checked:** the built Mac app (OWNER.md M47); no iOS device or Windows run; nothing pushed or released
+**To Add:** repo URL once public, docs site URL once it exists

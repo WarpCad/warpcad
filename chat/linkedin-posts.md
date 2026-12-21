@@ -8159,3 +8159,17 @@ Built with Claude Code, reviewed by me.
 **Evidence:** TODO/done/io-063 text; the new unit test failed before the store change and the cargo test failed to compile before the script existed
 **Not checked:** the hypothesis itself on any device; the e2e case was written with the page change, not run red first; no release or deployment
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-21T03:37:00Z] — Two unused permissions removed from the native shell (not yet checked by hand on a Mac)
+
+**Post:** WarpCad's native shell is a Tauri wrapper around the web app, and it asked for two permissions that nothing in the app used. One let the page read any file as raw bytes, but the page only reads text. The other gave the desktop build a scope on its own app-data folder, and the only code that uses that folder is the autosave mirror, which runs on iOS alone. Granting either one only widened what injected page script could do.
+
+I removed both from the capability files. Two new Rust tests fail if either grant comes back, and the existing real-scope test now also checks that the desktop app-data folder is refused. Mobile keeps the app-data scope because the iOS mirror needs it. An open task for the web app will need the desktop scope back if it stores a flag in app data, and its task file says so.
+
+The tests pass, but the built Mac window has not been driven by hand yet, so that check is still an owner item. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** commit body (`build-047`); warpcad-native `src-tauri/capabilities/desktop.json` and `mobile.json` diffs; two cargo tests failed before and pass after; `npm run check` in warpcad-native passed (148 cargo tests, 146 before); native E2E specs green on chromium-laptop, webkit-tablet, firefox-phone (122 passed, 25 skipped); TODO/FIND-io-064 note
+**Not checked:** the built Mac app (OWNER.md M47); no iOS device or Windows run; nothing pushed or released
+**To Add:** repo URL once public, docs site URL once it exists

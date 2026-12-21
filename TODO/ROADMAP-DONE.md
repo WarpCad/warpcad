@@ -815,6 +815,7 @@ first five rows below.
 
 | id | Title | Area | Depends | Demo |
 |---|---|---|---|---|
+| ✅ `build-047` | The native shell no longer grants the binary file read on any platform, or the app-data folder on macOS and Windows: nothing called either. Two cargo tests hold it. The Mac window is not driven (`OWNER.md` M47). Shipped in `warpcad-native` only. [`done/build-047`](../../warpcad-native/TODO/done/build-047-the-shell-grants-two-permissions-nothing-uses.md) | Finding | — | none driven (28 needs a device; `io-029` and `io-015` re-run by their tests) |
 | ✅ `build-042` | The iOS release guard no longer refuses a clean `main` over the word "probe": `scripts/probe-guard.sh` looks for a probe branch's own markers (`src/probe.rs`, `mod probe`, `probe::`, `PROBE_SCRIPT`, `THROWAWAY`), and both probe branches are still refused. Nothing built, pushed or uploaded. [`done/build-042`](../../warpcad-native/TODO/done/build-042-release-guard-flags-the-word-probe-in-main.md) | M19 | `build-031` | none (a build script) |
 | ✅ `build-043` | The native shell's policy lets the page reach `https://gitlab.com`, so a snippet link no longer says *No network* in the app; a test holds every web `connect-src` origin in the shell's. [`done/build-043`](../../warpcad-native/TODO/done/build-043-native-csp-allows-gitlab-com.md) | Finding | `io-045` | none |
 | ✅ `build-018` | The device probe's agent half is done: Question 8 "Measured on device" has all 11 rows. The `.ipa` from `main` is 6,734,510 B with 2.0 MB of web inside the binary, no `help/img` and 9.36 MB of native code (above Question 7b's 4.46 to 7.78 MB); wry 0.57.1 does nothing on a killed web view, so only `build-033` reloads; Anthropic's page says the Claude iOS app cannot reach a server on the phone (OWNER.md Q137); `probe/build-018` is rebased in a worktree and `ios:install` takes it. The device numbers are OWNER.md I13. Filed `build-042`. [`done/build-018`](../../warpcad-native/TODO/done/build-018-tauri-ios-device-probe.md) | M19 | `native` | Mac build, iPad simulator |
@@ -1942,5 +1943,6 @@ convention going forward.
 | `io-062` | 2026-12-21 02:12 | ~20m (Sonnet; seven cargo tests RED first, one `npm run check`, a real `cargo tauri build --bundles app` for the plist, then the landing run; Finder, Windows and Android not driven) |
 | `io-065` | 2026-12-21 02:35 | ~45m (Sonnet; sixteen cargo tests and six manifest tests RED first, `cargo check --target aarch64-linux-android`, then the landing run; the Kotlin unbuilt, nothing driven on Android) |
 | `io-063` | 2026-12-21 02:46 | ~40m (Sonnet; one cargo test, one unit test and one e2e case on three engines, then the landing run; nothing driven on a device) |
+| `build-047` | 2026-12-21 03:38 | ~5m (Sonnet; native only: two cargo tests RED first, `npm run check` with 148 cargo tests, native E2E specs on three engines; the Mac window not driven) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

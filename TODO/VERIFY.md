@@ -60,6 +60,17 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 ## Queue
 
 
+### build-047 — Two unused shell permissions removed (2026-12-21 03:38)
+
+`npm run check` in `warpcad-native` passes with two new capability tests (both seen failing first), and the web
+`native-*.e2e.js` specs pass on Chromium, WebKit and Firefox. The fake shell does not enforce capabilities and no lane
+can drive the built app. The iOS side of the trim is covered by acceptance scenario 28 (`testing-011`).
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | The built Mac app saves, reopens, exports an STL and opens a file through Browse… | Owner | → `TODO/OWNER.md` M47. |
+| 2 | The same on Windows | Moved | → `build-038` (Windows distribution): no machine exists. |
+
 ### io-062 — "Open with WarpCad" on macOS and Windows (2026-12-21 02:12)
 
 The Mac bundle's `Info.plist` was read back from a real build (`plutil -p`): `.warpcad` exported as `com.warpcad.project` at rank Owner, `.ndjson` as an alternate. What no lane can do is double-click in Finder (registering a test build would change the owner's Launch Services) or run Windows.

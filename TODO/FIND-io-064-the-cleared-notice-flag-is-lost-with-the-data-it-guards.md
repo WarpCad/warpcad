@@ -21,11 +21,18 @@ and `localStorage` survives, which is also what its specs set up.
 
 - **Status:** read from the code. Not reproduced on a device.
 
+**The desktop shell cannot reach app data today** (`build-047`, 2026-12-21, in `warpcad-native`): `desktop.json` no
+longer grants `$APPDATA`, because nothing on macOS or Windows used it. Keeping the flag there means granting it again in
+that file, as narrowly as the flag needs, and changing the cargo test `desktop_capabilities_never_grant_the_app_folders`.
+The faked shell in the web specs does not enforce capabilities, so a green E2E run does not show that the real app may
+read the flag.
+
 ## Affected files
 
 - `src/storage/persistentStorage.js` (`hasSavedBefore`, `markSavedBefore`)
 - `src/composables/useStorageBoot.js`
 - `src/native/files.js` (existing app-data reads and writes)
+- `../warpcad-native/src-tauri/capabilities/desktop.json`, `src-tauri/src/lib.rs` (the app-data scope and its test)
 
 ## Proposed fix
 
