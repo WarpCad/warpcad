@@ -5603,10 +5603,19 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 
 ## [2026-12-21T03:37:00Z] — Two unused shell permissions removed from the native app (not yet checked by hand on a Mac)
 
-**Post:** WarpCad's native shell asked for two permissions nothing used: reading any file as raw bytes, and the desktop app-data folder. Both are gone, so injected page script has less to reach. The Mac build hasn't been checked by hand yet. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Post:** WarpCad's native shell asked for two permissions nothing used: raw-byte reads of granted or picked files, and the desktop app-data folder. Both are gone, so injected page script has less to reach. The Mac build hasn't been checked by hand yet. Built with Claude Code, reviewed by me. #CAD #OpenSource
 **Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
 **Hashtags:** #CAD #OpenSource
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** commit body (`build-047`): each grant widened what injected page script could do; the page reads with `read_text_file` only; desktop app-data has no caller; two new cargo tests failed before and pass after; `npm run check` in warpcad-native passed (148 cargo tests); native E2E specs green on chromium-laptop, webkit-tablet, firefox-phone
 **Not checked:** the built Mac app (OWNER.md M47); no iOS device or Windows run; nothing pushed or released
+**To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-21T03:50:00Z] — Two Help pictures reported stale were already current
+
+**Post:** Two WarpCad help pictures were reported stale. An earlier commit had already refreshed them, so nothing needed re-shooting. The same screenshot run found two other outdated ones, now filed. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** Help spec 4 passed, 8 skipped; full docs:screenshots 390 passed, 4 failed (print-prep), 818 skipped, this session; TODO/done/docs-049
 **To Add:** repo URL once public, docs site URL once it exists

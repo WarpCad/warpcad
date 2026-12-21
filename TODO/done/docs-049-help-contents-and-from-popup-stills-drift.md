@@ -6,8 +6,13 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-19 from the ui-192 run
 depends: []
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-21).** No picture or code changed here: `ui-195` (`a7729ee7`, 2026-12-20) had already
+> re-recorded all four stills. The cause was 13 new documentation pages (website tasks `docs-050` to `docs-064`), each
+> listed in `docs/README.md`, which orders Help's Contents; the change was intended. `npm run docs:screenshots` passes
+> both Help specs, and the stills `docs-042` named. The same run found two other stale stills, filed as `docs-050`.
 
 > Filed 2026-12-19. The `ui-192` run saw four `npm run docs:screenshots` failures it did not cause.
 
