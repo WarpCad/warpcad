@@ -674,6 +674,31 @@ feeds, so the page's one reading path serves macOS, Windows and iOS. The `.warpc
 live in `tauri.macos.conf.json` and `tauri.windows.conf.json`, not in `tauri.conf.json`, because Tauri also reads
 `bundle.fileAssociations` for iOS (which has `Info.ios.plist`) and Android (a separate row).
 
+### Decision: how Android opens a `.warpcad` (`io-065`, 2026-12-21)
+
+- **Filters by hand, not generated.** `tauri-build`'s `mobile.rs` writes intent filters from
+  `bundle.fileAssociations`. It knows a MIME type for neither extension, so it would write a `VIEW` filter with only a
+  `pathPattern` (no scheme or type, which matches nothing). It also writes `SEND` and `SEND_MULTIPLE` filters when an
+  association names a type, which would list WarpCad as a share target. So the filters are in the committed
+  `AndroidManifest.xml`, and `scripts/android-manifest.test.mjs` fails if any configuration file declares
+  `bundle.fileAssociations` for Android.
+- **Two filters, `content://` only.** A file arrives as `content://`, whose path is usually opaque (no extension), and
+  Android crosses a filter's schemes, types and paths. One filter takes any type but only on a path ending in
+  `.warpcad` or `.ndjson` (some providers). The other has no path and names the types an unregistered extension is
+  sent as: `application/octet-stream`, `application/x-warpcad`, `application/x-ndjson`. A `file://` URI is never
+  accepted (it names a path the sender chose, which could be the app's own folder), and the filters are not
+  `BROWSABLE`. The cost is that WarpCad is also offered for other octet-stream files; the page parses what arrives and
+  refuses a non-project by name.
+- **Copy, then the existing path.** `OpenedProject.kt` copies the stream (capped at 100 MiB, the page's own cap) to
+  `<cacheDir>/inbox/<id>/content`, writes `name` last, and `inbound::take_staged` hands it to the page as an
+  `OpenedFile` with a path, the way iOS's Mail inbox arrives. The page already copies such a file into the project folder
+  under the next free name, so nothing here writes to the project folder and no project is overwritten. No JNI and no new
+  crate: the two sides meet in a folder.
+- **`launchMode` stays `singleTask`.** A second open while the app runs arrives in `onNewIntent`, is staged, and the
+  page asks for it when the app returns to the front (it already does, for iOS). `standard` would stack a second window.
+- **Not driven.** The Kotlin has never been compiled (no JDK or Android SDK on the build machine) and nothing has run on
+  a device or emulator.
+
 ### Measured on device (`build-018`, 2026-11-23)
 
 What the shell does that Question 7 left unmeasured, one row per item of `build-018`. The agent half ran on the Mac on 2026-11-23: the build from `main` at `99566ae`, wry's source at the version in `Cargo.lock`, the current Claude help pages, and the iPad simulator. **Device cells read "waits on OWNER.md I13"**: that sitting installs the probe build (`probe/build-018`, never merged; its exact commit is in I13) on the owner's iPad and fills them. Nothing here is estimated: every number names the command that produced it.

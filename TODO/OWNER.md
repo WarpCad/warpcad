@@ -22,7 +22,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 | [6](#6-start-now-check-later) | Start now, check later | 7 | a few minutes, days apart | closes rows |
 | [7](#7-at-the-printer-or-bench) | At the printer or bench | 18 | print time | closes rows |
 | [8](#8-older-device-feel-checks) | Older device feel checks | closed (Q1) | none | — |
-| [9](#9-parked--not-asked) | Parked | 19 | none until reopened | — |
+| [9](#9-parked--not-asked) | Parked | 20 | none until reopened | — |
 
 **Next for you:** M7 (2 min, Chrome's local-network prompt wording). M2, M4 and M5 were skipped 2026-11-17.
 
@@ -4341,6 +4341,7 @@ Reopen any of these by telling an agent "unpark Z<n>".
 | Z17 | `ai-004` #2 | On a real iPhone and iPad (Safari), save a key, close the tab, reopen the next day: still **Connected**, or it falls back to the key sheet … | needs a real Anthropic API key (bills tokens; parked 2026-11-07) |
 | Z18 | `ai-002` #1 | Send `createToolRegistry().definitions('ai')` as `tools`, each `{ name, description, input_schema: toStrictWire(inputSchema) … | needs a real Anthropic API key (bills tokens; parked 2026-11-07) |
 | Z19 | `ai-002` #2 | Measure the real tool-list size with `count_tokens`. If `apply_records`' duplicated schemas cost too much, decide (with `ai-011`) whether … | needs a real Anthropic API key (bills tokens; parked 2026-11-07) |
+| Z20 | `io-065` #1 | Android: tap a `.warpcad` in Files, from Gmail and from Drive; WarpCad is offered, the project opens, a second tap while the app runs opens the next one, and a file that is not a project is refused by name | needs Android hardware you do not have here; the Kotlin and the manifest filters have never run on a device or emulator |
 
 ---
 

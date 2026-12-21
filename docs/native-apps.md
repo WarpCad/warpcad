@@ -231,6 +231,26 @@ while another app is in front.
 The Android app is the phone and tablet layout, driven by touch, exactly as in Chrome on the
 same device. The Help version line ends in `Android app` and the app's version.
 
+### Open in WarpCad (Android)
+
+Tap a `.warpcad` project in the **Files** app, or an attachment in Gmail or Drive, and choose
+**WarpCad** from the list of apps. WarpCad opens the project from a copy it makes in its own
+folder, so the original is not changed and no existing project of yours is overwritten: if you
+already have a `bracket.warpcad`, the copy is saved as `bracket 2.warpcad`. Projects saved before
+the `.warpcad` name, as `.ndjson` files, open the same way. Android sends a file whose type it
+doesn't know as a generic file, so WarpCad is also offered for other files of that kind; if you
+choose it for one that is not a project, WarpCad says `Couldn't open` followed by the file's name
+and leaves your open project alone.
+
+**Try it:**
+
+1. Open the **Files** app and find `bracket.warpcad`.
+2. Tap it, then choose **WarpCad** (tap **Just once** the first time).
+3. The project opens, and the chip reads `Opened bracket.warpcad` followed by its number of steps,
+   for example `Opened bracket.warpcad · 3 steps`.
+4. With WarpCad still open, go back to **Files** and tap `plate.warpcad`. WarpCad comes to the
+   front and opens `plate.warpcad` the same way.
+
 ## Windows
 
 The Windows app opens WarpCad in its own window, like the Mac app. The Help version line ends

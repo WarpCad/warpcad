@@ -5580,3 +5580,13 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **Evidence:** TODO/done/core-132 text; label timing measured this session (about 0.7 s for 200 characters); five new tests failed before the fix (one by aborting the worker out of memory); 13,742 unit tests and the e2e pair run green this session
 **Not checked:** how each browser reports a tab that runs out of memory; no release or deployment
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-21T02:40:00Z] — WarpCad on Android is now offered for .warpcad files (not yet tried on a phone)
+
+**Post:** Android hands a tapped file to an app as a content:// link, not a path, so the app can't just open it. WarpCad's Android shell now copies the file into its own folder first and opens that copy, so your original is untouched and no project of yours is overwritten. The manifest and the Rust side are tested; I haven't run it on a phone yet. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TODO/done/io-065 text; 16 cargo tests for the name cleaning and the staged-folder reader and 6 new manifest tests, written before the code; `cargo check --target aarch64-linux-android` compiles the Android-only Rust
+**Not checked:** the Kotlin has never been compiled (no JDK or Android SDK here) and nothing has run on an Android device or emulator; no release or deployment
+**To Add:** repo URL once public, docs site URL once it exists

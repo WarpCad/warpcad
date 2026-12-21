@@ -70,6 +70,17 @@ The Mac bundle's `Info.plist` was read back from a real build (`plutil -p`): `.w
 | 2 | The Windows association and a second launch handing its file to the running copy | Moved | → `build-038` (Windows distribution): no machine exists, and the `cfg(windows)` code has not been compiled. |
 | 3 | Android `VIEW` intent and `content://` read | Moved | → `io-065`. |
 
+### io-065 — "Open with WarpCad" on Android (2026-12-21 03:40)
+
+`cargo test` pins the staging reader (`src-tauri/src/inbound.rs`) and the name cleaning, `scripts/android-manifest.test.mjs`
+pins the intent filters and the Kotlin's shape, and `cargo check --target aarch64-linux-android` compiles the
+Android-only Rust. The Kotlin (`MainActivity.kt`, `OpenedProject.kt`) has not been built: this machine has no JDK, Android
+SDK or Gradle. No emulator or device exists, so nothing has opened a file on Android.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | Tap a `.warpcad` in Files, Gmail and Drive: WarpCad is offered and the project opens; a second tap while the app runs opens the next | Owner | → `TODO/OWNER.md` Z20 (parked: no Android hardware). The Kotlin has also never been compiled. |
+
 ### ai-076 — A session-less MCP client's first tool call was refused (2026-12-21 01:30)
 
 The host tests drive the first call and the first call after the idle sweep over real local sockets, both RED before the

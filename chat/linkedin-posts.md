@@ -8125,3 +8125,21 @@ Built with Claude Code, reviewed by me.
 **Evidence:** TODO/done/core-132 text; label timing run this session (50 characters 117 ms, 200 characters 684 ms); five new tests failed before the fix; 13,742 unit tests and the e2e pair run green this session
 **Not checked:** how each browser reports a tab that runs out of memory; no release or deployment
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-21T02:40:00Z] — Android can now be told to open a WarpCad project with WarpCad
+
+**Post:** On iPhone, Mac and Windows, tapping a `.warpcad` file offers WarpCad. Android was the last holdout, and it is a different problem: Android doesn't give an app a file path, it gives a `content://` link that only the sending app can read.
+
+So the Android shell does three things. The manifest declares two "view" filters for `.warpcad` and `.ndjson`, written by hand, because the generator in Tauri's build tooling would have written filters that match nothing and also listed WarpCad as a share target. The activity copies the file's bytes (capped at 100 MB) into the app's cache folder, and a small piece of Rust hands that copy to the page the same way the iOS Mail inbox does. The page then saves it under the next free name, so an existing project is never overwritten.
+
+Two choices worth noting: only `content://` links are accepted, never `file://`, since a `file://` link names a path the sender chose, which could be the app's own private folder; and the activity stays `singleTask`, so a second open while the app runs reaches the running copy instead of stacking a second window.
+
+The name cleaning and the folder reader have 16 Rust tests, and the manifest has six new checks, all written first. What I haven't done: the Kotlin part has not been compiled, because this machine has no Java or Android SDK, and nothing has run on a phone or emulator. That check is parked until there is Android hardware.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource #Android
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TODO/done/io-065 text and `docs/decisions/native-mobile-shell.md`; tauri-build 2.7.4 `mobile.rs` read for what the generator writes; 16 cargo tests and 6 manifest tests failed before the code; `cargo check --target aarch64-linux-android` passes
+**Not checked:** the Kotlin is unbuilt and no device or emulator ran it; whether Gmail and Drive offer WarpCad for an attachment; no release or deployment
+**To Add:** repo URL once public, docs site URL once it exists
