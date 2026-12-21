@@ -503,6 +503,8 @@ import { FORMULA_LIMITS } from './formula.js'
 import { builtRecordOf, derivedRotationAfter } from './boundRotation.js'
 import { formulaReaderOf, quantityOf } from './formulaRead.js'
 import { ASSET_OP, validateImageAsset } from '../sketch/imageAsset.js'
+import { helicalOverBudget } from '../sketch/profile.js'
+import { MAX_LABEL_CHARS } from './kernel/text.js'
 import { MESH_ASSET_OP, validateMeshAsset } from '../io/meshAsset.js'
 import { counterOfId, createClock, createProjectId, createReplicaId } from './replica.js'
 import { compareKeys, insertTag, keysBetween } from './merge/positionKey.js'
@@ -5471,7 +5473,10 @@ export function createDocument(options = {}) {
       // open, so the rows that cannot build load as left broken rather than refusing it all.
       const overLimit = nextEntries.some(({ record }) => {
         const segments = record.params?.segments
-        return typeof segments === 'number' && !isSegments(segments)
+        if (typeof segments === 'number' && !isSegments(segments)) return true
+        // `TODO/core-132`: a helical sketch's turns and a label's length, the same way.
+        if (record.op === 'primitive.sketch') return helicalOverBudget(record.params?.extrusion)
+        return record.op === 'text.label' && typeof record.params?.text === 'string' && record.params.text.length > MAX_LABEL_CHARS
       })
       // `TODO/FIND-core-129`: seeds offered for this load only, at the resolution it folds at.
       if (options.foldSeeds !== undefined) {

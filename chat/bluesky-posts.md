@@ -5570,3 +5570,13 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **Evidence:** TODO/done/core-131 text; scripts/export-use.spec.js failed on 36 names before the cleanup (the 16 audited names plus 20 constants and seams, run this session) and on one throwaway export, then passed; 107 targeted files (3569 tests), 13,732 unit tests and the e2e pair run green this session
 **Not checked:** no release or deployment
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-21T02:30:00Z] — A project can no longer ask for a million-turn spring or a 100,000-character label
+
+**Post:** A WarpCad project file is untrusted input, and two numbers in it had no ceiling: the turns of a helical sketch and the length of a text label. A tiny file could freeze or kill the tab on open. Now a helical sketch is capped at 20,000 slices and a label at 256 characters. A file over either still opens, with that row marked broken. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TODO/done/core-132 text; label timing measured this session (about 0.7 s for 200 characters); five new tests failed before the fix (one by aborting the worker out of memory); 13,742 unit tests and the e2e pair run green this session
+**Not checked:** how each browser reports a tab that runs out of memory; no release or deployment
+**To Add:** repo URL once public, docs site URL once it exists

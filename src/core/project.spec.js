@@ -1341,3 +1341,49 @@ describe('a rolled-back row with too many segments (TODO/core-128)', () => {
     expect(document.bodies().map((body) => body.id)).toEqual(['a'])
   })
 })
+
+describe('a record over a turns or text ceiling (TODO/core-132)', () => {
+  const helicalSketch = (/** @type {number} */ turns) => ({
+    id: 'coil',
+    op: 'primitive.sketch',
+    name: 'coil',
+    params: {
+      slices: [{ id: 's1', zMm: 0, profiles: [{ id: 'p1', kind: 'circle', role: 'solid', centerMm: [10, 0], radiusMm: 2 }] }],
+      extrusion: { method: 'helical', pitchMm: 8, turns, endOffsetMm: 0, segmentsPerTurn: 32 },
+    },
+  })
+
+  /** @param {Record<string, any>} hostile */
+  function loadWith(hostile) {
+    const source = createDocument()
+    source.append({ id: 'cube-1', op: 'primitive.cuboid', params: { size: [1, 1, 1], center: [0, 0, 0] } }, local)
+    source.append(hostile.record, local)
+    source.append({ id: 'cube-2', op: 'primitive.cuboid', params: { size: [1, 1, 1], center: [5, 0, 0] } }, local)
+    const text = serializeProject(source).replace(hostile.from, hostile.to)
+    const { entries, rollbackAt, merge } = parseProject(text)
+    const document = createDocument()
+    document.loadEntries(entries, rollbackAt, undefined, { merge })
+    return document
+  }
+
+  it('opens with a helical sketch asking for a million turns broken and the others built', () => {
+    const document = loadWith({ record: helicalSketch(2), from: '"turns":2', to: '"turns":1000000' })
+    expect(document.bodies().map((body) => body.id)).toEqual(['cube-1', 'cube-2'])
+    const broken = document.brokenSteps()
+    expect(broken.map((step) => step.id)).toEqual(['coil'])
+    expect(broken[0].reason).toMatch(/turns/)
+  })
+
+  it('opens with a label of 100,000 characters broken and the others built', () => {
+    const record = { id: 'lbl', op: 'text.label', name: 'lbl', params: { text: 'ABC', size: 10, strokeWidth: 1, height: 2 } }
+    const document = loadWith({ record, from: '"text":"ABC"', to: `"text":"${'A'.repeat(100000)}"` })
+    expect(document.bodies().map((body) => body.id)).toEqual(['cube-1', 'cube-2'])
+    expect(document.brokenSteps().map((step) => step.id)).toEqual(['lbl'])
+  })
+
+  it('a local edit asking for too many is still refused outright', () => {
+    const document = createDocument()
+    expect(() => document.append(helicalSketch(1e6), local)).toThrow(/turns/)
+    expect(document.records).toHaveLength(0)
+  })
+})

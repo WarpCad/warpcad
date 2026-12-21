@@ -8109,3 +8109,19 @@ Built with Claude Code, reviewed by me.
 **Evidence:** TODO/done/core-131 text; guard output this session (36 names before cleanup, 1 throwaway export caught); containsSecret decision from src/core/errorReporting.js (scrubbing paths test KEY_PATTERN directly)
 **Not checked:** no release or deployment
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-21T02:30:00Z] — Two more numbers in a project file now have a ceiling
+
+**Post:** A project file is untrusted input: it can arrive as a gist, a share link or a merged copy. After capping a record's segment count, the follow-up sweep found two more values that decide how much geometry gets built and had no limit.
+
+One was a helical sketch's turns. The slices built are the turns times the segments per turn, so a large number exhausts memory. The other was the length of a text label, where every stroke is extruded and then unioned; I measured about 3.5 ms a character, so a very long label ties up the tab.
+
+The ceilings sit well above anything saved or documented: 20,000 slices for a helix (the largest example uses 96) and 256 characters for a label. A file that goes over still opens, with that row marked broken and a message saying what to reduce; a local edit over the limit is refused. Before the fix, loading such a file aborted the test worker out of memory.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** TODO/done/core-132 text; label timing run this session (50 characters 117 ms, 200 characters 684 ms); five new tests failed before the fix; 13,742 unit tests and the e2e pair run green this session
+**Not checked:** how each browser reports a tab that runs out of memory; no release or deployment
+**To Add:** repo URL once public, docs site URL once it exists

@@ -142,6 +142,13 @@ export const MAX_POLYLINE_POINTS = 4096
 const MAX_POLYGON_SIDES = 256
 
 /**
+ * `TODO/core-132`: the most slices a helical extrusion may build, `turns` times `segmentsPerTurn`.
+ * A saved project or docs example uses 96 at most (3 turns of 32); 20,000 builds in about a
+ * tenth of a second, and past it the cost, linear in slices, is memory a hostile file can exhaust.
+ */
+export const MAX_HELICAL_SLICES = 20000
+
+/**
  * The curves a polyline's `source` may name — `src/sketch/curves.js`'s `CURVE_KINDS`, repeated
  * here so this module stays importable without the curve maths; `profile.spec.js` would fail
  * on a drift through the validation cases.
@@ -505,6 +512,21 @@ function sourceProblem(where, source) {
 }
 
 /**
+ * `TODO/core-132`: whether a helical extrusion asks for more than {@link MAX_HELICAL_SLICES}.
+ * Reads the stored values with the defaults beneath, and is false for anything non-numeric (the
+ * shape check names that).
+ *
+ * @param {Record<string, any> | null | undefined} extrusion
+ * @returns {boolean}
+ */
+export function helicalOverBudget(extrusion) {
+  if (extrusion === null || typeof extrusion !== 'object' || extrusion.method !== 'helical') return false
+  const turns = extrusion.turns ?? EXTRUSION_DEFAULTS.helical.turns
+  const perTurn = extrusion.segmentsPerTurn ?? EXTRUSION_DEFAULTS.helical.segmentsPerTurn
+  return typeof turns === 'number' && typeof perTurn === 'number' && turns * perTurn > MAX_HELICAL_SLICES
+}
+
+/**
  * Check a sketch's params **shape** — the thing a document from an untrusted source
  * (`#/gist/<id>`, ACCEPTANCE scenario 8) could get wrong on purpose. Returns the first
  * problem as a sentence, or `null`. Never throws, whatever it is handed.
@@ -553,6 +575,9 @@ export function validateSketchParams(params) {
     if (rule === 'positiveInteger' && !(Number.isInteger(entry) && entry >= 1)) return `extrusion.${key} must be a whole number of at least 1`
     if (rule === 'atLeast3' && !(Number.isInteger(entry) && entry >= 3 && entry <= 1024)) return `extrusion.${key} must be a whole number from 3 to 1024`
     if (rule === 'nonNegativeInteger' && !(Number.isInteger(entry) && entry >= 0)) return `extrusion.${key} must be a whole number of 0 or more`
+  }
+  if (extrusion.method === 'helical' && helicalOverBudget(extrusion)) {
+    return `extrusion.turns times extrusion.segmentsPerTurn must be at most ${MAX_HELICAL_SLICES} slices — reduce the turns or the segments per turn`
   }
   return null
 }

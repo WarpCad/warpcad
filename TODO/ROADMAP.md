@@ -119,11 +119,10 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 9 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate. Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 10 queued (ready) + 6 held | The runner's queue: `ai-058`, then the rest of the 2026-12-18 audit's (rows 198–228, the last seven in `warpcad-native`); `ui-201` is row 232, `testing-074` row 234. `testing-028` is not running (claim cleared 2026-12-17) and is held. Held: `io-061` (waits on the iPad check, OWNER.md I23), `data-016` (waits on the Mac quit check, OWNER.md M44), `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
+| [Findings](#findings-open-rows) | 9 queued (ready) + 6 held | The runner's queue: `ai-058`, then the rest of the 2026-12-18 audit's (rows 198–228, the last seven in `warpcad-native`); `ui-201` is row 232, `testing-074` row 234. `testing-028` is not running (claim cleared 2026-12-17) and is held. Held: `io-061` (waits on the iPad check, OWNER.md I23), `data-016` (waits on the Mac quit check, OWNER.md M44), `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
 | 226 | ▶ Ready | `M19` | [`io-065`](../../warpcad-native/TODO/M19-io-065-open-with-warpcad-is-not-wired-on-android.md) "Open with WarpCad" is not wired on Android (split from `io-062`; local only, never pushed) | sonnet |
 | 227 | ▶ Ready | `M19` | [`io-063`](../../warpcad-native/TODO/M19-io-063-a-file-opened-while-the-app-is-in-front-waits-in-the-queue.md) A file opened while the app is already in front may sit in the queue (hypothesis) (local only, never pushed) | sonnet |
 | 228 | ▶ Ready | `M19` | [`build-047`](../../warpcad-native/TODO/M19-build-047-the-shell-grants-two-permissions-nothing-uses.md) The shell grants a file-read permission and a desktop folder scope that nothing uses (local only, never pushed) | sonnet |
-| 229 | ▶ Ready | `FIND` | [`core-132`](FIND-core-132-a-helical-sketchs-turns-and-a-labels-text-have-no-ceiling.md) A helical sketch's `turns` and a label's `text` have no upper bound | sonnet |
 | 230 | ▶ Ready | `FIND` | [`docs-049`](FIND-docs-049-help-contents-and-from-popup-stills-drift.md) The two Help stills no longer match the app's Contents titles and order | sonnet |
 | 231 | ▶ Ready | `FIND` | [`core-133`](FIND-core-133-own-link-open-and-copy-rebuild-on-the-main-thread.md) Open it to edit and Make a copy on your own link rebuild the project on the main thread | sonnet |
 | 232 | ▶ Ready | `FIND` | [`ui-201`](FIND-ui-201-operations-toolbar-holds-three-popovers-its-siblings-extracted.md) OperationsToolbar.vue is 3,200 lines and still holds three operation popovers that its siblings have extracted | sonnet |
@@ -238,7 +237,6 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | `io-013` Import another project's bodies into this one (id remap) | reserved | — | — | 📝 no file yet |
 | `ai-019` Standalone live-bridge host: `mcp/server.js --live` over a loopback WebSocket | reserved | — | — | 📝 no file yet |
 | `ai-018` Relax `ai-012`'s one-writer refusals now that a merge exists | reserved | — | — | 📝 no file yet |
-| [`core-132`](FIND-core-132-a-helical-sketchs-turns-and-a-labels-text-have-no-ceiling.md) A helical sketch's `turns` and a label's `text` have no upper bound | finding | low | sonnet | ▶ Ready (Next up row 229) |
 | [`io-061`](../../warpcad-native/TODO/M19-io-061-an-icloud-drive-project-may-not-read-on-ios.md) A project opened in place from iCloud Drive may not be readable on iOS (hypothesis, device check) (local only, never pushed) | finding | medium | sonnet | Held (owner device check, OWNER.md I23) |
 | [`data-016`](../../warpcad-native/TODO/M19-data-016-quitting-within-half-a-second-of-an-edit-may-lose-it.md) Quitting the desktop app within half a second of an edit may lose it (hypothesis) (local only, never pushed) | finding | medium | sonnet | Held (owner Mac check, OWNER.md M44) |
 | [`io-065`](../../warpcad-native/TODO/M19-io-065-open-with-warpcad-is-not-wired-on-android.md) "Open with WarpCad" is not wired on Android (split from `io-062`; local only, never pushed) | finding | low | sonnet | ▶ Ready (Next up row 226) |
@@ -396,7 +394,6 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 | `io-065` | "Open with WarpCad" is not wired on Android (split from `io-062`); works in `../warpcad-native`, never pushed | Finding | — | 28 |
 | `io-063` | A file opened while the app is already in front may sit in the queue (hypothesis); works in `../warpcad-native`, never pushed | Finding | — | 28 |
 | `build-047` | The shell grants a file-read permission and a desktop folder scope that nothing uses; works in `../warpcad-native`, never pushed | Finding | — | 28 |
-| `core-132` | A helical sketch's `turns` and a label's `text` have no upper bound | Finding | — | 8, 9, 10 |
 | `docs-049` | The two Help stills no longer match the app's Contents titles and order | Finding | — | none |
 | `core-133` | Open it to edit and Make a copy on your own link rebuild the project on the main thread | Finding | — | 30 |
 | `ui-201` | OperationsToolbar.vue is 3,200 lines and still holds three operation popovers that its siblings have extracted | Finding | — | 4, 32 |
@@ -500,7 +497,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 
 | Milestone | Open rows | What is left |
 |---|---|---|
-| [Findings](#findings-open-rows) | 10 queued + 6 held | 10 ready for `/run-todos` (from the 2026-12-18 audit, rows 198–228, and three filed since); `ui-201` is row 232, `testing-074` row 234; `io-061`, `data-016`, `testing-059`, `testing-027`, `testing-058` and `testing-028` held (`testing-028` is not running). |
+| [Findings](#findings-open-rows) | 9 queued + 6 held | 9 ready for `/run-todos` (from the 2026-12-18 audit, rows 198–228, and three filed since); `ui-201` is row 232, `testing-074` row 234; `io-061`, `data-016`, `testing-059`, `testing-027`, `testing-058` and `testing-028` held (`testing-028` is not running). |
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 9 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |

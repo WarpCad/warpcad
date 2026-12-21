@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import modeling from '@jscad/modeling'
 
 import { getEntry } from './registry.js'
+import { MAX_LABEL_CHARS } from './text.js'
 import { evaluateOp } from './index.js'
 import { LIBRARY_SECTIONS, restingCenter } from '../library.js'
 
@@ -79,5 +80,21 @@ describe('text.label (TODO/render-002)', () => {
     expect(x).toBe(12)
     expect(y).toBe(8)
     expect(z).toBeCloseTo(row.defaults.height / 2, 6)
+  })
+})
+
+describe('text.label length ceiling (TODO/core-132)', () => {
+  it('accepts exactly the ceiling and refuses one character more, saying what to do', () => {
+    expect(MAX_LABEL_CHARS).toBe(256)
+    const solid = build({ text: 'I'.repeat(MAX_LABEL_CHARS), size: 10, strokeWidth: 1, height: 2 })
+    expect(geometries.geom3.isA(solid)).toBe(true)
+    expect(() => build({ text: 'I'.repeat(MAX_LABEL_CHARS + 1), size: 10, strokeWidth: 1, height: 2 })).toThrow(
+      /text\.label: text is 257 characters.*256.*shorten/
+    )
+  })
+
+  it('keeps empty and blank text refused', () => {
+    expect(() => build({ text: '', size: 10, strokeWidth: 1, height: 2 })).toThrow(/at least one drawable/)
+    expect(() => build({ text: '   ', size: 10, strokeWidth: 1, height: 2 })).toThrow(/at least one drawable/)
   })
 })

@@ -27,6 +27,12 @@ const { booleans, extrusions, geometries, measurements, text, transforms } = mod
 const OP = 'text.label'
 
 /**
+ * `TODO/core-132`: the longest label, in characters. Every stroke is extruded and unioned, about
+ * 3.5 ms a character measured; 256 builds in about a second, and a saved label is a few characters.
+ */
+export const MAX_LABEL_CHARS = 256
+
+/**
  * Upstream's `vectorText({ height })` is a nominal font size, not a cap height: measured,
  * an "H" at `height: 10` spans y 0..15. Dividing by this makes `size` mean what the
  * Inspector label says, the height of a capital letter.
@@ -61,6 +67,9 @@ function requirePositive(value, key) {
 export function label(params) {
   if (typeof params.text !== 'string' || params.text.trim() === '') {
     throw new Error(`${OP}: text must contain at least one drawable character`)
+  }
+  if (params.text.length > MAX_LABEL_CHARS) {
+    throw new Error(`${OP}: text is ${params.text.length} characters, over the ${MAX_LABEL_CHARS} limit — shorten it or split it into several labels`)
   }
   const size = requirePositive(params.size, 'size')
   const strokeWidth = requirePositive(params.strokeWidth, 'strokeWidth')

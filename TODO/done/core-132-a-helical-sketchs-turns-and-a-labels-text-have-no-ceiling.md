@@ -6,8 +6,19 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-20 from `core-128`
 depends: []
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-21).** Two ceilings, each checked where the value is read and, for a loaded project, flagged so
+> the row opens broken as `core-128`'s `segments` does (`loadEntries` in `src/core/document.js`; a local edit is refused
+> outright). A helical sketch's `turns` times `segmentsPerTurn` is at most `MAX_HELICAL_SLICES` = 20,000 slices
+> (`src/sketch/profile.js`; a saved fixture or docs example uses 96 at most, 20,000 builds in about a tenth of a second,
+> and cost is linear in slices). A label's `text` is at most `MAX_LABEL_CHARS` = 256 characters (`src/core/kernel/text.js`;
+> measured 2026-12-21: about 3.5 ms a character, 256 builds in about a second, saved labels are a few characters).
+> Both messages say what to do (reduce the turns or segments per turn; shorten the label or split it). Zero and negative
+> turns stay refused with their own message. No UI change: the refusal appears as the broken row's reason in History
+> and as the editor's existing sketch error. No docs page lists limits, so none changed. Scenarios 8, 9 and 10 are covered by
+> their e2e specs in the landing run; `core-128`'s repro (a hostile `segments`) still opens with the row broken.
 
 > Filed by `core-128`'s sweep of the registry's count-like parameters.
 

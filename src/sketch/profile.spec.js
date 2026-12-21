@@ -32,6 +32,7 @@ import {
   sliceProblem,
   toPointsMm,
   validateSketchParams,
+  MAX_HELICAL_SLICES,
   withMethod,
 } from './profile.js'
 
@@ -601,5 +602,27 @@ describe('per-slice offset and twist (TODO/sketch-008)', () => {
     // No transform: the very same points.
     const plain = [[1, 2]]
     expect(sliceTransformMm({ id: 's', zMm: 0, profiles: [] }, plain)).toBe(plain)
+  })
+})
+
+describe('a helical sketch\'s turns ceiling (TODO/core-132)', () => {
+  const helical = (/** @type {Record<string, number>} */ extra) => ({
+    slices: [{ id: 's1', zMm: 0, profiles: [{ id: 'p1', kind: 'circle', role: 'solid', centerMm: [10, 0], radiusMm: 2 }] }],
+    extrusion: { method: 'helical', pitchMm: 8, turns: 2, endOffsetMm: 0, segmentsPerTurn: 32, ...extra },
+  })
+
+  it('accepts the slice budget exactly and refuses one slice more', () => {
+    expect(MAX_HELICAL_SLICES).toBe(20000)
+    expect(validateSketchParams(helical({ turns: 625, segmentsPerTurn: 32 }))).toBeNull()
+    expect(validateSketchParams(helical({ turns: 625.03125, segmentsPerTurn: 32 }))).toMatch(/turns.*segmentsPerTurn.*20000/)
+  })
+
+  it.each([[1e9, 32], [1000, 1024], [1e308, 3]])('refuses %s turns at %s per turn, saying what to do', (turns, segmentsPerTurn) => {
+    expect(validateSketchParams(helical({ turns, segmentsPerTurn }))).toMatch(/reduce/)
+  })
+
+  it('keeps zero and negative turns refused', () => {
+    expect(validateSketchParams(helical({ turns: 0 }))).toBe('extrusion.turns must be greater than 0')
+    expect(validateSketchParams(helical({ turns: -3 }))).toBe('extrusion.turns must be greater than 0')
   })
 })
