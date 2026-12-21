@@ -5674,3 +5674,12 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** stills read "2.2 KB" where the app shows "2 KB" → TODO/FIND-docs-050 text; wording is core-130's shared formatFileSize, no code change → TODO/FIND-docs-050 text and commit ed080f7a; four stills re-recorded and looked at → docs/screenshots diff in this commit, e2e/docs/print-prep.docs.js; landing run unit 13,775/13,775, e2e pair 1,733 passed 0 failed → landing evidence supplied with the commit request, not re-run in this session
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-21T05:37:07Z] — roadmap check counts placeholder finding ids (build-048)
+
+**Post:** WarpCad's roadmap check now counts a finding that a lane filed under a placeholder id such as build-NEW-1. Before this, the count came out wrong, and a lane had to take its real number before the landing check would pass. Built with Claude Code, reviewed by me. #OpenSource #DevTools
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #OpenSource #DevTools
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** count was wrong for placeholder ids, and the lane had to renumber first → TODO/done/build-048-roadmap-check-rejects-lane-placeholder-ids.md, Problem section; both id patterns now accept the placeholder form → diff of scripts/roadmap-waits.mjs in this commit; placeholder row in both tables counted → new case in scripts/roadmap-waits.spec.js; unit case red before the fix and spec 8/8 after → session evidence supplied with the commit request, not re-run in this session
+**To Add:** repo URL once public, docs site URL once it exists

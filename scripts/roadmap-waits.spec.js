@@ -43,4 +43,7 @@ describe('staleCounts', () => {
   it('catches a Findings row with no ready Next up row, and the reverse', () => {
     expect(staleCounts(build(2, ['ui-1', 'ui-2'], ['ui-1', 'ui-3']))).toHaveLength(2)
   })
+  it('counts a lane placeholder id as a row in both tables', () => {
+    expect(staleCounts(build(2, ['ui-1', 'build-NEW-1'], ['ui-1', 'build-NEW-1']))).toEqual([])
+  })
 })

@@ -79,13 +79,14 @@ export function staleCounts(md) {
   const problems = []
   const next = section(md, '## Next up — recommended TODOs')
   const findings = section(md, '### Findings (open rows)')
+  // An id is `<category>-<n>`, or `<category>-NEW-<n>` for one a lane has filed but not yet numbered.
   /** @type {string[]} */
   const readyIds = []
   for (const line of next.split('\n')) {
-    const row = line.match(/^\|\s*\d+\s*\|\s*▶ Ready[^|]*\|[^|]*\|\s*\[`([a-z]+-\d+[a-z]?)`\]/)
+    const row = line.match(/^\|\s*\d+\s*\|\s*▶ Ready[^|]*\|[^|]*\|\s*\[`([a-z]+-(?:NEW-\d+|\d+[a-z]?))`\]/)
     if (row) readyIds.push(row[1])
   }
-  const findingIds = [...findings.matchAll(/^\| `([a-z]+-\d+[a-z]?)` \|/gm)].map((m) => m[1])
+  const findingIds = [...findings.matchAll(/^\| `([a-z]+-(?:NEW-\d+|\d+[a-z]?))` \|/gm)].map((m) => m[1])
   for (const id of readyIds) {
     if (!findingIds.includes(id)) problems.push(`${id} is ready in Next up but has no row in the Findings table`)
   }

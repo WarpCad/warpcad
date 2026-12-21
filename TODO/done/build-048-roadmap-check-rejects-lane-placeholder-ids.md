@@ -6,7 +6,7 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-21 from the docs-049 run
 depends: []
-status: open
+status: done
 ---
 
 > Filed 2026-12-21 while landing `docs-049`, which filed a new finding from a lane.

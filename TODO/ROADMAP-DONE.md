@@ -1209,6 +1209,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `ui-201` | The Fillet/Chamfer, Enlarge/Fit/Bisect and Mirror popovers are their own components beside `AlignPopover.vue`; `OperationsToolbar.vue` is about 770 lines shorter and behaves the same. [`done/ui-201`](done/ui-201-operations-toolbar-holds-three-popovers-its-siblings-extracted.md) | Finding | — | 4, 16 |
 | ✅ `core-134` | One `trimMm(value, decimals)` in `core/units.js` words the three- and four-decimal numbers of the joint recipes, Split and the gear check. The two private `formatMm` (`curves.js`, `tessellation.js`) round differently and stay (Q270). Filed 2026-12-20 while closing `core-130`. [`done/core-134`](done/core-134-five-private-millimetre-formatters-differ-by-decimals-only.md) | Finding | — | none |
 | ✅ `docs-050` | The two Print pieces stills, light and dark, show the sizes the app shows (`2 KB`, not `2.2 KB`); the wording change was `core-130`'s, so no code changed. [`done/docs-050`](done/docs-050-print-pieces-stills-show-the-old-file-sizes.md) | S |
+| ✅ `build-048` | `npm run roadmap:check` counts a `<category>-NEW-<n>` placeholder row in Next up and the Findings table, so a lane that files a finding passes `land check` before it takes its numbers. [`done/build-048`](done/build-048-roadmap-check-rejects-lane-placeholder-ids.md) | Finding | — | none |
 
 ## M11 — Gears: the `jscad-gears` library, ported and extended
 
@@ -1958,5 +1959,6 @@ convention going forward.
 | `testing-074` | 2026-12-21 04:45 | ~20m (Sonnet; both failures reproduced first, one app fix and two spec changes, three dev runs green, then the landing run; tests on Haiku) |
 | `core-134` | 2026-12-21 05:10 | ~20m, plus a wait for the landing turn (Sonnet; seven unit tests RED first, then typecheck, related specs and the landing run; tests on Haiku) |
 | `docs-050` | 2026-12-21 05:23 | ~20m (Sonnet; four stills re-recorded and looked at, then the landing run; tests on Haiku) |
+| `build-048` | 2026-12-21 05:26 | ~5m, plus a wait for the landing turn (Sonnet; one unit test RED first, then the landing run; tests on Haiku) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

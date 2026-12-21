@@ -8265,3 +8265,17 @@ The unit suite passed 13,775 of 13,775, and the end-to-end pair and docs checks 
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** stills read 2.2 KB where the app shows 2 KB → TODO/FIND-docs-050 text; wording from core-130, no code change → TODO/FIND-docs-050 text and commit ed080f7a; popover and with-keys stills, light and dark, re-recorded and each looked at → docs/screenshots diff in this commit; with-keys sizes 14 KB, 14 KB, 11 KB, 525 bytes → same; landing run unit 13,775/13,775, e2e pair 1,733 passed 0 failed, docs check 4 passed → landing evidence supplied with the commit request, not re-run in this session
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-21T05:37:07Z] — roadmap check counts placeholder finding ids (build-048)
+
+**Post:**
+WarpCad runs its own roadmap check before a lane's work lands. When a parallel lane files a new finding, it writes the finding under a placeholder id such as build-NEW-1, and the real number is assigned only after the check passes. The roadmap check counted ids in the numbered form only, so it reported a ready count that did not match the table, and the lane had to renumber before the check would pass.
+
+The fix lets both id patterns accept the placeholder form. A unit case covers a placeholder row in both the Next up table and the Findings table, and it failed before the change with a count mismatch.
+
+The finding is closed and its file has moved to the done folder. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #OpenSource #DevTools
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** check counted ids in numbered form only, and the lane had to renumber first → TODO/done/build-048-roadmap-check-rejects-lane-placeholder-ids.md, Problem section; both id patterns accept the placeholder form → diff of scripts/roadmap-waits.mjs in this commit; new unit case red before the change ("summary says 2 queued, Next up has 1 ready rows") and spec 8/8 after → session evidence supplied with the commit request, not re-run in this session
+**To Add:** repo URL once public, docs site URL once it exists
