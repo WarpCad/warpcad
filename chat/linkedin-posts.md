@@ -8308,3 +8308,19 @@ The capture script sits beside the images and is not part of the build, the test
 **Evidence:** 77 screenshots, version 1.33.0 → diff of this commit (79 files under design/app-sections) and design/app-sections/index.md line 3; laptop 1440 × 900 and phone 390 × 844 → index.md sections A and P; file(1) this session: laptop-A00-overview.png 2880 × 1800 (2x), phone-P00-overview.png 1170 × 2532 (3x); A12 operations toolbar and P9 phone toolbar → index.md tables; Pi tray open in every shot → index.md, and laptop-A00-overview.png viewed this session shows Opened pi-tray.ndjson; Playwright → capture.mjs import line; not part of build, tests or docs media → index.md Re-capturing section and capture.mjs header
 **To Add:** repo URL once public, docs site URL once it exists
 ---
+
+## [2026-12-21T22:20:52Z] — Planned fixes for navigation controls, Section and phone operations toolbar (TODO ui-202, ui-203, ui-204)
+
+**Post:**
+WarpCad's library panel collapses cleanly. The navigation controls and the operations toolbar do not, yet.
+
+On a 390 by 844 phone layout, the navigation cluster stays open over the lower left of the 3D view, and the operations toolbar wraps its icon buttons into three rows. I want both to collapse, so each is now written up as a TODO finding in the repo, ahead of any code change.
+
+The plan has three parts. The navigation controls fold into one popup icon whenever the library is not at its full width. The Section button moves inside that popup. On phones and narrow tablets, the operations toolbar shows four group launchers in one row (Combine, Arrange, Shape, To library) instead of icons. That last change supersedes an earlier decision to keep phones on icons.
+
+Nothing is built yet. Two of the three findings are ready to build, and the Section change waits on the popup. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #WebGL #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** library collapses cleanly, navigation controls and toolbar do not → owner's request, this session (2026-12-21); phone cluster open over lower left of 3D view at 390 by 844 → TODO/FIND-ui-202 Problem section; toolbar wraps icon buttons into three rows at 390 by 844 → TODO/FIND-ui-204 Problem section; popup icon, Section inside it, four launchers (Combine, Arrange, Shape, To library) → TODO/FIND-ui-202, FIND-ui-203, FIND-ui-204 Trigger sections; supersedes the earlier decision to keep phones on icons → TODO/FIND-ui-204 Problem section; two ready and Section waits on popup → TODO/ROADMAP.md rows 238 to 240; nothing built yet → diff of this commit is TODO files and TODO/ROADMAP.md only
+**To Add:** repo URL once public, docs site URL once it exists

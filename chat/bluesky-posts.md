@@ -5702,3 +5702,12 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **Evidence:** 77 screenshots, index.md and capture.mjs added → diff of this commit (79 files under design/app-sections); v1.33.0 → design/app-sections/index.md line 3 and package.json version 1.33.0; laptop and phone sets → index.md sections A to R; A12 is the operations toolbar → index.md section A table; change asked for by ID → index.md line 3
 **To Add:** repo URL once public, docs site URL once it exists
 ---
+
+## [2026-12-21T22:20:52Z] — Planned fixes for navigation controls, Section and phone operations toolbar (TODO ui-202, ui-203, ui-204)
+
+**Post:** WarpCad's library panel collapses cleanly. The navigation controls and operations toolbar don't yet. Planned as three TODO fixes: one popup icon for the controls, Section moved inside it, group launchers on phone toolbars. Nothing built yet. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** library collapses cleanly, navigation controls and operations toolbar do not → owner's request, this session (2026-12-21); three planned fixes → TODO/FIND-ui-202, TODO/FIND-ui-203, TODO/FIND-ui-204 (new in this commit); popup icon, Section inside it, group launchers on phone → each TODO's Trigger and Proposed fix sections; nothing built yet → diff of this commit is TODO/ROADMAP.md and three TODO files only
+**To Add:** repo URL once public, docs site URL once it exists
