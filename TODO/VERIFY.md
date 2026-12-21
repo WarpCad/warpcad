@@ -69,6 +69,14 @@ fix. Only the built Mac app with a real session-less client is open.
 |---|---|---|---|
 | 1 | A curl `tools/call` with no session id, as the first request and again after six quiet minutes, is answered by the page | Owner | → `TODO/OWNER.md` M43. |
 
+### io-061 — A project opened in place from iCloud Drive may not be readable on iOS (2026-12-21 02:00)
+
+A hypothesis from the architecture audit: `tauri-plugin-fs` starts iOS security-scoped access only for a `file://` URL, and the shell hands the page a plain path. Nothing here can show it either way (no iPad in the lane, and the simulator's iCloud Drive proves nothing), so no code changed and the task stays open and held. A speculative iOS change that cannot be tested was not written.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | A `.warpcad` tapped in Files → iCloud Drive, an `.ndjson` via Open in WarpCad, and a file in another app's folder under On My iPad each open the project | Owner | → `TODO/OWNER.md` I23. A fail runs the fix in the task file. |
+
 ### io-060 — Dropping a file does nothing in the Mac and Windows apps (2026-12-21 01:20)
 
 The window now sets `dragDropEnabled: false` and a `cargo test` pins it. The built Mac app was not driven (build slot busy, and a Finder drag cannot be scripted here), so the three drops wait for the owner. Windows has no machine (`build-038`).

@@ -18,7 +18,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 | [2](#2-questions--answer-from-anywhere) | Questions | 196 (numbers between Q16 and Q269, with gaps; 98 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 36 | 124 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 10 | 68 min total | closes rows |
-| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 15 + 11 | ~53 + 35 + 25 min | Gate 1 follow-ups, file types, Live MCP |
+| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 22 + 15 + 11 | ~58 + 35 + 25 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 7 | a few minutes, days apart | closes rows |
 | [7](#7-at-the-printer-or-bench) | At the printer or bench | 18 | print time | closes rows |
 | [8](#8-older-device-feel-checks) | Older device feel checks | closed (Q1) | none | — |
@@ -3557,7 +3557,7 @@ warpcad.com's new picture (a Pi 5 case) is published by the app, so it exists on
 
 ## 5. Device sessions
 
-### 5a. iPad session (21 checks, ~53 min)
+### 5a. iPad session (22 checks, ~58 min)
 
 **Setup (action):** 1. Plug Socrates in over the cable and unlock it. 2. Say `/owner ipad`. The agent
 installs the current local build (`scripts/ios-release.sh --install "Socrates"`) and writes three test files to
@@ -3783,6 +3783,18 @@ The agent has already done sizes (Mac build), wry's handling of a killed web vie
 **Check:** On Socrates with the build that includes `build-040`: 1. Open WarpCad. 2. Tap **File ▾ → Help and documentation**, or the **?** button. 3. Scroll to the bottom of the page. 4. Read the version line. 5. Switch on Airplane mode, close and reopen Help: the line is still there under "Help needs a connection".
 
 **Pass if:** the line reads `WarpCad <version> (<commit>) · iOS app <version>` in both cases, and the version matches the header's `v<version> · <commit>`.
+
+**Answer:** validation
+
+#### I23 · A project tapped in iCloud Drive opens (does iOS let the app read it in place?)
+
+`io-061` · iPad · 5 min · filed 2026-12-21
+
+**Why:** `Info.ios.plist` sets `LSSupportsOpeningDocumentsInPlace`, so a file tapped in Files arrives as its own URL outside the app's folder. The shell hands the page its path and the page reads it with `plugin:fs|read_text_file`. `tauri-plugin-fs` 2.7.1 starts iOS security-scoped access only for a `file://` URL, not a plain path. Nobody has run it on a device; the simulator's iCloud Drive does not prove it.
+
+**Steps:** 1. With a local build installed (`scripts/ios-release.sh --install "Socrates"`), open WarpCad on the iPad, build a small project and **Save** it, then in **Files → iCloud Drive** save or move a copy of a `.warpcad` file there (AirDrop `x.warpcad` from `~/Desktop/warpcad-ipad-test/` and choose iCloud Drive). 2. Quit WarpCad. In Files, tap the `.warpcad` in iCloud Drive. 3. Note whether WarpCad opens the project or shows *Couldn't open <name>*. 4. In Files → iCloud Drive, long-press `y.ndjson` → **Share → Open in WarpCad** (or **Open in…**). Note the same. 5. In Files → On My iPad, open the folder of another app (any app that keeps files there), tap a `.ndjson` there, and choose WarpCad. Note the same.
+
+**Pass if:** all three open the project and it shows in the Library with its bodies. **Fail if** any shows *Couldn't open <name>* or nothing happens. A pass closes `io-061` as verified with no code change. A fail runs its fix: start security-scoped access for the delivered URL, preferably in the shell around a copy into Documents (`src-tauri/src/lib.rs`, `queue_opened`), else hand the page the `file://` URL (`src/native/files.js`, `importOpenedFile`). Then re-run this item, acceptance scenario 28, `io-014` and `io-036`.
 
 **Answer:** validation
 
