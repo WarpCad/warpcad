@@ -4895,6 +4895,8 @@ status chip (`save-status`), **Subtract** (`operation-subtract`), the header **S
 five-minute free-form pass (CLAUDE.md, Verification) on the iPad and the iPhone, with no script; what it finds
 becomes findings, not fixes in the run.
 
+**Last run**: 2026-12-21 UTC (`io-060`, uncommitted tree) — **NOT DRIVEN (config pinned by `cargo test`)**: the Mac and Windows windows now set `dragDropEnabled: false`, so a file dragged from Finder or Explorer reaches the page's drop handlers. `npm run check` is green in `warpcad-native` (the new `the_window_leaves_file_drops_to_the_page` failed first). The built Mac app was not driven; the three drops (STL on the viewport, PNG into the composer, file on the header) are `TODO/OWNER.md` M42. Windows: no machine (`build-038`).
+
 ### 29. Send a project to someone who has never seen WarpCad
 
 Added 2026-10-27 with `TODO/io-016` (Stage 2). Number 28 is the iOS app scenario (written by `testing-043`, driven by `testing-011`). Control

@@ -1,5 +1,19 @@
 # LinkedIn Posts
 
+## [2026-12-21T01:25:00Z] — The shell must not eat the file drag
+
+**Post:** WarpCad runs inside a native window on Mac and Windows. That window's framework turns on its own file-drop handling by default, which catches a file dragged in from Finder or Explorer before the web page ever sees it. The page's drop code, which places an STL at the point you drop it or attaches an image to the Assistant, never ran.
+
+The fix is one setting, switching the shell's handling off, plus a test that fails if anyone removes it and says why. A file dropped outside the viewport still cannot navigate the window away: the navigation guard already refuses file addresses, and a test covers it.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #OpenSource #Rust #CAD
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** the native check suite passes; the new test failed before the change
+**Not checked:** the built Mac app and the Windows app
+**To Add:** repo URL once public, docs site URL once it exists
+
 ## [2026-12-18T18:15:00Z] — A save target belongs to one project
 
 **Post:** WarpCad can save a project to a file on your computer and push it to a GitHub repository. Opening a different project replaced what was on screen but did not reliably let go of either destination. It does now.

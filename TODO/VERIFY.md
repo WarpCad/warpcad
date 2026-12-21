@@ -59,6 +59,16 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+
+### io-060 — Dropping a file does nothing in the Mac and Windows apps (2026-12-21 01:20)
+
+The window now sets `dragDropEnabled: false` and a `cargo test` pins it. The built Mac app was not driven (build slot busy, and a Finder drag cannot be scripted here), so the three drops wait for the owner. Windows has no machine (`build-038`).
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | STL dropped on the viewport lands at the drop point; PNG dropped lands in the Assistant composer unsent; a file dropped on the header leaves the app in place | Owner | → `TODO/OWNER.md` M42. |
+| 2 | The same three drops in the Windows app | N/A | Not driven: no Windows machine (`build-038`). |
+
 ### ui-194 — Installed app's title bar follows the theme (2026-12-20 20:55)
 
 The meta tags are asserted in unit and e2e; only the installed-app chrome itself needs a device.

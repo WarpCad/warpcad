@@ -854,6 +854,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
+| ✅ `io-060` | Dropping a file works in the Mac and Windows apps again: the main window sets `dragDropEnabled: false`, so the shell stops taking the operating system's file drag and the viewport's drop handlers (STL, 3MF, images) run; a `cargo test` pins it, and the navigation guard already refuses a dropped `file:` URL. The built Mac app was not driven (OWNER.md M42); Windows not driven (`build-038`). [`done/io-060`](../../warpcad-native/TODO/done/io-060-a-file-drop-does-nothing-in-the-mac-and-windows-apps.md) | Finding | — | 28 |
 | ✅ `ui-193` | Keyboard focus now draws the style's ring on the toolbar, its group popover, the view cube and picker, overlap results, File menu rows and library tiles; a guard rule stops a `:focus-visible` rule dropping the outline without it. [`done/ui-193`](done/ui-193-seven-focus-rules-drop-the-outline-without-the-ring-token.md) | Finding | — | none |
 | ✅ `docs-048` | The theming decision record is correct again (`STYLE_LABELS` in `ThemePicker.vue`, the tauri `backgroundColor` check, File ▾ → Appearance) and has a "To add a style" checklist. `themeContrast.spec.js` now reads the style names from `skins/*.css` and fails when `THEME_STYLES`, the typedef, `THEME_SCHEMES`, `STYLE_LABELS`, Storybook's `THEMES` or `skins/index.css` differ; the scene and body tokens are required per style file; new `skinSelectors.spec.js` fails on a class a style names that no component has. Spec and docs only | Finding | — | none |
 | ✅ `io-059` | The image, mesh and export clients share `createWorkerAsker` (`src/core/kernel/workerAsk.js`): every request in flight is rejected on `error` and `messageerror`, a crashed worker is replaced, and mesh import and export give up after three minutes with a way out. | Finding | — | 11, 20, 26, 31 |
@@ -1929,5 +1930,6 @@ convention going forward.
 | `docs-048` | 2026-12-21 00:45 | ~20m (Sonnet; targeted runs direct, then the landing run) |
 | `ui-199` | 2026-12-21 00:50 | ~25m plus waits for the test slot (Sonnet; tests on Haiku: RED on the touch projects, targeted unit and typecheck, the four specs on nine projects, then the landing run) |
 | `io-059` | 2026-12-21 01:20 | ~45m (Sonnet; targeted runs direct, three-engine e2e on the regression surface, then the landing run) |
+| `io-060` | 2026-12-21 01:20 | ~35m plus waits for the build slot (Sonnet; one `npm run check`; the built app not driven) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

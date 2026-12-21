@@ -16,7 +16,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
 | [2](#2-questions--answer-from-anywhere) | Questions | 196 (numbers between Q16 and Q269, with gaps; 98 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
-| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 34 | 114 min total | closes rows |
+| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 35 | 119 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 10 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 21 + 15 + 11 | ~53 + 35 + 25 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 7 | a few minutes, days apart | closes rows |
@@ -3416,6 +3416,16 @@ Lane a3's `ai-075` agent printed the token into its session transcript on 2026-1
 **Pass if:** The old token is gone from the GitHub list and the new one is set.
 
 **Answer:** action
+
+#### M42 · Drop files onto the Mac app: STL, image and header
+
+`io-060` #1 · Mac · 5 min · filed 2026-12-21
+
+**Steps:** 1. In Terminal: `cd ~/src/@WarpCad/warpcad-native && npm run mac:build`, then open the built `WarpCad.app` (no API key needed). 2. Drag an `.stl` from Finder onto the middle of the 3D viewport and let go. 3. Open the Assistant, then drag a `.png` from Finder onto the viewport. 4. Drag any file from Finder onto the header (the top bar) and let go.
+
+**Pass if:** The STL appears as a body at the point where you dropped it. The PNG shows as an attachment in the Assistant's composer and nothing is sent. Dropping on the header changes nothing and the app stays on the same screen (it does not navigate to the file). In Other, say which of the three failed.
+
+**Answer:** validation
 
 ## 4. Accounts and settings
 

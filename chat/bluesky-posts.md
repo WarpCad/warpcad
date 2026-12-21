@@ -1,5 +1,15 @@
 # BlueSky Posts
 
+## [2026-12-21T01:25:00Z] — Dropping a file works in the Mac app again
+
+**Post:** Drag an STL, a 3MF or an image from Finder onto WarpCad's Mac app and nothing happened: the app's window shell was taking the drag before the page saw it. One window setting, and a test that pins it, hands the drop back to the page.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** the native checks pass, and the new test failed before the setting changed
+**Not checked:** the built Mac app and the Windows app; nobody dragged a file onto either yet
+**To Add:** repo URL once public, docs site URL once it exists
+
 ## [2026-12-18T18:15:00Z] — Opening another project now lets go of the old one's save targets
 
 **Post:** WarpCad now forgets where the last project was saved when you open a different one. The next Save asks where to put it, and GitHub auto-push pauses, with a line in the Replace dialog saying so. Before, a save target could carry over from one project to the next. Built with Claude Code, reviewed by me.
