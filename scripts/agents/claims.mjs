@@ -239,6 +239,50 @@ function backToMain(agentsDir, lane, branch) {
       process.stderr.write(`lane: ${dir} stays on ${branch}: ${reason(e)}\n`)
     }
   }
+  catchUp(agentsDir, lane)
+}
+
+/**
+ * Bring every clone of the lane that is clean on `main` up to its main checkout's `main`, by fast-forward, so a
+ * lane never sits on an old `main` between tasks. A clone on another branch, with uncommitted files, or with
+ * commits of its own on `main` is left as it is. Best effort: what it cannot do it names on standard error.
+ * @param {string} agentsDir
+ * @param {string} lane such as `a1`; `main` (a main checkout) does nothing
+ * @returns {string[]} the repositories it moved
+ */
+export function catchUp(agentsDir, lane) {
+  if (!lane || lane === 'main') return []
+  const moved = []
+  for (const { repo, dir } of laneRepos(agentsDir, lane)) {
+    try {
+      if (git(dir, 'branch', '--show-current') !== 'main' || git(dir, 'status', '--porcelain')) continue
+      git(dir, 'fetch', '--quiet', 'origin')
+      if (git(dir, 'rev-parse', 'HEAD') === git(dir, 'rev-parse', 'refs/remotes/origin/main')) continue
+      git(dir, 'merge', '--quiet', '--ff-only', 'refs/remotes/origin/main')
+      moved.push(repo)
+    } catch (e) {
+      process.stderr.write(`lane: ${dir} was not brought up to its main checkout's main: ${reason(e)}\n`)
+    }
+  }
+  return moved
+}
+
+/**
+ * `catchUp` every other lane that holds no claim: once `main` has moved, an idle lane follows it, so none falls
+ * far behind while its session waits. A lane with a claim, live or not, keeps its clones as they are.
+ * @param {string} agentsDir
+ * @param {string|null} [except] the caller's lane, which its own steps already handle
+ * @returns {Record<string, string[]>} the repositories moved, by lane, for the lanes that moved
+ */
+export function catchUpIdleLanes(agentsDir, except = null) {
+  const held = new Set(readClaims(agentsDir).map((c) => c.lane))
+  const moved = {}
+  for (const lane of existsSync(agentsDir) ? readdirSync(agentsDir) : []) {
+    if (!/^a\d+$/.test(lane) || lane === except || held.has(lane)) continue
+    const repos = catchUp(agentsDir, lane)
+    if (repos.length) moved[lane] = repos
+  }
+  return moved
 }
 
 /**

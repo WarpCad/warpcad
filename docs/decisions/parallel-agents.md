@@ -89,6 +89,20 @@ lane:
 
 Refreshing never discards work: a lane with uncommitted or unlanded commits is reported and left alone.
 
+**Keeping up to date** (2026-12-21). Lanes used to stop with bookkeeping still owed to a landing that never came
+(two Runner Log rows never reached the main checkout), and their clones sat on an old `main` (one lane was 49
+commits behind) because only `next` fetched, and only into a task branch. Now:
+
+- every landing, ledger commit and failure mark fast-forwards each clean clone on `main` of the landing lane and of
+  every lane with no claim to the main checkout's `main` (`catchUp` and `catchUpIdleLanes` in
+  `scripts/agents/claims.mjs`); a lane with a claim, or a clone with uncommitted files or commits of its own, is
+  left alone;
+- `lane.mjs batch end` does the same for its own lane and names the owed edits that are not on `main` yet;
+- `lane.mjs ledger` works in a lane too: it commits named bookkeeping paths on the clone's `main`, rebases that one
+  commit onto the main checkout's `main` if it moved, and fast-forwards the main checkout under the landing turn,
+  undoing the commit if anything stops it. `/run-todos` pays every owed edit this way when a batch ends, so the
+  main checkouts hold everything a lane did by the time it stops.
+
 The owner starts a session in the repository whose backlog it should work, for example
 `.agents/a1/warpcad`, and runs `/loop /run-todos`. The app's queue covers app and native tasks. The
 website's queue covers website tasks, which may also change the app's `docs/`.

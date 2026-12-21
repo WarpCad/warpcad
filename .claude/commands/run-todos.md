@@ -117,9 +117,26 @@ agent to add this batch's row (start, end, ids, how it ended, "lane a2") in its 
 other way (the cap, `none`, `stopped`, a failure) runs `lane.mjs batch owe --what="Runner Log row for lane a2's
 batch from <startedAt>"` before `lane.mjs batch end`.
 
-**Owed bookkeeping** rides on this lane's next landing, in this batch or the next: pass every `owed` entry to the
-next task's agent, which makes those edits in its Step 8 diff, then run `lane.mjs batch paid` once that task lands.
-List what is still owed at every check-in.
+**Owed bookkeeping** rides on this lane's next landing within the batch: pass every `owed` entry to the next
+task's agent, which makes those edits in its Step 8 diff, then run `lane.mjs batch paid` once that task lands.
+
+**When the batch ends, nothing stays owed.** The owner's main checkouts must hold everything a lane did by the time
+it stops, so straight after `lane.mjs batch end` (which prints `not on main yet: <n> owed edit(s)` when there are
+any), pay them yourself with no task to carry them:
+
+1. This clone is on `main` with nothing uncommitted (`batch end` brought it up to the main checkout's `main`).
+2. Make every `owed` edit here, such as the Runner Log row in `TODO/BUDGET.md`; for a roadmap mark, run `npm run
+   roadmap:check` after it.
+3. Write the commit message to a file outside the clone, then `lane.mjs ledger --message-file=<file> --
+   <paths>`. It takes the landing turn for a moment, commits the paths on this clone's `main`, moves the commit onto
+   the main checkout's `main` if that has moved, and fast-forwards the main checkout, which then holds the edits.
+4. `lane.mjs batch paid`.
+
+If `ledger` exits 1, nothing was committed and the edits are left uncommitted here. When it names the owner's
+uncommitted edits to the same file, drop yours (`git checkout -- <paths>`), keep them owed, and name them in the
+check-in; when it names a conflict, drop yours, run `git merge --ff-only origin/main`, and redo them once. An
+uncommitted file left in the lane stops `next`, so never leave one behind. List what is still owed at every
+check-in.
 
 ### Step 2: take a task with `lane.mjs next` (replaces the table scan)
 
@@ -224,10 +241,13 @@ writing `TODO/BUDGET.md`, then `node scripts/todo-progress.mjs batch <done>/<siz
 
 Every question starts with "Lane a2:". The check-in also names `waiting`, `failed` and what is still `owed`.
 
-- **No Runner Log row before a wakeup.** The rule at the end of Step 6 ("never schedule a wakeup without first
-  appending the Runner Log row") does not apply in a lane: writing `TODO/BUDGET.md` here would leave the lane with
-  an uncommitted file, which stops `next`. The batch kept by `lane.mjs batch` is the record until the Runner Log row
-  lands with the batch's last task, or is owed (`lane.mjs batch owe`) when the batch ends another way.
+- **The Runner Log row reaches main before a wakeup, by `ledger`, never as a loose edit.** The rule at the end of
+  Step 6 ("never schedule a wakeup without first appending the Runner Log row") holds in a lane through **When the
+  batch ends, nothing stays owed** above: the row lands with the batch's last task, or by `lane.mjs ledger` right
+  after `batch end`. Never leave `TODO/BUDGET.md` edited and uncommitted in the lane, since that stops `next`.
+- **Before any check-in or wakeup, confirm the main checkouts are current.** `lane.mjs status` shows each of this
+  lane's clones on `main` with no unlanded commits, and `lane.mjs batch` shows `owed` empty (or says why each entry
+  could not land). Anything else goes into the check-in as the first line.
 
 - **Milestone end.** When the task that closes a milestone has landed, run `lane.mjs stop --why="five-minute pass
   due for <milestone>"` before asking, so no lane starts the next milestone's work. Ask Step 6's question. On

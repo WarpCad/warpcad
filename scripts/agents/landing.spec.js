@@ -953,3 +953,92 @@ describe('a crash at every step of a website landing', () => {
     expect(git(folder('a1', SITE), 'branch', '--show-current')).toBe('main')
   })
 })
+
+describe('keeping the main checkouts and the lanes up to date', () => {
+  /** @returns {string} a commit of the owner's on the app's main checkout, made after the lanes were */
+  function ownerCommit() {
+    writeFiles(folder('main'), { 'owner.txt': 'the owner\n' })
+    git(folder('main'), 'add', 'owner.txt')
+    git(folder('main'), 'commit', '-q', '-m', 'owner: a commit of their own')
+    return mainOf()
+  }
+
+  it('ledger in a lane puts the bookkeeping on the main checkout, on top of what moved since', async () => {
+    createLanes({ root: tmp, count: 1 })
+    const owner = session()
+    const moved = ownerCommit()
+    writeFiles(folder('a1'), { 'ledger.md': 'the owed Runner Log row\n' })
+    writeFileSync(join(tmp, 'message.txt'), 'todo(budget): log lane a1 batch\n')
+    const got = cli(folder('a1'), owner, ['ledger', '--message-file=../../../message.txt', '--', 'ledger.md'])
+    expect(got.code, got.err).toBe(0)
+    expect(git(folder('main'), 'rev-parse', 'main~1')).toBe(moved)
+    expect(git(folder('main'), 'show', '--name-only', '--format=', 'main')).toBe('ledger.md')
+    expect(readFileSync(join(folder('main'), 'ledger.md'), 'utf8')).toBe('the owed Runner Log row\n')
+    expect(git(folder('main'), 'status', '--porcelain')).toBe('')
+    expect(git(folder('a1'), 'rev-parse', 'HEAD')).toBe(mainOf())
+    expect(git(folder('a1'), 'status', '--porcelain')).toBe('')
+    expect(readTurn(agentsDir)).toBeNull()
+  })
+
+  it("ledger in a lane keeps its edits uncommitted when the owner is editing the file", async () => {
+    createLanes({ root: tmp, count: 1 })
+    const owner = session()
+    const before = mainOf()
+    const clone = git(folder('a1'), 'rev-parse', 'HEAD')
+    writeFiles(folder('main'), { 'ledger.md': 'the owner, unsaved\n' })
+    writeFiles(folder('a1'), { 'ledger.md': 'the owed Runner Log row\n' })
+    writeFileSync(join(tmp, 'message.txt'), 'todo(budget): log lane a1 batch\n')
+    const got = cli(folder('a1'), owner, ['ledger', '--message-file=../../../message.txt', '--', 'ledger.md'])
+    expect(got.code).toBe(1)
+    expect(got.err).toContain('uncommitted edits to warpcad/ledger.md')
+    expect(mainOf()).toBe(before)
+    expect(readFileSync(join(folder('main'), 'ledger.md'), 'utf8')).toBe('the owner, unsaved\n')
+    expect(git(folder('a1'), 'rev-parse', 'HEAD')).toBe(clone)
+    expect(git(folder('a1'), 'status', '--porcelain')).toBe('M ledger.md')
+    expect(readTurn(agentsDir)).toBeNull()
+  })
+
+  it('ledger in a lane refuses a clone on a task branch', async () => {
+    createLanes({ root: tmp, count: 1 })
+    const owner = session()
+    ready('a1', owner)
+    writeFiles(folder('a1'), { 'ledger.md': 'edited\n' })
+    writeFileSync(join(tmp, 'message.txt'), 'todo: x\n')
+    const got = cli(folder('a1'), owner, ['ledger', '--message-file=../../../message.txt', '--', 'ledger.md'])
+    expect(got.code).toBe(1)
+    expect(got.err).toContain('commits bookkeeping on main')
+    expect(readTurn(agentsDir)).toBeNull()
+  })
+
+  it('a landing leaves its own lane and every idle lane on the latest main, and a lane at work alone', async () => {
+    createLanes({ root: tmp, count: 3 })
+    const first = session()
+    const third = session()
+    ownerCommit()
+    const nativeBefore = mainOf('warpcad-native')
+    const held = ready('a3', third, { warpcad: { 'src/b.js': 'b changed\n' } })
+    const heldHead = git(folder('a3'), 'rev-parse', 'HEAD')
+    await landed('a1', first)
+    await finish('a1', first)
+
+    for (const lane of ['a1', 'a2']) {
+      expect(git(folder(lane), 'branch', '--show-current')).toBe('main')
+      expect(git(folder(lane), 'rev-parse', 'HEAD'), lane).toBe(mainOf())
+      expect(git(folder(lane, 'warpcad-native'), 'rev-parse', 'HEAD'), lane).toBe(nativeBefore)
+    }
+    expect(git(folder('a3'), 'branch', '--show-current')).toBe(held.branch)
+    expect(git(folder('a3'), 'rev-parse', 'HEAD')).toBe(heldHead)
+  })
+
+  it('batch end brings the lane up to main and names the owed edits', () => {
+    createLanes({ root: tmp, count: 1 })
+    const owner = session()
+    const moved = ownerCommit()
+    expect(cli(folder('a1'), owner, ['batch', 'start', '--size=3', '--cap-hours=3']).code).toBe(0)
+    expect(cli(folder('a1'), owner, ['batch', 'owe', '--what=Runner Log row']).code).toBe(0)
+    const got = cli(folder('a1'), owner, ['batch', 'end', '--because=nothing eligible'])
+    expect(got.code, got.err).toBe(0)
+    expect(got.out).toContain('not on main yet: 1 owed edit(s)')
+    expect(git(folder('a1'), 'rev-parse', 'HEAD')).toBe(moved)
+  })
+})

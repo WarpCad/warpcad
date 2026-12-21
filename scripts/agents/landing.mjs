@@ -27,7 +27,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { allProjects, pairFor, readRotation, sharedRotation, writeIndex } from '../e2e-rotate.mjs'
 import { attestLines, fingerprint, fingerprintOfCommit, readJson, readRuns, RUNS_FILE } from '../todo-progress-lib.mjs'
-import { deleteClaim, forgetUnmarked, gitEnv, hasBranch, LaneError, laneOf, laneRepos, readClaims, resetFailures, uncommitted, writeClaim } from './claims.mjs'
+import { catchUp, catchUpIdleLanes, deleteClaim, forgetUnmarked, gitEnv, hasBranch, LaneError, laneOf, laneRepos, readClaims, resetFailures, uncommitted, writeClaim } from './claims.mjs'
 import { isAlive } from './process.mjs'
 import { readState, writeState } from './state.mjs'
 import { judge, KNOWN, SUITES } from './verdict.mjs'
@@ -697,8 +697,8 @@ function overwritten(e) {
 }
 
 /**
- * Put the lane's clean clones back on `main`, so a refresh can reach them; `next` fetches before it branches.
- * Best effort.
+ * Put the lane's clean clones back on `main` and bring each up to its main checkout's `main` (`catchUp`), so the
+ * lane never waits on an old `main`. Best effort.
  * @param {Workspace} ws
  * @returns {void}
  */
@@ -711,6 +711,8 @@ function laneToMain(ws) {
       process.stderr.write(`lane: ${dir} was not put back on main: ${reason(e)}\n`)
     }
   }
+  catchUp(ws.agentsDir, ws.lane)
+  catchUpIdleLanes(ws.agentsDir, ws.lane)
 }
 
 /**
@@ -869,6 +871,7 @@ export async function landFinish({ workspace: ws, owner, lock, crashAfter = 0 })
   await lock(() => deleteClaim(ws.agentsDir, claim.key))
   step()
   if (ws.lane) laneToMain(ws)
+  else catchUpIdleLanes(ws.agentsDir)
   step()
   await lock(() => freeTurn(ws, owner))
   const unrecorded = now.includes(SITE) && !check.siteTree ? [SITE_UNRECORDED] : []
@@ -901,27 +904,105 @@ export async function landAbort({ workspace: ws, owner, lock }) {
 }
 
 /**
- * `ledger`: commit only `paths` in a main checkout, holding the turn for that moment. A session that holds
- * the turn already keeps it. Waits while another session holds it.
+ * `ledger`: commit only `paths`, holding the turn for that moment. A session that holds the turn already keeps
+ * it. Waits while another session holds it.
+ *
+ * In a main checkout the commit is made there, by path. In a lane it is bookkeeping with no task to carry it (the
+ * Runner Log row or other `owed` edits of a batch that ended without another landing): the edits, made in the
+ * lane's clone on `main`, are committed there, moved onto the main checkout's `main` if it has moved, and
+ * fast-forwarded into the main checkout, so the main checkout holds them as soon as the command ends. Whatever
+ * stops it in a lane, the clone's `main` is left where the main checkout's is, or where it was, with the edits
+ * uncommitted again; nothing of the owner's is touched.
  * @param {{ workspace: Workspace, owner: Owner, lock: Lock, cwd: string, messageFile: string, paths: string[],
  *   pollMs?: number, log?: (line: string) => void, now?: () => number }} opts `paths` are relative to `cwd`
  * @returns {Promise<string>} the new commit
  */
 export async function ledger({ workspace: ws, owner, lock, cwd, messageFile, paths, pollMs = POLL_MS, log = () => {}, now = Date.now }) {
-  if (ws.lane) throw new LaneError('ledger is for main checkouts: a lane lands its work with land begin, land check and land finish')
   if (!paths.length) throw new LaneError('name the paths to commit after --')
   const message = resolve(cwd, messageFile)
   if (!existsSync(message)) throw new LaneError(`no message file at ${message}`)
+  if (ws.lane) {
+    const branch = git(cwd, 'branch', '--show-current')
+    if (branch !== 'main') throw new LaneError(`ledger in a lane commits bookkeeping on main, and this clone is on ${branch || 'a detached HEAD'}: a task's edits land with it (land begin, land check, land finish)`)
+  }
   const got = await briefTurn({ ws, owner, lock, pollMs, log, now, what: 'ledger' })
   const kept = 'kept' in got && got.kept
   try {
-    git(cwd, 'add', '-A', '--', ...paths)
-    git(cwd, 'commit', '--quiet', '-s', '-F', message, '--only', '--', ...paths)
+    try {
+      git(cwd, 'add', '-A', '--', ...paths)
+      git(cwd, 'commit', '--quiet', '-s', '-F', message, '--only', '--', ...paths)
+    } catch (e) {
+      throw new LaneError(`the commit failed: ${reason(e)}`)
+    }
+    if (ws.lane) return ledgerToMain(ws, cwd)
+    catchUpIdleLanes(ws.agentsDir)
     return git(cwd, 'rev-parse', 'HEAD')
-  } catch (e) {
-    throw new LaneError(`the commit failed: ${reason(e)}`)
   } finally {
     if (!kept) await endBriefTurn({ ws, owner, lock })
+  }
+}
+
+/**
+ * Bring a lane's ledger commit, the clone's `HEAD` on `main`, into the main checkout: rebase it on the main
+ * checkout's `main` when that has moved, then fast-forward the main checkout to it. Run under the turn. On any
+ * failure the commit is undone and its edits are left uncommitted in the clone.
+ * @param {Workspace} ws a lane
+ * @param {string} cwd inside the lane's clone
+ * @returns {string} the commit now on the main checkout's `main`
+ */
+function ledgerToMain(ws, cwd) {
+  const dir = git(cwd, 'rev-parse', '--show-toplevel')
+  const main = join(ws.root, ws.repo)
+  let landed = false
+  try {
+    const left = uncommitted([{ repo: ws.repo, dir }])
+    if (left.length) throw new LaneError(`ledger in a lane needs the clone clean apart from the named paths; also uncommitted: ${left.join(', ')}`)
+    const branch = git(main, 'branch', '--show-current')
+    if (branch !== 'main') throw new LaneError(`the ${ws.repo} main checkout is on ${branch || 'a detached HEAD'}, not main: nothing was committed. Ask the owner to switch it back to main`)
+    git(dir, 'fetch', '--quiet', 'origin')
+    const onto = git(dir, 'rev-parse', 'refs/remotes/origin/main')
+    if (!isAncestor(dir, onto, 'HEAD')) {
+      try {
+        git(dir, 'rebase', '--quiet', onto)
+      } catch (e) {
+        try {
+          git(dir, 'rebase', '--abort')
+        } catch {
+          // nothing to abort
+        }
+        throw new LaneError(`the edits conflict with main, which moved since this clone last fetched: nothing was committed. Run git merge --ff-only origin/main after git stash, redo the edits on the new main, and run ledger again (${reason(e)})`)
+      }
+    }
+    const head = git(dir, 'rev-parse', 'HEAD')
+    git(main, 'fetch', '--quiet', dir, 'refs/heads/main')
+    const blocked = blockers(main, 'refs/heads/main', head)
+    if (blocked.length) throw new LaneError(`the owner has uncommitted edits to ${blocked.map((f) => `${ws.repo}/${f}`).join(', ')}: nothing was committed. Keep the edits and run ledger again once those files are committed or dropped`)
+    try {
+      git(main, 'merge', '--quiet', '--ff-only', '--no-overwrite-ignore', head)
+    } catch (e) {
+      throw new LaneError(`the fast-forward of the ${ws.repo} main checkout was refused: ${reason(e)}`)
+    }
+    landed = true
+    catchUpIdleLanes(ws.agentsDir, ws.lane)
+    return head
+  } finally {
+    // The commit goes; its edits stay in the tree, on top of whichever main the clone is on now.
+    if (!landed) git(dir, 'reset', '--quiet', 'HEAD~1')
+  }
+}
+
+/**
+ * @param {string} dir
+ * @param {string} a
+ * @param {string} b
+ * @returns {boolean} whether `a` is an ancestor of `b`
+ */
+function isAncestor(dir, a, b) {
+  try {
+    git(dir, 'merge-base', '--is-ancestor', a, b)
+    return true
+  } catch {
+    return false
   }
 }
 
@@ -1112,6 +1193,7 @@ export async function markFailed({ workspace: ws, owner, lock, claim, why, pollM
     const target = roadmapOf(claim)
     const done = ws.lane ? markInLane(ws, claim, target, label, message) : markInMain(ws, claim, target, label, message)
     if (done) return owed(done)
+    catchUpIdleLanes(ws.agentsDir, ws.lane)
     // Best effort: `next` forgets it anyway once it sees the row is no longer ▶ Ready.
     await lock(() => forgetUnmarked(ws.agentsDir, claim.key)).catch(() => {})
     // The session is in the repository whose roadmap this is, so the path is the one the prompts quote.

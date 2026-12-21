@@ -112,7 +112,11 @@ uncommitted files, unlanded commits), who holds the heavy-work slot and the land
 uncommitted edits to them in the main checkout.
 
 **Shared files.** `/owner`, `/whats-next` and the audits, run in a main checkout, commit each write with
-`lane.mjs ledger`, so they do not hold up a landing.
+`lane.mjs ledger`, so they do not hold up a landing. In a lane, `ledger` lands bookkeeping with no task (such as
+a batch's Runner Log row) straight into the main checkout, so a lane leaves nothing owed when it stops.
+
+**Lanes keep up with `main`.** Each landing brings its own lane's clean clones, and those of every lane holding no
+task, up to the main checkout's `main`; `npm run lanes -- create <n>` does the same for every lane on demand.
 
 **Stop and resume.** `lane.mjs stop --why="<reason>"` stops every lane from taking tasks. Two failures in a
 row stop them too. `lane.mjs resume` starts them again.

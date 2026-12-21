@@ -14,7 +14,8 @@
 //   land check     run the landing checks; prints the Known-failures: trailer lines for the commit
 //   land finish    fast-forward main in each main checkout and release the claim and the turn
 //   land abort     give up the turn, keeping the work
-//   ledger --message-file=<path> -- <paths…>   in a main checkout: commit only those paths, under the turn
+//   ledger --message-file=<path> -- <paths…>   commit only those paths, under the turn: in a main checkout there;
+//                         in a lane, bookkeeping on the clone's main, fast-forwarded into the main checkout
 //   batch [start --size=<n> --cap-hours=<h> | done --id=<id> | waiting --id=<id> | failed --id=<id> --why=<text>
 //         [--branch=<b>] | owe --what=<text> | paid | end --because=<text>]   this lane's /run-todos batch
 // Exit codes: 0 done; 1 error; 2 rebase conflict; 3 waiting on the owner's uncommitted edits; 4 stopped;
@@ -26,7 +27,7 @@ import { execFileSync } from 'node:child_process'
 import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { BATCH_ACTIONS, changeBatch, parseBatch, readBatch } from './batch.mjs'
-import { failClaim, finishClaim, laneOf, readClaims, readStop, readUnmarked, resumeAll, stopAll, takeNext } from './claims.mjs'
+import { catchUp, failClaim, finishClaim, laneClaims, laneOf, readClaims, readStop, readUnmarked, resumeAll, stopAll, takeNext } from './claims.mjs'
 import { dropTurn, FAIL_WAIT_MS, landAbort, landBegin, landCheck, LandExit, landFinish, ledger, markFailed, POLL_MS, readTurn } from './landing.mjs'
 import { createLanes, laneStatus } from './lanes.mjs'
 import { claudeProcess } from './process.mjs'
@@ -236,6 +237,15 @@ async function main(argv) {
     const { action, values } = parseBatch(args)
     const batch = await withLock(ws.agentsDir, () => changeBatch({ agentsDir: ws.agentsDir, lane, action, values }))
     process.stdout.write(`${JSON.stringify(batch, null, 2)}\n`)
+    if (action === 'end' && ws.lane) {
+      // A finished batch leaves the lane on the owner's latest main, and says what main still lacks.
+      if (!laneClaims(ws.agentsDir, lane).length) catchUp(ws.agentsDir, lane)
+      if (batch.owed.length) {
+        process.stdout.write(
+          `not on main yet: ${batch.owed.length} owed edit(s). With no landing to carry them, make them now in this clone on main and run lane.mjs ledger --message-file=<file> -- <paths>, then lane.mjs batch paid\n`,
+        )
+      }
+    }
     return 0
   }
   if (command === 'baseline' && args.length === 0) {
