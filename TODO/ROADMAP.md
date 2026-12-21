@@ -413,6 +413,42 @@ The four that lacked a row on 2026-10-24 (`ui-079`, `testing-009`, `testing-005`
   choice: every ready-made reader is LGPL, so it starts with an owner decision on the licence. Looked at again and kept
   parked 2026-11-28: `step23mf` keeps names, and `io-042` points people to it.
 - [`testing-006`](DEFER-testing-006-redrive-connected-scenarios-with-phone-header-entry.md) Hand-drive scenarios 24, 25 and the `ui-071` repro on the phone header entry. Parked 2026-11-07 due to cost: scenario 24 needs a real Anthropic API key, which bills against purchased tokens.
+- **Analysis tools for 3D-printed parts** (filed and parked 2026-12-18). The owner asked what it would take to give the Assistant
+  stress, vibration, wing and hull checks for FDM parts, then said "not yet" to building. Research, options and estimates are in
+  [`docs/decisions/3d-print-analysis.md`](../docs/decisions/3d-print-analysis.md). Nothing is adopted. `docs-051` runs first if any of it is unparked.
+  `testing-076` needs the owner's printer and files its `OWNER.md` items only when unparked.
+  - *Before anything:*
+    - [`docs-051`](DEFER-docs-051-licence-and-health-check-for-analysis-libraries.md) Licence and health check for every analysis library before one is adopted
+  - *Phase 1, hand formulas and frames:*
+    - [`core-135`](DEFER-core-135-section-and-mass-properties-of-a-body.md) Measure a body's mass properties and the section properties of a cut through it
+    - [`core-136`](DEFER-core-136-material-and-print-model-for-fdm.md) A material and print model for FDM parts: PLA, PETG and how orientation weakens them
+    - [`core-137`](DEFER-core-137-analytic-strength-formulas.md) Hand formulas for printed parts: bending, corners, snap-fits, gear teeth, pressure, buckling, frequency
+    - [`core-138`](DEFER-core-138-frame-solver.md) A small frame solver: beams joined at nodes, loads in, forces and deflections out
+    - [`ai-077`](DEFER-ai-077-list-print-materials-tool.md) `list_print_materials`: the agent reads material figures instead of recalling them
+    - [`ai-078`](DEFER-ai-078-check-strength-tool.md) `check_strength`: where a body breaks under a load, by hand formula, with its assumptions
+    - [`ai-079`](DEFER-ai-079-analyse-frame-tool.md) `analyse_frame`: split a load between the legs, struts and rails of a stick model
+    - [`ui-205`](DEFER-ui-205-analysis-result-card-and-viewport-marker.md) Show a strength check as a card in the Assistant, and mark the critical point on the part
+    - [`testing-075`](DEFER-testing-075-analysis-validation-corpus.md) A validation corpus: every analysis result checked against theory and published benchmarks
+    - [`testing-076`](DEFER-testing-076-printed-test-coupons.md) Print and break test coupons to measure the across-layer strength the material table guesses
+    - [`testing-077`](DEFER-testing-077-acceptance-scenarios-for-strength-checks.md) Acceptance scenarios 34 to 36: a hook in PLA or PETG, a 50 lb bracket, a pressure part never signed off
+  - *Phase 2, stress analysis of a whole body:*
+    - [`core-139`](DEFER-core-139-sparse-linear-algebra.md) Sparse matrices and a conjugate-gradient solver in typed arrays
+    - [`core-140`](DEFER-core-140-voxel-mesh-of-a-body.md) Turn a body into a voxel (hexahedral) mesh for analysis
+    - [`core-141`](DEFER-core-141-linear-static-fem.md) Linear static stress analysis of a whole body
+    - [`core-142`](DEFER-core-142-modal-solver.md) Natural frequencies and mode shapes of a body
+    - [`core-143`](DEFER-core-143-topology-optimisation-for-printing.md) Remove material a load does not need, keeping the result printable
+    - [`core-144`](DEFER-core-144-fatigue-and-creep-estimates.md) Estimate fatigue life and creep for a printed part
+    - [`core-145`](DEFER-core-145-steady-heat-conduction.md) Steady heat conduction through a body
+    - [`ai-080`](DEFER-ai-080-analyse-stress-tool.md) `analyse_stress`: a full stress, vibration or heat analysis of a body, run from the Assistant
+    - [`ai-081`](DEFER-ai-081-lighten-part-tool.md) `lighten_part`: the agent carves away material a load does not need
+    - [`render-012`](DEFER-render-012-draw-a-result-field-on-a-body.md) Colour a body by an analysis result, with a legend
+    - [`build-049`](DEFER-build-049-direct-sparse-solver-spike.md) Spike: is a WASM direct sparse solver worth its size and licence?
+  - *Phase 3, wings and hulls:*
+    - [`core-146`](DEFER-core-146-vortex-lattice-wing-solver.md) A vortex-lattice solver for a model wing's lift and bending loads
+    - [`core-147`](DEFER-core-147-hydrostatics-and-hull-resistance.md) Where a hull floats, whether it stays upright, and how fast it goes
+    - [`core-148`](DEFER-core-148-tetrahedral-meshing-spike.md) Spike: boundary-fitted tetrahedral meshing through WASM, licence first
+    - [`ai-082`](DEFER-ai-082-analyse-wing-tool.md) `analyse_wing`: lift, and what the spar carries, for a model aeroplane
+    - [`ai-083`](DEFER-ai-083-analyse-hull-tool.md) `analyse_hull`: waterline, stability and speed for a model boat
 
 **Owed**
 
@@ -482,7 +518,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 9 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |
-| Deferred | 4 + JSCAD V3 + 3 | Screws, threads and gears (`core-065` and three ex-M11 rows); the JSCAD V3 family; `io-025`; `testing-006`; `testing-045`. |
+| Deferred | 4 + JSCAD V3 + 3 + 28 | Screws, threads and gears (`core-065` and three ex-M11 rows); the JSCAD V3 family; `io-025`; `testing-006`; `testing-045`; 28 analysis-tool rows parked 2026-12-18 (`docs/decisions/3d-print-analysis.md`). |
 | Outside milestones | owed only | `build-016` owner steps. |
 
 ---
