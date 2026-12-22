@@ -49,7 +49,7 @@ On a phone:
 | Where | What |
 |---|---|
 | Top bar | Undo and redo, the **History** button (the three-line icon), the **File** menu and a small status light. |
-| Top-left of the 3D view | The **Operations toolbar** (Union, Subtract and the rest). |
+| Top-left of the 3D view | The **Operations toolbar**: four buttons, **Combine**, **Arrange**, **Shape** and **To library**. Union and Subtract are inside **Combine**. |
 | Top-right | The **view cube** with its **Home** and **Views** buttons. |
 | Bottom-left | The **navigation pad** (Orbit / Pan / Select, arrows, zoom). |
 | Bottom-right | The scale readout. |
@@ -74,8 +74,8 @@ On a tablet the Library shrinks to a column of icons; tap an icon for its settin
 pad and the view cube also adapt, with every button kept
 ([compact form](viewport-navigation.md#the-navigation-pad-bottom-left)).
 
-In a window about 640–740 px wide, the Operations toolbar folds into Combine, Arrange and
-Shape launchers; see
+On a phone, a tablet, and any window narrower than about 1280 px, the Operations toolbar is
+Combine, Arrange and Shape launchers plus **To library**; see
 [Grouped toolbar on narrow windows](booleans.md#grouped-toolbar-on-narrow-windows).
 
 The icon column is always open:
@@ -103,14 +103,13 @@ gets narrower (or on a smaller display), the Library and the Operations toolbar 
 space in small steps, one panel at a time, so the 3D view stays usable. Going from wide to
 narrow:
 
-1. **Operations toolbar loses its labels.** The same buttons become icons; hold a finger on one
-   (or hover) to see its name.
+1. **The Operations toolbar becomes Combine, Arrange and Shape.** Each opens a short labelled
+   list of the tools in that group. This happens early: a toolbar of icons would need two or
+   three rows, so the launchers take over as soon as the labelled toolbar no longer fits.
 2. **The Library becomes a column of icons.** Drag an icon into the view to place it, or tap it
    without dragging to open a small panel with its sizes and options.
 3. **The Library becomes section buttons.** Tap **Hardware**, say, and its list opens beside the
    column over the 3D view.
-4. **The Operations toolbar becomes Combine, Arrange and Shape.** Each opens a short labelled
-   list of the tools in that group.
 
 The top bar gives up words too: in a window narrower than 820 px, **History** and **Assistant** show
 only their icons, and the version moves under the **WarpCad** title.
@@ -156,8 +155,10 @@ On a tablet the Inspector is the right-hand column, not a sheet:
 
 ## Selecting two shapes, and the Operations toolbar
 
-The Operations toolbar buttons stay dimmed until enough shapes are selected: two for Union,
-Subtract and Intersect. A phone has no Shift key, and a tap on a shape selects only that
+The Operations toolbar is four buttons on a phone: **Combine**, **Arrange**, **Shape** and **To
+library**. Tap a group to open a short, labelled list of its tools; a tool stays dimmed until
+enough shapes are selected (two for Union, Subtract and Intersect), and a small number on the
+group says how many of its tools can run now. A phone has no Shift key, and a tap on a shape selects only that
 shape, so there are two touch ways to select a second one:
 
 - **Select mode and a box.** In the navigation pad tap **Select**, then drag a box around the
@@ -167,6 +168,17 @@ shape, so there are two touch ways to select a second one:
   each shape.
 
 ![A phone with two cubes selected: the Operations toolbar lit up, Union, Subtract and Intersect enabled, and the Inspector listing Cube 1 and Cube 2.](./screenshots/operations-toolbar-phone.png)
+
+Under the buttons the toolbar names what the three booleans are about to use, for example
+**Cube 1 then Cube 2**, so you can check the order before you tap.
+
+**Example: subtract one shape from another on a phone**
+
+1. Tap **Select** in the navigation pad and drag a box around two shapes, or tick them in the
+   Inspector's **Objects** list. The toolbar reads `2 selected` and **Combine** shows a **5**.
+2. Tap **Combine** at the top left of the 3D view. A list opens with Union, Subtract, Intersect,
+   Group and Hinge between.
+3. Tap **Subtract**. The shape you selected first keeps its shape and the second is cut out of it.
 
 Subtract cuts the **first** shape selected. See [Combining shapes](booleans.md).
 

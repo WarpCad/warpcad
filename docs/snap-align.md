@@ -470,8 +470,8 @@ Top to bottom:
   the left edge) and **half −** (bar in the middle) read apart at a glance. The pictures are drawn large
   (about 34 px wide, on 44 px buttons) with a wide block, and until you tap or hover a button the line
   under the grid reads *out = beside the target, in = flush with its edge, half = to its centre line*.
-  On a phone and in the tablet pane, where the toolbar shows icons only, **Align** and **Split** have a
-  heavier outline and a bigger glyph than their neighbours, so their full 44 px square shows.
+  On a phone and in the tablet pane, **Align** is a full-width row in the **Arrange** list, and **Split** one
+  in the **Shape** list, so each is a 44 px target.
   Every button names **where the moving shape ends up** along that axis:
 
   ![The position grid: a − to + rule, the column header, and three rows of seven icon buttons for X, Y and Z](./screenshots/align-positions.png)

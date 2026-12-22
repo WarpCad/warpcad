@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { test, expect } from '@playwright/test'
+import { expectMemberDisabled, opsMember } from './support/opsMember.js'
 
 /**
  * Editing a composite part's parameters after placement — a Raspberry Pi's **Model**, a
@@ -167,7 +168,7 @@ async function snapCubeTo(page, part, cube = { id: 'cube', name: 'Cube 1' }) {
   await partCheck.click()
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '2')
   const before = await centerOf(page, cube.name)
-  await page.getByTestId('operation-align').click()
+  await (await opsMember(page, 'operation-align')).click()
   await expect(page.getByTestId('align-popover')).toBeVisible()
   // One Y tap, one record (`TODO/ui-060` commits per tap, and the repair dialog lists one
   // row per record). Y because that is where the jack moves between models: the Pi 4's
@@ -604,7 +605,7 @@ test('Only when Model is Pi 4 (whole body): the cube goes, chipped not broken; b
   await expect(page.getByTestId('inspector-condition-text')).toHaveText("Only when Raspberry Pi 1's Model is Pi 4")
   // Selected but not built: no operation can use it, so none looks live (found hand-driving).
   await expect(page.getByTestId('operations-inactive-note')).toBeVisible()
-  for (const op of ['fillet', 'chamfer', 'enlarge']) await expect(page.getByTestId(`operation-${op}`)).toBeDisabled()
+  for (const op of ['fillet', 'chamfer', 'enlarge']) await expectMemberDisabled(page, `operation-${op}`)
 })
 
 test('removing a condition on a Pi 5 brings the cube back as a broken dependent, not hidden', async ({ page }) => {
@@ -642,7 +643,7 @@ test('a case with a sub-part Subtract of clearance-avjack, Only when… this ope
   await page.getByTestId('objects-check-case').click()
   await page.getByTestId('objects-expand-pi').click()
   await page.getByTestId('objects-part-check-pi-clearance-avjack').click()
-  await page.getByTestId('operation-subtract').click()
+  await (await opsMember(page, 'operation-subtract')).click()
   // A keep-out cut leaves the Pi in the scene (TODO/ai-047), so two bodies remain.
   await expectBodyCount(page, 2)
   const caseVolume = async () => (await sceneBodies(page)).find((body) => body.id !== 'pi')?.volume

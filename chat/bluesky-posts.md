@@ -5720,3 +5720,14 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** controls now fold to one icon below the Library, popover opens above it → diff of src/stores/panelLayout.js (navTier) and src/components/viewport/NavigationChrome.vue (BasePopover, nav:chrome slot); touch-driven acceptance scenarios 7 and 9 PASS on phone Chromium, tablet Chromium and tablet WebKit → acceptance run output, this session (2026-12-21)
 **To Add:** repo URL once public, docs site URL once it exists
+
+---
+
+## 2026-12-21T21:11:40-06:00 — Operations toolbar collapses to four launchers on phones and narrow tablets
+
+**Post:** WarpCad's operations toolbar on a phone used to be three rows of icons. It is now one row of four buttons: Combine, Arrange, Shape and To library. Subtract lives inside Combine. Driven by touch at 390 px. Built with Claude Code, reviewed by me. #CAD #WebGL #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #WebGL #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** phone toolbar is four launchers, 175 x 60 px (was 216 x 190) → measured at 390 x 844 with the built app, diff of src/stores/panelLayout.js (phone opsTier 'groups') and src/components/viewport/OperationsToolbar.vue; one-row icons need a 938 px pane → OPS_ICONS_MIN_PANE_PX comment (716 px measured in Chromium and Firefox); Subtract inside Combine, driven by touch → TODO/ACCEPTANCE.md scenario 4 Last run; Mirror via Arrange → scenario 16 Last run
+**To Add:** repo URL once public, docs site URL once it exists

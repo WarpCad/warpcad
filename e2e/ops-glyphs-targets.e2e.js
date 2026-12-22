@@ -89,7 +89,11 @@ test('Align, Split and Mirror have three different glyphs and Align and Split ar
     expect(box?.width ?? 0, `${name} width`).toBeGreaterThanOrEqual(43.5)
   }
   // The bigger hit area must still be the button's own: its centre and a point near each edge hit it, not a neighbour.
-  for (const [name, button, box] of [['Align', align, alignBox], ['Split', split, splitBox]]) {
+  // At the groups tier each button is only on screen while its group is open, so it is revealed again here.
+  for (const [name, testid, group] of [['Align', 'operation-align', 'arrange'], ['Split', 'op-split', 'shape']]) {
+    await page.keyboard.press('Escape')
+    const button = await reveal(page, testid, group)
+    const box = await button.boundingBox()
     for (const [dx, dy] of [[0.5, 0.5], [0.5, 0.08], [0.5, 0.92], [0.08, 0.5], [0.92, 0.5]]) {
       const hit = await button.evaluate(
         (el, [x, y]) => document.elementFromPoint(x, y)?.closest('button') === el,

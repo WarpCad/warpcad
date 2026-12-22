@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { test, expect } from '@playwright/test'
 
 import { closeLibrary, isPhone, openLibrary, pointer, sceneBodies, viewportPoint } from './support/humanInput.js'
+import { opsMember } from './support/opsMember.js'
 
 /**
  * Grouping bodies that have parts (`TODO/core-076`), driven against `/` with a real mouse and, at
@@ -113,7 +114,7 @@ const DROPS = (/** @type {import('@playwright/test').TestInfo} */ info) =>
 
 /** @param {import('@playwright/test').Page} page @param {(locator: import('@playwright/test').Locator) => Promise<void>} press */
 async function openPopover(page, press) {
-  await press(page.getByTestId('operation-group'))
+  await press((await opsMember(page, 'operation-group')))
   await expect(page.getByTestId('group-merge-popover')).toBeVisible()
 }
 
@@ -131,7 +132,7 @@ test('two groups are built by hand, and plain solids stay one click', async ({ p
   await openObjects(page, press)
   await press(page.locator('[data-testid^="objects-check-"]').first())
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '2')
-  await press(page.getByTestId('operation-group'))
+  await press((await opsMember(page, 'operation-group')))
   // No popover: this is the common case, and it must not gain a step.
   await expect(page.getByTestId('group-merge-popover')).toHaveCount(0)
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
@@ -155,7 +156,7 @@ test('a recoloured solid keeps its colour through a one-click Group, and Undo re
   await page.getByTestId('inspector-color-input').fill('#ff0000')
   await expect(page.getByTestId('inspector-color-value')).toHaveText('#ff0000')
   await selectInOrder(page, press, ['Cube 1', 'Cube 2'])
-  await press(page.getByTestId('operation-group'))
+  await press((await opsMember(page, 'operation-group')))
   await expect(page.getByTestId('group-merge-popover')).toHaveCount(0)
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
   const colorOf = (name) =>
@@ -249,7 +250,7 @@ test('merge two groups, one prefixed and hidden; cut with a hidden part; Undo, R
   await press(page.getByTestId(`objects-expand-${mergedId}`))
   await press(page.getByTestId(`objects-part-check-${mergedId}-clearance-Cube 3`))
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '2')
-  await press(page.getByTestId('operation-subtract'))
+  await press((await opsMember(page, 'operation-subtract')))
   await expect.poll(async () => (await sceneBodies(page)).map((body) => body.name).sort()).toEqual(['Group 1', 'Subtract 1'])
   await expect.poll(() => volumeOf('Subtract 1')).not.toBeNull()
   expect(Number(await volumeOf('Subtract 1'))).toBeCloseTo(plateVolume - 20 * 20 * 4, 0)
@@ -261,7 +262,7 @@ test('merge two groups, one prefixed and hidden; cut with a hidden part; Undo, R
   const expanded = page.getByTestId(`objects-part-check-${mergedId}-clearance-Cube 4`)
   if (!(await expanded.isVisible().catch(() => false))) await press(page.getByTestId(`objects-expand-${mergedId}`))
   await press(expanded)
-  await press(page.getByTestId('operation-subtract'))
+  await press((await opsMember(page, 'operation-subtract')))
   await expect.poll(async () => (await sceneBodies(page)).map((body) => body.name).sort()).toEqual(['Group 1', 'Subtract 2'])
 
   // Undo three times: each cut, then the merge, with both groups as they were.
@@ -330,7 +331,7 @@ test('add to a built-in: a hidden Cube joins a Pi, hole1 still cuts, and Model e
   await openObjects(page, press)
   await press(page.getByTestId(`objects-expand-${mergedId}`))
   await press(page.getByTestId(`objects-part-check-${mergedId}-hole1`))
-  await press(page.getByTestId('operation-subtract'))
+  await press((await opsMember(page, 'operation-subtract')))
   await expect.poll(async () => (await sceneBodies(page)).map((body) => body.name).sort()).toEqual([String(piName), 'Subtract 1'].sort())
 
   // The Pi's Model moved to its own row in History, and changing it keeps the Cube.

@@ -181,7 +181,8 @@ async function trialClickable(page, testId) {
   }, testId)
 }
 
-const TOOLBAR_BUTTONS = [
+/** The flat row, where the toolbar shows it (the labelled tier, at laptop width). */
+const FLAT_TOOLBAR_BUTTONS = [
   'operation-union',
   'operation-subtract',
   'operation-intersect',
@@ -193,6 +194,9 @@ const TOOLBAR_BUTTONS = [
   'operation-fit',
   'operation-bisect',
 ]
+
+/** What the groups tier keeps on the row itself (`TODO/ui-204`): the launchers and To library. */
+const GROUP_TOOLBAR_BUTTONS = ['ops-group-combine', 'ops-group-arrange', 'ops-group-shape', 'op-library-save']
 
 const CHROME_BUTTONS = ['nav-mode-orbit', 'nav-mode-pan', 'nav-mode-select']
 
@@ -266,7 +270,9 @@ async function assertNoOverlapAndReachable(page, label) {
     `${label}: toolbar ${JSON.stringify(toolbar)} intersects chrome ${JSON.stringify(chrome)}`,
   ).toBe(false)
 
-  for (const testId of TOOLBAR_BUTTONS) {
+  // Since `TODO/ui-204` the phone and the tablet show four launchers, not the flat row.
+  const tier = await page.getByTestId('operations-toolbar').getAttribute('data-ops-tier')
+  for (const testId of tier === 'groups' ? GROUP_TOOLBAR_BUTTONS : FLAT_TOOLBAR_BUTTONS) {
     const reach = await trialClickable(page, testId)
     expect(reach.found, `${label}: ${testId} must be rendered`).toBe(true)
     expect(reach.topmostIsItem, `${label}: ${testId} trial click lands on it`).toBe(true)
@@ -318,6 +324,62 @@ test('Operations toolbar and navigation chrome never intersect, every control st
     await openHistory(page)
     await assertNoOverlapAndReachable(page, `count=${count} sheet=history`)
     await closeSheets(page)
+  }
+})
+
+test('the phone toolbar is one row of four launchers about 100px tall, with the operand line back under it (TODO/ui-204)', async ({
+  page,
+}, testInfo) => {
+  test.skip(!testInfo.project.name.endsWith('-phone'), 'the one-row launchers are the phone layout; the other widths are asserted in panel-tiers')
+  await seedScene(page)
+  const cubeId = await bodyIdByName(page, 'Cube 1')
+  const boltId = await bodyIdByName(page, 'Bolt 1')
+  await closeSheets(page)
+  await selectCount(page, 2, [cubeId, boltId])
+  await expect(page.getByTestId('operations-toolbar')).toHaveAttribute('data-ops-tier', 'groups')
+  const toolbar = /** @type {NonNullable<Awaited<ReturnType<typeof rectOf>>>} */ (await rectOf(page, 'operations-toolbar'))
+  const row = await rectOf(page, 'operations-groups')
+  expect(row, 'the launcher row is rendered').not.toBeNull()
+  // One row of four buttons: every button shares the row's top and the row is one button tall.
+  const tops = await page.evaluate(() =>
+    Array.from(document.querySelectorAll('[data-testid="operations-groups"] .ops__btn')).map((el) => Math.round(el.getBoundingClientRect().top)),
+  )
+  expect(tops).toHaveLength(4)
+  expect(new Set(tops).size, `all four on one row: ${tops}`).toBe(1)
+  // About 216 x 100: the old three-row icon block was 216 x 190.
+  expect(toolbar.bottom - toolbar.top, 'toolbar height').toBeLessThanOrEqual(110)
+  expect(toolbar.right - toolbar.left, 'toolbar width').toBeLessThanOrEqual(216)
+  // The operand line is not hidden behind a long-press any more, and sits inside the toolbar.
+  const operands = page.getByTestId('operation-operands')
+  await expect(operands).toBeVisible()
+  const operandBox = /** @type {NonNullable<Awaited<ReturnType<typeof rectOf>>>} */ (await rectOf(page, 'operation-operands'))
+  expect(operandBox.top).toBeGreaterThanOrEqual(toolbar.top)
+  expect(operandBox.bottom).toBeLessThanOrEqual(toolbar.bottom + 0.5)
+  await expect(page.getByTestId('operation-operand-base')).toHaveText('Cube 1')
+  await assertNoOverlapAndReachable(page, 'phone launchers, 2 selected')
+})
+
+test('a group pop-out opens over the Inspector sheet and every member is reachable (TODO/ui-204)', async ({ page }, testInfo) => {
+  test.skip(!testInfo.project.name.endsWith('-phone'), 'the sheets cover the pop-out only at phone width')
+  await seedScene(page)
+  const cubeId = await bodyIdByName(page, 'Cube 1')
+  const boltId = await bodyIdByName(page, 'Bolt 1')
+  await closeSheets(page)
+  await selectCount(page, 2, [cubeId, boltId])
+  await expect(page.getByTestId('inspector')).toHaveAttribute('data-open', 'true')
+  for (const [group, members] of /** @type {const} */ ([
+    ['combine', ['operation-union', 'operation-subtract', 'operation-intersect', 'operation-group', 'operation-hinge-between']],
+    ['arrange', ['operation-align', 'op-overlap']],
+  ])) {
+    await page.getByTestId(`ops-group-${group}`).click()
+    await expect(page.getByTestId('ops-group-popover')).toBeVisible()
+    for (const testId of members) {
+      const reach = await trialClickable(page, testId)
+      expect(reach.found, `${testId} rendered`).toBe(true)
+      expect(reach.topmostIsItem, `${testId} is not under the Inspector sheet`).toBe(true)
+    }
+    await page.getByTestId(`ops-group-${group}`).click()
+    await expect(page.getByTestId('ops-group-popover')).toHaveCount(0)
   }
 })
 

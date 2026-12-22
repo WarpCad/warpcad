@@ -59,6 +59,15 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ui-204 — Collapse the Operations toolbar to group launchers on phones and narrow tablets (2026-12-22 03:12)
+
+Measured and driven at 390 x 844 (Chromium, trusted touch): the toolbar is about 175 x 60 px (181 x 78 with the operand line). One judgment call is left that no acceptance scenario covers.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | The open Combine list at 390 px covers the left of the navigation icon and part of the Inspector sheet header while it is open; acceptable for a transient list? | Owner | → `TODO/OWNER.md` Q272. |
+
+
 ### ui-202 — Collapse the navigation controls to one popup icon (2026-12-22 00:30)
 
 Scenarios 7 and 9 were driven (touch, phone and tablet, Chromium and WebKit) and the fold, tap, scale-readout and mode-row specs cover the closed findings, so only a judgment call is logged.

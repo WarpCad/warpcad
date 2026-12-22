@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test'
 import { showRowSettings, withRowSettings } from './support/libraryRow.js'
 import { importPartFile, myPartsCount } from './support/importModel.js'
 import { serializePartFile } from '../src/core/userPartFile.js'
+import { opsMember } from './support/opsMember.js'
 
 /**
  * Save a group to the library and place it again (`TODO/ui-055`), driven against `/`.
@@ -196,7 +197,7 @@ async function buildGroup(page, input, info) {
   if (!(await list.isVisible().catch(() => false))) await input.press(page.getByTestId('inspector-objects-header'))
   await input.press(page.locator('[data-testid^="objects-check-cuboid-"]'))
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '2')
-  await input.press(page.getByTestId('operation-group'))
+  await input.press((await opsMember(page, 'operation-group')))
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
 }
 

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { test, expect } from '@playwright/test'
+import { opsMember } from './support/opsMember.js'
 
 /**
  * Editing a selected body's **own** parameters in the Inspector (`TODO/ui-029`),
@@ -295,7 +296,7 @@ test('a filleted body stays editable: the rim is re-applied, and a size it no lo
   const before = await placeAndSelect(page, 'primitive.cuboid')
   await expect(page.getByTestId('inspector-params')).toHaveAttribute('data-editable', 'true')
 
-  await page.getByTestId('operation-fillet').click()
+  await (await opsMember(page, 'operation-fillet')).click()
   await page.getByTestId('fillet-chamfer-face').selectOption('z+')
   await page.getByTestId('fillet-chamfer-radius').fill('5')
   await page.getByTestId('fillet-chamfer-commit').click()

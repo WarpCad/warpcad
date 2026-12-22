@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { test, expect } from '@playwright/test'
+import { expectMemberDisabled, expectMemberEnabled, expectMemberPresent, expectMemberTitle, opsMember } from './support/opsMember.js'
 
 /**
  * The Operations toolbar's fifth and sixth buttons, Snap and Align
@@ -288,9 +289,8 @@ test('Align starts disabled and needs 1 or 2 selected — not "2 or more" like t
 }) => {
   // One Align button since `TODO/ui-060`: Snap is gone from the toolbar.
   await expect(page.getByTestId('operation-snap')).toHaveCount(0)
-  const align = page.getByTestId('operation-align')
-  await expect(align).toBeVisible()
-  await expect(align).toBeDisabled()
+  await expectMemberPresent(page, 'operation-align')
+  await expectMemberDisabled(page, 'operation-align')
 
   await placeCubeAndCylinder(page)
   await dragRowIntoViewport(page, { op: 'primitive.cuboid', fx: 0.5, fy: 0.36 })
@@ -300,27 +300,27 @@ test('Align starts disabled and needs 1 or 2 selected — not "2 or more" like t
   // One selected: enough — it aligns to the world origin.
   await clickViewportAt(page, CUBE.click.fx, CUBE.click.fy)
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '1')
-  await expect(align).toBeEnabled()
+  await expectMemberEnabled(page, 'operation-align')
 
   // Two selected: the first aligns to the second.
   await clickViewportAt(page, CYLINDER.click.fx, CYLINDER.click.fy, { shift: true })
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '2')
-  await expect(align).toBeEnabled()
+  await expectMemberEnabled(page, 'operation-align')
 
   // Three selected: disabled again — the divergence from the other four
   // buttons' "2+" gate, which would still be enabled at 3.
   await clickViewportAt(page, 0.5, 0.32, { shift: true })
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '3')
-  await expect(align).toBeDisabled()
-  await expect(align).toHaveAttribute('title', 'Select 1 or 2 solids')
-  await expect(page.getByTestId('operation-union')).toBeEnabled()
+  await expectMemberDisabled(page, 'operation-align')
+  await expectMemberTitle(page, 'operation-align', 'Select 1 or 2 solids')
+  await expect((await opsMember(page, 'operation-union'))).toBeEnabled()
 })
 
 test('closing the popover without committing changes nothing', async ({ page }) => {
   const before = await placeCubeAndCylinder(page)
   await selectCubeThenCylinder(page)
 
-  await page.getByTestId('operation-align').click()
+  await (await opsMember(page, 'operation-align')).click()
   await expect(page.getByTestId('align-popover')).toBeVisible()
   // Typing an offset is not a commit: only a grid tap is.
   await page.getByTestId('align-offset').fill('4')
@@ -346,7 +346,7 @@ test('Align centres the moving Cube on the reference Cylinder along Z; the Cylin
   const expectedZ = calcAlignZ(cubeCenter, cylinderCenter, 0)
   const expectedCubeCenter = [cubeCenter[0], cubeCenter[1], cubeCenter[2] + expectedZ]
 
-  await page.getByTestId('operation-align').click()
+  await (await opsMember(page, 'operation-align')).click()
   const popover = page.getByTestId('align-popover')
   await expect(popover).toBeVisible()
   // Two selected: Target defaults to the second-picked body (`TODO/ui-060`).
@@ -406,7 +406,7 @@ test('Align on Z with an Offset moves the Cube along Z only; X and Y stay put (T
   const OFFSET_MM = 5
   const expectedZ = calcAlignZ(cubeCenter, cylinderCenter, OFFSET_MM)
 
-  await page.getByTestId('operation-align').click()
+  await (await opsMember(page, 'operation-align')).click()
   const popover = page.getByTestId('align-popover')
   await expect(popover).toBeVisible()
 
@@ -438,7 +438,7 @@ test('Snap moves the moving Cube flush outside the reference Cylinder on Z, with
   const expectedZ = calcSnapZ(cubeCenter, CUBE_HALF, cylinderCenter, CYLINDER_HALF, OFFSET_MM)
   const expectedCubeCenter = [cubeCenter[0], cubeCenter[1], cubeCenter[2] + expectedZ]
 
-  await page.getByTestId('operation-align').click()
+  await (await opsMember(page, 'operation-align')).click()
   const popover = page.getByTestId('align-popover')
   await expect(popover).toBeVisible()
 
@@ -469,7 +469,7 @@ test('a body snapped to a shape follows when that shape is resized in the Inspec
 }) => {
   const [cube, cylinder] = await placeCubeAndCylinder(page)
   await selectCubeThenCylinder(page)
-  await page.getByTestId('operation-align').click()
+  await (await opsMember(page, 'operation-align')).click()
   await page.getByTestId('align-z-outside-minus').click() // outside+
   await page.keyboard.press('Escape')
   await expect(page.getByTestId('align-popover')).toHaveCount(0)
@@ -534,7 +534,7 @@ test('a third selected body disables Align, same 1-or-2 gate as the gating test 
   })
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '3')
 
-  await expect(page.getByTestId('operation-align')).toBeDisabled()
+  await expectMemberDisabled(page, 'operation-align')
 })
 
 /**
@@ -564,7 +564,7 @@ async function placeGroupAndThirdCube(page) {
   await clickViewportAt(page, CUBE.click.fx, CUBE.click.fy)
   await clickViewportAt(page, CYLINDER.click.fx, CYLINDER.click.fy, { shift: true })
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '2')
-  await page.getByTestId('operation-group').click()
+  await (await opsMember(page, 'operation-group')).click()
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
   const groupId = (await page.getByTestId('viewport').getAttribute('data-selected-id')) ?? ''
 
@@ -617,7 +617,7 @@ test('Align addresses a drilled-in sub-part: the whole Group moves by that part�
   await clickViewportAt(page, 0.5, 0.32, { shift: true })
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '2')
 
-  await page.getByTestId('operation-align').click()
+  await (await opsMember(page, 'operation-align')).click()
   const popover = page.getByTestId('align-popover')
   await expect(popover).toBeVisible()
 
@@ -684,7 +684,7 @@ test('with nothing drilled in, the popover names both whole bodies and commits u
   const [cube, cylinder] = await placeCubeAndCylinder(page)
   await selectCubeThenCylinder(page)
 
-  await page.getByTestId('operation-align').click()
+  await (await opsMember(page, 'operation-align')).click()
   const operands = page.getByTestId('align-operands')
   await expect(operands).toHaveAttribute('data-subpart', 'false')
   await expect(page.getByTestId('align-operand-moving')).toHaveText(cube.name)
@@ -704,7 +704,7 @@ test('the popover stays on-screen and reachable at 390px width — no horizontal
   await placeCubeAndCylinder(page)
   await selectCubeThenCylinder(page)
 
-  await page.getByTestId('operation-align').click()
+  await (await opsMember(page, 'operation-align')).click()
   const popover = page.getByTestId('align-popover')
   await expect(popover).toBeVisible()
 
@@ -748,7 +748,7 @@ test('all seven positions on Z land the moving Cube where their words say, and t
 }) => {
   const [cube, cylinder] = await placeCubeAndCylinder(page)
   await selectCubeThenCylinder(page)
-  await page.getByTestId('operation-align').click()
+  await (await opsMember(page, 'operation-align')).click()
   await expect(page.getByTestId('align-popover')).toBeVisible()
 
   const [, , cMinZ, , , cMaxZ] = cylinder.bounds.split(',').map(Number)
@@ -777,7 +777,7 @@ test('all seven positions on Z land the moving Cube where their words say, and t
 test('the in and half buttons draw visibly different icons, with a centre line to compare against (TODO/ui-088)', async ({ page }) => {
   await placeCubeAndCylinder(page)
   await selectCubeThenCylinder(page)
-  await page.getByTestId('operation-align').click()
+  await (await opsMember(page, 'operation-align')).click()
   await expect(page.getByTestId('align-popover')).toBeVisible()
   const markup = async (key) => page.getByTestId(`align-x-${key}`).locator('svg').innerHTML()
   expect(await markup('inside-minus')).not.toBe(await markup('half-minus'))
@@ -788,7 +788,7 @@ test('the in and half buttons draw visibly different icons, with a centre line t
 test('the rule names the axis direction and the two half columns are marked as mirrors (TODO/ui-159 item 3)', async ({ page }) => {
   await placeCubeAndCylinder(page)
   await selectCubeThenCylinder(page)
-  await page.getByTestId('operation-align').click()
+  await (await opsMember(page, 'operation-align')).click()
   await expect(page.getByTestId('align-popover')).toBeVisible()
   const rule = page.getByTestId('align-rule')
   await expect(rule).toContainText('toward −X')
@@ -803,7 +803,7 @@ test('the rule names the axis direction and the two half columns are marked as m
 test('World origin: outside + on Z sits the Cube on the grid (TODO/ui-086)', async ({ page }) => {
   const [cube] = await placeCubeAndCylinder(page)
   await selectCubeThenCylinder(page)
-  await page.getByTestId('operation-align').click()
+  await (await opsMember(page, 'operation-align')).click()
   await page.getByTestId('align-target').selectOption('origin')
   await page.getByTestId('align-z-outside-plus').click()
   await expect
@@ -826,7 +826,7 @@ test('the first Library drag after dismissing the Align popover with Escape stil
   await placeCubeAndCylinder(page)
   await selectCubeThenCylinder(page)
 
-  await page.getByTestId('operation-align').click()
+  await (await opsMember(page, 'operation-align')).click()
   const popover = page.getByTestId('align-popover')
   await expect(popover).toBeVisible()
 
@@ -852,7 +852,7 @@ test('the Align popover moves by its grip with a mouse drag and arrow keys, stay
   await placeCubeAndCylinder(page)
   await selectCubeThenCylinder(page)
 
-  await page.getByTestId('operation-align').click()
+  await (await opsMember(page, 'operation-align')).click()
   const popover = page.getByTestId('align-popover')
   await expect(popover).toBeVisible()
   const grip = page.getByTestId('popover-grip').first()
@@ -890,7 +890,7 @@ test('the Align popover moves by its grip with a mouse drag and arrow keys, stay
   // Session memory: close, reopen, and the popover comes back where it was left.
   await page.keyboard.press('Escape')
   await expect(popover).toHaveCount(0)
-  await page.getByTestId('operation-align').click()
+  await (await opsMember(page, 'operation-align')).click()
   await expect(popover).toBeVisible()
   const reopened = await popover.boundingBox()
   expect(Math.abs(reopened.x - nudged.x)).toBeLessThan(1)

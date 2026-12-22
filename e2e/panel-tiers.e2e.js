@@ -119,6 +119,16 @@ test.describe('the panel tiers, swept across widths (TODO/ui-084)', () => {
         expect(m.nav?.height ?? 0, `inline pad height ${at}`).toBeGreaterThanOrEqual(186)
       }
 
+      // `TODO/ui-204`: the Operations tier follows the pane (labels from 772, else launchers), and the
+      // launchers are always one row, never icons wrapped onto two or three.
+      await expect(page.getByTestId('operations-toolbar'), `Operations tier ${at}`).toHaveAttribute('data-ops-tier', expected.opsTier)
+      if (expected.opsTier === 'groups') {
+        const tops = await page.evaluate(() =>
+          Array.from(document.querySelectorAll('[data-testid="operations-groups"] .ops__btn')).map((el) => Math.round(el.getBoundingClientRect().top)),
+        )
+        expect(new Set(tops).size, `launchers on one row ${at}: ${tops}`).toBe(1)
+      }
+
       expect(m.horizontalScroll, `horizontal scroll ${at}`).toBe(false)
       expect(intersects(m.toolbar, m.gizmo), `toolbar over the gizmo ${at}`).toBe(false)
       expect(intersects(m.toolbar, m.nav), `toolbar over the nav pad ${at}`).toBe(false)
@@ -326,9 +336,8 @@ test.describe('the Library section launchers at 760×900 (TODO/ui-081)', () => {
   })
 
   test('opening a section pop-out closes an Operations group pop-out, and the reverse', async ({ page }, testInfo) => {
-    // The Operations groups tier (`TODO/ui-082`) is not reached at 760 (the pane is in the icons
-    // tier), so its claim on the shared `openPopout` slot stands in for it here; the UI-driven
-    // direction is covered at 720 below.
+    // The slot claim is set directly here, which keeps this about the two panels' pop-outs and not the
+    // Operations toolbar's own gates; the UI-driven direction is covered at 720 below.
     const { press } = await pointer(page, testInfo)
     await page.evaluate(async () => {
       const { usePanelLayoutStore } = await window.__e2eImport('/src/stores/panelLayout.js')
@@ -372,7 +381,7 @@ test.describe('the Library section launchers at 760×900 (TODO/ui-081)', () => {
 
 /**
  * The Operations groups tier (`TODO/ui-082`), which no reference viewport reaches either: the
- * `-tablet` projects resized to 720×900 (pane 436, under the icons tier's 458), where the toolbar is
+ * `-tablet` projects resized to 720×900 (pane 436, under the labelled tier's 772), where the toolbar is
  * the badge plus Combine ▾, Arrange ▾, Shape ▾ and To library. The Library there is in its pop-out
  * tier (`ui-081`), so cubes come from the Primitives section pop-out, and the second operand is added
  * with the Objects list's check, the one multi-select a touch screen has.
@@ -507,21 +516,24 @@ test.describe('the Operations group launchers at 720×900 (TODO/ui-082)', () => 
     await input.press(page.getByTestId('ops-group-shape'))
     await expect(page.getByTestId('ops-group-popover')).toBeVisible()
 
-    await page.setViewportSize({ width: 900, height: 900 })
-    await expect(page.getByTestId('operations-toolbar')).toHaveAttribute('data-ops-tier', 'icons')
+    // `TODO/ui-204`: the next tier up is the labelled row, from a 772px pane (laptop width).
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await expect(page.getByTestId('operations-toolbar')).toHaveAttribute('data-ops-tier', 'labels')
     await expect(page.getByTestId('ops-group-popover')).toHaveCount(0)
     await expect(page.locator('[data-testid^="ops-group-"]')).toHaveCount(0)
     await expect(page.getByTestId('operation-fillet')).toBeVisible()
     expect(await openPopoutSlot(page)).toBe(null)
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false)
 
-    // Back to the groups tier, open it again, then to phone width: nothing is left open there.
+    // Back to the groups tier, open it again, then widen again: nothing is left open.
     await page.setViewportSize({ width: 720, height: 900 })
     await expect(page.getByTestId('ops-group-shape')).toBeVisible()
+    // Wait out the track animation: a press while the toolbar is still moving lands beside the launcher.
+    await expect(page.locator('.app__body')).not.toHaveAttribute('data-panel-animating', /.*/)
     await input.press(page.getByTestId('ops-group-shape'))
     await expect(page.getByTestId('ops-group-popover')).toBeVisible()
-    await page.setViewportSize({ width: 600, height: 900 })
-    await expect(page.getByTestId('operations-toolbar')).toHaveAttribute('data-ops-tier', 'icons')
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await expect(page.getByTestId('operations-toolbar')).toHaveAttribute('data-ops-tier', 'labels')
     await expect(page.getByTestId('ops-group-popover')).toHaveCount(0)
     await expect(page.locator('[data-testid^="ops-group-"]')).toHaveCount(0)
     expect(await openPopoutSlot(page)).toBe(null)
@@ -617,7 +629,7 @@ test.describe('tier changes animate the tracks, fluid changes do not (TODO/ui-07
     expect(fluid.some((frame) => frame.animating), 'flag on a 1px resize').toBe(false)
     expect(fluid.every((frame) => frame.duration === '0s'), 'transition on a 1px resize').toBe(true)
 
-    // Shrink across the Library and Operations breakpoints: labels → rail, Operations labels → icons.
+    // Shrink across the Library and Operations breakpoints: labels → rail, Operations labels → groups.
     await motion.reset()
     await page.setViewportSize({ width: 900, height: SWEEP_HEIGHT })
     await expect(page.locator('.app__body')).toHaveAttribute('data-library-tier', 'icons')
@@ -763,19 +775,26 @@ test.describe('snapshots at the three reference viewports (TODO/ui-084)', () => 
       expect(m.library?.height ?? 0).toBeCloseTo(45, 0)
       expect(m.library?.width ?? 0).toBeCloseTo(390, 0)
       // `TODO/ui-149`: the toolbar's reserve at phone width is the compact gizmo's 150px, not 184px: 390 − 24 − 150.
-      expect(m.toolbar?.width ?? 0).toBeCloseTo(216, 0)
-      // Phone keeps its rows of icons; it never adopts the group launchers (`TODO/ui-082`).
-      await expect(page.getByTestId('operations-toolbar')).toHaveAttribute('data-ops-tier', 'icons')
-      await expect(page.locator('[data-testid^="ops-group-"]')).toHaveCount(0)
-      await expect(page.getByTestId('operation-union')).toBeVisible()
+      expect(m.toolbar?.width ?? 999).toBeLessThanOrEqual(216)
+      // `TODO/ui-204`: the phone is the group launchers at every width, about 216 x 100 where the icon
+      // rows were 216 x 190, and Union is inside Combine.
+      await expect(page.getByTestId('operations-toolbar')).toHaveAttribute('data-ops-tier', 'groups')
+      await expect(page.locator('[data-testid^="ops-group-"]:not([data-testid*="-count"])')).toHaveCount(3)
+      expect(m.toolbar?.height ?? 999).toBeLessThanOrEqual(110)
+      await expect(page.getByTestId('operation-union')).toHaveCount(0)
     } else if (name.endsWith('-tablet')) {
       expect(m.libraryTier).toBe('icons')
       expect(m.chromeTier).toBe('compact')
       expect(m.library?.width ?? 0).toBeCloseTo(72, 0)
+      // `TODO/ui-204`: the tablet's 523px pane cannot hold the icons in one row (938px), so launchers.
+      await expect(page.getByTestId('operations-toolbar')).toHaveAttribute('data-ops-tier', 'groups')
+      expect(m.toolbar?.height ?? 999).toBeLessThanOrEqual(110)
     } else {
       expect(m.libraryTier).toBe('labels')
       expect(m.chromeTier).toBe('full')
       expect(m.rail).toBe(null)
+      // Laptop is unchanged: the labelled row.
+      await expect(page.getByTestId('operations-toolbar')).toHaveAttribute('data-ops-tier', 'labels')
     }
     expect(m.horizontalScroll).toBe(false)
     mkdirSync(SNAPSHOT_DIR, { recursive: true })

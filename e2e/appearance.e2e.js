@@ -2,6 +2,7 @@
 import { test, expect } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { opsMember } from './support/opsMember.js'
 
 /**
  * `TODO/ui-151`: **File ▾ → Appearance…** opens a sheet with the Theme modes and the six Style tiles.
@@ -349,7 +350,7 @@ test.describe('Appearance sheet', () => {
     expect(sizeBox.radius, 'Size box radius').toBe(want.radius)
     await snapshot(page, testInfo, 'kids-inspector')
 
-    await page.getByTestId('op-split').click()
+    await (await opsMember(page, 'op-split')).click()
     await expect(page.getByTestId('split-sheet')).toBeVisible()
     for (const id of ['split-axis', 'split-joint']) {
       const select = page.getByTestId(id)

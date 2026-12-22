@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { test, expect } from '@playwright/test'
+import { opsMember } from './support/opsMember.js'
 
 /**
  * Shift-click and the Shift-held marquee add to the selection with **real mouse
@@ -83,8 +84,8 @@ test('Shift-click with the real mouse adds a second body to the selection', asyn
   await page.keyboard.up('Shift')
 
   await expect(viewport).toHaveAttribute('data-selected-count', '2')
-  await expect(page.getByTestId('operation-union')).toBeEnabled()
-  await expect(page.getByTestId('operation-subtract')).toBeEnabled()
+  await expect((await opsMember(page, 'operation-union'))).toBeEnabled()
+  await expect((await opsMember(page, 'operation-subtract'))).toBeEnabled()
 })
 
 test('a second Shift-click on a selected body removes it again', async ({ page }) => {

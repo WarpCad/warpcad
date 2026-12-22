@@ -2,6 +2,7 @@
 import { readFileSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { test, expect } from '@playwright/test'
+import { opsMember } from './support/opsMember.js'
 
 /**
  * `TODO/ui-097`: Align measured the whole esp8266 feather (hidden `board` part included) when its
@@ -97,7 +98,7 @@ async function cutterMinY(page) {
  * @param {string | null} measureTo
  */
 async function alignOutsidePlusY(page, measureTo) {
-  await page.getByTestId('operation-align').click()
+  await (await opsMember(page, 'operation-align')).click()
   await expect(page.getByTestId('align-popover')).toHaveAttribute('data-target', 'second')
   if (measureTo) {
     await page.getByTestId('align-reference-target').selectOption(measureTo)
@@ -148,7 +149,7 @@ test('Measure to Battery-Connector gives the same face from a whole-body selecti
   await body.scrollIntoViewIfNeeded()
   await body.click()
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '2')
-  await page.getByTestId('operation-align').click()
+  await (await opsMember(page, 'operation-align')).click()
   await expect(page.getByTestId('align-operand-whole')).toContainText('whole object')
   await page.keyboard.press('Escape')
   const minY = await alignOutsidePlusY(page, PART)

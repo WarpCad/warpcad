@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { test, expect } from '@playwright/test'
+import { expectMemberDisabled, expectMemberEnabled, expectMemberPresent, expectMemberTitle, opsMember } from './support/opsMember.js'
 
 /**
  * The Operations toolbar's ninth, tenth and eleventh buttons — Enlarge, Fit and
@@ -250,22 +251,19 @@ test.beforeEach(async ({ page }) => {
 test('Enlarge, Fit and Bisect are exactly-1-gated, same as Fillet/Chamfer: disabled at 0 and at 2, enabled at exactly 1', async ({
   page,
 }) => {
-  const enlarge = page.getByTestId('operation-enlarge')
-  const fit = page.getByTestId('operation-fit')
-  const bisect = page.getByTestId('operation-bisect')
 
-  await expect(enlarge).toBeVisible()
-  await expect(fit).toBeVisible()
-  await expect(bisect).toBeVisible()
-  await expect(enlarge).toBeDisabled()
-  await expect(fit).toBeDisabled()
-  await expect(bisect).toBeDisabled()
-  await expect(enlarge).toHaveAttribute('title', 'Select exactly 1 solid')
+  await expectMemberPresent(page, 'operation-enlarge')
+  await expectMemberPresent(page, 'operation-fit')
+  await expectMemberPresent(page, 'operation-bisect')
+  await expectMemberDisabled(page, 'operation-enlarge')
+  await expectMemberDisabled(page, 'operation-fit')
+  await expectMemberDisabled(page, 'operation-bisect')
+  await expectMemberTitle(page, 'operation-enlarge', 'Select exactly 1 solid')
 
   await placeAndSelectCube(page)
-  await expect(enlarge).toBeEnabled()
-  await expect(fit).toBeEnabled()
-  await expect(bisect).toBeEnabled()
+  await expectMemberEnabled(page, 'operation-enlarge')
+  await expectMemberEnabled(page, 'operation-fit')
+  await expectMemberEnabled(page, 'operation-bisect')
 
   // A second body, selected additively: 2 selected disables the trio again.
   await openLibrary(page)
@@ -274,11 +272,11 @@ test('Enlarge, Fit and Bisect are exactly-1-gated, same as Fillet/Chamfer: disab
   await clickViewportAt(page, CUBE.click.fx, CUBE.click.fy)
   await clickViewportAt(page, 0.78, 0.24, { shift: true })
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '2')
-  await expect(enlarge).toBeDisabled()
-  await expect(fit).toBeDisabled()
-  await expect(bisect).toBeDisabled()
+  await expectMemberDisabled(page, 'operation-enlarge')
+  await expectMemberDisabled(page, 'operation-fit')
+  await expectMemberDisabled(page, 'operation-bisect')
   // The 2+-gated Union stays enabled at the same selection count.
-  await expect(page.getByTestId('operation-union')).toBeEnabled()
+  await expect((await opsMember(page, 'operation-union'))).toBeEnabled()
 })
 
 test('Enlarge: commit stays disabled until a delta is non-zero, then grows the cube by volume, same id and op', async ({
@@ -287,7 +285,7 @@ test('Enlarge: commit stays disabled until a delta is non-zero, then grows the c
   const before = await placeAndSelectCube(page)
   expect(Number.isFinite(before.volumeMm3)).toBe(true)
 
-  await page.getByTestId('operation-enlarge').click()
+  await (await opsMember(page, 'operation-enlarge')).click()
   const popover = page.getByTestId('resize-popover')
   await expect(popover).toBeVisible()
   await expect(popover).toHaveAttribute('data-op', 'modify.enlarge')
@@ -320,7 +318,7 @@ test('Fit: fields default to the shape\'s current size (not 0), stay a no-op unt
 }) => {
   const before = await placeAndSelectCube(page)
 
-  await page.getByTestId('operation-fit').click()
+  await (await opsMember(page, 'operation-fit')).click()
   const popover = page.getByTestId('resize-popover')
   await expect(popover).toHaveAttribute('data-op', 'modify.fit')
   // Defaults are the cube's own current size (40mm), not 0 — the whole point
@@ -353,7 +351,7 @@ test('Bisect: commit stays disabled until an offset is typed, then cuts the cube
 }) => {
   const before = await placeAndSelectCube(page)
 
-  await page.getByTestId('operation-bisect').click()
+  await (await opsMember(page, 'operation-bisect')).click()
   const popover = page.getByTestId('resize-popover')
   await expect(popover).toHaveAttribute('data-op', 'modify.bisect')
   // No default offset — Commit stays disabled until a real value is typed,
@@ -433,7 +431,7 @@ test('Bisect: a real Angle tilts the cut plane, producing an asymmetric split ra
 }) => {
   const before = await placeAndSelectCube(page)
 
-  await page.getByTestId('operation-bisect').click()
+  await (await opsMember(page, 'operation-bisect')).click()
   const popover = page.getByTestId('resize-popover')
   await expect(popover).toHaveAttribute('data-op', 'modify.bisect')
 
@@ -518,7 +516,7 @@ test('a resize the kernel rejects (a delta that would invert an axis) surfaces v
 }) => {
   const before = await placeAndSelectCube(page)
 
-  await page.getByTestId('operation-enlarge').click()
+  await (await opsMember(page, 'operation-enlarge')).click()
   // The Library's default cube is 40mm on every axis — a -45mm delta on Z
   // would invert the axis, which `enlarge` (src/core/kernel/group.js) refuses
   // by throwing rather than silently mirroring the solid (V1's own behaviour).
@@ -550,7 +548,7 @@ test('the resize popover stays on-screen and reachable at every reference viewpo
   // last of the toolbar's now-eleven buttons, the one most likely to widen
   // the row into a fourth wrap at phone width — see this toolbar's own CSS
   // comment on that exact, previously-fixed collision.
-  await page.getByTestId('operation-bisect').click()
+  await (await opsMember(page, 'operation-bisect')).click()
   const popover = page.getByTestId('resize-popover')
   await expect(popover).toBeVisible()
 

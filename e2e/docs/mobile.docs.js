@@ -287,6 +287,8 @@ test.describe('docs media: phone and tablet', () => {
     await startMovie(page, 'mobile-subtract', { width: 390, height: 844 })
     await marqueeBoth(page, session, viewport)
     await page.waitForTimeout(500)
+    // `TODO/ui-204`: on a phone Subtract is inside Combine, so the movie taps Combine first.
+    await tap(page, 'ops-group-combine')
     await tap(page, 'operation-subtract')
     await expect(view(page)).toHaveAttribute('data-body-count', '1')
     await endMovie(page, 'mobile-subtract', { fps: 10, width: 300 })

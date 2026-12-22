@@ -858,6 +858,11 @@ test('in Pan mode a drag that starts on a gizmo ring pans the view and leaves th
   const rotationBefore = await fieldNumber(page, 'inspector-rotation-z')
   expect(await hitsRingAt()).toBe(false)
 
+  // Fold the navigation popup away first: where the ring sits can now be under it (`TODO/ui-204` moved
+  // the toolbar, so the first ring point moved), and a press outside the popup only closes it.
+  const toggle = page.getByTestId('nav-expand-toggle')
+  if ((await toggle.isVisible()) && (await toggle.getAttribute('aria-expanded')) === 'true') await toggle.click()
+
   await page.mouse.move(at.x, at.y)
   await page.mouse.down()
   for (let i = 1; i <= 8; i++) await page.mouse.move(at.x + i * 6, at.y + i * 4)

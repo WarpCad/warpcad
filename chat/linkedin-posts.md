@@ -8337,3 +8337,18 @@ Touch drove the two viewport acceptance scenarios on phone Chromium, tablet Chro
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** controls fold to one icon below the Library on phone → diff of src/stores/panelLayout.js (navTier) and src/components/viewport/NavigationChrome.vue; popover closes on second tap, Escape or outside press → BasePopover use in NavigationChrome.vue; shared pop-out slot → openPopout nav:chrome in NavigationChrome.vue; touch-driven acceptance scenarios 7 and 9 PASS on phone Chromium, tablet Chromium and tablet WebKit → acceptance run output, this session (2026-12-21)
 **To Add:** repo URL once public, docs site URL once it exists
+
+---
+
+## 2026-12-21T21:11:40-06:00 — Operations toolbar collapses to four launchers on phones and narrow tablets
+
+**Post:** On a 390 px phone, WarpCad's operations toolbar was three rows of icon buttons, about 216 by 190 px over the 3D view. It is now one row of four launchers, Combine, Arrange, Shape and To library, about 175 by 60 px, and the line naming the operands is back under it.
+
+The same layout now applies to tablets and to any pane too narrow to hold the icons in one row. I measured that row at 716 px in Chromium and Firefox, so panes under 938 px would have wrapped; the labelled toolbar still takes panes from 772 px up. A group's list opens over the bottom sheets, so its last entry is no longer hidden.
+
+I drove Boolean gating and Mirror by touch on a phone-size window. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #WebGL #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** phone toolbar is four launchers, 175 x 60 px (was 216 x 190) → measured at 390 x 844 with the built app, diff of src/stores/panelLayout.js (phone opsTier 'groups') and src/components/viewport/OperationsToolbar.vue; one-row icons need a 938 px pane → OPS_ICONS_MIN_PANE_PX comment (716 px measured in Chromium and Firefox); Subtract inside Combine, driven by touch → TODO/ACCEPTANCE.md scenario 4 Last run; Mirror via Arrange → scenario 16 Last run
+**To Add:** repo URL once public, docs site URL once it exists

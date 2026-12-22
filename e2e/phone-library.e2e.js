@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { test, expect } from '@playwright/test'
 import { withRowSettings } from './support/libraryRow.js'
+import { opsMember } from './support/opsMember.js'
 
 /**
  * The phone Library row (`TODO/core-057`), driven against `/` — the running app.
@@ -252,7 +253,7 @@ test('Subtract with the plate and only the plateau leaves a pocket, not a phone-
   await page.getByTestId('objects-part-check-phone-plateau').click()
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '2')
 
-  await page.getByTestId('operation-subtract').click()
+  await (await opsMember(page, 'operation-subtract')).click()
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
   await expect(page.getByTestId('operation-error')).toHaveCount(0)
 

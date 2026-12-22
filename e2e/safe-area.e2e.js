@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { test, expect } from '@playwright/test'
+import { opsMember } from './support/opsMember.js'
 
 /**
  * Safe-area insets (`TODO/ui-120`): on a notched phone no always-visible control sits under the
@@ -243,7 +244,7 @@ test.describe('overlays clear the header and the top inset', () => {
   test('the Align and Fillet popovers, with a phone snapshot', async ({ page }, testInfo) => {
     await placeCube(page)
     for (const [button, popover] of [['operation-align', 'align-popover'], ['operation-fillet', 'fillet-chamfer-popover']]) {
-      await page.getByTestId(button).click()
+      await (await opsMember(page, button)).click()
       await expectBelow(page, page.getByTestId(popover), popover)
       if (popover === 'align-popover' && testInfo.project.name.endsWith('phone')) {
         await page.screenshot({ path: testInfo.outputPath('overlay-align-phone.png') })

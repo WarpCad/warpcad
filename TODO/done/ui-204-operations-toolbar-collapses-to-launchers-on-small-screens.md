@@ -6,8 +6,11 @@ priority: high
 model: sonnet
 milestone: none — Findings table, requested by the owner 2026-12-21
 depends: []
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-22):** as proposed, with these differences. The measured one-row icon width is 716 px (a 938 px pane), wider than the labelled row's 772 px, so the icons tier is no longer chosen by any width and panes under 772 px go straight to the launchers (Q272). The phone's pop-out and every group list now sit above the sheets and docks (`z-sheet`/`z-dock` + 1): the Overlap results dock covered Overlap itself at tablet width. About forty e2e specs reach toolbar members through `e2e/support/opsMember.js`. The operand line is back at phone width.
+
 
 ## Problem
 

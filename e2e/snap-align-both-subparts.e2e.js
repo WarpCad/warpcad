@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test'
 import { withRowSettings } from './support/libraryRow.js'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { opsMember } from './support/opsMember.js'
 
 /**
  * `TODO/ui-063`: Snap/Align with a named part on **both** operands, driven against `/`.
@@ -229,7 +230,7 @@ test('a Pi’s hole1 aligned onto a screen’s post, then its mb snapped onto th
   // Both rows stay ticked: the screen's address did not take the Pi's.
   await expect(page.getByTestId(`objects-part-check-${pi}-hole1`)).toHaveAttribute('aria-checked', 'true')
 
-  await page.getByTestId('operation-align').click()
+  await (await opsMember(page, 'operation-align')).click()
   await expect(page.getByTestId('align-popover')).toHaveAttribute('data-target', 'second')
   await expect(page.getByTestId('align-operand-moving')).toHaveText('Raspberry Pi 1 › hole1')
   await expect(page.getByTestId('align-operand-target')).toHaveText('Touchscreen 2 1 › piMountingPost1')
@@ -249,7 +250,7 @@ test('a Pi’s hole1 aligned onto a screen’s post, then its mb snapped onto th
   // --- Z: mb on the post's top ------------------------------------------------------
   await tapPart(page, pi, 'mb')
   await checkPart(page, screen, 'piMountingPost1')
-  await page.getByTestId('operation-align').click()
+  await (await opsMember(page, 'operation-align')).click()
   await expect(page.getByTestId('align-popover')).toHaveAttribute('data-target', 'second')
   await expect(page.getByTestId('align-operand-moving')).toHaveText(/› mb$/)
   await expect(page.getByTestId('align-operand-target')).toHaveText(/› piMountingPost1$/)

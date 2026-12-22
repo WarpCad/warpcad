@@ -2,6 +2,7 @@
 import { test, expect } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { expectMemberDisabled, opsMember } from './support/opsMember.js'
 
 /**
  * The Operations toolbar's one **Align** tool (`TODO/ui-060`), driven against `/` — the
@@ -194,7 +195,7 @@ const CYLINDER = { drop: { fx: 0.72, fy: 0.3 }, click: { fx: 0.72, fy: 0.26 } }
  * @param {import('@playwright/test').Page} page
  */
 async function openAlign(page) {
-  await page.getByTestId('operation-align').click()
+  await (await opsMember(page, 'operation-align')).click()
   await expect(page.getByTestId('align-popover')).toBeVisible()
 }
 
@@ -273,7 +274,7 @@ test.beforeEach(async ({ page }) => {
 test('Align is disabled with nothing selected; with one Cube it opens on World origin; the Inspector has no Align to origin row', async ({
   page,
 }) => {
-  await expect(page.getByTestId('operation-align')).toBeDisabled()
+  await expectMemberDisabled(page, 'operation-align')
   await expectNoInspectorAlignRow(page)
 
   await openLibrary(page)

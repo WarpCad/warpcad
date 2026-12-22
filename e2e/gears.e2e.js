@@ -2,6 +2,7 @@
 import { test, expect } from '@playwright/test'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { opsMember } from './support/opsMember.js'
 
 /**
  * Gears from the Library (`TODO/ui-057`), driven against `/`: the collapsed Gears section,
@@ -429,7 +430,7 @@ test('the first drag of a gear after dismissing the Align popover with Escape pl
   await placeGear(page, { op: SPUR, fx: 0.35, fy: 0.3 })
   await expectBodyCount(page, 1)
   await closeLibrary(page)
-  await page.getByTestId('operation-align').click()
+  await (await opsMember(page, 'operation-align')).click()
   await expect(page.getByTestId('align-popover')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.getByTestId('align-popover')).toHaveCount(0)

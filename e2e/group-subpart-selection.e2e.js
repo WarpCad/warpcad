@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { test, expect } from '@playwright/test'
+import { opsMember } from './support/opsMember.js'
 
 /**
  * Pick depth inside a group (`TODO/ui-016`), driven against `/` — the running
@@ -163,7 +164,7 @@ async function placeAndGroupTwoCubes(page) {
   await clickViewportAt(page, CUBE_A.click.fx, CUBE_A.click.fy)
   await clickViewportAt(page, CUBE_B.click.fx, CUBE_B.click.fy, { shift: true })
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '2')
-  await page.getByTestId('operation-group').click()
+  await (await opsMember(page, 'operation-group')).click()
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
 
   return (await page.getByTestId('viewport').getAttribute('data-selected-id')) ?? ''

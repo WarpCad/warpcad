@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { test, expect } from '@playwright/test'
+import { expectMemberDisabled, expectMemberEnabled, expectMemberPresent, expectMemberTitle, opsMember } from './support/opsMember.js'
 
 /**
  * The Operations toolbar's Mirror button (`TODO/ui-039`), driven against `/`.
@@ -161,13 +162,12 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('Mirror is exactly-1-gated: disabled at 0 and at 2 selected, enabled at exactly 1', async ({ page }) => {
-  const mirror = page.getByTestId('operation-mirror')
-  await expect(mirror).toBeVisible()
-  await expect(mirror).toBeDisabled()
-  await expect(mirror).toHaveAttribute('title', 'Select exactly 1 solid')
+  await expectMemberPresent(page, 'operation-mirror')
+  await expectMemberDisabled(page, 'operation-mirror')
+  await expectMemberTitle(page, 'operation-mirror', 'Select exactly 1 solid')
 
   await placeAndSelectCube(page)
-  await expect(mirror).toBeEnabled()
+  await expectMemberEnabled(page, 'operation-mirror')
 
   await openLibrary(page)
   await dragRowIntoViewport(page, { op: 'primitive.cuboid', fx: 0.78, fy: 0.28 })
@@ -175,13 +175,13 @@ test('Mirror is exactly-1-gated: disabled at 0 and at 2 selected, enabled at exa
   await clickViewportAt(page, 0.5, 0.36)
   await clickViewportAt(page, 0.78, 0.24, { shift: true })
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '2')
-  await expect(mirror).toBeDisabled()
+  await expectMemberDisabled(page, 'operation-mirror')
 })
 
 test('Mirror adds a reflected copy: two bodies, original untouched, copy selected', async ({ page }) => {
   const original = await placeAndSelectCube(page)
 
-  await page.getByTestId('operation-mirror').click()
+  await (await opsMember(page, 'operation-mirror')).click()
   const popover = page.getByTestId('mirror-popover')
   await expect(popover).toBeVisible()
   await expect(page.getByTestId('mirror-plane')).toHaveValue('0')
@@ -209,7 +209,7 @@ test('Mirror adds a reflected copy: two bodies, original untouched, copy selecte
 
 test('Mirror is one undo step: undo removes only the copy', async ({ page }) => {
   const original = await placeAndSelectCube(page)
-  await page.getByTestId('operation-mirror').click()
+  await (await opsMember(page, 'operation-mirror')).click()
   await page.getByTestId('mirror-plane').fill('100')
   await page.getByTestId('mirror-commit').click()
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '2')

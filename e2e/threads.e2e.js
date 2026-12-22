@@ -2,6 +2,7 @@
 import { test, expect } from '@playwright/test'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { opsMember } from './support/opsMember.js'
 
 /**
  * Threads from the Library (`TODO/ui-080`), driven against `/`: the collapsed Threads section,
@@ -314,7 +315,7 @@ test('a thread hole’s cutter taps a block and stays for the next one (core-064
   )
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '2')
   await closeLibrary(page)
-  await page.getByTestId('operation-subtract').click()
+  await (await opsMember(page, 'operation-subtract')).click()
   await expectBodyCount(page, 2)
   await expect.poll(async () => (await sceneBodies(page)).map((body) => body.op).sort()).toEqual(['boolean.subtract', HOLE])
   await expect
@@ -338,7 +339,7 @@ test('the first drag of a thread after dismissing the Align popover with Escape 
   await place(page, { op: ROD, fx: 0.35, fy: 0.3 })
   await expectBodyCount(page, 1)
   await closeLibrary(page)
-  await page.getByTestId('operation-align').click()
+  await (await opsMember(page, 'operation-align')).click()
   await expect(page.getByTestId('align-popover')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.getByTestId('align-popover')).toHaveCount(0)

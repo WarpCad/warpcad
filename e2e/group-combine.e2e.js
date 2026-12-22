@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { test, expect } from '@playwright/test'
+import { expectMemberDisabled, expectMemberEnabled, expectMemberPresent, opsMember } from './support/opsMember.js'
 
 /**
  * The Operations toolbar's fourth button, Group (`TODO/ui-015`), driven against `/`
@@ -185,12 +186,10 @@ test('the Group button starts disabled alongside the three booleans, and enables
 }) => {
   const toolbar = page.getByTestId('operations-toolbar')
   await expect(toolbar).toBeVisible()
-
-  const group = page.getByTestId('operation-group')
-  await expect(group).toBeVisible()
-  await expect(group).toBeDisabled()
+  await expectMemberPresent(page, 'operation-group')
+  await expectMemberDisabled(page, 'operation-group')
   for (const name of ['union', 'subtract', 'intersect']) {
-    await expect(page.getByTestId(`operation-${name}`)).toBeDisabled()
+    await expectMemberDisabled(page, `operation-${name}`)
   }
 
   await openLibrary(page)
@@ -201,12 +200,12 @@ test('the Group button starts disabled alongside the three booleans, and enables
 
   await clickViewportAt(page, CUBE_A.click.fx, CUBE_A.click.fy)
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '1')
-  await expect(group).toBeDisabled()
+  await expectMemberDisabled(page, 'operation-group')
 
   await clickViewportAt(page, CUBE_B.click.fx, CUBE_B.click.fy, { shift: true })
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '2')
   await expect(page.getByTestId('operations-count')).toContainText('2 selected')
-  await expect(group).toBeEnabled()
+  await expectMemberEnabled(page, 'operation-group')
 })
 
 test('Group turns two solids into one selectable body without discarding either one — bounding box spans both', async ({
@@ -225,7 +224,7 @@ test('Group turns two solids into one selectable body without discarding either 
   await clickViewportAt(page, CUBE_B.click.fx, CUBE_B.click.fy, { shift: true })
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '2')
 
-  await page.getByTestId('operation-group').click()
+  await (await opsMember(page, 'operation-group')).click()
 
   const viewport = page.getByTestId('viewport')
   // Exactly one body remains — the two operands stop being independently
@@ -258,7 +257,7 @@ test('Group turns two solids into one selectable body without discarding either 
   // that cannot work.
   await expect(page.getByTestId('operations-toolbar')).toHaveAttribute('data-enabled', 'false')
   for (const name of ['union', 'subtract', 'intersect', 'group']) {
-    await expect(page.getByTestId(`operation-${name}`)).toBeDisabled()
+    await expectMemberDisabled(page, `operation-${name}`)
   }
 
   // The two original bodies are gone as independent entries — only the new
@@ -306,10 +305,8 @@ test('Group accepts three or more selected solids at once, same "2+" gate as the
   })
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '3')
   await expect(page.getByTestId('operations-count')).toContainText('3 selected')
-
-  const group = page.getByTestId('operation-group')
-  await expect(group).toBeEnabled()
-  await group.click()
+  await expectMemberEnabled(page, 'operation-group')
+  await (await opsMember(page, 'operation-group')).click()
 
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '1')
@@ -317,7 +314,7 @@ test('Group accepts three or more selected solids at once, same "2+" gate as the
   expect(result.op).toBe('group.assemble')
 })
 
-test('the toolbar row still wraps to fit four buttons without horizontal scroll at phone width', async ({
+test('the toolbar and the four combine operations fit the phone without horizontal scroll', async ({
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'chromium-phone', 'one phone-width confirmation is enough — see this file’s header')
@@ -331,8 +328,9 @@ test('the toolbar row still wraps to fit four buttons without horizontal scroll 
   await clickViewportAt(page, CUBE_B.click.fx, CUBE_B.click.fy, { shift: true })
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '2')
 
+  // `TODO/ui-204`: at phone width the four sit inside Combine's pop-out, one tap away.
   for (const name of ['union', 'subtract', 'intersect', 'group']) {
-    await expect(page.getByTestId(`operation-${name}`)).toBeVisible()
+    await expect(await opsMember(page, `operation-${name}`)).toBeVisible()
   }
 
   const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth)

@@ -5,6 +5,7 @@ import { binaryStl, boxTriangles, asciiBytes, gridTriangles } from '../src/io/__
 import { closeLibrary, isPhone, openLibrary, pointer, sceneBodies, viewportPoint } from './support/humanInput.js'
 import { importModel, myPartsCount, openObjectList } from './support/importModel.js'
 import { withRowSettings } from './support/libraryRow.js'
+import { opsMember } from './support/opsMember.js'
 
 /**
  * **File → Import model…** brings a model file into the open project, placed in the 3D view —
@@ -152,7 +153,7 @@ test('cut a cube out of the imported bracket; reload keeps it with no library en
   await openObjectList(page, input.press)
   await input.press(page.getByTestId(`objects-check-${cubeId}`))
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '2')
-  await input.press(page.getByTestId('operation-subtract'))
+  await input.press((await opsMember(page, 'operation-subtract')))
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
   expect((await sceneBodies(page)).map((b) => b.op)).toEqual(['boolean.subtract'])
 

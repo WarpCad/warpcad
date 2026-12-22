@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { test, expect } from '@playwright/test'
+import { expectMemberDisabled, expectMemberEnabled, expectMemberPresent, expectMemberTitle, opsMember } from './support/opsMember.js'
 
 /**
  * The Operations toolbar's seventh and eighth buttons, Fillet and Chamfer
@@ -186,21 +187,19 @@ test.beforeEach(async ({ page }) => {
 test('Fillet and Chamfer are the toolbar\'s first exactly-1-gated pair: disabled at 0 and at 2, enabled at exactly 1', async ({
   page,
 }) => {
-  const fillet = page.getByTestId('operation-fillet')
-  const chamfer = page.getByTestId('operation-chamfer')
 
   // 0 selected.
-  await expect(fillet).toBeVisible()
-  await expect(chamfer).toBeVisible()
-  await expect(fillet).toBeDisabled()
-  await expect(chamfer).toBeDisabled()
-  await expect(fillet).toHaveAttribute('title', 'Select exactly 1 solid')
+  await expectMemberPresent(page, 'operation-fillet')
+  await expectMemberPresent(page, 'operation-chamfer')
+  await expectMemberDisabled(page, 'operation-fillet')
+  await expectMemberDisabled(page, 'operation-chamfer')
+  await expectMemberTitle(page, 'operation-fillet', 'Select exactly 1 solid')
 
   await placeAndSelectCube(page)
   // A drop selects what it placed — already exactly 1, so both light up with
   // no extra click, unlike the 2+-gated boolean buttons on the same toolbar.
-  await expect(fillet).toBeEnabled()
-  await expect(chamfer).toBeEnabled()
+  await expectMemberEnabled(page, 'operation-fillet')
+  await expectMemberEnabled(page, 'operation-chamfer')
 
   // A second body, selected additively: 2 selected disables this pair again —
   // the same divergence Snap/Align's own exactly-2 gate has, just at 1 not 2.
@@ -209,11 +208,11 @@ test('Fillet and Chamfer are the toolbar\'s first exactly-1-gated pair: disabled
   await closeLibrary(page)
   await clickViewportAt(page, CUBE.click.fx, CUBE.click.fy, { shift: true })
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '2')
-  await expect(fillet).toBeDisabled()
-  await expect(chamfer).toBeDisabled()
+  await expectMemberDisabled(page, 'operation-fillet')
+  await expectMemberDisabled(page, 'operation-chamfer')
   // The 2+-gated Union stays enabled at the same selection count — the
   // divergence is Fillet/Chamfer's, not a toolbar-wide state.
-  await expect(page.getByTestId('operation-union')).toBeEnabled()
+  await expect((await opsMember(page, 'operation-union'))).toBeEnabled()
 })
 
 test('Fillet rounds one face\'s rim (volume drops, bounding box does not — see file header), the body stays selected, and a second Chamfer on a different face chains rather than resetting it', async ({
@@ -222,7 +221,7 @@ test('Fillet rounds one face\'s rim (volume drops, bounding box does not — see
   const before = await placeAndSelectCube(page)
   expect(Number.isFinite(before.volumeMm3)).toBe(true)
 
-  await page.getByTestId('operation-fillet').click()
+  await (await opsMember(page, 'operation-fillet')).click()
   const popover = page.getByTestId('fillet-chamfer-popover')
   await expect(popover).toBeVisible()
   await expect(popover).toHaveAttribute('data-op', 'modify.filletRim')
@@ -252,8 +251,8 @@ test('Fillet rounds one face\'s rim (volume drops, bounding box does not — see
   // A second op, a different face, on the now-already-rounded body — nothing
   // about this control is "one shot per body". Fillet/Chamfer stay enabled:
   // the body is still exactly one selected solid.
-  await expect(page.getByTestId('operation-chamfer')).toBeEnabled()
-  await page.getByTestId('operation-chamfer').click()
+  await expect((await opsMember(page, 'operation-chamfer'))).toBeEnabled()
+  await (await opsMember(page, 'operation-chamfer')).click()
   const popover2 = page.getByTestId('fillet-chamfer-popover')
   await expect(popover2).toHaveAttribute('data-op', 'modify.chamferRim')
   await page.getByTestId('fillet-chamfer-face').selectOption('z-')
@@ -276,7 +275,7 @@ test('a radius the kernel rejects (>= the solid\'s own extent) surfaces visibly 
 }) => {
   const before = await placeAndSelectCube(page)
 
-  await page.getByTestId('operation-fillet').click()
+  await (await opsMember(page, 'operation-fillet')).click()
   await page.getByTestId('fillet-chamfer-face').selectOption('z+')
   // The Library's default cube is 40mm on every axis (established by this
   // folder's own boolean/snap-align specs) — 45mm is comfortably past the
@@ -308,7 +307,7 @@ test('the popover stays on-screen and reachable at every reference viewport — 
   page,
 }) => {
   await placeAndSelectCube(page)
-  await page.getByTestId('operation-fillet').click()
+  await (await opsMember(page, 'operation-fillet')).click()
   const popover = page.getByTestId('fillet-chamfer-popover')
   await expect(popover).toBeVisible()
 
@@ -350,7 +349,7 @@ test('the first Library drag after dismissing the Fillet popover with Escape sti
   test.skip(browserName === 'firefox', 'Chromium and WebKit only, per this task\'s own Testing section')
 
   await placeAndSelectCube(page)
-  await page.getByTestId('operation-fillet').click()
+  await (await opsMember(page, 'operation-fillet')).click()
   const popover = page.getByTestId('fillet-chamfer-popover')
   await expect(popover).toBeVisible()
   await page.getByTestId('fillet-chamfer-radius').fill('4')
@@ -383,7 +382,7 @@ test('the first Library drag after dismissing the Fillet popover by tapping the 
   test.skip(browserName === 'firefox', 'Chromium and WebKit only, per this task\'s own Testing section')
 
   await placeAndSelectCube(page)
-  await page.getByTestId('operation-fillet').click()
+  await (await opsMember(page, 'operation-fillet')).click()
   const popover = page.getByTestId('fillet-chamfer-popover')
   await expect(popover).toBeVisible()
   await page.getByTestId('fillet-chamfer-radius').fill('4')

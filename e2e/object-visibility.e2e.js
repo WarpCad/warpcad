@@ -4,6 +4,7 @@ import { join } from 'node:path'
 
 import { test, expect } from '@playwright/test'
 import { changedPixels, snapshotCanvas } from './support/canvasSnapshot.js'
+import { opsMember } from './support/opsMember.js'
 
 /**
  * Hide and show from the Inspector's Objects list (`TODO/ui-089`), driven against `/` — the
@@ -231,7 +232,7 @@ async function placeEnlargeAndSplit(page) {
   await expect(viewport).toHaveAttribute('data-selected-count', '1')
   const id = String(await viewport.getAttribute('data-selected-id'))
 
-  await page.getByTestId('operation-enlarge').click()
+  await (await opsMember(page, 'operation-enlarge')).click()
   await expect(page.getByTestId('resize-popover')).toHaveAttribute('data-op', 'modify.enlarge')
   await page.getByTestId('resize-enlarge-dy').fill('50')
   await page.getByTestId('resize-commit').click()
@@ -243,7 +244,7 @@ async function placeEnlargeAndSplit(page) {
     })
     .toBe(90)
 
-  await page.getByTestId('op-split').click()
+  await (await opsMember(page, 'op-split')).click()
   await expect(page.getByTestId('split-sheet')).toBeVisible()
   await expect(page.getByTestId('split-axis')).toHaveValue('y')
   await expect(page.getByTestId('split-joint')).toHaveValue('pins')

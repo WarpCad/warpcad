@@ -2,6 +2,7 @@
 import { test, expect } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { opsMember } from './support/opsMember.js'
 
 /**
  * `TODO/core-064`: Subtract with a Raspberry Pi's mounting hole leaves the Pi in the scene, so one
@@ -99,7 +100,7 @@ async function drill(page, plateId, hole) {
   await expect(viewport(page)).toHaveAttribute('data-selected-count', '2')
   await expect(page.getByTestId('operation-operands')).toHaveAttribute('data-subpart', 'true')
   await expect(page.getByTestId('operation-operand-rest')).toContainText(hole)
-  await page.getByTestId('operation-subtract').click()
+  await (await opsMember(page, 'operation-subtract')).click()
   const cut = page.locator('[data-testid="scene-bodies"] li[data-body-op="boolean.subtract"]')
   // The cut is applied off-thread: until it lands, the previous drill's cut (or plate-1) is still
   // the visible body, so wait for the pending state to clear and for a NEW cut id to appear.

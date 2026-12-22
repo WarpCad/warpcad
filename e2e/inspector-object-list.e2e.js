@@ -8,6 +8,7 @@ import { test, expect } from '@playwright/test'
 import { createDocument } from '../src/core/document.js'
 import { combine, volumeOf } from '../src/core/kernel/group.js'
 import { DEFAULT_RESOLUTION } from '../src/core/kernel/tessellation.js'
+import { expectMemberDisabled, opsMember } from './support/opsMember.js'
 
 const { booleans } = jscad
 
@@ -535,13 +536,13 @@ test('at 1 selected, ticking a second row\'s check gives "2 selected" and enable
   await openObjectList(page)
   await page.getByTestId(`objects-row-${shell.id}`).click()
   await expect(page.getByTestId('operations-count')).toContainText('1 selected')
-  await expect(page.getByTestId('operation-union')).toBeDisabled()
+  await expectMemberDisabled(page, 'operation-union')
   await openObjectList(page)
   await page.getByTestId(`objects-check-${sphere.id}`).click()
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '2')
   await expect(page.getByTestId('operations-count')).toContainText('2 selected')
-  await expect(page.getByTestId('operation-union')).toBeEnabled()
-  await expect(page.getByTestId('operation-subtract')).toBeEnabled()
+  await expect((await opsMember(page, 'operation-union'))).toBeEnabled()
+  await expect((await opsMember(page, 'operation-subtract'))).toBeEnabled()
   await expect(page.getByTestId('inspector-multi')).toContainText('2 selected')
   // At 2+ the list is open by default: the order is right there.
   await expect(page.getByTestId(`objects-check-${shell.id}`)).toHaveText('1')
@@ -562,7 +563,7 @@ test('the first check does not make the list vanish: two operands from checks al
   expect((await isReachable(page, `objects-check-${bolt.id}`)).topmostIsItem).toBe(true)
   await page.getByTestId(`objects-check-${bolt.id}`).click()
   expect(await selectedIds(page)).toEqual([shell.id, bolt.id])
-  await expect(page.getByTestId('operation-subtract')).toBeEnabled()
+  await expect((await opsMember(page, 'operation-subtract'))).toBeEnabled()
 })
 
 /* ------------------------------------------------------------------------------------ *
@@ -812,20 +813,20 @@ test('two bodies selected purely from the list, then Subtract: a real cavity, me
   // The base first: Subtract removes every LATER selection from the FIRST.
   await page.getByTestId(`objects-row-${shell.id}`).click()
   await expect(page.getByTestId('operations-count')).toContainText('1 selected')
-  await expect(page.getByTestId('operation-subtract')).toBeDisabled()
+  await expectMemberDisabled(page, 'operation-subtract')
 
   // A touch screen has no Shift key: the check is the additive route (one header tap away).
   await openObjectList(page)
   await page.getByTestId(`objects-check-${bolt.id}`).click()
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '2')
   await expect(page.getByTestId('operations-count')).toContainText('2 selected')
-  await expect(page.getByTestId('operation-subtract')).toBeEnabled()
+  await expect((await opsMember(page, 'operation-subtract'))).toBeEnabled()
   await expect(page.getByTestId(`objects-check-${shell.id}`)).toHaveText('1')
   await expect(page.getByTestId(`objects-check-${bolt.id}`)).toHaveText('2')
   await expect(page.getByTestId(`objects-item-${bolt.id}`)).toHaveAttribute('data-role', 'secondary')
   expect(await selectedIds(page)).toEqual([shell.id, bolt.id])
 
-  await page.getByTestId('operation-subtract').click()
+  await (await opsMember(page, 'operation-subtract')).click()
 
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '2')
   const after = await sceneBodies(page)
@@ -966,7 +967,9 @@ test('layout: the list in the Inspector clears the Library tab, the nav chrome a
       expect(overlaps(rects[a], rects[b]), `${a} overlaps ${b}`).toBe(false)
     }
   }
-  expect((await isReachable(page, 'operation-subtract')).topmostIsItem).toBe(true)
+  // `TODO/ui-204`: at phone width the booleans are inside Combine, so the toolbar's own tap target is its launcher.
+  const booleanEntry = (await page.getByTestId('ops-group-combine').isVisible()) ? 'ops-group-combine' : 'operation-subtract'
+  expect((await isReachable(page, booleanEntry)).topmostIsItem).toBe(true)
   if (testInfo.project.name.endsWith('phone')) {
     const sheet = rects['inspector']
     expect(sheet.bottom - sheet.top).toBeLessThan((page.viewportSize()?.height ?? 0) * 0.5)
@@ -1131,14 +1134,14 @@ test('an enclosed Raspberry Pi: expand it, address `ethernet`, add the case FIRS
   expect(await selectedIds(page)).toEqual(['pi'])
   expect(await subPartOf(page)).toEqual({ bodyId: 'pi', partName: 'ethernet' })
   await expect(page.getByTestId('inspector-breadcrumb-part')).toHaveText('ethernet')
-  await expect(page.getByTestId('operation-subtract')).toBeDisabled()
+  await expectMemberDisabled(page, 'operation-subtract')
   await page.getByTestId('inspector-breadcrumb-root').click()
   await expect(page.getByTestId('objects-part-item-pi-ethernet')).toHaveAttribute('data-selected', 'true')
   await page.getByTestId('objects-check-shell').click()
   expect(await selectedIds(page)).toEqual(['pi', 'shell'])
   await expect(page.getByTestId('objects-check-pi')).toHaveText('1')
   await expect(page.getByTestId('objects-check-shell')).toHaveText('2')
-  await expect(page.getByTestId('operation-subtract')).toHaveAttribute('title', /Raspberry Pi B\+ › ethernet then Shell 1/)
+  await expect((await opsMember(page, 'operation-subtract'))).toHaveAttribute('title', /Raspberry Pi B\+ › ethernet then Shell 1/)
   if (wide) {
     await expect(page.getByTestId('operation-operand-base')).toHaveText('Raspberry Pi B+ › ethernet')
     await expect(page.getByTestId('operation-operand-rest')).toHaveText('Shell 1')
@@ -1158,8 +1161,8 @@ test('an enclosed Raspberry Pi: expand it, address `ethernet`, add the case FIRS
   await expect(page.getByTestId('objects-part-check-pi-ethernet')).toHaveText('2')
   await expect(page.getByTestId('objects-drilled-pi')).toHaveText('› ethernet')
   await expect(page.getByTestId('operations-count')).toContainText('2 selected')
-  await expect(page.getByTestId('operation-subtract')).toBeEnabled()
-  await expect(page.getByTestId('operation-subtract')).toHaveAttribute('title', /Shell 1 then Raspberry Pi B\+ › ethernet/)
+  await expect((await opsMember(page, 'operation-subtract'))).toBeEnabled()
+  await expect((await opsMember(page, 'operation-subtract'))).toHaveAttribute('title', /Shell 1 then Raspberry Pi B\+ › ethernet/)
   if (wide) {
     await expect(page.getByTestId('operation-operand-base')).toHaveText('Shell 1')
     await expect(page.getByTestId('operation-operand-rest')).toHaveText('Raspberry Pi B+ › ethernet')
@@ -1175,7 +1178,7 @@ test('an enclosed Raspberry Pi: expand it, address `ethernet`, add the case FIRS
   expect(shellBefore?.volumeMm3).toBeCloseTo(kernel.shellVolume, 2)
   expect(piBefore?.volumeMm3).toBeCloseTo(kernel.piVolume, 2)
 
-  await page.getByTestId('operation-subtract').click()
+  await (await opsMember(page, 'operation-subtract')).click()
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '2')
   const after = await sceneBodies(page)
   const result = after.find((body) => body.name !== 'Sphere 1')
@@ -1331,7 +1334,9 @@ test('phone-first layout with a fully expanded Pi: chevrons and child rows are 4
       expect(overlaps(rects[a], rects[b]), `${a} overlaps ${b}`).toBe(false)
     }
   }
-  expect((await isReachable(page, 'operation-subtract')).topmostIsItem).toBe(true)
+  // `TODO/ui-204`: at phone width the booleans are inside Combine, so the toolbar's own tap target is its launcher.
+  const booleanEntry = (await page.getByTestId('ops-group-combine').isVisible()) ? 'ops-group-combine' : 'operation-subtract'
+  expect((await isReachable(page, booleanEntry)).topmostIsItem).toBe(true)
 
   await page.getByTestId('objects-part-pi-hole4').scrollIntoViewIfNeeded()
   await page.getByTestId('objects-part-pi-hole4').click()

@@ -2,6 +2,7 @@
 import { test, expect } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { opsMember } from './support/opsMember.js'
 
 /**
  * `TODO/FIND-core-111`: faces that miss flush by under 0.01 mm count as flush, so Subtract cuts
@@ -71,7 +72,7 @@ test('Subtract with a tool 0.001 mm off flush cuts through: Size X reads 20, not
   await page.getByTestId('objects-check-tool').click()
   await expect(viewport(page)).toHaveAttribute('data-selected-count', '2')
 
-  await page.getByTestId('operation-subtract').click()
+  await (await opsMember(page, 'operation-subtract')).click()
   await expect(page.getByTestId('operation-pending')).toHaveCount(0, { timeout: 20_000 })
   const cut = page.locator('[data-testid="scene-bodies"] li[data-body-op="boolean.subtract"]')
   await expect(cut).toHaveCount(1, { timeout: 20_000 })

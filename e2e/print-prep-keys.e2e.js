@@ -2,6 +2,7 @@
 import { test, expect } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { snapViaGizmo } from './support/snapViaGizmo.js'
+import { opsMember } from './support/opsMember.js'
 
 /**
  * Split joints that make parts or need parts bought (`TODO/core-075`, stage 1), driven against
@@ -190,7 +191,7 @@ test('Dowels from the grouped Joint list: key rows before Apply, key parts after
   page,
 }) => {
   await seedPlank(page)
-  await page.getByTestId('op-split').click()
+  await (await opsMember(page, 'op-split')).click()
   const sheet = page.getByTestId('split-sheet')
   await expect(sheet).toBeVisible()
   await page.getByTestId('split-offset').fill('150')
@@ -263,7 +264,7 @@ test('Dowels from the grouped Joint list: key rows before Apply, key parts after
 test('a hand-placed Dowel of bought steel shows under You’ll also need, and lands in the Bill of materials', async ({ page }) => {
   await seedPlank(page)
   await snapViaGizmo(page, 'right')
-  await page.getByTestId('op-split').click()
+  await (await opsMember(page, 'op-split')).click()
   await expect(page.getByTestId('split-sheet')).toBeVisible()
   await page.getByTestId('split-offset').fill('150')
   await page.getByTestId('split-manual-joints').check()
@@ -314,7 +315,7 @@ test('Butterfly keys (stage 2): key rows before Apply, key parts after, and Prin
   page,
 }) => {
   await seedPlank(page)
-  await page.getByTestId('op-split').click()
+  await (await opsMember(page, 'op-split')).click()
   await expect(page.getByTestId('split-sheet')).toBeVisible()
   await page.getByTestId('split-offset').fill('150')
 
@@ -358,7 +359,7 @@ test('Butterfly keys (stage 2): key rows before Apply, key parts after, and Prin
 test('a hand-placed Butterfly snaps to the cut-face outline and lands as a key part', async ({ page }) => {
   await seedPlank(page)
   await snapViaGizmo(page, 'right')
-  await page.getByTestId('op-split').click()
+  await (await opsMember(page, 'op-split')).click()
   await expect(page.getByTestId('split-sheet')).toBeVisible()
   await page.getByTestId('split-offset').fill('150')
   await page.getByTestId('split-manual-joints').check()
@@ -396,7 +397,7 @@ test('a hand-placed Butterfly snaps to the cut-face outline and lands as a key p
 test('a Butterfly tapped near the top edge at the default framing, with no zoom, places a marker (TODO/ui-143)', async ({ page }) => {
   await seedPlank(page)
   await snapViaGizmo(page, 'right')
-  await page.getByTestId('op-split').click()
+  await (await opsMember(page, 'op-split')).click()
   await expect(page.getByTestId('split-sheet')).toBeVisible()
   await page.getByTestId('split-offset').fill('150')
   await page.getByTestId('split-manual-joints').check()
@@ -442,7 +443,7 @@ test('a Butterfly tapped near the top edge at the default framing, with no zoom,
 
 test('Tenons (stage 3): key rows before Apply, key parts after, and Print pieces writes one tenon file', async ({ page }) => {
   await seedPlank(page)
-  await page.getByTestId('op-split').click()
+  await (await opsMember(page, 'op-split')).click()
   await expect(page.getByTestId('split-sheet')).toBeVisible()
   await page.getByTestId('split-offset').fill('150')
   await page.getByTestId('split-joint').selectOption('tenon')
@@ -474,7 +475,7 @@ test('Tenons (stage 3): key rows before Apply, key parts after, and Print pieces
 test('a hand-placed Magnet shows under You’ll also need and lands in the Bill of materials', async ({ page }) => {
   await seedPlank(page)
   await snapViaGizmo(page, 'right')
-  await page.getByTestId('op-split').click()
+  await (await opsMember(page, 'op-split')).click()
   await expect(page.getByTestId('split-sheet')).toBeVisible()
   await page.getByTestId('split-offset').fill('150')
   await page.getByTestId('split-manual-joints').check()
@@ -521,7 +522,7 @@ test('Half lap (stage 4): the pieces list grows piece A by the lap, and Print pi
   page,
 }) => {
   await seedPanel(page)
-  await page.getByTestId('op-split').click()
+  await (await opsMember(page, 'op-split')).click()
   const sheet = page.getByTestId('split-sheet')
   await expect(sheet).toBeVisible()
   await page.getByTestId('split-offset').fill('150')
@@ -565,7 +566,7 @@ test('the other seam profiles (stage 4): each grows piece A, greys out hand plac
   page,
 }) => {
   await seedPanel(page)
-  await page.getByTestId('op-split').click()
+  await (await opsMember(page, 'op-split')).click()
   await expect(page.getByTestId('split-sheet')).toBeVisible()
   await page.getByTestId('split-offset').fill('150')
   const joint = page.getByTestId('split-joint')
@@ -608,7 +609,7 @@ test('the other seam profiles (stage 4): each grows piece A, greys out hand plac
     api.selection.select('bar')
   })
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '2')
-  await page.getByTestId('op-split').click()
+  await (await opsMember(page, 'op-split')).click()
   await page.getByTestId('split-offset').fill('150')
   await page.getByTestId('split-joint').selectOption('puzzle')
   await expect(page.getByTestId('split-problem')).toContainText(/puzzle tabs need a plate-like section/)

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { test, expect } from '@playwright/test'
+import { opsMember } from './support/opsMember.js'
 
 /**
  * `TODO/FIND-ui-172`: a Subtract that leaves a skin from 0.01 mm up to 0.4 mm says so in the
@@ -138,7 +139,7 @@ async function subtractAndSelect(page, base, tool) {
   await openObjectList(page)
   await page.getByTestId(`objects-check-${tool}`).click()
   await expect(viewport(page)).toHaveAttribute('data-selected-count', '2')
-  await page.getByTestId('operation-subtract').click()
+  await (await opsMember(page, 'operation-subtract')).click()
   const cut = page.locator('[data-testid="scene-bodies"] li[data-body-op="boolean.subtract"]')
   await expect(cut).toHaveCount(1, { timeout: 20_000 })
   await expect(viewport(page)).toHaveAttribute('data-body-count', '1')

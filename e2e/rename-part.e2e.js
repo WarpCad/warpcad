@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { test, expect } from '@playwright/test'
+import { opsMember } from './support/opsMember.js'
 
 /**
  * Naming a placed part or group in the Inspector (`TODO/ui-056`), driven against `/`.
@@ -350,7 +351,7 @@ test('a group renames like a body, and the name survives drilling into a sub-par
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '2')
   // No name field for a multi-selection.
   await expect(page.getByTestId('inspector-name-edit')).toHaveCount(0)
-  await page.getByTestId('operation-group').click()
+  await (await opsMember(page, 'operation-group')).click()
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
   await expect(page.getByTestId('inspector-name-edit')).toBeVisible()
 

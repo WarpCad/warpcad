@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { test, expect } from '@playwright/test'
+import { opsMember } from './support/opsMember.js'
 
 /**
  * `TODO/ui-115`: one number field. The same dimension typed the same way must behave the same in
@@ -114,7 +115,7 @@ test.beforeEach(async ({ page }) => {
 
 test('Fillet radius: 2,5 and 3 mm are accepted, abc restores the field and adds no History step', async ({ page }) => {
   await placeCube(page)
-  await page.getByTestId('operation-fillet').click()
+  await (await opsMember(page, 'operation-fillet')).click()
   const popover = page.getByTestId('fillet-chamfer-popover')
   await expect(popover).toBeVisible()
   const radius = page.getByTestId('fillet-chamfer-radius')
@@ -134,7 +135,7 @@ test('Fillet radius: 2,5 and 3 mm are accepted, abc restores the field and adds 
   expect(afterFillet[1]).toMatch(/Fillet.*\b2\.5 mm/)
 
   // A second pass: a unit suffix is accepted and shown as the bare number.
-  await page.getByTestId('operation-fillet').click()
+  await (await opsMember(page, 'operation-fillet')).click()
   await expect(popover).toBeVisible()
   await page.getByTestId('fillet-chamfer-face').selectOption('z-')
   await typeAndEnter(radius, '3 mm')
@@ -152,7 +153,7 @@ test('Fillet radius: 2,5 and 3 mm are accepted, abc restores the field and adds 
 
 test('Split offset: the same three entries behave the same, and the cut plane follows the number', async ({ page }) => {
   await placeCube(page)
-  await page.getByTestId('op-split').click()
+  await (await opsMember(page, 'op-split')).click()
   await expect(page.getByTestId('split-sheet')).toBeVisible()
   const offset = page.getByTestId('split-offset')
   const plane = page.getByTestId('cut-plane')

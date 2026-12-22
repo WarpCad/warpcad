@@ -2,6 +2,7 @@
 import { test, expect } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { opsMember } from './support/opsMember.js'
 
 /**
  * The Sketch primitive (TODO/sketch-001), driven against `/` — the running app.
@@ -236,8 +237,8 @@ test('a sketch body counts as a boolean operand: Subtract it from a cube, and th
   await expandObjects()
   await page.getByTestId(`objects-check-${sketchId}`).click()
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '2')
-  await expect(page.getByTestId('operation-subtract')).toBeEnabled()
-  await page.getByTestId('operation-subtract').click()
+  await expect((await opsMember(page, 'operation-subtract'))).toBeEnabled()
+  await (await opsMember(page, 'operation-subtract')).click()
 
   const after = await sceneBodies(page)
   expect(after).toHaveLength(1)

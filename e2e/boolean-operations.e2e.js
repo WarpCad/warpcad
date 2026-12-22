@@ -2,6 +2,7 @@
 import { test, expect } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { opsMember } from './support/opsMember.js'
 
 /**
  * Boolean operations and their selection-count gate (`TODO/ui-014`), driven
@@ -222,6 +223,36 @@ async function selectBothCubes(page, order) {
 
 const OPERATIONS = ['union', 'subtract', 'intersect']
 
+/**
+ * Whether the toolbar shows the Combine launcher instead of a button per operation (the phone and the
+ * tablet, `TODO/ui-204`). There Union, Subtract and Intersect exist only inside Combine's pop-out, and
+ * when none of them can run it is the launcher that is disabled, with the lead member's reason.
+ *
+ * @param {import('@playwright/test').Page} page
+ */
+const showsLaunchers = async (page) => (await page.getByTestId('operations-toolbar').getAttribute('data-ops-tier')) === 'groups'
+
+/**
+ * Assert that the three booleans cannot run: each disabled button on the flat row, or the Combine
+ * launcher at the groups tier.
+ *
+ * @param {import('@playwright/test').Page} page
+ */
+async function expectBooleansDisabled(page) {
+  if (await showsLaunchers(page)) return expect(page.getByTestId('ops-group-combine')).toBeDisabled()
+  for (const name of OPERATIONS) await expect(page.getByTestId(`operation-${name}`)).toBeDisabled()
+}
+
+/**
+ * Assert that the three booleans can run, opening Combine first at the groups tier.
+ *
+ * @param {import('@playwright/test').Page} page
+ */
+async function expectBooleansEnabled(page) {
+  if (await showsLaunchers(page)) await expect(page.getByTestId('ops-group-combine-count')).toHaveText('5')
+  for (const name of OPERATIONS) await expect(await opsMember(page, `operation-${name}`)).toBeEnabled()
+}
+
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
   await expect(page.getByTestId('viewport')).toBeVisible()
@@ -236,19 +267,17 @@ test('the root view mounts the Operations toolbar, disabled, with nothing select
   await expect(toolbar).toBeVisible()
   await expect(toolbar).toHaveAttribute('data-enabled', 'false')
 
-  for (const name of OPERATIONS) {
-    const button = page.getByTestId(`operation-${name}`)
-    await expect(button).toBeVisible()
-    await expect(button).toBeDisabled()
+  // Phone and tablet (`TODO/ui-204`): the Combine launcher stands for the three, disabled the same way.
+  await expectBooleansDisabled(page)
+  if (!(await showsLaunchers(page))) {
+    for (const name of OPERATIONS) await expect(page.getByTestId(`operation-${name}`)).toBeVisible()
   }
 
   // The count is legible *before* the precondition is met — that is the whole
   // point of showing a disabled control rather than hiding it.
   await expect(page.getByTestId('operations-count')).toContainText('0 selected')
-  await expect(page.getByTestId('operation-subtract')).toHaveAttribute(
-    'title',
-    'Select 2 or more solids',
-  )
+  const gate = (await showsLaunchers(page)) ? page.getByTestId('ops-group-combine') : page.getByTestId('operation-subtract')
+  await expect(gate).toHaveAttribute('title', 'Select 2 or more solids')
 
   mkdirSync(SNAPSHOT_DIR, { recursive: true })
   await page.screenshot({ path: join(SNAPSHOT_DIR, `disabled-${testInfo.project.name}.png`) })
@@ -265,14 +294,14 @@ test('one selected solid is still not enough, and two enables all three operatio
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '1')
   await expect(page.getByTestId('operations-toolbar')).toHaveAttribute('data-enabled', 'false')
   await expect(page.getByTestId('operations-count')).toContainText('1 selected')
-  for (const name of OPERATIONS) await expect(page.getByTestId(`operation-${name}`)).toBeDisabled()
+  await expectBooleansDisabled(page)
 
   await clickViewportAt(page, CUBE_B.click.fx, CUBE_B.click.fy, { shift: true })
 
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '2')
   await expect(page.getByTestId('operations-toolbar')).toHaveAttribute('data-enabled', 'true')
   await expect(page.getByTestId('operations-count')).toContainText('2 selected')
-  for (const name of OPERATIONS) await expect(page.getByTestId(`operation-${name}`)).toBeEnabled()
+  await expectBooleansEnabled(page)
 
   // ACCEPTANCE.md scenario 4, step 4: the base/subtrahend order reads off the
   // scene before Subtract is pressed. The first-picked solid keeps the ordinary
@@ -311,7 +340,7 @@ for (const name of OPERATIONS) {
     await placeTwoCubes(page)
     await selectBothCubes(page, 'a-first')
 
-    await page.getByTestId(`operation-${name}`).click()
+    await (await opsMember(page, `operation-${name}`)).click()
 
     const viewport = page.getByTestId('viewport')
     // The operands stop being independently selectable bodies: two in, one out.
@@ -330,9 +359,7 @@ for (const name of OPERATIONS) {
     // so the toolbar dims again rather than inviting a second press that cannot
     // work.
     await expect(page.getByTestId('operations-toolbar')).toHaveAttribute('data-enabled', 'false')
-    for (const other of OPERATIONS) {
-      await expect(page.getByTestId(`operation-${other}`)).toBeDisabled()
-    }
+    await expectBooleansDisabled(page)
   })
 }
 
@@ -346,7 +373,7 @@ test('Subtract cuts the later-selected solid out of the first — reversing the 
   // some fraction of a shared volume.
   const [cubeA, cubeB] = await placeTwoCubes(page)
   await selectBothCubes(page, 'a-first')
-  await page.getByTestId('operation-subtract').click()
+  await (await opsMember(page, 'operation-subtract')).click()
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
   const [aMinusB] = await sceneBodies(page)
 
@@ -361,7 +388,7 @@ test('Subtract cuts the later-selected solid out of the first — reversing the 
   expect(freshB.center).toBe(cubeB.center)
 
   await selectBothCubes(page, 'b-first')
-  await page.getByTestId('operation-subtract').click()
+  await (await opsMember(page, 'operation-subtract')).click()
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
   const [bMinusA] = await sceneBodies(page)
 
@@ -416,7 +443,7 @@ test('Intersect of two genuinely overlapping solids leaves a real solid, not an 
   })
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '2')
 
-  await page.getByTestId('operation-intersect').click()
+  await (await opsMember(page, 'operation-intersect')).click()
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
 
   // The result is selected, so the dimension lines are measuring it — and an
@@ -448,7 +475,7 @@ test('the toolbar stays clear of the page edges and the panels at every width', 
 
   // Every button is a real tap target, not an icon shrunk to fit.
   for (const name of OPERATIONS) {
-    const box = await page.getByTestId(`operation-${name}`).boundingBox()
+    const box = await (await opsMember(page, `operation-${name}`)).boundingBox()
     expect(box.height, `${name} tap height`).toBeGreaterThanOrEqual(36)
   }
 
@@ -527,7 +554,7 @@ function mergeBounds(a, b) {
 async function placeGroupAndThirdCube(page) {
   const [memberA, memberB] = await placeTwoCubes(page)
   await selectBothCubes(page, 'a-first')
-  await page.getByTestId('operation-group').click()
+  await (await opsMember(page, 'operation-group')).click()
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
   const groupId = (await page.getByTestId('viewport').getAttribute('data-selected-id')) ?? ''
 
@@ -587,19 +614,16 @@ test('Subtract addresses a drilled-in sub-part and keeps the group’s other par
   // The feedback half of this task: which depth is armed has to be readable
   // *before* the click, because a sub-part boolean and a whole-body one can
   // look identical until the geometry changes. Two channels, because the
-  // visible line does not fit at phone width — see the component's own phone
-  // media-query comment for that measurement. The long-press title carries it
-  // at every width; the line itself is shown above 640px.
-  await expect(page.getByTestId('operation-subtract')).toHaveAttribute(
+  // visible line used to be hidden at phone width, so the title carried it
+  // alone; since `TODO/ui-204` the line shows at every width and the title repeats it.
+  await expect((await opsMember(page, 'operation-subtract'))).toHaveAttribute(
     'title',
     new RegExp(`›\\s*${memberA.name}.*Group uses the whole body`),
   )
 
   const operands = page.getByTestId('operation-operands')
-  const width = page.viewportSize().width
-  if (width <= 640) {
-    await expect(operands).toBeHidden()
-  } else {
+  {
+    // `TODO/ui-204`: the line is visible at every width now, phone included.
     await expect(operands).toBeVisible()
     await expect(operands).toHaveAttribute('data-subpart', 'true')
     await expect(page.getByTestId('operation-operand-base')).toHaveText(
@@ -626,10 +650,10 @@ test('Subtract addresses a drilled-in sub-part and keeps the group’s other par
   // width, so rectangle arithmetic here would fail on a condition that predates
   // this task and say nothing about the one that does not.
   for (const name of [...OPERATIONS, 'group', 'align']) {
-    await page.getByTestId(`operation-${name}`).click({ trial: true, timeout: 3000 })
+    await (await opsMember(page, `operation-${name}`)).click({ trial: true, timeout: 3000 })
   }
 
-  await page.getByTestId('operation-subtract').click()
+  await (await opsMember(page, 'operation-subtract')).click()
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
   await expect(page.getByTestId('operation-error')).toHaveCount(0)
 
@@ -675,7 +699,7 @@ test('a drilled-in body picked *second* still leads a Union, so the group keeps 
   // The order is now third-cube-first, so *it* is the base and the drilled body
   // is the operand — the arrangement scenario 5 asks for. Read from the title,
   // which carries the same summary at every width, phone included.
-  await expect(page.getByTestId('operation-union')).toHaveAttribute(
+  await expect((await opsMember(page, 'operation-union'))).toHaveAttribute(
     'title',
     new RegExp(`${third.name} then .*›\\s*${memberA.name}`),
   )
@@ -687,7 +711,7 @@ test('a drilled-in body picked *second* still leads a Union, so the group keeps 
   // only. A plain union of the whole group would span the same box, so what shows the part was
   // addressed is that the result still carries both members as named parts: a plain union has
   // no parts at all.
-  await page.getByTestId('operation-union').click()
+  await (await opsMember(page, 'operation-union')).click()
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
 
   const [result] = await sceneBodies(page)
@@ -720,7 +744,7 @@ test('with nothing drilled in, a boolean still spans the whole group — ui-014�
 
   // No depth anywhere in the selection, so both channels name two plain bodies
   // and neither carries a part marker.
-  const title = (await page.getByTestId('operation-union').getAttribute('title')) ?? ''
+  const title = (await (await opsMember(page, 'operation-union')).getAttribute('title')) ?? ''
   expect(title).toContain(`then ${group.name}`)
   expect(title).not.toContain('›')
   if (page.viewportSize().width > 640) {
@@ -729,7 +753,7 @@ test('with nothing drilled in, a boolean still spans the whole group — ui-014�
     await expect(page.getByTestId('operation-operands-note')).toHaveCount(0)
   }
 
-  await page.getByTestId('operation-union').click()
+  await (await opsMember(page, 'operation-union')).click()
   const [result] = await sceneBodies(page)
   const actual = parseBounds(result.bounds)
   const expected = mergeBounds(thirdBounds, groupBounds)

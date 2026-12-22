@@ -359,22 +359,22 @@
   "mobile-drag-cube.gif": {
     "spec": "e2e/docs/mobile.docs.js",
     "theme": "light",
-    "specHash": "95af47ff769f2825bcb1c9fbb4652a500a0a6fc0f65003d938a1396b999359b0",
-    "bytes": 860614,
-    "seconds": 6.4
+    "specHash": "761452ed4a37dd1f232f0245ffd234cbe923ab2873aff7e8f3532b042dca3fde",
+    "bytes": 794423,
+    "seconds": 6.3
   },
   "mobile-subtract.gif": {
     "spec": "e2e/docs/mobile.docs.js",
     "theme": "light",
-    "specHash": "95af47ff769f2825bcb1c9fbb4652a500a0a6fc0f65003d938a1396b999359b0",
-    "bytes": 679102,
-    "seconds": 5.8
+    "specHash": "761452ed4a37dd1f232f0245ffd234cbe923ab2873aff7e8f3532b042dca3fde",
+    "bytes": 693115,
+    "seconds": 6.1
   },
   "mobile-pinch-pan.gif": {
     "spec": "e2e/docs/mobile.docs.js",
     "theme": "light",
-    "specHash": "95af47ff769f2825bcb1c9fbb4652a500a0a6fc0f65003d938a1396b999359b0",
-    "bytes": 1558462,
+    "specHash": "761452ed4a37dd1f232f0245ffd234cbe923ab2873aff7e8f3532b042dca3fde",
+    "bytes": 1556488,
     "seconds": 8.38
   },
   "tour.gif": {
@@ -766,23 +766,23 @@
   "mobile-drag-cube.dark.gif": {
     "spec": "e2e/docs/mobile.docs.js",
     "theme": "dark",
-    "specHash": "95af47ff769f2825bcb1c9fbb4652a500a0a6fc0f65003d938a1396b999359b0",
-    "bytes": 713007,
-    "seconds": 6.5
+    "specHash": "761452ed4a37dd1f232f0245ffd234cbe923ab2873aff7e8f3532b042dca3fde",
+    "bytes": 727211,
+    "seconds": 6.3
   },
   "mobile-pinch-pan.dark.gif": {
     "spec": "e2e/docs/mobile.docs.js",
     "theme": "dark",
-    "specHash": "95af47ff769f2825bcb1c9fbb4652a500a0a6fc0f65003d938a1396b999359b0",
-    "bytes": 1516205,
+    "specHash": "761452ed4a37dd1f232f0245ffd234cbe923ab2873aff7e8f3532b042dca3fde",
+    "bytes": 1597696,
     "seconds": 8.38
   },
   "mobile-subtract.dark.gif": {
     "spec": "e2e/docs/mobile.docs.js",
     "theme": "dark",
-    "specHash": "95af47ff769f2825bcb1c9fbb4652a500a0a6fc0f65003d938a1396b999359b0",
-    "bytes": 991564,
-    "seconds": 8.4
+    "specHash": "761452ed4a37dd1f232f0245ffd234cbe923ab2873aff7e8f3532b042dca3fde",
+    "bytes": 795158,
+    "seconds": 6.2
   },
   "nav-chrome-buttons.dark.gif": {
     "spec": "e2e/docs/viewport-navigation.docs.js",

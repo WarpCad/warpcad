@@ -12,6 +12,8 @@ import {
   LIBRARY_ICONS_MIN_E_PX,
   LIBRARY_LABELS_MIN_E_PX,
   LIBRARY_TIER_RANK,
+  OPS_ICONS_MIN_PANE_PX,
+  OPS_LABELS_MIN_PANE_PX,
   OPS_TIER_RANK,
   PANEL_ANIMATING_MS,
   PANE_MIN_WIDTH_PX,
@@ -50,22 +52,22 @@ const NO_CHAT_TABLE = [
   [733, 'popout', 'groups', 'compact'],
   [734, 'popout', 'groups', 'compact'],
   [741, 'popout', 'groups', 'compact'],
-  [742, 'popout', 'icons', 'compact'],
-  [779, 'popout', 'icons', 'compact'],
-  [780, 'popout', 'icons', 'compact'],
-  [789, 'popout', 'icons', 'compact'],
-  [790, 'icons', 'icons', 'compact'],
-  [820, 'icons', 'icons', 'compact'],
-  [854, 'icons', 'icons', 'compact'],
-  [855, 'icons', 'icons', 'full'],
-  [900, 'icons', 'icons', 'full'],
-  [1023, 'icons', 'icons', 'full'],
-  [1024, 'labels', 'icons', 'full'],
-  [1100, 'labels', 'icons', 'full'],
-  [1200, 'labels', 'icons', 'full'],
-  [1259, 'labels', 'icons', 'full'],
-  [1260, 'labels', 'icons', 'full'],
-  [1275, 'labels', 'icons', 'full'],
+  [742, 'popout', 'groups', 'compact'],
+  [779, 'popout', 'groups', 'compact'],
+  [780, 'popout', 'groups', 'compact'],
+  [789, 'popout', 'groups', 'compact'],
+  [790, 'icons', 'groups', 'compact'],
+  [820, 'icons', 'groups', 'compact'],
+  [854, 'icons', 'groups', 'compact'],
+  [855, 'icons', 'groups', 'full'],
+  [900, 'icons', 'groups', 'full'],
+  [1023, 'icons', 'groups', 'full'],
+  [1024, 'labels', 'groups', 'full'],
+  [1100, 'labels', 'groups', 'full'],
+  [1200, 'labels', 'groups', 'full'],
+  [1259, 'labels', 'groups', 'full'],
+  [1260, 'labels', 'groups', 'full'],
+  [1275, 'labels', 'groups', 'full'],
   [1276, 'labels', 'labels', 'full'],
   [1280, 'labels', 'labels', 'full'],
   [1440, 'labels', 'labels', 'full'],
@@ -110,26 +112,27 @@ describe('panelLayoutFor — the width table (TODO/ui-079)', () => {
     expect(panelLayoutFor({ bodyWidthPx: 1600, chatColumn: false }).inspectorWidthPx).toBeCloseTo(280, 2)
   })
 
-  it('the laptop reference with the chat open (E = 1100): Library labels at ~207px, Operations icons', () => {
+  it('the laptop reference with the chat open (E = 1100): Library labels at ~207px, Operations groups (TODO/ui-204)', () => {
     const layout = panelLayoutFor({ bodyWidthPx: 1440, chatColumn: true })
     expect(layout.libraryTier).toBe('labels')
     expect(layout.libraryWidthPx).toBeGreaterThan(205)
     expect(layout.libraryWidthPx).toBeLessThan(210)
-    expect(layout.opsTier).toBe('icons')
+    expect(layout.opsTier).toBe('groups')
   })
 
-  it('the tablet reference (820) is Library icons / Operations icons, with a pane over 500px', () => {
+  it('the tablet reference (820) is Library icons / Operations groups, with a pane over 500px (TODO/ui-204)', () => {
     const layout = panelLayoutFor({ bodyWidthPx: 820, chatColumn: false })
     expect(layout.libraryTier).toBe('icons')
-    expect(layout.opsTier).toBe('icons')
+    expect(layout.opsTier).toBe('groups')
     expect(layout.paneWidthPx).toBeGreaterThan(500)
   })
 
-  it('phone (≤ 640): the sheet and the phone icon toolbar, no side tracks', () => {
+  it('phone (≤ 640): the sheet and the group launchers at every phone width, no side tracks (TODO/ui-204)', () => {
+    for (const width of [320, 390, 480, 640]) expect(panelLayoutFor({ bodyWidthPx: width, chatColumn: false }).opsTier).toBe('groups')
     const layout = panelLayoutFor({ bodyWidthPx: 390, chatColumn: true })
     expect(layout.phone).toBe(true)
     expect(layout.libraryTier).toBe('sheet')
-    expect(layout.opsTier).toBe('icons')
+    expect(layout.opsTier).toBe('groups')
     // The phone keeps its own ≤ 480px media-query compaction and the 184px reserve, unchanged.
     expect(layout.chromeTier).toBe('full')
     expect(layout.gizmoReservePx).toBe(GIZMO_RESERVE_FULL_PX)
@@ -202,14 +205,27 @@ describe('panelLayoutFor — the breakpoint invariants, swept 1px at a time (TOD
     }
   }
 
-  it('changes tiers in the agreed order: Operations icons, Library icons, chrome compact, Library pop-out, Operations groups', () => {
+  it('changes tiers in the agreed order: Operations groups, Library icons, chrome compact, Library pop-out (TODO/ui-204)', () => {
     expect(breakpoints.map(({ panel, to }) => `${panel}:${to}`)).toEqual([
-      'ops:icons',
+      'ops:groups',
       'library:icons',
       'chrome:compact',
       'library:popout',
-      'ops:groups',
     ])
+  })
+
+  it('never calls for the one-row icons tier: its measured width is wider than the labelled row\'s two-line pane (TODO/ui-204)', () => {
+    // A pane too narrow for the icons in one row uses groups, never icons wrapped onto two or three
+    // rows. The one-row width needs P >= 938, and the labelled tier already takes every pane from 772.
+    expect(OPS_ICONS_MIN_PANE_PX).toBe(938)
+    expect(OPS_ICONS_MIN_PANE_PX).toBeGreaterThan(OPS_LABELS_MIN_PANE_PX)
+    for (const { layout } of sweep) expect(layout.opsTier).toBe(layout.paneWidthPx >= OPS_LABELS_MIN_PANE_PX ? 'labels' : 'groups')
+  })
+
+  it('computes the icons threshold from the measured one-row width, the way ui-079 did (TODO/ui-204)', () => {
+    const oneRowIconsPx = 716 // 15 icon buttons incl. Align and Split at 44px, gap 4, in Chromium and Firefox
+    const innerPaddingPx = 2 * 6 + 2 * 1
+    expect(OPS_ICONS_MIN_PANE_PX).toBe(oneRowIconsPx + innerPaddingPx + 24 + GIZMO_RESERVE_FULL_PX)
   })
 
   it('compacts the chrome at E = 855 and nowhere else (TODO/ui-084)', () => {
@@ -318,7 +334,7 @@ describe('usePanelLayoutStore (TODO/ui-079)', () => {
     const store = usePanelLayoutStore()
     store.setBodyWidth(1440)
     store.setChatColumn(true)
-    expect(store.layout.opsTier).toBe('icons')
+    expect(store.layout.opsTier).toBe('groups')
     store.setChatColumn(false)
     expect(store.layout.opsTier).toBe('labels')
   })
@@ -341,7 +357,7 @@ describe('motionFor (TODO/ui-079 stage 7)', () => {
   it('animates a Library, an Operations or a chrome tier change on its own', () => {
     // Library labels → icons at E = 1024 (Operations and chrome stay put).
     expect(motionFor(at(1024), at(1023))).toBe('animate')
-    // Operations labels → icons at E = 1276 (the Library stays labels).
+    // Operations labels → groups at E = 1276 (the Library stays labels).
     expect(motionFor(at(1276), at(1275))).toBe('animate')
     // Chrome full → compact at E = 855.
     expect(motionFor(at(855), at(854))).toBe('animate')
@@ -416,7 +432,7 @@ describe('usePanelLayoutStore motion (TODO/ui-079 stage 7)', () => {
     const store = usePanelLayoutStore()
     expect(store.animating).toBe(false)
     expect(store.libraryContentTier).toBe('icons')
-    expect(store.opsContentTier).toBe('icons')
+    expect(store.opsContentTier).toBe('groups')
   })
 
   it('the observer’s first write, and a chat restored open before it, are still the first render: no animation', () => {
@@ -424,7 +440,7 @@ describe('usePanelLayoutStore motion (TODO/ui-079 stage 7)', () => {
     const store = usePanelLayoutStore()
     store.setChatColumn(true)
     expect(store.animating).toBe(false)
-    expect(store.opsContentTier).toBe('icons')
+    expect(store.opsContentTier).toBe('groups')
     // A body narrower than the window lands in another tier: corrected, not animated.
     store.setBodyWidth(900)
     expect(store.animating).toBe(false)
@@ -450,7 +466,7 @@ describe('usePanelLayoutStore motion (TODO/ui-079 stage 7)', () => {
     store.setBodyWidth(900)
     expect(store.animating).toBe(true)
     expect(store.libraryContentTier).toBe('icons')
-    expect(store.opsContentTier).toBe('icons')
+    expect(store.opsContentTier).toBe('groups')
     vi.advanceTimersByTime(PANEL_ANIMATING_MS - 1)
     expect(store.animating).toBe(true)
     vi.advanceTimersByTime(1)
@@ -464,7 +480,7 @@ describe('usePanelLayoutStore motion (TODO/ui-079 stage 7)', () => {
     store.setBodyWidth(1440)
     expect(store.animating).toBe(true)
     expect(store.libraryContentTier).toBe('icons')
-    expect(store.opsContentTier).toBe('icons')
+    expect(store.opsContentTier).toBe('groups')
     // The grid track's transitionend swaps the content in; the flag runs out on its own timer.
     store.finishTrackAnimation()
     expect(store.libraryContentTier).toBe('labels')
@@ -531,7 +547,7 @@ describe('usePanelLayoutStore motion (TODO/ui-079 stage 7)', () => {
     vi.advanceTimersByTime(PANEL_ANIMATING_MS)
     store.setChatColumn(true)
     expect(store.animating).toBe(true)
-    expect(store.opsContentTier).toBe('icons')
+    expect(store.opsContentTier).toBe('groups')
   })
 })
 

@@ -56,9 +56,8 @@ rocked on can clear once seated and still hit on the way in: use
 ![A cube through the Ethernet jack of a Raspberry Pi 5: the shared part of the jack is drawn red, and the list reads "1 overlap, Cube 1 × Raspberry Pi 1 › ethernet, 336 mm³, 2.0 × 14.0 × 12.0 mm".](./screenshots/checking-fit-overlap.png)
 
 1. Select **2 to 8** shapes. A group counts as one shape, and its parts are listed by name.
-2. Tap **Overlap** in the toolbar. On a narrow window it is in the **Arrange** group. Where the
-   toolbar shows icons only (a phone or a tablet), **⧉** takes the place of **Mirror** once two
-   shapes are selected.
+2. Tap **Overlap** in the toolbar. On a phone, a tablet or a narrow window it is in the
+   **Arrange** group: tap **Arrange**, then **Overlap**.
 3. Read the list: each line names the two shapes and the part that is hit, then the volume and the
    size along X, Y and Z. Tap a line to bring that spot to the middle of the view; it blinks.
 4. Move things until it is clear. Select **one** of the checked shapes, move it with the arrows or

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { test, expect } from '@playwright/test'
+import { expectMemberDisabled, opsMember } from './support/opsMember.js'
 
 /**
  * The in-app Help (`TODO/ui-061`), driven against `/`: a **?** in a tool pop-up's header, **File ▾ →
@@ -147,7 +148,7 @@ test.describe('Help from a tool pop-up', () => {
 
   test('? in the Align pop-up opens its docs section; closing returns to the pop-up intact', async ({ page }) => {
     await placeAndSelectTwo(page)
-    await page.getByTestId('operation-align').click()
+    await (await opsMember(page, 'operation-align')).click()
     const popover = page.getByTestId('align-popover')
     await expect(popover).toBeVisible()
 
@@ -190,7 +191,7 @@ test.describe('Help from a tool pop-up', () => {
 
   test('Escape closes help first and leaves the pop-up open', async ({ page }) => {
     await placeAndSelectTwo(page)
-    await page.getByTestId('operation-align').click()
+    await (await opsMember(page, 'operation-align')).click()
     await expect(page.getByTestId('align-popover')).toBeVisible()
     await page.getByTestId('help-align').click()
     await expect(page.getByTestId('help-sheet')).toBeVisible()
@@ -200,7 +201,7 @@ test.describe('Help from a tool pop-up', () => {
   })
 
   test('the ? is enabled even when the tool it documents is disabled', async ({ page }) => {
-    await expect(page.getByTestId('operation-align')).toBeDisabled()
+    await expectMemberDisabled(page, 'operation-align')
     const help = page.getByTestId('help-boolean')
     // A narrow viewport column has no room for it beside "N selected"; File ▾ → Help is the route there.
     test.skip(!(await help.isVisible()), 'toolbar ? is hidden in a narrow viewport column')

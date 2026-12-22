@@ -2,6 +2,7 @@
 import { test, expect } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { expectMemberDisabled, expectMemberEnabled, expectMemberPresent, expectMemberTitle, opsMember } from './support/opsMember.js'
 
 /**
  * The Operations toolbar's **Mesh** (`TODO/ui-058`), driven against `/`: two gears placed by
@@ -227,7 +228,7 @@ async function expectUncovered(page, testId) {
  */
 async function sharedVolumeMm3(page, ids) {
   const before = (await sceneBodies(page)).length
-  await page.getByTestId('operation-intersect').click()
+  await (await opsMember(page, 'operation-intersect')).click()
   await expectBodyCount(page, before - 1)
   const result = (await sceneBodies(page)).find((body) => !ids.includes(body.id))
   expect(result).toBeDefined()
@@ -269,31 +270,31 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('Mesh is there once a gear is, and needs exactly two gears selected', async ({ page }) => {
-  const mesh = page.getByTestId('op-mesh')
+  const mesh = (await opsMember(page, 'op-mesh'))
   // Nothing in the scene is a gear: the toolbar does not carry a tool nothing can use.
   await expect(mesh).toHaveCount(0)
 
   await place(page, { section: 'gear', op: SPUR, fx: 0.35, fy: 0.3 })
   await expectBodyCount(page, 1)
-  await expect(mesh).toBeVisible()
-  await expect(mesh).toBeDisabled()
-  await expect(mesh).toHaveAttribute('title', 'Select two gears')
+  await expectMemberPresent(page, 'op-mesh')
+  await expectMemberDisabled(page, 'op-mesh')
+  await expectMemberTitle(page, 'op-mesh', 'Select two gears')
 
   await place(page, { section: 'primitive', op: CUBE, fx: 0.72, fy: 0.3 })
   await expectBodyCount(page, 2)
   const [gear, cube] = await sceneBodies(page)
   await selectInOrder(page, [gear.id, cube.id])
-  await expect(mesh).toBeDisabled()
-  await expect(mesh).toHaveAttribute('title', 'Select two gears')
+  await expectMemberDisabled(page, 'op-mesh')
+  await expectMemberTitle(page, 'op-mesh', 'Select two gears')
 
   await place(page, { section: 'gear', op: SPUR, fx: 0.55, fy: 0.34 })
   await expectBodyCount(page, 3)
   const second = (await sceneBodies(page)).find((body) => body.op === SPUR && body.id !== gear.id)
   await selectInOrder(page, [gear.id, /** @type {{ id: string }} */ (second).id])
-  await expect(mesh).toBeEnabled()
+  await expectMemberEnabled(page, 'op-mesh')
 
   await selectInOrder(page, [gear.id, /** @type {{ id: string }} */ (second).id, cube.id])
-  await expect(mesh).toBeDisabled()
+  await expectMemberDisabled(page, 'op-mesh')
 })
 
 test('Mesh moves the second gear to the centre distance with its teeth interleaved, as one undo step', async ({ page }, testInfo) => {
@@ -311,7 +312,7 @@ test('Mesh moves the second gear to the centre distance with its teeth interleav
   expect(await sharedVolumeMm3(page, [a.id, b.id])).toBeGreaterThan(10)
   const before = await bodyById(page, b.id)
 
-  await page.getByTestId('op-mesh').click()
+  await (await opsMember(page, 'op-mesh')).click()
   const popover = page.getByTestId('mesh-popover')
   await expect(popover).toBeVisible()
   await expect(page.getByTestId('mesh-operand-anchor')).toHaveText(a.name)
@@ -353,7 +354,7 @@ test('a pair of different modules shows why it cannot mesh, and Mesh stays disab
     secondFields: { moduleMm: '1.5' },
   })
   await selectInOrder(page, [a.id, b.id])
-  await page.getByTestId('op-mesh').click()
+  await (await opsMember(page, 'op-mesh')).click()
   await expect(page.getByTestId('mesh-popover')).toBeVisible()
   await expect(page.getByTestId('mesh-reasons')).toContainText('Module 2 mm and 1.5 mm differ — gears only mesh with the same module.')
   await expect(page.getByTestId('mesh-commit')).toBeDisabled()
@@ -373,7 +374,7 @@ test('the second-picked gear moves even when it was dropped first, at an awkward
 
   // Picked b first: b is the anchor and a — dropped first — is the one that moves.
   await selectInOrder(page, [b.id, a.id])
-  await page.getByTestId('op-mesh').click()
+  await (await opsMember(page, 'op-mesh')).click()
   await expect(page.getByTestId('mesh-operand-anchor')).toHaveText(b.name)
   await expect(page.getByTestId('mesh-operand-moving')).toHaveText(a.name)
 

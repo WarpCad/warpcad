@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 197 (numbers between Q16 and Q270, with gaps; 99 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 198 (numbers between Q16 and Q272, with gaps; 100 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 41 | 149 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 10 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 15 + 11 | ~63 + 35 + 25 min | Gate 1 follow-ups, file types, Live MCP |
@@ -87,6 +87,18 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q272 · Keep the launchers for every pane under the labelled row, and the unused icons tier (ui-204)?
+
+**Question:** Assumed three things the finding left open: any pane under the labelled row's 772 px (the tablet at 820 px, and a laptop window with the chat panel open) shows the four launchers, because the icon row needs 938 px to sit on one line; the icons tier stays in the code though no width reaches it now; and an open group list on a phone sits above the bottom sheets. Keep them?
+
+**Background:** Measured in Chromium and Firefox, the 15 icon buttons are 716 px on one line, so the smallest pane that holds them is 938 px (`OPS_ICONS_MIN_PANE_PX`). The labelled row already takes every pane from 772 px on two lines, so no width is left for icons: panes under 772 go straight to the launchers. At 390 px the toolbar is now about 175 x 60 px (181 x 78 with the operand line), where it was 216 x 190. Without the lift, the Combine list ended under the Inspector sheet and hid "Hinge between".
+
+**Options:**
+- **Keep them (Recommended):** no work.
+- **Delete the unused icons tier:** a small follow-up that removes its markup, rules and tests.
+- **Let a laptop with the chat open keep the labelled row on two lines a little lower than 772 px:** a one-number follow-up; the launchers then start at a narrower pane.
+- **Explain more**
 
 #### Q271 · Keep the navigation popup's two small departures from the task file (ui-202)?
 

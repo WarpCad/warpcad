@@ -5,6 +5,7 @@ import { join } from 'node:path'
 
 import { withRowSettings } from './support/libraryRow.js'
 import { pointer, sleep, usesTrustedTouch } from './support/humanInput.js'
+import { opsMember } from './support/opsMember.js'
 
 /**
  * Hinges from the Library (`TODO/ui-165`), driven against `/`: the collapsed Hinges section and
@@ -374,7 +375,7 @@ for (const order of /** @type {const} */ (['clevis first', 'box first'])) {
     // Subtract keepOutB from the box: the box first, the hinge's hidden part as the tool. The
     // hinge stays whole for the union (core-064).
     await pickInOrder(page, [{ id: box.id }, { id: clevis.id, part: 'keepOutB' }])
-    await page.getByTestId('operation-subtract').click()
+    await (await opsMember(page, 'operation-subtract')).click()
     await expectBodyCount(page, 2)
     await expect.poll(async () => (await sceneBodies(page)).map((body) => body.op).sort()).toEqual(['boolean.subtract', CLEVIS])
     await volumesFinite(page)
@@ -385,7 +386,7 @@ for (const order of /** @type {const} */ (['clevis first', 'box first'])) {
     // Union the carved box with the clevis part, picked in either order.
     const picks = [{ id: clevis.id, part: 'clevis' }, { id: /** @type {string} */ (carved?.id) }]
     await pickInOrder(page, order === 'clevis first' ? picks : [picks[1], picks[0]])
-    await page.getByTestId('operation-union').click()
+    await (await opsMember(page, 'operation-union')).click()
     await expectBodyCount(page, 1)
     await volumesFinite(page)
     const [united] = await sceneBodies(page)

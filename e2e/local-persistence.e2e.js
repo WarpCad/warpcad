@@ -2,6 +2,7 @@
 import { test, expect } from '@playwright/test'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { opsMember } from './support/opsMember.js'
 
 /**
  * Local persistence — IndexedDB autosave, silent restore, the save-status chip,
@@ -241,7 +242,7 @@ test.describe('autosave and restore', () => {
     await clickViewportAt(page, CUBE_A.click.fx, CUBE_A.click.fy)
     await clickViewportAt(page, CUBE_B.click.fx, CUBE_B.click.fy, { shift: true })
     await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '2')
-    await page.getByTestId('operation-union').click()
+    await (await opsMember(page, 'operation-union')).click()
     await expectBodyCount(page, 1)
 
     await openLibrary(page)

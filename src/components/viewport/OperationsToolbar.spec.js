@@ -26,6 +26,12 @@ import { CROSSFADE_MS } from '../../composables/useTierCrossfade.js'
 import { setEvaluationWorkerFactory } from '../../core/kernel/evaluationClient.js'
 import { runEvaluationJob } from '../../core/kernel/evaluationJob.js'
 
+// `TODO/ui-204`: jsdom's 1024px window is a pane the groups tier now takes. These specs drive the
+// flat row, so each starts from a laptop-wide window; the tier describes set their own width.
+beforeEach(() => {
+  vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(1440)
+})
+
 /**
  * Fillet and Chamfer (`TODO/ui-027`) — the toolbar's first **exactly-1**-gated
  * pair, alongside the existing 2+-gated (Union/Subtract/Intersect/Group) and
@@ -1218,7 +1224,7 @@ describe('OperationsToolbar — Mirror (TODO/ui-039)', () => {
   })
 })
 
-describe('OperationsToolbar — the icons tier (TODO/ui-079)', () => {
+describe('OperationsToolbar — the tier follows the pane (TODO/ui-079, TODO/ui-204)', () => {
   /** @type {ReturnType<typeof usePanelLayoutStore>} */
   let panelLayout
 
@@ -1254,26 +1260,26 @@ describe('OperationsToolbar — the icons tier (TODO/ui-079)', () => {
     const wrapper = mount(OperationsToolbar)
     expect(wrapper.get('[data-testid="operations-toolbar"]').attributes('data-ops-tier')).toBe('labels')
 
-    // The tablet reference: the pane calls for icons, which used to be phone-only.
+    // The tablet reference: a pane too narrow for the icons in one row shows the launchers (`ui-204`).
     panelLayout.setBodyWidth(820)
     await wrapper.vm.$nextTick()
     flushFrames()
     await wrapper.vm.$nextTick()
-    expect(wrapper.get('[data-testid="operations-toolbar"]').attributes('data-ops-tier')).toBe('icons')
+    expect(wrapper.get('[data-testid="operations-toolbar"]').attributes('data-ops-tier')).toBe('groups')
 
-    // Phone keeps the icon form (its own compaction is the phone media query on top).
+    // Phone: the launchers at every phone width, no longer the wrapped icon row.
     panelLayout.setBodyWidth(390)
     await wrapper.vm.$nextTick()
     flushFrames()
     await wrapper.vm.$nextTick()
-    expect(wrapper.get('[data-testid="operations-toolbar"]').attributes('data-ops-tier')).toBe('icons')
+    expect(wrapper.get('[data-testid="operations-toolbar"]').attributes('data-ops-tier')).toBe('groups')
   })
 
   it('mounts in its tier with no fade, so the first frame is already right', () => {
     panelLayout.setBodyWidth(820)
     const wrapper = mount(OperationsToolbar)
     const ops = wrapper.get('[data-testid="operations-toolbar"]')
-    expect(ops.attributes('data-ops-tier')).toBe('icons')
+    expect(ops.attributes('data-ops-tier')).toBe('groups')
     expect(ops.attributes('data-ops-fading')).toBe('false')
   })
 
@@ -1285,8 +1291,8 @@ describe('OperationsToolbar — the icons tier (TODO/ui-079)', () => {
 
     panelLayout.setBodyWidth(1100)
     await wrapper.vm.$nextTick()
-    // Swapped to icons *while* dipped: the label never re-wraps visibly in a `flex-wrap` row.
-    expect(ops().attributes('data-ops-tier')).toBe('icons')
+    // Swapped to groups *while* dipped: the label never re-wraps visibly in a `flex-wrap` row.
+    expect(ops().attributes('data-ops-tier')).toBe('groups')
     expect(ops().attributes('data-ops-fading')).toBe('true')
 
     // Still fading just short of the animation's length; done once it has run.
@@ -1313,22 +1319,23 @@ describe('OperationsToolbar — the icons tier (TODO/ui-079)', () => {
     panelLayout.setBodyWidth(820)
     await wrapper.vm.$nextTick()
     const ops = wrapper.get('[data-testid="operations-toolbar"]')
-    expect(ops.attributes('data-ops-tier')).toBe('icons')
+    expect(ops.attributes('data-ops-tier')).toBe('groups')
     expect(ops.attributes('data-ops-fading')).toBe('false')
   })
 
-  it('keeps every button’s name in its title and aria-label in the icons tier', () => {
+  it('keeps every button’s name in its title and aria-label in the compact tiers', () => {
     panelLayout.setBodyWidth(820)
     const wrapper = mount(OperationsToolbar)
     for (const button of wrapper.findAll('.ops__btn')) {
       expect(button.attributes('aria-label')).toBeTruthy()
-      expect(button.attributes('title')).toBe(button.attributes('aria-label'))
+      // A launcher's title is its reason; its aria-label also names the group when it is disabled.
+      expect(button.attributes('aria-label')).toContain(button.attributes('title'))
     }
   })
 })
 
 /**
- * The groups tier (`TODO/ui-082`): at a 720px body (pane 436, under `OPS_ICONS_MIN_PANE_PX`) the
+ * The groups tier (`TODO/ui-082`): at a 720px body (pane 436, under `OPS_LABELS_MIN_PANE_PX`) the
  * toolbar is the badge plus one row of group launchers and To library. Each launcher opens a
  * pop-out listing its members, labelled, with the members' own gates and test ids. The pop-out
  * lives in the layout store's shared `openPopout` slot (`ops-group:<id>`), so one pop-out at a time
@@ -1584,19 +1591,20 @@ describe('OperationsToolbar — the groups tier (TODO/ui-082)', () => {
     outside.remove()
   })
 
-  it('the tablet’s icons tier and the phone keep the flat row: no launchers', () => {
-    panelLayout.setBodyWidth(820)
-    panelLayout.finishTrackAnimation()
-    const tablet = mount(OperationsToolbar)
-    expect(tablet.find('[data-testid^="ops-group-"]').exists()).toBe(false)
-    expect(tablet.find('[data-testid="operation-union"]').exists()).toBe(true)
-    tablet.unmount()
-
-    panelLayout.setBodyWidth(390)
-    const phone = mount(OperationsToolbar)
-    expect(phone.get('[data-testid="operations-toolbar"]').attributes('data-ops-tier')).toBe('icons')
-    expect(phone.find('[data-testid^="ops-group-"]').exists()).toBe(false)
-    expect(phone.find('[data-testid="operation-mirror"]').exists()).toBe(true)
+  it('the tablet and the phone show launchers, not the flat row: one row of four, and Subtract is inside Combine (TODO/ui-204)', async () => {
+    for (const width of [820, 390]) {
+      panelLayout.setBodyWidth(width)
+      panelLayout.finishTrackAnimation()
+      const wrapper = mount(OperationsToolbar, { attachTo: document.body })
+      expect(wrapper.get('[data-testid="operations-toolbar"]').attributes('data-ops-tier')).toBe('groups')
+      const row = wrapper.get('[data-testid="operations-groups"]')
+      expect(row.findAll('.ops__btn')).toHaveLength(4)
+      for (const id of ['combine', 'arrange', 'shape']) expect(row.find(`[data-testid="ops-group-${id}"]`).exists()).toBe(true)
+      expect(row.find('[data-testid="op-library-save"]').exists()).toBe(true)
+      expect(wrapper.find('[data-testid="operation-union"]').exists()).toBe(false)
+      expect(wrapper.find('[data-testid="operation-mirror"]').exists()).toBe(false)
+      wrapper.unmount()
+    }
   })
 })
 

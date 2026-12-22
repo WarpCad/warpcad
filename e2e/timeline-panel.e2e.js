@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { test, expect } from '@playwright/test'
+import { expectMemberDisabled, opsMember } from './support/opsMember.js'
 
 /**
  * The History panel (`TODO/ui-032`), driven against `/` — the running app, not
@@ -151,8 +152,8 @@ async function seedCubeChamferSphere(page) {
 
   // The drop leaves what it placed selected, which is already the exactly-1
   // precondition Chamfer needs.
-  await expect(page.getByTestId('operation-chamfer')).toBeEnabled()
-  await page.getByTestId('operation-chamfer').click()
+  await expect((await opsMember(page, 'operation-chamfer'))).toBeEnabled()
+  await (await opsMember(page, 'operation-chamfer')).click()
   await page.getByTestId('fillet-chamfer-face').selectOption('z+')
   await page.getByTestId('fillet-chamfer-radius').fill('5')
   await page.getByTestId('fillet-chamfer-commit').click()
@@ -244,7 +245,7 @@ test('selecting an earlier row previews it and disables everything that would mu
   // Nothing about it looks editable.
   await expect(page.getByTestId('undo-button')).toBeDisabled()
   await expect(page.getByTestId('redo-button')).toBeDisabled()
-  await expect(page.getByTestId('operation-chamfer')).toBeDisabled()
+  await expectMemberDisabled(page, 'operation-chamfer')
   // The Library too — but only where it can be open at the same time as
   // History. At phone width they share one bottom-sheet slot (§13), so
   // reaching the Library means closing History, which ends the preview by

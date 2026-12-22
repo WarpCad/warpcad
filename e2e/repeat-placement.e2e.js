@@ -4,6 +4,7 @@ import { withRowSettings } from './support/libraryRow.js'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { clickAssistant } from './support/assistantEntry.js'
+import { expectMemberDisabled, expectMemberEnabled, expectMemberPresent, expectMemberTitle, opsMember } from './support/opsMember.js'
 
 /**
  * `TODO/ui-069`: **⟳ Repeat** — place a part once against one target, then apply the same steps
@@ -182,12 +183,12 @@ async function seatPiOnScreen(page) {
   }
   await tapPart(page, pi, 'hole1')
   await checkPart(page, screen, 'piMountingPost1')
-  await page.getByTestId('operation-align').click()
+  await (await opsMember(page, 'operation-align')).click()
   await expect(page.getByTestId('align-popover')).toHaveAttribute('data-target', 'second')
   await commitPopover(page, pi, ['x', 'y'])
   await tapPart(page, pi, 'mb')
   await checkPart(page, screen, 'piMountingPost1')
-  await page.getByTestId('operation-align').click()
+  await (await opsMember(page, 'operation-align')).click()
   await expect(page.getByTestId('align-popover')).toHaveAttribute('data-target', 'second')
   await commitPopover(page, pi, ['z'], { position: 'outside-plus' })
   return { pi, screen }
@@ -236,15 +237,15 @@ async function repeatOnFourHoles(page, { beforeApply } = {}) {
   const { pi, screen } = await seatPiOnScreen(page)
 
   // The gate: nothing drilled into, no Repeat. A hole drilled into, Repeat.
-  const repeatButton = page.getByTestId('op-repeat')
-  await expect(repeatButton).toBeVisible()
-  await expect(repeatButton).toBeDisabled()
+
+  await expectMemberPresent(page, 'op-repeat')
+  await expectMemberDisabled(page, 'op-repeat')
   await tapBody(page, pi)
-  await expect(repeatButton).toBeDisabled()
-  await expect(repeatButton).toHaveAttribute('title', /Drill into a part first/)
+  await expectMemberDisabled(page, 'op-repeat')
+  await expectMemberTitle(page, 'op-repeat', /Drill into a part first/)
   await tapPart(page, pi, 'hole1')
-  await expect(repeatButton).toBeEnabled()
-  await repeatButton.click()
+  await expectMemberEnabled(page, 'op-repeat')
+  await (await opsMember(page, 'op-repeat')).click()
 
   const sheet = page.getByTestId('repeat-sheet')
   await expect(sheet).toBeVisible()
@@ -279,7 +280,7 @@ async function repeatOnFourHoles(page, { beforeApply } = {}) {
   // Align X/Y: the bolt (first) onto the Pi's hole1 (second).
   await tapBody(page, bolt)
   await checkPart(page, pi, 'hole1')
-  await page.getByTestId('operation-align').click()
+  await (await opsMember(page, 'operation-align')).click()
   await expect(page.getByTestId('align-operand-target')).toHaveText('Raspberry Pi 1 › hole1')
   await commitPopover(page, bolt, ['x', 'y'])
   // Escape closed the popover, not the Repeat panel (`ui-060`'s Escape order).
@@ -288,7 +289,7 @@ async function repeatOnFourHoles(page, { beforeApply } = {}) {
   // Snap Z: Inside, - face, Offset -5, against mb: the tip ends 5 mm below the board, in the post.
   await tapBody(page, bolt)
   await checkPart(page, pi, 'mb')
-  await page.getByTestId('operation-align').click()
+  await (await opsMember(page, 'operation-align')).click()
   await expect(page.getByTestId('align-operand-target')).toHaveText('Raspberry Pi 1 › mb')
   await commitPopover(page, bolt, ['z'], { position: 'inside-minus', offset: -5 })
   await expect(sheet).toBeVisible()
@@ -612,7 +613,7 @@ test('Cancel and Escape end a Repeat session and keep the first part (TODO/ui-06
   test.setTimeout(240_000)
   const { pi } = await seatPiOnScreen(page)
   await tapPart(page, pi, 'hole1')
-  await page.getByTestId('op-repeat').click()
+  await (await opsMember(page, 'op-repeat')).click()
   await expect(page.getByTestId('repeat-sheet')).toBeVisible()
 
   // Untick a target: the headline and the count follow.
@@ -624,7 +625,7 @@ test('Cancel and Escape end a Repeat session and keep the first part (TODO/ui-06
 
   // Armed again, a bolt made, Cancel: the bolt stays exactly as it is.
   await tapPart(page, pi, 'hole1')
-  await page.getByTestId('op-repeat').click()
+  await (await opsMember(page, 'op-repeat')).click()
   await expect(page.getByTestId('repeat-sheet')).toBeVisible()
   await dragFromLibrary(page, 'hardware.bolt', 0.5, 0.3)
   await bodyIdOf(page, 'hardware.bolt')
@@ -645,7 +646,7 @@ test('phone: the shrunk Repeat bar never covers the Inspector s Delete row or th
   test.setTimeout(240_000)
   const { pi } = await seatPiOnScreen(page)
   await tapPart(page, pi, 'hole1')
-  await page.getByTestId('op-repeat').click()
+  await (await opsMember(page, 'op-repeat')).click()
   await dragFromLibrary(page, 'hardware.bolt', 0.5, 0.3)
   await bodyIdOf(page, 'hardware.bolt')
   await closeLibraryIfSheet(page)

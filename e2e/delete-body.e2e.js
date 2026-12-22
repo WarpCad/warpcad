@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { test, expect } from '@playwright/test'
+import { expectMemberDisabled, opsMember } from './support/opsMember.js'
 
 /**
  * Deleting a body, or one part of a group (`TODO/ui-051`), driven against `/` — the
@@ -199,20 +200,20 @@ test('two selected: Subtract is enabled; Delete removes both as one step and Sub
   await press(page.getByTestId('objects-check-c1'), testInfo)
   await press(page.getByTestId('objects-check-c2'), testInfo)
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '2')
-  await expect(page.getByTestId('operation-subtract')).toBeEnabled()
+  await expect((await opsMember(page, 'operation-subtract'))).toBeEnabled()
 
   await press(page.getByTestId('inspector-delete'), testInfo)
 
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
   expect(await bodyNames(page)).toEqual(['Cube 3'])
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '0')
-  await expect(page.getByTestId('operation-subtract')).toBeDisabled()
+  await expectMemberDisabled(page, 'operation-subtract')
   await expect(page.getByTestId('undo-button')).toHaveAttribute('data-undo-label', 'Delete 2 objects')
 
   await press(page.getByTestId('undo-button'), testInfo)
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '3')
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '2')
-  await expect(page.getByTestId('operation-subtract')).toBeEnabled()
+  await expect((await opsMember(page, 'operation-subtract'))).toBeEnabled()
 })
 
 test('drill into a Pi part and Remove part: the Pi stays, without that part; Undo restores it, drilled in', async ({

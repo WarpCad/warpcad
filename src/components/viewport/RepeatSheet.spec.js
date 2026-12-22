@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment jsdom
 // @ts-nocheck — DOM test doubles.
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { DOMWrapper, enableAutoUnmount, mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
@@ -47,6 +47,8 @@ describe('⟳ Repeat and the Repeat panel (TODO/ui-069)', () => {
   let repeat
 
   beforeEach(() => {
+    // `TODO/ui-204`: jsdom's 1024px window is the groups tier now; these specs drive the flat row.
+    vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(1440)
     pinia = createPinia()
     setActivePinia(pinia)
     documentStore = useDocumentStore()

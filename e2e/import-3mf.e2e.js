@@ -5,6 +5,7 @@ import { colouredThreeMf, denseThreeMf, featherShapedThreeMf } from '../src/io/_
 import { closeLibrary, isPhone, openLibrary, pointer, sceneBodies, viewportPoint } from './support/humanInput.js'
 import { importModel, myPartsCount, openObjectList as openObjects } from './support/importModel.js'
 import { readMainThread } from './support/mainThreadReadings.js'
+import { opsMember } from './support/opsMember.js'
 
 /**
  * Import a 3MF into the project as one placed model whose objects are selectable sub-parts
@@ -305,7 +306,7 @@ test('import feather.3mf: 3 parts, drill to one, align a cube to it, cut with an
   if ((await expandAgain.getAttribute('aria-expanded')) !== 'true') await input.press(expandAgain)
   await input.press(page.getByTestId(`objects-part-check-${featherId}-Part 2`))
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '2')
-  await input.press(page.getByTestId('operation-align'))
+  await input.press((await opsMember(page, 'operation-align')))
   await expect(page.getByTestId('align-popover')).toBeVisible()
   await expect(page.getByTestId('align-operand-target')).toHaveText(/›\s*Part 2$/)
   const partBefore = await boundsIn(page, featherId, 'Part 2')
@@ -329,7 +330,7 @@ test('import feather.3mf: 3 parts, drill to one, align a cube to it, cut with an
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '2')
   await expect(page.getByTestId('inspector-breadcrumb-part')).toHaveCount(0)
   await watchMainThread(page)
-  await input.press(page.getByTestId('operation-subtract'))
+  await input.press((await opsMember(page, 'operation-subtract')))
   const wholeCut = page.locator('[data-testid="scene-bodies"] li[data-body-op="boolean.subtract"]')
   await expect(wholeCut).toHaveCount(1, { timeout: 30_000 })
   await expect(wholeCut).toHaveAttribute('data-body-volume', /.+/, { timeout: 30_000 })
@@ -355,7 +356,7 @@ test('import feather.3mf: 3 parts, drill to one, align a cube to it, cut with an
   await input.press(page.getByTestId(`objects-part-check-${featherId}-Part 1`))
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '2')
   await expect(page.getByTestId('operation-operand-rest')).toContainText('Part 1')
-  await input.press(page.getByTestId('operation-subtract'))
+  await input.press((await opsMember(page, 'operation-subtract')))
   const cut = page.locator('[data-testid="scene-bodies"] li[data-body-op="boolean.subtract"]')
   await expect(cut).toHaveCount(1, { timeout: 30_000 })
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
@@ -418,10 +419,10 @@ test('a dense 3MF as the whole-model cutter: the main thread stays free at the c
     // from the Objects list the pointer crosses the view, and hovering the dense model redraws it
     // highlighted, which a software rasteriser takes over 100 ms to draw: a cost of the hover, not
     // of the click this measures.
-    await page.getByTestId('operation-subtract').hover()
+    await (await opsMember(page, 'operation-subtract')).hover()
     await page.waitForTimeout(1500)
     await watchMainThread(page, { landing: `li${cutRow}`, undrawnLanding: true })
-    await input.press(page.getByTestId('operation-subtract'))
+    await input.press((await opsMember(page, 'operation-subtract')))
     await expect(cut).toHaveCount(1, { timeout: 180_000 })
     await expect(cut).toHaveAttribute('data-body-volume', /.+/, { timeout: 60_000 })
     await expect(page.getByTestId('operation-pending')).toHaveCount(0)

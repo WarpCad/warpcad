@@ -4,6 +4,7 @@ import { test, expect } from '@playwright/test'
 import { changedPixels, nextFrames, snapshotCanvas, snapshotVisibleViewport } from './support/canvasSnapshot.js'
 import { closeLibrary, isPhone, openLibrary, pointer, sceneBodies, viewportPoint } from './support/humanInput.js'
 import { openObjectList } from './support/importModel.js'
+import { opsMember } from './support/opsMember.js'
 
 /**
  * Pixel checks on the viewport, graduated from `TODO/VERIFY.md` (`TODO/testing-039`), driven
@@ -154,7 +155,7 @@ test.describe('Show hidden parts, off again, leaves nothing behind (render-007)'
     await press(page.getByTestId(`objects-expand-${bolt.id}`))
     await press(page.getByTestId(`objects-part-check-${bolt.id}-tap`))
     await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '2')
-    await press(page.getByTestId('operation-subtract'))
+    await press((await opsMember(page, 'operation-subtract')))
     await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
     await expect(page.getByTestId('operation-error')).toHaveCount(0)
     // The Bolt is consumed, so the toggle it offered is gone with it.

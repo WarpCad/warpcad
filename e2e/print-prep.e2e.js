@@ -2,6 +2,7 @@
 import { test, expect } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { snapViaGizmo } from './support/snapViaGizmo.js'
+import { expectMemberDisabled, expectMemberEnabled, expectMemberPresent, expectMemberTitle, opsMember } from './support/opsMember.js'
 
 /**
  * Print prep (`TODO/io-007`), driven against `/`, the running app: build volume and fit
@@ -142,18 +143,17 @@ test.beforeEach(async ({ page }) => {
 
 test('Split is exactly-one: disabled with a reason at 0 and at 2 selected, enabled at 1', async ({ page }) => {
   await seedWing(page)
-  const split = page.getByTestId('op-split')
-  await expect(split).toBeVisible()
-  await expect(split).toBeDisabled()
-  await expect(split).toHaveAttribute('title', 'Select exactly 1 solid')
+  await expectMemberPresent(page, 'op-split')
+  await expectMemberDisabled(page, 'op-split')
+  await expectMemberTitle(page, 'op-split', 'Select exactly 1 solid')
 
   await store(page, (api) => api.selection.selectMany(['wing', 'cube']))
-  await expect(split).toBeDisabled()
-  await expect(split).toHaveAttribute('title', 'Select exactly 1 solid')
+  await expectMemberDisabled(page, 'op-split')
+  await expectMemberTitle(page, 'op-split', 'Select exactly 1 solid')
 
   await store(page, (api) => api.selection.select('wing'))
-  await expect(split).toBeEnabled()
-  await expect(split).toHaveAttribute('title', /Split/)
+  await expectMemberEnabled(page, 'op-split')
+  await expectMemberTitle(page, 'op-split', /Split/)
 })
 
 test('the hand recipe: Split the wing with a tongue and groove, the fit badge turns green, Print pieces downloads two closed STLs', async ({
@@ -170,7 +170,7 @@ test('the hand recipe: Split the wing with a tongue and groove, the fit badge tu
   await expect(page.getByTestId('inspector-fit-bounds')).toContainText('300 × 40 × 12 mm')
 
   // Trigger: Split… opens the sheet, and the cut plane appears in the viewport.
-  await page.getByTestId('op-split').click()
+  await (await opsMember(page, 'op-split')).click()
   const sheet = page.getByTestId('split-sheet')
   await expect(sheet).toBeVisible()
   const plane = page.getByTestId('cut-plane')
@@ -291,7 +291,7 @@ test('the hand recipe: Split the wing with a tongue and groove, the fit badge tu
 test('a refusal stays in the sheet by name and nothing is written', async ({ page }) => {
   await seedWing(page)
   await store(page, (api) => api.selection.select('wing'))
-  await page.getByTestId('op-split').click()
+  await (await opsMember(page, 'op-split')).click()
   await page.getByTestId('split-offset').fill('400')
   await expect(page.getByTestId('split-problem')).toContainText('outside the body')
   await expect(page.getByTestId('split-apply')).toBeDisabled()
@@ -334,7 +334,7 @@ test('the cut-plane handle is the topmost thing at its own centre, and a cancell
   // selection and the Split sheet is a bottom sheet — either could bury the handle
   // (found by hand-driving a real touch; a synthetic event skips hit-testing entirely).
   await store(page, (api) => api.selection.select('wing'))
-  await page.getByTestId('op-split').click()
+  await (await opsMember(page, 'op-split')).click()
   const handle = page.getByTestId('cut-plane-handle')
   await expect(handle).toBeVisible()
   const box = await handle.boundingBox()
@@ -434,7 +434,7 @@ async function openPlacing(page) {
   await store(page, (api) => api.selection.select('wing'))
   // Look square at the cut face first: at tablet width the Split sheet sits over the gizmo.
   await snapViaGizmo(page, 'right')
-  await page.getByTestId('op-split').click()
+  await (await opsMember(page, 'op-split')).click()
   await expect(page.getByTestId('split-sheet')).toBeVisible()
   await page.getByTestId('split-offset').fill('150')
   await page.getByTestId('split-manual-joints').check()

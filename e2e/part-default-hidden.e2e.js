@@ -5,6 +5,7 @@ import { test, expect } from '@playwright/test'
 
 import { closeLibrary, isPhone, openLibrary, pointer, sceneBodies, viewportPoint } from './support/humanInput.js'
 import { changedPixels, snapshotCanvas } from './support/canvasSnapshot.js'
+import { opsMember } from './support/opsMember.js'
 
 /**
  * The Inspector's **Hidden by default** checkbox (`TODO/ui-093`), driven against `/` with a real
@@ -112,7 +113,7 @@ async function buildCubeGroup(page, info, press, dragRow) {
   await openObjects(page, press)
   await press(page.locator('[data-testid^="objects-check-"]').first())
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '2')
-  await press(page.getByTestId('operation-group'))
+  await press((await opsMember(page, 'operation-group')))
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '1')
   await openInspector(page, press)

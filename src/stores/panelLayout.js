@@ -38,8 +38,9 @@
  *
  * `.ops` is capped at `pane − 24 − 184` (`ui-015`'s gizmo-avoiding cap, so it can never reach
  * the gizmo whatever the tier). Hence the two Operations thresholds on the pane `P`:
- * labels while `P ≥ 559 + 208 + 5` (two lines, plus 5px for system-font variance), and icons
- * while `P ≥ 250 + 208` (three lines); below that, groups.
+ * labels while `P ≥ 559 + 208 + 5` (two lines, plus 5px for system-font variance); `TODO/ui-204`
+ * replaced the old three-line icons threshold (250 + 208) with the one-row width
+ * (`OPS_ICONS_MIN_PANE_PX`); below those, groups.
  *
  * @module stores/panelLayout
  */
@@ -81,7 +82,21 @@ export const INSPECTOR_FULL_E_PX = 1280
 
 /** The Operations tiers, keyed on the computed pane width (see the module doc for the sums). */
 export const OPS_LABELS_MIN_PANE_PX = 772
-export const OPS_ICONS_MIN_PANE_PX = 458
+
+/**
+ * The smallest pane that holds the icon toolbar in **one** row (`TODO/ui-204`), measured the way
+ * `ui-079` measured the old constants: in Chromium and Firefox the 15 icon buttons (Align and Split at
+ * their 44px tap size, the rest `--tap-compact`, gap 4) are 716px on one line. `.ops` adds its 6px
+ * padding and 1px border each side (14px) and is capped at `P − 24 − reserve`, with the full 184px
+ * gizmo reserve, so `P ≥ 716 + 14 + 24 + 184 = 938`. A pane narrower than that shows the group
+ * launchers rather than icons wrapped onto two or three rows (the old 458 was the three-row figure).
+ *
+ * That is wider than `OPS_LABELS_MIN_PANE_PX`, and the labelled row (two lines) takes every pane
+ * from 772 up, so today the icons tier is never chosen: panes under 772 go straight to groups. The
+ * tier stays in the types, the ranks and the CSS so that raising the labelled threshold later needs
+ * no rework.
+ */
+export const OPS_ICONS_MIN_PANE_PX = 938
 
 /**
  * The viewport chrome's tier (`TODO/ui-084`), keyed on the computed pane like the Operations tier.
@@ -140,7 +155,8 @@ export function panelLayoutFor({ bodyWidthPx, chatColumn }) {
       libraryWidthPx: 0,
       inspectorWidthPx: 0,
       paneWidthPx: bodyWidthPx,
-      opsTier: 'icons',
+      // `TODO/ui-204`: the group launchers at every phone width (it was the icon row, wrapped three deep).
+      opsTier: 'groups',
       // The phone keeps its own compaction (`@media (max-width: 480px)` in `NavigationChrome.vue`
       // and `OrientationGizmo.vue`) and the full reserve, exactly as before `TODO/ui-084`.
       chromeTier: 'full',

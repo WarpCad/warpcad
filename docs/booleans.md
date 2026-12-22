@@ -1,6 +1,6 @@
 # Combining shapes: Union, Subtract and Intersect
 
-On a phone, the Operations toolbar is at the top-left of the 3D view and two shapes are selected with Select mode or the Objects list; see [Using WarpCad on a phone or tablet](mobile.md#selecting-two-shapes-and-the-operations-toolbar).
+On a phone, the Operations toolbar is at the top-left of the 3D view, and **Union**, **Subtract** and **Intersect** are inside its **Combine** button: select two shapes (Select mode or the Objects list), tap **Combine**, then tap the operation. See [Using WarpCad on a phone or tablet](mobile.md#selecting-two-shapes-and-the-operations-toolbar).
 
 Placing shapes gets you a pile of separate solids. **Boolean operations** turn several
 of them into one — merging them, cutting one out of another, or keeping only the part
@@ -224,12 +224,9 @@ This line matters more than it looks. A part-subtract and a whole-shape subtract
 *identical* on screen until the geometry changes, so this is the only thing that tells
 you which one you are about to get. Read it before you click.
 
-**On a phone** the toolbar has no room for that line — it would land on top of the
-navigation controls — so the same text is on the buttons instead: press and hold Union,
-Subtract or Intersect and the tooltip reads
-*"Subtract — Remove every later-selected solid from the first (Cube 1 then Raspberry Pi
-1 › ethernet — booleans use that part; Group uses the whole body)"*. Same information,
-same moment, no covered controls.
+**On a phone** the same line sits under the toolbar's four buttons, in smaller type, and wraps
+if the names are long. Press and hold Union, Subtract or Intersect in the **Combine** list
+and the tooltip repeats it, with the note about parts.
 
 The same idea with a bolt: click the bolt twice to reach its shaft (the `thread` part), take
 the bolt out of the selection, add the cube, then add the bolt back. The toolbar names
@@ -324,9 +321,10 @@ select both, press **Hinge between**, tap the edge where they meet, and press **
 
 ## Grouped toolbar on narrow windows
 
-When the 3D view is squeezed to about 640–740 px wide (a small browser window, or a tablet
-with the Library and Inspector both open), the Operations toolbar no longer has room for a
-button per operation. It folds into three **group launchers** and the **To library** button:
+On a phone, on a tablet, and in any window narrower than about 1280 px (a small browser window,
+or a laptop with the chat panel open), the Operations toolbar does not have room for a button
+per operation in one row, and a wrapped block of icons would cover the 3D view. So it folds into
+three **group launchers** and the **To library** button, in one row:
 
 | Launcher | Holds |
 |---|---|
@@ -341,20 +339,20 @@ each enabled or greyed out on its own, with the reason shown under a greyed one.
 
 ![The Operations toolbar as three launchers, with Combine open and its five operations listed.](./screenshots/operations-groups.png)
 
-**Example: union two shapes in a narrow window**
+**Example: subtract two shapes on a phone**
 
-1. Narrow the window to about 720 px and select two bodies. The toolbar shows **Combine ▾**
-   with a **5** badge.
-2. Tap **Combine ▾**. A list opens under it with Union, Subtract, Intersect, Group and Hinge
-   between, each labelled.
-3. Tap **Union**. The list closes and the two bodies become one.
+1. Select two bodies. The toolbar shows `2 selected` and **Combine ▾** with a **5** badge.
+2. Tap **Combine** at the top left of the 3D view. A list opens under it with Union, Subtract,
+   Intersect, Group and Hinge between, each labelled, over the Inspector sheet if it is open.
+3. Tap **Subtract**. The list closes. The body you selected first keeps its shape and the
+   second is cut out of it.
 4. Select just one body and look at **Combine ▾** again. It is greyed out, and its tooltip says
    "Select 2 or more solids".
 
 Only one list is open at a time: opening a Library list, or another launcher, closes it, and so
 does a tap outside it or **Esc**. Operations that need settings (Align, Overlap, Repeat, Fillet,
 Chamfer, Enlarge, Fit, Bisect, Split, Mirror) close the list first, then open their usual
-panel. On a phone the toolbar keeps its rows of icons; see [Phone and tablet](mobile.md).
+panel. See [Phone and tablet](mobile.md).
 
 ## Notes and gotchas
 

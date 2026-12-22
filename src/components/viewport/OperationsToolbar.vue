@@ -245,9 +245,9 @@ const selection = useSelectionStore()
 
 /**
  * The toolbar's tier (`TODO/ui-079`): `labels`, `icons` or `groups`, from the layout store's
- * *computed* viewport-pane width — not the page width — so the tablet's ~520px pane gets the
- * icon-only form that used to be phone-only. Phone is `icons` too, with its own compaction on top
- * (the `max-width: 640px` block at the end of the styles). `groups` is the badge plus one row of
+ * *computed* viewport-pane width — not the page width. Since `TODO/ui-204` a pane under the labelled
+ * threshold, and the phone at every width, is `groups`; `icons` is kept in the markup and CSS but
+ * the store no longer chooses it (see `OPS_ICONS_MIN_PANE_PX`). `groups` is the badge plus one row of
  * group launchers (`TODO/ui-082`, see "The groups tier" below). A tier change crossfades rather
  * than animating label widths. The tier rendered is the store's *content* tier (`ui-079` stage 7):
  * a more compact form comes in at once, a wider one only once the grid tracks have finished growing.
@@ -1055,7 +1055,7 @@ const librarySaveTitle = computed(() =>
  *   launcher), a tier change (nothing is left behind when the launchers go), or a selection change
  *   that leaves no member able to run.
  *
- * Phone (≤ 640px) is always the icons tier (`panelLayoutFor`), so it never sees this.
+ * Since `TODO/ui-204` the phone is always this tier, and so is any pane too narrow for the icons in one row.
  */
 const GROUP_PREFIX = 'ops-group:'
 
@@ -1917,7 +1917,11 @@ onBeforeUnmount(() => closeGroup())
 }
 
 .ops[data-group-open='true'] {
-  z-index: calc(var(--z-canvas-overlay) + 3);
+  /* Above the sheets and docks that open over the view (the Overlap results dock hangs under the toolbar
+     from tablet width up, the Inspector and Library are bottom sheets on a phone), so the list is never
+     covered, and a second tap on Overlap can still close its own panel. It is transient: one list at a
+     time, closed by a press outside. Below the modal frames. */
+  z-index: max(calc(var(--z-sheet) + 1), calc(var(--z-dock) + 1));
 }
 
 .ops__group {
@@ -2241,139 +2245,36 @@ onBeforeUnmount(() => closeGroup())
 
 @media (max-width: 640px) {
   /*
-   * The operand line is the one thing on this toolbar that does not fit at
-   * phone width, and that is measured rather than judged: at 390x844 the
-   * column between this toolbar's top (y=61) and the navigation chrome's top
-   * (y=207, after `TODO/ui-043`'s fix below closed the badge's own wrap) is
-   * ~146px, and the button row alone already spends ~122px of it (11
-   * icon-only buttons wrapped across three rows), leaving no room for an
-   * extra line without reopening the overlap `TODO/ui-043` closed. An extra
-   * line either pushes a button under the chrome — which happened once, and
-   * took `ui-035`'s Align button out of reach entirely — or is painted behind
-   * it, since the chrome paints later. So at this width the same text is read
-   * by long-pressing any of the four buttons instead (`titleFor`), which is
-   * this toolbar's own established touch affordance for its disabled hint,
-   * not a hover-only fallback.
+   * `TODO/ui-204`: the phone is the groups tier at every width (`panelLayoutFor`), so this toolbar
+   * is the badge plus one row of four launchers, about 216 x 100px, where it used to be the icon
+   * row wrapped three deep (216 x 190px) under a pixel-level height budget against the navigation
+   * chrome (`ui-043`, `ui-149`, `ui-145`). That budget, and every rule that only existed to meet it
+   * (the tighter row gap, the compact-square button override, the Align and Split tap-size margin
+   * trick, hiding the operand line behind a long-press), went with the three rows. The operand line
+   * ("Cube 1 then Cube 2") is back at this width: it wraps to two short lines inside the toolbar's
+   * own gizmo-avoiding `max-width`, below the launchers, so the launchers never move.
    *
-   * `TODO/ui-079`: every rule in this block is keyed on the toolbar's tier *and* this media
-   * query. Phone is always the `icons` tier (`panelLayoutFor`), so nothing here changed for the
-   * phone; the label hiding and the short legend moved out to the tier rules above, because the
-   * tablet's pane now uses them too. This block is the phone's extra compaction only.
+   * What stays is the corner: the phone inset and the tighter padding, and the gizmo reserve below.
    */
-  .ops:not([data-ops-tier='labels']) .ops__operands {
-    display: none;
-  }
-
   .ops:not([data-ops-tier='labels']) {
     top: 8px;
     left: 8px;
     padding: var(--space-1) var(--space-2);
-    /* Tighter than the base rule's 6px (`TODO/ui-043`): this toolbar's own
-       total height, not just the badge's line count, is what has to fit above
-       `NavigationChrome` at this width — see `.ops__row`'s own gap override
-       below and `DISABLED_HINT_SHORT`'s script-block comment for the full
-       measurement. Trimming *this* container's padding/gap, never a bottom
-       sheet's height or `--tap-compact`, is the budget this fix is allowed to
-       spend from. */
     gap: var(--space-1);
-    /* No `max-width` override here on purpose (there used to be one,
-       `calc(100vw - 16px)` — removed): at phone width the viewport pane spans
-       essentially the whole page (Library/Inspector are bottom sheets there,
-       not side panels), so `calc(100vw - 16px)` (≈374px on a 390px phone) is
-       *looser* than the base rule's container-relative cap above (≈182px) —
-       and because this block is declared later, it was winning and silently
-       undoing the base rule's protection at exactly the width where the
-       orientation gizmo's corner is tightest. Confirmed by measurement, not
-       assumed: Firefox renders this row's button labels ~15px wider than
-       Chromium, which was just enough at the old 374px cap to reach past the
-       gizmo's Front-view cap's own click point — a real, engine-specific
-       regression this fourth button caused, caught by `TODO/ui-015`'s own full
-       e2e run. Inheriting the tighter base cap fixes it in every engine at
-       once rather than re-deriving a second, phone-specific budget.
-    */
+    /* No `max-width` override here on purpose: the base rule's container-relative cap is the one
+       that keeps the toolbar clear of the orientation gizmo's corner (`ui-015`). */
   }
 
   /*
-   * `TODO/ui-149`: the navigation chrome's mode row is a real 44px tall now (14px taller than the
-   * 30px it was), and `ui-043` budgets this toolbar against the chrome to the pixel. The 14px comes
-   * from here: at 390px the compact gizmo (106px, 8px in from the right edge) needs a 150px reserve,
-   * not the full tier's 184px, so the buttons wrap five to a row (216px wide) instead of four. The
-   * 15 icon buttons then fit in three rows instead of four, a 40px saving, and the toolbar still ends
-   * about 50px short of the gizmo's left edge. Phone widths only (the 480px the chrome's own compact
-   * form uses): the tablet's pane keeps the `--layout-gizmo-reserve` rules above.
+   * `TODO/ui-149`: at 390px the compact gizmo (106px, 8px in from the right edge) needs a 150px
+   * reserve, not the full tier's 184px. Phone widths only (the 480px the chrome's own compact form
+   * uses): the tablet's pane keeps the `--layout-gizmo-reserve` rules above.
    */
   @media (max-width: 480px) {
     .ops:not([data-ops-tier='labels']) {
       max-width: calc(100% - 24px - 150px);
     }
   }
-
-  /*
-   * The badge's disabled-state legend swaps to its short form here
-   * (`TODO/ui-043`) — see `DISABLED_HINT_SHORT`'s own script-block comment. Since
-   * `TODO/ui-079` that swap is the icons tier's rule (above), which phone is always in.
-   */
-
-  /*
-   * The base rule's 4px row/column gap, tightened (`TODO/ui-043`): this row
-   * wraps to three lines at this width (11 icon-only buttons, `.ops`'s own
-   * gizmo-avoiding `max-width`), so the *vertical* saving compounds across two
-   * row-gaps. `--tap-compact` (the button size itself) and the row content are
-   * both untouched — only the breathing room between rows/buttons shrinks.
-   */
-  .ops:not([data-ops-tier='labels']) .ops__row {
-    gap: var(--space-1);
-  }
-
-  .ops:not([data-ops-tier='labels']) .ops__btn {
-    /* Icon-only below (TODO/ui-027 made this necessary — see `.ops__label`'s
-       own comment), so this is now a roughly square compact tap target, the
-       same `--tap-compact` (38px) square `NavigationChrome.vue`'s own
-       icon-only buttons already use at its narrower breakpoint — not a new
-       convention, the established one for this exact situation. */
-    min-height: var(--tap-compact);
-    min-width: var(--tap-compact);
-    padding: 0 var(--space-3);
-    font-size: var(--text-size-xs);
-  }
-
-  /* Align and Split are the two the cold read found under tap size (`TODO/ui-145`). Only these two grow,
-     and only in the icons tier here: the groups tier shows them as full-width pop-out rows. The extra 6px
-     of height is taken out of the row again with a -3px block margin, so the toolbar's total height (the
-     `ui-043` budget against the navigation chrome) does not move; each button's hit area reaches 1px into
-     the 2px row gap and the row beside it, and is still 44px tall. */
-  .ops:not([data-ops-tier='labels']) .ops__btn[data-op='align'],
-.ops:not([data-ops-tier='labels']) .ops__btn[data-op='mesh'],
-  .ops:not([data-ops-tier='labels']) .ops__btn[data-op='modify.splitWithJoint'] {
-    min-height: var(--tap);
-    min-width: var(--tap);
-    margin-block: calc((var(--tap-compact) - var(--tap)) / 2);
-    align-self: center;
-  }
-
-  /*
-   * Hidden below 640px, not just shrunk (TODO/ui-027). Eight buttons across
-   * four wrapped rows of two (Union/Subtract, Intersect/Group, Snap/Align,
-   * Fillet/Chamfer added by this task) reached ~242px tall with a body
-   * selected — and selecting a body is `TODO/ui-011`'s own trigger for the
-   * phone-width Inspector bottom sheet, which pushes `NavigationChrome`
-   * upward by up to ~430px (the same `--layout-viewport-bottom-inset` cited by the
-   * Snap/Align popover's own CSS comment above). Measured, not assumed: with
-   * a body selected at 390×844, `nav-mode-orbit` sat at `y≈207` while this
-   * toolbar's fourth (Fillet/Chamfer) row ended at `y≈242` — a ~35px real
-   * overlap Playwright reported as "element intercepts pointer events" on
-   * `operation-fillet` itself, discovered by this task's own full e2e run,
-   * not designed for up front. A horizontally scrolling row was considered
-   * and rejected: CLAUDE.md's Responsive Layout section is explicit that
-   * primary UI must "collapse or reflow" at phone width, "never require
-   * horizontal scrolling." Hiding the label (each button's `aria-label`/
-   * `title` already carries the same text, so nothing is lost for assistive
-   * tech) shrinks 8 buttons from 4 wrapped rows of 2 back down to 2 rows of
-   * 4, which clears the same gap comfortably at every selection state.
-   *
-   * `TODO/ui-079`: the hiding itself is now the icons tier's rule (above), which phone is
-   * always in, so the tablet's pane gets it too.
-   */
 
   .ops__popover {
     /* Positioning is unchanged at this width — it is already `position: fixed`

@@ -7,6 +7,7 @@ import { binaryStl } from '../src/io/__fixtures__/stl.js'
 import { lumpyScan } from '../src/core/kernel/__fixtures__/denseMeshes.js'
 import { closeLibrary as closeLibraryRows, isPhone, openLibrary as openLibraryRows, pointer, viewportPoint } from './support/humanInput.js'
 import { importModel, openObjectList } from './support/importModel.js'
+import { opsMember } from './support/opsMember.js'
 
 /**
  * File ▾ → Export… (`TODO/ui-034`), driven against `/` — the control surface for `io-003`'s
@@ -176,7 +177,7 @@ async function unionTheCubes(page) {
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '1')
   await clickViewportAt(page, CUBE_B.click.fx, CUBE_B.click.fy, { shift: true })
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '2')
-  await page.getByTestId('operation-union').click()
+  await (await opsMember(page, 'operation-union')).click()
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '1')
 }
@@ -515,8 +516,8 @@ test('an overlapping cube and cylinder unioned in the kernel export as one close
     api.documentStore.append({ id: 'cyl', op: 'primitive.cylinder', name: 'Cylinder 1', params: { diameter: 12, height: 40, center: [10, 0, 0] } })
     api.selection.selectMany(['cube', 'cyl'])
   })
-  await expect(page.getByTestId('operation-union')).toBeEnabled()
-  await page.getByTestId('operation-union').click()
+  await expect((await opsMember(page, 'operation-union'))).toBeEnabled()
+  await (await opsMember(page, 'operation-union')).click()
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
   const [union] = await sceneBodies(page)
 
@@ -575,8 +576,8 @@ test('glTF: a single .glb whose root node carries the mm→m, Z-up→Y-up conver
     api.documentStore.append({ id: 'cube', op: 'primitive.cuboid', name: 'Cube 1', params: { size: [40, 40, 40], center: [-95, 75, 20] } })
     api.selection.selectMany(['cyl', 'cube'])
   })
-  await expect(page.getByTestId('operation-union')).toBeEnabled()
-  await page.getByTestId('operation-union').click()
+  await expect((await opsMember(page, 'operation-union'))).toBeEnabled()
+  await (await opsMember(page, 'operation-union')).click()
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
   const [union] = await sceneBodies(page)
 
@@ -693,7 +694,7 @@ test('a refusal is shown by name in the popover, which stays open — never a si
     api.documentStore.append(cube('b', 'Cube 2'))
     api.selection.selectMany(['a', 'b'])
   })
-  await page.getByTestId('operation-subtract').click()
+  await (await opsMember(page, 'operation-subtract')).click()
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
 
   await openExportPopover(page)
@@ -803,8 +804,8 @@ test('a cylinder and a cube placed away from the origin and unioned export close
     })
     api.selection.selectMany(['cyl', 'cube'])
   })
-  await expect(page.getByTestId('operation-union')).toBeEnabled()
-  await page.getByTestId('operation-union').click()
+  await expect((await opsMember(page, 'operation-union'))).toBeEnabled()
+  await (await opsMember(page, 'operation-union')).click()
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
   const [union] = await sceneBodies(page)
 
@@ -1158,7 +1159,7 @@ test('io-039: an imported scan swallowed by a Cube and Subtracted leaves nothing
   await openObjectList(page, input.press)
   await input.press(page.getByTestId(`objects-check-${cubeId}`))
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '2')
-  await input.press(page.getByTestId('operation-subtract'))
+  await input.press((await opsMember(page, 'operation-subtract')))
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
 
   let downloaded = false
