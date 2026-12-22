@@ -64,6 +64,30 @@ leave either out, the Assistant asks rather than guessing.
 | A spur gear from the Gears library | Bending at the tooth root (the Lewis formula); a helical gear is not covered |
 | A tube under pressure | The stress in its wall; see [Pressure parts](#pressure-parts) |
 
+## Reading the result
+
+After the reply, the Assistant shows a **card** under the **Checked strength** row. It repeats the numbers
+with their units: the load in newtons, the peak stress in MPa, where on the part it is, and the margin in
+each material. It gives no pass mark: a margin is a ratio, not a sign-off.
+
+![The strength check card under the reply](screenshots/strength-card.png)
+
+**Try it.** Run the clamped-bar check above, then:
+
+1. After the reply, tap **Show on part** on the card.
+2. The view frames the bar and a marker shows *16.3 MPa* on the top face at the clamped end, where it would
+   crack. On a phone or tablet the Assistant sheet drops to **Half** so the marker stays above it.
+3. Tap **Hide marker** to remove it.
+
+![The marker at the clamped end of the bar](screenshots/strength-marker.png)
+
+![Tapping Show on part, then Hide marker](media/strength-show-on-part.gif)
+
+The marker is only a picture on the view. It does not select the part, change anything in your project or
+enter History. It goes by itself when you edit or delete the part, and when you send the next message. A card
+with no location in it has no **Show on part** button. A pressure result's warning is printed in full on its
+card, and there is nothing on the card to fold it away.
+
 ## What it assumes
 
 Every reply lists what the check assumed and what it did not check. The main points:

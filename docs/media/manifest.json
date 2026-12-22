@@ -1162,5 +1162,19 @@
     "specHash": "785ca978ed3c0bb42ebd1392dbbf0ecb75659d6f83d1bb8fbdf8da1cf176b7cf",
     "bytes": 1560902,
     "seconds": 16.9
+  },
+  "strength-show-on-part.dark.gif": {
+    "spec": "e2e/docs/strength-checks.docs.js",
+    "theme": "dark",
+    "specHash": "5cb2d4ec95a84aa3a69ee22f488c9fbee7a047a408660305d300a0334796bc54",
+    "bytes": 1582465,
+    "seconds": 8.38
+  },
+  "strength-show-on-part.gif": {
+    "spec": "e2e/docs/strength-checks.docs.js",
+    "theme": "light",
+    "specHash": "5cb2d4ec95a84aa3a69ee22f488c9fbee7a047a408660305d300a0334796bc54",
+    "bytes": 1482425,
+    "seconds": 8.38
   }
 }

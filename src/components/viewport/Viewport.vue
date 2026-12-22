@@ -14,10 +14,11 @@
  *
  * Rendering is on demand: a frame is scheduled when something changes, not on a spinning rAF loop.
  */
-import { computed, ref, shallowRef, watch } from 'vue'
+import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import Grid from './Grid.vue'
 import OrientationGizmo from './OrientationGizmo.vue'
 import NavigationChrome from './NavigationChrome.vue'
+import AnalysisMarker from './AnalysisMarker.vue'
 import DimensionLines from './DimensionLines.vue'
 import Gizmo from './Gizmo.vue'
 import MarqueeSelect from './MarqueeSelect.vue'
@@ -66,7 +67,9 @@ import { useViewportPlacement } from '../../composables/useViewportPlacement.js'
 import { useViewportLifecycle } from '../../composables/useViewportLifecycle.js'
 import { useHingeBetweenView } from '../../composables/useHingeBetweenView.js'
 import { combineEdgePicks, useTiltTestView } from '../../composables/useTiltTestView.js'
+import { useAnalysisMarkerStore } from '../../stores/analysisMarker.js'
 import { useTiltTestStore } from '../../stores/tiltTest.js'
+import { createAnalysisMarkerAnnotation, updateAnalysisMarker } from '../../render/analysisMarker.js'
 import { useOverlapCheckView } from '../../composables/useOverlapCheckView.js'
 import { useCollisionView } from '../../composables/useCollisionView.js'
 import { useCollisionWatchStore } from '../../stores/collisionWatch.js'
@@ -224,6 +227,9 @@ const sectionView = useSectionViewStore()
 const tiltTest = useTiltTestStore()
 /** **Show collisions** (`TODO/ui-178`): told each drag pose and drop. */
 const collisionWatch = useCollisionWatchStore()
+/** A strength-check card's marker (`TODO/ui-205`): the store says where; the frame projects it. */
+const analysisMarker = useAnalysisMarkerStore()
+const analysisMarkerAnnotation = reactive(createAnalysisMarkerAnnotation())
 
 /**
  * Whether the sketch editor is open (`TODO/sketch-001`). Read everywhere the old sketch
@@ -383,8 +389,25 @@ const overlaySync = createOverlaySync({
 
 function syncOverlay() {
   overlaySync.sync()
+  updateAnalysisMarker(orbit, analysisMarker.pointMm, widthPx, heightPx, analysisMarkerAnnotation)
   syncSketchPaths()
 }
+
+// **Show on part** on a strength-check card (`TODO/ui-205`): frame the body, then draw the marker.
+// Only the camera moves; the selection and the document are not touched.
+watch(
+  () => analysisMarker.frameRevision,
+  () => {
+    const bounds = analysisMarker.frameBounds
+    if (bounds === null) return
+    orbit.frameBounds(bounds[0], bounds[1], heightPx > 0 ? widthPx / heightPx : 1)
+    scheduleRender()
+  },
+)
+watch(
+  () => analysisMarker.shownFor,
+  () => scheduleRender(),
+)
 
 // The Section control (`TODO/ui-175`): the store's state drives the renderer, the scene's bounds
 // and the selection feed the store, and opening the Split sheet turns the cut off.
@@ -862,6 +885,8 @@ useViewportLifecycle({
     <!-- Neither while the Tilt test is open (TODO/ui-177): the selection is locked, and a drag on
          the gizmo would change the model under the test. -->
     <DimensionLines v-if="!presentation && tiltTest.step === 'off'" :annotations="dimensionAnnotations" />
+    <!-- A strength check's critical point (TODO/ui-205): pointer-transparent, so gestures pass through. -->
+    <AnalysisMarker v-if="!presentation" :annotation="analysisMarkerAnnotation" :label="analysisMarker.label" />
     <!-- Not while an import waits to be placed (TODO/ui-107): the gizmo is stacked above the
          session layer, so a press on a selected body's ring would turn that body instead of
          moving the ghost. It comes back on the placed model, which the commit selects. -->

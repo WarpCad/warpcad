@@ -47,6 +47,7 @@ import { useTimelineStore } from '../../stores/timeline.js'
 import HelpButton from '../controls/HelpButton.vue'
 import ConnectionDot from '../display/ConnectionDot.vue'
 import ActivityRow from './ActivityRow.vue'
+import AnalysisResultCard from './AnalysisResultCard.vue'
 import BridgeChip from './BridgeChip.vue'
 import ConnectAgentCard from './ConnectAgentCard.vue'
 import { useConnectCardStore } from '../../stores/connectCard.js'
@@ -284,6 +285,8 @@ const HEIGHTS = /** @type {const} */ ([
               :selectable="selectable(item)"
               @select="agent.selectBodies($event)"
             />
+            <!-- TODO/ui-205: a strength check's numbers and its Show on part marker. -->
+            <AnalysisResultCard v-if="item.analysis" :item="item" />
           </li>
           <li v-else-if="item.kind === 'notice'" class="chat__notice" :data-level="item.level" data-testid="ai-notice">{{ item.message }}</li>
         </template>

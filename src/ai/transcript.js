@@ -27,6 +27,8 @@
  * @property {string} [thumbnail] `capture_view` (`TODO/ai-007`): the captured PNG as a `data:`
  *   URL, so the human sees what the model saw.
  * @property {string} [summary] A check's numbers in one line ("214 × 52 × 18 mm · 64000 mm³").
+ * @property {any} [analysis] `TODO/ui-205`: a `check_strength` result as returned, which the Assistant's
+ *   result card reads. Plain data in memory only, never written to the document.
  * @property {'pass' | 'fail'} [check] A check tool's verdict: `fail` when it found an error or
  *   warning, or two bodies interpenetrate. The row looks different, not only coloured.
  * @typedef {{ kind: 'notice', level: 'stopped' | 'cancelled' | 'failed' | 'info', message: string }} NoticeItem
@@ -171,7 +173,7 @@ const plain = (value) => String(Number(Number(value).toFixed(2)))
  *
  * @param {string} name
  * @param {any} result
- * @returns {Pick<ToolItem, 'thumbnail' | 'summary' | 'check'>}
+ * @returns {Pick<ToolItem, 'thumbnail' | 'summary' | 'check' | 'analysis'>}
  */
 function checkDetails(name, result) {
   if (name === 'capture_view') {
@@ -206,7 +208,11 @@ function checkDetails(name, result) {
   }
   if (name === 'check_strength') {
     // `TODO/ai-078`: the peak and margins, with no pass mark — a margin is not a sign-off.
-    return typeof result?.summary === 'string' ? { summary: result.summary } : {}
+    return {
+      ...(typeof result?.summary === 'string' ? { summary: result.summary } : {}),
+      // `TODO/ui-205`: the card under the row reads the whole result.
+      ...(result?.peak ? { analysis: result } : {}),
+    }
   }
   if (name === 'check_clearance') {
     return {

@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { openApp, shot } from './support.js'
+import { endMovie, openApp, settle, shot, startMovie } from './support.js'
 
 /**
  * Docs media for `docs/strength-checks.md`, played by the **scripted provider**, never a model, a
@@ -14,6 +14,8 @@ import { openApp, shot } from './support.js'
  *   (`e2e/fixtures/ai/strength-materials.json`, `strength-materials.png`).
  * - "Ask where a part breaks" (`TODO/ai-078`): the clamped 60 × 12 × 6 mm bar with a 2 kg weight
  *   (`strength-check.json`, `strength-check-reply.png`).
+ * - "Reading the result" (`TODO/ui-205`): the card under the reply and its **Show on part** marker
+ *   (`strength-card.png`, `strength-marker.png`, and the movie `strength-show-on-part`).
  * - "Pressure parts" (`TODO/ai-078`): a 20 mm bore, 3 mm wall tube at 5 bar, the fixed warning
  *   quoted (`strength-pressure.json`, `strength-pressure-warning.png`).
  */
@@ -79,5 +81,35 @@ test.describe('docs media: strength checks', () => {
     await scriptedReply(page, 'strength-pressure', 'Is this tube OK at 5 bar of air?')
     await expect(page.getByTestId('ai-transcript')).toContainText('proof-test it behind a shield')
     await shot(page, 'strength-pressure-warning.png')
+  })
+
+  test('strength-card still', async ({ page }, info) => {
+    test.skip(info.project.name.replace(/-dark$/, '') !== 'docs-laptop', 'laptop-only')
+    await scriptedReply(page, 'strength-check', 'This bar is clamped at one end and a 2 kg weight hangs from the other. Will it hold in PLA?')
+    await page.getByTestId('analysis-card').scrollIntoViewIfNeeded()
+    await shot(page, 'strength-card.png')
+  })
+
+  test('strength-marker still', async ({ page }, info) => {
+    test.skip(info.project.name.replace(/-dark$/, '') !== 'docs-laptop', 'laptop-only')
+    await scriptedReply(page, 'strength-check', 'This bar is clamped at one end and a 2 kg weight hangs from the other. Will it hold in PLA?')
+    await page.getByTestId('analysis-show-on-part').click()
+    await expect(page.getByTestId('viewport-analysis-marker')).toBeVisible()
+    await shot(page, 'strength-marker.png')
+  })
+
+  test('strength-show-on-part', { tag: '@movie' }, async ({ page }, info) => {
+    test.skip(info.project.name.replace(/-dark$/, '') !== 'docs-laptop', 'laptop-only')
+    await scriptedReply(page, 'strength-check', 'This bar is clamped at one end and a 2 kg weight hangs from the other. Will it hold in PLA?')
+    await settle(page)
+    await startMovie(page, 'strength-show-on-part')
+    await page.getByTestId('analysis-card').scrollIntoViewIfNeeded()
+    await page.waitForTimeout(1200)
+    await page.getByTestId('analysis-show-on-part').click()
+    await expect(page.getByTestId('viewport-analysis-marker')).toBeVisible()
+    await page.waitForTimeout(2200)
+    await page.getByTestId('analysis-show-on-part').click()
+    await page.waitForTimeout(1200)
+    await endMovie(page, 'strength-show-on-part', { fps: 8, width: 720 })
   })
 })

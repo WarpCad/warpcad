@@ -282,6 +282,19 @@ describe('check rows', () => {
     expect(items[0]).toMatchObject({ status: 'ok', label: 'Checked strength', summary: 'Peak stress 16.3 MPa, at the held end.' })
     // A margin is not a pass: a tick beside it would read as one.
     expect(items[0].check).toBeUndefined()
+    expect(items[0].analysis).toBeUndefined()
+  })
+
+  it('ui-205: a strength result with a peak is kept on the row for its card; other tools keep nothing', () => {
+    const result = { summary: 'Peak', peak: { stressMPa: 4, atMm: [0, 0, 0], where: 'here' } }
+    const items = run([
+      { type: 'tool_call', id: 't1', name: 'check_strength', input: { ids: ['w'], loadCase: 'cantilever' } },
+      { type: 'tool_result', id: 't1', name: 'check_strength', isError: false, result },
+      { type: 'tool_call', id: 't2', name: 'measure', input: { ids: ['w'] } },
+      { type: 'tool_result', id: 't2', name: 'measure', isError: false, result: { peak: {} } },
+    ])
+    expect(items[0].analysis).toBe(result)
+    expect(items[1].analysis).toBeUndefined()
   })
 })
 

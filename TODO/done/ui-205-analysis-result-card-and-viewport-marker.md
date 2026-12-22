@@ -6,7 +6,7 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed 2026-12-18 (3D-print analysis tools), unparked 2026-12-22
 depends: [ai-078]
-status: open
+status: done
 ---
 
 **Unparked 2026-12-22 (owner).** Filed and parked 2026-12-18, now queued in `TODO/ROADMAP.md`. The research, the options compared and every figure are in `docs/decisions/3d-print-analysis.md`. Re-read it before starting.
@@ -61,5 +61,14 @@ M (a few hours)
 - **Engines:** all three (a viewport overlay over WebGL).
 - **Acceptance scenarios this could break:** 7 (touch-only navigation, the marker must not eat gestures), 17 and 24 (the Assistant transcript), 1 (bodies stay visible under the marker). Proposed scenarios 34 and 36 assert this card.
 - **Closed findings re-run:** `ui-110` (overlay behaviour composables) and `testing-039` (overlay and gizmo engine checks): re-run their overlay checks with the marker shown. `ai-half-sheet` behaviour from `ui-142`: the activity row and **Undo AI turn** still show at Half height with a card in the transcript.
+
+## As built (2026-12-22)
+
+- **Card.** `src/components/ai/AnalysisResultCard.vue`, rendered under the **Checked strength** row in `ChatPanel.vue`. It reads `src/ai/analysisCard.js`, a pure function of the tool result (kept on the row as `ToolItem.analysis`, in memory only): load and pressure in N or MPa, peak stress or strain, where, margins per material in the recommended orientation, the fixed pressure warning word for word (a plain paragraph, nothing folds it) and the load-test line. No verdict, no pass mark.
+- **Marker.** `src/stores/analysisMarker.js` (UI state only: which row, the point, the label, a frame request). `src/render/analysisMarker.js` projects the point each frame with `annotate.js`'s `worldToScreen`; `src/components/viewport/AnalysisMarker.vue` draws a ring and label, `pointer-events: none`, in `Viewport.vue`. **Show on part** frames the body (`orbit.frameBounds`), drops a Tall sheet to Half, and the button reads **Hide marker**. The marker goes on a second press, on any document version change (edit, delete, undo) and when the next turn starts. It never selects, never writes the document.
+- **Taken as a reversible recommendation:** it frames the body, it does not turn the camera to a particular side of it, so the doc example says "frames the bar". The label is the peak stress ("16.3 MPa"), or strain as a percentage.
+- **Tests.** `analysisCard.spec.js`, `AnalysisResultCard.spec.js`, `analysisMarker.spec.js` (store and render), `transcript.spec.js`; `e2e/analysis-result-card.e2e.js` (dev-only, scripted provider; snapshots in `test-results/analysis-result-card-snapshots/`).
+- **Docs.** `docs/strength-checks.md` "Reading the result"; `strength-card.png`, `strength-marker.png`, `strength-show-on-part.gif` from `e2e/docs/strength-checks.docs.js`; the two older strength stills regenerated because the card now shows in them.
+- **Follow-up filed:** `ai-084`, `capture_view` drawing the marker for an agent with no viewport. `overlay.js` only resolves a reference-image overlay and the offscreen renderer has no screen-space label path, so it is more than a few lines.
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
