@@ -3,6 +3,16 @@
 What each release lets you do, newest first. The web app [updates itself](help.md#updating-warpcad). Every change, fixes included, is in the
 [full changelog](https://github.com/WarpCad/warpcad/blob/main/CHANGELOG.md).
 
+## 1.35.0 (22 December 2026)
+
+- Offer WarpCad for .warpcad and .ndjson files on Android
+- Offer WarpCad for .warpcad files in Finder and File Explorer
+- Collapse the navigation controls to one popup icon below the labelled Library
+- Collapse the Operations toolbar to group launchers on phones and narrow panes
+- The Section button joins the navigation controls
+
+Also 18 fixes.
+
 ## 1.34.0 (21 December 2026)
 
 - Claim backlog tasks through files

@@ -1,5 +1,36 @@
 # Changelog
 
+## [1.35.0](https://github.com/WarpCad/warpcad/compare/v1.34.0...v1.35.0) (2026-12-22)
+
+### Features
+
+* **native:** offer WarpCad for .warpcad and .ndjson files on Android (TODO/io-065) ([f3a654a](https://github.com/WarpCad/warpcad/commit/f3a654a279321ee7c23ce98f0bf5f1dd46e244f2))
+* **native:** offer WarpCad for .warpcad files in Finder and File Explorer (TODO/io-062) ([d6af926](https://github.com/WarpCad/warpcad/commit/d6af9268e2080a2fb9c93d9b6c57c4b9b07a3dd3))
+* **ui:** collapse the navigation controls to one popup icon below the labelled Library (TODO/ui-202) ([a9c6e14](https://github.com/WarpCad/warpcad/commit/a9c6e148b32230c170ba910e473e704c7f117430))
+* **ui:** collapse the Operations toolbar to group launchers on phones and narrow panes (TODO/ui-204) ([dca71c4](https://github.com/WarpCad/warpcad/commit/dca71c47167e1b4d5dfb47f25894b1f15d8ea792))
+* **ui:** the Section button joins the navigation controls (TODO/ui-203) ([a44db98](https://github.com/WarpCad/warpcad/commit/a44db9818b1d067f8001d2902e52fa3846176045))
+
+### Bug Fixes
+
+* **agents:** keep main checkouts and lanes up to date when lanes finish ([b6304f4](https://github.com/WarpCad/warpcad/commit/b6304f4c576f8d83f519eab10964637486b54400))
+* **build:** count lane placeholder ids in roadmap:check (TODO/build-048) ([a097fc3](https://github.com/WarpCad/warpcad/commit/a097fc38ea26ceccca0ba72266987b031a84266b))
+* **build:** drop two shell permissions nothing calls (TODO/build-047) ([4027dd6](https://github.com/WarpCad/warpcad/commit/4027dd6f80d63b5281be1c4684dbbc8f3b6ac7b1))
+* **core:** bound a helical sketch's turns and a label's length (TODO/core-132) ([e14ae0d](https://github.com/WarpCad/warpcad/commit/e14ae0d9662c5571c83d8b09c4b8f84e1dd4bc81))
+* **core:** fix theme colour, WebMCP chip and export worker fallback ([6c39248](https://github.com/WarpCad/warpcad/commit/6c39248ac68831fa8c6274d2cb376c95d9484181))
+* **io:** check a file opened from outside before copying it in ([8f8e91d](https://github.com/WarpCad/warpcad/commit/8f8e91d31c215d39e069963648d1fa409e406bf9)), references [#1](https://github.com/WarpCad/warpcad/issues/1)
+* **io:** share one worker request/reply helper so a silent import or export worker ends (TODO/io-059) ([d00b460](https://github.com/WarpCad/warpcad/commit/d00b4607d5f94bf1e7738bd8ada2d8734852e1a8))
+* **native:** hand file drops back to the page on Mac and Windows (TODO/io-060) ([c90c50f](https://github.com/WarpCad/warpcad/commit/c90c50f6cab92d51cd5d891747dca7f298dbde95))
+* **native:** keep saved-before flag outside web storage (TODO/io-064) ([1dd40fb](https://github.com/WarpCad/warpcad/commit/1dd40fb32864c11a7949a0ec261341a910f0ba03))
+* **native:** open a session-less MCP client's link before its first call (TODO/ai-076) ([4fb4207](https://github.com/WarpCad/warpcad/commit/4fb42079bbd3f6de854ee0df3d349d667cde29ab))
+* **native:** tell the page when the shell queues a file, so one that arrives while the app is in front opens (TODO/io-063) ([052f4b8](https://github.com/WarpCad/warpcad/commit/052f4b8756a3728407640f56a0c3648f3d689243))
+* **ui:** draw the focus ring on seven rules that dropped the outline (TODO/ui-193) ([2f848b3](https://github.com/WarpCad/warpcad/commit/2f848b35ec4a9af95bf225c6fa08e8ba33a4ac49))
+* **ui:** give the repair dialog the row-hover input rules the lists use (TODO/ui-199) ([5c7eccb](https://github.com/WarpCad/warpcad/commit/5c7eccbc107fb4909b32d29ddc00c0d32f4d834e))
+* **ui:** load your own link's copy and edit from the Shared view's builds (TODO/core-133) ([9c1378e](https://github.com/WarpCad/warpcad/commit/9c1378e42339c3b9b1107db6736986cda5d30544))
+* **ui:** make the installed app's title bar follow the chosen theme (TODO/ui-194) ([0de5741](https://github.com/WarpCad/warpcad/commit/0de5741edb104d4af4d13970edd9fcb020a75bba))
+* **ui:** make the tokens a restyler edits change something (TODO/ui-195) ([a7729ee](https://github.com/WarpCad/warpcad/commit/a7729ee7fdb8e8103d5bab307075481ca9f52a1d))
+* **ui:** mark an invalid field under every style (TODO/ui-198) ([83a0c58](https://github.com/WarpCad/warpcad/commit/83a0c583cf88c60c6b5bfacf0a494ea1e59c49da))
+* **ui:** open Assistant while WebMCP tools load (TODO/testing-074) ([39e9e5c](https://github.com/WarpCad/warpcad/commit/39e9e5cd246164c364db238b45e62a8d6829057c))
+
 ## [1.34.0](https://github.com/WarpCad/warpcad/compare/v1.33.0...v1.34.0) (2026-12-21)
 
 ### Features
