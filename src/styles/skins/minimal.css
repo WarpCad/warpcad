@@ -328,7 +328,7 @@
 
   /* The navigation cluster over the 3D view (`NavigationChrome.vue`) is sized to leave the grid readout
      beside it clear, so it keeps its own geometry and only takes this style's look. */
-  .chrome .base-button.chrome__mode {
+  .chrome__cluster .base-button.chrome__mode {
     min-width: 0;
     margin: 0;
     padding: 0 8px;

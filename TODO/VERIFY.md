@@ -59,6 +59,15 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ui-202 — Collapse the navigation controls to one popup icon (2026-12-22 00:30)
+
+Scenarios 7 and 9 were driven (touch, phone and tablet, Chromium and WebKit) and the fold, tap, scale-readout and mode-row specs cover the closed findings, so only a judgment call is logged.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | At 390 px with a tall sheet open, the open popup covers part of the Operations toolbar until closed; acceptable for a transient overlay? | Owner | → `TODO/OWNER.md` Q271. |
+
+
 ### io-064 — The cleared-data flag kept by the native shell (2026-12-21)
 
 The web side is a unit and e2e case against a faked shell (Chromium, Firefox and WebKit), and the Rust side two

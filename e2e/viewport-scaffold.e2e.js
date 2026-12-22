@@ -203,6 +203,30 @@ async function clickViewportAt(page, fx, fy, modifiers = {}) {
   await page.waitForTimeout(90)
 }
 
+/**
+ * Open the navigation popup if the cluster is collapsed to its icon (phone and tablet, `TODO/ui-202`);
+ * a no-op while the cluster is inline or already open. A press outside (a canvas drag) closes it, so
+ * every group of pad presses opens it again first.
+ *
+ * @param {import('@playwright/test').Page} page
+ */
+async function openNavChrome(page) {
+  const toggle = page.getByTestId('nav-expand-toggle')
+  if ((await toggle.isVisible()) && (await toggle.getAttribute('aria-expanded')) === 'false') {
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  }
+}
+
+/**
+ * @param {import('@playwright/test').Page} page
+ * @param {string} testId
+ */
+async function navButton(page, testId) {
+  await openNavChrome(page)
+  return page.getByTestId(testId)
+}
+
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
   await expect(page.getByTestId('viewport')).toBeVisible()
@@ -249,7 +273,7 @@ test('the scale readout follows the zoom level', async ({ page }) => {
       return before === last
     })
     .toBe(true)
-  for (let i = 0; i < 6; i += 1) await page.getByTestId('nav-zoom-in').click()
+  for (let i = 0; i < 6; i += 1) await (await navButton(page, 'nav-zoom-in')).click()
   await expect.poll(read).toBeLessThan(before)
 })
 
@@ -668,37 +692,38 @@ test('nav chrome orbits, pans and zooms without a keyboard or a drag', { tag: '@
   const start = await cameraState(page)
   expect(start.dragMode).toBe('orbit')
 
-  await page.getByTestId('nav-step-left').click()
+  await (await navButton(page, 'nav-step-left')).click()
   await camera(page, 'azimuth').toBeCloseTo(start.azimuth - 15, 1)
 
-  await page.getByTestId('nav-step-up').click()
+  await (await navButton(page, 'nav-step-up')).click()
   await camera(page, 'elevation').toBeCloseTo(start.elevation + 15, 1)
 
-  await page.getByTestId('nav-zoom-in').click()
+  await (await navButton(page, 'nav-zoom-in')).click()
   await camera(page, 'distance').toBeLessThan(start.distance)
 
-  await page.getByTestId('nav-zoom-out').click()
-  await page.getByTestId('nav-zoom-out').click()
+  await (await navButton(page, 'nav-zoom-out')).click()
+  await (await navButton(page, 'nav-zoom-out')).click()
   await camera(page, 'distance').toBeGreaterThan(start.distance)
 
   // Pan is independently reachable — the exact gap SECOND-ATTEMPT.md's stop note
   // reports ("clicking dragging in the 3D viewport just rotates the base grid").
-  await page.getByTestId('nav-mode-pan').click()
+  await (await navButton(page, 'nav-mode-pan')).click()
   await camera(page, 'dragMode').toBe('pan')
   const beforePan = await cameraState(page)
-  await page.getByTestId('nav-step-right').click()
+  await (await navButton(page, 'nav-step-right')).click()
   await camera(page, 'target').not.toBe(beforePan.target)
   await camera(page, 'azimuth').toBeCloseTo(beforePan.azimuth, 1)
 
-  await page.getByTestId('nav-reset').click()
+  await (await navButton(page, 'nav-reset')).click()
   await camera(page, 'target').toBe('0.00,0.00,0.00')
   await camera(page, 'azimuth').toBeCloseTo(start.azimuth, 1)
   await camera(page, 'distance').toBeCloseTo(start.distance, 1)
 })
 
 test('the direction pad relabels itself for the active drag mode', async ({ page }) => {
+  await openNavChrome(page)
   await expect(page.getByTestId('nav-step-up')).toHaveAttribute('aria-label', 'Orbit camera up')
-  await page.getByTestId('nav-mode-pan').click()
+  await (await navButton(page, 'nav-mode-pan')).click()
   await expect(page.getByTestId('nav-step-up')).toHaveAttribute('aria-label', 'Pan camera up')
 })
 
@@ -736,7 +761,7 @@ test('mouse drag orbits, and pans once the mode is switched', async ({ page }) =
   expect(contextMenuPrevented).toBe(true)
 
   // The pre-existing chrome-toggle pan path (unchanged by this task).
-  await page.getByTestId('nav-mode-pan').click()
+  await (await navButton(page, 'nav-mode-pan')).click()
   await camera(page, 'dragMode').toBe('pan')
   await dragCanvas(page, { dx: 0, dy: 80 })
   await camera(page, 'target').not.toBe(shiftPanned.target)
@@ -746,6 +771,7 @@ test('mouse drag orbits, and pans once the mode is switched', async ({ page }) =
 test('the settings gear opens a mouse-nav preset list, marks the active choice, and switching preset changes drag behavior on the very next drag (TODO/ui-019)', async ({
   page,
 }) => {
+  await openNavChrome(page)
   const gear = page.getByTestId('nav-settings-gear')
   const panel = page.getByTestId('nav-settings-panel')
   await expect(gear).toBeVisible()
@@ -763,7 +789,7 @@ test('the settings gear opens a mouse-nav preset list, marks the active choice, 
   )
   await expect(page.getByTestId('nav-preset-left-pans')).toHaveAttribute('aria-pressed', 'false')
 
-  await page.getByTestId('nav-preset-left-pans').click()
+  await (await navButton(page, 'nav-preset-left-pans')).click()
   await expect(panel).toHaveCount(0)
 
   const start = await cameraState(page)
@@ -780,7 +806,8 @@ test('the settings gear opens a mouse-nav preset list, marks the active choice, 
   await camera(page, 'azimuth').toBeCloseTo(panned.azimuth - 40, 0)
   await camera(page, 'target').toBe(panned.target)
 
-  // Re-opening the list shows the current choice.
+  // Re-opening the list shows the current choice (the drags closed the popup, where there is one).
+  await openNavChrome(page)
   await gear.click()
   await expect(page.getByTestId('nav-preset-left-pans')).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByTestId('nav-preset-shift-or-right-pans')).toHaveAttribute(
@@ -796,8 +823,8 @@ test('a touch drag still orbits under the alternate mouse-nav preset (TODO/ui-01
   // touch equivalent (no Shift key, no right button), so a touch drag must
   // keep following the chrome's Orbit/Pan toggle exactly as it did before this
   // task, regardless of which mouse preset is selected.
-  await page.getByTestId('nav-settings-gear').click()
-  await page.getByTestId('nav-preset-left-pans').click()
+  await (await navButton(page, 'nav-settings-gear')).click()
+  await (await navButton(page, 'nav-preset-left-pans')).click()
 
   const start = await cameraState(page)
   await dragCanvas(page, { dx: 60, dy: 0, pointerType: 'touch' })
@@ -808,17 +835,17 @@ test('a touch drag still orbits under the alternate mouse-nav preset (TODO/ui-01
 test('the chosen mouse-nav preset survives a real reload, without reselecting it (TODO/ui-019)', async ({
   page,
 }) => {
-  await page.getByTestId('nav-settings-gear').click()
-  await page.getByTestId('nav-preset-left-pans').click()
+  await (await navButton(page, 'nav-settings-gear')).click()
+  await (await navButton(page, 'nav-preset-left-pans')).click()
 
   await page.reload()
   await expect(page.getByTestId('viewport')).toBeVisible()
   await expect(page.getByTestId('viewport')).not.toHaveAttribute('data-frames-rendered', '0')
 
   // The UI shows the persisted choice without the user picking it again...
-  await page.getByTestId('nav-settings-gear').click()
+  await (await navButton(page, 'nav-settings-gear')).click()
   await expect(page.getByTestId('nav-preset-left-pans')).toHaveAttribute('aria-pressed', 'true')
-  await page.getByTestId('nav-settings-gear').click()
+  await (await navButton(page, 'nav-settings-gear')).click()
   await expect(page.getByTestId('nav-settings-panel')).toHaveCount(0)
 
   // ...and the actual drag behavior carried over, not just the list's marking.
@@ -856,7 +883,7 @@ test('drag and the on-screen pad drive the same camera state', async ({ page }) 
 
   await snapViaGizmo(page, 'front')
   await camera(page, 'azimuth').toBeCloseTo(-90, 1)
-  await page.getByTestId('nav-step-right').click() // +15°
+  await (await navButton(page, 'nav-step-right')).click() // +15°
   await camera(page, 'azimuth').toBeCloseTo(dragged.azimuth, 1)
 })
 
@@ -912,7 +939,7 @@ test('taps land on the gizmo and the chrome on touch-capable projects', async ({
   await snapViaGizmo(page, 'top')
   await camera(page, 'elevation').toBeCloseTo(90, 1)
 
-  await page.getByTestId('nav-zoom-out').tap()
+  await (await navButton(page, 'nav-zoom-out')).tap()
   await camera(page, 'distance').toBeGreaterThan(420)
 })
 
@@ -940,7 +967,8 @@ test('the overlays stay on screen and tappable, and the page never scrolls sidew
     )
   }
 
-  // Tap targets stay usable at 390px (CLAUDE.md Responsive Layout).
+  // Tap targets stay usable at 390px (CLAUDE.md Responsive Layout). The pad is in the popup there.
+  await openNavChrome(page)
   for (const id of ['nav-step-up', 'nav-zoom-in', 'nav-reset']) {
     const box = await page.getByTestId(id).boundingBox()
     expect(box?.height ?? 0, id).toBeGreaterThanOrEqual(36)
@@ -979,7 +1007,7 @@ test('the overlays stay on screen and tappable, and the page never scrolls sidew
   // it — or any of the other chrome/gizmo controls it sits beside — off
   // screen, at the tightest reference viewport included in this test's own
   // matrix.
-  await page.getByTestId('nav-settings-gear').click()
+  await (await navButton(page, 'nav-settings-gear')).click()
   const panel = page.getByTestId('nav-settings-panel')
   await expect(panel).toBeVisible()
   const panelBox = await panel.boundingBox()
@@ -1003,7 +1031,7 @@ test('the overlays stay on screen and tappable, and the page never scrolls sidew
     // upward-opening popover there should never reach them.
     expect(overlaps, `nav-settings-panel crowds ${id}`).toBe(false)
   }
-  await page.getByTestId('nav-settings-gear').click()
+  await (await navButton(page, 'nav-settings-gear')).click()
   await expect(panel).toHaveCount(0)
 
   // Visual snapshot per viewport × engine project. Captured as an artifact

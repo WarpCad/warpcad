@@ -60,13 +60,12 @@ test('the Size bind buttons name X, Y and Z, one per column', async ({ page }) =
   expect(xs[1]).toBeLessThan(xs[2])
 })
 
-test('the folded navigation toggle says View, not only ✥', async ({ page }, info) => {
-  test.skip(!info.project.name.endsWith('-phone'), 'the toggle only shows on a raised phone cluster')
-  await placeCube(page)
-  await page.getByTestId('inspector-tab').click()
+test('the collapsed navigation icon names its drag mode, not only a glyph (ui-202)', async ({ page }, info) => {
+  test.skip(info.project.name.endsWith('-laptop'), 'the laptop starts with the cluster open')
   const toggle = page.getByTestId('nav-expand-toggle')
   await expect(toggle).toBeVisible()
-  await expect(page.getByTestId('nav-expand-word')).toHaveText('View')
+  await expect(toggle).toHaveAttribute('aria-label', 'Navigation controls')
+  await expect(page.getByTestId('nav-expand-word')).toHaveText('Orbit')
   const box = await toggle.boundingBox()
   expect(box?.height ?? 0).toBeGreaterThanOrEqual(38)
 })

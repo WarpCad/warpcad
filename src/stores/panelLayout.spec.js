@@ -9,6 +9,8 @@ import {
   CHROME_FULL_MIN_PANE_PX,
   GIZMO_RESERVE_COMPACT_PX,
   GIZMO_RESERVE_FULL_PX,
+  LIBRARY_ICONS_MIN_E_PX,
+  LIBRARY_LABELS_MIN_E_PX,
   LIBRARY_TIER_RANK,
   OPS_TIER_RANK,
   PANEL_ANIMATING_MS,
@@ -530,5 +532,56 @@ describe('usePanelLayoutStore motion (TODO/ui-079 stage 7)', () => {
     store.setChatColumn(true)
     expect(store.animating).toBe(true)
     expect(store.opsContentTier).toBe('icons')
+  })
+})
+
+/**
+ * `TODO/ui-202`: the navigation controls collapse to one popup icon whenever the Library is not
+ * in its labelled tier. `navTier` is decided here, from the same `libraryTier`, so one function
+ * still decides every panel's form.
+ */
+describe('panelLayoutFor navTier (TODO/ui-202)', () => {
+  const navAt = (/** @type {number} */ bodyWidthPx, chatColumn = false) => panelLayoutFor({ bodyWidthPx, chatColumn }).navTier
+
+  it('is inline exactly while the Library has its labels (shared width 1024 and up)', () => {
+    expect(LIBRARY_LABELS_MIN_E_PX).toBe(1024)
+    expect(navAt(1023)).toBe('popup')
+    expect(navAt(1024)).toBe('inline')
+    expect(navAt(1440)).toBe('inline')
+  })
+
+  it('is popup in the icons tier (790 to 1023), the popout tier (641 to 789) and on the phone sheet', () => {
+    expect(LIBRARY_ICONS_MIN_E_PX).toBe(790)
+    expect(navAt(790)).toBe('popup')
+    expect(navAt(789)).toBe('popup')
+    expect(navAt(PHONE_MAX_WIDTH_PX + 1)).toBe('popup')
+    expect(navAt(PHONE_MAX_WIDTH_PX)).toBe('popup')
+    expect(navAt(390)).toBe('popup')
+  })
+
+  it('follows the Library tier at every width, chat column open or not', () => {
+    for (const chat of [false, true]) {
+      for (let w = 320; w <= 1700; w += 1) {
+        const layout = panelLayoutFor({ bodyWidthPx: w, chatColumn: chat })
+        expect(layout.navTier, `W=${w} chat=${chat}`).toBe(layout.libraryTier === 'labels' ? 'inline' : 'popup')
+      }
+    }
+  })
+
+  it('an open chat column moves the boundary by its own width', () => {
+    expect(navAt(1024 + CHAT_COLUMN_WIDTH_PX - 1, true)).toBe('popup')
+    expect(navAt(1024 + CHAT_COLUMN_WIDTH_PX, true)).toBe('inline')
+    expect(navAt(CHAT_COLUMN_MIN_WIDTH_PX - 1, true), 'below 1100 the chat is a sheet, not a column').toBe('inline')
+  })
+
+  it('leaves the chrome (size) tier alone', () => {
+    expect(panelLayoutFor({ bodyWidthPx: 820, chatColumn: false }).chromeTier).toBe('compact')
+    expect(panelLayoutFor({ bodyWidthPx: 390, chatColumn: false }).chromeTier).toBe('full')
+  })
+
+  it('crossing the boundary is a layout change that animates (the Library tier moves with it)', () => {
+    const a = panelLayoutFor({ bodyWidthPx: 1023, chatColumn: false })
+    const b = panelLayoutFor({ bodyWidthPx: 1024, chatColumn: false })
+    expect(motionFor(a, b)).toBe('animate')
   })
 })

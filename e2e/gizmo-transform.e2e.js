@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { test, expect } from '@playwright/test'
+import { navButton } from './support/navChrome.js'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -850,7 +851,7 @@ test('in Pan mode a drag that starts on a gizmo ring pans the view and leaves th
     )
   expect(await hitsRingAt()).toBe(true)
 
-  await page.getByTestId('nav-mode-pan').click()
+  await (await navButton(page, 'nav-mode-pan')).click()
   await expect(page.getByTestId('nav-mode-pan')).toHaveAttribute('aria-pressed', 'true')
 
   const before = await viewport.getAttribute('data-camera-target')
@@ -866,7 +867,7 @@ test('in Pan mode a drag that starts on a gizmo ring pans the view and leaves th
   expect(await fieldNumber(page, 'inspector-rotation-z')).toBeCloseTo(rotationBefore, 6)
 
   // Back in Orbit the ring works again. The pan moved the view, so find the ring afresh.
-  await page.getByTestId('nav-mode-orbit').click()
+  await (await navButton(page, 'nav-mode-orbit')).click()
   expect(await ringPoint()).not.toBeNull()
 })
 
@@ -1077,7 +1078,7 @@ test('the gizmo grows past its floor size as the selected body reads larger on s
 }) => {
   await placeCube(page)
   await openNavChrome(page)
-  await page.getByTestId('nav-reset').click()
+  await (await navButton(page, 'nav-reset')).click()
   await page.waitForTimeout(80)
 
   const baseline = await gizmoXGeometry(page)
@@ -1108,7 +1109,7 @@ test('the gizmo grows past its floor size as the selected body reads larger on s
   // on-screen body is expected to hit this module's own growth cap rather than
   // track the silhouette exactly, so this step only checks relative growth, not
   // the bounding-box comparison above.)
-  for (let i = 0; i < 10; i += 1) await page.getByTestId('nav-zoom-in').click()
+  for (let i = 0; i < 10; i += 1) await (await navButton(page, 'nav-zoom-in')).click()
   await page.waitForTimeout(80)
   const zoomedIn = await gizmoXGeometry(page)
   expect(zoomedIn?.armPx ?? 0).toBeGreaterThan(baseline?.armPx ?? Infinity)
@@ -1120,7 +1121,7 @@ test('the gizmo grows past its floor size as the selected body reads larger on s
   // Zoom back out, well past the original distance: the same cube now reads as
   // only a handful of screen pixels, so the gizmo must shrink — but never below
   // the floor `ui-012` already tuned as comfortably grabbable.
-  for (let i = 0; i < 20; i += 1) await page.getByTestId('nav-zoom-out').click()
+  for (let i = 0; i < 20; i += 1) await (await navButton(page, 'nav-zoom-out')).click()
   await page.waitForTimeout(80)
   const zoomedOut = await gizmoXGeometry(page)
   expect(zoomedOut?.armPx ?? Infinity).toBeLessThan(zoomedIn?.armPx ?? -Infinity)
@@ -1183,7 +1184,7 @@ test('the move arrows stay small cones just outside their rings, on a small cube
 
   await placeCube(page)
   await openNavChrome(page)
-  await page.getByTestId('nav-reset').click()
+  await (await navButton(page, 'nav-reset')).click()
   await page.waitForTimeout(80)
   await check('cube')
 

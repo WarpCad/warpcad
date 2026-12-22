@@ -109,6 +109,7 @@ const INSPECTOR_SLOPE = (INSPECTOR_MAX_PX - INSPECTOR_MIN_PX) / (INSPECTOR_FULL_
  * @typedef {'labels' | 'icons' | 'popout' | 'sheet'} LibraryTier
  * @typedef {'labels' | 'icons' | 'groups'} OpsTier
  * @typedef {'full' | 'compact'} ChromeTier
+ * @typedef {'inline' | 'popup'} NavTier
  * @typedef {{
  *   phone: boolean,
  *   libraryTier: LibraryTier,
@@ -117,6 +118,7 @@ const INSPECTOR_SLOPE = (INSPECTOR_MAX_PX - INSPECTOR_MIN_PX) / (INSPECTOR_FULL_
  *   paneWidthPx: number,
  *   opsTier: OpsTier,
  *   chromeTier: ChromeTier,
+ *   navTier: NavTier,
  *   gizmoReservePx: number,
  * }} PanelLayout
  */
@@ -142,6 +144,7 @@ export function panelLayoutFor({ bodyWidthPx, chatColumn }) {
       // The phone keeps its own compaction (`@media (max-width: 480px)` in `NavigationChrome.vue`
       // and `OrientationGizmo.vue`) and the full reserve, exactly as before `TODO/ui-084`.
       chromeTier: 'full',
+      navTier: 'popup',
       gizmoReservePx: GIZMO_RESERVE_FULL_PX,
     }
   }
@@ -174,7 +177,13 @@ export function panelLayoutFor({ bodyWidthPx, chatColumn }) {
   const chromeTier = paneWidthPx >= CHROME_FULL_MIN_PANE_PX ? 'full' : 'compact'
   const gizmoReservePx = chromeTier === 'full' ? GIZMO_RESERVE_FULL_PX : GIZMO_RESERVE_COMPACT_PX
 
-  return { phone: false, libraryTier, libraryWidthPx, inspectorWidthPx, paneWidthPx, opsTier, chromeTier, gizmoReservePx }
+  // `TODO/ui-202`: the navigation controls follow the Library. Open inline only while the Library has
+  // its labels; in any narrower tier they are one popup icon. A separate field from `chromeTier`
+  // (which sizes the pad and the gizmo), so the gizmo's compact form is untouched.
+  /** @type {NavTier} */
+  const navTier = libraryTier === 'labels' ? 'inline' : 'popup'
+
+  return { phone: false, libraryTier, libraryWidthPx, inspectorWidthPx, paneWidthPx, opsTier, chromeTier, navTier, gizmoReservePx }
 }
 
 /**

@@ -1,6 +1,6 @@
 # Moving around the 3D view
 
-On a phone, the navigation pad folds behind a **✥** button while a sheet is open; see [Using WarpCad on a phone or tablet](mobile.md#the-navigation-pad-folds-behind-a-button).
+On a phone or tablet the navigation controls are one button in the corner of the 3D view; see [Using WarpCad on a phone or tablet](mobile.md#the-navigation-controls-are-one-button).
 
 WarpCad opens on a single screen: a dark 3D view with a millimetre grid, the
 **view cube** in the top-right corner, the **navigation pad** in the
@@ -88,49 +88,42 @@ below keep their size or shrink to a compact form to leave room for the toolbar.
 
 ![The 3D view at tablet width, with the navigation pad and the view cube in their compact form.](./screenshots/viewport-chrome-compact.png)
 
-### Folding the pad away at any width
+### One button on a phone or tablet, ⌄ on a laptop
 
-The pad takes up about 230 by 190 pixels in the lower left of the 3D view. On a touch device
-you may not need it once you know the gestures, so you can put it away.
+The full pad takes up about 230 by 190 pixels in the lower left of the 3D view, right where
+placed shapes sit. So wherever the Library has stepped down to icons, launchers or a sheet (a
+phone, a tablet, or a narrow desktop window), the controls start as **one button** in that
+corner. Its picture shows the drag mode you are in (a circling arrow for Orbit, **✥** for Pan,
+a dashed box for Select) with the mode's name under it, so you can read the mode without opening
+anything.
 
-Example: to clear the lower-left corner of the 3D view, tap **⌄** at the bottom-right of the
-navigation pad, under the **−** button.
+Example: on a phone or tablet, tilt the view up and select a shape.
 
-1. The pad folds to a single **✥ View** button. The corner is clear, and a tap where the pad
-   used to be now goes to the 3D view.
+1. Tap the button in the lower-left corner. The Orbit, Pan and Select buttons, the **⚙** settings,
+   the arrow pad and the zoom buttons open as a popup above it, and the button turns highlighted.
+2. Tap **▲** three times. The view tilts up and the popup stays open, so pressing an arrow
+   several times is easy. Choosing Orbit, Pan or Select keeps it open too.
+3. Tap the shape in the 3D view. The popup closes and the shape is selected, in one tap.
+4. To close the popup without tapping the view, tap the button again or press Escape.
+
+Opening a Library or Operations pop-out closes the popup, and the other way round.
+
+On a laptop (a window about 1024 px wide or more for the 3D view, Library and Inspector together) the Library has its
+labels and the controls start open. To clear the lower-left corner, tap **⌄** at the
+bottom-right of the pad, under the **−** button.
+
+1. The pad folds into the same button. The corner is clear, and a tap where the pad used to
+   be now goes to the 3D view.
 2. A one-finger drag still orbits (or pans, in Pan mode) and a pinch still zooms.
-3. Tap **✥ View** to bring the pad back, in the same drag mode you left it in.
+3. Tap the button to open the popup. Its bottom-right button is now **⌃**: tap it to put the pad
+   back in the corner for good.
 
-WarpCad remembers which way you left it on this device, so a reload opens the pad as you
-folded or unfolded it. The first time you open WarpCad the pad is open.
+WarpCad remembers which way you left it on this device, so a reload opens the controls as you
+left them. The first time you open WarpCad on a laptop the pad is open.
 
-![The tablet with the navigation pad folded to the single View button in the lower-left corner.](./screenshots/nav-chrome-folded-tablet.png)
+![The tablet with the navigation controls as the single button in the lower-left corner.](./screenshots/nav-chrome-folded-tablet.png)
 
-### On a phone: the pad folds away while a panel is open
-
-On a phone, opening a bottom panel (the Inspector, including its object list, or
-History) pushes the navigation pad up so it sits above the panel. Up there it would
-cover the middle of the 3D view, where your objects usually are. So instead the
-whole pad folds down to a single **✥** button in the corner. That way a tap on an
-object in that area selects the object, and can't nudge the camera by accident.
-
-Example: place a cube near the lower-left of the view, then drop a cylinder
-somewhere else.
-
-1. The cylinder is selected and the Inspector panel slides up. The navigation
-   pad is now just the **✥ View** button, sitting above the panel.
-2. Tap the cube. It becomes the selected object and the camera stays where it
-   was.
-3. Tap **✥** to open the full pad (`Orbit`/`Pan`/`Select`, the arrows,
-   `⌂` and zoom). The **✥** button turns highlighted and stays in the same
-   corner.
-4. Use the arrows as usual, then tap **✥** again to fold the pad back down.
-
-Closing or switching the panel folds the pad again, so the next panel always
-opens with the view clear. You can still move the camera with your fingers while
-the pad is folded (see Touch gestures below). This automatic fold only happens on a phone
-with a panel open. When the panel closes, the pad goes back to the way you left it: open, or
-folded if you folded it with **⌄** above.
+![The tablet with the button tapped: the full pad open above it.](./screenshots/nav-chrome-open-tablet.png)
 
 **Mouse-only shortcuts**, on top of the `Orbit`/`Pan` toggle above:
 
@@ -270,7 +263,7 @@ The **Section** button under the cube cuts the model open with a plane you can d
 | Two-finger pinch | Zoom in and out |
 | Two-finger drag | Pan, whichever mode is selected |
 | Tap a cube face or a pad button | Same as clicking it |
-| Tap **⌄** on the pad, or **✥ View** when it is folded | Folds the navigation pad away, or brings it back (remembered on this device) |
+| Tap **⌄** on the pad, or the navigation button when it is folded | Folds the navigation pad into the one button, or opens it as a popup (remembered on this device) |
 
 The 3D view claims your drags, so the page itself never scrolls or bounces while
 you are moving the camera.
@@ -327,9 +320,9 @@ navigation pad changes:
 - the arrows **pan** across the sketch, and zoom works as usual;
 - the view cube still turns to show where you are looking, but its faces, Home and Views are off.
   Snapping to Front mid-sketch would turn the sketch edge-on;
-- on a phone, and on a tablet whose view is just as narrow, the pad folds to the **✥**
-  button so the drawing area stays clear. When the Slices or Extrude panel is open, the
-  **✥** button sits just above it. Two fingers still pan and pinch-zoom.
+- wherever the controls are the one button (a phone or tablet), it keeps the drawing area clear.
+  When the Slices or Extrude panel is open, the button sits just above it. Two fingers still pan
+  and pinch-zoom.
 
 Everything comes back when you tap **Done** or **Cancel**.
 

@@ -27,6 +27,8 @@ test.describe('navigation chrome mode-row taps', () => {
   test('a scattered fingertip rarely fires a different control than the one it aimed at', async ({ page }, info) => {
     await page.goto('/')
     await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+    // The cluster is one popup icon at phone and tablet (`TODO/ui-202`): open it, the mode row is inside.
+    await page.getByTestId('nav-expand-toggle').click()
     await expect(page.getByTestId('nav-mode-orbit')).toBeVisible()
 
     const rng = seededRng(149)

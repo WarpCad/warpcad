@@ -6,8 +6,18 @@ priority: high
 model: sonnet
 milestone: none — Findings table, requested by the owner 2026-12-21
 depends: []
-status: open
+status: done
 ---
+
+
+> **What shipped (2026-12-22).** As proposed, with three differences. (1) The tier is a new `navTier: 'inline' | 'popup'`
+> field on `panelLayoutFor` (popup exactly while `libraryTier !== 'labels'`), not a value of `chromeTier`: `chromeTier` sizes the
+> gizmo and its 150/184 px reserve, which the tablet still needs. (2) The popup is full size (44 px `--tap` buttons) rather than
+> the compact pad, and its preset menu opens in the flow under the mode row because `BasePopover` scrolls rather than clips.
+> (3) At laptop width a folded cluster's popup swaps the fold button for **⌃** (`nav-unfold`, "Keep navigation controls open")
+> so the way back inline survives now that the icon no longer unfolds in place. The three CSS fold blocks are gone; only the
+> sketch sheet's lift stays. The collapsed icon shows the drag mode's glyph and name (Orbit, Pan, Select) under the same
+> `nav-expand-toggle` test id. New: `NavigationChrome.spec.js`, `e2e/support/navChrome.js`; `nav-chrome-fold.e2e.js` rewritten.
 
 ## Problem
 

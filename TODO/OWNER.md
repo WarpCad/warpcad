@@ -88,6 +88,17 @@ On 2026-12-05 `testing-056` read every question against the closed tasks and the
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
+#### Q271 · Keep the navigation popup's two small departures from the task file (ui-202)?
+
+**Question:** Assumed two things the finding did not spell out: the new tier is a separate `navTier` field (the gizmo's `chromeTier` stays as it was), and an open popup on a phone may sit over the Operations toolbar while it is open, because it is a transient overlay that closes on any outside press. Keep both?
+
+**Background:** With a tall sheet open on a 390 px phone the icon is lifted high, and its 253 x 206 px popup then covers part of the toolbar until it is closed (`docs/screenshots/nav-chrome-open-phone.png`). Only the closed icon is kept clear of the toolbar (`phone-toolbar-chrome-fit.e2e.js`). Folding the cluster at laptop width now also adds a **⌃** button inside the popup to bring the pad back inline.
+
+**Options:**
+- **Keep them (Recommended):** nothing to do.
+- **Keep the toolbar clear of the open popup too:** a small follow-up that places the popup beside the icon or shortens it when the toolbar is above it.
+- **Explain more**
+
 #### Q270 · Keep the two `formatMm` helpers with their own rounding (core-134)?
 
 **Question:** Assumed the curve description (`curves.js`) and the resolution hint (`tessellation.js`) keep their private `formatMm` instead of the shared `trimMm`. Keep them?

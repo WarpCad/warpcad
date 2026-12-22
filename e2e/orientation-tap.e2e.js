@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { test, expect } from '@playwright/test'
+import { navButton } from './support/navChrome.js'
 
 import { mmToCssPx, scatterTaps, seededRng } from '../bench/tap-scatter.mjs'
 import { sleep } from './support/humanInput.js'
@@ -143,7 +144,7 @@ test.describe('view cube', () => {
     await snapViaGizmo(page, 'front')
     // Orbit to 85 degrees elevation with nav steps is slow; set the view through the camera hook the
     // chrome uses: step the elevation up so Top is a thin sliver while Front is still showing.
-    for (let i = 0; i < 5; i++) await page.getByTestId('nav-step-up').click()
+    for (let i = 0; i < 5; i++) await (await navButton(page, 'nav-step-up')).click()
     await expect.poll(() => facingSet(page)).toContain('top')
     const r = await page.getByTestId('gizmo-view-top').evaluate((el) => {
       const f = el.getBoundingClientRect()

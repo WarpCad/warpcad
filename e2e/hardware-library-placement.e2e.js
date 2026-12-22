@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { test, expect } from '@playwright/test'
+import { navButton } from './support/navChrome.js'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -444,7 +445,7 @@ test('a dropped Washer renders in V1 s gray, not the theme s default body colour
   // toward the fixed orbit target changes only how much world a screen fraction
   // covers, not which screen fraction a given drop point lands at, so the drop
   // point below is still where to sample afterward.
-  for (let i = 0; i < 10; i += 1) await page.getByTestId('nav-zoom-in').click()
+  for (let i = 0; i < 10; i += 1) await (await navButton(page, 'nav-zoom-in')).click()
 
   await openLibrary(page)
   // Upper area, not the screen centre: at phone width the Library sheet covers

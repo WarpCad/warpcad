@@ -626,8 +626,8 @@ test('a body under the raised navigation chrome stays selectable by a real touch
   const [cube, cylinder] = await sceneBodies(page)
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-id', cylinder.id)
 
-  // Raised over an open sheet, the chrome is one small toggle in the corner —
-  // not a D-pad sitting on top of the canvas.
+  // Over an open sheet the chrome is one small icon in the corner (the popup icon since `ui-202`), not
+  // a D-pad sitting on top of the canvas.
   const toggle = page.getByTestId('nav-expand-toggle')
   await expect(toggle).toBeVisible()
   await expect(toggle).toHaveAttribute('aria-expanded', 'false')
@@ -659,20 +659,23 @@ test('a body under the raised navigation chrome stays selectable by a real touch
   await expect(page.getByTestId('nav-step-right')).toBeHidden()
 })
 
-test('the navigation chrome is fully expanded, with no collapse toggle, whenever no sheet raises it (TODO/ui-046)', async ({
+test('the navigation chrome is one popup icon below the labelled Library and fully open above it (TODO/ui-202)', async ({
   page,
-}) => {
-  // Nothing selected, no sheet up: the chrome sits at the bottom edge where it
-  // never covers much canvas, so collapsing it there would only cost a tap.
-  // This also holds at every width where the Inspector is a column rather
-  // than a sheet — the collapse is phone-and-raised only.
-  await expect(page.getByTestId('nav-step-right')).toBeVisible()
-  await expect(page.getByTestId('nav-expand-toggle')).toBeHidden()
+}, info) => {
+  // Nothing selected, no sheet up. At phone and tablet width the Library has stepped down to icons,
+  // launchers or a sheet, so the cluster starts as its one icon; at laptop width it starts open.
+  if (info.project.name.endsWith('-laptop')) {
+    await expect(page.getByTestId('nav-step-right')).toBeVisible()
+    await expect(page.getByTestId('nav-expand-toggle')).toBeHidden()
+  } else {
+    await expect(page.getByTestId('nav-step-right')).toBeHidden()
+    await expect(page.getByTestId('nav-expand-toggle')).toBeVisible()
+  }
 
   await openLibrary(page)
   await dragRowIntoViewport(page, { op: 'primitive.cuboid', fx: 0.5, fy: 0.38 })
   await expectInspectorContentVisible(page)
-  if (!isSheetWidth(page)) {
+  if (info.project.name.endsWith('-laptop')) {
     await expect(page.getByTestId('nav-step-right')).toBeVisible()
     await expect(page.getByTestId('nav-expand-toggle')).toBeHidden()
   }

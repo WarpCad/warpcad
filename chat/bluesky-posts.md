@@ -5711,3 +5711,12 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** library collapses cleanly, navigation controls and operations toolbar do not → owner's request, this session (2026-12-21); three planned fixes → TODO/FIND-ui-202, TODO/FIND-ui-203, TODO/FIND-ui-204 (new in this commit); popup icon, Section inside it, group launchers on phone → each TODO's Trigger and Proposed fix sections; nothing built yet → diff of this commit is TODO/ROADMAP.md and three TODO files only
 **To Add:** repo URL once public, docs site URL once it exists
+
+## 2026-12-21T18:28:08-06:00 — Navigation controls fold into one popup icon below the Library
+
+**Post:** WarpCad's viewport navigation controls now fold into one icon below the Library. Tap it and the drag-mode popover opens above it, so the 3D view keeps its space. Verified by touch on phone and tablet. Built with Claude Code, reviewed by me. #CAD #WebGL #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #WebGL #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** controls now fold to one icon below the Library, popover opens above it → diff of src/stores/panelLayout.js (navTier) and src/components/viewport/NavigationChrome.vue (BasePopover, nav:chrome slot); touch-driven acceptance scenarios 7 and 9 PASS on phone Chromium, tablet Chromium and tablet WebKit → acceptance run output, this session (2026-12-21)
+**To Add:** repo URL once public, docs site URL once it exists

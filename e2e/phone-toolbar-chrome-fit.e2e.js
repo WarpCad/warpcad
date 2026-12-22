@@ -254,15 +254,9 @@ async function closeSheets(page) {
  * @param {string} label For the assertion messages.
  */
 async function assertNoOverlapAndReachable(page, label) {
-  // Since `TODO/ui-046` the chrome collapses to a single toggle while a sheet raises
-  // it at phone width. This spec's claim is about the *expanded* footprint — the
-  // largest the chrome gets next to the toolbar — so open it first when collapsed.
-  const expand = page.getByTestId('nav-expand-toggle')
-  if ((await expand.isVisible()) && (await expand.getAttribute('aria-expanded')) === 'false') {
-    await expand.click()
-    await expect(expand).toHaveAttribute('aria-expanded', 'true')
-  }
-
+  // Since `TODO/ui-202` the cluster is one popup icon below the labelled Library tier. This spec's
+  // claim is about what *stays* beside the toolbar: the icon (or the open inline cluster) must never
+  // intersect it. The popup is a transient overlay above the icon, opened below to reach the buttons.
   const toolbar = await rectOf(page, 'operations-toolbar')
   const chrome = await rectOf(page, 'navigation-chrome')
   expect(toolbar, `${label}: toolbar must be rendered`).not.toBeNull()
@@ -277,10 +271,20 @@ async function assertNoOverlapAndReachable(page, label) {
     expect(reach.found, `${label}: ${testId} must be rendered`).toBe(true)
     expect(reach.topmostIsItem, `${label}: ${testId} trial click lands on it`).toBe(true)
   }
+  const expand = page.getByTestId('nav-expand-toggle')
+  const collapsed = await expand.isVisible()
+  if (collapsed) {
+    await expand.click()
+    await expect(expand).toHaveAttribute('aria-expanded', 'true')
+  }
   for (const testId of CHROME_BUTTONS) {
     const reach = await trialClickable(page, testId)
     expect(reach.found, `${label}: ${testId} must be rendered`).toBe(true)
     expect(reach.topmostIsItem, `${label}: ${testId} trial click lands on it`).toBe(true)
+  }
+  if (collapsed) {
+    await expand.click()
+    await expect(expand).toHaveAttribute('aria-expanded', 'false')
   }
 }
 

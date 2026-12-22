@@ -8324,3 +8324,16 @@ Nothing is built yet. Two of the three findings are ready to build, and the Sect
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** library collapses cleanly, navigation controls and toolbar do not → owner's request, this session (2026-12-21); phone cluster open over lower left of 3D view at 390 by 844 → TODO/FIND-ui-202 Problem section; toolbar wraps icon buttons into three rows at 390 by 844 → TODO/FIND-ui-204 Problem section; popup icon, Section inside it, four launchers (Combine, Arrange, Shape, To library) → TODO/FIND-ui-202, FIND-ui-203, FIND-ui-204 Trigger sections; supersedes the earlier decision to keep phones on icons → TODO/FIND-ui-204 Problem section; two ready and Section waits on popup → TODO/ROADMAP.md rows 238 to 240; nothing built yet → diff of this commit is TODO files and TODO/ROADMAP.md only
 **To Add:** repo URL once public, docs site URL once it exists
+
+## 2026-12-21T18:28:08-06:00 — Navigation controls fold into one popup icon below the Library
+
+**Post:** On a phone, WarpCad's viewport navigation controls used to expand in place over the lower left of the 3D view. They now sit below the Library as a single icon that shows the current drag mode. Tapping it opens the popover above the icon, and a second tap, Escape or a press outside closes it.
+
+The panel layout now carries a navigation tier. The controls stay inline only while the Library shows its labels; in the narrower tiers they fold to the icon. The popover uses the same shared pop-out slot as the Library and Operations panels, so only one of them is open at a time.
+
+Touch drove the two viewport acceptance scenarios on phone Chromium, tablet Chromium and tablet WebKit, and both passed. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #WebGL #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** controls fold to one icon below the Library on phone → diff of src/stores/panelLayout.js (navTier) and src/components/viewport/NavigationChrome.vue; popover closes on second tap, Escape or outside press → BasePopover use in NavigationChrome.vue; shared pop-out slot → openPopout nav:chrome in NavigationChrome.vue; touch-driven acceptance scenarios 7 and 9 PASS on phone Chromium, tablet Chromium and tablet WebKit → acceptance run output, this session (2026-12-21)
+**To Add:** repo URL once public, docs site URL once it exists

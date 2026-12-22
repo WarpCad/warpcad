@@ -107,11 +107,16 @@ test.describe('the panel tiers, swept across widths (TODO/ui-084)', () => {
         expect(m.gizmo?.width ?? 999, `compact gizmo width ${at}`).toBeLessThanOrEqual(108)
         expect(m.gizmo?.height ?? 999, `compact gizmo height ${at}`).toBeLessThanOrEqual(142)
         // `TODO/ui-149`: 166 and 196 before the mode row became a real 44px tall (measured 178) with 12px gaps (measured 211).
-        expect(m.nav?.height ?? 999, `compact pad height ${at}`).toBeLessThanOrEqual(179)
-        expect(m.nav?.width ?? 999, `compact pad width ${at}`).toBeLessThanOrEqual(212)
       } else {
         expect(m.gizmo?.width ?? 0, `full gizmo width ${at}`).toBeGreaterThanOrEqual(96)
-        expect(m.nav?.height ?? 0, `full pad height ${at}`).toBeGreaterThanOrEqual(186)
+      }
+      // `TODO/ui-202`: the navigation controls are one popup icon in every tier below the labelled
+      // Library, and the open pad only above it (`ui-149`'s 178 x 211 mode row and pad, measured here before).
+      if (expected.navTier === 'popup') {
+        expect(m.nav?.height ?? 999, `popup icon height ${at}`).toBeLessThanOrEqual(60)
+        expect(m.nav?.width ?? 999, `popup icon width ${at}`).toBeLessThanOrEqual(60)
+      } else {
+        expect(m.nav?.height ?? 0, `inline pad height ${at}`).toBeGreaterThanOrEqual(186)
       }
 
       expect(m.horizontalScroll, `horizontal scroll ${at}`).toBe(false)
@@ -197,6 +202,9 @@ test.describe('the Library icon rail at the tablet reference (TODO/ui-084)', () 
     await press(page.getByTestId('gizmo-view-home'))
     await expect.poll(async () => (await camera()).elevation).toBeGreaterThan(5)
 
+    // The pad is in the navigation popup at this width (`TODO/ui-202`); the gizmo presses above closed it.
+    await press(page.getByTestId('nav-expand-toggle'))
+    await expect(page.getByTestId('nav-step-up')).toBeVisible()
     for (const id of ['nav-step-left', 'nav-step-right', 'nav-step-up', 'nav-step-down']) {
       const before = await camera()
       await press(page.getByTestId(id))
@@ -749,9 +757,9 @@ test.describe('snapshots at the three reference viewports (TODO/ui-084)', () => 
       expect(m.gizmo?.height ?? 999).toBeLessThanOrEqual(136)
       // `TODO/ui-149`: 164 x 189-196 before the mode row went to a real 44px height with 12px gaps
       // (14px taller, ~20px wider; `ui-043`'s 14px came back from the Operations toolbar instead).
-      expect(m.nav?.height ?? 0).toBeCloseTo(178, 0)
-      expect(m.nav?.width ?? 0).toBeGreaterThan(205)
-      expect(m.nav?.width ?? 0).toBeLessThan(217)
+      // `TODO/ui-202`: the corner holds the one popup icon now (the pad, 178 x 211, opens above it).
+      expect(m.nav?.height ?? 999).toBeLessThanOrEqual(60)
+      expect(m.nav?.width ?? 999).toBeLessThanOrEqual(60)
       expect(m.library?.height ?? 0).toBeCloseTo(45, 0)
       expect(m.library?.width ?? 0).toBeCloseTo(390, 0)
       // `TODO/ui-149`: the toolbar's reserve at phone width is the compact gizmo's 150px, not 184px: 390 − 24 − 150.

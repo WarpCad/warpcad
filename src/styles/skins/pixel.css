@@ -399,14 +399,16 @@
   /* The navigation cluster over the 3D view (`NavigationChrome.vue`) is sized to leave the grid readout
      beside it clear, so it keeps its own geometry and only takes this style's look. The outline is
      drawn as box-shadow outside the box, so a 2px margin keeps neighbours from overlapping. */
-  .chrome .base-button.chrome__mode {
+  .chrome__cluster .base-button.chrome__mode {
     min-width: 0;
     padding: 0 4px;
     letter-spacing: 0;
   }
 
   .chrome .icon-button,
-  .chrome .base-button {
+  .chrome .base-button,
+  .chrome__cluster .icon-button,
+  .chrome__cluster .base-button {
     margin: 2px;
   }
 

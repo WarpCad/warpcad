@@ -3,7 +3,7 @@
 WarpCad is built for a finger as much as for a mouse. Nothing on a phone needs a keyboard,
 a right mouse button or hovering. What changes is **where things live**: a phone is too
 narrow for side columns, so panels become sheets that slide up from the bottom of the
-screen, and the navigation pad folds away when a sheet is open. This page is the map. The
+screen, and the navigation controls are one button in the corner of the 3D view. This page is the map. The
 other pages explain what each control *does*; start here to find where it is on a small
 screen.
 
@@ -161,8 +161,8 @@ Subtract and Intersect. A phone has no Shift key, and a tap on a shape selects o
 shape, so there are two touch ways to select a second one:
 
 - **Select mode and a box.** In the navigation pad tap **Select**, then drag a box around the
-  shapes you want with one finger. Everything the box encloses is selected. (While the Inspector sheet is
-  open the pad is folded to a **✥** button, see below. Tap **✥** first to reach **Select**.)
+  shapes you want with one finger. Everything the box encloses is selected. (The pad is one button
+  in the corner of the 3D view, see below. Tap it first to reach **Select**.)
 - **The Objects list.** Open the Inspector's **Objects** list and tap the small box beside
   each shape.
 
@@ -176,28 +176,29 @@ On a tablet the same toolbar sits at the top-left of the 3D view:
 
 ![A tablet with two cubes selected and the Operations toolbar enabled.](./screenshots/operations-toolbar-tablet.png)
 
-## The navigation pad folds behind a button
+## The navigation controls are one button
 
-On a phone, while a sheet is open, the navigation pad would sit on top of your shapes. So it
-folds to a single **✥ View** button in the corner, and **a tap on a shape goes to the shape**.
-Tap **✥** to open the pad (Orbit, Pan, Select, the arrows, **⌂** and the zoom buttons) and
-tap it again to fold it. You can always move the camera with your fingers, whether or not the
-pad is folded.
+On a phone or a tablet the navigation controls would sit on top of your shapes, so they start as
+**one button** in the lower-left corner of the 3D view, and **a tap on a shape goes to the
+shape**. The button shows your drag mode (Orbit, Pan or Select) so you can read it without
+opening anything. Tap it to open the Orbit, Pan and Select buttons, the **⚙** settings, the arrow
+pad, **⌂** and the zoom buttons as a popup above it. Tap **▲** three times to tilt the view up,
+then tap a shape: the popup closes and the shape is selected. Tap the button again, or press
+Escape, to close it without tapping the view. You can always move the camera with your
+fingers, whether or not the popup is open.
 
-![A phone with the Inspector open and the navigation pad folded to the small ✥ button above the sheet.](./screenshots/nav-chrome-folded-phone.png)
+![A phone with the Inspector open and the navigation controls as the small button above the sheet.](./screenshots/nav-chrome-folded-phone.png)
 
-![The same screen with ✥ tapped: the full pad open above the sheet.](./screenshots/nav-chrome-open-phone.png)
+![The same screen with the button tapped: the full pad open above it.](./screenshots/nav-chrome-open-phone.png)
 
-When the sheet closes, the pad returns to the way you left it.
+An open sheet lifts the button above it, and opening or closing a sheet closes the popup.
 
-You can also fold the pad yourself, at any width. To clear the lower-left corner of the 3D
-view, tap **⌄** at the bottom-right of the navigation pad, under the **−** button. The pad folds to a single **✥ View**
-button. A one-finger drag still orbits and a pinch still zooms. Tap **✥ View** to bring the
-pad back. WarpCad remembers which way you left it.
+A tablet starts the same way:
 
-![A tablet with the navigation pad folded to the small View button in the lower-left corner.](./screenshots/nav-chrome-folded-tablet.png)
+![A tablet with the navigation controls as one button in the lower-left corner.](./screenshots/nav-chrome-folded-tablet.png)
 
-On a tablet there are no sheets, so the pad is open until you fold it. See
+On a laptop the pad starts open, and **⌄** under the **−** button puts it away into the same
+button. See
 [Moving around the 3D view](viewport-navigation.md) for what each control does.
 
 ## The File menu
