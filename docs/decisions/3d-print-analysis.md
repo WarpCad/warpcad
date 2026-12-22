@@ -200,19 +200,83 @@ conversion from g/cm³ is named at the boundary (`CLAUDE.md`, Conventions).
 | Displacement hull speed | v ≈ 2.43·√(LWL in metres) knots | A resistance wall, not a limit. Planing hulls are a different regime |
 | Initial stability | GM = KB + BM − KG, BM = I_waterplane / ∇ | All of it measurable from the hull body and a mass list |
 
-### Material figures used below
+### Material figures
 
-Typical datasheet ranges, **from memory, not sourced**. `core-136` replaces them with cited values and
-a measured across-layer factor before any tool quotes a number.
+Sourced 2026-12-22 (`core-136`). The table in code is `src/core/analysis/materialData.js`, where every
+figure carries its value, its range and a `source` string with the URL and retrieval date. The model
+that reads it is `src/core/analysis/materials.js`. The worked examples below were written before this
+table and still use round figures; a tool reads the code, not them.
 
-| | PLA | PETG |
-|---|---|---|
-| Tensile strength along the beads | 50–60 MPa | 45–50 MPa |
-| Modulus | 3.0–3.5 GPa | 1.9–2.1 GPa |
-| Strain a snap-fit can take repeatedly (rule of thumb) | about 2 % | about 4–5 % |
-| Softens at about | 55–60 °C | 75–80 °C |
-| Under a load held for months | creeps readily | creeps less |
-| Across layers | 40–70 % of in-plane for both, and the widest uncertainty in the table | |
+Each cell is **value (range)**.
+
+| | PLA | PETG | How the value and range were made |
+|---|---|---|---|
+| Tensile strength in the layer plane | 52.3 MPa (48–54) | 47 MPa (45–51.7) | Printed specimens on three datasheets [1–3], [5–7]. Median of the means; range from the lowest mean − sd to the highest mean + sd |
+| Tensile modulus in the layer plane | 3,250 MPa (2,200–3,492) | 1,939 MPa (1,400–2,185) | Same three sheets, same rule. Prusament's printed modulus is well below the other two for both plastics |
+| Across-layer strength factor (Z ÷ in-plane) | 0.70 (0.52–0.90) | 0.676 (0.411–0.843) | Median of the cited ratios; range lowest to highest. PLA: [10] 0.52, [11] 0.63, [3] 0.63, [2] 0.77, [12] 0.86, [4] 0.90. PETG: [7] 0.41, [12] 0.50, [9] 0.68, [8] 0.81, [6] 0.84 |
+| Across-layer modulus factor | 0.894 (0.806–0.945) | 0.867 (0.767–0.897) | From the datasheets that print a true Z bar ([2], [3], [4]; [6], [7], [8], [9]) |
+| Elongation at break, in-plane | 7.05 % (5.7–9.0) | 8.0 % (6.7–10.1) | [2], [3]; [6], [7]. Prusament gives elongation at yield only |
+| Heat-deflection temperature, 0.45 MPa | 58.8 °C (55–60) | 76.2 °C (68–78) | ISO 75 B on three sheets each. This is the softening point the model uses |
+| Density | 1.24 g/cm³ (1.17–1.24) | 1.27 g/cm³ (1.25–1.27) | Three sheets each |
+| Creep knock-down, load held for months | 0.143 (0.119–0.191) | 0.143 (0.119–0.5), **borrowed** | PLA [13]: 10 MPa survived 723 h at 30 °C (0.191, about one month). A power-law fit to the 10 and 20 MPa rupture points (t ∝ σ^−3.77) gives 0.143 at three months and 0.119 at six. PETG: no creep test longer than 20 h was found [14]; the upper end 0.5 is that short-term result, and the value and low end are PLA's, stated as an assumption |
+| Fatigue knock-down, peak stress at 10⁶–10⁷ cycles | 0.10 (0.09–0.29) | 0.10 (0.09–0.17), **extrapolated** | PLA: the design curve σ_max = 0.1·UTS at 2·10⁶ [15], 0.09 at 99 % survival [16], and the highest median, 0.29 (0° raster, R = 0) [15]. PETG: no data past about 2·10⁵ cycles; a Basquin fit to [17] gives 0.17 at 10⁶ and 0.09 at 10⁷ |
+
+Derived in `materials.js`, not stored:
+
+- **Allowable stress** is the oriented short-term strength of a solid printed part, with **no safety factor**.
+  The sustained and fatigue allowables are that times the two knock-downs.
+- **Allowable strain** is the oriented strength over the oriented modulus, the linear strain at the strength.
+  Along the beads that is about 1.6 % for PLA (52.3 / 3,250) and 2.4 % for PETG (47 / 1,939). Both are below
+  the datasheets' elongation, and below the 2 % and 4–5 % rules of thumb this section quoted before it was
+  sourced.
+- **Orientation.** The in-plane figure is multiplied by 1 / ((1 − c²) + c²/k), with c the cosine between the
+  stress and the build direction and k the across-layer factor. That is 1 along the beads, k across the
+  layers and 2k/(1 + k) at 45°. It is the off-axis modulus of a transversely isotropic solid with a chosen
+  shear term, so it needs no shear data. It falls below the straight line in c², which leans cautious. It is
+  first order and uniaxial; shear between layers can make a 15–45° coupon weaker still.
+- **Infill and walls** scale stiffness only. Walls are solid, and the infill core's modulus is ρⁿ of the
+  solid's, n = 2 (range 1 to 2.2). n = 1 is the rule of mixtures, an upper bound. The range 1.7–2.2 is
+  fitted here to the gyroid PLA moduli in [18], Table 1: 191, 520, 1,420 and 2,300 MPa at 25, 51, 75 and
+  94 % density. A section bends as a sandwich: × (1 − (1 − ρⁿ)·s³), s = the core's share of the depth.
+- **Temperature.** At or above the heat-deflection value, every allowable is zero with a reason. Inside its
+  range, the low end of each allowable is zero. Below that, no derating is modelled.
+
+**Left out, and why.** ABS, ASA, TPU and PA (nylon) have printed-specimen datasheets with true Z values:
+UltiMaker ABS v5.00 and Polymaker PolyLite ABS V5.6; Polymaker ASA V6.0 and Prusament ASA (2024); UltiMaker
+TPU 95A v2.01; Polymaker PolyMide CoPA V5.5 (dry and wet) and UltiMaker Nylon. But no creep or fatigue
+knock-down was found for any of them, and every row needs both. So they are not in the table rather than
+filled in from memory. A follow-up adds a row when a creep and a fatigue source is found.
+
+**Left out of the ratios.** Prusament's "Interlayer Adhesion" (PLA 17, PETG 18 MPa) is an in-house test, not
+a Z tensile bar, so its ratios of 0.33 and 0.38 are not used. Prusament's "Vertical xz" bars are printed on
+edge and loaded in the layer plane, so they are not across-layer results. Heat-treated HT-PLA (0.17 in [11])
+is a different material.
+
+**What the datasheets themselves say.** Each sheet disclaims its figures as design values. Polymaker:
+"should not be used for design specifications". Prusa: "just for your information and comparison". The
+ranges exist for that reason, and `testing-076` replaces the across-layer range with one measured on the
+owner's printer.
+
+Sources, all retrieved 2026-12-22. Numbers were taken from each one; none is reproduced wholesale.
+
+1. Prusament PLA technical datasheet v1.1 (27-07-2022). <https://www.prusa3d.com/file/808277/prusament-pla-technical-data-sheet.pdf>
+2. Polymaker PolyLite PLA TDS V5.4. <https://cdn.shopify.com/s/files/1/0548/7299/7945/files/PolyLite_PLA_TDS_EN_V5.4.pdf>
+3. UltiMaker PLA TDS v2.00 (2022-04-20). <https://um-support-files.ultimaker.com/materials/2.85mm/tds/PLA/Ultimaker-PLA-TDS-v5.00.pdf>
+4. Bambu Lab PLA Basic TDS V2.0 (annealed specimens). <https://cdn.shopify.com/s/files/1/0380/5149/files/Bambu_PLA_Basic_Technical_Data_Sheet.pdf>
+5. Prusament PETG technical datasheet v1.1 (16-02-2022). <https://prusament.com/wp-content/uploads/2022/10/PETG_Prusament_TDS_2021_10_EN.pdf>
+6. Polymaker PolyLite PETG TDS V5.4. <https://cdn.shopify.com/s/files/1/0548/7299/7945/files/PolyLite_PETG_TDS_EN_V5.4.pdf>
+7. UltiMaker PETG TDS v1.00 (2022-04-29). <https://um-support-files.ultimaker.com/materials/2.85mm/tds/PETG/Ultimaker-PETG-TDS-v1.00.pdf>
+8. Bambu Lab PETG Basic TDS V2.0. <https://cdn.shopify.com/s/files/1/0380/5149/files/Bambu_PETG_Basic_Technical_Data_Sheet.pdf>
+9. Bambu Lab PETG HF TDS V1.0. <https://cdn.shopify.com/s/files/1/0584/7236/6216/files/Bambu_PETG_HF_Technical_Data_Sheet.pdf>
+10. Laureto & Pearce 2018, Polymer Testing 68:294–301, doi:10.1016/j.polymertesting.2018.04.029. <https://acris.aalto.fi/ws/portalfiles/portal/21399702/ELEC_Laureto_et_al_Anisotropic_Mechanical_Polymer_testing.pdf>
+11. Hanon, Marczis & Zsidai 2021, Periodica Polytechnica Mech. Eng. 65(1):38–46, doi:10.3311/PPme.13683. <https://pp.bme.hu/me/article/download/13683/8951>
+12. Schulze, Goutier & Vietor 2026, Polymers 18(23):2949, doi:10.3390/polym18232949. <https://pmc.ncbi.nlm.nih.gov/articles/PMC13861602>
+13. Molina, Pender, Moro & Piovan 2018, Matéria (Rio J.) 23(2) e-12076, doi:10.1590/S1517-707620180002.0412. <https://www.scielo.br/j/rmat/a/k7YbRX5pcCNTvLYVJyPnMFt/>
+14. Stankevics et al. 2025, Polymers 17(15):2075, doi:10.3390/polym17152075. <https://pmc.ncbi.nlm.nih.gov/articles/PMC12349189>
+15. Ezeh & Susmel 2019, Int. J. Fatigue 126:319–326, doi:10.1016/j.ijfatigue.2019.05.014. <https://eprints.whiterose.ac.uk/146276/1/3D-printed%20PLA_plain%20Fatigue_IJFatigue.pdf>
+16. Ezeh & Susmel 2018, Procedia Structural Integrity 9:29–36, doi:10.1016/j.prostr.2018.06.007. <https://eprints.whiterose.ac.uk/133457/1/1-s2.0-S2452321618300076-main.pdf>
+17. Martins et al. 2024, Polymers 16(13):1868, doi:10.3390/polym16131868. <https://pmc.ncbi.nlm.nih.gov/articles/PMC11243948/>
+18. Bean, Lopez-Anido & Vel 2022, Applied Sciences 12(4):2180, doi:10.3390/app12042180. <https://www.mdpi.com/2076-3417/12/4/2180/htm>
 
 ## Worked examples
 
@@ -461,7 +525,11 @@ the first version is now either a dated figure above or listed here.
 - Three CFD project names (Turbulence-sim, CFDSolve and the WebGPU D3Q19 project) could not be matched to a
   repository by one search each.
 - `axia-fem`'s accuracy claims. None was reproduced here; `core-141` runs its examples first.
-- The material table. The across-layer range in particular.
+- The material table is sourced (`core-136`, "Material figures"), with four gaps. The across-layer
+  range comes from other people's printers until `testing-076` measures it on the owner's. No creep
+  test of printed PETG longer than 20 h was found, so PETG borrows PLA's creep knock-down. PETG fatigue
+  is extrapolated past the 2·10⁵ cycles measured. The infill exponent is fitted to one gyroid PLA
+  study. ABS, ASA, TPU and PA are left out for want of creep and fatigue data.
 - Every line count and effort figure: estimates from experience of similar code, not from a prototype.
 - Whether a voxel solve of a useful size (about 100,000 unknowns) finishes in acceptable time on a
   phone. `core-141` measures it before committing to the design.

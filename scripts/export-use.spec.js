@@ -34,6 +34,8 @@ const ALLOWED_PATTERN = /^(set\w*Dependencies|reset\w*)$/
 const ALLOWED_WITH_REASON = new Map([
   ['massPropertiesOf', 'entry point for check_strength (ai-078); core-135 adds no caller'],
   ['sectionOf', 'entry point for check_strength (ai-078); core-135 adds no caller'],
+  ['printedAllowables', 'entry point for list_print_materials (ai-077) and check_strength (ai-078); core-136 adds no caller'],
+  ['tonnePerMm3ToGPerCm3', 'unit conversion for list_print_materials (ai-077); core-136 adds no caller'],
   ['stopTheme', 'seam: specs stop the theme listener between cases'],
   ['setWrittenTargetsStorage', 'seam: specs swap the storage the written-target list reads'],
   ['SHORTHAND_GEAR_ALIASES', 'table a spec pins to the documented shorthand'],
