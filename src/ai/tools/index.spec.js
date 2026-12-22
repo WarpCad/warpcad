@@ -111,6 +111,7 @@ describe('createToolRegistry', () => {
       'get_publish_readiness',
       'get_timeline',
       'list_ops',
+      'list_print_materials',
       'list_variables',
       'measure',
       'operate',

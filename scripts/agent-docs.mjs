@@ -42,6 +42,7 @@ export const EXAMPLES = Object.freeze({
   bind_param: { id: 'cuboid-abcdef-5', path: 'size.2', name: 'wall' },
   check_clearance: { a: 'bool-abcdef-4', b: 'bool-abcdef-7' },
   check_printability: { ids: ['bool-abcdef-4'], buildVolumeMm: [220, 220, 250], nozzleMm: 0.4 },
+  list_print_materials: { material: 'pla', buildDirection: [0, 0, 1], loadDirection: [0, 0, 1] },
   copy: { id: 'group-abcdef-4', part: 'Pin', name: 'Pin cutter', rationale: 'a cutter the shape of the pin' },
   create: { op: 'primitive.cylinder', positionMm: [0, 0, 0], params: { diameter: 10, height: 6 }, rationale: 'a 10 mm peg' },
   define_formula: { name: 'overhang', formula: 'group1.part1.width - (group1.part2.width / 2)', unit: 'mm', rationale: 'C overhangs by half of part2' },

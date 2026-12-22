@@ -1,0 +1,31 @@
+{
+  "name": "strength-materials",
+  "tools": {
+    "list_print_materials": "97995058"
+  },
+  "turns": [
+    {
+      "text": "Looking up the app's sourced material table for a load across the layers, so the numbers come from it and not from memory.",
+      "calls": [
+        {
+          "name": "list_print_materials",
+          "input": {
+            "buildDirection": [
+              0,
+              0,
+              1
+            ],
+            "loadDirection": [
+              0,
+              0,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "text": "Across the layers, PLA holds 25 to 49 MPa (best estimate 37) and PETG 19 to 44 MPa (best estimate 32). Stiffness is 1.8 to 3.3 GPa for PLA and 1.1 to 2.0 GPa for PETG. PLA softens at 55 to 60 °C and PETG at 68 to 78 °C. The least certain figure is the across-layer strength: the published results disagree widely, and it has not been measured on this printer. No safety factor is applied."
+    }
+  ]
+}

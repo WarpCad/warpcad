@@ -4329,6 +4329,8 @@ sentence several times and scores the geometry (`bench/ai/README.md`); it never 
 **Earlier**: — (not yet driven live: needs a real key; the plumbing is covered by
 `e2e/ai-scripted.e2e.js`, which is **not** this scenario)
 
+**Last run**: 2026-12-22 UTC (`ai-077`, uncommitted tree, covered by spec, not hand-driven) — **PASS (by spec)**: `e2e/ai-scripted.e2e.js` (scenario 17 plumbing) green with `E2E_DEV=1` on chromium-phone + webkit-tablet; the new `list_print_materials` tool in the registry changed nothing in the wing turn. The live model drive is unchanged and was not re-run.
+
 ### 18. A drawing becomes a library part
 
 Added 2026-10-10 with `ai-008`, under the number `ai-010` reserved for it (17 stays reserved
@@ -4658,6 +4660,8 @@ not that a model's turn stays out of the way.
 **Last run**: 2026-11-20 22:00 UTC (`ai-051`, uncommitted tree) — **PASS, covered by spec** (`e2e/delete-body.e2e.js` green on firefox-phone + chromium-tablet; unit `delete.spec.js` brings a deleted body back via `removeRecords`); not driven with a real Claude in Chrome (OWNER M26).
 
 
+**Last run**: 2026-12-22 UTC (`ai-077`, uncommitted tree, covered by spec, not hand-driven) — **PASS (by spec)**: `e2e/ai-scripted.e2e.js` (`TODO/ai-017` edit-while-working tests) green with `E2E_DEV=1` on chromium-phone + webkit-tablet.
+
 ### 25. An MCP agent edits the project you have open (live access)
 
 Updated 2026-10-16 with `TODO/ai-023` and Decision 11: under `npm run dev`, a local MCP client
@@ -4752,6 +4756,8 @@ closed-file merge workflow.
 **Last run**: 2026-12-18 08:00 UTC (`core-124`, uncommitted tree, production build) — **PASS (by spec, not hand-driven)**: no control changed, so the scenario was covered by its specs rather than driven: live MCP access: `mcp-merge`, `mcp-connected-assistant` and `ai-mcp-agent-pairing` on all nine projects; `mcp/` unit specs green (one `server.spec.js` failure passed alone, port 5183 was busy).
 
 
+**Last run**: 2026-12-22 UTC (`ai-077`, uncommitted tree, covered by spec, not hand-driven) — **PASS (by spec)**: `e2e/ai-mcp-agent-pairing.e2e.js`, `mcp-connected-assistant.e2e.js` and `live-mcp-header-entry.e2e.js` green with `E2E_DEV=1` on chromium-phone + webkit-tablet; `list_print_materials` is on the `mcp` transport (`materials.spec.js`).
+
 ### 26. Import an STL, place it, and subtract a primitive from it
 
 Added 2026-10-15 with `io-009`: the first scenario where a **file from outside** becomes geometry,
@@ -4842,6 +4848,8 @@ row. After **Undo AI turn** the request stays, reading **No parts left**.
 **Last run**: 2026-10-28 17:30 UTC (`ai-031`) — **PASS with the WebMCP stand-in, not a real agent** at laptop 1440x900 Chromium on the production build: 21 tools registered, `record_prompt` echoed its id and text, ten 10 mm cubes along X at 20 mm spacing all visible (10), a second prompt and a 30 mm sphere above them (11, Inspector showed `PROMPT Now a 30 mm sphere above the fi…`, the first prompt's text did not leak onto it), the first **Undo AI turn** removed only the sphere (10), the second removed the ten cubes (0). No console or page errors. Not driven: background tab, phone/tablet, real agent, chip off/on, Live MCP dialog.
 **Last run**: 2026-10-17 UTC (`ai-024`) — **PASS** on the hosted app (old build) in Chrome with the flag, laptop width, Claude in Chrome as the agent, with `navigator.modelContext` aliased by hand: ten 10 mm cubes along X at 20 mm spacing, ten History/Objects rows, one Undo AI turn left 0 objects. Without the alias the agent found no tools. Not driven: background tab, phone/tablet, the new chip text on a real agent run. The fake-`document.modelContext` e2e (`e2e/webmcp.e2e.js`) passes at three viewports.
 
+
+**Last run**: 2026-12-22 UTC (`ai-077`, uncommitted tree, covered by spec, not hand-driven) — **PASS (by spec)**: `e2e/webmcp.e2e.js` green with `E2E_DEV=1` on chromium-phone + webkit-tablet and on chromium-laptop, firefox-phone, webkit-tablet; `list_print_materials` is listed over WebMCP (`materials.spec.js`, `ai-050` check).
 
 ### 28. The iOS app end to end
 

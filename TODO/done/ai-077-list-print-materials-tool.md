@@ -6,7 +6,7 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed 2026-12-18 (3D-print analysis tools), unparked 2026-12-22
 depends: [core-136]
-status: open
+status: done
 ---
 
 **Unparked 2026-12-22 (owner).** Filed and parked 2026-12-18, now queued in `TODO/ROADMAP.md`. The research, the options compared and every figure are in `docs/decisions/3d-print-analysis.md`. Re-read it before starting.
@@ -59,5 +59,15 @@ S (< 1hr)
 - **Closed findings re-run:** `ai-053` (a tool description that named the wrong unit): read every new schema description for its unit. `ai-050` (a first page of results that hid most of a list from WebMCP agents): check the new tool is listed over WebMCP. 
 - **Viewports:** the Assistant sheet is unchanged, so the spec runs at the default pair rotation; no new snapshot.
 - **Engines:** all three engines, as `e2e/ai-scripted.e2e.js` runs: the Assistant path stores its key in IndexedDB.
+
+## As built
+
+Closed 2026-12-22.
+
+- `src/ai/tools/materials.js`: `list_print_materials { material?, buildDirection?, loadDirection? }`, read-only, on the `ai` and `mcp` transports (and so WebMCP, which lists what the live bridge lists). It wraps `materialOf`, `knownMaterials` and `printedAllowables` and adds no figure. Every figure is `{ value, min, max, source }`; units MPa, °C, % and g/cm³ (the table is in MPa, so the page says 1000 MPa is 1 GPa). Each material also carries `leastCertain`, the figure with the widest range relative to its value. An unknown name is refused with the core sentence listing the known ones; one direction without the other is refused; with both, `printedAllowables` gives the oriented modulus, allowable, strain, sustained and fatigue stresses, with `safetyFactorApplied: false`. `notCovered` is said back every call.
+- Registered in `src/ai/tools/index.js`; `src/ai/prompt.js` gains one rule (quote strength figures from tools, in MPa and °C, as ranges, naming the least certain). `scripts/agent-tools.mjs` and `scripts/agent-docs.mjs` gained the entry the reference generators require, then `npm run docs:agent` regenerated `docs/agent-tools.md`, `docs/agent-prompting.md` and `public/llms-full.txt`.
+- `docs/strength-checks.md` already existed (`testing-076`); this adds the "Materials" section with the step-by-step example and `docs/screenshots/strength-materials.png` (and `.dark.png`), made by `e2e/docs/strength-checks.docs.js`. The page was already in `docs/README.md` and `docs/help-slugs.json`.
+- `e2e/ai-strength.e2e.js` plays `e2e/fixtures/ai/strength-materials.json` (stamped by `npm run ai:stamp`) through the scripted provider; it is dev-only, so it runs under `npm run test:e2e:dev`, and was run on chromium-laptop, firefox-phone and webkit-tablet as well. It proves plumbing, not the model's choice. `ai-078` extends this file.
+- Judgement call: the spec's example says "GPa", but the table is MPa; the tool states MPa only and the recorded reply converts to GPa in words, so the tool's description never names the wrong unit (`ai-053`).
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

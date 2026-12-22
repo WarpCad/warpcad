@@ -47,6 +47,7 @@
  * | `get_publish_readiness` | no | `{}` (`io-040`): `{ name, description, readme, files: [{ name, kind, approxBytes, missingIds? }], gaps }` — the README the next publish would write (the same brief and `gistReadme()`), the staged files, and what is blank or weak, as sentences. Never publishes. |
  * | `measure` | no | `{ ids }`: bounds and size (mm), volume (mm³), surface area (mm²), centre of mass; a total for several, overlaps counted once. |
  * | `check_printability` | no | `{ ids, buildVolumeMm?, minWallMm?, nozzleMm? }`: watertight, fits the build volume (and which way round), thinnest wall by sampling, walls under the nozzle — `issues: [{ severity, message, where }]`. Heuristic, and says so. |
+ * | `list_print_materials` | no | `{ material?, buildDirection?, loadDirection? }` (`ai-077`): the sourced FDM material table, each figure `{ value, min, max, source }` (MPa, °C); with both directions, the strength and stiffness for that load. Refuses an unknown material, listing the known ones. |
  * | `check_clearance` | no | `{ a, b }`: the smallest gap between two bodies and the closest points, or the volume they share when they interpenetrate. |
  * | `capture_view` | no | Browser only. `{ view, ids?, highlight?, section?, width?, overlay?, sliceId? }`: a PNG of the turn's scene from a named view, rendered offscreen; the image goes to the model as an image block. `overlay: 'reference'` (top view) lays the model over a scaled reference image (`ai-008`). |
  * | `get_reference_image` | no | Browser only (`ai-008`). `{ sliceId? }`: list the reference images (attachments, sketch slices' photos) or return one, with its pixel size and scale. |
@@ -128,6 +129,7 @@ import { createSaveToLibraryTool } from './library.js'
 import { LIMITS, assertWriteOrigin } from './limits.js'
 import { createMeasureTool } from './measure.js'
 import { OPERATIONS, createOperateTool, operableOps } from './operate.js'
+import { createMaterialsTool } from './materials.js'
 import { createPrintabilityTool } from './printability.js'
 import { createSetProjectNameTool } from './projectName.js'
 import { createReadTools } from './read.js'
@@ -444,6 +446,7 @@ export function createToolRegistry(options = {}) {
       createApplyRecordsTool(ops),
       createMeasureTool(),
       createPrintabilityTool(),
+      createMaterialsTool(),
       createClearanceTool(),
       createRepeatTool(),
       createRecordPromptTool(),
