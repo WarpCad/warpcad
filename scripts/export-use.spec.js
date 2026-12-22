@@ -32,6 +32,8 @@ const ALLOWED_PATTERN = /^(set\w*Dependencies|reset\w*)$/
  * contexts to loop over). Deleting one would drop a check, so a new entry needs a reason here.
  */
 const ALLOWED_WITH_REASON = new Map([
+  ['massPropertiesOf', 'entry point for check_strength (ai-078); core-135 adds no caller'],
+  ['sectionOf', 'entry point for check_strength (ai-078); core-135 adds no caller'],
   ['stopTheme', 'seam: specs stop the theme listener between cases'],
   ['setWrittenTargetsStorage', 'seam: specs swap the storage the written-target list reads'],
   ['SHORTHAND_GEAR_ALIASES', 'table a spec pins to the documented shorthand'],

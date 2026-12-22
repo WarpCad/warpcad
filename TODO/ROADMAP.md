@@ -124,20 +124,19 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 9 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate. Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 3 queued (ready) + 6 held + 24 waiting | The runner's queue: the 3D-print analysis tools (rows 241–268), starting with `core-135`. A waiting row joins the Findings table when the rows it waits on close. `testing-028` is not running (claim cleared 2026-12-17) and is held. Held: `io-061` (waits on the iPad check, OWNER.md I23), `data-016` (waits on the Mac quit check, OWNER.md M44), `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
-| 242 | ▶ Ready | `FIND` | [`core-135`](FIND-core-135-section-and-mass-properties-of-a-body.md) Measure a body's mass properties and the section properties of a cut through it | opus |
+| [Findings](#findings-open-rows) | 5 queued (ready) + 6 held + 21 waiting | The runner's queue: the 3D-print analysis tools (rows 241–268), starting with `core-136`; `core-135` closed 2026-12-22 and made `core-140`, `core-146` and `core-147` ready. A waiting row joins the Findings table when the rows it waits on close. `testing-028` is not running (claim cleared 2026-12-17) and is held. Held: `io-061` (waits on the iPad check, OWNER.md I23), `data-016` (waits on the Mac quit check, OWNER.md M44), `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
 | 243 | ▶ Ready | `FIND` | [`core-136`](FIND-core-136-material-and-print-model-for-fdm.md) A material and print model for FDM parts: PLA, PETG and how orientation weakens them | opus |
-| 244 | ⏳ Waits on 242, 243 | `FIND` | [`core-137`](FIND-core-137-analytic-strength-formulas.md) Hand formulas for printed parts: bending, corners, snap-fits, gear teeth, pressure, buckling, frequency | opus |
+| 244 | ⏳ Waits on 243 | `FIND` | [`core-137`](FIND-core-137-analytic-strength-formulas.md) Hand formulas for printed parts: bending, corners, snap-fits, gear teeth, pressure, buckling, frequency | opus |
 | 245 | ⏳ Waits on 243 | `FIND` | [`ai-077`](FIND-ai-077-list-print-materials-tool.md) `list_print_materials`: the agent reads material figures instead of recalling them | sonnet |
 | 246 | ⏳ Waits on 243 | `FIND` | [`testing-076`](FIND-testing-076-printed-test-coupons.md) Print and break test coupons to measure the across-layer strength the material table guesses | sonnet |
 | 247 | ⏳ Waits on 244 | `FIND` | [`testing-075`](FIND-testing-075-analysis-validation-corpus.md) A validation corpus: every analysis result checked against theory and published benchmarks | opus |
-| 248 | ⏳ Waits on 242, 243, 244, 245 | `FIND` | [`ai-078`](FIND-ai-078-check-strength-tool.md) `check_strength`: where a body breaks under a load, by hand formula, with its assumptions | opus |
+| 248 | ⏳ Waits on 243, 244, 245 | `FIND` | [`ai-078`](FIND-ai-078-check-strength-tool.md) `check_strength`: where a body breaks under a load, by hand formula, with its assumptions | opus |
 | 249 | ⏳ Waits on 248 | `FIND` | [`ui-205`](FIND-ui-205-analysis-result-card-and-viewport-marker.md) Show a strength check as a card in the Assistant, and mark the critical point on the part | sonnet |
 | 250 | ⏳ Waits on 248, 249 | `FIND` | [`testing-077`](FIND-testing-077-acceptance-scenarios-for-strength-checks.md) Acceptance scenarios 34 to 36: a hook in PLA or PETG, a 50 lb bracket, a pressure part never signed off | sonnet |
-| 251 | ⏳ Waits on 242, 243 | `FIND` | [`core-138`](FIND-core-138-frame-solver.md) A small frame solver: beams joined at nodes, loads in, forces and deflections out | opus |
+| 251 | ⏳ Waits on 243 | `FIND` | [`core-138`](FIND-core-138-frame-solver.md) A small frame solver: beams joined at nodes, loads in, forces and deflections out | opus |
 | 252 | ⏳ Waits on 248, 251 | `FIND` | [`ai-079`](FIND-ai-079-analyse-frame-tool.md) `analyse_frame`: split a load between the legs, struts and rails of a stick model | sonnet |
 | 253 | ▶ Ready | `FIND` | [`core-139`](FIND-core-139-sparse-linear-algebra.md) Sparse matrices and a conjugate-gradient solver in typed arrays | opus |
-| 254 | ⏳ Waits on 242 | `FIND` | [`core-140`](FIND-core-140-voxel-mesh-of-a-body.md) Turn a body into a voxel (hexahedral) mesh for analysis | opus |
+| 254 | ▶ Ready | `FIND` | [`core-140`](FIND-core-140-voxel-mesh-of-a-body.md) Turn a body into a voxel (hexahedral) mesh for analysis | opus |
 | 255 | ⏳ Waits on 243, 247, 253, 254 | `FIND` | [`core-141`](FIND-core-141-linear-static-fem.md) Linear static stress analysis of a whole body | opus |
 | 256 | ⏳ Waits on 255 | `FIND` | [`core-142`](FIND-core-142-modal-solver.md) Natural frequencies and mode shapes of a body | opus |
 | 257 | ⏳ Waits on 249 | `FIND` | [`render-012`](FIND-render-012-draw-a-result-field-on-a-body.md) Colour a body by an analysis result, with a legend | opus |
@@ -147,8 +146,8 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | 261 | ⏳ Waits on 255 | `FIND` | [`core-143`](FIND-core-143-topology-optimisation-for-printing.md) Remove material a load does not need, keeping the result printable | opus |
 | 262 | ⏳ Waits on 260, 261 | `FIND` | [`ai-081`](FIND-ai-081-lighten-part-tool.md) `lighten_part`: the agent carves away material a load does not need | opus |
 | 263 | ⏳ Waits on 253 | `FIND` | [`build-049`](FIND-build-049-direct-sparse-solver-spike.md) Spike: is a WASM direct sparse solver worth its size and licence? | opus |
-| 264 | ⏳ Waits on 242 | `FIND` | [`core-146`](FIND-core-146-vortex-lattice-wing-solver.md) A vortex-lattice solver for a model wing's lift and bending loads | opus |
-| 265 | ⏳ Waits on 242 | `FIND` | [`core-147`](FIND-core-147-hydrostatics-and-hull-resistance.md) Where a hull floats, whether it stays upright, and how fast it goes | opus |
+| 264 | ▶ Ready | `FIND` | [`core-146`](FIND-core-146-vortex-lattice-wing-solver.md) A vortex-lattice solver for a model wing's lift and bending loads | opus |
+| 265 | ▶ Ready | `FIND` | [`core-147`](FIND-core-147-hydrostatics-and-hull-resistance.md) Where a hull floats, whether it stays upright, and how fast it goes | opus |
 | 266 | ⏳ Waits on 248, 264 | `FIND` | [`ai-082`](FIND-ai-082-analyse-wing-tool.md) `analyse_wing`: lift, and what the spar carries, for a model aeroplane | sonnet |
 | 267 | ⏳ Waits on 249, 265 | `FIND` | [`ai-083`](FIND-ai-083-analyse-hull-tool.md) `analyse_hull`: waterline, stability and speed for a model boat | sonnet |
 | 268 | ⏳ Waits on 255 | `FIND` | [`core-148`](FIND-core-148-tetrahedral-meshing-spike.md) Spike: boundary-fitted tetrahedral meshing through WASM, licence first | opus |
@@ -237,19 +236,18 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 
 | Task | Kind | Priority | Model | State |
 |---|---|---|---|---|
-| [`core-135`](FIND-core-135-section-and-mass-properties-of-a-body.md) Measure a body's mass properties and the section properties of a cut through it | feature | medium | opus | ▶ Ready (Next up row 242) |
 | [`core-136`](FIND-core-136-material-and-print-model-for-fdm.md) A material and print model for FDM parts: PLA, PETG and how orientation weakens them | feature | medium | opus | ▶ Ready (Next up row 243) |
-| [`core-137`](FIND-core-137-analytic-strength-formulas.md) Hand formulas for printed parts: bending, corners, snap-fits, gear teeth, pressure, buckling, frequency | feature | medium | opus | ⏳ Waits on 242, 243 (Next up row 244) |
+| [`core-137`](FIND-core-137-analytic-strength-formulas.md) Hand formulas for printed parts: bending, corners, snap-fits, gear teeth, pressure, buckling, frequency | feature | medium | opus | ⏳ Waits on 243 (Next up row 244) |
 | [`ai-077`](FIND-ai-077-list-print-materials-tool.md) `list_print_materials`: the agent reads material figures instead of recalling them | feature | medium | sonnet | ⏳ Waits on 243 (Next up row 245) |
 | [`testing-076`](FIND-testing-076-printed-test-coupons.md) Print and break test coupons to measure the across-layer strength the material table guesses | feature | medium | sonnet | ⏳ Waits on 243 (Next up row 246) |
 | [`testing-075`](FIND-testing-075-analysis-validation-corpus.md) A validation corpus: every analysis result checked against theory and published benchmarks | feature | medium | opus | ⏳ Waits on 244 (Next up row 247) |
-| [`ai-078`](FIND-ai-078-check-strength-tool.md) `check_strength`: where a body breaks under a load, by hand formula, with its assumptions | feature | medium | opus | ⏳ Waits on 242, 243, 244, 245 (Next up row 248) |
+| [`ai-078`](FIND-ai-078-check-strength-tool.md) `check_strength`: where a body breaks under a load, by hand formula, with its assumptions | feature | medium | opus | ⏳ Waits on 243, 244, 245 (Next up row 248) |
 | [`ui-205`](FIND-ui-205-analysis-result-card-and-viewport-marker.md) Show a strength check as a card in the Assistant, and mark the critical point on the part | feature | medium | sonnet | ⏳ Waits on 248 (Next up row 249) |
 | [`testing-077`](FIND-testing-077-acceptance-scenarios-for-strength-checks.md) Acceptance scenarios 34 to 36: a hook in PLA or PETG, a 50 lb bracket, a pressure part never signed off | feature | medium | sonnet | ⏳ Waits on 248, 249 (Next up row 250) |
-| [`core-138`](FIND-core-138-frame-solver.md) A small frame solver: beams joined at nodes, loads in, forces and deflections out | feature | low | opus | ⏳ Waits on 242, 243 (Next up row 251) |
+| [`core-138`](FIND-core-138-frame-solver.md) A small frame solver: beams joined at nodes, loads in, forces and deflections out | feature | low | opus | ⏳ Waits on 243 (Next up row 251) |
 | [`ai-079`](FIND-ai-079-analyse-frame-tool.md) `analyse_frame`: split a load between the legs, struts and rails of a stick model | feature | low | sonnet | ⏳ Waits on 248, 251 (Next up row 252) |
 | [`core-139`](FIND-core-139-sparse-linear-algebra.md) Sparse matrices and a conjugate-gradient solver in typed arrays | feature | low | opus | ▶ Ready (Next up row 253) |
-| [`core-140`](FIND-core-140-voxel-mesh-of-a-body.md) Turn a body into a voxel (hexahedral) mesh for analysis | feature | low | opus | ⏳ Waits on 242 (Next up row 254) |
+| [`core-140`](FIND-core-140-voxel-mesh-of-a-body.md) Turn a body into a voxel (hexahedral) mesh for analysis | feature | low | opus | ▶ Ready (Next up row 254) |
 | [`core-141`](FIND-core-141-linear-static-fem.md) Linear static stress analysis of a whole body | feature | low | opus | ⏳ Waits on 243, 247, 253, 254 (Next up row 255) |
 | [`core-142`](FIND-core-142-modal-solver.md) Natural frequencies and mode shapes of a body | feature | low | opus | ⏳ Waits on 255 (Next up row 256) |
 | [`render-012`](FIND-render-012-draw-a-result-field-on-a-body.md) Colour a body by an analysis result, with a legend | feature | low | opus | ⏳ Waits on 249 (Next up row 257) |
@@ -259,8 +257,8 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | [`core-143`](FIND-core-143-topology-optimisation-for-printing.md) Remove material a load does not need, keeping the result printable | feature | low | opus | ⏳ Waits on 255 (Next up row 261) |
 | [`ai-081`](FIND-ai-081-lighten-part-tool.md) `lighten_part`: the agent carves away material a load does not need | feature | low | opus | ⏳ Waits on 260, 261 (Next up row 262) |
 | [`build-049`](FIND-build-049-direct-sparse-solver-spike.md) Spike: is a WASM direct sparse solver worth its size and licence? | feature | low | opus | ⏳ Waits on 253 (Next up row 263) |
-| [`core-146`](FIND-core-146-vortex-lattice-wing-solver.md) A vortex-lattice solver for a model wing's lift and bending loads | feature | low | opus | ⏳ Waits on 242 (Next up row 264) |
-| [`core-147`](FIND-core-147-hydrostatics-and-hull-resistance.md) Where a hull floats, whether it stays upright, and how fast it goes | feature | low | opus | ⏳ Waits on 242 (Next up row 265) |
+| [`core-146`](FIND-core-146-vortex-lattice-wing-solver.md) A vortex-lattice solver for a model wing's lift and bending loads | feature | low | opus | ▶ Ready (Next up row 264) |
+| [`core-147`](FIND-core-147-hydrostatics-and-hull-resistance.md) Where a hull floats, whether it stays upright, and how fast it goes | feature | low | opus | ▶ Ready (Next up row 265) |
 | [`ai-082`](FIND-ai-082-analyse-wing-tool.md) `analyse_wing`: lift, and what the spar carries, for a model aeroplane | feature | low | sonnet | ⏳ Waits on 248, 264 (Next up row 266) |
 | [`ai-083`](FIND-ai-083-analyse-hull-tool.md) `analyse_hull`: waterline, stability and speed for a model boat | feature | low | sonnet | ⏳ Waits on 249, 265 (Next up row 267) |
 | [`core-148`](FIND-core-148-tetrahedral-meshing-spike.md) Spike: boundary-fitted tetrahedral meshing through WASM, licence first | feature | low | opus | ⏳ Waits on 255 (Next up row 268) |
@@ -432,8 +430,10 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
-| `core-135` | Measure a body's mass properties and the section properties of a cut through it | Feature | — | none |
 | `core-136` | A material and print model for FDM parts: PLA, PETG and how orientation weakens them | Feature | — | none |
+| `core-140` | Turn a body into a voxel (hexahedral) mesh for analysis | Feature | — | none |
+| `core-146` | A vortex-lattice solver for a model wing's lift and bending loads | Feature | — | none |
+| `core-147` | Where a hull floats, whether it stays upright, and how fast it goes | Feature | — | none |
 | `core-139` | Sparse matrices and a conjugate-gradient solver in typed arrays | Feature | — | none |
 
 ---
@@ -532,7 +532,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 
 | Milestone | Open rows | What is left |
 |---|---|---|
-| [Findings](#findings-open-rows) | 3 queued + 6 held + 24 waiting | 3 ready for `/run-todos` (`core-135` row 242, `core-136` row 243, `core-139` row 253); 24 more analysis-tool rows wait on them (`docs-051`, row 241, closed 2026-12-22); `io-061`, `data-016`, `testing-059`, `testing-027`, `testing-058` and `testing-028` held (`testing-028` is not running). |
+| [Findings](#findings-open-rows) | 5 queued + 6 held + 21 waiting | 5 ready for `/run-todos` (`core-136` row 243, `core-139` row 253, `core-140` row 254, `core-146` row 264, `core-147` row 265; `core-135` closed 2026-12-22); 21 more analysis-tool rows wait on them (`docs-051`, row 241, closed 2026-12-22); `io-061`, `data-016`, `testing-059`, `testing-027`, `testing-058` and `testing-028` held (`testing-028` is not running). |
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 9 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |

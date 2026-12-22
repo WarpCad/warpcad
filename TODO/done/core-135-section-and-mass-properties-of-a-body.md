@@ -6,7 +6,7 @@ priority: medium
 model: opus
 milestone: none — Findings table, filed 2026-12-18 (3D-print analysis tools), unparked 2026-12-22
 depends: []
-status: open
+status: done
 ---
 
 **Unparked 2026-12-22 (owner).** Filed and parked 2026-12-18, now queued in `TODO/ROADMAP.md`. The research, the options compared and every figure are in `docs/decisions/3d-print-analysis.md`. Re-read it before starting.
@@ -29,7 +29,7 @@ Does not apply: no UI surface. The page a person reads is written by `ai-078`.
 
 - `src/core/analysis/massProperties.js` and `.spec.js` (new)
 - `src/core/analysis/sectionProperties.js` and `.spec.js` (new)
-- `src/core/kernel/measure.js` (read only: reuse `analyseGeometry` and its memo; do not duplicate the volume code)
+- `src/core/kernel/measure.js` (read only, unchanged. `analyseGeometry` has no memo, so `massProperties.js` keeps its own `WeakMap` memo; its volume uses the same divergence integral, and a spec cross-checks it against `analyseGeometry`)
 
 ## Proposed fix
 
