@@ -107,6 +107,7 @@ export function describeCall(name, input, result, nameOf) {
   }
   if (name === 'check_printability') return 'Checked printability'
   if (name === 'check_clearance') return 'Checked clearance'
+  if (name === 'check_strength') return 'Checked strength'
   // `TODO/ai-014`: the project-variable tools.
   const word = (/** @type {unknown} */ value) => (typeof value === 'string' ? value : 'a variable')
   if (name === 'define_variable') return `Defined ${word(input?.name)}`
@@ -201,6 +202,10 @@ function checkDetails(name, result) {
   }
   if (name === 'set_variable' || name === 'set_formula') {
     // `TODO/ai-014`: how far the change reached, as the Variables panel announces it.
+    return typeof result?.summary === 'string' ? { summary: result.summary } : {}
+  }
+  if (name === 'check_strength') {
+    // `TODO/ai-078`: the peak and margins, with no pass mark — a margin is not a sign-off.
     return typeof result?.summary === 'string' ? { summary: result.summary } : {}
   }
   if (name === 'check_clearance') {

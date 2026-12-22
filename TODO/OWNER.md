@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 203 (numbers between Q16 and Q277, with gaps; 100 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 204 (numbers between Q16 and Q278, with gaps; 101 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 41 | 149 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 15 + 11 | ~63 + 35 + 25 min | Gate 1 follow-ups, file types, Live MCP |
@@ -155,6 +155,24 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 - **Allow a port of XFOIL:** a large piece of work and a licence line in `LICENSING.md`.
 
 **If deferred:** it stays off the list.
+
+**Answer:** question
+
+---
+
+#### Q278 · Should `check_strength` state a safety factor of its own for loads on or over a person?
+
+`ai-078` · filed 2026-12-22
+
+**Question:** When a part holds a person (a stool, a step) or hangs over one (a shelf), should the strength check name a minimum safety factor, or keep saying that none is applied and ask the person to state theirs?
+
+**Background:** `docs/decisions/3d-print-analysis.md`, Safety, says such a load "gets a stated safety factor and a line saying a printed prototype must be load-tested before use", but gives no number. `ai-078` built the load-test line (`LOAD_TEST_LINE` in `src/ai/tools/strength.js`) and returns `safetyFactorApplied: false` with every margin as a range (allowable over peak). It invents no factor. Factors of 3 to 5 on a short-term strength are common for printed plastic, but that figure is not sourced in the record.
+
+**Options:**
+- **Keep "none applied; state yours" (Recommended):** no unsourced number enters the code. The reply already shows the low end of each margin and says to load-test.
+- **State a minimum factor (say 4) for person loads:** the tool would add one sentence naming it. A source must be added to the decision record first.
+
+**If deferred:** nothing changes; the tool states that no factor is applied.
 
 **Answer:** question
 

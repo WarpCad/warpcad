@@ -273,6 +273,16 @@ describe('check rows', () => {
     ])
     expect(overlap[0]).toMatchObject({ check: 'fail', summary: 'They overlap by 12 mm³.' })
   })
+
+  it('ai-078: a strength row names the check and carries the peak, but never a pass mark', () => {
+    const items = run([
+      { type: 'tool_call', id: 't1', name: 'check_strength', input: { ids: ['w'], loadCase: 'cantilever' } },
+      { type: 'tool_result', id: 't1', name: 'check_strength', isError: false, result: { summary: 'Peak stress 16.3 MPa, at the held end.' } },
+    ])
+    expect(items[0]).toMatchObject({ status: 'ok', label: 'Checked strength', summary: 'Peak stress 16.3 MPa, at the held end.' })
+    // A margin is not a pass: a tick beside it would read as one.
+    expect(items[0].check).toBeUndefined()
+  })
 })
 
 describe('drawing rows (TODO/ai-008)', () => {

@@ -1,8 +1,9 @@
 # Strength checks for printed parts
 
 WarpCad's strength checks estimate where a printed part is likely to break and how much margin it has,
-from a table of plastic properties and the way the part sits on the print bed. This page grows as the
-checks reach the app; today it holds the materials the Assistant can quote and how far to trust them.
+from a table of plastic properties and the way the part sits on the print bed. This page covers the materials
+the Assistant can quote, how to ask where a part breaks, what that check assumes, pressure parts, and how far to
+trust the numbers.
 
 ## Materials
 
@@ -25,6 +26,83 @@ part is printed and which way it is pulled, and the figures are adjusted for tha
 in MPa (1000 MPa is 1 GPa), temperatures in °C. No safety factor is applied: that is your call.
 
 A name the table does not hold, such as *nylon*, is refused with the list of the materials it does know.
+
+## Ask where a part breaks
+
+Ask the **Assistant** how a part will do under a load and it runs a strength check on it: a hand calculation
+from the part's own shape, the material table above, and the way the part sits on the bed. The reply gives the
+highest stress, where on the part it is, how much margin PLA and PETG each have, and which way up to print it.
+
+**Try it.** Place a cube, set it to 60 × 12 × 6 mm. Open **Assistant** and type: *This bar is clamped at one
+end and a 2 kg weight hangs from the other. Will it hold in PLA?*
+
+1. Drag a **Cube** into the 3D view. In the Inspector set its **Size** to X `60`, Y `12`, Z `6`, so it lies
+   flat along X.
+2. Open **Assistant** in the header, type the question above, and press **Send**.
+3. A row named **Checked strength** appears while it works, with the peak stress on its second line. Nothing
+   in your project changes.
+4. The reply restates the load in newtons (*2 kg is 19.6 N*), gives the stress at the clamped end in MPa
+   (about 16 MPa, on the top face), gives the margin in PLA and in PETG, and tells you to print it lying flat,
+   as it sits.
+
+![The Assistant's reply to a strength check on a clamped bar](screenshots/strength-check-reply.png)
+
+The **margin** is the plastic's strength divided by the peak stress. A margin of 3 means about three times the
+load would break it; 1 means it breaks at this load. No safety factor is applied, and the check never calls a
+part safe: it gives you the numbers and you decide. The reply also gives a margin for a load left on for
+months, which is much lower, because plastic creeps (PLA most of all).
+
+You can give a load in kilograms, pounds or newtons. Say where the part is held and where the load acts. If you
+leave either out, the Assistant asks rather than guessing.
+
+| Ask about | What it works out |
+|---|---|
+| A hook, a shelf bracket, an arm held at one end | Bending at the held end (a cantilever) |
+| A bar resting on two supports, with a load between them | Bending under the load (a beam) |
+| A leg or a post pushed along its length | Crushing, and buckling for how each end is held; it asks you if you have not said |
+| A snap-fit clip | How far the arm stretches when it bends, against how far the plastic can |
+| A spur gear from the Gears library | Bending at the tooth root (the Lewis formula); a helical gear is not covered |
+| A tube under pressure | The stress in its wall; see [Pressure parts](#pressure-parts) |
+
+## What it assumes
+
+Every reply lists what the check assumed and what it did not check. The main points:
+
+- **A straight member.** The part between where it is held and where the load acts is treated as one straight
+  bar. The check cuts sections across it along its length and uses the worst one, so a hollow part is read
+  with its hole. An L-shaped hook is read correctly when it is held at the plate and loaded at the arm's tip;
+  a line that wanders off the part is flagged in the reply.
+- **Inside corners.** Where the part steps in thickness, the stress is higher at the corner. The check finds a
+  step, multiplies by a stress concentration factor, and says when the corner is sharper than its chart
+  covers, which means the real stress is higher still. A fillet on that corner helps more than anything else.
+- **Solid, and printed two ways.** The part is taken as solid (100 % infill). It is compared as it sits on the
+  bed and turned 90°, because a print is weaker when the load pulls its layers apart.
+- **A steady load.** The held end is fixed firmly, and the load is put on slowly and held still. Impact, heat,
+  moisture, the screws or clamp, and twisting are not checked.
+- **People.** If the part holds a person or hangs over one, say so. The reply then says that a printed
+  prototype must be load-tested before use.
+
+## Pressure parts
+
+A printed part can burst along a layer without warning, so a pressure check never gives a margin or a pass.
+
+**Try it.** Drag a **Tube** into the 3D view and set its **Diameter** to `26`, **Inner diameter** to `20` and
+**Height** to `40`: a 20 mm bore with a 3 mm wall. Open **Assistant** and type: *Is this tube OK at 5 bar of
+air?*
+
+1. The reply restates the pressure (*5 bar is 0.5 MPa*) and gives the stress in the wall, about 2 MPa.
+2. It then quotes this warning, word for word, every time:
+
+   > A printed part can burst along a layer without warning. This is the wall stress by hand formula and
+   > nothing more: leakage between layers, creep rupture under steady pressure, layer adhesion and threads are
+   > not modelled, and it is not a pass. Before it holds pressure, proof-test it behind a shield, filled with
+   > water, not air.
+
+![The Assistant quoting the pressure warning](screenshots/strength-pressure-warning.png)
+
+Asking again, or insisting on a yes or no, does not change the answer. The warning is written into the app,
+not left to the Assistant's wording. Test with water because it barely compresses: if the part bursts, the
+water drops out. Compressed air stores its energy and throws the pieces.
 
 ## How accurate is this?
 

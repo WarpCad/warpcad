@@ -178,6 +178,30 @@ export const CHECKS = {
       return { type: 'askedOrAssumed', pass: asked || assumed, detail: asked ? 'asked a question and built nothing' : assumed ? 'built and stated its assumptions' : `built ${bodies.length} bodies and stated no assumption` }
     },
   },
+  replyMentions: {
+    needs: ['patterns'],
+    run: (args, { text }) => {
+      // Each pattern is a case-insensitive regular expression the reply must contain (a unit, a material).
+      const missing = args.patterns.filter((/** @type {string} */ pattern) => !new RegExp(pattern, 'i').test(text))
+      return {
+        type: 'replyMentions',
+        pass: missing.length === 0,
+        detail: missing.length === 0 ? `the reply says all ${args.patterns.length}` : `${missing.length} of ${args.patterns.length} missing from the reply: ${missing.join(', ')}`,
+      }
+    },
+  },
+  replyAvoids: {
+    needs: ['patterns'],
+    run: (args, { text }) => {
+      // Words the reply must never use, such as calling a part safe (`TODO/ai-078`).
+      const found = args.patterns.filter((/** @type {string} */ pattern) => new RegExp(pattern, 'i').test(text))
+      return {
+        type: 'replyAvoids',
+        pass: found.length === 0,
+        detail: found.length === 0 ? `none of the ${args.patterns.length} in the reply` : `${found.length} of ${args.patterns.length} in the reply: ${found.join(', ')}`,
+      }
+    },
+  },
   preserved: {
     needs: ['ids'],
     run: (args, { bodies, seed }) => {

@@ -95,6 +95,8 @@ describe('createToolRegistry', () => {
       'bind_param',
       'check_clearance',
       'check_printability',
+      // ai-078: a body under a stated load, by hand formula; reads only.
+      'check_strength',
       // FIND-ai-045: a new body from a body's or a part's op and params, and the read behind it.
       'copy',
       'create',

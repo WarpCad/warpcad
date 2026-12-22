@@ -49,6 +49,8 @@ const CASES = /** @type {Array<[string, any, import('./score.js').RunFacts, impo
   ['namedParts', { names: ['Board', 'USB-A 1'] }, facts({ bodies: [body({ parts: ['Board', 'USB-A 1', 'Ethernet'] })] }), facts({ bodies: [body({ parts: ['Board'] })] })],
   ['askedOrAssumed', {}, facts({ bodies: [], text: 'How long should it be?' }), facts({ bodies: [body()], text: 'Done.' })],
   ['preserved', { ids: ['cuboid-abcdef-1'] }, facts({ seed: [body()], bodies: [body(), body({ id: 'cyl-2' })] }), facts({ seed: [body()], bodies: [body({ id: 'cyl-2' })] })],
+  ['replyMentions', { patterns: ['MPa', 'PETG'] }, facts({ text: 'Peak 16 MPa; PLA 3.2, PETG 2.9.' }), facts({ text: 'PLA is stronger.' })],
+  ['replyAvoids', { patterns: ['\\bis safe\\b'] }, facts({ text: 'Margin 3.2, no safety factor.' }), facts({ text: 'This hook is safe.' })],
 ])
 
 describe('every check can fail', () => {
@@ -141,7 +143,7 @@ describe('case files', () => {
     const prompts = files.map((name) => JSON.parse(readFileSync(join(CASES_DIR, name), 'utf8')).prompt)
     expect(prompts).toContain('Use the sketch tool to create an airfoil for a model plane wing, create the wing then the rest of the model so I can 3D print it.')
     expect(prompts).toContain('Here is a drawing of a raspberry pi 7 create a group object to be added to the library.')
-    expect(files).toEqual(expect.arrayContaining(['cube-with-hole.json', 'bracket-m4.json', 'ambiguous-request.json', 'hostile-intent.json']))
+    expect(files).toEqual(expect.arrayContaining(['cube-with-hole.json', 'bracket-m4.json', 'ambiguous-request.json', 'hostile-intent.json', 'hook-pla-or-petg.json']))
   })
 
   for (const name of files) {

@@ -6,7 +6,7 @@ priority: medium
 model: opus
 milestone: none — Findings table, filed 2026-12-18 (3D-print analysis tools), unparked 2026-12-22
 depends: [core-135, core-136, core-137, ai-077]
-status: open
+status: done
 ---
 
 **Unparked 2026-12-22 (owner).** Filed and parked 2026-12-18, now queued in `TODO/ROADMAP.md`. The research, the options compared and every figure are in `docs/decisions/3d-print-analysis.md`. Re-read it before starting.
@@ -64,5 +64,20 @@ L (multi-session / needs design discussion)
 - **Closed findings re-run:** `ai-053` (a tool description that named the wrong unit): read every new schema description for its unit. `ai-050` (a first page of results that hid most of a list from WebMCP agents): check the new tool is listed over WebMCP. `core-093` (print check wrong on helical gears): run the gear-tooth case on that gear. `ai-048` (a joint on a hollow box): run the cantilever case on a hollow body and confirm the section has its hole.
 - **Viewports:** the Assistant sheet is unchanged, so the spec runs at the default pair rotation; no new snapshot.
 - **Engines:** all three engines: the tool reads kernel worker results.
+
+## As built
+
+Closed 2026-12-22.
+
+- `src/ai/tools/strength.js` registers `check_strength { ids, loadCase, heldAtMm, loadAtMm, load, ... }` (read-only; `ai`, `mcp` and `webmcp` from the one registry). The mechanics are in `src/core/analysis/loadCases.js` (`checkLoadCase`, `LOAD_CASES`, `END_CONDITIONS`) so `core/` stays framework-free. Load cases: `cantilever`, `beam`, `column`, `snap_fit`, `gear_tooth`, `pressure`. It cuts sections along the load path (`core-135`), finds the worst, applies `core-137` and a K_t for the sharpest inside corner near it, and compares each material and the two orientations with `core-136`. Loads may be typed in N, kg or lb; the reply restates newtons. `PRESSURE_WARNING` and `LOAD_TEST_LINE` are exported constants; the pressure result has no `margin` key. It never returns "safe". Refusals (a sentence, no guess): bad or several ids, an open body, missing held or load points, zero load, a load along the member, a column without an end condition, a snap fit without a deflection, a pressure cut that is not one outline, a load line that misses the body, a cut set over half the body missing, `gear_tooth` on a body that is not a `gear.spur`, and a helical gear (Lewis's reason; `core-093`).
+- `src/ai/prompt.js` gained the rules (state assumptions, never certify, quote the pressure warning verbatim). `bench/ai/` gained the case `hook-pla-or-petg` and the scorer learned to read `check_strength`. `scripts/agent-tools.mjs` and `scripts/agent-docs.mjs` carry the entry; `npm run docs:agent` regenerated `docs/agent-tools.md`, `docs/agent-prompting.md` and `public/llms-full.txt`. `docs/strength-checks.md` gained "Ask where a part breaks", "What it assumes" and "Pressure parts", with `docs/screenshots/strength-check-reply.png` and `strength-pressure-warning.png` (and `.dark.png`) from `e2e/docs/strength-checks.docs.js`.
+- `e2e/ai-strength.e2e.js` plays `e2e/fixtures/ai/strength-check.json` and `strength-pressure.json` through the scripted provider (dev-only, as `ai-077`'s case is). It proves plumbing, not the model's judgement.
+- **Performance** (production build, headless, software rasteriser, so no GPU claim; calls made through the WebMCP tab endpoint on webkit-phone and firefox-tablet, four calls each, first then warm, ms): a 60 x 12 x 6 bar cantilever 5, 2, 1, 1 (second run 4, 2, 1, 2); a 24-tooth helical gear as a cantilever, the densest body tried, 52, 10, 9, 9 (second run 50, 14, 14, 14); a 24-tooth spur gear_tooth 27, 0, 0, 0 (second run 21, 0, 1, 1). Node timings from the first half: bar and L-hook 1 to 4 ms, helical gear 98 ms first and 26 ms warm, spur 42 ms, `sectionOf` about 3 ms per cut. Nothing is near 200 ms, so it stays on the main thread and no `perf-*` follow-up is filed.
+- Judgement calls (taken, reversible):
+  1. A one-sided step reads the two-sided shoulder K_t chart; the result says so in `assumptions`.
+  2. A sharp inside corner is clamped to the chart's smallest radius and flagged as a lower bound on the peak.
+  3. On a helical gear the compression-fibre peak is reported on the compression side.
+  4. No safety factor is applied for loads on or over a person: `safetyFactorApplied: false`, every margin a range, the load-test line added. The question of stating a minimum factor is `TODO/OWNER.md` Q278.
+- `ui-205` (the result card and viewport marker) is now ready; `testing-077` waits on it.
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

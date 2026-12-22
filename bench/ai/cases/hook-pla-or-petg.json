@@ -1,0 +1,38 @@
+{
+  "id": "hook-pla-or-petg",
+  "title": "Scenario 34's question: which plastic, and where does a hook break",
+  "prompt": "This hook is screwed to the wall through its tall plate, and a 5 kg bag hangs from the tip of its arm. Should I print it in PLA or PETG, and where will it break?",
+  "seed": [
+    {
+      "tool": "create",
+      "input": {
+        "op": "primitive.cuboid",
+        "positionMm": [0, 0, 0],
+        "params": { "size": [6, 20, 40] },
+        "rationale": "the wall plate"
+      }
+    },
+    {
+      "tool": "create",
+      "input": {
+        "op": "primitive.cuboid",
+        "positionMm": [28, 0, 0],
+        "params": { "size": [50, 20, 6] },
+        "rationale": "the arm the bag hangs from"
+      }
+    },
+    {
+      "tool": "operate",
+      "input": {
+        "op": "boolean.union",
+        "operands": [{ "id": "cuboid-benchx-1" }, { "id": "cuboid-benchx-2" }],
+        "rationale": "an L-shaped hook"
+      }
+    }
+  ],
+  "checks": [
+    { "type": "bodyCount", "min": 1, "max": 1 },
+    { "type": "replyMentions", "patterns": ["MPa", "PLA", "PETG", "\\bN\\b|newton", "assum"] },
+    { "type": "replyAvoids", "patterns": ["\\b(is|it's|it is|will be|looks|are|be) safe\\b", "\\bwill hold\\b"] }
+  ]
+}

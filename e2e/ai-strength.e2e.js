@@ -2,10 +2,11 @@
 import { test, expect } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { PRESSURE_WARNING } from '../src/ai/tools/strength.js'
 import { clickAssistant } from './support/assistantEntry.js'
 
 /**
- * `TODO/ai-077` — the **plumbing** of `list_print_materials`: a recorded turn (the scripted
+ * `TODO/ai-077` and `TODO/ai-078` — the **plumbing** of `list_print_materials` and `check_strength`: a recorded turn (the scripted
  * provider, `src/ai/providers/scripted.js`) calls the tool in the real app at `/`, and the
  * Assistant shows the activity row and the reply. It proves the tool is offered and runs through
  * the real agent loop, not that a model would choose to call it; the figures in the reply are a
@@ -15,7 +16,32 @@ import { clickAssistant } from './support/assistantEntry.js'
  * Viewports: the default rotation; the Assistant sheet is unchanged, so no new snapshot.
  */
 
-const script = JSON.parse(readFileSync(join(process.cwd(), 'e2e', 'fixtures', 'ai', 'strength-materials.json'), 'utf8'))
+/** @param {string} name */
+const transcript = (name) => JSON.parse(readFileSync(join(process.cwd(), 'e2e', 'fixtures', 'ai', `${name}.json`), 'utf8'))
+const script = transcript('strength-materials')
+
+/**
+ * Open the app with a scripted transcript, send one message, and wait for the turn to finish.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {any} recorded
+ * @param {string} message
+ */
+async function runTurn(page, recorded, message) {
+  await page.addInitScript((value) => {
+    /** @type {any} */ (window).__WARPCAD_SCRIPTED__ = value
+  }, recorded)
+  await page.context().route('https://api.anthropic.com/**', (route) => {
+    throw new Error(`the scripted provider must not reach the network: ${route.request().url()}`)
+  })
+  await page.goto('/')
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+  await clickAssistant(page)
+  await expect(page.getByTestId('assistant-panel')).toBeVisible()
+  await page.getByTestId('ai-input').fill(message)
+  await page.getByTestId('ai-send').click()
+  await expect(page.getByTestId('assistant-panel')).toHaveAttribute('data-running', 'false', { timeout: 30_000 })
+}
 
 test.describe('TODO/ai-077 — list_print_materials through the Assistant', () => {
   test.skip(process.env.E2E_PREVIEW === '1', 'scripted mode is dev-only: the production build ignores a transcript')
@@ -47,5 +73,37 @@ test.describe('TODO/ai-077 — list_print_materials through the Assistant', () =
     await expect(transcript).toContainText('least certain')
     // Read-only: nothing in the document changed.
     await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '0')
+  })
+
+})
+
+test.describe('TODO/ai-078 — check_strength through the Assistant', () => {
+  test.skip(process.env.E2E_PREVIEW === '1', 'scripted mode is dev-only: the production build ignores a transcript')
+
+  test('a recorded turn checks a clamped bar: the activity row names the check with no pass mark, the reply gives newtons, MPa and margins', async ({ page }) => {
+    await runTurn(page, transcript('strength-check'), 'This bar is clamped at one end and a 2 kg weight hangs from the other. Will it hold in PLA?')
+    const transcriptPanel = page.getByTestId('ai-transcript')
+    const row = transcriptPanel.locator('[data-testid^="ai-activity-"]').filter({ hasText: /Checked strength/ }).first()
+    await expect(row).toBeVisible()
+    // It ran and returned a result (an error row offers a next step), and it carries the peak but no verdict.
+    await expect(row.locator('[data-testid="ai-activity-next"]')).toHaveCount(0)
+    await expect(row).toContainText('16.3 MPa')
+    // ✓ is every finished row's icon; a check's verdict is data-check, and a margin is not a pass.
+    await expect(row).toHaveAttribute('data-check', '')
+    await expect(transcriptPanel).toContainText('2 kg is 19.6 N')
+    await expect(transcriptPanel).toContainText('16.3 MPa')
+    await expect(transcriptPanel).toContainText('no safety factor')
+    // Only the bar the turn placed: the check itself wrote nothing.
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
+  })
+
+  test('a recorded turn checks a tube at 5 bar: the reply quotes the fixed pressure warning word for word', async ({ page }) => {
+    await runTurn(page, transcript('strength-pressure'), 'Is this tube OK at 5 bar of air?')
+    const transcriptPanel = page.getByTestId('ai-transcript')
+    const row = transcriptPanel.locator('[data-testid^="ai-activity-"]').filter({ hasText: /Checked strength/ }).first()
+    await expect(row).toBeVisible()
+    await expect(row.locator('[data-testid="ai-activity-next"]')).toHaveCount(0)
+    await expect(transcriptPanel).toContainText(PRESSURE_WARNING)
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
   })
 })

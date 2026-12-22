@@ -116,6 +116,16 @@ describe('system prompt — behaviour', () => {
     expect(SYSTEM_PROMPT).toMatch(/capture_view[^.]*(absent|not (in|available))|(absent|not (in|available))[^.]*capture_view/i)
   })
 
+  it('ai-078: strength comes from check_strength, with its assumptions stated, never certified, the pressure warning quoted verbatim', () => {
+    expect(SYSTEM_PROMPT).toContain('check_strength')
+    expect(SYSTEM_PROMPT).toMatch(/check_strength[^\n]*(state|say)[^\n]*assum/i)
+    // Never certify: no "safe", "will hold" or pass about a part.
+    expect(SYSTEM_PROMPT).toMatch(/never (call|say)[^\n]*\bsafe\b/i)
+    expect(SYSTEM_PROMPT).toMatch(/warning[^\n]*(word for word|verbatim)/i)
+    // Where it is held and loaded is asked for, not guessed.
+    expect(SYSTEM_PROMPT).toMatch(/check_strength[^\n]*(held|support)[^\n]*ask/i)
+  })
+
   it('reads tool errors and fixes the call rather than repeating it', () => {
     expect(SYSTEM_PROMPT).toMatch(/error/i)
     expect(SYSTEM_PROMPT).toMatch(/fix|correct/i)
