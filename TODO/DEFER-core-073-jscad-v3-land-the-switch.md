@@ -11,6 +11,19 @@ status: deferred
 
 **Deferred 2026-10-17** with its umbrella, `core-066`.
 
+## Findings 2026-12-22
+
+A run of V3 against WarpCad found a blocker in Fillet and Chamfer and several gaps in the child
+files. See "Findings 2026-12-22" in `core-066` for the summary. For landing, that means:
+
+- Record in the decision doc which accepted differences came from V3 being more exact or closed where
+  2.13.0 was not: 2D boolean areas (`core-071`), the default text label (`core-070`) and the
+  re-baselined goldens (`core-072`).
+- `docs:media` may show a tiny change in the default text label. That one is accepted, not a parity
+  failure.
+- The 2026-12-22 run covered unit specs only. Nothing has run under V3 in a browser yet, so the
+  three-engine e2e run and the acceptance drive below are the first evidence of that.
+
 ## Goal
 
 Close the switch: prove the `core-066` branch is green end to end, correct the records that
@@ -64,6 +77,8 @@ No end-user page changes (no visible change). Decision docs and `CLAUDE.md` as a
 
 ## Testing
 
+- The drilled-box check in `core-066` prints `wrong 0 of 98` for the installed version, and the
+  drilled-block fillet spec from `core-069` passes at every resolution.
 - `npm test`, `npm run typecheck`, `npm run spdx`, `npm run licenses`, and the full Playwright
   suite on **Chromium, Firefox and WebKit** at phone, tablet and laptop (kernel results reach the
   viewport, export and persistence, so all three engines matter per `CLAUDE.md` Browser Support).

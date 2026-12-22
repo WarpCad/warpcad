@@ -14,6 +14,64 @@ here is scheduled. This file and its children (`core-067` to `core-073`) are the
 the "Defer until" condition below is met. They are deliberately left out of `TODO/ROADMAP.md`'s
 milestone tables so `/run-todos` does not pick them up; add rows there when the owner says go.
 
+## Findings 2026-12-22 (V3 run against WarpCad)
+
+The plan below was written from reading 3.0.7-alpha.0. On 2026-12-22 the kernel and unit suite were
+run under V3 in a scratch copy of `main` (`a44db981`), and the drilled-box check against upstream's
+source. No e2e run and no browser drive. Each child file has its own share of the findings.
+
+**Blocker: `project` returns wrong cross-sections.** It loses or mangles outlines when it slices a
+box with a round hole. `fillet.js` builds Fillet and Chamfer on it (`core-069`).
+
+| version | box-with-hole sections wrong | WarpCad fillets and chamfers on a drilled block |
+|---|---|---|
+| 2.13.0 (installed) | 0 of 98 | 50 of 50 work |
+| 3.0.7-alpha.0 | ran out of memory | not run |
+| 3.0.8-alpha.0 (npm `alpha`, 2026-11-07) | 67 of 98 | 34 of 50 refused |
+| upstream `V3` branch, `63e3862b` (2026-12-19) | 58 of 98 | never finishes |
+| upstream PR #1512 | 0 of 98 | 50 of 50 work, volumes equal to 2.13.0 |
+
+- **The fix is [PR #1512](https://github.com/jscad/OpenJSCAD.org/pull/1512)** ("corrected project
+  function for degenerate cases"), opened 2026-12-20 by z3dev against `V3`. On 2026-12-22 it was
+  open, passing CI, and waiting for review.
+- **Do not target a release cut from `63e3862b` without the PR.** A 16 mm hole with 20 segments
+  (Draft resolution) makes `project` loop forever there, which would hang the evaluation worker.
+
+**Drilled-box check.** Run in an empty directory with the target version installed. It must print
+`wrong 0 of 98`:
+
+```js
+// check.mjs
+import * as m from '@jscad/modeling'
+let wrong = 0, total = 0
+for (const r of [0.8, 1, 1.5, 2, 3, 5, 8]) for (const n of [32, 36, 52, 64, 80, 112, 128]) for (const c of [[0, 0], [3, 2]]) {
+  total++
+  const solid = m.subtract(m.cuboid({ size: [40, 30, 20] }), m.cylinder({ radius: r, height: 30, segments: n, center: [...c, 0] }))
+  const section = m.project({ axis: [0, 0, 1] }, m.intersect(solid, m.cuboid({ size: [42, 32, 0.001] })))
+  const want = 1200 - (n / 2) * r * r * Math.sin((2 * Math.PI) / n)
+  if (m.geom2.toOutlines(section).length !== 2 || Math.abs(m.measureArea(section) - want) > 0.01) wrong++
+}
+console.log(`wrong ${wrong} of ${total}`)
+```
+
+**Not fixed upstream** on `63e3862b` or in PR #1512, and no upstream issue was found. Nothing has
+been reported to upstream yet:
+
+| problem | kind | owner here |
+|---|---|---|
+| `package.json` `exports` has no `types` entry, so TypeScript finds no typings | upstream bug | `core-067` |
+| `extrusions.slice` is `undefined` in the V2 compatibility layer | upstream bug | `core-068` |
+| compat `extrudeRectangular` ignores `size` | upstream bug | `core-070` |
+| `offset` shrinks holes unless `expandHoles: true` | looks intentional | `core-069` |
+| `maths.constants` is gone (`EPS`, `NEPS`, `TAU` are now flat exports) | API change | `core-067` |
+| `geom3.fromPoints` is gone | API change | `core-072` |
+
+**What holds up.** With the child files' fixes applied through one shim module, 12,595 unit specs
+pass and 97 fail on PR #1512 (94 byte-exact goldens and three others, listed in `core-069` and
+`core-072`). Of 572 measured parts, 557 match 2.13.0 to 1e-6; 14 more differ by at most 0.00024 mm;
+the last is the default text label (`core-070`). On 3.0.8 the browser bundle
+(`dist/jscad-modeling.js`) gave the same results as `src/index.js` for all 572.
+
 ## Goal
 
 Move WarpCad's geometry kernel to the JSCAD V3 release line (`@jscad/modeling` 3.x, with the
@@ -101,9 +159,13 @@ Start when **either**:
 - `npm view @jscad/modeling dist-tags` shows `latest` on a 3.x version (a stable V3), **or**
 - the owner explicitly decides to pin a named 3.x alpha, recorded here with a date.
 
-And, in both cases, when no milestone that touches the kernel is in flight (the gear milestone
-M11 has open tasks today: `core-048`, `core-049`, `core-062`, `ui-057`, `ui-058`). A switch
-landing under them makes every kernel regression ambiguous.
+And, in both cases:
+
+- **the target npm release includes upstream PR #1512 and passes the drilled-box check** in
+  "Findings 2026-12-22" above. Fillet and Chamfer are broken without it.
+- no milestone that touches the kernel is in flight, because a switch landing under one makes
+  every kernel regression ambiguous. (The M11 tasks once listed here, `core-048`, `core-049`,
+  `core-062`, `ui-057` and `ui-058`, are all done as of 2026-12-22.)
 
 ## Scope
 
@@ -145,7 +207,7 @@ suite fails in the areas the later tasks own, and stays red until they land. Mer
 
 | order | id | what |
 |---|---|---|
-| 1 | `core-067` | Bump the three packages; replace the default import in 82 files; serializer imports and `src/shims.d.ts`; typings |
+| 1 | `core-067` | Bump the three packages; replace the default import in 137 files; serializer imports and `src/shims.d.ts`; typings |
 | 2 | `core-071` | geom2 is now stored as outlines, not sides; 2D booleans use Martinez (gear profiles, sketch regions, 2D subtracts) |
 | 3 | `core-068` | Slices moved and changed shape (`{edges}` → `{contours}`): sketch loft, herringbone, bevel gear |
 | 4 | `core-069` | Fillet and chamfer rim: slices, `offset` hole handling, `project`, and `fillet.spec.js`'s probes of the 2.x API |
@@ -175,9 +237,9 @@ n/a for end-user docs (no user-visible change). `docs/decisions/geometry-kernel.
 
 ## Affected files
 
-See each child file. Summary: 82 files with `import modeling from '@jscad/modeling'`;
+See each child file. Summary: 137 files with a default import of `@jscad/modeling` (2026-12-22);
 `src/core/kernel/registry.js`, `fillet.js`, `text.js`, `group.js`, `measure.js`, `split.js`,
-`transport.js`, `src/core/export.js`, `src/shims.d.ts`, `src/core/kernel/__fixtures__/
+`transport.js`, `thread.js`, `groove.js`, `shaft.js`, `src/core/export.js`, `src/shims.d.ts`, `src/core/kernel/__fixtures__/
 tessellationCases.js`, `bench/ai-007-analysis.mjs`, `bench/bundle-modules.mjs`, `package.json`.
 
 ## Proposed fix

@@ -1,5 +1,5 @@
 ---
-title: "JSCAD V3 switch: bump the three @jscad packages and replace the default import in 82 files"
+title: "JSCAD V3 switch: bump the three @jscad packages and replace the default import in 137 files"
 category: core
 kind: feature
 priority: low
@@ -11,6 +11,26 @@ status: deferred
 
 **Deferred 2026-10-17** with its umbrella, `core-066`. Do not start until `core-066`'s "Defer
 until" condition is met and its preconditions are recorded.
+
+## Findings 2026-12-22 (3.0.8-alpha.0 run against WarpCad)
+
+- **The kernel does not load after the import change alone.** `src/core/kernel/thread.js:131` reads
+  `maths.constants.EPS` at module load, and V3 has no `maths.constants` (use the flat `EPS`, or
+  `maths.EPS`). Every module that imports the registry throws, so "the app boots" needs this fix here.
+- **`import * as modeling` breaks the specs that spy on booleans.** A module namespace cannot be
+  spied on ("Cannot spy on export"). Affected: `src/core/{sharedBuild,tilt}.spec.js`,
+  `src/core/kernel/{index,measure,group,evaluationJob}.spec.js` and
+  `src/stores/{share,bodyMeasurements,wholeModelCut}.spec.js`.
+- **Recommended instead of step 2: one local module.** Add `src/core/kernel/jscad.js`, the only file
+  that imports `@jscad/modeling`, and point every other import at it. It default-exports a plain object
+  whose namespaces are copies (`booleans: { ...m.booleans }`), so spies keep working, and it is the
+  one place for `EPS`, `slice`, `offset` and the other V3 differences. The scratch run did this
+  through a Vitest alias, and it fixed the load failure and the spies.
+- **Typings are not found at all.** `exports` has no `types` entry, so TypeScript reports TS7016 for
+  every import: 410 errors in all, against none on `main`. The step 4 expectation (errors only at
+  known call sites) cannot be met until upstream fixes it, or `src/shims.d.ts` or a `paths` entry
+  points at `src/index.d.ts`.
+- **`npm run build` succeeds even though the kernel cannot load**, so a green build proves nothing here.
 
 ## Goal
 
@@ -25,7 +45,8 @@ own (listed below), and every unit spec *runs* (failures in areas owned by `core
 `@jscad/modeling` 2.13.0 is CommonJS (`"main": "src/index.js"`, no `"type"`, no `"exports"`).
 Vite's CommonJS interop gives it a default export, and the repo relies on that:
 
-- **82 files** do `import modeling from '@jscad/modeling'` (one, `e2e/inspector-object-list.e2e.js:5`,
+- **137 files** (2026-12-22; 82 when this was written, so the list below is partial) do
+  `import modeling from '@jscad/modeling'` (one, `e2e/inspector-object-list.e2e.js:5`,
   names it `jscad`). Non-spec ones: `src/core/kernel/{fillet,group,measure,meshQuery,registry,
   sketchFrame,split,text,transport,watertight}.js`, `src/core/kernel/recipes/{importMesh,
   joint.common,kit.anchor,raspberrypi.cameraModule,raspberrypi.piTFT24,rpi-recipe-kit}.js`,
@@ -69,14 +90,15 @@ Verified (3.0.7-alpha.0 source, 2026-10-17):
   `extrusions.extrudeRectangular`, `geometries.geom2.create(sides)`) are untyped.
 - Node resolves the `node` condition (`src/index.js`); a browser build resolves `default`
   (the single bundled `dist/jscad-modeling.js`). So Vitest and the shipped app may load
-  different files of the same version. Unverified: which condition Vitest picks under this
-  repo's config, and whether the dist bundle behaves identically.
+  different files of the same version. The two gave identical results on 572 parts
+  under 3.0.8-alpha.0 (2026-12-22). Unverified: which condition Vitest picks under this repo's config.
 
 ## Proposed fix
 
 1. Pin the target versions from `core-066` exactly in `package.json`: `@jscad/modeling`,
    `@jscad/stl-serializer`, `@jscad/obj-serializer`. `npm ls @jscad/modeling` must show one copy.
-2. Replace every default import with `import * as modeling from '@jscad/modeling'` (and
+2. **Superseded by the local module in "Findings 2026-12-22"**; kept as the fallback. Replace
+   every default import with `import * as modeling from '@jscad/modeling'` (and
    `* as jscad` in `e2e/inspector-object-list.e2e.js`). Keep the existing
    `const { booleans, ... } = modeling` destructures. Change `evaluationJob.spec.js:128,138`
    to drop `.default`.
@@ -103,7 +125,8 @@ Verified (3.0.7-alpha.0 source, 2026-10-17):
 ## Affected files
 
 - `package.json`, `package-lock.json`
-- the 82 files from the grep above (a one-line import change each)
+- the 137 files from the grep above (a one-line import change each)
+- `src/core/kernel/jscad.js` (new, see Findings), `src/core/kernel/thread.js:131`
 - `src/core/kernel/evaluationJob.spec.js:128,138`
 - `src/core/export.js:60-61`, `src/shims.d.ts:7-22`
 - `bench/bundle-modules.mjs:148`

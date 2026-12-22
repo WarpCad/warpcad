@@ -11,6 +11,24 @@ status: deferred
 
 **Deferred 2026-10-17** with its umbrella, `core-066`.
 
+## Findings 2026-12-22 (V3 run against WarpCad)
+
+- **Byte-exact goldens change and must be re-baselined.** `src/core/kernel/resolution.spec.js`
+  compares digests with `__fixtures__/tessellation-legacy-golden.json`: 88 specs (44 shapes) fail on
+  3.0.8-alpha.0 and 92 on PR #1512. Two digests in `split.spec.js` (a placements split and a
+  butterfly split) also change on PR #1512. Regenerate them only after volume, box and open edges
+  are shown equal for the same shape (step 4 below). Some entries are hand-carried so that two keys
+  share a digest (see the comments in `tessellationCases.js`); keep those pairs equal.
+- **`geom3.fromPoints` is gone.** `src/core/overlap.spec.js:226` uses it; `geom3.fromVertices` is
+  the V3 name.
+- **One thread-cut spec fails by less than a nanometre.** In `watertightThreadCut.spec.js`,
+  "thread.rod m4 square left" expects the repaired box to equal the kernel's exactly, and it is
+  4.3e-7 mm off. Give that case a `boxWithinMm`, as its M4 buttress neighbour has.
+- **The operand claims below are confirmed**: `union([])` returns `undefined`, and
+  `subtract(cube, null)` returns the cube. 2.13.0 throws on both.
+- **3D output matches on the real catalogue**: 557 of 572 measured parts agree to 1e-6, and none of
+  the 572 lost closure. This settles the second "Unverified" item for the Library's default shapes.
+
 ## Goal
 
 The kernel's error paths, its edge cases and its export output behave the same under V3: an
@@ -88,7 +106,8 @@ Unverified:
    the same helper (V3 would drop them silently).
 3. Re-check every spec that matches a kernel error message (`grep -rn "toThrow(/" src` for JSCAD
    wording); WarpCad's own messages (`boolean.union`, `fillet ...`) are unaffected.
-4. Re-baseline pinned polygon and triangle counts **only** after volume, bounding box and closure
+4. Re-baseline pinned polygon and triangle counts, **and the byte-exact goldens listed in Findings
+   2026-12-22**, **only** after volume, bounding box and closure
    are shown equal for the same case; record old and new counts in the spec comment.
 5. Re-run `bench/export-benchmark.mjs` and `bench/watertight-equivalence.mjs` (`:31` import from
    `core-067`) and add the results under `bench/results/` with the V3 version in the file name.

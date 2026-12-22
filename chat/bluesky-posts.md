@@ -5742,3 +5742,14 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **To Add:** repo URL once public, docs site URL once it exists
 
 ---
+
+## 2026-12-22T13:25:36-06:00 — The 3D-print analysis tasks join the roadmap, none built yet
+
+**Post:** WarpCad's roadmap now queues 28 analysis tasks for 3D-printed parts: hand strength formulas, a PLA and PETG material model, a frame solver, then whole-body stress, vibration, wings and hulls. Two are ready. None of the tools exist yet. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 28 tasks queued as roadmap rows 241 to 268 → TODO/ROADMAP.md diff, this commit; two ready (docs-051, core-135) and 26 waiting → same rows, Ready and Waits-on cells; `npm run roadmap:check` agrees on Waits-on cells, counts and Findings ids → output this session; parked 2026-12-18 → docs/decisions/3d-print-analysis.md status line and Tasks filed section; none of the tools built yet, no library adopted → all 28 task files are `status: open` and `src/core/analysis/` does not exist, ROADMAP.md "No library is adopted by this"
+**To Add:** repo URL once public, docs site URL once it exists
+
+---

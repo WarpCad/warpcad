@@ -11,6 +11,26 @@ status: deferred
 
 **Deferred 2026-10-17** with its umbrella, `core-066`.
 
+## Findings 2026-12-22 (V3 run against WarpCad)
+
+- **Blocker: V3's `project` returns wrong sections.** On 3.0.8-alpha.0, 34 of 50 fillets and
+  chamfers on a drilled block are refused, mostly with "the solid is not prismatic over the rim
+  band". On upstream's `V3` branch (`63e3862b`), a 16 mm hole at Draft resolution never returns. PR #1512
+  fixes both: 50 of 50, volumes identical to 2.13.0. Numbers and the check script are in `core-066`.
+- **The claim below that `project` only adds collinear points came from one case.** It also drops
+  whole outlines.
+- **The existing specs did not catch this.** `fillet.spec.js` passed on 3.0.8 with this file's fixes
+  applied, so the drilled-block test under Testing is needed.
+- **No workaround found.** Building the section from the cut face's own edges, without `project`, was
+  still wrong in 20 of 98 cases in a quick attempt.
+- **Simplify with a small tolerance.** `SECTION_EPSILON_MM` is 1e-3 mm, and on a fine circle real
+  vertices sit closer to the line between their neighbours than that (3 mm radius, 256 segments: about
+  9e-4 mm). It would delete real corners. The scratch run used 1e-6 mm.
+- **`generalize` cannot do the simplifying**: V3's `generalizeGeom2` returns the geometry unchanged,
+  so write a local function. This settles the second "Unverified" item below.
+- **One spec needs re-baselining on PR #1512**: "leaves boolean results without the edge topology..."
+  expects more than 100 unmatched edges and gets 94.
+
 ## Goal
 
 `modify.filletRim` and `modify.chamferRim` (`src/core/kernel/fillet.js`) produce the same solids
@@ -80,8 +100,8 @@ Unverified:
 1. Pass `expandHoles: true` to every geom2 `offset` in `fillet.js` (`:253`, `:773`) and in
    `fillet.spec.js` (`:485, 499, 529`). Add a spec that pins the 260 mm² result above, so a future
    version that changes the default again fails loudly.
-2. After `project`, remove collinear and duplicate points from each outline (within
-   `SECTION_EPSILON_MM`) before `snapSectionToSolid`, so contours have the corner counts 2.x
+2. After `project`, remove collinear and duplicate points from each outline (within 1e-6 mm,
+   **not** `SECTION_EPSILON_MM`, see Findings 2026-12-22) before `snapSectionToSolid`, so contours have the corner counts 2.x
    gave. Prefer an upstream simplifier if one exists for geom2 in the target version; otherwise
    a small pure function in `fillet.js` with its own numeric spec.
 3. `snapSectionToSolid` (`:186`): rebuild with the V3-native `geom2.create(outlines)` from the
@@ -123,6 +143,9 @@ n/a — no user-visible change (the decision doc update is `core-073`).
 - **Section simplification**: a cube minus a 32-segment cylinder gives section outlines of 4 and
   32 points after simplification; degenerate inputs: coincident points, a zero-length side, two
   collinear sides meeting at 180°, a hole touching the outer outline.
+- **Drilled block**: a 40 × 30 × 10 block with a 2, 3.4, 6, 10 and 16 mm hole, filleted and
+  chamfered at r = 1 on `z+`, at all five resolutions (50 cases): none refused, none hangs, volumes
+  equal to 2.13.0. Add this spec to `main` now; it passes on 2.13.0.
 - **Closure**: a filleted hexagonal prism exports with 0 open edges (the `io-006` case).
 - E2E: `e2e/fillet-chamfer-operation.e2e.js` on Chromium, Firefox and WebKit at laptop and
   phone; regenerate `e2e/docs/fillet-chamfer.docs.js` media and confirm no visible change.

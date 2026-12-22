@@ -11,6 +11,18 @@ status: deferred
 
 **Deferred 2026-10-17** with its umbrella, `core-066`.
 
+## Findings 2026-12-22 (3.0.8-alpha.0 run against WarpCad)
+
+- **Plain 2D booleans hold up.** Subtracting 1, 4 or 9 circles from a square was right in 60 of 60
+  cases, and 60 random mixes of unions and subtracts matched 2.13.0 to within 0.1 mm² on areas of
+  about 2,000 mm². The faults found are in `project` (`core-069`), not here.
+- **The original 1e-6 area tolerance could not be met, because 2.13.0 is the less exact one.** A
+  90 × 60 rectangle less 80 × 50 is exactly 1400 mm²: V3 gives 1400, 2.13.0 gives 1400.083. The
+  largest box difference was 2.4e-4 mm (`kit.boardFrame`). Prefer the exact value over 2.13.0's
+  where one is known.
+- **The gear and sketch specs pass** at their existing tolerances, using the compat `create(sides)`
+  for the ring gear.
+
 ## Goal
 
 Every 2D profile the kernel builds (gear, ring, rack, worm and bevel sections, sketch regions,
@@ -119,7 +131,8 @@ n/a — no user-visible change.
   `v1-internal-rack.json` through the existing gear specs (`gear.spur.spec.js`,
   `gear.ring.spec.js`, `gear.rack.spec.js`, `gear.bevel.spec.js`, `gear.worm.spec.js`,
   `src/core/gear/*.spec.js`) at their stated tolerances, unchanged.
-- **2.x parity**: for each 2D boolean site, area within 1e-6 mm² relative and the same
+- **2.x parity**: for each 2D boolean site, area within 1e-4 relative (loosened 2026-12-22, see
+  Findings) and the same
   outline and hole count as 2.13.0 (numbers captured on `main` before the switch).
 - **Degenerate cases**: a sketch whose holes cover the solid (still refused with the
   `registry.js:697` message); a hole touching the outline; coincident outlines; a ring gear whose

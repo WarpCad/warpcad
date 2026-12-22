@@ -8367,3 +8367,16 @@ The change passed the unit suite (13,822 of 13,822 tests), 1,648 end-to-end chec
 **To Add:** repo URL once public, docs site URL once it exists
 
 ---
+
+## 2026-12-22T13:25:36-06:00 — Twenty-eight analysis tasks for printed parts go on the roadmap
+
+**Post:** WarpCad's roadmap now has 28 queued tasks for analysing 3D-printed parts. They run from hand strength formulas and a material model for PLA and PETG, through a small frame solver, to whole-body stress and vibration checks, and then wing and hull analysis. They were parked on 2026-12-18 and are now in run order, with two ready to start and the other 26 waiting on them.
+
+None of these tools exists yet, and no analysis library has been adopted. The first ready task checks the licence and health of each library before one is chosen. The second measures a body's mass properties and the section through a cut. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #WebGL #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 28 tasks, rows 241 to 268 → TODO/ROADMAP.md diff, this commit; two ready and 26 waiting → Ready and Waits-on cells in the same rows; parked 2026-12-18 → docs/decisions/3d-print-analysis.md status line; hand formulas, PLA/PETG model, frame solver, stress, vibration, wing and hull task titles → TODO/ROADMAP.md rows 243, 244, 251, 255, 256, 264, 265; none built, no library adopted → all 28 task files are `status: open` and `src/core/analysis/` does not exist, ROADMAP.md "No library is adopted by this"
+**To Add:** repo URL once public, docs site URL once it exists
+
+---

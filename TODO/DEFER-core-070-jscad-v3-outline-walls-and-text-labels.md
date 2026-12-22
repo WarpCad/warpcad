@@ -11,6 +11,20 @@ status: deferred
 
 **Deferred 2026-10-17** with its umbrella, `core-066`.
 
+## Findings 2026-12-22 (3.0.8-alpha.0 and PR #1512 run against 2.13.0)
+
+- **The text recipe below is right.** Volumes match 2.13.0 for `O`, `8`, `0`, `o`, `.`, `i`, `B`, `A`,
+  `WarpCad` and `Pi 5` (size 10, stroke 1, depth 2).
+- **Pass V3's `path2` straight to `offset`; do not convert it to points and back.** V3 marks strokes
+  such as `O`, `8` and `.` as closed and drops the repeated end point. Rebuilding them with
+  `closed: false` loses a segment: `8` came out at 137.3 mm³ instead of 174.1. The existing
+  specs did not catch that, so add `O` and `8` to `text.spec.js`.
+- **The default label really does change.** For "Label" with a 1.5 mm stroke, every stroke is
+  identical but the merged solid is not: 2.13.0's mesh has 32 open edges and V3's has none
+  (254 polygons against 265, measured volume 1.5% apart). V3 is the better result; accept it.
+- **The Outline wall recipe is right, clockwise outlines included**: 800 mm³ for the 20 × 20 square
+  wound either way, when clockwise outlines are reversed first. This settles the second "Unverified" item.
+
 ## Goal
 
 A sketch extruded with the **Outline** method and a **text label** come out the same under V3 as
@@ -100,7 +114,9 @@ sketch and text-label pages under `docs/` must be updated in the same task.
 - **Parity with 2.x** (captured on `main` first): `text.spec.js` volumes and boxes for single
   characters, a dot-only character (`.`), mixed case, digits and a two-line string; Outline walls
   for a square, a circle, a clockwise outline, and a solid with a hole (Outline ignores Solid/Hole
-  roles, per the Extrude panel) — volume within 1e-6 relative, box within 1e-9 mm.
+  roles, per the Extrude panel) — volume within 1e-6 relative, box within 1e-9 mm. **Exception:** the
+  default label ("Label", 1.5 mm stroke), see Findings 2026-12-22: assert each stroke's volume and
+  that the merged solid is closed instead.
 - **Wall thickness**: `wallMm: 2` gives a 2 mm wall (`registry.js:752-754`'s contract).
 - **Closure**: Outline and a text label export with 0 open edges (`exportJob.spec.js`).
 - **Degenerate**: empty text and whitespace-only text still refused; a stroke of two identical

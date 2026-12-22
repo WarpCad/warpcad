@@ -1,9 +1,9 @@
 # Analysis tools for 3D-printed parts: strength, vibration, wings and hulls
 
-Status: **research, nothing adopted** (2026-12-18). The owner asked what it would take to give the
+Status: **research, nothing adopted** (2026-12-18); **the tasks are scheduled** (2026-12-22). The owner asked what it would take to give the
 Assistant tools for stress and strain, aerodynamics and fluid flow, for 3D-printed parts only (mostly
-FDM in PLA and PETG), and said "not yet" to building. Every task filed from this record is parked
-(`DEFER-…`, listed under "Tasks filed"). No dependency is added by this record.
+FDM in PLA and PETG), and said "not yet" to building. On 2026-12-22 the owner put every task filed from this record on the
+roadmap (listed under "Tasks filed"). No dependency is added by this record.
 
 The question in the owner's words: "if I designed a hook, and wanted to decide if I should print it in
 PLA or PETG, what would be the best shape to create, where would it break under load."
@@ -360,7 +360,7 @@ spar survives a 4 g pull-up at 1 kg. **Expect:** lift per half wing (about 20 N)
 
 ## Tasks filed
 
-All `DEFER-…`, `status: deferred`. Order within a phase is by `depends`.
+Filed parked, unparked 2026-12-22 as `FIND-…`. The run order is in `TODO/ROADMAP.md`, Next up, rows 241–268.
 
 | Phase | Tasks |
 |---|---|
