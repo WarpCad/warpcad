@@ -1188,4 +1188,5 @@ Note on the `ui-118` row: the owner answered "Done — continue" to the free-for
 | 2026-12-22 01:20 | 2026-12-22 03:12 | `ui-204` (lane main) | single-tick /run-todos invocation (not /loop), lane main; e2e pair chromium-laptop + firefox-phone | no |
 | 2026-12-21 05:24 | 2026-12-21 05:38 | `build-048` (lane a2) | blocked on open dependencies: no eligible task | no |
 | 2026-12-22 19:27 | 2026-12-22 20:19 | `docs-051` (lane a2) | blocked on open dependencies: no eligible task (remaining Next up rows claimed by lane a1) | no |
+| 2026-12-22 20:54 | 2026-12-22 21:20 | `testing-076` (lane a2) | blocked on open dependencies: no eligible task (remaining rows claimed by lane a1) | no |
 | 2026-12-22 19:27 | 2026-12-22 21:15 | `core-135`, `core-136`, `core-137` (lane a1) | task-count reached (3) | no |
