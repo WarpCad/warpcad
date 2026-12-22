@@ -6,8 +6,10 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed 2026-12-18 (3D-print analysis tools), unparked 2026-12-22
 depends: [core-136]
-status: open
+status: done
 ---
+
+**Shipped 2026-12-22 (agent half).** The coupons (`bench/fixtures/analysis-coupons.warpcad`), the one-page procedure (`bench/fixtures/analysis-coupons.md`, with `analysis-coupons-template.csv`), the strength script (`bench/coupon-strength.mjs`, spec beside it) and the "How accurate is this?" section of `docs/strength-checks.md` are done. The across-layer ranges in `materialData.js` are **unchanged**: the printing and breaking is the owner's (OWNER.md X19), and K10 hands the loads back so the table and the docs section can take the measured spread. `bench/results/analysis/coupons-<date>.md` is written by the script once loads exist; nothing was invented. Scenario 34's margins did not move, so it was not re-driven.
 
 **Unparked 2026-12-22 (owner).** Filed and parked 2026-12-18, now queued in `TODO/ROADMAP.md`. The research, the options compared and every figure are in `docs/decisions/3d-print-analysis.md`. Re-read it before starting.
 

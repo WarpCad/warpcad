@@ -91,7 +91,8 @@
     "tutorial-threaded-jar",
     "tutorial-trace-a-photo",
     "tutorial-variable-bracket",
-    "open-link"
+    "open-link",
+    "strength-checks"
   ],
   "aliases": {}
 }

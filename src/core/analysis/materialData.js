@@ -17,6 +17,9 @@
  *   published papers and datasheets that print a true Z specimen. Value: the median of the cited
  *   ratios; range: the lowest and highest. An in-house "interlayer adhesion" test (Prusament) and
  *   on-edge ("Vertical xz") bars are not across-layer tensile results and are left out.
+ * - **Not yet measured on our printer.** The across-layer ranges below are literature only. `TODO/FIND-testing-076`
+ *   made printable coupons and a break procedure (`bench/fixtures/analysis-coupons.md`) and the script that turns break
+ *   loads into strengths (`bench/coupon-strength.mjs`); the owner's measurements are pending, so the ranges are unchanged.
  * - **Creep and fatigue knock-downs**: a fraction of the short-term strength, from papers. Where
  *   a figure is extrapolated, or borrowed from another plastic for want of data, its `source` says so.
  *
@@ -129,7 +132,7 @@ export const MATERIALS = Object.freeze({
       0.7,
       0.52,
       0.9,
-      `Z over in-plane strength: Laureto 0.52, Hanon 0.630, UltiMaker 33.1/52.5 = 0.630, PolyLite 40.5/52.3 = 0.774, Schulze 44.51/51.49 = 0.864, Bambu 35/39 = 0.897; median 0.70 (rounded), range lowest–highest (0.90 rounded). ${LAURETO_2018}; ${HANON_2021}; ${SCHULZE_2026}; ${ULTIMAKER_PLA}; ${POLYLITE_PLA}; ${BAMBU_PLA}`,
+      `Z over in-plane strength: Laureto 0.52, Hanon 0.630, UltiMaker 33.1/52.5 = 0.630, PolyLite 40.5/52.3 = 0.774, Schulze 44.51/51.49 = 0.864, Bambu 35/39 = 0.897; median 0.70 (rounded), range lowest–highest (0.90 rounded). Not yet checked against printed coupons (TODO/testing-076, owner measurements pending). Not yet checked against printed coupons (TODO/testing-076, owner measurements pending). ${LAURETO_2018}; ${HANON_2021}; ${SCHULZE_2026}; ${ULTIMAKER_PLA}; ${POLYLITE_PLA}; ${BAMBU_PLA}`,
     ),
     acrossLayerModulusFactor: f(
       0.894,
@@ -188,7 +191,7 @@ export const MATERIALS = Object.freeze({
       0.676,
       0.411,
       0.843,
-      `Z over in-plane strength: UltiMaker 19.0/46.2 = 0.411 (Z scatter ± 6.4 MPa), Schulze 24.40/48.70 = 0.501, Bambu PETG HF 23/34 = 0.676, Bambu PETG Basic 39/48 = 0.813, PolyLite 42.8/50.8 = 0.843; median, range lowest–highest. ${SCHULZE_2026}; ${ULTIMAKER_PETG}; ${POLYLITE_PETG}; ${BAMBU_PETG}; ${BAMBU_PETG_HF}`,
+      `Z over in-plane strength: UltiMaker 19.0/46.2 = 0.411 (Z scatter ± 6.4 MPa), Schulze 24.40/48.70 = 0.501, Bambu PETG HF 23/34 = 0.676, Bambu PETG Basic 39/48 = 0.813, PolyLite 42.8/50.8 = 0.843; median, range lowest–highest. Not yet checked against printed coupons (TODO/testing-076, owner measurements pending). ${SCHULZE_2026}; ${ULTIMAKER_PETG}; ${POLYLITE_PETG}; ${BAMBU_PETG}; ${BAMBU_PETG_HF}`,
     ),
     acrossLayerModulusFactor: f(
       0.867,

@@ -17,10 +17,10 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
 | [2](#2-questions--answer-from-anywhere) | Questions | 203 (numbers between Q16 and Q277, with gaps; 100 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 41 | 149 min total | closes rows |
-| [4](#4-accounts-and-settings) | Accounts and settings | 10 | 68 min total | closes rows |
+| [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 15 + 11 | ~63 + 35 + 25 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 7 | a few minutes, days apart | closes rows |
-| [7](#7-at-the-printer-or-bench) | At the printer or bench | 18 | print time | closes rows |
+| [7](#7-at-the-printer-or-bench) | At the printer or bench | 19 | print time | closes rows |
 | [8](#8-older-device-feel-checks) | Older device feel checks | closed (Q1) | none | — |
 | [9](#9-parked--not-asked) | Parked | 20 | none until reopened | — |
 
@@ -3733,6 +3733,16 @@ warpcad.com's new picture (a Pi 5 case) is published by the app, so it exists on
 
 **Answer:** action
 
+#### K10 · Hand the break loads back so the material table can be updated
+
+`testing-076` #2 · 5 min · filed 2026-12-22 · **waits on:** X19
+
+**Steps:** 1. Run `node bench/coupon-strength.mjs <your csv> --write` in the app folder; it saves `bench/results/analysis/coupons-<date>.md`. 2. Commit that file. 3. Type "done" in Other (or ask the runner to take the across-layer range in `src/core/analysis/materialData.js`, and the measured spread in `docs/strength-checks.md`, from it).
+
+**Pass if:** `bench/results/analysis/coupons-<date>.md` exists with a row for each material and pose, and its standing over flat figure is the one you want the table's across-layer range to follow.
+
+**Answer:** action
+
 ## 5. Device sessions
 
 ### 5a. iPad session (23 checks, ~63 min)
@@ -4475,6 +4485,16 @@ Needs printed parts, calipers or a real object. Print the files the item names, 
 **Check:** 1. Open the app, Library, **Hinges**. On the **Hinge** row leave **Pin** on **Print-in-place hinge**, drag it into the view, and export it as STL (defaults: 40 mm, 5 knuckles, 0.4 mm clearance). 2. Print it flat, hinge axis parallel to the bed, no supports, and snap the knuckles free with a gentle twist. 3. On the **Clevis pivot** row set **Pin** to **Bolted clevis pivot**, drag it in, set **Bolt** M5, **Spring washer** Split at Head, **Nut** Trap, and export it. 4. Print it, press an M5 nut into the trap, fit a split washer and a plain washer under the head of an M5 × 20 socket bolt, and tighten from the head. **Pass if** the butt hinge turns through its range without breaking a knuckle, and the clevis holds any angle you leave it at without the nut spinning in its trap. If either fails, type what happened (fused knuckles, loose, nut spins).
 
 **Answer:** validation
+
+#### X19 · Print and break the test coupons (PLA and PETG)
+
+`testing-076` #1 · printer · 180 min plus print · filed 2026-12-22
+
+**Steps:** 1. Open `bench/fixtures/analysis-coupons.warpcad` in the app and export the three bending bars (flat, on edge, standing) as STL, one file each. 2. Print three of each pose in PLA and three in PETG (18 bars) with the settings in `bench/fixtures/analysis-coupons.md`, and caliper each bar's width and height at mid-length. 3. Break each bar over a 60 mm span at mid-span, with a luggage scale or stacked weights, as that page says, and read the load at break in kg. 4. Fill one row per bar in a copy of `bench/fixtures/analysis-coupons-template.csv` (`material,orientation,bar,load_kg`); leave a bar blank if it slipped.
+
+**Pass if:** all 18 bars have a load, and `node bench/coupon-strength.mjs <your csv>` prints a table with three bars per group and standing over flat below 1 for both plastics. Type the CSV's path in Other, or paste its rows.
+
+**Answer:** action
 
 ## 8. Older device feel checks
 

@@ -1,0 +1,12 @@
+{"id":"bar-flat","op":"primitive.cuboid","name":"Bending bar flat (print flat, 80x10x4)","params":{"size":[80,10,4],"center":[0,0,2]}}
+{"id":"bar-edge","op":"primitive.cuboid","name":"Bending bar on edge (print on its 4 mm edge)","params":{"size":[80,4,10],"center":[0,20,5]}}
+{"id":"bar-stand","op":"primitive.cuboid","name":"Bending bar standing (print upright, 80 mm tall)","params":{"size":[10,4,80],"center":[60,0,40]}}
+{"id":"arm-base-flat","op":"primitive.cuboid","name":"Snap base flat","params":{"size":[6,8,6],"center":[-30,-30,3]}}
+{"id":"arm-beam-flat","op":"primitive.cuboid","name":"Snap beam flat","params":{"size":[16,8,2],"center":[-20,-30,1]}}
+{"id":"arm-flat","op":"boolean.union","name":"Snap arm flat (t=2, L=15)","target":"arm-base-flat","operands":["arm-beam-flat"],"consumes":["arm-base-flat","arm-beam-flat"]}
+{"id":"arm-base-edge","op":"primitive.cuboid","name":"Snap base edge","params":{"size":[6,8,8],"center":[-30,-50,4]}}
+{"id":"arm-beam-edge","op":"primitive.cuboid","name":"Snap beam edge","params":{"size":[16,2,8],"center":[-20,-53,4]}}
+{"id":"arm-edge","op":"boolean.union","name":"Snap arm edge (t=2, L=15)","target":"arm-base-edge","operands":["arm-beam-edge"],"consumes":["arm-base-edge","arm-beam-edge"]}
+{"id":"arm-base-standing","op":"primitive.cuboid","name":"Snap base standing","params":{"size":[8,8,6],"center":[30,-30,3]}}
+{"id":"arm-beam-standing","op":"primitive.cuboid","name":"Snap beam standing","params":{"size":[2,8,16],"center":[27,-30,13]}}
+{"id":"arm-standing","op":"boolean.union","name":"Snap arm standing (t=2, L=15)","target":"arm-base-standing","operands":["arm-beam-standing"],"consumes":["arm-base-standing","arm-beam-standing"]}
