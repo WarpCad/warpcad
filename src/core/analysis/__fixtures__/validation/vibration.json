@@ -1,0 +1,49 @@
+{
+  "$comment": "Validation corpus (TODO/FIND-testing-075), Phase 1: the first bending frequency of a cantilever against Euler–Bernoulli theory. The drone arm of the decision record's worked example 4: 110 mm long, 12 wide × 8 deep, PETG E = 2,000 MPa and 1.27 g/cm³, so the arm weighs 110 × 12 × 8 mm³ × 1.27 g/cm³ = 13.4112 g. Mass in g, converted to tonnes inside the module (N, mm, MPa system).",
+  "cases": [
+    {
+      "id": "drone-arm-with-motor-frequency",
+      "module": "formulas/vibration",
+      "function": "cantileverFirstFrequencyWithTipMass",
+      "title": "the drone arm with a 30 g motor at the tip (Rayleigh)",
+      "geometry": { "lengthMm": 110, "section": { "shape": "rectangle", "widthMm": 12, "depthMm": 8 }, "beamMassG": 13.4112 },
+      "material": { "modulusMPa": 2000 },
+      "loads": { "tipMassG": 30 },
+      "output": "result.frequencyHz",
+      "expected": 41.95178765,
+      "reference": "f = (1/2π)·√(3·E·I / ((m_tip + 0.24·m_beam)·L³)), m in tonnes",
+      "printed": { "value": 42, "digits": 0, "unit": "Hz" },
+      "tolerance": { "relative": 0.001 },
+      "source": "docs/decisions/3d-print-analysis.md, worked example 4 (drone arm), about 42 Hz; Blevins, Formulas for Natural Frequency and Mode Shape (Van Nostrand Reinhold, 1979), cantilever with an end mass by Rayleigh’s method"
+    },
+    {
+      "id": "bare-cantilever-first-mode",
+      "module": "formulas/vibration",
+      "function": "cantileverFirstFrequency",
+      "title": "the same arm without its motor: the exact first mode",
+      "geometry": { "lengthMm": 110, "section": { "shape": "rectangle", "widthMm": 12, "depthMm": 8 }, "beamMassG": 13.4112 },
+      "material": { "modulusMPa": 2000 },
+      "output": "result.frequencyHz",
+      "expected": 134.0287649,
+      "reference": "f₁ = (β₁L)² / (2π) · √(E·I / (μ·L⁴)), β₁L = 1.87510407, μ = m / L",
+      "printed": { "value": 134, "digits": 0, "unit": "Hz" },
+      "tolerance": { "relative": 0.001 },
+      "source": "Euler–Bernoulli clamped–free beam, Blevins, Formulas for Natural Frequency and Mode Shape (Van Nostrand Reinhold, 1979), β₁L = 1.87510; the hand calculation of TODO/done/core-137 (vibration.spec.js)"
+    },
+    {
+      "id": "rayleigh-zero-tip-mass-against-exact-mode",
+      "module": "formulas/vibration",
+      "function": "cantileverFirstFrequencyWithTipMass",
+      "title": "Rayleigh’s tip-mass formula with no tip mass, against the exact first mode",
+      "geometry": { "lengthMm": 110, "section": { "shape": "rectangle", "widthMm": 12, "depthMm": 8 }, "beamMassG": 13.4112 },
+      "material": { "modulusMPa": 2000 },
+      "loads": { "tipMassG": 0 },
+      "output": "result.frequencyHz",
+      "expected": 134.0287649,
+      "reference": "the exact Euler–Bernoulli first mode, as in bare-cantilever-first-mode",
+      "tolerance": { "relative": 0.01 },
+      "toleranceWhy": "Rayleigh’s method with a static deflection shape lumps 0.24 of the beam’s mass at the tip (33/140 ≈ 0.236 exactly), so with no tip mass it reads about 0.56 % above the exact mode (134.77 against 134.03 Hz). The formula is meant for a motor much heavier than the arm; 1 % bounds its error at the light end, as core-137’s vibration.spec.js states.",
+      "source": "Blevins, Formulas for Natural Frequency and Mode Shape (Van Nostrand Reinhold, 1979); the Rayleigh-against-exact check of TODO/done/core-137 (vibration.spec.js, within 1 %)"
+    }
+  ]
+}

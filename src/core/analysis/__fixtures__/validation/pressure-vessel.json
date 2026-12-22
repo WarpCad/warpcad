@@ -1,0 +1,71 @@
+{
+  "$comment": "Validation corpus (TODO/FIND-testing-075), Phase 1: pressure vessels against the thin-wall and Lamé closed forms. The pressure fitting of the decision record's worked example 7: 0.5 MPa (5 bar) in a 10 mm bore radius with a 3 mm wall. Units N, mm, MPa. These are stresses only; the fixed warning that goes with any pressure answer is ai-078's.",
+  "cases": [
+    {
+      "id": "pressure-fitting-thin-wall",
+      "module": "formulas/pressure",
+      "function": "thinWallHoopStress",
+      "title": "the pressure fitting by the thin-wall formula",
+      "geometry": { "innerRadiusMm": 10, "wallThicknessMm": 3 },
+      "loads": { "pressureMPa": 0.5 },
+      "output": "result.hoopStressMPa",
+      "expected": 1.666666667,
+      "reference": "σ = p·r / t = 0.5 × 10 / 3",
+      "printed": { "value": 1.67, "digits": 2, "unit": "MPa" },
+      "tolerance": { "relative": 0.001 },
+      "source": "docs/decisions/3d-print-analysis.md, worked example 7 (pressure fitting), 1.67 MPa as printed in TODO/done/core-137; Young & Budynas, Roark’s Formulas for Stress and Strain, 7th ed., ch. 13"
+    },
+    {
+      "id": "pressure-fitting-lame",
+      "module": "formulas/pressure",
+      "function": "lameHoopStress",
+      "title": "the same fitting by Lamé, at the bore",
+      "geometry": { "innerRadiusMm": 10, "wallThicknessMm": 3 },
+      "loads": { "pressureMPa": 0.5 },
+      "output": "result.hoopStressMPa",
+      "expected": 1.949275362,
+      "reference": "σ = p·(r_o² + r_i²) / (r_o² − r_i²) = 0.5 × (13² + 10²) / (13² − 10²)",
+      "printed": { "value": 1.95, "digits": 2, "unit": "MPa" },
+      "tolerance": { "relative": 0.001 },
+      "source": "docs/decisions/3d-print-analysis.md, worked example 7 (pressure fitting), 1.95 MPa as printed in TODO/done/core-137; Lamé, Roark’s Formulas for Stress and Strain, 7th ed., ch. 13 (thick-walled cylinders)"
+    },
+    {
+      "id": "pressure-fitting-picks-lame",
+      "module": "formulas/pressure",
+      "function": "hoopStress",
+      "title": "r / t = 3.3 is under 10, so the picking function answers with Lamé",
+      "geometry": { "innerRadiusMm": 10, "wallThicknessMm": 3 },
+      "loads": { "pressureMPa": 0.5 },
+      "output": "result.hoopStressMPa",
+      "expected": 1.949275362,
+      "reference": "Lamé below r / t = 10 (the decision record's formula table)",
+      "tolerance": { "relative": 0.001 },
+      "source": "docs/decisions/3d-print-analysis.md, Physics (thin-wall valid for r/t above about 10, thicker walls use Lamé); worked example 7"
+    },
+    {
+      "id": "wall-thicker-than-bore-thin-wall-refused",
+      "module": "formulas/pressure",
+      "function": "thinWallHoopStress",
+      "title": "degenerate: a 5 mm wall on a 2 mm bore radius is refused by the thin-wall formula",
+      "geometry": { "innerRadiusMm": 2, "wallThicknessMm": 5 },
+      "loads": { "pressureMPa": 0.5 },
+      "output": "result.hoopStressMPa",
+      "expected": "refusal",
+      "reasonMatches": "Lamé",
+      "source": "TODO/done/core-137, Testing (degenerate: a wall thicker than the radius)"
+    },
+    {
+      "id": "wall-thicker-than-bore-lame",
+      "module": "formulas/pressure",
+      "function": "lameHoopStress",
+      "title": "the same thick wall: Lamé still answers",
+      "geometry": { "innerRadiusMm": 2, "wallThicknessMm": 5 },
+      "loads": { "pressureMPa": 0.5 },
+      "output": "result.hoopStressMPa",
+      "expected": 0.5888888889,
+      "reference": "σ = 0.5 × (7² + 2²) / (7² − 2²)",
+      "tolerance": { "relative": 0.001 },
+      "source": "Lamé, Roark’s Formulas for Stress and Strain, 7th ed., ch. 13; the hand calculation of TODO/done/core-137 (pressure.spec.js, degenerate inputs)"
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "$comment": "Validation corpus (TODO/FIND-testing-075), Phase 1: spur gear teeth against the Lewis equation. The gear of the decision record's worked example 6: W_t = 10 N on a 6 mm face at module 1, 20 teeth, 20° full depth. Y = 0.322 at 20 teeth is the single value of Shigley's Table 14-2 this case needs; the table itself is transcribed (with its source) in src/core/analysis/formulas/gearTooth.js and is not copied here.",
+  "cases": [
+    {
+      "id": "spur-gear-lewis-stress",
+      "module": "formulas/gearTooth",
+      "function": "lewisBendingStress",
+      "title": "the spur gear: tooth bending stress",
+      "geometry": { "teeth": 20, "moduleMm": 1, "pressureAngleDeg": 20, "faceWidthMm": 6 },
+      "loads": { "tangentialLoadN": 10 },
+      "output": "result.stressMPa",
+      "expected": 5.175983437,
+      "reference": "σ = W_t / (F·m·Y) = 10 / (6 × 1 × 0.322)",
+      "printed": { "value": 5.2, "digits": 1, "unit": "MPa" },
+      "tolerance": { "relative": 0.001 },
+      "source": "docs/decisions/3d-print-analysis.md, worked example 6 (spur gear), 5.2 MPa as printed in TODO/done/core-137; Budynas & Nisbett, Shigley’s Mechanical Engineering Design, 10th ed., ch. 14, Eq. (14-8) and Table 14-2"
+    },
+    {
+      "id": "spur-gear-lewis-form-factor",
+      "module": "formulas/gearTooth",
+      "function": "lewisFormFactor",
+      "title": "the Lewis form factor at 20 teeth, 20° full depth",
+      "geometry": { "teeth": 20, "pressureAngleDeg": 20 },
+      "output": "result.y",
+      "expected": 0.322,
+      "reference": "Shigley Table 14-2, 20 teeth",
+      "tolerance": { "relative": 0.001 },
+      "source": "Budynas & Nisbett, Shigley’s Mechanical Engineering Design, 10th ed., Table 14-2 (20° normal pressure angle, full-depth teeth), the 20-tooth row"
+    },
+    {
+      "id": "gear-too-few-teeth-refused",
+      "module": "formulas/gearTooth",
+      "function": "lewisFormFactor",
+      "title": "degenerate: 11 teeth is below the table’s first row and is refused",
+      "geometry": { "teeth": 11, "pressureAngleDeg": 20 },
+      "output": "result.y",
+      "expected": "refusal",
+      "reasonMatches": "12",
+      "source": "TODO/done/core-137, Testing (degenerate: a gear with too few teeth for the Y table); Shigley Table 14-2 starts at 12 teeth"
+    }
+  ]
+}

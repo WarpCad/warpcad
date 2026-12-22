@@ -1970,5 +1970,6 @@ convention going forward.
 | `ui-203` | 2026-12-22 17:50 | ~1h40m, plus a re-landing for the style guard (Sonnet; unit specs RED first, about eight e2e specs moved onto `sectionToggle`/`expectSectionPressed`, 217 docs stills and six popup baselines redone, scenario 7 driven by touch, then the landing run; tests on Haiku) |
 | `docs-051` | 2026-12-22 19:35 | ~40m (Sonnet; no code: about forty `gh`, `npm` and licence-file reads, then the record rewritten) |
 | `testing-076` | 2026-12-22 21:10 | ~25m (agent half only; no printer) |
+| `testing-075` | 2026-12-22 | Phase 1 corpus: 34 hand-derived cases in seven fixtures, runner and spec, bench table (Opus drafted, Sonnet landed) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

@@ -1,0 +1,57 @@
+{
+  "$comment": "Validation corpus (TODO/FIND-testing-075), Phase 1: stress concentration factors against the values Pilkey's cubic fits were checked on in core-137 (Peterson's chart, Kirsch's infinite plate, Howland's finite plate) and the net-section closed form. Chart and published K_t values are given to two decimals, so those cases carry an absolute tolerance of 0.005 and say why. Only the individual values core-137 already quotes are used; no chart or table is copied.",
+  "cases": [
+    {
+      "id": "shoulder-fillet-peterson-chart",
+      "module": "formulas/stressConcentration",
+      "function": "shoulderFilletBendingKt",
+      "title": "a stepped flat bar in bending, D/d = 1.25 and r/d = 0.125 (D 10, d 8, r 1)",
+      "geometry": { "largeDepthMm": 10, "smallDepthMm": 8, "filletRadiusMm": 1 },
+      "output": "result.kt",
+      "expected": 1.63,
+      "reference": "Peterson’s chart, stepped flat bar with shoulder fillets in bending, read at D/d = 1.25, r/d = 0.125",
+      "tolerance": { "absolute": 0.005 },
+      "toleranceWhy": "The reference is a chart reading quoted to two decimals (1.63), so it is known to ±0.005, about 0.3 %. Pilkey’s cubic fit gives 1.6328 there.",
+      "source": "Pilkey & Pilkey, Peterson’s Stress Concentration Factors, 3rd ed. (Wiley, 2008), as the check named in src/core/analysis/formulas/stressConcentration.js and TODO/done/core-137 (K_t ≈ 1.63)"
+    },
+    {
+      "id": "hole-in-plate-kirsch-limit",
+      "module": "formulas/stressConcentration",
+      "function": "holeInTensionKt",
+      "title": "a 1 mm hole in a 1,000 mm plate in tension tends to the infinite plate’s 3",
+      "geometry": { "plateWidthMm": 1000, "holeDiameterMm": 1 },
+      "output": "result.kt",
+      "expected": 3,
+      "reference": "Kirsch (1898): K_t = 3 for a circular hole in an infinite plate under uniaxial tension",
+      "tolerance": { "absolute": 0.005 },
+      "toleranceWhy": "3 is the limit as d/W goes to zero; at d/W = 0.001 the finite-width plate really is slightly below it (the fit gives 2.9969, 0.1 % low), so the case allows the two-decimal ±0.005 the value is quoted to.",
+      "source": "Kirsch’s infinite-plate solution, as quoted in Pilkey & Pilkey, Peterson’s Stress Concentration Factors, 3rd ed. (Wiley, 2008); the check named in src/core/analysis/formulas/stressConcentration.js (Howland’s 3.0)"
+    },
+    {
+      "id": "hole-in-plate-howland-half-width",
+      "module": "formulas/stressConcentration",
+      "function": "holeInTensionKt",
+      "title": "a 10 mm hole in a 20 mm plate (d/W = 0.5), net section",
+      "geometry": { "plateWidthMm": 20, "holeDiameterMm": 10 },
+      "output": "result.kt",
+      "expected": 2.16,
+      "reference": "Howland (1930), finite-width plate with a central hole, net-section K_t at d/W = 0.5",
+      "tolerance": { "absolute": 0.005 },
+      "toleranceWhy": "Howland’s value is quoted to two decimals (2.16), known to ±0.005, about 0.23 %. Pilkey’s cubic fit gives 2.1559 there.",
+      "source": "Howland’s solution as quoted in Pilkey & Pilkey, Peterson’s Stress Concentration Factors, 3rd ed. (Wiley, 2008); the check named in src/core/analysis/formulas/stressConcentration.js and TODO/done/core-137 (2.16)"
+    },
+    {
+      "id": "hole-in-plate-net-section-stress",
+      "module": "formulas/stressConcentration",
+      "function": "holeInTensionKt",
+      "title": "600 N through a 30 mm wide, 4 mm thick plate with a 6 mm hole: the net-section nominal stress",
+      "geometry": { "plateWidthMm": 30, "holeDiameterMm": 6, "thicknessMm": 4 },
+      "loads": { "loadN": 600 },
+      "output": "result.nominalStressMPa",
+      "expected": 6.25,
+      "reference": "σ_nom = P / ((W − d)·t) = 600 / ((30 − 6) × 4)",
+      "tolerance": { "relative": 0.001 },
+      "source": "the net-section nominal stress Peterson’s charts are drawn against (Pilkey, Formulas for Stress, Strain, and Structural Matrices, 2nd ed., Wiley, 2005); the hand calculation of TODO/done/core-137 (stressConcentration.spec.js)"
+    }
+  ]
+}

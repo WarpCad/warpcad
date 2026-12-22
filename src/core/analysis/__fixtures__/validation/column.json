@@ -1,0 +1,62 @@
+{
+  "$comment": "Validation corpus (TODO/FIND-testing-075), Phase 1: columns against Euler's closed form. The stool leg of the decision record's worked example 8: a 20 mm round, 450 mm long, E = 3,300 MPa, strength 52.3 MPa (PLA in the layer plane, core-136). Units N, mm, MPa.",
+  "cases": [
+    {
+      "id": "stool-leg-pinned-buckling",
+      "module": "formulas/buckling",
+      "function": "eulerBuckling",
+      "title": "the stool leg, pinned both ends (K = 1): critical load",
+      "geometry": { "lengthMm": 450, "section": { "shape": "circle", "diameterMm": 20 } },
+      "material": { "modulusMPa": 3300, "strengthMPa": 52.3 },
+      "conditions": { "effectiveLengthFactor": 1 },
+      "output": "result.criticalLoadN",
+      "expected": 1263.21868,
+      "reference": "P_cr = π²·E·I / (K·L)² = π² × 3300 × (π × 20⁴ / 64) / 450²",
+      "printed": { "value": 1.26, "digits": 2, "factor": 0.001, "unit": "kN" },
+      "tolerance": { "relative": 0.001 },
+      "source": "docs/decisions/3d-print-analysis.md, worked example 8 (stool leg), 1.26 kN as printed in TODO/done/core-137; Euler (1744), Budynas & Nisbett, Shigley’s Mechanical Engineering Design, 10th ed., ch. 4"
+    },
+    {
+      "id": "stool-leg-free-at-floor-buckling",
+      "module": "formulas/buckling",
+      "function": "eulerBuckling",
+      "title": "the same leg, fixed at the seat and free at the floor (K = 2): critical load",
+      "geometry": { "lengthMm": 450, "section": { "shape": "circle", "diameterMm": 20 } },
+      "material": { "modulusMPa": 3300, "strengthMPa": 52.3 },
+      "conditions": { "effectiveLengthFactor": 2 },
+      "output": "result.criticalLoadN",
+      "expected": 315.8046699,
+      "reference": "P_cr = π²·E·I / (2·L)², a quarter of the pinned value",
+      "printed": { "value": 0.32, "digits": 2, "factor": 0.001, "unit": "kN" },
+      "tolerance": { "relative": 0.001 },
+      "source": "docs/decisions/3d-print-analysis.md, worked example 8 (stool leg), 0.32 kN as printed in TODO/done/core-137; Euler (1744), Shigley’s Mechanical Engineering Design, 10th ed., ch. 4"
+    },
+    {
+      "id": "stool-leg-slenderness",
+      "module": "formulas/buckling",
+      "function": "eulerBuckling",
+      "title": "the same leg, pinned: slenderness K·L / r with r = d / 4",
+      "geometry": { "lengthMm": 450, "section": { "shape": "circle", "diameterMm": 20 } },
+      "material": { "modulusMPa": 3300, "strengthMPa": 52.3 },
+      "conditions": { "effectiveLengthFactor": 1 },
+      "output": "result.slenderness",
+      "expected": 90,
+      "reference": "r = √(I / A) = d / 4 = 5 mm; K·L / r = 450 / 5",
+      "tolerance": { "relative": 0.001 },
+      "source": "radius of gyration of a solid circle; the hand calculation of TODO/done/core-137 (buckling.spec.js, worked example 8)"
+    },
+    {
+      "id": "stocky-column-refused",
+      "module": "formulas/buckling",
+      "function": "eulerBuckling",
+      "title": "degenerate: the same section only 60 mm long is too stocky for Euler, and says so",
+      "geometry": { "lengthMm": 60, "section": { "shape": "circle", "diameterMm": 20 } },
+      "material": { "modulusMPa": 3300, "strengthMPa": 52.3 },
+      "conditions": { "effectiveLengthFactor": 1 },
+      "output": "result.criticalLoadN",
+      "expected": "refusal",
+      "reasonMatches": "stocky",
+      "source": "TODO/done/core-137, Testing (degenerate: a column too stocky for Euler); the Johnson tangent point (l/k)₁ = (2π²·E / S_y)^½, Shigley’s Mechanical Engineering Design, 10th ed., ch. 4"
+    }
+  ]
+}

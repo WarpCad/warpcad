@@ -6,7 +6,7 @@ priority: medium
 model: opus
 milestone: none — Findings table, filed 2026-12-18 (3D-print analysis tools), unparked 2026-12-22
 depends: [core-137]
-status: open
+status: done
 ---
 
 **Unparked 2026-12-22 (owner).** Filed and parked 2026-12-18, now queued in `TODO/ROADMAP.md`. The research, the options compared and every figure are in `docs/decisions/3d-print-analysis.md`. Re-read it before starting.
@@ -30,6 +30,14 @@ Does not apply: no UI surface. The corpus is summarised in `docs/decisions/3d-pr
 - `src/core/analysis/__fixtures__/validation/*.json` (new)
 - `src/core/analysis/validation.spec.js` (new)
 - `bench/analysis-validation.mjs` (new: prints a table of error against reference, for the record)
+
+## As built (2026-12-22)
+
+- **Scope.** Phase 1: 34 cases across seven modules (beam, column, pressure vessel, snap-fit, gear tooth, stress concentration, vibration), each worked by hand from a closed form or a printed figure, never from the module's own output. Four cases carry a looser tolerance, each with its reason in the fixture (`toleranceWhy`).
+- **Skipped with a named reason:** `frame/solve` (`core-138`), `fem/solveStatic` (`core-141`) and `fem/solveModal` (`core-142`). Their cases, including the Phase 2 published benchmarks, are added by those tasks; the spec fails the day one of them is built with no case.
+- **Extra file.** `src/core/analysis/validation.js` (the runner and its judge, with `VALIDATION_MODULES`) is not in the list above: the spec and the bench share one judge. Its self-tests are in `validation.spec.js`.
+- **Bench.** `node bench/analysis-validation.mjs` prints the error table and exits 1 on a failing case.
+- Nothing failed against theory.
 
 ## Proposed fix
 

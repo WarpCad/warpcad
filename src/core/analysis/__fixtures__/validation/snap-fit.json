@@ -1,0 +1,61 @@
+{
+  "$comment": "Validation corpus (TODO/FIND-testing-075), Phase 1: snap-fit cantilevers against the Bayer design guide's closed forms. The clip of the decision record's worked example 5: t = 2, L = 15, a 2 mm deflection. Units N, mm, MPa; strain as a fraction.",
+  "cases": [
+    {
+      "id": "snap-fit-clip-strain",
+      "module": "formulas/snapFit",
+      "function": "snapFitStrain",
+      "title": "the clip, constant section: root strain",
+      "geometry": { "thicknessMm": 2, "lengthMm": 15 },
+      "loads": { "deflectionMm": 2 },
+      "output": "result.strainFraction",
+      "expected": 0.02666666667,
+      "reference": "ε = 1.5·t·δ / L² = 1.5 × 2 × 2 / 15²",
+      "printed": { "value": 2.67, "digits": 2, "factor": 100, "unit": "%" },
+      "tolerance": { "relative": 0.001 },
+      "source": "docs/decisions/3d-print-analysis.md, worked example 5 (snap-fit clip), 2.67 % as printed in TODO/done/core-137; Bayer MaterialScience (Covestro), Snap-Fit Joints for Plastics: A Design Guide, Table 1, type 1"
+    },
+    {
+      "id": "snap-fit-clip-tapered-strain",
+      "module": "formulas/snapFit",
+      "function": "snapFitStrain",
+      "title": "the same clip with its thickness tapering to half at the hook",
+      "geometry": { "thicknessMm": 2, "lengthMm": 15 },
+      "loads": { "deflectionMm": 2 },
+      "conditions": { "taper": "thicknessToHalf" },
+      "output": "result.strainFraction",
+      "expected": 0.01630988787,
+      "reference": "ε = t·δ / (1.09·L²) = 2 × 2 / (1.09 × 15²)",
+      "tolerance": { "relative": 0.001 },
+      "source": "Bayer MaterialScience (Covestro), Snap-Fit Joints for Plastics: A Design Guide, Table 1, type 2 (y = 1.09·ε·l²/h), as named in TODO/done/core-137, As built"
+    },
+    {
+      "id": "snap-fit-deflection-force",
+      "module": "formulas/snapFit",
+      "function": "snapFitDeflectionForce",
+      "title": "a 6 mm wide PETG arm (E 1,939 MPa) at 2.67 % strain: the force that deflection takes",
+      "geometry": { "widthMm": 6, "thicknessMm": 2, "lengthMm": 15 },
+      "material": { "modulusMPa": 1939 },
+      "loads": { "strainFraction": 0.0267 },
+      "output": "result.deflectionForceN",
+      "expected": 13.80568,
+      "reference": "P = b·t²·E·ε / (6·L) = 6 × 2² × 1939 × 0.0267 / (6 × 15)",
+      "tolerance": { "relative": 0.001 },
+      "source": "Bayer MaterialScience (Covestro), Snap-Fit Joints for Plastics: A Design Guide, deflection force P = b·h²·E_s·ε / (6·l); the hand calculation of TODO/done/core-137 (snapFit.spec.js)"
+    },
+    {
+      "id": "snap-fit-mating-force",
+      "module": "formulas/snapFit",
+      "function": "snapFitMatingForce",
+      "title": "pushing a 23 N hook home over a 30° ramp at μ = 0.3",
+      "loads": { "deflectionForceN": 23 },
+      "geometry": { "matingAngleDeg": 30 },
+      "material": { "frictionCoefficient": 0.3 },
+      "output": "result.matingForceN",
+      "expected": 24.40636211,
+      "reference": "W = P·(μ + tan α) / (1 − μ·tan α) = 23 × (0.3 + tan 30°) / (1 − 0.3 × tan 30°)",
+      "tolerance": { "relative": 0.001 },
+      "source": "Bayer MaterialScience (Covestro), Snap-Fit Joints for Plastics: A Design Guide, mating force W = P·(μ + tan α) / (1 − μ·tan α); the hand calculation of TODO/done/core-137 (snapFit.spec.js)"
+    }
+  ]
+}
