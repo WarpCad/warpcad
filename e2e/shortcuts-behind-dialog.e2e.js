@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { test, expect } from '@playwright/test'
+import { expectSectionPressed } from './support/navChrome.js'
 
 /**
  * `TODO/ui-196` — the window-level shortcuts leave the scene alone while a modal dialog is open,
@@ -97,7 +98,7 @@ test('with Project settings open, none of the shortcuts touches the scene behind
     expect(await sceneState(page), `${key} left the document alone`).toEqual(before)
     await expect(page.getByTestId('scene-body-c1'), `${key}: Cube 1 stays hidden`).toHaveAttribute('data-view-hidden', 'true')
     await expect(page.getByTestId('scene-body-c2'), `${key}: Cube 2 stays visible`).not.toHaveAttribute('data-view-hidden', 'true')
-    await expect(page.getByTestId('section-toggle'), `${key}: Section stays off`).toHaveAttribute('aria-pressed', 'false')
+    await expectSectionPressed(page, false)
     await expect(page.getByTestId('inspector-name-input'), `${key}: no rename started`).toHaveCount(0)
     await expect(page.getByTestId('file-open-confirm'), `${key}: no Open question`).toHaveCount(0)
     await expect(cancel, `${key}: focus stays in the dialog`).toBeFocused()
@@ -113,9 +114,9 @@ test('with no dialog open, the same shortcuts still work', async ({ page }, test
   await hideOneSelectTheOther(page, testInfo)
 
   await page.keyboard.press('Shift+S')
-  await expect(page.getByTestId('section-toggle')).toHaveAttribute('aria-pressed', 'true')
+  await expectSectionPressed(page, true)
   await page.keyboard.press('Shift+S')
-  await expect(page.getByTestId('section-toggle')).toHaveAttribute('aria-pressed', 'false')
+  await expectSectionPressed(page, false)
   await page.keyboard.press('Shift+H')
   await expect(page.getByTestId('scene-body-c1')).not.toHaveAttribute('data-view-hidden', 'true')
   await page.keyboard.press('F2')

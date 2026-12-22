@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { test, expect } from '@playwright/test'
+import { sectionToggle } from '../support/navChrome.js'
 import { openApp, loadScene, shot, startMovie, endMovie, setCaption, humanDrag } from './support.js'
 
 /**
@@ -32,7 +33,7 @@ test.describe('docs media: checking fit', () => {
   test('checking-fit-section still', async ({ page }) => {
     await openApp(page)
     await loadScene(page, 'pi-5-case.ndjson', 2)
-    await page.getByTestId('section-toggle').click()
+    await (await sectionToggle(page)).click()
     await expect(page.getByTestId('section-panel')).toBeVisible()
     await page.getByTestId('section-offset-mm').fill('10')
     await page.getByTestId('section-offset-mm').press('Enter')

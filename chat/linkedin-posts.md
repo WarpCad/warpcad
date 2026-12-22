@@ -8352,3 +8352,18 @@ I drove Boolean gating and Mirror by touch on a phone-size window. Built with Cl
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** phone toolbar is four launchers, 175 x 60 px (was 216 x 190) → measured at 390 x 844 with the built app, diff of src/stores/panelLayout.js (phone opsTier 'groups') and src/components/viewport/OperationsToolbar.vue; one-row icons need a 938 px pane → OPS_ICONS_MIN_PANE_PX comment (716 px measured in Chromium and Firefox); Subtract inside Combine, driven by touch → TODO/ACCEPTANCE.md scenario 4 Last run; Mirror via Arrange → scenario 16 Last run
 **To Add:** repo URL once public, docs site URL once it exists
+
+## 2026-12-22T18:04:39Z — The Section button joins the navigation controls (TODO ui-203)
+
+**Post:** WarpCad's Section button used to sit in its own floating box under the view cube, and that box never collapsed. It is now a button in the navigation controls' mode row. On phones and tablets it sits inside the controls' popup.
+
+Pressing it still turns the cut on, and Shift+S, Esc and the on-screen chip work as before. The section panel now opens beside the controls instead of under the view cube. While a cut is on, the collapsed icon carries a dot, so a cut model never looks unexplained.
+
+The change passed the unit suite (13,822 of 13,822 tests), 1,648 end-to-end checks across the WebKit phone and Firefox tablet runs with none failing, and a touch-driven acceptance scenario for viewport navigation on Chromium and WebKit tablet. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #WebGL #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** Section was a separate box under the view cube that never collapsed → TODO/FIND-ui-203 Problem section (now TODO/done/ui-203-section-button-joins-the-navigation-controls.md); button in the mode row, panel beside the cluster, collapsed icon dot → TODO/done/ui-203 "What shipped" note and the commit diff; 13,822 of 13,822 unit tests pass → unit run reported by the landing run this session; 1,648 passed, 0 failed on webkit-phone and firefox-tablet → e2e run reported by the landing run this session; touch-driven acceptance scenario 7 PASS on Chromium and WebKit tablet → acceptance run reported this session
+**To Add:** repo URL once public, docs site URL once it exists
+
+---

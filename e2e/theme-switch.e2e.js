@@ -4,6 +4,7 @@ import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { installNativeShell } from './fixtures/nativeShell.js'
+import { sectionToggle } from './support/navChrome.js'
 
 /**
  * `TODO/ui-113`: the user chooses System, Dark or Light in the Help sheet's footer, the whole app
@@ -241,7 +242,7 @@ for (const [device, forced] of /** @type {const} */ ([['dark', 'light'], ['light
       await page.getByTestId('appearance-close').click()
 
       await addBody(page)
-      await page.getByTestId('section-toggle').click()
+      await (await sectionToggle(page)).click()
       const tick = page.getByTestId('section-selected-only')
       await expect(tick).not.toBeChecked()
       await tick.scrollIntoViewIfNeeded()

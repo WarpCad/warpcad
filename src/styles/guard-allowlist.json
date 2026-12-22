@@ -17,7 +17,6 @@
     "src/components/storage/NativeOpenSheet.vue": 1,
     "src/components/viewport/OperationsGroupPopover.vue": 1,
     "src/components/viewport/OperationsToolbar.vue": 14,
-    "src/components/viewport/OverlapResults.vue": 1,
-    "src/components/viewport/SectionControl.vue": 4
+    "src/components/viewport/OverlapResults.vue": 1
   }
 }

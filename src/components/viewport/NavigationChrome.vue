@@ -27,6 +27,9 @@ import BasePopover from '../layout/BasePopover.vue'
 import { MOUSE_NAV_PRESETS, useSettingsStore } from '../../stores/settings.js'
 import { usePanelLayoutStore } from '../../stores/panelLayout.js'
 import { useCollisionWatchStore } from '../../stores/collisionWatch.js'
+import { useSectionViewStore } from '../../stores/sectionView.js'
+import { useSectionBlocked } from '../../composables/useSectionBlocked.js'
+import SectionPanel from './SectionPanel.vue'
 
 /**
  * The layout store decides the form (`TODO/ui-202`): `chromeTier` sizes the pad (the tablet's narrow
@@ -51,6 +54,11 @@ const props = defineProps({
    * control that does nothing; it is left out there, and the rest of the pad is unchanged.
    */
   canSelect: { type: Boolean, default: true },
+  /**
+   * Whether the **Section** button is offered (`TODO/ui-203`). Like Select it is left out of the
+   * Shared view's presentation, which shows the model and nothing to cut.
+   */
+  canSection: { type: Boolean, default: true },
   /**
    * Whether the sketch editor is open (`TODO/sketch-001`).
    *
@@ -98,6 +106,16 @@ const settings = useSettingsStore()
 /** `TODO/ui-178`: the ⚙ menu's **Show collisions** switch. */
 const collisions = useCollisionWatchStore()
 const settingsOpen = ref(false)
+
+/** `TODO/ui-203`: the **Section** button is a view control, so it lives in the mode row. */
+const section = useSectionViewStore()
+const sectionBlocked = useSectionBlocked(() => props.sketching)
+const sectionTitle = computed(() => sectionBlocked.value || 'Cut the model open (Shift+S)')
+
+function toggleSection() {
+  if (sectionBlocked.value) return
+  section.toggle()
+}
 
 function toggleSettings() {
   settingsOpen.value = !settingsOpen.value
@@ -213,6 +231,8 @@ const STEPS = Object.freeze([
     >
       <span class="chrome__expand-glyph" aria-hidden="true">{{ modeIcon.glyph }}</span>
       <span class="chrome__expand-word" data-testid="nav-expand-word" aria-hidden="true">{{ modeIcon.word }}</span>
+      <!-- TODO/ui-203: a cut model is never unexplained while the cluster is put away. -->
+      <span v-if="section.on && canSection" class="chrome__badge" data-testid="nav-section-badge" role="img" aria-label="Section on" />
     </IconButton>
 
     <!-- The cluster, once: inline, or as the popup above the icon. A popover is created only while
@@ -259,6 +279,20 @@ const STEPS = Object.freeze([
             @click="emit('mode', 'select')"
           >
             Select
+          </BaseButton>
+          <BaseButton
+            v-if="canSection"
+            size="compact"
+            class="chrome__mode chrome__section"
+            :variant="section.on ? 'primary' : 'default'"
+            :aria-pressed="section.on ? 'true' : 'false'"
+            :disabled="sectionBlocked !== '' && !section.on"
+            :title="sectionTitle"
+            :aria-label="sectionTitle"
+            data-testid="section-toggle"
+            @click="toggleSection"
+          >
+            Section
           </BaseButton>
           <IconButton
             bordered
@@ -366,6 +400,8 @@ const STEPS = Object.freeze([
         </div>
       </div>
     </component>
+    <!-- TODO/ui-203: the Section panel opens beside the cluster (or the icon); the phone's sheet is its own. -->
+    <SectionPanel v-if="canSection" />
   </div>
 </template>
 
@@ -409,6 +445,7 @@ const STEPS = Object.freeze([
 
 /* The one icon: a --tap square holding the mode's glyph over its name (ui-128 #2's pattern). */
 .chrome .chrome__expand {
+  position: relative;
   width: var(--tap);
   height: var(--tap);
   grid-auto-flow: row;
@@ -420,6 +457,19 @@ const STEPS = Object.freeze([
   line-height: 1;
   font-size: var(--text-size-xl);
   box-shadow: var(--shadow-overlay);
+}
+
+/* TODO/ui-203: the dot that says a section is on while the icon is all that shows. */
+.chrome__badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-round);
+  background: var(--accent);
+  border: 2px solid var(--surface-1);
+  pointer-events: none;
 }
 
 .chrome__expand-word {
@@ -445,6 +495,11 @@ const STEPS = Object.freeze([
   min-height: var(--tap);
   padding: 0 var(--space-4h);
   font-size: var(--text-size-sm);
+}
+
+/* TODO/ui-203: the longest label in the row keeps its own width, so "Section" is never clipped. */
+.chrome__cluster .chrome__mode.chrome__section {
+  flex: 0 0 auto;
 }
 
 .chrome__cluster .chrome__gear {

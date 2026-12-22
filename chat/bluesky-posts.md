@@ -5731,3 +5731,14 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** phone toolbar is four launchers, 175 x 60 px (was 216 x 190) → measured at 390 x 844 with the built app, diff of src/stores/panelLayout.js (phone opsTier 'groups') and src/components/viewport/OperationsToolbar.vue; one-row icons need a 938 px pane → OPS_ICONS_MIN_PANE_PX comment (716 px measured in Chromium and Firefox); Subtract inside Combine, driven by touch → TODO/ACCEPTANCE.md scenario 4 Last run; Mirror via Arrange → scenario 16 Last run
 **To Add:** repo URL once public, docs site URL once it exists
+
+## 2026-12-22T18:04:39Z — The Section button joins the navigation controls (TODO ui-203)
+
+**Post:** WarpCad's Section button moved into the navigation controls, out of its own box under the view cube. The cut panel now opens beside them, and a dot on the collapsed icon shows a cut is on. Built with Claude Code, reviewed by me. #CAD #WebGL
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #WebGL
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** Section was a separate box under the view cube that never collapsed → TODO/FIND-ui-203 Problem section (now TODO/done/ui-203-section-button-joins-the-navigation-controls.md); button in the mode row, panel beside the cluster, collapsed icon dot, Shift+S/Esc/chip kept → TODO/done/ui-203 "What shipped" note and the commit diff (NavigationChrome.vue, SectionPanel.vue, SectionControl.vue)
+**To Add:** repo URL once public, docs site URL once it exists
+
+---

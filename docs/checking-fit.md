@@ -212,10 +212,16 @@ All sizes are in millimetres.
 **Section** slices the live view with a plane so you can look inside a closed case. It changes only
 what you see: nothing is added to History, Undo or an export.
 
-1. Put a Pi 5 and a case over it in the scene, then tap **Section** under the view cube (or press
-   **Shift+S** on a laptop). The button needs at least one body; with none it stays disabled.
-   It does not work while sketching, and on a phone it is hidden then, to leave room to draw.
-   Shortcuts are off while a dialog is open.
+To look inside a case, open the navigation controls (bottom-left of the 3D view) and tap **Section**.
+Choose the **Y** axis, then drag the slider until the cut reaches the board. Tap **Section** again, or
+press **Esc**, to turn the cut off.
+
+1. Put a Pi 5 and a case over it in the scene. Open the navigation controls (bottom-left of the 3D
+   view; on a phone or tablet they are the one icon there, so tap it first) and tap **Section**, the
+   button after **Select** (or press **Shift+S** on a laptop). The button needs at least one body;
+   with none it stays disabled. It is not offered while sketching, to leave room to draw. Shortcuts
+   are off while a dialog is open. While Section is on and the controls are put away, a small dot on
+   the icon says so.
 2. Choose **Z** (the default, which looks down into a case from above), **X** or **Y**. **Flip** keeps
    the other side.
 3. Drag the round handle in the 3D view down until the plane passes through the ethernet jack (about
@@ -235,8 +241,8 @@ The docked Assistant works the same way.
 
 ![A Z section through a case over a Raspberry Pi 5 at 10 mm: the case is cut open, the cut faces are filled in the section colour, and the panel shows Z, Flip, the offset slider and field, and Only selected.](./screenshots/checking-fit-section.png)
 
-On a phone the panel opens as a compact sheet under the Section button; **Fold** shrinks it to just
-the slider so the model stays visible. A click on the cut-away part of a body goes through to what is
+On a laptop the panel opens beside the navigation controls. On a phone or tablet it is a compact sheet
+across the top of the 3D view, and **Fold** shrinks it to just the slider so the model stays visible. A click on the cut-away part of a body goes through to what is
 behind it.
 
 ## Ask the Assistant

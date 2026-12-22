@@ -32,3 +32,30 @@ export async function navButton(page, testId) {
   await openNavChrome(page)
   return page.getByTestId(testId)
 }
+
+/**
+ * The **Section** button (`TODO/ui-203`), which lives in the navigation controls' mode row: inside the
+ * popup at phone and tablet, so the popup is opened first when it has to be.
+ *
+ * @param {import('@playwright/test').Page} page
+ */
+export async function sectionToggle(page) {
+  await openNavChrome(page)
+  return page.getByTestId('section-toggle')
+}
+
+/**
+ * Assert whether Section is on without disturbing the popup: inline, by the button's pressed state; at
+ * phone and tablet, by the "section on" badge on the collapsed icon. (Opening the popup to read the
+ * button would put it on the Esc stack above the cut, and change what the next Esc does.)
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {boolean} on
+ */
+export async function expectSectionPressed(page, on) {
+  if (await page.getByTestId('nav-expand-toggle').isVisible()) {
+    await expect(page.getByTestId('nav-section-badge')).toHaveCount(on ? 1 : 0)
+  } else {
+    await expect(page.getByTestId('section-toggle')).toHaveAttribute('aria-pressed', on ? 'true' : 'false')
+  }
+}

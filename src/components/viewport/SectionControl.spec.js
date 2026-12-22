@@ -7,6 +7,7 @@ import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 
 import SectionControl from './SectionControl.vue'
+import SectionPanel from './SectionPanel.vue'
 import { resetOverlayStack, useOverlayStack } from '../../composables/useOverlayStack.js'
 import { useSectionViewStore } from '../../stores/sectionView.js'
 
@@ -39,6 +40,27 @@ beforeEach(() => {
 afterEach(() => resetOverlayStack())
 
 describe('SectionControl', () => {
+  it('has no toggle of its own: the Section button is in the navigation controls', () => {
+    const wrapper = mount(SectionControl)
+    expect(wrapper.find('[data-testid="section-toggle"]').exists()).toBe(false)
+  })
+
+  it('shows the chip while a cut is on, and Shift+S toggles it', async () => {
+    const wrapper = mount(SectionControl, { attachTo: document.body })
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'S', shiftKey: true, bubbles: true, cancelable: true }))
+    await nextTick()
+    expect(section.on).toBe(true)
+    expect(wrapper.find('[data-testid="section-chip"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('does not draw the panel itself', async () => {
+    const wrapper = mount(SectionControl)
+    section.toggle()
+    await nextTick()
+    expect(wrapper.find('[data-testid="section-panel"]').exists()).toBe(false)
+  })
+
   it('turns the cut off on Escape when nothing else is open', async () => {
     mount(SectionControl)
     section.toggle()
@@ -65,7 +87,8 @@ describe('SectionControl', () => {
   })
 
   it('Escape in the offset field ends the edit and keeps the cut; the next Escape turns it off', async () => {
-    const wrapper = mount(SectionControl, { attachTo: document.body })
+    // The panel is a sibling now (it opens beside the navigation controls): mount both.
+    const wrapper = mount({ components: { SectionControl, SectionPanel }, template: '<div><SectionControl /><SectionPanel /></div>' }, { attachTo: document.body })
     section.toggle()
     await nextTick()
     const field = wrapper.get('[data-testid="section-offset-mm"]')

@@ -119,8 +119,7 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 9 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate. Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 1 queued (ready) + 6 held | The runner's queue: the owner's 2026-12-21 layout request `ui-203` (row 240; `ui-202` and `ui-204` closed 2026-12-22). `testing-028` is not running (claim cleared 2026-12-17) and is held. Held: `io-061` (waits on the iPad check, OWNER.md I23), `data-016` (waits on the Mac quit check, OWNER.md M44), `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
-| 240 | ▶ Ready | `FIND` | [`ui-203`](FIND-ui-203-section-button-joins-the-navigation-controls.md) Move the Section button into the navigation controls | sonnet |
+| [Findings](#findings-open-rows) | 0 queued + 6 held | The runner's queue is empty (`ui-202`, `ui-203` and `ui-204` closed 2026-12-22). `testing-028` is not running (claim cleared 2026-12-17) and is held. Held: `io-061` (waits on the iPad check, OWNER.md I23), `data-016` (waits on the Mac quit check, OWNER.md M44), `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
 
 ---
 
@@ -206,7 +205,6 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 
 | Task | Kind | Priority | Model | State |
 |---|---|---|---|---|
-| [`ui-203`](FIND-ui-203-section-button-joins-the-navigation-controls.md) Move the Section button into the navigation controls | finding | medium | sonnet | ▶ Ready (Next up row 240) |
 | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub (7 of 9 rows settled; `io-011`, `io-035` #4 left) | finding | medium | sonnet | Deferred 2026-12-18 (owner runs it by hand) |
 | [`testing-059`](FIND-testing-059-playwright-165-firefox-fires-cancel-when-a-file-chooser-opens.md) Take Playwright 1.66 | finding | medium | sonnet | Held (upstream release) |
 | [`testing-058`](FIND-testing-058-drive-owner-checks-that-need-computer-use.md) Owner checks that need computer use or the Simulator | finding | medium | sonnet | Held (desktop app) |
@@ -375,7 +373,6 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
-| `ui-203` | Move the Section button into the navigation controls | Finding | — | 7 |
 
 ---
 
@@ -509,7 +506,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 
 | Milestone | Open rows | What is left |
 |---|---|---|
-| [Findings](#findings-open-rows) | 1 queued + 6 held | 1 ready for `/run-todos` (`ui-203` row 240); `io-061`, `data-016`, `testing-059`, `testing-027`, `testing-058` and `testing-028` held (`testing-028` is not running). |
+| [Findings](#findings-open-rows) | 0 queued + 6 held | none ready for `/run-todos`; `io-061`, `data-016`, `testing-059`, `testing-027`, `testing-058` and `testing-028` held (`testing-028` is not running). |
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 9 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |

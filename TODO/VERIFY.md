@@ -59,6 +59,15 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ui-203 — Move the Section button into the navigation controls (2026-12-22 17:50)
+
+Driven at tablet 820x1180 (Chromium, WebKit, trusted touch), phone 390x844 and laptop 1440x900: the button, the badge, the panel, Esc and Shift+S all behave. One look that needs no device: the panel's place on a laptop.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | At laptop width the Section panel opens beside the cluster and covers the lower left of the model while you cut | OK | Seen at 1440x900 with the Pi case: the 220 px panel sits right of the cluster and over the model's lower-left; the plane handle stays reachable. A feel call, left as built. |
+| 2 | A fifth button in the mode row keeps taps off the neighbours | OK | `nav-chrome-tap` on webkit-phone and firefox-tablet: Section 0.25 and 0.75 % wrong, Select at most 0.5 %, all under the 2 % bound (`ui-149`). |
+
 ### ui-204 — Collapse the Operations toolbar to group launchers on phones and narrow tablets (2026-12-22 03:12)
 
 Measured and driven at 390 x 844 (Chromium, trusted touch): the toolbar is about 175 x 60 px (181 x 78 with the operand line). One judgment call is left that no acceptance scenario covers.

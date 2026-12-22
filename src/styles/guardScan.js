@@ -483,7 +483,6 @@ export const BUTTON_WHY = /** @type {Record<string, string>} */ ({
   'src/components/viewport/OperationsGroupPopover.vue': 'toolbar group members, drawn like the toolbar\'s own buttons',
   'src/components/viewport/OperationsToolbar.vue': 'the operations toolbar\'s own buttons: a fixed-size strip that sets its tiers',
   'src/components/viewport/OverlapResults.vue': 'a result row with a name over a size line',
-  'src/components/viewport/SectionControl.vue': 'overlay toggles that fill with the accent when on, like the toolbar toggles, laid out by the panel grid',
 })
 
 /**

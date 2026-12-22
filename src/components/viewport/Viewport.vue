@@ -921,7 +921,7 @@ useViewportLifecycle({
       :disabled="sketchMode"
       @snap="navigation.snapView"
     />
-    <!-- The Section button, panel and chip (TODO/ui-175): navigation chrome under the view cube. -->
+    <!-- Section's Shift+S, Esc and chip (TODO/ui-175); its button and panel are in NavigationChrome (ui-203). -->
     <SectionControl v-if="!presentation" :disabled="sketchMode" />
     <!-- The Sketch toolbar (TODO/sketch-001): mounted only while the editor is open,
          in the top-left slot the Operations toolbar yields. Its Slices / Extrude panels
@@ -945,6 +945,7 @@ useViewportLifecycle({
     <NavigationChrome
       :drag-mode="dragMode"
       :can-select="!presentation"
+      :can-section="!presentation"
       :sketching="sketchMode"
       :raised="navRaised"
       :sketch-sheet="sketchMode && sketchEditor.panel !== ''"

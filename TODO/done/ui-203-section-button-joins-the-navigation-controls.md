@@ -6,8 +6,11 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, requested by the owner 2026-12-21
 depends: [ui-202]
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-22):** as proposed, with three differences. The panel moved into a new `SectionPanel.vue` mounted by `NavigationChrome.vue` (so it is anchored to the cluster's box), and `SectionControl.vue` keeps Shift+S, Esc and the chip, because the chip must stay anchored to the viewport. The button lives in the mode row, which is hidden while sketching, so it is hidden rather than disabled there (as the phone already was). The tablet and phone panel is the same top sheet as before. The popup baselines (six engine-viewport projects) and the laptop docs stills changed because the cluster gained a button; `design/app-sections/` was not regenerated (OWNER.md question).
+
 
 ## Problem
 

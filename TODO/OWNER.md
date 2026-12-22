@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 198 (numbers between Q16 and Q272, with gaps; 100 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 199 (numbers between Q16 and Q273, with gaps; 100 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 41 | 149 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 10 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 15 + 11 | ~63 + 35 + 25 min | Gate 1 follow-ups, file types, Live MCP |
@@ -87,6 +87,18 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q273 · Hide Section while sketching, and leave the design reference pictures as they are (ui-203)?
+
+**Question:** Assumed two things the finding left open: the Section button goes with the navigation controls' mode row while the sketch editor is open (hidden, as it already was on a phone, instead of shown disabled as it was at laptop width), and `design/app-sections/` (labelled reference pictures, pictured A14/P11 for Section) was not regenerated, only its capture script was edited.
+
+**Background:** The mode row is hidden while sketching because a drag draws then, so the button went with it. Shift+S still does nothing while sketching. Regenerating `design/app-sections/` rewrites most of its roughly 200 pictures and renumbers every region after Section, so it is left for a deliberate pass: run `npx vite --port 5391 --strictPort --host 127.0.0.1`, then `node design/app-sections/capture.mjs "$PWD" design/app-sections`, and delete the old A14 and P11 files.
+
+**Options:**
+- **Keep both (Recommended):** nothing to do now; the pictures are regenerated next time the set is refreshed.
+- **Show the button disabled while sketching:** a small follow-up that keeps the row's Section button visible with a reason.
+- **Regenerate the design pictures now:** a small follow-up task.
+- **Explain more**
 
 #### Q272 · Keep the launchers for every pane under the labelled row, and the unused icons tier (ui-204)?
 

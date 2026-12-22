@@ -30,7 +30,6 @@ const STAGE = [
   R(t('viewport'), '3D view', 'bc'),
   R(t('operations-toolbar'), 'Operations toolbar', 'br'),
   R(t('orientation-gizmo'), 'View cube, Home, Views', 'bl'),
-  R(t('section-toggle'), 'Section', 'bl'),
   R(t('navigation-chrome'), 'Navigation controls', 'tr'),
   R(t('grid-scale-readout'), 'Grid scale', 'tl'),
 ];

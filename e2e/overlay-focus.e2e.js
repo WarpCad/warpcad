@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { revealAssistantButton } from './support/assistantEntry.js'
+import { expectSectionPressed, sectionToggle } from './support/navChrome.js'
 
 /**
  * `TODO/ui-110` — one set of overlay behaviours, against the real app at `/`:
@@ -280,50 +281,47 @@ test.describe('Escape reaches the thing in use before Section or the Assistant',
   })
 
   test('Section on, File menu open: Esc closes the menu, a second Esc turns Section off', async ({ page }) => {
-    const toggle = page.getByTestId('section-toggle')
-    await toggle.click()
-    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    await (await sectionToggle(page)).click()
+    await expectSectionPressed(page, true)
     await page.getByTestId('file-menu-button').click()
     const menu = page.getByTestId('file-menu')
     await expect(menu).toBeVisible()
 
     await page.keyboard.press('Escape')
     await expect(menu).toHaveCount(0)
-    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    await expectSectionPressed(page, true)
 
     await page.keyboard.press('Escape')
-    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    await expectSectionPressed(page, false)
   })
 
   test('Section on, renaming a body: Esc reverts the rename and keeps the cut', async ({ page }) => {
-    const toggle = page.getByTestId('section-toggle')
-    await toggle.click()
-    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    await (await sectionToggle(page)).click()
+    await expectSectionPressed(page, true)
     const input = await startRename(page)
 
     await page.keyboard.press('Escape')
     await expect(input).toHaveCount(0)
     await expect(page.getByTestId('inspector-name')).toHaveText('Case')
-    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    await expectSectionPressed(page, true)
 
     await page.keyboard.press('Escape')
-    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    await expectSectionPressed(page, false)
   })
 
   test('Section on, typing in the offset field: Esc ends the edit and keeps the cut', async ({ page }) => {
-    const toggle = page.getByTestId('section-toggle')
-    await toggle.click()
+    await (await sectionToggle(page)).click()
     const field = page.getByTestId('section-offset-mm')
     await expect(field).toBeVisible()
     await field.click()
     await field.fill('1.5')
 
     await page.keyboard.press('Escape')
-    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    await expectSectionPressed(page, true)
     await expect(page.getByTestId('section-panel')).toBeVisible()
 
     await page.keyboard.press('Escape')
-    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    await expectSectionPressed(page, false)
   })
 
   test('Assistant open, renaming a body: Esc reverts the rename and keeps the Assistant', async ({ page }) => {

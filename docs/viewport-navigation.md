@@ -67,7 +67,7 @@ Try these in order, with the app open:
 
 ## The navigation pad (bottom-left)
 
-![The navigation pad: Orbit, Pan and Select, the gear, four arrows, Home, and the plus and minus zoom buttons.](./screenshots/nav-chrome.png)
+![The navigation pad: Orbit, Pan, Select and Section, the gear, four arrows, Home, and the plus and minus zoom buttons.](./screenshots/nav-chrome.png)
 
 Pressing the pad's buttons does the same as the gestures above — no mouse drag needed:
 
@@ -76,6 +76,7 @@ Pressing the pad's buttons does the same as the gestures above — no mouse drag
 | Control | What it does |
 |---|---|
 | `Orbit` / `Pan` | Chooses what a drag in the 3D view does. The direction pad follows this choice too. |
+| `Section` | Cuts the model open with a plane, so you can look inside a case (also **Shift+S**). It is a view control, not an edit, so it sits here beside `Select`. See [Cut the model open](./checking-fit.md#cut-the-model-open). |
 | ▲ ▼ ◀ ▶ | Moves the camera one step in that direction — 15° of orbit, or a short pan, depending on the mode above. |
 | `⌂` (centre of the pad) | Resets the camera completely: orientation, zoom, and the point it is looking at. |
 | `+` / `−` | Zooms in and out one step. |
@@ -99,12 +100,16 @@ anything.
 
 Example: on a phone or tablet, tilt the view up and select a shape.
 
-1. Tap the button in the lower-left corner. The Orbit, Pan and Select buttons, the **⚙** settings,
+1. Tap the button in the lower-left corner. The Orbit, Pan, Select and Section buttons, the **⚙** settings,
    the arrow pad and the zoom buttons open as a popup above it, and the button turns highlighted.
 2. Tap **▲** three times. The view tilts up and the popup stays open, so pressing an arrow
    several times is easy. Choosing Orbit, Pan or Select keeps it open too.
 3. Tap the shape in the 3D view. The popup closes and the shape is selected, in one tap.
 4. To close the popup without tapping the view, tap the button again or press Escape.
+
+To cut the model open from the popup, tap **Section** (the button after Select). The panel with the
+axis, slider and offset opens, and while the cut is on a small dot on the corner button says so even
+with the popup closed. Details are in [Cut the model open](./checking-fit.md#cut-the-model-open).
 
 Opening a Library or Operations pop-out closes the popup, and the other way round.
 
@@ -250,9 +255,9 @@ choice tap **Views** and pick from the large buttons.
 Zoom and the point you are looking at are left alone by a snap — only the
 direction changes — so you can line up a view without losing your place.
 
-### Section (under the cube)
+### Section (in the navigation pad)
 
-The **Section** button under the cube cuts the model open with a plane you can drag. See
+The **Section** button in the navigation pad, after Select, cuts the model open with a plane you can drag. See
 [Cut the model open](checking-fit.md#cut-the-model-open).
 
 ## Touch gestures

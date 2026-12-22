@@ -9,7 +9,7 @@
  *
  * - **Precondition**: at least one body drawn ({@link hasBodies}); the viewport tells the store the
  *   scene's bounds with {@link setBounds}, which is also what the offset range comes from.
- * - **Trigger**: the **Section** button under the view cube ({@link toggle}); **Shift+S** mirrors it.
+ * - **Trigger**: the **Section** button in the navigation controls' mode row ({@link toggle}, `NavigationChrome.vue`); **Shift+S** mirrors it.
  * - **Feedback**: {@link chip} reads the cut so a cut view is never mistaken for missing geometry.
  * - Section and the Split sheet are never both on (`Viewport.vue` calls {@link turnOffForSplit}).
  *

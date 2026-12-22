@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test'
 import { mmToCssPx, scatterTaps, seededRng } from '../bench/tap-scatter.mjs'
 
 /**
- * `TODO/ui-149`: a fingertip's scatter around the navigation chrome's Orbit, Pan, Select and gear buttons
+ * `TODO/ui-149`: a fingertip's scatter around the navigation chrome's Orbit, Pan, Select, Section and gear buttons
  * lands on that button, not a neighbouring control. Driven against `/` at the phone and tablet viewports.
  *
  * Each button gets a seeded Gaussian scatter (sigma 3.5 mm, the one `ui-135` measured with) around its
@@ -13,7 +13,7 @@ import { mmToCssPx, scatterTaps, seededRng } from '../bench/tap-scatter.mjs'
  * other number, the hit rate); a tap on any other button is.
  */
 
-const CONTROLS = ['nav-mode-orbit', 'nav-mode-pan', 'nav-mode-select', 'nav-settings-gear']
+const CONTROLS = ['nav-mode-orbit', 'nav-mode-pan', 'nav-mode-select', 'section-toggle', 'nav-settings-gear']
 const SIGMA_PX = mmToCssPx(3.5)
 const TAPS = 400
 /** The finding's aim: at most this share of taps fires a different control. */

@@ -735,7 +735,7 @@ describe('land', () => {
     await finish('a1', owner)
     expect(readFileSync(join(folder('main'), 'src/a.js'), 'utf8')).toBe('a changed\n')
     expect(readClaims(agentsDir)).toEqual([])
-  })
+  }, 30_000) // several real git clones: it takes about 5 s on a busy machine, which is vitest's default limit
 
   it('still refuses to adopt over a different branch of the same name', () => {
     createLanes({ root: tmp, count: 2 })

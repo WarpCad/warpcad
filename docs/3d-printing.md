@@ -23,7 +23,7 @@ Do this before printing anything that has to go around or into something else.
 - **Overlap**: select 2 to 8 shapes and tap **Overlap** to see where they share space.
 - **Tilt test**: for a case that is rocked into place, select the one part that tilts, tap
   **Tilt test**, tap the edge it rocks on and drag the slider.
-- **Section**, under the view cube, cuts the view open so you can look inside.
+- **Section**, in the navigation controls beside Select, cuts the view open so you can look inside.
 
 All four are in [Checking that parts fit](checking-fit.md). They check the model, not your
 printer: leave a gap between parts that have to slide together.

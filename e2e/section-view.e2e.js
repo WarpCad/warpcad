@@ -2,6 +2,7 @@
 import { test, expect } from '@playwright/test'
 import { nextFrames, snapshotCanvas } from './support/canvasSnapshot.js'
 import { snapViaGizmo } from './support/snapViaGizmo.js'
+import { expectSectionPressed, sectionToggle } from './support/navChrome.js'
 
 /**
  * A section plane in the live viewport (`TODO/FIND-render-010`), driven against `/`.
@@ -248,17 +249,22 @@ async function seedBoardAndCase(page) {
 test('the Section button needs a body, then opens a panel whose axis, offset, flip and Off drive the cut', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
-  const toggle = page.getByTestId('section-toggle')
+  // The button is in the navigation controls (`TODO/ui-203`): inside the popup at phone and tablet.
+  const toggle = await sectionToggle(page)
   await expect(toggle).toBeDisabled()
   await expect(toggle).toHaveAttribute('title', /Add a body/)
 
   await seedBoardAndCase(page)
   await expect(toggle).toBeEnabled()
   await expect(page.getByTestId('section-panel')).toHaveCount(0)
+  // The badge on the collapsed icon appears only while a cut is on.
+  const badge = page.getByTestId('nav-section-badge')
+  await expect(badge).toHaveCount(0)
 
   await toggle.click()
   await expect(toggle).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByTestId('section-panel')).toBeVisible()
+  if (await page.getByTestId('nav-expand-toggle').isVisible()) await expect(badge).toBeVisible()
   // Z by default, at the centre of the scene (0..36 mm tall): 18 mm.
   await expect(page.getByTestId('section-axis-z')).toHaveAttribute('aria-checked', 'true')
   await expect(page.getByTestId('section-chip')).toHaveText('Section Z = 18 mm')
@@ -281,7 +287,8 @@ test('the Section button needs a body, then opens a panel whose axis, offset, fl
   // Off removes the cut and the panel.
   await page.getByTestId('section-off').click()
   await expect(page.getByTestId('section-panel')).toHaveCount(0)
-  await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+  await expect(badge).toHaveCount(0)
+  await expectSectionPressed(page, false)
   expect(await sectionPlane(page)).toBeNull()
 
   // Esc does the same from the keyboard, and Shift+S turns it back on.
@@ -296,7 +303,7 @@ test('Only selected cuts the selected body and leaves the board whole; nothing s
   await page.goto('/')
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
   await seedBoardAndCase(page)
-  await page.getByTestId('section-toggle').click()
+  await (await sectionToggle(page)).click()
   await page.getByTestId('section-selected-only').check()
   await expect(page.getByTestId('section-chip')).toHaveText('Section: nothing selected')
 
@@ -313,7 +320,7 @@ test('dragging the handle moves the plane and the offset field follows, by touch
   await seedBoardAndCase(page)
   await snapViaGizmo(page, 'front')
   await settleCamera(page)
-  await page.getByTestId('section-toggle').click()
+  await (await sectionToggle(page)).click()
   const handle = page.getByTestId('section-handle')
   await expect(handle).toBeVisible()
   const before = Number(await page.getByTestId('section-plane').getAttribute('data-section-mm'))
@@ -346,7 +353,7 @@ test('opening the Split sheet turns Section off and says so', async ({ page }) =
   await page.goto('/')
   await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
   await seedBoardAndCase(page)
-  await page.getByTestId('section-toggle').click()
+  await (await sectionToggle(page)).click()
   await expect(page.getByTestId('section-panel')).toBeVisible()
   await withStores(page, async ({ selection }) => {
     selection.select('case')
@@ -355,5 +362,7 @@ test('opening the Split sheet turns Section off and says so', async ({ page }) =
   })
   await expect(page.getByTestId('section-panel')).toHaveCount(0)
   await expect(page.getByTestId('section-chip')).toHaveText('Section off while Split is open')
-  await expect(page.getByTestId('section-toggle')).toBeDisabled()
+  // Inline (laptop) the button is on screen to read; collapsed, the Split sheet covers the icon (the
+  // disabled-with-reason state is the NavigationChrome unit spec's).
+  if (!(await page.getByTestId('nav-expand-toggle').isVisible())) await expect(page.getByTestId('section-toggle')).toBeDisabled()
 })
