@@ -124,11 +124,10 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 9 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate. Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 7 queued (ready) + 6 held + 17 waiting | The runner's queue: the 3D-print analysis tools (rows 241–268), starting with `core-137`; `core-135` closed 2026-12-22 and made `core-140`, `core-146` and `core-147` ready; `core-136` closed 2026-12-22 and made `core-137`, `ai-077`, `testing-076` and `core-138` ready; `testing-076` closed 2026-12-22 (agent half; the printing waits on OWNER.md X19 and K10). A waiting row joins the Findings table when the rows it waits on close. `testing-028` is not running (claim cleared 2026-12-17) and is held. Held: `io-061` (waits on the iPad check, OWNER.md I23), `data-016` (waits on the Mac quit check, OWNER.md M44), `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
-| 244 | ▶ Ready | `FIND` | [`core-137`](FIND-core-137-analytic-strength-formulas.md) Hand formulas for printed parts: bending, corners, snap-fits, gear teeth, pressure, buckling, frequency | opus |
+| [Findings](#findings-open-rows) | 8 queued (ready) + 6 held + 15 waiting | The runner's queue: the 3D-print analysis tools (rows 241–268), starting with `ai-077`; `core-135` closed 2026-12-22 and made `core-140`, `core-146` and `core-147` ready; `core-136` closed 2026-12-22 and made `core-137`, `ai-077`, `testing-076` and `core-138` ready; `testing-076` closed 2026-12-22 (agent half; the printing waits on OWNER.md X19 and K10); `core-137` closed 2026-12-22 and made `testing-075` and `core-144` ready. A waiting row joins the Findings table when the rows it waits on close. `testing-028` is not running (claim cleared 2026-12-17) and is held. Held: `io-061` (waits on the iPad check, OWNER.md I23), `data-016` (waits on the Mac quit check, OWNER.md M44), `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
 | 245 | ▶ Ready | `FIND` | [`ai-077`](FIND-ai-077-list-print-materials-tool.md) `list_print_materials`: the agent reads material figures instead of recalling them | sonnet |
-| 247 | ⏳ Waits on 244 | `FIND` | [`testing-075`](FIND-testing-075-analysis-validation-corpus.md) A validation corpus: every analysis result checked against theory and published benchmarks | opus |
-| 248 | ⏳ Waits on 244, 245 | `FIND` | [`ai-078`](FIND-ai-078-check-strength-tool.md) `check_strength`: where a body breaks under a load, by hand formula, with its assumptions | opus |
+| 247 | ▶ Ready | `FIND` | [`testing-075`](FIND-testing-075-analysis-validation-corpus.md) A validation corpus: every analysis result checked against theory and published benchmarks | opus |
+| 248 | ⏳ Waits on 245 | `FIND` | [`ai-078`](FIND-ai-078-check-strength-tool.md) `check_strength`: where a body breaks under a load, by hand formula, with its assumptions | opus |
 | 249 | ⏳ Waits on 248 | `FIND` | [`ui-205`](FIND-ui-205-analysis-result-card-and-viewport-marker.md) Show a strength check as a card in the Assistant, and mark the critical point on the part | sonnet |
 | 250 | ⏳ Waits on 248, 249 | `FIND` | [`testing-077`](FIND-testing-077-acceptance-scenarios-for-strength-checks.md) Acceptance scenarios 34 to 36: a hook in PLA or PETG, a 50 lb bracket, a pressure part never signed off | sonnet |
 | 251 | ▶ Ready | `FIND` | [`core-138`](FIND-core-138-frame-solver.md) A small frame solver: beams joined at nodes, loads in, forces and deflections out | opus |
@@ -138,7 +137,7 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | 255 | ⏳ Waits on 247, 253, 254 | `FIND` | [`core-141`](FIND-core-141-linear-static-fem.md) Linear static stress analysis of a whole body | opus |
 | 256 | ⏳ Waits on 255 | `FIND` | [`core-142`](FIND-core-142-modal-solver.md) Natural frequencies and mode shapes of a body | opus |
 | 257 | ⏳ Waits on 249 | `FIND` | [`render-012`](FIND-render-012-draw-a-result-field-on-a-body.md) Colour a body by an analysis result, with a legend | opus |
-| 258 | ⏳ Waits on 244 | `FIND` | [`core-144`](FIND-core-144-fatigue-and-creep-estimates.md) Estimate fatigue life and creep for a printed part | sonnet |
+| 258 | ▶ Ready | `FIND` | [`core-144`](FIND-core-144-fatigue-and-creep-estimates.md) Estimate fatigue life and creep for a printed part | sonnet |
 | 259 | ⏳ Waits on 255 | `FIND` | [`core-145`](FIND-core-145-steady-heat-conduction.md) Steady heat conduction through a body | sonnet |
 | 260 | ⏳ Waits on 248, 255, 256, 257 | `FIND` | [`ai-080`](FIND-ai-080-analyse-stress-tool.md) `analyse_stress`: a full stress, vibration or heat analysis of a body, run from the Assistant | opus |
 | 261 | ⏳ Waits on 255 | `FIND` | [`core-143`](FIND-core-143-topology-optimisation-for-printing.md) Remove material a load does not need, keeping the result printable | opus |
@@ -234,10 +233,9 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 
 | Task | Kind | Priority | Model | State |
 |---|---|---|---|---|
-| [`core-137`](FIND-core-137-analytic-strength-formulas.md) Hand formulas for printed parts: bending, corners, snap-fits, gear teeth, pressure, buckling, frequency | feature | medium | opus | ▶ Ready (Next up row 244) |
 | [`ai-077`](FIND-ai-077-list-print-materials-tool.md) `list_print_materials`: the agent reads material figures instead of recalling them | feature | medium | sonnet | ▶ Ready (Next up row 245) |
-| [`testing-075`](FIND-testing-075-analysis-validation-corpus.md) A validation corpus: every analysis result checked against theory and published benchmarks | feature | medium | opus | ⏳ Waits on 244 (Next up row 247) |
-| [`ai-078`](FIND-ai-078-check-strength-tool.md) `check_strength`: where a body breaks under a load, by hand formula, with its assumptions | feature | medium | opus | ⏳ Waits on 244, 245 (Next up row 248) |
+| [`testing-075`](FIND-testing-075-analysis-validation-corpus.md) A validation corpus: every analysis result checked against theory and published benchmarks | feature | medium | opus | ▶ Ready (Next up row 247) |
+| [`ai-078`](FIND-ai-078-check-strength-tool.md) `check_strength`: where a body breaks under a load, by hand formula, with its assumptions | feature | medium | opus | ⏳ Waits on 245 (Next up row 248) |
 | [`ui-205`](FIND-ui-205-analysis-result-card-and-viewport-marker.md) Show a strength check as a card in the Assistant, and mark the critical point on the part | feature | medium | sonnet | ⏳ Waits on 248 (Next up row 249) |
 | [`testing-077`](FIND-testing-077-acceptance-scenarios-for-strength-checks.md) Acceptance scenarios 34 to 36: a hook in PLA or PETG, a 50 lb bracket, a pressure part never signed off | feature | medium | sonnet | ⏳ Waits on 248, 249 (Next up row 250) |
 | [`core-138`](FIND-core-138-frame-solver.md) A small frame solver: beams joined at nodes, loads in, forces and deflections out | feature | low | opus | ▶ Ready (Next up row 251) |
@@ -247,7 +245,7 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | [`core-141`](FIND-core-141-linear-static-fem.md) Linear static stress analysis of a whole body | feature | low | opus | ⏳ Waits on 247, 253, 254 (Next up row 255) |
 | [`core-142`](FIND-core-142-modal-solver.md) Natural frequencies and mode shapes of a body | feature | low | opus | ⏳ Waits on 255 (Next up row 256) |
 | [`render-012`](FIND-render-012-draw-a-result-field-on-a-body.md) Colour a body by an analysis result, with a legend | feature | low | opus | ⏳ Waits on 249 (Next up row 257) |
-| [`core-144`](FIND-core-144-fatigue-and-creep-estimates.md) Estimate fatigue life and creep for a printed part | feature | low | sonnet | ⏳ Waits on 244 (Next up row 258) |
+| [`core-144`](FIND-core-144-fatigue-and-creep-estimates.md) Estimate fatigue life and creep for a printed part | feature | low | sonnet | ▶ Ready (Next up row 258) |
 | [`core-145`](FIND-core-145-steady-heat-conduction.md) Steady heat conduction through a body | feature | low | sonnet | ⏳ Waits on 255 (Next up row 259) |
 | [`ai-080`](FIND-ai-080-analyse-stress-tool.md) `analyse_stress`: a full stress, vibration or heat analysis of a body, run from the Assistant | feature | low | opus | ⏳ Waits on 248, 255, 256, 257 (Next up row 260) |
 | [`core-143`](FIND-core-143-topology-optimisation-for-printing.md) Remove material a load does not need, keeping the result printable | feature | low | opus | ⏳ Waits on 255 (Next up row 261) |
@@ -426,9 +424,10 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
-| `core-137` | Hand formulas for printed parts: bending, corners, snap-fits, gear teeth, pressure, buckling, frequency | Feature | — | none |
 | `ai-077` | `list_print_materials`: the agent reads material figures instead of recalling them | Feature | — | none |
 | `core-138` | A small frame solver: beams joined at nodes, loads in, forces and deflections out | Feature | — | none |
+| `testing-075` | A validation corpus: every analysis result checked against theory and published benchmarks | Feature | — | none |
+| `core-144` | Estimate fatigue life and creep for a printed part | Feature | — | none |
 | `core-140` | Turn a body into a voxel (hexahedral) mesh for analysis | Feature | — | none |
 | `core-146` | A vortex-lattice solver for a model wing's lift and bending loads | Feature | — | none |
 | `core-147` | Where a hull floats, whether it stays upright, and how fast it goes | Feature | — | none |
@@ -530,7 +529,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 
 | Milestone | Open rows | What is left |
 |---|---|---|
-| [Findings](#findings-open-rows) | 7 queued + 6 held + 17 waiting | 7 ready for `/run-todos` (`core-137` row 244, `ai-077` row 245, `core-138` row 251, `core-139` row 253, `core-140` row 254, `core-146` row 264, `core-147` row 265; `core-135`, `core-136` and `testing-076` closed 2026-12-22); 17 more analysis-tool rows wait on them (`docs-051`, row 241, closed 2026-12-22); `io-061`, `data-016`, `testing-059`, `testing-027`, `testing-058` and `testing-028` held (`testing-028` is not running). |
+| [Findings](#findings-open-rows) | 8 queued + 6 held + 15 waiting | 8 ready for `/run-todos` (`ai-077` row 245, `testing-075` row 247, `core-138` row 251, `core-144` row 258, `core-139` row 253, `core-140` row 254, `core-146` row 264, `core-147` row 265; `core-135`, `core-136`, `core-137` and `testing-076` closed 2026-12-22); 15 more analysis-tool rows wait on them (`docs-051`, row 241, closed 2026-12-22); `io-061`, `data-016`, `testing-059`, `testing-027`, `testing-058` and `testing-028` held (`testing-028` is not running). |
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 9 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |

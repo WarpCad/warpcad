@@ -6,7 +6,7 @@ priority: medium
 model: opus
 milestone: none — Findings table, filed 2026-12-18 (3D-print analysis tools), unparked 2026-12-22
 depends: [core-135, core-136]
-status: open
+status: done
 ---
 
 **Unparked 2026-12-22 (owner).** Filed and parked 2026-12-18, now queued in `TODO/ROADMAP.md`. The research, the options compared and every figure are in `docs/decisions/3d-print-analysis.md`. Re-read it before starting.
@@ -28,7 +28,16 @@ Does not apply: no UI surface. The page a person reads is written by `ai-078`.
 ## Affected files
 
 - `src/core/analysis/formulas/beam.js`, `stressConcentration.js`, `snapFit.js`, `gearTooth.js`, `pressure.js`, `buckling.js`, `vibration.js`, each with a `.spec.js` (new)
-- `src/core/analysis/formulas/index.js` (new)
+- `src/core/analysis/formulas/index.js`, `index.spec.js` (new; the public entry point, and a spec that checks the unit-bearing names, the shared result shape and the closed `ai-053` finding)
+- `src/core/analysis/formulas/common.js` (new; the shared result and refusal shape and input checks, so no formula module imports `index.js`)
+
+## As built (2026-12-22)
+
+- **Scope.** The record's examples 2 and 3 (wing lift, hull flotation) need a vortex-lattice method and hydrostatics, which are `core-146` and `core-147`. They are not reproduced here. The other six worked examples reproduce to the figures printed in the record.
+- **Lewis Y** covers 20-degree full-depth spur gears only (Shigley, 10th ed., Table 14-2, rows 12 to 400 teeth plus the rack, interpolated). Another pressure angle, a profile shift or a helix is refused with a reason, never extrapolated.
+- **Snap-fit** has the constant section and the thickness-to-half taper (Bayer type 2, y = 1.09·ε·l²/h). The Bayer type 3 taper (width to a quarter) is refused: its coefficient is not confirmed.
+- **Naming.** The formulas use `MPa` in names (`modulusMPa`, `strengthMPa`); `materialData.js` uses `modulusMpa`. Not renamed in this task: `ai-078` maps one to the other where it joins them.
+- `eulerBuckling` needs `areaMm2` and `strengthMPa` for the slenderness limit. Beam spans under 2 depths are refused as not a beam; 2 to 5 depths carry a shear note. `lewisBendingStress` takes an optional dynamic factor and either a load or a torque.
 
 ## Proposed fix
 
