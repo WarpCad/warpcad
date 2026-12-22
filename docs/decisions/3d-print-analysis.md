@@ -1,6 +1,6 @@
 # Analysis tools for 3D-printed parts: strength, vibration, wings and hulls
 
-Status: **research, nothing adopted** (2026-12-18); **the tasks are scheduled** (2026-12-22). The owner asked what it would take to give the
+Status: **research, nothing adopted** (2026-12-18); **the tasks are scheduled** (2026-12-22); **licence and health check done** (`docs-051`, 2026-12-22). The owner asked what it would take to give the
 Assistant tools for stress and strain, aerodynamics and fluid flow, for 3D-printed parts only (mostly
 FDM in PLA and PETG), and said "not yet" to building. On 2026-12-22 the owner put every task filed from this record on the
 roadmap (listed under "Tasks filed"). No dependency is added by this record.
@@ -15,9 +15,11 @@ PLA or PETG, what would be the best shape to create, where would it break under 
    material table and a print-orientation rule. That is Phase 1, it needs no library, and it runs the
    same in the browser and under the MCP server in Node.
 2. **No JavaScript library does solid-mechanics FEM well enough to adopt.** The ones that exist cover
-   heat conduction or frames, have one maintainer, and pull in `mathjs`. If Phase 2 is built, the plan
-   of record is our own small linear solver on a voxel mesh of the body, in a worker, with a health
-   and licence check re-run first (`docs-051`).
+   heat conduction, flow or frames, have one maintainer, and pull in `mathjs`; `feascript` 0.4.3 still has no 3D
+   elasticity, and `awatif-fem` is now under a paid per-seat licence. If Phase 2 is built, the plan
+   of record is our own small linear solver on a voxel mesh of the body, in a worker. The health and licence
+   check was re-run on 2026-12-22 (`docs-051`). It found one new candidate, `axia-fem` (MIT, Rust compiled to
+   WebAssembly, 3D solids, three months old, one author), which `core-141` reads before writing our own.
 3. **Full CFD is out of scope.** A wing is handled with a vortex-lattice method and a hull with
    hydrostatics and a resistance estimate (Phase 3). Neither needs a GPU.
 4. **A tool never signs a part off.** Every result states its assumptions and what it did not check.
@@ -25,85 +27,158 @@ PLA or PETG, what would be the best shape to create, where would it break under 
 
 ## What was verified, and how
 
-Gathered 2026-12-18 from this session. The npm registry and PyPI answered. **The GitHub API did not**
-(the session had no access to repositories outside this one), so stars, open-to-closed issue ratios and
-contributor counts are **not gathered** for any option. `CLAUDE.md`'s Library decisions rule needs them
-before anything is adopted; `docs-051` gathers them.
+First pass 2026-12-18 (npm and PyPI only; the GitHub API was unreachable). **Second pass 2026-12-22 (`docs-051`)**
+with `gh api` and `npm` from the lane: every figure below carries that date unless it says otherwise. Stars, issues and
+contributors are as of 2026-12-22. "Issues" counts issues only, pull requests excluded (GitHub search
+`is:issue`; GitLab `issues_statistics`). "Contributors" is the hosting site's API count, which counts commit authors
+and is only a rough guide to how many people maintain a project.
 
 | Source | What it gave |
 |---|---|
-| `npm view <package>` | version, licence field, last publish, unpacked size, dependencies, maintainer count |
-| `pypi.org/pypi/scikit-fem/json` | version, licence classifier, wheel size, requirements |
-| Earlier research in the same conversation (web search) | what each project covers, licences of non-npm projects. Marked "reported" below. Not re-checked here |
+| `npm view`, `npm pack` | version, licence field, last publish, unpacked size, dependencies, tarball (gzip) size, and the licence file inside the tarball |
+| `gh api repos/<repo>` and `search/issues` | stars, push date, licence detection, open and closed issues, contributors, latest release |
+| `gitlab.com` and `gitlab.onelab.info` APIs | the same for Eigen and Gmsh, whose home is not GitHub |
+| The project's own licence file, read | every licence in the tables below, unless the cell says "not read" |
+| `cdn.jsdelivr.net/pyodide/v314.0.8` | the real byte sizes of the SciPy, NumPy and OpenBLAS wheels |
 | Arithmetic in this document | every number in the worked examples was recomputed while writing |
+
+**Figures that could not be got** are marked "n/a" with the reason in the row: a project with no repository
+(XFOIL, Triangle), a GitHub mirror whose issue tracker is switched off (TetGen, OpenFOAM), and a project that
+publishes no GitHub release (tags only). Nothing was estimated.
+
+## Licence classes
+
+Each licence is marked with one of three classes, judged against `LICENSING.md` and the `npm run licenses`
+allow-list in `package.json` (`MIT`, `ISC`, `BSD-2-Clause`, `BSD-3-Clause`, `Apache-2.0`, `0BSD`, `BlueOak-1.0.0`,
+`MIT-0`, `CC0-1.0`, `MPL-2.0`, `CC-BY-4.0`, `OFL-1.1`). The compatibility readings are mine, not legal advice.
+
+- **On the allow-list.** Could be a production dependency today.
+- **Compatible but the owner's decision.** A GPL, LGPL or AGPL licence that can combine with the app's
+  AGPL-3.0-or-later (GPL-2.0-or-later and GPL-3.0 code may be combined with AGPL-3.0 work under each licence's own
+  section 13; AGPL-3.0-or-later is the same licence family). Not on the list, so adding one is the owner's call, and
+  `docs-051` adds no entry. One question per library is in `TODO/OWNER.md` (see "Owner questions" below).
+- **Incompatible.** Terms the copyleft rule cannot accept: a non-commercial or field-of-use restriction, a fee, or no
+  licence at all.
 
 ## Options compared
 
 ### Solid mechanics (stress and strain)
 
-| Option | Covers | Licence | Size | Last release | Maintainers (npm) | Stars, issues |
-|---|---|---|---|---|---|---|
-| **Our own code**: formulas, then a linear solver on voxels | what we write | AGPL-3.0-or-later (ours) | about 4–6k lines for Phase 1, 6–9k for Phase 2 | n/a | n/a | n/a |
-| `feascript` 0.4.3 (FEAScript-core) | reported: heat conduction and front propagation, early. Solid mechanics not seen. Not re-checked at 0.4.3 | MIT | 13.75 MB unpacked; depends on `mathjs`, `delaunator`, `robust-predicates`, four `@stdlib/blas-base-*` | 2026-12-02; first publish 2025-05-22; 10 versions | 1 | not gathered |
-| `awatif-fem` 1.0.1 | reported: frames and trusses (bars and beams) | **no licence field in the npm metadata**; repository licence not read | 400 kB unpacked; depends on `mathjs` | 2026-04-10; first publish 2023-12-30; 19 versions | 1 | not gathered |
-| `femjs` 0.2.2 | bars and springs, Node | **no licence field** | 21 kB; depends on `numeric`, `femmodel`, `fem-bar`, `fem-spring` | 2022-05-02 | 1 | not gathered |
-| `scikit-fem` 12.0.2 under Pyodide | general FEM in Python: elasticity, heat, modal with SciPy | BSD (PyPI classifier; reported BSD-3-Clause). `pyodide` is MPL-2.0 | wheel 178 kB, but needs `numpy` and `scipy`; `pyodide` 314.0.8 alone is 13.9 MB unpacked, and the SciPy wheel is tens of MB (not measured) | 2026-06-05 | not gathered | not gathered |
-| CalculiX compiled to WASM | full FEM: nonlinear, contact, modal, thermal | reported GPL-2.0-or-later | not measured; Fortran and C, with SPOOLES and ARPACK | not gathered | not gathered | not gathered |
-| A solver on a server | anything | n/a | n/a | n/a | n/a | n/a |
+Health, 2026-12-22.
 
-`mathjs` 15.3.0 is Apache-2.0 and 9.5 MB unpacked. Two of the three JavaScript options bring it in.
+| Option | Stars | Issues open / closed | Last release | Last push | Contributors | Size (unpacked; gzip) |
+|---|---|---|---|---|---|---|
+| **Our own code**: formulas, then a linear solver on voxels | n/a | n/a | n/a | n/a | n/a | about 4–6k lines for Phase 1, 6–9k for Phase 2 |
+| `feascript` 0.4.3 ([FEAScript-core](https://github.com/FEAScript/FEAScript-core)) | 81 | 14 / 104 | 0.4.3, 2026-12-02 (first publish 2025-05-22, 10 versions) | 2026-12-22 | 7 (`CONTRIBUTORS.md` lists 6); 1 npm maintainer | 13.75 MB unpacked, 3.35 MB tarball. The `dist/feascript.esm.js` alone is 369 kB (108 kB gzip); the lite build is 147 kB (45 kB gzip) |
+| `awatif-fem` 1.0.1 ([madil4/awatif](https://github.com/madil4/awatif)) | 196 | 0 / 189 | repo v4.0.0, 2026-12-01; the npm `latest` tag still points at 1.0.1, 2026-04-10 | 2026-12-19 | 5; 1 npm maintainer | 400 kB unpacked, 128 kB gzip |
+| `femjs` 0.2.2 (no repository field; [cocoon-yang/femjs](https://github.com/cocoon-yang/femjs) matched by author name) | 7 | 0 / 0 | 2022-05-02 (npm) | 2020-03-20 | not gathered | 21 kB unpacked, 4.7 kB gzip |
+| `scikit-fem` 12.0.2 ([kinnala/scikit-fem](https://github.com/kinnala/scikit-fem)) under Pyodide | 694 | 1 / 432 | 2026-06-05 | 2026-12-22 | 32 | wheel 178 kB. Needs NumPy (2.96 MB wheel), SciPy (14.03 MB wheel) and OpenBLAS (2.15 MB), about 19.3 MB to download with the wheel, before Pyodide itself |
+| Pyodide 314.0.8 ([pyodide/pyodide](https://github.com/pyodide/pyodide)) | 14,993 | 337 / 1,532 | 2026-11-13 (npm 2026-12-02) | 2026-12-22 | 328 | 13.88 MB unpacked, 6.49 MB gzip |
+| CalculiX 2.24 (GitHub mirror [Dhondtguido/CalculiX](https://github.com/Dhondtguido/CalculiX); home `dhondt.de`) | 269 (mirror) | 170 / 80 (mirror; may not be where issues are tracked) | v2.24, 2026-11-25 | 2026-12-18 | 5 (mirror) | not measured. A WASM build exists elsewhere (see below) |
+| `axia-fem` 1.31.10 ([larsmei/axia-fem](https://github.com/larsmei/axia-fem)), **new** | 0 | 0 / 0 | v1.31.10, 2026-09-26 (created 2026-09-12; its latest 30 commits are all by the one author) | 2026-09-26 | 1 | CLI archives 1.4–2.1 MB; the browser WASM build was not found in the release assets, so its size is n/a |
+| A solver on a server | n/a | n/a | n/a | n/a | n/a | n/a |
+
+Licences, as read.
+
+| Option | Licence as shipped | Class |
+|---|---|---|
+| `feascript` | `LICENSE` read: MIT, "Copyright (c) 2023-2026 FEAScript". Depends on `mathjs` ^11.12, `delaunator`, `robust-predicates`, `@kninnug/constrainautor` and four `@stdlib/blas-base-*` | On the allow-list |
+| `awatif-fem` | The repository `LICENSE` is now **"Awatif License 4.0"**, read in full: source-available; free only for individuals, up to 3 employees, non-profits and schools, and 30-day evaluations; a paid per-engineer licence for larger for-profit organisations; no redistribution "as a structural analysis or design product or service" without permission; contributions relicensable by the author. "Awatif 3.1.0 and earlier remain under the MIT License." The npm 1.0.1 tarball has **no licence file and no licence field** | **Incompatible.** The 4.0 terms are a field-of-use and per-seat licence, and the npm release carries no licence at all, so no right to use it is granted |
+| `femjs` | No licence field, no licence file in the tarball, no licence on the matched repository | **Incompatible** (no licence is all rights reserved) |
+| `scikit-fem` | `LICENSE` read: BSD three-clause ("Copyright 2018-26 scikit-fem developers"); GitHub detects BSD-3-Clause. NumPy and SciPy were not read here | On the allow-list. It is a desk reference, and nothing is adopted |
+| Pyodide | MPL-2.0 (npm field and GitHub detection) | On the allow-list |
+| CalculiX | The mirror's `LICENSE` is the GPL version 2 text; `dhondt.de` says GNU General Public License. Whether every source file says "or later" was not confirmed (a code search of the mirror found the wording in 1 file); the FreeCAD web build's `NOTICE` calls it GPL-2.0-or-later | **Compatible but the owner's decision**, if "or later" holds (GPL-2.0-or-later may be taken as GPL-3.0 and combined with AGPL-3.0). If it is GPL-2.0-only it cannot combine with AGPL-3.0 inside one program, and could only run as a separate program or module |
+| `axia-fem` | `LICENSE` read: MIT, "Copyright (c) 2026 Lars Meindl". `Cargo.toml`: `license = "MIT"`; the WASM target depends on `serde_json` and `wasm-bindgen` only (native builds add `faer`, `rivrs-sparse`, `pardiso-wrapper`) | On the allow-list |
+
+**Does `feascript` now cover 3D elasticity? No.** Read at 0.4.3 (its README, `CHANGELOG.md` and `src/`): the
+physics models are creeping (Stokes) flow, Euler–Bernoulli beam bending, front propagation, heat conduction and a
+general-form PDE. `src/physics/` has no elasticity model, and the changelog shows the mesher rejects "a mesh dimension
+other than 1D or 2D". The project is moving (pushed today, 81 stars, a new release every few weeks) but nothing for
+solid mechanics in 3D. **The "our own solver" decision stands on this evidence.**
+
+**A JavaScript or WebAssembly solid-mechanics solver that did not exist on 2026-12-18: one found, `axia-fem`.** One
+search of GitHub (`calculix wasm`, `linear elasticity`, `topology optimization wasm` and similar) and of npm for
+`calculix`, `finite element elasticity` and `tetgen`. It is a Rust finite element solver compiled to WebAssembly
+that runs in the browser with an in-page 3D preview. It reads CalculiX and Abaqus input, solves 3D solid elements
+(8-node bricks, 20-node bricks, 4- and 10-node tetrahedra, prisms), plus shells, beams, modal, buckling, contact and
+plasticity, and its README says it was checked against MYSTRAN and CalculiX reference cases (the author's claim; none
+reproduced here). It is MIT, so on the allow-list. Against it: created 2026-09-12 (three and a half months old), one
+author, no stars, no issues filed, not on npm (the browser build is part of a Vite app, so we would extract the
+`solver/` crate), and most of the README is German. **It is not adopted, and the plan of record is unchanged.** What
+changes: `core-141` should build `axia-fem`'s solver and run its examples before writing ours, because it is the
+first MIT 3D solid solver found that already runs in a browser, and a wrap of it would be a Phase 2 shortcut worth a
+look. Also found: `Virtastic/freecad-web` (LGPL-2.1-or-later, 66 stars, v1.0.9 2026-10-26) ships Gmsh and CalculiX as
+standalone WASM modules (`gmsh.wasm`, `ccx.wasm`) inside FreeCAD in the browser, "within 1% of beam theory", with
+CalculiX single-threaded. So the toolchain exists for both GPL tools. It is a reference, not a candidate: it is an
+application.
+
+`mathjs` 15.3.0 (`josdejong/mathjs`): Apache-2.0 (npm field, matched by GitHub), 15,118 stars, 161 open and 1,713
+closed issues, last push 2026-12-10, 281 contributors, 9.55 MB unpacked and 1.74 MB gzip. Two of the three
+JavaScript options bring it in.
 
 ### Supporting pieces (Phase 2 and 3)
 
-| Piece | Option | Licence | Size | Last release | Note |
-|---|---|---|---|---|---|
-| Sparse matrix | own CSR and conjugate gradient | ours | 600–1,000 lines | n/a | Typed arrays, no dependency |
-| Sparse matrix | `ml-sparse-matrix` 3.1.0 | MIT | 137 kB | 2025-07-07 | No solver seen; not read in depth |
-| Sparse matrix | `@thi.ng/sparse` 1.1.52 | Apache-2.0 | 45 kB | 2026-12-16 | No solver seen; not read in depth |
-| Sparse direct solve | `mathjs` sparse LU | Apache-2.0 | 9.5 MB unpacked | 2026-11-23 | Size; speed on 100k unknowns not measured |
-| Sparse direct solve | Eigen through WASM (npm `eigen` 0.2.2) | binding MIT; Eigen reported MPL-2.0 | 1.0 MB | 2023-04-13 | Stale binding; we would build our own wrap |
-| Tetrahedral mesh | TetGen through WASM | reported AGPL-3.0 | not measured | not gathered | No npm package found under `tetgen`, `tetgenjs`, `tetgen.js` |
-| Tetrahedral mesh | fTetWild through WASM | reported MPL-2.0 | not measured | not gathered | Robust on bad input; heavy build |
-| Tetrahedral mesh | Gmsh | reported GPL-2.0-or-later | not measured | npm `gmsh` 0.0.1 is a 2022 placeholder | No usable browser build found |
-| 2D mesh | Shewchuk's Triangle | reported: free for non-commercial use only | n/a | n/a | Fails the licence rule |
-| Airfoil polars | XFOIL | reported GPL; the earlier research called its terms restrictive | n/a | n/a | Fortran; read the terms before any use |
-| Wing loads | own vortex-lattice method | ours | 800–1,200 lines | n/a | Dense solve of a few hundred unknowns |
+| Piece | Option | Licence as read, and class | Stars; issues open / closed; contributors | Last release; last push | Size (unpacked; gzip) | Note |
+|---|---|---|---|---|---|---|
+| Sparse matrix | own CSR and conjugate gradient | ours | n/a | n/a | 600–1,000 lines | Typed arrays, no dependency |
+| Sparse matrix | `ml-sparse-matrix` 3.1.0 ([mljs/sparse-matrix](https://github.com/mljs/sparse-matrix)) | `LICENSE` read: MIT, "Copyright (c) 2017 mljs". On the allow-list | 5; 0 / 5; 7 | 2025-07-07; 2026-07-09 | 137 kB; 18 kB | No solver; not read in depth |
+| Sparse matrix | `@thi.ng/sparse` 1.1.52 (home Codeberg; GitHub mirror [thi-ng/umbrella](https://github.com/thi-ng/umbrella)) | Apache-2.0 (npm field; the tarball has no licence file; GitHub detects Apache-2.0 on the mirror). On the allow-list | 3,845; 56 / 272 (whole mirror); 52 | npm 2026-12-16; 2026-12-16 | 45 kB; 10 kB | No solver; not read in depth. No GitHub releases (tags only) |
+| Sparse direct solve | `mathjs` sparse LU | Apache-2.0. On the allow-list | see above | 2026-11-23; 2026-12-10 | 9.55 MB; 1.74 MB | Speed on 100k unknowns not measured |
+| Sparse direct solve | Eigen 5.0.1 ([GitLab libeigen/eigen](https://gitlab.com/libeigen/eigen)) through WASM | `COPYING.MPL2` read: MPL-2.0. On the allow-list | 1,209; 274 / 3,138; 107 | tag 5.0.1, 2025-11-08; activity 2026-12-22 | n/a (header-only C++) | We would build our own WASM wrap |
+| Sparse direct solve | npm `eigen` 0.2.2 ([BertrandBev/eigen-js](https://github.com/BertrandBev/eigen-js)) | npm field and README badge say MIT, but **the repository has no licence file** and GitHub detects none. Treat as on the allow-list by its npm field only, with that gap noted | 108; 2 / 12; 4 | 2023-04-13; 2023-10-27 | 1.03 MB; 365 kB | Stale binding; no GitHub releases |
+| Tetrahedral mesh | TetGen (GitHub mirror [ufz/tetgen](https://github.com/ufz/tetgen); home `wias-berlin.de`) through WASM | `LICENSE` read: **AGPL-3.0-or-later** ("version 3 … or (at your option) any later version"), dual-licensed with a paid commercial licence from WIAS. **Compatible but the owner's decision**: it is the same licence family as the app | 213; issues off (0 / 0); 2 (mirror) | 1.5.1, 2023-10-27; 2025-01-02 (mirror) | not measured | No npm package under `tetgen`, `tetgenjs`, `tetgen.js`; npm search for `tetgen` returned nothing |
+| Tetrahedral mesh | fTetWild ([wildmeshing/fTetWild](https://github.com/wildmeshing/fTetWild)) through WASM | MPL-2.0 (GitHub detection; the file itself was not read). On the allow-list. Its own dependencies' licences were not checked | 623; 31 / 42; 10 | no releases; 2026-09-23 | not measured | Robust on bad input; heavy build; no WASM build found |
+| Tetrahedral mesh | Gmsh 5.0.0 ([GitLab gmsh/gmsh](https://gitlab.onelab.info/gmsh/gmsh); GitHub mirror `live-clones/gmsh`) | `LICENSE.txt` read: **GPL version 2 or later, with an exception** that lets Gmsh combine with Netgen, METIS, OpenCASCADE and ParaView (not relevant to us). **Compatible but the owner's decision** | 125 (GitLab); 138 / 3,303; 24 (GitLab; 172 on the mirror) | tag `gmsh_5_0_0`, 2026-12-18; 2026-12-22 | not measured | A browser build exists inside `freecad-web` as `gmsh.wasm`; npm `gmsh` 0.0.1 is a 2022 placeholder |
+| 2D mesh | Shewchuk's Triangle ([netlib](https://www.netlib.org/voronoi/triangle.zip)) | `README` read: "Private, research, and institutional use is free … Distribution of this code as part of a commercial system is permissible ONLY BY DIRECT ARRANGEMENT WITH THE AUTHOR." **Incompatible** | n/a (no repository) | n/a | n/a | Fails the licence rule |
+| Airfoil polars | XFOIL (`web.mit.edu/drela/Public/web/xfoil/`) | The release-conditions page read: "released under the GNU General Public License … redistributions must be done under the terms of the GPL", no version stated. **Compatible but the owner's decision** (with no version stated a recipient may choose any, GPL-3.0 included) | n/a (no repository) | 6.99 and 6.996 listed on the page, no date; n/a | n/a | Fortran |
+| Wing loads | own vortex-lattice method | ours | n/a | n/a | 800–1,200 lines | Dense solve of a few hundred unknowns |
 
 ### Fluid flow in the browser
 
-All reported by the earlier research; none re-checked, none on npm under the names tried.
+Searched by the names the earlier research gave, once each, 2026-12-22.
 
-| Option | What it is | Licence | State |
-|---|---|---|---|
-| Turbulence-sim | C++ to WASM lattice-Boltzmann, WebGL2 display | not read | hobby scale |
-| WasmGPU | a toolkit, not a solver | MPL-2.0 | early |
-| wasm-lbm | minimal lattice-Boltzmann | not read | minimal; no npm package of that name |
-| CFDSolve | browser CFD | not read | early |
-| A WebGPU D3Q19 forum project | 3D lattice-Boltzmann | not read | early |
-| OpenFOAM, SU2 | desktop CFD | GPL-3.0, LGPL-2.1 (reported) | not browser software |
-| Our own lattice-Boltzmann | 3–5k lines for the solver alone | ours | not planned |
+| Option | What it is | Licence as read, and class | Stars; issues open / closed; contributors | Last release; last push | State |
+|---|---|---|---|---|---|
+| Turbulence-sim | C++ to WASM lattice-Boltzmann, WebGL2 display | **not found**: no repository of that name | n/a | n/a | not identified |
+| WasmGPU ([Zushah/WasmGPU](https://github.com/Zushah/WasmGPU)) | a toolkit, not a solver | MPL-2.0 (GitHub detection). On the allow-list | 46; 0 / 1; 3 | v0.11.0, 2026-11-30; 2026-12-22 | early, active |
+| wasm-lbm ([csnje/wasm-lbm](https://github.com/csnje/wasm-lbm)) | minimal lattice-Boltzmann (a second repository of the name, `djbarker/wasm-lbm`, has no licence) | MIT (GitHub detection). On the allow-list | 0; 0 / 0; n/a | none; 2026-06-11 | minimal; no npm package |
+| CFDSolve | browser CFD | **not found** by that name (nearest hits are a Python and a native solver) | n/a | n/a | not identified |
+| A WebGPU D3Q19 forum project | 3D lattice-Boltzmann | not searched (no name to search) | n/a | n/a | not identified |
+| OpenFOAM ([OpenFOAM/OpenFOAM-dev](https://github.com/OpenFOAM/OpenFOAM-dev)) | desktop CFD | `COPYING` read: GNU GPL (the GitHub mirror shows 3.0; version not checked). **Compatible but the owner's decision** if wanted | 2,394; issues off; 9 | n/a; 2026-12-22 | not browser software; not a candidate |
+| SU2 ([su2code/SU2](https://github.com/su2code/SU2)) | desktop CFD | `COPYING` read: GNU LGPL version 2.1. **Compatible but the owner's decision** if wanted ("or later" not checked) | 1,903; 85 / 869; 256 | v8.6.0, 2026-10-30; 2026-12-22 | not browser software; not a candidate |
+| Our own lattice-Boltzmann | 3–5k lines for the solver alone | ours | n/a | n/a | not planned |
 
 WebGPU support differs across Chromium, Firefox and WebKit, and `CLAUDE.md`'s Browser Support section
 treats WebGL as a cross-engine risk already. A GPU solver would be the largest such risk in the app,
 and the MCP server runs in Node with no GPU at all.
 
+### Owner questions
+
+Four libraries are GPL, LGPL-family or AGPL and still a candidate for a later task (`build-049`, `core-148`, or a
+dependency of either). Each has one question in `TODO/OWNER.md`: CalculiX, TetGen, Gmsh and XFOIL. OpenFOAM and SU2
+are not browser software and have none. No allow-list entry was added.
+
 ## Rejection table
+
+Corrected 2026-12-22 against the figures above.
 
 | Rejected | Why it lost |
 |---|---|
-| `feascript` | Does not do solid mechanics as far as was found. 13.75 MB unpacked, one maintainer, 19 months old, depends on `mathjs`. Look again at `docs-051`: it is the only one moving |
-| `awatif-fem` | Frames only, no licence field on npm (must be read from the repository before any use), one maintainer, depends on `mathjs`. A frame solver is 500–800 lines of our own |
-| `femjs` | Bars and springs, no licence field, untouched since 2022 |
-| `scikit-fem` under Pyodide | Tens of MB to download and cache in a PWA that works offline, a cold start of seconds, memory on a phone not measured, and a second language in the stack. Best fallback if our own Phase 2 solver proves too costly; as a desk reference to validate against it costs nothing |
-| CalculiX in WASM | A Fortran-to-WASM toolchain we do not have. GPL-2.0-or-later is not on the `npm run licenses` allow-list, so it is the owner's decision even though "or later" can in principle combine with AGPL-3.0-or-later (a reading, not legal advice). Its strengths, nonlinear contact and plasticity, are out of scope here |
+| `feascript` | Does not do solid mechanics: 0.4.3 has no elasticity model and refuses a mesh that is not 1D or 2D. 13.75 MB unpacked, one npm maintainer, 19 months old, depends on `mathjs`. Still the only JavaScript FEM moving; look again if it adds 3D elasticity |
+| `awatif-fem` | **Licence, not only scope.** The repository is now under "Awatif License 4.0" (per-seat fees and a field-of-use ban, incompatible), and the published npm 1.0.1 has no licence at all. Frames only, one npm maintainer, depends on `mathjs`. A frame solver is 500–800 lines of our own |
+| `femjs` | Bars and springs, no licence anywhere, untouched since 2022 |
+| `scikit-fem` under Pyodide | About 19 MB of wheels plus Pyodide's 6.5 MB to download and cache in a PWA that works offline, a cold start of seconds, memory on a phone not measured, and a second language in the stack. Best fallback if our own Phase 2 solver proves too costly; as a desk reference to validate against it costs nothing. BSD-3-Clause, so licence is not the reason |
+| CalculiX in WASM | Not buildable by us today, but it is built by others: `freecad-web` ships `ccx.wasm`. GPL (2.0, "or later" unconfirmed for every file) is not on the `npm run licenses` allow-list, so it is the owner's decision. Single-threaded in that build. Its strengths, nonlinear contact and plasticity, are out of scope here |
 | A solver on a server | The app is static on GitHub Pages with no backend (`docs/decisions/hosting.md`), and a design would leave the device |
-| `mathjs` as the linear algebra layer | 9.5 MB unpacked for what a few hundred lines of typed-array code do |
-| npm `eigen` 0.2.2 | Stale since 2023. A direct solver is optional anyway; see `build-049` |
-| Shewchuk's Triangle | Non-commercial terms fail the copyleft rule in `LICENSING.md` |
-| XFOIL | Fortran, and terms to be read first. Thin-airfoil theory and published section data cover a model wing's loads |
-| Gmsh | No usable browser build; GPL is the owner's decision |
-| Every browser CFD project found, and our own | None is established. A lattice-Boltzmann solver needs a GPU to be useful, which is a three-engine risk and unavailable to the MCP path. The model-plane and model-boat questions do not need it |
+| `mathjs` as the linear algebra layer | 9.55 MB unpacked for what a few hundred lines of typed-array code do |
+| npm `eigen` 0.2.2 | Stale since 2023, and its repository has no licence file. A direct solver is optional anyway; see `build-049`. Eigen 5.0.1 itself (MPL-2.0, on the allow-list) is a fair basis for our own wrap |
+| TetGen | AGPL-3.0-or-later fits the app's own licence but is not on the allow-list, and the mirror is two contributors and untouched since early 2025. Owner's decision; fTetWild (MPL-2.0) is on the list |
+| Shewchuk's Triangle | Non-commercial terms ("commercial system … only by direct arrangement") fail the copyleft rule in `LICENSING.md` |
+| XFOIL | GPL with no version stated, Fortran, no repository. Thin-airfoil theory and published section data cover a model wing's loads |
+| Gmsh | GPL-2.0-or-later is the owner's decision. A browser build exists (`gmsh.wasm` in `freecad-web`) but not as a package we can take |
+| Every browser CFD project found, and our own | None is established: the three found are a toolkit, a 0-star minimal demo and a repository with no licence; three of the names were not found at all. A lattice-Boltzmann solver needs a GPU to be useful, which is a three-engine risk and unavailable to the MCP path. The model-plane and model-boat questions do not need it |
 | Nonlinear contact, plasticity, large deflection | A snap-fit's true strain and a part's behaviour after yield need them. Out of scope: linear results with a stated strain limit answer "PLA or PETG" |
+| `axia-fem` (not adopted, to read at `core-141`) | MIT and in the right language, but three and a half months old, one author, no stars, not published as a package, and its README makes claims not reproduced here. Not a rejection on licence; a "read first, then decide build or wrap" at `core-141` |
 
 ## Physics: first order, formulas first
 
@@ -371,12 +446,21 @@ Filed parked, unparked 2026-12-22 as `FIND-…`. The run order is in `TODO/ROADM
 
 ## Not verified
 
-- Stars, issue ratios, contributor counts and last push for every option (GitHub API unreachable).
-- What `feascript` 0.4.3 covers today, and `awatif-fem`'s and `femjs`'s repository licences.
-- The licences marked "reported": CalculiX, OpenFOAM, SU2, TetGen, fTetWild, Gmsh, Eigen, XFOIL,
-  Triangle. Whether `scikit-fem` runs under Pyodide without compiled SciPy solvers was reported and not
-  tried.
-- Every browser CFD project in the table.
+Remaining after the 2026-12-22 pass (`docs-051`). Everything marked "not gathered", "reported" or "not read" in
+the first version is now either a dated figure above or listed here.
+
+- Contributor count for `femjs`; stars and issues for projects with no repository (XFOIL, Triangle).
+- Whether CalculiX's every source file says "or later" (one file's wording was confirmed), the version of OpenFOAM's
+  GPL, and whether SU2 says "or later". They matter only if the owner answers an allow-list question yes.
+- NumPy's and SciPy's own licence files, fTetWild's own `LICENSE` file and its dependencies' licences. GitHub
+  and PyPI classifiers were used.
+- Whether `scikit-fem` runs under Pyodide with its sparse solvers (it is installed by `micropip`, not in Pyodide's
+  314.0.8 package list). Not tried.
+- The WASM size of CalculiX, Gmsh, TetGen and fTetWild, and of `axia-fem`'s browser build. None is published as a
+  package; `freecad-web` builds the first two.
+- Three CFD project names (Turbulence-sim, CFDSolve and the WebGPU D3Q19 project) could not be matched to a
+  repository by one search each.
+- `axia-fem`'s accuracy claims. None was reproduced here; `core-141` runs its examples first.
 - The material table. The across-layer range in particular.
 - Every line count and effort figure: estimates from experience of similar code, not from a prototype.
 - Whether a voxel solve of a useful size (about 100,000 unknowns) finishes in acceptable time on a

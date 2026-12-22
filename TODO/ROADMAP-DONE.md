@@ -1212,6 +1212,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `ui-201` | The Fillet/Chamfer, Enlarge/Fit/Bisect and Mirror popovers are their own components beside `AlignPopover.vue`; `OperationsToolbar.vue` is about 770 lines shorter and behaves the same. [`done/ui-201`](done/ui-201-operations-toolbar-holds-three-popovers-its-siblings-extracted.md) | Finding | — | 4, 16 |
 | ✅ `core-134` | One `trimMm(value, decimals)` in `core/units.js` words the three- and four-decimal numbers of the joint recipes, Split and the gear check. The two private `formatMm` (`curves.js`, `tessellation.js`) round differently and stay (Q270). Filed 2026-12-20 while closing `core-130`. [`done/core-134`](done/core-134-five-private-millimetre-formatters-differ-by-decimals-only.md) | Finding | — | none |
 | ✅ `docs-050` | The two Print pieces stills, light and dark, show the sizes the app shows (`2 KB`, not `2.2 KB`); the wording change was `core-130`'s, so no code changed. [`done/docs-050`](done/docs-050-print-pieces-stills-show-the-old-file-sizes.md) | S |
+| ✅ `docs-051` | The licence and health check for the 3D-print analysis libraries: every figure in `docs/decisions/3d-print-analysis.md` dated 2026-12-22, each licence read and classed, `feascript` still has no 3D elasticity, `awatif-fem` is now under a per-seat licence, one new MIT candidate (`axia-fem`) for `core-141` to read, four allow-list questions filed. [`done/docs-051`](done/docs-051-licence-and-health-check-for-analysis-libraries.md) | M |
 | ✅ `build-048` | `npm run roadmap:check` counts a `<category>-NEW-<n>` placeholder row in Next up and the Findings table, so a lane that files a finding passes `land check` before it takes its numbers. [`done/build-048`](done/build-048-roadmap-check-rejects-lane-placeholder-ids.md) | Finding | — | none |
 
 ## M11 — Gears: the `jscad-gears` library, ported and extended
@@ -1966,5 +1967,6 @@ convention going forward.
 | `ui-202` | 2026-12-22 00:30 | ~65m (Sonnet; the unit specs RED first, about two dozen e2e specs reworked to open the popup, scenarios 7 and 9 driven, docs shots and three phone movies redone, then the landing run; tests on Haiku) |
 | `ui-204` | 2026-12-22 03:12 | ~1h50m, plus two landing attempts (Sonnet; unit specs RED first, about forty e2e specs moved onto an `opsMember` helper, scenarios 4 and 16 driven by touch, nine help baselines, 30 docs stills and three phone movies redone, then the landing run; tests on Haiku) |
 | `ui-203` | 2026-12-22 17:50 | ~1h40m, plus a re-landing for the style guard (Sonnet; unit specs RED first, about eight e2e specs moved onto `sectionToggle`/`expectSectionPressed`, 217 docs stills and six popup baselines redone, scenario 7 driven by touch, then the landing run; tests on Haiku) |
+| `docs-051` | 2026-12-22 19:35 | ~40m (Sonnet; no code: about forty `gh`, `npm` and licence-file reads, then the record rewritten) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

@@ -6,10 +6,12 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed 2026-12-18 (3D-print analysis tools), unparked 2026-12-22
 depends: []
-status: open
+status: done
 ---
 
 **Unparked 2026-12-22 (owner).** Filed and parked 2026-12-18, now queued in `TODO/ROADMAP.md`. The research, the options compared and every figure are in `docs/decisions/3d-print-analysis.md`. Re-read it before starting.
+
+**What shipped (2026-12-22).** Everything the Goal lists, in `docs/decisions/3d-print-analysis.md`: dated figures from `gh` and `npm`, each licence read from the project's own file and marked on-the-allow-list, compatible-but-the-owner's-decision or incompatible, a corrected rejection table, and a shorter "Not verified" list. Four allow-list questions were filed in `TODO/OWNER.md` (CalculiX, TetGen, Gmsh, XFOIL); no allow-list entry was added. `feascript` 0.4.3 has no 3D elasticity, so the "our own solver" decision stands. `awatif-fem` was rejected on licence (a per-seat source-available licence in the repository, none at all on npm). One new MIT 3D solid solver compiled to WebAssembly, `axia-fem`, was found; the record asks `core-141` to read it before building ours.
 
 ## Goal
 

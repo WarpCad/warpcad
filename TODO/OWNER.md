@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 199 (numbers between Q16 and Q273, with gaps; 100 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 203 (numbers between Q16 and Q277, with gaps; 100 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 41 | 149 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 10 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 15 + 11 | ~63 + 35 + 25 min | Gate 1 follow-ups, file types, Live MCP |
@@ -87,6 +87,78 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q274 · Allow CalculiX (GPL-2.0, "or later" unconfirmed) as a dependency?
+
+`docs-051` · filed 2026-12-22
+
+**Question:** Should a GPL-licensed CalculiX, built to WebAssembly, be allowed into the app if a Phase 2 task wants it? Today it is not on the `npm run licenses` allow-list, and nothing adds it.
+
+**Background:** Read in `docs/decisions/3d-print-analysis.md` (2026-12-22): the CalculiX mirror's `LICENSE` is GPL version 2, and the FreeCAD web build's notice calls it GPL-2.0-or-later. If "or later" holds, it can combine with the app's AGPL-3.0-or-later; if it is GPL-2.0-only it cannot be linked in, only run as a separate program or WASM module. A WASM build exists elsewhere (`freecad-web`, single-threaded). No task needs it now: `core-141` plans our own solver first. This is a reading, not legal advice.
+
+**Options:**
+- **Keep it off the list for now (Recommended):** nothing is built that needs it, and `core-141` reads the MIT `axia-fem` first. Ask again if the own solver falls short.
+- **Allow it as a separately loaded WASM module:** an owner's decision with a licence note in `LICENSING.md`; not an allow-list entry for the main bundle.
+
+**If deferred:** it stays off the list and no task uses it.
+
+**Answer:** question
+
+---
+
+#### Q275 · Allow TetGen (AGPL-3.0-or-later) as a dependency?
+
+`docs-051` · filed 2026-12-22
+
+**Question:** Should TetGen, built to WebAssembly, be allowed into the app for tetrahedral meshing (`core-148`)? It is not on the `npm run licenses` allow-list, and nothing adds it.
+
+**Background:** The mirror's `LICENSE` is AGPL-3.0 "or (at your option) any later version", with a paid commercial licence from WIAS. That is the same licence family as the app, so it can combine. It is not on the list, the mirror has two contributors and has not been pushed to since 2025-01-02, and no npm package exists. fTetWild (MPL-2.0) is already on the allow-list and does the same job. A reading, not legal advice.
+
+**Options:**
+- **Keep it off the list (Recommended):** fTetWild is on the list; `core-148` should try it first.
+- **Allow TetGen:** a licence line in `LICENSING.md` and an allow-list entry, once `core-148` shows fTetWild is not enough.
+
+**If deferred:** it stays off the list.
+
+**Answer:** question
+
+---
+
+#### Q276 · Allow Gmsh (GPL-2.0-or-later) as a dependency?
+
+`docs-051` · filed 2026-12-22
+
+**Question:** Should Gmsh, built to WebAssembly, be allowed into the app for meshing? It is not on the `npm run licenses` allow-list, and nothing adds it.
+
+**Background:** Its `LICENSE.txt` is GPL version 2 or later, with an exception for combining with Netgen, METIS, OpenCASCADE and ParaView, none of which we use. "Or later" means it can be taken as GPL-3.0 and combined with the app's AGPL-3.0-or-later. A browser build exists as `gmsh.wasm` inside `freecad-web`, but it is not a package we can install. A reading, not legal advice.
+
+**Options:**
+- **Keep it off the list (Recommended):** the task that would use it (`core-148`) can use fTetWild, which is MPL-2.0.
+- **Allow it:** a licence line in `LICENSING.md` and an allow-list entry, plus building the WASM ourselves.
+
+**If deferred:** it stays off the list.
+
+**Answer:** question
+
+---
+
+#### Q277 · Allow XFOIL (GPL, no version stated) for airfoil polars?
+
+`docs-051` · filed 2026-12-22
+
+**Question:** Should XFOIL, or code derived from it, be allowed into the app for airfoil section data (`core-146`)? It is not on the `npm run licenses` allow-list, and nothing adds it.
+
+**Background:** The release-conditions page says XFOIL is "released under the GNU General Public License" with no version, and that redistributions "must be done under the terms of the GPL". With no version stated a recipient may choose any, so it could combine with AGPL-3.0. It is Fortran with no repository to build from, so using it means porting. The plan is thin-airfoil theory and published section data instead. A reading, not legal advice.
+
+**Options:**
+- **Keep it off the list (Recommended):** thin-airfoil theory covers a model wing's loads.
+- **Allow a port of XFOIL:** a large piece of work and a licence line in `LICENSING.md`.
+
+**If deferred:** it stays off the list.
+
+**Answer:** question
+
+---
 
 #### Q273 · Hide Section while sketching, and leave the design reference pictures as they are (ui-203)?
 
