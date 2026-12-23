@@ -1203,3 +1203,4 @@ Note on the `ui-118` row: the owner answered "Done — continue" to the free-for
 | 2026-12-23 06:08 | 2026-12-23 08:13 | `core-149`, `ai-082`, `ai-083` (lane a3) | batch size reached (3), lane a3 | no |
 | 2026-12-23 13:21 | 2026-12-23 13:21 | — (lane a3) | blocked on open dependencies: no eligible task (remaining rows claimed by lanes a1 and a2) | no |
 | 2026-12-23 13:20 | 2026-12-23 14:14 | `core-151` (lane a1) | blocked on open dependencies: 1 of 3 landed, then no eligible row (ai-081 claimed by lane a2, its dependency still in progress) | no |
+| 2026-12-23 14:21 | 2026-12-23 14:21 | — (lane a3) | backlog empty of runnable work: 0 queued in Next up; every open row is held, deferred or reserved | no |
