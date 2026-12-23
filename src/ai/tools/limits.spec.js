@@ -34,6 +34,8 @@ describe('LIMITS — the starting caps from ai-001 decision 7', () => {
       gistExtraFiles: 5,
       gistNoteChars: 20_000,
       gistExtraIds: 200,
+      frameNodes: 50,
+      frameMembers: 100,
     })
     expect(Object.isFrozen(LIMITS)).toBe(true)
   })

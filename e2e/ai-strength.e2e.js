@@ -189,3 +189,29 @@ test.describe('TODO/ai-078 — check_strength through the Assistant', () => {
     }
   })
 })
+
+test.describe('TODO/ai-079 — analyse_frame through the Assistant', () => {
+  test.skip(process.env.E2E_PREVIEW === '1', 'scripted mode is dev-only: the production build ignores a transcript')
+
+  test('a recorded turn splits 100 kg between four stool legs: an activity row names the tool, the reply gives newtons and a margin per end condition', async ({ page }) => {
+    await runTurn(page, transcript('strength-frame'), 'A 100 kg person sits on this. Do the legs buckle?')
+    const transcriptPanel = page.getByTestId('ai-transcript')
+    const rows = transcriptPanel.locator('[data-testid^="ai-activity-"][data-check]').filter({ hasText: /Analysed frame/ })
+    // Two calls, one row each; both ran and returned a result (an error row offers a next step).
+    await expect(rows).toHaveCount(2)
+    await expect(rows.first().locator('[data-testid="ai-activity-next"]')).toHaveCount(0)
+    await expect(rows.first()).toContainText('245 N')
+    await expect(rows.first()).toContainText('fixed-free')
+    await expect(rows.last()).toContainText('pinned-pinned')
+    // No pass mark on a margin.
+    await expect(rows.first()).toHaveAttribute('data-check', '')
+    const reply = page.getByTestId('ai-assistant-message').last()
+    await expect(reply).toContainText('245 N')
+    await expect(reply).toContainText('1.59')
+    await expect(reply).toContainText('6.34')
+    await expect(reply).toContainText('Not checked')
+    await expect(reply).not.toContainText(/\bsafe\b/i)
+    // Read-only: only the one leg the turn placed.
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
+  })
+})

@@ -1,0 +1,420 @@
+{
+  "name": "strength-frame",
+  "tools": {
+    "analyse_frame": "0192424a",
+    "create": "c03ba25e"
+  },
+  "turns": [
+    {
+      "text": "Placing one 20 mm round leg, 400 mm tall, which the four stool legs stand for.",
+      "calls": [
+        {
+          "name": "create",
+          "input": {
+            "op": "primitive.cylinder",
+            "positionMm": [
+              0,
+              0,
+              0
+            ],
+            "params": {
+              "diameter": 20,
+              "height": 400
+            }
+          }
+        }
+      ]
+    },
+    {
+      "text": "Checking the stool as a frame: four legs on the floor, rails round the seat, and 100 kg shared by the four corners. First with each leg free at the top, which is how a stool with no stretchers behaves.",
+      "calls": [
+        {
+          "name": "analyse_frame",
+          "input": {
+            "nodes": [
+              {
+                "id": "foot0",
+                "positionMm": [
+                  -150,
+                  -150,
+                  0
+                ]
+              },
+              {
+                "id": "top0",
+                "positionMm": [
+                  -150,
+                  -150,
+                  400
+                ]
+              },
+              {
+                "id": "foot1",
+                "positionMm": [
+                  150,
+                  -150,
+                  0
+                ]
+              },
+              {
+                "id": "top1",
+                "positionMm": [
+                  150,
+                  -150,
+                  400
+                ]
+              },
+              {
+                "id": "foot2",
+                "positionMm": [
+                  150,
+                  150,
+                  0
+                ]
+              },
+              {
+                "id": "top2",
+                "positionMm": [
+                  150,
+                  150,
+                  400
+                ]
+              },
+              {
+                "id": "foot3",
+                "positionMm": [
+                  -150,
+                  150,
+                  0
+                ]
+              },
+              {
+                "id": "top3",
+                "positionMm": [
+                  -150,
+                  150,
+                  400
+                ]
+              }
+            ],
+            "members": [
+              {
+                "id": "leg0",
+                "start": "foot0",
+                "end": "top0",
+                "body": "$last:cylinder",
+                "endCondition": "fixed-free"
+              },
+              {
+                "id": "leg1",
+                "start": "foot1",
+                "end": "top1",
+                "body": "$last:cylinder",
+                "endCondition": "fixed-free"
+              },
+              {
+                "id": "leg2",
+                "start": "foot2",
+                "end": "top2",
+                "body": "$last:cylinder",
+                "endCondition": "fixed-free"
+              },
+              {
+                "id": "leg3",
+                "start": "foot3",
+                "end": "top3",
+                "body": "$last:cylinder",
+                "endCondition": "fixed-free"
+              },
+              {
+                "id": "rail0",
+                "start": "top0",
+                "end": "top1",
+                "section": {
+                  "shape": "rectangle",
+                  "widthMm": 15,
+                  "depthMm": 25
+                }
+              },
+              {
+                "id": "rail1",
+                "start": "top1",
+                "end": "top2",
+                "section": {
+                  "shape": "rectangle",
+                  "widthMm": 15,
+                  "depthMm": 25
+                }
+              },
+              {
+                "id": "rail2",
+                "start": "top2",
+                "end": "top3",
+                "section": {
+                  "shape": "rectangle",
+                  "widthMm": 15,
+                  "depthMm": 25
+                }
+              },
+              {
+                "id": "rail3",
+                "start": "top3",
+                "end": "top0",
+                "section": {
+                  "shape": "rectangle",
+                  "widthMm": 15,
+                  "depthMm": 25
+                }
+              }
+            ],
+            "supports": [
+              {
+                "node": "foot0",
+                "restrain": "pinned"
+              },
+              {
+                "node": "foot1",
+                "restrain": "pinned"
+              },
+              {
+                "node": "foot2",
+                "restrain": "pinned"
+              },
+              {
+                "node": "foot3",
+                "restrain": "pinned"
+              }
+            ],
+            "loads": [
+              {
+                "node": "top0",
+                "weight": {
+                  "value": 25,
+                  "unit": "kg"
+                }
+              },
+              {
+                "node": "top1",
+                "weight": {
+                  "value": 25,
+                  "unit": "kg"
+                }
+              },
+              {
+                "node": "top2",
+                "weight": {
+                  "value": 25,
+                  "unit": "kg"
+                }
+              },
+              {
+                "node": "top3",
+                "weight": {
+                  "value": 25,
+                  "unit": "kg"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "text": "Now the same stool with the legs held at the top by stretchers.",
+      "calls": [
+        {
+          "name": "analyse_frame",
+          "input": {
+            "nodes": [
+              {
+                "id": "foot0",
+                "positionMm": [
+                  -150,
+                  -150,
+                  0
+                ]
+              },
+              {
+                "id": "top0",
+                "positionMm": [
+                  -150,
+                  -150,
+                  400
+                ]
+              },
+              {
+                "id": "foot1",
+                "positionMm": [
+                  150,
+                  -150,
+                  0
+                ]
+              },
+              {
+                "id": "top1",
+                "positionMm": [
+                  150,
+                  -150,
+                  400
+                ]
+              },
+              {
+                "id": "foot2",
+                "positionMm": [
+                  150,
+                  150,
+                  0
+                ]
+              },
+              {
+                "id": "top2",
+                "positionMm": [
+                  150,
+                  150,
+                  400
+                ]
+              },
+              {
+                "id": "foot3",
+                "positionMm": [
+                  -150,
+                  150,
+                  0
+                ]
+              },
+              {
+                "id": "top3",
+                "positionMm": [
+                  -150,
+                  150,
+                  400
+                ]
+              }
+            ],
+            "members": [
+              {
+                "id": "leg0",
+                "start": "foot0",
+                "end": "top0",
+                "body": "$last:cylinder",
+                "endCondition": "pinned-pinned"
+              },
+              {
+                "id": "leg1",
+                "start": "foot1",
+                "end": "top1",
+                "body": "$last:cylinder",
+                "endCondition": "pinned-pinned"
+              },
+              {
+                "id": "leg2",
+                "start": "foot2",
+                "end": "top2",
+                "body": "$last:cylinder",
+                "endCondition": "pinned-pinned"
+              },
+              {
+                "id": "leg3",
+                "start": "foot3",
+                "end": "top3",
+                "body": "$last:cylinder",
+                "endCondition": "pinned-pinned"
+              },
+              {
+                "id": "rail0",
+                "start": "top0",
+                "end": "top1",
+                "section": {
+                  "shape": "rectangle",
+                  "widthMm": 15,
+                  "depthMm": 25
+                }
+              },
+              {
+                "id": "rail1",
+                "start": "top1",
+                "end": "top2",
+                "section": {
+                  "shape": "rectangle",
+                  "widthMm": 15,
+                  "depthMm": 25
+                }
+              },
+              {
+                "id": "rail2",
+                "start": "top2",
+                "end": "top3",
+                "section": {
+                  "shape": "rectangle",
+                  "widthMm": 15,
+                  "depthMm": 25
+                }
+              },
+              {
+                "id": "rail3",
+                "start": "top3",
+                "end": "top0",
+                "section": {
+                  "shape": "rectangle",
+                  "widthMm": 15,
+                  "depthMm": 25
+                }
+              }
+            ],
+            "supports": [
+              {
+                "node": "foot0",
+                "restrain": "pinned"
+              },
+              {
+                "node": "foot1",
+                "restrain": "pinned"
+              },
+              {
+                "node": "foot2",
+                "restrain": "pinned"
+              },
+              {
+                "node": "foot3",
+                "restrain": "pinned"
+              }
+            ],
+            "loads": [
+              {
+                "node": "top0",
+                "weight": {
+                  "value": 25,
+                  "unit": "kg"
+                }
+              },
+              {
+                "node": "top1",
+                "weight": {
+                  "value": 25,
+                  "unit": "kg"
+                }
+              },
+              {
+                "node": "top2",
+                "weight": {
+                  "value": 25,
+                  "unit": "kg"
+                }
+              },
+              {
+                "node": "top3",
+                "weight": {
+                  "value": 25,
+                  "unit": "kg"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "text": "100 kg is 981 N, so each leg carries 245 N in compression. A leg free at the top, with no stretchers, has a buckling margin of 1.59: Euler's load for it is 389 N, which is only about one and a half times what it carries. A leg held at the top by stretchers has a margin of 6.34, about four times better. I assumed PLA printed in-plane, round 20 mm legs, 400 mm long, feet that cannot slide, and a 15 × 25 mm seat rail. Not checked: the strength of the joints, a leg crushing rather than buckling, creep under a load held for months, and the seat itself. A margin has no safety factor, so stretchers are the better choice."
+    }
+  ]
+}

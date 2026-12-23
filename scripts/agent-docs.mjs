@@ -39,6 +39,15 @@ export const EXAMPLES = Object.freeze({
       { operate: { op: 'boolean.subtract', operands: [{ id: '@1' }, { id: '@2' }] } },
     ],
   },
+  analyse_frame: {
+    nodes: [
+      { id: 'foot', positionMm: [0, 0, 0] },
+      { id: 'top', positionMm: [0, 0, 400] },
+    ],
+    members: [{ id: 'leg', start: 'foot', end: 'top', section: { shape: 'circle', diameterMm: 20 }, endCondition: 'fixed-free' }],
+    supports: [{ node: 'foot', restrain: 'fixed' }],
+    loads: [{ node: 'top', weight: { value: 25, unit: 'kg' } }],
+  },
   bind_param: { id: 'cuboid-abcdef-5', path: 'size.2', name: 'wall' },
   check_clearance: { a: 'bool-abcdef-4', b: 'bool-abcdef-7' },
   check_printability: { ids: ['bool-abcdef-4'], buildVolumeMm: [220, 220, 250], nozzleMm: 0.4 },
@@ -261,6 +270,8 @@ export function renderLimits(limits = LIMITS) {
     ['gistExtraFiles', 'Extra files `stage_gist_files` may stage for the next gist publish.'],
     ['gistNoteChars', 'Characters one staged note may hold.'],
     ['gistExtraIds', 'Body ids one staged STL may name.'],
+    ['frameNodes', 'Nodes one `analyse_frame` model may have.'],
+    ['frameMembers', 'Members one `analyse_frame` model may have.'],
   ]
   const lines = ['| Limit | Value | What it caps |', '|---|---|---|']
   for (const [key, what] of rows) lines.push(`| \`${key}\` | ${limits[key].toLocaleString('en-US')} | ${what} |`)

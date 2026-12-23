@@ -91,6 +91,8 @@ describe('createToolRegistry', () => {
     const mcp = tools.toolsFor('mcp').map((tool) => tool.name)
     // ai-014: the seven project-variable tools are on both transports, and FIND-core-078's three formula tools.
     expect(mcp).toEqual([
+      // ai-079: a stick model split into member forces, reactions and buckling margins; reads only.
+      'analyse_frame',
       'apply_records',
       'bind_param',
       'check_clearance',

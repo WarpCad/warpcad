@@ -49,6 +49,7 @@
  * | `check_printability` | no | `{ ids, buildVolumeMm?, minWallMm?, nozzleMm? }`: watertight, fits the build volume (and which way round), thinnest wall by sampling, walls under the nozzle — `issues: [{ severity, message, where }]`. Heuristic, and says so. |
  * | `list_print_materials` | no | `{ material?, buildDirection?, loadDirection? }` (`ai-077`): the sourced FDM material table, each figure `{ value, min, max, source }` (MPa, °C); with both directions, the strength and stiffness for that load. Refuses an unknown material, listing the known ones. |
  * | `check_strength` | no | `{ ids, loadCase, heldAtMm?, loadAtMm?, load?, loadDirection?, deflectionMm?, endCondition?, pressure?, axisDirection?, torqueNmm?, buildDirection?, holdsPerson?, overhead? }` (`ai-078`): one body under a cantilever, beam, column, snap-fit, gear-tooth or pressure load, by hand formula — peak stress (MPa) or strain and where (mm), K_t at a step, PLA and PETG margins as placed and turned, the better orientation, `assumptions`, `notChecked`. Refuses a missing support or load point rather than guess; a pressure result carries the fixed warning and no margin. |
+ * | `analyse_frame` | no | `{ nodes, members, supports, loads?, plane? }` (`ai-079`): a stool, bracket or truss as a stick model — each member's force (N, compression negative), buckling margin with its end condition stated, reactions (N) and node displacements (mm). A member names its body or gives section sizes (mm). Refuses no supports, a mechanism (naming the loose node), a missing body, and more than 50 nodes or 100 members. |
  * | `check_clearance` | no | `{ a, b }`: the smallest gap between two bodies and the closest points, or the volume they share when they interpenetrate. |
  * | `capture_view` | no | Browser only. `{ view, ids?, highlight?, section?, width?, overlay?, sliceId? }`: a PNG of the turn's scene from a named view, rendered offscreen; the image goes to the model as an image block. `overlay: 'reference'` (top view) lays the model over a scaled reference image (`ai-008`). |
  * | `get_reference_image` | no | Browser only (`ai-008`). `{ sliceId? }`: list the reference images (attachments, sketch slices' photos) or return one, with its pixel size and scale. |
@@ -132,6 +133,7 @@ import { createMeasureTool } from './measure.js'
 import { OPERATIONS, createOperateTool, operableOps } from './operate.js'
 import { createMaterialsTool } from './materials.js'
 import { createPrintabilityTool } from './printability.js'
+import { createFrameTool } from './frame.js'
 import { createStrengthTool } from './strength.js'
 import { createSetProjectNameTool } from './projectName.js'
 import { createReadTools } from './read.js'
@@ -450,6 +452,7 @@ export function createToolRegistry(options = {}) {
       createPrintabilityTool(),
       createMaterialsTool(),
       createStrengthTool(),
+      createFrameTool(),
       createClearanceTool(),
       createRepeatTool(),
       createRecordPromptTool(),

@@ -110,6 +110,7 @@ export function describeCall(name, input, result, nameOf) {
   if (name === 'check_printability') return 'Checked printability'
   if (name === 'check_clearance') return 'Checked clearance'
   if (name === 'check_strength') return 'Checked strength'
+  if (name === 'analyse_frame') return 'Analysed frame'
   // `TODO/ai-014`: the project-variable tools.
   const word = (/** @type {unknown} */ value) => (typeof value === 'string' ? value : 'a variable')
   if (name === 'define_variable') return `Defined ${word(input?.name)}`
@@ -213,6 +214,10 @@ function checkDetails(name, result) {
       // `TODO/ui-205`: the card under the row reads the whole result.
       ...(result?.peak ? { analysis: result } : {}),
     }
+  }
+  if (name === 'analyse_frame') {
+    // `TODO/ai-079`: the largest compression and the lowest margin, with no pass mark.
+    return typeof result?.summary === 'string' ? { summary: result.summary } : {}
   }
   if (name === 'check_clearance') {
     return {

@@ -63,6 +63,8 @@ import { REPEAT_LIMITS } from '../../core/repeat.js'
  *   — read from `src/core/gistExtras.js`, which the document also enforces, so the two are one number.
  * @property {number} gistNoteChars Longest staged note, in characters (`TODO/io-040`).
  * @property {number} gistExtraIds Body ids one staged STL may name (`TODO/io-040`).
+ * @property {number} frameNodes Nodes one `analyse_frame` model may have (`TODO/ai-079`).
+ * @property {number} frameMembers Members one `analyse_frame` model may have (`TODO/ai-079`).
  */
 
 /** @type {Readonly<Limits>} */
@@ -77,6 +79,8 @@ export const LIMITS = Object.freeze({
   gistExtraFiles: GIST_EXTRAS_LIMITS.maxFiles,
   gistNoteChars: GIST_EXTRAS_LIMITS.maxNoteChars,
   gistExtraIds: GIST_EXTRAS_LIMITS.maxIdsPerFile,
+  frameNodes: 50,
+  frameMembers: 100,
 })
 
 /**

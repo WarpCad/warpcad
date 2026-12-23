@@ -131,6 +131,37 @@ Every reply lists what the check assumed and what it did not check. The main poi
 - **People.** If the part holds a person or hangs over one, say so. The reply then says that a printed
   prototype must be load-tested before use.
 
+## Frames: stools, brackets and trusses
+
+A frame is a part made of legs, struts and rails joined at corners. The Assistant can split a load between
+them and tell you the force in each member, what each foot pushes back with, and whether a leg is close to
+buckling (bowing sideways under a push along its length).
+
+**Try it.** Place a four-legged stool in the project: one 20 mm round leg, 400 mm tall, stands in for each
+leg. Open **Assistant** and type: *A 100 kg person sits on this. Do the legs buckle?*
+
+1. A row named **Analysed frame** appears while it works, with the largest compression on its second line.
+   Nothing in your project changes.
+2. The reply restates the weight (*100 kg is 981 N*) and gives the load on each leg in newtons: 245 N, a
+   quarter of the weight, since the four legs share it equally.
+3. It gives a **buckling margin** for a leg **free at the top**, as on a stool with no stretchers, and for a
+   leg **held by stretchers**. For a 400 mm leg of 20 mm round PLA the first is about 1.6 and the second about
+   6.3, so the stretchers make a leg about four times harder to buckle.
+4. It says which end condition it assumed for each member, and lists what it did not check.
+
+![The Assistant's reply to a stool frame](screenshots/strength-frame-reply.png)
+
+A margin is the load that would buckle the leg divided by the load it carries. A margin near 1 means it is on
+the edge. The check applies no safety factor, so choose your own, and a printed part under a person must be
+load-tested before use. A leg's end condition moves its buckling load by up to 16 times, so the Assistant
+asks how the ends are held if you have not said. It also works for a bracket made of two bars, a roof truss or
+any stick model: name the points where members meet, which ones are held (the feet, the wall) and where the
+load lands.
+
+It stops and tells you in a sentence when a model has no supports, when it can still move like a hinge (it
+names the corner that is loose), when a member names a part that is not in the project, or when the model has
+more than 50 corners or 100 members.
+
 ## Pressure parts
 
 A printed part can burst along a layer without warning, so a pressure check never gives a margin or a pass.

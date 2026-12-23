@@ -6,7 +6,7 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-18 (3D-print analysis tools), unparked 2026-12-22
 depends: [core-138, ai-078]
-status: open
+status: done
 ---
 
 **Unparked 2026-12-22 (owner).** Filed and parked 2026-12-18, now queued in `TODO/ROADMAP.md`. The research, the options compared and every figure are in `docs/decisions/3d-print-analysis.md`. Re-read it before starting.
@@ -58,5 +58,22 @@ M (a few hours)
 - **Closed findings re-run:** `ai-053` (a tool description that named the wrong unit): read every new schema description for its unit. `ai-050` (a first page of results that hid most of a list from WebMCP agents): check the new tool is listed over WebMCP. 
 - **Viewports:** the Assistant sheet is unchanged, so the spec runs at the default pair rotation; no new snapshot.
 - **Engines:** all three engines.
+
+## As built
+
+Closed 2026-12-22.
+
+- `src/ai/tools/frame.js` registers `analyse_frame { nodes, members, supports, loads?, plane? }` (read-only; `ai`, `mcp` and `webmcp` from the one registry). It wraps `core-138`'s `solveFrame`: a member names its body (`body`; the section is the body cut through its centre of volume, square to the member, by `core-135`'s `sectionOf`, with the principal axes set so the weak axis is the buckling one) or gives explicit sizes (`section`). The modulus is the material table's in-plane value (PLA by default; `core-136`). A load is a force in N or a weight in N, kg or lb, acting down.
+- The result gives each member's force (compression negative), shear, moment, a section note, and a `buckling` block with the end condition, its K, the critical load and the margin, plus reactions, node displacements, a one-line `summary`, the solver's assumptions and `notChecked`.
+- `src/ai/tools/limits.js` gained `frameNodes: 50` and `frameMembers: 100`; the caps refuse with a sentence. `src/ai/prompt.js` gained the rule (state each end condition, never call a frame safe); the activity row reads **Analysed frame**.
+- `e2e/ai-strength.e2e.js` plays `e2e/fixtures/ai/strength-frame.json` (dev-only scripted provider). It proves plumbing, not the model's judgement. Docs: `docs/strength-checks.md`, "Frames: stools, brackets and trusses", still `strength-frame-reply.png` (and dark) from `e2e/docs/strength-checks.docs.js`; `docs/agent-tools.md`, `docs/agent-prompting.md` and `public/llms-full.txt` regenerated.
+- **Performance** (node, one thread): the 8-node, 8-member stool solves in about 1 ms warm; a model at both caps (50 nodes, 97 members) in 24 to 123 ms. It runs in the tool call, not in the kernel worker, since it is not kernel geometry.
+- Re-driven, by spec (not hand-driven): acceptance 17, 24, 25 and 27 (Last run lines added to `TODO/ACCEPTANCE.md`); closed findings `ai-053` (`frame.spec.js`: every unit-named schema property names its unit) and `ai-050` (`frame.spec.js`: listed on `ai`, `mcp` and `webmcp`; `e2e/webmcp.e2e.js` green). No new scenario: 34 to 36 cover strength checks and this tool needs no live-model drive of its own beyond the plumbing spec.
+- Judgement calls (taken, reversible):
+  1. The solver's Euler margin is K = 1. A member's `endCondition` (the four of `check_strength`'s column) rescales the critical load by 1/K²; with none given it reads pinned-pinned and the result says so in that member's `buckling.assumed`. It is never silently assumed.
+  2. A body's torsion constant is the polar moment (exact for a round, an over-estimate for a rectangle); torsion barely loads a stool's legs and rails, and the assumption is listed.
+  3. Poisson's ratio is taken as 0.35 for the shear modulus; the material table has no figure for it.
+  4. A member's section is held constant along it; a body whose section varies is read at its centre.
+  5. The in-plane modulus is used for every member, so a leg whose load runs across its layers is less stiff than the figure says. Said in the assumptions.
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

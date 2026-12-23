@@ -18,6 +18,8 @@ import { endMovie, openApp, settle, shot, startMovie } from './support.js'
  *   (`strength-card.png`, `strength-marker.png`, and the movie `strength-show-on-part`).
  * - "Reading the colours" (`TODO/render-012`): **Show on part** with a fixture field (the producer,
  *   `analyse_stress`, is `TODO/ai-080`), laptop and phone (`strength-field-laptop.png`, `strength-field-phone.png`).
+ * - "Frames: stools, brackets and trusses" (`TODO/ai-079`): a four-legged stool under 100 kg, with and without
+ *   stretchers (`strength-frame.json`, `strength-frame-reply.png`).
  * - "Pressure parts" (`TODO/ai-078`): a 20 mm bore, 3 mm wall tube at 5 bar, the fixed warning
  *   quoted (`strength-pressure.json`, `strength-pressure-warning.png`).
  */
@@ -98,6 +100,13 @@ test.describe('docs media: strength checks', () => {
     await scriptedReply(page, 'strength-check', 'This bar is clamped at one end and a 2 kg weight hangs from the other. Will it hold in PLA?')
     await expect(page.getByTestId('ai-transcript')).toContainText('2 kg is 19.6 N')
     await shot(page, 'strength-check-reply.png')
+  })
+
+  test('strength-frame-reply still', async ({ page }, info) => {
+    test.skip(info.project.name.replace(/-dark$/, '') !== 'docs-laptop', 'laptop-only')
+    await scriptedReply(page, 'strength-frame', 'A 100 kg person sits on this. Do the legs buckle?')
+    await expect(page.getByTestId('ai-transcript')).toContainText('245 N in compression')
+    await shot(page, 'strength-frame-reply.png')
   })
 
   test('strength-pressure-warning still', async ({ page }, info) => {

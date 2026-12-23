@@ -126,6 +126,12 @@ describe('system prompt — behaviour', () => {
     expect(SYSTEM_PROMPT).toMatch(/check_strength[^\n]*(held|support)[^\n]*ask/i)
   })
 
+  it('ai-079: a frame comes from analyse_frame, with each member’s end condition stated, never certified', () => {
+    expect(SYSTEM_PROMPT).toContain('analyse_frame')
+    expect(SYSTEM_PROMPT).toMatch(/analyse_frame[^\n]*end condition/i)
+    expect(SYSTEM_PROMPT).toMatch(/analyse_frame[^\n]*never call a frame safe/i)
+  })
+
   it('reads tool errors and fixes the call rather than repeating it', () => {
     expect(SYSTEM_PROMPT).toMatch(/error/i)
     expect(SYSTEM_PROMPT).toMatch(/fix|correct/i)
