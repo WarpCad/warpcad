@@ -19,6 +19,7 @@ import Grid from './Grid.vue'
 import OrientationGizmo from './OrientationGizmo.vue'
 import NavigationChrome from './NavigationChrome.vue'
 import AnalysisMarker from './AnalysisMarker.vue'
+import ResultLegend from './ResultLegend.vue'
 import DimensionLines from './DimensionLines.vue'
 import Gizmo from './Gizmo.vue'
 import MarqueeSelect from './MarqueeSelect.vue'
@@ -68,6 +69,10 @@ import { useViewportLifecycle } from '../../composables/useViewportLifecycle.js'
 import { useHingeBetweenView } from '../../composables/useHingeBetweenView.js'
 import { combineEdgePicks, useTiltTestView } from '../../composables/useTiltTestView.js'
 import { useAnalysisMarkerStore } from '../../stores/analysisMarker.js'
+import { useResultFieldStore } from '../../stores/resultField.js'
+import { useAiChatStore } from '../../stores/aiChat.js'
+import { createResultFieldView } from '../../render/resultField.js'
+import { createResultField, registerResultField } from '../../core/analysis/resultField.js'
 import { useTiltTestStore } from '../../stores/tiltTest.js'
 import { createAnalysisMarkerAnnotation, updateAnalysisMarker } from '../../render/analysisMarker.js'
 import { useOverlapCheckView } from '../../composables/useOverlapCheckView.js'
@@ -273,10 +278,19 @@ const navigation = createCameraNavigation({
 })
 
 /**
+ * An analysis result colouring one body (`TODO/FIND-render-012`): the store says which field, the
+ * view puts its display mesh on the body inside the body paint pass. The field's arrays never enter
+ * Vue: the view holds them in plain variables.
+ */
+const resultFieldStore = useResultFieldStore()
+const resultFieldView = createResultFieldView('dark')
+
+/**
  * The committed bodies, their selection, hover and Repeat-outline twins, and the body materials
  * (`TODO/ui-108`, `ui-152`): `src/composables/useViewportBodies.js`.
  */
 const { bodyCounts, bodyScene, bodiesGroup, bodyMeshes } = useViewportBodies({
+  resultField: resultFieldView,
   bodies: () => renderSource().bodies(),
   isHiddenShown: (id) => hiddenPartVisibility.isShown(id),
   isSketched: isSuppressedBody,
@@ -288,6 +302,27 @@ const { bodyCounts, bodyScene, bodiesGroup, bodyMeshes } = useViewportBodies({
   scheduleRender,
 })
 const { syncBodies, selectionRole, applySelectionMaterial, applyHover, applyRepeatOutlines, paintBodies } = bodyScene
+
+// **Show on part** with a field, and **Close** (`TODO/FIND-render-012`): a new field, or none, then one
+// paint pass, which puts every body's own material back when there is none (ACCEPTANCE 13).
+watch(
+  () => [resultFieldStore.revision, resultFieldStore.shownFor],
+  () => {
+    const field = resultFieldStore.current()
+    if (field === null) resultFieldView.hide()
+    else resultFieldView.show(field)
+    resultFieldView.setDeflection(resultFieldStore.deflection)
+    paintBodies()
+  },
+)
+// **Deflection**: the morph influence and the unbent body's material, one paint pass.
+watch(
+  () => resultFieldStore.deflection,
+  (on) => {
+    resultFieldView.setDeflection(on)
+    paintBodies()
+  },
+)
 
 /**
  * Cut the live view with a section plane, or (`null`) stop (`TODO/FIND-render-010`). View state
@@ -306,6 +341,33 @@ if (import.meta.env.VITE_E2E_HOOKS === '1') {
   /** @type {any} */ (window).__e2eBodyMaterials = bodyScene.materialsOf
   // `TODO/FIND-render-010`: set the section plane and read the active one back, until `ui-175`'s control exists.
   ;/** @type {any} */ (window).__e2eSection = { set: setSection, plane: bodyScene.sectionInfo }
+  // `TODO/FIND-render-012`: until `analyse_stress` (`TODO/FIND-ai-080`) makes fields, give the latest
+  // strength card a fixture field the way that tool will (a handle in its result), so a spec presses
+  // the real **Show on part**; and read back what the view drew.
+  ;/** @type {any} */ (window).__e2eResultField = {
+    info: () => resultFieldView.info(),
+    /**
+     * Show a fixture field straight away, through the store's own `show` (the bench and the docs
+     * media; a spec of the button uses {@link attach}).
+     *
+     * @param {any} input A `ResultFieldInput`.
+     * @returns {boolean}
+     */
+    show: (input) => resultFieldStore.show({ itemId: 'e2e-field', handle: registerResultField(createResultField(input)) }),
+    /** @param {any} input A `ResultFieldInput`; `bodyId` defaults to the card's body. @returns {string} the handle, or `''` with no card */
+    attach(input) {
+      const chat = useAiChatStore()
+      const items = chat.items
+      for (let index = items.length - 1; index >= 0; index -= 1) {
+        const item = /** @type {any} */ (items[index])
+        if (item.kind !== 'tool' || !item.analysis) continue
+        const handle = registerResultField(createResultField({ ...input, bodyId: input.bodyId ?? item.analysis.body?.id ?? '' }))
+        chat.updateItem(index, { ...item, analysis: { ...item.analysis, field: handle } })
+        return handle
+      }
+      return ''
+    },
+  }
 }
 
 /**
@@ -887,11 +949,26 @@ useViewportLifecycle({
     <DimensionLines v-if="!presentation && tiltTest.step === 'off'" :annotations="dimensionAnnotations" />
     <!-- A strength check's critical point (TODO/ui-205): pointer-transparent, so gestures pass through. -->
     <AnalysisMarker v-if="!presentation" :annotation="analysisMarkerAnnotation" :label="analysisMarker.label" />
+    <!-- A result field's legend (TODO/FIND-render-012): Deflection and Close. -->
+    <ResultLegend
+      v-if="!presentation && resultFieldStore.shown"
+      :quantity="resultFieldStore.quantity"
+      :unit="resultFieldStore.unit"
+      :min="resultFieldStore.min"
+      :max="resultFieldStore.max"
+      :peak="resultFieldStore.peak"
+      :deflection="resultFieldStore.deflection"
+      :can-deflect="resultFieldStore.canDeflect"
+      @toggle-deflection="resultFieldStore.toggleDeflection()"
+      @close="resultFieldStore.hide()"
+    />
     <!-- Not while an import waits to be placed (TODO/ui-107): the gizmo is stacked above the
          session layer, so a press on a selected body's ring would turn that body instead of
          moving the ghost. It comes back on the placed model, which the commit selects. -->
+    <!-- Nor while a result field colours a body (TODO/FIND-render-012): moving the body would
+         invalidate the field. The legend's Close brings it back. -->
     <Gizmo
-      v-if="!timeline.previewing && !presentation && !placement.armed && tiltTest.step === 'off'"
+      v-if="!timeline.previewing && !presentation && !placement.armed && tiltTest.step === 'off' && !resultFieldStore.shown"
       :annotation="gizmoAnnotation"
       :dial="dialAnnotation"
       :ruler="rulerAnnotation"

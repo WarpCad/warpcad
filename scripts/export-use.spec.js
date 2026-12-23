@@ -32,6 +32,8 @@ const ALLOWED_PATTERN = /^(set\w*Dependencies|reset\w*)$/
  * contexts to loop over). Deleting one would drop a check, so a new entry needs a reason here.
  */
 const ALLOWED_WITH_REASON = new Map([
+  ['clearResultFields', 'seam: specs empty the result-field registry between cases (render-012); ai-080 adds callers'],
+  ['releaseResultField', 'seam: a spec pins that a released handle reads back null (render-012); ai-080 adds callers'],
   ['tonnePerMm3ToGPerCm3', 'unit conversion for list_print_materials (ai-077); core-136 adds no caller'],
   ['solveFrame', 'entry point for analyse_frame (ai-079, ready next); core-138 adds no caller'],
   ['surfaceNodesNearPoint', 'load and support lookup for core-141 and ai-080; core-140 adds no caller'],

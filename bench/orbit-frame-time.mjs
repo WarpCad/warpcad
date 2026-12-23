@@ -10,6 +10,11 @@
  *   npm run build && npx vite preview --port 4173 &
  *   node bench/orbit-frame-time.mjs --url http://localhost:4173 --runs 5 --label after
  *
+ * `--field` (`TODO/FIND-render-012`) colours the Box by a 2 mm result field (20 × 15 × 10 cells, a
+ * cantilever-like stress with displacement) before the orbit, and `--deflection` also turns on the
+ * exaggerated bend; both need an e2e-hooks build (`VITE_E2E_HOOKS=1 npx vite build`), which is the
+ * production bundle plus `window.__e2eResultField`.
+ *
  * @module bench/orbit-frame-time
  */
 
@@ -25,6 +30,8 @@ const URL_BASE = option('--url', 'http://localhost:4173')
 const RUNS = Number(option('--runs', '5'))
 const SECONDS = Number(option('--seconds', '5'))
 const LABEL = option('--label', 'run')
+const FIELD = args.includes('--field')
+const DEFLECTION = args.includes('--deflection')
 
 const RECORDS = [
   { id: 'a', op: 'primitive.cuboid', name: 'Box', params: { size: [40, 30, 20], center: [0, 0, 10] } },
@@ -57,6 +64,33 @@ for (let run = 0; run < RUNS; run += 1) {
   const text = RECORDS.map((r) => JSON.stringify(r)).join('\n') + '\n'
   await chooser.setFiles({ name: 'orbit.ndjson', mimeType: 'text/plain', buffer: Buffer.from(text) })
   await page.waitForFunction(() => document.querySelector('[data-testid="viewport"]')?.getAttribute('data-body-count') === '2')
+  if (FIELD) {
+    // The Box spans x -20..20, y -15..15, z 0..20: held at x = -20, stress highest at the root's top
+    // and bottom faces, tip bending down.
+    const shown = await page.evaluate(() => {
+      const nx = 20
+      const ny = 15
+      const nz = 10
+      const values = new Array(nx * ny * nz)
+      const displacementMm = new Array(nx * ny * nz * 3)
+      for (let k = 0; k < nz; k += 1)
+        for (let j = 0; j < ny; j += 1)
+          for (let i = 0; i < nx; i += 1) {
+            const index = i + nx * (j + ny * k)
+            const fromRoot = (i + 0.5) / nx
+            values[index] = 16 * (1 - fromRoot) * Math.abs((k + 0.5) / nz - 0.5) * 2
+            displacementMm[index * 3] = 0
+            displacementMm[index * 3 + 1] = 0
+            displacementMm[index * 3 + 2] = -0.05 * fromRoot * fromRoot
+          }
+      const hook = /** @type {any} */ (window).__e2eResultField
+      if (!hook) return 'no hook: build with VITE_E2E_HOOKS=1'
+      return hook.show({ bodyId: 'a', quantity: 'von Mises stress', unit: 'MPa', originMm: [-20, -15, 0], cellMm: 2, dims: [nx, ny, nz], values, displacementMm }) ? 'ok' : 'refused'
+    })
+    if (shown !== 'ok') throw new Error(`--field: ${shown}`)
+    await page.waitForSelector('[data-testid="result-legend"]')
+    if (DEFLECTION) await page.getByTestId('result-field-deflection').click()
+  }
 
   await page.evaluate(() => {
     const watch = { on: false, last: performance.now(), deltas: /** @type {number[]} */ ([]) }

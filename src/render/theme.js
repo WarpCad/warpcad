@@ -38,6 +38,13 @@
  * @property {number} bodyHover the object list's hover tint (`--hover-highlight`)
  * @property {number} section a section capture's cut faces
  * @property {number} overlap where bodies overlap, the danger colour (`TODO/ai-056`, `ui-177`)
+ * @property {number} result0 a result field's lowest value (`TODO/FIND-render-012`); `result1` to
+ *   `result4` run up to its highest, the same in both themes
+ * @property {number} result1
+ * @property {number} result2
+ * @property {number} result3
+ * @property {number} result4
+ * @property {number} resultNone a result field's cell with no value
  * @property {number} lightSky hemisphere light, sky colour
  * @property {number} lightGround hemisphere light, ground colour
  * @property {number} lightFill the fill directional light
@@ -59,6 +66,12 @@ export const SCENE_TOKENS = Object.freeze({
   bodyHover: '--body-hover',
   section: '--scene-section',
   overlap: '--scene-overlap',
+  result0: '--result-scale-0',
+  result1: '--result-scale-1',
+  result2: '--result-scale-2',
+  result3: '--result-scale-3',
+  result4: '--result-scale-4',
+  resultNone: '--result-none',
   lightSky: '--scene-light-sky',
   lightGround: '--scene-light-ground',
   lightFill: '--scene-light-fill',
@@ -78,6 +91,12 @@ const SHARED = {
   lightFill: 0x9fb6d4,
   lightKey: 0xffffff,
   exportBody: 0xb0b8c4,
+  result0: 0x2c7bb6,
+  result1: 0xabd9e9,
+  result2: 0xffffbf,
+  result3: 0xfdae61,
+  result4: 0xd7191c,
+  resultNone: 0x838d98,
 }
 
 /**

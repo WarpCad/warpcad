@@ -18,7 +18,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 | [2](#2-questions--answer-from-anywhere) | Questions | 207 (numbers between Q16 and Q281, with gaps; 101 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 41 | 149 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
-| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 15 + 12 | ~63 + 35 + 30 min | Gate 1 follow-ups, file types, Live MCP |
+| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 16 + 12 | ~63 + 40 + 30 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 7 | a few minutes, days apart | closes rows |
 | [7](#7-at-the-printer-or-bench) | At the printer or bench | 19 | print time | closes rows |
 | [8](#8-older-device-feel-checks) | Older device feel checks | closed (Q1) | none | — |
@@ -4073,7 +4073,7 @@ The agent has already done sizes (Mac build), wry's handling of a killed web vie
 
 **Answer:** validation
 
-### 5b. iPhone session (15 checks, ~35 min)
+### 5b. iPhone session (16 checks, ~40 min)
 
 **Setup (action):** iPhone in hand, Safari on https://app.warpcad.com (or the home-screen app where a check
 says so). Unless a check says otherwise, start each from a fresh project (File ▾ → New).
@@ -4207,6 +4207,16 @@ free-form · iPhone · 10 min · added 2026-11-17 by Q1
 **Steps:** 1. After the change is live at app.warpcad.com, open a share or gist link with two parts in Safari. 2. Tap **Export STL…**, leave both ticked, tap **Export**. 3. Open the download in Files and tap the zip. 4. Repeat with one part ticked, and share that STL to your slicer app if you have one.
 
 **Pass if:** The sheet's buttons are easy to hit with a thumb, some model stays visible, the zip unpacks to two STLs, and the single STL opens or shares.
+
+**Answer:** validation
+
+#### H14 · The result colours and their legend on a real phone
+
+`render-012` #1 · iPhone · filed 2026-12-22 · after the next deploy
+
+**Steps:** 1. After the change is live at app.warpcad.com, a stored example field stands in for the real tool (`analyse_stress`, `ai-080`, is not built yet), so use the e2e build or the dev bridge if the hosted app cannot show it: run the clamped-bar strength check in the Assistant and tap **Show on part**. 2. Look at the bar under the toolbar: are the lowest and highest values and **Peak** readable, and is **Close** easy to hit with a thumb? 3. Select two parts so the toolbar grows a row: does the bar still clear it? 4. Tap **Deflection**, then orbit with one finger and zoom with two. 5. Tap **Close**: do the part's own colours and the move handles come back?
+
+**Pass if:** the bar never covers the toolbar, the view cube or the navigation pad; the colours run smoothly from blue to red with no stray purple edges; orbiting and zooming stay smooth with the colours on; **Close** returns the exact colour. **Fail** with what you saw (type it in Other).
 
 **Answer:** validation
 

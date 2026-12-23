@@ -32,6 +32,8 @@
  * @property {string} loadTest The load-test line, or `''`.
  * @property {Vec3 | null} pointMm Where it is most stressed, world millimetres; `null` when the result gave none.
  * @property {string} label The marker's short label ("16.3 MPa").
+ * @property {string} fieldHandle `TODO/FIND-render-012`: the handle of a result field to colour the body
+ *   by (`core/analysis/resultField.js`), or `''` when the result carries none.
  */
 
 /** @param {number} value @returns {string} Three significant figures. */
@@ -83,5 +85,6 @@ export function analysisCardOf(result) {
     loadTest: typeof result.loadTest === 'string' ? result.loadTest : '',
     pointMm,
     label,
+    fieldHandle: typeof result.field === 'string' ? result.field : '',
   }
 }

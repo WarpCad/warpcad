@@ -12,12 +12,18 @@
  * result there is nothing to mark, so there is no button. Pressing the button leaves the selection,
  * the Inspector and the document alone; on a small screen it drops a Tall Assistant sheet to Half so
  * the marker shows above it.
+ *
+ * A result that carries a field handle (`TODO/FIND-render-012`, from `analyse_stress`) colours the
+ * body instead: the same button shows the field with its legend in the view (`stores/resultField.js`)
+ * and marks the peak, and reads **Hide colours** while it is shown; the legend's **Close** does the same.
  */
 import { computed } from 'vue'
 
 import { analysisCardOf } from '../../ai/analysisCard.js'
+import { resultFieldOf } from '../../core/analysis/resultField.js'
 import { useAiChatStore } from '../../stores/aiChat.js'
 import { useAnalysisMarkerStore } from '../../stores/analysisMarker.js'
+import { useResultFieldStore } from '../../stores/resultField.js'
 import BaseButton from '../controls/BaseButton.vue'
 
 const props = defineProps({
@@ -26,19 +32,31 @@ const props = defineProps({
 
 const chat = useAiChatStore()
 const marker = useAnalysisMarkerStore()
+const resultField = useResultFieldStore()
 
 const card = computed(() => (props.item.status === 'ok' ? analysisCardOf(props.item.analysis) : null))
-const markable = computed(() => card.value !== null && card.value.pointMm !== null && card.value.bodyId !== '')
-const shown = computed(() => marker.isShown(props.item.id))
+/** A field to colour the body by, still held (only the last few are kept). */
+const hasField = computed(() => card.value !== null && card.value.fieldHandle !== '' && resultFieldOf(card.value.fieldHandle) !== null)
+const markable = computed(() => card.value !== null && card.value.bodyId !== '' && (hasField.value || card.value.pointMm !== null))
+const shown = computed(() => (hasField.value ? resultField.isShown(props.item.id) : marker.isShown(props.item.id)))
 
 function toggle() {
   const value = card.value
-  if (value === null || value.pointMm === null) return
-  if (shown.value) {
-    marker.hide()
-    return
+  if (value === null) return
+  if (hasField.value) {
+    if (shown.value) {
+      resultField.hide()
+      return
+    }
+    if (!resultField.show({ itemId: props.item.id, handle: value.fieldHandle })) return
+  } else {
+    if (value.pointMm === null) return
+    if (shown.value) {
+      marker.hide()
+      return
+    }
+    if (!marker.show({ itemId: props.item.id, bodyId: value.bodyId, pointMm: value.pointMm, label: value.label })) return
   }
-  if (!marker.show({ itemId: props.item.id, bodyId: value.bodyId, pointMm: value.pointMm, label: value.label })) return
   // The sheet covers the lower part of a small view at Tall: Half leaves the marker above it.
   if (chat.sheet === 'full') chat.setSheet('half')
 }
@@ -65,7 +83,7 @@ function toggle() {
     <p v-if="card.warning" class="analysis-card__warning" role="alert" data-testid="analysis-warning">{{ card.warning }}</p>
     <p v-if="card.loadTest" class="analysis-card__warning" data-testid="analysis-load-test">{{ card.loadTest }}</p>
     <BaseButton v-if="markable" class="analysis-card__show" data-testid="analysis-show-on-part" :pressed="shown" @click="toggle">
-      {{ shown ? 'Hide marker' : 'Show on part' }}
+      {{ shown ? (hasField ? 'Hide colours' : 'Hide marker') : 'Show on part' }}
     </BaseButton>
   </section>
 </template>

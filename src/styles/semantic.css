@@ -124,6 +124,15 @@
   /* Where bodies overlap, in the Tilt test and the assistant's capture: the danger colour, so
      every theme and style keeps it legible. */
   --scene-overlap: var(--danger);
+  /* A result field on a body (`TODO/FIND-render-012`): low to high, the same in both themes so a
+     reading means one thing everywhere, and a cell with no value in a grey that is on no part of the
+     scale. The 3D view reads them as numbers; the legend draws its bar from the same five. */
+  --result-scale-0: var(--rdylbu-blue);
+  --result-scale-1: var(--rdylbu-sky);
+  --result-scale-2: var(--rdylbu-cream);
+  --result-scale-3: var(--rdylbu-apricot);
+  --result-scale-4: var(--rdylbu-red);
+  --result-none: var(--slate-500);
   /* A body's colour in an exported .glb. Deliberately not themed: a file is the same whoever
      exports it, whatever their theme. */
   --export-body: var(--pewter-300);

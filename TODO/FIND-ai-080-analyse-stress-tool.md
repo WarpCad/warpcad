@@ -5,7 +5,7 @@ kind: feature
 priority: low
 model: opus
 milestone: none — Findings table, filed 2026-12-18 (3D-print analysis tools), unparked 2026-12-22
-depends: [core-141, core-142, ai-078, render-012]
+depends: [core-141, core-142, ai-078]
 status: open
 ---
 
@@ -46,6 +46,7 @@ status: open
 - The analysis code is a lazily loaded chunk; check `bench/bundle-load.mjs` before and after.
 - The result always includes the hand-formula cross-check when a load case from `ai-078` fits, and says when the two disagree by more than the stated tolerance.
 - The pressure rule from `ai-078` applies unchanged: a full analysis does not make a pressure part approvable.
+- **The field contract is `render-012`'s** (`src/core/analysis/resultField.js`): build the field with `createResultField` (voxel grid in world mm, x fastest, `NaN` for no value, optional `displacementMm`), call `registerResultField`, and put only the returned handle in the result as `field`. The arrays never go to the model. The Assistant card's **Show on part** then colours the body.
 
 ## Effort
 

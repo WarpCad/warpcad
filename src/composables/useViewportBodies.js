@@ -21,6 +21,7 @@ import { createBodyCounts, createBodyMeshes } from '../render/bodyMeshes.js'
  * @property {any} repeatSession
  * @property {any} colorPreview
  * @property {() => void} scheduleRender
+ * @property {import('../render/bodyMeshes.js').BodyMeshesDeps['resultField']} [resultField] `TODO/FIND-render-012`.
  */
 
 /**

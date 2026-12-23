@@ -88,6 +88,31 @@ enter History. It goes by itself when you edit or delete the part, and when you 
 with no location in it has no **Show on part** button. A pressure result's warning is printed in full on its
 card, and there is nothing on the card to fold it away.
 
+## Reading the colours
+
+When a check gives the stress across the whole part, not just one number, **Show on part** paints the part
+with it. Blue is idle, red is where it is highest, with a scale in MPa beside it. (Today this view runs on a
+stored example field; the Assistant tool that makes real ones is `analyse_stress`, still to come.)
+
+**Try it.**
+
+1. Tap **Show on part** on the card. The part turns blue to red, the other parts dim, and a small legend
+   appears under the view cube (on a phone, a bar under the toolbar) with the lowest and highest value and
+   **Peak** in MPa.
+2. Red is the highest stress; the number beside **Peak** is that stress in MPa.
+3. Tap **Deflection** to see the shape the part bends into, exaggerated so it is visible. Tap it again to
+   straighten it.
+4. Tap **Close** (or **Hide colours** on the card) to return to the part's own colours.
+
+![A bar coloured by stress, with the legend](screenshots/strength-field-laptop.png)
+
+![The same view on a phone, with the legend as a bar](screenshots/strength-field-phone.png)
+
+While the colours are shown, the move and turn handles are hidden, because moving the part would make the
+colours wrong. They come back on **Close**. The colours are a picture only: nothing is saved, undone or
+changed in your project. A cell with no value is drawn grey. If you cut the part with a section plane, the
+cut face shows the section colour, not the stress inside.
+
 ## What it assumes
 
 Every reply lists what the check assumed and what it did not check. The main points:

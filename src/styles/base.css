@@ -48,6 +48,14 @@
 
   /* Palette, hues */
   --navy-950: #06121d;
+  /* The result-field scale (`TODO/FIND-render-012`): ColorBrewer's RdYlBu in five classes, a scheme
+     its authors list as colour-blind safe. Dark blue to dark red through a pale cream, so the two ends
+     differ in lightness as well as hue. */
+  --rdylbu-blue: #2c7bb6;
+  --rdylbu-sky: #abd9e9;
+  --rdylbu-cream: #ffffbf;
+  --rdylbu-apricot: #fdae61;
+  --rdylbu-red: #d7191c;
   --blue-400: #5aa9e6;
   --blue-700: #1f6fb2;
   --sky-400: #38bdf8;

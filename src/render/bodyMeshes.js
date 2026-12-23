@@ -79,6 +79,9 @@ import { hiddenNamesOf, isGroup } from '../core/kernel/group.js'
  * @property {{ seed: { bodyId: string } | null | undefined, outlined: readonly string[] }} repeatSession
  * @property {{ bodyId: string | null | undefined, color: number, subPart: string | undefined, colorAlpha?: number, keepPartColors?: boolean }} colorPreview
  * @property {() => void} scheduleRender
+ * @property {Pick<import('./resultField.js').ResultFieldView, 'paint' | 'setTheme' | 'dispose'>} [resultField] An analysis
+ *   result colouring one body (`TODO/FIND-render-012`): painted after the selection and colour
+ *   materials and before the section, and recoloured with the theme.
  * @property {BodyCounts} [counts] Written as twins come and go; a fresh plain object when omitted.
  */
 
@@ -195,6 +198,7 @@ export function createBodyMeshes(deps) {
     xrayHoverMaterial = createXrayMaterial(colors.bodyHover)
     colorMaterials = createColorMaterialCache(highlightsOf(colors))
     section.setCapColor(colors.section)
+    deps.resultField?.setTheme(colors)
   }
 
   /**
@@ -542,6 +546,9 @@ export function createBodyMeshes(deps) {
       })
     }
     colorMaterials.endPass()
+    // `TODO/FIND-render-012`: the field body's display mesh and the dimmed rest, over the materials
+    // just chosen; Close is a pass with no field, which leaves them as chosen.
+    deps.resultField?.paint(bodyMeshes, selectionRole)
     applySection()
     orderDirty = true
     scheduleRender()
@@ -617,6 +624,7 @@ export function createBodyMeshes(deps) {
     // (`TODO/FIND-ai-073`), wear a copy of the palette colour keyed by that colour: a scheme switch
     // needs a repaint to pick up the new one. Once per switch, never per frame.
     section.setCapColor(colors.section)
+    deps.resultField?.setTheme(colors)
     if (bodyMaterial && colorMaterials) paintBodies()
     else applySection()
   }
@@ -630,6 +638,7 @@ export function createBodyMeshes(deps) {
     removeHoverArtifacts()
     removeRepeatOutlines()
     section.dispose()
+    deps.resultField?.dispose()
     for (const object of bodyMeshes.values()) disposeBodyObject(object)
     bodyMeshes.clear()
     bodiesGroup.clear()

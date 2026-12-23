@@ -12,6 +12,8 @@ import { PRESSURE_WARNING } from '../../ai/tools/strength.js'
 import { useAiChatStore } from '../../stores/aiChat.js'
 import { useAnalysisMarkerStore } from '../../stores/analysisMarker.js'
 import { useDocumentStore } from '../../stores/document.js'
+import { useResultFieldStore } from '../../stores/resultField.js'
+import { clearResultFields, createResultField, registerResultField } from '../../core/analysis/resultField.js'
 import AnalysisResultCard from './AnalysisResultCard.vue'
 
 /** `TODO/ui-205` — the card for a `check_strength` result. */
@@ -85,6 +87,37 @@ describe('AnalysisResultCard', () => {
     chat.setSheet('peek')
     await wrapper.get('[data-testid="analysis-show-on-part"]').trigger('click')
     expect(chat.sheet).toBe('peek')
+  })
+
+  it('a result with a field colours the body instead, and the button reads Hide colours (TODO/FIND-render-012)', async () => {
+    setActivePinia(createPinia())
+    const documentStore = useDocumentStore()
+    documentStore.raw.append({ id: 'c1', op: 'primitive.cuboid', name: 'Bar', params: { size: [60, 12, 6], center: [0, 0, 3] } }, { origin: 'mcp' })
+    documentStore.refresh()
+    const handle = registerResultField(
+      createResultField({ bodyId: 'c1', quantity: 'von Mises stress', unit: 'MPa', originMm: [-30, -6, 0], cellMm: 30, dims: [2, 1, 1], values: [16.3, 0.5] }),
+    )
+    const wrapper = mount(AnalysisResultCard, { props: { item: item({ ...stress, field: handle }) } })
+    const field = useResultFieldStore()
+    const button = wrapper.get('[data-testid="analysis-show-on-part"]')
+    expect(button.text()).toBe('Show on part')
+    await button.trigger('click')
+    expect(field.isShown('t1')).toBe(true)
+    expect(useAnalysisMarkerStore().label).toBe('16.3 MPa')
+    await nextTick()
+    expect(button.text()).toBe('Hide colours')
+    await button.trigger('click')
+    expect(field.shown).toBe(false)
+    await nextTick()
+    expect(button.text()).toBe('Show on part')
+    clearResultFields()
+  })
+
+  it('falls back to the marker when the field handle has been forgotten', async () => {
+    const { wrapper, marker } = setup({ ...stress, field: 'field-forgotten' })
+    await wrapper.get('[data-testid="analysis-show-on-part"]').trigger('click')
+    expect(marker.isShown('t1')).toBe(true)
+    expect(useResultFieldStore().shown).toBe(false)
   })
 
   it('renders nothing for a row that is not a strength result', () => {

@@ -16,6 +16,8 @@ import { endMovie, openApp, settle, shot, startMovie } from './support.js'
  *   (`strength-check.json`, `strength-check-reply.png`).
  * - "Reading the result" (`TODO/ui-205`): the card under the reply and its **Show on part** marker
  *   (`strength-card.png`, `strength-marker.png`, and the movie `strength-show-on-part`).
+ * - "Reading the colours" (`TODO/render-012`): **Show on part** with a fixture field (the producer,
+ *   `analyse_stress`, is `TODO/ai-080`), laptop and phone (`strength-field-laptop.png`, `strength-field-phone.png`).
  * - "Pressure parts" (`TODO/ai-078`): a 20 mm bore, 3 mm wall tube at 5 bar, the fixed warning
  *   quoted (`strength-pressure.json`, `strength-pressure-warning.png`).
  */
@@ -43,6 +45,28 @@ async function scriptedReply(page, fixture, message) {
   await page.getByTestId('ai-input').fill(message)
   await page.getByTestId('ai-send').click()
   await expect(page.getByTestId('assistant-panel')).toHaveAttribute('data-running', 'false', { timeout: 30_000 })
+}
+
+/**
+ * A fixture field over the bar's bounds, as the e2e spec's: stress rises along x from 0 to 16.3 MPa.
+ *
+ * @param {import('@playwright/test').Page} page
+ */
+async function showFixtureField(page) {
+  const body = page.locator('[data-testid^="scene-body-"]').first()
+  const bounds = /** @type {string} */ (await body.getAttribute('data-body-bounds')).split(',').map(Number)
+  const cellMm = 3
+  const dims = [0, 1, 2].map((axis) => Math.max(1, Math.ceil((bounds[axis + 3] - bounds[axis]) / cellMm)))
+  const values = new Array(dims[0] * dims[1] * dims[2])
+  for (let k = 0; k < dims[2]; k += 1) {
+    for (let j = 0; j < dims[1]; j += 1) {
+      for (let i = 0; i < dims[0]; i += 1) values[i + dims[0] * (j + dims[1] * k)] = dims[0] > 1 ? (16.3 * i) / (dims[0] - 1) : 0
+    }
+  }
+  const input = { quantity: 'von Mises stress', unit: 'MPa', originMm: [bounds[0], bounds[1], bounds[2]], cellMm, dims, values }
+  await page.evaluate((field) => /** @type {any} */ (window).__e2eResultField.attach(field), input)
+  await page.getByTestId('analysis-show-on-part').click()
+  await expect(page.getByTestId('result-legend')).toBeVisible()
 }
 
 test.describe('docs media: strength checks', () => {
@@ -96,6 +120,20 @@ test.describe('docs media: strength checks', () => {
     await page.getByTestId('analysis-show-on-part').click()
     await expect(page.getByTestId('viewport-analysis-marker')).toBeVisible()
     await shot(page, 'strength-marker.png')
+  })
+
+  test('strength-field-laptop still', async ({ page }, info) => {
+    test.skip(info.project.name.replace(/-dark$/, '') !== 'docs-laptop', 'laptop-only')
+    await scriptedReply(page, 'strength-check', 'This bar is clamped at one end and a 2 kg weight hangs from the other. Will it hold in PLA?')
+    await showFixtureField(page)
+    await shot(page, 'strength-field-laptop.png')
+  })
+
+  test('strength-field-phone still', async ({ page }, info) => {
+    test.skip(info.project.name.replace(/-dark$/, '') !== 'docs-phone', 'phone-only')
+    await scriptedReply(page, 'strength-check', 'This bar is clamped at one end and a 2 kg weight hangs from the other. Will it hold in PLA?')
+    await showFixtureField(page)
+    await shot(page, 'strength-field-phone.png')
   })
 
   test('strength-show-on-part', { tag: '@movie' }, async ({ page }, info) => {

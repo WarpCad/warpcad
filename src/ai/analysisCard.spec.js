@@ -49,6 +49,12 @@ describe('analysisCardOf', () => {
     expect(analysisCardOf({ ...stress, peak: { stressMPa: 4, atMm: [1, 'x', 3], where: '' } })?.pointMm).toBeNull()
   })
 
+  it('carries a field handle when the result has one (TODO/FIND-render-012), and none otherwise', () => {
+    expect(analysisCardOf({ ...stress, field: 'field-3' })?.fieldHandle).toBe('field-3')
+    expect(analysisCardOf(stress)?.fieldHandle).toBe('')
+    expect(analysisCardOf({ ...stress, field: { values: [1] } })?.fieldHandle).toBe('')
+  })
+
   it('is not a card for anything without a peak', () => {
     expect(analysisCardOf(undefined)).toBeNull()
     expect(analysisCardOf({ error: 'no' })).toBeNull()
