@@ -6,7 +6,7 @@ priority: low
 model: opus
 milestone: none — Findings table, filed 2026-12-18 (3D-print analysis tools), unparked 2026-12-22
 depends: [core-135, core-136]
-status: open
+status: done
 ---
 
 **Unparked 2026-12-22 (owner).** Filed and parked 2026-12-18, now queued in `TODO/ROADMAP.md`. The research, the options compared and every figure are in `docs/decisions/3d-print-analysis.md`. Re-read it before starting.
@@ -50,5 +50,14 @@ M (a few hours)
 - **Acceptance scenarios this could break:** none. No existing module changes behaviour; say so again after checking the import graph (`scripts/import-cycles.spec.js`).
 - **Closed findings re-run:** none.
 - **Engines:** unit tests run in Node only. Nothing here touches WebGL, WASM, canvas or persistence.
+
+## As built (2026-12-22)
+
+- **Files.** `src/core/analysis/frame/element.js` (member axes, section properties from a shape or as given, the 12 × 12 local stiffness and its rotation to global axes) and `src/core/analysis/frame/solve.js` (`solveFrame`: validation, assembly, a dense LDLᵀ factorisation, then displacements, member end forces, reactions and buckling margins). Each has a `.spec.js` beside it. The Affected-files line above ("each with a `.spec.js`") means the specs, not a file named `.spec.js`.
+- **Input.** Plain data: nodes in mm, members (beam or pin-ended truss bar) with a section inline or named, a material inline or named (`modulusMPa` plus `shearModulusMPa` or `poissonRatio`), supports (`fixed`, `pinned` or a list of degrees of freedom), point loads in N and N·mm, and an optional `plane` (`xy`, `xz`, `yz`) that holds the out-of-plane freedoms.
+- **Refusals, each with its reason.** No members, no supports, a zero-length member, two nodes at one point, a node no member reaches, a zero area, a beam with no second moment, a bad orientation vector, and a mechanism, which names the node and the direction it is free to move or turn in.
+- **Validation.** Every Testing case matches its closed form at 0.1 %: cantilever tip deflection, simply supported beam, propped cantilever, two-bar truss, 3D tripod. The portal frame under side load matches at about 1e-6 (a large area is used so axial stretch is negligible, as the closed form assumes); stated in the spec and fixture. Corpus cases in `src/core/analysis/__fixtures__/validation/frame.json` agree at about 1e-11.
+- **Judgement calls, all listed in the result's `assumptions`:** the buckling margin uses K = 1 about the weaker axis; truss-only nodes have their rotations held; a planar model holds out-of-plane nodes; a vertical member's local axes use global X as the reference; a rectangle's torsion constant is Roark's approximation (within 0.2 % of the series); a mechanism is a pivot below 1e-11 of its diagonal.
+- **Not touched.** No existing module changes behaviour; `scripts/import-cycles.spec.js` passes. `ai-079` is ready.
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

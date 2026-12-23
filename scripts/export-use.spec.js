@@ -33,6 +33,7 @@ const ALLOWED_PATTERN = /^(set\w*Dependencies|reset\w*)$/
  */
 const ALLOWED_WITH_REASON = new Map([
   ['tonnePerMm3ToGPerCm3', 'unit conversion for list_print_materials (ai-077); core-136 adds no caller'],
+  ['solveFrame', 'entry point for analyse_frame (ai-079, ready next); core-138 adds no caller'],
   ['stopTheme', 'seam: specs stop the theme listener between cases'],
   ['setWrittenTargetsStorage', 'seam: specs swap the storage the written-target list reads'],
   ['SHORTHAND_GEAR_ALIASES', 'table a spec pins to the documented shorthand'],

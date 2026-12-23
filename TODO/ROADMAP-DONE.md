@@ -1973,5 +1973,6 @@ convention going forward.
 | `testing-076` | 2026-12-22 21:10 | ~25m (agent half only; no printer) |
 | `testing-075` | 2026-12-22 | Phase 1 corpus: 34 hand-derived cases in seven fixtures, runner and spec, bench table (Opus drafted, Sonnet landed) |
 | `core-139` | 2026-12-23 | CSR matrix, dense helpers and a Jacobi-preconditioned CG with progress and cancellation; 100k unknowns in 0.14 s to 2.6 s on a laptop, phone not yet measured (Opus wrote, Sonnet landed) |
+| `core-138` | 2026-12-22 | Frame solver: 3D direct stiffness, Euler–Bernoulli beams and truss bars, mechanism named, buckling margin; textbook cases at 0.1 % and a validation fixture (Opus wrote the solver, Sonnet landed) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

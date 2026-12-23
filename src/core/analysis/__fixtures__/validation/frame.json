@@ -1,0 +1,375 @@
+{
+  "$comment": "Validation corpus (TODO/FIND-testing-075), Phase 1: the frame solver (TODO/FIND-core-138) against textbook closed forms. Every expected value is worked by hand from the closed form in its reference, not read off the solver. E = 3,300 MPa and ν = 0.35 (PLA); the bar is 10 mm across and 20 mm deep (I_y = 10 × 20³ / 12 = 6,666.67 mm⁴); the round is 20 mm (A = 314.159 mm², I = 7,853.98 mm⁴). Units N, mm, MPa; Z up.",
+  "cases": [
+    {
+      "id": "frame-cantilever-tip-deflection",
+      "module": "frame/solve",
+      "function": "solveFrame",
+      "title": "cantilever, 50 N down at the tip of a 200 mm bar: tip deflection",
+      "geometry": {
+        "nodes": [
+          { "id": "wall", "positionMm": [0, 0, 0] },
+          { "id": "tip", "positionMm": [200, 0, 0] }
+        ],
+        "sections": { "bar": { "shape": "rectangle", "widthMm": 10, "depthMm": 20 } },
+        "members": [{ "id": "arm", "start": "wall", "end": "tip", "section": "bar", "material": "pla" }]
+      },
+      "material": { "materials": { "pla": { "modulusMPa": 3300, "poissonRatio": 0.35 } } },
+      "loads": { "loads": [{ "node": "tip", "forceN": [0, 0, -50] }] },
+      "conditions": { "supports": [{ "node": "wall", "restrain": "fixed" }], "plane": "xz" },
+      "output": "result.nodes.tip.displacementMm.z",
+      "expected": -6.0606060606,
+      "reference": "δ = F·L³ / (3·E·I) = 50 × 200³ / (3 × 3300 × 6666.67), downward",
+      "tolerance": { "relative": 0.001 },
+      "source": "Gere & Goodno, Mechanics of Materials, 8th ed. (Cengage, 2013), appendix H, table H-1, case 4"
+    },
+    {
+      "id": "frame-simply-supported-midspan-deflection",
+      "module": "frame/solve",
+      "function": "solveFrame",
+      "title": "simply supported 400 mm span, 100 N at midspan: midspan deflection",
+      "geometry": {
+        "nodes": [
+          { "id": "left", "positionMm": [0, 0, 0] },
+          { "id": "mid", "positionMm": [200, 0, 0] },
+          { "id": "right", "positionMm": [400, 0, 0] }
+        ],
+        "sections": { "bar": { "shape": "rectangle", "widthMm": 10, "depthMm": 20 } },
+        "members": [
+          { "id": "a", "start": "left", "end": "mid", "section": "bar", "material": "pla" },
+          { "id": "b", "start": "mid", "end": "right", "section": "bar", "material": "pla" }
+        ]
+      },
+      "material": { "materials": { "pla": { "modulusMPa": 3300, "poissonRatio": 0.35 } } },
+      "loads": { "loads": [{ "node": "mid", "forceN": [0, 0, -100] }] },
+      "conditions": {
+        "supports": [
+          { "node": "left", "restrain": ["x", "z"] },
+          { "node": "right", "restrain": ["z"] }
+        ],
+        "plane": "xz"
+      },
+      "output": "result.nodes.mid.displacementMm.z",
+      "expected": -6.0606060606,
+      "reference": "δ = P·L³ / (48·E·I) = 100 × 400³ / (48 × 3300 × 6666.67), downward",
+      "tolerance": { "relative": 0.001 },
+      "source": "Gere & Goodno, Mechanics of Materials, 8th ed., appendix H, table H-2, case 4"
+    },
+    {
+      "id": "frame-propped-cantilever-prop-reaction",
+      "module": "frame/solve",
+      "function": "solveFrame",
+      "title": "propped cantilever, 400 mm, 100 N at midspan: the prop's reaction",
+      "geometry": {
+        "nodes": [
+          { "id": "wall", "positionMm": [0, 0, 0] },
+          { "id": "mid", "positionMm": [200, 0, 0] },
+          { "id": "prop", "positionMm": [400, 0, 0] }
+        ],
+        "sections": { "bar": { "shape": "rectangle", "widthMm": 10, "depthMm": 20 } },
+        "members": [
+          { "id": "a", "start": "wall", "end": "mid", "section": "bar", "material": "pla" },
+          { "id": "b", "start": "mid", "end": "prop", "section": "bar", "material": "pla" }
+        ]
+      },
+      "material": { "materials": { "pla": { "modulusMPa": 3300, "poissonRatio": 0.35 } } },
+      "loads": { "loads": [{ "node": "mid", "forceN": [0, 0, -100] }] },
+      "conditions": {
+        "supports": [
+          { "node": "wall", "restrain": "fixed" },
+          { "node": "prop", "restrain": ["z"] }
+        ],
+        "plane": "xz"
+      },
+      "output": "result.reactions.prop.forceN.z",
+      "expected": 31.25,
+      "reference": "R_B = 5·P / 16 = 5 × 100 / 16",
+      "tolerance": { "relative": 0.001 },
+      "source": "Gere & Goodno, Mechanics of Materials, 8th ed., ch. 10 (statically indeterminate beams), the propped cantilever under a central load; Hibbeler, Structural Analysis, 8th ed. (Pearson, 2012), ch. 10"
+    },
+    {
+      "id": "frame-propped-cantilever-deflection",
+      "module": "frame/solve",
+      "function": "solveFrame",
+      "title": "the same propped cantilever: deflection under the load",
+      "geometry": {
+        "nodes": [
+          { "id": "wall", "positionMm": [0, 0, 0] },
+          { "id": "mid", "positionMm": [200, 0, 0] },
+          { "id": "prop", "positionMm": [400, 0, 0] }
+        ],
+        "sections": { "bar": { "shape": "rectangle", "widthMm": 10, "depthMm": 20 } },
+        "members": [
+          { "id": "a", "start": "wall", "end": "mid", "section": "bar", "material": "pla" },
+          { "id": "b", "start": "mid", "end": "prop", "section": "bar", "material": "pla" }
+        ]
+      },
+      "material": { "materials": { "pla": { "modulusMPa": 3300, "poissonRatio": 0.35 } } },
+      "loads": { "loads": [{ "node": "mid", "forceN": [0, 0, -100] }] },
+      "conditions": {
+        "supports": [
+          { "node": "wall", "restrain": "fixed" },
+          { "node": "prop", "restrain": ["z"] }
+        ],
+        "plane": "xz"
+      },
+      "output": "result.nodes.mid.displacementMm.z",
+      "expected": -2.6515151515,
+      "reference": "δ_C = 7·P·L³ / (768·E·I) = 7 × 100 × 400³ / (768 × 3300 × 6666.67), downward",
+      "tolerance": { "relative": 0.001 },
+      "source": "Gere & Goodno, Mechanics of Materials, 8th ed., appendix H, table H-2 (propped cantilever, central load)"
+    },
+    {
+      "id": "frame-two-bar-truss-bar-force",
+      "module": "frame/solve",
+      "function": "solveFrame",
+      "title": "symmetric two-bar truss, 1 kN down at the apex, bars 500 mm at sin α = 0.8: bar force",
+      "geometry": {
+        "nodes": [
+          { "id": "A", "positionMm": [-300, 0, 0] },
+          { "id": "B", "positionMm": [300, 0, 0] },
+          { "id": "apex", "positionMm": [0, 0, 400] }
+        ],
+        "sections": { "round": { "shape": "circle", "diameterMm": 20 } },
+        "members": [
+          { "id": "AC", "start": "A", "end": "apex", "kind": "truss", "section": "round", "material": "pla" },
+          { "id": "BC", "start": "B", "end": "apex", "kind": "truss", "section": "round", "material": "pla" }
+        ]
+      },
+      "material": { "materials": { "pla": { "modulusMPa": 3300 } } },
+      "loads": { "loads": [{ "node": "apex", "forceN": [0, 0, -1000] }] },
+      "conditions": {
+        "supports": [
+          { "node": "A", "restrain": "pinned" },
+          { "node": "B", "restrain": "pinned" }
+        ],
+        "plane": "xz"
+      },
+      "output": "result.members.AC.axialN",
+      "expected": -625,
+      "reference": "N = −P / (2·sin α) = −1000 / (2 × 0.8), compression",
+      "tolerance": { "relative": 0.001 },
+      "source": "Hibbeler, Structural Analysis, 8th ed., ch. 3 (method of joints)"
+    },
+    {
+      "id": "frame-two-bar-truss-apex-deflection",
+      "module": "frame/solve",
+      "function": "solveFrame",
+      "title": "the same truss: apex deflection",
+      "geometry": {
+        "nodes": [
+          { "id": "A", "positionMm": [-300, 0, 0] },
+          { "id": "B", "positionMm": [300, 0, 0] },
+          { "id": "apex", "positionMm": [0, 0, 400] }
+        ],
+        "sections": { "round": { "shape": "circle", "diameterMm": 20 } },
+        "members": [
+          { "id": "AC", "start": "A", "end": "apex", "kind": "truss", "section": "round", "material": "pla" },
+          { "id": "BC", "start": "B", "end": "apex", "kind": "truss", "section": "round", "material": "pla" }
+        ]
+      },
+      "material": { "materials": { "pla": { "modulusMPa": 3300 } } },
+      "loads": { "loads": [{ "node": "apex", "forceN": [0, 0, -1000] }] },
+      "conditions": {
+        "supports": [
+          { "node": "A", "restrain": "pinned" },
+          { "node": "B", "restrain": "pinned" }
+        ],
+        "plane": "xz"
+      },
+      "output": "result.nodes.apex.displacementMm.z",
+      "expected": -0.3767872706,
+      "reference": "δ = Σ N·n·L / (E·A) = P·L / (2·E·A·sin²α) = 1000 × 500 / (2 × 3300 × 314.159 × 0.64), downward",
+      "tolerance": { "relative": 0.001 },
+      "source": "Hibbeler, Structural Analysis, 8th ed., ch. 9 (virtual work for trusses)"
+    },
+    {
+      "id": "frame-portal-sway",
+      "module": "frame/solve",
+      "function": "solveFrame",
+      "title": "portal frame, fixed feet, 300 mm columns and a 400 mm beam of equal I, 100 N sideways at the top: sway",
+      "geometry": {
+        "nodes": [
+          { "id": "A", "positionMm": [0, 0, 0] },
+          { "id": "B", "positionMm": [0, 0, 300] },
+          { "id": "C", "positionMm": [400, 0, 300] },
+          { "id": "D", "positionMm": [400, 0, 0] }
+        ],
+        "sections": { "rigidAxially": { "areaMm2": 1000000, "secondMomentYMm4": 10000, "secondMomentZMm4": 10000, "torsionConstantMm4": 20000 } },
+        "members": [
+          { "id": "AB", "start": "A", "end": "B", "section": "rigidAxially", "material": "pla" },
+          { "id": "BC", "start": "B", "end": "C", "section": "rigidAxially", "material": "pla" },
+          { "id": "DC", "start": "D", "end": "C", "section": "rigidAxially", "material": "pla" }
+        ]
+      },
+      "material": { "materials": { "pla": { "modulusMPa": 3300, "poissonRatio": 0.35 } } },
+      "loads": { "loads": [{ "node": "B", "forceN": [100, 0, 0] }] },
+      "conditions": {
+        "supports": [
+          { "node": "A", "restrain": "fixed" },
+          { "node": "D", "restrain": "fixed" }
+        ],
+        "plane": "xz"
+      },
+      "output": "result.nodes.B.displacementMm.x",
+      "expected": 5.2685950413,
+      "reference": "Slope-deflection with sway, members axially rigid (hence the 10⁶ mm² area): k = (I_b/L)/(I_c/h) = 0.75; Δ = H·h³·(2 + 3k) / (12·E·I·(1 + 6k)) = 100 × 300³ × 4.25 / (12 × 3300 × 10⁴ × 5.5)",
+      "tolerance": { "relative": 0.001 },
+      "source": "Hibbeler, Structural Analysis, 8th ed., ch. 11 (slope-deflection: frames with sidesway); the closed form for a fixed-base portal is worked from those equations in src/core/analysis/frame/solve.spec.js"
+    },
+    {
+      "id": "frame-portal-foot-moment",
+      "module": "frame/solve",
+      "function": "solveFrame",
+      "title": "the same portal frame: the moment at a fixed foot",
+      "geometry": {
+        "nodes": [
+          { "id": "A", "positionMm": [0, 0, 0] },
+          { "id": "B", "positionMm": [0, 0, 300] },
+          { "id": "C", "positionMm": [400, 0, 300] },
+          { "id": "D", "positionMm": [400, 0, 0] }
+        ],
+        "sections": { "rigidAxially": { "areaMm2": 1000000, "secondMomentYMm4": 10000, "secondMomentZMm4": 10000, "torsionConstantMm4": 20000 } },
+        "members": [
+          { "id": "AB", "start": "A", "end": "B", "section": "rigidAxially", "material": "pla" },
+          { "id": "BC", "start": "B", "end": "C", "section": "rigidAxially", "material": "pla" },
+          { "id": "DC", "start": "D", "end": "C", "section": "rigidAxially", "material": "pla" }
+        ]
+      },
+      "material": { "materials": { "pla": { "modulusMPa": 3300, "poissonRatio": 0.35 } } },
+      "loads": { "loads": [{ "node": "B", "forceN": [100, 0, 0] }] },
+      "conditions": {
+        "supports": [
+          { "node": "A", "restrain": "fixed" },
+          { "node": "D", "restrain": "fixed" }
+        ],
+        "plane": "xz"
+      },
+      "output": "result.members.AB.maxMomentNmm",
+      "expected": 8863.6363636,
+      "reference": "ψ = Δ/h, θ = 3ψ / (2 + 3k); M_foot = (2·E·I/h)·|θ − 3ψ| = H·h·(1 + 3k) / (2·(1 + 6k)) = 100 × 300 × 3.25 / (2 × 5.5); members axially rigid, as for the sway case",
+      "tolerance": { "relative": 0.001 },
+      "source": "Hibbeler, Structural Analysis, 8th ed., ch. 11 (slope-deflection: frames with sidesway)"
+    },
+    {
+      "id": "frame-tripod-apex-deflection",
+      "module": "frame/solve",
+      "function": "solveFrame",
+      "title": "3D tripod, pin-ended 20 mm legs 500 mm long at sin α = 0.8, 1 kN down at the apex: apex deflection",
+      "geometry": {
+        "nodes": [
+          { "id": "apex", "positionMm": [0, 0, 400] },
+          { "id": "foot0", "positionMm": [0, 300, 0] },
+          { "id": "foot1", "positionMm": [-259.8076211353316, -150, 0] },
+          { "id": "foot2", "positionMm": [259.8076211353316, -150, 0] }
+        ],
+        "sections": { "round": { "shape": "circle", "diameterMm": 20 } },
+        "members": [
+          { "id": "leg0", "start": "foot0", "end": "apex", "kind": "truss", "section": "round", "material": "pla" },
+          { "id": "leg1", "start": "foot1", "end": "apex", "kind": "truss", "section": "round", "material": "pla" },
+          { "id": "leg2", "start": "foot2", "end": "apex", "kind": "truss", "section": "round", "material": "pla" }
+        ]
+      },
+      "material": { "materials": { "pla": { "modulusMPa": 3300 } } },
+      "loads": { "loads": [{ "node": "apex", "forceN": [0, 0, -1000] }] },
+      "conditions": {
+        "supports": [
+          { "node": "foot0", "restrain": "pinned" },
+          { "node": "foot1", "restrain": "pinned" },
+          { "node": "foot2", "restrain": "pinned" }
+        ]
+      },
+      "output": "result.nodes.apex.displacementMm.z",
+      "expected": -0.2511915137,
+      "reference": "δ = P·L / (3·E·A·sin²α) = 1000 × 500 / (3 × 3300 × 314.159 × 0.64), downward",
+      "tolerance": { "relative": 0.001 },
+      "source": "Hibbeler, Structural Analysis, 8th ed., ch. 3 (space trusses) and ch. 9 (virtual work)"
+    },
+    {
+      "id": "frame-tripod-leg-force",
+      "module": "frame/solve",
+      "function": "solveFrame",
+      "title": "the same tripod: leg force",
+      "geometry": {
+        "nodes": [
+          { "id": "apex", "positionMm": [0, 0, 400] },
+          { "id": "foot0", "positionMm": [0, 300, 0] },
+          { "id": "foot1", "positionMm": [-259.8076211353316, -150, 0] },
+          { "id": "foot2", "positionMm": [259.8076211353316, -150, 0] }
+        ],
+        "sections": { "round": { "shape": "circle", "diameterMm": 20 } },
+        "members": [
+          { "id": "leg0", "start": "foot0", "end": "apex", "kind": "truss", "section": "round", "material": "pla" },
+          { "id": "leg1", "start": "foot1", "end": "apex", "kind": "truss", "section": "round", "material": "pla" },
+          { "id": "leg2", "start": "foot2", "end": "apex", "kind": "truss", "section": "round", "material": "pla" }
+        ]
+      },
+      "material": { "materials": { "pla": { "modulusMPa": 3300 } } },
+      "loads": { "loads": [{ "node": "apex", "forceN": [0, 0, -1000] }] },
+      "conditions": {
+        "supports": [
+          { "node": "foot0", "restrain": "pinned" },
+          { "node": "foot1", "restrain": "pinned" },
+          { "node": "foot2", "restrain": "pinned" }
+        ]
+      },
+      "output": "result.members.leg1.axialN",
+      "expected": -416.6666667,
+      "reference": "N = −P / (3·sin α) = −1000 / (3 × 0.8), compression",
+      "tolerance": { "relative": 0.001 },
+      "source": "Hibbeler, Structural Analysis, 8th ed., ch. 3 (space trusses: equilibrium at the apex joint)"
+    },
+    {
+      "id": "frame-no-supports-refused",
+      "module": "frame/solve",
+      "function": "solveFrame",
+      "title": "degenerate: a beam with no supports is refused, not solved",
+      "geometry": {
+        "nodes": [
+          { "id": "a", "positionMm": [0, 0, 0] },
+          { "id": "b", "positionMm": [200, 0, 0] }
+        ],
+        "sections": { "bar": { "shape": "rectangle", "widthMm": 10, "depthMm": 20 } },
+        "members": [{ "id": "arm", "start": "a", "end": "b", "section": "bar", "material": "pla" }]
+      },
+      "material": { "materials": { "pla": { "modulusMPa": 3300, "poissonRatio": 0.35 } } },
+      "loads": { "loads": [{ "node": "b", "forceN": [0, 0, -50] }] },
+      "conditions": { "supports": [], "plane": "xz" },
+      "output": "result.nodes.b.displacementMm.z",
+      "expected": "refusal",
+      "reasonMatches": "no supports",
+      "source": "TODO/FIND-core-138, Testing (degenerate: no supports): a free body has a singular stiffness"
+    },
+    {
+      "id": "frame-collinear-bars-mechanism-refused",
+      "module": "frame/solve",
+      "function": "solveFrame",
+      "title": "degenerate: two collinear pin-ended bars with a free joint between them are a mechanism, and the joint is named",
+      "geometry": {
+        "nodes": [
+          { "id": "A", "positionMm": [0, 0, 0] },
+          { "id": "B", "positionMm": [200, 0, 0] },
+          { "id": "C", "positionMm": [400, 0, 0] }
+        ],
+        "sections": { "round": { "shape": "circle", "diameterMm": 20 } },
+        "members": [
+          { "id": "AB", "start": "A", "end": "B", "kind": "truss", "section": "round", "material": "pla" },
+          { "id": "BC", "start": "B", "end": "C", "kind": "truss", "section": "round", "material": "pla" }
+        ]
+      },
+      "material": { "materials": { "pla": { "modulusMPa": 3300 } } },
+      "loads": { "loads": [{ "node": "B", "forceN": [0, 0, -10] }] },
+      "conditions": {
+        "supports": [
+          { "node": "A", "restrain": "pinned" },
+          { "node": "C", "restrain": "pinned" }
+        ],
+        "plane": "xz"
+      },
+      "output": "result.nodes.B.displacementMm.z",
+      "expected": "refusal",
+      "reasonMatches": "mechanism: node B is free to move along z",
+      "source": "TODO/FIND-core-138, Testing (degenerate: a mechanism; collinear members with a free rotation): pin-ended bars in a line have no stiffness across it"
+    }
+  ]
+}
