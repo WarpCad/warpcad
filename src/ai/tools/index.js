@@ -50,6 +50,7 @@
  * | `list_print_materials` | no | `{ material?, buildDirection?, loadDirection? }` (`ai-077`): the sourced FDM material table, each figure `{ value, min, max, source }` (MPa, °C); with both directions, the strength and stiffness for that load. Refuses an unknown material, listing the known ones. |
  * | `check_strength` | no | `{ ids, loadCase, heldAtMm?, loadAtMm?, load?, loadDirection?, deflectionMm?, endCondition?, pressure?, axisDirection?, torqueNmm?, buildDirection?, holdsPerson?, overhead? }` (`ai-078`): one body under a cantilever, beam, column, snap-fit, gear-tooth or pressure load, by hand formula — peak stress (MPa) or strain and where (mm), K_t at a step, PLA and PETG margins as placed and turned, the better orientation, `assumptions`, `notChecked`. Refuses a missing support or load point rather than guess; a pressure result carries the fixed warning and no margin. |
  * | `analyse_stress` | no | `{ ids, mode, fixed, loads?, pointMasses?, modeCount?, material?, buildDirection?, cellCount?, holdsPressure?, holdsPerson?, overhead? }` (`ai-080`): a full analysis of one body on a voxel mesh, in the analysis worker — `static`: the peak von Mises stress (MPa) and where, the largest movement (mm), the across-layer check, the mesh used, the stated accuracy and the hand-formula cross-check when a load case of `check_strength` fits; `modal`: the lowest natural frequencies (Hz) and where each moves most. A field handle (`field`) the Assistant's Show on part and `capture_view` draw; never an array. Refuses not one body, nothing fixed, no load, and more than 100,000 cells; a body edited while it solves discards the result. No `thermal` mode yet (`core-145`). |
+ * | `lighten_part` | yes | `{ ids, fixed, loads, keep, target: { volumeFraction } \| { mass }, material?, buildDirection?, maxOverhangDeg?, cellCount?, maxIterations?, holdsPerson?, overhead? }` (`ai-081`): core-143's topology optimisation of one body in the analysis worker, its surface decimated there (quadric edge collapse within a quarter cell) and stored as a mesh asset (≤ 1 MiB) — ONE new body at the original's place, the original hidden, not deleted. Returns mass before and after (g), the new peak von Mises stress (MPa) with its accuracy, `assumptions`, `notChecked`. Refuses not one body, nothing fixed, no load, nothing to keep, a target that is not lighter, a build direction off the axes, more than 50,000 cells, and an asset over its cap; a body edited meanwhile discards the result. |
  * | `analyse_frame` | no | `{ nodes, members, supports, loads?, plane? }` (`ai-079`): a stool, bracket or truss as a stick model — each member's force (N, compression negative), buckling margin with its end condition stated, reactions (N) and node displacements (mm). A member names its body or gives section sizes (mm). Refuses no supports, a mechanism (naming the loose node), a missing body, and more than 50 nodes or 100 members. |
  * | `check_clearance` | no | `{ a, b }`: the smallest gap between two bodies and the closest points, or the volume they share when they interpenetrate. |
  * | `capture_view` | no | Browser only. `{ view, ids?, highlight?, section?, width?, overlay?, sliceId? }`: a PNG of the turn's scene from a named view, rendered offscreen; the image goes to the model as an image block. `overlay: 'reference'` (top view) lays the model over a scaled reference image (`ai-008`). |
@@ -106,14 +107,20 @@
  *
  * **One exception, a long read** (`TODO/ai-080`). A tool whose answer comes from the analysis worker
  * (`analyse_stress`, a solve that takes seconds) returns `{ pending }`, a promise of its result, from
- * its synchronous `run`. Such a tool **never writes the document**: so the registry links nothing to
- * the prompt for it, and a transport that diffs the document around a call (the live tab) takes its
+ * its synchronous `run`. A transport that diffs the document around a call (the live tab) takes its
  * after-state as soon as `run` returns, before awaiting, so an edit the person makes meanwhile is
  * never counted as the agent's. {@link ToolRegistry.run} hands back `{ pending }` in turn, its
- * bookkeeping (the failure streak) chained on; every transport awaits it. A refusal it can give
- * without solving comes back synchronously, as from any tool. While it waits the tool reads
- * {@link ToolContext.signal} (Stop), {@link ToolContext.onProgress} (the progress line) and
- * {@link ToolContext.liveGeometryOf} (a body edited meanwhile makes the result stale).
+ * bookkeeping (the prompt links and the failure streak) chained on; every transport awaits it. A
+ * refusal it can give without solving comes back synchronously, as from any tool. While it waits the
+ * tool reads {@link ToolContext.signal} (Stop), {@link ToolContext.onProgress} (the progress line)
+ * and {@link ToolContext.liveGeometryOf} (a body edited meanwhile makes the result stale).
+ *
+ * **A long write** (`TODO/ai-081`, `lighten_part`) is a long read that ends by writing. It makes its
+ * whole change in **one synchronous call**, after the wait and only if the body is unchanged, and
+ * makes it through {@link ToolContext.landWrite} when the transport hands one over: the live tab
+ * diffs around exactly that call, so the write is the agent's and a person's edit meanwhile is
+ * theirs. On the Assistant's fork it simply lands on the fork, and in the turn's merge. The registry
+ * links what it added to the prompt when it settles, as for any write.
  *
  * That includes the analysis tools (`ai-007`), which do their kernel and ray work right here,
  * on the main thread, during a turn — the same place the fork's folds already run. Their cost
@@ -146,6 +153,7 @@ import { OPERATIONS, createOperateTool, operableOps } from './operate.js'
 import { createMaterialsTool } from './materials.js'
 import { createPrintabilityTool } from './printability.js'
 import { createFrameTool } from './frame.js'
+import { createLightenTool } from './lighten.js'
 import { createStrengthTool } from './strength.js'
 import { createStressTool } from './stress.js'
 import { createSetProjectNameTool } from './projectName.js'
@@ -239,6 +247,9 @@ export const WEBMCP_WITHHELD = Object.freeze(['capture_view'])
  *   tools read a fork: the live project's geometry object for a body (`undefined` when it has none).
  *   A body's geometry keeps its identity until that body is edited, so a long read compares it before
  *   and after to tell that the person edited the body meanwhile. Elsewhere `document` is the live one.
+ * @property {<T>(write: () => T) => T} [landWrite] `TODO/ai-081`: the live tab's seam for a long
+ *   write. The tool makes its whole document change inside `write`, which this calls at once, so the
+ *   transport can diff exactly that change. Absent, the tool calls `write` itself.
  * @property {PromptBinding} [prompt] `TODO/ai-031`: the prompt this context's writes are for.
  *   The registry links every record a call adds to it, storing it first while `id` is `null`;
  *   `record_prompt` replaces it. A transport that builds a context per call carries it over.
@@ -477,6 +488,7 @@ export function createToolRegistry(options = {}) {
       createStrengthTool(),
       createFrameTool(),
       createStressTool(),
+      createLightenTool(),
       createClearanceTool(),
       createRepeatTool(),
       createRecordPromptTool(),
@@ -536,34 +548,74 @@ export function createToolRegistry(options = {}) {
           // that takes a rationale is a write with a `request`; the prompt is stored below, with
           // the records the call adds, so a read or a refused write leaves none.
           if (takesRequest(tool)) bindRequest(ctx)
-          result = tool.run(ctx, input)
-          // `TODO/ai-080`: a long read. It writes nothing, so there is nothing to link; its
-          // bookkeeping runs when it settles.
+          // `TODO/ai-081`: a long write lands through `landWrite`; the ids the document held just
+          // before it are what its own records are told apart by, since the person may have
+          // added some of their own while it solved.
+          const outer = Object.hasOwn(ctx, 'landWrite') ? { write: ctx.landWrite } : null
+          /** @type {ReturnType<typeof knownIds> | null} */
+          let knownAtLanding = null
+          ctx.landWrite = (write) => {
+            knownAtLanding = knownIds(ctx.document)
+            return outer?.write !== undefined ? outer.write(write) : write()
+          }
+          const restore = () => {
+            if (outer === null) delete ctx.landWrite
+            else ctx.landWrite = outer.write
+          }
+          try {
+            result = tool.run(ctx, input)
+          } catch (error) {
+            restore()
+            throw error
+          }
+          // `TODO/ai-080`: a long read, and since `TODO/ai-081` a long write. Its bookkeeping (the
+          // prompt links for what it wrote, the failure streak) runs when it settles. One that never
+          // landed wrote nothing, so there is nothing to link.
           if (result.pending instanceof Promise) {
             const pending = /** @type {Promise<Record<string, any>>} */ (result.pending)
             return {
               pending: pending.then(
-                (settled) => finishStep(ctx, name, settled),
-                () => finishStep(ctx, name, { error: `${name} stopped unexpectedly. Nothing was changed; try again.` }),
+                (settled) => {
+                  restore()
+                  const landed = /** @type {ReturnType<typeof knownIds> | null} */ (knownAtLanding)
+                  return finishStep(ctx, name, landed === null ? settled : linkWrites(ctx, name, landed, settled))
+                },
+                () => {
+                  restore()
+                  return finishStep(ctx, name, { error: `${name} stopped unexpectedly. Nothing was changed; try again.` })
+                },
               ),
             }
           }
+          restore()
         }
       }
-      // `TODO/ai-031`: whatever the call added is linked to the bound prompt. A refused call added nothing.
-      const linked = linkProducedDetailed(ctx, known)
-      if (linked.problem !== undefined) result = { ...result, promptNotRecorded: linked.problem }
-      // `TODO/FIND-ai-065`: tool results always reach the model, so the reminder that a reply is
-      // owed rides on them. The in-app chat saves its own reply at the end of its turn.
-      else if (ctx.origin !== 'ai' && result.error === undefined) {
-        if (linked.firstLanded || (REPLY_OWED_READS.includes(name) && latestReplyOwed(ctx.document))) {
-          result = { ...result, replyOwed: REPLY_OWED_LINE }
-        }
-      }
-
-      return finishStep(ctx, name, result)
+      return finishStep(ctx, name, linkWrites(ctx, name, known, result))
     },
   }
+}
+
+/**
+ * `TODO/ai-031`: whatever the call added is linked to the bound prompt (a refused call added
+ * nothing), and `TODO/FIND-ai-065`: the reminder that a reply is owed rides on a result, since tool
+ * results always reach the model. The in-app chat saves its own reply at the end of its turn.
+ *
+ * @param {ToolContext} ctx
+ * @param {string} name
+ * @param {ReturnType<typeof knownIds>} known The ids the document held before the call (or, for a
+ *   long write, just before it landed).
+ * @param {Record<string, any>} result
+ * @returns {Record<string, any>}
+ */
+function linkWrites(ctx, name, known, result) {
+  const linked = linkProducedDetailed(ctx, known)
+  if (linked.problem !== undefined) return { ...result, promptNotRecorded: linked.problem }
+  if (ctx.origin !== 'ai' && result.error === undefined) {
+    if (linked.firstLanded || (REPLY_OWED_READS.includes(name) && latestReplyOwed(ctx.document))) {
+      return { ...result, replyOwed: REPLY_OWED_LINE }
+    }
+  }
+  return result
 }
 
 /**

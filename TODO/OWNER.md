@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 216 (numbers between Q16 and Q290, with gaps; 105 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 217 (numbers between Q16 and Q291, with gaps; 106 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 42 | 169 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 16 + 12 | ~63 + 40 + 30 min | Gate 1 follow-ups, file types, Live MCP |
@@ -87,6 +87,29 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q291 · Is a generated mesh asset acceptable as `lighten_part`'s result, or must it be re-expressed as editable features (ai-081)?
+
+`ai-081` · filed 2026-12-23
+
+**Question:** `lighten_part` returns the lightened body as a mesh asset (an `asset.mesh` and `import.mesh` pair, the way an imported STL enters a project), not as features. Is a generated mesh asset acceptable, or must the result be re-expressed as editable features?
+
+**Background:** An optimised layout is a surface drawn around voxels: it has no sketch, dimensions or history to turn back into features, so re-expressing it would mean fitting features to the shape (a large research task, and a lossy one). The mesh asset is decimated in the worker (each collapse within a quarter of a cell) and capped at 1 MiB, so a typical result is tens of KB. The project file persists no mesh as derived state: the asset is source data, as an imported STL is. The default taken is the mesh asset: it is reversible, since **Undo AI turn** removes the asset and shows the original again, and the original is only hidden, never deleted.
+
+**Options:**
+- **Keep the mesh asset (Recommended):** it exports and prints, and Undo AI turn removes it whole.
+- **Re-express as features:** a research task (fit webs, ribs and holes to the optimised layout); the result would be editable but only approximately as strong.
+- **Offer both, the mesh as the default:** adds a second, harder path later without losing the first.
+
+**Steps:** 1. Connect the Assistant (or an MCP agent) and place a 60 x 20 x 30 mm block. 2. Ask: *Lighten this to 40 % of its volume. It is held at the back face, carries 50 lb on the front, keeps the back and top faces, and prints with the back face on the bed.* 3. When it finishes, orbit the new body and select it in the Objects list. 4. Tap **Undo AI turn**.
+
+**Pass if:** the new body looks like a printable webbed part, you are content that it cannot be edited as features, and Undo AI turn shows the original block again with the new body gone.
+
+**If deferred:** the mesh asset stays.
+
+**Answer:** question
+
+---
 
 #### Q282 · Keep refusing a body with an unsupported island, and the default Poisson's ratio of 0.35 (core-141)?
 

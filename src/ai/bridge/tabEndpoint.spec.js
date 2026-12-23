@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { createDocument } from '../../core/document.js'
 import { serializeProject } from '../../core/project.js'
 import { EDITING_REFUSAL, GESTURE_WAIT_MS, GROUP_IDLE_MS } from './protocol.js'
+import { createToolRegistry } from '../tools/index.js'
 import { createTabEndpoint } from './tabEndpoint.js'
 
 /**
@@ -279,5 +280,52 @@ describe('createTabEndpoint: a group of landed batches is one Undo AI turn', () 
     expect(() => endpoint.undoLast()).toThrow()
     expect(serializeProject(doc)).toBe(before)
     expect(endpoint.turns).toHaveLength(1)
+  })
+})
+
+describe('createTabEndpoint: a long write lands through landWrite (TODO/ai-081)', () => {
+  /**
+   * The real registry, plus one stand-in for a long write: it waits on `release`, then appends one
+   * record through `ctx.landWrite`, as `lighten_part` does after its optimisation.
+   */
+  function slowWriter() {
+    const real = createToolRegistry()
+    /** @type {() => void} */
+    let release = () => {}
+    const gate = new Promise((resolve) => {
+      release = () => resolve(undefined)
+    })
+    /** @type {import('../tools/index.js').ToolRegistry} */
+    const tools = {
+      ...real,
+      run(ctx, name, input) {
+        if (name !== 'slow_write') return real.run(ctx, name, input)
+        return {
+          pending: gate.then(() => {
+            const write = () => ctx.document.append({ id: 'slow-1', op: 'primitive.cuboid', name: 'Slow', params: { size: [5, 5, 5], center: [80, 0, 2.5] } }, { origin: ctx.origin })
+            if (ctx.landWrite) ctx.landWrite(write)
+            else write()
+            return { landed: true }
+          }),
+        }
+      },
+    }
+    return { tools, release }
+  }
+
+  it('counts only the landed write as the call’s: an edit the person makes while it runs stays theirs, and Undo AI turn leaves it', async () => {
+    const doc = createDocument()
+    const { tools, release } = slowWriter()
+    const endpoint = createTabEndpoint({ document: () => doc, tools, isEditing: () => false, now: () => 0, sleep: async () => {} })
+    const reply = endpoint.handle(call(1, 'slow_write', {}, 'lighten it'))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    // The person adds a body while the write is still solving.
+    doc.append({ id: 'mine-1', op: 'primitive.cuboid', name: 'Mine', params: { size: [5, 5, 5], center: [0, 0, 2.5] } }, { origin: 'local' })
+    release()
+    expect((await reply).result).toEqual({ landed: true })
+    expect(endpoint.turns).toHaveLength(1)
+    expect(endpoint.turns[0].recordIds).toEqual(['slow-1'])
+    endpoint.undoLast()
+    expect(doc.records.map((record) => record.id)).toEqual(['mine-1'])
   })
 })

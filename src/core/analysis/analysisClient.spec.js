@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { setAnalysisClientDependencies, solveModalOffThread, solveStaticOffThread } from './analysisClient.js'
+import { optimiseOffThread, setAnalysisClientDependencies, solveModalOffThread, solveStaticOffThread } from './analysisClient.js'
 import { createAnalysisRunner } from './analysisJob.js'
 import { createVoxelGrid } from './mesh/grid.js'
 
@@ -177,5 +177,76 @@ describe('solveModalOffThread (TODO/ai-080)', () => {
     const second = solveStaticOffThread(armProblem(20))
     expect(await first).toMatchObject({ ok: false, superseded: true })
     expect((await second).ok).toBe(true)
+  })
+})
+
+describe('optimiseOffThread (TODO/ai-081)', () => {
+  /** A 12 × 5 × 5 cantilever as an optimisation: held at its root (kept), a tip load, 70 % of the volume. */
+  const optimiseProblem = () => {
+    const length = 12
+    const grid = createVoxelGrid({ originMm: [0, 0, 0], cellSizeMm: 1, dims: [length, 5, 5], occupancy: new Uint8Array(length * 25).fill(1) })
+    const root = []
+    const tip = []
+    for (let n = 0; n < grid.nodeCount; n++) {
+      const i = grid.latticeOfNode[n] % (length + 1)
+      if (i === 0) root.push(n)
+      if (i === length) tip.push(n)
+    }
+    const kept = new Uint8Array(grid.elementCount)
+    for (let e = 0; e < grid.elementCount; e++) if (grid.elementCell[e] % length === 0) kept[e] = 1
+    return {
+      grid,
+      material: { modulusMpa: 3250, poissonRatio: 0.35 },
+      supports: [{ nodes: Int32Array.from(root) }],
+      loads: [{ nodes: Int32Array.from(tip), forceN: /** @type {[number, number, number]} */ ([0, 0, -5]) }],
+      kept,
+      volumeFraction: 0.7,
+      maxOverhangDeg: null,
+    }
+  }
+  const options = { maxIterations: 10, decimateToleranceMm: 0.25 }
+
+  it('runs core-143 in the worker, decimates the surface there, and the arrays arrive typed', async () => {
+    const worker = fakeWorker()
+    setAnalysisClientDependencies({ makeWorker: () => /** @type {any} */ (worker) })
+    const solution = await optimiseOffThread(optimiseProblem(), options)
+    const request = worker.state.received.find((message) => message.optimise !== undefined)
+    expect(request?.options).toMatchObject({ maxIterations: 10, decimateToleranceMm: 0.25 })
+    if (!solution.ok) throw new Error(solution.reason)
+    expect(solution.solid).toBeInstanceOf(Uint8Array)
+    expect(solution.surface?.positions).toBeInstanceOf(Float64Array)
+    expect(solution.decimation?.toleranceMm).toBe(0.25)
+    expect(solution.decimation?.trianglesAfter).toBe(/** @type {any} */ (solution.surface).triangleCount)
+    expect(solution.decimation?.trianglesAfter).toBeLessThan(/** @type {any} */ (solution.decimation).trianglesBefore)
+  })
+
+  it('gives the same answer on this thread when there is no worker', async () => {
+    setAnalysisClientDependencies({ makeWorker: () => null })
+    const here = await optimiseOffThread(optimiseProblem(), options)
+    const worker = fakeWorker()
+    setAnalysisClientDependencies({ makeWorker: () => /** @type {any} */ (worker) })
+    const there = await optimiseOffThread(optimiseProblem(), options)
+    if (!here.ok || !there.ok) throw new Error('refused')
+    expect(there.compliance).toBeCloseTo(here.compliance, 9)
+    expect(there.surface?.triangleCount).toBe(here.surface?.triangleCount)
+    expect(there.surface?.volumeMm3).toBeCloseTo(/** @type {number} */ (here.surface?.volumeMm3), 9)
+  })
+
+  it('shares the one stream: a static solve supersedes an outstanding optimisation', async () => {
+    const worker = fakeWorker()
+    setAnalysisClientDependencies({ makeWorker: () => /** @type {any} */ (worker) })
+    const first = optimiseOffThread(optimiseProblem(), options)
+    const second = solveStaticOffThread(armProblem(12))
+    expect(await first).toMatchObject({ ok: false, superseded: true })
+    expect((await second).ok).toBe(true)
+  })
+
+  it('cancels when the signal aborts', async () => {
+    const worker = fakeWorker()
+    setAnalysisClientDependencies({ makeWorker: () => /** @type {any} */ (worker) })
+    const controller = new AbortController()
+    const pending = optimiseOffThread(optimiseProblem(), { ...options, signal: controller.signal })
+    controller.abort()
+    expect(await pending).toMatchObject({ ok: false, cancelled: true })
   })
 })

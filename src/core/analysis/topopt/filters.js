@@ -60,6 +60,13 @@ const SMAX_P = 40
 const SMIN_EPSILON = 1e-4
 /** The density at which the smooth maximum of equal values is exact. */
 const SMAX_XI0 = 0.5
+/**
+ * Below this a support region's sum of powers is taken as empty. With p = 40 a support density of
+ * 1e-8 already gives a denormal sum, and `sum ** (1 / q - 1)` of a denormal is Infinity, so a
+ * neighbour with density 0 made `0 · Infinity = NaN` in the derivative and the next solve went
+ * non-finite (`TODO/ai-081`). Treated as empty, the support is 0 there, which it is to within 1e-7.
+ */
+const SMAX_MIN_SUM = 1e-280
 
 /** How far from an axis a build direction may lean and still count as along it (cosine 1 − 1e-9). */
 const AXIS_TOLERANCE = 1e-9
@@ -324,10 +331,11 @@ export function createOverhangFilter(grid, input) {
           const j = support[e * size + s]
           if (j >= 0) sum += xi[j] ** SMAX_P
         }
-        const smax = sum > 0 ? sum ** (1 / q) : 0
+        const live = sum > SMAX_MIN_SUM
+        const smax = live ? sum ** (1 / q) : 0
         for (let s = 0; s < size; s++) {
           const j = support[e * size + s]
-          dSmax[e * size + s] = j >= 0 && sum > 0 ? (SMAX_P / q) * sum ** (1 / q - 1) * xi[j] ** (SMAX_P - 1) : 0
+          dSmax[e * size + s] = j >= 0 && live ? (SMAX_P / q) * sum ** (1 / q - 1) * xi[j] ** (SMAX_P - 1) : 0
         }
         const a = rho[e]
         const d = a - smax

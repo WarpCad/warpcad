@@ -231,6 +231,23 @@ describe('createOverhangFilter (Langelaar AM filter)', () => {
     }
   })
 
+  it('stays finite over a support that is all but empty: a denormal sum is no support, not NaN (ai-081)', () => {
+    // Layer 0 is nearly empty: one cell at 1e-8 (its 40th power, 1e-320, is a denormal) and two at
+    // exactly 0. Before, the smooth maximum's derivative was Infinity · 0 = NaN there, and the
+    // optimiser's next solve went non-finite.
+    const grid = gridOf([3, 1, 2])
+    const filter = createOverhangFilter(grid, { buildDirection: [0, 0, 1], maxOverhangDeg: 45 })
+    const rho = Float64Array.from([1e-8, 0, 0, 0.5, 0.5, 0.5])
+    const xi = new Float64Array(grid.elementCount)
+    filter.apply(rho, xi)
+    for (const v of xi) expect(Number.isFinite(v)).toBe(true)
+    // Unsupported: the layer above prints as next to nothing (the smooth minimum’s floor, √ε / 2).
+    for (let e = 3; e < 6; e++) expect(xi[e]).toBeLessThan(0.01)
+    const gradient = new Float64Array(grid.elementCount)
+    filter.backward(new Float64Array(grid.elementCount).fill(1), gradient)
+    for (const g of gradient) expect(Number.isFinite(g)).toBe(true)
+  })
+
   it('refuses a tilted build direction (the filter works layer by layer on the grid)', () => {
     const grid = gridOf([2, 2, 2])
     expect(() => createOverhangFilter(grid, { buildDirection: [0, 1, 1], maxOverhangDeg: 45 })).toThrow(RangeError)

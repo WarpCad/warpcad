@@ -81,10 +81,10 @@ test('a browser agent lists the tools, places a cube and a sphere and unions the
   await page.goto('/')
   await expect(page.getByTestId('viewport')).toBeVisible()
 
-  // Default on: registered on load, no opt-in. The registry's tool set, minus capture_view.
+  // Default on: registered on load, no opt-in. The registry's tool set, minus capture_view. lighten_part (ai-081) is listed too.
   await expect.poll(() => registeredNames(page)).toContain('create')
   const names = await registeredNames(page)
-  for (const name of ['create', 'operate', 'apply_records', 'describe_scene', 'get_selection', 'select', 'list_ops']) expect(names).toContain(name)
+  for (const name of ['create', 'operate', 'apply_records', 'describe_scene', 'get_selection', 'select', 'list_ops', 'lighten_part']) expect(names).toContain(name)
   expect(names).not.toContain('capture_view')
   // ai-050: a bare list_ops names every op on page one, so an agent cannot conclude primitive.sphere is missing.
   const bare = await agentCall(page, 'list_ops', {})

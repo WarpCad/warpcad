@@ -71,6 +71,16 @@ import { REPEAT_LIMITS } from '../../core/repeat.js'
  *   two to one number.
  * @property {number} stressSolveMs Wall-clock time one `analyse_stress` solve may take before it is
  *   stopped and refused (`TODO/ai-080`), in milliseconds. A default mesh solves in seconds on a laptop.
+ * @property {number} lightenCells Voxel cells one `lighten_part` design volume may have (`TODO/ai-081`):
+ *   the optimiser's own cap (`MAX_CELLS` in `src/core/analysis/topopt/simp.js`), written out here so
+ *   the registry does not load the optimiser; `lighten.spec.js` holds the two to one number.
+ * @property {number} lightenSolveMs Wall-clock time one `lighten_part` optimisation and its stress
+ *   solve may take before they are stopped and refused (`TODO/ai-081`), in milliseconds. The default
+ *   design volume (3,000 cells, 80 iterations) took 44 s in Node on a laptop (`TODO/ai-081`).
+ * @property {number} lightenAssetBytes The largest mesh `lighten_part` may store, encoded, before base64
+ *   (`TODO/ai-081`): 1 MiB, a fifth of an imported mesh's cap (`MESH_LIMITS.maxStoredBytes`, 5 MiB), so a
+ *   generated part keeps the project file small. About 58,000 triangles; a decimated default result is
+ *   a few thousand.
  */
 
 /** @type {Readonly<Limits>} */
@@ -89,6 +99,9 @@ export const LIMITS = Object.freeze({
   frameMembers: 100,
   stressCells: 100_000,
   stressSolveMs: 2 * 60 * 1000,
+  lightenCells: 50_000,
+  lightenSolveMs: 5 * 60 * 1000,
+  lightenAssetBytes: 1024 * 1024,
 })
 
 /**

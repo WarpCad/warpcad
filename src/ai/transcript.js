@@ -113,6 +113,12 @@ export function describeCall(name, input, result, nameOf) {
   if (name === 'check_strength') return 'Checked strength'
   if (name === 'analyse_frame') return 'Analysed frame'
   if (name === 'analyse_stress') return input?.mode === 'modal' ? 'Analysed vibration' : 'Analysed stress'
+  // `TODO/ai-081`: a long write, named by the body it lightens.
+  if (name === 'lighten_part') {
+    const id = Array.isArray(input?.ids) && typeof input.ids[0] === 'string' ? input.ids[0] : ''
+    const source = (id === '' ? undefined : nameOf?.(id) ?? sceneNameOf(result, id)) ?? (typeof result?.original?.name === 'string' ? result.original.name : undefined)
+    return `Lightened ${source ?? 'a part'}`
+  }
   // `TODO/ai-014`: the project-variable tools.
   const word = (/** @type {unknown} */ value) => (typeof value === 'string' ? value : 'a variable')
   if (name === 'define_variable') return `Defined ${word(input?.name)}`
@@ -228,6 +234,10 @@ function checkDetails(name, result) {
       ...(typeof result?.summary === 'string' ? { summary: result.summary } : {}),
       ...(result?.peak ? { analysis: result } : {}),
     }
+  }
+  if (name === 'lighten_part') {
+    // `TODO/ai-081`: grams before and after and the new peak, with no pass mark.
+    return typeof result?.summary === 'string' ? { summary: result.summary } : {}
   }
   if (name === 'check_clearance') {
     return {

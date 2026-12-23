@@ -39,6 +39,10 @@ describe('LIMITS — the starting caps from ai-001 decision 7', () => {
       // ai-080: analyse_stress's mesh (the voxeliser's own cap) and its solve time.
       stressCells: 100_000,
       stressSolveMs: 2 * 60 * 1000,
+      // ai-081: lighten_part's cell cap, the largest mesh asset it stores, and its solve time.
+      lightenCells: 50_000,
+      lightenAssetBytes: 1024 * 1024,
+      lightenSolveMs: 5 * 60 * 1000,
     })
     expect(Object.isFrozen(LIMITS)).toBe(true)
   })

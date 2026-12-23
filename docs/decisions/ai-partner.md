@@ -1551,3 +1551,12 @@ paths that run tools (the in-app Assistant loop in `src/ai/agent.js`, the live t
 `src/ai/bridge/tabEndpoint.js` and the file-based MCP session in `mcp/projectFile.js`) await it. The tab endpoint
 takes its after-state before awaiting, so an edit made while the solve runs is not counted as the call's.
 
+### Tool contract change (2026-12-23, `ai-081`): a long write lands through `ctx.landWrite`
+
+A long tool can also write (`lighten_part` lands a new body and hides the original). The solve still runs
+off the main thread and the tool still returns `{ pending }`, but the write must happen in one synchronous
+step at the end, never during the wait. A transport that diffs a call's change hands the tool `ctx.landWrite`,
+and the tool wraps that one step in it. The tab endpoint (`src/ai/bridge/tabEndpoint.js`) takes its before and
+after states around `landWrite` and not around the whole call, so an edit the person makes while the solve runs
+stays theirs and is not counted as the AI's. Where no `landWrite` is given, the tool writes directly.
+

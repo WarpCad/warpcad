@@ -70,10 +70,10 @@ const CROSS_CHECK_TOLERANCE = 0.2
 const STANDARD_GRAVITY = 9.80665
 /** The international avoirdupois pound, kg. */
 const POUND_KG = 0.45359237
-/** Newtons per unit of load (a mass is read as its weight under standard gravity). */
-const LOAD_UNITS = Object.freeze({ N: 1, kg: STANDARD_GRAVITY, lb: POUND_KG * STANDARD_GRAVITY })
-/** Grams per unit of mass. */
-const MASS_UNITS = Object.freeze({ g: 1, kg: 1000, lb: POUND_KG * 1000 })
+/** Newtons per unit of load (a mass is read as its weight under standard gravity). Also `lighten_part`'s (`./lighten.js`). */
+export const LOAD_UNITS = Object.freeze({ N: 1, kg: STANDARD_GRAVITY, lb: POUND_KG * STANDARD_GRAVITY })
+/** Grams per unit of mass. Also `lighten_part`'s mass target (`./lighten.js`). */
+export const MASS_UNITS = Object.freeze({ g: 1, kg: 1000, lb: POUND_KG * 1000 })
 
 /** The material read when none is named. */
 const DEFAULT_MATERIAL = 'pla'
@@ -107,7 +107,7 @@ const pointText = (p) => `(${text(p[0])}, ${text(p[1])}, ${text(p[2])}) mm`
  * @param {string} [key]
  * @returns {any}
  */
-function rounded(value, key = '') {
+export function rounded(value, key = '') {
   if (typeof value === 'number') return Number.isFinite(value) ? sig(value) : value
   if (Array.isArray(value)) {
     if (/Mm$|N$/.test(key) && value.length === 3 && value.every((entry) => typeof entry === 'number')) {
@@ -126,10 +126,11 @@ function rounded(value, key = '') {
 
 /**
  * Where a support, a load or a point mass sits: a whole side of the body, or near a point on it.
+ * `lighten_part` (`./lighten.js`) takes its supports, loads and kept faces the same way.
  *
  * @type {Record<string, import('./schema.js').JsonSchema>}
  */
-const REGION = {
+export const REGION = {
   side: {
     type: 'string',
     enum: Object.keys(SIDES),
@@ -254,25 +255,38 @@ export function createStressTool() {
           return { error: `Each support, load and point mass needs a side or a point (atMm); entry ${index + 1} has neither.` }
         }
       }
-      /** @type {{ newtons: number, forceN: Vec3, stated: string }[]} */
-      const forces = []
-      for (const load of loads) {
-        const direction = load.direction ?? [0, 0, -1]
-        const length = Math.hypot(direction[0], direction[1], direction[2])
-        if (!(length > 0)) return { error: 'A load’s direction must not be zero: give the way it acts, such as [0, 0, -1] for straight down.' }
-        const newtons = load.force.value * LOAD_UNITS[/** @type {keyof typeof LOAD_UNITS} */ (load.force.unit)]
-        forces.push({
-          newtons,
-          forceN: /** @type {Vec3} */ (direction.map((/** @type {number} */ c) => (c / length) * newtons)),
-          stated:
-            load.force.unit === 'N'
-              ? `${text(load.force.value)} N.`
-              : `${text(load.force.value)} ${load.force.unit} is ${text(newtons)} N (its weight under standard gravity, 9.80665 m/s²).`,
-        })
-      }
+      const forces = forcesOf(loads)
+      if (!Array.isArray(forces)) return forces
       return { pending: analyse(ctx, input, body, { id: material.material.id, name: material.material.name }, fixed, loads, forces) }
     },
   }
+}
+
+/**
+ * Each load's force in newtons, as a vector and as a sentence, or the refusal for a zero direction.
+ * Also `lighten_part`'s (`./lighten.js`).
+ *
+ * @param {any[]} loads `{ force: { value, unit }, direction? }` each, as the schema takes them.
+ * @returns {{ newtons: number, forceN: Vec3, stated: string }[] | { error: string }}
+ */
+export function forcesOf(loads) {
+  /** @type {{ newtons: number, forceN: Vec3, stated: string }[]} */
+  const forces = []
+  for (const load of loads) {
+    const direction = load.direction ?? [0, 0, -1]
+    const length = Math.hypot(direction[0], direction[1], direction[2])
+    if (!(length > 0)) return { error: 'A load’s direction must not be zero: give the way it acts, such as [0, 0, -1] for straight down.' }
+    const newtons = load.force.value * LOAD_UNITS[/** @type {keyof typeof LOAD_UNITS} */ (load.force.unit)]
+    forces.push({
+      newtons,
+      forceN: /** @type {Vec3} */ (direction.map((/** @type {number} */ c) => (c / length) * newtons)),
+      stated:
+        load.force.unit === 'N'
+          ? `${text(load.force.value)} N.`
+          : `${text(load.force.value)} ${load.force.unit} is ${text(newtons)} N (its weight under standard gravity, 9.80665 m/s²).`,
+    })
+  }
+  return forces
 }
 
 /**
@@ -502,14 +516,14 @@ function fieldFor(ctx, register) {
 }
 
 /**
- * The nodes a support, load or point mass lands on.
+ * The nodes a support, load or point mass lands on. Also `lighten_part`'s (`./lighten.js`).
  *
  * @param {typeof import('../../core/analysis/mesh/grid.js')} gridModule
  * @param {VoxelGrid} grid
  * @param {any} region
  * @returns {Int32Array}
  */
-function regionNodes(gridModule, grid, region) {
+export function regionNodes(gridModule, grid, region) {
   if (region.side !== undefined) return sideNodes(gridModule, grid, region.side)
   return gridModule.surfaceNodesNearPoint(grid, region.atMm, {
     ...(region.radiusMm === undefined ? {} : { radiusMm: region.radiusMm }),
@@ -556,7 +570,7 @@ function sideNodes(gridModule, grid, side) {
  * @param {VoxelGrid} grid
  * @returns {string}
  */
-function offBody(what, region, grid) {
+export function offBody(what, region, grid) {
   const radius = region.radiusMm ?? 2 * grid.cellSizeMm
   return `${what} at ${pointText(region.atMm)} is not on the body: no surface${region.normal === undefined ? '' : ' facing that way'} lies within ${text(radius)} mm of it. Give a point on the body’s surface (describe_body gives its bounds), or a side.`
 }
@@ -591,7 +605,7 @@ function centroidOf(gridModule, grid, nodes) {
  * @param {{ nodes: Int32Array }[]} supports
  * @returns {(pointMm: ArrayLike<number> | null) => string}
  */
-function whereIn(gridModule, grid, supports) {
+export function whereIn(gridModule, grid, supports) {
   const position = new Float64Array(3)
   const low = [Infinity, Infinity, Infinity]
   const high = [-Infinity, -Infinity, -Infinity]

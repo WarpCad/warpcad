@@ -29,8 +29,11 @@
  * @module core/analysis/analysisClient
  */
 
+import { decimateToleranceOf } from './analysisJob.js'
 import { solveModal } from './fem/solveModal.js'
 import { solveStatic } from './fem/solveStatic.js'
+import { decimateTopologySurface } from './topopt/decimate.js'
+import { optimiseTopology } from './topopt/simp.js'
 
 /** @typedef {import('./fem/solveStatic.js').StaticProblem} StaticProblem */
 /** @typedef {import('./fem/solveStatic.js').StaticSolveResult} StaticSolveResult */
@@ -40,9 +43,13 @@ import { solveStatic } from './fem/solveStatic.js'
 /** @typedef {import('./fem/solveModal.js').ModalProblem} ModalProblem */
 /** @typedef {import('./fem/solveModal.js').ModalSolveResult} ModalSolveResult */
 
+/** @typedef {import('./topopt/simp.js').TopologyProblem} TopologyProblem */
+/** @typedef {import('./topopt/simp.js').TopologyOutcome & { decimation?: { method: string, toleranceMm: number, trianglesBefore: number, trianglesAfter: number } }} OptimiseOutcome */
+
 /** @typedef {{ ok: false, superseded: true, reason: string }} Superseded */
 /** @typedef {StaticSolveResult | Superseded} OffThreadResult */
 /** @typedef {ModalSolveResult | Superseded} OffThreadModalResult */
+/** @typedef {OptimiseOutcome | Superseded} OffThreadOptimiseResult */
 
 /**
  * @typedef {object} OffThreadOptions
@@ -55,6 +62,9 @@ import { solveStatic } from './fem/solveStatic.js'
  * @property {Hex8Formulation} [formulation]
  * @property {number} [sliceMs]
  * @property {number} [maxSteps] Modal only: subspace steps.
+ * @property {number} [changeTolerance] Optimise only (`TODO/ai-081`): core-143's stopping rule.
+ * @property {number} [decimateToleranceMm] Optimise only: decimate the surface to this, mm
+ *   (`topopt/decimate.js`), in the worker.
  */
 
 /**
@@ -155,7 +165,7 @@ function onError() {
 /**
  * The buffers of a problem's typed arrays, each once.
  *
- * @param {StaticProblem | ModalProblem} problem
+ * @param {StaticProblem | ModalProblem | TopologyProblem} problem
  * @returns {ArrayBuffer[]}
  */
 function problemBuffers(problem) {
@@ -170,6 +180,7 @@ function problemBuffers(problem) {
   for (const s of problem.supports ?? []) add(s.nodes)
   for (const l of /** @type {StaticProblem} */ (problem).loads ?? []) add(l.nodes)
   for (const m of /** @type {ModalProblem} */ (problem).pointMasses ?? []) add(m.nodes)
+  add(/** @type {TopologyProblem} */ (problem).kept)
   return [...buffers]
 }
 
@@ -199,8 +210,22 @@ export function solveModalOffThread(problem, options = {}) {
 }
 
 /**
- * @param {'static' | 'modal'} kind
- * @param {StaticProblem | ModalProblem} problem
+ * Topology optimisation (`topopt/simp.js`, core-143) in the analysis worker, its surface decimated
+ * there when `decimateToleranceMm` is given, or both on this thread when there is no worker
+ * (`TODO/ai-081`). The same stream as the solves: a newer call of any kind supersedes it. Never
+ * rejects.
+ *
+ * @param {TopologyProblem} problem
+ * @param {OffThreadOptions} [options]
+ * @returns {Promise<OffThreadOptimiseResult>}
+ */
+export function optimiseOffThread(problem, options = {}) {
+  return solveOffThread('optimise', problem, options)
+}
+
+/**
+ * @param {'static' | 'modal' | 'optimise'} kind
+ * @param {StaticProblem | ModalProblem | TopologyProblem} problem
  * @param {OffThreadOptions} options
  * @returns {Promise<any>}
  */
@@ -211,13 +236,22 @@ function solveOffThread(kind, problem, options) {
     previous.finish({ ok: false, superseded: true, reason: 'A newer analysis replaced this one before it finished.' })
   }
   if (signal?.aborted) return Promise.resolve({ ok: false, cancelled: true, reason: 'The solve was cancelled before it started.' })
-  const solveOptions = {
-    tolerance: options.tolerance,
-    maxIterations: options.maxIterations,
-    formulation: options.formulation,
-    sliceMs: options.sliceMs,
-    ...(kind === 'modal' ? { maxSteps: options.maxSteps } : {}),
-  }
+  const solveOptions =
+    kind === 'optimise'
+      ? {
+          maxIterations: options.maxIterations,
+          changeTolerance: options.changeTolerance,
+          formulation: options.formulation,
+          sliceMs: options.sliceMs,
+          decimateToleranceMm: options.decimateToleranceMm,
+        }
+      : {
+          tolerance: options.tolerance,
+          maxIterations: options.maxIterations,
+          formulation: options.formulation,
+          sliceMs: options.sliceMs,
+          ...(kind === 'modal' ? { maxSteps: options.maxSteps } : {}),
+        }
 
   return new Promise((resolve) => {
     const id = (nextId += 1)
@@ -243,9 +277,13 @@ function solveOffThread(kind, problem, options) {
     const here = () => {
       /** @type {Promise<any>} */
       const running =
-        kind === 'modal'
-          ? solveModal(/** @type {ModalProblem} */ (problem), { ...solveOptions, signal: local.signal, onProgress })
-          : solveStatic(/** @type {StaticProblem} */ (problem), { ...solveOptions, signal: local.signal, onProgress })
+        kind === 'optimise'
+          ? optimiseTopology(/** @type {TopologyProblem} */ (problem), { ...solveOptions, signal: local.signal, onProgress }).then((outcome) =>
+              decimateTopologySurface(outcome, decimateToleranceOf(solveOptions)),
+            )
+          : kind === 'modal'
+            ? solveModal(/** @type {ModalProblem} */ (problem), { ...solveOptions, signal: local.signal, onProgress })
+            : solveStatic(/** @type {StaticProblem} */ (problem), { ...solveOptions, signal: local.signal, onProgress })
       running.then(finish, (error) =>
         finish({ ok: false, reason: `The analysis could not run: ${error instanceof Error ? error.message : String(error)}` }),
       )
@@ -258,6 +296,9 @@ function solveOffThread(kind, problem, options) {
     }
     const transfer = options.transfer === true ? problemBuffers(problem) : []
     outstanding = { id, finish, onProgress, retryHere: transfer.length > 0 ? null : here }
-    active.postMessage({ id, solve: problem, ...(kind === 'modal' ? { kind } : {}), options: solveOptions }, transfer)
+    active.postMessage(
+      kind === 'optimise' ? { id, optimise: problem, options: solveOptions } : { id, solve: problem, ...(kind === 'modal' ? { kind } : {}), options: solveOptions },
+      transfer,
+    )
   })
 }

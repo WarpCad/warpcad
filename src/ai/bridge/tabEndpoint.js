@@ -344,13 +344,28 @@ export function createTabEndpoint(options) {
       ...(capture ? { capture } : {}),
     }
 
-    const beforeState = live.mergeState()
-    const before = mergeSnapshotOf(live)
+    let beforeState = live.mergeState()
+    let before = mergeSnapshotOf(live)
+    /** @type {{ beforeState: typeof beforeState, before: typeof before, afterState: typeof beforeState } | null} */
+    let landing = null
+    // `TODO/ai-081`: a long write lands its change through this, in one synchronous call, so the
+    // diff below is exactly that change and never an edit the person made while it solved.
+    ctx.landWrite = (write) => {
+      const landBefore = live.mergeState()
+      const landSnapshot = mergeSnapshotOf(live)
+      const out = write()
+      landing = { beforeState: landBefore, before: landSnapshot, afterState: live.mergeState() }
+      return out
+    }
     let result = tools.run(ctx, call.name, call.input)
     // Taken before awaiting a long read (`TODO/ai-080`), which writes nothing: an edit the person
     // makes while it solves must never be counted as this call's.
-    const afterState = live.mergeState()
-    if (result.pending instanceof Promise) result = await result.pending
+    let afterState = live.mergeState()
+    if (result.pending instanceof Promise) {
+      result = await result.pending
+      const landed = /** @type {{ beforeState: typeof beforeState, before: typeof before, afterState: typeof beforeState } | null} */ (landing)
+      if (landed !== null) ({ beforeState, before, afterState } = landed)
+    }
     // `ctx.prompt` is what the registry left bound: a recorded prompt, or the carried one with its id.
     if (ctx.prompt !== undefined) prompts[via.origin] = { id: ctx.prompt.id, text: ctx.prompt.text }
     const own = diffStates(beforeState, afterState)

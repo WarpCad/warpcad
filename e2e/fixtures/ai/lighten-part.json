@@ -1,0 +1,81 @@
+{
+  "name": "lighten-part",
+  "tools": {
+    "create": "c03ba25e",
+    "lighten_part": "d0439e7d"
+  },
+  "turns": [
+    {
+      "text": "Placing a 60 × 20 × 30 mm block, so there is something to lighten.",
+      "calls": [
+        {
+          "name": "create",
+          "input": {
+            "op": "primitive.cuboid",
+            "positionMm": [
+              0,
+              0,
+              0
+            ],
+            "params": {
+              "size": [
+                60,
+                20,
+                30
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "text": "Lightening the block to 40 % of its volume: held at the back (+y) face, 50 lb down on the front, the back and the top shelf kept, printed with the back face on the bed.",
+      "calls": [
+        {
+          "name": "lighten_part",
+          "input": {
+            "ids": [
+              "$last:cuboid"
+            ],
+            "fixed": [
+              {
+                "side": "plusY"
+              }
+            ],
+            "loads": [
+              {
+                "side": "minusY",
+                "force": {
+                  "value": 50,
+                  "unit": "lb"
+                }
+              }
+            ],
+            "keep": [
+              {
+                "side": "plusY"
+              },
+              {
+                "side": "plusZ"
+              }
+            ],
+            "target": {
+              "volumeFraction": 0.4
+            },
+            "material": "pla",
+            "buildDirection": [
+              0,
+              -1,
+              0
+            ],
+            "cellCount": 3000,
+            "maxIterations": 40
+          }
+        }
+      ]
+    },
+    {
+      "text": "Cube 1 is now 17.9 g, down from 44.6 g in PLA (59.8 % lighter). The new body sits where the block was, with the back face and the top shelf face kept and no overhang steeper than 45 degrees from the back-face build direction. Its peak von Mises stress is 2.73 MPa, 19.5 mm from where it is held, within the stated accuracy of the mesh. I assumed PLA, a rigid hold on the back face and 50 lb straight down on the front. Not checked: layer adhesion, creep, fatigue and the print itself. The new body is a mesh, so it has no features to edit; the block is hidden, not deleted, and Undo AI turn brings it back. No safety factor is applied: print a prototype and load-test it."
+    }
+  ]
+}

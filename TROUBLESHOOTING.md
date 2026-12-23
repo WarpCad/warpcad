@@ -870,3 +870,14 @@ thread, so no number of turns is enough. The abandoned read then went on into th
 before the test ends. In a run with several failures, read the first one first: later ones can be spill-over. To show
 such a race, preload a delayed `DecompressionStream` with `NODE_OPTIONS="--import <file>"`; no repo change is needed.
 
+---
+
+### 2026-12-23 — The overhang filter's inner solve went NaN on a 3D cantilever after 30 to 60 iterations
+
+**What happened:** `lighten_part` (`ai-081`) ran `core-143`'s topology optimisation on a plain 3D cantilever with the overhang filter on, its default. After about 30 to 60 iterations the inner solve went non-finite and the run failed. `core-143`'s own cases never showed it.
+
+**Why it happened:** `createOverhangFilter.apply` (`src/core/analysis/topopt/filters.js`) takes the smooth maximum of a cell's support densities, `sum ** (1 / q)`, and its derivative `sum ** (1 / q - 1) * xi ** (p - 1)`. With p = 40 a support density near 1e-8 gives `xi ** 40` of about 1e-320, a denormal. The sum is then a denormal, `sum ** (1 / q - 1)` overflows to Infinity, and a neighbour of density 0 multiplies it: `Infinity * 0 = NaN`. The guard was `sum > 0`, which a denormal passes.
+
+**Fix / Prevention:** a support sum below `SMAX_MIN_SUM` (1e-280, a support density of about 1e-7) is treated as empty, so the smooth maximum is 0 and the derivative is 0. The result changes by less than 1e-7. The regression test in `filters.spec.js` fails on the old code. When a derivative has `sum ** negative`, guard on a threshold well above the denormal range, not on `> 0`.
+
+**Steps taken to resolve:** traced the first non-finite value in the inner solve back to the filter's derivative array, printed the support sums at that iteration (denormal), and reproduced it with a 3D cantilever in Node.

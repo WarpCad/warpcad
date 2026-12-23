@@ -17,7 +17,11 @@
  *   the merge left;
  * - rows it moved go back into their old order;
  * - the rollback marker and the three settings go back only if they are still what the merge
- *   left. User-part *definitions* a merge brought in are left in place: nothing references one
+ *   left;
+ * - a body or part the merge hid or showed (`TODO/ai-081`: `lighten_part` hides the part it
+ *   replaces) is shown or hidden again, only if it is still what the merge left. A hide is a view
+ *   switch, not a row, so the snapshots carry the hidden switches ({@link MergeSnapshot.viewHidden})
+ *   and the plan lists the ones to put back; one on a body the undo takes out is skipped. User-part *definitions* a merge brought in are left in place: nothing references one
  *   once its rows are gone, and the file writer drops unused ones (`serializeProject`).
  *
  * The inverse is written as ordinary stamped writes in one batch, under the caller's origin
@@ -29,6 +33,7 @@
  */
 
 import { DOCUMENT_SETTINGS } from './documentSettings.js'
+import { parseViewKey, viewHiddenMapOf } from './visibility.js'
 
 /** @typedef {import('./document.js').DocumentEntry} DocumentEntry */
 /** @typedef {import('./document.js').WarpDocument} WarpDocument */
@@ -48,11 +53,13 @@ import { DOCUMENT_SETTINGS } from './documentSettings.js'
  * @property {number} [aiRecordsPerTurn] `TODO/ai-033`: the project's AI step limit.
  * @property {string} [name] `TODO/io-040`: the project's name.
  * @property {import('./gistExtras.js').GistExtra[]} [gistExtras] `TODO/io-040`: the staged gist files.
+ * @property {string[]} [viewHidden] `TODO/ai-081`: the hidden switches, as `visibility.js` keys, sorted.
  */
 
 /**
  * @typedef {{ resolution?: string, standingInstructions?: string, buildVolume?: BuildVolume, description?: string, aiRecordsPerTurn?: number, name?: string, gistExtras?: import('./gistExtras.js').GistExtra[] }} MergeUndoSettings
- * @typedef {{ ok: true, target: DocumentEntry[], rollbackAt: number | null, settings: MergeUndoSettings } | { ok: false, message: string }} MergeUndoPlan
+ * @typedef {{ bodyId: string, subPart?: string, hidden: boolean }} ViewSwitch One hide or show to put back.
+ * @typedef {{ ok: true, target: DocumentEntry[], rollbackAt: number | null, settings: MergeUndoSettings, viewHidden: ViewSwitch[] } | { ok: false, message: string }} MergeUndoPlan
  */
 
 /**
@@ -70,6 +77,7 @@ export function mergeSnapshotOf(raw) {
     aiRecordsPerTurn: raw.aiRecordsPerTurn(),
     name: raw.name(),
     gistExtras: raw.gistExtras(),
+    viewHidden: [...viewHiddenMapOf(raw.viewHidden() ?? {}).keys()].sort(),
   }
 }
 
@@ -217,7 +225,31 @@ export function planMergeUndo(base, merged, current, change) {
     if (before[register] === undefined && register === 'aiRecordsPerTurn') continue
     /** @type {Record<string, any>} */ (settings)[register] = before[register] ?? initial
   }
-  return { ok: true, target: rows, rollbackAt, settings }
+  return { ok: true, target: rows, rollbackAt, settings, viewHidden: viewSwitchesToUndo(base, merged, current) }
+}
+
+/**
+ * The hides and shows a merge made that are still as it left them, each turned back.
+ *
+ * @param {MergeSnapshot} base
+ * @param {MergeSnapshot} merged
+ * @param {MergeSnapshot} current
+ * @returns {ViewSwitch[]}
+ */
+function viewSwitchesToUndo(base, merged, current) {
+  const was = new Set(base.viewHidden ?? [])
+  const left = new Set(merged.viewHidden ?? [])
+  const now = new Set(current.viewHidden ?? [])
+  /** @type {ViewSwitch[]} */
+  const switches = []
+  for (const key of [...new Set([...was, ...left])].sort()) {
+    const hidden = was.has(key)
+    if (hidden === left.has(key) || now.has(key) !== left.has(key)) continue
+    const parsed = parseViewKey(key)
+    if (parsed === null) continue
+    switches.push({ bodyId: parsed.bodyId, ...(parsed.partName === undefined ? {} : { subPart: parsed.partName }), hidden })
+  }
+  return switches
 }
 
 /**
@@ -226,7 +258,7 @@ export function planMergeUndo(base, merged, current, change) {
  * origin is refused by `restoreEntries`). Throws the document's refusal and changes nothing.
  *
  * @param {WarpDocument} raw
- * @param {{ target: readonly DocumentEntry[], rollbackAt: number | null, settings?: MergeUndoSettings }} plan
+ * @param {{ target: readonly DocumentEntry[], rollbackAt: number | null, settings?: MergeUndoSettings, viewHidden?: readonly ViewSwitch[] }} plan
  * @param {import('./document.js').TransactionOptions} transaction
  * @returns {void}
  */
@@ -248,6 +280,13 @@ export function applyMergeUndo(raw, plan, transaction) {
     // written: that path cannot reach the setter.
     if (settings.aiRecordsPerTurn !== undefined && transaction.origin === 'merge') {
       raw.setAiRecordsPerTurn(settings.aiRecordsPerTurn, { origin: 'local' })
+    }
+    // `TODO/ai-081`: the hides and shows, after the rows, so a body the undo took out is skipped.
+    const bodies = new Set(raw.bodies().map((body) => body.id))
+    for (const { bodyId, subPart, hidden } of plan.viewHidden ?? []) {
+      const id = raw.rootOf(bodyId) ?? bodyId
+      if (!bodies.has(id)) continue
+      raw.setViewHidden(id, { ...(subPart === undefined ? {} : { subPart }), hidden }, transaction)
     }
   })
 }

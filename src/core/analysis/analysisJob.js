@@ -11,7 +11,9 @@
  *   `options` carries only plain data (`tolerance`, `maxIterations`, `formulation`, `sliceMs`).
  * - `{ id, optimise: problem, options }`: run `topopt/simp.js`'s `optimiseTopology(problem, options)`
  *   (`TODO/FIND-core-143`), with its plain-data options. Answered like a solve, its density, solid
- *   cells and surface transferred (`topologyTransferables`).
+ *   cells and surface transferred (`topologyTransferables`). With `options.decimateToleranceMm`
+ *   (`TODO/ai-081`) the surface is decimated here too (`topopt/decimate.js`), so the collapse runs
+ *   off the main thread and the answer carries `decimation`.
  * - `{ id, solve: problem, kind: 'modal', options }` (`TODO/ai-080`): run `fem/solveModal.js`'s
  *   `solveModal(problem, options)` instead; `options` may also carry `maxSteps`. Its mode shapes
  *   are transferred as a static solution's fields are.
@@ -39,6 +41,7 @@
 
 import { solveModal } from './fem/solveModal.js'
 import { solveStatic, staticSolutionTransferables } from './fem/solveStatic.js'
+import { decimateTopologySurface } from './topopt/decimate.js'
 import { optimiseTopology, topologyTransferables } from './topopt/simp.js'
 
 /** @typedef {import('./fem/solveStatic.js').StaticProblem} StaticProblem */
@@ -86,11 +89,12 @@ export function createAnalysisRunner(post) {
     running = { id, controller }
     try {
       if (request.optimise !== undefined) {
-        const solution = await optimiseTopology(request.optimise, {
+        const optimised = await optimiseTopology(request.optimise, {
           ...plainTopologyOptions(request.options),
           signal: controller.signal,
           onProgress: (progress, detail) => post({ id, progress, detail }),
         })
+        const solution = decimateTopologySurface(optimised, decimateToleranceOf(request.options))
         post({ id, done: true, solution }, topologyTransferables(solution))
       } else {
         const options = {
@@ -154,6 +158,17 @@ function plainOptions(options) {
     sliceMs: num(options.sliceMs),
     formulation: typeof options.formulation === 'string' ? options.formulation : undefined,
   }
+}
+
+/**
+ * The decimation tolerance an `optimise` request asks for, mm, or `undefined` for none.
+ *
+ * @param {Record<string, unknown> | undefined} options
+ * @returns {number | undefined}
+ */
+export function decimateToleranceOf(options) {
+  const value = options?.decimateToleranceMm
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined
 }
 
 /**

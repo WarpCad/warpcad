@@ -28,6 +28,7 @@ export const HEAVY_SPECS = [
   'src/core/analysis/topopt/simp.spec.js',
   'src/core/analysis/topopt/extract.spec.js',
   'src/ai/tools/stress.spec.js',
+  'src/ai/tools/lighten.spec.js',
   'mcp/server.spec.js',
   'mcp/mcp-add.spec.js',
 ]

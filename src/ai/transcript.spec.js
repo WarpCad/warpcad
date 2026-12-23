@@ -337,3 +337,23 @@ describe('a long read (TODO/ai-080)', () => {
     expect(describeCall('analyse_stress', { mode: 'modal' })).toBe('Analysed vibration')
   })
 })
+
+describe('a long write (TODO/ai-081)', () => {
+  it('lighten_part names the body it lightens while it runs, and carries the grams and the peak when it lands', () => {
+    const nameOf = (/** @type {string} */ id) => (id === 'b1' ? 'Bracket' : undefined)
+    let items = applyEvent([], { type: 'tool_call', id: 't1', name: 'lighten_part', input: { ids: ['b1'] } }, nameOf)
+    items = applyEvent(items, { type: 'tool_progress', id: 't1', name: 'lighten_part', fraction: 0.5 }, nameOf)
+    expect(items[0]).toMatchObject({ kind: 'tool', status: 'running', progress: 0.5, label: 'Lightened Bracket' })
+    const result = { body: { id: 'n1', name: 'Bracket lightened 1' }, summary: 'Bracket lightened from 49.6 g to 19.8 g (60 % lighter) in PLA; peak von Mises 12 MPa.' }
+    items = applyEvent(items, { type: 'tool_result', id: 't1', name: 'lighten_part', result, isError: false }, nameOf)
+    expect(items[0]).toMatchObject({ status: 'ok', summary: result.summary })
+  })
+
+  it('names the body from the result when the id the call carried is not one the document knows', () => {
+    expect(describeCall('lighten_part', { ids: ['$last:cuboid'] }, { original: { id: 'b1', name: 'Cube 1' } }, () => undefined)).toBe('Lightened Cube 1')
+  })
+
+  it('reads Lightened a part when the id has no name', () => {
+    expect(describeCall('lighten_part', { ids: [] })).toBe('Lightened a part')
+  })
+})

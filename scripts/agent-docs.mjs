@@ -55,6 +55,15 @@ export const EXAMPLES = Object.freeze({
     loads: [{ side: 'plusX', force: { value: 20, unit: 'N' } }],
     material: 'petg',
   },
+  lighten_part: {
+    ids: ['cuboid-abcdef-1'],
+    fixed: [{ side: 'plusY' }],
+    loads: [{ side: 'minusY', force: { value: 50, unit: 'lb' } }],
+    keep: [{ side: 'plusY' }, { side: 'plusZ' }],
+    target: { volumeFraction: 0.4 },
+    material: 'pla',
+    buildDirection: [0, -1, 0],
+  },
   bind_param: { id: 'cuboid-abcdef-5', path: 'size.2', name: 'wall' },
   check_clearance: { a: 'bool-abcdef-4', b: 'bool-abcdef-7' },
   check_printability: { ids: ['bool-abcdef-4'], buildVolumeMm: [220, 220, 250], nozzleMm: 0.4 },
@@ -281,6 +290,9 @@ export function renderLimits(limits = LIMITS) {
     ['frameMembers', 'Members one `analyse_frame` model may have.'],
     ['stressCells', 'Mesh cells one `analyse_stress` call may ask for (`cellCount`).'],
     ['stressSolveMs', 'Wall-clock milliseconds one `analyse_stress` solve may take before it is stopped and refused.'],
+    ['lightenCells', 'Cells one `lighten_part` call may optimise (`cellCount`).'],
+    ['lightenAssetBytes', 'Bytes the mesh asset `lighten_part` stores may hold; a larger result is refused and writes nothing.'],
+    ['lightenSolveMs', 'Wall-clock milliseconds one `lighten_part` optimisation may take before it is stopped and refused.'],
   ]
   const lines = ['| Limit | Value | What it caps |', '|---|---|---|']
   for (const [key, what] of rows) lines.push(`| \`${key}\` | ${limits[key].toLocaleString('en-US')} | ${what} |`)

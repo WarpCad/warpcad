@@ -116,6 +116,8 @@ describe('createToolRegistry', () => {
       // io-040: what the next gist publish would contain, and what is still blank. Reads only.
       'get_publish_readiness',
       'get_timeline',
+      // ai-081: core-143's topology optimisation of one body, landing one new body; the original hidden.
+      'lighten_part',
       'list_ops',
       'list_print_materials',
       'list_variables',

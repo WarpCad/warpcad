@@ -1,0 +1,498 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { createDocument } from '../../core/document.js'
+import { createAnalysisRunner } from '../../core/analysis/analysisJob.js'
+import { setAnalysisClientDependencies } from '../../core/analysis/analysisClient.js'
+import { massPropertiesOf } from '../../core/analysis/massProperties.js'
+import { materialOf } from '../../core/analysis/materials.js'
+import { MAX_CELLS } from '../../core/analysis/topopt/simp.js'
+import { boundsOf } from '../../core/kernel/group.js'
+import { mergeSnapshotOf } from '../../core/mergeUndo.js'
+import { encodedByteLength } from '../../io/meshAsset.js'
+import { undoAiTurn } from '../agent.js'
+import { makeContext } from './__fixtures__/context.js'
+import { LIMITS, createToolRegistry } from './index.js'
+import { DECIMATION_TOLERANCE_CELLS, createLightenTool } from './lighten.js'
+import { LOAD_TEST_LINE } from './strength.js'
+
+/**
+ * `TODO/ai-081` — `lighten_part`: core-143's topology optimisation run on one body from the
+ * Assistant, landing as ONE new body (a mesh asset, the import path of `docs/decisions/mesh-import.md`)
+ * at the original's place, with the original hidden, not deleted. The worker is replaced at its
+ * boundary (`CLAUDE.md`: mock the kernel worker) by an in-process stand-in that runs the real
+ * protocol (`analysisJob.js`), so the optimisation, the decimation and the stress solve are real.
+ */
+
+// Real optimisations (a few hundred cells, a few iterations each) and a static solve: a second or
+// two on an idle machine, more under a loaded full run (TODO/testing-004).
+vi.setConfig({ testTimeout: 60_000 })
+
+const tools = createToolRegistry()
+
+const PLA = /** @type {any} */ (materialOf('pla')).material
+/** g per mm³. */
+const RHO_G_PER_MM3 = PLA.densityGPerCm3.value / 1000
+
+/**
+ * A stand-in for the analysis worker that runs the real protocol in this process. With `hold`,
+ * requests are kept until `release`, so a test can act while a job "runs"; after it, requests run.
+ *
+ * @param {{ hold?: boolean }} [options]
+ */
+function fakeWorker({ hold: holding = false } = {}) {
+  let hold = holding
+  /** @type {Record<string, Set<(event: any) => void>>} */
+  const listeners = { message: new Set(), error: new Set() }
+  /** @param {any} data */
+  const deliver = (data) => setTimeout(() => listeners.message.forEach((listener) => listener({ data })), 0)
+  const runner = createAnalysisRunner((message) => deliver(message))
+  /** @type {any[]} */
+  const sent = []
+  /** @type {any[]} */
+  const held = []
+  const worker = {
+    sent,
+    addEventListener: (/** @type {string} */ type, /** @type {any} */ listener) => listeners[type]?.add(listener),
+    removeEventListener: (/** @type {string} */ type, /** @type {any} */ listener) => listeners[type]?.delete(listener),
+    postMessage: (/** @type {any} */ message) => {
+      sent.push(message)
+      const copy = structuredClone(message)
+      if (hold && (copy.solve !== undefined || copy.optimise !== undefined)) held.push(copy)
+      else runner.handle(copy)
+    },
+    terminate: () => {},
+    release: () => {
+      hold = false
+      for (const message of held.splice(0)) runner.handle(message)
+    },
+  }
+  deliver({ ready: true })
+  return worker
+}
+
+/** @type {ReturnType<typeof fakeWorker>} */
+let worker
+beforeEach(() => {
+  worker = fakeWorker()
+  setAnalysisClientDependencies({ makeWorker: () => /** @type {any} */ (worker) })
+})
+afterEach(() => {
+  setAnalysisClientDependencies(null)
+  vi.useRealTimers()
+})
+
+/** @param {{ hold?: boolean }} options */
+function useWorker(options) {
+  worker = fakeWorker(options)
+  setAnalysisClientDependencies({ makeWorker: () => /** @type {any} */ (worker) })
+  return worker
+}
+
+/**
+ * Run a tool through the registry and wait for it, as a transport does.
+ *
+ * @param {import('./index.js').ToolContext} ctx
+ * @param {string} name
+ * @param {any} input
+ * @returns {Promise<any>}
+ */
+async function call(ctx, name, input) {
+  const first = /** @type {any} */ (tools.run(ctx, name, input))
+  return first.pending instanceof Promise ? await first.pending : first
+}
+
+/**
+ * A 40 × 10 × 10 mm block along x: x −20…20, y −5…5, z 0…10.
+ *
+ * @param {import('../../core/document.js').WarpDocument} [into]
+ */
+function block(into) {
+  const document = into ?? createDocument()
+  const made = /** @type {any} */ (tools.run(makeContext({ document }), 'create', { op: 'primitive.cuboid', positionMm: [0, 0, 0], params: { size: [40, 10, 10] } }))
+  expect(made.error).toBeUndefined()
+  return { document, id: /** @type {string} */ (made.applied[0].bodyId) }
+}
+
+/** Held at its back (−x), 20 N straight down on its front (+x), the back face kept, printed on its back. */
+const BRACKET = {
+  fixed: [{ side: 'minusX' }],
+  loads: [{ side: 'plusX', force: { value: 20, unit: 'N' } }],
+  keep: [{ side: 'minusX' }],
+  target: { volumeFraction: 0.5 },
+  material: 'pla',
+  buildDirection: [1, 0, 0],
+  cellCount: 400,
+  maxIterations: 8,
+}
+
+describe('lighten_part — one new body, the original hidden', () => {
+  it('lands one new body named after the original, at its place, with mass before and after in grams and the new peak stress in MPa', async () => {
+    const { document, id } = block()
+    const original = document.bodies().find((body) => body.id === id)
+    const bodiesBefore = document.bodies().length
+    const result = await call(makeContext({ document }), 'lighten_part', { ids: [id], ...BRACKET })
+    expect(result.error).toBeUndefined()
+
+    // One new body, and the original still there.
+    const bodies = document.bodies()
+    expect(bodies).toHaveLength(bodiesBefore + 1)
+    const made = bodies.find((body) => body.id === result.body.id)
+    expect(made).toBeDefined()
+    if (made === undefined || original === undefined) return
+    expect(made.op).toMatch(/^user\./)
+    expect(made.name).toContain(original.name)
+    expect(result.original).toEqual({ id, name: original.name, hidden: true })
+
+    // At the original's place: inside its bounds, give or take a cell.
+    const cell = result.mesh.cellSizeMm
+    const [low, high] = boundsOf(made.geometry)
+    const [originalLow, originalHigh] = boundsOf(original.geometry)
+    for (let axis = 0; axis < 3; axis += 1) {
+      expect(low[axis]).toBeGreaterThanOrEqual(originalLow[axis] - cell)
+      expect(high[axis]).toBeLessThanOrEqual(originalHigh[axis] + cell)
+    }
+    // It reaches from the held end to the loaded end: a part, not a crumb.
+    expect(high[0] - low[0]).toBeGreaterThan(40 - 2 * cell)
+
+    // Mass before is the block's: 4,000 mm³ of PLA.
+    expect(result.mass.unit).toBe('g')
+    expect(result.mass.beforeG).toBeCloseTo(4000 * RHO_G_PER_MM3, 3)
+    // Mass after is the stored body's, so the reply and the part agree.
+    const properties = /** @type {any} */ (massPropertiesOf(made.geometry))
+    expect(properties.ok).toBe(true)
+    expect(result.mass.afterG).toBeCloseTo(properties.volumeMm3 * RHO_G_PER_MM3, 2)
+    // About the target share, less the half-cell chamfer on every convex edge.
+    const share = result.mass.afterG / result.mass.beforeG
+    expect(share).toBeGreaterThan(0.3)
+    expect(share).toBeLessThan(0.6)
+    expect(result.mass.savedPercent).toBeCloseTo((1 - share) * 100, 1)
+
+    // The new peak stress, with its accuracy stated.
+    expect(result.stress.unit).toBe('MPa')
+    expect(result.stress.peakMPa).toBeGreaterThan(0)
+    expect(result.stress.where).toMatch(/held|side/)
+    expect(result.accuracy.statement).toMatch(/cell/)
+    expect(result.safetyFactorApplied).toBe(false)
+
+    // The assumptions state the mesh-asset default and the decimation; notChecked is there.
+    const assumptions = result.assumptions.join(' ')
+    expect(assumptions).toMatch(/mesh asset/i)
+    expect(assumptions).toMatch(/quadric edge collapse/i)
+    expect(assumptions).toMatch(new RegExp(`${DECIMATION_TOLERANCE_CELLS} of a cell`))
+    expect(result.notChecked.length).toBeGreaterThan(0)
+    expect(result.summary).toMatch(/g/)
+    // Nothing large goes to the model.
+    expect(JSON.stringify(result).length).toBeLessThan(8000)
+    expect(JSON.stringify(result)).not.toMatch(/dataBase64|Float(32|64)Array/)
+  })
+
+  it('the lightened part carries a load the full block carried with less: its peak stress is higher than the block’s', async () => {
+    const { document, id } = block()
+    const solid = await call(makeContext({ document }), 'analyse_stress', {
+      ids: [id],
+      mode: 'static',
+      fixed: BRACKET.fixed,
+      loads: BRACKET.loads,
+      material: 'pla',
+      cellCount: BRACKET.cellCount,
+    })
+    expect(solid.error).toBeUndefined()
+    const result = await call(makeContext({ document }), 'lighten_part', { ids: [id], ...BRACKET })
+    expect(result.error).toBeUndefined()
+    expect(result.stress.peakMPa).toBeGreaterThan(solid.peak.stressMPa)
+  })
+
+  it('hides the original, never deletes it: it is still a body, shown again by Show', async () => {
+    const { document, id } = block()
+    const result = await call(makeContext({ document }), 'lighten_part', { ids: [id], ...BRACKET })
+    expect(result.error).toBeUndefined()
+    const original = document.bodies().find((body) => body.id === id)
+    expect(original).toBeDefined()
+    expect(original?.viewHidden).toBe(true)
+    expect(document.viewHidden()).toEqual({ [id]: { body: true } })
+    expect(document.entries.some((entry) => entry.record.op === 'body.delete')).toBe(false)
+    // The new body is shown.
+    expect(document.bodies().find((body) => body.id === result.body.id)?.viewHidden ?? false).toBe(false)
+  })
+
+  it('keeps the original’s colour on the new body (core-054)', async () => {
+    const { document, id } = block()
+    const colored = /** @type {any} */ (tools.run(makeContext({ document }), 'set_color', { id, color: '#3366cc' }))
+    expect(colored.error).toBeUndefined()
+    const result = await call(makeContext({ document }), 'lighten_part', { ids: [id], ...BRACKET })
+    expect(result.error).toBeUndefined()
+    const made = document.bodies().find((body) => body.id === result.body.id)
+    expect(made?.colorOverrides?.find((override) => override.subPart === undefined)?.color).toBe(0x3366cc)
+  })
+
+  it('stores the result as a mesh asset under the cap, decimated before it is stored', async () => {
+    const { document, id } = block()
+    const result = await call(makeContext({ document }), 'lighten_part', { ids: [id], ...BRACKET })
+    expect(result.error).toBeUndefined()
+    const made = document.bodies().find((body) => body.id === result.body.id)
+    const part = document.userParts().find((definition) => definition.op === made?.op)
+    expect(part).toBeDefined()
+    const asset = part?.records.find((record) => record.op === 'asset.mesh')
+    expect(asset).toBeDefined()
+    const { vertexCount, triangleCount } = /** @type {any} */ (asset).params
+    const bytes = encodedByteLength(vertexCount, triangleCount)
+    expect(bytes).toBeLessThanOrEqual(LIMITS.lightenAssetBytes)
+    expect(result.asset).toEqual({ kind: 'mesh asset', triangles: triangleCount, bytes, capBytes: LIMITS.lightenAssetBytes })
+    expect(result.decimation.method).toMatch(/quadric edge collapse/i)
+    expect(result.decimation.toleranceMm).toBeCloseTo(DECIMATION_TOLERANCE_CELLS * result.mesh.cellSizeMm, 9)
+    expect(result.decimation.trianglesAfter).toBe(triangleCount)
+    expect(result.decimation.trianglesAfter).toBeLessThan(result.decimation.trianglesBefore)
+    // Closed after decimation: the body has a definite volume.
+    expect(/** @type {any} */ (massPropertiesOf(/** @type {any} */ (made).geometry)).ok).toBe(true)
+  })
+
+  it('lands through the command layer with the call’s origin, never on the local undo stack', async () => {
+    const { document, id } = block()
+    const undoBefore = document.pendingUndo()
+    const entriesBefore = document.entries.length
+    const result = await call(makeContext({ document }), 'lighten_part', { ids: [id], ...BRACKET })
+    expect(result.error).toBeUndefined()
+    const added = document.entries.slice(entriesBefore)
+    expect(added.length).toBeGreaterThan(0)
+    expect(added.every((entry) => entry.origin === 'ai')).toBe(true)
+    expect(document.pendingUndo()).toBe(undoBefore)
+  })
+
+  it('links what it wrote to the turn’s prompt, as any write tool does (ai-031)', async () => {
+    const { document, id } = block()
+    // Over MCP the call's request is the prompt (the in-app chat binds its own).
+    const ctx = { ...makeContext({ document, origin: 'mcp', request: 'Lighten this bracket to half its weight.' }) }
+    const result = await call(ctx, 'lighten_part', { ids: [id], ...BRACKET })
+    expect(result.error).toBeUndefined()
+    const prompt = document.prompts().at(-1)
+    expect(prompt?.text).toBe('Lighten this bracket to half its weight.')
+    expect(prompt?.produced).toContain(result.body.id)
+  })
+
+  it('a part that holds a person adds the load-test line', async () => {
+    const { document, id } = block()
+    const result = await call(makeContext({ document }), 'lighten_part', { ids: [id], ...BRACKET, holdsPerson: true })
+    expect(result.loadTest).toBe(LOAD_TEST_LINE)
+  })
+})
+
+describe('lighten_part — Undo AI turn restores everything', () => {
+  it('the turn lands on a fork and merges as one ai change; Undo AI turn removes the new body and shows the original again', async () => {
+    const { document: live, id } = block()
+    const undoBefore = live.pendingUndo()
+    // The fork the agent builds a turn on (`src/ai/agent.js`): an empty replica seeded by merge.
+    const fork = createDocument()
+    fork.mergeFrom(live.mergeState(), { origin: 'merge' })
+    const result = await call(makeContext({ document: fork }), 'lighten_part', { ids: [id], ...BRACKET })
+    expect(result.error).toBeUndefined()
+
+    const base = mergeSnapshotOf(live)
+    const landed = live.mergeFrom(fork.mergeState(), { origin: 'ai' })
+    expect(live.bodies().some((body) => body.id === result.body.id)).toBe(true)
+    expect(live.bodies().find((body) => body.id === id)?.viewHidden).toBe(true)
+    const turn = { turnId: 't1', recordIds: landed.change.added, revisedIds: [], removedIds: [], base, merged: mergeSnapshotOf(live), change: landed.change, version: live.version }
+
+    undoAiTurn(live, turn)
+    expect(live.bodies().map((body) => body.id)).toEqual([id])
+    expect(live.bodies()[0].viewHidden ?? false).toBe(false)
+    expect(live.viewHidden()).toBeNull()
+    expect(live.pendingUndo()).toBe(undoBefore)
+  })
+
+  it('a hide the person changed after the turn is theirs: Undo AI turn leaves it', async () => {
+    const { document: live, id } = block()
+    const fork = createDocument()
+    fork.mergeFrom(live.mergeState(), { origin: 'merge' })
+    const result = await call(makeContext({ document: fork }), 'lighten_part', { ids: [id], ...BRACKET })
+    expect(result.error).toBeUndefined()
+    const base = mergeSnapshotOf(live)
+    const landed = live.mergeFrom(fork.mergeState(), { origin: 'ai' })
+    const turn = { turnId: 't1', recordIds: landed.change.added, revisedIds: [], removedIds: [], base, merged: mergeSnapshotOf(live), change: landed.change, version: live.version }
+    // The person hides the new body and shows the original themselves.
+    live.setViewHidden(id, { hidden: false }, { origin: 'local' })
+    undoAiTurn(live, turn)
+    expect(live.bodies().find((body) => body.id === id)?.viewHidden ?? false).toBe(false)
+  })
+})
+
+describe('lighten_part — refusals, each a sentence, before any solve', () => {
+  /** @param {any} input */
+  const refused = (input) => {
+    const { document, id } = block()
+    const result = /** @type {any} */ (tools.run(makeContext({ document }), 'lighten_part', { ...BRACKET, ids: [id], ...input }))
+    expect(result.pending).toBeUndefined()
+    return { result, document, id }
+  }
+
+  it('refuses no body and two bodies', () => {
+    expect(refused({ ids: [] }).result.error).toMatch(/exactly one body/i)
+    const { document, id } = block()
+    const other = block(document).id
+    const two = /** @type {any} */ (tools.run(makeContext({ document }), 'lighten_part', { ...BRACKET, ids: [id, other] }))
+    expect(two.error).toMatch(/one body at a time/i)
+    expect(refused({ ids: ['nope'] }).result.error).toMatch(/no body "nope"/)
+    expect(worker.sent).toHaveLength(0)
+  })
+
+  it('refuses a body with nothing fixed', () => {
+    expect(refused({ fixed: [] }).result.error).toMatch(/fixed/i)
+    const { document, id } = block()
+    const { fixed: _fixed, ...unheld } = BRACKET
+    const result = /** @type {any} */ (tools.run(makeContext({ document }), 'lighten_part', { ...unheld, ids: [id] }))
+    expect(result.error).toMatch(/held/i)
+  })
+
+  it('refuses no load', () => {
+    expect(refused({ loads: [] }).result.error).toMatch(/no load/i)
+  })
+
+  it('refuses no faces to keep', () => {
+    expect(refused({ keep: [] }).result.error).toMatch(/keep/i)
+  })
+
+  it('refuses a mesh over the cell cap, which is the optimiser’s own cap', () => {
+    expect(LIMITS.lightenCells).toBe(MAX_CELLS)
+    expect(refused({ cellCount: LIMITS.lightenCells + 1 }).result.error).toMatch(new RegExp(`at most ${LIMITS.lightenCells.toLocaleString('en-US')} cells`))
+  })
+
+  it('refuses a target that is not lighter, or two targets, or none', () => {
+    expect(refused({ target: { volumeFraction: 1 } }).result.error).toMatch(/lighter|less than 1/i)
+    expect(refused({ target: { volumeFraction: 0.4, mass: { value: 2, unit: 'g' } } }).result.error).toMatch(/one target/i)
+    expect(refused({ target: {} }).result.error).toMatch(/one target/i)
+  })
+
+  it('reads a mass target as a share of the body’s own mass, and refuses one at or above it', () => {
+    // 4,000 mm³ of PLA is about 5 g: 10 g is not lighter.
+    expect(refused({ target: { mass: { value: 10, unit: 'g' } } }).result.error).toMatch(/lighter/i)
+  })
+
+  it('refuses a build direction off the axes, which the overhang filter needs', () => {
+    expect(refused({ buildDirection: [1, 1, 0] }).result.error).toMatch(/axis/i)
+  })
+
+  it('refuses, writing nothing, a result whose asset is over its size cap', async () => {
+    const tiny = createLightenTool({ maxAssetBytes: 200 })
+    const { document, id } = block()
+    const entriesBefore = document.entries.length
+    const first = /** @type {any} */ (tiny.run(makeContext({ document }), { ids: [id], ...BRACKET }))
+    const result = await first.pending
+    expect(result.error).toMatch(/over the 200-byte cap|size cap/i)
+    expect(document.entries.length).toBe(entriesBefore)
+    expect(document.viewHidden()).toBeNull()
+  })
+})
+
+describe('lighten_part — in the worker, with progress, Stop and a stale body', () => {
+  it('posts the optimisation to the analysis worker, asks it to decimate, and reports progress that never goes backwards, ending at 1', async () => {
+    const { document, id } = block()
+    /** @type {number[]} */
+    const fractions = []
+    const ctx = { ...makeContext({ document }), onProgress: (/** @type {number} */ fraction) => fractions.push(fraction) }
+    const result = await call(ctx, 'lighten_part', { ids: [id], ...BRACKET })
+    expect(result.error).toBeUndefined()
+    const optimise = worker.sent.filter((message) => message.optimise !== undefined)
+    expect(optimise).toHaveLength(1)
+    expect(optimise[0].options.decimateToleranceMm).toBeGreaterThan(0)
+    expect(fractions.length).toBeGreaterThan(1)
+    for (let i = 1; i < fractions.length; i++) expect(fractions[i]).toBeGreaterThanOrEqual(fractions[i - 1])
+    expect(fractions.at(-1)).toBe(1)
+  })
+
+  it('Stop cancels the optimisation: the worker is told, nothing is written', async () => {
+    const held = useWorker({ hold: true })
+    const { document, id } = block()
+    const entriesBefore = document.entries.length
+    const controller = new AbortController()
+    const ctx = { ...makeContext({ document }), signal: controller.signal }
+    const first = /** @type {any} */ (tools.run(ctx, 'lighten_part', { ids: [id], ...BRACKET }))
+    expect(first.pending).toBeInstanceOf(Promise)
+    await vi.waitFor(() => expect(held.sent.some((message) => message.optimise !== undefined)).toBe(true))
+    controller.abort()
+    const result = await first.pending
+    expect(result.error).toMatch(/cancelled/i)
+    expect(result.cancelled).toBe(true)
+    const jobId = held.sent.find((message) => message.optimise !== undefined).id
+    expect(held.sent).toContainEqual({ id: jobId, cancel: true })
+    expect(document.entries.length).toBe(entriesBefore)
+    expect(document.viewHidden()).toBeNull()
+  })
+
+  it('stops an optimisation that runs past the time cap, and says so', async () => {
+    const held = useWorker({ hold: true })
+    const { document, id } = block()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const first = /** @type {any} */ (tools.run(makeContext({ document }), 'lighten_part', { ids: [id], ...BRACKET }))
+    await vi.waitFor(() => expect(held.sent.some((message) => message.optimise !== undefined)).toBe(true))
+    vi.advanceTimersByTime(LIMITS.lightenSolveMs + 1)
+    const result = await first.pending
+    expect(result.error).toMatch(new RegExp(`${LIMITS.lightenSolveMs / 60_000} minutes`))
+  })
+
+  it('the body edited while it optimises: the result is discarded and nothing is written (ACCEPTANCE 24)', async () => {
+    const held = useWorker({ hold: true })
+    const { document, id } = block()
+    const first = /** @type {any} */ (tools.run(makeContext({ document, origin: 'webmcp' }), 'lighten_part', { ids: [id], ...BRACKET }))
+    await vi.waitFor(() => expect(held.sent.some((message) => message.optimise !== undefined)).toBe(true))
+    const edited = /** @type {any} */ (tools.run(makeContext({ document }), 'set_params', { id, params: [{ name: 'size', value: [50, 10, 10] }] }))
+    expect(edited.error).toBeUndefined()
+    const entriesAfterEdit = document.entries.length
+    held.release()
+    const result = await first.pending
+    expect(result.error).toMatch(/changed while/i)
+    expect(result.stale).toBe(true)
+    expect(document.entries.length).toBe(entriesAfterEdit)
+    expect(document.viewHidden()).toBeNull()
+  })
+
+  it('a transport that diffs around the write gets it through landWrite, in one synchronous call', async () => {
+    const { document, id } = block()
+    /** @type {number[]} */
+    const landed = []
+    const ctx = {
+      ...makeContext({ document }),
+      landWrite: (/** @type {() => any} */ write) => {
+        const before = document.entries.length
+        const out = write()
+        landed.push(document.entries.length - before)
+        return out
+      },
+    }
+    const result = await call(ctx, 'lighten_part', { ids: [id], ...BRACKET })
+    expect(result.error).toBeUndefined()
+    expect(landed).toHaveLength(1)
+    expect(landed[0]).toBeGreaterThan(0)
+  })
+})
+
+describe('lighten_part — the transports', () => {
+  it('is offered on ai, mcp and webmcp from the one registry', () => {
+    for (const transport of /** @type {const} */ (['ai', 'mcp', 'webmcp'])) {
+      expect(tools.toolsFor(transport).map((entry) => entry.name)).toContain('lighten_part')
+    }
+  })
+
+  it('is a write tool: it takes a rationale', () => {
+    const tool = tools.tools.find((entry) => entry.name === 'lighten_part')
+    expect(Object.keys(tool?.inputSchema.properties ?? {})).toContain('rationale')
+  })
+
+  it('every schema description that names a quantity names its unit (ai-053)', () => {
+    const tool = tools.tools.find((entry) => entry.name === 'lighten_part')
+    const text = JSON.stringify(tool?.inputSchema)
+    expect(text).toMatch(/N, kg or lb/)
+    expect(text).toMatch(/millimetres/)
+    expect(text).toMatch(/g, kg or lb/)
+    expect(text).toMatch(/degrees/)
+    expect(tool?.description).toMatch(/MPa/)
+    expect(tool?.description).toMatch(/grams/)
+  })
+
+  it('over MCP on a closed file it lands the same body', async () => {
+    const { document, id } = block()
+    const result = await call(makeContext({ document, origin: 'mcp' }), 'lighten_part', { ids: [id], ...BRACKET })
+    expect(result.error).toBeUndefined()
+    expect(document.bodies().some((body) => body.id === result.body.id)).toBe(true)
+    expect(document.entries.slice(-1)[0].origin).toBe('mcp')
+  })
+})

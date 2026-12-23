@@ -207,6 +207,40 @@ the textbook answer, and the peak stress about 18 % under it. The result states 
 hand-formula margin for a pass or fail, and the colours for *where*. A pressure part is still never signed
 off, here or anywhere (see below).
 
+## Lighten a part
+
+Once a part is strong enough, you can ask the Assistant to make it **lighter**. It cuts the part into small
+cubes, removes the material the loads do not need, and keeps what carries them. The result is a new body in
+the same place as the old one, shaped to print without support. The old body is hidden, not deleted.
+
+**Before you start.** Connect the Assistant, and have exactly one solid body in the project. Say four things:
+where it is held, what it carries, which faces must stay (screw faces, a face something sits on), and how it
+prints. The Assistant asks for any you leave out, because it will not guess where a part is bolted.
+
+**Example.** With a solid bracket block in the project, open **Assistant** and type:
+
+> Lighten this bracket to 40 % of its volume. Keep the screw faces and the shelf face. It prints with the back face on the bed.
+
+1. Press **Send**. A progress line under the tool's name counts up while it works. It takes tens of seconds
+   to a minute or two, and the viewport stays live. **Stop** ends it and changes nothing.
+2. When it finishes, a webbed bracket stands where the block was, and the block is hidden. The activity row
+   reads *Lightened* and the part's name.
+3. The reply gives the mass before and after in grams, the new peak stress in MPa with its stated accuracy,
+   and what it assumed and did not check.
+4. Not what you wanted? Tap **Undo AI turn**. The new body goes and the original shows again.
+
+**What it keeps.** The material under every load and every kept face, no overhang steeper than the printer's
+limit (45 degrees from the build direction unless you say otherwise), and no member thinner than a printable
+wall. Say which way the part prints: a part printed on its back face has the build direction out of that face.
+
+**What it is.** The new body is a mesh, like an imported STL: it exports and prints, but it has no sketch or
+dimensions to edit. To change the design, change the original and lighten it again. If you edit the original
+while the Assistant works, the result is thrown away and the Assistant says so. Parts that need more than
+50,000 cells are refused with the size they would need.
+
+**What to trust.** The stress is the full analysis above, run on the lighter part, so it carries the same
+accuracy statement. It never says a part is safe: print a prototype and load-test it before you rely on it.
+
 ## Pressure parts
 
 A printed part can burst along a layer without warning, so a pressure check never gives a margin or a pass.
