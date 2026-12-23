@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 212 (numbers between Q16 and Q286, with gaps; 104 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 213 (numbers between Q16 and Q287, with gaps; 105 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 42 | 169 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 16 + 12 | ~63 + 40 + 30 min | Gate 1 follow-ups, file types, Live MCP |
@@ -121,6 +121,25 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 - **Read the peak a fixed distance from any held face in the solver:** hides the singularity, but moves the reported peak away from where a person sees the stress.
 
 **If deferred:** the finite-width reading stays and `ai-080` carries the caveat.
+
+**Answer:** question
+
+---
+
+#### Q287 · Keep a hull's wave-making resistance as 1.5 % of its weight at hull speed, rising as (v / v_hull)⁶ (core-147)?
+
+`core-147` · filed 2026-12-22
+
+**Question:** `resistanceCurve` in `src/core/analysis/hydro/resistance.js` adds a wave-making term to the ITTC 1957 friction line: R_W = 0.015 × weight × (speed / hull speed)⁶. The 1.5 % and the sixth power are a rough fit, not a sourced method, and every curve says the estimate is rough. Keep it?
+
+**Background:** The decision record (`docs/decisions/3d-print-analysis.md`) asks for "flat-plate friction plus a wave-making rise near hull speed" and names no wave model. Series data for displacement yachts (the Delft series) put residuary resistance at roughly 1–2 % of the weight at hull speed (Froude number 0.4), rising about as the sixth power of speed around it; that is where 1.5 % and the exponent come from, from memory of those curves rather than a cited table. For a 1.5 kg, 0.6 m model at hull speed (0.97 m/s) it gives about 0.22 N of wave resistance against about 0.26 N of friction. Past 1.2 × hull speed the result warns that the wave figure is an extrapolation. Hull speed itself is the record's 2.43·√(LWL m) knots (1.88 knots at 0.6 m), unchanged.
+
+**Options:**
+- **Keep the rough fit, stated as rough (Recommended):** one number to look up later, and `ai-083` prints the warning beside the power figure.
+- **Replace it with a sourced regression (Delft series or Holtrop–Mennen):** more defensible, needs the hull's prismatic coefficient and other form factors measured from the body, and a task of its own (M) with the source table cited.
+- **Drop the wave term and give friction only, with hull speed as a wall:** nothing invented, but the power to reach hull speed then reads well below what a model needs.
+
+**If deferred:** the rough fit stays, with its warning.
 
 **Answer:** question
 

@@ -6,7 +6,7 @@ priority: low
 model: opus
 milestone: none — Findings table, filed 2026-12-18 (3D-print analysis tools), unparked 2026-12-22
 depends: [core-135]
-status: open
+status: done
 ---
 
 **Unparked 2026-12-22 (owner).** Filed and parked 2026-12-18, now queued in `TODO/ROADMAP.md`. The research, the options compared and every figure are in `docs/decisions/3d-print-analysis.md`. Re-read it before starting.
@@ -50,5 +50,22 @@ A box barge against closed forms (draught, KB, BM, GM) at 1e-6; a cylinder float
 - **Acceptance scenarios this could break:** none. No existing module changes behaviour; say so again after checking the import graph (`scripts/import-cycles.spec.js`).
 - **Closed findings re-run:** none.
 - **Engines:** unit tests run in Node only. Nothing here touches WebGL, WASM, canvas or persistence.
+
+## As built
+
+**Shipped 2026-12-23.** `src/core/analysis/hydro/`: `hydrostatics.js` (`floatingPosition(geometry, masses, options)` gives the float position, displaced volume, centre of buoyancy, GM and freeboard, or a `SinksRefusal` with `sinks: true`), `stability.js` (`rightingArmCurve`, `stabilityVerdictOf(gm)`) and `resistance.js` (`hullSpeedOf`, `ittc1957FrictionCoefficient`, `resistanceAt`, `resistanceCurve`), each with a spec. No UI, no tool, no docs page and no e2e: `ai-083` owns those. No existing module changes behaviour, and the import graph is clean (`scripts/import-cycles.spec.js`), so no acceptance scenario is touched. No closed finding applies.
+
+**Closed-form checks (all at 1e-6 unless stated).** Barge: draught 50 mm, KB 25 mm, BM_T 66.667 mm, BM_L 600 mm, GM_T 31.667 mm, wetted area 200000 mm². A 1.5 kg mass displaces 1.5e6 mm³. An off-centre weight heels and trims as the wall-sided equation says. A cylinder on its side agrees within 0.5 % (a 64-gon). An open-deck hull floats like the solid barge. A catamaran's BM matches. A negative GM capsizes with 0 iterations. The GZ curve matches sin·(GM + ½·BM·tan²) to 25°. The deck edge goes under at 48.40° against 48.37° closed form (0.5° tolerance). ITTC 1957 C_F is 0.0046875 at Re 1e6.
+
+**Hull speed** is the decision record's 2.43·√(LWL in metres) knots (`docs/decisions/3d-print-analysis.md`, Physics), not 1.4·√L: 1.88 knots at 0.6 m.
+
+**Known limits.**
+- The GM in `floatingPosition` is the local GM at the rest attitude. `ai-083` must show `gmTransverseMm` for the upright verdict.
+- The GZ curve holds trim fixed.
+- Freeboard reads the corners in 32 stations.
+- The masses must include the hull's own weight.
+- There is no loll angle, and the verdict is binary.
+- `maxDisplacementKg` is approximate on curved deck edges.
+- Wave-making resistance is a rough fit (1.5 % of the weight at hull speed, sixth-power rise), unsourced and from memory. Q287 in `TODO/OWNER.md` asks whether to keep it. Friction on the ITTC line is also rough at model scale (Re near 5e5, where flow can stay laminar).
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

@@ -45,6 +45,8 @@ const ALLOWED_WITH_REASON = new Map([
   ['planformFromSections', 'reads a wing planform from sections cut with core-135; the wing tool (ai-082) adds the caller, core-146 adds none'],
   ['wingLoads', 'entry the validation corpus runs by name (aero.json); the wing tool (ai-082) adds the caller, core-146 adds none'],
   ['thermalSolutionTransferables', 'buffers of a thermal solution for postMessage; the thermal worker job (ai-080) adds the caller'],
+  ['SEA_WATER_DENSITY_KG_M3', 'default water density for the hull tool (ai-083); core-147 adds no caller'],
+  ['rightingArmCurve', 'GZ curve for the hull tool (ai-083); core-147 adds no caller'],
   ['stopTheme', 'seam: specs stop the theme listener between cases'],
   ['setWrittenTargetsStorage', 'seam: specs swap the storage the written-target list reads'],
   ['SHORTHAND_GEAR_ALIASES', 'table a spec pins to the documented shorthand'],
