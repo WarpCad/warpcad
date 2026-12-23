@@ -1,0 +1,123 @@
+{
+  "name": "strength-bracket",
+  "tools": {
+    "check_strength": "12d2a4e4",
+    "create": "c03ba25e",
+    "operate": "36b7d2ac"
+  },
+  "turns": [
+    {
+      "text": "Placing a 150 × 40 × 20 mm shelf arm lying flat, so there is something to check.",
+      "calls": [
+        {
+          "name": "create",
+          "input": {
+            "op": "primitive.cuboid",
+            "positionMm": [
+              0,
+              0,
+              0
+            ],
+            "params": {
+              "size": [
+                150,
+                40,
+                20
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "text": "Checking it as a cantilever: held at the wall end, with the 50 lb load at the far end.",
+      "calls": [
+        {
+          "name": "check_strength",
+          "input": {
+            "ids": [
+              "$last:cuboid"
+            ],
+            "loadCase": "cantilever",
+            "heldAtMm": [
+              [
+                -75,
+                0,
+                10
+              ]
+            ],
+            "loadAtMm": [
+              75,
+              0,
+              10
+            ],
+            "load": {
+              "value": 50,
+              "unit": "lb"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "text": "50 lb is 222 N (its weight under standard gravity). At the 150 mm arm that is a wall moment of about 33.4 N·m. The peak bending stress is 12.5 MPa, at the held end on the top face, at (−75, 0, 20) mm. Printed lying flat, as placed, the margin is PLA 4.18 (3.8 to 4.3) and PETG 3.76 (3.6 to 4.1), with no safety factor applied. A load that stays on is far harsher: PLA creeps, and its margin for a held load is only 0.60 (PETG 0.54), so it will sag over months. The tip drops about 2.9 mm at first. I assumed the arm is held rigidly at the wall, the load acts at the very tip, and the arm is solid. Not checked: the wall screws and plug, which often give first, and the shelf itself. Load-test a print before it holds anything you care about."
+    },
+    {
+      "text": "Making it lighter by narrowing the arm from 40 to 30 mm, then re-checking.",
+      "calls": [
+        {
+          "name": "operate",
+          "input": {
+            "op": "modify.enlarge",
+            "operands": [
+              {
+                "id": "$last:cuboid"
+              }
+            ],
+            "params": {
+              "deltaMm": [
+                0,
+                -10,
+                0
+              ]
+            },
+            "rationale": "Lighter: a narrower arm"
+          }
+        }
+      ]
+    },
+    {
+      "text": "Re-checking the narrower arm.",
+      "calls": [
+        {
+          "name": "check_strength",
+          "input": {
+            "ids": [
+              "$last:cuboid"
+            ],
+            "loadCase": "cantilever",
+            "heldAtMm": [
+              [
+                -75,
+                0,
+                10
+              ]
+            ],
+            "loadAtMm": [
+              75,
+              0,
+              10
+            ],
+            "load": {
+              "value": 50,
+              "unit": "lb"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "text": "It is the same arm, edited in place and 10 mm narrower. The peak stress rises to 16.7 MPa at the held end, and the margin falls to PLA 3.14 and PETG 2.82, still with no safety factor and still with the creep caveat: a held load leaves PLA with only 0.45."
+    }
+  ]
+}

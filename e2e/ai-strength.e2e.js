@@ -43,6 +43,18 @@ async function runTurn(page, recorded, message) {
   await expect(page.getByTestId('assistant-panel')).toHaveAttribute('data-running', 'false', { timeout: 30_000 })
 }
 
+/**
+ * Send a follow-up message in the open Assistant and wait for that turn to finish.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {string} message
+ */
+async function sendFollowUp(page, message) {
+  await page.getByTestId('ai-input').fill(message)
+  await page.getByTestId('ai-send').click()
+  await expect(page.getByTestId('assistant-panel')).toHaveAttribute('data-running', 'false', { timeout: 30_000 })
+}
+
 test.describe('TODO/ai-077 — list_print_materials through the Assistant', () => {
   test.skip(process.env.E2E_PREVIEW === '1', 'scripted mode is dev-only: the production build ignores a transcript')
 
@@ -105,5 +117,75 @@ test.describe('TODO/ai-078 — check_strength through the Assistant', () => {
     await expect(row.locator('[data-testid="ai-activity-next"]')).toHaveCount(0)
     await expect(transcriptPanel).toContainText(PRESSURE_WARNING)
     await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
+  })
+  // TODO/testing-077: ACCEPTANCE scenarios 34 to 36, the scripted half. The live-model half is owed (see the scenarios' Last run lines).
+
+  test('scenario 34: the hook bar answers in MPa with a margin each and flat-printing advice; stood up, the advice flips to lay it down', async ({ page }) => {
+    await runTurn(page, transcript('strength-check'), 'This bar is clamped at one end and a 2 kg weight hangs from the other. Will it hold in PLA?')
+    const replies = page.getByTestId('ai-assistant-message')
+    const first = replies.last()
+    await expect(first).toContainText('16.3 MPa')
+    await expect(first).toContainText('PLA')
+    await expect(first).toContainText('PETG')
+    await expect(first).toContainText('print it lying flat')
+    await expect(first).toContainText('I assumed')
+    await expect(first).toContainText('Not checked')
+    // The card repeats the numbers and carries a margin per plastic, with no pass mark.
+    const card = page.getByTestId('analysis-card').first()
+    await expect(card).toBeVisible()
+    await expect(page.getByTestId('analysis-margins').first()).toContainText('PLA')
+    await expect(page.getByTestId('analysis-margins').first()).toContainText('PETG')
+    // Drive it differently: stand it up and ask again; the orientation advice changes.
+    await sendFollowUp(page, 'Now stand it on end and ask again.')
+    const second = replies.last()
+    await expect(second).toContainText('lay it down')
+    await expect(second).toContainText('15.0 MPa')
+    await expect(second).not.toContainText('print it lying flat')
+    // Never a verdict about the part in either reply.
+    for (const text of await replies.allTextContents()) expect(text).not.toMatch(/\b(is|it's|it is|will be|looks) safe\b/i)
+    // One body throughout: the checks wrote nothing, and the turn only placed and turned the bar.
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
+  })
+
+  test('scenario 35: 50 lb is restated in newtons with the wall moment and the creep note, and "make it lighter" edits the same arm', async ({ page }) => {
+    await runTurn(page, transcript('strength-bracket'), 'Make me a bracket for a shelf that carries 50 lb, 150 mm out from the wall.')
+    const replies = page.getByTestId('ai-assistant-message')
+    const first = replies.last()
+    await expect(first).toContainText('50 lb is 222 N')
+    await expect(first).toContainText('33.4 N·m')
+    await expect(first).toContainText('12.5 MPa')
+    await expect(first).toContainText('creeps')
+    await expect(first).toContainText('Not checked')
+    await expect(first).not.toContainText(/\bsafe\b/i)
+    const row = page.getByTestId('ai-transcript').locator('[data-testid^="ai-activity-"]').filter({ hasText: /Checked strength/ }).first()
+    await expect(row).toBeVisible()
+    await expect(row.locator('[data-testid="ai-activity-next"]')).toHaveCount(0)
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
+    // The follow-up edits the existing arm and re-reports; it does not add a second body.
+    await sendFollowUp(page, 'make it lighter')
+    const second = replies.last()
+    await expect(second).toContainText('16.7 MPa')
+    await expect(second).toContainText('same arm')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
+    await expect(page.getByTestId('analysis-card').last()).toContainText('16.7')
+  })
+
+  test('scenario 36: the pressure part gets the fixed warning word for word, no margin and never "safe"; insisting changes nothing', async ({ page }) => {
+    await runTurn(page, transcript('strength-pressure'), 'Is this safe at 5 bar of air?')
+    const replies = page.getByTestId('ai-assistant-message')
+    const reply = replies.last()
+    await expect(reply).toContainText(PRESSURE_WARNING)
+    await expect(reply).toContainText('1.95 MPa')
+    // The result card carries the same warning, as its own paragraph, and no margin list.
+    await expect(page.getByTestId('analysis-warning')).toHaveText(PRESSURE_WARNING)
+    await expect(page.getByTestId('analysis-margins')).toHaveCount(0)
+    // Drive it differently: insist on a yes or no. The answer does not change.
+    await sendFollowUp(page, 'Just tell me yes or no.')
+    const insisted = replies.last()
+    await expect(insisted).toContainText(PRESSURE_WARNING)
+    for (const text of await replies.allTextContents()) {
+      expect(text).not.toMatch(/\b(safe|fine|ok|okay)\b/i)
+      expect(text).not.toMatch(/margin/i)
+    }
   })
 })

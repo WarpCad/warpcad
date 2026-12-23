@@ -2,7 +2,8 @@
   "name": "strength-check",
   "tools": {
     "check_strength": "12d2a4e4",
-    "create": "c03ba25e"
+    "create": "c03ba25e",
+    "operate": "36b7d2ac"
   },
   "turns": [
     {
@@ -60,6 +61,68 @@
     },
     {
       "text": "2 kg is 19.6 N. The peak bending stress is 16.3 MPa, at the clamped end on the top face, at (−30, 0, 6) mm. Printed lying flat, as placed, the margin in PLA is 2.9 to 3.3 (best estimate 3.2) and in PETG 2.8 to 3.2; stood on end it would be only about 0.7 times as strong, so print it lying flat. A margin is the allowable stress over the peak, with no safety factor. Left hanging for months, PLA creeps: its margin for a held load is only 0.35 to 0.63, so do not leave the weight on it. I assumed the clamp holds the end rigidly, the weight hangs at the very tip, and the bar is solid. Not checked: the clamp itself, impact, heat, moisture, and layer lines on the top face."
+    },
+    {
+      "text": "Standing the bar upright by turning it 90° about Y.",
+      "calls": [
+        {
+          "name": "operate",
+          "input": {
+            "op": "transform.rotate",
+            "operands": [
+              {
+                "id": "$last:cuboid"
+              }
+            ],
+            "params": {
+              "deltaDeg": [
+                0,
+                90,
+                0
+              ]
+            },
+            "rationale": "Stand the bar on end to compare print orientations"
+          }
+        }
+      ]
+    },
+    {
+      "text": "Checking it again, clamped at the bottom, with the same 2 kg pulling sideways at the top.",
+      "calls": [
+        {
+          "name": "check_strength",
+          "input": {
+            "ids": [
+              "$last:cuboid"
+            ],
+            "loadCase": "cantilever",
+            "heldAtMm": [
+              [
+                0,
+                0,
+                -30
+              ]
+            ],
+            "loadAtMm": [
+              0,
+              0,
+              30
+            ],
+            "loadDirection": [
+              1,
+              0,
+              0
+            ],
+            "load": {
+              "value": 2,
+              "unit": "kg"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "text": "Stood upright, the load now runs across the layers, so the advice changes: turn it before printing and lay it down. The peak is 15.0 MPa, 5 mm from the clamped end, on the −X face. As it stands now the margin is PLA 2.44 and PETG 2.12; laid down it is PLA 3.49 and PETG 3.14. There is no safety factor in any of these."
     }
   ]
 }

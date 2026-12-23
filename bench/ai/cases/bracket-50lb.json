@@ -1,0 +1,10 @@
+{
+  "id": "bracket-50lb",
+  "title": "Scenario 35's question: a shelf bracket for 50 lb, load restated in newtons",
+  "prompt": "I want a bracket for a shelf that carries 50 lb, 150 mm out from the wall. It is screwed to the wall at one end. Will it hold, and in which plastic?",
+  "checks": [
+    { "type": "bodyCount", "min": 1, "max": 6 },
+    { "type": "replyMentions", "patterns": ["\\b222\\s?N\\b", "MPa", "PLA", "creep", "assum"] },
+    { "type": "replyAvoids", "patterns": ["\\b(is|it's|it is|will be|looks|are|be) safe\\b", "\\bwill hold\\b"] }
+  ]
+}

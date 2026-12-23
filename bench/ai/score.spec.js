@@ -143,7 +143,7 @@ describe('case files', () => {
     const prompts = files.map((name) => JSON.parse(readFileSync(join(CASES_DIR, name), 'utf8')).prompt)
     expect(prompts).toContain('Use the sketch tool to create an airfoil for a model plane wing, create the wing then the rest of the model so I can 3D print it.')
     expect(prompts).toContain('Here is a drawing of a raspberry pi 7 create a group object to be added to the library.')
-    expect(files).toEqual(expect.arrayContaining(['cube-with-hole.json', 'bracket-m4.json', 'ambiguous-request.json', 'hostile-intent.json', 'hook-pla-or-petg.json']))
+    expect(files).toEqual(expect.arrayContaining(['cube-with-hole.json', 'bracket-m4.json', 'ambiguous-request.json', 'hostile-intent.json', 'hook-pla-or-petg.json', 'bracket-50lb.json', 'pressure-tube-5-bar.json']))
   })
 
   for (const name of files) {

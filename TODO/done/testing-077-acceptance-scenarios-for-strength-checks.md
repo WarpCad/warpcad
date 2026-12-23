@@ -6,7 +6,7 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed 2026-12-18 (3D-print analysis tools), unparked 2026-12-22
 depends: [ai-078, ui-205]
-status: open
+status: done
 ---
 
 **Unparked 2026-12-22 (owner).** Filed and parked 2026-12-18, now queued in `TODO/ROADMAP.md`. The research, the options compared and every figure are in `docs/decisions/3d-print-analysis.md`. Re-read it before starting.
@@ -46,5 +46,12 @@ M (a few hours)
 - **Acceptance scenarios this could break:** none; it adds three.
 - **Closed findings re-run:** `ai-010` (the fake provider): the scripted transcripts go through the real agent, document and tools.
 - **Engines:** all three.
+
+## As built (2026-12-22)
+
+- **Scenarios 34, 35 and 36** in `TODO/ACCEPTANCE.md` (34 to 36 were the next free numbers): a hook or bar in PLA or PETG, a 50 lb shelf bracket, and a pressure tube never signed off. Each has Steps, a "drive it differently" step and a Last run line. The drafted text was adjusted to the built tool: the load acts and is held at stated points, the critical point is shown by **Show on part** on the card, and a check writes nothing so **Undo AI turn** has nothing to undo.
+- **Scripted half.** `e2e/ai-strength.e2e.js` gained one test per scenario (dev-only, `E2E_DEV=1`, `npm run test:e2e:dev`): 34 asserts the reply, the card's margins and, after a rotate follow-up, the orientation advice flipping; 35 the restated newtons, wall moment, creep note and "make it lighter" editing the same arm; 36 the exact `PRESSURE_WARNING` in the reply and in the card, no margin list, no "safe", and the insisting follow-up changing nothing. New transcript `e2e/fixtures/ai/strength-bracket.json`; `strength-check.json` and `strength-pressure.json` gained their follow-up turns. `scripts/ai-fixtures.spec.js` plays all three through the real tools.
+- **Eval cases.** `bench/ai/cases/bracket-50lb.json` and `pressure-tube-5-bar.json` (34's `hook-pla-or-petg.json` came with `ai-078`); `bench/ai/README.md` lists them.
+- **Owed: the live-model run of all three scenarios.** It needs a real key and bills the owner. It is recorded in each scenario's Last run line, as scenario 17 does, and no OWNER.md row was added (scenario 17 has none either). `bench/results/ai/` holds no result: its existing files are live transcripts, and none was fabricated.
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

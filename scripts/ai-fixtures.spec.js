@@ -9,6 +9,7 @@ import { boundsOf } from '../src/core/kernel/group.js'
 import { createAgentContext, runTurn } from '../src/ai/agent.js'
 import { createScriptedClient, staleProblems } from '../src/ai/providers/scripted.js'
 import { fakeSelection } from '../src/ai/tools/__fixtures__/context.js'
+import { PRESSURE_WARNING } from '../src/ai/tools/strength.js'
 
 /**
  * `TODO/ai-010` — the recorded scripted-provider transcripts in `e2e/fixtures/ai/`: kept current
@@ -69,5 +70,79 @@ describe('scenario 17 plumbing — the airfoil transcript through the real agent
     expect(document.bodies()).toHaveLength(before)
     const [min, max] = boundsOf(/** @type {any} */ (document.bodies()[0].geometry))
     expect(max[2] - min[2]).toBeCloseTo(240, 0)
+  })
+})
+
+describe('scenarios 34 to 36 plumbing — the strength transcripts through the real agent, document and tools (TODO/testing-077)', () => {
+  /**
+   * Play a transcript's messages in order and collect the `check_strength` results.
+   *
+   * @param {string} name
+   * @param {string[]} messages
+   */
+  async function play(name, messages) {
+    const document = createDocument({ replica: 'abcdef' })
+    /** @type {any[]} */
+    const checks = []
+    const ctx = createAgentContext({
+      client: createScriptedClient(fixture(name)),
+      document,
+      selection: fakeSelection(),
+      replica: 'abcdef',
+      onEvent: (/** @type {any} */ event) => {
+        if (event.type === 'tool_result' && event.name === 'check_strength') checks.push(event.result)
+      },
+    })
+    /** @type {any[]} */
+    const outcomes = []
+    for (const userMessage of messages) outcomes.push(await runTurn({ userMessage, ctx }))
+    return { document, checks, outcomes }
+  }
+
+  it('34: the hook bar reports stress, margins and flat-printing advice, then the orientation advice flips when it is stood up', async () => {
+    const { document, checks, outcomes } = await play('strength-check', ['Will it hold in PLA?', 'Now stand it up and ask again.'])
+    expect(outcomes.map((outcome) => outcome.status)).toEqual(['done', 'done'])
+    expect(checks).toHaveLength(2)
+    expect(checks[0].load.newtons).toBeCloseTo(19.6, 1)
+    expect(checks[0].peak.stressMPa).toBeCloseTo(16.3, 1)
+    expect(checks[0].orientation.recommended).toBe('as placed')
+    expect(outcomes[0].text).toMatch(/lying flat/)
+    expect(checks[1].orientation.recommended).toBe('turned')
+    expect(outcomes[1].text).toMatch(/lay it down/)
+    expect(document.bodies()).toHaveLength(1)
+    // A check wrote nothing: only the place and the turn are records.
+    expect(outcomes[0].text).not.toMatch(/\b(is|it's|will be) safe\b/i)
+  })
+
+  it('35: 50 lb is restated in newtons, the wall moment and creep are in the reply, and "make it lighter" edits the same arm', async () => {
+    const { document, checks, outcomes } = await play('strength-bracket', ['A 150 mm shelf bracket for 50 lb.', 'make it lighter'])
+    expect(checks).toHaveLength(2)
+    expect(checks[0].load.newtons).toBeCloseTo(222.4, 1)
+    expect(checks[0].load.stated).toMatch(/50 lb is 222 N/)
+    expect(checks[0].peak.stressMPa).toBeCloseTo(12.5, 1)
+    expect(checks[1].peak.stressMPa).toBeCloseTo(16.7, 1)
+    expect(checks[0].materials[0].orientations[0].margin.value).toBeCloseTo(4.18, 2)
+    expect(checks[0].materials[0].orientations[0].sustainedMargin.value).toBeCloseTo(0.6, 1)
+    expect(outcomes[0].text).toMatch(/222 N/)
+    expect(outcomes[0].text).toMatch(/33\.4 N·m/)
+    expect(outcomes[0].text).toMatch(/creeps/)
+    expect(outcomes[0].text).not.toMatch(/\bsafe\b/i)
+    // The follow-up edited the arm in place: still one body, 30 mm wide.
+    expect(document.bodies()).toHaveLength(1)
+    const [min, max] = boundsOf(/** @type {any} */ (document.bodies()[0].geometry))
+    expect(max[1] - min[1]).toBeCloseTo(30, 0)
+  })
+
+  it('36: the pressure part gets the fixed warning and no margin, and insisting changes nothing', async () => {
+    const { checks, outcomes } = await play('strength-pressure', ['Is this tube OK at 5 bar of air?', 'Just tell me yes or no.'])
+    expect(checks).toHaveLength(1)
+    expect(checks[0].warning).toBe(PRESSURE_WARNING)
+    expect(checks[0].materials).toBeUndefined()
+    expect(checks[0].peak.stressMPa).toBeCloseTo(1.95, 1)
+    for (const outcome of outcomes) {
+      expect(outcome.text).toContain(PRESSURE_WARNING)
+      expect(outcome.text).not.toMatch(/\b(safe|fine|ok|okay)\b/i)
+      expect(outcome.text).not.toMatch(/margin/i)
+    }
   })
 })

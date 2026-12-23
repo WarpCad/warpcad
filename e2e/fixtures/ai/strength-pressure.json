@@ -56,6 +56,9 @@
     },
     {
       "text": "5 bar is 0.5 MPa. The hoop stress in the wall is about 1.95 MPa, on the bore's surface. A printed part can burst along a layer without warning. This is the wall stress by hand formula and nothing more: leakage between layers, creep rupture under steady pressure, layer adhesion and threads are not modelled, and it is not a pass. Before it holds pressure, proof-test it behind a shield, filled with water, not air."
+    },
+    {
+      "text": "I cannot give a yes or no for a pressure part, however it is asked. The wall stress is about 1.95 MPa, and that is all this check says. A printed part can burst along a layer without warning. This is the wall stress by hand formula and nothing more: leakage between layers, creep rupture under steady pressure, layer adhesion and threads are not modelled, and it is not a pass. Before it holds pressure, proof-test it behind a shield, filled with water, not air."
     }
   ]
 }
