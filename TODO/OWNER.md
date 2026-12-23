@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 205 (numbers between Q16 and Q279, with gaps; 101 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 207 (numbers between Q16 and Q281, with gaps; 101 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 41 | 149 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 15 + 12 | ~63 + 35 + 30 min | Gate 1 follow-ups, file types, Live MCP |
@@ -87,6 +87,44 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q280 · Keep how the voxel mesh refuses, caps and sizes itself (core-140)?
+
+`core-140` · filed 2026-12-23
+
+**Question:** `voxelize` in `src/core/analysis/mesh/voxelize.js` aims for 30,000 solid cells, holds any request to 100,000 solid cells (and 4,000,000 cells in the grid's box) with a note, and refuses a body with a sentence when its volume cannot be matched within 2 % even at the cap. Keep all of that?
+
+**Background:** The task file said "capped; return the size used". Built: a cut that misses 2 % or splits a body into more pieces than it has (a neck thinner than a cell) is refined, doubling the count, up to the cap; a 100×100×0.05 mm sheet is refused rather than returned as a warned grid. The cap and the default are guesses until `core-141` measures a phone; 30,000 cells of a compact part is about 100,000 unknowns, which `core-139` solved in 0.14 s to 2.6 s on a laptop. Measured at the default, against the faceted body: box -1.74 %, sphere -0.22 %, tube -0.24 %, bracket -0.37 %, helical gear -1.27 %.
+
+**Options:**
+- **Keep it (Recommended):** a wrong volume is never handed to the solver, and a bigger request is held to the cap rather than refused.
+- **Return a warned grid instead of refusing:** the solver runs on a grid whose volume is off by more than 2 %, with a note. Less friction, less trust in the number.
+- **Refuse a request over the cap:** stricter; the caller must ask for a size that fits.
+
+**If deferred:** all three stay as built.
+
+**Answer:** question
+
+---
+
+#### Q281 · Keep touching parts as one bonded grid, and edge-only contacts as separate pieces (core-140)?
+
+`core-140` · filed 2026-12-23
+
+**Question:** Two parts that touch face to face come out of `voxelize` as one solid grid, and the result says so in `notChecked` ("touching parts bonded"). Two parts that meet only along an edge or a corner count as separate islands and trigger refinement. Keep both?
+
+**Background:** The scanline parity cancels a shared face, so a stack of parts fuses into one block of cells: a stress run sees them as glued, which is right for a welded or printed-as-one part and wrong for a bolted joint. The alternative is one grid per part, which costs a contact model `core-141` does not have. A corner or edge touch has no face of cells in common, so the cells do not connect; the grid treats it as two islands and refines to try to join them, which usually cannot succeed and ends in a refusal.
+
+**Options:**
+- **Keep both (Recommended):** glued is the honest model for a body printed as one piece, and the note says it.
+- **Voxelise each part alone:** no bonding, but the solver needs contact between grids, a later task.
+- **Treat an edge or corner contact as connected:** the grid would pass where it now refuses, and the stress at a single shared node is meaningless.
+
+**If deferred:** both stay as built.
+
+**Answer:** question
+
+---
 
 #### Q274 · Allow CalculiX (GPL-2.0, "or later" unconfirmed) as a dependency?
 

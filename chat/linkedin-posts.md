@@ -8393,3 +8393,18 @@ On an Apple M4 Pro in Node, a 3D Laplacian of 103,823 unknowns converged to 1e-8
 **To Add:** repo URL once public, docs site URL once it exists
 
 ---
+
+## 2026-12-22T19:30:40-06:00 — Cutting a body into cubes for stress analysis, and refusing when the cubes would lie
+
+**Post:** WarpCad now has the first stage of a stress solver's mesh: a function that takes a watertight body and returns a grid of cubes, with node numbering and lookups for the nodes on a picked face, so loads and supports have somewhere to attach. It counts, along one axis, how many times each column of the body's triangles is crossed, which cannot fail on a messy mesh and needs no outside library.
+
+The grid has to match the body's volume within 2 %. At the default of 30,000 cells it does for a box, sphere, tube, the bracket fixture and a 24-tooth helical gear (the worst, the box, is 1.74 % under). When a cut misses, or splits a body into more pieces than it has, the cell size is refined; a 100 x 100 x 0.05 mm sheet is refused with a sentence instead of returned as a silently wrong grid.
+
+Stair-stepped surfaces overstate the peak stress at corners, and the result says so. Nothing in the app calls it yet; the first user-visible use is the stress tool that follows. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource #Geometry
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** volume errors and the sheet refusal → src/core/analysis/mesh/voxelize.spec.js, green this session; 2 % tolerance, 30,000 default → voxelize.js constants; stair-step note in notChecked → voxelize.js; nothing calls it yet → TODO/done/core-140-voxel-mesh-of-a-body.md
+**To Add:** repo URL once public, docs site URL once it exists
+
+---

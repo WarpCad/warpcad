@@ -5764,3 +5764,14 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **To Add:** repo URL once public, docs site URL once it exists
 
 ---
+
+## 2026-12-22T19:30:40-06:00 — A voxel mesh of any watertight body, for the stress solver
+
+**Post:** WarpCad can now cut a watertight body into small cubes for stress analysis. Voxels are crude at curves but can't fail on a messy mesh. At the default 30,000 cells the volume lands within 1.8 % of the faceted body for a box, sphere, tube, bracket and helical gear. Nothing in the app uses it yet. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** volume errors box -1.74 %, sphere -0.22 %, tube -0.24 %, bracket -0.37 %, gear -1.27 %, default 30,000 cells, against the faceted body → src/core/analysis/mesh/voxelize.spec.js, run this session (unit stage green, 14299 passed); nothing in the app uses it yet → TODO/done/core-140-voxel-mesh-of-a-body.md (first use is ai-080)
+**To Add:** repo URL once public, docs site URL once it exists
+
+---

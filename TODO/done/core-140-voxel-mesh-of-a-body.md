@@ -6,8 +6,10 @@ priority: low
 model: opus
 milestone: none — Findings table, filed 2026-12-18 (3D-print analysis tools), unparked 2026-12-22
 depends: [core-135]
-status: open
+status: done
 ---
+
+**What shipped (2026-12-23).** `src/core/analysis/mesh/grid.js` (the `VoxelGrid`: occupancy, hex8 element nodes in the corner order `bench/analysis-solve.mjs` uses, node numbering both ways, `islandsOf`, surface-node lookups by point, by face and by solid) and `voxelize.js` (scanline parity along z over the same closed shells `massPropertiesOf` measures, 30,000 solid cells by default, capped at 100,000 solid and 4,000,000 lattice cells, the size used returned). Measured at the default against the faceted body, tolerance 2 %: box -1.74 % (0.585 mm), sphere Ø40 -0.22 % (1.035 mm), tube Ø40/Ø20 x 50 -0.24 % (1.162 mm), `bracket.warpcad` -0.37 % (0.572 mm), helical gear (24 teeth, m2) -1.27 %. A 40x40x0.4 plate is refined once to 0.2 mm; a 100x100x0.05 sheet is refused with a sentence. `core-093` re-run: the gear is one island with 24 tooth groups beyond the root. Different from the proposal: a box-fitting size is tried only after a miss (always snapping made the bracket worse), and a body is refused rather than returned with a warning when 2 % cannot be met at the cap (Q280). Touching parts are one bonded grid, noted in `notChecked` (Q281). Unit tests only; nothing existing changed, so no acceptance scenario is affected (`scripts/import-cycles.spec.js` green).
 
 **Unparked 2026-12-22 (owner).** Filed and parked 2026-12-18, now queued in `TODO/ROADMAP.md`. The research, the options compared and every figure are in `docs/decisions/3d-print-analysis.md`. Re-read it before starting.
 
