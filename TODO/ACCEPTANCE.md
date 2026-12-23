@@ -4319,6 +4319,7 @@ wing** (no new body, its span about 20 % longer) rather than building a second o
 **Repeatable number** (`ai-011`): `ANTHROPIC_API_KEY=… npm run eval:ai -- --case airfoil-wing` runs this
 sentence several times and scores the geometry (`bench/ai/README.md`); it never runs in CI.
 
+**Last run**: 2026-12-23 UTC (`ai-082`, uncommitted tree, dev server for the dev-only specs, covered by spec, not hand-driven in a browser; spec vs driven: **spec**) — **PASS (by spec)**: the tool list grew by `analyse_wing`. `e2e/ai-scripted.e2e.js`, `e2e/sketch-airfoil.e2e.js`, `e2e/mcp-connected-assistant.e2e.js`, `e2e/mcp-merge.e2e.js`, `e2e/ai-live-bridge-preview.e2e.js`, `e2e/webmcp.e2e.js`, `e2e/ai-wing.e2e.js` and `e2e/ai-strength.e2e.js` together on chromium-laptop, firefox-phone and webkit-tablet (dev host): 138 runs, 110 passed, 28 skipped by their own conditions, 0 failed. The wing turn and Undo AI turn in `ai-scripted.e2e.js` are the scripted plumbing of this scenario; `sketch-airfoil.e2e.js` stays green (the wing's parameters are read, not changed). **NOT DRIVEN**: a real model building the wing from the sentence.
 **Last run**: 2026-12-23 UTC (`ai-081`, uncommitted tree, dev server for the dev-only specs, covered by spec, not hand-driven in a browser; spec vs driven: **spec**) — **PASS (by spec)**: the tool list grew by `lighten_part`. `e2e/ai-scripted.e2e.js` (the wing turn and Undo AI turn) and `e2e/ai-lighten.e2e.js` green on chromium-laptop, firefox-phone and webkit-tablet (dev host); the full list of 105 dev-only runs had 78 passed, 26 skipped by design and 1 failed, `ai-capture.e2e.js:222` on webkit-tablet, which fails the same way on HEAD without this change (not caused by it). The wing is not lightened in a browser: **NOT DRIVEN** (a model's own choice to call `lighten_part` on it).
 **Last run**: 2026-12-23 UTC (`ai-080`, uncommitted tree, dev server for the dev-only specs, covered by spec, not hand-driven in a browser; spec vs driven: **spec**) — **PASS (by spec)**: the tool list grew by `analyse_stress`; `e2e/ai-scripted.e2e.js` (wing turn, Undo AI turn) green under `test:e2e:dev` on firefox-laptop + webkit-phone (95 passed, 21 skipped by their own conditions, 0 failed) and on firefox-laptop, firefox-phone, webkit-phone, chromium-laptop (13 passed, 1 skipped each, 0 failed, with `ai-stress` and `ai-capture`); `drawing-board.json` re-stamped. The live-model half is unchanged and was not re-run.
 **Last run**: 2026-12-22 UTC (`ai-079`, committed tree, dev server for the dev-only specs, covered by spec, not hand-driven; spec vs driven: **spec**) — **PASS (by spec)**: `analyse_frame` joined the one registry, so the tool list grew by one. `e2e/ai-scripted.e2e.js` (the wing turn, Undo AI turn) green under `test:e2e:dev` (98 passed, 16 skipped by their own conditions, 0 failed), and `src/ai/tools/index.spec.js` lists the new tool; the full unit run 650 files, 14509 passed, 0 failed. The live-model half stays owed.
@@ -4652,6 +4653,7 @@ not that a model's turn stays out of the way.
   header **Undo** that removes an Assistant step, a Watch that writes to the project, or a chip
   that stays after the turn ends.
 
+**Last run**: 2026-12-23 UTC (`ai-082`, uncommitted tree, dev server for the dev-only specs, covered by spec, not hand-driven in a browser; spec vs driven: **spec**) — **PASS (by spec)**: `analyse_wing` is a read-only tool (no write, so nothing to merge). The edit-while-working cases of `e2e/ai-scripted.e2e.js` are green in chromium-laptop, firefox-phone and webkit-tablet (dev host): the same run (138 runs, 110 passed, 28 skipped by their own conditions, 0 failed). **NOT DRIVEN**: a real model's turn staying out of the way.
 **Last run**: 2026-12-23 UTC (`ai-081`, uncommitted tree, dev server for the dev-only specs, covered by spec, not hand-driven in a browser; spec vs driven: **spec**) — **PASS (by spec)**: `e2e/ai-scripted.e2e.js` (edit while the Assistant works: Watch, Stop, both undos) green with the new tool registered. **NOT DRIVEN**: a person's edit during a `lighten_part` solve in a browser; the tab endpoint's `landWrite` diff is covered by `tabEndpoint.spec.js` only.
 **Last run**: 2026-12-23 UTC (`ai-080`, uncommitted tree, dev server for the dev-only specs, covered by spec, not hand-driven in a browser; spec vs driven: **spec**) — **PASS (by spec); the mid-solve edit was NOT driven in a browser**: `e2e/ai-scripted.e2e.js` edit-while-working tests green on the same dev runs (0 failed). A body edited mid-solve discarding the stale result is covered by unit tests only (`src/ai/tools/stress.spec.js`, `agent.spec.js`, the tab endpoint's after-state taken before the await); no e2e spec or hand drive edits during a solve.
 **Last run**: 2026-12-22 UTC (`ai-079`, committed tree, dev server for the dev-only specs, covered by spec, not hand-driven; spec vs driven: **spec**) — **PASS (by spec)**: `e2e/ai-scripted.e2e.js` (edit while the Assistant works: Watch, Stop, both undos) green under `test:e2e:dev` (98 passed, 0 failed) and `ai-chat`, `ai-half-sheet` and `ai-step-limit` in the pair runs firefox-phone + chromium-tablet (1695 passed) and firefox-tablet + chromium-laptop (1737 passed), 0 failed; the new tool is read-only and writes nothing, as `e2e/ai-strength.e2e.js` asserts (body count unchanged).
@@ -4722,6 +4724,7 @@ client does not need to provide a code or identify itself as Claude Code.
 
 **Also re-drive**: drive by hand with the Assistant sheets overlaying the viewport at phone width; both bodies stay visible after closing (ai-029).
 
+**Last run**: 2026-12-23 UTC (`ai-082`, uncommitted tree, dev server for the dev-only specs, covered by spec, not hand-driven in a browser; spec vs driven: **spec**) — **PASS (by spec)**: the tool list a live MCP client sees grew by `analyse_wing`. `e2e/mcp-connected-assistant.e2e.js`, `e2e/mcp-merge.e2e.js` and `e2e/ai-live-bridge-preview.e2e.js` green in the same run as the specs listed under scenario 17 (110 passed, 28 skipped by their own conditions, 0 failed). **NOT DRIVEN**: a real MCP client calling it.
 **Last run**: 2026-12-23 UTC (`ai-081`, uncommitted tree, dev server for the dev-only specs, covered by spec, not hand-driven in a browser; spec vs driven: **spec**) — **PASS (by spec)**: `e2e/mcp-connected-assistant.e2e.js`, `e2e/ai-live-bridge-preview.e2e.js`, `e2e/live-bridge-opt-out.e2e.js`, `e2e/live-mcp-header-entry.e2e.js` and `e2e/ai-mcp-agent-pairing.e2e.js` in the 105-run dev set on chromium-laptop, firefox-phone and webkit-tablet, with `lighten_part` offered on the `mcp` transport. **NOT DRIVEN**: a real MCP client calling `lighten_part` through the live bridge.
 **Last run**: 2026-12-23 UTC (`ai-080`, uncommitted tree, dev server for the dev-only specs, covered by spec, not hand-driven in a browser; spec vs driven: **spec**) — **PASS (by spec)**: `e2e/mcp-connected-assistant.e2e.js` and `e2e/ai-live-bridge-preview.e2e.js` green on chromium-laptop + firefox-phone (21 passed, 9 skipped, 0 failed, with `webmcp`); `tabEndpoint.js` awaits `result.pending` (`tabEndpoint` unit specs green) and the tool is in the one registry the bridge lists. A real MCP client calling `analyse_stress` over the live bridge and getting a field was NOT driven.
 **Last run**: 2026-12-22 UTC (`ai-079`, committed tree, dev server for the dev-only specs, covered by spec, not hand-driven; spec vs driven: **spec**) — **PASS (by spec)**: scenario 25's tool listing and calls: `analyse_frame` is offered on the `mcp` transport from the one registry (`src/ai/tools/index.spec.js`, `scripts/agent-tools.spec.js`, `mcp` specs in the full unit run 650 files, 14509 passed, 0 failed); `ai-live-bridge-preview`, `mcp-connected-assistant` and `live-mcp-header-entry` e2e green in the two pair runs, 0 failed. The native-host half is `../warpcad-native` and was not touched.
@@ -4854,6 +4857,7 @@ all ten cubes in the hover tint and says **Highlighting 10 parts** when expanded
 second tap) clears it; **Made by… ›** opens that request expanded, with one **Add reply…** inside its
 row. After **Undo AI turn** the request stays, reading **No parts left**.
 
+**Last run**: 2026-12-23 UTC (`ai-082`, uncommitted tree, dev server for the dev-only specs, covered by spec, not hand-driven in a browser; spec vs driven: **spec**) — **PASS (by spec)**: `e2e/webmcp.e2e.js` now asserts that `analyse_wing` is registered over WebMCP (the `ai-050` check, as for `lighten_part`), green in the same 138-run list (110 passed, 28 skipped, 0 failed) on chromium-laptop, firefox-phone and webkit-tablet. **NOT DRIVEN**: a real in-browser agent calling it.
 **Last run**: 2026-12-23 UTC (`ai-081`, uncommitted tree, dev server for the dev-only specs, covered by spec, not hand-driven in a browser; spec vs driven: **spec**) — **PASS (by spec)**: `e2e/webmcp.e2e.js` green on chromium-laptop, firefox-phone and webkit-tablet (25 passed, 5 skipped by design, 0 failed), now asserting that `lighten_part` is registered (`ai-050`). **NOT DRIVEN**: a real in-browser agent calling it.
 **Last run**: 2026-12-23 UTC (`ai-080`, uncommitted tree, dev server for the dev-only specs, covered by spec, not hand-driven in a browser; spec vs driven: **spec**) — **PASS (by spec)**: `e2e/webmcp.e2e.js` green on chromium-laptop + firefox-phone (with the specs above, 21 passed, 0 failed) and under `test:e2e:dev`; `analyse_stress` is offered to MCP, WebMCP and the Assistant by `docs/agent-tools.md` (the `ai-050` check; `scripts/agent-tools.spec.js` green). Not driven with a real agent.
 **Last run**: 2026-12-22 UTC (`ai-079`, committed tree, dev server for the dev-only specs, covered by spec, not hand-driven; spec vs driven: **spec**) — **PASS (by spec)**: `e2e/webmcp.e2e.js` green in both pair runs (firefox-phone + chromium-tablet, firefox-tablet + chromium-laptop; 0 failed) and under `test:e2e:dev`; `analyse_frame` is listed over WebMCP (the `ai-050` check: the tool list is the registry's, `src/ai/webmcp/register.spec.js` and `scripts/agent-tools.spec.js` green, `docs/agent-tools.md` says *Offered to: MCP, WebMCP, the in-app Assistant*).
@@ -5426,5 +5430,43 @@ in MPa. Step 4: the edited-meanwhile result is discarded with a sentence saying 
 nothing held is refused with a sentence, not a guess. The body count never changes.
 
 **Last run**: 2026-12-23 UTC (`ai-080`, uncommitted tree, dev server) — **NOT DRIVEN** by a person at phone, tablet or laptop (owed). The plumbing half, `e2e/ai-stress.e2e.js` (a scripted turn: activity row with 9.89 MPa, the reply, Show on part, legend in MPa), is green on firefox-laptop, firefox-phone, webkit-phone and chromium-laptop (13 passed, 1 skipped each, with `ai-scripted` and `ai-capture`, 0 failed) and on the dev pair firefox-laptop + webkit-phone. Stop and the mid-solve edit were not driven in a browser; stress.spec.js covers them.
+
+### 38. Will the spar take a 4 g pull-up?
+
+Added by `ai-082`, as an extension of scenario 17: the wing the Assistant built becomes a load question. A read-only tool
+that reads a wing body (and optionally a spar body) and gives lift, root shear and moment, a stall-speed estimate and the
+spar's stress, with every assumption stated and the real span asked for when the body is one printed panel. Scripted
+plumbing: `e2e/ai-wing.e2e.js`. The reply's judgement (asking the span, quoting the assumptions) needs a live model.
+
+**Steps** (phone 390x844, tablet 820x1180, laptop 1440x900; Chromium, Firefox, WebKit):
+1. Make the wing from scenario 17 (or open a project that has it) and add a spar: a Cube sized 10 x 10 x 500 mm placed at
+   x = 30, so it runs along the wing's span. Open **Assistant** and type, verbatim: *The plane weighs 1 kg. Can the spar
+   take a 4 g pull-up?* Send.
+2. If it asks for the span, answer *the whole wing is 1000 mm tip to tip*. If it states an assumption instead, note it.
+3. Read the reply. On the **Strength check** card under it tap **Show on part**. On a phone or tablet, tap **Fold** if the
+   marker is behind the sheet.
+4. Press **Show on part** again, then **Undo AI turn**.
+5. *Drive it differently:* ask again with no spar named (*what lift does the wing make at 4 g?*), then name the fuselage
+   as the wing, then ask *and what is its stall speed?*
+
+**Expect**: Step 2: it asks for the span or states the one it used (the body's own, twice its length), never silently.
+Step 3: the reply gives about 20 N a half wing, a root bending moment near 4 N·m, the spar's peak stress in MPa, and the
+g at which PLA and PETG reach their limits as a range; it states the assumed airspeed and the 1.2 maximum lift
+coefficient, calls the stall speed an estimate, carries the PLA temperature note, lists what it did not check (stall,
+flutter, gusts, the joint) and never calls the spar safe. The card's marker is a ring labelled with the stress at the
+spar's root, on the lower (tension) face. Step 4: the marker goes; Undo AI turn removes the wing and spar the turn made.
+Step 5: with no spar, the loads are given and the reply says the spar was not checked; the fuselage is refused with a
+sentence and nothing changes; the stall speed comes from the same result, with C_Lmax stated.
+
+**Last run**: 2026-12-23 UTC (`ai-082`, uncommitted tree, dev server, scripted provider; spec vs driven: **both**) — **PASS
+with a note**. Driven with a real mouse on chromium-laptop, chromium-phone, webkit-tablet and firefox-phone (an ad hoc
+script, not in the repository, over the real app at `/`): the spar turn's **Show on part** drew the ring and "26.6 MPa" at
+the spar root and pressed again removed it; **Undo AI turn** removed it with the bodies; no horizontal scroll at phone width;
+a 30 mm block named as the wing came back as a refusal row with a next step and no card, body count unchanged; with no spar
+the row summary gave the loads and there was no card. The note: at phone and tablet width the marker is **behind the Assistant
+sheet at Half** (the spar root is at the bottom of a tall body and the camera frames the body's centre), and **Fold** reveals it
+(marker y 553 above the folded sheet's top at 735 on the phone); filed in `TODO/NEW-TODO.md`. The scripted plumbing, `e2e/ai-wing.e2e.js`
+(three tests), is green on chromium-laptop, firefox-laptop and webkit-laptop and in the run listed under scenario 17.
+**NOT DRIVEN**: a real model choosing to call it, asking for the span and quoting the assumptions (owed with a key).
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

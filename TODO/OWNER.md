@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 218 (numbers between Q16 and Q292, with gaps; 106 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 219 (numbers between Q16 and Q293, with gaps; 106 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 42 | 169 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 16 + 12 | ~63 + 40 + 30 min | Gate 1 follow-ups, file types, Live MCP |
@@ -182,6 +182,25 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 - **Add a second published rectangle source:** a data task, if one source feels thin.
 
 **If deferred:** both stay as built.
+
+**Answer:** question
+
+---
+
+#### Q293 · Keep the wing tool's assumed pull-up speed, stall lift coefficient and spar loading (ai-082)?
+
+`ai-082` · filed 2026-12-23
+
+**Question:** `analyse_wing` had to choose what a person who asks "will the spar take 4 g?" does not say, and states each choice in its reply. (1) Airspeed, when not given: the speed at which the load factor needs a wing lift coefficient of 0.6 (lift is n times the weight at any speed, so the loads barely move with it). (2) The stall-speed estimate uses a maximum lift coefficient of 1.2 unless given. (3) The spar is checked as a cantilever held at its root end, carrying the root shear at the centre of lift (so the bending formula gets exactly the root moment); a spar shorter than the centre of lift's reach takes the load at its tip, harder. (4) A wing body is read as the right half, and with no `spanMm` the span is twice the body's (Q286's reversible route: the tool says to pass the real one). (5) A body that is not an airfoil sketch is read from sections with its longest side as the span, root at the low end. Keep all five?
+
+**Background:** Every one is a number or a reading in `src/ai/tools/wing.js`, changed in one line. Each shows in the result's `assumptions`. A default span the tool never states would be wrong for scenario 17's 200 mm panel; the 1.2 and 0.6 are round figures for a plain wing at model-aeroplane Reynolds numbers with no sourced polar behind them (Q286).
+
+**Options:**
+- **Keep all five (Recommended):** stated each time, one line to change.
+- **Refuse without a span, an airspeed and a C_Lmax:** the Assistant would always ask three questions before the first number, and the loads would be no different.
+- **Source an airfoil polar table for C_Lmax and drag:** a data task (S to M), with citations as `core-136` did.
+
+**If deferred:** all five stay as built.
 
 **Answer:** question
 

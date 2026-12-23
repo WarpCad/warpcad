@@ -50,6 +50,7 @@
  * | `list_print_materials` | no | `{ material?, buildDirection?, loadDirection? }` (`ai-077`): the sourced FDM material table, each figure `{ value, min, max, source }` (MPa, °C); with both directions, the strength and stiffness for that load. Refuses an unknown material, listing the known ones. |
  * | `check_strength` | no | `{ ids, loadCase, heldAtMm?, loadAtMm?, load?, loadDirection?, deflectionMm?, endCondition?, pressure?, axisDirection?, torqueNmm?, buildDirection?, holdsPerson?, overhead? }` (`ai-078`): one body under a cantilever, beam, column, snap-fit, gear-tooth or pressure load, by hand formula — peak stress (MPa) or strain and where (mm), K_t at a step, PLA and PETG margins as placed and turned, the better orientation, `assumptions`, `notChecked`. Refuses a missing support or load point rather than guess; a pressure result carries the fixed warning and no margin. |
  * | `analyse_stress` | no | `{ ids, mode, fixed, loads?, pointMasses?, modeCount?, material?, buildDirection?, cellCount?, holdsPressure?, holdsPerson?, overhead? }` (`ai-080`): a full analysis of one body on a voxel mesh, in the analysis worker — `static`: the peak von Mises stress (MPa) and where, the largest movement (mm), the across-layer check, the mesh used, the stated accuracy and the hand-formula cross-check when a load case of `check_strength` fits; `modal`: the lowest natural frequencies (Hz) and where each moves most. A field handle (`field`) the Assistant's Show on part and `capture_view` draw; never an array. Refuses not one body, nothing fixed, no load, and more than 100,000 cells; a body edited while it solves discards the result. No `thermal` mode yet (`core-145`). |
+ * | `analyse_wing` | no | `{ ids, sparId?, massKg, loadFactor, spanMm?, airspeedMPerS?, maxLiftCoefficient?, material?, buildDirection? }` (`ai-082`): a model aeroplane's wing body (read as the right half; `spanMm` is the real tip-to-tip span when the body is one printed panel) at an all-up mass and load factor: lift (N, whole and per half wing), the shear (N) and bending moment (N·m) along the span, the root shear and moment, a stall-speed estimate (m/s) and, with `sparId`, the spar's peak stress (MPa) through `check_strength`'s cantilever check and `failsAtLoadFactor` (the g each material reaches its allowable). Inviscid; no stall, flutter or safety factor; a PLA spar carries a temperature note. Refuses not one wing body, a missing mass or load factor, a body too short and fat to be a wing, and a spar not along the span. |
  * | `lighten_part` | yes | `{ ids, fixed, loads, keep, target: { volumeFraction } \| { mass }, material?, buildDirection?, maxOverhangDeg?, cellCount?, maxIterations?, holdsPerson?, overhead? }` (`ai-081`): core-143's topology optimisation of one body in the analysis worker, its surface decimated there (quadric edge collapse within a quarter cell) and stored as a mesh asset (≤ 1 MiB) — ONE new body at the original's place, the original hidden, not deleted. Returns mass before and after (g), the new peak von Mises stress (MPa) with its accuracy, `assumptions`, `notChecked`. Refuses not one body, nothing fixed, no load, nothing to keep, a target that is not lighter, a build direction off the axes, more than 50,000 cells, and an asset over its cap; a body edited meanwhile discards the result. |
  * | `analyse_frame` | no | `{ nodes, members, supports, loads?, plane? }` (`ai-079`): a stool, bracket or truss as a stick model — each member's force (N, compression negative), buckling margin with its end condition stated, reactions (N) and node displacements (mm). A member names its body or gives section sizes (mm). Refuses no supports, a mechanism (naming the loose node), a missing body, and more than 50 nodes or 100 members. |
  * | `check_clearance` | no | `{ a, b }`: the smallest gap between two bodies and the closest points, or the volume they share when they interpenetrate. |
@@ -156,6 +157,7 @@ import { createFrameTool } from './frame.js'
 import { createLightenTool } from './lighten.js'
 import { createStrengthTool } from './strength.js'
 import { createStressTool } from './stress.js'
+import { createWingTool } from './wing.js'
 import { createSetProjectNameTool } from './projectName.js'
 import { createReadTools } from './read.js'
 import { createRepeatTool } from './repeat.js'
@@ -489,6 +491,7 @@ export function createToolRegistry(options = {}) {
       createFrameTool(),
       createStressTool(),
       createLightenTool(),
+      createWingTool(),
       createClearanceTool(),
       createRepeatTool(),
       createRecordPromptTool(),

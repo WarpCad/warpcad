@@ -5831,3 +5831,15 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **To Add:** repo URL once public, docs site URL once it exists
 
 ---
+
+## 2026-12-23T01:40:00-06:00 — Will the spar take a 4 g pull-up?
+
+**Post:** Ask WarpCad's Assistant "the plane weighs 1 kg, will the spar take 4 g?" and it works it out: 19.6 N of lift a half wing, 4.43 N·m at the root, the spar's stress, and the g where PLA gives up. Inviscid, no stall, no flutter, and it says so. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 19.6 N a half wing, 4.43 N·m, 26.6 MPa at the root of a 10 mm square PLA spar, about 7.9 g to its allowable, for the scenario 17 wing stretched to a 1 m span → src/ai/tools/wing.js run in this session's unit run (src/ai/tools/wing.spec.js, 27 cases green); inviscid, no stall or flutter → the tool's own assumptions and notChecked lists; TODO/done/ai-082-analyse-wing-tool.md
+**Not checked:** a real model asking for the span and quoting the assumptions (needs a key); a printed spar broken on a rig
+**To Add:** repo URL once public, docs site URL once it exists
+
+---

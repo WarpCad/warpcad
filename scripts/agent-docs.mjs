@@ -55,6 +55,14 @@ export const EXAMPLES = Object.freeze({
     loads: [{ side: 'plusX', force: { value: 20, unit: 'N' } }],
     material: 'petg',
   },
+  analyse_wing: {
+    ids: ['sketch-abcdef-1'],
+    sparId: 'cuboid-abcdef-2',
+    massKg: 1,
+    loadFactor: 4,
+    spanMm: 1000,
+    material: 'pla',
+  },
   lighten_part: {
     ids: ['cuboid-abcdef-1'],
     fixed: [{ side: 'plusY' }],

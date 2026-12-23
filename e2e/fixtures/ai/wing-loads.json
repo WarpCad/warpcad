@@ -1,0 +1,121 @@
+{
+  "name": "wing-loads",
+  "turns": [
+    {
+      "text": "Assumptions: a 1.0 m span trainer, so I am modelling one 200 mm wing panel and a 10 mm square PLA spar 500 mm long, the half wing's length. NACA 2412 section, 120 mm root chord tapering to 70 mm.",
+      "calls": [
+        {
+          "name": "create",
+          "input": {
+            "op": "primitive.sketch",
+            "positionMm": [
+              0,
+              0,
+              0
+            ],
+            "params": {
+              "slices": [
+                {
+                  "id": "s1",
+                  "zMm": 0,
+                  "profiles": [
+                    {
+                      "id": "root",
+                      "kind": "curve",
+                      "role": "solid",
+                      "curve": "naca4",
+                      "params": {
+                        "code": "2412",
+                        "chordMm": 120,
+                        "points": 80
+                      },
+                      "atMm": [
+                        0,
+                        0
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "s2",
+                  "zMm": 200,
+                  "offsetMm": [
+                    30,
+                    0
+                  ],
+                  "rotateDeg": -2,
+                  "profiles": [
+                    {
+                      "id": "tip",
+                      "kind": "curve",
+                      "role": "solid",
+                      "curve": "naca4",
+                      "params": {
+                        "code": "2412",
+                        "chordMm": 70,
+                        "points": 60
+                      },
+                      "atMm": [
+                        0,
+                        0
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "extrusion": {
+                "method": "loft",
+                "resolution": 0
+              }
+            },
+            "rationale": "Wing panel: NACA 2412, root 120 mm to tip 70 mm, lofted over 200 mm"
+          }
+        },
+        {
+          "name": "create",
+          "input": {
+            "op": "primitive.cuboid",
+            "positionMm": [
+              30,
+              0,
+              0
+            ],
+            "params": {
+              "size": [
+                10,
+                10,
+                500
+              ]
+            },
+            "rationale": "Spar: 10 mm square, 500 mm along the half span"
+          }
+        }
+      ]
+    },
+    {
+      "text": "Checking the wing at 4 g, a 1 kg plane with a 1000 mm span.",
+      "calls": [
+        {
+          "name": "analyse_wing",
+          "input": {
+            "ids": [
+              "$last:sketch"
+            ],
+            "sparId": "$last:cuboid",
+            "massKg": 1,
+            "loadFactor": 4,
+            "spanMm": 1000,
+            "material": "pla"
+          }
+        }
+      ]
+    },
+    {
+      "text": "At 4 g the 1 kg plane needs 39.2 N of lift, 19.6 N on each half wing, and the wing root carries a bending moment of 4.43 N·m. The spar's peak stress is 26.6 MPa at the root, on the lower face. Printed turned, lying along the bed, PLA reaches its allowable at about 7.9 g (7.2 to 8.1 g), and PETG at about 7.1 g, with no safety factor. The stall speed is an estimate of 11.9 m/s at 1 g. PLA softens at 55 to 60 °C, so do not leave the plane in a closed car. I assumed an airspeed of 33.5 m/s, a stall lift coefficient of 1.2, and the half wing 500 mm long. Not checked: stall in the pull-up, flutter, the spar's joint and gusts."
+    }
+  ],
+  "tools": {
+    "analyse_wing": "0a314697",
+    "create": "c03ba25e"
+  }
+}

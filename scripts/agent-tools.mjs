@@ -112,6 +112,12 @@ export const DEFAULTS = Object.freeze({
   'analyse_stress.material': '`pla`, and the result says it was assumed',
   'analyse_stress.buildDirection': '`[0,0,1]`: printed as it sits',
   'analyse_stress.cellCount': '`30000` for `static`, `8000` for `modal`',
+  'analyse_wing.sparId': 'no spar: the loads are given and the spar is not checked',
+  'analyse_wing.spanMm': 'twice the body’s own span, and the result says to pass the real one',
+  'analyse_wing.airspeedMPerS': 'assumed: the speed at which the pull-up needs a lift coefficient of `0.6`, and the result says so',
+  'analyse_wing.maxLiftCoefficient': '`1.2`, assumed, and the result says so',
+  'analyse_wing.material': '`pla`, and the result says it was assumed',
+  'analyse_wing.buildDirection': '`[0,0,1]`: printed as it sits',
   'lighten_part.fixed': 'refused: with nothing held the part would fly away, so it asks, never guesses',
   'lighten_part.fixed.side': 'the point `atMm`; one of the two is needed',
   'lighten_part.fixed.atMm': 'the `side`; one of the two is needed',
@@ -229,6 +235,8 @@ const UNITS = Object.freeze({
   'analyse_frame.members.section.torsionConstantMm4': 'mm⁴',
   'analyse_frame.loads.forceN': 'N',
   'analyse_frame.loads.weight.value': '`weight.unit` (N, kg or lb)',
+  'analyse_wing.loadFactor': 'g: the lift as a multiple of the weight',
+  'analyse_wing.buildDirection': 'a direction, any length',
   'check_strength.load.value': '`load.unit` (N, kg or lb)',
   'check_strength.pressure.value': '`pressure.unit` (MPa, bar, kPa or psi)',
   'check_strength.torqueNmm': 'N·mm',
@@ -393,6 +401,10 @@ const ERROR_CASES = Object.freeze({
       input: { ids: [CUBE], mode: 'static', loads: [{ side: 'plusX', force: { value: 20, unit: 'N' } }] },
     },
     { when: 'A static analysis with no load', input: { ids: [CUBE], mode: 'static', fixed: [{ side: 'minusX' }] } },
+  ],
+  analyse_wing: [
+    { when: 'A body too short and fat to be a wing', input: { ids: [CUBE], massKg: 1, loadFactor: 4 } },
+    { when: 'A span that is not a length: the real span is the user’s to give', input: { ids: [CUBE], massKg: 1, loadFactor: 4, spanMm: -5 } },
   ],
   lighten_part: [
     {

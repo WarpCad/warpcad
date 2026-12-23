@@ -241,6 +241,11 @@ while the Assistant works, the result is thrown away and the Assistant says so. 
 **What to trust.** The stress is the full analysis above, run on the lighter part, so it carries the same
 accuracy statement. It never says a part is safe: print a prototype and load-test it before you rely on it.
 
+## A wing spar
+
+For a model aeroplane, the Assistant can also work out the load on a wing spar and check the spar with this same
+method: see [Model aircraft: wing loads and the spar](model-aircraft.md).
+
 ## Pressure parts
 
 A printed part can burst along a layer without warning, so a pressure check never gives a margin or a pass.

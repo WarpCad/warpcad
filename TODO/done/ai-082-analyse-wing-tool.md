@@ -6,8 +6,10 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-18 (3D-print analysis tools), unparked 2026-12-22
 depends: [core-146, ai-078]
-status: open
+status: done
 ---
+
+**What shipped (2026-12-23).** `analyse_wing` as proposed, with these choices made along the way (each is stated in the tool's own reply, and `Q293` in `OWNER.md` asks whether to keep them): the wing is read from the sketch's own numbers when it is an airfoil loft, else from sections cut through the body, and either way as the **right half** of the wing; an optional `spanMm` (tip to tip) stretches a printed panel to the real span, and with none the body's own span is used and the reply says to pass the real one (Q286's reversible route); airspeed is assumed (the speed at which the pull-up needs a lift coefficient of 0.6) unless given; the stall speed is an estimate at an assumed C_Lmax of 1.2; the spar is a cantilever held at its low end, loaded with the root shear at the centre of lift, through `check_strength`'s `checkLoadCase`, and the result adds `failsAtLoadFactor`, the g at which each material reaches its allowable. The result card marks the spar root (the transcript hands the card the spar's section check). No change to the system prompt: it has no room (the live guide is 1 character under its 12,000 cap), so the guidance lives in the tool description. Driving scenario 38 found that at phone and tablet width the marker sits behind the Assistant sheet for a tall body; filed in `TODO/NEW-TODO.md`.
 
 **Unparked 2026-12-22 (owner).** Filed and parked 2026-12-18, now queued in `TODO/ROADMAP.md`. The research, the options compared and every figure are in `docs/decisions/3d-print-analysis.md`. Re-read it before starting.
 

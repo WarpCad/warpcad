@@ -113,6 +113,7 @@ export function describeCall(name, input, result, nameOf) {
   if (name === 'check_strength') return 'Checked strength'
   if (name === 'analyse_frame') return 'Analysed frame'
   if (name === 'analyse_stress') return input?.mode === 'modal' ? 'Analysed vibration' : 'Analysed stress'
+  if (name === 'analyse_wing') return 'Analysed wing'
   // `TODO/ai-081`: a long write, named by the body it lightens.
   if (name === 'lighten_part') {
     const id = Array.isArray(input?.ids) && typeof input.ids[0] === 'string' ? input.ids[0] : ''
@@ -233,6 +234,14 @@ function checkDetails(name, result) {
     return {
       ...(typeof result?.summary === 'string' ? { summary: result.summary } : {}),
       ...(result?.peak ? { analysis: result } : {}),
+    }
+  }
+  if (name === 'analyse_wing') {
+    // `TODO/ai-082`: the lift and root moment, and, with a spar, the same card as check_strength: the
+    // spar's section check carries the body, the peak's point and the load, so Show on part marks the spar root.
+    return {
+      ...(typeof result?.summary === 'string' ? { summary: result.summary } : {}),
+      ...(result?.spar?.peak ? { analysis: result.spar } : {}),
     }
   }
   if (name === 'lighten_part') {

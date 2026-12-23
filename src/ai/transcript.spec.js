@@ -338,6 +338,23 @@ describe('a long read (TODO/ai-080)', () => {
   })
 })
 
+describe('analyse_wing (TODO/ai-082)', () => {
+  it('names the tool, carries the summary, and gives the card the spar’s section check so it marks the spar root', () => {
+    expect(describeCall('analyse_wing', {})).toBe('Analysed wing')
+    const spar = { body: { id: 'b2' }, load: { newtons: 19.6 }, peak: { stressMPa: 50.2, atMm: [30, -4, 0], where: 'at the held end' } }
+    let items = applyEvent([], { type: 'tool_call', id: 't1', name: 'analyse_wing', input: { ids: ['b1'] } })
+    items = applyEvent(items, { type: 'tool_result', id: 't1', name: 'analyse_wing', result: { summary: '4 g on 1 kg: lift 39.2 N.', spar }, isError: false })
+    expect(items[0]).toMatchObject({ status: 'ok', label: 'Analysed wing', summary: '4 g on 1 kg: lift 39.2 N.' })
+    expect(/** @type {any} */ (items[0]).analysis).toBe(spar)
+  })
+
+  it('a wing with no spar has a summary and no card', () => {
+    let items = applyEvent([], { type: 'tool_call', id: 't1', name: 'analyse_wing', input: { ids: ['b1'] } })
+    items = applyEvent(items, { type: 'tool_result', id: 't1', name: 'analyse_wing', result: { summary: 'x' }, isError: false })
+    expect(/** @type {any} */ (items[0]).analysis).toBeUndefined()
+  })
+})
+
 describe('a long write (TODO/ai-081)', () => {
   it('lighten_part names the body it lightens while it runs, and carries the grams and the peak when it lands', () => {
     const nameOf = (/** @type {string} */ id) => (id === 'b1' ? 'Bracket' : undefined)

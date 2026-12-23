@@ -8482,3 +8482,19 @@ The fix measures the volume a collapse would move and refuses it past a milliont
 **To Add:** repo URL once public, docs site URL once it exists
 
 ---
+
+## 2026-12-23T01:40:00-06:00 — What the spar carries, and what the answer leaves out
+
+**Post:** A model-aeroplane builder asks one thing: will the wing spar survive a 4 g pull-up? WarpCad's Assistant now has a tool for it. Give it the wing body, optionally the spar, the plane's mass and the load factor, and it returns the lift in newtons, the shear and bending moment along the span, a stall-speed estimate, and the spar's stress at the root through the same section check the strength tool uses.
+
+For a 1 kg plane at 4 g on the project's test wing stretched to a 1 m span, the answer is 19.6 N of lift on each half wing and 4.43 N·m at the root. A 10 mm square PLA spar sees 26.6 MPa there and reaches its allowable at about 7.9 g, as a range, with no safety factor.
+
+Most of the work was deciding what the tool must say out loud. A wing body is read as the right half, and the test wing is a 200 mm printed panel of a longer wing, so the tool takes the real span and, without one, states the span it assumed. Airspeed and the stall lift coefficient are assumed and labelled. A PLA spar gets a note about a closed car in the sun. Driving it on a phone also showed the marker on the card hides behind the chat sheet for a tall part; that is filed. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 19.6 N, 4.43 N·m, 26.6 MPa, about 7.9 g → src/ai/tools/wing.spec.js and a probe of src/ai/tools/wing.js run this session; the marker behind the sheet at phone and tablet width → an exploratory drive this session (marker y 553 against a sheet top of 422 on chromium-phone), filed in TODO/NEW-TODO.md; assumptions and the open question → TODO/OWNER.md Q286 and Q293
+**Not checked:** a real model driving the tool; a printed spar broken on a rig
+**To Add:** repo URL once public, docs site URL once it exists
+
+---

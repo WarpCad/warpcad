@@ -95,6 +95,8 @@ describe('createToolRegistry', () => {
       'analyse_frame',
       // ai-080: a full static or vibration analysis of one body, in the analysis worker; reads only.
       'analyse_stress',
+      // ai-082: a model wing's lift, root moment, stall speed and spar check; reads only.
+      'analyse_wing',
       'apply_records',
       'bind_param',
       'check_clearance',
