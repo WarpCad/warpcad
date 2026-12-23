@@ -497,6 +497,85 @@ peak agrees with the Phase 1 formula within the tolerance the result states.
 spar survives a 4 g pull-up at 1 kg. **Expect:** lift per half wing (about 20 N), root moment (about
 4 N·m), spar stress, and the g at which it reaches its allowable.
 
+## Direct solver (2026-12-23, `build-049`)
+
+**Question.** Is a direct sparse solver, built from Eigen and compiled to WASM, worth its size and its licence,
+against `core-139`'s Jacobi-preconditioned conjugate gradient (`solvePcg`)? Nothing is adopted. The script is
+`bench/analysis-direct-solver.mjs` (not shipped, no dependency).
+
+**Method.** The comparison is `solvePcg` (tolerance 1e-8 relative, at most 20,000 iterations) against a
+simplicial up-looking LDLᵀ written in JavaScript, with nested-dissection ordering on the 3D cases and natural
+order on the frame cases. It is **not** Eigen's `SimplicialLDLT`: it stands in for the algorithm, so the times
+below are a JavaScript direct solver's, and a WASM build would differ by an amount nobody has measured. Each
+case ran 3 times (once above 50,000 unknowns), median reported. Memory is counted from typed-array byte
+lengths, not sampled. The machine was an Apple M4 Pro, 14 cores, 24 GB, Node v24.22.2, **shared** (load average
+14 to 19 at the start), so absolute times are inflated and **the ratios are the signal**. "LDLᵀ total" is
+ordering and symbolic phase plus factor plus one solve; "÷ PCG" is that total over PCG's solve time.
+
+| case | unknowns | PCG iterations | PCG solve | LDLᵀ total ÷ PCG | PCG memory | LDLᵀ peak memory | peak ÷ PCG |
+|---|---|---|---|---|---|---|---|
+| cube-16 | 13,872 | 111 | 73.7 ms | 16× | 12.1 MiB | 78.9 MiB | 6.5× |
+| cube-24 | 45,000 | 167 | 409.9 ms | 32× | 40.7 MiB | 389.0 MiB | 9.6× |
+| beam-99x17x17 | 96,228 | 504 | 2.58 s | 14× | 86.9 MiB | 822.8 MiB | 9.5× |
+| cube-32 | 104,544 | 224 | 1.79 s | 58× | 96.3 MiB | 1,224.2 MiB | 12.7× |
+| laplace-47 | 103,823 | 117 | 135.4 ms | about 165× (printed 1.7e+2) | 13.3 MiB | 505.7 MiB | 38× |
+| plate-100x100x1 | 60,600 | 6,154 | 14.47 s | 0.10× | 40.0 MiB | 182.8 MiB | 4.6× |
+| strip-400x4x2 | 18,000 | 20,000 (cap, not converged) | 37.78 s [25.46–42.70 s] | 0.0018× | 12.1 MiB | 34.8 MiB | 2.9× |
+
+The ten frame cases (2 to 6 unknowns) solve in microseconds either way; the ratios 0.9× to 4.6× there are timer
+noise and mean nothing. Fill (nnz(L) over lower A) was 3.1 on the strip, 6.8 on the plate, 10.9 to 24.1 on the
+solid cubes and beam, and 139.8 on the 3D Laplacian. LDLᵀ factor times: strip 59.7 ms, plate 1.40 s, cube-16
+1.15 s, cube-24 12.93 s, beam 36.03 s, cube-32 102.60 s, laplace-47 21.70 s. A further load on a factored matrix
+costs 2.2 ms (strip) to 530 ms (laplace-47) per solve.
+
+**Residuals (relative, as printed).** PCG reached 7.7e-9 to 9.8e-9 on every converged case and stopped at 7.7e-6
+on the strip, where it hit the cap. LDLᵀ reached 7.2e-14 to 3.1e-13 on the solid cubes, 1.8e-10 on the beam
+(3.8e-11 after one refinement step), but **1.7e-8 on the plate (1.0e-8 refined) and 6.7e-7 on the strip (4.3e-7
+refined)**: on the thin cases the direct solve is no more accurate than PCG's tolerance, because those matrices
+are badly conditioned and one refinement step barely helps. The two solvers' answers agree to 9.4e-12 to 7.3e-10
+on the well-conditioned cases and to 4.5e-8 on the strip. On the frame cases LDLᵀ matched `solveFrame` exactly
+(0).
+
+**Reading.**
+
+- **Solid bodies: PCG wins on both axes.** It was 14 to about 165 times faster and used 6.5 to 38 times less
+  memory. cube-32 as LDLᵀ keeps a 1.06 GiB factor and peaks at 1.2 GiB; a phone would not survive that.
+- **Thin parts: the direct solver wins by a wide margin.** On the plate it was about 10 times faster; on the strip
+  PCG ran into its 20,000-iteration cap at 25 to 43 s while LDLᵀ factored in 69 ms in total, about 550 times
+  faster. This is the failure the `core-139` note anticipated.
+- **A JavaScript LDLᵀ already fixes the thin-part failure.** No WASM is needed for that.
+
+**Licence, read from source.** Eigen 5.0.1 is MPL-2.0 (`COPYING.MPL2` in the repository), on the `npm run
+licenses` allow-list. The files read carry no MPL "Exhibit B, Incompatible With Secondary Licenses" notice.
+`SimplicialCholesky` is adapted from Timothy Davis's LDL code and carries its own header under a Google licence;
+Eigen distributes it under MPL-2.0, so no separate licence entry is needed for it. The npm `eigen` 0.2.2 package's
+licence claim was **not verified** (its repository has no licence file; see the rejection table), so it stays
+rejected. Those are the only licence conclusions drawn here.
+
+**WASM size: NOT MEASURED.** Building Eigen's `SimplicialLDLT` to WASM needs Emscripten (`emsdk`) or a working
+Docker daemon; neither was available on the machine used, so no `.wasm` file exists and no gzipped size or WASM
+speed was taken. The npm `eigen` 0.2.2 build is 240,003 bytes gzipped, but it is a different component (a general
+matrix and decomposition library, not a trimmed sparse LDLᵀ wrap), so it is an order-of-magnitude reference only,
+not an estimate for this wrap. Measuring it is an owner step: install `emsdk` or start Docker, then build the wrap.
+It is filed in `TODO/OWNER.md`.
+
+**Recommendation (2026-12-23).**
+
+1. **Do not adopt a direct solver for solid bodies.** PCG is faster and leaner there, and `core-139` already meets
+   its 10 s target.
+2. **Thin parts are where PCG stalls**, and a JavaScript LDLᵀ already fixes them (strip 69 ms against a failed 25 to
+   43 s). If thin-part analysis ships, route plates and strips to a direct solver, chosen by a conditioning or
+   aspect-ratio test. That is a new task, and not filed here because no thin-part analysis exists yet.
+3. **The case for a WASM build rests on speed alone**, and that number is unmeasured: the JavaScript factor times
+   are already seconds on the largest solid bodies, where PCG is the better tool anyway, and milliseconds on thin
+   ones. Until the WASM speed and size are measured, there is no evidence it buys anything the JavaScript
+   version lacks. The owner decides whether the WASM route is still wanted.
+
+**Not verified here.** The WASM size and speed (above); behaviour on a phone; the strip and plate under a
+different preconditioner than Jacobi (an incomplete Cholesky might close part of the gap, and was not tried);
+and the 530 ms further-load solve on laplace-47 against 136 ms on the larger cube-32, which looks like
+single-run noise on a shared machine and was not repeated.
+
 ## Tasks filed
 
 Filed parked, unparked 2026-12-22 as `FIND-…`. The run order is in `TODO/ROADMAP.md`, Next up, rows 241–268.

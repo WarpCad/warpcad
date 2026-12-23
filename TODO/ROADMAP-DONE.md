@@ -1977,5 +1977,6 @@ convention going forward.
 | `core-138` | 2026-12-22 | Frame solver: 3D direct stiffness, Euler–Bernoulli beams and truss bars, mechanism named, buckling margin; textbook cases at 0.1 % and a validation fixture (Opus wrote the solver, Sonnet landed) |
 | `core-140` | 2026-12-23 | Voxel grid from a watertight body: scanline parity, 30,000 cells default, volume within 2 % for box, sphere, tube, bracket and gear; surface-node lookups for loads and supports (Opus wrote, Sonnet landed) |
 | `core-144` | 2026-12-22 | Creep allowable and fatigue-life band for printed parts, each a range with its source; no sag multiplier and no PLA S-N slope (the record lacks them); no caller yet (Opus wrote, Sonnet landed) |
+| `build-049` | 2026-12-23 | Direct sparse solver spike: a JavaScript LDLᵀ against `core-139`'s conjugate gradient, which wins 14 to about 165 times on solid bodies and loses by about 10 to 550 times on thin parts; Eigen MPL-2.0 read; WASM size not measured (OWNER.md M49); nothing adopted (Opus wrote, Sonnet landed) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

@@ -16,7 +16,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
 | [2](#2-questions--answer-from-anywhere) | Questions | 207 (numbers between Q16 and Q281, with gaps; 101 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
-| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 41 | 149 min total | closes rows |
+| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 42 | 169 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 16 + 12 | ~63 + 40 + 30 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 7 | a few minutes, days apart | closes rows |
@@ -3689,6 +3689,18 @@ Lane a3's `ai-075` agent printed the token into its session transcript on 2026-1
 **Pass if:** step 3 lists the file, and step 5 shows *WarpCad's saved data in this app was cleared. Open a project file to carry on.* over an empty view. **Fail if** the file is missing or the app opens saying nothing: say which. If the folder in step 4 does not exist, say so.
 
 **Answer:** validation
+
+#### M49 · Is the WASM direct-solver route still wanted? If so, get Emscripten or Docker working (build-049)
+
+`build-049` #1 · Mac · 20 min · filed 2026-12-23
+
+**Question for you:** `build-049` measured a JavaScript direct solver (LDLᵀ) against `core-139`'s conjugate gradient. For solid bodies conjugate gradient is faster and leaner, and for thin parts a JavaScript LDLᵀ already fixes the stall, so the case for an Eigen `SimplicialLDLT` built to WASM rests on speed alone, and that figure was not measured (`docs/decisions/3d-print-analysis.md`, "Direct solver"). If you do not want the WASM route, type "not wanted" in Other and the item closes with nothing built.
+
+**Steps:** 1. Check what the Mac has: `which emcc docker` and `docker info`. 2. Install Emscripten: `git clone https://github.com/emscripten-core/emsdk.git ~/emsdk && cd ~/emsdk && ./emsdk install latest && ./emsdk activate latest && source ./emsdk_env.sh`, then `emcc --version`. Or, instead, start Docker Desktop and confirm `docker info` prints a server section. 3. Type "ready" in Other. The runner then builds Eigen 5.0.1's `SimplicialLDLT` wrap and fills in the WASM size (gzipped) and speed in the "Direct solver" section.
+
+**Pass if:** `emcc --version` prints a version, or `docker info` shows a running server, and you have said "ready" (or "not wanted").
+
+**Answer:** action
 
 ## 4. Accounts and settings
 
