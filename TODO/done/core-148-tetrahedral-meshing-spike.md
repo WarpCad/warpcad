@@ -6,8 +6,10 @@ priority: low
 model: opus
 milestone: none — Findings table, filed 2026-12-18 (3D-print analysis tools), unparked 2026-12-22
 depends: [docs-051, core-141]
-status: open
+status: done
 ---
+
+**What shipped (2026-12-23), closed in its narrow form by the owner's choice.** Auto mode blocked the full spike (downloading and building the Emscripten SDK and the mesher sources, running third-party code), and the owner chose the narrow spike. Delivered: each candidate's licence read from its own source files, project health from `gh api` and `npm view`, the production CSP read from `index.html` and the native `tauri.conf.json`, eight input bodies built through the app's own evaluation path by `bench/analysis-tet-mesh.mjs` (it writes the export STL, a welded OFF and a Gmsh `.geo` per input and runs no mesher), and a recommendation, all in `docs/decisions/3d-print-analysis.md` ("Tetrahedral meshing spike, 2026-12-23, narrow"). **WASM size, mesh time and failure rate were not measured.** That part moved to `core-150` (parked until the owner approves the toolchain download). The spike also found that the export's watertight repair halves a deliberate thin skin: filed as `core-149`. Nothing is adopted; voxels stay the plan of record.
 
 **Unparked 2026-12-22 (owner).** Filed and parked 2026-12-18, now queued in `TODO/ROADMAP.md`. The research, the options compared and every figure are in `docs/decisions/3d-print-analysis.md`. Re-read it before starting.
 

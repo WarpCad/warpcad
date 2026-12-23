@@ -8453,3 +8453,18 @@ The honest part is what it leaves out. It is inviscid and attached: no stall, no
 **To Add:** repo URL once public, docs site URL once it exists
 
 ---
+
+## 2026-12-22T23:36:37-06:00 — Surveying tetrahedral meshers without building one, and a repair that halves a thin wall
+
+**Post:** WarpCad's stress analysis meshes a part with cubes. That overstates stress at a curved surface, and a mesh that follows the surface would fix it, but every good mesher is a C++ library with its own licence. This week's spike was meant to build three of them to WebAssembly and time them. The build was blocked, because it meant downloading and running third-party code, so the spike closed in a narrower form.
+
+What it did produce: each licence read from the project's own files (TetGen's licence is AGPL-3.0 but a source header still says non-commercial; fTetWild is MPL-2.0 but needs GMP, which leaves our allow-list), the production content-security policy checked (it would block WebAssembly on the main thread), and eight test bodies written out, from a trailing edge 0.015 mm thick to two cubes that miss each other by 0.0101 mm. Nothing was timed, and the write-up says so.
+
+Those bodies exposed a bug. The export's watertight repair turns a deliberate 0.0101 mm skin into a wedge with half its volume: 32,008.08 mm³ in the kernel, 32,004.04 after repair. The fix is filed, and the measured build is parked until the toolchain download is approved. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** licences, CSP, input figures → docs/decisions/3d-print-analysis.md, section "Tetrahedral meshing spike"; volumes → `node bench/analysis-tet-mesh.mjs`, run this session; build blocked by auto mode, owner chose narrow spike → task brief and TODO/done/core-148-tetrahedral-meshing-spike.md
+**To Add:** repo URL once public, docs site URL once it exists
+
+---

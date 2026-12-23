@@ -5808,3 +5808,14 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **To Add:** repo URL once public, docs site URL once it exists
 
 ---
+
+## 2026-12-22T23:36:37-06:00 — A mesher survey with nothing built, and the bug it found
+
+**Post:** WarpCad's tetrahedral-meshing spike closed narrow: licences read from source, the CSP checked, eight test bodies written out, no mesher built or timed. It did find that the STL export's repair halves a deliberate 0.0101 mm skin. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** closed narrow, nothing built → TODO/done/core-148-tetrahedral-meshing-spike.md; skin 32,008.08 to 32,004.04 mm³ → `node bench/analysis-tet-mesh.mjs`, run this session; filed as core-149 → TODO/FIND-core-149-watertight-repair-halves-a-thin-skin.md
+**To Add:** repo URL once public, docs site URL once it exists
+
+---

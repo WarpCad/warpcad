@@ -1,6 +1,6 @@
 # Analysis tools for 3D-printed parts: strength, vibration, wings and hulls
 
-Status: **research, nothing adopted** (2026-12-18); **the tasks are scheduled** (2026-12-22); **licence and health check done** (`docs-051`, 2026-12-22). The owner asked what it would take to give the
+Status: **research, nothing adopted** (2026-12-18); **the tasks are scheduled** (2026-12-22); **licence and health check done** (`docs-051`, 2026-12-22). **Tetrahedral meshing spike done, narrow and unmeasured** (`core-148`, 2026-12-23). The owner asked what it would take to give the
 Assistant tools for stress and strain, aerodynamics and fluid flow, for 3D-printed parts only (mostly
 FDM in PLA and PETG), and said "not yet" to building. On 2026-12-22 the owner put every task filed from this record on the
 roadmap (listed under "Tasks filed"). No dependency is added by this record.
@@ -576,6 +576,154 @@ different preconditioner than Jacobi (an incomplete Cholesky might close part of
 and the 530 ms further-load solve on laplace-47 against 136 ms on the larger cube-32, which looks like
 single-run noise on a shared machine and was not repeated.
 
+## Tetrahedral meshing spike, 2026-12-23, narrow (`core-148`)
+
+**Question.** Which boundary-fitted tetrahedral mesher, built to WASM, should replace voxels where voxels overstate
+stress at a curved surface? Nothing is adopted.
+
+**Scope, and what was NOT measured.** Auto mode blocked the full spike, which would download and build the
+Emscripten SDK and the mesher sources and run third-party code. The owner chose the narrow spike. Nothing was
+cloned, built, downloaded as a binary or run. **WASM size, mesh time and failure rate were not measured for any
+mesher.** Every statement below about how a mesher would behave is read from its source or documentation, or
+predicted from the input figures, and is marked as such. Measuring is a later task that needs the owner's approval.
+
+**Method.** Licences were read from each project's own files with `gh api repos/<o>/<r>/contents/<path>`, or from
+the project's web page where it has no repository. Health came from `gh api` (stars, issues excluding pull requests
+via `search/issues`, releases, contributors by the last page of `contributors?per_page=1&anon=1`, which also counts
+anonymous commit emails) and `npm view` metadata. WASM ports were found by GitHub and npm search and inspected by
+file listing only (unpkg `?meta`, release asset names). Figures are as of 2026-12-22/23. `gitlab.onelab.info`
+refused every automated request with a bot-protection page, so Gmsh's figures come from its GitHub mirror
+`live-clones/gmsh` and from `gmsh.info`.
+
+### The input meshes
+
+`bench/analysis-tet-mesh.mjs` (not shipped) builds each body through the app's own evaluation path and writes three
+files to a scratch folder outside the repository: the STL that File → Export writes (`exportBodies`), an OFF of the
+analysis triangles (`closedShellsOf`, then `triangleSoup`, as `core-140` voxelises them), and a three-line Gmsh
+`.geo`. It runs no mesher; it prints the commands a later task would run. Run 2026-12-23, Node v24.22.2:
+
+| input | solids / shells | triangles | corners (exact) | zero-area dropped | open edges raw → repaired | volume mm³, kernel → export | smallest edge mm | smallest angle ° | tris < 1° / < 5° | thinnest wall mm | near-flush gap mm |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| bracket | 1 / 1 | 21 | 14 (14) | 3 | 12 → 0 | 5600.00 → 5600.00 | 4 | 3.225 | 0 / 1 | 4 | none under 1 |
+| wing-knife-edge | 1 / 1 | 468 | 236 (236) | 0 | 0 → 0 | 151030.31 → 151030.31 | 0.05371 | 0.04885 | 216 / 250 | 0.01465 | none under 1 |
+| helical-gear | 1 / 1 | 2876 | 1440 (1440) | 0 | 0 → 0 | 21694.32 → 21694.32 | 0.1534 | 0.7708 | 192 / 1248 | 2.424 | none under 1 |
+| thin-wall-cup | 1 / 1 | 34 | 20 (20) | 2 | 16 → 0 | 2514.05 → 2514.05 | 0.8 | 0.04183 | 3 / 13 | 0.8 | 0.8 (skin) |
+| two-islands | 1 / 2 | 24 | 16 (16) | 0 | 0 → 0 | 2000.00 → 2000.00 | 10 | 45 | 0 / 0 | 10 | none under 1 |
+| boolean-sliver-scoop | 1 / 1 | 27 | 16 (26) | 1 | 6 → 0 | 31999.92 → 31999.92 | 0.204 | 0.0573 | 8 / 8 | 20 | none under 1 |
+| near-flush-0.001 | 1 / 1 | 12 | 8 (8) | 0 | 0 → 0 | 32000.00 → 32000.00 | 20 | 26.57 | 0 / 0 | 20 | none under 1 |
+| near-flush-0.0101 | 1 / 1 | 16 | 10 (10) | 0 | 12 → 0 | 32008.08 → 32004.04 | 20 | 0.02893 | 2 / 2 | 0.0101 | 0.003367 (skin) |
+
+The inputs: the bracket fixture (`e2e/fixtures/bracket.warpcad`); scenario 17's wing panel (NACA 2412, 120 to 70 mm
+chord over 200 mm, closed trailing edge); `core-140`'s 24-tooth helical gear; a 30 × 30 × 20 open box with 0.8 mm
+walls; one union of two cubes 10 mm apart; a block minus a cylinder whose side reaches 0.02 mm into one face; and
+closed finding `core-111`'s cubes missed by 0.001 mm (under the 0.01 mm rule) and by 0.0101 mm (just over it).
+
+What the figures say, read only:
+
+- **Every input is closed after the export's repair, and most were not before it.** The bracket, the cup, the scoop
+  and the 0.0101 mm cut have 6 to 16 open edges in the kernel's own surface (T-junctions); the repair closes them
+  all and leaves zero-area triangles behind on three inputs. A mesher must be fed the repaired surface.
+- **Corners are shared by identity, not bit for bit.** The scoop's 16 corners are 26 distinct coordinate triples
+  (`39.98` against `39.980000000000004`). A file written without the export's weld would reach a mesher cracked.
+  The bench's OFF is welded with the export's own `CornerIdentity`; binary STL's single precision hides the
+  difference.
+- **Slivers are normal, not rare.** The wing has 216 of 468 triangles under 1° and a 0.015 mm knife edge; the gear
+  192 under 1°; the cup, the scoop and the near-flush cut have triangles of 0.03° to 0.06°. A constrained mesher
+  (TetGen with `-p`) must keep every one of those faces, so it is predicted, not measured, to need many small
+  tetrahedra along them. An envelope mesher (fTetWild) may move the surface within its tolerance and would not.
+- **Two islands are one body with two shells.** A mesher must mesh both, or the analysis must refuse, as
+  `voxelize` reports islands today.
+- **A finding, outside this spike.** The 0.0101 mm skin that `core-111` keeps on purpose reaches the export as a
+  wedge of half its volume (32,008.08 mm³ in the kernel, 32,004.04 after `makeWatertight`): the repair's corner
+  fuse collapses one edge of the skin. Probed at other misses in the same cubes, skins of 0.0101 to 0.03 mm come out
+  halved and 0.035 mm and thicker are exact. It affects the exported STL, `massPropertiesOf` and `voxelize` alike.
+  Filed separately as a finding; not fixed here.
+
+### Candidates, read from source
+
+| Mesher | Licence as read, and class | Stars; issues open / closed; contributors | Last release; last push | WASM build route (read, not built) | Existing WASM port (read, not run) | 10-node tets |
+|---|---|---|---|---|---|---|
+| TetGen 1.6.3 ([codeberg TetGen/TetGen](https://codeberg.org/TetGen/TetGen), GitHub mirror `TetGen/TetGen`; old mirror `ufz/tetgen` is 1.5.1) | 1.6.3 `LICENSE` is the bare AGPL-3.0 text, with no "or later" statement. `README.md` lists v1.5.0 to v1.6.3 as "AGPLv3 license" and says (heading "Commercial licensing") "TetGen versions up to v1.6.x are distributed under a dual licensing scheme … a commercial license for a fee … (WIAS)", and "Details about the extension of this dual licensing scheme for future versions … will be announced in due time." The 1.5.1 mirror's `LICENSE` lines 4–7 say "version 3 of the License, or (at your option) any later version". **But `tetgen.h` (1.6.3 line 42; 1.5.1 line 13) still says "It may be copied, modified, and redistributed for non-commercial use."** **Compatible but the owner's decision**, with that contradiction to resolve | GitHub mirror 77, issues off, 7 (about 5 people); Codeberg 2 open / 2 closed; old mirror 213, 2 | v1.6.3, 2026-12-17; 2026-12-18 | Three files, no dependency: `add_library(tet STATIC tetgen.cxx predicates.cxx)` with `TETLIBRARY`; `predicates.cxx` is public domain (line 9). No Emscripten mention. The simplest build of the three | **None.** No npm package (`tetgen`, `tetgen-wasm`, `tetgen-js`) and no GitHub repository found | Yes: `-o2` (`tetgen.cxx` lines 3647–3650; `highorder()` line 35640, "quadratic subparametric elements"). Not in the help text |
+| fTetWild ([wildmeshing/fTetWild](https://github.com/wildmeshing/fTetWild)) | `LICENSE.MPL2`: stock MPL-2.0. Source headers carry Exhibit A only (`src/main.cpp` lines 4–6: "This Source Code Form is subject to the terms of the Mozilla Public License v. 2.0"); **no Exhibit B "Incompatible With Secondary Licenses" notice**. On the allow-list. **Its build needs GMP** (`CMakeLists.txt` lines 84–87: `message(FATAL_ERROR "Cannot find GMP")`), which gmplib.org gives as "GNU LGPL v3 and GNU GPL v2" (read from the page, not the COPYING files): not on the allow-list. Other dependencies, each `LICENSE` read: CLI11 (BSD-3, binary only), fmt (MIT), spdlog (MIT), libigl 2.6.0 (MPL-2.0; its GPL `copyleft` modules are off as a subproject), Eigen (MPL-2.0, per Gmsh's `contrib/README.txt`, not read directly), geogram 1.9.6 (BSD-3; its bundled TetGen is left out under `GEOGRAM_SUB_BUILD`, read from the CMake files, not confirmed by a build), oneTBB (Apache-2.0, on by default), nlohmann json (MIT) | 623; 31 / 42; 10 | no releases or tags; 2026-09-23 | No Emscripten support upstream: GMP mandatory, TBB on by default, OpenMP on Linux | **`float-tetwild-wasm` 0.2.0** on npm (MPL-2.0, from the fork `loumalouomega/fTetWild`, 0 stars, one publisher, npm 2026-08-28): ships `floattetwild.serial.wasm` (2,113,560 bytes) and `floattetwild.threaded.wasm` (2,239,076 bytes). **The fork drops GMP** for "a long double fallback" (its `CMakeLists.txt` line 50, forced off under Emscripten at 56–58), which changes the numerics fTetWild's robustness rests on | **No**: linear tets only (`main.cpp` line 185, output `.msh`; no order option found). Mid-edge nodes would be ours to add |
+| Gmsh 5.0.0 ([GitLab gmsh/gmsh](https://gitlab.onelab.info/gmsh/gmsh), mirror `live-clones/gmsh`) | `LICENSE.txt` lines 1–2: "Gmsh is provided under the terms of the GNU General Public License (GPL), Version 2 or later, with the following exception". `contrib/webapp/README.txt` lines 3–4: the web app is "provided under the GNU Affero General Public License, Version 3 or later". The bundled TetGen (`src/mesh/tetgenBR.cxx` lines 6–8) is "relicensed under the terms of LICENSE.txt for use in Gmsh thanks to a Software License Agreement" with WIAS. `contrib/blossom` is usable "only within the Gmsh system". **Compatible but the owner's decision** | GitLab figures not gathered (bot protection); GitHub mirror 138, issues off, 172 (anonymous count, may overcount) | 5.0.0, 2026-12-18 (`gmsh.info`); 2026-12-22 | **Upstream has its own Emscripten build** since 2026-11: `contrib/webapp/build.sh` (`--no-occ --no-getdp` "builds Gmsh alone", README lines 17–18), writing `libgmsh.wasm` and a JavaScript API; `CMakeLists.txt` line 2012 links with `-sENVIRONMENT=web,worker,node`. The default 3D mesher in 5.0.0 is Gmsh's own `pdel3d` | `freecad-web` (Virtastic, LGPL-2.1-or-later shell; its `NOTICE` lines 66–73 keep `gmsh.wasm` a separate GPL module): `gmsh.wasm` 28,544,766 bytes, Gmsh 4.13.1 with OpenCASCADE, wasm64 + JSPI (no Safari). `@loumalouomega/gmsh-wasm` 0.4.0 (GPL-2.0-or-later): `gmsh-core.wasm` 41,465,841 bytes, OpenCASCADE linked, OpenMP threads | Yes: `-order 2` (`CommandLine.cpp` line 133) |
+| CGAL Mesh_3 ([CGAL/cgal](https://github.com/CGAL/cgal)) | `make_mesh_3.h` line 8: `SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Commercial`; `Installation/LICENSE` lines 4–6: commercial licences from GeometryFactory. **Compatible but the owner's decision** | 6,169; 488 / 3,014; 366 | v6.2.1, 2026-09-04; 2026-12-22 | Header-only; Boost needed; GMP/MPFR optional (`CGAL_SetupGMP.cmake` lines 31–35). No Emscripten mention in the repository | `zalo/cgal-ct3-wasm`: a 1,252,017-byte `ct3.wasm` (a triangulation, not Mesh_3), **no licence file** | Not read |
+| Netgen ([NGSolve/netgen](https://github.com/NGSolve/netgen)) | `LICENSE`: GNU LGPL 2.1, no "or later" statement of its own; `README.md` line 3 "open source based on the LGPL license". **Compatible but the owner's decision** | 410; 80 / 87; 46 | v6.2.2604, 2026-04-30 (tags to v6.2.2608); 2026-12-23 | Emscripten hooks in the CMake files and `delaunay.cpp`, no documented build | `mhochsteger/ngsolve_pyodide`: Pyodide packages (`netgen.zip` 15.9 MB), not a standalone module | Not read |
+| TetWild ([Yixin-Hu/TetWild](https://github.com/Yixin-Hu/TetWild)) | `README.md` lines 229–232: "TetWild is MPL2 licensed. But it contains CGAL code under GPL license." Effectively GPL | 727; 31 / 43; 10 | none; 2023-04-27 | Needs CGAL, GMP, MPFR | none found | Not read |
+| Quartet ([crawforddoran/quartet](https://github.com/crawforddoran/quartet)) | `LICENSE` lines 1–5: ISC. On the allow-list | 174; 2 / 0; 1 | none; commits 2014-10-18 only | Small C++, OBJ in | none found | Not read |
+
+Also seen and set aside: mmg (LGPL-3.0-or-later, a remesher that needs a tet mesh to start from), Cleaver2 (MIT,
+meshes labelled volumes, not a surface) and `@itk-wasm/cleaver` (Apache-2.0, image-based, 2023).
+
+### The production CSP
+
+Read from `index.html` (the production policy, a `<meta>` tag because GitHub Pages sets no headers,
+`docs/decisions/hosting.md`), `vite.config.js` and `warpcad-native/src-tauri/tauri.conf.json`:
+
+- **`script-src 'self'` has no `'wasm-unsafe-eval'`**, on the web and in the native shell alike. Under CSP Level 3,
+  compiling WebAssembly needs `'wasm-unsafe-eval'` (or `'unsafe-eval'`) in `script-src`, so **WASM would not load
+  as-is on the main thread.** No module in `src/` loads WASM today.
+- **In the analysis worker it may load as-is on the web, by the specification, unverified.** The analysis worker is a
+  same-origin module worker (`src/core/analysis/analysisClient.js` line 103). CSP Level 3 gives a worker served over
+  HTTP(S) the policy of its own response, not its document's, and a `<meta>` tag does not reach a worker; GitHub
+  Pages sends no CSP header. This is a reading of the specification and was not checked on any engine. The native
+  shell sends its CSP as a header; whether that header reaches the worker's script was not checked.
+- **The dev server hides the problem.** `vite dev` adds `'unsafe-eval'` to `script-src` (`vite.config.js`), which
+  also allows WASM. Only a run against the production build (`E2E_PREVIEW=1`, `e2e/csp.e2e.js`) proves it.
+- **Threaded builds are out.** `float-tetwild-wasm`'s threaded build and `@loumalouomega/gmsh-wasm`'s OpenMP need
+  `SharedArrayBuffer`, so cross-origin isolation headers, which GitHub Pages cannot send. A serial build is the only
+  candidate. `freecad-web`'s Gmsh is wasm64 with JSPI, which Safari lacks.
+- **The clean route** is `'wasm-unsafe-eval'` in `script-src` in both policies. That is a security-policy change,
+  so it is the owner's decision.
+
+### Rejection table
+
+| Rejected | Why it lost |
+|---|---|
+| Shewchuk's Triangle | Unchanged: non-commercial terms, and 2D only |
+| TetWild | Superseded by fTetWild by the same group; GPL through CGAL; untouched since 2023-04 |
+| Quartet | ISC, but one 2014 commit by one author, and isosurface stuffing approximates the surface from a distance field rather than keeping its faces, so the knife edge and the gear's tooth tips would be rounded (read from its README, not run) |
+| CGAL Mesh_3 | GPL-3.0-or-later, Boost, no upstream WASM route, and the one browser build found is a different CGAL package with no licence file. Credible desktop quality; not worth a first build here |
+| Netgen | LGPL-2.1, but the only browser build is inside Pyodide (15.9 MB for Netgen alone); no standalone module route documented |
+| mmg, Cleaver2, `@itk-wasm/cleaver` | Not surface-to-tetrahedra meshers |
+| `float-tetwild-wasm` as a package | One publisher, 0 stars, and it swaps fTetWild's exact GMP arithmetic for a long-double fallback. Its CMake changes are a reference for our own build, not a dependency |
+| The existing Gmsh WASM builds | 28.5 MB and 41.5 MB with OpenCASCADE; wasm64 + JSPI (no Safari) or OpenMP threads (no cross-origin isolation on GitHub Pages) |
+
+### Recommendation (2026-12-23), NOT MEASURED
+
+**No mesher is adopted, and nothing here is a measurement.** Voxels stay the plan of record. If the owner wants
+boundary-fitted meshing measured, the candidates to take to a measured, owner-approved build task are:
+
+1. **TetGen 1.6.3, first.** The smallest build route by far (three files, no dependency), it reads OFF and binary
+   STL, and `-o2` gives the ten-node tetrahedra `core-141` would need. Against it: it is a constrained mesher, so
+   the slivers above (down to 0.03°) and the 0.015 mm knife edge stay in the boundary it must respect, and how
+   many tetrahedra that costs, or how often it fails, is unknown. Its licence is AGPL-3.0, with a source header that
+   still says "non-commercial use", which the owner must accept or resolve with WIAS first.
+2. **fTetWild, as the robustness comparison.** MPL-2.0 and built for bad input, but only through a GMP-free build
+   (the `float-tetwild-wasm` fork shows one exists) whose numerics differ from the published method, and it outputs
+   four-node tetrahedra, so the ten-node element needs mid-edge nodes added by us. With GMP kept, its licence leaves
+   the allow-list.
+3. **Gmsh, only if the size budget allows.** It is now the one candidate with an upstream-maintained Emscripten
+   build, and it does `-order 2`, but both builds found are tens of megabytes with OpenCASCADE; a tet-only build
+   without it has not been sized. GPL-2.0-or-later is the owner's decision.
+
+What that measured task needs:
+
+- **The owner's approval to download and run toolchains and third-party code** (the Emscripten SDK, or Docker), in a
+  scratch folder, which auto mode blocked for this spike.
+- **The licence decision per candidate** (`TODO/OWNER.md` already holds the TetGen and Gmsh questions; the TetGen
+  header contradiction and GMP for fTetWild are new to them).
+- **The measurements this spike could not take:** gzipped WASM size, cold-start time, mesh time and tetrahedron
+  count per input above, failure rate on the near-degenerate inputs, and peak memory, in a worker in all three
+  engines, single-threaded.
+- **The CSP:** `'wasm-unsafe-eval'` in `script-src` (web and native), or proof on all three engines that the worker
+  loads WASM without it, against the production build.
+- **A worker:** the mesher runs inside the analysis worker, with the latest-only queue and cancellation the solver
+  already has.
+- **A ten-node tetrahedron element in `core-141`'s assembly**, and the plate-with-a-hole check (K_t = 3 within 5 %)
+  from the task file.
+- **The input files:** this bench's welded OFF, never an unwelded copy, and the `core-111` skin wedge fixed or
+  stated.
+
 ## Tasks filed
 
 Filed parked, unparked 2026-12-22 as `FIND-…`. The run order is in `TODO/ROADMAP.md`, Next up, rows 241–268.
@@ -595,12 +743,14 @@ the first version is now either a dated figure above or listed here.
 - Contributor count for `femjs`; stars and issues for projects with no repository (XFOIL, Triangle).
 - Whether CalculiX's every source file says "or later" (one file's wording was confirmed), the version of OpenFOAM's
   GPL, and whether SU2 says "or later". They matter only if the owner answers an allow-list question yes.
-- NumPy's and SciPy's own licence files, fTetWild's own `LICENSE` file and its dependencies' licences. GitHub
-  and PyPI classifiers were used.
+- NumPy's and SciPy's own licence files. GitHub and PyPI classifiers were used. (fTetWild's own `LICENSE` and its
+  dependencies' were read by `core-148`; Eigen's and GMP's files themselves were not.)
 - Whether `scikit-fem` runs under Pyodide with its sparse solvers (it is installed by `micropip`, not in Pyodide's
   314.0.8 package list). Not tried.
 - The WASM size of CalculiX, Gmsh, TetGen and fTetWild, and of `axia-fem`'s browser build. None is published as a
-  package; `freecad-web` builds the first two.
+  package; `freecad-web` builds the first two. `core-148` found third-party builds of fTetWild and Gmsh and listed
+  their file sizes, but built and ran nothing: size, time and failure rate on the app's bodies are unmeasured
+  ("Tetrahedral meshing spike" above).
 - Three CFD project names (Turbulence-sim, CFDSolve and the WebGPU D3Q19 project) could not be matched to a
   repository by one search each.
 - `axia-fem`'s accuracy claims. None was reproduced here; `core-141` runs its examples first.

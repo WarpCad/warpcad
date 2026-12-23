@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 213 (numbers between Q16 and Q287, with gaps; 105 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 216 (numbers between Q16 and Q290, with gaps; 105 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 42 | 169 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 16 + 12 | ~63 + 40 + 30 min | Gate 1 follow-ups, file types, Live MCP |
@@ -260,15 +260,15 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 #### Q275 · Allow TetGen (AGPL-3.0-or-later) as a dependency?
 
-`docs-051` · filed 2026-12-22
+`docs-051` · filed 2026-12-22, extended by `core-148` 2026-12-23
 
 **Question:** Should TetGen, built to WebAssembly, be allowed into the app for tetrahedral meshing (`core-148`)? It is not on the `npm run licenses` allow-list, and nothing adds it.
 
-**Background:** The mirror's `LICENSE` is AGPL-3.0 "or (at your option) any later version", with a paid commercial licence from WIAS. That is the same licence family as the app, so it can combine. It is not on the list, the mirror has two contributors and has not been pushed to since 2025-01-02, and no npm package exists. fTetWild (MPL-2.0) is already on the allow-list and does the same job. A reading, not legal advice.
+**Background:** Read from source by `core-148` (2026-12-23), which closed in its narrow form: TetGen 1.6.3's `LICENSE` (Codeberg is now its primary home) is the bare AGPL-3.0 text with no "or later" statement, and its `README.md` says versions up to 1.6.x are dual-licensed, with a paid commercial licence from WIAS. That is the app's own licence family, so it can combine. **But `tetgen.h` (line 42) still says "It may be copied, modified, and redistributed for non-commercial use."** The two statements contradict each other; the README is the later and more specific one, but only WIAS can settle it. TetGen is not on the `npm run licenses` allow-list, has no npm package or WASM port, and builds from three files with no dependency, so it is the first candidate to measure. fTetWild (MPL-2.0) is the other; see Q288. A reading, not legal advice.
 
 **Options:**
-- **Keep it off the list (Recommended):** fTetWild is on the list; `core-148` should try it first.
-- **Allow TetGen:** a licence line in `LICENSING.md` and an allow-list entry, once `core-148` shows fTetWild is not enough.
+- **Accept LICENSE and README for a measurement only (Recommended):** the parked `core-150` may build TetGen in a scratch folder to measure it; adopting it stays a later question, and the `tetgen.h` header is raised with WIAS before any adoption.
+- **Keep it off the list:** nothing is built; the measured task covers fTetWild only.
 
 **If deferred:** it stays off the list.
 
@@ -278,17 +278,71 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 #### Q276 · Allow Gmsh (GPL-2.0-or-later) as a dependency?
 
-`docs-051` · filed 2026-12-22
+`docs-051` · filed 2026-12-22, extended by `core-148` 2026-12-23
 
 **Question:** Should Gmsh, built to WebAssembly, be allowed into the app for meshing? It is not on the `npm run licenses` allow-list, and nothing adds it.
 
 **Background:** Its `LICENSE.txt` is GPL version 2 or later, with an exception for combining with Netgen, METIS, OpenCASCADE and ParaView, none of which we use. "Or later" means it can be taken as GPL-3.0 and combined with the app's AGPL-3.0-or-later. A browser build exists as `gmsh.wasm` inside `freecad-web`, but it is not a package we can install. A reading, not legal advice.
 
 **Options:**
-- **Keep it off the list (Recommended):** the task that would use it (`core-148`) can use fTetWild, which is MPL-2.0.
+- **Keep it off the list (Recommended):** the measured task (`core-150`) can measure TetGen and fTetWild first; Gmsh joins only if both fail. `core-148` found that Gmsh 5.0.0 now has an upstream Emscripten build (`contrib/webapp/build.sh`, `--no-occ`), but the two third-party builds are 28.5 MB and 41.5 MB.
 - **Allow it:** a licence line in `LICENSING.md` and an allow-list entry, plus building the WASM ourselves.
 
 **If deferred:** it stays off the list.
+
+**Answer:** question
+
+---
+
+#### Q288 · fTetWild needs GMP: allow GMP, or measure a GMP-free build?
+
+`core-148` · filed 2026-12-23
+
+**Question:** fTetWild is MPL-2.0 and on the allow-list, but its build needs the GMP library (`CMakeLists.txt` lines 84 to 87 stop without it). May the measured task build it with GMP, or only without?
+
+**Background:** GMP is LGPL-3 and GPL-2 (read from gmplib.org), not on the allow-list. A GMP-free fork exists (`float-tetwild-wasm` 0.2.0, 2.1 MB, one publisher, 0 stars) that swaps fTetWild's exact arithmetic for long doubles, which changes the numerics its robustness on sliver-ridden input rests on. A reading, not legal advice.
+
+**Options:**
+- **Measure the GMP-free build only (Recommended):** nothing leaves the allow-list; the result says how far the numerics differ.
+- **Also measure with GMP:** adds a licence line and an allow-list entry if it were ever adopted.
+
+**If deferred:** only the GMP-free build is measured.
+
+**Answer:** question
+
+---
+
+#### Q289 · Allow `'wasm-unsafe-eval'` in the production and native CSPs?
+
+`core-148` · filed 2026-12-23
+
+**Question:** May `script-src` in `index.html` and `warpcad-native`'s `tauri.conf.json` gain `'wasm-unsafe-eval'` so WebAssembly can load, if a mesher is ever adopted?
+
+**Background:** Both policies say `script-src 'self'` today, so WASM does not load on the main thread; no module loads any now. It may load inside the same-origin analysis worker without a change on the web (a reading of CSP Level 3, not checked on any engine). `'wasm-unsafe-eval'` allows compiling WebAssembly only, not JavaScript `eval`. Nothing changes until a mesher is chosen.
+
+**Options:**
+- **Decide at adoption (Recommended):** the measured task checks the worker route on all three engines first and reports.
+- **Allow it now:** a one-line change in each policy, with `e2e/csp.e2e.js` updated.
+
+**If deferred:** the policies stay as they are.
+
+**Answer:** question
+
+---
+
+#### Q290 · Approve downloading the Emscripten SDK and mesher sources for a measured build?
+
+`core-148` · filed 2026-12-23
+
+**Question:** May an agent download the Emscripten SDK and the TetGen, fTetWild and optionally Gmsh sources into a scratch folder outside the repository, build them, and run them on the spike's input meshes (parked task `core-150`)?
+
+**Background:** Auto mode blocked this on 2026-12-23 because it downloads and runs third-party code, so `core-148` closed in its narrow form (licences, health, CSP and inputs; no size, time or failure rate). Nothing would be installed system-wide or added to the repository. Voxels stay the plan of record whatever the answer, so nothing is lost by not asking yet.
+
+**Options:**
+- **Not yet (Recommended):** voxels are enough for `ai-080`; ask again when a curved-surface stress error matters.
+- **Approve:** `core-150` is unparked and the toolchain download is allowed in a scratch folder, in a session where auto mode permits it.
+
+**If deferred:** the task stays parked.
 
 **Answer:** question
 
