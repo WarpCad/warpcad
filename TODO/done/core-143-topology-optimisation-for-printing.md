@@ -6,7 +6,7 @@ priority: low
 model: opus
 milestone: none — Findings table, filed 2026-12-18 (3D-print analysis tools), unparked 2026-12-22
 depends: [core-141]
-status: open
+status: done
 ---
 
 **Unparked 2026-12-22 (owner).** Filed and parked 2026-12-18, now queued in `TODO/ROADMAP.md`. The research, the options compared and every figure are in `docs/decisions/3d-print-analysis.md`. Re-read it before starting.
@@ -50,5 +50,9 @@ The textbook cantilever and bridge cases reach the published topology class (mem
 - **Acceptance scenarios this could break:** none. No existing module changes behaviour; say so again after checking the import graph (`scripts/import-cycles.spec.js`).
 - **Closed findings re-run:** `core-111` (booleans and near-flush faces): the extracted surface must survive a union with the kept mounting faces.
 - **Engines:** unit tests run in Node only. Nothing here touches WebGL, WASM, canvas or persistence.
+
+## As built (2026-12-22)
+
+Built as proposed, in `src/core/analysis/topopt/` (`simp.js`, `filters.js`, `extract.js`, specs, and a top88 port under `__fixtures__/`), plus an `optimise` job in `analysisJob.js` and an optional per-cell stiffness factor in `fem/assemble.js`. Textbook numbers: bridge c = 234.547 against 233.71 published (+0.36 %, 2 holes); cantilever c = 109.057 against 108.488 from the top88 port (+0.52 %, 2 holes). Overhang on the final cells is within one cell, members hold the 1.2 mm minimum, the surface is watertight, and the `core-111` union re-run (flush, proud and short variants) is green. Five deviations (marching tetrahedra, the member window, volume-preserving threshold, kept cells and islands, overhang reported not repaired) are in `docs/decisions/3d-print-analysis.md`, "As built (core-143)". `analysisClient.js` has no `optimise` method yet; `ai-081` adds it. No acceptance scenario touched: no UI surface, and the one change to existing code is an optional argument.
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

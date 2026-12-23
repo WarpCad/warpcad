@@ -9,6 +9,9 @@
  * In:
  * - `{ id, solve: problem, options }`: run `fem/solveStatic.js`'s `solveStatic(problem, options)`.
  *   `options` carries only plain data (`tolerance`, `maxIterations`, `formulation`, `sliceMs`).
+ * - `{ id, optimise: problem, options }`: run `topopt/simp.js`'s `optimiseTopology(problem, options)`
+ *   (`TODO/FIND-core-143`), with its plain-data options. Answered like a solve, its density, solid
+ *   cells and surface transferred (`topologyTransferables`).
  * - `{ id, cancel: true }`: stop that solve. It ends at its next slice and answers cancelled.
  *
  * Out:
@@ -20,7 +23,7 @@
  *
  * ## One at a time, newest first
  *
- * A worker runs one solve. A solve that arrives while another runs **stops the running one** (a
+ * A worker runs one job, a solve or an optimisation. A job that arrives while another runs **stops the running one** (a
  * superseded solve is cancelled, not awaited) and waits only for it to reach its next slice; a
  * third that arrives meanwhile replaces the second, which is answered cancelled unrun. Every
  * request is answered, so a client never waits on work nobody will read.
@@ -31,8 +34,11 @@
  */
 
 import { solveStatic, staticSolutionTransferables } from './fem/solveStatic.js'
+import { optimiseTopology, topologyTransferables } from './topopt/simp.js'
 
 /** @typedef {import('./fem/solveStatic.js').StaticProblem} StaticProblem */
+/** @typedef {import('./topopt/simp.js').TopologyProblem} TopologyProblem */
+/** @typedef {{ id: number, solve?: StaticProblem, optimise?: TopologyProblem, options?: Record<string, unknown> }} JobRequest */
 
 /**
  * @typedef {object} AnalysisRunner
@@ -49,21 +55,30 @@ const cancelledAnswer = (id) => ({ id, done: true, solution: { ok: false, cancel
 export function createAnalysisRunner(post) {
   /** @type {{ id: number, controller: AbortController } | null} */
   let running = null
-  /** @type {{ id: number, solve: StaticProblem, options?: Record<string, unknown> } | null} */
+  /** @type {JobRequest | null} */
   let waiting = null
 
-  /** @param {{ id: number, solve: StaticProblem, options?: Record<string, unknown> }} request */
+  /** @param {JobRequest} request */
   async function run(request) {
     const { id } = request
     const controller = new AbortController()
     running = { id, controller }
     try {
-      const solution = await solveStatic(request.solve, {
-        ...plainOptions(request.options),
-        signal: controller.signal,
-        onProgress: (progress, detail) => post({ id, progress, detail }),
-      })
-      post({ id, done: true, solution }, staticSolutionTransferables(solution))
+      if (request.optimise !== undefined) {
+        const solution = await optimiseTopology(request.optimise, {
+          ...plainTopologyOptions(request.options),
+          signal: controller.signal,
+          onProgress: (progress, detail) => post({ id, progress, detail }),
+        })
+        post({ id, done: true, solution }, topologyTransferables(solution))
+      } else {
+        const solution = await solveStatic(/** @type {StaticProblem} */ (request.solve), {
+          ...plainOptions(request.options),
+          signal: controller.signal,
+          onProgress: (progress, detail) => post({ id, progress, detail }),
+        })
+        post({ id, done: true, solution }, staticSolutionTransferables(solution))
+      }
     } catch (error) {
       post({ id, error: error instanceof Error ? error.message : String(error) })
     } finally {
@@ -85,7 +100,7 @@ export function createAnalysisRunner(post) {
         }
         return
       }
-      if (message?.solve === undefined) return
+      if (message?.solve === undefined && message?.optimise === undefined) return
       if (running === null) {
         void run(message)
         return
@@ -110,5 +125,26 @@ function plainOptions(options) {
     maxIterations: num(options.maxIterations),
     sliceMs: num(options.sliceMs),
     formulation: typeof options.formulation === 'string' ? options.formulation : undefined,
+  }
+}
+
+/**
+ * @param {Record<string, unknown> | undefined} options
+ * @returns {import('./topopt/simp.js').TopologyOptions}
+ */
+function plainTopologyOptions(options) {
+  if (!options || typeof options !== 'object') return {}
+  /** @param {unknown} v */
+  const num = (v) => (typeof v === 'number' ? v : undefined)
+  return {
+    maxIterations: num(options.maxIterations),
+    changeTolerance: num(options.changeTolerance),
+    penalty: num(options.penalty),
+    filterRadiusCells: num(options.filterRadiusCells),
+    minStiffnessRatio: num(options.minStiffnessRatio),
+    solveTolerance: num(options.solveTolerance),
+    sliceMs: num(options.sliceMs),
+    formulation: options.formulation === 'full' || options.formulation === 'incompatible' ? options.formulation : undefined,
+    extract: typeof options.extract === 'boolean' ? options.extract : undefined,
   }
 }

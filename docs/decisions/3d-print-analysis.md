@@ -625,4 +625,30 @@ the first version is now either a dated figure above or listed here.
   (shallow clone only): a synchronous `solve_inp` WASM entry with no progress or cancellation and a 1.3 MB binary, so
   ours is written; it stays an MIT desk reference. Its accuracy claims were not reproduced.
 
+## As built (core-143)
+
+`src/core/analysis/topopt/` holds `simp.js` (SIMP with the optimality-criteria update, `core-141`'s operator as the
+inner solve), `filters.js` (density and overhang filters, minimum member size) and `extract.js` (the surface). The
+textbook cases pass against an independent port of `top88.m` kept in `topopt/__fixtures__/top88.js` (imported by specs
+only). Bridge (half MBB beam, 60 x 20, V = 0.5, rmin 2.4): compliance 234.547 against 233.71 published (Andreassen et
+al. 2011, Fig. 3), +0.36 %, 2 holes. Cantilever (40 x 20, V = 0.4, rmin 1.6): 109.057 against 108.488 from the port
+(+0.52 %), 2 holes; the paper prints no cantilever compliance, so the reference is the port, and a spec checks the
+port reproduces the MBB 233.715. Five deviations from the plan above:
+
+- **(a) Marching tetrahedra, not 256-case marching cubes.** Each cube is split into six tetrahedra. Plain marching
+  cubes leaves holes at ambiguous cases, and a watertight result is a requirement. Vertices stay 5 to 95 % along an
+  edge so no sliver triangles reach the booleans.
+- **(b) Minimum member = round(minMember / cell) cells**, with `MIN_MEMBER_MM` 1.2. That equals
+  `PRINT_DEFAULTS.minWallMm`, held equal by a spec, because `core/` may not import `ai/`.
+- **(c) Volume-preserving threshold.** The final solid cells are the densest cells up to the optimised volume, so the
+  extracted body carries the volume the optimiser settled on, not whatever a fixed 0.5 cut-off leaves.
+- **(d) Kept cells count toward the volume fraction.** A disconnected result is refused. Loose unloaded islands are
+  dropped, with a note in the result.
+- **(e) Overhang on the final cells is reported, not repaired.** The filter keeps the field within the limit; the
+  report states any remaining excess (never more than one cell in the specs) rather than editing the result again.
+
+The result is a mesh asset, not editable features. `analysisJob.js` runs it as an `optimise` job (latest-only queue,
+transferable buffers); `analysisClient.js` gains its method in `ai-081`. `assemble.js` gained an optional per-cell
+stiffness factor, backward compatible. The `simp.spec.js` run takes about 65 s and is in `HEAVY_SPECS`.
+
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

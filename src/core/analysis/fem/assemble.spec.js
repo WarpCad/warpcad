@@ -89,6 +89,42 @@ describe('assembleOperator', () => {
   it('refuses a stiffness that is not 24 × 24 and a held mask of the wrong length', () => {
     expect(() => assembleOperator(grid, new Float64Array(10), new Uint8Array(grid.nodeCount * 3))).toThrow(RangeError)
     expect(() => assembleOperator(grid, KE, new Uint8Array(3))).toThrow(RangeError)
+    expect(() => assembleOperator(grid, KE, new Uint8Array(grid.nodeCount * 3), new Float64Array(2))).toThrow(RangeError)
+  })
+
+  it('scales each cell’s stiffness by its own factor (core-143): K(s) = Σ s_e·K_e, diagonal too', () => {
+    const held = new Uint8Array(grid.nodeCount * 3)
+    held.fill(1, 0, 9)
+    const plain = assembleOperator(grid, KE, held)
+    const scale = Float64Array.from([0.5, 2, 1e-9, 1, 3])
+    const scaled = assembleOperator(grid, KE, held, scale)
+    const next = random(3)
+    const x = Float64Array.from({ length: plain.size }, next)
+    const expected = new Float64Array(plain.size)
+    const single = new Float64Array(grid.elementCount)
+    const part = new Float64Array(plain.size)
+    for (let e = 0; e < grid.elementCount; e++) {
+      single.fill(0)
+      single[e] = 1
+      assembleOperator(grid, KE, held, single).apply(x, part)
+      for (let r = 0; r < part.length; r++) expected[r] += scale[e] * part[r]
+    }
+    const got = new Float64Array(plain.size)
+    scaled.apply(x, got)
+    for (let r = 0; r < got.length; r++) expect(got[r]).toBeCloseTo(expected[r], 6)
+    // All ones is the unscaled operator; the factors are read live, so changing one in place counts.
+    scale.fill(1)
+    const ones = new Float64Array(plain.size)
+    scaled.apply(x, ones)
+    plain.apply(x, got)
+    for (let r = 0; r < got.length; r++) expect(ones[r]).toBeCloseTo(got[r], 9)
+    scale[1] = 4
+    const diagonal = scaled.diagonal()
+    const plainDiagonal = plain.diagonal()
+    single.fill(0)
+    single[1] = 1
+    const cellOne = assembleOperator(grid, KE, held, single).diagonal()
+    for (let r = 0; r < diagonal.length; r++) expect(diagonal[r]).toBeCloseTo(plainDiagonal[r] + 3 * cellOne[r], 6)
   })
 })
 

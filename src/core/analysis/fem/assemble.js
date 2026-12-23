@@ -21,6 +21,13 @@
  * so a uniform pull is reproduced exactly (the patch test). A set that covers no whole face (a
  * point, a line of nodes) shares the force equally.
  *
+ * ## A stiffness per cell
+ *
+ * The topology optimiser (`TODO/FIND-core-143`) gives each cell its own stiffness, E_e = s_e·E, by
+ * its density. {@link assembleOperator} takes those factors as an optional array, read on every
+ * `apply` and `diagonal`, so the optimiser changes them in place between solves and keeps one
+ * operator. Without it every cell has the shared stiffness, as before.
+ *
  * The operator's `apply` allocates nothing: it runs inside every conjugate-gradient iteration
  * (`CLAUDE.md`, Performance). Framework-free and worker-safe.
  *
@@ -44,12 +51,17 @@
  * @param {VoxelGrid} grid
  * @param {Float64Array} ke The shared 24 × 24 element stiffness, row-major.
  * @param {Uint8Array} held 3 a node: 1 where the displacement is held at zero.
+ * @param {Float64Array} [elementScale] One a cell (element order): the factor on `ke` for that
+ *   cell, read at every `apply` and `diagonal`. Default 1 everywhere.
  * @returns {VoxelOperator}
- * @throws {RangeError} For a stiffness that is not 24 × 24 or a mask of the wrong length.
+ * @throws {RangeError} For a stiffness that is not 24 × 24, or a mask or scale of the wrong length.
  */
-export function assembleOperator(grid, ke, held) {
+export function assembleOperator(grid, ke, held, elementScale) {
   if (ke.length !== 576) throw new RangeError(`assemble: the element stiffness has ${ke.length} entries, not 24 × 24`)
   if (held.length !== grid.nodeCount * 3) throw new RangeError(`assemble: the held mask has ${held.length} entries for ${grid.nodeCount} nodes`)
+  if (elementScale !== undefined && elementScale.length !== grid.elementCount) {
+    throw new RangeError(`assemble: the element scale has ${elementScale.length} entries for ${grid.elementCount} cells`)
+  }
   const equationOf = new Int32Array(grid.nodeCount * 3)
   let size = 0
   for (let dof = 0; dof < equationOf.length; dof++) equationOf[dof] = held[dof] === 0 ? size++ : -1
@@ -70,6 +82,7 @@ export function assembleOperator(grid, ke, held) {
       out.fill(0)
       for (let e = 0; e < elements; e++) {
         const base = e * 24
+        const scale = elementScale === undefined ? 1 : elementScale[e]
         for (let j = 0; j < 24; j++) {
           const c = elementDofs[base + j]
           local[j] = c < 0 ? 0 : x[c]
@@ -80,16 +93,17 @@ export function assembleOperator(grid, ke, held) {
           let s = 0
           const row = i * 24
           for (let j = 0; j < 24; j++) s += ke[row + j] * local[j]
-          out[r] += s
+          out[r] += scale * s
         }
       }
     },
     diagonal() {
       const diagonal = new Float64Array(size)
       for (let e = 0; e < elements; e++) {
+        const scale = elementScale === undefined ? 1 : elementScale[e]
         for (let i = 0; i < 24; i++) {
           const r = elementDofs[e * 24 + i]
-          if (r >= 0) diagonal[r] += ke[i * 25]
+          if (r >= 0) diagonal[r] += scale * ke[i * 25]
         }
       }
       return diagonal

@@ -97,3 +97,51 @@ describe('createAnalysisRunner (the worker side)', () => {
     expect(posts).toEqual([])
   })
 })
+
+/** A stubby slab cantilever for the optimiser (core-143): one cell thick, held at x = 0, loaded at the far bottom corner. */
+function bracketProblem() {
+  const [nx, ny] = [8, 4]
+  const grid = createVoxelGrid({ originMm: [0, 0, 0], cellSizeMm: 1, dims: [nx, ny, 1], occupancy: new Uint8Array(nx * ny).fill(1) })
+  /** @param {(i: number, j: number, k: number) => boolean} keep */
+  const nodes = (keep) => {
+    /** @type {number[]} */
+    const found = []
+    for (let k = 0; k <= 1; k++) for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) if (keep(i, j, k)) found.push(grid.nodeOfLattice[i + (nx + 1) * (j + (ny + 1) * k)])
+    return Int32Array.from(found)
+  }
+  return {
+    grid,
+    material: { modulusMpa: 1, poissonRatio: 0.3 },
+    volumeFraction: 0.5,
+    maxOverhangDeg: null,
+    supports: [
+      { nodes: nodes((i) => i === 0), fix: /** @type {('x' | 'y' | 'z')[]} */ (['x', 'y']) },
+      { nodes: nodes((_i, _j, k) => k === 0), fix: /** @type {('x' | 'y' | 'z')[]} */ (['z']) },
+    ],
+    loads: [{ nodes: nodes((i, j) => i === nx && j === 0), forceN: /** @type {[number, number, number]} */ ([0, -1, 0]) }],
+  }
+}
+
+describe('createAnalysisRunner: topology optimisation (core-143)', () => {
+  it('optimises, posting progress by iteration and the result with its buffers in the transfer list', async () => {
+    const { runner, posts, doneOf } = recorded()
+    const done = doneOf(11)
+    runner.handle({ id: 11, optimise: bracketProblem(), options: { maxIterations: 5, sliceMs: 0 } })
+    const message = await done
+    expect(message.solution.ok).toBe(true)
+    expect(message.solution.kind).toBe('mesh')
+    expect(posts.some((p) => p.message.id === 11 && p.message.detail?.phase === 'iterate')).toBe(true)
+    const last = posts[posts.length - 1]
+    expect(last.transfer).toEqual(expect.arrayContaining([message.solution.density.buffer, message.solution.solid.buffer]))
+  })
+
+  it('a newer request stops a running optimisation: it ends cancelled', async () => {
+    const { runner, doneOf } = recorded()
+    const first = doneOf(12)
+    const second = doneOf(13)
+    runner.handle({ id: 12, optimise: bracketProblem(), options: { maxIterations: 200, changeTolerance: 0, sliceMs: 0 } })
+    runner.handle({ id: 13, solve: armProblem(6), options: {} })
+    expect((await first).solution.cancelled).toBe(true)
+    expect((await second).solution.ok).toBe(true)
+  })
+})

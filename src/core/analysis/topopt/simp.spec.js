@@ -1,0 +1,343 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { describe, expect, it, vi } from 'vitest'
+
+import { createVoxelGrid } from '../mesh/grid.js'
+import { enclosedHoles, top88 } from './__fixtures__/top88.js'
+import { MIN_MEMBER_MM, openSolid, overhangViolations } from './filters.js'
+import { MAX_CELLS, MAX_ITERATIONS, optimiseTopology, topologyTransferables } from './simp.js'
+
+// Tens of inner solves each: the textbook cases take seconds to tens of seconds (TODO/testing-004).
+vi.setConfig({ testTimeout: 300_000 })
+
+/** @typedef {import('./simp.js').TopologyProblem} TopologyProblem */
+/** @typedef {import('./simp.js').TopologyOptions} TopologyOptions */
+/** @typedef {[number, number, number]} Vec3 */
+
+const UNIT = { modulusMpa: 1, poissonRatio: 0.3 }
+
+/**
+ * A one-cell-thick slab standing in for a 2D plane-stress problem: x right, y up, the thickness
+ * along z. The z = 0 face is held in z, which stops the slab's out-of-plane motions and leaves its
+ * thickness free to change (plane stress).
+ *
+ * @param {number} nx
+ * @param {number} ny
+ * @param {number} [cellSizeMm]
+ */
+function slab(nx, ny, cellSizeMm = 1) {
+  const grid = createVoxelGrid({ originMm: [0, 0, 0], cellSizeMm, dims: [nx, ny, 1], occupancy: new Uint8Array(nx * ny).fill(1) })
+  /** @param {number} i @param {number} j @param {number} k */
+  const node = (i, j, k) => grid.nodeOfLattice[i + (nx + 1) * (j + (ny + 1) * k)]
+  /** @param {(i: number, j: number, k: number) => boolean} keep */
+  const nodes = (keep) => {
+    /** @type {number[]} */
+    const found = []
+    for (let k = 0; k <= 1; k++) for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) if (keep(i, j, k)) found.push(node(i, j, k))
+    return Int32Array.from(found)
+  }
+  return { grid, node, nodes }
+}
+
+/**
+ * Half an MBB beam (the bridge: a simply supported beam loaded at mid-span, cut on its symmetry
+ * line), as `top88` poses it.
+ *
+ * @param {number} nx
+ * @param {number} ny
+ * @param {number} volumeFraction
+ * @returns {TopologyProblem}
+ */
+function mbb(nx, ny, volumeFraction) {
+  const { grid, nodes } = slab(nx, ny)
+  return {
+    grid,
+    material: UNIT,
+    volumeFraction,
+    maxOverhangDeg: null,
+    loads: [{ nodes: nodes((i, j) => i === 0 && j === ny), forceN: [0, -1, 0], label: 'mid-span' }],
+    supports: [
+      { nodes: nodes((i) => i === 0), fix: ['x'], label: 'symmetry' },
+      { nodes: nodes((i, j) => i === nx && j === 0), fix: ['y'], label: 'roller' },
+      { nodes: nodes((i, j, k) => k === 0), fix: ['z'], label: 'plane stress' },
+    ],
+  }
+}
+
+/**
+ * The short cantilever of top88 §5.1: the left edge clamped, a load down at the bottom right.
+ *
+ * @param {number} nx
+ * @param {number} ny
+ * @param {number} volumeFraction
+ * @param {number} [cellSizeMm]
+ * @returns {TopologyProblem}
+ */
+function cantilever(nx, ny, volumeFraction, cellSizeMm = 1) {
+  const { grid, nodes } = slab(nx, ny, cellSizeMm)
+  return {
+    grid,
+    material: UNIT,
+    volumeFraction,
+    maxOverhangDeg: null,
+    loads: [{ nodes: nodes((i, j) => i === nx && j === 0), forceN: [0, -1, 0], label: 'tip' }],
+    supports: [
+      { nodes: nodes((i) => i === 0), fix: ['x', 'y'], label: 'wall' },
+      { nodes: nodes((i, j, k) => k === 0), fix: ['z'], label: 'plane stress' },
+    ],
+  }
+}
+
+/** The textbook options: top88's p = 3, its filter radius and stopping rule, its void stiffness. */
+const TEXTBOOK = /** @type {TopologyOptions} */ ({ penalty: 3, changeTolerance: 0.01, maxIterations: MAX_ITERATIONS, minStiffnessRatio: 1e-9 })
+
+/**
+ * @param {Float64Array} density One a cell of an nx × ny × 1 slab, cell order.
+ * @param {number} nx
+ * @param {number} ny
+ */
+function slabHoles(density, nx, ny) {
+  return enclosedHoles((ex, ey) => density[ex + nx * (ny - 1 - ey)], nx, ny)
+}
+
+/**
+ * @param {Promise<import('./simp.js').TopologyOutcome>} pending
+ * @returns {Promise<import('./simp.js').TopologySolution>}
+ */
+async function solved(pending) {
+  const outcome = await pending
+  if (!outcome.ok) throw new Error(outcome.reason)
+  return outcome
+}
+
+describe('optimiseTopology: textbook cases against top88 (Andreassen et al. 2011)', () => {
+  it('the reference port reproduces the paper’s published MBB compliance, 233.71 (Fig. 3)', () => {
+    const reference = top88({ nelx: 60, nely: 20, volfrac: 0.5, rmin: 2.4, problem: 'mbb' })
+    expect(Math.abs(reference.c - 233.71) / 233.71).toBeLessThan(0.001)
+  })
+
+  it('bridge (half MBB beam, 60 × 20, V = 0.5, rmin 2.4): same hole count, compliance within 10 %', async () => {
+    const reference = top88({ nelx: 60, nely: 20, volfrac: 0.5, rmin: 2.4, problem: 'mbb' })
+    const referenceHoles = enclosedHoles((ex, ey) => reference.xPhys[ex * 20 + ey], 60, 20)
+    const result = await solved(optimiseTopology(mbb(60, 20, 0.5), { ...TEXTBOOK, filterRadiusCells: 2.4 }))
+    expect(slabHoles(result.density, 60, 20)).toBe(referenceHoles)
+    expect(Math.abs(result.compliance - 233.71) / 233.71).toBeLessThan(0.1)
+    expect(result.volumeFraction).toBeCloseTo(0.5, 2)
+  })
+
+  it('cantilever (§5.1, 40 × 20, V = 0.4, rmin 1.6): same hole count, compliance within 10 % of the port', async () => {
+    const reference = top88({ nelx: 40, nely: 20, volfrac: 0.4, rmin: 1.6, problem: 'cantilever' })
+    const referenceHoles = enclosedHoles((ex, ey) => reference.xPhys[ex * 20 + ey], 40, 20)
+    const result = await solved(optimiseTopology(cantilever(40, 20, 0.4), { ...TEXTBOOK, filterRadiusCells: 1.6 }))
+    expect(slabHoles(result.density, 40, 20)).toBe(referenceHoles)
+    expect(Math.abs(result.compliance - reference.c) / reference.c).toBeLessThan(0.1)
+    expect(result.volumeFraction).toBeCloseTo(0.4, 2)
+  })
+})
+
+describe('optimiseTopology: what it hands back', () => {
+  it('says plainly that the result is a mesh, not editable features, and gives a watertight surface', async () => {
+    const result = await solved(optimiseTopology(cantilever(16, 8, 0.5), { maxIterations: 30 }))
+    expect(result.kind).toBe('mesh')
+    expect(result.editable).toBe(false)
+    expect(result.asMesh).toMatch(/mesh/i)
+    expect(result.asMesh).toMatch(/not editable features/i)
+    expect(result.surface).not.toBeNull()
+    expect(result.surface?.openEdges).toBe(0)
+    expect(result.surface?.triangleCount).toBeGreaterThan(0)
+    // Lighter is more flexible: the full block is the stiffest shape there is.
+    expect(result.solidCompliance).toBeLessThan(result.compliance)
+    expect(result.printedCompliance).toBeGreaterThan(0)
+    expect(result.history.length).toBe(result.iterations)
+    expect(result.density.length).toBe(result.solid.length)
+  })
+
+  it('lists its typed arrays for a transfer out of a worker', async () => {
+    const result = await optimiseTopology(cantilever(8, 4, 0.5), { maxIterations: 3 })
+    const buffers = topologyTransferables(result)
+    expect(buffers.length).toBeGreaterThanOrEqual(3)
+    for (const buffer of buffers) expect(buffer).toBeInstanceOf(ArrayBuffer)
+    expect(topologyTransferables({ ok: false, reason: 'no' })).toEqual([])
+  })
+})
+
+describe('optimiseTopology: printability', () => {
+  it('with the overhang filter on, no surface overhangs the limit by more than one cell', async () => {
+    // The cantilever printed standing up: the build direction is the slab's +y, the wall's foot on the plate.
+    const problem = cantilever(30, 15, 0.4)
+    const result = await solved(optimiseTopology({ ...problem, buildDirection: [0, 1, 0], maxOverhangDeg: 45 }, { maxIterations: 120 }))
+    const exempt = new Uint8Array(result.solid.length)
+    for (let e = 0; e < result.passive.length; e++) if (result.passive[e] === 1) exempt[problem.grid.elementCell[e]] = 1
+    const violations = overhangViolations(
+      { occupancy: result.solid, dims: problem.grid.dims },
+      { buildDirection: [0, 1, 0], maxOverhangDeg: 45, toleranceCells: 1, exempt },
+    )
+    expect(violations.count).toBe(0)
+    expect(result.overhang?.maxOverhangDeg).toBe(45)
+  })
+
+  it('keeps every member at least the minimum wall across (1.2 mm = 3 cells of 0.4 mm)', async () => {
+    const problem = cantilever(36, 18, 0.4, 0.4)
+    const result = await solved(optimiseTopology(problem, { maxIterations: 80 }))
+    expect(result.minMemberMm).toBe(MIN_MEMBER_MM)
+    expect(result.filterRadiusCells * 0.4).toBeGreaterThanOrEqual(MIN_MEMBER_MM)
+    const opened = openSolid({ occupancy: result.solid, dims: problem.grid.dims }, 3)
+    for (let e = 0; e < problem.grid.elementCount; e++) {
+      const cell = problem.grid.elementCell[e]
+      if (result.passive[e] === 0) expect(opened[cell]).toBe(result.solid[cell])
+    }
+  })
+
+  it('raises a minimum member below the printing default to it, and says so', async () => {
+    const result = await solved(optimiseTopology({ ...cantilever(8, 4, 0.5), minMemberMm: 0.4 }, { maxIterations: 3 }))
+    expect(result.minMemberMm).toBe(MIN_MEMBER_MM)
+    expect(result.notes.join(' ')).toMatch(/minimum/i)
+  })
+})
+
+describe('optimiseTopology: degenerate cases', () => {
+  it('refuses a target fraction of 0, above 1, or not a number', async () => {
+    for (const volumeFraction of [0, -0.1, 1.5, Number.NaN]) {
+      const outcome = await optimiseTopology({ ...cantilever(6, 3, 0.5), volumeFraction })
+      expect(outcome.ok).toBe(false)
+      if (!outcome.ok) expect(outcome.reason).toMatch(/fraction/i)
+    }
+  })
+
+  it('answers a target of 1 with the whole design volume, unoptimised, and says so', async () => {
+    const problem = cantilever(6, 3, 1)
+    const result = await solved(optimiseTopology(problem))
+    expect(result.iterations).toBe(0)
+    for (const v of result.density) expect(v).toBe(1)
+    expect(result.solidFraction).toBe(1)
+    expect(result.notes.join(' ')).toMatch(/whole design volume/i)
+    expect(result.surface?.openEdges).toBe(0)
+  })
+
+  it('answers a kept region that is the whole volume with the whole volume: nothing to remove', async () => {
+    const problem = cantilever(6, 3, 0.3)
+    const result = await solved(optimiseTopology({ ...problem, kept: new Uint8Array(problem.grid.elementCount).fill(1) }))
+    expect(result.iterations).toBe(0)
+    expect(result.solidFraction).toBe(1)
+    expect(result.notes.join(' ')).toMatch(/nothing to remove/i)
+  })
+
+  it('refuses kept regions that already exceed the target', async () => {
+    const problem = cantilever(10, 4, 0.3)
+    const kept = new Uint8Array(problem.grid.elementCount)
+    kept.fill(1, 0, 20) // half the cells
+    const outcome = await optimiseTopology({ ...problem, kept })
+    expect(outcome.ok).toBe(false)
+    if (!outcome.ok) expect(outcome.reason).toMatch(/kept/i)
+  })
+
+  it('keeps the cells under a load solid, so a load never ends on removed material', async () => {
+    // A second, smaller load on the top edge at mid-span, where the material starts no denser than
+    // anywhere else. (Coarser grids at lower fractions make members a cell wide, which the
+    // face-connected rule then splits at their corners: a refusal, not this case.)
+    const problem = cantilever(24, 12, 0.5)
+    const { nodes } = slab(24, 12)
+    problem.loads.push({ nodes: nodes((i, j) => i === 12 && j === 12), forceN: [0, -0.3, 0], label: 'mid-span top' })
+    const result = await solved(optimiseTopology(problem, { maxIterations: 60 }))
+    for (const i of [11, 12]) expect(result.solid[i + 24 * 11]).toBe(1)
+    expect(result.notes.join(' ')).toMatch(/under the loads? (were|was) kept solid/i)
+  })
+
+  it('rejects a result in more than one piece', async () => {
+    // Two brackets in one block: each half held at its own end and loaded near it, nothing between.
+    const { grid, nodes } = slab(30, 6)
+    const outcome = await optimiseTopology(
+      {
+        grid,
+        material: UNIT,
+        volumeFraction: 0.15,
+        maxOverhangDeg: null,
+        loads: [
+          { nodes: nodes((i, j) => i === 5 && j === 0), forceN: [0, -1, 0], label: 'left' },
+          { nodes: nodes((i, j) => i === 25 && j === 0), forceN: [0, -1, 0], label: 'right' },
+        ],
+        supports: [
+          { nodes: nodes((i) => i === 0), fix: ['x', 'y'], label: 'left wall' },
+          { nodes: nodes((i) => i === 30), fix: ['x', 'y'], label: 'right wall' },
+          { nodes: nodes((i, j, k) => k === 0), fix: ['z'], label: 'plane stress' },
+        ],
+      },
+      { maxIterations: 60 },
+    )
+    expect(outcome.ok).toBe(false)
+    if (!outcome.ok) expect(outcome.reason).toMatch(/pieces/i)
+  })
+
+  it('refuses a problem with no load, passing core-141’s refusal of an unheld body through', async () => {
+    const problem = cantilever(6, 3, 0.5)
+    const noLoad = await optimiseTopology({ ...problem, loads: [] })
+    expect(noLoad.ok).toBe(false)
+    if (!noLoad.ok) expect(noLoad.reason).toMatch(/load/i)
+    const unheld = await optimiseTopology({ ...problem, supports: [] })
+    expect(unheld.ok).toBe(false)
+    if (!unheld.ok) expect(unheld.reason).toMatch(/support|held/i)
+  })
+
+  it('refuses a tilted build direction while the overhang filter is on', async () => {
+    const outcome = await optimiseTopology({ ...cantilever(6, 3, 0.5), buildDirection: [0, 1, 1], maxOverhangDeg: 45 })
+    expect(outcome.ok).toBe(false)
+    if (!outcome.ok) expect(outcome.reason).toMatch(/build direction/i)
+  })
+})
+
+describe('optimiseTopology: caps, progress and cancel', () => {
+  it('refuses a design volume over the cell cap before any solve', async () => {
+    const n = MAX_CELLS + 1
+    const grid = createVoxelGrid({ originMm: [0, 0, 0], cellSizeMm: 1, dims: [n, 1, 1], occupancy: new Uint8Array(n).fill(1) })
+    const outcome = await optimiseTopology({ grid, material: UNIT, volumeFraction: 0.5, loads: [], supports: [] })
+    expect(outcome.ok).toBe(false)
+    if (!outcome.ok) expect(outcome.reason).toMatch(/cells/i)
+  })
+
+  it('stops at the iteration cap and says it did not converge', async () => {
+    // A stubby cantilever: its layout is one connected part even three iterations in.
+    const result = await solved(optimiseTopology(cantilever(8, 4, 0.5), { maxIterations: 3, changeTolerance: 0 }))
+    expect(result.iterations).toBe(3)
+    expect(result.converged).toBe(false)
+    expect(result.notes.join(' ')).toMatch(/iteration/i)
+  })
+
+  it('holds an asked-for iteration count to the hard cap', async () => {
+    const result = await solved(optimiseTopology(cantilever(8, 4, 0.5), { maxIterations: 10 * MAX_ITERATIONS }))
+    expect(result.maxIterations).toBe(MAX_ITERATIONS)
+    expect(result.iterations).toBeLessThanOrEqual(MAX_ITERATIONS)
+    expect(result.notes.join(' ')).toMatch(new RegExp(`cap of ${MAX_ITERATIONS}`))
+  })
+
+  it('reports progress that never goes backwards and ends at 1', async () => {
+    /** @type {number[]} */
+    const seen = []
+    await solved(optimiseTopology(cantilever(8, 4, 0.5), { maxIterations: 8, onProgress: (fraction) => seen.push(fraction) }))
+    for (let i = 1; i < seen.length; i++) expect(seen[i]).toBeGreaterThanOrEqual(seen[i - 1])
+    expect(seen.at(-1)).toBe(1)
+  })
+
+  it('answers cancelled when aborted before it starts', async () => {
+    const controller = new AbortController()
+    controller.abort()
+    const outcome = await optimiseTopology(cantilever(8, 4, 0.5), { signal: controller.signal })
+    expect(outcome.ok).toBe(false)
+    if (!outcome.ok) expect(outcome.cancelled).toBe(true)
+  })
+
+  it('stops between iterations when aborted mid-run, without running the rest', async () => {
+    const controller = new AbortController()
+    let iterationsSeen = 0
+    const outcome = await optimiseTopology(cantilever(16, 8, 0.5), {
+      maxIterations: 200,
+      changeTolerance: 0,
+      signal: controller.signal,
+      onProgress: (_fraction, detail) => {
+        if (detail.phase === 'iterate') iterationsSeen = Math.max(iterationsSeen, detail.iteration ?? 0)
+        if (iterationsSeen >= 2) controller.abort()
+      },
+    })
+    expect(outcome.ok).toBe(false)
+    if (!outcome.ok) expect(outcome.cancelled).toBe(true)
+    expect(iterationsSeen).toBeLessThan(5)
+  })
+})
