@@ -25,7 +25,7 @@ export const DEFAULT_RELATIVE_TOLERANCE = 0.001
  * @property {string} id The id a case's `module` names: the entry's path under `src/core/analysis/`, without `.js`.
  * @property {string} entry The entry file, relative to `src/core/analysis/`. The module counts as built when it exists.
  * @property {string} task The TODO that builds it.
- * @property {1 | 2} phase The decision record's phase.
+ * @property {1 | 2 | 3} phase The decision record's phase.
  * @property {string} notBuilt Why its cases are skipped while the entry does not exist, naming the task.
  */
 
@@ -80,6 +80,24 @@ export const VALIDATION_MODULES = Object.freeze([
     notBuilt:
       'core-142 (the modal solver) is not built: src/core/analysis/fem/solveModal.js does not exist. Its Phase 2 cases ' +
       '(a published free-vibration benchmark once its terms are checked) are added when it is.',
+  },
+  {
+    id: 'aero/vlm',
+    entry: 'aero/vlm.js',
+    task: 'core-146',
+    phase: 3,
+    notBuilt:
+      'core-146 (the vortex-lattice wing solver) is not built: src/core/analysis/aero/vlm.js does not exist. Its cases ' +
+      '(flat rectangular wings against Tuck’s lifting-surface solution, an elliptic wing against lifting-line theory) are in aero.json.',
+  },
+  {
+    id: 'aero/loads',
+    entry: 'aero/loads.js',
+    task: 'core-146',
+    phase: 3,
+    notBuilt:
+      'core-146 (wing loads at a load factor) is not built: src/core/analysis/aero/loads.js does not exist. Its case ' +
+      '(the decision record’s 1 kg, 4 g wing spar, about 4.2 N·m at the root) is in aero.json.',
   },
 ])
 

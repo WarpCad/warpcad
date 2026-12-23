@@ -5797,3 +5797,14 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **To Add:** repo URL once public, docs site URL once it exists
 
 ---
+
+## 2026-12-22T22:14:56-06:00 — What does the spar carry in a 4 g pull-up?
+
+**Post:** WarpCad can now work out how lift spreads along a model wing and what the spar carries at 4 g: a vortex-lattice solver, checked against published rectangular-wing values to under 1 %. It is attached flow only and says so. Nothing in the app uses it yet. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** rectangles within 0.9 % of Tuck (1993) at aspect ratios 4 to 8, spar example 4.13 N·m against 4.16 closed form → src/core/analysis/aero/vlm.spec.js and loads.spec.js, run this session; nothing in the app uses it yet → TODO/done/core-146-vortex-lattice-wing-solver.md
+**To Add:** repo URL once public, docs site URL once it exists
+
+---

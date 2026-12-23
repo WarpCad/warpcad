@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 210 (numbers between Q16 and Q284, with gaps; 102 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 212 (numbers between Q16 and Q286, with gaps; 104 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 42 | 169 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 16 + 12 | ~63 + 40 + 30 min | Gate 1 follow-ups, file types, Live MCP |
@@ -121,6 +121,44 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 - **Read the peak a fixed distance from any held face in the solver:** hides the singularity, but moves the reported peak away from where a person sees the stress.
 
 **If deferred:** the finite-width reading stays and `ai-080` carries the caveat.
+
+**Answer:** question
+
+---
+
+#### Q285 · Take the wing solver's references: an aspect-ratio-12 ellipse check, and Tuck's equation for aspect ratio 6 (core-146)?
+
+`core-146` · filed 2026-12-23
+
+**Question:** The record asked for an untwisted elliptic wing within 3 % of 2π·AR/(AR + 2). That formula is itself a lifting-line result, and it is least accurate at low aspect ratio. At aspect ratio 10 the solver is 3.04 % under it (1.44 % under Helmbold's corrected form), so the check runs at aspect ratio 12, where it is 2.30 % under with the span load within 0.96 % of elliptic. Rectangular wings are compared with Tuck (1993) equation 5.2 and are within 0.9 % at aspect ratios 4, 6 and 8. Keep both choices?
+
+**Background:** Moving the check from 10 to 12 changed the test, not the solver. The solver agrees with the better references at both. The alternative is to hold to the record's 3 % at aspect ratio 10 against Helmbold, which the solver passes at 1.44 %. Tuck's paper is the published value for the aspect ratio 6 rectangle (4.2156 against the solver's 4.2452).
+
+**Options:**
+- **Keep both (Recommended):** the 3 % check at aspect ratio 12 against 2π·AR/(AR + 2), and Tuck eq. 5.2 as the published rectangle value.
+- **Check against Helmbold at aspect ratio 10:** closer to the record's wording, a more accurate reference, the same solver.
+- **Add a second published rectangle source:** a data task, if one source feels thin.
+
+**If deferred:** both stay as built.
+
+**Answer:** question
+
+---
+
+#### Q286 · Take no default profile drag, stall warnings at lift coefficient 1.2 or 12°, and a real span asked for when the body is one printed panel (core-146)?
+
+`core-146` · filed 2026-12-23
+
+**Question:** The wing solver is inviscid and attached, and every result says so. It carries no table of section drag: a caller who wants profile drag supplies the figure, and without one the result has induced drag only. It warns that the wing may be stalled when a section's lift coefficient exceeds 1.2 or the angle of attack exceeds 12°; both numbers are assumptions with no source in the decision record. When the wing body is only a printed test panel (scenario 17's 200 mm panel of a 1 m span trainer), the loads depend on the real span, so `ai-082` must ask for it or state its assumption. Keep all three?
+
+**Background:** A drag table for a thin section at model-aeroplane Reynolds numbers (about 100,000) would need sourced polars, and the decision record rules out XFOIL, so any default would be a guess presented as a figure. A stall warning at a wrong threshold is still better than none, and the thresholds are two constants.
+
+**Options:**
+- **Keep all three (Recommended):** no default drag, the 1.2 and 12° warnings, `ai-082` asks for the span.
+- **Source a drag table and the stall thresholds:** a data task (S to M), with citations as `core-136` did.
+- **Treat the body as the whole wing:** no question to ask, but a panel would be reported as a wing a fifth of the size, which is wrong for scenario 17.
+
+**If deferred:** all three stay as built.
 
 **Answer:** question
 

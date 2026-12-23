@@ -6,8 +6,10 @@ priority: low
 model: opus
 milestone: none — Findings table, filed 2026-12-18 (3D-print analysis tools), unparked 2026-12-22
 depends: [core-135]
-status: open
+status: done
 ---
+
+**Shipped 2026-12-23.** `solveWing`, `wingLoads`, `planformFromShape`, `planformFromSketchParams` and `planformFromSections` in `src/core/analysis/aero/` (`vlm.js`, `planform.js`, `loads.js`), each with a spec, and seven validation-corpus cases (`__fixtures__/validation/aero.json`, registered as `aero/vlm` and `aero/loads`). Horseshoe vortices on the camber surface, a dense solve; SI inside, the planform reader converts from millimetres by name. Every result says it is inviscid and attached with no stall; a stall warning fires at a section lift coefficient of 1.2 or 12 degrees. Rectangular wings sit within 0.9 % of Tuck (1993) equation 5.2 at aspect ratios 4, 6 and 8; the elliptic check runs at aspect ratio 12 (2.30 % under 2π·AR/(AR+2), span load within 0.96 % of elliptic) because that formula is a lifting-line result and the solver is 3.04 % under it at aspect ratio 10 (`TODO/OWNER.md` Q285); the record's spar example (1 kg, 4 g, 1 m span, 20 m/s) gives a root moment of 4.13 N·m against the closed form 4.16. `core-093` re-run: scenario 17's knife-edge wing cut at five sections agrees with the parameter reader. No caller yet, so `planformFromSketchParams`, `planformFromSections` and `wingLoads` have allow-list lines in `scripts/export-use.spec.js` (`ai-082` adds the caller). Filed from it: `sketch-010` (the Twist sign) and OWNER.md Q285 and Q286.
 
 **Unparked 2026-12-22 (owner).** Filed and parked 2026-12-18, now queued in `TODO/ROADMAP.md`. The research, the options compared and every figure are in `docs/decisions/3d-print-analysis.md`. Re-read it before starting.
 

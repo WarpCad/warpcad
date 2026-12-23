@@ -196,7 +196,7 @@ conversion from g/cm³ is named at the boundary (`CLAUDE.md`, Conventions).
 | Thin-wall hoop stress | σ = p·r / t | Valid for r/t above about 10. Thicker walls use Lamé: σ = p·(r_o² + r_i²)/(r_o² − r_i²). Leakage through layers is separate and not modelled |
 | Column buckling (Euler) | P_cr = π²·E·I / (K·L)² | K = 1 pinned both ends, 2 fixed at one end and free at the other, 0.5 fixed both ends |
 | Cantilever with a tip mass, first frequency | f ≈ (1/2π)·√(3·E·I / ((m_tip + 0.24·m_beam)·L³)) | For keeping a motor's frequency away from an arm's |
-| Wing lift distribution | vortex-lattice method | For an elliptic distribution the half-wing's lift acts at 4/(3π) ≈ 0.42 of the half span, so M_root ≈ 0.42·L_half·s |
+| Wing lift distribution | vortex-lattice method | For an elliptic distribution the half-wing's lift acts at 4/(3π) ≈ 0.42 of the half span, so M_root ≈ 0.42·L_half·s; the solver's reference for a rectangular wing is Tuck (1993), *Lifting surface theory for thin wings*, J. Austral. Math. Soc. Ser. B 35:127–144, within 0.9 % at aspect ratios 4 to 8 (`core-146`) |
 | Displacement hull speed | v ≈ 2.43·√(LWL in metres) knots | A resistance wall, not a limit. Planing hulls are a different regime |
 | Initial stability | GM = KB + BM − KG, BM = I_waterplane / ∇ | All of it measurable from the hull body and a mass list |
 

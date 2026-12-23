@@ -8438,3 +8438,18 @@ The honest part is the convection coefficient. For a part that is not held at a 
 **To Add:** repo URL once public, docs site URL once it exists
 
 ---
+
+## 2026-12-22T22:14:56-06:00 — A wing's lift is not where you would guess, and the solver says what it leaves out
+
+**Post:** The next piece of WarpCad's 3D-print analysis is in: a vortex-lattice solver for a model wing. Give it a planform (span, chord, sweep, dihedral, twist, camber) and a flight condition, and it returns the lift coefficient, how lift is spread along the span, induced drag, and the shear and bending moment along the span at a load factor. That last one is the answer to "what does my spar carry in a 4 g pull-up?"
+
+Rectangular wings at aspect ratios 4, 6 and 8 land within 0.9 % of Tuck's published lift-curve slopes, and a 1 kg, 1 m span example gives a root moment of 4.13 N·m against 4.16 from the closed form.
+
+The honest part is what it leaves out. It is inviscid and attached: no stall, no profile drag unless you supply one, and every result says so, with a warning when a section's lift coefficient or angle of attack is high enough that the wing may already have stalled. One check also had to move: the classic elliptic-wing formula is itself an approximation that is weakest at low aspect ratio, so the test runs at aspect ratio 12 rather than 10. Writing that down mattered more than the 3 % passing. Nothing in the app calls it yet. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** rectangles within 0.9 % of Tuck (1993), ellipse 2.30 % under at aspect ratio 12 with the span load within 0.96 % of elliptic, spar example 4.13 against 4.16 N·m → src/core/analysis/aero/vlm.spec.js and loads.spec.js; 3.04 % under at aspect ratio 10 → TODO/OWNER.md Q285; nothing calls it yet → TODO/done/core-146-vortex-lattice-wing-solver.md
+**To Add:** repo URL once public, docs site URL once it exists
+
+---
