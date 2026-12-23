@@ -82,6 +82,8 @@ export const TOPICS = Object.freeze({
   'claude-code': { page: 'mcp', anchor: 'live-mode-an-mcp-agent-edits-the-project-you-have-open', title: 'Live MCP access' },
   // `TODO/ui-206`: the Analyse panel's **?**, one topic per analysis.
   tipping: { page: 'strength-checks', anchor: 'will-it-tip-over', title: 'Will it tip?' },
+  // `TODO/ui-207`: Where does it float?
+  hull: { page: 'model-boats', anchor: 'without-the-assistant', title: 'Where does it float?' },
 })
 
 /**

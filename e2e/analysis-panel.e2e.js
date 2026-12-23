@@ -239,3 +239,112 @@ test.describe('TODO/ui-206 — Analyse → Will it tip?, without the Assistant',
     await expect(page.getByTestId('inspector-analyse')).toHaveCount(0)
   })
 })
+
+/** @param {import('@playwright/test').Page} page */
+async function tapWhereDoesItFloat(page) {
+  await showInspector(page)
+  const button = page.getByTestId('inspector-analyse-hull')
+  await button.scrollIntoViewIfNeeded()
+  await button.click()
+}
+
+/** Type a weight into the hull panel and press Enter (which commits it and runs Check). @param {import('@playwright/test').Page} page @param {string} value */
+async function typeWeight(page, value) {
+  const field = page.getByTestId('analysis-panel-hull-weight')
+  await field.click()
+  await field.fill(value)
+  await page.keyboard.press('Enter')
+}
+
+test.describe('TODO/ui-207 — Analyse → Where does it float?, without the Assistant', () => {
+  test('a 300 × 100 × 60 box hull at 1 kg draws 33.3 mm and is Stable; salt, Show on part and a sinking weight', async ({ page }, info) => {
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+    await openLibrary(page)
+    await dragRowIntoViewport(page, { op: 'primitive.cuboid', fx: 0.5, fy: 0.4 })
+    await closeLibrary(page)
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
+    await setField(page, 'inspector-param-size-x', '300')
+    await setField(page, 'inspector-param-size-y', '100')
+    await setField(page, 'inspector-param-size-z', '60')
+    await expect(page.getByTestId('inspector-param-size-z')).toHaveValue('60')
+    const before = await documentVersion(page)
+
+    // Inputs first, nothing run yet: Check is off until there is a weight.
+    await tapWhereDoesItFloat(page)
+    const panel = page.getByTestId('analysis-panel')
+    await expect(panel).toBeVisible()
+    await expect(panel).toHaveAttribute('data-kind', 'hull')
+    await expect(page.getByTestId('analysis-panel-hull-weight')).toBeFocused()
+    await expect(page.getByTestId('analysis-panel-hull-check')).toBeDisabled()
+    await expect(page.getByTestId('analysis-panel-verdict')).toHaveCount(0)
+    await typeWeight(page, '0')
+    await expect(page.getByTestId('analysis-panel-hull-weight')).toHaveAttribute('aria-invalid', 'true')
+    await expect(page.getByTestId('analysis-panel-hull-check')).toBeDisabled()
+
+    // 1 kg, fresh water: Enter runs it.
+    await typeWeight(page, '1')
+    await expect(page.getByTestId('analysis-panel-verdict')).toHaveText('Stable')
+    await expect.poll(async () => parseFloat((await number(page, 'Draught').textContent()) ?? '')).toBeCloseTo(33.3, 1)
+    await expect(page.getByTestId('analysis-panel-note')).toContainText('must be sealed')
+    await expect(page.getByTestId('analysis-panel-summary')).toContainText('Stable')
+    await noHorizontalScroll(page)
+    // The inputs stack at phone width, and sit on one row above it.
+    const weightBox = /** @type {any} */ (await page.getByTestId('analysis-panel-hull-weight').boundingBox())
+    const speedBox = /** @type {any} */ (await page.getByTestId('analysis-panel-hull-speed').boundingBox())
+    if (info.project.name.endsWith('phone')) expect(speedBox.y).toBeGreaterThan(weightBox.y + weightBox.height - 1)
+    else expect(Math.abs(speedBox.y - weightBox.y)).toBeLessThan(4)
+    const panelBox = /** @type {any} */ (await panel.boundingBox())
+    const view = /** @type {any} */ (await page.getByTestId('viewport').boundingBox())
+    expect(panelBox.x).toBeGreaterThanOrEqual(view.x - 1)
+    expect(panelBox.x + panelBox.width).toBeLessThanOrEqual(view.x + view.width + 1)
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-hull-panel.png`) })
+
+    // Salt: the answer goes stale until Check is pressed again, then the draught drops.
+    await page.getByTestId('analysis-panel-hull-water-salt').click()
+    await expect(page.getByTestId('analysis-panel-verdict')).toHaveAttribute('data-stale', 'true')
+    await page.getByTestId('analysis-panel-hull-check').click()
+    await expect(page.getByTestId('analysis-panel-verdict')).toHaveAttribute('data-stale', 'false')
+    await expect.poll(async () => parseFloat((await number(page, 'Draught').textContent()) ?? '')).toBeCloseTo(32.5, 1)
+
+    // Show on part draws the waterline.
+    await page.getByTestId('analysis-panel-show-on-part').click()
+    await expect(page.getByTestId('viewport-analysis-marker')).toBeVisible()
+    await expect(page.getByTestId('analysis-panel-show-on-part')).toHaveText('Hide marker')
+    expect(
+      await page.evaluate(async () => {
+        const { useAnalysisMarkerStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/analysisMarker.js')
+        return useAnalysisMarkerStore().pathsMm.length
+      }),
+    ).toBeGreaterThan(0)
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-hull-marker.png`) })
+
+    // 20 kg is more than the box displaces: it sinks, and says the most it carries (1.8 L is 1.8 kg).
+    await page.getByTestId('analysis-panel-hull-water-fresh').click()
+    await typeWeight(page, '20')
+    await expect(page.getByTestId('analysis-panel-verdict')).toHaveText('Sinks')
+    await expect(number(page, 'Most it can carry')).toHaveText('1.8 kg')
+    await expect(page.getByTestId('analysis-panel-note')).toContainText('must be sealed')
+    await expect(page.getByTestId('analysis-panel-show-on-part')).toHaveCount(0)
+    await expect(page.getByTestId('viewport-analysis-marker')).toBeHidden()
+
+    // Nothing in the project changed.
+    expect(await documentVersion(page)).toBe(before)
+    await page.getByTestId('analysis-panel-done').click()
+    await expect(panel).toBeHidden()
+  })
+
+  test('Will it tip? still opens with the inputs slot added, and the two share one panel', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+    await openLibrary(page)
+    await dragRowIntoViewport(page, { op: 'primitive.cuboid', fx: 0.5, fy: 0.4 })
+    await closeLibrary(page)
+    await tapWillItTip(page)
+    await expect(page.getByTestId('analysis-panel')).toHaveAttribute('data-kind', 'tipping')
+    await expect(page.getByTestId('analysis-panel-hull-inputs')).toHaveCount(0)
+    await tapWhereDoesItFloat(page)
+    await expect(page.getByTestId('analysis-panel')).toHaveAttribute('data-kind', 'hull')
+    await expect(page.getByTestId('analysis-panel-hull-inputs')).toBeVisible()
+  })
+})

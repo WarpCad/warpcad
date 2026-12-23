@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { openApp, shot } from './support.js'
+import { loadScene, openApp, settle, shot } from './support.js'
 
 /**
  * Docs media for `docs/model-boats.md` (`TODO/ai-083`), played by the **scripted provider**, never a
@@ -41,5 +41,30 @@ test.describe('docs: model boats', () => {
     await expect(page.getByTestId('viewport-analysis-marker')).toBeVisible()
     await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__e2eWaterline.info().shown)).toBe(true)
     await shot(page, 'hull-waterline.png')
+  })
+})
+
+// Not dev-only: the panel is the app's own, so it runs in the production build.
+test.describe('docs: model boats, without the Assistant', () => {
+  // `TODO/ui-207`: the same hull by hand, no Assistant: Analyse → Where does it float?, 1 kg, Check, Show on part.
+  test('hull-panel still', async ({ page }, info) => {
+    test.skip(info.project.name.replace(/-dark$/, '') !== 'docs-laptop', 'laptop-only')
+    await openApp(page)
+    await loadScene(page, 'barge-box.ndjson', 1)
+    await page.evaluate(async () => {
+      const { useSelectionStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/selection.js')
+      useSelectionStore().select('barge-1')
+    })
+    const button = page.getByTestId('inspector-analyse-hull')
+    await button.scrollIntoViewIfNeeded()
+    await button.click()
+    const weight = page.getByTestId('analysis-panel-hull-weight')
+    await weight.fill('1')
+    await weight.press('Enter')
+    await expect(page.getByTestId('analysis-panel-verdict')).toHaveText('Stable')
+    await page.getByTestId('analysis-panel-show-on-part').click()
+    await expect(page.getByTestId('viewport-analysis-marker')).toBeVisible()
+    await settle(page)
+    await shot(page, 'hull-panel.png')
   })
 })

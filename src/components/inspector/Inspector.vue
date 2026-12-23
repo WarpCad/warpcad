@@ -457,10 +457,11 @@ watch(
 // The analysis panel (`TODO/ui-206`) is a bottom sheet at phone width too, opened from this one, so
 // the sheet folds to its tab as the panel opens and the panel and the part stay in view.
 const analysisPanel = useAnalysisPanelStore()
+// Switching from one analysis to another (`TODO/ui-207`) folds it again, so it watches the kind, not just open.
 watch(
-  () => analysisPanel.open,
-  (on) => {
-    if (on) setOpen(false)
+  () => analysisPanel.kind,
+  (kind) => {
+    if (kind !== null) setOpen(false)
   },
 )
 // And while this sheet is open at phone width the panel steps aside, since it would sit over the sheet.

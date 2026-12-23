@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 224 (numbers between Q16 and Q298, with gaps; 109 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 225 (numbers between Q16 and Q299, with gaps; 109 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 42 | 169 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 16 + 12 | ~63 + 40 + 30 min | Gate 1 follow-ups, file types, Live MCP |
@@ -138,6 +138,24 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 - **File a frame editor:** an `L` task, with nodes snapped to the selected bodies' corners and members from the bodies between them.
 
 **If deferred:** nothing is filed.
+
+**Answer:** question
+
+---
+
+#### Q299 · Show the resistance and effective power on the Assistant's Hull waterline card too (ui-207)?
+
+`ui-207` · filed 2026-12-23
+
+**Question:** Assumed yes: `ui-207` adds **Resistance** (newtons, at the speed the tool worked it for) and **Effective power** (watts) to the numbers of the Hull waterline card, because the spec asked for the resistance and power line "for both readers" and the card is shared. Keep the two extra numbers on the Assistant's card, or show them only in the Analyse panel?
+
+**Background:** The card lists the draught, freeboard, trim, GM and hull speed. The tool has always returned the resistance and power, and the Assistant's reply quotes them, but the card did not show them. The cost is two more rows on a card that is already narrow on a phone.
+
+**Options:**
+- **Keep them on both (Recommended):** the panel and the card agree figure for figure.
+- **Panel only:** the card stays as `ai-083` shipped it; one filter in `hullCardOf`.
+
+**If deferred:** they stay on both.
 
 **Answer:** question
 

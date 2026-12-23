@@ -17,7 +17,8 @@ import { computed } from 'vue'
 import BaseButton from '../controls/BaseButton.vue'
 import ErrorLine from '../display/ErrorLine.vue'
 import BaseSheet from '../layout/BaseSheet.vue'
-import { tippingCardOf } from '../../ai/analysisCard.js'
+import HullInputs from './HullInputs.vue'
+import { hullPanelCardOf, tippingCardOf } from '../../ai/analysisCard.js'
 import { useBelowToolbar } from '../../composables/useBelowToolbar.js'
 import { useAnalysisMarkerStore } from '../../stores/analysisMarker.js'
 import { PANEL_MARKER_ID, useAnalysisPanelStore } from '../../stores/analysisPanel.js'
@@ -25,7 +26,7 @@ import { PANEL_MARKER_ID, useAnalysisPanelStore } from '../../stores/analysisPan
 const panel = useAnalysisPanelStore()
 const marker = useAnalysisMarkerStore()
 
-const card = computed(() => (panel.kind === 'tipping' ? tippingCardOf(panel.result) : null))
+const card = computed(() => (panel.kind === 'tipping' ? tippingCardOf(panel.result) : panel.kind === 'hull' ? hullPanelCardOf(panel.result) : null))
 const shown = computed(() => marker.isShown(PANEL_MARKER_ID))
 
 function toggleMarker() {
@@ -54,6 +55,7 @@ const anchor = useBelowToolbar(() => panel.open)
     :data-status="panel.status"
     @escape="panel.close()"
   >
+    <HullInputs v-if="panel.kind === 'hull'" />
     <ErrorLine v-if="panel.status === 'failed'" class="analysis-panel__error" :text="panel.error ?? ''" data-testid="analysis-panel-error" />
     <template v-else-if="card">
       <p class="analysis-panel__verdict" :class="`analysis-panel__verdict--${card.verdict.toLowerCase()}`" :data-stale="panel.stale ? 'true' : 'false'" role="status" aria-live="polite" data-testid="analysis-panel-verdict">
@@ -66,6 +68,7 @@ const anchor = useBelowToolbar(() => panel.open)
         </div>
       </dl>
       <p class="analysis-panel__summary" data-testid="analysis-panel-summary">{{ card.summary }}</p>
+      <p v-if="card.note" class="analysis-panel__summary" data-testid="analysis-panel-note">{{ card.note }}</p>
       <details class="analysis-panel__list" data-testid="analysis-panel-assumptions">
         <summary>Assumptions</summary>
         <ul>
@@ -107,6 +110,13 @@ body :global(.sheet.analysis-panel) {
   gap: var(--space-2);
 }
 
+/* The hull's three inputs sit on one row, so its panel is a little wider (a phone keeps its full width). */
+@media (min-width: 641px) {
+  body :global(.sheet.analysis-panel[data-kind='hull']) {
+    width: min(400px, calc(100vw - 32px));
+  }
+}
+
 .analysis-panel__error {
   margin: 0;
   font-size: var(--text-size-sm);
@@ -119,7 +129,9 @@ body :global(.sheet.analysis-panel) {
 }
 
 .analysis-panel__verdict--falls,
-.analysis-panel__verdict--balances {
+.analysis-panel__verdict--balances,
+.analysis-panel__verdict--capsizes,
+.analysis-panel__verdict--sinks {
   color: var(--danger);
 }
 

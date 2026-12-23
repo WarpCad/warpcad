@@ -129,6 +129,13 @@ function hullCardOf(result) {
   }
   if (finite(result.stability?.gmTransverseMm)) numbers.push({ label: 'GM', value: `${three(result.stability.gmTransverseMm)} mm` })
   if (finite(result.hullSpeed?.knots)) numbers.push({ label: 'Hull speed', value: `${three(result.hullSpeed.knots)} knots` })
+  // `TODO/ui-207`: the resistance and power line, at the speed the tool worked it for.
+  const atSpeed = result.resistance?.atSpeed
+  if (finite(atSpeed?.totalN) && finite(atSpeed?.effectivePowerW)) {
+    const speed = finite(atSpeed.speedMPerS) ? ` at ${three(atSpeed.speedMPerS)} m/s` : ''
+    numbers.push({ label: 'Resistance', value: `${three(atSpeed.totalN)} N${speed}` })
+    numbers.push({ label: 'Effective power', value: `${three(atSpeed.effectivePowerW)} W` })
+  }
   const at = waterline.labelPointMm
   const pointMm = Array.isArray(at) && at.length === 3 && at.every(finite) ? /** @type {Vec3} */ ([at[0], at[1], at[2]]) : /** @type {Vec3} */ (loops[0][0])
   return {
@@ -153,7 +160,7 @@ function hullCardOf(result) {
 /**
  * @typedef {object} TippingCard
  * @property {string} bodyId
- * @property {'Stands' | 'Balances' | 'Falls'} verdict
+ * @property {'Stands' | 'Balances' | 'Falls' | 'Stable' | 'Capsizes' | 'Sinks'} verdict
  * @property {CardNumber[]} numbers Tip angle, the way it tips, the push that starts it and the centre of mass's height.
  * @property {string} summary The tool's own sentences, less the ones written for an agent (an edge id to quote).
  * @property {string[]} assumptions Word for word.
@@ -163,6 +170,7 @@ function hullCardOf(result) {
  * @property {string} label The marker's label ("Tips at 16.7°").
  * @property {string} caption What the marker's ring names, for a screen reader.
  * @property {{ id: string, edge: string, angleDeg: number } | null} tilt The Tilt test hand-off, when the tool gave one.
+ * @property {string} [note] A fixed line shown under the figures (a hull must be sealed), `TODO/ui-207`.
  */
 
 /** @param {unknown} value @returns {value is Vec3} */
@@ -222,5 +230,56 @@ export function tippingCardOf(result) {
     label: verdict === 'falls' ? 'Falls this way' : `Tips at ${angle}`,
     caption: 'Tipping edge',
     tilt: tilt && typeof tilt.id === 'string' && typeof tilt.edge === 'string' && finite(tilt.angleDeg) ? { id: tilt.id, edge: tilt.edge, angleDeg: tilt.angleDeg } : null,
+  }
+}
+
+/**
+ * `TODO/ui-207`: an `analyse_hull` result as the Analyse panel shows it, in the same shape as the tipping
+ * card so one layout reads both. The figures come from `hullCardOf` (the Assistant's own card), so the two
+ * readers agree; a hull that sinks gets its weight and the most it can carry and nothing to draw. The
+ * sealing line is lifted out of the summary into `note`, so the panel can always show it.
+ *
+ * @param {any} result
+ * @returns {TippingCard | null} `null` for anything that is not a hull result.
+ */
+export function hullPanelCardOf(result) {
+  const strings = (/** @type {unknown} */ list) => (Array.isArray(list) ? list.filter((entry) => typeof entry === 'string') : [])
+  const sealing = typeof result?.sealing === 'string' ? result.sealing : ''
+  const summary = (typeof result?.summary === 'string' ? result.summary : '').replace(sealing, '').trim()
+  const bodyId = typeof result?.body?.id === 'string' ? result.body.id : ''
+  if (result?.verdict === 'sinks' && finite(result.massKg) && finite(result.maxDisplacementKg)) {
+    return {
+      bodyId,
+      verdict: 'Sinks',
+      numbers: [
+        { label: 'Weight', value: `${three(result.massKg)} kg` },
+        { label: 'Most it can carry', value: `${three(result.maxDisplacementKg)} kg` },
+      ],
+      summary,
+      assumptions: strings(result.assumptions),
+      notChecked: strings(result.notChecked),
+      pointMm: null,
+      pathsMm: [],
+      label: '',
+      caption: 'Waterline',
+      tilt: null,
+      note: sealing,
+    }
+  }
+  const card = result?.waterline && typeof result.waterline === 'object' ? hullCardOf(result) : null
+  if (card === null || (result.verdict !== 'stable' && result.verdict !== 'capsizes')) return null
+  return {
+    bodyId: card.bodyId,
+    verdict: result.verdict === 'stable' ? 'Stable' : 'Capsizes',
+    numbers: card.numbers,
+    summary,
+    assumptions: strings(result.assumptions),
+    notChecked: strings(result.notChecked),
+    pointMm: card.pointMm,
+    pathsMm: card.pathsMm,
+    label: card.label,
+    caption: card.caption,
+    tilt: null,
+    note: sealing,
   }
 }

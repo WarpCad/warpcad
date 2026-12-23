@@ -59,6 +59,15 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ui-207 — Where does it float? in the Analyse section (2026-12-23 19:58)
+
+A phone-width judgment call that no acceptance scenario covers: the three inputs stack, so at 390 px the inputs and Check fill most of the 50 % high sheet and the result starts at its lower edge.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | At phone width (390 x 844, WebKit, Firefox and Chromium emulation) the stacked Weight, Water, Speed and Check leave the verdict and Draught visible and the rest scrolls inside the sheet, above the Library and Inspector tabs | OK | Looked at the e2e screenshots on all three phone projects: the verdict and first two rows show, the rest scrolls; the Library tab is never covered. Taller than the tipping panel; a smaller Weight and Speed row would be a polish task, not filed. |
+
+
 ### core-141 — Linear static stress analysis of a whole body (2026-12-23 02:48)
 
 Pure `core`, no surface, so no acceptance scenario applies. Measured without a phone: the default-mesh cantilever (94,500 unknowns) takes 5.6 s in a real module worker in headless Chromium, 5.8 s / 24.0 s / 36.0 s on the main-thread fallback at 1x / 4x / 6x CPU throttle, and the worst main-thread frame gap through a worker solve was 16.8 ms. The real-phone figure waits on `ai-080` mounting a solve.

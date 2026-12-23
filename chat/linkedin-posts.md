@@ -8546,3 +8546,20 @@ Floating, strength, stress, lightening and wing loads are filed to follow in the
 **To Add:** docs/screenshots/tipping-panel.png; repo URL once public, docs site URL once it exists
 
 ---
+
+## 2026-12-23T14:30:30-06:00 — Will it float? A hull panel in the Inspector
+
+**Post:** A printed boat hull has to float with the weight it will really carry. Until now WarpCad could answer that only through its AI Assistant, which needs an API key. The Inspector now has a second Analyse button, Where does it float?, that opens the same calculation as a panel.
+
+Enter the weight in kilograms, pick fresh or salt water, optionally add a speed, and press Check. For a 300 x 100 x 60 mm box at 1 kg the panel reports a 33.3 mm draught and a stable float (32.5 mm in salt water). At 20 kg it sinks, and the panel says the most it can carry is 1.8 kg. Show on part draws the waterline, and a reminder says a printed hull must be sealed.
+
+The panel runs the same tool the Assistant uses, so both give the same numbers and the same list of what was not checked. A real phone and a hull other than the box are still to be tried. Built with Claude Code, reviewed by me.
+
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 33.3 mm, Stable, 32.5 mm salt, 20 kg sinks, 1.8 kg carried → caller's landing test runs (unit 15037 passed; e2e pair firefox-laptop + webkit-phone 1694 passed; e2e:dev 117 passed), e2e/analysis-panel.e2e.js; one tool, two readers → src/stores/analysisPanel.js, docs/model-boats.md "Without the Assistant"; Resistance and Effective power on the Assistant's card → diff, src/ai/analysisCard.js; sealed-hull line → diff, src/components/viewport/AnalysisPanel.vue
+**Not checked:** a real phone in hand; a hull other than the box
+**To Add:** docs/screenshots/hull-panel.png; repo URL once public, docs site URL once it exists
+
+---

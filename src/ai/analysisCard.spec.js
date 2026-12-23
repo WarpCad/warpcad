@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
 
-import { analysisCardOf, tippingCardOf } from './analysisCard.js'
+import { analysisCardOf, hullPanelCardOf, tippingCardOf } from './analysisCard.js'
 import { PRESSURE_WARNING } from './tools/strength.js'
 
 const stress = {
@@ -206,5 +206,85 @@ describe('tippingCardOf', () => {
     expect(tippingCardOf({ peak: { stressMPa: 3 } })).toBeNull()
     expect(tippingCardOf(null)).toBeNull()
     expect(tippingCardOf({ error: 'no body' })).toBeNull()
+  })
+})
+
+describe('the hull cards carry the resistance and power line, for both readers (TODO/ui-207)', () => {
+  const loop = [
+    [-150, 50, 33.3],
+    [150, 50, 33.3],
+    [150, -50, 33.3],
+    [-150, -50, 33.3],
+    [-150, 50, 33.3],
+  ]
+  const floats = {
+    body: { id: 'h1', op: 'primitive.cuboid' },
+    verdict: 'stable',
+    massKg: 1,
+    draughtMm: 33.3,
+    freeboardMm: 26.7,
+    trimDeg: 0,
+    trim: { lowerEnd: 'level' },
+    stability: { gmTransverseMm: 30 },
+    hullSpeed: { knots: 1.2 },
+    resistance: { atSpeed: { speedMPerS: 0.5, totalN: 1.234, effectivePowerW: 0.617 } },
+    summary: 'Floats level fore and aft: draught 33.3 mm. Stable (GM 30 mm). SEALED',
+    sealing: 'SEALED',
+    assumptions: ['Fresh water.'],
+    notChecked: ['Waves.'],
+    waterline: { bodyId: 'h1', loopsMm: [loop], labelPointMm: [0, 50, 33.3], label: '33.3 mm draught' },
+  }
+
+  it('the Assistant’s card gains the resistance and effective power, and only when the result has them', () => {
+    const card = analysisCardOf(floats)
+    expect(card?.numbers.slice(-2)).toEqual([
+      { label: 'Resistance', value: '1.23 N at 0.5 m/s' },
+      { label: 'Effective power', value: '0.617 W' },
+    ])
+    expect(analysisCardOf({ ...floats, resistance: undefined })?.numbers.map((entry) => entry.label)).not.toContain('Resistance')
+  })
+
+  it('the panel card gives the plain verdict, the same numbers, the summary less the sealing line, and the sealing note apart', () => {
+    const card = hullPanelCardOf(floats)
+    expect(card?.verdict).toBe('Stable')
+    expect(card?.numbers).toEqual(analysisCardOf(floats)?.numbers)
+    expect(card?.summary).toBe('Floats level fore and aft: draught 33.3 mm. Stable (GM 30 mm).')
+    expect(card?.note).toBe('SEALED')
+    expect(card?.assumptions).toEqual(['Fresh water.'])
+    expect(card?.notChecked).toEqual(['Waves.'])
+    expect(card?.pathsMm).toEqual([loop])
+    expect(card?.pointMm).toEqual([0, 50, 33.3])
+    expect(card?.caption).toBe('Waterline')
+    expect(card?.tilt).toBeNull()
+    expect(hullPanelCardOf({ ...floats, verdict: 'capsizes' })?.verdict).toBe('Capsizes')
+  })
+
+  it('a hull that sinks has a card with the most it can carry, and nothing to draw', () => {
+    const card = hullPanelCardOf({
+      body: { id: 'h1' },
+      floats: false,
+      verdict: 'sinks',
+      massKg: 20,
+      maxDisplacementKg: 1.8,
+      summary: 'It sinks: 20 kg is more than the hull can displace, 1.8 kg in fresh water. SEALED',
+      sealing: 'SEALED',
+      assumptions: ['a'],
+      notChecked: ['b'],
+    })
+    expect(card?.verdict).toBe('Sinks')
+    expect(card?.numbers).toEqual([
+      { label: 'Weight', value: '20 kg' },
+      { label: 'Most it can carry', value: '1.8 kg' },
+    ])
+    expect(card?.summary).toBe('It sinks: 20 kg is more than the hull can displace, 1.8 kg in fresh water.')
+    expect(card?.note).toBe('SEALED')
+    expect(card?.pointMm).toBeNull()
+    expect(card?.pathsMm).toEqual([])
+  })
+
+  it('is null for anything that is not a hull result', () => {
+    expect(hullPanelCardOf(null)).toBeNull()
+    expect(hullPanelCardOf({ error: 'x' })).toBeNull()
+    expect(hullPanelCardOf({ verdict: 'stands', tipAngleDeg: 3 })).toBeNull()
   })
 })

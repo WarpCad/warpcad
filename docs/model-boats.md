@@ -34,6 +34,30 @@ itself included, and roughly where the heavy parts sit.
 
 ![The hull with its waterline drawn on it and the draught label](screenshots/hull-waterline.png)
 
+## Without the Assistant
+
+You do not need an Assistant, a key or a connection to ask where a hull floats. Select the hull and the Inspector's
+**Analyse** section gives the same answer, from the same figures the Assistant is told.
+
+**Example.** Drag a **Cube** into the 3D view and set its **Size** to X `300`, Y `100`, Z `60`: a box hull 300 mm
+long. With it selected, scroll the Inspector to **Analyse** and tap **Where does it float?**.
+
+1. The panel opens on its inputs. Type `1` in **Weight** (kilograms, the whole boat with everything aboard), leave
+   **Water** on **Fresh**, and leave **Speed** empty (it then means hull speed). Tap **Check**, or press Enter.
+2. The panel gives a **Draught** of 33.3 mm (1 kg displaces 1 litre, and the hull's footprint is 0.03 m², so it sinks
+   1 / 30 of a metre) and **Stable**, with the freeboard, trim, GM, hull speed, and the resistance and power at that
+   speed. A line under them says a printed hull must be sealed. **Assumptions** and **Not checked** fold open.
+3. Tap **Salt**, and the answer greys out: the inputs changed. Tap **Check** again for the sea's 32.5 mm.
+4. Tap **Show on part** to see the waterline drawn on the hull with its draught label. **Hide marker** takes it off.
+5. Type `20` in **Weight**: the panel says **Sinks** and gives the most the hull can carry, 1.8 kg in fresh water.
+
+A weight must be above zero (the field turns red and **Check** stays off until it is), and so must a speed if you
+give one. The panel puts one weight at the hull's own centre. For a battery or motor at a place along the hull, ask
+the Assistant (above). Nothing in your project changes, and an edit to the hull runs the check again with the same
+inputs. A body that is not a closed solid, or is not modelled upright, gets a sentence saying why.
+
+![The Where does it float? panel: a 300 mm box hull at 1 kg draws 33.3 mm and is stable, with its waterline shown](screenshots/hull-panel.png)
+
 ## What to tell it
 
 | What | How to say it |

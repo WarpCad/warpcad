@@ -148,3 +148,115 @@ describe('the Analyse panel session', () => {
     expect(panel.open).toBe(false)
   })
 })
+
+describe('the Where does it float? session (TODO/ui-207)', () => {
+  /** A 300 × 100 × 60 mm box hull, keel down on the ground plane. */
+  function hullSetUp() {
+    const documentStore = useDocumentStore()
+    documentStore.append(cube('barge', [300, 100, 60], [0, 0, 30]), LOCAL)
+    useSelectionStore().select('barge')
+    return { documentStore, panel: useAnalysisPanelStore() }
+  }
+
+  it('opens on its inputs and runs nothing until Check', () => {
+    const { documentStore, panel } = hullSetUp()
+    const version = documentStore.version
+    panel.start('hull', 'barge')
+    expect(panel.open).toBe(true)
+    expect(panel.kind).toBe('hull')
+    expect(panel.title).toBe('Where does it float?')
+    expect(panel.result).toBeNull()
+    expect(panel.status).toBe('idle')
+    expect(panel.hullInputs).toEqual({ weightKg: null, water: 'fresh', speedMPerS: null })
+    expect(panel.canCheck).toBe(false)
+    panel.check()
+    expect(panel.result).toBeNull()
+    expect(documentStore.version).toBe(version)
+  })
+
+  it('Check hands the inputs to the tool unchanged: 1 kg in fresh water draws 33.3 mm and is stable', () => {
+    const { panel } = hullSetUp()
+    panel.start('hull', 'barge')
+    panel.hullInputs.weightKg = 1
+    expect(panel.canCheck).toBe(true)
+    panel.check()
+    expect(panel.status).toBe('done')
+    expect(panel.result?.verdict).toBe('stable')
+    expect(panel.result?.draughtMm).toBeCloseTo(33.3, 1)
+    expect(panel.result?.water.type).toBe('fresh')
+    expect(panel.result?.massKg).toBe(1)
+    panel.hullInputs.water = 'salt'
+    panel.check()
+    expect(panel.result?.draughtMm).toBeCloseTo(32.5, 1)
+    panel.hullInputs.speedMPerS = 0.3
+    panel.check()
+    expect(panel.result?.resistance.atSpeed.speedMPerS).toBeCloseTo(0.3, 6)
+  })
+
+  it('needs a weight above zero, and a speed above zero if one is given', () => {
+    const { panel } = hullSetUp()
+    panel.start('hull', 'barge')
+    for (const bad of [0, -1]) {
+      panel.hullInputs.weightKg = bad
+      expect(panel.canCheck).toBe(false)
+    }
+    panel.hullInputs.weightKg = 1
+    panel.hullInputs.speedMPerS = 0
+    expect(panel.canCheck).toBe(false)
+    panel.hullInputs.speedMPerS = null
+    expect(panel.canCheck).toBe(true)
+  })
+
+  it('an input change after a result marks it stale until Check is pressed again', () => {
+    const { panel } = hullSetUp()
+    panel.start('hull', 'barge')
+    panel.hullInputs.weightKg = 1
+    panel.check()
+    expect(panel.stale).toBe(false)
+    panel.hullInputs.weightKg = 2
+    expect(panel.stale).toBe(true)
+    panel.check()
+    expect(panel.stale).toBe(false)
+    expect(panel.result?.massKg).toBe(2)
+  })
+
+  it('an edit to the hull re-runs with the same inputs, and another body’s edit does not', async () => {
+    const { documentStore, panel } = hullSetUp()
+    documentStore.append(cube('other', [10, 10, 10], [400, 0, 5]), LOCAL)
+    panel.start('hull', 'barge')
+    panel.hullInputs.weightKg = 1
+    panel.check()
+    const first = panel.result
+    resize(documentStore, 'other', [12, 12, 12], [400, 0, 6])
+    await nextTick()
+    expect(panel.result).toBe(first)
+    panel.hullInputs.weightKg = 5
+    resize(documentStore, 'barge', [300, 200, 60], [0, 0, 30])
+    await nextTick()
+    expect(panel.result).not.toBe(first)
+    expect(panel.result?.massKg).toBe(1)
+    expect(panel.result?.draughtMm).toBeCloseTo(16.7, 1)
+  })
+
+  it('a hull that sinks is an answer with the most it can carry', () => {
+    const { panel } = hullSetUp()
+    panel.start('hull', 'barge')
+    panel.hullInputs.weightKg = 20
+    panel.check()
+    expect(panel.status).toBe('done')
+    expect(panel.result?.verdict).toBe('sinks')
+    expect(panel.result?.maxDisplacementKg).toBeCloseTo(1.8, 1)
+  })
+
+  it('closing resets the inputs and the answer', () => {
+    const { panel } = hullSetUp()
+    panel.start('hull', 'barge')
+    panel.hullInputs.weightKg = 1
+    panel.hullInputs.water = 'salt'
+    panel.check()
+    panel.close()
+    expect(panel.result).toBeNull()
+    expect(panel.hullInputs).toEqual({ weightKg: null, water: 'fresh', speedMPerS: null })
+  })
+})
+

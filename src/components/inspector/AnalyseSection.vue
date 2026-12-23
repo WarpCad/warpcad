@@ -42,6 +42,15 @@ function toggle(kind) {
       >
         Will it tip?
       </BaseButton>
+      <BaseButton
+        data-testid="inspector-analyse-hull"
+        :pressed="isOpen('hull')"
+        :aria-expanded="isOpen('hull') ? 'true' : 'false'"
+        title="Where does it float? — the waterline, stability and hull speed of a boat hull"
+        @click="toggle('hull')"
+      >
+        Where does it float?
+      </BaseButton>
     </div>
   </section>
 </template>

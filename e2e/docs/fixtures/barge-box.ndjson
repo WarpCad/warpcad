@@ -1,0 +1,1 @@
+{"id":"barge-1","op":"primitive.cuboid","name":"Barge","params":{"size":[300,100,60],"center":[0,0,30]}}

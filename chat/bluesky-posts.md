@@ -5879,3 +5879,15 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **To Add:** docs/media/tipping-panel.gif; repo URL once public, docs site URL once it exists
 
 ---
+
+## 2026-12-23T14:30:30-06:00 — Will it float? now runs without the Assistant
+
+**Post:** WarpCad can check whether a printed hull floats, no API key needed. Analyse: Where does it float? in the Inspector. A 300 x 100 x 60 mm box at 1 kg sits at 33.3 mm draught and is stable. At 20 kg it sinks; it carries 1.8 kg. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 33.3 mm draught and Stable for the 300 x 100 x 60 mm box at 1 kg, 20 kg sinks, 1.8 kg carried → caller's landing test runs (unit 15037 passed; e2e pair firefox-laptop + webkit-phone 1694 passed; e2e:dev 117 passed), e2e/analysis-panel.e2e.js and src/ai/analysisCard.spec.js; Where does it float? button → diff, src/components/inspector/AnalyseSection.vue; panel runs analyse_hull's own run() → diff, src/stores/analysisPanel.js; no key needed → diff, src/components/viewport/AnalysisPanel.vue
+**Not checked:** a real phone in hand; a real hull other than the box; a real model driving the tool
+**To Add:** docs/screenshots/hull-panel.png; repo URL once public, docs site URL once it exists
+
+---

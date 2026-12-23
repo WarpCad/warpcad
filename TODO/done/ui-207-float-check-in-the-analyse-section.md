@@ -6,8 +6,10 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed 2026-12-23 (hand-driven UI for the new analysis tools)
 depends: [ui-206]
-status: open
+status: done
 ---
+
+> **Shipped 2026-12-23.** As filed. The numbers come from the new `hullPanelCardOf` (in `src/ai/analysisCard.js`), which wraps `hullCardOf`; both cards gained the Resistance and Effective power figures. `HullInputs.vue` holds the inputs (a form, so Enter in a field runs Check). A found-in-test fix: `Inspector.vue` folds its phone sheet when the panel's kind changes, not only when it opens. One fix of shape: the hull card's sealing line is lifted out of the tool's summary into a note the panel always shows.
 
 **Filed 2026-12-23** with `ui-206`, from the owner's request to give the new analysis tools a UI. `analyse_hull` (`ai-083`) is
 reachable only through the Assistant today. This adds it to `ui-206`'s Analyse section and panel, with the first inputs the

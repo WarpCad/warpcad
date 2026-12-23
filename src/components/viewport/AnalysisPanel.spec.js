@@ -96,3 +96,80 @@ describe('AnalysisPanel', () => {
     expect(wrapper.find('[data-testid="analysis-panel-tilt-it"]').exists()).toBe(false)
   })
 })
+
+describe('AnalysisPanel — Where does it float? (TODO/ui-207)', () => {
+  beforeEach(() => {
+    useDocumentStore().append({ id: 'barge', op: 'primitive.cuboid', name: 'Barge', params: { size: [300, 100, 60], center: [0, 0, 30] } })
+    useSelectionStore().select('barge')
+  })
+
+  const hullPanel = async () => {
+    const wrapper = mountPanel()
+    const panel = useAnalysisPanelStore()
+    panel.start('hull', 'barge')
+    await nextTick()
+    return { wrapper, panel }
+  }
+  const type = async (wrapper, testid, text) => {
+    const input = wrapper.get(`[data-testid="${testid}"]`)
+    await input.setValue(text)
+    await input.trigger('blur')
+  }
+
+  it('opens on its inputs with Check disabled and no result', async () => {
+    const { wrapper } = await hullPanel()
+    expect(wrapper.get('[data-testid="analysis-panel"]').attributes('data-kind')).toBe('hull')
+    expect(wrapper.get('[data-testid="analysis-panel-hull-weight"]').element.value).toBe('')
+    expect(wrapper.get('[data-testid="analysis-panel-hull-check"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('[data-testid="analysis-panel-hull-water-fresh"]').attributes('aria-checked')).toBe('true')
+    expect(wrapper.find('[data-testid="analysis-panel-verdict"]').exists()).toBe(false)
+  })
+
+  it('Check stays disabled and the field invalid for a zero weight', async () => {
+    const { wrapper } = await hullPanel()
+    await type(wrapper, 'analysis-panel-hull-weight', '0')
+    expect(wrapper.get('[data-testid="analysis-panel-hull-weight"]').attributes('aria-invalid')).toBe('true')
+    expect(wrapper.get('[data-testid="analysis-panel-hull-check"]').attributes('disabled')).toBeDefined()
+  })
+
+  it('shows the verdict, draught and the sealing note after Check; salt lowers the draught and the result goes stale on the change', async () => {
+    const { wrapper } = await hullPanel()
+    await type(wrapper, 'analysis-panel-hull-weight', '1')
+    await wrapper.get('[data-testid="analysis-panel-hull-inputs"]').trigger('submit')
+    await nextTick()
+    expect(wrapper.get('[data-testid="analysis-panel-verdict"]').text()).toBe('Stable')
+    const numbers = () => Object.fromEntries(wrapper.findAll('[data-testid="analysis-panel-number"]').map((node) => [node.attributes('data-label'), node.text()]))
+    expect(numbers().Draught).toBe('33.3 mm')
+    expect(wrapper.get('[data-testid="analysis-panel-note"]').text()).toContain('must be sealed')
+    expect(wrapper.get('[data-testid="analysis-panel-verdict"]').attributes('data-stale')).toBe('false')
+    await wrapper.get('[data-testid="analysis-panel-hull-water-salt"]').trigger('click')
+    expect(wrapper.get('[data-testid="analysis-panel-verdict"]').attributes('data-stale')).toBe('true')
+    await wrapper.get('[data-testid="analysis-panel-hull-inputs"]').trigger('submit')
+    await nextTick()
+    expect(numbers().Draught).toBe('32.5 mm')
+  })
+
+  it('a hull that sinks shows the tool’s sentence and the most it carries, and Show on part is not offered', async () => {
+    const { wrapper } = await hullPanel()
+    await type(wrapper, 'analysis-panel-hull-weight', '20')
+    await wrapper.get('[data-testid="analysis-panel-hull-inputs"]').trigger('submit')
+    await nextTick()
+    expect(wrapper.get('[data-testid="analysis-panel-verdict"]').text()).toBe('Sinks')
+    expect(wrapper.get('[data-testid="analysis-panel-summary"]').text()).toContain('It sinks')
+    expect(wrapper.get('[data-testid="analysis-panel-note"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="analysis-panel-show-on-part"]').exists()).toBe(false)
+  })
+
+  it('Show on part draws the waterline loops, and reads Hide marker', async () => {
+    const { wrapper } = await hullPanel()
+    await type(wrapper, 'analysis-panel-hull-weight', '1')
+    await wrapper.get('[data-testid="analysis-panel-hull-inputs"]').trigger('submit')
+    await nextTick()
+    await wrapper.get('[data-testid="analysis-panel-show-on-part"]').trigger('click')
+    const marker = useAnalysisMarkerStore()
+    expect(marker.isShown(PANEL_MARKER_ID)).toBe(true)
+    expect(marker.pathsMm.length).toBeGreaterThan(0)
+    expect(marker.label).toContain('33.3')
+    expect(wrapper.get('[data-testid="analysis-panel-show-on-part"]').text()).toBe('Hide marker')
+  })
+})

@@ -45,6 +45,23 @@ describe('AnalyseSection', () => {
   })
 })
 
+describe('AnalyseSection — Where does it float? (TODO/ui-207)', () => {
+  it('opens the hull panel on the body, after Will it tip?, and a second press closes it', async () => {
+    useSelectionStore().select('tower')
+    const wrapper = mount(AnalyseSection, { props: { bodyId: 'tower' }, global: { plugins: [pinia] } })
+    const buttons = wrapper.findAll('button').map((node) => node.attributes('data-testid'))
+    expect(buttons).toEqual(['inspector-analyse-tipping', 'inspector-analyse-hull'])
+    const button = wrapper.get('[data-testid="inspector-analyse-hull"]')
+    expect(button.text()).toBe('Where does it float?')
+    await button.trigger('click')
+    const panel = useAnalysisPanelStore()
+    expect(panel.kind).toBe('hull')
+    expect(panel.bodyId).toBe('tower')
+    await button.trigger('click')
+    expect(panel.open).toBe(false)
+  })
+})
+
 describe('the Inspector shows Analyse for exactly one whole body', () => {
   const mountInspector = () => mount(Inspector, { global: { plugins: [pinia] } })
 

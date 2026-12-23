@@ -18,8 +18,9 @@
  */
 
 import { defineStore } from 'pinia'
-import { computed, ref, shallowRef, toRaw, watch } from 'vue'
+import { computed, reactive, ref, shallowRef, toRaw, watch } from 'vue'
 
+import { createHullTool } from '../ai/tools/hull.js'
 import { createTippingTool } from '../ai/tools/tipping.js'
 import { userReason } from '../core/userReason.js'
 import { useAnalysisMarkerStore } from './analysisMarker.js'
@@ -29,27 +30,41 @@ import { useSketchEditorStore } from './sketchEditor.js'
 import { useTiltTestStore } from './tiltTest.js'
 import { useTimelineStore } from './timeline.js'
 
-/** @typedef {'tipping'} AnalysisKind */
+/** @typedef {'tipping' | 'hull'} AnalysisKind */
+
+/** @typedef {{ weightKg: number | null, water: 'fresh' | 'salt', speedMPerS: number | null }} HullInputs */
 
 /** The marker's owner id in `stores/analysisMarker.js`, so the panel's marker is told from a chat card's. */
 export const PANEL_MARKER_ID = 'analysis-panel'
 
 /** What each kind is called on screen. */
-export const ANALYSIS_TITLES = Object.freeze(/** @type {Record<AnalysisKind, string>} */ ({ tipping: 'Will it tip?' }))
+export const ANALYSIS_TITLES = Object.freeze(/** @type {Record<AnalysisKind, string>} */ ({ tipping: 'Will it tip?', hull: 'Where does it float?' }))
 
 /** The Help topic each kind's **?** opens (`src/help/topics.js`). */
-export const ANALYSIS_HELP = Object.freeze(/** @type {Record<AnalysisKind, string>} */ ({ tipping: 'tipping' }))
+export const ANALYSIS_HELP = Object.freeze(/** @type {Record<AnalysisKind, string>} */ ({ tipping: 'tipping', hull: 'hull' }))
 
 const tipping = createTippingTool()
+const hull = createHullTool()
 
 /**
  * How each kind runs: the tool's own `run`, read-only, with only the document in its context.
  *
- * @type {Readonly<Record<AnalysisKind, (document: import('../core/document.js').WarpDocument, bodyId: string) => any>>}
+ * @type {Readonly<Record<AnalysisKind, (document: import('../core/document.js').WarpDocument, bodyId: string, inputs: HullInputs) => any>>}
  */
 const RUNNERS = Object.freeze({
   tipping: (document, bodyId) => tipping.run(/** @type {any} */ ({ document }), { ids: [bodyId] }),
+  // `TODO/ui-207`: one weight at the hull's own centre is the only mass the panel offers.
+  hull: (document, bodyId, inputs) =>
+    hull.run(/** @type {any} */ ({ document }), {
+      ids: [bodyId],
+      masses: [{ massKg: inputs.weightKg }],
+      water: inputs.water,
+      ...(inputs.speedMPerS === null ? {} : { speedMPerS: inputs.speedMPerS }),
+    }),
 })
+
+/** @returns {HullInputs} */
+const blankHullInputs = () => ({ weightKg: null, water: 'fresh', speedMPerS: null })
 
 export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
   const documentStore = useDocumentStore()
@@ -69,7 +84,15 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
   const error = ref(null)
   const open = computed(() => kind.value !== null)
   /** The answer on screen is for a body that has since changed. */
-  const stale = computed(() => status.value === 'running' && result.value !== null)
+  const hullInputs = reactive(blankHullInputs())
+  /** The inputs the answer on screen was asked with: a hull answer is stale once they differ. */
+  const ranWith = ref(/** @type {HullInputs | null} */ (null))
+  const hullChanged = computed(
+    () => kind.value === 'hull' && ranWith.value !== null && (ranWith.value.weightKg !== hullInputs.weightKg || ranWith.value.water !== hullInputs.water || ranWith.value.speedMPerS !== hullInputs.speedMPerS),
+  )
+  const stale = computed(() => (status.value === 'running' && result.value !== null) || (result.value !== null && hullChanged.value))
+  /** Weight above zero (the tool needs one), and a speed, if given, above zero. */
+  const canCheck = computed(() => kind.value === 'hull' && typeof hullInputs.weightKg === 'number' && hullInputs.weightKg > 0 && (hullInputs.speedMPerS === null || hullInputs.speedMPerS > 0))
   /**
    * At phone width the Inspector's open sheet and this panel would share the bottom of the view, and
    * the panel's layer is above the sheet's: while the sheet is open, the panel steps aside (its session
@@ -128,16 +151,26 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
       close()
       return
     }
+    // A hull asks only once it has been given a weight: an edit re-runs with the inputs it was last asked with.
+    if (which === 'hull' && ranWith.value === null) return
     asked = body.geometry
     const mine = (request += 1)
     status.value = 'running'
     try {
-      const out = RUNNERS[which](toRaw(documentStore.raw), bodyId.value)
+      const out = RUNNERS[which](toRaw(documentStore.raw), bodyId.value, which === 'hull' && ranWith.value ? ranWith.value : hullInputs)
       if (out && typeof out.then === 'function') out.then((/** @type {any} */ value) => settle(mine, value), (/** @type {unknown} */ caught) => fail(mine, caught))
       else settle(mine, out)
     } catch (caught) {
       fail(mine, caught)
     }
+  }
+
+  /** **Check** (`TODO/ui-207`): ask the hull tool with the inputs as they are now. */
+  function check() {
+    if (kind.value !== 'hull' || !canCheck.value) return
+    if (marker.isShown(PANEL_MARKER_ID)) marker.hide()
+    ranWith.value = { ...hullInputs }
+    run()
   }
 
   /**
@@ -156,6 +189,8 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
       return
     }
     kind.value = next
+    Object.assign(hullInputs, blankHullInputs())
+    ranWith.value = null
     run()
   }
 
@@ -169,6 +204,8 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
     result.value = null
     error.value = null
     asked = null
+    Object.assign(hullInputs, blankHullInputs())
+    ranWith.value = null
   }
 
   /**
@@ -213,5 +250,5 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
     },
   )
 
-  return { kind, bodyId, status, result, error, open, stale, covered, title, helpTopic, start, close, tiltIt, setCovered }
+  return { kind, bodyId, status, result, error, open, stale, covered, title, helpTopic, hullInputs, canCheck, start, check, close, tiltIt, setCovered }
 })
