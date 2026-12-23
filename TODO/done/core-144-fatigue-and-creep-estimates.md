@@ -6,7 +6,7 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-18 (3D-print analysis tools), unparked 2026-12-22
 depends: [core-136, core-137]
-status: open
+status: done
 ---
 
 **Unparked 2026-12-22 (owner).** Filed and parked 2026-12-18, now queued in `TODO/ROADMAP.md`. The research, the options compared and every figure are in `docs/decisions/3d-print-analysis.md`. Re-read it before starting.
@@ -48,5 +48,17 @@ Monotonic: longer duration or higher temperature never raises the allowable; hig
 - **Acceptance scenarios this could break:** none. No existing module changes behaviour; say so again after checking the import graph (`scripts/import-cycles.spec.js`).
 - **Closed findings re-run:** none.
 - **Engines:** unit tests run in Node only. Nothing here touches WebGL, WASM, canvas or persistence.
+
+## As built (2026-12-22)
+
+- **Files.** `src/core/analysis/life/creep.js` (`creepAllowable`) and `src/core/analysis/life/fatigue.js` (`fatigueLife`), each with a `.spec.js`, and creep and S-N blocks with sources in `src/core/analysis/materialData.js`. Both return a band, never a single figure, and refuse a material with no data.
+- **Gaps, all stated in the results:**
+  - **No sag multiplier.** The record has no creep strain against time, so `creepAllowable` returns `sagMultiplier: null`.
+  - **PLA S-N slope is not in the record.** `fatigueLife` returns bounds only for PLA.
+  - **No temperature dependence is cited for PLA creep.**
+  - **The Goodman mean-stress correction is a standard method, not record data.**
+  - **The PETG fatigue scatter factor is a derivation**, not a cited figure.
+- **Allow-list.** `creepAllowable` and `fatigueLife` have no caller yet (the strength-check tool is to use them), so `scripts/export-use.spec.js` carries two `ALLOWED_WITH_REASON` entries (owner approved 2026-12-22). Remove them when the caller lands.
+- **Not touched.** No existing module changes behaviour; no UI, so no acceptance scenario applies.
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

@@ -56,7 +56,32 @@
  * @property {Figure} densityGPerCm3 g/cm³.
  * @property {Figure} creepFactor Fraction of the short-term strength a load held for months may reach.
  * @property {Figure} fatigueFactor Fraction of the short-term strength a cyclic peak stress may reach for ~10⁶–10⁷ cycles.
+ * @property {CreepData} [creep] Creep rupture points, where the record cites them (PLA only).
+ * @property {FatigueData} [fatigue] S-N data, where the record cites it.
  * @property {string} source Every document the row cites.
+ */
+
+/**
+ * Tensile creep rupture points of one material at one temperature (`TODO/FIND-core-144`), read by
+ * `./life/creep.js`. The record cites no creep strain against time, so there is no sag data.
+ *
+ * @typedef {object} CreepData
+ * @property {number} temperatureC The temperature of the tests, °C.
+ * @property {ReadonlyArray<Readonly<{ stressMpa: number, hours: number }>>} rupture Stress held and the time to rupture, MPa and hours.
+ * @property {string} source
+ */
+
+/**
+ * S-N data of one material (`TODO/FIND-core-144`), read by `./life/fatigue.js`. Every point is a
+ * peak stress as a fraction of the short-term tensile strength at a cycle count, for a stress
+ * ratio R = minimum / maximum stress.
+ *
+ * @typedef {object} FatigueData
+ * @property {number} stressRatio The R the points were measured at (assumed 0 where the source does not state it).
+ * @property {ReadonlyArray<Readonly<{ cycles: number, fractionOfStrength: number, kind: string }>>} points
+ * @property {Readonly<{ fractionOfStrength: number, cyclesMin: number, cyclesMax: number }>} [scatter] Measured spread of life at one stress.
+ * @property {number} [measuredUpToCycles] The longest life measured; beyond it a life is extrapolated.
+ * @property {string} source
  */
 
 const RETRIEVED = 'retrieved 2026-12-22'
@@ -170,6 +195,25 @@ export const MATERIALS = Object.freeze({
       0.29,
       `Peak cyclic stress over UTS at 2·10⁶ cycles, flat printed PLA: design curve 0.1 (survival > 90 %), 0.09 at 99 % survival (min), 0.29 the highest median (0° raster, R = 0: 2 × 6.1 / 42.6) (max). ${EZEH_2019}; ${EZEH_2018}`,
     ),
+    creep: Object.freeze({
+      temperatureC: 30,
+      rupture: Object.freeze([
+        Object.freeze({ stressMpa: 30, hours: 1.11 }),
+        Object.freeze({ stressMpa: 20, hours: 52.84 }),
+        Object.freeze({ stressMpa: 10, hours: 723.16 }),
+      ]),
+      source: MOLINA_2018,
+    }),
+    fatigue: Object.freeze({
+      // Ezeh & Susmel: the design curve gives no stress ratio; the 0.29 median is R = 0, so R = 0 is assumed for all three.
+      stressRatio: 0,
+      points: Object.freeze([
+        Object.freeze({ cycles: 2e6, fractionOfStrength: 0.09, kind: '99 % survival' }),
+        Object.freeze({ cycles: 2e6, fractionOfStrength: 0.1, kind: 'design curve, survival > 90 %' }),
+        Object.freeze({ cycles: 2e6, fractionOfStrength: 0.29, kind: 'highest median, 0° raster, R = 0' }),
+      ]),
+      source: `${EZEH_2018}; ${EZEH_2019}`,
+    }),
     source: [PRUSAMENT_PLA, POLYLITE_PLA, ULTIMAKER_PLA, BAMBU_PLA, LAURETO_2018, HANON_2021, SCHULZE_2026, MOLINA_2018, EZEH_2018, EZEH_2019].join('; '),
   }),
   petg: row({
@@ -229,6 +273,17 @@ export const MATERIALS = Object.freeze({
       0.17,
       `No printed-PETG fatigue data past ~2·10⁵ cycles was found. A Basquin fit to the R = 0.2 S-N data, extrapolated beyond it: 0.17 of UTS at 10⁶ (max), 0.09 at 10⁷ (min); value 0.1, matching PLA's design curve (Ezeh & Susmel 2019). Extrapolated, not measured. ${MARTINS_2024}; ${EZEH_2019}`,
     ),
+    fatigue: Object.freeze({
+      stressRatio: 0.2,
+      // The Basquin fit the record quotes: 0.17 of strength at 10⁶, 0.09 at 10⁷. Extrapolated past about 2·10⁵.
+      points: Object.freeze([
+        Object.freeze({ cycles: 1e6, fractionOfStrength: 0.17, kind: 'Basquin fit, extrapolated' }),
+        Object.freeze({ cycles: 1e7, fractionOfStrength: 0.09, kind: 'Basquin fit, extrapolated' }),
+      ]),
+      scatter: Object.freeze({ fractionOfStrength: 0.3, cyclesMin: 79271, cyclesMax: 193323 }),
+      measuredUpToCycles: 2e5,
+      source: MARTINS_2024,
+    }),
     source: [PRUSAMENT_PETG, POLYLITE_PETG, ULTIMAKER_PETG, BAMBU_PETG, BAMBU_PETG_HF, SCHULZE_2026, STANKEVICS_2025, MOLINA_2018, MARTINS_2024, EZEH_2019].join('; '),
   }),
 })

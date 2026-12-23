@@ -1976,5 +1976,6 @@ convention going forward.
 | `core-139` | 2026-12-23 | CSR matrix, dense helpers and a Jacobi-preconditioned CG with progress and cancellation; 100k unknowns in 0.14 s to 2.6 s on a laptop, phone not yet measured (Opus wrote, Sonnet landed) |
 | `core-138` | 2026-12-22 | Frame solver: 3D direct stiffness, Euler–Bernoulli beams and truss bars, mechanism named, buckling margin; textbook cases at 0.1 % and a validation fixture (Opus wrote the solver, Sonnet landed) |
 | `core-140` | 2026-12-23 | Voxel grid from a watertight body: scanline parity, 30,000 cells default, volume within 2 % for box, sphere, tube, bracket and gear; surface-node lookups for loads and supports (Opus wrote, Sonnet landed) |
+| `core-144` | 2026-12-22 | Creep allowable and fatigue-life band for printed parts, each a range with its source; no sag multiplier and no PLA S-N slope (the record lacks them); no caller yet (Opus wrote, Sonnet landed) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
