@@ -21,7 +21,9 @@ import { defineStore } from 'pinia'
 import { computed, reactive, ref, shallowRef, toRaw, watch } from 'vue'
 
 import { createHullTool } from '../ai/tools/hull.js'
+import { createStrengthTool } from '../ai/tools/strength.js'
 import { createTippingTool } from '../ai/tools/tipping.js'
+import { beamPointsOf, oppositeSide, sidePointOf, sideDirection } from '../core/analysis/sidePoint.js'
 import { userReason } from '../core/userReason.js'
 import { useAnalysisMarkerStore } from './analysisMarker.js'
 import { useDocumentStore } from './document.js'
@@ -30,26 +32,87 @@ import { useSketchEditorStore } from './sketchEditor.js'
 import { useTiltTestStore } from './tiltTest.js'
 import { useTimelineStore } from './timeline.js'
 
-/** @typedef {'tipping' | 'hull'} AnalysisKind */
+/** @typedef {'tipping' | 'hull' | 'strength'} AnalysisKind */
 
 /** @typedef {{ weightKg: number | null, water: 'fresh' | 'salt', speedMPerS: number | null }} HullInputs */
+
+/**
+ * @typedef {object} StrengthInputs What the Strength check form holds (`TODO/ui-208`).
+ * @property {'cantilever' | 'beam' | 'column'} held How it is held.
+ * @property {string} side The held side (`-x` ... `+z`): the clamped end, or the column's base.
+ * @property {string} axis A beam's length: its two supports are this axis's two ends (`x`, `y`, `z`).
+ * @property {number | null} load The load, in `unit`; required.
+ * @property {'N' | 'kg' | 'lb'} unit
+ * @property {string} direction The side the load pushes towards (`-z` is down).
+ * @property {string} endCondition A column's ends, a key of the tool's list; `''` until chosen.
+ * @property {boolean} holdsPerson
+ * @property {boolean} overhead
+ */
 
 /** The marker's owner id in `stores/analysisMarker.js`, so the panel's marker is told from a chat card's. */
 export const PANEL_MARKER_ID = 'analysis-panel'
 
 /** What each kind is called on screen. */
-export const ANALYSIS_TITLES = Object.freeze(/** @type {Record<AnalysisKind, string>} */ ({ tipping: 'Will it tip?', hull: 'Where does it float?' }))
+export const ANALYSIS_TITLES = Object.freeze(/** @type {Record<AnalysisKind, string>} */ ({ tipping: 'Will it tip?', hull: 'Where does it float?', strength: 'Strength check' }))
 
 /** The Help topic each kind's **?** opens (`src/help/topics.js`). */
-export const ANALYSIS_HELP = Object.freeze(/** @type {Record<AnalysisKind, string>} */ ({ tipping: 'tipping', hull: 'hull' }))
+export const ANALYSIS_HELP = Object.freeze(/** @type {Record<AnalysisKind, string>} */ ({ tipping: 'tipping', hull: 'hull', strength: 'strength' }))
 
 const tipping = createTippingTool()
 const hull = createHullTool()
+const strength = createStrengthTool()
+
+/** The kinds that wait for **Check** with inputs, rather than running when opened. */
+const ASKS_FIRST = new Set(['hull', 'strength'])
+
+/** @returns {StrengthInputs} */
+const blankStrengthInputs = () => ({ held: 'cantilever', side: '-x', axis: 'x', load: null, unit: 'kg', direction: '-z', endCondition: '', holdsPerson: false, overhead: false })
+
+/**
+ * `TODO/ui-208`: the `check_strength` input a form's choices stand for. The sides become points on the
+ * body in world millimetres (`core/analysis/sidePoint.js`): a cantilever is held at the chosen end and
+ * loaded at the other; a beam rests on the two ends of its axis, loaded midway on the surface the load
+ * arrives at; a column stands on the chosen end, pushed along its length towards it. `buildDirection` is
+ * left out, so the tool's own "as it sits" default applies.
+ *
+ * @param {import('../core/kernel/group.js').Group | import('@jscad/modeling').geometries.geom3.Geom3} geometry
+ * @param {string} bodyId
+ * @param {StrengthInputs} inputs
+ * @returns {{ input: Record<string, any> } | { error: string }}
+ */
+export function strengthInputOf(geometry, bodyId, inputs) {
+  const column = inputs.held === 'column'
+  const direction = column ? sideDirection(/** @type {any} */ (inputs.side)) : sideDirection(/** @type {any} */ (inputs.direction))
+  /** @type {Record<string, any>} */
+  const input = {
+    ids: [bodyId],
+    loadCase: inputs.held,
+    load: { value: inputs.load, unit: inputs.unit },
+    loadDirection: direction,
+    holdsPerson: inputs.holdsPerson,
+    overhead: inputs.overhead,
+  }
+  if (column) input.endCondition = inputs.endCondition
+  if (inputs.held === 'beam') {
+    const points = beamPointsOf(geometry, /** @type {any} */ (inputs.axis), direction)
+    if (!points.ok) return { error: points.reason }
+    input.heldAtMm = points.heldAtMm
+    input.loadAtMm = points.loadAtMm
+    return { input }
+  }
+  const held = sidePointOf(geometry, /** @type {any} */ (inputs.side))
+  if (!held.ok) return { error: held.reason }
+  const load = sidePointOf(geometry, oppositeSide(/** @type {any} */ (inputs.side)))
+  if (!load.ok) return { error: load.reason }
+  input.heldAtMm = [held.pointMm]
+  input.loadAtMm = load.pointMm
+  return { input }
+}
 
 /**
  * How each kind runs: the tool's own `run`, read-only, with only the document in its context.
  *
- * @type {Readonly<Record<AnalysisKind, (document: import('../core/document.js').WarpDocument, bodyId: string, inputs: HullInputs) => any>>}
+ * @type {Readonly<Record<AnalysisKind, (document: import('../core/document.js').WarpDocument, bodyId: string, inputs: any) => any>>}
  */
 const RUNNERS = Object.freeze({
   tipping: (document, bodyId) => tipping.run(/** @type {any} */ ({ document }), { ids: [bodyId] }),
@@ -61,6 +124,14 @@ const RUNNERS = Object.freeze({
       water: inputs.water,
       ...(inputs.speedMPerS === null ? {} : { speedMPerS: inputs.speedMPerS }),
     }),
+  // `TODO/ui-208`: the form's sides become points, then the tool's own `run()` answers.
+  strength: (document, bodyId, inputs) => {
+    const body = document.bodies().find((candidate) => candidate.id === bodyId)
+    if (body === undefined) return { error: 'That body is no longer in the model.' }
+    const request = strengthInputOf(body.geometry, bodyId, inputs)
+    if ('error' in request) return request
+    return strength.run(/** @type {any} */ ({ document }), request.input)
+  },
 })
 
 /** @returns {HullInputs} */
@@ -85,14 +156,25 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
   const open = computed(() => kind.value !== null)
   /** The answer on screen is for a body that has since changed. */
   const hullInputs = reactive(blankHullInputs())
-  /** The inputs the answer on screen was asked with: a hull answer is stale once they differ. */
-  const ranWith = ref(/** @type {HullInputs | null} */ (null))
-  const hullChanged = computed(
-    () => kind.value === 'hull' && ranWith.value !== null && (ranWith.value.weightKg !== hullInputs.weightKg || ranWith.value.water !== hullInputs.water || ranWith.value.speedMPerS !== hullInputs.speedMPerS),
-  )
-  const stale = computed(() => (status.value === 'running' && result.value !== null) || (result.value !== null && hullChanged.value))
-  /** Weight above zero (the tool needs one), and a speed, if given, above zero. */
-  const canCheck = computed(() => kind.value === 'hull' && typeof hullInputs.weightKg === 'number' && hullInputs.weightKg > 0 && (hullInputs.speedMPerS === null || hullInputs.speedMPerS > 0))
+  const strengthInputs = reactive(blankStrengthInputs())
+  /** The inputs the answer on screen was asked with (a plain copy): an answer is stale once they differ. */
+  const ranWith = ref(/** @type {any} */ (null))
+  /** The form of the open kind, or `null` for a kind with none. */
+  const currentInputs = () => (kind.value === 'hull' ? hullInputs : kind.value === 'strength' ? strengthInputs : null)
+  const inputsChanged = computed(() => {
+    const now = currentInputs()
+    return now !== null && ranWith.value !== null && JSON.stringify(ranWith.value) !== JSON.stringify(now)
+  })
+  const stale = computed(() => (status.value === 'running' && result.value !== null) || (result.value !== null && inputsChanged.value))
+  /**
+   * Hull: a weight above zero (the tool needs one), and a speed, if given, above zero. Strength: a load
+   * above zero, and for a column how its ends are held, which the tool never assumes.
+   */
+  const canCheck = computed(() => {
+    if (kind.value === 'hull') return typeof hullInputs.weightKg === 'number' && hullInputs.weightKg > 0 && (hullInputs.speedMPerS === null || hullInputs.speedMPerS > 0)
+    if (kind.value === 'strength') return typeof strengthInputs.load === 'number' && strengthInputs.load > 0 && (strengthInputs.held !== 'column' || strengthInputs.endCondition !== '')
+    return false
+  })
   /**
    * At phone width the Inspector's open sheet and this panel would share the bottom of the view, and
    * the panel's layer is above the sheet's: while the sheet is open, the panel steps aside (its session
@@ -151,13 +233,13 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
       close()
       return
     }
-    // A hull asks only once it has been given a weight: an edit re-runs with the inputs it was last asked with.
-    if (which === 'hull' && ranWith.value === null) return
+    // A hull or a strength check asks only once Check is pressed: an edit re-runs with the inputs it was last asked with.
+    if (ASKS_FIRST.has(which) && ranWith.value === null) return
     asked = body.geometry
     const mine = (request += 1)
     status.value = 'running'
     try {
-      const out = RUNNERS[which](toRaw(documentStore.raw), bodyId.value, which === 'hull' && ranWith.value ? ranWith.value : hullInputs)
+      const out = RUNNERS[which](toRaw(documentStore.raw), bodyId.value, ranWith.value ?? currentInputs())
       if (out && typeof out.then === 'function') out.then((/** @type {any} */ value) => settle(mine, value), (/** @type {unknown} */ caught) => fail(mine, caught))
       else settle(mine, out)
     } catch (caught) {
@@ -165,11 +247,12 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
     }
   }
 
-  /** **Check** (`TODO/ui-207`): ask the hull tool with the inputs as they are now. */
+  /** **Check** (`TODO/ui-207`, `ui-208`): ask the kind's tool with the inputs as they are now. */
   function check() {
-    if (kind.value !== 'hull' || !canCheck.value) return
+    const now = currentInputs()
+    if (now === null || !canCheck.value) return
     if (marker.isShown(PANEL_MARKER_ID)) marker.hide()
-    ranWith.value = { ...hullInputs }
+    ranWith.value = { ...now }
     run()
   }
 
@@ -190,6 +273,7 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
     }
     kind.value = next
     Object.assign(hullInputs, blankHullInputs())
+    Object.assign(strengthInputs, blankStrengthInputs())
     ranWith.value = null
     run()
   }
@@ -205,6 +289,7 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
     error.value = null
     asked = null
     Object.assign(hullInputs, blankHullInputs())
+    Object.assign(strengthInputs, blankStrengthInputs())
     ranWith.value = null
   }
 
@@ -250,5 +335,5 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
     },
   )
 
-  return { kind, bodyId, status, result, error, open, stale, covered, title, helpTopic, hullInputs, canCheck, start, check, close, tiltIt, setCovered }
+  return { kind, bodyId, status, result, error, open, stale, covered, title, helpTopic, hullInputs, strengthInputs, canCheck, start, check, close, tiltIt, setCovered }
 })

@@ -51,6 +51,15 @@ function toggle(kind) {
       >
         Where does it float?
       </BaseButton>
+      <BaseButton
+        data-testid="inspector-analyse-strength"
+        :pressed="isOpen('strength')"
+        :aria-expanded="isOpen('strength') ? 'true' : 'false'"
+        title="Strength check — where a bar held one way and loaded another is most stressed, and the margin in PLA and PETG"
+        @click="toggle('strength')"
+      >
+        Strength check
+      </BaseButton>
     </div>
   </section>
 </template>

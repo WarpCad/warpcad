@@ -17,8 +17,10 @@ import { computed } from 'vue'
 import BaseButton from '../controls/BaseButton.vue'
 import ErrorLine from '../display/ErrorLine.vue'
 import BaseSheet from '../layout/BaseSheet.vue'
+import AnalysisCardBody from '../display/AnalysisCardBody.vue'
 import HullInputs from './HullInputs.vue'
-import { hullPanelCardOf, tippingCardOf } from '../../ai/analysisCard.js'
+import StrengthInputs from './StrengthInputs.vue'
+import { analysisCardOf, hullPanelCardOf, tippingCardOf } from '../../ai/analysisCard.js'
 import { useBelowToolbar } from '../../composables/useBelowToolbar.js'
 import { useAnalysisMarkerStore } from '../../stores/analysisMarker.js'
 import { PANEL_MARKER_ID, useAnalysisPanelStore } from '../../stores/analysisPanel.js'
@@ -27,10 +29,14 @@ const panel = useAnalysisPanelStore()
 const marker = useAnalysisMarkerStore()
 
 const card = computed(() => (panel.kind === 'tipping' ? tippingCardOf(panel.result) : panel.kind === 'hull' ? hullPanelCardOf(panel.result) : null))
+/** `TODO/ui-208`: a strength result, as the Assistant's card reads it (one template, `AnalysisCardBody`). */
+const strengthCard = computed(() => (panel.kind === 'strength' ? analysisCardOf(panel.result) : null))
+/** Whatever the open kind shows: what Show on part marks, and what the assumptions come from. */
+const shownCard = computed(() => card.value ?? strengthCard.value)
 const shown = computed(() => marker.isShown(PANEL_MARKER_ID))
 
 function toggleMarker() {
-  const value = card.value
+  const value = shownCard.value
   if (value === null || value.pointMm === null) return
   if (shown.value) {
     marker.hide()
@@ -56,6 +62,7 @@ const anchor = useBelowToolbar(() => panel.open)
     @escape="panel.close()"
   >
     <HullInputs v-if="panel.kind === 'hull'" />
+    <StrengthInputs v-else-if="panel.kind === 'strength'" />
     <ErrorLine v-if="panel.status === 'failed'" class="analysis-panel__error" :text="panel.error ?? ''" data-testid="analysis-panel-error" />
     <template v-else-if="card">
       <p class="analysis-panel__verdict" :class="`analysis-panel__verdict--${card.verdict.toLowerCase()}`" :data-stale="panel.stale ? 'true' : 'false'" role="status" aria-live="polite" data-testid="analysis-panel-verdict">
@@ -82,8 +89,23 @@ const anchor = useBelowToolbar(() => panel.open)
         </ul>
       </details>
     </template>
+    <template v-else-if="strengthCard">
+      <AnalysisCardBody :card="strengthCard" prefix="analysis-panel" compact :data-stale="panel.stale ? 'true' : 'false'" data-testid="analysis-panel-strength-result" />
+      <details class="analysis-panel__list" data-testid="analysis-panel-assumptions">
+        <summary>Assumptions</summary>
+        <ul>
+          <li v-for="line in strengthCard.assumptions" :key="line">{{ line }}</li>
+        </ul>
+      </details>
+      <details class="analysis-panel__list" data-testid="analysis-panel-not-checked">
+        <summary>Not checked</summary>
+        <ul>
+          <li v-for="line in strengthCard.notChecked" :key="line">{{ line }}</li>
+        </ul>
+      </details>
+    </template>
     <div class="analysis-panel__actions">
-      <BaseButton v-if="card && card.pointMm" data-testid="analysis-panel-show-on-part" :pressed="shown" @click="toggleMarker()">
+      <BaseButton v-if="shownCard && shownCard.pointMm" data-testid="analysis-panel-show-on-part" :pressed="shown" @click="toggleMarker()">
         {{ shown ? 'Hide marker' : 'Show on part' }}
       </BaseButton>
       <BaseButton v-if="card && card.tilt" data-testid="analysis-panel-tilt-it" title="Open the Tilt test on the edge it tips over, at the tip angle" @click="panel.tiltIt()">
@@ -114,6 +136,11 @@ body :global(.sheet.analysis-panel) {
 @media (min-width: 641px) {
   body :global(.sheet.analysis-panel[data-kind='hull']) {
     width: min(400px, calc(100vw - 32px));
+  }
+
+  /* The strength form has three choices on a row, so it is wider again. */
+  body :global(.sheet.analysis-panel[data-kind='strength']) {
+    width: min(460px, calc(100vw - 32px));
   }
 }
 

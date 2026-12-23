@@ -59,6 +59,14 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ui-208 — Strength check in the Analyse section (2026-12-23 20:53)
+
+A phone-width judgment call no acceptance scenario covers: the strength form is the tallest of the three, so on a phone the sheet is mostly inputs and the result scrolls below them.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | At phone width (390 x 844) the stacked Held choices, the 3 x 2 side chooser (44 px buttons) and Load fill the 50 % high sheet above the Library and Inspector tabs, and Unit, Direction, Check and the result scroll inside it | OK | Looked at the Firefox phone e2e screenshot: Held, Held at and Load show with the part above them, the rest scrolls, no horizontal scroll, the tabs are never covered. Taller than the float panel; folding Held into a select would be polish, not filed. |
+
 ### ui-207 — Where does it float? in the Analyse section (2026-12-23 19:58)
 
 A phone-width judgment call that no acceptance scenario covers: the three inputs stack, so at 390 px the inputs and Check fill most of the 50 % high sheet and the result starts at its lower edge.

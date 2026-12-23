@@ -8563,3 +8563,19 @@ The panel runs the same tool the Assistant uses, so both give the same numbers a
 **To Add:** docs/screenshots/hull-panel.png; repo URL once public, docs site URL once it exists
 
 ---
+
+## 2026-12-23T21:08:33Z — Strength check in the Analyse section (ui-208)
+
+**Post:** WarpCad's Analyse section in the Inspector now has a third button, Strength check. It opens the same analysis panel the Assistant uses, so the card you see is the one check_strength produces.
+
+You pick how the part is held (clamped at one end, resting on two supports, or pushed along its length), a side or axis from a six-way chooser, and a load in N, kg or lb. No coordinates are typed: the side becomes a point on the body. Nothing is written to the project.
+
+Example: a 60 x 12 x 6 mm bar clamped at -X with a 2 kg load reads 19.6 N and 16.3 MPa at the clamped end, with PLA and PETG margins. Show on part marks the peak.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** Strength check button, six-way chooser, held-how options, N/kg/lb load, Nothing written to project → diff (AnalyseSection.vue, SideChooser.vue, AnalysisPanel.vue, analysisPanel.js); 19.6 N, 16.3 MPa, PLA/PETG margins, Show on part marks peak → landing evidence for ui-208 (not re-run in this commit); shared card → diff (AnalysisCardBody.vue)
+**To Add:** screenshot docs/screenshots/strength-panel.png
+

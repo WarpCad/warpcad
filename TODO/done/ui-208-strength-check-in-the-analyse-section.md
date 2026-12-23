@@ -6,8 +6,10 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed 2026-12-23 (hand-driven UI for the new analysis tools)
 depends: [ui-206]
-status: open
+status: done
 ---
+
+**Shipped 2026-12-23.** As specified, with these differences: the beam's side chooser offers the axes X, Y, Z (`SideChooser`'s `axes` mode), the docs subsection is titled **Strength check without the Assistant** (a second "Without the Assistant" heading on the page would have made two identical anchors), and a Held row of three long choices sits side by side from tablet width up and stacks on a phone. The assumptions and not-checked lists moved onto `AnalysisCard` so both readers can fold them. Q300 asks whether snap-fit, gear tooth and pressure should join Held.
 
 **Filed 2026-12-23** with `ui-206`. `check_strength` (`ai-078`) needs where the part is held and where the load acts as
 points in world millimetres, which only an agent reading `describe_body` can supply today. This adds a hand-driven form for

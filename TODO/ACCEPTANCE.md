@@ -80,6 +80,7 @@ just clicked, not both at once).
 
 **Also re-drive**: re-run the closed-finding repros after any panel-layout change: ui-072 (phone Library drag), ui-043 and ui-027 (phone toolbar), ui-015 (tablet toolbar vs gizmo), ui-070 (phone Inspector tab over the Library sheet). Also re-run the ui-072 repro (phone Library drag registers) after any Library sheet or pop-out change (ui-081). Also drive by hand with the Assistant sheets overlaying the viewport at phone width; both bodies stay visible after closing (ai-029).
 
+**Last run**: 2026-12-23 20:53 UTC (`ui-208`, wip tree, production build) — **PASS (by spec)**: `e2e/analysis-panel.e2e.js` (6 tests, two for ui-208) green on chromium-phone, webkit-tablet, firefox-phone and chromium-laptop: with Strength check open and a result shown the bar stays drawn and its marker shows at the clamped end. Not hand-driven.
 **Last run**: 2026-12-23 20:00 UTC (`ui-207`, wip tree, production build) — **PASS (by spec)**: `e2e/analysis-panel.e2e.js` (4 tests, two for ui-207) green on firefox-phone, webkit-phone, chromium-phone, chromium-tablet and webkit-laptop: with Where does it float? open the box stays drawn and its waterline marker shows. Not hand-driven.
 **Last run**: 2026-12-23 19:39 UTC (`ui-206`, landing tree, production build) — **PASS (by spec)**: the scenario's specs green in the landing pair firefox-tablet + chromium-laptop, 1741 passed, 0 failed; `e2e/analysis-panel.e2e.js` shows the box stays drawn under the analysis panel and its marker on all nine engine × viewport projects.
 **Last run**: 2026-12-14 03:12 UTC (`ui-178`, uncommitted tree, production build) — **PASS (driven and by spec)**: at laptop Chromium with a real mouse and phone 390x844 Chromium with CDP touch, a Cube and a Cylinder dragged from the Library both remain, each tap selects only one, and nothing turned red (they do not touch); `primitive-placement.e2e.js` green in the pair webkit-laptop + chromium-phone.
@@ -2867,6 +2868,7 @@ snaps the camera to the corresponding standard view.
 
 **Also re-drive**: re-drive touch pinch/orbit at 820 px with the narrower viewport pane (ui-079).
 
+**Last run**: 2026-12-23 20:53 UTC (`ui-208`, wip tree, production build) — **PASS (by spec)**: with the strength panel open (its form is the tallest of the three) at phone width it docks above the Library and Inspector tabs and the Inspector sheet steps it aside (`e2e/analysis-panel.e2e.js` on chromium-phone and firefox-phone). Not hand-driven on a device.
 **Last run**: 2026-12-23 20:00 UTC (`ui-207`, wip tree, production build) — **PASS (by spec)**: the touch-navigation specs unaffected; with the hull panel open at phone width it docks above the Library and Inspector tabs and the Inspector sheet steps it aside (`e2e/analysis-panel.e2e.js` on firefox-phone, webkit-phone, chromium-phone). Not hand-driven on a device.
 **Last run**: 2026-12-23 19:39 UTC (`ui-206`, landing tree, production build) — **PASS (by spec)**: the touch-navigation specs green in the landing pair firefox-tablet + chromium-laptop, 1741 passed, 0 failed; the analysis panel docks above the Library and Inspector tabs on a phone and `navRaised` lifts the chrome while it is open (`e2e/analysis-panel.e2e.js`, all nine projects before landing). Not hand-driven on a device.
 **Last run**: 2026-12-22 17:40 UTC (`ui-203`, uncommitted tree, production build via `vite preview`, trusted `touchscreen.tap()` only, no keyboard or mouse) — **PASS (driven)**: at tablet 820x1180 on Chromium and WebKit, with Section turned on from the popup first so the navigation was driven with a cut showing. Orbit left moved az -45 to -60, up moved el 35 to 50, Pan moved the target, zoom in 376 to 301 and out to 470, the icon read Pan, the view cube tap gave az 0 / el 0. The Section button sits in the popup's mode row, the dot shows on the icon while the cut is on, the popup and the Section panel never overlap, no page errors. Also driven at phone 390x844 and laptop 1440x900 (Section on, Y axis at 5 mm, Esc off, button off).
@@ -5350,8 +5352,13 @@ model asks for the missing facts and reports sensibly. The repeatable number is
 4. Look at **Undo AI turn** and the Objects list.
 5. *Drive it differently:* rotate the part 90° (the Inspector's **Rotation**, or the gizmo) so it stands on end,
    and ask again.
+6. *Without the Assistant* (`ui-208`): on the 60 × 12 × 6 bar, scroll the Inspector to **Analyse**, tap **Strength
+   check**, leave **Clamped at one end**, tap **−X** under **Held at**, type `2` in **Load** (kg), and tap **Check**.
+   Tap **Show on part**.
 
-**Expect**: Step 2: if it does not know where the part is held or where the load acts, it asks; otherwise it
+**Expect**: Step 6: the panel gives **Load** 19.6 N and **Peak stress** about 16.3 MPa at the clamped end, on the
+top face, with a margin for PLA and PETG, the same numbers as the card in step 3; **Show on part** marks that end.
+Step 2: if it does not know where the part is held or where the load acts, it asks; otherwise it
 states its assumptions. Step 3: a **Checked strength** row names the tool and its peak, with no pass mark; the
 reply restates the load in newtons (*2 kg is 19.6 N*), gives the peak stress in MPa and where it is in words a
 person can find on the part (*at the clamped end, on the top face*), a margin for **each** of PLA and PETG, the
@@ -5361,6 +5368,7 @@ its MPa value; **Hide marker** removes it. Step 4: nothing in the document chang
 unchanged and **Undo AI turn** has nothing to undo. Step 5: the orientation advice changes (lay it down, not
 print it as placed). Never: the reply calls the part safe, or applies a safety factor of its own.
 
+**Last run**: 2026-12-23 20:53 UTC (`ui-208`, wip tree, production build) — **PASS (by spec, hand-driven variant)**: step 6 below by `e2e/analysis-panel.e2e.js` (no Assistant, no key): the 60 × 12 × 6 bar clamped at −X with 2 kg reads 19.6 N and 16.3 MPa at the clamped end on the top face, with the PLA and PETG margins; the Assistant half (`e2e/ai-strength.e2e.js` scenario 34, 16 passed with `E2E_DEV=1` on chromium-phone + webkit-tablet) still reads the same card after `AnalysisCardBody` was shared.
 **Last run**: 2026-12-23 UTC (`testing-077`, uncommitted tree, covered by spec, not hand-driven) — **PASS
 (scripted half, by spec)**: `e2e/ai-strength.e2e.js` scenario 34 (the activity row, 19.6 N, 16.3 MPa, margins
 in PLA and PETG, the card, the orientation advice flipping to *lay it down* after the rotate follow-up, body
@@ -5387,6 +5395,7 @@ lower than the first). It lists what it did not check (the wall screws and plug 
 bracket safe. Step 3: the follow-up **edits the existing bracket** (no second body) and re-reports with the new
 stress. Step 4: the held-load margin is quoted; PETG figures come from the table, not memory.
 
+**Last run**: 2026-12-23 20:53 UTC (`ui-208`, wip tree) — **PASS (by spec)**: `e2e/ai-strength.e2e.js` scenario 35 green with `E2E_DEV=1` on chromium-phone + webkit-tablet after the numbers and margins of the chat card moved into the shared `AnalysisCardBody`.
 **Last run**: 2026-12-23 UTC (`testing-077`, uncommitted tree, covered by spec, not hand-driven) — **PASS
 (scripted half, by spec)**: `e2e/ai-strength.e2e.js` scenario 35 (*50 lb is 222 N*, 33.4 N·m, 12.5 MPa, the
 creep note, no use of *safe*, then *make it lighter* narrowing the same arm to 16.7 MPa with one body still

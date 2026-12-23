@@ -25,6 +25,7 @@ import { useAiChatStore } from '../../stores/aiChat.js'
 import { useAnalysisMarkerStore } from '../../stores/analysisMarker.js'
 import { useResultFieldStore } from '../../stores/resultField.js'
 import BaseButton from '../controls/BaseButton.vue'
+import AnalysisCardBody from '../display/AnalysisCardBody.vue'
 
 const props = defineProps({
   item: { type: /** @type {import('vue').PropType<import('../../ai/transcript.js').ToolItem>} */ (Object), required: true },
@@ -65,24 +66,7 @@ function toggle() {
 <template>
   <section v-if="card" class="analysis-card" :aria-label="card.title" data-testid="analysis-card" :data-shown="shown ? 'true' : 'false'">
     <h3 class="analysis-card__title">{{ card.title }}</h3>
-    <dl class="analysis-card__numbers">
-      <div v-for="entry in card.numbers" :key="entry.label" class="analysis-card__number">
-        <dt>{{ entry.label }}</dt>
-        <dd data-testid="analysis-number">{{ entry.value }}</dd>
-      </div>
-    </dl>
-    <p v-if="card.where" class="analysis-card__where" data-testid="analysis-where">{{ card.whereLead }} {{ card.where }}.</p>
-    <ul v-if="card.margins.length > 0" class="analysis-card__margins" data-testid="analysis-margins">
-      <li v-for="margin in card.margins" :key="margin.material">
-        <strong>{{ margin.material }}</strong> margin {{ margin.value }}
-      </li>
-    </ul>
-    <p v-if="card.margins.length > 0" class="analysis-card__note">
-      Margin is the strength over the peak{{ card.orientation ? `, printed ${card.orientation}` : '' }}. No safety factor, and not a pass.
-    </p>
-    <p v-if="card.note" class="analysis-card__note" data-testid="analysis-note">{{ card.note }}</p>
-    <p v-if="card.warning" class="analysis-card__warning" role="alert" data-testid="analysis-warning">{{ card.warning }}</p>
-    <p v-if="card.loadTest" class="analysis-card__warning" data-testid="analysis-load-test">{{ card.loadTest }}</p>
+    <AnalysisCardBody :card="card" />
     <BaseButton v-if="markable" class="analysis-card__show" data-testid="analysis-show-on-part" :pressed="shown" @click="toggle">
       {{ shown ? (hasField ? 'Hide colours' : 'Hide marker') : 'Show on part' }}
     </BaseButton>
@@ -110,47 +94,6 @@ function toggle() {
 .analysis-card__title {
   margin: 0;
   font-size: var(--text-size-lg);
-}
-
-.analysis-card__numbers {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3) var(--space-6);
-  margin: 0;
-}
-
-.analysis-card__number dt {
-  color: var(--text-2);
-  font-size: var(--text-size-sm);
-}
-
-.analysis-card__number dd {
-  margin: 0;
-  font-size: var(--text-size-lg);
-  font-weight: var(--weight-medium);
-}
-
-.analysis-card__where,
-.analysis-card__note {
-  margin: 0;
-}
-
-.analysis-card__note {
-  color: var(--text-2);
-  font-size: var(--text-size-sm);
-}
-
-.analysis-card__margins {
-  margin: 0;
-  padding-left: var(--space-5);
-}
-
-.analysis-card__warning {
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--danger);
-  border-radius: var(--radius-md);
-  line-height: 1.45;
 }
 
 .analysis-card__show {

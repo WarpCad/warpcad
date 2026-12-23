@@ -348,3 +348,135 @@ test.describe('TODO/ui-207 — Analyse → Where does it float?, without the Ass
     await expect(page.getByTestId('analysis-panel-hull-inputs')).toBeVisible()
   })
 })
+
+/** @param {import('@playwright/test').Page} page */
+async function tapStrengthCheck(page) {
+  await showInspector(page)
+  const button = page.getByTestId('inspector-analyse-strength')
+  await button.scrollIntoViewIfNeeded()
+  await button.click()
+}
+
+test.describe('TODO/ui-208 — Analyse → Strength check, without the Assistant', () => {
+  test('the 60 × 12 × 6 bar clamped at −X with 2 kg reads 19.6 N and 16.3 MPa at the clamped end; column needs Ends', async ({ page }, info) => {
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+    await openLibrary(page)
+    await dragRowIntoViewport(page, { op: 'primitive.cuboid', fx: 0.5, fy: 0.4 })
+    await closeLibrary(page)
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
+    await setField(page, 'inspector-param-size-x', '60')
+    await setField(page, 'inspector-param-size-y', '12')
+    await setField(page, 'inspector-param-size-z', '6')
+    await expect(page.getByTestId('inspector-param-size-z')).toHaveValue('6')
+    const before = await documentVersion(page)
+
+    // Inputs first: nothing run, Check off until there is a load.
+    await tapStrengthCheck(page)
+    const panel = page.getByTestId('analysis-panel')
+    await expect(panel).toBeVisible()
+    await expect(panel).toHaveAttribute('data-kind', 'strength')
+    await expect(page.getByTestId('analysis-panel-strength-held-cantilever')).toHaveAttribute('aria-checked', 'true')
+    await expect(page.getByTestId('analysis-panel-strength-side-minus-x')).toHaveAttribute('aria-checked', 'true')
+    await expect(page.getByTestId('analysis-panel-strength-load')).toBeFocused()
+    await expect(page.getByTestId('analysis-panel-strength-check')).toBeDisabled()
+    await expect(number(page, 'Peak stress')).toHaveCount(0)
+
+    // The side chooser is six tap-sized buttons in a 3 × 2 grid.
+    const sides = ['minus-x', 'plus-x', 'minus-y', 'plus-y', 'minus-z', 'plus-z']
+    const boxes = []
+    for (const side of sides) {
+      const box = /** @type {any} */ (await page.getByTestId(`analysis-panel-strength-side-${side}`).boundingBox())
+      expect(box.height).toBeGreaterThanOrEqual(43.5)
+      expect(box.width).toBeGreaterThanOrEqual(43.5)
+      boxes.push(box)
+    }
+    expect(new Set(boxes.map((box) => Math.round(box.x))).size).toBe(3)
+    expect(new Set(boxes.map((box) => Math.round(box.y))).size).toBe(2)
+
+    // 2 kg, down, held at −X: Enter in the load runs it.
+    const load = page.getByTestId('analysis-panel-strength-load')
+    await load.fill('2')
+    await page.keyboard.press('Enter')
+    await expect(number(page, 'Load')).toHaveText('19.6 N')
+    await expect.poll(async () => parseFloat((await number(page, 'Peak stress').textContent()) ?? '')).toBeCloseTo(16.3, 1)
+    await expect(page.getByTestId('analysis-panel-where')).toContainText('top face')
+    await expect(page.getByTestId('analysis-panel-margins')).toContainText('PLA')
+    await expect(page.getByTestId('analysis-panel-margins')).toContainText('PETG')
+    await expect(page.getByTestId('analysis-panel-verdict')).toHaveCount(0)
+    await noHorizontalScroll(page)
+    const panelBox = /** @type {any} */ (await panel.boundingBox())
+    const view = /** @type {any} */ (await page.getByTestId('viewport').boundingBox())
+    expect(panelBox.x).toBeGreaterThanOrEqual(view.x - 1)
+    expect(panelBox.x + panelBox.width).toBeLessThanOrEqual(view.x + view.width + 1)
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-strength-panel.png`) })
+
+    // Show on part marks the clamped end: the body's minimum x.
+    const bounds = await page.evaluate(() => {
+      const body = document.querySelector('[data-testid^="scene-body-"]')
+      return (body?.getAttribute('data-body-bounds') ?? '').split(',').map(Number)
+    })
+    await page.getByTestId('analysis-panel-show-on-part').click()
+    await expect(page.getByTestId('viewport-analysis-marker')).toBeVisible()
+    const markerX = await page.evaluate(async () => {
+      const { useAnalysisMarkerStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/analysisMarker.js')
+      return useAnalysisMarkerStore().pointMm[0]
+    })
+    expect(markerX).toBeCloseTo(bounds[0], 1)
+
+    // Changing an input greys the answer; Check again refreshes it.
+    await page.getByTestId('analysis-panel-strength-unit-N').click()
+    await expect(page.getByTestId('analysis-panel-strength-result')).toHaveAttribute('data-stale', 'true')
+    await page.getByTestId('analysis-panel-strength-check').click()
+    await expect(page.getByTestId('analysis-panel-strength-result')).toHaveAttribute('data-stale', 'false')
+    await expect(number(page, 'Load')).toHaveText('2 N')
+
+    // A column's ends are never assumed: Check stays off until one is chosen, and Direction goes away.
+    await page.getByTestId('analysis-panel-strength-held-column').click()
+    await expect(page.getByTestId('analysis-panel-strength-direction')).toHaveCount(0)
+    await expect(page.getByTestId('analysis-panel-strength-check')).toBeDisabled()
+    await page.getByTestId('analysis-panel-strength-ends').selectOption('fixed-free')
+    await expect(page.getByTestId('analysis-panel-strength-check')).toBeEnabled()
+    await page.getByTestId('analysis-panel-strength-check').click()
+    await expect(number(page, 'Peak stress')).toBeVisible()
+
+    // Nothing in the project changed.
+    expect(await documentVersion(page)).toBe(before)
+    await page.getByTestId('analysis-panel-done').click()
+    await expect(panel).toBeHidden()
+  })
+
+  test('a beam rests on the ends of an axis and loads its middle; switching analyses resets the form', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+    await openLibrary(page)
+    await dragRowIntoViewport(page, { op: 'primitive.cuboid', fx: 0.5, fy: 0.4 })
+    await closeLibrary(page)
+    await setField(page, 'inspector-param-size-x', '60')
+    await setField(page, 'inspector-param-size-y', '12')
+    await setField(page, 'inspector-param-size-z', '6')
+    await expect(page.getByTestId('inspector-param-size-z')).toHaveValue('6')
+
+    await tapStrengthCheck(page)
+    await page.getByTestId('analysis-panel-strength-held-beam').click()
+    // A beam's chooser offers the three axes, not six sides.
+    await expect(page.getByTestId('analysis-panel-strength-axis-x')).toHaveAttribute('aria-checked', 'true')
+    await expect(page.getByTestId('analysis-panel-strength-side-minus-x')).toHaveCount(0)
+    await page.getByTestId('analysis-panel-strength-load').fill('2')
+    await page.keyboard.press('Enter')
+    // 19.6 N at the middle of 60 mm on two supports: F L / 4 over 72 mm³ is about 4.1 MPa.
+    await expect.poll(async () => parseFloat((await number(page, 'Peak stress').textContent()) ?? '')).toBeCloseTo(4.1, 1)
+    // A load that runs along the supports is refused with a sentence, not run.
+    await page.getByTestId('analysis-panel-strength-direction').selectOption('+x')
+    await page.getByTestId('analysis-panel-strength-check').click()
+    await expect(page.getByTestId('analysis-panel-error')).toContainText('across its length')
+
+    // Another analysis takes the panel, and coming back starts the form afresh.
+    await tapWillItTip(page)
+    await expect(page.getByTestId('analysis-panel')).toHaveAttribute('data-kind', 'tipping')
+    await expect(page.getByTestId('analysis-panel-strength-inputs')).toHaveCount(0)
+    await tapStrengthCheck(page)
+    await expect(page.getByTestId('analysis-panel-strength-held-cantilever')).toHaveAttribute('aria-checked', 'true')
+    await expect(page.getByTestId('analysis-panel-strength-load')).toHaveValue('')
+  })
+})

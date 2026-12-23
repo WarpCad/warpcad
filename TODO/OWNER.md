@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 225 (numbers between Q16 and Q299, with gaps; 109 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 226 (numbers between Q16 and Q300, with gaps; 109 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 42 | 169 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 16 + 12 | ~63 + 40 + 30 min | Gate 1 follow-ups, file types, Live MCP |
@@ -156,6 +156,24 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 - **Panel only:** the card stays as `ai-083` shipped it; one filter in `hullCardOf`.
 
 **If deferred:** they stay on both.
+
+**Answer:** question
+
+---
+
+#### Q300 · Offer snap-fit, gear tooth and pressure in the Strength check panel too (ui-208)?
+
+`ui-208` · filed 2026-12-23
+
+**Question:** Assumed no: `ui-208`'s **Held** control offers only the three cases a person can describe by a part's ends (clamped at one end, resting on two supports, pushed along its length), and a line under it says to ask the Assistant for a snap-fit, a gear tooth or a pressure part. Keep it that way, or add those three to the panel?
+
+**Background:** A snap-fit needs the hook's deflection and the arm's root, a gear tooth needs a Gears-library gear and its torque, and a pressure part needs its fixed warning and the tube's axis: each wants inputs that are not a side of the part, so each is its own small form. The Assistant already reads all three from the model. The six-way side chooser is built and could carry the arm's root and the tube's axis.
+
+**Options:**
+- **Leave them with the Assistant (Recommended):** the panel stays short on a phone and the three rare cases keep their one-sentence route.
+- **Add them one at a time:** each is a small task (a form, a docs paragraph, an e2e); snap-fit first.
+
+**If deferred:** nothing is filed; the line under **Held** stays.
 
 **Answer:** question
 

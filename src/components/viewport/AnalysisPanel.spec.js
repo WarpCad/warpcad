@@ -173,3 +173,79 @@ describe('AnalysisPanel — Where does it float? (TODO/ui-207)', () => {
     expect(wrapper.get('[data-testid="analysis-panel-show-on-part"]').text()).toBe('Hide marker')
   })
 })
+
+describe('AnalysisPanel — Strength check (TODO/ui-208)', () => {
+  beforeEach(() => {
+    useDocumentStore().append({ id: 'bar', op: 'primitive.cuboid', name: 'Bar', params: { size: [60, 12, 6], center: [0, 0, 0] } })
+    useSelectionStore().select('bar')
+  })
+
+  const strengthPanel = async () => {
+    const wrapper = mountPanel()
+    const panel = useAnalysisPanelStore()
+    panel.start('strength', 'bar')
+    await nextTick()
+    return { wrapper, panel }
+  }
+  const type = async (wrapper, testid, text) => {
+    const input = wrapper.get(`[data-testid="${testid}"]`)
+    await input.setValue(text)
+    await input.trigger('blur')
+  }
+
+  it('opens on its inputs: Clamped chosen, −X held, kg, Down, Check off, no result', async () => {
+    const { wrapper } = await strengthPanel()
+    expect(wrapper.get('[data-testid="analysis-panel"]').attributes('data-kind')).toBe('strength')
+    expect(wrapper.get('[data-testid="analysis-panel-strength-held-cantilever"]').attributes('aria-checked')).toBe('true')
+    expect(wrapper.get('[data-testid="analysis-panel-strength-side-minus-x"]').attributes('aria-checked')).toBe('true')
+    expect(wrapper.get('[data-testid="analysis-panel-strength-unit-kg"]').attributes('aria-checked')).toBe('true')
+    expect(wrapper.get('[data-testid="analysis-panel-strength-direction"]').element.value).toBe('-z')
+    expect(wrapper.get('[data-testid="analysis-panel-strength-check"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('[data-testid="analysis-panel-number"]').exists()).toBe(false)
+  })
+
+  it('2 kg on the clamped bar reads Load 19.6 N and Peak stress 16.3 MPa, and Show on part marks the clamped end', async () => {
+    const { wrapper } = await strengthPanel()
+    await type(wrapper, 'analysis-panel-strength-load', '2')
+    await wrapper.get('[data-testid="analysis-panel-strength-inputs"]').trigger('submit')
+    await nextTick()
+    const numbers = Object.fromEntries(wrapper.findAll('[data-testid="analysis-panel-number"]').map((node) => [node.attributes('data-label'), node.text()]))
+    expect(numbers).toEqual({ Load: '19.6 N', 'Peak stress': '16.3 MPa' })
+    expect(wrapper.get('[data-testid="analysis-panel-margins"]').text()).toContain('PLA')
+    expect(wrapper.find('[data-testid="analysis-panel-assumptions"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="analysis-panel-not-checked"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="analysis-panel-verdict"]').exists()).toBe(false)
+    await wrapper.get('[data-testid="analysis-panel-show-on-part"]').trigger('click')
+    const marker = useAnalysisMarkerStore()
+    expect(marker.isShown(PANEL_MARKER_ID)).toBe(true)
+    expect(marker.label).toBe('16.3 MPa')
+    expect(marker.pointMm[0]).toBeCloseTo(-30, 1)
+  })
+
+  it('changing a choice greys the answer; a column asks for its ends and drops Direction; a beam offers axes', async () => {
+    const { wrapper } = await strengthPanel()
+    await type(wrapper, 'analysis-panel-strength-load', '2')
+    await wrapper.get('[data-testid="analysis-panel-strength-inputs"]').trigger('submit')
+    await nextTick()
+    await wrapper.get('[data-testid="analysis-panel-strength-unit-N"]').trigger('click')
+    expect(wrapper.get('[data-testid="analysis-panel-strength-result"]').attributes('data-stale')).toBe('true')
+    await wrapper.get('[data-testid="analysis-panel-strength-held-beam"]').trigger('click')
+    expect(wrapper.find('[data-testid="analysis-panel-strength-axis-x"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="analysis-panel-strength-side-minus-x"]').exists()).toBe(false)
+    await wrapper.get('[data-testid="analysis-panel-strength-held-column"]').trigger('click')
+    expect(wrapper.find('[data-testid="analysis-panel-strength-direction"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="analysis-panel-strength-ends"]').exists()).toBe(true)
+    expect(wrapper.get('[data-testid="analysis-panel-strength-check"]').attributes('disabled')).toBeDefined()
+    await wrapper.get('[data-testid="analysis-panel-strength-ends"]').setValue('fixed-free')
+    expect(wrapper.get('[data-testid="analysis-panel-strength-check"]').attributes('disabled')).toBeUndefined()
+  })
+
+  it('holds-a-person adds the load-test line', async () => {
+    const { wrapper } = await strengthPanel()
+    await type(wrapper, 'analysis-panel-strength-load', '2')
+    await wrapper.get('[data-testid="analysis-panel-strength-person"]').setValue(true)
+    await wrapper.get('[data-testid="analysis-panel-strength-inputs"]').trigger('submit')
+    await nextTick()
+    expect(wrapper.get('[data-testid="analysis-panel-load-test"]').text()).toContain('load-tested')
+  })
+})

@@ -5891,3 +5891,13 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **To Add:** docs/screenshots/hull-panel.png; repo URL once public, docs site URL once it exists
 
 ---
+
+## 2026-12-23T21:08:33Z — Strength check in the Analyse section (ui-208)
+
+**Post:** WarpCad's Analyse section gets a strength check: pick a side, a load and how the part is held. A 60x12x6 mm bar clamped at one end, 2 kg, reads 19.6 N and 16.3 MPa at the clamped end. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** Strength check button and side chooser → diff (AnalyseSection.vue, SideChooser.vue); 19.6 N and 16.3 MPa at the clamped end → landing evidence for ui-208 (strength-check e2e run, this landing, not re-run in this commit); clamped-end example inputs → e2e/docs/strength-checks.docs.js
+**To Add:** screenshot docs/screenshots/strength-panel.png
+

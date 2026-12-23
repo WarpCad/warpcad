@@ -64,6 +64,35 @@ leave either out, the Assistant asks rather than guessing.
 | A spur gear from the Gears library | Bending at the tooth root (the Lewis formula); a helical gear is not covered |
 | A tube under pressure | The stress in its wall; see [Pressure parts](#pressure-parts) |
 
+### Strength check without the Assistant
+
+You do not need an Assistant, a key or a connection to check a bar. Select the part and the Inspector's **Analyse**
+section has a **Strength check** button that asks the same question with choices instead of words, and gives the same
+numbers and the same card.
+
+**Example.** Drag a **Cube** into the 3D view and set its **Size** to X `60`, Y `12`, Z `6`, so it lies flat along X.
+With it selected, scroll the Inspector to **Analyse** and tap **Strength check**.
+
+1. The panel opens on its inputs. Leave **Held** on **Clamped at one end**, tap **−X** under **Held at**, type `2` in
+   **Load** with **kg** chosen, leave **Direction** on **Down**, and tap **Check** (or press Enter in the load).
+2. The panel gives a **Load** of 19.6 N and a **Peak stress** of about 16.3 MPa at the clamped end, on the top face:
+   19.6 N × 60 mm, over the bar's section modulus of 12 × 6² / 6 = 72 mm³. Below are the margin in PLA and in
+   PETG, the print orientation to prefer, and **Assumptions** and **Not checked**, folded.
+3. Tap **Show on part**: a marker reading *16.3 MPa* sits on the top face at the clamped end. **Hide marker** takes it off.
+4. Tap **kg** to **N**: the answer greys out, because an input changed. Tap **Check** again for the new figures.
+
+![The Strength check panel for the 60 × 12 × 6 mm bar clamped at −X with 2 kg](screenshots/strength-panel.png)
+
+**Held** has three choices. **Clamped at one end** holds the side you tap under **Held at** and loads the far end.
+**Resting on two supports** rests the part on the two ends of the axis you tap under **Supports along**, and puts the
+load midway on the surface it arrives at. **Pushed along its length** stands the part on the side under **Base at**
+and pushes it towards that base; it asks how its two ends are held under **Ends** and does not guess, so **Check**
+stays off until you choose. Tick **Holds a person** or **Over a person** and the card adds the load-test line.
+
+A load must be above zero (the field turns red and **Check** stays off until it is). Nothing in your project
+changes, and an edit to the part runs the check again with the same inputs. A part that is not a closed solid gets a
+sentence saying why. A snap-fit clip, a gear tooth and a pressure part are not offered here: ask the Assistant.
+
 ## Reading the result
 
 After the reply, the Assistant shows a **card** under the **Checked strength** row. It repeats the numbers
@@ -121,6 +150,8 @@ cut face shows the section colour, not the stress inside.
 
 Every reply lists what the check assumed and what it did not check. The main points:
 
+- **The middle of an end.** In the panel, tapping a side (**−X**, **+Z** and the rest) holds or loads the middle of that end
+  of the part, found from its own shape, not a corner and not a point you typed.
 - **A straight member.** The part between where it is held and where the load acts is treated as one straight
   bar. The check cuts sections across it along its length and uses the worst one, so a hollow part is read
   with its hole. An L-shaped hook is read correctly when it is held at the plate and loaded at the arm's tip;

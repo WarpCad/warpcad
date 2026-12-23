@@ -41,6 +41,8 @@
  *   `analyse_hull` waterline); empty for every other result.
  * @property {string} caption What the marker's ring names, for a screen reader: `Most stressed point`, or `Waterline`.
  * @property {string} note A fixed line under the numbers (an FDM hull must be sealed), or `''`.
+ * @property {string[]} assumptions What the tool assumed, word for word (`TODO/ui-208`: the Analyse panel folds them).
+ * @property {string[]} notChecked What the tool did not check, word for word.
  */
 
 /** @param {number} value @returns {string} Three significant figures. */
@@ -48,6 +50,9 @@ const three = (value) => String(Number(value.toPrecision(3)))
 
 /** @param {unknown} value @returns {value is number} */
 const finite = (value) => typeof value === 'number' && Number.isFinite(value)
+
+/** @param {unknown} list @returns {string[]} The strings of a list, and nothing else. */
+const stringsOf = (list) => (Array.isArray(list) ? list.filter((entry) => typeof entry === 'string') : [])
 
 /**
  * @param {any} result A `check_strength` result.
@@ -104,6 +109,8 @@ export function analysisCardOf(result) {
     pathsMm: [],
     caption: 'Most stressed point',
     note: '',
+    assumptions: stringsOf(result.assumptions),
+    notChecked: stringsOf(result.notChecked),
   }
 }
 
@@ -154,6 +161,8 @@ function hullCardOf(result) {
     pathsMm: loops.map((/** @type {number[][]} */ loop) => loop.map((point) => /** @type {Vec3} */ ([point[0], point[1], point[2]]))),
     caption: 'Waterline',
     note: typeof result.sealing === 'string' ? result.sealing : '',
+    assumptions: stringsOf(result.assumptions),
+    notChecked: stringsOf(result.notChecked),
   }
 }
 

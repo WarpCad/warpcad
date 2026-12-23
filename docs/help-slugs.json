@@ -96,7 +96,8 @@
     "model-aircraft",
     "model-boats",
     "tipping",
-    "hull"
+    "hull",
+    "strength"
   ],
   "aliases": {}
 }

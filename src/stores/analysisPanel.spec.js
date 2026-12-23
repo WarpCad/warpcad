@@ -260,3 +260,122 @@ describe('the Where does it float? session (TODO/ui-207)', () => {
   })
 })
 
+
+describe('the Strength check (TODO/ui-208)', () => {
+  /** The docs' 60 × 12 × 6 mm bar, lying along X, centred on the origin. */
+  function barSetUp() {
+    const documentStore = useDocumentStore()
+    documentStore.append(cube('bar', [60, 12, 6], [0, 0, 0]), LOCAL)
+    useSelectionStore().select('bar')
+    return { documentStore, panel: useAnalysisPanelStore() }
+  }
+
+  it('opens on its inputs, runs nothing and keeps Check off until there is a load', () => {
+    const { panel } = barSetUp()
+    panel.start('strength', 'bar')
+    expect(panel.kind).toBe('strength')
+    expect(panel.title).toBe('Strength check')
+    expect(panel.status).toBe('idle')
+    expect(panel.result).toBeNull()
+    expect(panel.strengthInputs).toMatchObject({ held: 'cantilever', side: '-x', load: null, unit: 'kg', direction: '-z', endCondition: '' })
+    expect(panel.canCheck).toBe(false)
+    panel.check()
+    expect(panel.result).toBeNull()
+  })
+
+  it('a clamped bar at −X with 2 kg at the other end reads 19.6 N and about 16.3 MPa, at the clamped end', () => {
+    const { documentStore, panel } = barSetUp()
+    const version = documentStore.version
+    panel.start('strength', 'bar')
+    panel.strengthInputs.load = 2
+    expect(panel.canCheck).toBe(true)
+    panel.check()
+    expect(panel.status).toBe('done')
+    expect(panel.result?.load.newtons).toBeCloseTo(19.613, 2)
+    expect(panel.result?.peak.stressMPa).toBeCloseTo(16.3, 1)
+    expect(panel.result?.peak.atMm[0]).toBeCloseTo(-30, 1)
+    expect(documentStore.version).toBe(version)
+  })
+
+  it('a changed input greys the answer until Check, and an edit to the bar re-runs with the same inputs', async () => {
+    const { documentStore, panel } = barSetUp()
+    panel.start('strength', 'bar')
+    panel.strengthInputs.load = 2
+    panel.check()
+    expect(panel.stale).toBe(false)
+    panel.strengthInputs.load = 4
+    expect(panel.stale).toBe(true)
+    panel.check()
+    expect(panel.stale).toBe(false)
+    expect(panel.result?.peak.stressMPa).toBeCloseTo(32.7, 1)
+    panel.strengthInputs.load = 1
+    resize(documentStore, 'bar', [60, 12, 12], [0, 0, 0])
+    await nextTick()
+    // Re-asked with the 4 kg it was last checked with, now over a deeper section (72 → 288 mm³).
+    expect(panel.result?.peak.stressMPa).toBeCloseTo(8.2, 1)
+  })
+
+  it('a column needs its ends chosen before Check enables, and is pushed towards its base', () => {
+    const { panel } = barSetUp()
+    panel.start('strength', 'bar')
+    panel.strengthInputs.held = 'column'
+    panel.strengthInputs.side = '-x'
+    panel.strengthInputs.load = 10
+    expect(panel.canCheck).toBe(false)
+    panel.strengthInputs.endCondition = 'fixed-free'
+    expect(panel.canCheck).toBe(true)
+    panel.check()
+    expect(panel.status).toBe('done')
+    expect(panel.result?.loadCase).toBe('column')
+  })
+
+  it('a load of zero or less never runs', () => {
+    const { panel } = barSetUp()
+    panel.start('strength', 'bar')
+    panel.strengthInputs.load = 0
+    expect(panel.canCheck).toBe(false)
+    panel.strengthInputs.load = -3
+    expect(panel.canCheck).toBe(false)
+  })
+
+  it('closing resets the inputs and the answer', () => {
+    const { panel } = barSetUp()
+    panel.start('strength', 'bar')
+    panel.strengthInputs.load = 2
+    panel.strengthInputs.held = 'beam'
+    panel.check()
+    panel.close()
+    expect(panel.result).toBeNull()
+    expect(panel.strengthInputs).toMatchObject({ held: 'cantilever', load: null })
+  })
+})
+
+describe('strengthInputOf (TODO/ui-208)', () => {
+  /** @type {any} */
+  const bar = { geometry: null }
+  /** @param {Partial<import('./analysisPanel.js').StrengthInputs>} patch */
+  const inputs = (patch) => ({ held: 'cantilever', side: '-x', axis: 'x', load: 2, unit: 'kg', direction: '-z', endCondition: '', holdsPerson: false, overhead: false, ...patch })
+
+  it('builds each Held mode’s tool input', async () => {
+    const { strengthInputOf } = await import('./analysisPanel.js')
+    const modeling = (await import('@jscad/modeling')).default
+    bar.geometry = modeling.primitives.cuboid({ size: [60, 12, 6], center: [0, 0, 0] })
+    const cantilever = /** @type {any} */ (strengthInputOf(bar.geometry, 'bar', /** @type {any} */ (inputs({}))))
+    expect(cantilever.input.loadCase).toBe('cantilever')
+    expect(cantilever.input.heldAtMm[0][0]).toBeCloseTo(-30, 6)
+    expect(cantilever.input.loadAtMm[0]).toBeCloseTo(30, 6)
+    expect(cantilever.input.loadDirection).toEqual([0, 0, -1])
+    expect(cantilever.input.load).toEqual({ value: 2, unit: 'kg' })
+    const beam = /** @type {any} */ (strengthInputOf(bar.geometry, 'bar', /** @type {any} */ (inputs({ held: 'beam' }))))
+    expect(beam.input.heldAtMm.map((/** @type {number[]} */ p) => p[0])).toEqual([-30, 30])
+    expect(beam.input.loadAtMm[0]).toBeCloseTo(0, 6)
+    expect(beam.input.loadAtMm[2]).toBeCloseTo(3, 6)
+    const column = /** @type {any} */ (strengthInputOf(bar.geometry, 'bar', /** @type {any} */ (inputs({ held: 'column', side: '-x', endCondition: 'fixed-free', direction: '+z' }))))
+    expect(column.input.endCondition).toBe('fixed-free')
+    expect(column.input.loadDirection).toEqual([-1, 0, 0])
+    expect(column.input.heldAtMm[0][0]).toBeCloseTo(-30, 6)
+    expect(column.input.loadAtMm[0]).toBeCloseTo(30, 6)
+    const person = /** @type {any} */ (strengthInputOf(bar.geometry, 'bar', /** @type {any} */ (inputs({ holdsPerson: true }))))
+    expect(person.input.holdsPerson).toBe(true)
+  })
+})

@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { endMovie, openApp, settle, shot, startMovie } from './support.js'
+import { endMovie, loadScene, openApp, settle, shot, startMovie } from './support.js'
 
 /**
  * Docs media for `docs/strength-checks.md`, played by the **scripted provider**, never a model, a
@@ -20,6 +20,8 @@ import { endMovie, openApp, settle, shot, startMovie } from './support.js'
  *   `analyse_stress`, is `TODO/ai-080`), laptop and phone (`strength-field-laptop.png`, `strength-field-phone.png`).
  * - "Frames: stools, brackets and trusses" (`TODO/ai-079`): a four-legged stool under 100 kg, with and without
  *   stretchers (`strength-frame.json`, `strength-frame-reply.png`).
+ * - "Strength check without the Assistant" (`TODO/ui-208`): the same bar by hand, Analyse → Strength check
+ *   (`e2e/docs/fixtures/clamped-bar.ndjson`, `strength-panel.png`).
  * - "Pressure parts" (`TODO/ai-078`): a 20 mm bore, 3 mm wall tube at 5 bar, the fixed warning
  *   quoted (`strength-pressure.json`, `strength-pressure-warning.png`).
  */
@@ -158,5 +160,32 @@ test.describe('docs media: strength checks', () => {
     await page.getByTestId('analysis-show-on-part').click()
     await page.waitForTimeout(1200)
     await endMovie(page, 'strength-show-on-part', { fps: 8, width: 720 })
+  })
+})
+
+// Not dev-only and no provider: the panel is the app's own, so it runs in the production build.
+test.describe('docs media: strength check, without the Assistant', () => {
+  // `TODO/ui-208`: the same clamped bar by hand: Analyse → Strength check, −X, 2 kg, Check, Show on part.
+  test('strength-panel still', async ({ page }, info) => {
+    test.skip(info.project.name.replace(/-dark$/, '') !== 'docs-laptop', 'laptop-only')
+    await openApp(page)
+    await loadScene(page, 'clamped-bar.ndjson', 1)
+    await page.evaluate(async () => {
+      const { useSelectionStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/selection.js')
+      useSelectionStore().select('bar-1')
+    })
+    const button = page.getByTestId('inspector-analyse-strength')
+    await button.scrollIntoViewIfNeeded()
+    await button.click()
+    const load = page.getByTestId('analysis-panel-strength-load')
+    await load.fill('2')
+    await load.press('Enter')
+    await expect(page.locator('[data-testid="analysis-panel-number"][data-label="Peak stress"]')).toHaveText('16.3 MPa')
+    await page.getByTestId('analysis-panel-show-on-part').click()
+    await expect(page.getByTestId('viewport-analysis-marker')).toBeVisible()
+    await settle(page)
+    // The panel scrolls inside itself when it is taller than the view: the picture starts at its title.
+    await page.getByTestId('analysis-panel').evaluate((node) => node.scrollTo(0, 0))
+    await shot(page, 'strength-panel.png')
   })
 })

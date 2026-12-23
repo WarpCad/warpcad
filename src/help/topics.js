@@ -84,6 +84,8 @@ export const TOPICS = Object.freeze({
   tipping: { page: 'strength-checks', anchor: 'will-it-tip-over', title: 'Will it tip?' },
   // `TODO/ui-207`: Where does it float?
   hull: { page: 'model-boats', anchor: 'without-the-assistant', title: 'Where does it float?' },
+  // `TODO/ui-208`: Strength check.
+  strength: { page: 'strength-checks', anchor: 'strength-check-without-the-assistant', title: 'Strength check' },
 })
 
 /**
