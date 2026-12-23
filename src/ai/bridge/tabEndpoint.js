@@ -346,10 +346,13 @@ export function createTabEndpoint(options) {
 
     const beforeState = live.mergeState()
     const before = mergeSnapshotOf(live)
-    const result = tools.run(ctx, call.name, call.input)
+    let result = tools.run(ctx, call.name, call.input)
+    // Taken before awaiting a long read (`TODO/ai-080`), which writes nothing: an edit the person
+    // makes while it solves must never be counted as this call's.
+    const afterState = live.mergeState()
+    if (result.pending instanceof Promise) result = await result.pending
     // `ctx.prompt` is what the registry left bound: a recorded prompt, or the carried one with its id.
     if (ctx.prompt !== undefined) prompts[via.origin] = { id: ctx.prompt.id, text: ctx.prompt.text }
-    const afterState = live.mergeState()
     const own = diffStates(beforeState, afterState)
     if (isEmpty(own)) {
       if (group !== null) group.records += landedNow

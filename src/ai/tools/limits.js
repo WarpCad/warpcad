@@ -65,6 +65,12 @@ import { REPEAT_LIMITS } from '../../core/repeat.js'
  * @property {number} gistExtraIds Body ids one staged STL may name (`TODO/io-040`).
  * @property {number} frameNodes Nodes one `analyse_frame` model may have (`TODO/ai-079`).
  * @property {number} frameMembers Members one `analyse_frame` model may have (`TODO/ai-079`).
+ * @property {number} stressCells Voxel cells one `analyse_stress` mesh may ask for (`TODO/ai-080`): the
+ *   voxeliser's own cap (`MAX_CELL_COUNT` in `src/core/analysis/mesh/voxelize.js`, about 330,000
+ *   unknowns), written out here so the registry does not load the solver; `stress.spec.js` holds the
+ *   two to one number.
+ * @property {number} stressSolveMs Wall-clock time one `analyse_stress` solve may take before it is
+ *   stopped and refused (`TODO/ai-080`), in milliseconds. A default mesh solves in seconds on a laptop.
  */
 
 /** @type {Readonly<Limits>} */
@@ -81,6 +87,8 @@ export const LIMITS = Object.freeze({
   gistExtraIds: GIST_EXTRAS_LIMITS.maxIdsPerFile,
   frameNodes: 50,
   frameMembers: 100,
+  stressCells: 100_000,
+  stressSolveMs: 2 * 60 * 1000,
 })
 
 /**

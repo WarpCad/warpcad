@@ -989,3 +989,25 @@ describe('the project step limit does not apply to the closed-file server (TODO/
     expect(document.aiRecordsPerTurn()).toBe(50)
   })
 })
+
+describe('analyse_stress over MCP on a closed file (TODO/ai-080)', () => {
+  it('returns the numbers with no viewport, keeps no field, and leaves the file byte-identical', async () => {
+    const file = join(dir, 'p.ndjson')
+    writeFileSync(file, CUBE)
+    const before = readFileSync(file)
+    const session = createProjectSession({ path: file, tools: createToolRegistry() })
+    const result = await session.call('analyse_stress', {
+      ids: ['base'],
+      mode: 'static',
+      fixed: [{ side: 'minusX' }],
+      loads: [{ side: 'plusX', force: { value: 10, unit: 'N' } }],
+      cellCount: 800,
+    })
+    expect(result.error).toBeUndefined()
+    expect(result.peak.stressMPa).toBeGreaterThan(0)
+    expect(result.peak.unit).toBe('MPa')
+    expect(result.field).toBeUndefined()
+    expect(result.view).toMatch(/no viewport/i)
+    expect(readFileSync(file).equals(before)).toBe(true)
+  })
+})

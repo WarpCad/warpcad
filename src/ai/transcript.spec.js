@@ -322,3 +322,18 @@ describe('drawing rows (TODO/ai-008)', () => {
     expect(items[0]).toMatchObject({ status: 'ok', check: 'fail', summary: 'hole spacing is printed 49 mm but measures 58 mm' })
   })
 })
+
+describe('a long read (TODO/ai-080)', () => {
+  it('tool_progress sets the running row’s progress, and the result clears the running state', () => {
+    let items = applyEvent([], { type: 'tool_call', id: 't1', name: 'analyse_stress', input: { mode: 'static' } })
+    items = applyEvent(items, { type: 'tool_progress', id: 't1', name: 'analyse_stress', fraction: 0.4 })
+    expect(items[0]).toMatchObject({ kind: 'tool', status: 'running', progress: 0.4, label: 'Analysed stress' })
+    const result = { mode: 'static', body: { id: 'b1' }, peak: { stressMPa: 9.9, atMm: [0, 0, 0] }, field: 'field-1', summary: 'Peak von Mises 9.9 MPa.' }
+    items = applyEvent(items, { type: 'tool_result', id: 't1', name: 'analyse_stress', result, isError: false })
+    expect(items[0]).toMatchObject({ status: 'ok', summary: 'Peak von Mises 9.9 MPa.', analysis: result })
+  })
+
+  it('a vibration run reads Analysed vibration', () => {
+    expect(describeCall('analyse_stress', { mode: 'modal' })).toBe('Analysed vibration')
+  })
+})

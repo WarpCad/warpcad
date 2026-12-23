@@ -48,6 +48,13 @@ export const EXAMPLES = Object.freeze({
     supports: [{ node: 'foot', restrain: 'fixed' }],
     loads: [{ node: 'top', weight: { value: 25, unit: 'kg' } }],
   },
+  analyse_stress: {
+    ids: ['cuboid-abcdef-1'],
+    mode: 'static',
+    fixed: [{ side: 'minusX' }],
+    loads: [{ side: 'plusX', force: { value: 20, unit: 'N' } }],
+    material: 'petg',
+  },
   bind_param: { id: 'cuboid-abcdef-5', path: 'size.2', name: 'wall' },
   check_clearance: { a: 'bool-abcdef-4', b: 'bool-abcdef-7' },
   check_printability: { ids: ['bool-abcdef-4'], buildVolumeMm: [220, 220, 250], nozzleMm: 0.4 },
@@ -272,6 +279,8 @@ export function renderLimits(limits = LIMITS) {
     ['gistExtraIds', 'Body ids one staged STL may name.'],
     ['frameNodes', 'Nodes one `analyse_frame` model may have.'],
     ['frameMembers', 'Members one `analyse_frame` model may have.'],
+    ['stressCells', 'Mesh cells one `analyse_stress` call may ask for (`cellCount`).'],
+    ['stressSolveMs', 'Wall-clock milliseconds one `analyse_stress` solve may take before it is stopped and refused.'],
   ]
   const lines = ['| Limit | Value | What it caps |', '|---|---|---|']
   for (const [key, what] of rows) lines.push(`| \`${key}\` | ${limits[key].toLocaleString('en-US')} | ${what} |`)

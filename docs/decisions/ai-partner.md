@@ -1541,3 +1541,13 @@ when none is given, `add-clearances` defaults to 0.2 mm per side for a snug or p
 around** are listed in `TODO/FIND-ai-041` (no offset operation, no copy-body tool, and so on).
 
 **Decided 2026-11-17 (owner, /owner, `TODO/OWNER.md` Q4):** keep these defaults (0.2 mm per side snug or press, 0.4 mm sliding, none for resin or CNC). Revisit after the owner's printer tests in `TODO/OWNER.md` §7.
+
+### Tool contract change (2026-12-22, `ai-080`): a long read returns `{ pending: Promise }`
+
+A tool's `run` was synchronous. A tool whose answer comes from the analysis worker (`analyse_stress`) now
+returns `{ pending }`, a promise of its result, from `run`. Such a tool never writes the document. The registry
+chains its bookkeeping (the failure streak) onto the promise and returns `{ pending }` in turn, and the three
+paths that run tools (the in-app Assistant loop in `src/ai/agent.js`, the live tab endpoint in
+`src/ai/bridge/tabEndpoint.js` and the file-based MCP session in `mcp/projectFile.js`) await it. The tab endpoint
+takes its after-state before awaiting, so an edit made while the solve runs is not counted as the call's.
+

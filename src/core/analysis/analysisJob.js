@@ -12,10 +12,14 @@
  * - `{ id, optimise: problem, options }`: run `topopt/simp.js`'s `optimiseTopology(problem, options)`
  *   (`TODO/FIND-core-143`), with its plain-data options. Answered like a solve, its density, solid
  *   cells and surface transferred (`topologyTransferables`).
+ * - `{ id, solve: problem, kind: 'modal', options }` (`TODO/ai-080`): run `fem/solveModal.js`'s
+ *   `solveModal(problem, options)` instead; `options` may also carry `maxSteps`. Its mode shapes
+ *   are transferred as a static solution's fields are.
  * - `{ id, cancel: true }`: stop that solve. It ends at its next slice and answers cancelled.
  *
  * Out:
- * - `{ id, progress, detail }`: a fraction 0 … 1 and `{ phase, iterations?, relativeResidual? }`.
+ * - `{ id, progress, detail }`: a fraction 0 … 1 and `{ phase, iterations?, relativeResidual? }`
+ *   (a modal solve's detail is `{ phase, steps?, change? }`).
  * - `{ id, done: true, solution }`: a solution or a refusal (a cancelled solve is a refusal with
  *   `cancelled: true`). A solution's field buffers are **transferred**, not copied
  *   (`staticSolutionTransferables`; the lesson of `core-085`).
@@ -33,12 +37,29 @@
  * @module core/analysis/analysisJob
  */
 
+import { solveModal } from './fem/solveModal.js'
 import { solveStatic, staticSolutionTransferables } from './fem/solveStatic.js'
 import { optimiseTopology, topologyTransferables } from './topopt/simp.js'
 
 /** @typedef {import('./fem/solveStatic.js').StaticProblem} StaticProblem */
 /** @typedef {import('./topopt/simp.js').TopologyProblem} TopologyProblem */
-/** @typedef {{ id: number, solve?: StaticProblem, optimise?: TopologyProblem, options?: Record<string, unknown> }} JobRequest */
+/** @typedef {{ id: number, solve?: StaticProblem | ModalProblem, kind?: 'static' | 'modal', optimise?: TopologyProblem, options?: Record<string, unknown> }} JobRequest */
+/** @typedef {import('./fem/solveModal.js').ModalProblem} ModalProblem */
+/** @typedef {import('./fem/solveModal.js').ModalSolveResult} ModalSolveResult */
+
+/**
+ * The buffers of a modal solution's mode shapes, for `postMessage(solution, transfer)`.
+ *
+ * @param {ModalSolveResult} solution
+ * @returns {ArrayBuffer[]} Empty for a refusal.
+ */
+function modalSolutionTransferables(solution) {
+  if (!solution.ok) return []
+  /** @type {Set<ArrayBuffer>} */
+  const buffers = new Set()
+  for (const mode of [...solution.result.modes, ...solution.result.rigidBodyModes]) buffers.add(/** @type {ArrayBuffer} */ (mode.shape.buffer))
+  return [...buffers]
+}
 
 /**
  * @typedef {object} AnalysisRunner
@@ -72,12 +93,18 @@ export function createAnalysisRunner(post) {
         })
         post({ id, done: true, solution }, topologyTransferables(solution))
       } else {
-        const solution = await solveStatic(/** @type {StaticProblem} */ (request.solve), {
+        const options = {
           ...plainOptions(request.options),
           signal: controller.signal,
-          onProgress: (progress, detail) => post({ id, progress, detail }),
-        })
-        post({ id, done: true, solution }, staticSolutionTransferables(solution))
+          onProgress: (/** @type {number} */ progress, /** @type {object} */ detail) => post({ id, progress, detail }),
+        }
+        if (request.kind === 'modal') {
+          const solution = await solveModal(/** @type {ModalProblem} */ (request.solve), options)
+          post({ id, done: true, solution }, modalSolutionTransferables(solution))
+        } else {
+          const solution = await solveStatic(/** @type {StaticProblem} */ (request.solve), options)
+          post({ id, done: true, solution }, staticSolutionTransferables(solution))
+        }
       }
     } catch (error) {
       post({ id, error: error instanceof Error ? error.message : String(error) })
@@ -114,7 +141,7 @@ export function createAnalysisRunner(post) {
 
 /**
  * @param {Record<string, unknown> | undefined} options
- * @returns {{ tolerance?: number, maxIterations?: number, formulation?: any, sliceMs?: number }}
+ * @returns {{ tolerance?: number, maxIterations?: number, maxSteps?: number, formulation?: any, sliceMs?: number }}
  */
 function plainOptions(options) {
   if (!options || typeof options !== 'object') return {}
@@ -123,6 +150,7 @@ function plainOptions(options) {
   return {
     tolerance: num(options.tolerance),
     maxIterations: num(options.maxIterations),
+    maxSteps: num(options.maxSteps),
     sliceMs: num(options.sliceMs),
     formulation: typeof options.formulation === 'string' ? options.formulation : undefined,
   }

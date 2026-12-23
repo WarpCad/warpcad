@@ -162,6 +162,47 @@ It stops and tells you in a sentence when a model has no supports, when it can s
 names the corner that is loose), when a member names a part that is not in the project, or when the model has
 more than 50 corners or 100 members.
 
+## Full analysis: where a part is stressed, and how it vibrates
+
+The hand formulas above treat a part as a beam. When the shape is not a beam (a bracket with an inside
+corner, a part with a hole), ask for a **full analysis**. The Assistant fills the part with small cubes,
+solves the load on them in the background, and reports the peak stress and where it is. It never changes
+your project.
+
+**Before you start.** Connect the Assistant, and have exactly one solid body in the project. Say which face
+is held and where the load goes: with no held face the part would simply fly away, and the Assistant will
+tell you so rather than guess.
+
+**Example.** Use an L-shaped bracket: a back plate with an arm sticking out of it, joined into one body (the
+bracket from *Ask where a part breaks* works). Open **Assistant** and type:
+
+> Fix the back face, put 222 N down on the top face, and show me the stress in PETG.
+
+1. Press **Send**. A progress line under the tool's name counts up (*working 40 %*) while the solve runs.
+   The viewport stays live: you can orbit and zoom meanwhile. **Stop** ends the solve at once.
+2. When it finishes, the reply gives the peak stress in MPa and where it is, the largest movement in mm, the
+   mesh size it used, and how close the answer is expected to be. It also compares itself with the hand
+   formula when one fits, and says when they disagree by more than the stated tolerance.
+3. On the result card, tap **Show on part**. The bracket is coloured by stress: the inside corner turns red,
+   and the legend reads in MPa.
+
+If you change the part while the solve is running, the result is thrown away (it would describe a part you
+no longer have) and the Assistant says so. Ask again.
+
+**Natural frequencies.** Ask *at what frequency does this arm ring?* and the Assistant runs the same part in
+**modal** mode: the lowest natural frequencies in Hz and where each one moves most. A part whose frequency
+is near a motor's speed will shake.
+
+**What it does not do yet.** Heat (a part sitting near a hot end or in a car) is not available from the
+Assistant yet, and asking for it gets a plain refusal. Parts over 100,000 cells are refused
+with the size they would need, so reduce the cell count or ask about a smaller part.
+
+**What to trust.** The stress is read at the middle of each cube, so a sharp corner reads low. In the
+checked case, a clamped bar, the deflection and the first frequency came within a fraction of a percent of
+the textbook answer, and the peak stress about 18 % under it. The result states its own accuracy; use the
+hand-formula margin for a pass or fail, and the colours for *where*. A pressure part is still never signed
+off, here or anywhere (see below).
+
 ## Pressure parts
 
 A printed part can burst along a layer without warning, so a pressure check never gives a margin or a pass.

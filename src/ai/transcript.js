@@ -29,6 +29,7 @@
  * @property {string} [summary] A check's numbers in one line ("214 × 52 × 18 mm · 64000 mm³").
  * @property {any} [analysis] `TODO/ui-205`: a `check_strength` result as returned, which the Assistant's
  *   result card reads. Plain data in memory only, never written to the document.
+ * @property {number} [progress] `TODO/ai-080`: a long read's progress while it runs, 0 … 1.
  * @property {'pass' | 'fail'} [check] A check tool's verdict: `fail` when it found an error or
  *   warning, or two bodies interpenetrate. The row looks different, not only coloured.
  * @typedef {{ kind: 'notice', level: 'stopped' | 'cancelled' | 'failed' | 'info', message: string }} NoticeItem
@@ -111,6 +112,7 @@ export function describeCall(name, input, result, nameOf) {
   if (name === 'check_clearance') return 'Checked clearance'
   if (name === 'check_strength') return 'Checked strength'
   if (name === 'analyse_frame') return 'Analysed frame'
+  if (name === 'analyse_stress') return input?.mode === 'modal' ? 'Analysed vibration' : 'Analysed stress'
   // `TODO/ai-014`: the project-variable tools.
   const word = (/** @type {unknown} */ value) => (typeof value === 'string' ? value : 'a variable')
   if (name === 'define_variable') return `Defined ${word(input?.name)}`
@@ -219,6 +221,14 @@ function checkDetails(name, result) {
     // `TODO/ai-079`: the largest compression and the lowest margin, with no pass mark.
     return typeof result?.summary === 'string' ? { summary: result.summary } : {}
   }
+  if (name === 'analyse_stress') {
+    // `TODO/ai-080`: the peak, and the same card as check_strength, whose Show on part colours the
+    // body by the result's field (`render-012`). No pass mark.
+    return {
+      ...(typeof result?.summary === 'string' ? { summary: result.summary } : {}),
+      ...(result?.peak ? { analysis: result } : {}),
+    }
+  }
   if (name === 'check_clearance') {
     return {
       check: result?.interpenetrating === true ? 'fail' : 'pass',
@@ -281,6 +291,9 @@ export function applyEvent(items, event, nameOf) {
           bodyIds: applied.map((/** @type {any} */ step) => step?.bodyId).filter((/** @type {unknown} */ id) => typeof id === 'string'),
         }
       })
+    case 'tool_progress':
+      // `TODO/ai-080`: a long read's progress line, on its own running row.
+      return changeTool(items, event.id, (item) => (item.status === 'running' ? { ...item, progress: event.fraction } : item))
     case 'notice':
       return [...items, { kind: 'notice', level: event.kind, message: event.message }]
     case 'turn_end': {

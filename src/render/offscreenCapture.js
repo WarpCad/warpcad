@@ -38,10 +38,13 @@
  */
 
 import {
+  BufferAttribute,
+  BufferGeometry,
   DoubleSide,
   Group,
   Mesh,
   MeshBasicMaterial,
+  MeshStandardMaterial,
   OrthographicCamera,
   PerspectiveCamera,
   PlaneGeometry,
@@ -54,6 +57,8 @@ import {
 import { STANDARD_VIEWS, positionFromSpherical, upFromSpherical } from './camera.js'
 import { createBodyMaterial, createBodyObject, disposeBodyObject } from './mesh.js'
 import { referenceImageMatrix } from './referenceImage.js'
+import { fieldPaletteOf, paintFieldColors, subdivideTriangles } from './resultField.js'
+import { fieldStats } from '../core/analysis/resultField.js'
 import { clipMaterial, createSectionCapMaterial, createSectionPlane, createSectionTwin } from './sectionPlane.js'
 import { sceneThemeOf } from './theme.js'
 
@@ -250,6 +255,8 @@ export function createOffscreenCapture({ renderer, graph, makeCanvas }) {
       group.name = 'ai-capture'
       /** @type {import('three').Object3D[]} */
       const built = []
+      /** The field's display geometries, disposed with the capture. @type {BufferGeometry[]} */
+      const fieldGeometries = []
       for (const body of request.bodies) {
         const color = highlighted.has(body.id) ? colors.bodySelected : body.color ? Number.parseInt(body.color.slice(1), 16) : colors.body
         const front = material(color)
@@ -280,6 +287,9 @@ export function createOffscreenCapture({ renderer, graph, makeCanvas }) {
             ;/** @type {Mesh} */ (child).material = own
           })
         }
+        // `TODO/ai-080`: capture_view's `field` colours its body by an analysis result, as Show on
+        // part does in the live view (`resultField.js`): a split, vertex-coloured copy of each mesh.
+        if (request.field && request.field.bodyId === body.id) paintField(object, request.field, fieldPaletteOf(colors), plane, materials, fieldGeometries)
         built.push(object)
         group.add(object)
         if (plane) {
@@ -384,6 +394,7 @@ export function createOffscreenCapture({ renderer, graph, makeCanvas }) {
         for (const [child, visible] of hidden) child.visible = visible
         for (const object of built) disposeBodyObject(/** @type {any} */ (object))
         for (const made of materials) made.dispose()
+        for (const geometry of fieldGeometries) geometry.dispose()
         if (reference) {
           reference.geometry.dispose()
           reference.material.dispose()
@@ -435,4 +446,66 @@ export function setViewportCapture(capture) {
  */
 export function viewportCapture() {
   return active
+}
+
+/**
+ * Colour a body's meshes by a result field (`TODO/ai-080`, `capture_view`'s `field`): each mesh
+ * wears a material that draws nothing and gets a child split until no edge is longer than one
+ * field cell, painted from the field at each vertex over the field's own range.
+ *
+ * @param {import('three').Object3D} object The body's object, from `createBodyObject`.
+ * @param {import('../core/analysis/resultField.js').ResultField} field
+ * @param {import('./resultField.js').FieldPalette} palette
+ * @param {import('three').Plane | null} plane The section plane, if any.
+ * @param {import('three').Material[]} materials Where made materials are kept for disposal.
+ * @param {BufferGeometry[]} geometries Where made geometries are kept for disposal.
+ * @returns {void}
+ */
+function paintField(object, field, palette, plane, materials, geometries) {
+  const range = fieldStats(field)
+  const coloured = new MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 })
+  const hidden = new MeshBasicMaterial({ visible: false })
+  if (plane) clipMaterial(coloured, plane)
+  materials.push(coloured, hidden)
+  /** @type {Mesh[]} */
+  const meshes = []
+  object.traverse((child) => {
+    if (child instanceof Mesh) meshes.push(child)
+  })
+  for (const mesh of meshes) {
+    const shared = mesh.geometry
+    const flat = shared.index ? shared.toNonIndexed() : shared
+    const split = subdivideTriangles(flatOf(flat, 'position'), flatOf(flat, 'normal'), field.cellMm)
+    if (flat !== shared) flat.dispose()
+    const geometry = new BufferGeometry()
+    geometry.setAttribute('position', new BufferAttribute(split.positions, 3))
+    geometry.setAttribute('normal', new BufferAttribute(split.normals, 3))
+    const colors = new Float32Array(split.positions.length)
+    paintFieldColors(split.positions, field, range, palette, colors)
+    geometry.setAttribute('color', new BufferAttribute(colors, 3))
+    geometries.push(geometry)
+    mesh.material = hidden
+    mesh.add(new Mesh(geometry, coloured))
+  }
+}
+
+/**
+ * An attribute's values, flat, three per vertex; zeros when it is missing.
+ *
+ * @param {BufferGeometry} geometry Non-indexed.
+ * @param {string} name
+ * @returns {ArrayLike<number>}
+ */
+function flatOf(geometry, name) {
+  const attribute = /** @type {any} */ (geometry.getAttribute(name))
+  const count = geometry.getAttribute('position').count
+  if (!attribute) return new Float32Array(count * 3)
+  if (!attribute.isInterleavedBufferAttribute && attribute.itemSize === 3) return attribute.array
+  const out = new Float32Array(count * 3)
+  for (let index = 0; index < count; index += 1) {
+    out[index * 3] = attribute.getX(index)
+    out[index * 3 + 1] = attribute.getY(index)
+    out[index * 3 + 2] = attribute.getZ(index)
+  }
+  return out
 }

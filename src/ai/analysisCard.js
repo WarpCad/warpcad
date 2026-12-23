@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * What a `check_strength` result looks like as a card in the Assistant (`TODO/ui-205`): a pure
+ * What a `check_strength` result (or an `analyse_stress` one, `TODO/ai-080`) looks like as a card in the Assistant (`TODO/ui-205`): a pure
  * function of the tool's result object, so the card component only lays it out. No Vue, no DOM, no
  * coordinates beyond reading the peak's point out of the result.
  *
@@ -23,6 +23,9 @@
  * @property {string} value The margin as a ratio, with its range ("1.2 (1.0 to 1.6)").
  *
  * @typedef {object} AnalysisCard
+ * @property {string} title `Strength check`, or for an `analyse_stress` result (`TODO/ai-080`)
+ *   `Stress analysis` or `Vibration analysis`.
+ * @property {string} whereLead What the place is the place of: `Most stressed`, or `Moves most` for a vibration mode.
  * @property {string} bodyId The body the check was run on.
  * @property {CardNumber[]} numbers The headline figures, each with its unit.
  * @property {string} where The peak's place in words.
@@ -60,6 +63,10 @@ export function analysisCardOf(result) {
   } else if (finite(peak.strain)) {
     label = `${three(peak.strain * 100)} %`
     numbers.push({ label: 'Peak strain', value: label })
+  } else if (finite(peak.frequencyHz)) {
+    // `TODO/ai-080`: an analyse_stress vibration result; its field is the first mode's shape.
+    label = `${three(peak.frequencyHz)} Hz`
+    numbers.push({ label: 'Lowest frequency', value: label })
   } else {
     return null
   }
@@ -75,7 +82,10 @@ export function analysisCardOf(result) {
   }
   const at = peak.atMm
   const pointMm = Array.isArray(at) && at.length === 3 && at.every(finite) ? /** @type {Vec3} */ ([at[0], at[1], at[2]]) : null
+  const vibration = finite(peak.frequencyHz) && !finite(peak.stressMPa)
   return {
+    title: result.mode === 'modal' ? 'Vibration analysis' : result.mode === 'static' ? 'Stress analysis' : 'Strength check',
+    whereLead: vibration ? 'Moves most' : 'Most stressed',
     bodyId: typeof result.body?.id === 'string' ? result.body.id : '',
     numbers,
     where: typeof peak.where === 'string' ? peak.where : '',

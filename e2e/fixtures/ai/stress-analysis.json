@@ -1,0 +1,65 @@
+{
+  "name": "stress-analysis",
+  "tools": {
+    "analyse_stress": "3e1a7e85",
+    "create": "c03ba25e"
+  },
+  "turns": [
+    {
+      "text": "Placing a 100 × 10 × 10 mm bar along x, so there is something to analyse.",
+      "calls": [
+        {
+          "name": "create",
+          "input": {
+            "op": "primitive.cuboid",
+            "positionMm": [
+              0,
+              0,
+              0
+            ],
+            "params": {
+              "size": [
+                100,
+                10,
+                10
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "text": "Running a full stress analysis: clamped on its left end, 20 N straight down on its right end, in PLA.",
+      "calls": [
+        {
+          "name": "analyse_stress",
+          "input": {
+            "ids": [
+              "$last:cuboid"
+            ],
+            "mode": "static",
+            "fixed": [
+              {
+                "side": "minusX"
+              }
+            ],
+            "loads": [
+              {
+                "side": "plusX",
+                "force": {
+                  "value": 20,
+                  "unit": "N"
+                }
+              }
+            ],
+            "material": "pla",
+            "cellCount": 4000
+          }
+        }
+      ]
+    },
+    {
+      "text": "The peak von Mises stress is 9.89 MPa, right next to the clamped left end, on the bottom and front edge, and the tip moves 2.46 mm. The cantilever hand formula gives 12 MPa there; the two agree within the 20 % this mesh is stated to. I assumed PLA, held rigidly at the left end. Not checked: creep, fatigue, and the stair-stepped surface's effect at sharp corners. No safety factor is applied. Tap Show on part to see it coloured."
+    }
+  ]
+}

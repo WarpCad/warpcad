@@ -29,6 +29,7 @@ import modeling from '@jscad/modeling'
 import { paintColorOf } from '../../core/colorOverride.js'
 import { boundsOf, isGroup, mapGeometry } from '../../core/kernel/group.js'
 import { overlapsOf } from '../../core/overlap.js'
+import { fieldStats, resultFieldOf } from '../../core/analysis/resultField.js'
 import { checkTiltAngleSync, prepareTiltSync, releaseTiltSync, tiltPose } from '../../core/tilt.js'
 import { UserFacingError } from '../../core/userError.js'
 import { captureSize } from '../image.js'
@@ -69,6 +70,8 @@ const NEARLY_EMPTY = 0.002
  * @property {import('../../core/kernel/transport.js').PackedGeometry[] | any[]} [overlapSolids]
  *   `TODO/ai-056`: the regions where the named bodies overlap (kernel geometry), drawn in the
  *   danger colour over everything, so they show through a see-through case.
+ * @property {import('../../core/analysis/resultField.js').ResultField} [field] `TODO/ai-080`: an
+ *   analysis result to colour its body by (from `analyse_stress`'s `field` handle), blue low, red high.
  * @property {[Vec3, Vec3] | null} boundsMm The box to frame; `null` for an empty scene.
  * @property {number} widthPx
  * @property {number} heightPx
@@ -151,7 +154,8 @@ export function createCaptureTool() {
       'Bodies are drawn at the opacity set_color gave them. overlaps lists two to eight body ids and draws where they overlap in red, on top, ' +
       'so a fit check shows the hit through a see-through case; check_clearance names the parts and sizes. To check a fit: check_clearance, then capture_view with overlaps. ' +
       'tilt draws one body turned angleDeg about one of its edges (ids from describe_body) with whatever it then overlaps in red, for a part that rocks into place: ' +
-      'take the angle from check_clearance’s tilt sweep (captureAtDeg).',
+      'take the angle from check_clearance’s tilt sweep (captureAtDeg). field takes the handle analyse_stress returned (field-3) and colours that body by the result, blue lowest to red highest; ' +
+      'the result gives the range with its unit.',
     inputSchema: objectSchema(
       {
         view: { type: 'string', enum: CAPTURE_VIEW_NAMES, description: 'Which way to look: iso is the 3/4 Home view.' },
@@ -174,6 +178,7 @@ export function createCaptureTool() {
           description: 'reference: draw the model semi-transparent over the scaled reference image, from straight above (view must be top), to compare what you built with the drawing.',
         },
         sliceId: { type: 'string', description: 'With overlay: which reference ("attachment-1" or "sketch-1:1"); default the most recent scaled one.' },
+        field: { type: 'string', description: 'A field handle from analyse_stress (field-3): colour its body by that result, blue lowest to red highest.' },
       },
       ['view']
     ),
@@ -204,6 +209,14 @@ export function createCaptureTool() {
         tilted = { id: tilt.id, geometry: tilt.geometry }
         overlapSolids = tilt.overlapSolids
       }
+      /** @type {import('../../core/analysis/resultField.js').ResultField | null} */
+      let field = null
+      if (input.field !== undefined) {
+        field = resultFieldOf(input.field)
+        if (field === null) return { error: `There is no field "${input.field}": it was never made, or it was dropped (only the last few are kept). Run analyse_stress again for a new one.` }
+        const owner = findBody(ctx.document, field.bodyId)
+        if (owner.reason !== undefined) return { error: `The field "${input.field}" was computed on a body that is not on screen now: ${owner.reason}` }
+      }
       const wanted = input.ids && input.ids.length > 0 ? new Set([...input.ids, ...(tilted === null ? [] : [tilted.id])]) : null
       const bodies = ctx.document
         .bodies()
@@ -228,6 +241,7 @@ export function createCaptureTool() {
         widthPx,
         heightPx,
         ...(overlay ? { overlay } : {}),
+        ...(field === null ? {} : { field }),
       }
       /** @type {CaptureResult} */
       let image
@@ -251,6 +265,7 @@ export function createCaptureTool() {
               overlapsNote: overlapSolids.length === 0 ? 'None of the named bodies overlap, so no red is drawn.' : 'Red is where the named bodies overlap; check_clearance names the parts and sizes.',
             }
           : {}),
+        ...(field === null ? {} : { fieldDrawn: fieldNote(input.field, field, bodies.some((body) => body.id === field?.bodyId)) }),
         ...(framed ? { framedMm: [round3(framed[0]), round3(framed[1])] } : {}),
         contentFraction: Math.round(image.contentFraction * 1000) / 1000,
         ...(overlay
@@ -301,5 +316,30 @@ function tiltedCopy(document, tilt) {
     throw error
   } finally {
     if (preparation !== undefined) releaseTiltSync(preparation)
+  }
+}
+
+/**
+ * What `capture_view` says about a field it drew (`TODO/ai-080`): the range the colours span, so
+ * the picture can be read without a legend.
+ *
+ * @param {string} handle
+ * @param {import('../../core/analysis/resultField.js').ResultField} field
+ * @param {boolean} drawn Whether its body was in the picture.
+ * @returns {{ handle: string, quantity: string, unit: string, lowest: number | null, highest: number | null, note: string }}
+ */
+function fieldNote(handle, field, drawn) {
+  const stats = fieldStats(field)
+  const lowest = Number.isFinite(stats.min) ? Number(stats.min.toPrecision(3)) : null
+  const highest = Number.isFinite(stats.max) ? Number(stats.max.toPrecision(3)) : null
+  return {
+    handle,
+    quantity: field.quantity,
+    unit: field.unit,
+    lowest,
+    highest,
+    note: drawn
+      ? `The body is coloured by ${field.quantity}: blue is the lowest (${lowest} ${field.unit}), red the highest (${highest} ${field.unit}).`
+      : 'The field’s body is not in this picture (ids left it out), so nothing is coloured.',
   }
 }

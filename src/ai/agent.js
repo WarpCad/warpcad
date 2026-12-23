@@ -39,7 +39,9 @@
  *    which, never a silent truncation. The wall clock is also checked before each model
  *    request, since a slow reply is not a tool call. `signal` is checked before every model
  *    request and before every tool call: tools are synchronous, so a Stop pressed while one
- *    runs is honoured the moment it returns, within the same step.
+ *    runs is honoured the moment it returns, within the same step. A long read (`analyse_stress`,
+ *    `TODO/ai-080`) is awaited instead, and is handed the signal, so Stop ends its solve at once;
+ *    its progress reaches the transcript as `tool_progress`.
  * 4. **Land by merge, or discard** (`TODO/ai-017`). On success the fork lands with
  *    `live.mergeFrom(fork.mergeState(), { origin: 'ai' })` (`TODO/data-010`): atomic, never on
  *    either undo stack, and every row keeps the origin and intent it was born with on the fork.
@@ -106,6 +108,7 @@ const NOTHING_KEPT = 'Nothing from this turn was kept — the project is as it w
  *
  * @typedef {Extract<AiEvent, { type: 'text' | 'tool_call' | 'usage' }>
  *   | { type: 'tool_result', id: string, name: string, result: Record<string, any>, isError: boolean }
+ *   | { type: 'tool_progress', id: string, name: string, fraction: number }
  *   | { type: 'notice', kind: 'stopped' | 'cancelled' | 'failed', message: string }
  *   | { type: 'turn_end', outcome: TurnOutcome }} AgentEvent
  */
@@ -675,6 +678,10 @@ async function turnBody({ userMessage, images, attachmentIds, ctx, signal }) {
     ...(ctx.capture ? { capture: ctx.capture } : {}),
     ...(ctx.references ? { references: ctx.references } : {}),
     proposals,
+    // `TODO/ai-080`: a long read stops on Stop, and tells a stale result (the person edited the body
+    // in the live project while it solved on the fork) by the live body's geometry.
+    ...(signal ? { signal } : {}),
+    liveGeometryOf: (/** @type {string} */ id) => live.bodies().find((body) => body.id === id)?.geometry,
   }
   bound = toolCtx.prompt
   // `TODO/ai-008`: with nothing attached and no photo in the project, the image tools would fail
@@ -710,7 +717,11 @@ async function turnBody({ userMessage, images, attachmentIds, ctx, signal }) {
         if (signal?.aborted) return cancelled()
         // `TODO/ai-017`: anything the user wrote before this call is stamped earlier than it.
         fork.observeMergeClock(live.mergeClock())
-        const result = ctx.tools.run(toolCtx, call.name, call.input)
+        toolCtx.onProgress = (fraction) => emit({ type: 'tool_progress', id: call.id, name: call.name, fraction })
+        let result = ctx.tools.run(toolCtx, call.name, call.input)
+        // `TODO/ai-080`: a long read hands back a promise of its result.
+        if (result.pending instanceof Promise) result = await result.pending
+        delete toolCtx.onProgress
         const isError = result.error !== undefined
         emit({ type: 'tool_result', id: call.id, name: call.name, result, isError })
         if (result.stop === true) {

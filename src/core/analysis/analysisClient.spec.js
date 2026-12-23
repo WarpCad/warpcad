@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { setAnalysisClientDependencies, solveStaticOffThread } from './analysisClient.js'
+import { setAnalysisClientDependencies, solveModalOffThread, solveStaticOffThread } from './analysisClient.js'
 import { createAnalysisRunner } from './analysisJob.js'
 import { createVoxelGrid } from './mesh/grid.js'
 
@@ -139,5 +139,43 @@ describe('solveStaticOffThread', () => {
     expect(workers[0].state.terminated).toBe(true)
     expect((await solveStaticOffThread(armProblem(6))).ok).toBe(true)
     expect(made).toBe(2)
+  })
+})
+
+describe('solveModalOffThread (TODO/ai-080)', () => {
+  /** The arm, held at its root, as a modal problem: PLA's density. */
+  const modalProblem = () => {
+    const { grid, material, supports } = armProblem(20)
+    return { grid, material: { ...material, densityTonnePerMm3: 1.24e-9 }, supports, modeCount: 2 }
+  }
+
+  it('runs a modal solve in the worker: the request says so, and the mode shapes arrive as typed arrays', async () => {
+    const worker = fakeWorker()
+    setAnalysisClientDependencies({ makeWorker: () => /** @type {any} */ (worker) })
+    const solution = await solveModalOffThread(modalProblem())
+    expect(worker.state.received.find((message) => message.solve !== undefined)?.kind).toBe('modal')
+    if (!solution.ok) throw new Error(solution.reason)
+    expect(solution.result.modes).toHaveLength(2)
+    expect(solution.result.modes[0].shape).toBeInstanceOf(Float64Array)
+    expect(solution.result.modes[0].frequencyHz).toBeGreaterThan(0)
+  })
+
+  it('gives the same answer on this thread when there is no worker', async () => {
+    setAnalysisClientDependencies({ makeWorker: () => null })
+    const here = await solveModalOffThread(modalProblem())
+    const worker = fakeWorker()
+    setAnalysisClientDependencies({ makeWorker: () => /** @type {any} */ (worker) })
+    const there = await solveModalOffThread(modalProblem())
+    if (!here.ok || !there.ok) throw new Error('refused')
+    expect(there.result.modes[0].frequencyHz).toBeCloseTo(here.result.modes[0].frequencyHz, 9)
+  })
+
+  it('shares the one stream: a static solve supersedes an outstanding modal one', async () => {
+    const worker = fakeWorker()
+    setAnalysisClientDependencies({ makeWorker: () => /** @type {any} */ (worker) })
+    const first = solveModalOffThread(modalProblem())
+    const second = solveStaticOffThread(armProblem(20))
+    expect(await first).toMatchObject({ ok: false, superseded: true })
+    expect((await second).ok).toBe(true)
   })
 })

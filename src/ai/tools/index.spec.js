@@ -93,6 +93,8 @@ describe('createToolRegistry', () => {
     expect(mcp).toEqual([
       // ai-079: a stick model split into member forces, reactions and buckling margins; reads only.
       'analyse_frame',
+      // ai-080: a full static or vibration analysis of one body, in the analysis worker; reads only.
+      'analyse_stress',
       'apply_records',
       'bind_param',
       'check_clearance',

@@ -49,6 +49,7 @@
  * | `check_printability` | no | `{ ids, buildVolumeMm?, minWallMm?, nozzleMm? }`: watertight, fits the build volume (and which way round), thinnest wall by sampling, walls under the nozzle — `issues: [{ severity, message, where }]`. Heuristic, and says so. |
  * | `list_print_materials` | no | `{ material?, buildDirection?, loadDirection? }` (`ai-077`): the sourced FDM material table, each figure `{ value, min, max, source }` (MPa, °C); with both directions, the strength and stiffness for that load. Refuses an unknown material, listing the known ones. |
  * | `check_strength` | no | `{ ids, loadCase, heldAtMm?, loadAtMm?, load?, loadDirection?, deflectionMm?, endCondition?, pressure?, axisDirection?, torqueNmm?, buildDirection?, holdsPerson?, overhead? }` (`ai-078`): one body under a cantilever, beam, column, snap-fit, gear-tooth or pressure load, by hand formula — peak stress (MPa) or strain and where (mm), K_t at a step, PLA and PETG margins as placed and turned, the better orientation, `assumptions`, `notChecked`. Refuses a missing support or load point rather than guess; a pressure result carries the fixed warning and no margin. |
+ * | `analyse_stress` | no | `{ ids, mode, fixed, loads?, pointMasses?, modeCount?, material?, buildDirection?, cellCount?, holdsPressure?, holdsPerson?, overhead? }` (`ai-080`): a full analysis of one body on a voxel mesh, in the analysis worker — `static`: the peak von Mises stress (MPa) and where, the largest movement (mm), the across-layer check, the mesh used, the stated accuracy and the hand-formula cross-check when a load case of `check_strength` fits; `modal`: the lowest natural frequencies (Hz) and where each moves most. A field handle (`field`) the Assistant's Show on part and `capture_view` draw; never an array. Refuses not one body, nothing fixed, no load, and more than 100,000 cells; a body edited while it solves discards the result. No `thermal` mode yet (`core-145`). |
  * | `analyse_frame` | no | `{ nodes, members, supports, loads?, plane? }` (`ai-079`): a stool, bracket or truss as a stick model — each member's force (N, compression negative), buckling margin with its end condition stated, reactions (N) and node displacements (mm). A member names its body or gives section sizes (mm). Refuses no supports, a mechanism (naming the loose node), a missing body, and more than 50 nodes or 100 members. |
  * | `check_clearance` | no | `{ a, b }`: the smallest gap between two bodies and the closest points, or the volume they share when they interpenetrate. |
  * | `capture_view` | no | Browser only. `{ view, ids?, highlight?, section?, width?, overlay?, sliceId? }`: a PNG of the turn's scene from a named view, rendered offscreen; the image goes to the model as an image block. `overlay: 'reference'` (top view) lays the model over a scaled reference image (`ai-008`). |
@@ -103,6 +104,17 @@
  * Tools are synchronous: the document folds synchronously. The kernel worker is the
  * *app's* path for rendering and is not involved here.
  *
+ * **One exception, a long read** (`TODO/ai-080`). A tool whose answer comes from the analysis worker
+ * (`analyse_stress`, a solve that takes seconds) returns `{ pending }`, a promise of its result, from
+ * its synchronous `run`. Such a tool **never writes the document**: so the registry links nothing to
+ * the prompt for it, and a transport that diffs the document around a call (the live tab) takes its
+ * after-state as soon as `run` returns, before awaiting, so an edit the person makes meanwhile is
+ * never counted as the agent's. {@link ToolRegistry.run} hands back `{ pending }` in turn, its
+ * bookkeeping (the failure streak) chained on; every transport awaits it. A refusal it can give
+ * without solving comes back synchronously, as from any tool. While it waits the tool reads
+ * {@link ToolContext.signal} (Stop), {@link ToolContext.onProgress} (the progress line) and
+ * {@link ToolContext.liveGeometryOf} (a body edited meanwhile makes the result stale).
+ *
  * That includes the analysis tools (`ai-007`), which do their kernel and ray work right here,
  * on the main thread, during a turn — the same place the fork's folds already run. Their cost
  * is bounded rather than moved: wall thickness casts at most 4,000 rays through a bounding
@@ -135,6 +147,7 @@ import { createMaterialsTool } from './materials.js'
 import { createPrintabilityTool } from './printability.js'
 import { createFrameTool } from './frame.js'
 import { createStrengthTool } from './strength.js'
+import { createStressTool } from './stress.js'
 import { createSetProjectNameTool } from './projectName.js'
 import { createReadTools } from './read.js'
 import { createRepeatTool } from './repeat.js'
@@ -218,6 +231,14 @@ export const WEBMCP_WITHHELD = Object.freeze(['capture_view'])
  *   recorded.
  * @property {boolean} [live] `TODO/ai-012`: an `mcp` call running in the open tab (the live
  *   bridge), which may also use {@link LIVE_BROWSER_TOOLS}. Origin stays `mcp`.
+ * @property {AbortSignal} [signal] `TODO/ai-080`: aborted when the person presses Stop (the browser
+ *   chat's turn signal). A long read (`{ pending }`) stops its solve on it.
+ * @property {(fraction: number) => void} [onProgress] `TODO/ai-080`: a long read's progress, 0 … 1,
+ *   never backwards. The browser chat shows it on the tool's activity row.
+ * @property {(id: string) => unknown} [liveGeometryOf] `TODO/ai-080`: browser chat only, where the
+ *   tools read a fork: the live project's geometry object for a body (`undefined` when it has none).
+ *   A body's geometry keeps its identity until that body is edited, so a long read compares it before
+ *   and after to tell that the person edited the body meanwhile. Elsewhere `document` is the live one.
  * @property {PromptBinding} [prompt] `TODO/ai-031`: the prompt this context's writes are for.
  *   The registry links every record a call adds to it, storing it first while `id` is `null`;
  *   `record_prompt` replaces it. A transport that builds a context per call carries it over.
@@ -237,7 +258,8 @@ export const WEBMCP_WITHHELD = Object.freeze(['capture_view'])
  * @property {readonly Transport[]} transports Which transports list it.
  * @property {(input: unknown) => string[]} [validate] Replaces the generic shape check
  *   where `params` must be judged against the chosen op.
- * @property {(ctx: ToolContext, input: any) => Record<string, any>} run
+ * @property {(ctx: ToolContext, input: any) => Record<string, any>} run A long read returns
+ *   `{ pending }`, a promise of its result, and never writes (see "Running a tool").
  */
 
 /**
@@ -256,7 +278,8 @@ export const WEBMCP_WITHHELD = Object.freeze(['capture_view'])
  *   transport lists.
  * @property {(transport: Transport, options?: ListOptions) => ToolDefinition[]} definitions
  *   Deterministic: same registry, same JSON, so a cached prompt prefix never shifts (decision 9).
- * @property {(ctx: ToolContext, name: string, input: unknown) => Record<string, any>} run
+ * @property {(ctx: ToolContext, name: string, input: unknown) => Record<string, any>} run The
+ *   result, or for a long read `{ pending }`: a promise of it, which the transport awaits.
  */
 
 /**
@@ -453,6 +476,7 @@ export function createToolRegistry(options = {}) {
       createMaterialsTool(),
       createStrengthTool(),
       createFrameTool(),
+      createStressTool(),
       createClearanceTool(),
       createRepeatTool(),
       createRecordPromptTool(),
@@ -513,6 +537,17 @@ export function createToolRegistry(options = {}) {
           // the records the call adds, so a read or a refused write leaves none.
           if (takesRequest(tool)) bindRequest(ctx)
           result = tool.run(ctx, input)
+          // `TODO/ai-080`: a long read. It writes nothing, so there is nothing to link; its
+          // bookkeeping runs when it settles.
+          if (result.pending instanceof Promise) {
+            const pending = /** @type {Promise<Record<string, any>>} */ (result.pending)
+            return {
+              pending: pending.then(
+                (settled) => finishStep(ctx, name, settled),
+                () => finishStep(ctx, name, { error: `${name} stopped unexpectedly. Nothing was changed; try again.` }),
+              ),
+            }
+          }
         }
       }
       // `TODO/ai-031`: whatever the call added is linked to the bound prompt. A refused call added nothing.
@@ -526,10 +561,22 @@ export function createToolRegistry(options = {}) {
         }
       }
 
-      // A cap hit inside the tool (a records cap) has already stopped the turn.
-      if (result.stop === true) return result
-      const failure = ctx.turn.endStep(name, result.error === undefined)
-      return failure ? { ...result, stop: true, limit: failure.limit, stopReason: failure.error } : result
+      return finishStep(ctx, name, result)
     },
   }
+}
+
+/**
+ * The end of one call: the failure streak, which may stop the turn.
+ *
+ * @param {ToolContext} ctx
+ * @param {string} name
+ * @param {Record<string, any>} result
+ * @returns {Record<string, any>}
+ */
+function finishStep(ctx, name, result) {
+  // A cap hit inside the tool (a records cap) has already stopped the turn.
+  if (result.stop === true) return result
+  const failure = ctx.turn.endStep(name, result.error === undefined)
+  return failure ? { ...result, stop: true, limit: failure.limit, stopReason: failure.error } : result
 }

@@ -285,7 +285,9 @@ export function createProjectSession({ path, tools, limits, lock }) {
           ...(effectiveRequest ? { request: effectiveRequest } : {}),
           ...(prompt !== null ? { prompt: { ...prompt } } : {}),
         }
-        const result = tools.run(ctx, tool, input)
+        let result = tools.run(ctx, tool, input)
+        // `TODO/ai-080`: a long read (a solve) hands back a promise of its result; it writes nothing.
+        if (result.pending instanceof Promise) result = await result.pending
         const bound = ctx.prompt === undefined ? prompt : { id: ctx.prompt.id, text: ctx.prompt.text }
         const fresh = current.entries.filter((entry) => !known.has(entry.record))
         const afterIds = new Set(current.entries.map((entry) => entry.record.id))

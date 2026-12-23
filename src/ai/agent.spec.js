@@ -1201,3 +1201,73 @@ describe('runTurn — the user keeps editing while a turn runs, and the turn lan
     }
   })
 })
+
+describe('runTurn — a long read (TODO/ai-080, analyse_stress)', () => {
+  /** A live project with one 60 × 10 × 10 mm bar placed by the person. */
+  function barProject() {
+    const document = createDocument()
+    const tools = createToolRegistry()
+    const made = /** @type {any} */ (tools.run({ document, origin: 'ai', turn: /** @type {any} */ ({ beginStep: () => null, endStep: () => null, canAppend: () => null, commitRecords: () => {}, stats: {} }) }, 'create', { op: 'primitive.cuboid', positionMm: [0, 0, 0], params: { size: [60, 10, 10] } }))
+    return { document, tools, id: /** @type {string} */ (made.applied[0].bodyId) }
+  }
+  /** @param {string} id */
+  const ANALYSE = (id) => call('analyse_stress', { ids: [id], mode: 'static', fixed: [{ side: 'minusX' }], loads: [{ side: 'plusX', force: { value: 10, unit: 'N' } }], cellCount: 600 })
+
+  it('awaits the solve: progress reaches the transcript as tool_progress, then the result with its peak and field', async () => {
+    const { document, id } = barProject()
+    const client = scriptedProvider([{ calls: [ANALYSE(id)] }, { text: 'Peak at the clamp.' }])
+    const { ctx, events } = setup({ client, document })
+    const outcome = await runTurn({ userMessage: 'Where is it stressed?', ctx })
+    expect(outcome.status).toBe('done')
+    const progress = events.filter((event) => event.type === 'tool_progress')
+    expect(progress.length).toBeGreaterThan(1)
+    expect(progress.every((event) => event.name === 'analyse_stress' && event.id === 'toolu_1_1')).toBe(true)
+    expect(progress.at(-1).fraction).toBe(1)
+    const result = events.find((event) => event.type === 'tool_result')
+    expect(result.isError).toBe(false)
+    expect(result.result.peak.stressMPa).toBeGreaterThan(0)
+    expect(result.result.field).toMatch(/^field-/)
+    // The model was sent the numbers, not a promise.
+    expect(JSON.stringify(toolResultsOf(client.requests[1]))).toMatch(/von Mises stress/)
+    // Read-only: nothing landed.
+    expect(outcome.recordIds).toEqual([])
+  })
+
+  it('Stop while it solves ends the turn cancelled, and the solve with it', async () => {
+    const { document, id } = barProject()
+    const controller = new AbortController()
+    const client = scriptedProvider([{ calls: [ANALYSE(id)] }, { text: 'never sent' }])
+    const { ctx, events } = setup({ client, document, onEvent: (event) => event.type === 'tool_progress' && controller.abort() })
+    const outcome = await runTurn({ userMessage: 'Where is it stressed?', ctx, signal: controller.signal })
+    expect(outcome.status).toBe('cancelled')
+    expect(client.requests).toHaveLength(1)
+    // As for any tool running when Stop is pressed, its own result is reported, then the turn ends.
+    const result = events.find((event) => event.type === 'tool_result')
+    expect(result.isError).toBe(true)
+    expect(result.result.cancelled).toBe(true)
+    expect(result.result.field).toBeUndefined()
+  })
+
+  it('the person edits that body in the live project while it solves: the result is discarded as stale (ACCEPTANCE 24)', async () => {
+    const { document, tools, id } = barProject()
+    let edited = false
+    const client = scriptedProvider([{ calls: [ANALYSE(id)] }, { text: 'It changed; asking again.' }])
+    const { ctx, events } = setup({
+      client,
+      document,
+      onEvent: (event) => {
+        if (event.type !== 'tool_progress' || edited) return
+        edited = true
+        const turn = /** @type {any} */ ({ beginStep: () => null, endStep: () => null, canAppend: () => null, commitRecords: () => {}, stats: {} })
+        const result = /** @type {any} */ (tools.run({ document, origin: 'ai', turn }, 'set_params', { id, params: [{ name: 'size', value: [80, 10, 10] }] }))
+        expect(result.error).toBeUndefined()
+      },
+    })
+    const outcome = await runTurn({ userMessage: 'Where is it stressed?', ctx })
+    expect(outcome.status).toBe('done')
+    const result = events.find((event) => event.type === 'tool_result')
+    expect(result.isError).toBe(true)
+    expect(result.result.stale).toBe(true)
+    expect(result.result.field).toBeUndefined()
+  })
+})

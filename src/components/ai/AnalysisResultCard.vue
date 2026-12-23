@@ -63,15 +63,15 @@ function toggle() {
 </script>
 
 <template>
-  <section v-if="card" class="analysis-card" aria-label="Strength check" data-testid="analysis-card" :data-shown="shown ? 'true' : 'false'">
-    <h3 class="analysis-card__title">Strength check</h3>
+  <section v-if="card" class="analysis-card" :aria-label="card.title" data-testid="analysis-card" :data-shown="shown ? 'true' : 'false'">
+    <h3 class="analysis-card__title">{{ card.title }}</h3>
     <dl class="analysis-card__numbers">
       <div v-for="entry in card.numbers" :key="entry.label" class="analysis-card__number">
         <dt>{{ entry.label }}</dt>
         <dd data-testid="analysis-number">{{ entry.value }}</dd>
       </div>
     </dl>
-    <p v-if="card.where" class="analysis-card__where" data-testid="analysis-where">Most stressed {{ card.where }}.</p>
+    <p v-if="card.where" class="analysis-card__where" data-testid="analysis-where">{{ card.whereLead }} {{ card.where }}.</p>
     <ul v-if="card.margins.length > 0" class="analysis-card__margins" data-testid="analysis-margins">
       <li v-for="margin in card.margins" :key="margin.material">
         <strong>{{ margin.material }}</strong> margin {{ margin.value }}

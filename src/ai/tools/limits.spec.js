@@ -36,6 +36,9 @@ describe('LIMITS — the starting caps from ai-001 decision 7', () => {
       gistExtraIds: 200,
       frameNodes: 50,
       frameMembers: 100,
+      // ai-080: analyse_stress's mesh (the voxeliser's own cap) and its solve time.
+      stressCells: 100_000,
+      stressSolveMs: 2 * 60 * 1000,
     })
     expect(Object.isFrozen(LIMITS)).toBe(true)
   })

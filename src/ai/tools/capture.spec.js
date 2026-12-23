@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { createDocument } from '../../core/document.js'
+import { createResultField, registerResultField } from '../../core/analysis/resultField.js'
 import { makeContext } from './__fixtures__/context.js'
 import { createToolRegistry } from './index.js'
 
@@ -153,5 +154,33 @@ describe('capture_view — opacity and overlaps (TODO/ai-056)', () => {
 
   it('is not offered on the MCP file path, which has no renderer', () => {
     expect(tools.toolsFor('mcp').map((tool) => tool.name)).not.toContain('capture_view')
+  })
+})
+
+describe('capture_view — an analysis field (TODO/ai-080)', () => {
+  it('colours the field’s body: the request carries the field, and the result gives the range with its unit', () => {
+    const document = createDocument()
+    const a = create(document, { op: 'primitive.cuboid', positionMm: [0, 0, 0], params: { size: [10, 10, 10] } })
+    const handle = registerResultField(
+      createResultField({ bodyId: a, quantity: 'von Mises stress', unit: 'MPa', originMm: [-5, -5, 0], cellMm: 5, dims: [2, 2, 2], values: [1, 2, 3, 4, 5, 6, 7, null] }),
+    )
+    const capture = fakeCapture()
+    const result = /** @type {any} */ (tools.run({ ...makeContext({ document }), capture }, 'capture_view', { view: 'iso', field: handle }))
+    expect(result.error).toBeUndefined()
+    expect(capture.requests[0].field?.bodyId).toBe(a)
+    expect(result.fieldDrawn).toMatchObject({ handle, quantity: 'von Mises stress', unit: 'MPa', lowest: 1, highest: 7 })
+    expect(result.fieldDrawn.note).toMatch(/blue is the lowest \(1 MPa\), red the highest \(7 MPa\)/)
+  })
+
+  it('refuses a handle that was never made, or whose body is gone', () => {
+    const document = createDocument()
+    create(document, { op: 'primitive.cuboid', positionMm: [0, 0, 0], params: { size: [10, 10, 10] } })
+    const capture = fakeCapture()
+    const unknown = /** @type {any} */ (tools.run({ ...makeContext({ document }), capture }, 'capture_view', { view: 'iso', field: 'field-999999' }))
+    expect(unknown.error).toMatch(/no field "field-999999"/)
+    const orphan = registerResultField(createResultField({ bodyId: 'gone', unit: 'MPa', originMm: [0, 0, 0], cellMm: 1, dims: [1, 1, 1], values: [1] }))
+    const gone = /** @type {any} */ (tools.run({ ...makeContext({ document }), capture }, 'capture_view', { view: 'iso', field: orphan }))
+    expect(gone.error).toMatch(/not on screen now/)
+    expect(capture.requests).toHaveLength(0)
   })
 })

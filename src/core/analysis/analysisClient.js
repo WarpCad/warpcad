@@ -6,7 +6,8 @@
  *
  * ## One stream, newest wins
  *
- * {@link solveStaticOffThread} is the only call. A call made while an earlier one is outstanding
+ * {@link solveStaticOffThread} and {@link solveModalOffThread} (`TODO/ai-080`) share one stream. A
+ * call made while an earlier one is outstanding
  * **supersedes** it: the earlier promise resolves `superseded` at once, and the worker is told to
  * stop that solve (it ends at its next slice; it is never awaited). An aborted `signal` resolves
  * `cancelled` at once and tells the worker the same. Progress arrives through `onProgress`.
@@ -28,6 +29,7 @@
  * @module core/analysis/analysisClient
  */
 
+import { solveModal } from './fem/solveModal.js'
 import { solveStatic } from './fem/solveStatic.js'
 
 /** @typedef {import('./fem/solveStatic.js').StaticProblem} StaticProblem */
@@ -35,17 +37,24 @@ import { solveStatic } from './fem/solveStatic.js'
 /** @typedef {import('./fem/solveStatic.js').SolveDetail} SolveDetail */
 /** @typedef {import('./fem/hex8.js').Hex8Formulation} Hex8Formulation */
 
-/** @typedef {StaticSolveResult | { ok: false, superseded: true, reason: string }} OffThreadResult */
+/** @typedef {import('./fem/solveModal.js').ModalProblem} ModalProblem */
+/** @typedef {import('./fem/solveModal.js').ModalSolveResult} ModalSolveResult */
+
+/** @typedef {{ ok: false, superseded: true, reason: string }} Superseded */
+/** @typedef {StaticSolveResult | Superseded} OffThreadResult */
+/** @typedef {ModalSolveResult | Superseded} OffThreadModalResult */
 
 /**
  * @typedef {object} OffThreadOptions
  * @property {AbortSignal} [signal] Aborting it resolves the call `cancelled`.
- * @property {(fraction: number, detail: SolveDetail) => void} [onProgress]
+ * @property {(fraction: number, detail: any) => void} [onProgress] A static solve's detail is a
+ *   {@link SolveDetail}; a modal solve's is `{ phase, steps?, change? }`.
  * @property {boolean} [transfer] Hand the grid's buffers to the worker instead of copying them.
  * @property {number} [tolerance]
  * @property {number} [maxIterations]
  * @property {Hex8Formulation} [formulation]
  * @property {number} [sliceMs]
+ * @property {number} [maxSteps] Modal only: subspace steps.
  */
 
 /**
@@ -65,7 +74,7 @@ let nextId = 0
 /**
  * @typedef {object} Outstanding
  * @property {number} id
- * @property {(result: OffThreadResult, answered?: boolean) => void} finish
+ * @property {(result: any, answered?: boolean) => void} finish
  * @property {OffThreadOptions['onProgress']} onProgress
  * @property {(() => void) | null} retryHere Solve on this thread instead, if the worker never loaded; `null` once the problem was transferred.
  */
@@ -146,7 +155,7 @@ function onError() {
 /**
  * The buffers of a problem's typed arrays, each once.
  *
- * @param {StaticProblem} problem
+ * @param {StaticProblem | ModalProblem} problem
  * @returns {ArrayBuffer[]}
  */
 function problemBuffers(problem) {
@@ -159,7 +168,8 @@ function problemBuffers(problem) {
   const g = problem.grid
   for (const a of [g.occupancy, g.elementCell, g.elementNodes, g.nodeOfLattice, g.latticeOfNode]) add(a)
   for (const s of problem.supports ?? []) add(s.nodes)
-  for (const l of problem.loads ?? []) add(l.nodes)
+  for (const l of /** @type {StaticProblem} */ (problem).loads ?? []) add(l.nodes)
+  for (const m of /** @type {ModalProblem} */ (problem).pointMasses ?? []) add(m.nodes)
   return [...buffers]
 }
 
@@ -172,6 +182,29 @@ function problemBuffers(problem) {
  * @returns {Promise<OffThreadResult>}
  */
 export function solveStaticOffThread(problem, options = {}) {
+  return solveOffThread('static', problem, options)
+}
+
+/**
+ * Natural frequencies and mode shapes (`fem/solveModal.js`) in the analysis worker, or on this
+ * thread when there is none (`TODO/ai-080`). The same stream as {@link solveStaticOffThread}: a
+ * newer call of either kind supersedes it. Never rejects.
+ *
+ * @param {ModalProblem} problem
+ * @param {OffThreadOptions} [options]
+ * @returns {Promise<OffThreadModalResult>}
+ */
+export function solveModalOffThread(problem, options = {}) {
+  return solveOffThread('modal', problem, options)
+}
+
+/**
+ * @param {'static' | 'modal'} kind
+ * @param {StaticProblem | ModalProblem} problem
+ * @param {OffThreadOptions} options
+ * @returns {Promise<any>}
+ */
+function solveOffThread(kind, problem, options) {
   const { signal, onProgress } = options
   if (outstanding !== null) {
     const previous = outstanding
@@ -183,6 +216,7 @@ export function solveStaticOffThread(problem, options = {}) {
     maxIterations: options.maxIterations,
     formulation: options.formulation,
     sliceMs: options.sliceMs,
+    ...(kind === 'modal' ? { maxSteps: options.maxSteps } : {}),
   }
 
   return new Promise((resolve) => {
@@ -190,7 +224,7 @@ export function solveStaticOffThread(problem, options = {}) {
     /** Aborts a solve running on this thread, when it came to that. */
     const local = new AbortController()
     let settled = false
-    /** @param {OffThreadResult} result @param {boolean} [answered] True when the worker gave this answer. */
+    /** @param {any} result @param {boolean} [answered] True when the worker gave this answer. */
     const finish = (result, answered = false) => {
       if (settled) return
       settled = true
@@ -207,7 +241,12 @@ export function solveStaticOffThread(problem, options = {}) {
     signal?.addEventListener('abort', onAbort)
 
     const here = () => {
-      solveStatic(problem, { ...solveOptions, signal: local.signal, onProgress }).then(finish, (error) =>
+      /** @type {Promise<any>} */
+      const running =
+        kind === 'modal'
+          ? solveModal(/** @type {ModalProblem} */ (problem), { ...solveOptions, signal: local.signal, onProgress })
+          : solveStatic(/** @type {StaticProblem} */ (problem), { ...solveOptions, signal: local.signal, onProgress })
+      running.then(finish, (error) =>
         finish({ ok: false, reason: `The analysis could not run: ${error instanceof Error ? error.message : String(error)}` }),
       )
     }
@@ -219,6 +258,6 @@ export function solveStaticOffThread(problem, options = {}) {
     }
     const transfer = options.transfer === true ? problemBuffers(problem) : []
     outstanding = { id, finish, onProgress, retryHere: transfer.length > 0 ? null : here }
-    active.postMessage({ id, solve: problem, options: solveOptions }, transfer)
+    active.postMessage({ id, solve: problem, ...(kind === 'modal' ? { kind } : {}), options: solveOptions }, transfer)
   })
 }

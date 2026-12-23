@@ -61,3 +61,25 @@ describe('analysisCardOf', () => {
     expect(analysisCardOf({ peak: {} })).toBeNull()
   })
 })
+
+describe('analysisCardOf — analyse_stress results (TODO/ai-080)', () => {
+  it('a static analysis: titled Stress analysis, the peak in MPa, its field handle', () => {
+    const card = analysisCardOf({ mode: 'static', body: { id: 'b1' }, peak: { stressMPa: 9.886, atMm: [1, 2, 3], where: 'right next to where it is held' }, field: 'field-3' })
+    expect(card?.title).toBe('Stress analysis')
+    expect(card?.whereLead).toBe('Most stressed')
+    expect(card?.label).toBe('9.89 MPa')
+    expect(card?.fieldHandle).toBe('field-3')
+  })
+
+  it('a vibration analysis: titled Vibration analysis, the lowest frequency in Hz, and where it moves most', () => {
+    const card = analysisCardOf({ mode: 'modal', body: { id: 'b1' }, peak: { frequencyHz: 261.61, atMm: [50, 0, 5], where: 'at the free end' }, field: 'field-4' })
+    expect(card?.title).toBe('Vibration analysis')
+    expect(card?.whereLead).toBe('Moves most')
+    expect(card?.numbers).toEqual([{ label: 'Lowest frequency', value: '262 Hz' }])
+    expect(card?.pointMm).toEqual([50, 0, 5])
+  })
+
+  it('a check_strength result keeps its title', () => {
+    expect(analysisCardOf({ body: { id: 'b1' }, peak: { stressMPa: 16.3, atMm: [0, 0, 0] } })?.title).toBe('Strength check')
+  })
+})
