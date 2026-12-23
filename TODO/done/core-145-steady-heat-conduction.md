@@ -6,8 +6,10 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-18 (3D-print analysis tools), unparked 2026-12-22
 depends: [core-141]
-status: open
+status: done
 ---
+
+**Shipped 2026-12-23.** `solveThermal(problem, options)` and `solveThermalBlock(input, options)` in `src/core/analysis/fem/solveThermal.js`, with their spec and five validation-corpus cases (`__fixtures__/validation/thermal.json`). One unknown a node on `core-141`'s mesh, element loop and conjugate gradient; fixed temperatures are eliminated; convection is a consistent face matrix on the exposed faces. Conductivity is an input (the material table has none; Q284 in `TODO/OWNER.md`), the softening temperature comes from the table's heat-deflection figure with its range, and the result carries the cells at or above it. The worker job (`analysisJob.js`) is not extended: it is `solveStatic`-shaped, and `ai-080` adds the thermal message beside the modal one. Bar: linear to better than 1e-6 °C. Fin: tip rise +4.4 %, root heat −1.6 % against the 1D closed form.
 
 **Unparked 2026-12-22 (owner).** Filed and parked 2026-12-18, now queued in `TODO/ROADMAP.md`. The research, the options compared and every figure are in `docs/decisions/3d-print-analysis.md`. Re-read it before starting.
 

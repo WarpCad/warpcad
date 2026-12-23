@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 209 (numbers between Q16 and Q283, with gaps; 101 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 210 (numbers between Q16 and Q284, with gaps; 102 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 42 | 169 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 16 + 12 | ~63 + 40 + 30 min | Gate 1 follow-ups, file types, Live MCP |
@@ -121,6 +121,25 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 - **Read the peak a fixed distance from any held face in the solver:** hides the singularity, but moves the reported peak away from where a person sees the stress.
 
 **If deferred:** the finite-width reading stays and `ai-080` carries the caveat.
+
+**Answer:** question
+
+---
+
+#### Q284 · Take thermal conductivity as an input, and a still-air default of 10 W/m²K for convection (core-145)?
+
+`core-145` · filed 2026-12-23
+
+**Question:** `solveThermal` in `src/core/analysis/fem/solveThermal.js` needs the material's thermal conductivity and refuses a missing, zero or negative one, because `materialData.js` has no conductivity and no sourced figure for it is on record. A convection entry with no coefficient takes 10 W/m²K (the middle of Incropera et al., Table 1.1, free convection in gases, 2–25) and every result with convection carries a warning that the coefficient dominates the answer. Keep both?
+
+**Background:** Printed PLA, PETG and ABS conduct about 0.1–0.3 W/(m·K) along the beads and less across the layers, and the figure moves the temperature of a part held at a fixed temperature in proportion. Adding it to the table is a data task: median and range from datasheets with citations, as `core-136` did for strength and modulus. The softening temperature already comes from the table (heat-deflection value, `core-136`), with its range, and the result counts the cells at the low and high ends too. A part cooled mainly by the air rises about as 1 / h, so the 2–25 range changes the rise by about 12 times; the warning says so.
+
+**Options:**
+- **Keep both (Recommended):** the caller (`ai-080`) names the figure and its source, and the default is stated in every result.
+- **Add conductivity to every material in `materialData.js`:** one source of truth and no figure to look up, a data task (S) that needs datasheet citations; ask for it as a task.
+- **Refuse a convection entry that gives no coefficient:** removes the default that dominates the answer, at the cost of one more thing to type.
+
+**If deferred:** both stay as built.
 
 **Answer:** question
 

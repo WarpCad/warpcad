@@ -64,6 +64,15 @@ export const VALIDATION_MODULES = Object.freeze([
       'checked) are added when it is.',
   },
   {
+    id: 'fem/solveThermal',
+    entry: 'fem/solveThermal.js',
+    task: 'core-145',
+    phase: 2,
+    notBuilt:
+      'core-145 (steady heat conduction) is not built: src/core/analysis/fem/solveThermal.js does not exist. Its Phase 2 cases ' +
+      '(a bar between two temperatures and a fin against the closed forms) are added when it is.',
+  },
+  {
     id: 'fem/solveModal',
     entry: 'fem/solveModal.js',
     task: 'core-142',

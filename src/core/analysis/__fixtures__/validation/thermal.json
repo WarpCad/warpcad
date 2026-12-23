@@ -1,0 +1,98 @@
+{
+  "$comment": "Validation corpus (TODO/FIND-core-145), Phase 2: the voxel hex8 steady heat solver against closed forms. solveThermalBlock cuts a rectangular block (sizeMm, origin at 0) into cubes of cellSizeMm and holds, heats or cools whole faces of it (minusX, plusX, …); a heat input is a total power spread over its face, convection takes a face or, with none named, the whole surface. Every expected value is worked by hand from the closed form in its reference, not read off the solver. k = 0.2 W/(m·K), a printed plastic's order; temperatures in degC, power in W, h in W/(m²·K).",
+  "cases": [
+    {
+      "id": "thermal-bar-heat-flow",
+      "module": "fem/solveThermal",
+      "function": "solveThermalBlock",
+      "title": "a 20 × 4 × 4 mm bar between 80 °C and 20 °C, sides insulated: the heat the hot face gives up",
+      "geometry": { "sizeMm": [20, 4, 4], "cellSizeMm": 1 },
+      "material": { "material": { "conductivityWPerMK": 0.2 } },
+      "conditions": { "fixed": [{ "face": "minusX", "temperatureC": 80 }, { "face": "plusX", "temperatureC": 20 }], "tolerance": 1e-12 },
+      "output": "result.faces.minusX.heatIntoFixedW",
+      "expected": -0.0096,
+      "reference": "Q = k·A·ΔT / L = 0.2 × 16e-6 m² × 60 K / 0.02 m = 9.6 mW, leaving the hot face (negative into it); the temperature is linear in x, which one hexahedron layer reproduces exactly",
+      "tolerance": { "relative": 1e-6 },
+      "source": "Fourier's law for one-dimensional steady conduction: Incropera, DeWitt, Bergman & Lavine, Fundamentals of Heat and Mass Transfer, 7th ed. (Wiley, 2011), §3.1.1, eq. 3.4"
+    },
+    {
+      "id": "thermal-bar-heat-input-rise",
+      "module": "fem/solveThermal",
+      "function": "solveThermalBlock",
+      "title": "the same bar held at 25 °C at one end and heated with 10 mW at the other: the heated end's temperature",
+      "geometry": { "sizeMm": [20, 4, 4], "cellSizeMm": 1 },
+      "material": { "material": { "conductivityWPerMK": 0.2 } },
+      "loads": { "heatInputs": [{ "face": "plusX", "powerW": 0.01 }] },
+      "conditions": { "fixed": [{ "face": "minusX", "temperatureC": 25 }], "tolerance": 1e-12 },
+      "output": "result.faces.plusX.meanTemperatureC",
+      "expected": 87.5,
+      "reference": "ΔT = P·L / (k·A) = 0.01 W × 0.02 m / (0.2 × 16e-6 m²) = 62.5 K above 25 °C",
+      "tolerance": { "relative": 1e-6 },
+      "source": "Fourier's law for one-dimensional steady conduction: Incropera, DeWitt, Bergman & Lavine, Fundamentals of Heat and Mass Transfer, 7th ed. (Wiley, 2011), §3.1.1, eq. 3.4"
+    },
+    {
+      "id": "thermal-fin-tip-temperature",
+      "module": "fem/solveThermal",
+      "function": "solveThermalBlock",
+      "title": "an 8 × 10 × 2 mm plate fin held at 80 °C at its root, h = 20 W/m²K to 20 °C air on every other face: the tip temperature",
+      "geometry": { "sizeMm": [8, 10, 2], "cellSizeMm": 0.5 },
+      "material": { "material": { "conductivityWPerMK": 0.2 } },
+      "conditions": {
+        "fixed": [{ "face": "minusX", "temperatureC": 80 }],
+        "convection": [
+          { "face": "plusX", "coefficientWPerM2K": 20, "ambientC": 20 },
+          { "face": "minusY", "coefficientWPerM2K": 20, "ambientC": 20 },
+          { "face": "plusY", "coefficientWPerM2K": 20, "ambientC": 20 },
+          { "face": "minusZ", "coefficientWPerM2K": 20, "ambientC": 20 },
+          { "face": "plusZ", "coefficientWPerM2K": 20, "ambientC": 20 }
+        ],
+        "tolerance": 1e-11
+      },
+      "output": "result.faces.plusX.meanTemperatureC",
+      "expected": 25.81497389997516,
+      "reference": "Fin with a convecting tip: θ(L) = θ₀ / (cosh mL + (h/mk) sinh mL), m = √(hP/kA) = 346.4 /m, mL = 2.771, h/mk = 0.28868, θ₀ = 60 K, θ = T − 20 °C",
+      "tolerance": { "absolute": 0.29 },
+      "toleranceWhy": "The closed form is one-dimensional and the solver is three-dimensional (the fin is 2 mm thick, Biot number 0.1 over the half thickness), so a few per cent of the 5.8 K rise is the model difference; the finding's bound is 5 % (0.29 K of the rise).",
+      "source": "Incropera, DeWitt, Bergman & Lavine, Fundamentals of Heat and Mass Transfer, 7th ed. (Wiley, 2011), §3.6.2, table 3.4 (case B, convection tip)"
+    },
+    {
+      "id": "thermal-fin-heat-flow",
+      "module": "fem/solveThermal",
+      "function": "solveThermalBlock",
+      "title": "the same fin: the heat the root supplies",
+      "geometry": { "sizeMm": [8, 10, 2], "cellSizeMm": 0.5 },
+      "material": { "material": { "conductivityWPerMK": 0.2 } },
+      "conditions": {
+        "fixed": [{ "face": "minusX", "temperatureC": 80 }],
+        "convection": [
+          { "face": "plusX", "coefficientWPerM2K": 20, "ambientC": 20 },
+          { "face": "minusY", "coefficientWPerM2K": 20, "ambientC": 20 },
+          { "face": "plusY", "coefficientWPerM2K": 20, "ambientC": 20 },
+          { "face": "minusZ", "coefficientWPerM2K": 20, "ambientC": 20 },
+          { "face": "plusZ", "coefficientWPerM2K": 20, "ambientC": 20 }
+        ],
+        "tolerance": 1e-11
+      },
+      "output": "result.heat.fixedTemperatureW",
+      "expected": -0.0827797529486226,
+      "reference": "Q = √(h·P·k·A) · θ₀ · (sinh mL + (h/mk) cosh mL) / (cosh mL + (h/mk) sinh mL) with P = 24 mm, A = 20 mm²; negative because the fixed face supplies heat",
+      "tolerance": { "relative": 0.05 },
+      "toleranceWhy": "The closed form is one-dimensional and the solver is three-dimensional; the finding's bound is 5 %.",
+      "source": "Incropera, DeWitt, Bergman & Lavine, Fundamentals of Heat and Mass Transfer, 7th ed. (Wiley, 2011), §3.6.2, table 3.4 (case B, convection tip)"
+    },
+    {
+      "id": "thermal-no-sink-refused",
+      "module": "fem/solveThermal",
+      "function": "solveThermalBlock",
+      "title": "a heated block with no fixed temperature and no convection has no temperature level: refused",
+      "geometry": { "sizeMm": [4, 4, 4], "cellSizeMm": 1 },
+      "material": { "material": { "conductivityWPerMK": 0.2 } },
+      "loads": { "heatInputs": [{ "face": "plusX", "powerW": 0.01 }] },
+      "output": "result.peak.max.valueC",
+      "expected": "refusal",
+      "reasonMatches": "no fixed temperature and no convection",
+      "reference": "Neumann conditions on the whole boundary leave the temperature defined only up to a constant, and a net heat input has no steady state",
+      "source": "Zienkiewicz, Taylor & Zhu, The Finite Element Method: Its Basis and Fundamentals, 7th ed. (2013), ch. 7: a steady problem needs a Dirichlet or convective boundary"
+    }
+  ]
+}

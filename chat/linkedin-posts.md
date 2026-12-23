@@ -8423,3 +8423,18 @@ Two honest limits are in the result. A stair-stepped hole edge is a stair, not a
 **To Add:** repo URL once public, docs site URL once it exists
 
 ---
+
+## 2026-12-22T21:44:57-06:00 — Convection decides how hot a printed part gets, so the solver says so
+
+**Post:** The next piece of WarpCad's 3D-print analysis is in: steady heat conduction through a whole body, on the same voxel mesh and conjugate-gradient solver as the stress analysis. You hold faces at a temperature, put heat in through others, let the surface lose heat to air, and get a temperature at every point plus the region at or above the material's softening temperature, with the table's range so the worst and best case are both visible.
+
+It is checked against closed forms. A bar between two temperatures is linear to 1e-6 °C. A thin fin, solved in 3D, comes within 4.4 % of the 1D formula's tip rise and 1.6 % of its root heat flow, and the heat balance closes to rounding.
+
+The honest part is the convection coefficient. For a part that is not held at a fixed temperature, the temperature rise goes about as 1 / h, and still air is anywhere from 2 to 25 W/m²K. So the solver takes the coefficient as an input, defaults it to 10 W/m²K with the source named, and puts a warning in every result that this number dominates the answer. Thermal conductivity is also an input, because the material table has no sourced figure for it, and a missing one is refused. Nothing in the app calls it yet; the stress tool that follows is the first user-visible use. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** bar linear within 1e-6 °C, fin +4.4 % and -1.6 % → src/core/analysis/fem/solveThermal.spec.js, green this session; 2–25 W/m²K and the 10 default → DEFAULT_CONVECTION_W_PER_M2K in solveThermal.js, Incropera et al. Table 1.1; conductivity not in the table → TODO/OWNER.md Q284; nothing calls it yet → TODO/done/core-145-steady-heat-conduction.md
+**To Add:** repo URL once public, docs site URL once it exists
+
+---

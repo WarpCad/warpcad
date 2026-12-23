@@ -97,8 +97,15 @@ export function assembleOperator(grid, ke, held) {
   }
 }
 
-/** The four lattice offsets of each face of a cell, in the order +x, −x, +y, −y, +z, −z. */
-function faceCorners(/** @type {number} */ px, /** @type {number} */ pxy) {
+/**
+ * The four lattice offsets of each face of a cell, in the order +x, −x, +y, −y, +z, −z, each in
+ * lattice order (the face's two in-plane axes, the lower axis fastest).
+ *
+ * @param {number} px Lattice points along x.
+ * @param {number} pxy Lattice points in one x–y layer.
+ * @returns {number[][]}
+ */
+export function faceCorners(px, pxy) {
   return [
     [1, 1 + px, 1 + pxy, 1 + px + pxy],
     [0, px, pxy, px + pxy],

@@ -5786,3 +5786,14 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **To Add:** repo URL once public, docs site URL once it exists
 
 ---
+
+## 2026-12-22T21:44:57-06:00 — How hot does the part get, and is that too hot for PLA?
+
+**Post:** WarpCad can now solve steady heat flow through a whole body: faces held at a temperature, heat in, convection to air, and the region above the plastic's softening point. A bar is linear to 1e-6 °C and a fin lands within 5 % of the closed form. Nothing in the app uses it yet. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** bar linear within 1e-6 °C, fin tip rise +4.4 % and root heat -1.6 % against the 1D closed form → src/core/analysis/fem/solveThermal.spec.js and __fixtures__/validation/thermal.json, run this session (unit stage green, 14572 passed); nothing in the app uses it yet → TODO/done/core-145-steady-heat-conduction.md
+**To Add:** repo URL once public, docs site URL once it exists
+
+---
