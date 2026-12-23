@@ -254,6 +254,39 @@ tips: from the part's centre of mass and the footprint it stands on. You no long
 yourself. The part is taken as modelled (Z up, resting on its lowest points) on a flat, level, rigid surface, with
 nothing else in the project in the way. For a part that floats, see [Model boats: waterline, stability and speed](model-boats.md).
 
+### Without the Assistant
+
+You do not need the Assistant, or an API key, to check one part. With exactly one part selected, the
+Inspector has an **Analyse** section, and **Will it tip?** opens a panel over the 3D view with the same
+answer the Assistant would be given.
+
+**Try it.** Make the same box and check it by hand.
+
+1. Drag a **Cube** into the 3D view. In the Inspector set its **Size** to X `60`, Y `60`, Z `200`, so it stands
+   on its end.
+2. Scroll the Inspector down to **Analyse** and tap **Will it tip?**. On a phone the Inspector folds to its tab
+   so the panel and the part are both in view.
+3. The panel reads **Stands**, with a **Tip angle** of **16.7°**, which way it **Tips** first (*towards −Y*),
+   the **Push to tip** (*0.3 × its weight*) and the **Centre of mass height** (*100 mm*). The centre is 30 mm in
+   from each edge and 100 mm up, and atan(30 / 100) = 16.7°. **Assumptions** and **Not checked** unfold to list
+   what the check takes for granted.
+4. Tap **Show on part**. The view frames the box, the edge it tips over is drawn, and a marker reads
+   *Tips at 16.7°*. Tap **Hide marker** to take it off.
+5. Tap **Tilt it**. The panel closes and the [Tilt test](checking-fit.md) opens on that edge at 16.7°: the
+   see-through copy stands on the point of tipping. Drag the slider to see either side of it, then tap **Done**.
+6. Open **Will it tip?** again and change **Size** Z to `100`. The panel works it out again: **31°**. On a phone
+   the panel steps aside while the Inspector sheet is open and comes back when you fold it.
+
+The panel closes when you tap **Done**, press Escape, or select something else. Nothing in your project
+changes. The hand-driven check has no extra weights: for a weighted base or a battery inside, ask the
+Assistant, as below.
+
+![The Will it tip? panel for the 60 × 60 × 200 mm box](screenshots/tipping-panel.png)
+
+![Will it tip?, then Show on part, then Tilt it](media/tipping-panel.gif)
+
+### With the Assistant
+
 **Try it.** Make a box 60 × 60 × 200 mm standing on its end. Open **Assistant** and type: *How far can I tilt
 this before it falls over?*
 

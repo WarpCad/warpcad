@@ -80,6 +80,8 @@ export const TOPICS = Object.freeze({
   'assistant-subscription': { page: 'ai-partner', anchor: 'no-api-key-use-your-subscription', title: 'Claude Code route' },
   'assistant-step-limit': { page: 'ai-partner', anchor: 'how-much-one-turn-may-build', title: 'AI step limit' },
   'claude-code': { page: 'mcp', anchor: 'live-mode-an-mcp-agent-edits-the-project-you-have-open', title: 'Live MCP access' },
+  // `TODO/ui-206`: the Analyse panel's **?**, one topic per analysis.
+  tipping: { page: 'strength-checks', anchor: 'will-it-tip-over', title: 'Will it tip?' },
 })
 
 /**

@@ -45,6 +45,7 @@ import RepeatSheet from './RepeatSheet.vue'
 import HingeBetweenPanel from './HingeBetweenPanel.vue'
 import TiltTestPanel from './TiltTestPanel.vue'
 import OverlapResults from './OverlapResults.vue'
+import AnalysisPanel from './AnalysisPanel.vue'
 import ModelImportStatus from './ModelImportStatus.vue'
 import PlacementSession from './PlacementSession.vue'
 import ViewportContextBanner from './ViewportContextBanner.vue'
@@ -1043,6 +1044,8 @@ useViewportLifecycle({
       <TiltTestPanel />
       <!-- The Overlap check (TODO/ui-176): where the selected bodies hit, listed. -->
       <OverlapResults />
+      <!-- The analysis panel (TODO/ui-206): what the Inspector's Analyse section opened. -->
+      <AnalysisPanel />
     </template>
     <!-- The sketch editor's outlines (TODO/sketch-001): the draft's profiles, the
          live drag, and the revolve axis. Pointer-transparent, so the canvas keeps every

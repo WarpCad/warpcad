@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
 
-import { analysisCardOf } from './analysisCard.js'
+import { analysisCardOf, tippingCardOf } from './analysisCard.js'
 import { PRESSURE_WARNING } from './tools/strength.js'
 
 const stress = {
@@ -135,5 +135,76 @@ describe('analysisCardOf — analyse_hull results (TODO/ai-083)', () => {
     expect(card?.pathsMm).toEqual([])
     expect(card?.caption).toBe('Most stressed point')
     expect(card?.note).toBe('')
+  })
+})
+
+/**
+ * `TODO/ui-206`: an `analyse_tipping` result as the Analyse panel shows it. The numbers are the tool's,
+ * with units; the marker sits at the middle of the edge it tips over, and the edge itself is drawn.
+ */
+describe('tippingCardOf', () => {
+  const tower = {
+    body: { id: 'tower', op: 'primitive.cuboid' },
+    verdict: 'stands',
+    tipAngleDeg: 16.699,
+    pushFraction: 0.3,
+    tipsTowards: { vectorXY: [0, -1], words: 'towards −Y' },
+    critical: { kind: 'edge', fromMm: [-30, -30, 0], toMm: [30, -30, 0], tipAngleDeg: 16.699, edgeId: 'e8-1260' },
+    tilt: { id: 'tower', edge: 'e8-1260', angleDeg: 16.699 },
+    centreOfMassHeightMm: 100,
+    summary:
+      'It stands, and tips at 16.7° over its edge from (-30, -30, 0) mm to (30, -30, 0) mm first, towards −Y (3 other edges tie with it). A sideways push of 0.3 times its weight at its centre of mass, 100 mm up, starts it. That edge is e8-1260 in describe_body; capture_view with this result’s tilt shows it on the point of tipping. Friction was not checked: on a slope it can slide before it tips.',
+    assumptions: ['The part stands alone.'],
+    notChecked: ['Friction.'],
+  }
+
+  it('gives the verdict, the numbers with their units, and the marker at the middle of the edge', () => {
+    const card = tippingCardOf(tower)
+    expect(card?.verdict).toBe('Stands')
+    expect(card?.numbers).toEqual([
+      { label: 'Tip angle', value: '16.7°' },
+      { label: 'Tips', value: 'towards −Y' },
+      { label: 'Push to tip', value: '0.3 × its weight' },
+      { label: 'Centre of mass height', value: '100 mm' },
+    ])
+    expect(card?.pointMm?.[0]).toBeCloseTo(0, 6)
+    expect(card?.pointMm?.[1]).toBeCloseTo(-30, 6)
+    expect(card?.pointMm?.[2]).toBeCloseTo(0, 6)
+    expect(card?.pathsMm).toEqual([[[-30, -30, 0], [30, -30, 0]]])
+    expect(card?.label).toBe('Tips at 16.7°')
+    expect(card?.caption).toBe('Tipping edge')
+    expect(card?.bodyId).toBe('tower')
+    expect(card?.tilt).toEqual({ id: 'tower', edge: 'e8-1260', angleDeg: 16.699 })
+    expect(card?.assumptions).toEqual(['The part stands alone.'])
+    expect(card?.notChecked).toEqual(['Friction.'])
+  })
+
+  it('keeps the summary a person reads and drops the sentence meant for an agent', () => {
+    const summary = tippingCardOf(tower)?.summary ?? ''
+    expect(summary).toContain('It stands, and tips at 16.7°')
+    expect(summary).toContain('Friction was not checked')
+    expect(summary).not.toContain('describe_body')
+    expect(summary).not.toContain('capture_view')
+  })
+
+  it('marks the point of an end base, and offers no tilt without one', () => {
+    const card = tippingCardOf({ ...tower, verdict: 'balances', tipAngleDeg: 0, tilt: undefined, critical: { kind: 'end', pointMm: [5, 0, 0], tipAngleDeg: 0 } })
+    expect(card?.verdict).toBe('Balances')
+    expect(card?.pointMm).toEqual([5, 0, 0])
+    expect(card?.pathsMm).toEqual([])
+    expect(card?.tilt).toBeNull()
+  })
+
+  it('says it falls, with a negative angle, and has no marker when there is no critical edge', () => {
+    const card = tippingCardOf({ ...tower, verdict: 'falls', tipAngleDeg: -4, critical: undefined, tilt: undefined })
+    expect(card?.verdict).toBe('Falls')
+    expect(card?.numbers[0]).toEqual({ label: 'Tip angle', value: '−4°' })
+    expect(card?.pointMm).toBeNull()
+  })
+
+  it('is null for anything that is not a tipping result', () => {
+    expect(tippingCardOf({ peak: { stressMPa: 3 } })).toBeNull()
+    expect(tippingCardOf(null)).toBeNull()
+    expect(tippingCardOf({ error: 'no body' })).toBeNull()
   })
 })

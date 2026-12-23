@@ -8529,3 +8529,20 @@ Most of the work was making the reply say what it did not measure, so that a num
 **To Add:** repo URL once public, docs site URL once it exists
 
 ---
+
+## 2026-12-23T12:44:23-06:00 — Will it tip? now runs without the Assistant
+
+**Post:** WarpCad's analysis tools for printed parts were reachable only through its AI Assistant, which needs an API key. The first of them now has a control of its own. Select one part and the Inspector shows an Analyse section; Will it tip? opens a panel with the tip angle, the way the part goes first, the push that starts it and the height of its centre of mass.
+
+The panel calls the same tool the Assistant calls, so a person and the model read the same numbers and the same list of what was not checked. For a 60 x 60 x 200 mm box standing on its end it reads 16.7 degrees. Show on part draws the edge it tips over, and Tilt it opens the existing tilt test with the part standing on that edge.
+
+Floating, strength, stress, lightening and wing loads are filed to follow in the same section. Built with Claude Code, reviewed by me.
+
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 16.7 degrees with no key → e2e/analysis-panel.e2e.js (nine projects green before landing); one tool, two readers → src/stores/analysisPanel.js, docs/decisions/ai-partner.md; the follow-ups → TODO/FIND-ui-207 to ui-211; TODO/done/ui-206-analyse-section-and-tipping-check.md
+**Not checked:** a real phone or iPad in hand
+**To Add:** docs/screenshots/tipping-panel.png; repo URL once public, docs site URL once it exists
+
+---

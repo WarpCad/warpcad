@@ -129,6 +129,7 @@ import ObjectList from './ObjectList.vue'
 import ViewHiddenNote from './ViewHiddenNote.vue'
 import PartDefaultHidden from './PartDefaultHidden.vue'
 import BillOfMaterials from '../display/BillOfMaterials.vue'
+import AnalyseSection from './AnalyseSection.vue'
 import DeleteButton from './DeleteButton.vue'
 import IntentLine from './IntentLine.vue'
 import PromptRow from './PromptRow.vue'
@@ -169,6 +170,8 @@ import { formatDeg, formatMmValue } from '../../core/units.js'
 import { useSplitSheetStore } from '../../stores/splitSheet.js'
 import { useHingeBetweenStore } from '../../stores/hingeBetween.js'
 import { useTiltTestStore } from '../../stores/tiltTest.js'
+import { useAnalysisPanelStore } from '../../stores/analysisPanel.js'
+import { usePanelLayoutStore } from '../../stores/panelLayout.js'
 import { useOverlapCheckStore } from '../../stores/overlapCheck.js'
 import { useVariablesUiStore } from '../../stores/variablesUi.js'
 import SectionHeading from '../display/SectionHeading.vue'
@@ -449,6 +452,23 @@ watch(
   (on) => {
     if (on) setOpen(false)
   },
+)
+
+// The analysis panel (`TODO/ui-206`) is a bottom sheet at phone width too, opened from this one, so
+// the sheet folds to its tab as the panel opens and the panel and the part stay in view.
+const analysisPanel = useAnalysisPanelStore()
+watch(
+  () => analysisPanel.open,
+  (on) => {
+    if (on) setOpen(false)
+  },
+)
+// And while this sheet is open at phone width the panel steps aside, since it would sit over the sheet.
+const layoutForAnalysis = usePanelLayoutStore()
+watch(
+  () => isOpen.value && layoutForAnalysis.layout.phone,
+  (covering) => analysisPanel.setCovered(covering),
+  { immediate: true },
 )
 
 // The Overlap check (`TODO/ui-176`) lists what it found along the bottom at phone width, so the
@@ -1111,6 +1131,10 @@ watch([() => body.value?.id, colorPart], () => {
           gizmo's arrows and rings in the 3D view. Size is read-only: it is a measurement
           of the shape, not a setting — change the parameters above to resize it.
         </p>
+
+        <!-- TODO/ui-206: the analyses a person can run on this one body without the Assistant.
+             Absent for a drilled-into part: every analysis tool reads a whole body. -->
+        <AnalyseSection v-if="!body.subPart" :body-id="body.id" />
 
         <!-- Delete / Remove part (TODO/ui-051): last in the section, below ui-050's
              Align row, so a stray tap near the top fields cannot reach it. -->

@@ -6,7 +6,7 @@ priority: medium
 model: opus
 milestone: none — Findings table, filed 2026-12-23 (hand-driven UI for the new analysis tools)
 depends: []
-status: open
+status: done
 ---
 
 **Filed 2026-12-23** from the owner's request "look at all the new mcp tools and create ui for them". Every analysis tool of
@@ -125,5 +125,37 @@ M (a few hours)
 - **Closed findings re-run:** `ui-177` (the Tilt test's edge tap, slider and Done, after `armAt` is added) and `ui-205` (the
   marker hides on an edit and on the next turn; the Assistant card's Show on part still works with the panel's marker
   stores shared).
+
+## As built (2026-12-23)
+
+- **Entry.** `src/components/inspector/AnalyseSection.vue`, mounted in `Inspector.vue` above Delete for one whole body
+  (absent for a drilled-into part, and for 0 or 2+ selected, since the Inspector shows one body). **Will it tip?** toggles:
+  pressed again it closes the panel.
+- **Session.** `src/stores/analysisPanel.js` runs `createTippingTool().run({ document }, { ids })`; a quick tool settles at
+  once, a promise (for `ui-209`'s long reads) is awaited. Live on an edit of that body only; closes on any other selection,
+  a History preview, the sketch editor, the body leaving, and the Tilt test starting. Opening it cancels a Tilt test, so the
+  two never share the view. `tiltIt()` parses `tilt.edge` (`e<index>-…`) and calls the new `tiltTest.armAt`.
+- **Panel.** `src/components/viewport/AnalysisPanel.vue`, a dock `BaseSheet` with the Tilt test panel's placement. Its title
+  row carries a **?** to a new Help topic, `tipping` (`src/help/topics.js`, recorded in `docs/help-slugs.json`). Testids are
+  prefixed `analysis-panel-…` because the Assistant's card already uses `analysis-show-on-part`.
+- **Card.** `tippingCardOf` in `src/ai/analysisCard.js`: the verdict, Tip angle, Tips, Push to tip, Centre of mass height,
+  the marker at the critical edge's midpoint with the edge drawn (`pathsMm`), label `Tips at 16.7°`. **Changed from the plan:**
+  the tool's `summary` is shown less its agent-only sentence (the `describe_body` edge id and `capture_view`), which means
+  nothing to a person; every other sentence, the assumptions and the not-checked list are word for word.
+- **Phone, found by the e2e run.** Docked above the Library tab alone (the plan's wording), the panel covered the Inspector's
+  tab, so the part could not be edited while it was open. It now docks above both tabs
+  (`--layout-inspector-tab-height` moved to the root in `src/styles/semantic.css`, since the sheet teleports to `<body>`), and
+  because the dock layer sits above the Inspector sheet, the panel **steps aside while the Inspector sheet is open** at phone
+  width (`analysisPanel.covered`, set by `Inspector.vue`) and comes back when it folds.
+- **Tests.** Unit: `analysisPanel.spec.js` (9), `AnalyseSection.spec.js` (3), `AnalysisPanel.spec.js` (5),
+  `analysisCard.spec.js` (5 new), `tiltTest.spec.js` (3 new for `armAt`). E2E: `e2e/analysis-panel.e2e.js` (2 tests), green on
+  all nine engine × viewport projects before landing, snapshots in `test-results/analysis-panel-snapshots/`.
+- **Docs.** `docs/strength-checks.md` "Will it tip over?" split into **Without the Assistant** and **With the Assistant**;
+  `docs/selection-and-inspector.md` names the Analyse section; `docs/decisions/ai-partner.md` records the third reader of the
+  registry. Media from the new `e2e/docs/analysis-panel.docs.js` (own spec, so `strength-checks.docs.js`'s movie hash is
+  untouched): `tipping-panel.png` and `tipping-panel.gif`, light and dark; fixture `e2e/docs/fixtures/tower.ndjson`.
+- **Landing fix.** The first landing run's unit stage caught a style-guard violation (`src/styles/guard.spec.js`,
+  `style-error-line`): the panel's error sentence drew its own danger colour. It is now `display/ErrorLine.vue`.
+- **Not done here:** extra weights (a weighted base) stay with the Assistant (OWNER.md Q297).
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

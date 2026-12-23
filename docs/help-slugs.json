@@ -94,7 +94,8 @@
     "open-link",
     "strength-checks",
     "model-aircraft",
-    "model-boats"
+    "model-boats",
+    "tipping"
   ],
   "aliases": {}
 }

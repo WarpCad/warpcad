@@ -83,6 +83,15 @@ The modelling guide (`ai-028`, `ai-029`) and the prompts built from it are trans
 section constants, so the "one registry, no tools of its own" rule holds. A `get_guide` tool was
 rejected for that reason.
 
+**A third reader, not a transport (`ui-206`, 2026-12-23).** The Inspector's **Analyse** section and its
+panel (`src/stores/analysisPanel.js`) call a read-only analysis tool's own `run()` straight from
+`src/ai/tools/` with only the document in its context, so a person without a key gets the numbers, summary,
+assumptions and not-checked list the Assistant is told, in the same words. It offers no tool to any model,
+adds none to the registry and needs no transport; the one thing the panel drops is the summary sentence
+written for an agent (an edge id to quote to `capture_view`). Calling `src/core/analysis/` directly was
+the alternative, and lost because the panel would then shape its own result and wording, which would
+drift from the Assistant's. Open as OWNER.md Q297.
+
 **What would replace it:** two hand-maintained tool lists, one per transport. That's
 rejected for the same reason `CLAUDE.md` rejects a UI menu built by hand: the two would
 drift, and a capability would quietly exist on one path only.

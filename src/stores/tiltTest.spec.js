@@ -151,3 +151,62 @@ describe('the Tilt test session', () => {
     expect(useToastsStore().items.map((toast) => toast.text)).toContain('The model changed; start the Tilt test again')
   })
 })
+
+/**
+ * `TODO/ui-206`: **Tilt it** from the tipping panel opens the Tilt test on the edge the part tips over,
+ * at the tip angle, turned the way that lifts the part onto that edge rather than into the table.
+ */
+describe('armAt, the tipping panel’s hand-off', () => {
+  /** A 60 × 60 × 200 tower standing on the grid, alone. */
+  function tower() {
+    const documentStore = useDocumentStore()
+    documentStore.append({ id: 'tower', op: 'primitive.cuboid', name: 'Tower', params: { size: [60, 60, 200], center: [0, 0, 100] } }, { origin: 'local' })
+    useSelectionStore().select('tower')
+    return useTiltTestStore()
+  }
+
+  /** @param {ReturnType<typeof useTiltTestStore>} tilt @param {(p: readonly number[]) => boolean} on */
+  const indexOf = (tilt, on) => {
+    tilt.arm('tower')
+    const index = tilt.edges().findIndex((edge) => on(edge.startMm) && on(edge.endMm))
+    tilt.cancel()
+    return index
+  }
+
+  it('picks the edge by index and sets the angle in one call', () => {
+    const tilt = tower()
+    const index = indexOf(tilt, (p) => p[1] === -30 && p[2] === 0)
+    expect(index).toBeGreaterThanOrEqual(0)
+    tilt.armAt('tower', index, 16.7)
+    expect(tilt.step).toBe('tilt')
+    expect(tilt.movingId).toBe('tower')
+    expect(tilt.angleDeg).toBeCloseTo(16.7, 6)
+    const edge = /** @type {NonNullable<typeof tilt.edge>} */ (tilt.edge)
+    expect(edge.fromMm[1]).toBeCloseTo(-30, 6)
+    expect(edge.toMm[1]).toBeCloseTo(-30, 6)
+  })
+
+  it('lifts the part whichever bottom edge it is, since the edge is run so a positive angle lifts', () => {
+    const tilt = tower()
+    for (const on of [(/** @type {readonly number[]} */ p) => p[1] === -30 && p[2] === 0, (/** @type {readonly number[]} */ p) => p[0] === 30 && p[2] === 0]) {
+      tilt.armAt('tower', indexOf(tilt, on), 16.7)
+      const edge = /** @type {NonNullable<typeof tilt.edge>} */ (tilt.edge)
+      // A positive turn about from → to starts to move the centre (0, 0, 100) up: (to − from) × (centre − from) has +Z… in XY.
+      const rise = (edge.toMm[0] - edge.fromMm[0]) * (0 - edge.fromMm[1]) - (edge.toMm[1] - edge.fromMm[1]) * (0 - edge.fromMm[0])
+      expect(rise).toBeGreaterThan(0)
+      expect(tilt.angleDeg).toBeGreaterThan(0)
+    }
+  })
+
+  it('takes the size of the angle, holds it to the range, and ignores an edge it does not have', () => {
+    const tilt = tower()
+    const index = indexOf(tilt, (p) => p[1] === -30 && p[2] === 0)
+    tilt.armAt('tower', index, -16.7)
+    expect(tilt.angleDeg).toBeCloseTo(16.7, 6)
+    tilt.armAt('tower', index, 60)
+    expect(tilt.angleDeg).toBe(tilt.rangeDeg[1])
+    tilt.cancel()
+    tilt.armAt('tower', 9999, 10)
+    expect(tilt.step).toBe('off')
+  })
+})

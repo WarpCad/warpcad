@@ -60,6 +60,7 @@ import { usePanelLayoutStore } from '../stores/panelLayout.js'
 import { usePersistenceStore } from '../stores/persistence.js'
 import { useRepeatStore } from '../stores/repeat.js'
 import { useTiltTestStore } from '../stores/tiltTest.js'
+import { useAnalysisPanelStore } from '../stores/analysisPanel.js'
 import { useOverlapCheckStore } from '../stores/overlapCheck.js'
 import { useShareStore } from '../stores/share.js'
 import { useSketchEditorStore } from '../stores/sketchEditor.js'
@@ -192,8 +193,11 @@ const sheetSlotClaimed = computed(() => libraryOpen.value || timeline.open)
 const tiltTest = useTiltTestStore()
 /** The Overlap check (`TODO/ui-176`): its phone list is a bottom sheet too. */
 const overlapCheck = useOverlapCheckStore()
+/** The analysis panel (`TODO/ui-206`): a bottom sheet at phone width as well. */
+const analysisPanel = useAnalysisPanelStore()
 const navRaised = computed(
-  () => inspectorSheet.value === 'open' || timeline.open || chatSheet.value !== 'none' || tiltTest.step === 'tilt' || overlapCheck.open,
+  () =>
+    inspectorSheet.value === 'open' || timeline.open || chatSheet.value !== 'none' || tiltTest.step === 'tilt' || overlapCheck.open || analysisPanel.open,
 )
 
 watch(
@@ -635,10 +639,10 @@ function onInspectorClaim() {
   --layout-chat-linked-height: 160px;
   /* `--layout-library-tab-height` (the Library tab's height, which the Inspector sheet stacks on) is
      defined on the root in semantic.css, where the teleported dock sheets can read it too. */
-  /* How tall the Inspector sheet is allowed to get at phone width, and how tall
-     its collapsed tab is — both kept in step with the panel's own values. */
+  /* How tall the Inspector sheet is allowed to get at phone width, kept in step with the panel's own
+     value. Its collapsed tab's height, `--layout-inspector-tab-height`, is on the root in semantic.css,
+     where the teleported analysis panel can read it too (`TODO/ui-206`). */
   --layout-inspector-sheet-height: 38vh;
-  --layout-inspector-tab-height: 44px;
   /* The Repeat panel's shrunk bar at phone width (`RepeatSheet.vue`, `TODO/ui-069`). */
   --layout-repeat-bar-height: 54px;
   /* How tall the History sheet is at phone width, and how far up from the

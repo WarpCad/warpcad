@@ -175,6 +175,11 @@ shapes (a Union) still has no fields to change here, and the Inspector says why.
   would rather read them in the panel. Read-only: this is a *measurement* of the shape,
   not a setting. To change how big a shape is you change its parameters above.
 
+**Analyse** — checks you can run on this one shape without the Assistant. **Will it tip?** opens a panel
+with the angle at which the shape, standing on a level surface, tips over, and which way it goes first. See
+[Will it tip over?](strength-checks.md#without-the-assistant). The section is absent while two or more shapes
+are selected, or when you are looking at one part inside a group.
+
 **A box you can type in has a border and a filled background. A number you can only read
 is plain text on the panel.** That holds everywhere in the Inspector. For example:
 

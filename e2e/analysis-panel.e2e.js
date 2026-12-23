@@ -1,0 +1,241 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { mkdirSync } from 'node:fs'
+import { join } from 'node:path'
+
+import { test, expect } from '@playwright/test'
+
+/**
+ * The Inspector's **Analyse** section and the analysis panel (`TODO/ui-206`), driven against `/`, the
+ * running app, with no Assistant key: the example of `docs/strength-checks.md`'s "Will it tip over?"
+ * section done by hand. Drag a cube in, size it 60 × 60 × 200, tap **Will it tip?**: **Stands**, tip
+ * angle 16.7°. **Show on part** marks the edge, **Tilt it** opens the Tilt test on that edge at that
+ * angle, an edit to Z = 100 re-runs it at 31°, and selecting nothing closes it. Nothing in the
+ * project changes along the way.
+ *
+ * Every engine and viewport: the panel is a bottom sheet on a phone, and the marker and the Tilt
+ * test's copy are drawn over WebGL.
+ */
+
+const SNAPSHOT_DIR = join(process.cwd(), 'test-results', 'analysis-panel-snapshots')
+
+test.beforeAll(() => mkdirSync(SNAPSHOT_DIR, { recursive: true }))
+
+/** @param {import('@playwright/test').Page} page */
+async function openLibrary(page) {
+  const rows = page.getByTestId('library-rows')
+  if (!(await rows.isVisible())) {
+    await page.getByTestId('library-tab').click()
+    await expect(rows).toBeVisible()
+  }
+}
+
+/** @param {import('@playwright/test').Page} page */
+async function closeLibrary(page) {
+  const tab = page.getByTestId('library-tab')
+  if (!(await tab.isVisible())) return
+  if (await page.getByTestId('library-rows').isVisible()) await tab.click()
+  await expect(page.getByTestId('library-rows')).toBeHidden()
+}
+
+/**
+ * Drag a Library row into the viewport with real `PointerEvent`s (`formula.e2e.js`'s helper).
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {{ op: string, fx: number, fy: number }} options
+ */
+async function dragRowIntoViewport(page, { op, fx, fy }) {
+  await page.evaluate(
+    ({ op, fx, fy }) => {
+      const row = document.querySelector(`[data-testid="library-row-${op}"]`)
+      const view = document.querySelector('[data-testid="viewport"]')
+      if (!row || !view) throw new Error(`missing row ${op} or viewport`)
+      const from = row.getBoundingClientRect()
+      const to = view.getBoundingClientRect()
+      const startX = from.left + from.width / 2
+      const startY = from.top + from.height / 2
+      const endX = to.left + to.width * fx
+      const endY = to.top + to.height * fy
+      const fire = (/** @type {EventTarget} */ target, /** @type {string} */ type, /** @type {number} */ x, /** @type {number} */ y) =>
+        target.dispatchEvent(
+          new PointerEvent(type, {
+            pointerId: 41,
+            pointerType: 'mouse',
+            isPrimary: true,
+            button: 0,
+            buttons: type === 'pointerup' ? 0 : 1,
+            clientX: x,
+            clientY: y,
+            bubbles: true,
+            cancelable: true,
+          }),
+        )
+      fire(row, 'pointerdown', startX, startY)
+      for (const t of [0.25, 0.5, 0.75, 1]) fire(window, 'pointermove', startX + (endX - startX) * t, startY + (endY - startY) * t)
+      fire(window, 'pointerup', endX, endY)
+    },
+    { op, fx, fy },
+  )
+  await page.waitForTimeout(400)
+}
+
+/** At phone and tablet width the Inspector is a sheet: open it on its Inspector view. @param {import('@playwright/test').Page} page */
+async function showInspector(page) {
+  const inspector = page.getByTestId('inspector')
+  if ((await inspector.getAttribute('data-open')) !== 'true' && (await page.getByTestId('inspector-tab').isVisible())) {
+    await page.getByTestId('inspector-tab').click()
+    await expect(inspector).toHaveAttribute('data-open', 'true')
+  }
+  const tab = page.getByTestId('inspector-view-inspector')
+  if (await tab.isVisible()) await tab.click()
+}
+
+/** Fold the Inspector sheet back to its tab, where it is a sheet. @param {import('@playwright/test').Page} page */
+async function foldInspector(page) {
+  const inspector = page.getByTestId('inspector')
+  const tab = page.getByTestId('inspector-tab')
+  if ((await inspector.getAttribute('data-open')) === 'true' && (await tab.isVisible())) {
+    await tab.click()
+    await expect(inspector).not.toHaveAttribute('data-open', 'true')
+  }
+}
+
+/** Type into a numeric Inspector field and commit with Enter. @param {import('@playwright/test').Page} page @param {string} testId @param {string} value */
+async function setField(page, testId, value) {
+  await showInspector(page)
+  const field = page.getByTestId(testId)
+  await field.scrollIntoViewIfNeeded()
+  await field.click()
+  await field.fill(value)
+  await page.keyboard.press('Enter')
+}
+
+/** @param {import('@playwright/test').Page} page */
+const documentVersion = (page) =>
+  page.evaluate(async () => {
+    const { useDocumentStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/document.js')
+    return useDocumentStore().version
+  })
+
+/** @param {import('@playwright/test').Page} page */
+async function tapWillItTip(page) {
+  await showInspector(page)
+  const button = page.getByTestId('inspector-analyse-tipping')
+  await button.scrollIntoViewIfNeeded()
+  await button.click()
+}
+
+/** The panel's number for one label. @param {import('@playwright/test').Page} page @param {string} label */
+const number = (page, label) => page.locator(`[data-testid="analysis-panel-number"][data-label="${label}"]`)
+
+/** @param {import('@playwright/test').Page} page */
+async function noHorizontalScroll(page) {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+}
+
+test.describe('TODO/ui-206 — Analyse → Will it tip?, without the Assistant', () => {
+  test('a 60 × 60 × 200 box stands and tips at 16.7°; Show on part, Tilt it, an edit and a deselect', async ({ page }, info) => {
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+
+    // 1. A cube, sized to stand on its end.
+    await openLibrary(page)
+    await dragRowIntoViewport(page, { op: 'primitive.cuboid', fx: 0.5, fy: 0.4 })
+    await closeLibrary(page)
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
+    await setField(page, 'inspector-param-size-x', '60')
+    await setField(page, 'inspector-param-size-y', '60')
+    await setField(page, 'inspector-param-size-z', '200')
+    await expect(page.getByTestId('inspector-param-size-z')).toHaveValue('200')
+    const before = await documentVersion(page)
+
+    // 2. Analyse → Will it tip?
+    await tapWillItTip(page)
+    const panel = page.getByTestId('analysis-panel')
+    await expect(panel).toBeVisible()
+    await expect(panel).toHaveAttribute('data-kind', 'tipping')
+    await expect(page.getByTestId('analysis-panel-verdict')).toHaveText('Stands')
+    await expect(number(page, 'Tip angle')).toHaveText('16.7°')
+    await expect(number(page, 'Push to tip')).toHaveText('0.3 × its weight')
+    await expect(number(page, 'Centre of mass height')).toHaveText('100 mm')
+    await expect(page.getByTestId('analysis-panel-summary')).toContainText('Friction was not checked')
+    await expect(page.getByTestId('analysis-panel-summary')).not.toContainText('describe_body')
+    // The panel is on screen, inside the view, and the Inspector sheet has folded to its tab.
+    const box = await panel.boundingBox()
+    const view = /** @type {NonNullable<Awaited<ReturnType<import('@playwright/test').Locator['boundingBox']>>>} */ (await page.getByTestId('viewport').boundingBox())
+    expect(box).not.toBeNull()
+    expect(/** @type {any} */ (box).x).toBeGreaterThanOrEqual(view.x - 1)
+    expect(/** @type {any} */ (box).x + /** @type {any} */ (box).width).toBeLessThanOrEqual(view.x + view.width + 1)
+    if (await page.getByTestId('inspector-tab').isVisible()) await expect(page.getByTestId('inspector')).not.toHaveAttribute('data-open', 'true')
+    await noHorizontalScroll(page)
+    // Every button in the panel is a full tap target.
+    for (const id of ['analysis-panel-show-on-part', 'analysis-panel-tilt-it', 'analysis-panel-done']) {
+      const button = await page.getByTestId(id).boundingBox()
+      expect(/** @type {any} */ (button).height).toBeGreaterThanOrEqual(43.5)
+    }
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-panel.png`) })
+
+    // 3. Show on part marks the edge it tips over; Hide marker takes it away.
+    await page.getByTestId('analysis-panel-show-on-part').click()
+    await expect(page.getByTestId('viewport-analysis-marker')).toBeVisible()
+    await expect(page.getByTestId('viewport-analysis-marker-label')).toHaveText('Tips at 16.7°')
+    await expect(page.getByTestId('analysis-panel-show-on-part')).toHaveText('Hide marker')
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-marker.png`) })
+    await page.getByTestId('analysis-panel-show-on-part').click()
+    await expect(page.getByTestId('viewport-analysis-marker')).toBeHidden()
+
+    // 4. Tilt it: the Tilt test opens on that edge at the tip angle, and the panel goes.
+    await page.getByTestId('analysis-panel-tilt-it').click()
+    await expect(panel).toBeHidden()
+    await expect(page.getByTestId('tilt-panel')).toBeVisible()
+    await expect.poll(async () => Number(await page.getByTestId('tilt-degrees').inputValue())).toBeCloseTo(16.7, 1)
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-tilt.png`) })
+    await page.getByTestId('tilt-done').click()
+    await expect(page.getByTestId('tilt-panel')).toBeHidden()
+    expect(await documentVersion(page)).toBe(before)
+
+    // 5. Open it again and halve the height: it re-runs, at atan(30 / 50) = 31.0°.
+    await tapWillItTip(page)
+    await expect(number(page, 'Tip angle')).toHaveText('16.7°')
+    await setField(page, 'inspector-param-size-z', '100')
+    // On a phone the panel stepped aside while the Inspector sheet was open; folding it brings it back.
+    await foldInspector(page)
+    await expect(panel).toBeVisible()
+    await expect(number(page, 'Tip angle')).toHaveText('31°')
+
+    // 6. Nothing selected: it closes.
+    await page.evaluate(async () => {
+      const { useSelectionStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/selection.js')
+      useSelectionStore().clear()
+    })
+    await expect(panel).toBeHidden()
+  })
+
+  test('Escape closes the panel, and two selected bodies show no Analyse section', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+    await openLibrary(page)
+    await dragRowIntoViewport(page, { op: 'primitive.cuboid', fx: 0.35, fy: 0.4 })
+    await closeLibrary(page)
+    await tapWillItTip(page)
+    await expect(page.getByTestId('analysis-panel')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('analysis-panel')).toBeHidden()
+
+    // A second body beside it (how it got there is not what this checks).
+    await page.evaluate(async () => {
+      const { useDocumentStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/document.js')
+      useDocumentStore().append({ id: 'second', op: 'primitive.cuboid', name: 'Second', params: { size: [10, 10, 10], center: [80, 0, 5] } }, { origin: 'local' })
+    })
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '2')
+    await page.evaluate(async () => {
+      const { useSelectionStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/selection.js')
+      const { useDocumentStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/document.js')
+      const selection = useSelectionStore()
+      const [a, b] = useDocumentStore().bodies.map((/** @type {any} */ body) => body.id)
+      selection.select(a)
+      selection.toggle(b)
+    })
+    await showInspector(page)
+    await expect(page.getByTestId('inspector-analyse')).toHaveCount(0)
+  })
+})

@@ -210,6 +210,28 @@ export const useTiltTestStore = defineStore('tiltTest', () => {
     void prepare()
   }
 
+  /**
+   * `TODO/ui-206`: start straight on one edge at an angle, for the tipping panel's **Tilt it**. The
+   * index is into {@link edges}, which is the order `describe_body`'s edge ids number (`e<index>-…`).
+   * The picked edge is run so a positive angle lifts the part ({@link liftingEdge}), which is the way a
+   * part tips over that edge, so the angle is taken by its size and held to the range.
+   *
+   * @param {string} id
+   * @param {number} index
+   * @param {number} degrees
+   */
+  function armAt(id, index, degrees) {
+    arm(id)
+    if (step.value !== 'edge') return
+    if (edgeList[index] === undefined) {
+      cancel()
+      return
+    }
+    pick(index)
+    setAngle(Math.abs(degrees))
+    release()
+  }
+
   /** @param {number | null} index */
   function hover(index) {
     hovered.value = index
@@ -466,6 +488,7 @@ export const useTiltTestStore = defineStore('tiltTest', () => {
     hides,
     centre,
     arm,
+    armAt,
     cancel,
     changeEdge,
     pick,

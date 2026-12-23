@@ -1,0 +1,55 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<script setup>
+/**
+ * The Inspector's **Analyse** section (`TODO/ui-206`): one button per analysis a person can run on the
+ * one selected body without the Assistant. Each opens the analysis panel over the viewport
+ * (`viewport/AnalysisPanel.vue`, `stores/analysisPanel.js`), which runs the tool the Assistant would.
+ *
+ * The Inspector mounts it only for exactly one whole body (not a drilled-into part), so its buttons
+ * need no disabled state of their own: the selection gate is the Inspector's. Pressing the button of
+ * the analysis already open closes it.
+ */
+import BaseButton from '../controls/BaseButton.vue'
+import SectionHeading from '../display/SectionHeading.vue'
+import { useAnalysisPanelStore } from '../../stores/analysisPanel.js'
+
+const props = defineProps({
+  bodyId: { type: String, required: true },
+})
+
+const panel = useAnalysisPanelStore()
+
+/** @param {import('../../stores/analysisPanel.js').AnalysisKind} kind */
+const isOpen = (kind) => panel.kind === kind && panel.bodyId === props.bodyId
+
+/** @param {import('../../stores/analysisPanel.js').AnalysisKind} kind */
+function toggle(kind) {
+  if (isOpen(kind)) panel.close()
+  else panel.start(kind, props.bodyId)
+}
+</script>
+
+<template>
+  <section class="inspector__section analyse" data-testid="inspector-analyse">
+    <SectionHeading class="inspector__section-title">Analyse</SectionHeading>
+    <div class="analyse__buttons">
+      <BaseButton
+        data-testid="inspector-analyse-tipping"
+        :pressed="isOpen('tipping')"
+        :aria-expanded="isOpen('tipping') ? 'true' : 'false'"
+        title="Will it tip? — the angle this part tips over at, standing on a level surface"
+        @click="toggle('tipping')"
+      >
+        Will it tip?
+      </BaseButton>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.analyse__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+</style>

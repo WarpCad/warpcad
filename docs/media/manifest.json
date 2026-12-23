@@ -1176,5 +1176,19 @@
     "specHash": "5cb2d4ec95a84aa3a69ee22f488c9fbee7a047a408660305d300a0334796bc54",
     "bytes": 1482425,
     "seconds": 8.38
+  },
+  "tipping-panel.dark.gif": {
+    "spec": "e2e/docs/analysis-panel.docs.js",
+    "theme": "dark",
+    "specHash": "11ddb9cf6d5850d7a7ed9efb1846ad2b8a2a14be7a459f106df5ae95eff18d9a",
+    "bytes": 1785961,
+    "seconds": 8.88
+  },
+  "tipping-panel.gif": {
+    "spec": "e2e/docs/analysis-panel.docs.js",
+    "theme": "light",
+    "specHash": "11ddb9cf6d5850d7a7ed9efb1846ad2b8a2a14be7a459f106df5ae95eff18d9a",
+    "bytes": 1917409,
+    "seconds": 10.63
   }
 }

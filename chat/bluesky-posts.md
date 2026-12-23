@@ -5867,3 +5867,15 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **To Add:** repo URL once public, docs site URL once it exists
 
 ---
+
+## 2026-12-23T12:44:23-06:00 — Will it tip? now runs without the Assistant
+
+**Post:** WarpCad's tipping check no longer needs an API key. Select a part, tap Analyse → Will it tip? in the Inspector: a 60 x 60 x 200 mm box stands and tips at 16.7°. Show on part draws the edge it goes over; Tilt it stands the part on that edge. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 16.7 degrees for the 60 x 60 x 200 mm box, 31 degrees at 100 mm tall, no key → e2e/analysis-panel.e2e.js, green on all nine engine x viewport projects before landing; the panel runs analyse_tipping's own run() → src/stores/analysisPanel.js; docs/screenshots/tipping-panel.png; TODO/done/ui-206-analyse-section-and-tipping-check.md
+**Not checked:** a real phone or iPad in hand (driven at the phone and tablet viewports with touch emulation only)
+**To Add:** docs/media/tipping-panel.gif; repo URL once public, docs site URL once it exists
+
+---

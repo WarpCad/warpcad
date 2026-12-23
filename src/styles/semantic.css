@@ -23,6 +23,9 @@
      the dock sheets teleport to <body> and cannot read a variable AppView sets inside the app. A
      sheet that docks above the tab sits at `bottom: var(--layout-library-tab-height)`. */
   --layout-library-tab-height: calc(52px + var(--layout-safe-bottom));
+  /* The Inspector's collapsed tab at phone width, which stacks on the Library tab. On the root for the same
+     reason (`TODO/ui-206`): the analysis panel docks above both tabs, so the tab stays reachable under it. */
+  --layout-inspector-tab-height: 44px;
 
   /* Shape */
   --radius-xs: 3px;

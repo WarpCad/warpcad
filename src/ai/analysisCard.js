@@ -149,3 +149,78 @@ function hullCardOf(result) {
     note: typeof result.sealing === 'string' ? result.sealing : '',
   }
 }
+
+/**
+ * @typedef {object} TippingCard
+ * @property {string} bodyId
+ * @property {'Stands' | 'Balances' | 'Falls'} verdict
+ * @property {CardNumber[]} numbers Tip angle, the way it tips, the push that starts it and the centre of mass's height.
+ * @property {string} summary The tool's own sentences, less the ones written for an agent (an edge id to quote).
+ * @property {string[]} assumptions Word for word.
+ * @property {string[]} notChecked Word for word.
+ * @property {Vec3 | null} pointMm The middle of the edge it tips over (or the end it stands on); `null` with neither.
+ * @property {Vec3[][]} pathsMm The edge it tips over, to draw; empty for an end.
+ * @property {string} label The marker's label ("Tips at 16.7°").
+ * @property {string} caption What the marker's ring names, for a screen reader.
+ * @property {{ id: string, edge: string, angleDeg: number } | null} tilt The Tilt test hand-off, when the tool gave one.
+ */
+
+/** @param {unknown} value @returns {value is Vec3} */
+const isPoint = (value) => Array.isArray(value) && value.length === 3 && value.every(finite)
+
+/** @param {number} value @returns {string} Three significant figures with a true minus sign. */
+const signed = (value) => three(value).replace('-', '\u2212')
+
+/** Sentences of `analyse_tipping`'s summary that only an agent can act on: they name an edge id and a tool. */
+const AGENT_ONLY = /describe_body|capture_view/
+
+/**
+ * `TODO/ui-206`: an `analyse_tipping` result as the Analyse panel shows it. Pure: the numbers and words
+ * are the tool's, and the only arithmetic is the middle of the critical edge for the marker.
+ *
+ * @param {any} result
+ * @returns {TippingCard | null} `null` for anything that is not a tipping result.
+ */
+export function tippingCardOf(result) {
+  const verdict = result?.verdict
+  if ((verdict !== 'stands' && verdict !== 'balances' && verdict !== 'falls') || !finite(result.tipAngleDeg)) return null
+  const angle = `${signed(result.tipAngleDeg)}°`
+  /** @type {CardNumber[]} */
+  const numbers = [{ label: 'Tip angle', value: angle }]
+  if (typeof result.tipsTowards?.words === 'string') numbers.push({ label: 'Tips', value: result.tipsTowards.words })
+  if (finite(result.pushFraction)) numbers.push({ label: 'Push to tip', value: `${three(result.pushFraction)} × its weight` })
+  if (finite(result.centreOfMassHeightMm)) numbers.push({ label: 'Centre of mass height', value: `${three(result.centreOfMassHeightMm)} mm` })
+
+  const critical = result.critical
+  /** @type {Vec3 | null} */
+  let pointMm = null
+  /** @type {Vec3[][]} */
+  let pathsMm = []
+  if (critical?.kind === 'edge' && isPoint(critical.fromMm) && isPoint(critical.toMm)) {
+    const [from, to] = [critical.fromMm, critical.toMm]
+    pointMm = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2, (from[2] + to[2]) / 2]
+    pathsMm = [[[from[0], from[1], from[2]], [to[0], to[1], to[2]]]]
+  } else if (isPoint(critical?.pointMm)) {
+    pointMm = [critical.pointMm[0], critical.pointMm[1], critical.pointMm[2]]
+  }
+
+  const summary = (typeof result.summary === 'string' ? result.summary : '')
+    .split(/(?<=\.)\s+/)
+    .filter((/** @type {string} */ sentence) => !AGENT_ONLY.test(sentence))
+    .join(' ')
+  const tilt = result.tilt
+  const strings = (/** @type {unknown} */ list) => (Array.isArray(list) ? list.filter((entry) => typeof entry === 'string') : [])
+  return {
+    bodyId: typeof result.body?.id === 'string' ? result.body.id : '',
+    verdict: verdict === 'stands' ? 'Stands' : verdict === 'balances' ? 'Balances' : 'Falls',
+    numbers,
+    summary,
+    assumptions: strings(result.assumptions),
+    notChecked: strings(result.notChecked),
+    pointMm,
+    pathsMm,
+    label: verdict === 'falls' ? 'Falls this way' : `Tips at ${angle}`,
+    caption: 'Tipping edge',
+    tilt: tilt && typeof tilt.id === 'string' && typeof tilt.edge === 'string' && finite(tilt.angleDeg) ? { id: tilt.id, edge: tilt.edge, angleDeg: tilt.angleDeg } : null,
+  }
+}
