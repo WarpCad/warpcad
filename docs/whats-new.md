@@ -3,6 +3,35 @@
 What each release lets you do, newest first. The web app [updates itself](help.md#updating-warpcad). Every change, fixes included, is in the
 [full changelog](https://github.com/WarpCad/warpcad/blob/main/CHANGELOG.md).
 
+## 1.36.0 (23 December 2026)
+
+- Analyse_frame splits a load between legs, struts and rails
+- Analyse_hull gives a model boat's waterline, stability and speed
+- Analyse_stress runs a full stress or vibration analysis of a body from the Assistant
+- Analyse_wing gives a model wing's lift and what the spar carries
+- Capture_view draws a strength check's marker for agents without a viewport
+- Check_strength reports where a body breaks, by hand formula, with assumptions
+- Lighten_part makes a body lighter while it still carries its loads
+- List_print_materials, so the Assistant quotes sourced strength figures
+- Creep allowable and fatigue-life band for printed parts, each a range with its source
+- Frame solver, beams and truss bars joined at nodes, with loads, reactions and buckling margins
+- Hand strength formulas for printed parts, with worked examples
+- Hydrostatic float position, righting arm and rough hull resistance
+- Linear static stress solver for a whole voxel body, with the stress across the print layers
+- Measure a body's mass properties and a section's properties
+- Natural frequencies and mode shapes of a voxel body, with point masses and rigid-body modes
+- SIMP topology optimisation for printing, with an overhang filter and a watertight mesh result
+- Sourced material and print model for PLA and PETG, with orientation and infill
+- Sparse CSR matrices and a Jacobi conjugate-gradient solver in typed arrays
+- Steady heat conduction through a voxel body, with the region above the softening temperature
+- Vortex-lattice solver for a model wing's lift and bending loads
+- Voxel mesh of a watertight body, with node numbering and surface-node lookups
+- Colour a body by an analysis result, with a legend
+- Printable test coupons, break procedure and strength script
+- Strength check card in the Assistant, with a marker on the critical point
+
+Also 4 fixes.
+
 ## 1.35.0 (22 December 2026)
 
 - Offer WarpCad for .warpcad and .ndjson files on Android

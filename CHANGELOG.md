@@ -1,5 +1,41 @@
 # Changelog
 
+## [1.36.0](https://github.com/WarpCad/warpcad/compare/v1.35.0...v1.36.0) (2026-12-23)
+
+### Features
+
+* **ai:** analyse_frame splits a load between legs, struts and rails (TODO/ai-079) ([2342f8a](https://github.com/WarpCad/warpcad/commit/2342f8a0db99fc73925ee2e719dce5d2b7cb773f))
+* **ai:** analyse_hull gives a model boat's waterline, stability and speed (TODO/ai-083) ([75f6ca5](https://github.com/WarpCad/warpcad/commit/75f6ca5e542eb2023531af4cd518409dcb70832c))
+* **ai:** analyse_stress runs a full stress or vibration analysis of a body from the Assistant (TODO/ai-080) ([2fa3aca](https://github.com/WarpCad/warpcad/commit/2fa3aca182b3dd32693911048afe10d778d701b3))
+* **ai:** analyse_wing gives a model wing's lift and what the spar carries (TODO/ai-082) ([82dcb7f](https://github.com/WarpCad/warpcad/commit/82dcb7fb4b5747e1c5f9fb059f279df0611a55d1))
+* **ai:** capture_view draws a strength check's marker for agents without a viewport (TODO/ai-084) ([2bee1e6](https://github.com/WarpCad/warpcad/commit/2bee1e6f582765778e66e9d4a94a2dfb1d093b8b))
+* **ai:** check_strength reports where a body breaks, by hand formula, with assumptions (TODO/ai-078) ([6b7672c](https://github.com/WarpCad/warpcad/commit/6b7672c18b992a133cf319c3b2848ecba2f93b82))
+* **ai:** lighten_part makes a body lighter while it still carries its loads (TODO/ai-081) ([74b789b](https://github.com/WarpCad/warpcad/commit/74b789b5ca0acfeee47d09097843594f3e863c2f))
+* **ai:** list_print_materials, so the Assistant quotes sourced strength figures (TODO/ai-077) ([0431258](https://github.com/WarpCad/warpcad/commit/043125889076600b1679bc72ddd9ee7145624344))
+* **core:** creep allowable and fatigue-life band for printed parts, each a range with its source (TODO/core-144) ([e6dcf87](https://github.com/WarpCad/warpcad/commit/e6dcf87de04906afc938510b0cf4b1121d229f20))
+* **core:** frame solver, beams and truss bars joined at nodes, with loads, reactions and buckling margins (TODO/core-138) ([c9603ea](https://github.com/WarpCad/warpcad/commit/c9603eac49113990c26bb01bbebee143993b65d4))
+* **core:** hand strength formulas for printed parts, with worked examples (TODO/core-137) ([0313d00](https://github.com/WarpCad/warpcad/commit/0313d0035e51d2bbd5a8ca9146461bf4ef1b5f46))
+* **core:** hydrostatic float position, righting arm and rough hull resistance (TODO/core-147) ([675d4aa](https://github.com/WarpCad/warpcad/commit/675d4aa67a103d4d12e77441e966547e0c1cfc4b))
+* **core:** linear static stress solver for a whole voxel body, with the stress across the print layers (TODO/core-141) ([0ec6260](https://github.com/WarpCad/warpcad/commit/0ec6260ae120d808392962de1097f402e37ab869))
+* **core:** measure a body's mass properties and a section's properties (TODO/core-135) ([9c76bdd](https://github.com/WarpCad/warpcad/commit/9c76bddf5e30830a954d549a520ce8ae039a7aa4))
+* **core:** natural frequencies and mode shapes of a voxel body, with point masses and rigid-body modes (TODO/core-142) ([02909a3](https://github.com/WarpCad/warpcad/commit/02909a3702fcf922ca8e4a1c284d637fa9c63550))
+* **core:** SIMP topology optimisation for printing, with an overhang filter and a watertight mesh result (TODO/core-143) ([2b29b90](https://github.com/WarpCad/warpcad/commit/2b29b90b0f181a8a77b4f28b360eba92ad3814dd))
+* **core:** sourced material and print model for PLA and PETG, with orientation and infill (TODO/core-136) ([690625c](https://github.com/WarpCad/warpcad/commit/690625c1480e9bf6e7fdcde09a80ea6d565db41a))
+* **core:** sparse CSR matrices and a Jacobi conjugate-gradient solver in typed arrays (TODO/core-139) ([4bb3842](https://github.com/WarpCad/warpcad/commit/4bb3842a2faba535b7141d21e54710c812b7a4c5))
+* **core:** steady heat conduction through a voxel body, with the region above the softening temperature (TODO/core-145) ([662faa4](https://github.com/WarpCad/warpcad/commit/662faa46963b508a3cdcadb847fca784d5b83e1e))
+* **core:** vortex-lattice solver for a model wing's lift and bending loads (TODO/core-146) ([cb63c06](https://github.com/WarpCad/warpcad/commit/cb63c06721b07b49485259eb4f8f88948b8c7d3e))
+* **core:** voxel mesh of a watertight body, with node numbering and surface-node lookups (TODO/core-140) ([4d93f63](https://github.com/WarpCad/warpcad/commit/4d93f6339b27bc3545f5e35e33c87f7986f77d93))
+* **render:** colour a body by an analysis result, with a legend (TODO/render-012) ([5709e79](https://github.com/WarpCad/warpcad/commit/5709e79dfdd19ebe4b45af5195a1470150c485df))
+* **testing:** printable test coupons, break procedure and strength script (TODO/testing-076) ([c42c068](https://github.com/WarpCad/warpcad/commit/c42c0680fc1d68932f129f01c0521be129e450b6))
+* **ui:** strength check card in the Assistant, with a marker on the critical point (TODO/ui-205) ([a6e4913](https://github.com/WarpCad/warpcad/commit/a6e4913e68de009b9e75d251ce355ff50c76fbf9))
+
+### Bug Fixes
+
+* **agents:** the Affected-files parser skips bare extensions named in prose ([4162be5](https://github.com/WarpCad/warpcad/commit/4162be5f481eeef066d35d937377d2f14811cb2b))
+* **core:** the export's repair keeps a deliberate thin skin instead of halving it (TODO/core-149) ([37b6394](https://github.com/WarpCad/warpcad/commit/37b6394b06d035a4a81f1e662b399a6122548459))
+* **core:** the thin-skin guard's budget is capped in mm^3, so a skin survives in a body of 140 mm or more (TODO/core-151) ([1b9100b](https://github.com/WarpCad/warpcad/commit/1b9100bad9ecffe626193dba69965fc04496a48e))
+* **sketch:** a positive slice Twist is washout; the docs, hint and fixture said the opposite (TODO/sketch-010) ([44ea0b4](https://github.com/WarpCad/warpcad/commit/44ea0b4be8e34b8037fc9a7788530ed8d46c6ccb))
+
 ## [1.35.0](https://github.com/WarpCad/warpcad/compare/v1.34.0...v1.35.0) (2026-12-22)
 
 ### Features
