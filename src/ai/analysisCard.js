@@ -37,6 +37,10 @@
  * @property {string} label The marker's short label ("16.3 MPa").
  * @property {string} fieldHandle `TODO/FIND-render-012`: the handle of a result field to colour the body
  *   by (`core/analysis/resultField.js`), or `''` when the result carries none.
+ * @property {Vec3[][]} pathsMm `TODO/ai-083`: closed outlines in world millimetres to draw on the body (an
+ *   `analyse_hull` waterline); empty for every other result.
+ * @property {string} caption What the marker's ring names, for a screen reader: `Most stressed point`, or `Waterline`.
+ * @property {string} note A fixed line under the numbers (an FDM hull must be sealed), or `''`.
  */
 
 /** @param {number} value @returns {string} Three significant figures. */
@@ -50,6 +54,7 @@ const finite = (value) => typeof value === 'number' && Number.isFinite(value)
  * @returns {AnalysisCard | null} `null` for anything that is not a strength result.
  */
 export function analysisCardOf(result) {
+  if (result?.waterline && typeof result.waterline === 'object') return hullCardOf(result)
   const peak = result?.peak
   if (!peak || typeof peak !== 'object') return null
   /** @type {CardNumber[]} */
@@ -96,5 +101,51 @@ export function analysisCardOf(result) {
     pointMm,
     label,
     fieldHandle: typeof result.field === 'string' ? result.field : '',
+    pathsMm: [],
+    caption: 'Most stressed point',
+    note: '',
+  }
+}
+
+/**
+ * The card of an `analyse_hull` result (`TODO/ai-083`): the draught, freeboard, trim and GM with their
+ * units, the hull speed, and the waterline to draw. The verdict is the tool's own stable or capsizes.
+ *
+ * @param {any} result
+ * @returns {AnalysisCard | null}
+ */
+function hullCardOf(result) {
+  const waterline = result.waterline
+  const loops = (Array.isArray(waterline.loopsMm) ? waterline.loopsMm : []).filter(
+    (/** @type {any} */ loop) => Array.isArray(loop) && loop.length >= 2 && loop.every((/** @type {any} */ point) => Array.isArray(point) && point.length === 3 && point.every(finite)),
+  )
+  if (loops.length === 0 || !finite(result.draughtMm)) return null
+  /** @type {CardNumber[]} */
+  const numbers = [{ label: 'Draught', value: `${three(result.draughtMm)} mm` }]
+  if (finite(result.freeboardMm)) numbers.push({ label: 'Freeboard', value: `${three(result.freeboardMm)} mm` })
+  if (finite(result.trimDeg)) {
+    const end = typeof result.trim?.lowerEnd === 'string' && result.trim.lowerEnd !== 'level' ? `, ${result.trim.lowerEnd} end down` : ''
+    numbers.push({ label: 'Trim', value: `${three(Math.abs(result.trimDeg))}°${end}` })
+  }
+  if (finite(result.stability?.gmTransverseMm)) numbers.push({ label: 'GM', value: `${three(result.stability.gmTransverseMm)} mm` })
+  if (finite(result.hullSpeed?.knots)) numbers.push({ label: 'Hull speed', value: `${three(result.hullSpeed.knots)} knots` })
+  const at = waterline.labelPointMm
+  const pointMm = Array.isArray(at) && at.length === 3 && at.every(finite) ? /** @type {Vec3} */ ([at[0], at[1], at[2]]) : /** @type {Vec3} */ (loops[0][0])
+  return {
+    title: 'Hull waterline',
+    whereLead: 'Verdict:',
+    bodyId: typeof waterline.bodyId === 'string' ? waterline.bodyId : typeof result.body?.id === 'string' ? result.body.id : '',
+    numbers,
+    where: result.verdict === 'capsizes' ? 'it capsizes' : 'stable',
+    margins: [],
+    orientation: '',
+    warning: '',
+    loadTest: '',
+    pointMm,
+    label: typeof waterline.label === 'string' ? waterline.label : `${three(result.draughtMm)} mm`,
+    fieldHandle: '',
+    pathsMm: loops.map((/** @type {number[][]} */ loop) => loop.map((point) => /** @type {Vec3} */ ([point[0], point[1], point[2]]))),
+    caption: 'Waterline',
+    note: typeof result.sealing === 'string' ? result.sealing : '',
   }
 }

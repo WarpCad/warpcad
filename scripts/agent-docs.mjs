@@ -63,6 +63,12 @@ export const EXAMPLES = Object.freeze({
     spanMm: 1000,
     material: 'pla',
   },
+  analyse_hull: {
+    ids: ['cuboid-abcdef-1'],
+    masses: [{ massKg: 0.8 }, { massKg: 0.25, positionMm: [-100, 0, 20] }],
+    water: 'fresh',
+    speedMPerS: 0.5,
+  },
   lighten_part: {
     ids: ['cuboid-abcdef-1'],
     fixed: [{ side: 'plusY' }],

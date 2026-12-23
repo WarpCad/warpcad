@@ -355,6 +355,23 @@ describe('analyse_wing (TODO/ai-082)', () => {
   })
 })
 
+describe('analyse_hull (TODO/ai-083)', () => {
+  it('names the tool, carries the summary, and gives the card the whole result so Show on part draws the waterline', () => {
+    expect(describeCall('analyse_hull', {})).toBe('Analysed hull')
+    const result = { summary: 'Floats level: draught 31.3 mm.', waterline: { bodyId: 'h1', loopsMm: [[[0, 0, 1], [1, 0, 1]]] } }
+    let items = applyEvent([], { type: 'tool_call', id: 't1', name: 'analyse_hull', input: { ids: ['h1'] } })
+    items = applyEvent(items, { type: 'tool_result', id: 't1', name: 'analyse_hull', result, isError: false })
+    expect(items[0]).toMatchObject({ status: 'ok', label: 'Analysed hull', summary: 'Floats level: draught 31.3 mm.' })
+    expect(/** @type {any} */ (items[0]).analysis).toBe(result)
+  })
+
+  it('a hull that sinks has a summary and no card', () => {
+    let items = applyEvent([], { type: 'tool_call', id: 't1', name: 'analyse_hull', input: { ids: ['h1'] } })
+    items = applyEvent(items, { type: 'tool_result', id: 't1', name: 'analyse_hull', result: { summary: 'It sinks.' }, isError: false })
+    expect(/** @type {any} */ (items[0]).analysis).toBeUndefined()
+  })
+})
+
 describe('a long write (TODO/ai-081)', () => {
   it('lighten_part names the body it lightens while it runs, and carries the grams and the peak when it lands', () => {
     const nameOf = (/** @type {string} */ id) => (id === 'b1' ? 'Bracket' : undefined)

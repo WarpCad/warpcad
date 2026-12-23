@@ -177,6 +177,8 @@ nothing to install. The home page, **https://warpcad.com**, links every page her
 - [Model aircraft: wing loads and the spar](model-aircraft.md) — ask the Assistant whether a wing
   spar survives a 4 g pull-up: lift per half wing, the root bending moment, the spar's stress and the g at
   which PLA gives up, with every assumption stated.
+- [Model boats: waterline, stability and speed](model-boats.md) — ask the Assistant where a hull
+  floats with the battery in it, whether it will tip, and how fast it goes, with the waterline drawn on the hull.
 - [Resolution: how smooth curves are, and why it matters for fit](resolution.md) —
   **File ▾ → Resolution…**: Draft, Normal, Fine or Print for the whole design, why a
   faceted hole prints small (and a big one more so), what Legacy means on an older

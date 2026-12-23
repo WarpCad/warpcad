@@ -1199,3 +1199,4 @@ Note on the `ui-118` row: the owner answered "Done — continue" to the free-for
 | 2026-12-23 03:17 | 2026-12-23 05:37 | `core-145`, `core-146`, `core-148` (lane a3) | batch size reached (3), lane a3; core-148 closed in its narrow form (owner's choice after auto mode blocked the build) | no |
 | 2026-12-23 03:25 | 2026-12-23 05:38 | `core-143`, `core-147`, `ai-084` (lane a1) | task-count reached (3) | no |
 | 2026-12-23 03:02 | 2026-12-23 06:24 | `core-142`, `ai-080`, `ai-081` (lane a2) | task-count reached (3) | no; `ai-081`'s agent wrote this row |
+| 2026-12-23 06:08 | 2026-12-23 08:13 | `core-149`, `ai-082`, `ai-083` (lane a3) | batch size reached (3), lane a3 | no |

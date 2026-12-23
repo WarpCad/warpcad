@@ -118,6 +118,10 @@ export const DEFAULTS = Object.freeze({
   'analyse_wing.maxLiftCoefficient': '`1.2`, assumed, and the result says so',
   'analyse_wing.material': '`pla`, and the result says it was assumed',
   'analyse_wing.buildDirection': '`[0,0,1]`: printed as it sits',
+  'analyse_hull.masses.positionMm': 'the mass’s `bodyId` body’s centre; with neither, the hull’s own centre',
+  'analyse_hull.masses.bodyId': '`positionMm`; with neither, the hull’s own centre',
+  'analyse_hull.water': '`fresh` (1000 kg/m³), and the result says it was assumed',
+  'analyse_hull.speedMPerS': 'hull speed, and the result says so',
   'lighten_part.fixed': 'refused: with nothing held the part would fly away, so it asks, never guesses',
   'lighten_part.fixed.side': 'the point `atMm`; one of the two is needed',
   'lighten_part.fixed.atMm': 'the `side`; one of the two is needed',
@@ -237,6 +241,9 @@ const UNITS = Object.freeze({
   'analyse_frame.loads.weight.value': '`weight.unit` (N, kg or lb)',
   'analyse_wing.loadFactor': 'g: the lift as a multiple of the weight',
   'analyse_wing.buildDirection': 'a direction, any length',
+  'analyse_hull.masses.massKg': 'kg',
+  'analyse_hull.masses.positionMm': 'mm, world axes',
+  'analyse_hull.speedMPerS': 'm/s',
   'check_strength.load.value': '`load.unit` (N, kg or lb)',
   'check_strength.pressure.value': '`pressure.unit` (MPa, bar, kPa or psi)',
   'check_strength.torqueNmm': 'N·mm',
@@ -405,6 +412,10 @@ const ERROR_CASES = Object.freeze({
   analyse_wing: [
     { when: 'A body too short and fat to be a wing', input: { ids: [CUBE], massKg: 1, loadFactor: 4 } },
     { when: 'A span that is not a length: the real span is the user’s to give', input: { ids: [CUBE], massKg: 1, loadFactor: 4, spanMm: -5 } },
+  ],
+  analyse_hull: [
+    { when: 'Masses whose centre is outside the hull: the weight must be inboard', input: { ids: [CUBE], masses: [{ massKg: 1, positionMm: [5000, 0, 0] }] } },
+    { when: 'A mass that is not a weight', input: { ids: [CUBE], masses: [{ massKg: -1 }] } },
   ],
   lighten_part: [
     {

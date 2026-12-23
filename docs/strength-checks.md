@@ -244,7 +244,8 @@ accuracy statement. It never says a part is safe: print a prototype and load-tes
 ## A wing spar
 
 For a model aeroplane, the Assistant can also work out the load on a wing spar and check the spar with this same
-method: see [Model aircraft: wing loads and the spar](model-aircraft.md).
+method: see [Model aircraft: wing loads and the spar](model-aircraft.md). For a model boat, the Assistant works
+out where a hull floats and whether it stays upright: see [Model boats: waterline, stability and speed](model-boats.md).
 
 ## Pressure parts
 

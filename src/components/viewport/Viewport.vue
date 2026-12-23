@@ -14,7 +14,7 @@
  *
  * Rendering is on demand: a frame is scheduled when something changes, not on a spinning rAF loop.
  */
-import { computed, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue'
 import Grid from './Grid.vue'
 import OrientationGizmo from './OrientationGizmo.vue'
 import NavigationChrome from './NavigationChrome.vue'
@@ -75,6 +75,8 @@ import { createResultFieldView } from '../../render/resultField.js'
 import { createResultField, registerResultField } from '../../core/analysis/resultField.js'
 import { useTiltTestStore } from '../../stores/tiltTest.js'
 import { createAnalysisMarkerAnnotation, updateAnalysisMarker } from '../../render/analysisMarker.js'
+import { createWaterlineLines } from '../../render/waterlineLines.js'
+import { worldToScreen } from '../../render/annotate.js'
 import { useOverlapCheckView } from '../../composables/useOverlapCheckView.js'
 import { useCollisionView } from '../../composables/useCollisionView.js'
 import { useCollisionWatchStore } from '../../stores/collisionWatch.js'
@@ -341,6 +343,31 @@ if (import.meta.env.VITE_E2E_HOOKS === '1') {
   /** @type {any} */ (window).__e2eBodyMaterials = bodyScene.materialsOf
   // `TODO/FIND-render-010`: set the section plane and read the active one back, until `ui-175`'s control exists.
   ;/** @type {any} */ (window).__e2eSection = { set: setSection, plane: bodyScene.sectionInfo }
+  // `TODO/ai-083`: what the waterline drew, and where its points land on the screen with the real camera.
+  ;/** @type {any} */ (window).__e2eWaterline = {
+    info: () => {
+      const loops = analysisMarker.pathsMm
+      const spot = { x: 0, y: 0, depth: 0, visible: false }
+      let onScreen = 0
+      let total = 0
+      let minX = Infinity
+      let maxX = -Infinity
+      let minY = Infinity
+      let maxY = -Infinity
+      for (const loop of loops) {
+        for (const point of loop) {
+          worldToScreen(orbit, point[0], point[1], point[2], widthPx, heightPx, spot)
+          total += 1
+          if (spot.visible && spot.x >= 0 && spot.x <= widthPx && spot.y >= 0 && spot.y <= heightPx) onScreen += 1
+          minX = Math.min(minX, spot.x)
+          maxX = Math.max(maxX, spot.x)
+          minY = Math.min(minY, spot.y)
+          maxY = Math.max(maxY, spot.y)
+        }
+      }
+      return { shown: waterlineLines.segmentCount() > 0, loops: loops.length, segments: waterlineLines.segmentCount(), points: total, onScreen, widthPx, heightPx, spanPx: total === 0 ? [0, 0] : [maxX - minX, maxY - minY] }
+    },
+  }
   // `TODO/FIND-render-012`: until `analyse_stress` (`TODO/FIND-ai-080`) makes fields, give the latest
   // strength card a fixture field the way that tool will (a handle in its result), so a spec presses
   // the real **Show on part**; and read back what the view drew.
@@ -470,6 +497,20 @@ watch(
   () => analysisMarker.shownFor,
   () => scheduleRender(),
 )
+// A hull card's waterline (`TODO/ai-083`): the outlines it carries, drawn on the hull while its marker is shown.
+const waterlineLines = createWaterlineLines({
+  scene: () => viewport?.graph.scene ?? null,
+  color: () => sceneTheme.read().overlap,
+  scheduleRender: () => scheduleRender(),
+})
+watch(
+  () => [analysisMarker.shownFor, analysisMarker.pathsMm],
+  () => {
+    if (analysisMarker.shownFor === '' || analysisMarker.pathsMm.length === 0) waterlineLines.hide()
+    else waterlineLines.show(analysisMarker.pathsMm)
+  },
+)
+onBeforeUnmount(() => waterlineLines.dispose())
 
 // The Section control (`TODO/ui-175`): the store's state drives the renderer, the scene's bounds
 // and the selection feed the store, and opening the Split sheet turns the cut off.
@@ -948,7 +989,7 @@ useViewportLifecycle({
          the gizmo would change the model under the test. -->
     <DimensionLines v-if="!presentation && tiltTest.step === 'off'" :annotations="dimensionAnnotations" />
     <!-- A strength check's critical point (TODO/ui-205): pointer-transparent, so gestures pass through. -->
-    <AnalysisMarker v-if="!presentation" :annotation="analysisMarkerAnnotation" :label="analysisMarker.label" />
+    <AnalysisMarker v-if="!presentation" :annotation="analysisMarkerAnnotation" :label="analysisMarker.label" :caption="analysisMarker.caption" />
     <!-- A result field's legend (TODO/FIND-render-012): Deflection and Close. -->
     <ResultLegend
       v-if="!presentation && resultFieldStore.shown"

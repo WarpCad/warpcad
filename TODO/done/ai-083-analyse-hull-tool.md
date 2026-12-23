@@ -6,8 +6,10 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-18 (3D-print analysis tools), unparked 2026-12-22
 depends: [core-147, ui-205]
-status: open
+status: done
 ---
+
+**What shipped (2026-12-23).** `analyse_hull` as proposed, on the `ai`, `mcp` and `webmcp` transports, with these choices (each stated in the tool's reply; `Q294` in `OWNER.md` asks whether to keep them): masses are `{ massKg, positionMm? | bodyId? }`, a weight with no place sits at the hull's own centre; fresh water unless `water: "salt"`; speed defaults to hull speed; a hull that sinks is an answer (with the most it can carry), a capsizing one reports its figures at the last position tried. It also gives the righting-arm curve (0 to 90 degrees) and the fixed FDM sealing line, and makes no claim about the skin. The waterline is passed as closed outlines in world mm (`src/core/analysis/hydro/waterline.js`, new: the water's plane against the hull's outside, the inner wall of an open deck dropped). `ui-205`'s marker took only a point, so it was extended minimally: the store carries `pathsMm` and a caption, `src/render/waterlineLines.js` draws them as one line in the scene, and `analysisCard.js` builds the hull card. Scenario 39 added. Not driven: a real model using the tool.
 
 **Unparked 2026-12-22 (owner).** Filed and parked 2026-12-18, now queued in `TODO/ROADMAP.md`. The research, the options compared and every figure are in `docs/decisions/3d-print-analysis.md`. Re-read it before starting.
 

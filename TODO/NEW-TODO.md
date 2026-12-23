@@ -13,3 +13,12 @@ on chromium-phone (sheet top 422) and y 761 on webkit-tablet (sheet top 755). Fo
 at 390x844. Fix idea: frame into the part of the viewport the sheet leaves, and make sure the marker point is inside it.
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+
+## ai: `capture_view` cannot draw a waterline
+
+Found by `ai-083`. `analyse_hull`'s result card draws the waterline on the hull (a closed outline in world mm plus a labelled ring) through **Show on part**, but `capture_view`'s `marker` takes one point and a label only (`src/ai/tools/capture.js`, `src/render/analysisMarker.js`), so an agent without a viewport sees the ring and no outline. Fix idea: let `marker` carry `pathsMm` the way `stores/analysisMarker.js` now does, and draw it with `drawAnalysisMarker`'s plain 2D calls.
+
+## ui: the waterline's ring sits on the Assistant sheet's edge at phone width
+
+Found by `ai-083` driving scenario 39. On chromium-phone and firefox-phone the ring's box is at y 421 to 443 against a sheet top of 422, so half of it is behind the sheet at Half (the outline itself is on screen); Fold shows it all. Same cause as the `ai-082` item above: the camera frames the body without allowing for the sheet.
+

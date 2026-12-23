@@ -8498,3 +8498,17 @@ Most of the work was deciding what the tool must say out loud. A wing body is re
 **To Add:** repo URL once public, docs site URL once it exists
 
 ---
+
+## 2026-12-23T02:10:00-06:00 — A waterline you can see on the hull
+
+**Post:** A model-boat builder wants to know three things before the first bath: where will it float, will it tip, and how fast will it go. WarpCad's Assistant now answers from the hull in the project and the weights you give it. Say what everything weighs and where the battery sits, and it returns the draught and freeboard in millimetres, how far one end sits lower, the metacentric height with a plain stable or capsizes verdict, hull speed, and the force and power to push it at a speed.
+
+On a 400 x 120 x 60 mm test barge at 1.5 kg with a 0.3 kg battery 100 mm back, it floats 40.9 mm deep and trims 2.77 degrees, with a GM of 24.6 mm. The part I liked building: Show on part draws the waterline as an outline on the hull, which meant extending a marker that could only mark one point. Every answer carries the line that a printed hull must be sealed, and makes no claim about the strength of the skin. The resistance figures are rough, and the reply says so. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 40.9 mm, 2.77 degrees, 24.6 mm → src/ai/tools/hull.spec.js and the fixture e2e/fixtures/ai/hull-float.json computed by the tool in the browser (e2e/ai-hull.e2e.js); the ring at the phone sheet's edge → exploratory drive this session, filed in TODO/NEW-TODO.md; the open assumptions → TODO/OWNER.md Q294 and Q287
+**Not checked:** a real model driving the tool; a hull floated in water
+**To Add:** repo URL once public, docs site URL once it exists
+
+---

@@ -9,6 +9,7 @@
 defineProps({
   annotation: { type: /** @type {import('vue').PropType<import('../../render/analysisMarker.js').AnalysisMarkerAnnotation>} */ (Object), required: true },
   label: { type: String, default: '' },
+  caption: { type: String, default: 'Most stressed point' },
 })
 </script>
 
@@ -18,7 +19,7 @@ defineProps({
     class="analysis-marker"
     :style="{ left: `${annotation.x}px`, top: `${annotation.y}px` }"
     role="img"
-    :aria-label="`Most stressed point: ${label}`"
+    :aria-label="`${caption}: ${label}`"
     data-testid="viewport-analysis-marker"
   >
     <span class="analysis-marker__ring" aria-hidden="true"></span>

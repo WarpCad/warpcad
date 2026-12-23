@@ -30,6 +30,13 @@ export const useAnalysisMarkerStore = defineStore('analysisMarker', () => {
   const pointMm = shallowRef(null)
   const label = ref('')
   const bodyId = ref('')
+  /** What the marker names for a screen reader (`Most stressed point`, or `Waterline`). */
+  const caption = ref('Most stressed point')
+  /**
+   * `TODO/ai-083`: closed outlines to draw on the body, world millimetres (an `analyse_hull` waterline); empty for a point alone.
+   * @type {import('vue').ShallowRef<Vec3[][]>}
+   */
+  const pathsMm = shallowRef([])
   /** Counts the times the viewport was asked to frame the body. */
   const frameRevision = ref(0)
   /** @type {import('vue').ShallowRef<[Vec3, Vec3] | null>} */
@@ -41,7 +48,7 @@ export const useAnalysisMarkerStore = defineStore('analysisMarker', () => {
   /**
    * Show a result's marker and ask for the camera to frame the body.
    *
-   * @param {{ itemId: string, bodyId: string, pointMm: Vec3, label: string }} request
+   * @param {{ itemId: string, bodyId: string, pointMm: Vec3, label: string, pathsMm?: Vec3[][], caption?: string }} request
    * @returns {boolean} `false` when the body is not in the document any more.
    */
   function show(request) {
@@ -51,6 +58,8 @@ export const useAnalysisMarkerStore = defineStore('analysisMarker', () => {
     pointMm.value = request.pointMm
     label.value = request.label
     bodyId.value = request.bodyId
+    pathsMm.value = request.pathsMm ?? []
+    caption.value = request.caption ?? 'Most stressed point'
     frameBounds.value = /** @type {[Vec3, Vec3]} */ (body.bounds)
     frameRevision.value += 1
     return true
@@ -61,6 +70,8 @@ export const useAnalysisMarkerStore = defineStore('analysisMarker', () => {
     pointMm.value = null
     label.value = ''
     bodyId.value = ''
+    pathsMm.value = []
+    caption.value = 'Most stressed point'
     frameBounds.value = null
   }
 
@@ -79,5 +90,5 @@ export const useAnalysisMarkerStore = defineStore('analysisMarker', () => {
     },
   )
 
-  return { shownFor, pointMm, label, bodyId, frameRevision, frameBounds, isShown, show, hide }
+  return { shownFor, pointMm, label, bodyId, caption, pathsMm, frameRevision, frameBounds, isShown, show, hide }
 })

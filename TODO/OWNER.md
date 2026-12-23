@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 219 (numbers between Q16 and Q293, with gaps; 106 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 220 (numbers between Q16 and Q294, with gaps; 106 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 42 | 169 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 16 + 12 | ~63 + 40 + 30 min | Gate 1 follow-ups, file types, Live MCP |
@@ -199,6 +199,25 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 - **Keep all five (Recommended):** stated each time, one line to change.
 - **Refuse without a span, an airspeed and a C_Lmax:** the Assistant would always ask three questions before the first number, and the loads would be no different.
 - **Source an airfoil polar table for C_Lmax and drag:** a data task (S to M), with citations as `core-136` did.
+
+**If deferred:** all five stay as built.
+
+**Answer:** question
+
+---
+
+#### Q294 · Keep the hull tool's assumed place for a weight, fresh water and its plain stability verdict (ai-083)?
+
+`ai-083` · filed 2026-12-23
+
+**Question:** `analyse_hull` had to choose what a person who asks "where does it float?" does not say, and states each choice in its reply. (1) A weight given with no place sits at the hull's own volume centre (a body's centre when `bodyId` is given). (2) Water is fresh unless the person says salt. (3) Without a speed, resistance and power are given at hull speed. (4) The stability verdict is the plain sign of GM (stable above zero, capsizes below), plus the GM as a share of the waterline beam and the righting-arm curve, with no invented "tender" threshold. (5) A hull must be a closed solid with its keel down, Z up, length along X or Y; a hull open at the deck is read as its outer shell.
+
+**Background:** Each is a line in `src/ai/tools/hull.js` and shows in the result's `assumptions`. The wave-making term it quotes is the unsourced fit already asked about in Q287. A body in the project has no mass of its own, so every weight is given in kilograms.
+
+**Options:**
+- **Keep all five (Recommended):** stated each time, one line each to change.
+- **Refuse a weight with no place:** the Assistant would always ask where each weight sits, and the answer would be no different for a centred weight.
+- **Add a "tender" band for a small GM:** needs a sourced rule of thumb (a data task, with citations as `core-136` did).
 
 **If deferred:** all five stay as built.
 

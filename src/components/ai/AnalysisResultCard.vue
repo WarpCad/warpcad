@@ -55,7 +55,7 @@ function toggle() {
       marker.hide()
       return
     }
-    if (!marker.show({ itemId: props.item.id, bodyId: value.bodyId, pointMm: value.pointMm, label: value.label })) return
+    if (!marker.show({ itemId: props.item.id, bodyId: value.bodyId, pointMm: value.pointMm, label: value.label, pathsMm: value.pathsMm, caption: value.caption })) return
   }
   // The sheet covers the lower part of a small view at Tall: Half leaves the marker above it.
   if (chat.sheet === 'full') chat.setSheet('half')
@@ -80,6 +80,7 @@ function toggle() {
     <p v-if="card.margins.length > 0" class="analysis-card__note">
       Margin is the strength over the peak{{ card.orientation ? `, printed ${card.orientation}` : '' }}. No safety factor, and not a pass.
     </p>
+    <p v-if="card.note" class="analysis-card__note" data-testid="analysis-note">{{ card.note }}</p>
     <p v-if="card.warning" class="analysis-card__warning" role="alert" data-testid="analysis-warning">{{ card.warning }}</p>
     <p v-if="card.loadTest" class="analysis-card__warning" data-testid="analysis-load-test">{{ card.loadTest }}</p>
     <BaseButton v-if="markable" class="analysis-card__show" data-testid="analysis-show-on-part" :pressed="shown" @click="toggle">

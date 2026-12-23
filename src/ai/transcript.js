@@ -114,6 +114,7 @@ export function describeCall(name, input, result, nameOf) {
   if (name === 'analyse_frame') return 'Analysed frame'
   if (name === 'analyse_stress') return input?.mode === 'modal' ? 'Analysed vibration' : 'Analysed stress'
   if (name === 'analyse_wing') return 'Analysed wing'
+  if (name === 'analyse_hull') return 'Analysed hull'
   // `TODO/ai-081`: a long write, named by the body it lightens.
   if (name === 'lighten_part') {
     const id = Array.isArray(input?.ids) && typeof input.ids[0] === 'string' ? input.ids[0] : ''
@@ -242,6 +243,14 @@ function checkDetails(name, result) {
     return {
       ...(typeof result?.summary === 'string' ? { summary: result.summary } : {}),
       ...(result?.spar?.peak ? { analysis: result.spar } : {}),
+    }
+  }
+  if (name === 'analyse_hull') {
+    // `TODO/ai-083`: the draught, trim and GM in the summary, and a card whose Show on part draws the waterline
+    // on the hull (a hull that sinks has none, so no card).
+    return {
+      ...(typeof result?.summary === 'string' ? { summary: result.summary } : {}),
+      ...(result?.waterline ? { analysis: result } : {}),
     }
   }
   if (name === 'lighten_part') {

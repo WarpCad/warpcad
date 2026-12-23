@@ -5843,3 +5843,15 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **To Add:** repo URL once public, docs site URL once it exists
 
 ---
+
+## 2026-12-23T02:10:00-06:00 — Where does my model boat float, and will it tip?
+
+**Post:** Ask WarpCad's Assistant "all up it weighs 1.5 kg with the battery 100 mm behind the middle, where does it float?" and it gives the draught (40.9 mm on my test barge), the freeboard, how far the stern sits down, GM and whether it is stable, hull speed, and the power to push it. Tap Show on part and the waterline is drawn on the hull. It tells you an FDM hull must be sealed. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** draught 40.9 mm, freeboard 19.0 mm, trim 2.77 degrees, GM 24.6 mm, hull speed 1.54 knots for a 400 x 120 x 60 mm box barge at 1.5 kg with 0.3 kg 100 mm back → src/ai/tools/hull.spec.js (24 cases, closed forms for the box barge) and e2e/ai-hull.e2e.js; waterline on the hull → docs/screenshots/hull-waterline.png
+**Not checked:** a real model asking for the weights; a printed hull floated in a bath; the unsourced wave-resistance term (OWNER.md Q287)
+**To Add:** repo URL once public, docs site URL once it exists
+
+---

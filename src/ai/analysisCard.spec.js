@@ -83,3 +83,57 @@ describe('analysisCardOf — analyse_stress results (TODO/ai-080)', () => {
     expect(analysisCardOf({ body: { id: 'b1' }, peak: { stressMPa: 16.3, atMm: [0, 0, 0] } })?.title).toBe('Strength check')
   })
 })
+
+describe('analysisCardOf — analyse_hull results (TODO/ai-083)', () => {
+  const loop = [
+    [-200, 60, 31.25],
+    [200, 60, 31.25],
+    [200, -60, 31.25],
+    [-200, -60, 31.25],
+    [-200, 60, 31.25],
+  ]
+  const hull = {
+    body: { id: 'h1', op: 'primitive.cuboid' },
+    verdict: 'stable',
+    draughtMm: 31.25,
+    freeboardMm: 28.75,
+    trimDeg: -2.78,
+    trim: { lowerEnd: '-x' },
+    stability: { gmTransverseMm: 24.025 },
+    hullSpeed: { knots: 1.537 },
+    sealing: 'An FDM-printed hull must be sealed.',
+    waterline: { bodyId: 'h1', loopsMm: [loop], labelPointMm: [0, 60, 31.25], label: '31.3 mm draught' },
+  }
+
+  it('titles it a waterline, with its numbers and units, its outlines and the fixed sealing line', () => {
+    const card = analysisCardOf(hull)
+    expect(card?.title).toBe('Hull waterline')
+    expect(card?.numbers).toEqual([
+      { label: 'Draught', value: '31.3 mm' },
+      { label: 'Freeboard', value: '28.8 mm' },
+      { label: 'Trim', value: '2.78°, -x end down' },
+      { label: 'GM', value: '24 mm' },
+      { label: 'Hull speed', value: '1.54 knots' },
+    ])
+    expect(card?.pathsMm).toEqual([loop])
+    expect(card?.pointMm).toEqual([0, 60, 31.25])
+    expect(card?.label).toBe('31.3 mm draught')
+    expect(card?.bodyId).toBe('h1')
+    expect(card?.caption).toBe('Waterline')
+    expect(card?.note).toBe('An FDM-printed hull must be sealed.')
+    expect(card?.where).toBe('stable')
+    expect(card?.margins).toEqual([])
+  })
+
+  it('says it capsizes, and has no card without an outline to draw', () => {
+    expect(analysisCardOf({ ...hull, verdict: 'capsizes' })?.where).toBe('it capsizes')
+    expect(analysisCardOf({ ...hull, waterline: { bodyId: 'h1', loopsMm: [] } })).toBeNull()
+  })
+
+  it('leaves a strength card with no outlines and its own caption', () => {
+    const card = analysisCardOf(stress)
+    expect(card?.pathsMm).toEqual([])
+    expect(card?.caption).toBe('Most stressed point')
+    expect(card?.note).toBe('')
+  })
+})

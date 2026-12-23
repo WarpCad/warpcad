@@ -58,4 +58,20 @@ describe('analysis marker store (TODO/ui-205)', () => {
     await nextTick()
     expect(marker.shownFor).toBe('')
   })
+
+  it('carries a waterline’s outlines and caption with the point, and clears them with it (TODO/ai-083)', () => {
+    const { marker } = setup()
+    const loop = /** @type {[number, number, number][]} */ ([
+      [0, 0, 3],
+      [10, 0, 3],
+      [0, 0, 3],
+    ])
+    expect(marker.pathsMm).toEqual([])
+    expect(marker.show({ itemId: 't1', bodyId: 'c1', pointMm: [0, 0, 3], label: '3 mm draught', pathsMm: [loop], caption: 'Waterline' })).toBe(true)
+    expect(marker.pathsMm).toEqual([loop])
+    expect(marker.caption).toBe('Waterline')
+    marker.hide()
+    expect(marker.pathsMm).toEqual([])
+    expect(marker.caption).toBe('Most stressed point')
+  })
 })

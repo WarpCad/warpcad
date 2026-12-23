@@ -1,0 +1,63 @@
+{
+  "name": "hull-float",
+  "turns": [
+    {
+      "text": "Assumptions: a simple box-barge hull, 400 mm long, 120 mm wide and 60 mm deep, keel on the build plate, solid so that it counts as one closed shape.",
+      "calls": [
+        {
+          "name": "create",
+          "input": {
+            "op": "primitive.cuboid",
+            "positionMm": [
+              0,
+              0,
+              0
+            ],
+            "params": {
+              "size": [
+                400,
+                120,
+                60
+              ]
+            },
+            "rationale": "Barge hull: 400 x 120 x 60 mm, keel down"
+          }
+        }
+      ]
+    },
+    {
+      "text": "Checking where it floats: 1.2 kg for the hull and what is in it at the middle, and the 0.3 kg battery 100 mm behind the middle, in fresh water.",
+      "calls": [
+        {
+          "name": "analyse_hull",
+          "input": {
+            "ids": [
+              "$last:cuboid"
+            ],
+            "masses": [
+              {
+                "massKg": 1.2
+              },
+              {
+                "massKg": 0.3,
+                "positionMm": [
+                  -100,
+                  0,
+                  30
+                ]
+              }
+            ],
+            "water": "fresh"
+          }
+        }
+      ]
+    },
+    {
+      "text": "It floats with the stern down. In fresh water the 1.5 kg boat sits 40.9 mm deep at its lowest point, with 19.0 mm of freeboard at the lowest edge. The battery 100 mm behind the middle trims it 2.77 degrees, so the stern end is 19.4 mm lower in the water than the bow. It is stable: GM is 24.6 mm, and the righting arm peaks at 15.5 mm at 40 degrees of heel, but the deck edge goes under at about 17.6 degrees, so keep it out of rough water. Hull speed is 1.54 knots (0.791 m/s); at that speed it needs about 0.38 N, 0.30 W of effective power, before propeller and motor losses. Assumptions: fresh water, a solid box hull, the weights as points. Not checked: waves, leaks, the strength of the hull skin. An FDM hull must be sealed before it goes in the water. Tap Show on part to see the waterline."
+    }
+  ],
+  "tools": {
+    "analyse_hull": "c1514aa1",
+    "create": "c03ba25e"
+  }
+}
