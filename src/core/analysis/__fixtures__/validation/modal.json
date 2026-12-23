@@ -1,0 +1,79 @@
+{
+  "$comment": "Validation corpus (TODO/FIND-testing-075), Phase 2: the voxel hex8 modal solver (TODO/FIND-core-142) against closed forms. solveModalBlock cuts a rectangular block (sizeMm, origin at 0) into cubes of cellSizeMm and holds or weights whole faces of the block (minusX, plusX, …); a point mass is spread over its face by the area each node carries. Every expected value is worked by hand from the closed form in its reference, not read off the solver. Density in tonnes per mm³ (1.24 g/cm³ is 1.24e-9 t/mm³). Units N, mm, MPa, t, Hz; Z up. A published free-vibration benchmark (NAFEMS FV series) is not here yet: its terms were not checked in this task.",
+  "cases": [
+    {
+      "id": "fem-modal-cantilever-first-bending",
+      "module": "fem/solveModal",
+      "function": "solveModalBlock",
+      "title": "a 100 mm PLA cantilever, 10 × 10 mm, in 2.5 mm cells: the first bending frequency",
+      "geometry": { "sizeMm": [100, 10, 10], "cellSizeMm": 2.5 },
+      "material": { "material": { "modulusMpa": 3250, "poissonRatio": 0.35, "densityTonnePerMm3": 1.24e-9 } },
+      "conditions": { "supports": [{ "face": "minusX" }], "modeCount": 3 },
+      "output": "result.modes.0.frequencyHz",
+      "expected": 261.52372834010106,
+      "reference": "f₁ = (β₁L)² / (2π)·√(E·I / (ρ·A·L⁴)) = 0.5596·√(3250 × 833.33 / (1.24e-9 × 100 × 100⁴)), β₁L = 1.87510407, I = 10⁴ / 12 mm⁴",
+      "tolerance": { "relative": 0.05 },
+      "toleranceWhy": "The task's bound. The solid model also shears and carries rotary inertia, which Euler–Bernoulli leaves out (both lower the frequency by about 1 % at L/d = 10), and the lumped mass lowers it a little more, while four cells through the depth make it slightly stiff.",
+      "source": "Blevins, Formulas for Natural Frequency and Mode Shape (Van Nostrand Reinhold, 1979), table 8-1, clamped–free beam, β₁L = 1.87510; TODO/FIND-core-142, Testing"
+    },
+    {
+      "id": "fem-modal-drone-arm-with-motor",
+      "module": "fem/solveModal",
+      "function": "solveModalBlock",
+      "title": "the drone arm (110 × 12 × 8 mm PETG) with a 30 g motor on its tip face: the first frequency, against core-137's tip-mass formula",
+      "geometry": { "sizeMm": [110, 12, 8], "cellSizeMm": 2 },
+      "material": { "material": { "modulusMpa": 2000, "poissonRatio": 0.35, "densityTonnePerMm3": 1.27e-9 } },
+      "loads": { "pointMasses": [{ "face": "plusX", "massG": 30 }] },
+      "conditions": { "supports": [{ "face": "minusX" }], "modeCount": 1 },
+      "output": "result.modes.0.frequencyHz",
+      "expected": 41.95178765,
+      "reference": "f = (1/2π)·√(3·E·I / ((m_tip + 0.24·m_beam)·L³)), I = 12 × 8³ / 12 = 512 mm⁴, m_beam = 110 × 12 × 8 mm³ × 1.27 g/cm³ = 13.4112 g, m in tonnes; the same figure as vibration.json's drone-arm-with-motor-frequency",
+      "tolerance": { "relative": 0.02 },
+      "toleranceWhy": "Rayleigh's estimate reads a little above the exact first mode (a few tenths of a per cent at this tip-mass ratio); the solid model's shear and the motor spread over the 12 × 8 mm tip face (with the rotary inertia that gives it) each move it by a few tenths more.",
+      "source": "docs/decisions/3d-print-analysis.md, worked example 4 (drone arm), about 42 Hz; Blevins, Formulas for Natural Frequency and Mode Shape (Van Nostrand Reinhold, 1979), cantilever with an end mass by Rayleigh’s method; src/core/analysis/formulas/vibration.js (TODO/done/core-137)"
+    },
+    {
+      "id": "fem-modal-free-free-first-elastic",
+      "module": "fem/solveModal",
+      "function": "solveModalBlock",
+      "title": "the same PLA bar held by nothing: its first elastic (bending) frequency, after the rigid-body modes",
+      "geometry": { "sizeMm": [100, 10, 10], "cellSizeMm": 2.5 },
+      "material": { "material": { "modulusMpa": 3250, "poissonRatio": 0.35, "densityTonnePerMm3": 1.24e-9 } },
+      "conditions": { "supports": [], "modeCount": 2 },
+      "output": "result.modes.0.frequencyHz",
+      "expected": 1664.1409599544622,
+      "reference": "f₁ = (β₁L)² / (2π)·√(E·I / (ρ·A·L⁴)), β₁L = 4.73004074 (free–free)",
+      "tolerance": { "relative": 0.05 },
+      "toleranceWhy": "The task's bound. A free–free bar's first mode bends over a shorter wavelength than a cantilever's, so the shear and rotary inertia Euler–Bernoulli leaves out lower it more (a few per cent at L/d = 10).",
+      "source": "Blevins, Formulas for Natural Frequency and Mode Shape (Van Nostrand Reinhold, 1979), table 8-1, free–free beam, β₁L = 4.73004"
+    },
+    {
+      "id": "fem-modal-free-free-rigid-body-modes",
+      "module": "fem/solveModal",
+      "function": "solveModalBlock",
+      "title": "the bar held by nothing has six rigid-body modes, reported apart at 0 Hz",
+      "geometry": { "sizeMm": [100, 10, 10], "cellSizeMm": 2.5 },
+      "material": { "material": { "modulusMpa": 3250, "poissonRatio": 0.35, "densityTonnePerMm3": 1.24e-9 } },
+      "conditions": { "supports": [], "modeCount": 1 },
+      "output": "result.rigidBodyModes.length",
+      "expected": 6,
+      "reference": "three translations and three rotations: a free body in space has six degrees of freedom",
+      "tolerance": { "absolute": 0.5 },
+      "toleranceWhy": "A count: any answer other than exactly 6 is outside half a mode.",
+      "source": "Statics: a body with no support has six rigid-body motions, and its stiffness matrix is singular (Zienkiewicz, Taylor & Zhu, The Finite Element Method: Its Basis and Fundamentals, 7th ed. (2013), §1.3); Bathe, Finite Element Procedures, 2nd ed. (2014), §10.2.4, zero frequencies of an unsupported structure"
+    },
+    {
+      "id": "fem-modal-fully-held-refused",
+      "module": "fem/solveModal",
+      "function": "solveModalBlock",
+      "title": "a one-cell block held on every face has nothing free to vibrate: refused",
+      "geometry": { "sizeMm": [1, 1, 1], "cellSizeMm": 1 },
+      "material": { "material": { "modulusMpa": 3250, "poissonRatio": 0.35, "densityTonnePerMm3": 1.24e-9 } },
+      "conditions": { "supports": [{ "face": "minusX" }, { "face": "plusX" }] },
+      "output": "result.modes.0.frequencyHz",
+      "expected": "refusal",
+      "reasonMatches": "nothing is free",
+      "source": "Every degree of freedom held leaves an empty eigenproblem (no unknowns), so there is no frequency to give"
+    }
+  ]
+}

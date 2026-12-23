@@ -340,10 +340,13 @@ export async function solveStatic(problem, options = {}) {
 }
 
 /**
+ * A material's modulus and Poisson's ratio from a table id or the figures given, with the
+ * assumptions taken (`./solveModal.js` resolves its stiffness the same way).
+ *
  * @param {MaterialInput} input
  * @returns {{ ok: true, id: string | null, name: string | null, modulusMpa: number, poissonRatio: number, assumptions: string[] } | StaticRefusal}
  */
-function resolveMaterial(input) {
+export function resolveMaterial(input) {
   if (!input || typeof input !== 'object') return refuse('A material is needed: a table material id, or its modulus (MPa) and Poisson’s ratio.')
   /** @type {string[]} */
   const assumptions = []
@@ -604,14 +607,22 @@ export function staticSolutionTransferables(solution) {
 const FACES = /** @type {const} */ ({ minusX: [0, 0], plusX: [0, 1], minusY: [1, 0], plusY: [1, 1], minusZ: [2, 0], plusZ: [2, 1] })
 
 /**
- * Solve a rectangular block held and loaded on whole faces: {@link solveStatic} on a grid built
- * here, plus each named face's mean displacement (a tip deflection, a stretch).
- *
- * @param {BlockInput} input
- * @param {StaticOptions} [options] `tolerance` and `formulation` may also be given in `input`.
- * @returns {Promise<BlockSolution | StaticRefusal>}
+ * @typedef {object} BlockGrid
+ * @property {true} ok
+ * @property {VoxelGrid} grid
+ * @property {(face: BlockFace) => Int32Array | null} nodesOf The nodes on a named face of the
+ *   block, `null` for a name that is not a face. Each face looked up is remembered in `faces`.
+ * @property {Map<string, Int32Array>} faces The faces looked up so far, in the order asked.
  */
-export async function solveBlock(input, options = {}) {
+
+/**
+ * Cut a rectangular block (with any round holes through z) into cubes, and look up the nodes on
+ * its named faces: the grid {@link solveBlock} and the modal solver's block case (`./solveModal.js`) solve on.
+ *
+ * @param {{ sizeMm: Vec3, cellSizeMm: number, holes?: BlockInput['holes'] }} input
+ * @returns {BlockGrid | StaticRefusal}
+ */
+export function blockGrid(input) {
   const { sizeMm, cellSizeMm } = input ?? {}
   if (!isVec3(sizeMm) || sizeMm.some((s) => s <= 0)) return refuse('The block needs three positive sides, mm.')
   if (!(typeof cellSizeMm === 'number' && cellSizeMm > 0)) return refuse('The block needs a positive cell size, mm.')
@@ -653,6 +664,21 @@ export async function solveBlock(input, options = {}) {
     faceNodes.set(face, nodes)
     return nodes
   }
+  return { ok: true, grid, nodesOf, faces: faceNodes }
+}
+
+/**
+ * Solve a rectangular block held and loaded on whole faces: {@link solveStatic} on a grid built
+ * here, plus each named face's mean displacement (a tip deflection, a stretch).
+ *
+ * @param {BlockInput} input
+ * @param {StaticOptions} [options] `tolerance` and `formulation` may also be given in `input`.
+ * @returns {Promise<BlockSolution | StaticRefusal>}
+ */
+export async function solveBlock(input, options = {}) {
+  const block = blockGrid(input)
+  if (!block.ok) return block
+  const { grid, nodesOf, faces: faceNodes } = block
   /** @type {SupportInput[]} */
   const supports = []
   for (const s of input.supports ?? []) {

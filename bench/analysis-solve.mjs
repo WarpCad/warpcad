@@ -38,6 +38,7 @@ import { fileURLToPath } from 'node:url'
 import { csrFromTriplets, csrOperator } from '../src/core/analysis/linalg/csr.js'
 import { norm2 } from '../src/core/analysis/linalg/dense.js'
 import { solveBlock } from '../src/core/analysis/fem/solveStatic.js'
+import { solveModalBlock } from '../src/core/analysis/fem/solveModal.js'
 import { solvePcg } from '../src/core/analysis/linalg/pcg.js'
 
 const TOLERANCE = 1e-8
@@ -209,6 +210,9 @@ const KE = hex8Stiffness(1, 3500, 0.35)
 /** The real solver's case: not a bare operator, so `main` runs it through `solveBlock` instead. */
 const FEM_CASE = 'fem-cantilever'
 
+/** The modal solver's case: `solveModalBlock` end to end on a small cantilever, its first frequency against Euler–Bernoulli. */
+const MODAL_CASE = 'fem-modal-cantilever'
+
 /** @returns {Promise<string>} One table row. */
 async function femCantilever(/** @type {number} */ runs) {
   const E = 3500
@@ -236,6 +240,30 @@ async function femCantilever(/** @type {number} */ runs) {
   const mid = median(seconds)
   const iterations = last.result.iterations
   return `| ${FEM_CASE} | ${last.unknowns.toLocaleString('en')} | (in solve) | ${iterations} | ${mid.toFixed(2)} [${Math.min(...seconds).toFixed(2)}–${Math.max(...seconds).toFixed(2)}] | ${((mid * 1000) / Math.max(1, iterations)).toFixed(2)} | ${last.result.relativeResidual.toExponential(1)} | converged | ${mid < 10 ? 'yes' : 'no'} | ${last.elementCount.toLocaleString('en')} cells, incompatible-modes hex8, whole solve incl. stress; tip ${((tip / exact - 1) * 100).toFixed(2)} % from Euler–Bernoulli |`
+}
+
+/** @returns {Promise<string>} One table row: the first bending frequency of a 100 × 10 × 10 mm PLA cantilever in 2.5 mm cells. */
+async function femModalCantilever(/** @type {number} */ runs) {
+  const input = {
+    sizeMm: /** @type {[number, number, number]} */ ([100, 10, 10]),
+    cellSizeMm: 2.5,
+    material: { modulusMpa: 3250, poissonRatio: 0.35, densityTonnePerMm3: 1.24e-9 },
+    supports: [{ face: /** @type {const} */ ('minusX') }],
+    modeCount: 3,
+  }
+  /** @type {number[]} */
+  const seconds = []
+  let last = await (async () => { const t0 = performance.now(); const r = await solveModalBlock(input); seconds.push((performance.now() - t0) / 1000); return r })()
+  for (let run = 1; run < runs; run++) {
+    const t0 = performance.now()
+    last = await solveModalBlock(input)
+    seconds.push((performance.now() - t0) / 1000)
+  }
+  if (!last.ok) return `| ${MODAL_CASE} | — | — | — | — | — | — | refused: ${last.reason} | — | |`
+  const exact = (1.87510407 ** 2 / (2 * Math.PI)) * Math.sqrt((3250 * (10 * 10 ** 3) / 12) / (1.24e-9 * 100 * 100 ** 4))
+  const f1 = last.result.modes[0].frequencyHz
+  const mid = median(seconds)
+  return `| ${MODAL_CASE} | ${last.unknowns.toLocaleString('en')} | (in solve) | — | ${mid.toFixed(2)} [${Math.min(...seconds).toFixed(2)}–${Math.max(...seconds).toFixed(2)}] | — | — | first frequency ${f1.toFixed(2)} Hz | ${mid < 10 ? 'yes' : 'no'} | ${((f1 / exact - 1) * 100).toFixed(2)} % from Euler–Bernoulli ${exact.toFixed(2)} Hz |`
 }
 
 /** @type {Record<string, () => { unknowns: number, op: any, b: Float64Array, assemblyMs: number, note: string }>} */
@@ -271,7 +299,7 @@ const CASES = {
 
 /** @param {string[]} argv */
 function parseArgs(argv) {
-  const out = { cases: [...Object.keys(CASES), FEM_CASE], runs: 1, write: false }
+  const out = { cases: [...Object.keys(CASES), FEM_CASE, MODAL_CASE], runs: 1, write: false }
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--case') out.cases = argv[++i].split(',')
     else if (argv[i] === '--runs') out.runs = Math.max(1, Number(argv[++i]))
@@ -297,6 +325,12 @@ async function main() {
   for (const name of args.cases) {
     if (name === FEM_CASE) {
       const row = await femCantilever(args.runs)
+      console.log(row)
+      lines.push(row)
+      continue
+    }
+    if (name === MODAL_CASE) {
+      const row = await femModalCantilever(args.runs)
       console.log(row)
       lines.push(row)
       continue
