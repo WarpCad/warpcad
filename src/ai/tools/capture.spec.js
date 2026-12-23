@@ -184,3 +184,45 @@ describe('capture_view — an analysis field (TODO/ai-080)', () => {
     expect(capture.requests).toHaveLength(0)
   })
 })
+
+describe('capture_view — a strength marker (TODO/ai-084)', () => {
+  const run = (/** @type {any} */ input) => {
+    const document = createDocument()
+    create(document, { op: 'primitive.cuboid', positionMm: [0, 0, 0], params: { size: [60, 12, 6] } })
+    const capture = fakeCapture()
+    const result = /** @type {any} */ (tools.run({ ...makeContext({ document }), capture }, 'capture_view', { view: 'iso', ...input }))
+    return { result, capture }
+  }
+
+  it('draws nothing extra when no marker is asked for', () => {
+    const { result, capture } = run({})
+    expect(result.error).toBeUndefined()
+    expect(capture.requests[0].marker).toBeUndefined()
+    expect(result.markerDrawn).toBeUndefined()
+  })
+
+  it('hands the renderer the point and label it was given', () => {
+    const { result, capture } = run({ marker: { pointMm: [-30, 0, 6], label: '16.3 MPa' } })
+    expect(result.error).toBeUndefined()
+    expect(capture.requests[0].marker).toEqual({ pointMm: [-30, 0, 6], label: '16.3 MPa' })
+    expect(result.markerDrawn).toMatchObject({ pointMm: [-30, 0, 6], label: '16.3 MPa' })
+  })
+
+  it('refuses a bad point, a label that is too long, and a marker over a reference overlay, rendering nothing', () => {
+    for (const marker of [{ pointMm: [0, 0, NaN] }, { pointMm: [0, 0] }, { pointMm: [0, 0, 0], label: 'x'.repeat(41) }]) {
+      const refused = run({ marker })
+      expect(refused.result.error).toBeDefined()
+      expect(refused.capture.requests).toHaveLength(0)
+    }
+    const overlay = run({ marker: { pointMm: [0, 0, 0], label: 'x' }, overlay: 'reference' })
+    expect(overlay.result.error).toMatch(/marker/)
+    expect(overlay.capture.requests).toHaveLength(0)
+  })
+
+  it('names its units in the schema', () => {
+    const tool = tools.toolsFor('ai').find((entry) => entry.name === 'capture_view')
+    const props = /** @type {any} */ (tool?.inputSchema).properties
+    expect(props.marker.properties.pointMm.description).toMatch(/millimetres/)
+    expect(props.marker.properties.label.description).toMatch(/MPa/)
+  })
+})

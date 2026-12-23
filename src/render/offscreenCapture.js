@@ -57,6 +57,7 @@ import {
 import { STANDARD_VIEWS, positionFromSpherical, upFromSpherical } from './camera.js'
 import { createBodyMaterial, createBodyObject, disposeBodyObject } from './mesh.js'
 import { referenceImageMatrix } from './referenceImage.js'
+import { captureMarkerPoint, drawAnalysisMarker } from './analysisMarker.js'
 import { fieldPaletteOf, paintFieldColors, subdivideTriangles } from './resultField.js'
 import { fieldStats } from '../core/analysis/resultField.js'
 import { clipMaterial, createSectionCapMaterial, createSectionPlane, createSectionTwin } from './sectionPlane.js'
@@ -121,6 +122,22 @@ export function frameView(view, boundsMm, fovDeg, aspect) {
   const horizontal = 2 * Math.atan(Math.tan(vertical / 2) * aspect)
   const half = Math.min(vertical, horizontal) / 2
   return { azimuthDeg: preset.azimuthDeg, elevationDeg: preset.elevationDeg, distanceMm: (radius * MARGIN) / Math.sin(half), target }
+}
+
+/**
+ * `TODO/ai-084`: where a request's strength marker falls in the picture, in picture pixels.
+ *
+ * @param {{ marker?: { pointMm: Vec3, label: string } | null }} request
+ * @param {ReturnType<typeof frameView>} framed The capture's camera.
+ * @param {number} fovDeg
+ * @param {number} widthPx
+ * @param {number} heightPx
+ * @returns {{ x: number, y: number, label: string } | null} `null` with no marker, or when the point is behind the camera.
+ */
+export function markerForCapture(request, framed, fovDeg, widthPx, heightPx) {
+  if (!request.marker) return null
+  const point = captureMarkerPoint(framed, fovDeg, request.marker.pointMm, widthPx, heightPx)
+  return point.visible ? { x: point.x, y: point.y, label: request.marker.label } : null
 }
 
 /**
@@ -193,6 +210,14 @@ export function pixelStats(rgba, background) {
  */
 function rgbOf(hex) {
   return [(hex >> 16) & 0xff, (hex >> 8) & 0xff, hex & 0xff]
+}
+
+/**
+ * @param {number} hex
+ * @returns {string} `#rrggbb`.
+ */
+function cssOf(hex) {
+  return `#${hex.toString(16).padStart(6, '0')}`
 }
 
 /**
@@ -343,6 +368,8 @@ export function createOffscreenCapture({ renderer, graph, makeCanvas }) {
       const aspect = widthPx / heightPx
       /** @type {import('three').Camera} */
       let camera
+      /** @type {{ x: number, y: number, label: string } | null} */
+      let marker = null
       if (overlay) {
         const top = frameTopOrthographic(request.boundsMm ?? EMPTY_BOUNDS, aspect)
         const ortho = new OrthographicCamera(-top.halfWidth, top.halfWidth, top.halfHeight, -top.halfHeight, 0.1, top.depth)
@@ -361,6 +388,7 @@ export function createOffscreenCapture({ renderer, graph, makeCanvas }) {
         perspective.up.set(up.x, up.y, up.z)
         perspective.lookAt(framed.target.x, framed.target.y, framed.target.z)
         camera = perspective
+        marker = markerForCapture(request, framed, graph.camera.fov, widthPx, heightPx)
       }
       camera.updateMatrixWorld(true)
 
@@ -412,6 +440,8 @@ export function createOffscreenCapture({ renderer, graph, makeCanvas }) {
       context.imageSmoothingQuality = 'high'
       context.drawImage(full, 0, 0, widthPx, heightPx)
       const stats = pixelStats(context.getImageData(0, 0, widthPx, heightPx).data, rgbOf(colors.background))
+      // `TODO/ai-084`: drawn after the statistic, so it never hides a blank picture; plain 2D canvas calls.
+      if (marker) drawAnalysisMarker(context, marker, marker.label, cssOf(colors.overlap), widthPx, heightPx, cssOf(colors.background))
       const url = out.toDataURL('image/png')
       return {
         mediaType: 'image/png',

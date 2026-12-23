@@ -103,3 +103,15 @@ describe('frameTopOrthographic (TODO/ai-008 overlay)', () => {
     expect(top.centerY).toBeCloseTo(50, 9)
   })
 })
+
+describe('markerForCapture (TODO/ai-084)', () => {
+  it('projects the request’s marker with the capture’s own camera, and gives none without one', async () => {
+    const { markerForCapture } = await import('./offscreenCapture.js')
+    const framed = frameView('iso', [[-30, -6, 0], [30, 6, 6]], 45, 4 / 3)
+    expect(markerForCapture({ marker: null }, framed, 45, 768, 576)).toBeNull()
+    const at = markerForCapture({ marker: { pointMm: [0, 0, 3], label: '16.3 MPa' } }, framed, 45, 768, 576)
+    expect(at?.label).toBe('16.3 MPa')
+    expect(at?.x).toBeCloseTo(384, 3)
+    expect(at?.y).toBeCloseTo(288, 3)
+  })
+})

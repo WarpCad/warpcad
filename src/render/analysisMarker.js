@@ -45,3 +45,76 @@ export function updateAnalysisMarker(orbit, pointMm, widthPx, heightPx, out) {
   if (out.y !== y) out.y = y
   return out
 }
+
+/** The ring's radius on a 768 px wide picture, in picture pixels; wider pictures scale it. */
+export const CAPTURE_MARKER_RADIUS_PX = 11
+
+/**
+ * `TODO/ai-084`: where the marker falls in a `capture_view` picture. The capture frames its own
+ * camera (`frameView`), so the point is projected with the same `worldToScreen` the live marker uses,
+ * through an orbit-shaped view of that camera.
+ *
+ * @param {{ azimuthDeg: number, elevationDeg: number, distanceMm: number, target: { x: number, y: number, z: number } }} framed
+ *   The capture's camera, as `frameView` returns it.
+ * @param {number} fovDeg Vertical field of view.
+ * @param {readonly number[]} pointMm `[x, y, z]`, world millimetres.
+ * @param {number} widthPx The picture's width.
+ * @param {number} heightPx The picture's height.
+ * @returns {{ visible: boolean, x: number, y: number }} Picture pixels, y down; `visible` is false behind the camera.
+ */
+export function captureMarkerPoint(framed, fovDeg, pointMm, widthPx, heightPx) {
+  const orbit = /** @type {any} */ ({ state: framed, fovDeg })
+  const out = { x: 0, y: 0, depth: 0, visible: false }
+  worldToScreen(orbit, pointMm[0], pointMm[1], pointMm[2], widthPx, heightPx, out)
+  return { visible: out.visible, x: out.x, y: out.y }
+}
+
+/**
+ * Draw the marker into a picture's 2D canvas: a ring in the danger colour and a pill with the label
+ * above it, as `AnalysisMarker.vue` shows them on screen. Only plain 2D canvas calls are used
+ * (`arc`, `fillRect`, `strokeRect`, `fillText`), because they behave the same in Chromium, Firefox
+ * and WebKit, and `roundRect` is not in older WebKit. The label is kept inside the picture.
+ *
+ * @param {CanvasRenderingContext2D} context
+ * @param {{ x: number, y: number }} point Picture pixels.
+ * @param {string} label Short text, drawn as given (a card's rounded figure and unit).
+ * @param {string} danger CSS colour of the ring, the label's border and its text.
+ * @param {number} widthPx The picture's width.
+ * @param {number} heightPx The picture's height.
+ * @param {string} background CSS colour behind the label (the picture's own ground, so the danger colour reads on it).
+ * @returns {void}
+ */
+export function drawAnalysisMarker(context, point, label, danger, widthPx, heightPx, background) {
+  const unit = Math.max(1, widthPx / 768)
+  const radius = CAPTURE_MARKER_RADIUS_PX * unit
+  context.save()
+  context.globalAlpha = 0.25
+  context.fillStyle = danger
+  context.beginPath()
+  context.arc(point.x, point.y, radius, 0, Math.PI * 2)
+  context.fill()
+  context.globalAlpha = 1
+  context.lineWidth = 3 * unit
+  context.strokeStyle = danger
+  context.beginPath()
+  context.arc(point.x, point.y, radius, 0, Math.PI * 2)
+  context.stroke()
+  if (label !== '') {
+    context.font = `600 ${Math.round(14 * unit)}px system-ui, sans-serif`
+    context.textAlign = 'center'
+    context.textBaseline = 'middle'
+    const padX = 8 * unit
+    const boxWidth = context.measureText(label).width + padX * 2
+    const boxHeight = 22 * unit
+    const left = Math.min(Math.max(point.x - boxWidth / 2, 2), Math.max(2, widthPx - boxWidth - 2))
+    const above = point.y - radius - 4 * unit - boxHeight
+    const top = above >= 2 ? above : Math.min(point.y + radius + 4 * unit, Math.max(2, heightPx - boxHeight - 2))
+    context.fillStyle = background
+    context.fillRect(left, top, boxWidth, boxHeight)
+    context.lineWidth = unit
+    context.strokeRect(left, top, boxWidth, boxHeight)
+    context.fillStyle = danger
+    context.fillText(label, left + boxWidth / 2, top + boxHeight / 2)
+  }
+  context.restore()
+}

@@ -215,3 +215,37 @@ test.describe('TODO/ai-079 — analyse_frame through the Assistant', () => {
     await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
   })
 })
+
+test.describe('TODO/ai-084 — capture_view draws a strength check\u2019s marker', () => {
+  test.skip(process.env.E2E_PREVIEW === '1', 'scripted mode is dev-only: the production build ignores a transcript')
+
+  test('a recorded turn asks for the marker: the capture returns a picture with the danger-coloured ring on it', async ({ page }) => {
+    await runTurn(page, transcript('strength-capture'), 'Check the clamped bar and show me where it breaks.')
+    const thumbnail = page.getByTestId('ai-activity-thumbnail-img')
+    await expect(thumbnail).toBeVisible()
+    const src = /** @type {string} */ (await thumbnail.getAttribute('src'))
+    expect(src.startsWith('data:image/png;base64,')).toBe(true)
+    // The ring is in the theme's danger colour (dark 0xe06c75, light 0xb3261e): a block of it, which the bar alone has none of.
+    const ringPixels = await page.evaluate(async (url) => {
+      const image = new Image()
+      image.src = url
+      await image.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = image.width
+      canvas.height = image.height
+      const context = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'))
+      context.drawImage(image, 0, 0)
+      const data = context.getImageData(0, 0, canvas.width, canvas.height).data
+      let count = 0
+      for (let index = 0; index < data.length; index += 4) {
+        for (const [r, g, b] of [[224, 108, 117], [179, 38, 30]]) {
+          if (Math.abs(data[index] - r) < 12 && Math.abs(data[index + 1] - g) < 12 && Math.abs(data[index + 2] - b) < 12) count += 1
+        }
+      }
+      return count
+    }, src)
+    expect(ringPixels, 'the ring is drawn into the picture').toBeGreaterThan(40)
+    // Read-only: only the bar the turn placed.
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
+  })
+})

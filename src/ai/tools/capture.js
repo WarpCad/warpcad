@@ -35,7 +35,7 @@ import { UserFacingError } from '../../core/userError.js'
 import { captureSize } from '../image.js'
 import { OVERLAY_MODES, resolveOverlay } from './overlay.js'
 import { bodySummary, findBody, round, round3 } from './read.js'
-import { objectSchema } from './schema.js'
+import { objectSchema, vectorSchema } from './schema.js'
 import { resolveTilt, tiltSchema } from './tilt.js'
 
 const { transforms } = modeling
@@ -75,6 +75,8 @@ const NEARLY_EMPTY = 0.002
  * @property {[Vec3, Vec3] | null} boundsMm The box to frame; `null` for an empty scene.
  * @property {number} widthPx
  * @property {number} heightPx
+ * @property {{ pointMm: Vec3, label: string } | null} [marker] `TODO/ai-084`: a strength check's
+ *   critical point (world millimetres) and its short label, drawn as a ring and a pill in the danger colour.
  * @property {import('./overlay.js').CaptureOverlay | null} [overlay] `TODO/ai-008`: a reference
  *   image to draw under the model, which is then drawn semi-transparent from straight above.
  */
@@ -141,6 +143,9 @@ function opacityOf(body) {
   return Object.keys(partPaints).length > 0 ? { partPaints } : {}
 }
 
+/** `TODO/ai-084`: the longest marker label; a card's is ("16.3 MPa") a few characters. */
+const MARKER_LABEL_MAX = 40
+
 const ID_LIST = { type: /** @type {'array'} */ ('array'), items: { type: /** @type {'string'} */ ('string') } }
 
 /** @returns {Tool} */
@@ -155,7 +160,8 @@ export function createCaptureTool() {
       'so a fit check shows the hit through a see-through case; check_clearance names the parts and sizes. To check a fit: check_clearance, then capture_view with overlaps. ' +
       'tilt draws one body turned angleDeg about one of its edges (ids from describe_body) with whatever it then overlaps in red, for a part that rocks into place: ' +
       'take the angle from check_clearance’s tilt sweep (captureAtDeg). field takes the handle analyse_stress returned (field-3) and colours that body by the result, blue lowest to red highest; ' +
-      'the result gives the range with its unit.',
+      'the result gives the range with its unit. marker draws a ring and a label (for example "16.3 MPa") at a point in millimetres, ' +
+      'so a strength check\u2019s most stressed point (check_strength\u2019s peak.atMm and stress) shows in the picture; it is not drawn over an overlay.',
     inputSchema: objectSchema(
       {
         view: { type: 'string', enum: CAPTURE_VIEW_NAMES, description: 'Which way to look: iso is the 3/4 Home view.' },
@@ -178,6 +184,14 @@ export function createCaptureTool() {
           description: 'reference: draw the model semi-transparent over the scaled reference image, from straight above (view must be top), to compare what you built with the drawing.',
         },
         sliceId: { type: 'string', description: 'With overlay: which reference ("attachment-1" or "sketch-1:1"); default the most recent scaled one.' },
+        marker: objectSchema(
+          {
+            pointMm: vectorSchema(3, 'Where to draw the ring, as [x, y, z] in millimetres (world space); for a strength check its peak.atMm.'),
+            label: { type: 'string', description: `Short text beside the ring, at most ${MARKER_LABEL_MAX} characters: the figure with its unit as the check reported it, such as "16.3 MPa". Default none.` },
+          },
+          ['pointMm'],
+          'A ring and a label in the danger colour on one point of the model, as the Assistant\u2019s strength card draws them on screen.'
+        ),
         field: { type: 'string', description: 'A field handle from analyse_stress (field-3): colour its body by that result, blue lowest to red highest.' },
       },
       ['view']
@@ -222,6 +236,18 @@ export function createCaptureTool() {
         .bodies()
         .filter((body) => wanted === null || wanted.has(body.id))
         .map((body) => (tilted !== null && body.id === tilted.id ? { ...body, geometry: tilted.geometry } : body))
+      /** @type {{ pointMm: Vec3, label: string } | null} */
+      let marker = null
+      if (input.marker !== undefined) {
+        const point = input.marker.pointMm
+        if (!Array.isArray(point) || point.length !== 3 || !point.every((/** @type {unknown} */ value) => typeof value === 'number' && Number.isFinite(value))) {
+          return { error: 'marker.pointMm must be three finite numbers [x, y, z] in millimetres; for a strength check use its peak.atMm.' }
+        }
+        const label = input.marker.label ?? ''
+        if (typeof label !== 'string' || label.length > MARKER_LABEL_MAX) return { error: `marker.label must be text of at most ${MARKER_LABEL_MAX} characters, such as "16.3 MPa".` }
+        if (input.overlay !== undefined) return { error: 'marker is drawn in the named perspective views, not over a reference overlay (which is a straight-down plan view). Ask for them in two captures.' }
+        marker = { pointMm: [point[0], point[1], point[2]], label }
+      }
       const resolved = resolveOverlay(ctx, input)
       if (resolved.error !== undefined) return { error: resolved.error }
       const overlay = resolved.overlay
@@ -242,6 +268,7 @@ export function createCaptureTool() {
         heightPx,
         ...(overlay ? { overlay } : {}),
         ...(field === null ? {} : { field }),
+        ...(marker === null ? {} : { marker }),
       }
       /** @type {CaptureResult} */
       let image
@@ -266,6 +293,7 @@ export function createCaptureTool() {
             }
           : {}),
         ...(field === null ? {} : { fieldDrawn: fieldNote(input.field, field, bodies.some((body) => body.id === field?.bodyId)) }),
+        ...(marker === null ? {} : { markerDrawn: { ...marker, note: 'A red ring and this label mark that point in the picture; it is drawn over the model, not part of it.' } }),
         ...(framed ? { framedMm: [round3(framed[0]), round3(framed[1])] } : {}),
         contentFraction: Math.round(image.contentFraction * 1000) / 1000,
         ...(overlay

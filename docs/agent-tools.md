@@ -265,7 +265,7 @@ An error it returns. A slot the step does not have, `{"id":"cuboid-abcdef-1","pa
 
 ### `capture_view`
 
-Render the scene as you have built it so far, from a named view, and look at the PNG. Does not move the user’s camera. ids limits it to some bodies (framed to fit); highlight draws bodies in the selection colour; section cuts the scene at a plane (everything on the + side of axis = offsetMm is removed) to see inside a hollow part. width is in pixels (default 768). Bodies are drawn at the opacity set\_color gave them. overlaps lists two to eight body ids and draws where they overlap in red, on top, so a fit check shows the hit through a see-through case; check\_clearance names the parts and sizes. To check a fit: check\_clearance, then capture\_view with overlaps. tilt draws one body turned angleDeg about one of its edges (ids from describe\_body) with whatever it then overlaps in red, for a part that rocks into place: take the angle from check\_clearance’s tilt sweep (captureAtDeg). field takes the handle analyse\_stress returned (field-3) and colours that body by the result, blue lowest to red highest; the result gives the range with its unit.
+Render the scene as you have built it so far, from a named view, and look at the PNG. Does not move the user’s camera. ids limits it to some bodies (framed to fit); highlight draws bodies in the selection colour; section cuts the scene at a plane (everything on the + side of axis = offsetMm is removed) to see inside a hollow part. width is in pixels (default 768). Bodies are drawn at the opacity set\_color gave them. overlaps lists two to eight body ids and draws where they overlap in red, on top, so a fit check shows the hit through a see-through case; check\_clearance names the parts and sizes. To check a fit: check\_clearance, then capture\_view with overlaps. tilt draws one body turned angleDeg about one of its edges (ids from describe\_body) with whatever it then overlaps in red, for a part that rocks into place: take the angle from check\_clearance’s tilt sweep (captureAtDeg). field takes the handle analyse\_stress returned (field-3) and colours that body by the result, blue lowest to red highest; the result gives the range with its unit. marker draws a ring and a label (for example "16.3 MPa") at a point in millimetres, so a strength check’s most stressed point (check\_strength’s peak.atMm and stress) shows in the picture; it is not drawn over an overlay.
 
 *Offered to: MCP with an open tab (live mode), the in-app Assistant.*
 
@@ -285,6 +285,9 @@ Render the scene as you have built it so far, from a named view, and look at the
 | `width` | integer | px | `768` | Image width in pixels, 128 to 1568; height is 3/4 of it. |
 | `overlay` | "reference" | — | none | reference: draw the model semi-transparent over the scaled reference image, from straight above (view must be top), to compare what you built with the drawing. |
 | `sliceId` | string | — | the most recently scaled image | With overlay: which reference ("attachment-1" or "sketch-1:1"); default the most recent scaled one. |
+| `marker` | object | — | no marker | A ring and a label in the danger colour on one point of the model, as the Assistant’s strength card draws them on screen. |
+| `marker.pointMm` | array of number | mm | required | Where to draw the ring, as \[x, y, z\] in millimetres (world space); for a strength check its peak.atMm. |
+| `marker.label` | string | — | no label | Short text beside the ring, at most 40 characters: the figure with its unit as the check reported it, such as "16.3 MPa". Default none. |
 | `field` | string | — | no analysis colours | A field handle from analyse\_stress (field-3): colour its body by that result, blue lowest to red highest. |
 
 Example call:

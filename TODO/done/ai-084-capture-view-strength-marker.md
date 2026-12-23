@@ -6,7 +6,7 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-22 by `ui-205`
 depends: [ui-205]
-status: open
+status: done
 ---
 
 **Filed 2026-12-22 by `ui-205`.** The Assistant's strength card puts a marker with a short label on the critical
@@ -50,5 +50,12 @@ its own beyond `e2e/ai-strength.e2e.js` asking for it through the scripted provi
 ## Effort
 
 S to M.
+
+## As built
+
+- `capture_view` takes `marker: { pointMm, label }` (millimetres, world space; label up to 40 characters, such as "16.3 MPa"). The `check: <result>` form was not added: a `check_strength` result has many keys and the tool schemas are closed objects, so the plain form is what the agent passes (`peak.atMm` and the figure with its unit).
+- The point is projected with `worldToScreen` through `captureMarkerPoint` (`src/render/analysisMarker.js`) from the capture's own camera; `drawAnalysisMarker` draws the ring and label with plain 2D canvas calls after the scene is read back and scaled down, so the text is not supersampled and does not touch `contentFraction`. Text uses `fillText` with `system-ui`, which behaves the same on Chromium, Firefox and WebKit; `roundRect` is avoided (older WebKit). The label is kept inside the picture. It is not drawn with `overlay` (a straight-down orthographic view): that combination is refused.
+- The tool stays `transports: ['ai']`: `capture_view` needs the browser's GPU, so it is not on `mcp` or `webmcp` (existing specs hold that). The option rides on the one tool; there is no second registry.
+- Tests: Node cannot read pixels, so the unit tests check the projected point and the recorded canvas calls (ring centre, stroke colour, label position). `e2e/ai-strength.e2e.js` (dev-only, scripted `strength-capture` transcript) counts the danger-coloured pixels in the returned picture. Run on the rotating pair of `npm run test:e2e:dev`.
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

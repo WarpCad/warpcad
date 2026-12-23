@@ -88,6 +88,10 @@ enter History. It goes by itself when you edit or delete the part, and when you 
 with no location in it has no **Show on part** button. A pressure result's warning is printed in full on its
 card, and there is nothing on the card to fold it away.
 
+When the Assistant takes a picture of the part with `capture_view`, it can ask for the same ring and label at the
+point the check gave (a `marker` with the point in millimetres and a label such as *16.3 MPa*), so a picture the
+Assistant looks at, or one an agent without a viewport asks for, shows where the part breaks.
+
 ## Reading the colours
 
 When a check gives the stress across the whole part, not just one number, **Show on part** paints the part
