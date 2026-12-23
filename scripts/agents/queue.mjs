@@ -117,7 +117,7 @@ export function affectedFiles(markdown) {
   const paths = [...section.replace(/^\s*```[\s\S]*?^\s*```/gm, '').matchAll(/`([^`]+)`/g)]
     .map((m) => m[1])
     .map((word) => word.replace(/:\d[\d\s,:-]*$/, ''))
-    .filter((word) => /^[\w.*@-][\w./*@[\]-]*$/.test(word) && (word.includes('/') || EXTENSIONS.test(word)) && !/^[A-Z]\/[A-Z]$|^\.[a-z]+$/.test(word))
+    .filter((word) => /^[\w.*@-][\w./*@[\]-]*$/.test(word) && (word.includes('/') || EXTENSIONS.test(word)) && !/^[A-Z]\/[A-Z]$|^\.[a-z]+$/.test(word) && !/^\.[\w.-]+$/.test(word))
   return [...new Set(paths)]
 }
 

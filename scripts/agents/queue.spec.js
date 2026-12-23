@@ -91,6 +91,10 @@ describe('affectedFiles', () => {
 `
     expect(affectedFiles(text)).toEqual(['src/core/document.js', 'docs/a.md', 'package.json', 'docs/screenshots/gear-*.png', 'e2e/', 'src/b.js', '../warpcad/docs/mcp.md'])
   })
+
+  it('leaves out a bare extension named in prose, so it cannot match another file', () => {
+    expect(affectedFiles('## Affected files\n- `src/a/x.js` (new), each with a `.spec.js` (new)\n- `.vue` files\n')).toEqual(['src/a/x.js'])
+  })
 })
 
 describe('filesOverlap', () => {
