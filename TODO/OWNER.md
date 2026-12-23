@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 217 (numbers between Q16 and Q291, with gaps; 106 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 218 (numbers between Q16 and Q292, with gaps; 106 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 42 | 169 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 16 + 12 | ~63 + 40 + 30 min | Gate 1 follow-ups, file types, Live MCP |
@@ -3420,6 +3420,22 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 - **Show it again:** it then has to move elsewhere in sketch mode. An S-size task.
 
 **If deferred:** it stays hidden on phones.
+
+**Answer:** question
+
+---
+
+#### Q292 · Accept that the thin-skin guard now also refuses short-side collapses on threads, hinges and gears?
+
+**Question:** `core-149` stops the export repair from halving a deliberate thin skin by refusing any short-side collapse that moves more than 1e-6 of the solid's volume. It also refuses collapses on the dense-scan cutter faces, the M6/M8 thread cutters, the hinge-leaf near-flush rows and a merged gear pair (1.3e-5 to 2.5e-4 of their solids). All their specs pass and the repair output is byte-identical on the ten benchmark shapes, but no slicer was run on those parts. Accept?
+
+**Background:** Three smaller points go with it. The budget is judged per collapse, not summed, so many small refused collapses are each fine on their own. A kept skin under 35 µm will be melded unevenly by a slicer (CuraEngine melds at 30 µm). The budget is relative to the solid, so the same skin wedges again in a cube of 140 mm or more (filed as `core-151`).
+
+**Options:**
+- **Accept (Recommended):** the guard is the smaller change, and a slice of a thread, hinge or gear that looks wrong becomes a finding.
+- **Slice them first:** slice an M6 thread, a hinge leaf and a gear pair in a slicer and compare; say what you see in Other. Needs a printer or slicer session.
+
+**If deferred:** the guard stays as shipped.
 
 **Answer:** question
 

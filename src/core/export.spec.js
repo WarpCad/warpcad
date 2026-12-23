@@ -607,6 +607,34 @@ describe('exportBodies — every exported surface is watertight (io-004)', () =>
   })
 })
 
+// TODO/FIND-core-149: a skin `core-111` keeps on purpose (thicker than 0.01 mm) was written as a
+// wedge of half its volume, because the export's sliver cleanup collapsed the 0.0101 mm side across
+// it. Read off the bytes. The serializer snaps every coordinate to its grid (`measureEpsilon`, 0.0004
+// mm here), so a miss of 0.0101 mm is written at 0.0100: that is its snap, not the repair's, and the
+// skin is expected there, whole.
+describe('exportBodies — a skin kept on purpose is written whole (core-149)', () => {
+  it.each([0.0101, 0.02, 0.03])('two 40 mm cubes cut 20 mm deep, missed by %f mm in Y: the STL holds the whole skin', (missMm) => {
+    const cut = /** @type {any} */ (evaluate([
+      { id: 'base', op: 'primitive.cuboid', params: { size: [40, 40, 40], center: [20, 20, 20] } },
+      { id: 'tool', op: 'primitive.cuboid', params: { size: [40, 40, 40], center: [40, 20 + missMm, 20] } },
+      { id: 'cut', op: 'boolean.subtract', params: {}, target: 'base', operands: ['tool'] },
+    ]).byId.get('cut'))
+    expect(volumeOf(cut)).toBeCloseTo(20 * 40 * 40 + 20 * 40 * missMm, 6)
+    const epsilon = measurements.measureEpsilon(cut)
+    const snapped = Math.round(missMm / epsilon) * epsilon
+    const { triangles } = parseBinaryStl(exportBodies([body('Cut', cut)], 'stl').bytes)
+    expect(openEdges(triangles).open).toBe(0)
+    expect(Math.abs(signedVolume(triangles) / (20 * 40 * 40 + 20 * 40 * snapped) - 1)).toBeLessThan(1e-6)
+    // The skin's cut face is still flat at y = miss, out to the far end of the cut at x = 40.
+    const skin = Math.fround(snapped)
+    for (const triangle of triangles) {
+      const ys = triangle.map((vertex) => vertex[1])
+      if (ys.some((y) => y === skin)) expect(ys.every((y) => y === skin) || triangle.every((vertex) => vertex[0] === triangle[0][0] || vertex[2] === triangle[0][2])).toBe(true)
+    }
+    expect(triangles.some((triangle) => triangle.some((vertex) => vertex[0] === 40 && vertex[1] === skin))).toBe(true)
+  })
+})
+
 describe('exportBodies — refusals, by name', () => {
   it('refuses an empty scene instead of writing a file with no solids in it', () => {
     let caught

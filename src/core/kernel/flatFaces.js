@@ -37,7 +37,8 @@
  *    **does move geometry**, by less than {@link MOVE_CAP}, onto a corner that already exists; a
  *    corner on the bounding box moves only as below; and a collapse is refused if it would fold anything:
  *    turn a neighbouring triangle over, lay one flat on another face, or make two polygons the
- *    same corners. The volume moves by far less than the 1e-5 the export specs allow.
+ *    same corners, or if it would change the volume the solid encloses by more than
+ *    {@link RENAME_BULGE} of it (below, "A skin kept on purpose").
  * 4. **The face is triangulated afresh** from what is left — holes bridged in, ear clipping that
  *    takes the fattest ear first, then Delaunay flips — never using as a diagonal a side that a
  *    polygon outside the face already has between two outline corners.
@@ -124,6 +125,34 @@
  * - The rebuilt faces' new triangles go through the same twin and shared-run checks as the
  *   polygons a collapse touched, so two walls pressed onto the same three corners both go.
  *
+ * ## A skin kept on purpose (`TODO/FIND-core-149`)
+ *
+ * The radius is a slicer's weld, not a statement that nothing that thin is real. `core-111` keeps a
+ * skin thicker than 0.01 mm exactly as entered, and the kernel does. Cut two 40 mm cubes 20 mm deep
+ * with the tool missing flush by 0.0101 mm, and each cap has a 0.0101 mm side across the skin's end.
+ * Step 3 collapsed it, moving the skin's far corners onto the outer face: the skin's 20 by 40 mm cut
+ * face, a polygon outside every sliver face, tilted into a wedge, and the export, `massPropertiesOf`
+ * and `voxelize` read 32,004.04 mm³ for the kernel's 32,008.08. Every guard above passed it, because
+ * nothing folds: the face only tilts. Misses of 0.02, 0.025 and 0.03 mm lost half their skin the
+ * same way; from 0.035 mm the side is longer than the radius.
+ *
+ * So each collapse also measures what it does to the enclosed volume: every polygon that uses the
+ * corner, as the serializer will cut it into triangles, before and after the move (`volumeMoved`).
+ * One collapse may move at most {@link RENAME_BULGE} of the solid, the budget a renamed face already
+ * had. Each skin collapse moved 4.2e-5 to 2.5e-4 of the solid and is refused, so the skin keeps its
+ * sliver strips (closed at the file's corners; a slicer will meld them, as it would any wall that
+ * thin). The guard also refuses some collapses elsewhere, each over the budget: on the cutter
+ * faces of the dense-scan cuts (1.3e-5 to 1.9e-5 of the solid a collapse), on M6 and M8 thread
+ * cutters (8e-6 to 1.5e-5), where a hinge leaf misses a body's top by 0.001 to 0.02 mm (1.3e-5 to
+ * 2.5e-4; at 0.02 mm, a step `core-111` keeps on purpose, that is a skin like this one), and on a
+ * dropped gear pair merged with a cube (2.8e-5 and 7.2e-5). Every spec of those still passes:
+ * closed, the box bit for bit, and no overlapping faces where CuraEngine's check is run.
+ *
+ * The budget is a fraction of the solid, as the export specs' 1e-5 is, so the same skin on a much
+ * larger solid is still collapsed at one end. Measured with the skin above cut into a larger cube:
+ * kept whole on a 100 mm cube; from 140 mm (2.7 litres) one collapse, 2.69 mm³, is under the
+ * budget and goes.
+ *
  * @module core/kernel/flatFaces
  */
 
@@ -159,7 +188,8 @@ const AREA_SLACK = 1e-7
 /**
  * The most volume a face that had a corner renamed (see `sharedSide`) may bulge off its own plane
  * once rebuilt, as a fraction of the solid's volume: a tenth of the 1e-5 the export specs allow the
- * whole repair (`TODO/FIND-core-099`).
+ * whole repair (`TODO/FIND-core-099`). Since `TODO/FIND-core-149` it also caps the volume any one
+ * collapse may move (module comment, "A skin kept on purpose").
  *
  * The renamed corner is up to {@link SLIVER_RADIUS} off the face's plane, and every new triangle
  * that uses it tilts by that much. On a gear's facet or cap those triangles are small: the largest
@@ -615,7 +645,8 @@ function cleanOnce(polygons, ids, cornerCount, boxFaces, tolerance, excluded, un
    * {@link sharedSide}, after the corner-level rules: `keep` as written lies on every box face
    * `drop`, and each corner already collapsed onto it, lies on (module comment, "On the bounding
    * box"); `drop` is on one loop of `face` only; every corner already collapsed onto it stays
-   * within {@link MOVE_CAP} of `keep`; and the move folds nothing.
+   * within {@link MOVE_CAP} of `keep`; the move folds nothing; and it changes the volume the
+   * surface encloses by no more than `budget` ({@link RENAME_BULGE} of the solid).
    *
    * @param {number} drop @param {number} keep @param {number} face
    * @returns {Alongside | null}
@@ -641,7 +672,39 @@ function cleanOnce(polygons, ids, cornerCount, boxFaces, tolerance, excluded, un
     for (const loop of alongside.renaming) {
       if (liesFlatOnAnother(loop, loop.map((id) => (id === drop ? keep : id)), keep)) return null
     }
+    // The move may not change the volume the surface encloses by more than the budget: a skin kept
+    // on purpose, thinner than the radius, is not a sliver to fold away (`TODO/FIND-core-149`).
+    if (Math.abs(volumeMoved(drop, keep)) > budget) return null
     return alongside
+  }
+
+  /**
+   * How much the volume the surface encloses changes when `drop`, and every corner already
+   * collapsed onto it, moves onto `keep`: every polygon that uses them, as the serializer will
+   * triangulate it, before and after. Signed, in mm³.
+   *
+   * @param {number} drop @param {number} keep
+   * @returns {number}
+   */
+  function volumeMoved(drop, keep) {
+    const origin = coordinates[keep]
+    const move = new Map([[drop, keep]])
+    /** @type {Set<number>} */
+    const seen = new Set()
+    let moved = 0
+    for (const source of [drop, ...(absorbed.get(drop) ?? [])]) {
+      for (let slot = start[source]; slot < start[source + 1]; slot += 1) {
+        const index = users[slot]
+        if (seen.has(index)) continue
+        seen.add(index)
+        const before = collapse(trimmed.get(index) ?? ids[index], mergedInto)
+        if (before.length < 3) continue
+        const after = collapse(before, move)
+        moved -= coneVolume(before.map((id) => coordinates[id]), origin)
+        if (after.length >= 3) moved += coneVolume(after.map((id) => coordinates[id]), origin)
+      }
+    }
+    return moved
   }
 
   /**
@@ -1314,6 +1377,32 @@ function serializerTriangles(points) {
   const middle = [0, 0, 0]
   for (const point of points) for (let axis = 0; axis < 3; axis += 1) middle[axis] += point[axis] / points.length
   return points.map((point, at) => [middle, point, points[(at + 1) % points.length]])
+}
+
+/**
+ * The signed volume of the cone from `origin` over a polygon, cut into the triangles the
+ * serializer will write ({@link serializerTriangles}). Summed over a closed surface it is the
+ * volume enclosed, wherever `origin` is; summed over the polygons one move changes, before and
+ * after, it is how much that move changes it.
+ *
+ * @param {Vec3[]} points @param {Vec3} origin
+ * @returns {number} In mm³.
+ */
+function coneVolume(points, origin) {
+  let volume = 0
+  for (const [a, b, c] of serializerTriangles(points)) {
+    const ax = a[0] - origin[0]
+    const ay = a[1] - origin[1]
+    const az = a[2] - origin[2]
+    const bx = b[0] - origin[0]
+    const by = b[1] - origin[1]
+    const bz = b[2] - origin[2]
+    const cx = c[0] - origin[0]
+    const cy = c[1] - origin[1]
+    const cz = c[2] - origin[2]
+    volume += (ax * (by * cz - bz * cy) - ay * (bx * cz - bz * cx) + az * (bx * cy - by * cx)) / 6
+  }
+  return volume
 }
 
 /**

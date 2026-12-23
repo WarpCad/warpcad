@@ -6,8 +6,18 @@ priority: medium
 model: opus
 milestone: none — Findings table, filed 2026-12-23 from `core-148`
 depends: []
-status: open
+status: done
 ---
+
+
+> **What shipped (2026-12-23).** The cause was not `fuseNearCorners` in `watertight.js`. Measured per pass on the 0.0101 case,
+> the corner fuse and the T-junction pass kept 32,008.08 mm³ and `cleanFlatFaces` took it to 32,004.04: its step 3,
+> `collapseShortSides`, collapses any outline side shorter than `SLIVER_RADIUS` (0.035 mm), and the skin's 0.0101 mm side
+> collapsed, tilting its cut face into a wedge. The fix is in `src/core/kernel/flatFaces.js` (and `flatFaces.spec.js`), not
+> `watertight.js`: `volumeMoved` measures the enclosed-volume change of a collapse, triangulated as the serializer will, and
+> `collapsible()` refuses one whose change exceeds the existing `RENAME_BULGE` budget (1e-6 of the solid's volume). No new
+> constant, weld radius untouched. Cases are in `watertight.spec.js` and `export.spec.js`. `docs/decisions/persistence-export.md`
+> was not changed (the lane's docs were frozen at landing); the relative-budget limit is `core-151`.
 
 ## Problem
 

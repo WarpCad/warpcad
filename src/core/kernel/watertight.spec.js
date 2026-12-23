@@ -4,6 +4,7 @@ import modeling from '@jscad/modeling'
 
 import { libraryRow } from '../library.js'
 import { evaluate } from './index.js'
+import { getEntry } from './registry.js'
 import { makeWatertight, openEdgesOf, releasePinchedEdges } from './watertight.js'
 
 const { primitives, geometries, transforms, measurements, booleans, modifiers } = modeling
@@ -439,5 +440,95 @@ describe('makeWatertight — corners on the bounding box (FIND-core-089)', () =>
   it('closes the union of a gear pair', () => {
     const { drive, pinion } = folded('gear.pair').parts
     expectClosedWithTheSameBox(booleans.union(drive, pinion))
+  })
+})
+
+// TODO/FIND-core-149: `core-111` keeps a skin thicker than 0.01 mm on purpose (a sacrificial layer,
+// a living hinge), and the kernel keeps it exactly. The repair then halved it: the cap's side across
+// the skin is shorter than `flatFaces.js`'s sliver radius (0.035 mm, a slicer's weld), so the
+// cleanup collapsed it, moving the skin's far corners 0.0101 mm onto the outer face. The skin's
+// 20 × 40 cut face tilted into a wedge (32,008.08 mm³ read as 32,004.04), every miss up to 0.03 mm.
+describe('makeWatertight — a skin kept on purpose keeps its shape (FIND-core-149)', () => {
+  /** The table in the finding, plus a miss over the sliver radius that was always exact. */
+  const MISSES = [0.0101, 0.02, 0.025, 0.03, 0.035, 0.05]
+
+  /**
+   * Two 40 mm cubes overlapping by 20 mm along `cutAxis`, the second missing flush by `missMm`
+   * along `missAxis` (`sign` −1 leaves the skin on the maximum face), through the registry's own
+   * Subtract: the builder a document calls, `core-111`'s flush rule included.
+   *
+   * @param {number} cutAxis @param {number} missAxis @param {number} sign @param {number} missMm
+   * @param {(solid: any) => any} [turn]
+   * @returns {any}
+   */
+  function skinCut(cutAxis, missAxis, sign, missMm, turn = (solid) => solid) {
+    /** @type {[number, number, number]} */
+    const center = [20, 20, 20]
+    center[cutAxis] += 20
+    center[missAxis] += sign * missMm
+    const base = primitives.cuboid({ size: [40, 40, 40], center: [20, 20, 20] })
+    const tool = primitives.cuboid({ size: [40, 40, 40], center })
+    const entry = getEntry('boolean.subtract')
+    if (!entry.build) throw new Error('boolean.subtract is not native')
+    return entry.build({ params: {}, inputs: [turn(base), turn(tool)] })
+  }
+
+  /**
+   * The repair keeps the skin as the kernel made it: closed, the same volume to 1e-6, and no face
+   * tilted, so the skin's cut face still has its corners at both ends of the cut, on its own plane.
+   *
+   * @param {any} solid The kernel's result.
+   * @param {number} cutAxis @param {number} missAxis
+   * @param {number} plane Where the skin's cut face lies along `missAxis`, in mm.
+   * @param {(solid: any) => any} [unturn] Brings the result back onto the axes.
+   */
+  function expectSkinKept(solid, cutAxis, missAxis, plane, unturn = (solid) => solid) {
+    const repaired = makeWatertight(solid)
+    expect(openEdgesOf(repaired).openEdges).toBe(0)
+    expect(Math.abs(measurements.measureVolume(repaired) / measurements.measureVolume(solid) - 1)).toBeLessThan(1e-6)
+    // To the bit, but for the sign of a zero: the boolean writes one corner's 0 as -0 and the repair
+    // keeps the +0 of another (before core-149 as well), which the serializer's grid reads the same.
+    /** @param {any} solid */
+    const boxOf = (solid) => measurements.measureBoundingBox(solid).map((corner) => [...corner].map((value) => value + 0))
+    expect(boxOf(repaired)).toEqual(boxOf(solid))
+    const polygons = geometries.geom3.toPolygons(unturn(repaired))
+    // A wedge is a face off every axis plane; two cubes on the axes make none.
+    const tilted = polygons.filter(({ vertices }) => ![0, 1, 2].some((axis) => vertices.every((vertex) => Math.abs(vertex[axis] - vertices[0][axis]) < 1e-7)))
+    expect(tilted.map(({ vertices }) => vertices.map((vertex) => vertex.map((value) => +value.toFixed(5)).join(' ')).join(' | '))).toEqual([])
+    const onCutFace = polygons.flatMap(({ vertices }) => vertices).filter((vertex) => Math.abs(vertex[missAxis] - plane) < 1e-7)
+    for (const end of [20, 40]) expect(onCutFace.some((vertex) => Math.abs(vertex[cutAxis] - end) < 1e-7), `a corner of the cut face at ${end} mm`).toBe(true)
+  }
+
+  it.each(MISSES)('the finding\'s cubes missed by %f mm in Y keep the skin, parallel and whole', (missMm) => {
+    const solid = skinCut(0, 1, 1, missMm)
+    expect(measurements.measureVolume(solid)).toBeCloseTo(20 * 40 * 40 + 20 * 40 * missMm, 6)
+    expectSkinKept(solid, 0, 1, missMm)
+  })
+
+  /** @type {[number, number, number][]} Cut axis, miss axis, sign: a skin on every face of the cube. */
+  const faces = []
+  for (let cutAxis = 0; cutAxis < 3; cutAxis += 1) {
+    for (let missAxis = 0; missAxis < 3; missAxis += 1) {
+      if (missAxis !== cutAxis) faces.push([cutAxis, missAxis, 1], [cutAxis, missAxis, -1])
+    }
+  }
+  it.each(faces)('cut along axis %i, missed along axis %i (sign %i) by 0.0101 and 0.03 mm: the skin is kept', (cutAxis, missAxis, sign) => {
+    for (const missMm of [0.0101, 0.03]) expectSkinKept(skinCut(cutAxis, missAxis, sign, missMm), cutAxis, missAxis, sign > 0 ? missMm : 40 - missMm)
+  })
+
+  it('a rotated pair missed by 0.0101 and 0.02 mm keeps the skin', () => {
+    /** @param {any} solid */
+    const turn = (solid) => transforms.rotateX(0.3, transforms.rotateZ(0.4, solid))
+    /** @param {any} solid */
+    const unturn = (solid) => transforms.rotateZ(-0.4, transforms.rotateX(-0.3, solid))
+    for (const missMm of [0.0101, 0.02]) expectSkinKept(skinCut(0, 1, 1, missMm, turn), 0, 1, missMm, unturn)
+  })
+
+  // Under core-111's 0.01 mm rule the cut goes through: there is no skin for the repair to damage.
+  it('a miss of 0.001 mm leaves no skin at all, closed', () => {
+    const solid = skinCut(0, 1, 1, 0.001)
+    const repaired = makeWatertight(solid)
+    expect(openEdgesOf(repaired).openEdges).toBe(0)
+    expect(measurements.measureVolume(repaired)).toBeCloseTo(20 * 40 * 40, 6)
   })
 })

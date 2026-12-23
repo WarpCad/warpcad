@@ -543,8 +543,11 @@ describe('cleanFlatFaces where four faces meet (core-099)', () => {
   it('collapses a short side two rebuilt faces share, judging each loop against other faces only', () => {
     // Before: the right face's loop, losing T2, was checked against the right face's own plane,
     // which it always lies on, and the other way round for T1, so nothing collapsed.
-    const mesh = splitApex(0.005)
-    expect(cleanKeepingTheBoxWithin(mesh, 1e-9)).toBeGreaterThan(0)
+    // On the roof of a 2 m box, as below: the 5 µm move tilts the back triangle by 0.042 mm³, which
+    // a collapse may move only within 1e-6 of the solid (`TODO/FIND-core-149`), and the pyramid
+    // alone is 167 mm³. The faces at the apex are the same either way.
+    const mesh = splitApex(0.005, { wall: 2000 })
+    expect(cleanKeepingTheBoxWithin(mesh, 1e-6, 100 * 2000 + 500 / 3)).toBeGreaterThan(0)
     expect(apexCorners(mesh.polygons)).toEqual([[5, 5 - 0.0025, 5]])
   })
 

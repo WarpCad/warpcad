@@ -5819,3 +5819,15 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **To Add:** repo URL once public, docs site URL once it exists
 
 ---
+
+## 2026-12-23T01:10:00-06:00 — The export no longer halves a deliberate thin skin
+
+**Post:** WarpCad's STL export repair was halving a 0.0101 mm skin: the volume went from 32,008.08 to 32,004.04 mm³. The culprit was not the corner fuse we suspected but a short-side collapse that tilted the cut face. It now refuses a collapse that moves more than a millionth of the part's volume. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** skins of 0.0101 to 0.4 mm keep the kernel's volume with 0 open edges → `src/core/kernel/watertight.spec.js` and `src/core/export.spec.js`; 20 of 23 new cases failed before the change; byte-identical output on ten benchmark shapes → `bench/watertight-equivalence.mjs`
+**Not checked:** a slicer run on threads, hinges or gears (the guard also refuses collapses there); a cube of 140 mm or more still wedges the skin (`core-151`)
+**To Add:** repo URL once public, docs site URL once it exists
+
+---

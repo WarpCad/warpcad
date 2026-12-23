@@ -8468,3 +8468,17 @@ Those bodies exposed a bug. The export's watertight repair turns a deliberate 0.
 **To Add:** repo URL once public, docs site URL once it exists
 
 ---
+
+## 2026-12-23T01:10:00-06:00 — Finding which repair pass was halving a thin wall
+
+**Post:** WarpCad keeps a 0.0101 mm skin on purpose, for a sacrificial layer or a living hinge, and the kernel keeps it exactly. The export's watertight repair then turned it into a wedge with half its volume. The finding blamed the pass that fuses nearby corners. Measuring the volume after each pass said otherwise: the fuse and the T-junction pass kept 32,008.08 mm³, and the pass that collapses very short outline sides took it to 32,004.04, because a 0.0101 mm side is shorter than its 0.035 mm threshold and collapsing it tilts the face.
+
+The fix measures the volume a collapse would move and refuses it past a millionth of the part, with no new constant and the weld radius untouched. Twenty of twenty-three new cases failed at exactly half the skin before the change; afterwards skins from 0.0101 to 0.4 mm keep the kernel's volume with no open edges, and ten benchmark shapes export byte for byte as before. The limit is that the budget is relative, so the same skin wedges again in a cube of 140 mm or more; that is filed. Threads, hinges and gears now have a few collapses refused too, and no slicer has looked at them yet. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** per-pass volumes and the 20 of 23 red cases → `src/core/kernel/watertight.spec.js`, `src/core/kernel/flatFaces.spec.js`; byte-identical shapes → `bench/watertight-equivalence.mjs`; follow-up → TODO/FIND-core-151-watertight-skin-budget-is-relative.md
+**Not checked:** a slicer run on threads, hinges and gears
+**To Add:** repo URL once public, docs site URL once it exists
+
+---
