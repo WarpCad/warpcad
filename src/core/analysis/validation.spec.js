@@ -2,7 +2,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { DEFAULT_RELATIVE_TOLERANCE, VALIDATION_MODULES, caseProblems, corpusProblems, runCase } from './validation.js'
 
@@ -16,6 +16,9 @@ import { DEFAULT_RELATIVE_TOLERANCE, VALIDATION_MODULES, caseProblems, corpusPro
  * Plain Node: the fixtures are read with `node:fs` here (and in `bench/analysis-validation.mjs`),
  * so `validation.js` itself stays framework-free and has no I/O.
  */
+
+// fem-cantilever-default-mesh solves about 95,000 unknowns: 5 s on an idle laptop, more under a full run.
+vi.setConfig({ testTimeout: 60_000 })
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const FIXTURES = join(HERE, '__fixtures__', 'validation')
@@ -79,7 +82,7 @@ for (const m of VALIDATION_MODULES) {
 
     for (const c of cases) {
       it(`${c.id}: ${c.title}`, async () => {
-        const outcome = runCase(c, await load(m.entry), { sections: await sectionHelpers() })
+        const outcome = await runCase(c, await load(m.entry), { sections: await sectionHelpers() })
         expect(outcome.problems).toEqual([])
         if (c.expected === 'refusal') {
           expect(outcome.refused, `expected a refusal, got ${outcome.actual}`).toBe(true)
@@ -132,32 +135,32 @@ describe('the runner itself', () => {
     circle: () => ({ ok: false, reason: 'no circles here' }),
   }
 
-  it('a value inside its tolerance passes, with the error reported', () => {
-    const o = runCase(good, fake, { sections })
+  it('a value inside its tolerance passes, with the error reported', async () => {
+    const o = await runCase(good, fake, { sections })
     expect(o.pass).toBe(true)
     expect(o.actual).toBeCloseTo(1000, 9)
     expect(o.error).toBeCloseTo(0, 12)
     expect(o.allowedError).toBeCloseTo(1, 12)
   })
 
-  it('a value outside its tolerance fails and reports the numbers', () => {
-    const o = runCase({ ...good, expected: 1002 }, fake, { sections })
+  it('a value outside its tolerance fails and reports the numbers', async () => {
+    const o = await runCase({ ...good, expected: 1002 }, fake, { sections })
     expect(o.pass).toBe(false)
     expect(o.error).toBeCloseTo(2, 9)
     expect(o.relativeError).toBeCloseTo(2 / 1002, 9)
     expect(o.allowedError).toBeCloseTo(1.002, 9)
   })
 
-  it('an absolute tolerance works for an expected value of zero', () => {
-    const o = runCase({ ...good, loads: { loadN: 10 }, geometry: { lengthMm: 0 }, expected: 0, tolerance: { absolute: 1e-9 } }, fake, {
+  it('an absolute tolerance works for an expected value of zero', async () => {
+    const o = await runCase({ ...good, loads: { loadN: 10 }, geometry: { lengthMm: 0 }, expected: 0, tolerance: { absolute: 1e-9 } }, fake, {
       sections,
     })
     expect(o.pass).toBe(true)
     expect(o.relativeError).toBeNull()
   })
 
-  it('a section in the geometry is resolved into the call’s inputs', () => {
-    const o = runCase(
+  it('a section in the geometry is resolved into the call’s inputs', async () => {
+    const o = await runCase(
       { ...good, geometry: { lengthMm: 100, section: { shape: 'rectangle', widthMm: 20, depthMm: 10 } }, output: 'result.inertia', expected: (20 * 1000) / 12 },
       fake,
       { sections },
@@ -165,34 +168,41 @@ describe('the runner itself', () => {
     expect(o.pass).toBe(true)
   })
 
-  it('a section the helper refuses fails with the helper’s reason', () => {
-    const o = runCase({ ...good, geometry: { lengthMm: 100, section: { shape: 'circle', diameterMm: 0 } } }, fake, { sections })
+  it('a section the helper refuses fails with the helper’s reason', async () => {
+    const o = await runCase({ ...good, geometry: { lengthMm: 100, section: { shape: 'circle', diameterMm: 0 } } }, fake, { sections })
     expect(o.pass).toBe(false)
     expect(o.reason).toMatch(/no circles/)
   })
 
-  it('a refusal where a value was expected fails with the module’s reason', () => {
-    const o = runCase({ ...good, loads: { loadN: 0 } }, fake, { sections })
+  it('a refusal where a value was expected fails with the module’s reason', async () => {
+    const o = await runCase({ ...good, loads: { loadN: 0 } }, fake, { sections })
     expect(o.pass).toBe(false)
     expect(o.refused).toBe(true)
     expect(o.reason).toMatch(/greater than zero/)
   })
 
-  it('a value where a refusal was expected fails; a matching refusal passes', () => {
+  it('a value where a refusal was expected fails; a matching refusal passes', async () => {
     const refusalCase = { ...good, expected: /** @type {'refusal'} */ ('refusal'), reasonMatches: 'zero', tolerance: undefined }
-    expect(runCase(refusalCase, fake, { sections }).pass).toBe(false)
-    expect(runCase({ ...refusalCase, loads: { loadN: 0 } }, fake, { sections }).pass).toBe(true)
-    expect(runCase({ ...refusalCase, loads: { loadN: 0 }, reasonMatches: 'banana' }, fake, { sections }).pass).toBe(false)
+    expect((await runCase(refusalCase, fake, { sections })).pass).toBe(false)
+    expect((await runCase({ ...refusalCase, loads: { loadN: 0 } }, fake, { sections })).pass).toBe(true)
+    expect((await runCase({ ...refusalCase, loads: { loadN: 0 }, reasonMatches: 'banana' }, fake, { sections })).pass).toBe(false)
   })
 
-  it('a non-finite result, a missing output and a missing function fail, never pass silently', () => {
-    expect(runCase({ ...good, output: 'result.nan' }, fake, { sections }).pass).toBe(false)
-    const missing = runCase({ ...good, output: 'result.nothing' }, fake, { sections })
+  it('a non-finite result, a missing output and a missing function fail, never pass silently', async () => {
+    expect((await runCase({ ...good, output: 'result.nan' }, fake, { sections })).pass).toBe(false)
+    const missing = await runCase({ ...good, output: 'result.nothing' }, fake, { sections })
     expect(missing.pass).toBe(false)
     expect(missing.reason).toMatch(/result\.nothing/)
-    const noFn = runCase({ ...good, function: 'absent' }, fake, { sections })
+    const noFn = await runCase({ ...good, function: 'absent' }, fake, { sections })
     expect(noFn.pass).toBe(false)
     expect(noFn.reason).toMatch(/absent/)
+  })
+
+  it('a function that answers with a promise is judged when it settles', async () => {
+    const asyncFake = { moment: async (/** @type {any} */ input) => fake.moment(input) }
+    const o = await runCase(good, asyncFake, { sections })
+    expect(o.pass).toBe(true)
+    expect(o.actual).toBeCloseTo(1000, 9)
   })
 
   it('caseProblems: a case with no source, an empty source, or no tolerance', () => {

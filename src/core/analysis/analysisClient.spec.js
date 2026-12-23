@@ -1,0 +1,143 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { afterEach, describe, expect, it } from 'vitest'
+
+import { setAnalysisClientDependencies, solveStaticOffThread } from './analysisClient.js'
+import { createAnalysisRunner } from './analysisJob.js'
+import { createVoxelGrid } from './mesh/grid.js'
+
+/** A clamped 60 × 3 × 3 arm with a tip load, slow enough to cancel mid-solve. */
+function armProblem(length = 60) {
+  const dims = /** @type {[number, number, number]} */ ([length, 3, 3])
+  const grid = createVoxelGrid({ originMm: [0, 0, 0], cellSizeMm: 1, dims, occupancy: new Uint8Array(length * 9).fill(1) })
+  const px = length + 1
+  const root = []
+  const tip = []
+  for (let n = 0; n < grid.nodeCount; n++) {
+    const i = grid.latticeOfNode[n] % px
+    if (i === 0) root.push(n)
+    if (i === length) tip.push(n)
+  }
+  return {
+    grid,
+    material: { modulusMpa: 3250, poissonRatio: 0.35 },
+    supports: [{ nodes: Int32Array.from(root) }],
+    loads: [{ nodes: Int32Array.from(tip), forceN: /** @type {[number, number, number]} */ ([0, 0, -5]) }],
+  }
+}
+
+/**
+ * A stand-in for `new Worker(…)` that runs the real runner in this thread, with each message
+ * structured-cloned across (transfer lists honoured, so a transferred buffer really detaches).
+ */
+function fakeWorker() {
+  /** @type {Record<string, ((event: any) => void)[]>} */
+  const listeners = { message: [], error: [] }
+  const emit = (/** @type {string} */ type, /** @type {any} */ event) => { for (const f of [...listeners[type]]) f(event) }
+  const state = { terminated: false, received: /** @type {any[]} */ ([]) }
+  const runner = createAnalysisRunner((message, transfer = []) => {
+    if (state.terminated) return
+    const data = structuredClone(message, { transfer })
+    setTimeout(() => { if (!state.terminated) emit('message', { data }) }, 0)
+  })
+  const worker = {
+    state,
+    /** @param {any} message @param {Transferable[]} [transfer] */
+    postMessage(message, transfer = []) {
+      const data = structuredClone(message, { transfer })
+      state.received.push(data)
+      setTimeout(() => { if (!state.terminated) runner.handle(data) }, 0)
+    },
+    /** @param {string} type @param {(event: any) => void} f */
+    addEventListener(type, f) { listeners[type]?.push(f) },
+    /** @param {string} type @param {(event: any) => void} f */
+    removeEventListener(type, f) { listeners[type] = (listeners[type] ?? []).filter((g) => g !== f) },
+    terminate() { state.terminated = true },
+    /** Make it die, as a worker whose script threw would. */
+    crash() { emit('error', { message: 'boom' }) },
+  }
+  setTimeout(() => emit('message', { data: { ready: true } }), 0)
+  return worker
+}
+
+afterEach(() => setAnalysisClientDependencies(null))
+
+describe('solveStaticOffThread', () => {
+  it('solves in the worker, with progress, and the result arrives as typed arrays', async () => {
+    const worker = fakeWorker()
+    setAnalysisClientDependencies({ makeWorker: () => /** @type {any} */ (worker) })
+    /** @type {number[]} */
+    const progress = []
+    const solution = await solveStaticOffThread(armProblem(8), { onProgress: (f) => progress.push(f), sliceMs: 0 })
+    expect(solution.ok).toBe(true)
+    if (!solution.ok) return
+    expect(solution.result.displacementMm).toBeInstanceOf(Float64Array)
+    expect(solution.result.peak.vonMises.valueMpa).toBeGreaterThan(0)
+    expect(progress.length).toBeGreaterThan(0)
+    expect(worker.state.received[0].solve).toBeDefined()
+  })
+
+  it("copies the problem by default, and with transfer hands over the grid's buffers (they detach here)", async () => {
+    setAnalysisClientDependencies({ makeWorker: () => /** @type {any} */ (fakeWorker()) })
+    const kept = armProblem(6)
+    await solveStaticOffThread(kept)
+    expect(kept.grid.elementNodes.byteLength).toBeGreaterThan(0)
+    const given = armProblem(6)
+    const solution = await solveStaticOffThread(given, { transfer: true })
+    expect(solution.ok).toBe(true)
+    expect(given.grid.elementNodes.byteLength).toBe(0)
+  })
+
+  it('a newer solve supersedes the outstanding one: the old resolves superseded at once and the worker is told to stop it', async () => {
+    const worker = fakeWorker()
+    setAnalysisClientDependencies({ makeWorker: () => /** @type {any} */ (worker) })
+    /** @type {() => void} */
+    let solving = () => {}
+    const started = new Promise((resolve) => { solving = () => resolve(undefined) })
+    const first = solveStaticOffThread(armProblem(), { sliceMs: 0, onProgress: (f, detail) => { if (detail.phase === 'solve') solving() } })
+    await started
+    const second = solveStaticOffThread(armProblem(6))
+    const old = await first
+    expect(old.ok === false && 'superseded' in old && old.superseded).toBe(true)
+    expect((await second).ok).toBe(true)
+    expect(worker.state.received.some((m) => m.cancel === true)).toBe(true)
+  })
+
+  it('cancels when the signal aborts: resolves cancelled without waiting for the worker', async () => {
+    const worker = fakeWorker()
+    setAnalysisClientDependencies({ makeWorker: () => /** @type {any} */ (worker) })
+    const controller = new AbortController()
+    const pending = solveStaticOffThread(armProblem(), {
+      signal: controller.signal,
+      sliceMs: 0,
+      onProgress: (f, detail) => { if (detail.phase === 'solve') controller.abort() },
+    })
+    const solution = await pending
+    expect(solution.ok === false && 'cancelled' in solution && solution.cancelled).toBe(true)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(worker.state.received.some((m) => m.cancel === true)).toBe(true)
+  })
+
+  it('solves on this thread when no worker can be made (Node, a blocked worker), with the same answer shape', async () => {
+    setAnalysisClientDependencies({ makeWorker: () => { throw new Error('no Worker here') } })
+    const solution = await solveStaticOffThread(armProblem(6))
+    expect(solution.ok).toBe(true)
+  })
+
+  it('refuses what was outstanding when the worker dies, and makes a fresh worker next time', async () => {
+    const workers = [fakeWorker(), fakeWorker()]
+    let made = 0
+    setAnalysisClientDependencies({ makeWorker: () => /** @type {any} */ (workers[made++]) })
+    /** @type {() => void} */
+    let solving = () => {}
+    const started = new Promise((resolve) => { solving = () => resolve(undefined) })
+    const pending = solveStaticOffThread(armProblem(), { sliceMs: 0, onProgress: (f, detail) => { if (detail.phase === 'solve') solving() } })
+    await started
+    workers[0].crash()
+    const solution = await pending
+    expect(solution.ok).toBe(false)
+    if (!solution.ok) expect(solution.reason).toMatch(/stopped/i)
+    expect(workers[0].state.terminated).toBe(true)
+    expect((await solveStaticOffThread(armProblem(6))).ok).toBe(true)
+    expect(made).toBe(2)
+  })
+})

@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 207 (numbers between Q16 and Q281, with gaps; 101 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 209 (numbers between Q16 and Q283, with gaps; 101 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 42 | 169 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 16 + 12 | ~63 + 40 + 30 min | Gate 1 follow-ups, file types, Live MCP |
@@ -87,6 +87,44 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q282 · Keep refusing a body with an unsupported island, and the default Poisson's ratio of 0.35 (core-141)?
+
+`core-141` · filed 2026-12-23
+
+**Question:** `solveStatic` in `src/core/analysis/fem/solveStatic.js` refuses a body whose voxel grid is two or more pieces with one of them unsupported (it names the piece), and takes a Poisson's ratio of 0.35 for any material in the table that has none. Keep both?
+
+**Background:** An unsupported island is a rigid-body motion the solver cannot resolve, so it is refused with a sentence rather than solving the supported piece and hiding the rest. The materials table (`materialData.js`) carries a modulus and strengths but no Poisson's ratio, so 0.35 (a typical value for printed PLA, PETG and ABS) stands in, and the result says so in `assumptions`. The alternative of adding a measured ratio per material is a data task. Stress barely moves with it for a bar or a cantilever, and the deflection of a thick part moves by a few percent.
+
+**Options:**
+- **Keep both (Recommended):** the refusal names what to fix; 0.35 is stated in every result.
+- **Solve the supported islands and report the others as unloaded:** friendlier for a part with a stray floating bit, but a mis-placed support then passes quietly.
+- **Add a Poisson's ratio to every material in `materialData.js`:** more exact, a data task that needs sources.
+
+**If deferred:** both stay as built.
+
+**Answer:** question
+
+---
+
+#### Q283 · Judge the plate-with-a-hole case on finite-width K_t and max principal stress, and how to read a peak beside a clamp (core-141)?
+
+`core-141` · filed 2026-12-23
+
+**Question:** The plate-with-a-hole case in the validation corpus (`src/core/analysis/__fixtures__/validation/fem.json`) is judged against K_t of 2.506 (finite width, net section, from the hole-to-width ratio) on the maximum principal stress, within 15 %, and passes at -2.9 %. The task text said K_t = 3 on von Mises. Keep the finite-width reading? And for `ai-080`: should a result tell a person that the peak stress beside a fully held face grows as the mesh is refined (a clamp is a mathematical singularity), and read the peak a cell or two away from it?
+
+**Background:** K_t = 3 holds for a hole in an infinitely wide plate on the gross stress; the corpus plate is finite, whose net-section value is 2.506 (gross 3.13). Max principal is the quantity K_t is defined for; von Mises at the hole edge is the same under uniaxial load but reads differently once the field is not uniaxial. A fully clamped face makes the stress next to the clamp grow without bound under refinement; the solver states this in `notChecked`. A hand check against a clamped cantilever's peak would be off for the same reason.
+
+**Options:**
+- **Finite-width K_t on max principal, and `ai-080` carries the clamp caveat (Recommended):** the comparison is to the right number, and the user is told what a clamp peak means.
+- **Judge on K_t = 3 and von Mises as written:** the case then sits near -16 % and needs a looser tolerance to pass.
+- **Read the peak a fixed distance from any held face in the solver:** hides the singularity, but moves the reported peak away from where a person sees the stress.
+
+**If deferred:** the finite-width reading stays and `ai-080` carries the caveat.
+
+**Answer:** question
+
+---
 
 #### Q280 · Keep how the voxel mesh refuses, caps and sizes itself (core-140)?
 
@@ -4346,9 +4384,9 @@ Do these on whichever device you are holding at the end of 5a or 5b.
 
 `core-139` #1 · iPhone or iPad · 5 min · filed 2026-12-23
 
-**Steps:** 1. On the Mac, run `node bench/analysis-solve.mjs --case laplace --runs 3` and note the laptop figure (0.14 s on the M4 Pro). 2. The solver is not mounted in the app yet, so there is nothing to tap; when `core-141` lands its Analysis card, this item becomes: open a 100,000-voxel part on the phone, run the stress check, and time it. 3. Until then, say **Defer**.
+**Steps:** 1. On the Mac, run `node bench/analysis-solve.mjs --case laplace --runs 3` and note the laptop figure (0.14 s on the M4 Pro). 2. The solver is not mounted in the app yet, so there is nothing to tap; when `core-141` lands its Analysis card, this item becomes: open a 100,000-voxel part on the phone, run the stress check, and time it. 3. Until then, say **Defer**. `core-141` has landed the solver (default mesh: 30,000 cells, about 95,000 unknowns) and it now also gates the solver's default mesh: the throttled-Chromium proxy on the main-thread fallback measured 24 s at 4x and 36 s at 6x slowdown (5.6 s in a worker, 5.8 s unthrottled), so a real phone reading decides whether the default of 30,000 cells and the 100 ms slices of the fallback are right. `ai-080` is the first thing that mounts it.
 
-**Pass if:** the solve finishes in under 10 s on the phone (the laptop does it in 0.14 to 4.2 s), and the page stays responsive while it runs. Record the figure in `bench/results/` and in `docs/decisions/3d-print-analysis.md`.
+**Pass if:** the solve finishes in under 10 s on the phone (the laptop does it in 0.14 to 4.2 s), the stress solve of the default 30,000-cell mesh finishes in tens of seconds at most, and the page stays responsive while it runs. Record the figure in `bench/results/` and in `docs/decisions/3d-print-analysis.md`.
 
 **Answer:** validation
 

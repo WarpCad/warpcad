@@ -616,5 +616,13 @@ the first version is now either a dated figure above or listed here.
   a 32³ hex8 cube of 104,544 unknowns in 1.32 s assembled (768 MB peak) or 2.06 s matrix-free (83 MB), a 96,228-unknown
   beam in 2.62 s assembled or 4.15 s matrix-free (`bench/results/2026-12-23-core-139.md`). The 10 s target is met with
   room; the phone is still unmeasured (OWNER.md).
+- **`core-141` (2026-12-23), measured and decided.** The default-mesh cantilever (30,000 cells, 94,500 unknowns) solves
+  in 4.9 to 5.5 s in plain Node and 5.6 s in a real module worker in headless Chromium. On the main-thread fallback,
+  with Chrome DevTools CPU throttling as a phone proxy, it takes 5.8 s at 1x, 24.0 s at 4x and 36.0 s at 6x (core-139's
+  matrix-free cube: 2.2, 9.3 and 14.6 s). That is tens of seconds, so the recorded design stands and Pyodide stays a
+  fallback. CDP throttling does not slow a dedicated worker, so the worker figure is a floor, not a phone number; the
+  real phone is OWNER.md E13. Through a worker solve the worst main-thread frame gap was 16.8 ms. `axia-fem` was read
+  (shallow clone only): a synchronous `solve_inp` WASM entry with no progress or cancellation and a 1.3 MB binary, so
+  ours is written; it stays an MIT desk reference. Its accuracy claims were not reproduced.
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

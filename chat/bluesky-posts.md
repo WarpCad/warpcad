@@ -5775,3 +5775,14 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **To Add:** repo URL once public, docs site URL once it exists
 
 ---
+
+## 2026-12-22T20:01:56-06:00 — A stress solver for any voxel body, and the number that matters for a print
+
+**Post:** WarpCad now has a linear static stress solver for whole bodies, in a worker with progress and cancel. Beyond von Mises it reports the stress across the print layers, the one FDM parts fail on. Cantilever tip within 0.2 %, bar in tension within 0.6 %, plate with a hole within 3 % of finite-width K_t. Nothing in the app calls it yet. Built with Claude Code, reviewed by me. #CAD #FEA #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #FEA #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** cantilever -0.20 %, bar -0.53 %, plate -2.9 % against K_t 2.506, patch test exact → src/core/analysis/fem/solveStatic.spec.js and bench/analysis-validation.mjs, run this session; 94,500 unknowns in 5.6 s in a worker → decision record; nothing in the app uses it yet → TODO/done/core-141-linear-static-fem.md (first use is ai-080)
+**To Add:** repo URL once public, docs site URL once it exists
+
+---

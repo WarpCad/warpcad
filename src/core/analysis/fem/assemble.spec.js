@@ -1,0 +1,145 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { describe, expect, it } from 'vitest'
+
+import { createVoxelGrid } from '../mesh/grid.js'
+import { assembleOperator, distributeForce, reactionOf } from './assemble.js'
+import { hex8Stiffness } from './hex8.js'
+
+/** A grid from a list of solid (i, j, k) cells in an nx × ny × nz box of 1 mm cells. */
+function gridOf(/** @type {[number, number, number]} */ dims, /** @type {number[][]} */ solid, h = 1) {
+  const occupancy = new Uint8Array(dims[0] * dims[1] * dims[2])
+  for (const [i, j, k] of solid) occupancy[i + dims[0] * (j + dims[1] * k)] = 1
+  return createVoxelGrid({ originMm: [0, 0, 0], cellSizeMm: h, dims, occupancy })
+}
+
+/** Every cell of a box. */
+function boxCells(/** @type {[number, number, number]} */ dims) {
+  const cells = []
+  for (let k = 0; k < dims[2]; k++) for (let j = 0; j < dims[1]; j++) for (let i = 0; i < dims[0]; i++) cells.push([i, j, k])
+  return cells
+}
+
+/** A seeded generator, so a failure reproduces. */
+function random(seed = 7) {
+  let s = seed
+  return () => {
+    s = (s * 1103515245 + 12345) % 2147483648
+    return s / 2147483648 - 0.5
+  }
+}
+
+const KE = hex8Stiffness(1, 3250, 0.35)
+
+describe('assembleOperator', () => {
+  // An L of four cells with a cell joined only at an edge: irregular on purpose.
+  const grid = gridOf([3, 2, 2], [[0, 0, 0], [1, 0, 0], [2, 0, 0], [0, 1, 0], [0, 0, 1]])
+
+  it('numbers every free degree of freedom and leaves the held ones out (−1)', () => {
+    const held = new Uint8Array(grid.nodeCount * 3)
+    held[0] = 1 // node 0 along x
+    held[3 * 5 + 2] = 1 // node 5 along z
+    const op = assembleOperator(grid, KE, held)
+    expect(op.size).toBe(grid.nodeCount * 3 - 2)
+    expect(op.equationOf[0]).toBe(-1)
+    expect(op.equationOf[3 * 5 + 2]).toBe(-1)
+    const used = Array.from(op.equationOf).filter((e) => e >= 0).sort((a, b) => a - b)
+    expect(used).toEqual(Array.from({ length: op.size }, (_, i) => i))
+  })
+
+  it('applies a symmetric K: yᵀ(K·x) = xᵀ(K·y) for random x and y', () => {
+    const held = new Uint8Array(grid.nodeCount * 3)
+    for (let d = 0; d < 3; d++) held[d] = 1
+    const op = assembleOperator(grid, KE, held)
+    const next = random()
+    const x = Float64Array.from({ length: op.size }, next)
+    const y = Float64Array.from({ length: op.size }, next)
+    const kx = new Float64Array(op.size)
+    const ky = new Float64Array(op.size)
+    op.apply(x, kx)
+    op.apply(y, ky)
+    let a = 0, b = 0, scale = 0
+    for (let i = 0; i < op.size; i++) { a += y[i] * kx[i]; b += x[i] * ky[i]; scale += Math.abs(y[i] * kx[i]) }
+    expect(Math.abs(a - b)).toBeLessThan(1e-12 * scale)
+  })
+
+  it('has a diagonal equal to K applied to each unit vector, read back at its own row', () => {
+    const held = new Uint8Array(grid.nodeCount * 3)
+    const op = assembleOperator(grid, KE, held)
+    const diagonal = op.diagonal()
+    const e = new Float64Array(op.size)
+    const out = new Float64Array(op.size)
+    for (const i of [0, 7, op.size - 1]) {
+      e.fill(0)
+      e[i] = 1
+      op.apply(e, out)
+      expect(diagonal[i]).toBeCloseTo(out[i], 9)
+    }
+  })
+
+  it('overwrites its output rather than adding to it', () => {
+    const op = assembleOperator(grid, KE, new Uint8Array(grid.nodeCount * 3))
+    const x = new Float64Array(op.size).fill(0.01)
+    const once = new Float64Array(op.size)
+    const twice = new Float64Array(op.size).fill(123)
+    op.apply(x, once)
+    op.apply(x, twice)
+    expect(Array.from(twice)).toEqual(Array.from(once))
+  })
+
+  it('refuses a stiffness that is not 24 × 24 and a held mask of the wrong length', () => {
+    expect(() => assembleOperator(grid, new Float64Array(10), new Uint8Array(grid.nodeCount * 3))).toThrow(RangeError)
+    expect(() => assembleOperator(grid, KE, new Uint8Array(3))).toThrow(RangeError)
+  })
+})
+
+describe('distributeForce', () => {
+  it('spreads a force over a loaded face by the area each node carries: 1 : 2 : 4 on a 2 × 2-cell face', () => {
+    const grid = gridOf([2, 2, 1], boxCells([2, 2, 1]))
+    // The top face: the nine lattice points at k = 1.
+    const top = []
+    for (let j = 0; j <= 2; j++) for (let i = 0; i <= 2; i++) top.push(grid.nodeOfLattice[i + 3 * (j + 3 * 1)])
+    const f = new Float64Array(grid.nodeCount * 3)
+    const spread = distributeForce(grid, Int32Array.from(top), [0, 0, -16], f)
+    expect(spread.byArea).toBe(true)
+    const at = (/** @type {number} */ i, /** @type {number} */ j) => f[3 * grid.nodeOfLattice[i + 3 * (j + 3)] + 2]
+    expect(at(0, 0)).toBeCloseTo(-1, 12)
+    expect(at(1, 0)).toBeCloseTo(-2, 12)
+    expect(at(1, 1)).toBeCloseTo(-4, 12)
+    expect(at(2, 2)).toBeCloseTo(-1, 12)
+    let total = 0
+    for (let n = 0; n < grid.nodeCount; n++) total += f[3 * n + 2]
+    expect(total).toBeCloseTo(-16, 12)
+  })
+
+  it('shares a force equally when the nodes cover no whole cell face (a point or a line of nodes)', () => {
+    const grid = gridOf([2, 1, 1], boxCells([2, 1, 1]))
+    const nodes = Int32Array.from([grid.nodeOfLattice[2 + 3 * (0 + 2 * 1)], grid.nodeOfLattice[2 + 3 * (1 + 2 * 1)]])
+    const f = new Float64Array(grid.nodeCount * 3)
+    const spread = distributeForce(grid, nodes, [0, 0, -10], f)
+    expect(spread.byArea).toBe(false)
+    expect(f[3 * nodes[0] + 2]).toBeCloseTo(-5, 12)
+    expect(f[3 * nodes[1] + 2]).toBeCloseTo(-5, 12)
+  })
+
+  it('adds to what is already there, so two loads on one node sum', () => {
+    const grid = gridOf([1, 1, 1], [[0, 0, 0]])
+    const f = new Float64Array(grid.nodeCount * 3)
+    distributeForce(grid, Int32Array.from([7]), [1, 0, 0], f)
+    distributeForce(grid, Int32Array.from([7]), [2, 0, 0], f)
+    expect(f[21]).toBe(3)
+  })
+})
+
+describe('reactionOf', () => {
+  it('sums K·u over the held degrees of freedom: a rigid motion has no reaction, a stretch has one', () => {
+    const grid = gridOf([1, 1, 1], [[0, 0, 0]])
+    const held = new Uint8Array(grid.nodeCount * 3)
+    const u = new Float64Array(grid.nodeCount * 3)
+    for (let n = 0; n < 8; n++) { held[3 * n] = (n & 1) === 0 ? 1 : 0; u[3 * n] = 0.25 }
+    expect(reactionOf(grid, KE, held, u).every((r) => Math.abs(r) < 1e-9)).toBe(true)
+    // Stretch along x by 1e-3 (the x = 1 nodes move): the x = 0 face pushes back.
+    for (let n = 0; n < 8; n++) u[3 * n] = (n & 1) * 1e-3
+    const r = reactionOf(grid, KE, held, u)
+    expect(r[0]).toBeLessThan(0)
+  })
+})

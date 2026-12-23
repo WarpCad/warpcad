@@ -259,13 +259,15 @@ function outcome(parts) {
 }
 
 /**
- * Run one case against its module's exports and judge it.
+ * Run one case against its module's exports and judge it. A function that answers with a promise
+ * (a solver that yields while it works, `fem/solveStatic`) is judged when it settles, so the
+ * outcome is then a promise too; `await` it either way.
  *
  * @param {ValidationCase} testCase
  * @param {Record<string, unknown>} moduleExports
  * @param {{ sections: Record<string, (dimensions: any) => any> }} helpers `rectangle` and `circle`
  *   section functions, each returning `{ ok, secondMomentMm4, extremeFibreMm, areaMm2 }` or a reason.
- * @returns {CaseOutcome}
+ * @returns {CaseOutcome | Promise<CaseOutcome>}
  */
 export function runCase(testCase, moduleExports, { sections }) {
   const c = testCase
@@ -289,7 +291,22 @@ export function runCase(testCase, moduleExports, { sections }) {
   }
   Object.assign(input, geometry, c.material, c.loads, c.conditions)
 
-  const returned = fn(input)
+  const answer = fn(input)
+  if (answer && typeof answer === 'object' && typeof answer.then === 'function') {
+    return Promise.resolve(answer).then((returned) => judge(c, returned))
+  }
+  return judge(c, answer)
+}
+
+/**
+ * Judge one case's answer.
+ *
+ * @param {ValidationCase} c
+ * @param {any} returned What the case's function returned.
+ * @returns {CaseOutcome}
+ */
+function judge(c, returned) {
+  const id = c.id
   const refused = Boolean(returned && typeof returned === 'object' && returned.ok === false)
   const refusalReason = refused ? String(returned.reason ?? '') : null
 

@@ -59,6 +59,14 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### core-141 — Linear static stress analysis of a whole body (2026-12-23 02:48)
+
+Pure `core`, no surface, so no acceptance scenario applies. Measured without a phone: the default-mesh cantilever (94,500 unknowns) takes 5.6 s in a real module worker in headless Chromium, 5.8 s / 24.0 s / 36.0 s on the main-thread fallback at 1x / 4x / 6x CPU throttle, and the worst main-thread frame gap through a worker solve was 16.8 ms. The real-phone figure waits on `ai-080` mounting a solve.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | The default-mesh stress solve (about 95,000 unknowns) finishes in tens of seconds at most on a real phone | Owner | → `TODO/OWNER.md` E13 (extended). |
+
 ### core-139 — Sparse matrices and a conjugate-gradient solver (2026-12-23 00:40)
 
 The solver is pure `core` with no surface, so no acceptance scenario applies. The laptop figures (0.14 s to 4.15 s for about 100,000 unknowns) are in `bench/results/2026-12-23-core-139.md`; the phone is the one thing left.

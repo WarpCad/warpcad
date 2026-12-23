@@ -24,6 +24,7 @@ export const HEAVY_SPECS = [
   'src/core/library.spec.js',
   'src/core/document.spec.js',
   'src/core/repeat.fold.spec.js',
+  'src/core/analysis/validation.spec.js',
   'mcp/server.spec.js',
   'mcp/mcp-add.spec.js',
 ]

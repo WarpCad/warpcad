@@ -16,6 +16,12 @@
  * - `beam-csr` / `beam-free` — a 99 × 17 × 17-element cantilever (96,228 unknowns), clamped at one end
  *   and loaded sideways at the other: a slender part, the badly conditioned case (a shelf bracket).
  *
+ * - `fem-cantilever` (`TODO/FIND-core-141`) — the real solver, `solveBlock` from
+ *   `src/core/analysis/fem/solveStatic.js`, end to end (element, matrix-free operator, solve, stress)
+ *   on a 100 × 10 × 10 mm cantilever at voxelize's default mesh: 140 × 14 × 14 cells, 94,500 unknowns.
+ *   Its element is the incompatible-modes hex8, not the one below. Reports the tip deflection's error
+ *   against Euler–Bernoulli beside the time.
+ *
  * The element is a standard trilinear hex8 with 2 × 2 × 2 Gauss points, E = 3,500 MPa, ν = 0.35
  * (PLA-like), 1 mm voxels. It lives here, not in `src/`: the voxel mesh itself is a later task's.
  *
@@ -31,6 +37,7 @@ import { fileURLToPath } from 'node:url'
 
 import { csrFromTriplets, csrOperator } from '../src/core/analysis/linalg/csr.js'
 import { norm2 } from '../src/core/analysis/linalg/dense.js'
+import { solveBlock } from '../src/core/analysis/fem/solveStatic.js'
 import { solvePcg } from '../src/core/analysis/linalg/pcg.js'
 
 const TOLERANCE = 1e-8
@@ -199,6 +206,38 @@ function laplace3d(m) {
 
 const KE = hex8Stiffness(1, 3500, 0.35)
 
+/** The real solver's case: not a bare operator, so `main` runs it through `solveBlock` instead. */
+const FEM_CASE = 'fem-cantilever'
+
+/** @returns {Promise<string>} One table row. */
+async function femCantilever(/** @type {number} */ runs) {
+  const E = 3500
+  const input = {
+    sizeMm: /** @type {[number, number, number]} */ ([100, 10, 10]),
+    cellSizeMm: 10 / 14,
+    material: { modulusMpa: E, poissonRatio: 0.35 },
+    supports: [{ face: /** @type {const} */ ('minusX') }],
+    loads: [{ face: /** @type {const} */ ('plusX'), forceN: /** @type {[number, number, number]} */ ([0, 0, -20]) }],
+    tolerance: TOLERANCE,
+  }
+  /** @type {number[]} */
+  const seconds = []
+  let t0 = performance.now()
+  const last = await solveBlock(input)
+  seconds.push((performance.now() - t0) / 1000)
+  for (let run = 1; run < runs; run++) {
+    t0 = performance.now()
+    await solveBlock(input)
+    seconds.push((performance.now() - t0) / 1000)
+  }
+  if (!last.ok) return `| ${FEM_CASE} | — | — | — | — | — | — | refused: ${last.reason} | — | |`
+  const exact = (20 * 100 ** 3) / (3 * E * ((10 * 10 ** 3) / 12))
+  const tip = -last.result.faces.plusX.meanDisplacementMm.z
+  const mid = median(seconds)
+  const iterations = last.result.iterations
+  return `| ${FEM_CASE} | ${last.unknowns.toLocaleString('en')} | (in solve) | ${iterations} | ${mid.toFixed(2)} [${Math.min(...seconds).toFixed(2)}–${Math.max(...seconds).toFixed(2)}] | ${((mid * 1000) / Math.max(1, iterations)).toFixed(2)} | ${last.result.relativeResidual.toExponential(1)} | converged | ${mid < 10 ? 'yes' : 'no'} | ${last.elementCount.toLocaleString('en')} cells, incompatible-modes hex8, whole solve incl. stress; tip ${((tip / exact - 1) * 100).toFixed(2)} % from Euler–Bernoulli |`
+}
+
 /** @type {Record<string, () => { unknowns: number, op: any, b: Float64Array, assemblyMs: number, note: string }>} */
 const CASES = {
   laplace() {
@@ -232,7 +271,7 @@ const CASES = {
 
 /** @param {string[]} argv */
 function parseArgs(argv) {
-  const out = { cases: Object.keys(CASES), runs: 1, write: false }
+  const out = { cases: [...Object.keys(CASES), FEM_CASE], runs: 1, write: false }
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--case') out.cases = argv[++i].split(',')
     else if (argv[i] === '--runs') out.runs = Math.max(1, Number(argv[++i]))
@@ -256,15 +295,23 @@ async function main() {
   ]
   console.log(lines.join('\n'))
   for (const name of args.cases) {
+    if (name === FEM_CASE) {
+      const row = await femCantilever(args.runs)
+      console.log(row)
+      lines.push(row)
+      continue
+    }
     const make = CASES[name]
     if (!make) { console.error(`unknown case ${name}; known: ${Object.keys(CASES).join(', ')}`); process.exitCode = 1; continue }
     const built = make()
     /** @type {number[]} */
     const seconds = []
-    let last
-    for (let run = 0; run < args.runs; run++) {
-      const t0 = performance.now()
-      last = await solvePcg(built.op, built.b, { tolerance: TOLERANCE, maxIterations: 20000 })
+    let t0 = performance.now()
+    const last = await solvePcg(built.op, built.b, { tolerance: TOLERANCE, maxIterations: 20000 })
+    seconds.push((performance.now() - t0) / 1000)
+    for (let run = 1; run < args.runs; run++) {
+      t0 = performance.now()
+      await solvePcg(built.op, built.b, { tolerance: TOLERANCE, maxIterations: 20000 })
       seconds.push((performance.now() - t0) / 1000)
     }
     // The residual, measured here rather than taken from the solver.

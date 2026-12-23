@@ -1,0 +1,87 @@
+{
+  "$comment": "Validation corpus (TODO/FIND-testing-075), Phase 2: the voxel hex8 static solver (TODO/FIND-core-141) against closed forms. solveBlock cuts a rectangular block (sizeMm, origin at 0) into cubes of cellSizeMm, optionally with holes through z, and holds or loads whole faces of the block (minusX, plusX, …); a load is a total force spread over the face by the area each node carries. Every expected value is worked by hand from the closed form in its reference, not read off the solver. E = 3,250 MPa (PLA in the layer plane, core-136) and ν = 0.35. Units N, mm, MPa; Z up.",
+  "cases": [
+    {
+      "id": "fem-patch-test-uniform-tension",
+      "module": "fem/solveStatic",
+      "function": "solveBlock",
+      "title": "patch test: a 4 × 3 × 2-cell block on rollers under a uniform 2.5 MPa pull reads 2.5 MPa in every cell",
+      "geometry": { "sizeMm": [2, 1.5, 1], "cellSizeMm": 0.5 },
+      "material": { "material": { "modulusMpa": 3250, "poissonRatio": 0.35 } },
+      "loads": { "loads": [{ "face": "plusX", "forceN": [3.75, 0, 0] }] },
+      "conditions": {
+        "supports": [{ "face": "minusX", "fix": ["x"] }, { "face": "minusY", "fix": ["y"] }, { "face": "minusZ", "fix": ["z"] }],
+        "tolerance": 1e-12
+      },
+      "output": "result.peak.vonMises.valueMpa",
+      "expected": 2.5,
+      "reference": "σ_xx = F / A = 3.75 / (1.5 × 1), uniform; a linear displacement field is in the element's space, so the solution is exact to the solver tolerance",
+      "tolerance": { "relative": 1e-9 },
+      "source": "The patch test: Irons & Razzaque, 'Experience with the patch test for convergence of finite elements', in Aziz (ed.), The Mathematical Foundations of the Finite Element Method (Academic Press, 1972); Zienkiewicz, Taylor & Zhu, The Finite Element Method: Its Basis and Fundamentals, 7th ed. (2013), ch. 9"
+    },
+    {
+      "id": "fem-bar-tension-clamped",
+      "module": "fem/solveStatic",
+      "function": "solveBlock",
+      "title": "a 100 × 10 × 10 mm bar clamped at one end, pulled with 500 N: the free end's stretch",
+      "geometry": { "sizeMm": [100, 10, 10], "cellSizeMm": 2.5 },
+      "material": { "material": { "modulusMpa": 3250, "poissonRatio": 0.35 } },
+      "loads": { "loads": [{ "face": "plusX", "forceN": [500, 0, 0] }] },
+      "conditions": { "supports": [{ "face": "minusX" }] },
+      "output": "result.faces.plusX.meanDisplacementMm.x",
+      "expected": 0.15384615384615385,
+      "reference": "δ = F·L / (E·A) = 500 × 100 / (3250 × 100)",
+      "tolerance": { "relative": 0.01 },
+      "toleranceWhy": "The task's bound. The clamped face also holds the bar's Poisson contraction, which the closed form leaves free; the bar is stiffer near the clamp by a fraction of a per cent.",
+      "source": "Gere & Goodno, Mechanics of Materials, 8th ed. (Cengage, 2013), §2.2, eq. 2-3"
+    },
+    {
+      "id": "fem-cantilever-default-mesh",
+      "module": "fem/solveStatic",
+      "function": "solveBlock",
+      "title": "a 100 mm cantilever, 10 × 10 mm, 20 N down at the tip, on voxelize's default mesh (140 × 14 × 14 cells): tip deflection",
+      "geometry": { "sizeMm": [100, 10, 10], "cellSizeMm": 0.7142857142857143 },
+      "material": { "material": { "modulusMpa": 3250, "poissonRatio": 0.35 } },
+      "loads": { "loads": [{ "face": "plusX", "forceN": [0, 0, -20] }] },
+      "conditions": { "supports": [{ "face": "minusX" }] },
+      "output": "result.faces.plusX.meanDisplacementMm.z",
+      "expected": -2.4615384615384617,
+      "reference": "δ = F·L³ / (3·E·I) = 20 × 100³ / (3 × 3250 × 10 × 10³ / 12), downward. The cell size is the one voxelize picks for this bar at its default 30,000 cells (checked in fem/solveStatic.spec.js)",
+      "tolerance": { "relative": 0.05 },
+      "toleranceWhy": "The task's bound at the default mesh. The solid model also shears (Timoshenko adds about 0.8 % at L/d = 10 with ν = 0.35) and is held over its whole root face, both of which Euler–Bernoulli leaves out.",
+      "source": "Gere & Goodno, Mechanics of Materials, 8th ed. (Cengage, 2013), appendix H, table H-1, case 4"
+    },
+    {
+      "id": "fem-plate-hole-peak-stress",
+      "module": "fem/solveStatic",
+      "function": "solveBlock",
+      "title": "a 40 mm wide, 2 mm thick plate with an 8 mm hole (d/W = 0.2), pulled with 400 N: peak stress at the hole (quarter model)",
+      "geometry": { "sizeMm": [40, 20, 1], "cellSizeMm": 0.5, "holes": [{ "centreMm": [0, 0], "diameterMm": 8 }] },
+      "material": { "material": { "modulusMpa": 3250, "poissonRatio": 0.35 } },
+      "loads": { "loads": [{ "face": "plusX", "forceN": [100, 0, 0] }] },
+      "conditions": {
+        "supports": [{ "face": "minusX", "fix": ["x"] }, { "face": "minusY", "fix": ["y"] }, { "face": "minusZ", "fix": ["z"] }]
+      },
+      "output": "result.peak.maxPrincipal.valueMpa",
+      "expected": 15.6654,
+      "reference": "σ_peak = K_t·σ_nom on the net section: σ_nom = 400 / ((40 − 8) × 2) = 6.25 MPa, K_t = 2.5065 at d/W = 0.2 (3.13 on the gross section; the infinite-plate figure is 3). One quarter is modelled: symmetry planes x = 0, y = 0 and the mid-thickness z = 0 on rollers, 100 N on the quarter's end. K_t is defined on the largest normal stress, so the largest principal stress is read",
+      "tolerance": { "relative": 0.15 },
+      "toleranceWhy": "The task's bound. The hole is cut in 0.5 mm cubes (8 across its radius), so its wall is stair-stepped: the steps' corners raise the stress and each cell's centre sits a quarter of a cell inside the wall, which lowers it. Cells fitted to the boundary are core-148's.",
+      "source": "Howland (1930) as fitted in Pilkey, Formulas for Stress, Strain, and Structural Matrices, 2nd ed. (Wiley, 2005), the fit src/core/analysis/formulas/stressConcentration.js holeInTensionKt uses (its own corpus cases check it against Howland's 3.0 and 2.16); Pilkey & Pilkey, Peterson's Stress Concentration Factors, 3rd ed. (Wiley, 2008), chart 4.1"
+    },
+    {
+      "id": "fem-no-supports-refused",
+      "module": "fem/solveStatic",
+      "function": "solveBlock",
+      "title": "a block with a load and no supports is refused: it would move as a rigid body",
+      "geometry": { "sizeMm": [4, 2, 2], "cellSizeMm": 1 },
+      "material": { "material": { "modulusMpa": 3250, "poissonRatio": 0.35 } },
+      "loads": { "loads": [{ "face": "plusX", "forceN": [0, 0, -1] }] },
+      "conditions": { "supports": [] },
+      "output": "result.peak.vonMises.valueMpa",
+      "expected": "refusal",
+      "reasonMatches": "rigid",
+      "source": "Statics: a body with no support has six rigid-body motions, and its stiffness matrix is singular (Zienkiewicz, Taylor & Zhu, The Finite Element Method: Its Basis and Fundamentals, 7th ed. (2013), §1.3)"
+    }
+  ]
+}

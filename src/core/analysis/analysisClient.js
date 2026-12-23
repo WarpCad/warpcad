@@ -1,0 +1,224 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+/**
+ * Main-thread client for the stress-analysis worker (`TODO/FIND-core-141`), after the pattern of
+ * `kernel/evaluationClient.js`: one long-lived worker, made on first use, a factory seam for tests,
+ * and the same answer on the main thread when no worker can be made.
+ *
+ * ## One stream, newest wins
+ *
+ * {@link solveStaticOffThread} is the only call. A call made while an earlier one is outstanding
+ * **supersedes** it: the earlier promise resolves `superseded` at once, and the worker is told to
+ * stop that solve (it ends at its next slice; it is never awaited). An aborted `signal` resolves
+ * `cancelled` at once and tells the worker the same. Progress arrives through `onProgress`.
+ *
+ * ## Transfer
+ *
+ * The answer's fields (displacement, stress, von Mises, …) are transferred from the worker, never
+ * copied, and arrive as plain `Float64Array`s: keep them out of reactive state (`CLAUDE.md`,
+ * Performance). The problem is copied by default, since a caller may solve the same grid again
+ * with another load; `transfer: true` hands the grid's buffers over instead (they detach here).
+ *
+ * ## The fallback
+ *
+ * No `Worker` (Node, where the unit suite and the MCP server run), a worker that cannot be built or
+ * never loads: the solve runs on this thread through the same `solveStatic`, which still yields
+ * every slice, so it can be cancelled and the page still paints between slices. A worker that dies
+ * mid-solve refuses that solve; the next call makes a fresh worker.
+ *
+ * @module core/analysis/analysisClient
+ */
+
+import { solveStatic } from './fem/solveStatic.js'
+
+/** @typedef {import('./fem/solveStatic.js').StaticProblem} StaticProblem */
+/** @typedef {import('./fem/solveStatic.js').StaticSolveResult} StaticSolveResult */
+/** @typedef {import('./fem/solveStatic.js').SolveDetail} SolveDetail */
+/** @typedef {import('./fem/hex8.js').Hex8Formulation} Hex8Formulation */
+
+/** @typedef {StaticSolveResult | { ok: false, superseded: true, reason: string }} OffThreadResult */
+
+/**
+ * @typedef {object} OffThreadOptions
+ * @property {AbortSignal} [signal] Aborting it resolves the call `cancelled`.
+ * @property {(fraction: number, detail: SolveDetail) => void} [onProgress]
+ * @property {boolean} [transfer] Hand the grid's buffers to the worker instead of copying them.
+ * @property {number} [tolerance]
+ * @property {number} [maxIterations]
+ * @property {Hex8Formulation} [formulation]
+ * @property {number} [sliceMs]
+ */
+
+/**
+ * @typedef {object} AnalysisClientDependencies
+ * @property {(() => Worker | null) | null} [makeWorker] Constructs the worker; may throw or return
+ *   `null` for none. Default: the real module worker when `Worker` exists.
+ */
+
+/** @type {AnalysisClientDependencies} */
+let dependencies = {}
+/** @type {Worker | null} */
+let worker = null
+let workerReady = false
+let unavailable = false
+let nextId = 0
+
+/**
+ * @typedef {object} Outstanding
+ * @property {number} id
+ * @property {(result: OffThreadResult, answered?: boolean) => void} finish
+ * @property {OffThreadOptions['onProgress']} onProgress
+ * @property {(() => void) | null} retryHere Solve on this thread instead, if the worker never loaded; `null` once the problem was transferred.
+ */
+
+/** @type {Outstanding | null} */
+let outstanding = null
+
+/**
+ * Replace how the worker is made (the test seam, `CLAUDE.md`: mock the worker at the boundary).
+ * `null` restores the default. Any worker in use is terminated.
+ *
+ * @param {AnalysisClientDependencies | null} next
+ * @returns {void}
+ */
+export function setAnalysisClientDependencies(next) {
+  worker?.terminate()
+  worker = null
+  workerReady = false
+  unavailable = false
+  outstanding = null
+  dependencies = next ?? {}
+}
+
+/** @returns {Worker | null} */
+function resolveWorker() {
+  if (unavailable) return null
+  if (worker) return worker
+  try {
+    const made =
+      dependencies.makeWorker !== undefined && dependencies.makeWorker !== null
+        ? dependencies.makeWorker()
+        : typeof Worker === 'undefined'
+          ? null
+          : // The form Vite understands in both the dev server and the production build.
+            new Worker(new URL('./analysis.worker.js', import.meta.url), { type: 'module', name: 'warpcad-analysis' })
+    if (made === null) {
+      unavailable = true
+      return null
+    }
+    worker = made
+  } catch {
+    unavailable = true
+    return null
+  }
+  workerReady = false
+  worker.addEventListener('message', onMessage)
+  worker.addEventListener('error', onError)
+  return worker
+}
+
+/** @param {MessageEvent} event */
+function onMessage(event) {
+  const data = event.data ?? {}
+  if (data.ready === true) {
+    workerReady = true
+    return
+  }
+  const current = outstanding
+  if (current === null || data.id !== current.id) return
+  if (data.progress !== undefined) current.onProgress?.(data.progress, data.detail ?? { phase: 'solve' })
+  else if (data.done === true) current.finish(data.solution, true)
+  else if (data.error !== undefined) current.finish({ ok: false, reason: `The analysis could not run: ${data.error}` }, true)
+}
+
+/** A worker that never loaded: solve here from now on. One that died solving: refuse that solve. */
+function onError() {
+  const loaded = workerReady
+  worker?.terminate()
+  worker = null
+  workerReady = false
+  if (!loaded) unavailable = true
+  const current = outstanding
+  if (current === null) return
+  if (!loaded && current.retryHere !== null) current.retryHere()
+  else current.finish({ ok: false, reason: 'The analysis worker stopped unexpectedly; try again.' }, true)
+}
+
+/**
+ * The buffers of a problem's typed arrays, each once.
+ *
+ * @param {StaticProblem} problem
+ * @returns {ArrayBuffer[]}
+ */
+function problemBuffers(problem) {
+  /** @type {Set<ArrayBuffer>} */
+  const buffers = new Set()
+  /** @param {unknown} a */
+  const add = (a) => {
+    if (ArrayBuffer.isView(a) && a.buffer instanceof ArrayBuffer) buffers.add(a.buffer)
+  }
+  const g = problem.grid
+  for (const a of [g.occupancy, g.elementCell, g.elementNodes, g.nodeOfLattice, g.latticeOfNode]) add(a)
+  for (const s of problem.supports ?? []) add(s.nodes)
+  for (const l of problem.loads ?? []) add(l.nodes)
+  return [...buffers]
+}
+
+/**
+ * Solve a static problem in the analysis worker (or on this thread when there is none). Never
+ * rejects: a refusal, a cancel or a superseded call resolves with `ok: false` and a reason.
+ *
+ * @param {StaticProblem} problem
+ * @param {OffThreadOptions} [options]
+ * @returns {Promise<OffThreadResult>}
+ */
+export function solveStaticOffThread(problem, options = {}) {
+  const { signal, onProgress } = options
+  if (outstanding !== null) {
+    const previous = outstanding
+    previous.finish({ ok: false, superseded: true, reason: 'A newer analysis replaced this one before it finished.' })
+  }
+  if (signal?.aborted) return Promise.resolve({ ok: false, cancelled: true, reason: 'The solve was cancelled before it started.' })
+  const solveOptions = {
+    tolerance: options.tolerance,
+    maxIterations: options.maxIterations,
+    formulation: options.formulation,
+    sliceMs: options.sliceMs,
+  }
+
+  return new Promise((resolve) => {
+    const id = (nextId += 1)
+    /** Aborts a solve running on this thread, when it came to that. */
+    const local = new AbortController()
+    let settled = false
+    /** @param {OffThreadResult} result @param {boolean} [answered] True when the worker gave this answer. */
+    const finish = (result, answered = false) => {
+      if (settled) return
+      settled = true
+      signal?.removeEventListener('abort', onAbort)
+      if (outstanding?.id === id) {
+        // Settled here first (superseded, cancelled): tell the worker to stop that solve.
+        if (!answered) worker?.postMessage({ id, cancel: true })
+        outstanding = null
+      }
+      local.abort()
+      resolve(result)
+    }
+    const onAbort = () => finish({ ok: false, cancelled: true, reason: 'The solve was cancelled before it finished.' })
+    signal?.addEventListener('abort', onAbort)
+
+    const here = () => {
+      solveStatic(problem, { ...solveOptions, signal: local.signal, onProgress }).then(finish, (error) =>
+        finish({ ok: false, reason: `The analysis could not run: ${error instanceof Error ? error.message : String(error)}` }),
+      )
+    }
+    const active = resolveWorker()
+    if (active === null) {
+      outstanding = { id, finish, onProgress, retryHere: null }
+      here()
+      return
+    }
+    const transfer = options.transfer === true ? problemBuffers(problem) : []
+    outstanding = { id, finish, onProgress, retryHere: transfer.length > 0 ? null : here }
+    active.postMessage({ id, solve: problem, options: solveOptions }, transfer)
+  })
+}

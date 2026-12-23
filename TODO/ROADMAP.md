@@ -112,7 +112,7 @@ run first; the audit's files are committed locally, nothing pushed.
 **Decided 2026-12-22 (owner):** "go through the defered advanced analysis todo's and add them to the roadmap". The 28 analysis tasks for 3D-printed parts,
 parked 2026-12-18, are queued as rows 241–268 in dependency order: the library check and Phase 1, hand formulas and frames (241–252); Phase 2, whole-body
 stress (253–263); Phase 3, wings and hulls (264–268). Research and estimates: [`3d-print-analysis.md`](../docs/decisions/3d-print-analysis.md). No library
-is adopted by this. `core-141` (row 255) measures on a phone first and stops if the solver is too slow; `testing-076` (closed; its printing is OWNER.md X19).
+is adopted by this. `core-141` (closed 2026-12-23) measured on a phone proxy first; `testing-076` (closed; its printing is OWNER.md X19).
 
 **Order, and why.** The 2026-11-13 run closed every row from 1 to 35 except `perf-004` (parked on an owner question) and
 `ui-108`; the numbers of the rows that closed are gone. What is left is the three
@@ -124,19 +124,18 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 9 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate. Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 5 queued (ready) + 6 held + 8 waiting | The runner's queue: the 3D-print analysis tools (rows 241–268, 269), starting with `ai-079`; `core-135` closed 2026-12-22 and made `core-140`, `core-146` and `core-147` ready; `core-136` closed 2026-12-22 and made `core-137`, `ai-077`, `testing-076` and `core-138` ready; `testing-076` closed 2026-12-22 (agent half; the printing waits on OWNER.md X19 and K10); `core-137` closed 2026-12-22 and made `testing-075` and `core-144` ready; `testing-075` closed 2026-12-22 (Phase 1; its Phase 2 cases are added by `core-141` and `core-142`); `ai-077` closed 2026-12-22 and made `ai-078` ready; `ai-078` closed 2026-12-22 and made `ui-205` ready; `ui-205` closed 2026-12-22 and made `testing-077` and `render-012` ready, and filed `ai-084`; `core-139` closed 2026-12-22 and made `build-049` ready; `core-140` closed 2026-12-23 and made `core-141` ready; `testing-077` closed 2026-12-22 (scenarios 34 to 36; the live-model half is owed). `render-012` closed 2026-12-22 (the field view and legend, on a fixture field; the phone hand check is OWNER.md H14), which leaves `ai-080` waiting on `core-141` and `core-142` only. A waiting row joins the Findings table when the rows it waits on close. `testing-028` is not running (claim cleared 2026-12-17) and is held. Held: `io-061` (waits on the iPad check, OWNER.md I23), `data-016` (waits on the Mac quit check, OWNER.md M44), `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). `core-138` closed 2026-12-22 and made `ai-079` ready. `core-144` closed 2026-12-22 (creep allowable and fatigue-life band; no caller yet, so two export-use allow-list entries). `build-049` closed 2026-12-23 (direct solver spike: PCG wins on solid bodies, a JavaScript LDLᵀ fixes thin parts, WASM size not measured; OWNER.md M49). |
+| [Findings](#findings-open-rows) | 8 queued (ready) + 6 held + 5 waiting | The runner's queue: the 3D-print analysis tools (rows 241–268, 269), starting with `ai-079`; `core-135` closed 2026-12-22 and made `core-140`, `core-146` and `core-147` ready; `core-136` closed 2026-12-22 and made `core-137`, `ai-077`, `testing-076` and `core-138` ready; `testing-076` closed 2026-12-22 (agent half; the printing waits on OWNER.md X19 and K10); `core-137` closed 2026-12-22 and made `testing-075` and `core-144` ready; `testing-075` closed 2026-12-22 (Phase 1; its Phase 2 cases are added by `core-141` and `core-142`); `ai-077` closed 2026-12-22 and made `ai-078` ready; `ai-078` closed 2026-12-22 and made `ui-205` ready; `ui-205` closed 2026-12-22 and made `testing-077` and `render-012` ready, and filed `ai-084`; `core-139` closed 2026-12-22 and made `build-049` ready; `core-140` closed 2026-12-23 and made `core-141` ready; `core-141` closed 2026-12-23 and made `core-142`, `core-143` and `core-145` ready; `testing-077` closed 2026-12-22 (scenarios 34 to 36; the live-model half is owed). `render-012` closed 2026-12-22 (the field view and legend, on a fixture field; the phone hand check is OWNER.md H14), which leaves `ai-080` waiting on `core-141` and `core-142` only. A waiting row joins the Findings table when the rows it waits on close. `testing-028` is not running (claim cleared 2026-12-17) and is held. Held: `io-061` (waits on the iPad check, OWNER.md I23), `data-016` (waits on the Mac quit check, OWNER.md M44), `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). `core-138` closed 2026-12-22 and made `ai-079` ready. `core-144` closed 2026-12-22 (creep allowable and fatigue-life band; no caller yet, so two export-use allow-list entries). `build-049` closed 2026-12-23 (direct solver spike: PCG wins on solid bodies, a JavaScript LDLᵀ fixes thin parts, WASM size not measured; OWNER.md M49). |
 | 252 | ▶ Ready | `FIND` | [`ai-079`](FIND-ai-079-analyse-frame-tool.md) `analyse_frame`: split a load between the legs, struts and rails of a stick model | sonnet |
-| 255 | ▶ Ready | `FIND` | [`core-141`](FIND-core-141-linear-static-fem.md) Linear static stress analysis of a whole body | opus |
-| 256 | ⏳ Waits on 255 | `FIND` | [`core-142`](FIND-core-142-modal-solver.md) Natural frequencies and mode shapes of a body | opus |
-| 259 | ⏳ Waits on 255 | `FIND` | [`core-145`](FIND-core-145-steady-heat-conduction.md) Steady heat conduction through a body | sonnet |
-| 260 | ⏳ Waits on 255, 256 | `FIND` | [`ai-080`](FIND-ai-080-analyse-stress-tool.md) `analyse_stress`: a full stress, vibration or heat analysis of a body, run from the Assistant | opus |
-| 261 | ⏳ Waits on 255 | `FIND` | [`core-143`](FIND-core-143-topology-optimisation-for-printing.md) Remove material a load does not need, keeping the result printable | opus |
+| 256 | ▶ Ready | `FIND` | [`core-142`](FIND-core-142-modal-solver.md) Natural frequencies and mode shapes of a body | opus |
+| 259 | ▶ Ready | `FIND` | [`core-145`](FIND-core-145-steady-heat-conduction.md) Steady heat conduction through a body | sonnet |
+| 260 | ⏳ Waits on 256 | `FIND` | [`ai-080`](FIND-ai-080-analyse-stress-tool.md) `analyse_stress`: a full stress, vibration or heat analysis of a body, run from the Assistant | opus |
+| 261 | ▶ Ready | `FIND` | [`core-143`](FIND-core-143-topology-optimisation-for-printing.md) Remove material a load does not need, keeping the result printable | opus |
 | 262 | ⏳ Waits on 260, 261 | `FIND` | [`ai-081`](FIND-ai-081-lighten-part-tool.md) `lighten_part`: the agent carves away material a load does not need | opus |
 | 264 | ▶ Ready | `FIND` | [`core-146`](FIND-core-146-vortex-lattice-wing-solver.md) A vortex-lattice solver for a model wing's lift and bending loads | opus |
 | 265 | ▶ Ready | `FIND` | [`core-147`](FIND-core-147-hydrostatics-and-hull-resistance.md) Where a hull floats, whether it stays upright, and how fast it goes | opus |
 | 266 | ⏳ Waits on 264 | `FIND` | [`ai-082`](FIND-ai-082-analyse-wing-tool.md) `analyse_wing`: lift, and what the spar carries, for a model aeroplane | sonnet |
 | 267 | ⏳ Waits on 265 | `FIND` | [`ai-083`](FIND-ai-083-analyse-hull-tool.md) `analyse_hull`: waterline, stability and speed for a model boat | sonnet |
-| 268 | ⏳ Waits on 255 | `FIND` | [`core-148`](FIND-core-148-tetrahedral-meshing-spike.md) Spike: boundary-fitted tetrahedral meshing through WASM, licence first | opus |
+| 268 | ▶ Ready | `FIND` | [`core-148`](FIND-core-148-tetrahedral-meshing-spike.md) Spike: boundary-fitted tetrahedral meshing through WASM, licence first | opus |
 | 269 | ▶ Ready | `FIND` | [`ai-084`](FIND-ai-084-capture-view-strength-marker.md) `capture_view` draws a strength check's marker, so an agent without a viewport can see where it breaks | sonnet |
 
 ---
@@ -224,17 +223,16 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | Task | Kind | Priority | Model | State |
 |---|---|---|---|---|
 | [`ai-079`](FIND-ai-079-analyse-frame-tool.md) `analyse_frame`: split a load between the legs, struts and rails of a stick model | feature | low | sonnet | ▶ Ready (Next up row 252) |
-| [`core-141`](FIND-core-141-linear-static-fem.md) Linear static stress analysis of a whole body | feature | low | opus | ▶ Ready (Next up row 255) |
-| [`core-142`](FIND-core-142-modal-solver.md) Natural frequencies and mode shapes of a body | feature | low | opus | ⏳ Waits on 255 (Next up row 256) |
-| [`core-145`](FIND-core-145-steady-heat-conduction.md) Steady heat conduction through a body | feature | low | sonnet | ⏳ Waits on 255 (Next up row 259) |
-| [`ai-080`](FIND-ai-080-analyse-stress-tool.md) `analyse_stress`: a full stress, vibration or heat analysis of a body, run from the Assistant | feature | low | opus | ⏳ Waits on 255, 256 (Next up row 260) |
-| [`core-143`](FIND-core-143-topology-optimisation-for-printing.md) Remove material a load does not need, keeping the result printable | feature | low | opus | ⏳ Waits on 255 (Next up row 261) |
+| [`core-142`](FIND-core-142-modal-solver.md) Natural frequencies and mode shapes of a body | feature | low | opus | ▶ Ready (Next up row 256) |
+| [`core-145`](FIND-core-145-steady-heat-conduction.md) Steady heat conduction through a body | feature | low | sonnet | ▶ Ready (Next up row 259) |
+| [`ai-080`](FIND-ai-080-analyse-stress-tool.md) `analyse_stress`: a full stress, vibration or heat analysis of a body, run from the Assistant | feature | low | opus | ⏳ Waits on 256 (Next up row 260) |
+| [`core-143`](FIND-core-143-topology-optimisation-for-printing.md) Remove material a load does not need, keeping the result printable | feature | low | opus | ▶ Ready (Next up row 261) |
 | [`ai-081`](FIND-ai-081-lighten-part-tool.md) `lighten_part`: the agent carves away material a load does not need | feature | low | opus | ⏳ Waits on 260, 261 (Next up row 262) |
 | [`core-146`](FIND-core-146-vortex-lattice-wing-solver.md) A vortex-lattice solver for a model wing's lift and bending loads | feature | low | opus | ▶ Ready (Next up row 264) |
 | [`core-147`](FIND-core-147-hydrostatics-and-hull-resistance.md) Where a hull floats, whether it stays upright, and how fast it goes | feature | low | opus | ▶ Ready (Next up row 265) |
 | [`ai-082`](FIND-ai-082-analyse-wing-tool.md) `analyse_wing`: lift, and what the spar carries, for a model aeroplane | feature | low | sonnet | ⏳ Waits on 264 (Next up row 266) |
 | [`ai-083`](FIND-ai-083-analyse-hull-tool.md) `analyse_hull`: waterline, stability and speed for a model boat | feature | low | sonnet | ⏳ Waits on 265 (Next up row 267) |
-| [`core-148`](FIND-core-148-tetrahedral-meshing-spike.md) Spike: boundary-fitted tetrahedral meshing through WASM, licence first | feature | low | opus | ⏳ Waits on 255 (Next up row 268) |
+| [`core-148`](FIND-core-148-tetrahedral-meshing-spike.md) Spike: boundary-fitted tetrahedral meshing through WASM, licence first | feature | low | opus | ▶ Ready (Next up row 268) |
 | [`ai-084`](FIND-ai-084-capture-view-strength-marker.md) `capture_view` draws a strength check's marker, so an agent without a viewport can see where it breaks | feature | low | sonnet | ▶ Ready (Next up row 269) |
 | [`testing-045`](FIND-testing-045-drive-github-gist-and-repo-checks.md) Gist and hosted-save checks against real GitHub (7 of 9 rows settled; `io-011`, `io-035` #4 left) | finding | medium | sonnet | Deferred 2026-12-18 (owner runs it by hand) |
 | [`testing-059`](FIND-testing-059-playwright-165-firefox-fires-cancel-when-a-file-chooser-opens.md) Take Playwright 1.66 | finding | medium | sonnet | Held (upstream release) |
@@ -404,9 +402,12 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
-| `core-141` | Linear static stress analysis of a whole body | Feature | — | none |
 | `core-146` | A vortex-lattice solver for a model wing's lift and bending loads | Feature | — | none |
 | `core-147` | Where a hull floats, whether it stays upright, and how fast it goes | Feature | — | none |
+| `core-142` | Natural frequencies and mode shapes of a body | Feature | — | none |
+| `core-143` | Remove material a load does not need, keeping the result printable | Feature | — | none |
+| `core-145` | Steady heat conduction through a body | Feature | — | none |
+| `core-148` | Spike: boundary-fitted tetrahedral meshing through WASM, licence first | Feature | — | none |
 | `ai-084` | `capture_view` draws a strength check's marker, so an agent without a viewport can see where it breaks | Feature | — | none |
 | `ai-079` | `analyse_frame`: split a load between the legs, struts and rails of a stick model | Feature | — | none |
 
@@ -506,7 +507,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 
 | Milestone | Open rows | What is left |
 |---|---|---|
-| [Findings](#findings-open-rows) | 5 queued + 6 held + 8 waiting | 5 ready for `/run-todos` (`ai-084` row 269, `ai-079` row 252, `core-146` row 264, `core-147` row 265, `core-141` row 255; `core-135`, `core-136`, `core-137`, `testing-075`, `ai-077`, `ai-078`, `ui-205`, `core-138`, `testing-076`, `testing-077`, `render-012` and `core-139`, `core-144` closed 2026-12-22 and `build-049` closed 2026-12-23); 8 more analysis-tool rows wait on them (`docs-051`, row 241, closed 2026-12-22); `io-061`, `data-016`, `testing-059`, `testing-027`, `testing-058` and `testing-028` held (`testing-028` is not running). |
+| [Findings](#findings-open-rows) | 8 queued + 6 held + 5 waiting | 8 ready for `/run-todos` (`ai-084` row 269, `ai-079` row 252, `core-146` row 264, `core-147` row 265, `core-142` row 256, `core-145` row 259, `core-143` row 261; `core-141`,  `core-135`, `core-136`, `core-137`, `testing-075`, `ai-077`, `ai-078`, `ui-205`, `core-138`, `testing-076`, `testing-077`, `render-012` and `core-139`, `core-144` closed 2026-12-22 and `build-049` closed 2026-12-23); 5 more analysis-tool rows wait on them (`docs-051`, row 241, closed 2026-12-22); `io-061`, `data-016`, `testing-059`, `testing-027`, `testing-058` and `testing-028` held (`testing-028` is not running). |
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 9 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |

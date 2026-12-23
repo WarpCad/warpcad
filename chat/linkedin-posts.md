@@ -8408,3 +8408,18 @@ Stair-stepped surfaces overstate the peak stress at corners, and the result says
 **To Add:** repo URL once public, docs site URL once it exists
 
 ---
+
+## 2026-12-22T20:01:56-06:00 — Eight-node bricks, incompatible modes, and a clamp that cannot be believed
+
+**Post:** The stress solver for WarpCad's 3D-print analysis is in. It meshes a body as voxel bricks and solves linear elasticity with eight-node hexahedra plus the incompatible-modes correction, because plain bricks lock when they bend: at the default 30,000 cells a cantilever tip lands within 0.2 % of beam theory, where full integration would be far stiffer. The solve is matrix-free conjugate gradient, so the 94,500 unknowns of the default mesh need no assembled matrix and take about 5.6 s in a worker.
+
+For a printed part it reports the stress across the layers (the normal stress on the layer plane, and the shear along it) next to von Mises, and judges the tensile one against the across-layer strength rather than the in-layer one. A plate with a hole comes within 3 % of the finite-width stress concentration of 2.5 on maximum principal stress, and a patch test passes to 4e-13 MPa.
+
+Two honest limits are in the result. A stair-stepped hole edge is a stair, not a circle. And the peak stress beside a fully held face grows as the mesh is refined, because a clamp is a mathematical singularity; the result says so, and the tool that draws it will carry the caveat. Nothing in the app calls the solver yet. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #FEA #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** corpus results → src/core/analysis/__fixtures__/validation/fem.json via validation.spec.js, green this session; timing → docs/decisions/3d-print-analysis.md; clamp caveat → notChecked in solveStatic.js; nothing calls it yet → TODO/done/core-141-linear-static-fem.md
+**To Add:** repo URL once public, docs site URL once it exists
+
+---

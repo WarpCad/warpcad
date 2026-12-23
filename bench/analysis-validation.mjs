@@ -50,7 +50,7 @@ for (const m of VALIDATION_MODULES) {
   if (!built.has(m.id)) continue
   const exports = await load(m.entry)
   for (const c of cases.filter((x) => x.module === m.id)) {
-    const o = runCase(c, exports, { sections })
+    const o = await runCase(c, exports, { sections })
     if (!o.pass) failed += 1
     const expected = c.expected === 'refusal' ? 'refusal' : num(c.expected)
     const actual = o.refused ? 'refused' : num(o.actual)

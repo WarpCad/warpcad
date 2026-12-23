@@ -38,7 +38,6 @@ const ALLOWED_WITH_REASON = new Map([
   ['solveFrame', 'entry point for analyse_frame (ai-079, ready next); core-138 adds no caller'],
   ['surfaceNodesNearPoint', 'load and support lookup for core-141 and ai-080; core-140 adds no caller'],
   ['surfaceNodesOnFace', 'load and support lookup for core-141 and ai-080; core-140 adds no caller'],
-  ['cellCentreMm', 'cell position for core-141 and render-012; core-140 only calls it from specs'],
   ['creepAllowable', 'sustained-load allowable for the strength-check tool (ai-078); core-144 adds no caller'],
   ['fatigueLife', 'fatigue life band for the strength-check tool (ai-078); core-144 adds no caller'],
   ['stopTheme', 'seam: specs stop the theme listener between cases'],
