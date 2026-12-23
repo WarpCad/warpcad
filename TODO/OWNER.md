@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 220 (numbers between Q16 and Q294, with gaps; 106 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 221 (numbers between Q16 and Q294, with gaps; 106 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 42 | 169 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 16 + 12 | ~63 + 40 + 30 min | Gate 1 follow-ups, file types, Live MCP |
@@ -201,6 +201,25 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 - **Source an airfoil polar table for C_Lmax and drag:** a data task (S to M), with citations as `core-136` did.
 
 **If deferred:** all five stay as built.
+
+**Answer:** question
+
+---
+
+#### Q295 · Keep the tipping tool's third verdict, signed angle, tilt hand-off and trimmed prompt wording (ai-085)?
+
+`ai-085` · filed 2026-12-23
+
+**Question:** `analyse_tipping` had four open choices, each stated in its result or reply. (1) A third verdict, `balances`, when the base is a single point or a line under the centre of mass (a cone on its tip, a cylinder on its side): it tips at 0°, and the reply says so instead of calling it `stands` or `falls`. (2) `tipAngleDeg` is signed: negative when the centre of mass is already outside the base, so the part falls. (3) A `tilt` of `{ id, edge, angleDeg }` is returned only when the verdict is `stands` and the critical edge is one of the body's straight edges, ready to pass to `capture_view`; the reply's text points at it without repeating the body's id. (4) The Assistant's guide was at its 12,000-character cap, so the new Checks sentence was paid for by trimming wording elsewhere in that section (it is now 11,984 characters) rather than raising the cap.
+
+**Background:** (1) to (3) are in `src/core/analysis/tipping.js` and `src/ai/tools/tipping.js`, each a small change. (4) is in `src/ai/prompt.js` (`PROMPT_VERSION` 2026-12-23.1); nothing the model was told was dropped, only repeated detail (the tilt test's sweep range, a few words of the other checks).
+
+**Options:**
+- **Keep all four (Recommended):** each is stated every time it matters, and each is a one-line change to undo.
+- **Two verdicts only, with a line or point base called `stands` at 0°:** simpler for the agent to read, but "stands" would then be wrong for a part that tips at the first touch.
+- **Raise the guide's cap instead of trimming:** the cap exists to keep the guide short enough for a small model to follow; raising it is the owner's call and is a one-line change in the guide's own spec.
+
+**If deferred:** all four stay as built.
 
 **Answer:** question
 

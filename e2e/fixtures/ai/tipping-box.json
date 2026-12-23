@@ -1,0 +1,49 @@
+{
+  "name": "tipping-box",
+  "turns": [
+    {
+      "text": "Assumptions: a solid box 60 mm by 60 mm by 200 mm standing on its end, on the build plate, so that it counts as one closed shape.",
+      "calls": [
+        {
+          "name": "create",
+          "input": {
+            "op": "primitive.cuboid",
+            "positionMm": [
+              0,
+              0,
+              0
+            ],
+            "params": {
+              "size": [
+                60,
+                60,
+                200
+              ]
+            },
+            "rationale": "Tall box: 60 x 60 x 200 mm, standing on its end"
+          }
+        }
+      ]
+    },
+    {
+      "text": "Checking how far it can tip before it falls over.",
+      "calls": [
+        {
+          "name": "analyse_tipping",
+          "input": {
+            "ids": [
+              "$last:cuboid"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "text": "It stands, and it tips at 16.7 degrees. The centre of mass is 30 mm in from every edge of the base and 100 mm up, so atan(30 / 100) = 16.7 degrees, and all four base edges tie: it goes over towards the minus Y side first. A sideways push of 0.3 times its weight at 100 mm up starts it. Assumptions: a solid box of uniform density standing alone on a flat, level, rigid surface. Not checked: friction (on a slope it can slide before it tips), rocking or bouncing, and a soft surface. The edge is e8-1260 in describe_body, if you want a picture of the part on the point of tipping."
+    }
+  ],
+  "tools": {
+    "analyse_tipping": "755765c3",
+    "create": "464b0ae4"
+  }
+}

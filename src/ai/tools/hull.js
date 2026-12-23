@@ -71,14 +71,16 @@ function rounded(value) {
 }
 
 /**
- * The mass list as the core wants it: a weight and a place each.
+ * The mass list as the core wants it: a weight and a place each. Shared with `analyse_tipping`
+ * (`./tipping.js`, `TODO/ai-085`), which takes the same masses.
  *
  * @param {import('../../core/document.js').WarpDocument} document
  * @param {any[]} masses
- * @param {Vec3} hullCentreMm
+ * @param {Vec3} hullCentreMm Where a mass with no place sits, world mm.
+ * @param {string} [ownCentre] That place in words, for the assumptions.
  * @returns {{ points: { massKg: number, positionMm: Vec3 }[], described: string[] } | { error: string }}
  */
-function pointMassesOf(document, masses, hullCentreMm) {
+export function pointMassesOf(document, masses, hullCentreMm, ownCentre = "the hull's own centre") {
   /** @type {{ massKg: number, positionMm: Vec3 }[]} */
   const points = []
   /** @type {string[]} */
@@ -105,7 +107,7 @@ function pointMassesOf(document, masses, hullCentreMm) {
       described.push(`${text(entry.massKg)} kg at the centre of ${entry.bodyId}, (${at.map(text).join(', ')}) mm`)
     } else {
       points.push({ massKg: entry.massKg, positionMm: [hullCentreMm[0], hullCentreMm[1], hullCentreMm[2]] })
-      described.push(`${text(entry.massKg)} kg at the hull's own centre, (${hullCentreMm.map(text).join(', ')}) mm`)
+      described.push(`${text(entry.massKg)} kg at ${ownCentre}, (${hullCentreMm.map(text).join(', ')}) mm`)
     }
   }
   return { points, described }

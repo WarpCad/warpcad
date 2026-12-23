@@ -5855,3 +5855,15 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **To Add:** repo URL once public, docs site URL once it exists
 
 ---
+
+## 2026-12-23T12:10:33-06:00 — Will it tip over? The Assistant now answers the tilt angle
+
+**Post:** Ask WarpCad's Assistant how far a part can tilt before it falls over. A 60 x 60 x 200 mm box standing on its end tips at 16.7 degrees, over the edge it reaches first. Friction is always stated as not checked. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 16.7 degrees (atan(30/100)) for a 60 x 60 x 200 mm box on its end → src/core/analysis/tipping.spec.js and e2e/ai-tipping.e2e.js (green, firefox-phone and chromium-tablet, 2 tests); friction stated as not checked → src/ai/tools/tipping.spec.js; docs in docs/strength-checks.md "Will it tip over?"
+**Not checked:** a real model choosing analyse_tipping over measure (needs a key); a lay-on-its-side and weighted-top case driven in a browser (covered by unit specs only)
+**To Add:** repo URL once public, docs site URL once it exists
+
+---

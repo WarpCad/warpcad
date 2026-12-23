@@ -372,6 +372,17 @@ describe('analyse_hull (TODO/ai-083)', () => {
   })
 })
 
+describe('analyse_tipping (TODO/ai-085)', () => {
+  it('names the tool and carries the summary, with no result card (Show on part is not in this task)', () => {
+    expect(describeCall('analyse_tipping', {})).toBe('Checked tipping')
+    const result = { summary: 'It stands, and tips at 16.7° over its edge first.', verdict: 'stands', tipAngleDeg: 16.699 }
+    let items = applyEvent([], { type: 'tool_call', id: 't1', name: 'analyse_tipping', input: { ids: ['b1'] } })
+    items = applyEvent(items, { type: 'tool_result', id: 't1', name: 'analyse_tipping', result, isError: false })
+    expect(items[0]).toMatchObject({ status: 'ok', label: 'Checked tipping', summary: 'It stands, and tips at 16.7° over its edge first.' })
+    expect(/** @type {any} */ (items[0]).analysis).toBeUndefined()
+  })
+})
+
 describe('a long write (TODO/ai-081)', () => {
   it('lighten_part names the body it lightens while it runs, and carries the grams and the peak when it lands', () => {
     const nameOf = (/** @type {string} */ id) => (id === 'b1' ? 'Bracket' : undefined)

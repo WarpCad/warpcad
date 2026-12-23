@@ -97,6 +97,8 @@ describe('createToolRegistry', () => {
       'analyse_hull',
       // ai-080: a full static or vibration analysis of one body, in the analysis worker; reads only.
       'analyse_stress',
+      // ai-085: the angle at which a part standing on a level surface tips over; reads only.
+      'analyse_tipping',
       // ai-082: a model wing's lift, root moment, stall speed and spar check; reads only.
       'analyse_wing',
       'apply_records',

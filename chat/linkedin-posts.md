@@ -8512,3 +8512,20 @@ On a 400 x 120 x 60 mm test barge at 1.5 kg with a 0.3 kg battery 100 mm back, i
 **To Add:** repo URL once public, docs site URL once it exists
 
 ---
+
+## 2026-12-23T12:10:33-06:00 — Will it tip over? A tilt angle for standing parts
+
+**Post:** Before a printed part goes on a shelf, the question is how far it can lean before it falls. WarpCad's Assistant now answers that. It reads one solid body standing on its lowest points, works out the base they make, and gives the smallest tip angle over any base edge, with the edge it goes over first and which way it goes.
+
+For a 60 x 60 x 200 mm box standing on its end, the answer is 16.7 degrees. The reply also lists the other base edges with their own angles, and states the assumptions. Friction is always stated as not checked, because the tool does not model it.
+
+Most of the work was making the reply say what it did not measure, so that a number is never read as more than it is. Built with Claude Code, reviewed by me.
+
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 16.7 degrees (atan(30/100)) for the 60 x 60 x 200 mm box → src/core/analysis/tipping.spec.js and e2e/ai-tipping.e2e.js (green in the two landing runs); the reply lists every edge's angle and states friction as not checked → src/ai/tools/tipping.spec.js; docs/strength-checks.md "Will it tip over?"; TODO/done/ai-085-analyse-tipping-tool.md
+**Not checked:** a real model choosing the tool and asking where a battery sits (needs a key); the lay-on-its-side and weighted-top cases in a browser (unit specs only)
+**To Add:** repo URL once public, docs site URL once it exists
+
+---

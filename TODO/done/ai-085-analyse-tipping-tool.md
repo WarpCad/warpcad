@@ -6,8 +6,10 @@ priority: medium
 model: opus
 milestone: none — Findings table, filed 2026-12-23 (owner)
 depends: []
-status: open
+status: done
 ---
+
+**What shipped (2026-12-23).** `analyse_tipping` as specified, on the `ai` and `mcp` transports, with four additions (all in `TODO/OWNER.md` Q295): a third verdict `balances` for a point or line base, a signed `tipAngleDeg` (negative when it falls), a `tilt` hand-off only when the verdict is `stands`, and a Checks sentence in the guide paid for by trimming wording, not raising its 12,000-character cap. The reply's summary names the edge's `describe_body` id but leaves the body id and angle to the structured `tilt` field, so the activity row is the same on every run. `pointMassesOf` in `src/ai/tools/hull.js` is shared (with an `ownCentre` argument; `analyse_hull` unchanged). Scenario 40 was added to `TODO/ACCEPTANCE.md`.
 
 **Filed 2026-12-23 (owner).** "Add a TODO for a tipping analysis tool: an MCP tool that finds the angle at which a solid
 part standing on a surface tips over, from its centre of mass and its base. Today agents have to work that out themselves

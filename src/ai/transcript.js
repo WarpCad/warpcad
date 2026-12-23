@@ -115,6 +115,7 @@ export function describeCall(name, input, result, nameOf) {
   if (name === 'analyse_stress') return input?.mode === 'modal' ? 'Analysed vibration' : 'Analysed stress'
   if (name === 'analyse_wing') return 'Analysed wing'
   if (name === 'analyse_hull') return 'Analysed hull'
+  if (name === 'analyse_tipping') return 'Checked tipping'
   // `TODO/ai-081`: a long write, named by the body it lightens.
   if (name === 'lighten_part') {
     const id = Array.isArray(input?.ids) && typeof input.ids[0] === 'string' ? input.ids[0] : ''
@@ -252,6 +253,11 @@ function checkDetails(name, result) {
       ...(typeof result?.summary === 'string' ? { summary: result.summary } : {}),
       ...(result?.waterline ? { analysis: result } : {}),
     }
+  }
+  if (name === 'analyse_tipping') {
+    // `TODO/ai-085`: the verdict, the angle and the direction. No card: Show on part needs capture_view's
+    // marker to draw paths first (TODO/NEW-TODO.md).
+    return typeof result?.summary === 'string' ? { summary: result.summary } : {}
   }
   if (name === 'lighten_part') {
     // `TODO/ai-081`: grams before and after and the new peak, with no pass mark.

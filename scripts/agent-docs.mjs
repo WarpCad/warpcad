@@ -69,6 +69,10 @@ export const EXAMPLES = Object.freeze({
     water: 'fresh',
     speedMPerS: 0.5,
   },
+  analyse_tipping: {
+    ids: ['cuboid-abcdef-1'],
+    masses: [{ massKg: 0.4 }, { massKg: 0.2, positionMm: [0, 0, 5] }],
+  },
   lighten_part: {
     ids: ['cuboid-abcdef-1'],
     fixed: [{ side: 'plusY' }],

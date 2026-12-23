@@ -247,6 +247,44 @@ For a model aeroplane, the Assistant can also work out the load on a wing spar a
 method: see [Model aircraft: wing loads and the spar](model-aircraft.md). For a model boat, the Assistant works
 out where a hull floats and whether it stays upright: see [Model boats: waterline, stability and speed](model-boats.md).
 
+## Will it tip over?
+
+Ask the **Assistant** whether a part standing on a table will fall over, and it works out the angle at which it
+tips: from the part's centre of mass and the footprint it stands on. You no longer have to do the trigonometry
+yourself. The part is taken as modelled (Z up, resting on its lowest points) on a flat, level, rigid surface, with
+nothing else in the project in the way. For a part that floats, see [Model boats: waterline, stability and speed](model-boats.md).
+
+**Try it.** Make a box 60 × 60 × 200 mm standing on its end. Open **Assistant** and type: *How far can I tilt
+this before it falls over?*
+
+1. Drag a **Cube** into the 3D view. In the Inspector set its **Size** to X `60`, Y `60`, Z `200`, so it stands
+   on its end.
+2. Open **Assistant** in the header, type the question above, and press **Send**.
+3. A row named **Checked tipping** appears while it works, with the answer on its second line (*It stands, and
+   tips at 16.7° over its edge … first*). Nothing in your project changes.
+4. The reply gives about **16.7°**, names the edge it tips over first and the way it goes, and says friction was
+   not checked. The figure comes from the centre being 30 mm in from each edge and 100 mm up: atan(30 / 100) = 16.7°.
+
+![The Assistant's reply to a tipping check on a tall box](screenshots/tipping-reply.png)
+
+The **tip angle** is how far you can turn the part about one edge of its base before its centre of mass passes
+over that edge, and it then goes over by itself. The reply also gives the sideways push, as a fraction of the part's
+weight, that starts it tipping at its centre of mass's height (0.3 of its weight for the box above), every edge of
+the base with its own angle, and where the centre of mass is. A part whose centre of mass is already outside
+its base **falls** as it stands, and the reply says which way. A part that stands on a single point or a line
+(a cone on its tip, a cylinder on its side) is **balancing** and tips at 0° across it.
+
+If the part holds a battery or a weighted base, tell the Assistant the weights and where they sit
+(for example *1.5 kg all up, with a 0.3 kg battery 20 mm to the left of the middle*); otherwise it treats the part
+as one solid of even density. A print's walls and infill put its real centre of mass a little off the solid's.
+
+When the edge it tips over is one of the part's straight edges, the Assistant can show the part on the point of
+tipping with the same view it uses for the fit tilt test (see [Checking fit](checking-fit.md)).
+
+The check is static: friction is not checked (on a slope a part can slide before it tips), and neither is rocking,
+bouncing, a soft surface, or anything leaning on the part. A curved base is faceted, so its angle is only as
+accurate as the part's segments.
+
 ## Pressure parts
 
 A printed part can burst along a layer without warning, so a pressure check never gives a margin or a pass.
