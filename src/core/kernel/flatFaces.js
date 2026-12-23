@@ -38,7 +38,8 @@
  *    corner on the bounding box moves only as below; and a collapse is refused if it would fold anything:
  *    turn a neighbouring triangle over, lay one flat on another face, or make two polygons the
  *    same corners, or if it would change the volume the solid encloses by more than
- *    {@link RENAME_BULGE} of it (below, "A skin kept on purpose").
+ *    {@link RENAME_BULGE} of it or {@link BULGE_CAP_MM3}, whichever is less (below, "A skin kept on
+ *    purpose").
  * 4. **The face is triangulated afresh** from what is left — holes bridged in, ear clipping that
  *    takes the fattest ear first, then Delaunay flips — never using as a diagonal a side that a
  *    polygon outside the face already has between two outline corners.
@@ -119,7 +120,8 @@
  *   there, so no short side two faces shared ever collapsed.
  * - A third face that touches only one end of the short side has that corner renamed to the one
  *   kept (`sharedSide`), and is then checked: the volume between its new triangles and its plane
- *   must stay under {@link RENAME_BULGE} of the solid, or the go is redone with its corners kept.
+ *   must stay under {@link RENAME_BULGE} of the solid (at most {@link BULGE_CAP_MM3}), or the go is
+ *   redone with its corners kept.
  * - A polygon left out of a face after a fault no longer blocks the collapse if the short side is
  *   its own and it is not thin (`leftOutMayLose`).
  * - The rebuilt faces' new triangles go through the same twin and shared-run checks as the
@@ -148,10 +150,22 @@
  * dropped gear pair merged with a cube (2.8e-5 and 7.2e-5). Every spec of those still passes:
  * closed, the box bit for bit, and no overlapping faces where CuraEngine's check is run.
  *
- * The budget is a fraction of the solid, as the export specs' 1e-5 is, so the same skin on a much
- * larger solid is still collapsed at one end. Measured with the skin above cut into a larger cube:
- * kept whole on a 100 mm cube; from 140 mm (2.7 litres) one collapse, 2.69 mm³, is under the
- * budget and goes.
+ * ## The same skin in a large body (`TODO/FIND-core-151`)
+ *
+ * A budget that is only a fraction of the solid grows with the body. The skin above, cut 20 mm into
+ * the edge of a larger cube, was kept whole on a 100 mm cube; from 140 mm (2.7 litres) one collapse,
+ * 2.69 mm³, was under 1e-6 of the solid and went, and the skin wedged again. So the budget is also
+ * capped at an absolute volume, {@link BULGE_CAP_MM3}: 0.1 mm³. Measured across the 55 spec files
+ * that reach this pass (every export, thread, hinge, gear, dense-scan and closed-finding case), the
+ * largest collapse the relative budget let through moved 0.050 mm³ (a 25 × 25 × 75 mm cube cut
+ * through the dense scan, 2.4e-7 of its solid) and the largest rename bulge 0.045 mm³ (the same
+ * cut); next, 0.042 mm³ on a merged gear pair and on planetary sets cut by a hole, and 0.011 on the
+ * 200-tooth helical gear (1.34 litres). The cap
+ * is twice the largest, so not one of those repairs is refused, and the equivalence bench stays
+ * byte-identical; and it is 27 times under the skin's 2.69 mm³, which is now refused at every body
+ * size. A skin 0.0101 mm thick is kept in any body once a collapse would tilt about 30 mm² of it;
+ * a smaller one, in a body over about 46 mm across, is still read as a sliver, and moves at most
+ * 0.1 mm³.
  *
  * @module core/kernel/flatFaces
  */
@@ -200,6 +214,15 @@ const AREA_SLACK = 1e-7
 const RENAME_BULGE = 1e-6
 
 /**
+ * The most volume one collapse may move, or a renamed face bulge, in mm³, whatever the solid's size
+ * (`TODO/FIND-core-151`; module comment, "The same skin in a large body"). The budget is
+ * {@link RENAME_BULGE} of the solid or this, whichever is less. Twice the largest repair measured
+ * on every shape the specs cover (0.050 mm³), and 27 times under what a 20 × 40 mm skin 0.0101 mm
+ * thick moves when one of its sides collapses (2.69 mm³).
+ */
+const BULGE_CAP_MM3 = 0.1
+
+/**
  * Re-triangulate every flat face that has a sliver in it. Mutates `polygons` and `ids` in place.
  *
  * The bounding box comes out bit for bit (`TODO/FIND-core-090`; module comment, "On the
@@ -222,7 +245,8 @@ export function cleanFlatFaces(polygons, ids, cornerCount, boxFaces, tolerance) 
   const excluded = new Uint8Array(polygons.length)
   // A face a rename bulged too far is still rebuilt on the next go, just with no corner renamed.
   const unrenamed = new Uint8Array(polygons.length)
-  const budget = RENAME_BULGE * Math.abs(volumeOfPolygons(polygons))
+  // In mm³: a fraction of the solid, capped so a large body's budget cannot swallow a skin.
+  const budget = Math.min(RENAME_BULGE * Math.abs(volumeOfPolygons(polygons)), BULGE_CAP_MM3)
   let attempts = 0
   let retries = 0
   while (attempts < MAX_ATTEMPTS && retries < MAX_ATTEMPTS) {
@@ -259,7 +283,7 @@ function volumeOfPolygons(polygons) {
  * One go at {@link cleanFlatFaces}, leaving `excluded` polygons out of every face and renaming no
  * corner of a face with an `unrenamed` polygon. Changes nothing when any face fails, and says which
  * polygons it was made of; or when a face a rename moved bulges more than `budget` off its plane
- * ({@link RENAME_BULGE}), and says which polygons that face was made of.
+ * ({@link RENAME_BULGE}, capped at {@link BULGE_CAP_MM3}), and says which polygons that face was made of.
  *
  * @param {{ vertices: Vec3[] }[]} polygons
  * @param {number[][]} ids
@@ -646,7 +670,8 @@ function cleanOnce(polygons, ids, cornerCount, boxFaces, tolerance, excluded, un
    * `drop`, and each corner already collapsed onto it, lies on (module comment, "On the bounding
    * box"); `drop` is on one loop of `face` only; every corner already collapsed onto it stays
    * within {@link MOVE_CAP} of `keep`; the move folds nothing; and it changes the volume the
-   * surface encloses by no more than `budget` ({@link RENAME_BULGE} of the solid).
+   * surface encloses by no more than `budget` ({@link RENAME_BULGE} of the solid, at most
+   * {@link BULGE_CAP_MM3}).
    *
    * @param {number} drop @param {number} keep @param {number} face
    * @returns {Alongside | null}

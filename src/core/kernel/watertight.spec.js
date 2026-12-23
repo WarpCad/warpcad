@@ -532,3 +532,48 @@ describe('makeWatertight — a skin kept on purpose keeps its shape (FIND-core-1
     expect(measurements.measureVolume(repaired)).toBeCloseTo(20 * 40 * 40, 6)
   })
 })
+
+// TODO/FIND-core-151: core-149's guard was 1e-6 of the solid's volume, a relative budget. The same
+// 20 × 40 mm skin, 0.0101 mm thick, moves 2.69 mm³ when one of its sides collapses; once the solid is
+// a cube of about 140 mm that is under 1e-6 of it, and the skin wedged again in a large body.
+describe('makeWatertight — a skin kept on purpose in a large body (FIND-core-151)', () => {
+  const MISS_MM = 0.0101
+
+  /**
+   * A `sizeMm` cube with a 40 mm cube cut 20 mm into its x-maximum face, missing its y = 0 face by
+   * `MISS_MM`: a 20 × 40 mm skin `MISS_MM` thick along that edge, through the registry's Subtract.
+   *
+   * @param {number} sizeMm
+   * @returns {any}
+   */
+  function skinInCube(sizeMm) {
+    const base = primitives.cuboid({ size: [sizeMm, sizeMm, sizeMm], center: [sizeMm / 2, sizeMm / 2, sizeMm / 2] })
+    const tool = primitives.cuboid({ size: [40, 40, 40], center: [sizeMm, 20 + MISS_MM, 20] })
+    const entry = getEntry('boolean.subtract')
+    if (!entry.build) throw new Error('boolean.subtract is not native')
+    return entry.build({ params: {}, inputs: [base, tool] })
+  }
+
+  it.each([100, 140, 200, 300])('a %i mm cube keeps the 0.0101 mm skin whole and parallel', (sizeMm) => {
+    const solid = skinInCube(sizeMm)
+    const kernelMm3 = measurements.measureVolume(solid)
+    // core-111 kept the skin: only the 20 × 40 × 40 pocket above it is gone.
+    expect(kernelMm3).toBeCloseTo(sizeMm ** 3 - 20 * 40 * 40, 6)
+    const repaired = makeWatertight(solid)
+    expect(openEdgesOf(repaired).openEdges).toBe(0)
+    const repairedMm3 = measurements.measureVolume(repaired)
+    expect(Math.abs(repairedMm3 / kernelMm3 - 1)).toBeLessThan(1e-6)
+    // 1e-6 of a 300 mm cube is 27 mm³, more than the whole skin (8.08 mm³): say it in mm³ as well.
+    expect(Math.abs(repairedMm3 - kernelMm3)).toBeLessThan(1e-3)
+    /** @param {any} solid */
+    const boxOf = (solid) => measurements.measureBoundingBox(solid).map((corner) => [...corner].map((value) => value + 0))
+    expect(boxOf(repaired)).toEqual(boxOf(solid))
+    const polygons = geometries.geom3.toPolygons(repaired)
+    // A wedge is a face off every axis plane; a cube cut by a cube makes none.
+    const tilted = polygons.filter(({ vertices }) => ![0, 1, 2].some((axis) => vertices.every((vertex) => Math.abs(vertex[axis] - vertices[0][axis]) < 1e-7)))
+    expect(tilted.map(({ vertices }) => vertices.map((vertex) => vertex.map((value) => +value.toFixed(5)).join(' ')).join(' | '))).toEqual([])
+    // The skin's cut face is still at y = MISS_MM at both ends of the cut.
+    const onCutFace = polygons.flatMap(({ vertices }) => vertices).filter((vertex) => Math.abs(vertex[1] - MISS_MM) < 1e-7)
+    for (const end of [sizeMm - 20, sizeMm]) expect(onCutFace.some((vertex) => Math.abs(vertex[0] - end) < 1e-7), `a corner of the cut face at x = ${end} mm`).toBe(true)
+  })
+})

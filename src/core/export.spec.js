@@ -635,6 +635,40 @@ describe('exportBodies — a skin kept on purpose is written whole (core-149)', 
   })
 })
 
+// TODO/FIND-core-151: the guard core-149 added was 1e-6 of the solid's volume, so in a cube of about
+// 140 mm or more the same skin's side collapsed again and the STL held a wedge. Read off the bytes, as
+// above: the skin is expected at its snapped thickness, whole.
+describe('exportBodies — a skin kept on purpose in a large body is written whole (core-151)', () => {
+  it.each([150, 300])('a %i mm cube with a 40 mm cube cut 20 mm in, missed by 0.0101 mm: the STL holds the whole skin', (sizeMm) => {
+    const missMm = 0.0101
+    const cut = /** @type {any} */ (evaluate([
+      { id: 'base', op: 'primitive.cuboid', params: { size: [sizeMm, sizeMm, sizeMm], center: [sizeMm / 2, sizeMm / 2, sizeMm / 2] } },
+      { id: 'tool', op: 'primitive.cuboid', params: { size: [40, 40, 40], center: [sizeMm, 20 + missMm, 20] } },
+      { id: 'cut', op: 'boolean.subtract', params: {}, target: 'base', operands: ['tool'] },
+    ]).byId.get('cut'))
+    expect(volumeOf(cut)).toBeCloseTo(sizeMm ** 3 - 20 * 40 * 40, 6)
+    const epsilon = measurements.measureEpsilon(cut)
+    /** @param {number} valueMm */
+    const snap = (valueMm) => Math.fround(Math.round(valueMm / epsilon) * epsilon)
+    const skin = snap(missMm)
+    expect(skin).toBeGreaterThan(0)
+    const { triangles } = parseBinaryStl(exportBodies([body('Cut', cut)], 'stl').bytes)
+    expect(openEdges(triangles).open).toBe(0)
+    // The pocket as the grid writes every one of its walls (x = sizeMm − 20 and z = 40 snap as well).
+    // A wedge would lose 2.69 mm³ of skin, which 1e-6 of a 300 mm cube (27 mm³) would not notice, so
+    // the volume is checked in mm³.
+    const innerWall = snap(sizeMm - 20)
+    const expectedMm3 = sizeMm ** 3 - (sizeMm - innerWall) * snap(40) * (snap(40 + missMm) - skin)
+    expect(Math.abs(signedVolume(triangles) - expectedMm3)).toBeLessThan(0.05)
+    // The skin's cut face is still flat at y = skin, from the inner wall out to x = sizeMm.
+    for (const triangle of triangles) {
+      const ys = triangle.map((vertex) => vertex[1])
+      if (ys.some((y) => y === skin)) expect(ys.every((y) => y === skin) || triangle.every((vertex) => vertex[0] === triangle[0][0] || vertex[2] === triangle[0][2])).toBe(true)
+    }
+    for (const end of [innerWall, sizeMm]) expect(triangles.some((triangle) => triangle.some((vertex) => vertex[0] === end && vertex[1] === skin)), `a corner of the cut face at x = ${end} mm`).toBe(true)
+  })
+})
+
 describe('exportBodies — refusals, by name', () => {
   it('refuses an empty scene instead of writing a file with no solids in it', () => {
     let caught

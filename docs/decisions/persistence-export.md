@@ -594,4 +594,22 @@ it ever needs trimming.
 - **Limit.** Some turned or tilted cuts through bevel, worm and planetary gears still leave open
   edges, unchanged or fewer than before (`core-094`).
 
+## Addendum — a thin skin in a large body (`core-151`, 2026-12-23)
+
+- **Defect.** `core-149` made the sliver cleanup refuse a collapse that moves more than 1e-6 of the
+  solid's volume, so a skin `core-111` keeps (thicker than 0.01 mm) is not folded into a wedge. That
+  budget grows with the body. A 20 × 40 mm skin 0.0101 mm thick moves 2.69 mm³ when one side
+  collapses, under 1e-6 of a cube of 140 mm or more, so it wedged again there.
+- **Rule.** The budget is now 1e-6 of the solid or 0.1 mm³ (`BULGE_CAP_MM3` in `flatFaces.js`),
+  whichever is less. It covers a collapse and a renamed face's bulge alike.
+- **Why 0.1 mm³.** Across the 55 spec files that reach the cleanup (export, thread, hinge, gear,
+  dense-scan and closed-finding cases), the largest repair the old budget let through moved
+  0.050 mm³: a collapse on a 25 × 25 × 75 mm cube cut through the dense scan. The largest rename
+  bulge was 0.045 mm³, on the same cut. The cap is twice that, so none of those repairs is refused
+  and `bench/watertight-equivalence.mjs` stays byte-identical. It is 27 times under the skin's
+  2.69 mm³, which is now kept whole at 100, 140, 150, 200 and 300 mm.
+- **Limit.** The cap is absolute, so a skin small enough that one collapse moves less than 0.1 mm³
+  (at 0.0101 mm thick, about 30 mm² of skin) is still read as a sliver in a body over about 46 mm
+  across. It loses at most 0.1 mm³. The weld radius is unchanged (`io-031`).
+
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
