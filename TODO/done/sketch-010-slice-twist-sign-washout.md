@@ -6,7 +6,7 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed 2026-12-23 from core-146
 depends: []
-status: open
+status: done
 ---
 
 ## Problem
@@ -58,5 +58,22 @@ S (under a day)
 - **Acceptance scenarios this could break:** scenario 17 (the airfoil wing), re-driven with the `run` skill.
 - **Closed findings re-run:** `core-093` (the knife-edge trailing edge): the tip's trailing edge still lofts.
 - **Engines:** Chromium, Firefox and WebKit for the e2e spec; the unit spec runs in Node.
+
+## As-built
+
+Confirmed first by reading `sliceTransformMm` (`src/sketch/profile.js`) and `planformFromSketchParams`
+(`src/core/analysis/aero/planform.js`): `rotateDeg` is counter-clockwise from +Z with the chord along +X, so a positive
+value lifts the trailing edge (washout) and incidence is `-rotateDeg`. The field was not changed; only the words.
+
+- `docs/sketch-mode.md`: says positive is washout and negative is wash-in; the example is Twist `2`; the caption matches.
+- The Slices card's Twist label carries a hint (`SlicePanel.vue`) saying which way it turns.
+- `slices.rotateDeg` text in `src/ai/tools/schema.js` (regenerated `docs/agent-tools.md`, `docs/agent-prompting.md`,
+  `public/llms-full.txt`) states the sign; the schema change made every recorded AI transcript stale, so
+  `npm run ai:stamp` re-stamped the 14 fixtures that use `create` (stamps only).
+- `e2e/fixtures/ai/airfoil-wing.json`: `rotateDeg` 2 (a real washout, as the assistant's text says).
+- `e2e/docs/sketch-airfoil.docs.js` types `2` so the next `npm run docs:media` re-records the picture.
+  **Owed:** `docs/screenshots/sketch-slice-offset-twist.png` still shows `-2` until then.
+- Unit spec in `planform.spec.js`: a two-slice loft with Twist 2 puts the tip's trailing edge `chord * sin(2 deg)` above
+  the root's, and `planformFromSketchParams` reads incidence `-2` (and `+2` for Twist `-2`).
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

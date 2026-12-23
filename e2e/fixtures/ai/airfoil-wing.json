@@ -2,7 +2,7 @@
   "name": "airfoil-wing",
   "tools": {
     "check_printability": "344bd5d0",
-    "create": "c03ba25e",
+    "create": "464b0ae4",
     "operate": "36b7d2ac"
   },
   "turns": [
@@ -48,7 +48,7 @@
                     30,
                     0
                   ],
-                  "rotateDeg": -2,
+                  "rotateDeg": 2,
                   "profiles": [
                     {
                       "id": "tip",

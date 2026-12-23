@@ -65,12 +65,12 @@ test.describe('docs media: sketch airfoil', () => {
     await page.getByTestId('sketch-slices-toggle').click()
     await page.getByTestId('sketch-slice-add').click()
     await expect(page.getByTestId('sketch-slice-row-1')).toHaveAttribute('data-active', 'true')
-    for (const [key, value] of [['z', '200'], ['offset-x', '30'], ['twist', '-2']]) {
+    for (const [key, value] of [['z', '200'], ['offset-x', '30'], ['twist', '2']]) {
       const input = page.getByTestId(`sketch-slice-${key}-1`)
       await input.fill(value)
       await input.press('Enter')
     }
-    await expect(page.getByTestId('sketch-slice-twist-1')).toHaveValue('-2')
+    await expect(page.getByTestId('sketch-slice-twist-1')).toHaveValue('2')
     await shot(page, 'sketch-slice-offset-twist.png', { locator: page.getByTestId('sketch-slices-panel') })
   })
 })

@@ -323,16 +323,18 @@ field under its **Z**. The slice's outlines are moved by the offset and turned b
 before the Loft skins through them, so a wing tip can be swept back and washed out without
 redrawing it. Twist turns the outline about the slice's origin, which for an airfoil placed
 on the origin is its leading edge. A positive twist turns counter-clockwise as seen from
-above the sketch.
+above the sketch, which lifts the trailing edge of a wing drawn with its chord along +X and
+its camber up: that is washout (the tip meets the air at a lower angle than the root). A
+negative twist is wash-in, which loads the tip harder and stalls it first.
 
-![The Slices card with slice 2 at Z 200, Offset X 30 and Twist -2](./screenshots/sketch-slice-offset-twist.png)
+![The Slices card with slice 2 at Z 200, Offset X 30 and Twist 2](./screenshots/sketch-slice-offset-twist.png)
 
 Step by step, a tapered and washed-out wing panel:
 
 1. Drag **Sketch** into the view. Tap **Curve ▾**, leave **Airfoil (NACA 4-digit)** chosen,
    enter Code `2412` and Chord `120`, tap **Place**, and drag the airfoil onto the origin.
 2. Tap **Slices**, then **＋ Slice**. Set its **Z** to `200`, **Offset X** to `30` and
-   **Twist** to `-2`, pressing Enter after each.
+   **Twist** to `2` (positive is washout), pressing Enter after each.
 3. With the new slice active, tap **Curve ▾** again and place a `2412` airfoil with Chord
    `70` on the origin.
 4. Tap **Extrude ▾**, choose **Loft**, and tap **Done**.

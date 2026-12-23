@@ -1943,7 +1943,7 @@ Sketch.
 | `slices.id` | string | — | required | A slice id, unique within the sketch, e.g. "s1". |
 | `slices.zMm` | number | mm | required | Offset along the sketch’s local Z, in millimetres. |
 | `slices.offsetMm` | array of number | mm | no shift | Optional: shift the whole slice in its plane, \[x, y\] in millimetres, after rotateDeg — a swept-back wing tip. |
-| `slices.rotateDeg` | number | degrees | `0` | Optional: turn the whole slice about its origin, in degrees, counter-clockwise — a wing tip’s washout. |
+| `slices.rotateDeg` | number | degrees | `0` | Optional: turn the whole slice about its origin, in degrees, counter-clockwise seen from above, about the slice origin. With a wing’s leading edge on the origin and its chord along +X, a positive value lifts the trailing edge, which is washout (2 gives a tip 2 degrees washed out); a negative value is wash-in. |
 | `slices.referenceImage` | string | — | no photo | Optional, browser only: an attached image ("attachment-1") to keep on this slice as its reference photo, centred on the sketch origin at the scale set\_reference\_scale gave it. Refused until it has a scale. |
 | `slices.profiles` | array of one of several shapes | — | required | — |
 | `extrusion` | one of several shapes | — | the sketch editor’s starter values | — |

@@ -88,7 +88,8 @@
  * @property {Vec2Mm} [offsetMm] Shift of the whole slice in its own plane, applied after
  *   `rotateDeg` (`TODO/sketch-008`) — a wing tip swept back without redrawing it.
  * @property {number} [rotateDeg] Turn of the whole slice about its own origin,
- *   counter-clockwise seen from +Z (`TODO/sketch-008`) — a wing tip's washout. The editor
+ *   counter-clockwise seen from +Z (`TODO/sketch-008`). With a wing's leading edge on the
+ *   origin, a positive turn lifts the trailing edge (washout) and a negative one is wash-in. The editor
  *   draws a slice's outlines untransformed; the body is built with them applied.
  */
 

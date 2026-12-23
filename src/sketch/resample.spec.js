@@ -173,7 +173,7 @@ describe('loftRings with airfoils (TODO/sketch-008) — trailing edge to trailin
     expect(worstMismatch(a.pointsMm, b.pointsMm)).toBeLessThan(0.03)
   })
 
-  it('a 2° washout on the tip keeps the trailing edges paired', async () => {
+  it('a 2° wash-in (Twist −2) on the tip keeps the trailing edges paired', async () => {
     const { naca4 } = await import('./curves.js')
     const turn = (ring, deg) => {
       const r = (deg * Math.PI) / 180

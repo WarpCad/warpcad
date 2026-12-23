@@ -139,7 +139,7 @@ function remove() {
           />
             <span class="slices__unit">mm</span>
           </label>
-          <label class="slices__z">
+          <label class="slices__z" title="Twist turns the slice counter-clockwise seen from above, about its origin. On a wing with the leading edge at the origin, a positive twist lifts the trailing edge (washout); a negative twist is wash-in.">
             <span>Twist</span>
             <NumberField
             unit="deg"

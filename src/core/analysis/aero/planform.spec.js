@@ -2,6 +2,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { naca4 } from '../../../sketch/curves.js'
+import { loftRings } from '../../../sketch/resample.js'
+import { sliceTransformMm } from '../../../sketch/profile.js'
 import { evaluateOp } from '../../kernel/index.js'
 import {
   nacaCamberLine,
@@ -240,5 +242,57 @@ describe('planformFromSections — the same wing read from cuts through its body
     const read = planformFromSections(body, { ...axes, tipMm: [0, 0, 0] })
     expect(read.ok).toBe(false)
     if (!read.ok) expect(read.reason).toMatch(/span/)
+  })
+})
+
+describe('Slice Twist sign (sketch-010): a positive Twist is washout', () => {
+  const chordMm = 70
+  /** @param {number} zMm @param {number} rotateDeg @returns {any} */
+  const airfoilSlice = (zMm, rotateDeg) => ({
+    id: `s${zMm}`,
+    zMm,
+    rotateDeg,
+    profiles: [
+      {
+        id: 'p',
+        kind: 'polyline',
+        role: 'solid',
+        closed: true,
+        pointsMm: naca4('2412', chordMm, { points: 64, closedTrailingEdge: true }),
+        source: { curve: 'naca4', params: { code: '2412', chordMm, points: 64, closedTrailingEdge: true }, atMm: [0, 0] },
+      },
+    ],
+  })
+
+  it('Twist 2 lofts a tip whose trailing edge sits higher than the root by chord × sin(2°)', () => {
+    const root = airfoilSlice(0, 0)
+    const tip = airfoilSlice(200, 2)
+    const rings = [root, tip].map((slice) => ({ zMm: slice.zMm, pointsMm: sliceTransformMm(slice, slice.profiles[0].pointsMm) }))
+    const [a, b] = loftRings(rings, 0)
+    // The trailing edge is the airfoil's farthest +X point at the root; at the tip it is the same
+    // point turned, so find it by where it should be rather than by the largest X.
+    /** @param {number[][]} ring @param {number[]} target @returns {number} */
+    const nearest = (ring, target) =>
+      ring.reduce((/** @type {number} */ best, /** @type {number[]} */ p, /** @type {number} */ i) => (Math.hypot(p[0] - target[0], p[1] - target[1]) < Math.hypot(ring[best][0] - target[0], ring[best][1] - target[1]) ? i : best), 0)
+    const rootTe = a.pointsMm[nearest(a.pointsMm, [chordMm, 0])]
+    const turn = (2 * Math.PI) / 180
+    const tipTe = b.pointsMm[nearest(b.pointsMm, [chordMm * Math.cos(turn), chordMm * Math.sin(turn)])]
+    expect(tipTe[1] - rootTe[1]).toBeCloseTo(chordMm * Math.sin(turn), 6)
+    expect(tipTe[1]).toBeGreaterThan(rootTe[1])
+    // The leading edge, on the origin, does not move.
+    expect(b.pointsMm[nearest(b.pointsMm, [0, 0])][1]).toBeCloseTo(0, 1)
+  })
+
+  it('planformFromSketchParams reads Twist 2 as incidence -2 (washout) and Twist -2 as +2 (wash-in)', () => {
+    for (const [twist, incidence] of [[2, -2], [-2, 2]]) {
+      const read = planformFromSketchParams({
+        center: [0, 0, 0],
+        slices: [airfoilSlice(0, 0), airfoilSlice(200, twist)],
+        extrusion: { method: 'loft', resolution: 0 },
+      })
+      if (!read.ok) throw new Error(read.reason)
+      const tip = read.planform.stations[read.planform.stations.length - 1]
+      expect(tip.twistDeg).toBeCloseTo(incidence, 6)
+    }
   })
 })
