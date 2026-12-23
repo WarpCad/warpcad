@@ -6,10 +6,12 @@ priority: low
 model: opus
 milestone: none — Findings table, filed 2026-12-18 (3D-print analysis tools), unparked 2026-12-22
 depends: [docs-051]
-status: open
+status: done
 ---
 
 **Unparked 2026-12-22 (owner).** Filed and parked 2026-12-18, now queued in `TODO/ROADMAP.md`. The research, the options compared and every figure are in `docs/decisions/3d-print-analysis.md`. Re-read it before starting.
+
+**Shipped 2026-12-23.** As specified: `csr.js`, `dense.js`, `pcg.js` (async, yields every 100 ms when given a signal; cancellation returns `reason: 'cancelled'`; a non-positive curvature stops with `not-positive-definite`), each with a spec, and `bench/analysis-solve.mjs`. Jacobi was enough: 100,000 unknowns solve in 0.14 to 4.2 s on the laptop (see `bench/results/2026-12-23-core-139.md`). The phone figure waits on OWNER.md. Matrix-free costs about 1.6x per iteration but about 9x less memory.
 
 ## Goal
 

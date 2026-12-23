@@ -8380,3 +8380,16 @@ None of these tools exists yet, and no analysis library has been adopted. The fi
 **To Add:** repo URL once public, docs site URL once it exists
 
 ---
+
+## 2026-12-22T18:36:55-06:00 — The solver behind whole-part stress analysis is in, in typed arrays and Node
+
+**Post:** WarpCad can now solve large sparse systems of equations without a dependency. A CSR matrix type, assembly from triplets with duplicates summed, a matrix-vector product, and a Jacobi-preconditioned conjugate-gradient solver that reports progress and can be cancelled. The solver takes a function `apply(x, out)`, so a matrix-free path, where one element block stands in for the whole stiffness matrix, fits the same interface.
+
+On an Apple M4 Pro in Node, a 3D Laplacian of 103,823 unknowns converged to 1e-8 in 0.14 s and a 104,544-unknown voxel cube in 1.32 s assembled or 2.06 s matrix-free (768 MB against 83 MB peak). A 96,228-unknown beam took 2.62 s assembled and 4.15 s matrix-free. The target was 100,000 unknowns in under 10 s. The phone has not been measured, and nothing in the app calls the solver yet; that comes with the whole-body stress task. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource #Geometry
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** every timing, iteration count and memory figure, Apple M4 Pro, Node v24.22.2, tolerance 1e-8, one run → bench/results/2026-12-23-core-139.md; 10 s target → TODO/done/core-139-sparse-linear-algebra.md; phone not measured → TODO/OWNER.md E13; nothing calls it yet → modules imported only by specs and bench; whole-body stress is a later task → core-141 in TODO/ROADMAP.md
+**To Add:** repo URL once public, docs site URL once it exists
+
+---

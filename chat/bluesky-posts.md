@@ -5753,3 +5753,14 @@ modals register a focus trap (BaseDialog, BaseSheet, HelpSheet) -> src/component
 **To Add:** repo URL once public, docs site URL once it exists
 
 ---
+
+## 2026-12-22T18:36:55-06:00 — A sparse linear solver that handles 100,000 unknowns in seconds
+
+**Post:** WarpCad now has a sparse-matrix conjugate-gradient solver in plain typed arrays, the engine for stress analysis of a whole part. On a laptop it solves about 100,000 unknowns in 0.14 s to 4.2 s. Phone untested, nothing in the app uses it yet. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** about 100,000 unknowns in 0.14 s to 4.15 s, Apple M4 Pro, Node v24.22.2, tolerance 1e-8 → bench/results/2026-12-23-core-139.md, `node bench/analysis-solve.mjs --runs 1 --write`; phone untested → TODO/OWNER.md E13; nothing in the app uses it yet → the new modules are imported only by their own specs and the benchmark (import-cycles spec green this session)
+**To Add:** repo URL once public, docs site URL once it exists
+
+---

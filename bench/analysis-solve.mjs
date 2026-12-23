@@ -1,0 +1,290 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+/**
+ * How long the stress-analysis linear solve takes (`TODO/FIND-core-139`): Jacobi-preconditioned
+ * conjugate gradient (`src/core/analysis/linalg/pcg.js`) on systems of about 100,000 unknowns. The
+ * target is under 10 s on the reference laptop and a phone.
+ *
+ * Cases, each generated from the parameters below (no fixture files):
+ *
+ * - `laplace` — the 7-point Laplacian on a 47³ grid (103,823 unknowns), assembled as CSR. The
+ *   textbook case, and a lower bound: 7 entries a row and one unknown per node.
+ * - `cube-csr` / `cube-free` — a voxel cube of 32³ linear-elastic hex8 elements, clamped on one face
+ *   and pulled on the opposite one (104,544 unknowns). The system a voxel stress analysis solves:
+ *   3 unknowns a node, up to 81 entries a row. `-csr` assembles it from triplets; `-free` never
+ *   assembles it, and applies K·x element by element from the one 24 × 24 element stiffness every
+ *   voxel shares (the matrix-free route the task names).
+ * - `beam-csr` / `beam-free` — a 99 × 17 × 17-element cantilever (96,228 unknowns), clamped at one end
+ *   and loaded sideways at the other: a slender part, the badly conditioned case (a shelf bracket).
+ *
+ * The element is a standard trilinear hex8 with 2 × 2 × 2 Gauss points, E = 3,500 MPa, ν = 0.35
+ * (PLA-like), 1 mm voxels. It lives here, not in `src/`: the voxel mesh itself is a later task's.
+ *
+ * Usage: node bench/analysis-solve.mjs [--case laplace,cube-csr,...] [--runs 1] [--write]
+ *   `--write` saves `bench/results/<date>-core-139.md`.
+ *
+ * Plain Node, no browser. The solver modules are the ones a worker would load.
+ */
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { cpus, totalmem } from 'node:os'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import { csrFromTriplets, csrOperator } from '../src/core/analysis/linalg/csr.js'
+import { norm2 } from '../src/core/analysis/linalg/dense.js'
+import { solvePcg } from '../src/core/analysis/linalg/pcg.js'
+
+const TOLERANCE = 1e-8
+
+/**
+ * The 24 × 24 stiffness of a cubic hex8 element of side h, row-major; dof 3a + d is node a's
+ * displacement along axis d, node a = ix + 2·iy + 4·iz.
+ *
+ * @param {number} h Side, mm.
+ * @param {number} e Young's modulus, MPa.
+ * @param {number} nu Poisson's ratio.
+ * @returns {Float64Array}
+ */
+export function hex8Stiffness(h, e, nu) {
+  const lambda = (e * nu) / ((1 + nu) * (1 - 2 * nu))
+  const mu = e / (2 * (1 + nu))
+  const d = [
+    [lambda + 2 * mu, lambda, lambda, 0, 0, 0],
+    [lambda, lambda + 2 * mu, lambda, 0, 0, 0],
+    [lambda, lambda, lambda + 2 * mu, 0, 0, 0],
+    [0, 0, 0, mu, 0, 0],
+    [0, 0, 0, 0, mu, 0],
+    [0, 0, 0, 0, 0, mu],
+  ]
+  const g = 1 / Math.sqrt(3)
+  const detJ = (h / 2) ** 3
+  const k = new Float64Array(24 * 24)
+  for (const gx of [-g, g]) for (const gy of [-g, g]) for (const gz of [-g, g]) {
+    /** @type {number[][]} 6 × 24 */
+    const b = Array.from({ length: 6 }, () => new Array(24).fill(0))
+    for (let a = 0; a < 8; a++) {
+      const sx = (a & 1) ? 1 : -1, sy = (a & 2) ? 1 : -1, sz = (a & 4) ? 1 : -1
+      const dx = (sx * (1 + sy * gy) * (1 + sz * gz)) / 8 * (2 / h)
+      const dy = (sy * (1 + sx * gx) * (1 + sz * gz)) / 8 * (2 / h)
+      const dz = (sz * (1 + sx * gx) * (1 + sy * gy)) / 8 * (2 / h)
+      const c = 3 * a
+      b[0][c] = dx; b[1][c + 1] = dy; b[2][c + 2] = dz
+      b[3][c] = dy; b[3][c + 1] = dx
+      b[4][c + 1] = dz; b[4][c + 2] = dy
+      b[5][c] = dz; b[5][c + 2] = dx
+    }
+    for (let i = 0; i < 24; i++) for (let j = 0; j < 24; j++) {
+      let s = 0
+      for (let p = 0; p < 6; p++) {
+        if (b[p][i] === 0) continue
+        let dbj = 0
+        for (let q = 0; q < 6; q++) dbj += d[p][q] * b[q][j]
+        s += b[p][i] * dbj
+      }
+      k[i * 24 + j] += s * detJ
+    }
+  }
+  return k
+}
+
+/**
+ * A box of nx × ny × nz voxels, clamped on the x = 0 face, with a total force F on the x = max face
+ * spread over its nodes.
+ *
+ * @param {number} nx @param {number} ny @param {number} nz
+ * @param {[number, number, number]} force Total load, N.
+ */
+function voxelBox(nx, ny, nz, force) {
+  const px = nx + 1, py = ny + 1, pz = nz + 1
+  const node = (/** @type {number} */ i, /** @type {number} */ j, /** @type {number} */ k) => i + px * (j + py * k)
+  const equation = new Int32Array(px * py * pz * 3).fill(-1)
+  let unknowns = 0
+  for (let k = 0; k < pz; k++) for (let j = 0; j < py; j++) for (let i = 1; i < px; i++) {
+    for (let d = 0; d < 3; d++) equation[3 * node(i, j, k) + d] = unknowns++
+  }
+  const elements = nx * ny * nz
+  const dofs = new Int32Array(elements * 24)
+  let e = 0
+  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++, e++) {
+    for (let a = 0; a < 8; a++) {
+      const n = node(i + (a & 1), j + ((a >> 1) & 1), k + ((a >> 2) & 1))
+      for (let d = 0; d < 3; d++) dofs[e * 24 + 3 * a + d] = equation[3 * n + d]
+    }
+  }
+  const b = new Float64Array(unknowns)
+  const faceNodes = py * pz
+  for (let k = 0; k < pz; k++) for (let j = 0; j < py; j++) {
+    for (let d = 0; d < 3; d++) b[equation[3 * node(nx, j, k) + d]] += force[d] / faceNodes
+  }
+  return { unknowns, elements, dofs, b }
+}
+
+/**
+ * @param {{ unknowns: number, elements: number, dofs: Int32Array }} mesh
+ * @param {Float64Array} ke
+ */
+function assembleVoxels(mesh, ke) {
+  const capacity = mesh.elements * 576
+  const rows = new Int32Array(capacity), cols = new Int32Array(capacity), vals = new Float64Array(capacity)
+  let t = 0
+  for (let e = 0; e < mesh.elements; e++) {
+    const base = e * 24
+    for (let i = 0; i < 24; i++) {
+      const r = mesh.dofs[base + i]
+      if (r < 0) continue
+      for (let j = 0; j < 24; j++) {
+        const c = mesh.dofs[base + j]
+        if (c < 0) continue
+        rows[t] = r; cols[t] = c; vals[t] = ke[i * 24 + j]; t++
+      }
+    }
+  }
+  return { triplets: t, matrix: csrFromTriplets(mesh.unknowns, mesh.unknowns, rows.subarray(0, t), cols.subarray(0, t), vals.subarray(0, t)) }
+}
+
+/**
+ * K·x without assembling K: every voxel shares `ke`.
+ *
+ * @param {{ unknowns: number, elements: number, dofs: Int32Array }} mesh
+ * @param {Float64Array} ke
+ * @returns {import('../src/core/analysis/linalg/dense.js').LinearOperator}
+ */
+function matrixFreeVoxels(mesh, ke) {
+  const local = new Float64Array(24)
+  const { dofs, elements, unknowns } = mesh
+  return {
+    size: unknowns,
+    apply(x, out) {
+      out.fill(0)
+      for (let e = 0; e < elements; e++) {
+        const base = e * 24
+        for (let j = 0; j < 24; j++) { const c = dofs[base + j]; local[j] = c < 0 ? 0 : x[c] }
+        for (let i = 0; i < 24; i++) {
+          const r = dofs[base + i]
+          if (r < 0) continue
+          let s = 0
+          const row = i * 24
+          for (let j = 0; j < 24; j++) s += ke[row + j] * local[j]
+          out[r] += s
+        }
+      }
+    },
+    diagonal() {
+      const d = new Float64Array(unknowns)
+      for (let e = 0; e < elements; e++) {
+        for (let i = 0; i < 24; i++) { const r = dofs[e * 24 + i]; if (r >= 0) d[r] += ke[i * 24 + i] }
+      }
+      return d
+    },
+  }
+}
+
+/** @param {number} m */
+function laplace3d(m) {
+  const n = m ** 3
+  const capacity = n * 7
+  const rows = new Int32Array(capacity), cols = new Int32Array(capacity), vals = new Float64Array(capacity)
+  let t = 0
+  const at = (/** @type {number} */ i, /** @type {number} */ j, /** @type {number} */ k) => i + m * (j + m * k)
+  for (let k = 0; k < m; k++) for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) {
+    const r = at(i, j, k)
+    rows[t] = r; cols[t] = r; vals[t] = 6; t++
+    for (const [a, b, c] of [[i - 1, j, k], [i + 1, j, k], [i, j - 1, k], [i, j + 1, k], [i, j, k - 1], [i, j, k + 1]]) {
+      if (a < 0 || b < 0 || c < 0 || a >= m || b >= m || c >= m) continue
+      rows[t] = r; cols[t] = at(a, b, c); vals[t] = -1; t++
+    }
+  }
+  const b = new Float64Array(n).fill(1)
+  return { triplets: t, matrix: csrFromTriplets(n, n, rows.subarray(0, t), cols.subarray(0, t), vals.subarray(0, t)), b }
+}
+
+const KE = hex8Stiffness(1, 3500, 0.35)
+
+/** @type {Record<string, () => { unknowns: number, op: any, b: Float64Array, assemblyMs: number, note: string }>} */
+const CASES = {
+  laplace() {
+    const t0 = performance.now()
+    const { matrix, b, triplets } = laplace3d(47)
+    return { unknowns: matrix.rows, op: csrOperator(matrix), b, assemblyMs: performance.now() - t0, note: `${triplets.toLocaleString('en')} triplets, ${matrix.values.length.toLocaleString('en')} stored` }
+  },
+  'cube-csr'() {
+    const t0 = performance.now()
+    const mesh = voxelBox(32, 32, 32, [1000, 0, 0])
+    const { matrix, triplets } = assembleVoxels(mesh, KE)
+    return { unknowns: mesh.unknowns, op: csrOperator(matrix), b: mesh.b, assemblyMs: performance.now() - t0, note: `${triplets.toLocaleString('en')} triplets, ${matrix.values.length.toLocaleString('en')} stored` }
+  },
+  'cube-free'() {
+    const t0 = performance.now()
+    const mesh = voxelBox(32, 32, 32, [1000, 0, 0])
+    return { unknowns: mesh.unknowns, op: matrixFreeVoxels(mesh, KE), b: mesh.b, assemblyMs: performance.now() - t0, note: `${mesh.elements.toLocaleString('en')} elements, matrix-free` }
+  },
+  'beam-csr'() {
+    const t0 = performance.now()
+    const mesh = voxelBox(99, 17, 17, [0, 0, -100])
+    const { matrix, triplets } = assembleVoxels(mesh, KE)
+    return { unknowns: mesh.unknowns, op: csrOperator(matrix), b: mesh.b, assemblyMs: performance.now() - t0, note: `${triplets.toLocaleString('en')} triplets, ${matrix.values.length.toLocaleString('en')} stored` }
+  },
+  'beam-free'() {
+    const t0 = performance.now()
+    const mesh = voxelBox(99, 17, 17, [0, 0, -100])
+    return { unknowns: mesh.unknowns, op: matrixFreeVoxels(mesh, KE), b: mesh.b, assemblyMs: performance.now() - t0, note: `${mesh.elements.toLocaleString('en')} elements, matrix-free` }
+  },
+}
+
+/** @param {string[]} argv */
+function parseArgs(argv) {
+  const out = { cases: Object.keys(CASES), runs: 1, write: false }
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === '--case') out.cases = argv[++i].split(',')
+    else if (argv[i] === '--runs') out.runs = Math.max(1, Number(argv[++i]))
+    else if (argv[i] === '--write') out.write = true
+  }
+  return out
+}
+
+/** @param {number[]} values */
+const median = (values) => [...values].sort((a, b) => a - b)[values.length >> 1]
+
+async function main() {
+  const args = parseArgs(process.argv.slice(2))
+  const machine = `${cpus()[0]?.model ?? 'unknown CPU'}, ${cpus().length} cores, ${(totalmem() / 2 ** 30).toFixed(0)} GB, Node ${process.version}, ${process.platform}-${process.arch}`
+  const lines = [
+    `Machine: ${machine}`,
+    `Tolerance: ${TOLERANCE} relative, Jacobi preconditioner, runs: ${args.runs}`,
+    '',
+    '| case | unknowns | build (ms) | iterations | solve (s), median [min–max] | ms / iteration | true residual | reason | under 10 s | note |',
+    '|---|---|---|---|---|---|---|---|---|---|',
+  ]
+  console.log(lines.join('\n'))
+  for (const name of args.cases) {
+    const make = CASES[name]
+    if (!make) { console.error(`unknown case ${name}; known: ${Object.keys(CASES).join(', ')}`); process.exitCode = 1; continue }
+    const built = make()
+    /** @type {number[]} */
+    const seconds = []
+    let last
+    for (let run = 0; run < args.runs; run++) {
+      const t0 = performance.now()
+      last = await solvePcg(built.op, built.b, { tolerance: TOLERANCE, maxIterations: 20000 })
+      seconds.push((performance.now() - t0) / 1000)
+    }
+    // The residual, measured here rather than taken from the solver.
+    const ax = new Float64Array(built.unknowns)
+    built.op.apply(last.x, ax)
+    for (let i = 0; i < ax.length; i++) ax[i] = built.b[i] - ax[i]
+    const residual = norm2(ax) / norm2(built.b)
+    const mid = median(seconds)
+    const row = `| ${name} | ${built.unknowns.toLocaleString('en')} | ${built.assemblyMs.toFixed(0)} | ${last.iterations} | ${mid.toFixed(2)} [${Math.min(...seconds).toFixed(2)}–${Math.max(...seconds).toFixed(2)}] | ${((mid * 1000) / Math.max(1, last.iterations)).toFixed(2)} | ${residual.toExponential(1)} | ${last.reason} | ${mid < 10 ? 'yes' : 'no'} | ${built.note} |`
+    console.log(row)
+    lines.push(row)
+  }
+  if (args.write) {
+    const date = new Date().toISOString().slice(0, 10)
+    const file = join(dirname(fileURLToPath(import.meta.url)), 'results', `${date}-core-139.md`)
+    mkdirSync(dirname(file), { recursive: true })
+    const body = `# Analysis solve, ${date} (\`TODO/FIND-core-139\`)\n\n\`node bench/analysis-solve.mjs --runs ${args.runs} --write\`\n\n${lines.join('\n')}\n\n<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->\n`
+    writeFileSync(file, body)
+    console.log(`\nwrote ${file}`)
+  }
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) await main()

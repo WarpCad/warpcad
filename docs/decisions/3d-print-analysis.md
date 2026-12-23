@@ -533,5 +533,9 @@ the first version is now either a dated figure above or listed here.
 - Every line count and effort figure: estimates from experience of similar code, not from a prototype.
 - Whether a voxel solve of a useful size (about 100,000 unknowns) finishes in acceptable time on a
   phone. `core-141` measures it before committing to the design.
+  `core-139` measured the laptop side (M4 Pro, Node 24, Jacobi CG to 1e-8): a 47³ Laplacian of 103,823 unknowns in 0.14 s,
+  a 32³ hex8 cube of 104,544 unknowns in 1.32 s assembled (768 MB peak) or 2.06 s matrix-free (83 MB), a 96,228-unknown
+  beam in 2.62 s assembled or 4.15 s matrix-free (`bench/results/2026-12-23-core-139.md`). The 10 s target is met with
+  room; the phone is still unmeasured (OWNER.md).
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

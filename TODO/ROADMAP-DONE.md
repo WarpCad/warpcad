@@ -855,6 +855,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 
 | id | Task | Kind | Depends | Acceptance |
 |---|---|---|---|---|
+| ✅ `core-139` | Sparse matrices and a conjugate-gradient solver in typed arrays | Feature | — | none |
 | ✅ `ui-203` | The **Section** button is in the navigation controls' mode row, after Select and before the gear (`section-toggle`, `aria-pressed`, disabled with its reason until a body is drawn and while the Split sheet is open; left out of the Shared view and, with the mode row, while sketching). The standalone box under the view cube is gone. `SectionControl.vue` keeps Shift+S, Esc (overlay stack) and the chip; the new `SectionPanel.vue` is mounted by `NavigationChrome.vue` so the panel opens beside the cluster (the phone and tablet sheet is as before); the collapsed icon carries a dot (`nav-section-badge`) while a cut is on. `useSectionBlocked` gives the button and the shortcut one reason. | Finding | — | 7 |
 | ✅ `ui-204` | The Operations toolbar is the badge plus one row of four launchers (Combine, Arrange, Shape, To library) on the phone at every width and on any pane under the labelled row's 772 px (the tablet, a laptop with the chat open): about 175 x 60 px at 390 px where it was 216 x 190, with the operand line back. The icons tier's measured one-row width (716 px, so a 938 px pane) leaves it unreachable. The group list opens over the sheets and docks. | Finding | — | 4, 5, 16, 26, 32 |
 | ✅ `ui-202` | The navigation controls are one popup icon (a `--tap` square showing the drag mode, `nav-expand-toggle`) whenever the Library is below its labelled tier, and at laptop width after ⌄. The cluster opens as a `BasePopover` above it holding the shared `openPopout` slot as `nav:chrome`; it closes on a second tap, Escape (focus back on the icon) or an outside press that still reaches the canvas, and stays open for pad, zoom and mode presses. `panelLayoutFor` gains `navTier`; the three CSS fold blocks are one rule. | Finding | — | 7, 9 |
@@ -1971,5 +1972,6 @@ convention going forward.
 | `docs-051` | 2026-12-22 19:35 | ~40m (Sonnet; no code: about forty `gh`, `npm` and licence-file reads, then the record rewritten) |
 | `testing-076` | 2026-12-22 21:10 | ~25m (agent half only; no printer) |
 | `testing-075` | 2026-12-22 | Phase 1 corpus: 34 hand-derived cases in seven fixtures, runner and spec, bench table (Opus drafted, Sonnet landed) |
+| `core-139` | 2026-12-23 | CSR matrix, dense helpers and a Jacobi-preconditioned CG with progress and cancellation; 100k unknowns in 0.14 s to 2.6 s on a laptop, phone not yet measured (Opus wrote, Sonnet landed) |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

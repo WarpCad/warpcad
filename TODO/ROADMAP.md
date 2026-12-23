@@ -124,13 +124,12 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | # | State | Milestone | Task | Model |
 |---|---|---|---|---|
 | [M19](#m19--native-ios-app-tauri) | 0 queued + 9 held | The local native rows are done: `build-018` (agent half) closed 2026-11-23, and its iPad half is OWNER.md I13. Everything left is held behind a Run gate. Never push `warpcad-native`; nothing to App Store Connect. |
-| [Findings](#findings-open-rows) | 9 queued (ready) + 6 held + 11 waiting | The runner's queue: the 3D-print analysis tools (rows 241–268, 269), starting with `testing-077`; `core-135` closed 2026-12-22 and made `core-140`, `core-146` and `core-147` ready; `core-136` closed 2026-12-22 and made `core-137`, `ai-077`, `testing-076` and `core-138` ready; `testing-076` closed 2026-12-22 (agent half; the printing waits on OWNER.md X19 and K10); `core-137` closed 2026-12-22 and made `testing-075` and `core-144` ready; `testing-075` closed 2026-12-22 (Phase 1; its Phase 2 cases are added by `core-141` and `core-142`); `ai-077` closed 2026-12-22 and made `ai-078` ready; `ai-078` closed 2026-12-22 and made `ui-205` ready; `ui-205` closed 2026-12-22 and made `testing-077` and `render-012` ready, and filed `ai-084`. A waiting row joins the Findings table when the rows it waits on close. `testing-028` is not running (claim cleared 2026-12-17) and is held. Held: `io-061` (waits on the iPad check, OWNER.md I23), `data-016` (waits on the Mac quit check, OWNER.md M44), `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
+| [Findings](#findings-open-rows) | 9 queued (ready) + 6 held + 10 waiting | The runner's queue: the 3D-print analysis tools (rows 241–268, 269), starting with `testing-077`; `core-135` closed 2026-12-22 and made `core-140`, `core-146` and `core-147` ready; `core-136` closed 2026-12-22 and made `core-137`, `ai-077`, `testing-076` and `core-138` ready; `testing-076` closed 2026-12-22 (agent half; the printing waits on OWNER.md X19 and K10); `core-137` closed 2026-12-22 and made `testing-075` and `core-144` ready; `testing-075` closed 2026-12-22 (Phase 1; its Phase 2 cases are added by `core-141` and `core-142`); `ai-077` closed 2026-12-22 and made `ai-078` ready; `ai-078` closed 2026-12-22 and made `ui-205` ready; `ui-205` closed 2026-12-22 and made `testing-077` and `render-012` ready, and filed `ai-084`; `core-139` closed 2026-12-22 and made `build-049` ready. A waiting row joins the Findings table when the rows it waits on close. `testing-028` is not running (claim cleared 2026-12-17) and is held. Held: `io-061` (waits on the iPad check, OWNER.md I23), `data-016` (waits on the Mac quit check, OWNER.md M44), `testing-059` (waits for Playwright 1.66.0), `testing-027` (unblocks itself if `testing-028` finds the iOS 26.0 switch: `build-034` #1, handed over from `testing-044`). |
 | 250 | ▶ Ready | `FIND` | [`testing-077`](FIND-testing-077-acceptance-scenarios-for-strength-checks.md) Acceptance scenarios 34 to 36: a hook in PLA or PETG, a 50 lb bracket, a pressure part never signed off | sonnet |
 | 251 | ▶ Ready | `FIND` | [`core-138`](FIND-core-138-frame-solver.md) A small frame solver: beams joined at nodes, loads in, forces and deflections out | opus |
 | 252 | ⏳ Waits on 251 | `FIND` | [`ai-079`](FIND-ai-079-analyse-frame-tool.md) `analyse_frame`: split a load between the legs, struts and rails of a stick model | sonnet |
-| 253 | ▶ Ready | `FIND` | [`core-139`](FIND-core-139-sparse-linear-algebra.md) Sparse matrices and a conjugate-gradient solver in typed arrays | opus |
 | 254 | ▶ Ready | `FIND` | [`core-140`](FIND-core-140-voxel-mesh-of-a-body.md) Turn a body into a voxel (hexahedral) mesh for analysis | opus |
-| 255 | ⏳ Waits on 253, 254 | `FIND` | [`core-141`](FIND-core-141-linear-static-fem.md) Linear static stress analysis of a whole body | opus |
+| 255 | ⏳ Waits on 254 | `FIND` | [`core-141`](FIND-core-141-linear-static-fem.md) Linear static stress analysis of a whole body | opus |
 | 256 | ⏳ Waits on 255 | `FIND` | [`core-142`](FIND-core-142-modal-solver.md) Natural frequencies and mode shapes of a body | opus |
 | 257 | ▶ Ready | `FIND` | [`render-012`](FIND-render-012-draw-a-result-field-on-a-body.md) Colour a body by an analysis result, with a legend | opus |
 | 258 | ▶ Ready | `FIND` | [`core-144`](FIND-core-144-fatigue-and-creep-estimates.md) Estimate fatigue life and creep for a printed part | sonnet |
@@ -138,7 +137,7 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | 260 | ⏳ Waits on 255, 256, 257 | `FIND` | [`ai-080`](FIND-ai-080-analyse-stress-tool.md) `analyse_stress`: a full stress, vibration or heat analysis of a body, run from the Assistant | opus |
 | 261 | ⏳ Waits on 255 | `FIND` | [`core-143`](FIND-core-143-topology-optimisation-for-printing.md) Remove material a load does not need, keeping the result printable | opus |
 | 262 | ⏳ Waits on 260, 261 | `FIND` | [`ai-081`](FIND-ai-081-lighten-part-tool.md) `lighten_part`: the agent carves away material a load does not need | opus |
-| 263 | ⏳ Waits on 253 | `FIND` | [`build-049`](FIND-build-049-direct-sparse-solver-spike.md) Spike: is a WASM direct sparse solver worth its size and licence? | opus |
+| 263 | ▶ Ready | `FIND` | [`build-049`](FIND-build-049-direct-sparse-solver-spike.md) Spike: is a WASM direct sparse solver worth its size and licence? | opus |
 | 264 | ▶ Ready | `FIND` | [`core-146`](FIND-core-146-vortex-lattice-wing-solver.md) A vortex-lattice solver for a model wing's lift and bending loads | opus |
 | 265 | ▶ Ready | `FIND` | [`core-147`](FIND-core-147-hydrostatics-and-hull-resistance.md) Where a hull floats, whether it stays upright, and how fast it goes | opus |
 | 266 | ⏳ Waits on 264 | `FIND` | [`ai-082`](FIND-ai-082-analyse-wing-tool.md) `analyse_wing`: lift, and what the spar carries, for a model aeroplane | sonnet |
@@ -233,9 +232,8 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | [`testing-077`](FIND-testing-077-acceptance-scenarios-for-strength-checks.md) Acceptance scenarios 34 to 36: a hook in PLA or PETG, a 50 lb bracket, a pressure part never signed off | feature | medium | sonnet | ▶ Ready (Next up row 250) |
 | [`core-138`](FIND-core-138-frame-solver.md) A small frame solver: beams joined at nodes, loads in, forces and deflections out | feature | low | opus | ▶ Ready (Next up row 251) |
 | [`ai-079`](FIND-ai-079-analyse-frame-tool.md) `analyse_frame`: split a load between the legs, struts and rails of a stick model | feature | low | sonnet | ⏳ Waits on 251 (Next up row 252) |
-| [`core-139`](FIND-core-139-sparse-linear-algebra.md) Sparse matrices and a conjugate-gradient solver in typed arrays | feature | low | opus | ▶ Ready (Next up row 253) |
 | [`core-140`](FIND-core-140-voxel-mesh-of-a-body.md) Turn a body into a voxel (hexahedral) mesh for analysis | feature | low | opus | ▶ Ready (Next up row 254) |
-| [`core-141`](FIND-core-141-linear-static-fem.md) Linear static stress analysis of a whole body | feature | low | opus | ⏳ Waits on 253, 254 (Next up row 255) |
+| [`core-141`](FIND-core-141-linear-static-fem.md) Linear static stress analysis of a whole body | feature | low | opus | ⏳ Waits on 254 (Next up row 255) |
 | [`core-142`](FIND-core-142-modal-solver.md) Natural frequencies and mode shapes of a body | feature | low | opus | ⏳ Waits on 255 (Next up row 256) |
 | [`render-012`](FIND-render-012-draw-a-result-field-on-a-body.md) Colour a body by an analysis result, with a legend | feature | low | opus | ▶ Ready (Next up row 257) |
 | [`core-144`](FIND-core-144-fatigue-and-creep-estimates.md) Estimate fatigue life and creep for a printed part | feature | low | sonnet | ▶ Ready (Next up row 258) |
@@ -243,7 +241,7 @@ Every open task, with where it stands. Only the rows marked ▶ or ⏳ are in th
 | [`ai-080`](FIND-ai-080-analyse-stress-tool.md) `analyse_stress`: a full stress, vibration or heat analysis of a body, run from the Assistant | feature | low | opus | ⏳ Waits on 255, 256, 257 (Next up row 260) |
 | [`core-143`](FIND-core-143-topology-optimisation-for-printing.md) Remove material a load does not need, keeping the result printable | feature | low | opus | ⏳ Waits on 255 (Next up row 261) |
 | [`ai-081`](FIND-ai-081-lighten-part-tool.md) `lighten_part`: the agent carves away material a load does not need | feature | low | opus | ⏳ Waits on 260, 261 (Next up row 262) |
-| [`build-049`](FIND-build-049-direct-sparse-solver-spike.md) Spike: is a WASM direct sparse solver worth its size and licence? | feature | low | opus | ⏳ Waits on 253 (Next up row 263) |
+| [`build-049`](FIND-build-049-direct-sparse-solver-spike.md) Spike: is a WASM direct sparse solver worth its size and licence? | feature | low | opus | ▶ Ready (Next up row 263) |
 | [`core-146`](FIND-core-146-vortex-lattice-wing-solver.md) A vortex-lattice solver for a model wing's lift and bending loads | feature | low | opus | ▶ Ready (Next up row 264) |
 | [`core-147`](FIND-core-147-hydrostatics-and-hull-resistance.md) Where a hull floats, whether it stays upright, and how fast it goes | feature | low | opus | ▶ Ready (Next up row 265) |
 | [`ai-082`](FIND-ai-082-analyse-wing-tool.md) `analyse_wing`: lift, and what the spar carries, for a model aeroplane | feature | low | sonnet | ⏳ Waits on 264 (Next up row 266) |
@@ -423,7 +421,7 @@ The four reserved rows below have no task file yet. Each becomes its own `/fix-t
 | `core-140` | Turn a body into a voxel (hexahedral) mesh for analysis | Feature | — | none |
 | `core-146` | A vortex-lattice solver for a model wing's lift and bending loads | Feature | — | none |
 | `core-147` | Where a hull floats, whether it stays upright, and how fast it goes | Feature | — | none |
-| `core-139` | Sparse matrices and a conjugate-gradient solver in typed arrays | Feature | — | none |
+| `build-049` | Spike: is a WASM direct sparse solver worth its size and licence? | Feature | `core-139` | none |
 | `testing-077` | Acceptance scenarios 34 to 36: a hook in PLA or PETG, a 50 lb bracket, a pressure part never signed off | Feature | — | none |
 | `render-012` | Colour a body by an analysis result, with a legend | Feature | — | none |
 | `ai-084` | `capture_view` draws a strength check's marker, so an agent without a viewport can see where it breaks | Feature | — | none |
@@ -524,7 +522,7 @@ One line per milestone. Closed milestones are listed in [ROADMAP-DONE.md](ROADMA
 
 | Milestone | Open rows | What is left |
 |---|---|---|
-| [Findings](#findings-open-rows) | 9 queued + 6 held + 11 waiting | 9 ready for `/run-todos` (`testing-077` row 250, `render-012` row 257, `ai-084` row 269, `core-138` row 251, `core-144` row 258, `core-139` row 253, `core-140` row 254, `core-146` row 264, `core-147` row 265; `core-135`, `core-136`, `core-137`, `testing-075`, `ai-077`, `ai-078`, `ui-205` and `testing-076` closed 2026-12-22); 11 more analysis-tool rows wait on them (`docs-051`, row 241, closed 2026-12-22); `io-061`, `data-016`, `testing-059`, `testing-027`, `testing-058` and `testing-028` held (`testing-028` is not running). |
+| [Findings](#findings-open-rows) | 9 queued + 6 held + 10 waiting | 9 ready for `/run-todos` (`testing-077` row 250, `render-012` row 257, `ai-084` row 269, `core-138` row 251, `core-144` row 258, `core-140` row 254, `core-146` row 264, `core-147` row 265, `build-049` row 263; `core-135`, `core-136`, `core-137`, `testing-075`, `ai-077`, `ai-078`, `ui-205`, `testing-076` and `core-139` closed 2026-12-22); 10 more analysis-tool rows wait on them (`docs-051`, row 241, closed 2026-12-22); `io-061`, `data-016`, `testing-059`, `testing-027`, `testing-058` and `testing-028` held (`testing-028` is not running). |
 | [M19 — Native iOS app](#m19--native-ios-app-tauri) | 0 queued + 9 held | The queued local rows are finished: `build-018` (agent half), `testing-043`, `ai-043` and `ai-042` closed 2026-11-23. Held behind a Run gate (push, upload, publish, or a store account or machine): `build-019`, `testing-011`, `build-020`, `build-030`, `io-026`, `build-036`–`build-038`; `testing-035` waits for the desktop app. |
 | [M18 — Launch](#m18--launch-owner-steps-only) | owner steps | GA checks and the close check. `core-065` deferred. |
 | [M15 — Mergeable project file](#m15--a-mergeable-project-file-reserved-rows) | 4 reserved | `data-012`, `io-013`, `ai-018`, `ai-019`. No task files yet. |

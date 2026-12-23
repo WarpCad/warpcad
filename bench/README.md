@@ -26,6 +26,7 @@ with the machine, engine and build mode at the top.
 | `bundle-modules.mjs` | **what the initial JavaScript is made of** (`TODO/perf-002`): bytes per module/package from a source-mapped production build, initial set or every chunk. Plain Node, no dependency | `npx vite build --sourcemap --outDir /tmp/maps --emptyOutDir && node bench/bundle-modules.mjs --dist /tmp/maps` |
 | `watertight-equivalence.mjs` | not a benchmark: proves an optimised repair produces **identical output**, vertex for vertex and byte for byte | `node bench/watertight-equivalence.mjs --out after.json --compare before.json` |
 | `analysis-validation.mjs` | not a benchmark: the **validation corpus** (`TODO/testing-075`) as a table of each analysis result against its hand-worked reference (case, expected, actual, error, tolerance, source); exits 1 when a case is outside its tolerance. Plain Node | `node bench/analysis-validation.mjs` |
+| `analysis-solve.mjs` | the **sparse solver** (`TODO/core-139`): Jacobi-preconditioned conjugate gradient at about 100,000 unknowns on a 3D Laplacian, a hex8 voxel cube and a beam, assembled (CSR) and matrix-free: iterations, seconds, peak memory. Node only; the phone figure is an OWNER.md item | `node bench/analysis-solve.mjs [--case …] [--runs N] [--write]` |
 
 ## Running them
 

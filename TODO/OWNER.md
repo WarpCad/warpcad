@@ -15,10 +15,10 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 204 (numbers between Q16 and Q278, with gaps; 101 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 205 (numbers between Q16 and Q279, with gaps; 101 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 41 | 149 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
-| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 15 + 11 | ~63 + 35 + 25 min | Gate 1 follow-ups, file types, Live MCP |
+| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 15 + 12 | ~63 + 35 + 30 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 7 | a few minutes, days apart | closes rows |
 | [7](#7-at-the-printer-or-bench) | At the printer or bench | 19 | print time | closes rows |
 | [8](#8-older-device-feel-checks) | Older device feel checks | closed (Q1) | none | — |
@@ -155,6 +155,25 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 - **Allow a port of XFOIL:** a large piece of work and a licence line in `LICENSING.md`.
 
 **If deferred:** it stays off the list.
+
+**Answer:** question
+
+---
+
+#### Q279 · Keep the sparse solver's cancel and singular-system behaviour (core-139)?
+
+`core-139` · filed 2026-12-23
+
+**Question:** `solveCG` in `src/core/analysis/linalg/pcg.js` reports a cancelled solve as a result with `reason: 'cancelled'`, and a singular or indefinite system as `reason: 'not-positive-definite'` at the first zero or negative curvature, not at the iteration cap. Keep both?
+
+**Background:** The task file said "stop with a reason at the iteration cap" for a singular matrix; stopping early with a named reason saves the rest of the iterations and says more. `src/core/kernel/tilt.js` throws `TiltCancelledError` on cancel instead; a result keeps the partial solution and iteration count for `core-141`'s progress card. In both cases the returned `x` must not be used. The shape of progress and signal copies `tilt.js`.
+
+**Options:**
+- **Keep both (Recommended):** the caller reads one `reason` field and never needs a try/catch around a solve.
+- **Throw on cancel, as `tilt.js` does:** one convention across the kernel, but the caller loses the partial iteration count.
+- **Run a singular system to the iteration cap:** matches the task file's wording, and costs up to the cap in wasted time.
+
+**If deferred:** both stay as built.
 
 **Answer:** question
 
@@ -4153,7 +4172,7 @@ free-form · iPhone · 10 min · added 2026-11-17 by Q1
 
 **Answer:** validation
 
-### 5c. Either device (11 checks, ~25 min)
+### 5c. Either device (12 checks, ~30 min)
 
 Do these on whichever device you are holding at the end of 5a or 5b.
 
@@ -4260,6 +4279,16 @@ Do these on whichever device you are holding at the end of 5a or 5b.
 **Steps:** 1. Install the app from the live site (Chrome: the install icon in the address bar; Android Chrome: Add to Home screen). Open the installed app. 2. File ▾ → Appearance…, choose **Light**. 3. Look at the title bar (desktop) or status bar (Android), then open the task switcher and look at the app's card. 4. Choose **System** again and, if the device is dark, look once more.
 
 **Pass if:** with Light chosen the title bar and status bar are the pale grey-blue of the app's background, not near-black; with System they follow the device again.
+
+**Answer:** validation
+
+#### E13 · Solve about 100,000 unknowns on a phone (core-139)
+
+`core-139` #1 · iPhone or iPad · 5 min · filed 2026-12-23
+
+**Steps:** 1. On the Mac, run `node bench/analysis-solve.mjs --case laplace --runs 3` and note the laptop figure (0.14 s on the M4 Pro). 2. The solver is not mounted in the app yet, so there is nothing to tap; when `core-141` lands its Analysis card, this item becomes: open a 100,000-voxel part on the phone, run the stress check, and time it. 3. Until then, say **Defer**.
+
+**Pass if:** the solve finishes in under 10 s on the phone (the laptop does it in 0.14 to 4.2 s), and the page stays responsive while it runs. Record the figure in `bench/results/` and in `docs/decisions/3d-print-analysis.md`.
 
 **Answer:** validation
 

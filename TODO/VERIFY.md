@@ -59,6 +59,14 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### core-139 — Sparse matrices and a conjugate-gradient solver (2026-12-23 00:40)
+
+The solver is pure `core` with no surface, so no acceptance scenario applies. The laptop figures (0.14 s to 4.15 s for about 100,000 unknowns) are in `bench/results/2026-12-23-core-139.md`; the phone is the one thing left.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | 100,000 unknowns solve in under 10 s on a phone | Owner | → `TODO/OWNER.md` E13. Not measurable until `core-141` mounts a solve in the app. |
+
 ### ui-203 — Move the Section button into the navigation controls (2026-12-22 17:50)
 
 Driven at tablet 820x1180 (Chromium, WebKit, trusted touch), phone 390x844 and laptop 1440x900: the button, the badge, the panel, Esc and Shift+S all behave. One look that needs no device: the panel's place on a laptop.
