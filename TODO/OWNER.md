@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 223 (numbers between Q16 and Q301, with gaps; 105 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 221 (numbers between Q16 and Q301, with gaps; 103 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 42 | 169 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 16 + 12 | ~63 + 40 + 30 min | Gate 1 follow-ups, file types, Live MCP |
@@ -106,24 +106,6 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 ---
 
-#### Q300 · Offer snap-fit, gear tooth and pressure in the Strength check panel too (ui-208)?
-
-`ui-208` · filed 2026-12-23
-
-**Question:** Assumed no: `ui-208`'s **Held** control offers only the three cases a person can describe by a part's ends (clamped at one end, resting on two supports, pushed along its length), and a line under it says to ask the Assistant for a snap-fit, a gear tooth or a pressure part. Keep it that way, or add those three to the panel?
-
-**Background:** A snap-fit needs the hook's deflection and the arm's root, a gear tooth needs a Gears-library gear and its torque, and a pressure part needs its fixed warning and the tube's axis: each wants inputs that are not a side of the part, so each is its own small form. The Assistant already reads all three from the model. The six-way side chooser is built and could carry the arm's root and the tube's axis.
-
-**Options:**
-- **Leave them with the Assistant (Recommended):** the panel stays short on a phone and the three rare cases keep their one-sentence route.
-- **Add them one at a time:** each is a small task (a form, a docs paragraph, an e2e); snap-fit first.
-
-**If deferred:** nothing is filed; the line under **Held** stays.
-
-**Answer:** question
-
----
-
 #### Q291 · Is a generated mesh asset acceptable as `lighten_part`'s result, or must it be re-expressed as editable features (ai-081)?
 
 `ai-081` · filed 2026-12-23
@@ -142,25 +124,6 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 **Pass if:** the new body looks like a printable webbed part, you are content that it cannot be edited as features, and Undo AI turn shows the original block again with the new body gone.
 
 **If deferred:** the mesh asset stays.
-
-**Answer:** question
-
----
-
-#### Q282 · Keep refusing a body with an unsupported island, and the default Poisson's ratio of 0.35 (core-141)?
-
-`core-141` · filed 2026-12-23
-
-**Question:** `solveStatic` in `src/core/analysis/fem/solveStatic.js` refuses a body whose voxel grid is two or more pieces with one of them unsupported (it names the piece), and takes a Poisson's ratio of 0.35 for any material in the table that has none. Keep both?
-
-**Background:** An unsupported island is a rigid-body motion the solver cannot resolve, so it is refused with a sentence rather than solving the supported piece and hiding the rest. The materials table (`materialData.js`) carries a modulus and strengths but no Poisson's ratio, so 0.35 (a typical value for printed PLA, PETG and ABS) stands in, and the result says so in `assumptions`. The alternative of adding a measured ratio per material is a data task. Stress barely moves with it for a bar or a cantilever, and the deflection of a thick part moves by a few percent.
-
-**Options:**
-- **Keep both (Recommended):** the refusal names what to fix; 0.35 is stated in every result.
-- **Solve the supported islands and report the others as unloaded:** friendlier for a part with a stray floating bit, but a mis-placed support then passes quietly.
-- **Add a Poisson's ratio to every material in `materialData.js`:** more exact, a data task that needs sources.
-
-**If deferred:** both stay as built.
 
 **Answer:** question
 
@@ -4942,6 +4905,8 @@ Reopen any of these by telling an agent "unpark Z<n>".
 
 One line per answered item, newest first: `YYYY-MM-DD · <code> · <answer> · <where it was recorded>`.
 
+- 2026-12-24 · Q282 · Decided by you: keep refusing a body with an unsupported piece, and keep the stated default Poisson's ratio of 0.35 · `core-141`
+- 2026-12-24 · Q300 · Decided by you: snap-fit, gear tooth and pressure stay with the Assistant; the Strength check panel keeps its three cases · `ui-208`
 - 2026-12-24 · Q299 · Decided by you: resistance and effective power stay on both the Analyse panel and the Assistant's Hull waterline card · `ui-207`
 - 2026-12-24 · Q298 · Decided by you: `analyse_frame` stays with the Assistant; no frame editor is filed · `ui-206`
 - 2026-12-24 · Q297 · Decided by you: the panels keep calling each tool's own `run()`, with the smaller set of inputs; the rest stays with the Assistant · `ui-206`

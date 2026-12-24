@@ -111,4 +111,6 @@ M
 - **Closed findings re-run:** `ui-205` (the Assistant card's numbers, margins, warning and Show on part, after the template is
   shared) and `ai-078`'s refusal of an open body, now through the panel.
 
+**Decided 2026-12-24 (owner, /owner), Q300:** Snap-fit, gear tooth and pressure stay with the Assistant; the Strength check panel keeps its three cases.
+
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

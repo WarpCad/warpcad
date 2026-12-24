@@ -55,4 +55,6 @@ Against `testing-075`'s corpus: cantilever tip deflection within 5 % at the defa
 - **Closed findings re-run:** `core-029`, `core-079`, `core-085` (work kept off the main thread): `scripts/main-thread-readings.spec.js` and `bench/evaluation-mainthread.mjs` with a solve running.
 - **Engines:** unit tests run in Node only. Nothing here touches WebGL, WASM, canvas or persistence.
 
+**Decided 2026-12-24 (owner, /owner), Q282:** Keep refusing a body with an unsupported piece, and keep the stated default Poisson's ratio of 0.35.
+
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
