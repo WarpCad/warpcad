@@ -15,11 +15,17 @@
  * matrix-free, held degrees of freedom eliminated: `./hex8.js`, `./assemble.js`) and M the lumped
  * mass (`./mass.js`), diagonal. The lowest modes come by **subspace iteration** (Bathe & Wilson
  * 1972; Bathe, Finite Element Procedures, 2nd ed. (2014), §11.6): q trial vectors, each step one
- * solve (K + s·M)·Y = M·X a vector by `core-139`'s Jacobi-preconditioned conjugate gradient
- * (`linalg/pcg.js`), then the Rayleigh–Ritz problem of K and M on the span of Y (q × q, dense,
- * Jacobi's rotation method), until the wanted eigenvalues stop moving. q = min(max(2p, p + 4), n)
- * for p modes asked, so repeated frequencies (a square bar bends at one frequency in both planes)
- * come out as a pair, which a single-vector Lanczos run would miss.
+ * solve (K + s·M)·Y = M·X a vector by `core-139`'s conjugate gradient (`linalg/pcg.js`), then the
+ * Rayleigh–Ritz problem of K and M on the span of Y (q × q, dense, Jacobi's rotation method),
+ * until the wanted eigenvalues stop moving. q = min(max(2p, p + 4), n) for p modes asked, so
+ * repeated frequencies (a square bar bends at one frequency in both planes) come out as a pair,
+ * which a single-vector Lanczos run would miss.
+ *
+ * K + s·M does not change between solves, so it is **factored once** (`./factorStiffness.js`,
+ * `TODO/perf-011`) and the factor is the conjugate gradient's preconditioner: a few iterations a
+ * solve, each confirmed against the true residual. With Jacobi's preconditioner a thin part takes
+ * about a thousand (the docs' bracket, 4 mm thick: eight minutes, against twelve seconds). Jacobi
+ * is what is left when the factor would not fit in memory ({@link MAX_FACTOR_BYTES}).
  *
  * Each solve starts from the last step's answer scaled by its eigenvalue, so the later steps take
  * few iterations. A small shift s (a hundred-millionth of the largest K_ii / M_ii) keeps K + s·M
@@ -52,6 +58,7 @@ import { solvePcg } from '../linalg/pcg.js'
 import { gPerCm3ToTonnePerMm3, materialOf } from '../materials.js'
 import { nodePositionMm } from '../mesh/grid.js'
 import { assembleOperator } from './assemble.js'
+import { factorStiffness } from './factorStiffness.js'
 import { hex8Stiffness } from './hex8.js'
 import { addPointMassTonnes, gramsToTonnes, lumpedMassTonnes } from './mass.js'
 import { blockGrid, resolveMaterial } from './solveStatic.js'
@@ -69,11 +76,29 @@ const DEFAULT_MODE_COUNT = 6
 /** The relative residual each conjugate-gradient solve stops at. */
 const SOLVE_TOLERANCE = 1e-10
 
+/**
+ * The same with the stiffness factored. A slender part's solves cannot get below about 1e-8 in
+ * double precision, however many iterations they take; at 1e-6 its frequencies are the same to eight digits.
+ */
+const FACTORED_SOLVE_TOLERANCE = 1e-6
+
+/** Iterations a factored solve may take: one or two is usual, so more means rounding has the last word. */
+const FACTORED_MAX_ITERATIONS = 20
+
 /** The wanted eigenvalues have converged when none moves by more than this fraction in a step. */
 const EIGEN_TOLERANCE = 1e-9
 
 /** Subspace steps before giving up and answering with what was reached. */
 const MAX_STEPS = 200
+
+/**
+ * The most memory the factored stiffness may take. A solid body's factor grows quickly with its
+ * cells; past this the solves go back to Jacobi's preconditioner, which needs almost none.
+ */
+const MAX_FACTOR_BYTES = 512 * 2 ** 20
+
+/** The share of the progress bar the factorisation takes. */
+const FACTOR_SHARE = 0.3
 
 /** The shift s, as a fraction of the largest K_ii / M_ii. */
 const SHIFT_FRACTION = 1e-8
@@ -113,15 +138,16 @@ const SOURCE =
 
 /**
  * @typedef {object} ModalDetail
- * @property {'prepare' | 'iterate' | 'done'} phase
+ * @property {'prepare' | 'factor' | 'iterate' | 'done'} phase
  * @property {number} [steps]
  * @property {number} [change] The largest relative change of a wanted eigenvalue in the last step.
  */
 
 /**
  * @typedef {object} ModalOptions
- * @property {number} [tolerance] Each conjugate-gradient solve's relative residual, default 1e-10.
+ * @property {number} [tolerance] Each conjugate-gradient solve's relative residual, default 1e-10, or 1e-6 with the stiffness factored.
  * @property {number} [maxSteps] Subspace steps, default 200.
+ * @property {number} [maxFactorBytes] The largest factored stiffness to hold, default 512 MiB; 0 never factors.
  * @property {Hex8Formulation} [formulation] Default `incompatible`.
  * @property {AbortSignal} [signal] Aborting it stops the solve, which then resolves cancelled.
  * @property {(fraction: number, detail: ModalDetail) => void} [onProgress] 0 … 1, never backwards.
@@ -281,6 +307,7 @@ export async function solveModal(problem, options = {}) {
   let steps = 0
   let solves = 0
   let iterations = 0
+  let factored = false
   if (wanted > 0) {
     const diagonal = operator.diagonal()
     let scale = 0
@@ -297,14 +324,24 @@ export async function solveModal(problem, options = {}) {
       },
       diagonal: () => Float64Array.from(diagonal),
     }
+    // Every step solves against this one matrix, so factor it once where it fits in memory.
+    const factor = await factorStiffness(grid, ke, operator, mass.map((m) => shift * m), {
+      maxFactorBytes: options.maxFactorBytes ?? MAX_FACTOR_BYTES,
+      signal,
+      sliceMs: options.sliceMs,
+      onProgress: (fraction) => onProgress(FACTOR_SHARE * fraction, { phase: 'factor' }),
+    })
+    if (!factor.ok && factor.reason === 'cancelled') return cancelled()
+    factored = factor.ok
     const outcome = await subspaceIteration({
       operator,
       shifted,
+      preconditioner: factor.ok ? factor.precondition : undefined,
       mass,
       rigid: rigid.vectors,
       wanted,
       shift,
-      tolerance: options.tolerance ?? SOLVE_TOLERANCE,
+      tolerance: options.tolerance ?? (factor.ok ? FACTORED_SOLVE_TOLERANCE : SOLVE_TOLERANCE),
       maxSteps: options.maxSteps ?? MAX_STEPS,
       signal,
       sliceMs: options.sliceMs,
@@ -345,7 +382,8 @@ export async function solveModal(problem, options = {}) {
     solver: 'voxel hex8 modal',
     method:
       'Eight-node hexahedra with incompatible modes on a voxel grid and a lumped mass; the lowest modes by subspace iteration, ' +
-      'each step solved by matrix-free Jacobi-preconditioned conjugate gradient; rigid-body motions found from the supports and kept apart',
+      `each step solved by matrix-free conjugate gradient preconditioned by ${factored ? 'the stiffness factored once (LDLᵀ)' : 'its diagonal (Jacobi)'}; ` +
+      'rigid-body motions found from the supports and kept apart',
     source: SOURCE,
     material: {
       id: material.id,
@@ -597,6 +635,7 @@ function subtract(v, b, c) {
  * @typedef {object} SubspaceInput
  * @property {import('../linalg/dense.js').LinearOperator} operator K.
  * @property {import('../linalg/dense.js').LinearOperator} shifted K + s·M.
+ * @property {(r: Float64Array, z: Float64Array) => void} [preconditioner] (K + s·M)⁻¹ from its factor; without one, Jacobi's.
  * @property {Float64Array} mass
  * @property {Float64Array[]} rigid Mass-orthonormal rigid-body motions, kept out of every vector.
  * @property {number} wanted p ≥ 1, no more than the unknowns less the rigid motions.
@@ -615,7 +654,7 @@ function subtract(v, b, c) {
  * @returns {Promise<{ ok: true, values: number[], vectors: Float64Array[], converged: boolean, change: number, steps: number,
  *   solves: number, iterations: number } | ModalRefusal>}
  */
-async function subspaceIteration({ operator, shifted, mass, rigid, wanted, shift, tolerance, maxSteps, signal, sliceMs, onProgress }) {
+async function subspaceIteration({ operator, shifted, preconditioner, mass, rigid, wanted, shift, tolerance, maxSteps, signal, sliceMs, onProgress }) {
   const n = operator.size
   const space = n - rigid.length
   const q = Math.min(Math.max(2 * wanted, wanted + 4), space)
@@ -634,6 +673,8 @@ async function subspaceIteration({ operator, shifted, mass, rigid, wanted, shift
     for (const v of kept) if (v !== null) x.push(v)
   }
 
+  /** Where the steps' share of the progress starts. */
+  const start = preconditioner === undefined ? 0.05 : FACTOR_SHARE
   const rhs = new Float64Array(n)
   const product = new Float64Array(n)
   const x0 = new Float64Array(n)
@@ -651,13 +692,20 @@ async function subspaceIteration({ operator, shifted, mass, rigid, wanted, shift
     const y = []
     for (let j = 0; j < q; j++) {
       for (let i = 0; i < n; i++) rhs[i] = mass[i] * x[j][i]
-      let start
+      let guess
       if (previous !== null) {
         const scale = 1 / (previous[j] + shift)
         for (let i = 0; i < n; i++) x0[i] = scale * x[j][i]
-        start = x0
+        guess = x0
       }
-      const solved = await solvePcg(shifted, rhs, { tolerance, x0: start, signal, sliceMs })
+      const solved = await solvePcg(shifted, rhs, {
+        tolerance,
+        x0: guess,
+        preconditioner,
+        maxIterations: preconditioner === undefined ? undefined : FACTORED_MAX_ITERATIONS,
+        signal,
+        sliceMs,
+      })
       if (solved.reason === 'cancelled') return cancelled()
       solves += 1
       iterations += solved.iterations
@@ -708,9 +756,9 @@ async function subspaceIteration({ operator, shifted, mass, rigid, wanted, shift
       for (let j = 0; j < wanted; j++) change = Math.max(change, Math.abs(values[j] - previous[j]) / Math.max(Math.abs(values[j]), shift))
       if (Number.isNaN(firstChange)) firstChange = Math.max(change, EIGEN_TOLERANCE * 10)
       const fraction = change <= EIGEN_TOLERANCE ? 1 : Math.log(firstChange / change) / Math.log(firstChange / EIGEN_TOLERANCE)
-      onProgress(0.05 + 0.9 * Math.max(0, Math.min(1, fraction)), { phase: 'iterate', steps, change })
+      onProgress(start + (0.95 - start) * Math.max(0, Math.min(1, fraction)), { phase: 'iterate', steps, change })
     } else {
-      onProgress(0.05, { phase: 'iterate', steps })
+      onProgress(start, { phase: 'iterate', steps })
     }
     previous = values
     if (change <= EIGEN_TOLERANCE) break

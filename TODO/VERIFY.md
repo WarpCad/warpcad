@@ -59,6 +59,18 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### perf-011 — Vibration answers on a thin part (2026-12-24 17:20)
+
+The new e2e test and scenario 37 cover the answer itself. These are what they leave: the closed findings re-run, and the
+two things only measured on the Mac. Timings are one run each on a shared M4 Pro.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | Vibration on the bracket finishes on a real phone or tablet, and the tab survives its 293 MiB factor | Owner | → `TODO/OWNER.md` E14, and Q302 for the memory limit. |
+| 2 | `ui-209` #2's reproduction: the bracket, held at -X, Vibration, in the browser | OK | `e2e/analysis-panel.e2e.js` "Vibration on the bracket finishes…": chromium-tablet 13.0 s, firefox-laptop 19.4 s, webkit-phone 10.4 s, 741 Hz. |
+| 3 | `core-142`'s reproductions: the validation corpus's five modal cases, a free body's rigid motions at 0 Hz, a square bar's repeated pair | OK | `solveModal.spec.js` 22 passed; the corpus runs in the full unit run at landing. |
+| 4 | A factored solve that cannot reach its tolerance is never reported as settled | OK | It is refused ("did not converge in 20 iterations"); a test now pins it. |
+
 ### ui-209 — Stress analysis in the Analyse section (2026-12-23 22:05)
 
 Two judgment calls no acceptance scenario covers: how the phone sheet folds while the colours are on, and how long Vibration takes in the browser.
@@ -66,7 +78,7 @@ Two judgment calls no acceptance scenario covers: how the phone sheet folds whil
 | # | Check | Status | Notes |
 |---|---|---|---|
 | 1 | At phone width (390 x 844) with colours on, the sheet folds to its title row above the Library and Inspector tabs, so the legend, the peak marker and the coloured bracket are all in view, and tapping the title row unfolds it | OK | Read `chromium-phone-stress-colours.png` from the e2e run: the bracket is blue to red with the marker at the inside corner, the legend under the toolbar, and the folded title row clear of the tabs. |
-| 2 | Vibration on the L-shaped bracket finishes inside the tool's 2-minute cap in the browser | Issue | It did not (chromium-tablet, 8,000 cells): the panel showed the tool's own time-cap sentence. Owner, 2026-12-24 (Q301): fix it, filed as `perf-011`. |
+| 2 | Vibration on the L-shaped bracket finishes inside the tool's 2-minute cap in the browser | Issue | It did not (chromium-tablet, 8,000 cells): the panel showed the tool's own time-cap sentence. Owner, 2026-12-24 (Q301): fix it, filed as `perf-011`. Fixed 2026-12-24 by `perf-011`. |
 
 ### ui-208 — Strength check in the Analyse section (2026-12-23 20:53)
 

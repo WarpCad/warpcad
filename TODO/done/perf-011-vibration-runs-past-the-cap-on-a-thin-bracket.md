@@ -6,8 +6,18 @@ priority: low
 model: opus
 milestone: none — Findings table, filed 2026-12-24 (owner, OWNER.md Q301)
 depends: []
-status: open
+status: done
 ---
+
+**What shipped (2026-12-24).** The cause was the conjugate gradient, not the step count or the worker: the voxel cut
+refines the bracket to 18,900 cells (64,170 unknowns), where Jacobi CG to 1e-10 took about 832 iterations a solve, 96
+solves over 8 steps. K + s·M is now factored once (sparse LDLᵀ in plain JavaScript, `linalg/ldl.js` and
+`fem/factorStiffness.js`, no dependency) and preconditions the same `solvePcg` to 1e-6, at most 20 iterations; a solve
+that misses that is refused, not reported. Iterations went from 79,828 to 84; Node from 482 s (one run) to 12.3 s
+(median of 3); in the browser 13.0 s (Chromium, tablet size), 19.4 s (Firefox, laptop) and 10.4 s (WebKit, phone size),
+one run each on a shared M4 Pro. The lowest frequency is 741.36 Hz before and after. The cap, the default cell count and
+the mode count are unchanged. No phone or tablet was measured. A factor over 512 MiB falls back to Jacobi, so a
+thin-walled open box is still slow: `perf-012`.
 
 ## Problem
 

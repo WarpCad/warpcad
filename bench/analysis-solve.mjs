@@ -22,6 +22,11 @@
  *   Its element is the incompatible-modes hex8, not the one below. Reports the tip deflection's error
  *   against Euler–Bernoulli beside the time.
  *
+ * - `fem-modal-bracket` (`TODO/perf-011`): the docs' L-bracket (a 40 × 20 × 4 mm arm and a 4 × 20 × 34 mm
+ *   plate) as the Analyse panel's Vibration solves it: `voxelize` at 8,000 cells asked, held at −X, six modes.
+ *   `fem-modal-bracket-cg` is the same without the factored stiffness, as it was before perf-011: it takes
+ *   several minutes, so it runs only when named with `--case`.
+ *
  * The element is a standard trilinear hex8 with 2 × 2 × 2 Gauss points, E = 3,500 MPa, ν = 0.35
  * (PLA-like), 1 mm voxels. It lives here, not in `src/`: the voxel mesh itself is a later task's.
  *
@@ -35,10 +40,13 @@ import { cpus, totalmem } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import modeling from '@jscad/modeling'
+
 import { csrFromTriplets, csrOperator } from '../src/core/analysis/linalg/csr.js'
 import { norm2 } from '../src/core/analysis/linalg/dense.js'
 import { solveBlock } from '../src/core/analysis/fem/solveStatic.js'
-import { solveModalBlock } from '../src/core/analysis/fem/solveModal.js'
+import { solveModal, solveModalBlock } from '../src/core/analysis/fem/solveModal.js'
+import { voxelize } from '../src/core/analysis/mesh/voxelize.js'
 import { solvePcg } from '../src/core/analysis/linalg/pcg.js'
 
 const TOLERANCE = 1e-8
@@ -266,6 +274,40 @@ async function femModalCantilever(/** @type {number} */ runs) {
   return `| ${MODAL_CASE} | ${last.unknowns.toLocaleString('en')} | (in solve) | — | ${mid.toFixed(2)} [${Math.min(...seconds).toFixed(2)}–${Math.max(...seconds).toFixed(2)}] | — | — | first frequency ${f1.toFixed(2)} Hz | ${mid < 10 ? 'yes' : 'no'} | ${((f1 / exact - 1) * 100).toFixed(2)} % from Euler–Bernoulli ${exact.toFixed(2)} Hz |`
 }
 
+/** The bracket's two cases, and the options that tell them apart. */
+const BRACKET_CASES = /** @type {Record<string, import('../src/core/analysis/fem/solveModal.js').ModalOptions>} */ ({
+  'fem-modal-bracket': {},
+  'fem-modal-bracket-cg': { maxFactorBytes: 0 },
+})
+
+/** @returns {Promise<string>} One table row. */
+async function femModalBracket(/** @type {string} */ name, /** @type {number} */ runs) {
+  const { booleans, primitives } = modeling
+  const body = booleans.union(
+    primitives.cuboid({ size: [40, 20, 4], center: [0, 0, 2] }),
+    primitives.cuboid({ size: [4, 20, 34], center: [-18, 0, 17] }),
+  )
+  const t0 = performance.now()
+  const cut = voxelize(body, { cellCount: 8000 })
+  const cutMs = performance.now() - t0
+  if (!cut.ok) return `| ${name} | — | — | — | — | — | — | refused: ${cut.reason} | — | |`
+  const { grid } = cut
+  const px = grid.dims[0] + 1
+  const nodes = Array.from({ length: grid.nodeCount }, (_, n) => n).filter((n) => grid.latticeOfNode[n] % px === 0)
+  /** @type {number[]} */
+  const seconds = []
+  let last
+  for (let run = 0; run < runs; run++) {
+    const start = performance.now()
+    last = await solveModal({ grid, material: { id: 'pla' }, supports: [{ nodes }], modeCount: 6 }, BRACKET_CASES[name])
+    seconds.push((performance.now() - start) / 1000)
+  }
+  if (!last?.ok) return `| ${name} | — | — | — | — | — | — | refused: ${last?.reason} | — | |`
+  const { iterations, solves, steps, modes } = last.result
+  const mid = median(seconds)
+  return `| ${name} | ${last.unknowns.toLocaleString('en')} | ${cutMs.toFixed(0)} | ${iterations} | ${mid.toFixed(2)} [${Math.min(...seconds).toFixed(2)}–${Math.max(...seconds).toFixed(2)}] | ${((mid * 1000) / Math.max(1, iterations)).toFixed(2)} | — | first frequency ${modes[0].frequencyHz.toFixed(2)} Hz | ${mid < 10 ? 'yes' : 'no'} | ${grid.elementCount.toLocaleString('en')} cells, ${steps} subspace steps, ${solves} solves, ${(iterations / solves).toFixed(1)} iterations a solve |`
+}
+
 /** @type {Record<string, () => { unknowns: number, op: any, b: Float64Array, assemblyMs: number, note: string }>} */
 const CASES = {
   laplace() {
@@ -299,7 +341,7 @@ const CASES = {
 
 /** @param {string[]} argv */
 function parseArgs(argv) {
-  const out = { cases: [...Object.keys(CASES), FEM_CASE, MODAL_CASE], runs: 1, write: false }
+  const out = { cases: [...Object.keys(CASES), FEM_CASE, MODAL_CASE, 'fem-modal-bracket'], runs: 1, write: false }
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--case') out.cases = argv[++i].split(',')
     else if (argv[i] === '--runs') out.runs = Math.max(1, Number(argv[++i]))
@@ -335,8 +377,14 @@ async function main() {
       lines.push(row)
       continue
     }
+    if (name in BRACKET_CASES) {
+      const row = await femModalBracket(name, args.runs)
+      console.log(row)
+      lines.push(row)
+      continue
+    }
     const make = CASES[name]
-    if (!make) { console.error(`unknown case ${name}; known: ${Object.keys(CASES).join(', ')}`); process.exitCode = 1; continue }
+    if (!make) { console.error(`unknown case ${name}; known: ${[...Object.keys(CASES), FEM_CASE, MODAL_CASE, ...Object.keys(BRACKET_CASES)].join(', ')}`); process.exitCode = 1; continue }
     const built = make()
     /** @type {number[]} */
     const seconds = []

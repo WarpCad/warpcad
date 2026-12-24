@@ -573,6 +573,17 @@ It is filed in `TODO/OWNER.md`.
    ones. Until the WASM speed and size are measured, there is no evidence it buys anything the JavaScript
    version lacks. The owner decides whether the WASM route is still wanted.
 
+**2026-12-24 (`perf-011`): a JavaScript LDLᵀ now ships, for modal solves.** The modal solver factors K + s·M
+once (`linalg/ldl.js`, ordered by nested dissection on the voxel lattice in `fem/factorStiffness.js`) and uses the
+factor as `solvePcg`'s preconditioner, so every answer is still checked against the true residual. No dependency
+was added. It is chosen by memory, not by the conditioning or aspect-ratio test recommended above: any body whose
+factor fits in 512 MiB is factored, and a larger one falls back to Jacobi. The docs' L-shaped bracket (18,900 cells,
+64,170 unknowns) went from 79,828 conjugate-gradient iterations to 84, and in Node from 482 s (one run) to 12.3 s
+(median of 3), on a shared M4 Pro; its factor holds 293 MiB. A 60 × 40 × 30 mm open box with 2 mm walls (38,880
+cells) needs 585 MiB, so it is not factored and probably still passes the two-minute cap (`perf-012`). Static
+solves are unchanged. Phone memory and speed are unmeasured. This does not change whether the WASM route is wanted:
+that is still a question of speed alone (`TODO/OWNER.md` M49).
+
 **Not verified here.** The WASM size and speed (above); behaviour on a phone; the strip and plate under a
 different preconditioner than Jacobi (an incomplete Cholesky might close part of the gap, and was not tried);
 and the 530 ms further-load solve on laplace-47 against 136 ms on the larger cube-32, which looks like

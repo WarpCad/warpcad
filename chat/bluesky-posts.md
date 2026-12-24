@@ -5929,3 +5929,14 @@ Vibration on the docs' L-shaped bracket still runs past the two-minute solve cap
 **To Add:** docs/screenshots/stress-panel.png
 
 ---
+
+## 2026-12-24T19:06:27Z — Vibration on thin parts (perf-011)
+
+**Post:** Vibration on the docs' L-shaped bracket in WarpCad used to run past the two-minute cap. Factoring the stiffness matrix once cut the solve from 482 s to 12 s in Node. Thin-walled open boxes are still slow. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** Vibration past the two-minute cap on the docs bracket → TODO/done/perf-011 "What shipped"; Node 482 s to 12.3 s → TODO/done/perf-011 (median of 3); thin-walled open box still slow → TODO/FIND-perf-012; factor once and precondition → diff (factorStiffness.js, solveModal.js)
+**To Add:** repo URL once public
+
+---

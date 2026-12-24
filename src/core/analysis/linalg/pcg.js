@@ -74,7 +74,7 @@ import { axpy, dot, norm2, xpby } from './dense.js'
  */
 
 /** @returns {Promise<void>} Resolves after the event loop has run its waiting tasks (worker messages). */
-function yieldToEventLoop() {
+export function yieldToEventLoop() {
   return new Promise((resolve) => setTimeout(resolve, 0))
 }
 

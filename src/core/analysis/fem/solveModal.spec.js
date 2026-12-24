@@ -118,6 +118,86 @@ describe('a cantilever against Euler–Bernoulli theory', () => {
   })
 })
 
+/** The docs' L-bracket (40 × 20 × 4 mm arm, 4 × 20 × 34 mm plate, one body) in cells of side h, held at −X. */
+function bracketProblem(/** @type {number} */ h) {
+  /** @type {[number, number, number]} */
+  const dims = [40 / h, 20 / h, 34 / h]
+  const [nx, ny, nz] = dims
+  const thick = 4 / h
+  const occupancy = new Uint8Array(nx * ny * nz)
+  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    if (k < thick || i < thick) occupancy[i + nx * (j + ny * k)] = 1
+  }
+  const grid = createVoxelGrid({ originMm: [-20, -10, 0], cellSizeMm: h, dims, occupancy })
+  return { grid, material: MATERIAL, supports: [{ nodes: nodesOnPlane(grid, 0, 0) }], modeCount: 6 }
+}
+
+describe('a thin bracket (TODO/perf-011): the stiffness is factored once and reused', () => {
+  // Bounds on work, not on time: Jacobi's conjugate gradient takes hundreds of iterations a solve here.
+  it('a subspace step costs a few iterations a solve, not hundreds', async () => {
+    const solution = await solveModal(bracketProblem(1), { maxSteps: 1 })
+    if (!solution.ok) throw new Error(solution.reason)
+    expect(solution.elementCount).toBe(5600)
+    const { iterations, solves } = solution.result
+    expect(solves).toBe(12)
+    expect(iterations / solves, `${iterations} iterations in ${solves} solves`).toBeLessThanOrEqual(5)
+  })
+
+  it('it settles in a bounded number of steps, on the frequencies conjugate gradient alone gives', async () => {
+    const problem = bracketProblem(2)
+    const direct = await solveModal(problem)
+    const iterative = await solveModal(problem, { maxFactorBytes: 0 })
+    if (!direct.ok) throw new Error(direct.reason)
+    if (!iterative.ok) throw new Error(iterative.reason)
+    expect(direct.result.converged).toBe(true)
+    expect(direct.result.steps).toBeLessThanOrEqual(40)
+    expect(direct.result.iterations / direct.result.solves).toBeLessThanOrEqual(5)
+    expect(iterative.result.iterations / iterative.result.solves).toBeGreaterThan(20)
+    direct.result.modes.forEach((mode, i) => expect(mode.frequencyHz / iterative.result.modes[i].frequencyHz).toBeCloseTo(1, 7))
+    expect(direct.method).toMatch(/factor/i)
+    expect(iterative.method).not.toMatch(/factor/i)
+  })
+
+  it('a slender rod settles too, though rounding keeps its solves above the 1e-10 conjugate gradient aims for', async () => {
+    // 300 × 4 × 4 mm, a square bar: its frequencies come in pairs.
+    const beam = { lengthMm: 300, widthMm: 4, depthMm: 4, ...MATERIAL }
+    const solution = await solveModalBlock({ sizeMm: [300, 4, 4], cellSizeMm: 1, material: MATERIAL, supports: [{ face: 'minusX' }], modeCount: 4 })
+    if (!solution.ok) throw new Error(solution.reason)
+    const { modes, converged, steps, iterations, solves } = solution.result
+    expect(converged).toBe(true)
+    expect(steps).toBeLessThanOrEqual(40)
+    expect(iterations / solves).toBeLessThanOrEqual(5)
+    expect(modes[0].frequencyHz / eulerBernoulliHz(CLAMPED_FREE_BETA_L, beam)).toBeCloseTo(1, 1)
+    expect(modes[1].frequencyHz / modes[0].frequencyHz).toBeCloseTo(1, 6)
+    expect(modes[3].frequencyHz / modes[2].frequencyHz).toBeCloseTo(1, 6)
+  })
+
+  it('a factored solve that cannot reach its tolerance is refused, never reported as settled', async () => {
+    const grid = gridOf([4, 1, 1], 1)
+    const solution = await solveModal({ grid, material: MATERIAL, supports: [{ nodes: nodesOnPlane(grid, 0, 0) }], modeCount: 1 }, { tolerance: 1e-20 })
+    expect(solution.ok).toBe(false)
+    if (!solution.ok) expect(solution.reason).toMatch(/did not converge in 20 iterations/)
+  })
+
+  it('a cancel while the stiffness is being factored is heard', async () => {
+    const controller = new AbortController()
+    /** @type {string[]} */
+    const phases = []
+    const solution = await solveModal(bracketProblem(1), {
+      signal: controller.signal,
+      sliceMs: 1,
+      onProgress: (_, detail) => {
+        phases.push(detail.phase)
+        if (detail.phase === 'factor') controller.abort()
+      },
+    })
+    expect(solution.ok).toBe(false)
+    if (!solution.ok) expect(solution.cancelled).toBe(true)
+    expect(phases).toContain('factor')
+    expect(phases).not.toContain('iterate')
+  })
+})
+
 describe('a cantilever with a tip mass against core-137’s formula', () => {
   it('the drone arm (110 × 12 × 8 mm PETG) with a 30 g motor on its tip face: within 2 % of Rayleigh’s 41.95 Hz', async () => {
     const material = { modulusMpa: 2000, poissonRatio: NU, densityTonnePerMm3: 1.27e-9 }

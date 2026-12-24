@@ -15,10 +15,10 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 200 (numbers between Q16 and Q292, with gaps; 82 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 201 (numbers between Q16 and Q302, with gaps; 82 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 42 | 169 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
-| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 16 + 12 | ~63 + 40 + 30 min | Gate 1 follow-ups, file types, Live MCP |
+| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 16 + 13 | ~63 + 40 + 34 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 7 | a few minutes, days apart | closes rows |
 | [7](#7-at-the-printer-or-bench) | At the printer or bench | 19 | print time | closes rows |
 | [8](#8-older-device-feel-checks) | Older device feel checks | closed (Q1) | none | — |
@@ -87,6 +87,21 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q302 · Keep Vibration's factored stiffness limit at 512 MiB (perf-011)?
+
+**Question:** Assumed the analysis worker may hold up to 512 MiB for the factored stiffness that makes **Vibration** fast. Keep that limit?
+
+**Background:** The docs' L-shaped bracket uses 293 MiB and now answers in 10 to 20 s in the three browser engines on the Mac, against more than two minutes before. No phone or tablet was measured, and a browser tab there may be closed for using that much memory. If the memory cannot be allocated, the solve falls back to the slow method; a tab the system kills cannot. A 60 x 40 x 30 mm open box with 2 mm walls would need 585 MiB, so it takes the slow path (`perf-012`).
+
+**Options:**
+- **Keep 512 MiB (Recommended):** no work. If a phone tab dies during Vibration, that becomes a finding.
+- **Lower it to 256 MiB:** a one-number change; safer on a phone, but the bracket then takes the slow path again and runs out of time.
+- **Explain more**
+
+**If deferred:** 512 MiB stays.
+
+**Answer:** question
 
 #### Q273 · Hide Section while sketching, and leave the design reference pictures as they are (ui-203)?
 
@@ -3563,7 +3578,7 @@ Lane a3's `ai-075` agent printed the token into its session transcript on 2026-1
 
 `build-049` #1 · Mac · 20 min · filed 2026-12-23
 
-**Question for you:** `build-049` measured a JavaScript direct solver (LDLᵀ) against `core-139`'s conjugate gradient. For solid bodies conjugate gradient is faster and leaner, and for thin parts a JavaScript LDLᵀ already fixes the stall, so the case for an Eigen `SimplicialLDLT` built to WASM rests on speed alone, and that figure was not measured (`docs/decisions/3d-print-analysis.md`, "Direct solver"). If you do not want the WASM route, type "not wanted" in Other and the item closes with nothing built.
+**Question for you:** `build-049` measured a JavaScript direct solver (LDLᵀ) against `core-139`'s conjugate gradient. For solid bodies conjugate gradient is faster and leaner, and for thin parts a JavaScript LDLᵀ already fixes the stall, so the case for an Eigen `SimplicialLDLT` built to WASM rests on speed alone, and that figure was not measured (`docs/decisions/3d-print-analysis.md`, "Direct solver"). Since 2026-12-24 (`perf-011`) the JavaScript LDLᵀ ships for **Vibration**, so a WASM build would still be only about speed. If you do not want the WASM route, type "not wanted" in Other and the item closes with nothing built.
 
 **Steps:** 1. Check what the Mac has: `which emcc docker` and `docker info`. 2. Install Emscripten: `git clone https://github.com/emscripten-core/emsdk.git ~/emsdk && cd ~/emsdk && ./emsdk install latest && ./emsdk activate latest && source ./emsdk_env.sh`, then `emcc --version`. Or, instead, start Docker Desktop and confirm `docker info` prints a server section. 3. Type "ready" in Other. The runner then builds Eigen 5.0.1's `SimplicialLDLT` wrap and fills in the WASM size (gzipped) and speed in the "Direct solver" section.
 
@@ -4101,7 +4116,7 @@ free-form · iPhone · 10 min · added 2026-11-17 by Q1
 
 **Answer:** validation
 
-### 5c. Either device (12 checks, ~30 min)
+### 5c. Either device (13 checks, ~34 min)
 
 Do these on whichever device you are holding at the end of 5a or 5b.
 
@@ -4218,6 +4233,16 @@ Do these on whichever device you are holding at the end of 5a or 5b.
 **Steps:** 1. On the Mac, run `node bench/analysis-solve.mjs --case laplace --runs 3` and note the laptop figure (0.14 s on the M4 Pro). 2. The solver is not mounted in the app yet, so there is nothing to tap; when `core-141` lands its Analysis card, this item becomes: open a 100,000-voxel part on the phone, run the stress check, and time it. 3. Until then, say **Defer**. `core-141` has landed the solver (default mesh: 30,000 cells, about 95,000 unknowns) and it now also gates the solver's default mesh: the throttled-Chromium proxy on the main-thread fallback measured 24 s at 4x and 36 s at 6x slowdown (5.6 s in a worker, 5.8 s unthrottled), so a real phone reading decides whether the default of 30,000 cells and the 100 ms slices of the fallback are right. `ai-080` is the first thing that mounts it.
 
 **Pass if:** the solve finishes in under 10 s on the phone (the laptop does it in 0.14 to 4.2 s), the stress solve of the default 30,000-cell mesh finishes in tens of seconds at most, and the page stays responsive while it runs. Record the figure in `bench/results/` and in `docs/decisions/3d-print-analysis.md`.
+
+**Answer:** validation
+
+#### E14 · Time Vibration on a phone or tablet (perf-011)
+
+`perf-011` #1 · iPhone or iPad · 4 min · filed 2026-12-24 · **waits on:** the next release on `app.warpcad.com`
+
+**Steps:** 1. Open the app. Drag in two cubes. Size one 40 x 20 x 4 mm, centred at X 0, Y 0, Z 2. Size the other 4 x 20 x 34 mm, centred at X -18, Y 0, Z 17. 2. Select both and **Union**, then select the new body. 3. Scroll the Inspector to **Analyse**, tap **Stress analysis**, choose **Vibration**, tap **-X** under **Held face**, tap **Run** and start a stopwatch. 4. Note the seconds, the frequency, and whether the page stayed open and answered to a drag.
+
+**Pass if:** a frequency of about 741 Hz appears before the two-minute cap (the Mac takes 10 to 20 s), the view still turns while it solves, and the tab is not reloaded or closed. Type the seconds in Other.
 
 **Answer:** validation
 

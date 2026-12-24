@@ -634,7 +634,7 @@ test.describe('TODO/ui-209 — Analyse → Stress analysis, without the Assistan
     await expect(page.getByTestId('analysis-panel-stress-load-face-plus-x')).toHaveCount(0)
     await expect(page.getByTestId('analysis-panel-stress-run')).toBeDisabled()
     await page.getByTestId('analysis-panel-stress-held-minus-x').click()
-    // Vibration runs the same way: a bar and Stop. (Its answer takes longer than a test should wait, so it is stopped.)
+    // Vibration runs the same way: a bar and Stop.
     await page.getByTestId('analysis-panel-stress-run').click()
     await expect(page.getByTestId('analysis-panel-progress')).toBeVisible()
     await page.getByTestId('analysis-panel-stop').click()
@@ -656,6 +656,23 @@ test.describe('TODO/ui-209 — Analyse → Stress analysis, without the Assistan
     await expect(page.getByTestId('analysis-panel-error')).toContainText('changed', { timeout: 180_000 })
     await expect(number(page, 'Peak stress')).toHaveCount(0)
     await expect(page.getByTestId('result-legend')).toBeHidden()
+  })
+
+  test('Vibration on the bracket finishes and gives its lowest frequency (TODO/perf-011)', async ({ page }) => {
+    test.setTimeout(240_000)
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+    await addBracket(page)
+    await tapStressAnalysis(page)
+    await page.getByTestId('analysis-panel-stress-mode-modal').click()
+    await page.getByTestId('analysis-panel-stress-held-minus-x').click()
+    await page.getByTestId('analysis-panel-stress-run').click()
+    const frequency = number(page, 'Lowest frequency')
+    // The run stops itself at two minutes with an error, so an answer at all is under the cap.
+    await expect(frequency).toBeVisible({ timeout: 180_000 })
+    await expect(page.getByTestId('analysis-panel-error')).toHaveCount(0)
+    await expect(frequency).toHaveText(/^[\d.,]+ Hz$/)
+    expect(Number.parseFloat((await frequency.innerText()).replaceAll(',', ''))).toBeCloseTo(741, -2)
   })
 
   test('closing the panel stops a run; opening another analysis does too', async ({ page }) => {

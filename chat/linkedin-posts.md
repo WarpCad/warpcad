@@ -8596,3 +8596,20 @@ Vibration on the docs' L-shaped bracket still runs past the two-minute solve cap
 **To Add:** docs/screenshots/stress-panel.png
 
 ---
+
+## 2026-12-24T19:06:27Z — Vibration on thin parts (perf-011)
+
+**Post:**
+Vibration analysis in WarpCad had a plain bug on a plain part. On the docs' L-shaped bracket, a 4 mm thick plate and arm, the modal solve ran past its two-minute cap, and the panel showed a time-out instead of a frequency. The bracket refines to 18,900 voxel cells, about 64,000 unknowns, and every subspace solve needed roughly 832 iterations of conjugate gradient with a Jacobi preconditioner.
+
+The fix factors the stiffness matrix once with a sparse LDLᵀ, written in plain JavaScript and ordered by nested dissection on the voxel lattice, then uses that factor as the preconditioner. The same bracket now takes 84 iterations in total instead of 79,828, and a solve that cannot reach its tolerance is refused rather than reported as settled. The lowest frequency is 741.36 Hz both before and after.
+
+In Node the run went from 482 s to 12.3 s, median of three. In the browser it took 10 to 19 s, one run per engine on one Mac. No real phone or tablet was measured. A thin-walled open box is still slow, because a factor over 512 MiB falls back to the old preconditioner, and that is the next item. Built with Claude Code, reviewed by me.
+
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource #Numerics
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 18,900 cells, 64,170 unknowns, 832 iterations a solve → TODO/done/perf-011 "What shipped"; 79,828 to 84 iterations, 741.36 Hz before and after → TODO/done/perf-011; browser 10 to 19 s, one run each, no phone or tablet measured → TODO/done/perf-011 and TODO/VERIFY.md perf-011; 512 MiB fallback → diff (solveModal.js); refused unconverged factored solve → diff and TODO/VERIFY.md perf-011 row 4
+**To Add:** repo URL once public
+
+---
