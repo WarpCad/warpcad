@@ -54,11 +54,85 @@ const finite = (value) => typeof value === 'number' && Number.isFinite(value)
 /** @param {unknown} list @returns {string[]} The strings of a list, and nothing else. */
 const stringsOf = (list) => (Array.isArray(list) ? list.filter((entry) => typeof entry === 'string') : [])
 
+/** @param {any} result @returns {string} The print orientation the tool recommends, or `''`. */
+const recommendedOf = (result) => (typeof result?.orientation?.recommended === 'string' ? result.orientation.recommended : '')
+
+/** @param {any} at @returns {Vec3 | null} A point of three finite numbers, copied, or `null`. */
+const pointOf = (at) => (Array.isArray(at) && at.length === 3 && at.every(finite) ? [at[0], at[1], at[2]] : null)
+
+/** @param {any} result @returns {CardMargin[]} Per material, in the recommended orientation. */
+function marginsOf(result) {
+  const recommended = recommendedOf(result)
+  /** @type {CardMargin[]} */
+  const margins = []
+  for (const material of Array.isArray(result?.materials) ? result.materials : []) {
+    const row = (material?.orientations ?? []).find((/** @type {any} */ entry) => entry?.orientation === recommended) ?? material?.orientations?.[0]
+    const margin = row?.margin
+    if (!finite(margin?.value)) continue
+    const range = finite(margin.min) && finite(margin.max) ? ` (${three(margin.min)} to ${three(margin.max)})` : ''
+    margins.push({ material: String(material.name ?? material.id ?? ''), value: `${three(margin.value)}${range}` })
+  }
+  return margins
+}
+
 /**
- * @param {any} result A `check_strength` result.
+ * `TODO/ui-211`: an `analyse_wing` result, in the strength card's shape, read by the Analyse panel and the
+ * Assistant alike: the loads with their units and, with a spar, its peak stress, margins and the g at which
+ * each material fails (the chosen one first). The marker is the spar's peak, else the wing root's mid-chord.
+ *
+ * @param {any} result
+ * @returns {AnalysisCard | null} `null` for anything that is not a wing result.
+ */
+export function wingCardOf(result) {
+  const { lift, root, stall, spar } = result ?? {}
+  if (!finite(lift?.totalN) || !finite(lift?.halfWingN) || !finite(root?.shearN) || !finite(root?.bendingMomentNm)) return null
+  /** @type {CardNumber[]} */
+  const numbers = [
+    { label: 'Lift', value: `${three(lift.totalN)} N` },
+    { label: 'Lift per half', value: `${three(lift.halfWingN)} N` },
+    { label: 'Root shear', value: `${three(root.shearN)} N` },
+    { label: 'Root moment', value: `${three(root.bendingMomentNm)} N·m` },
+  ]
+  if (finite(stall?.levelSpeedMPerS)) numbers.push({ label: 'Stall speed (estimate)', value: `${three(stall.levelSpeedMPerS)} m/s` })
+  const stress = finite(spar?.peak?.stressMPa) ? `${three(spar.peak.stressMPa)} MPa` : ''
+  if (stress) {
+    numbers.push({ label: 'Peak stress', value: stress })
+    const chosen = spar.material?.id
+    const failsAt = [...(Array.isArray(result.failsAtLoadFactor) ? result.failsAtLoadFactor : [])].sort((a, b) => Number(b.material === chosen) - Number(a.material === chosen))
+    for (const row of failsAt) {
+      const material = (spar.materials ?? []).find((/** @type {any} */ entry) => entry?.id === row.material)
+      numbers.push({ label: `Fails at, ${material?.name ?? row.material}`, value: `${three(row.value)} g (${three(row.min)} to ${three(row.max)})` })
+    }
+  }
+  const owner = stress ? spar.body : result.body
+  return {
+    title: 'Wing loads',
+    whereLead: 'Spar most stressed',
+    bodyId: typeof owner?.id === 'string' ? owner.id : '',
+    numbers,
+    where: stress && typeof spar.peak.where === 'string' ? spar.peak.where : '',
+    margins: stress ? marginsOf(spar) : [],
+    orientation: stress ? recommendedOf(spar) : '',
+    warning: typeof result.stallWarning === 'string' ? result.stallWarning : '',
+    loadTest: '',
+    pointMm: stress ? pointOf(spar.peak.atMm) : pointOf(result.wing?.rootMidChordMm),
+    label: stress || 'Wing root',
+    fieldHandle: '',
+    pathsMm: [],
+    caption: stress ? 'Most stressed point' : 'Wing root',
+    // The card is read by a person, in the chat too, so the tool name the Assistant cites is left out.
+    note: stress ? [result.temperatureNote, spar.note].filter((line) => typeof line === 'string').join(' ').replace(', list_print_materials', '') : '',
+    assumptions: stringsOf(result.assumptions),
+    notChecked: stringsOf(result.notChecked),
+  }
+}
+
+/**
+ * @param {any} result A `check_strength`, `analyse_stress`, `analyse_hull` or `analyse_wing` result.
  * @returns {AnalysisCard | null} `null` for anything that is not a strength result.
  */
 export function analysisCardOf(result) {
+  if (result?.lift && result?.wing) return wingCardOf(result)
   if (result?.waterline && typeof result.waterline === 'object') return hullCardOf(result)
   const peak = result?.peak
   if (!peak || typeof peak !== 'object') return null
@@ -80,18 +154,9 @@ export function analysisCardOf(result) {
   } else {
     return null
   }
-  const recommended = typeof result.orientation?.recommended === 'string' ? result.orientation.recommended : ''
-  /** @type {CardMargin[]} */
-  const margins = []
-  for (const material of Array.isArray(result.materials) ? result.materials : []) {
-    const row = (material?.orientations ?? []).find((/** @type {any} */ entry) => entry?.orientation === recommended) ?? material?.orientations?.[0]
-    const margin = row?.margin
-    if (!finite(margin?.value)) continue
-    const range = finite(margin.min) && finite(margin.max) ? ` (${three(margin.min)} to ${three(margin.max)})` : ''
-    margins.push({ material: String(material.name ?? material.id ?? ''), value: `${three(margin.value)}${range}` })
-  }
-  const at = peak.atMm
-  const pointMm = Array.isArray(at) && at.length === 3 && at.every(finite) ? /** @type {Vec3} */ ([at[0], at[1], at[2]]) : null
+  const recommended = recommendedOf(result)
+  const margins = marginsOf(result)
+  const pointMm = pointOf(peak.atMm)
   const vibration = finite(peak.frequencyHz) && !finite(peak.stressMPa)
   return {
     title: result.mode === 'modal' ? 'Vibration analysis' : result.mode === 'static' ? 'Stress analysis' : 'Strength check',

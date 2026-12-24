@@ -5,6 +5,7 @@ import { createDocument } from '../../core/document.js'
 import { planformFromSketchParams, planformReference } from '../../core/analysis/aero/planform.js'
 import { makeContext } from './__fixtures__/context.js'
 import { createToolRegistry } from './index.js'
+import { createWingTool, wingDefaultSpanMm } from './wing.js'
 
 /**
  * `TODO/ai-082` — `analyse_wing`: "my plane weighs 1 kg; will the spar survive a 4 g pull-up?" A
@@ -343,5 +344,61 @@ describe('analyse_wing — the registry', () => {
     expect(properties.buildDirection.description).toMatch(/world axes/i)
     expect(definition.description).toMatch(/newtons/i)
     expect(definition.description).toMatch(/N·m|newton-metres|newton metres/i)
+  })
+})
+
+describe('analyse_wing — the root point and the panel’s default span (TODO/ui-211)', () => {
+  it('gives the root’s mid-chord in world millimetres, for a marker when there is no spar', () => {
+    const { document, id } = wing()
+    const result = call(document, 'analyse_wing', { ids: [id], ...EXAMPLE })
+    const [x, y, z] = result.wing.rootMidChordMm
+    expect(x).toBeCloseTo(60, 0)
+    expect(Math.abs(y)).toBeLessThan(8)
+    expect(z).toBeCloseTo(0, 3)
+  })
+
+  it('gives the span the tool assumes without spanMm, and none for a body that is no wing', () => {
+    const { document, id } = wing()
+    const assumed = call(document, 'analyse_wing', { ids: [id], massKg: 1, loadFactor: 4 })
+    expect(wingDefaultSpanMm(document, id)).toBeCloseTo(assumed.wing.spanMm, 3)
+    const block = create(document, { op: 'primitive.cuboid', positionMm: [300, 0, 0], params: { size: [20, 20, 20] } })
+    expect(wingDefaultSpanMm(document, block)).toBeNull()
+    expect(wingDefaultSpanMm(document, 'gone')).toBeNull()
+  })
+})
+
+describe('analyse_wing — run by a person from the Analyse panel (TODO/ui-211)', () => {
+  /** @param {import('../../core/document.js').WarpDocument} document @param {any} input */
+  const byHand = (document, input) => /** @type {any} */ (createWingTool().run(/** @type {any} */ ({ document, byHand: true }), input))
+  const AGENT = /describe_scene|analyse_wing|spanMm|sparId|airspeedMPerS|list_print_materials|massKg/
+
+  it('advises nothing the panel has no control for, in the result', () => {
+    const { document, id, spar } = wingAndSpar()
+    for (const input of [{ ids: [id], massKg: 1, loadFactor: 4 }, { ids: [id], sparId: spar, ...EXAMPLE }]) {
+      const result = byHand(document, input)
+      expect(result.error).toBeUndefined()
+      const words = [result.summary, result.temperatureNote ?? '', ...result.assumptions, ...result.notChecked].join(' ')
+      expect(words).not.toMatch(AGENT)
+    }
+    expect(byHand(document, { ids: [id], massKg: 1, loadFactor: 4 }).assumptions.join(' ')).toContain('Real span')
+    expect(byHand(document, { ids: [id], ...EXAMPLE }).notChecked.join(' ')).toContain('under Spar')
+  })
+
+  it('refuses a body that is no wing, and a spar across the span, in words for a person', () => {
+    const { document, id } = wing()
+    const block = create(document, { op: 'primitive.cuboid', positionMm: [300, 0, 0], params: { size: [20, 20, 20] } })
+    const notWing = byHand(document, { ids: [block], massKg: 1, loadFactor: 4 })
+    expect(notWing.error).toContain('not long and thin')
+    expect(notWing.error).not.toMatch(AGENT)
+    const across = byHand(document, { ids: [id], sparId: block, ...EXAMPLE })
+    expect(across.error).toContain('under Spar')
+    expect(across.error).not.toMatch(AGENT)
+  })
+
+  it('leaves the Assistant’s sentences as they were', () => {
+    const { document, id } = wing()
+    const result = call(document, 'analyse_wing', { ids: [id], massKg: 1, loadFactor: 4 })
+    expect(result.assumptions.join(' ')).toMatch(/pass spanMm/)
+    expect(result.notChecked.join(' ')).toMatch(/sparId/)
   })
 })

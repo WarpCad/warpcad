@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 201 (numbers between Q16 and Q302, with gaps; 82 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 202 (numbers between Q16 and Q303, with gaps; 82 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 42 | 169 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 16 + 15 | ~63 + 40 + 46 min | Gate 1 follow-ups, file types, Live MCP |
@@ -3063,6 +3063,22 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 - **Leave it:** Undo removes the result.
 
 **If deferred:** nothing changes; `core-020` #2, `ui-042` #2 stay `Owner`.
+
+**Answer:** question
+
+---
+
+#### Q303 · Should Wing loads drop a spar that you hide?
+
+**Question:** In **Analyse → Wing loads**, when the chosen spar is hidden in the object list, the **Spar** select goes back to **None** and the loads are worked again without it. Keep that?
+
+**Background:** `ui-211`'s spec says the Spar list leaves out hidden bodies, and does not say what happens to a spar hidden after it was chosen. A deleted spar is treated the same way.
+
+**Options:**
+- **Keep it (Recommended):** the panel never shows a figure for a part that is not in the view or in its own list.
+- **Keep the hidden spar chosen:** the figures stay until you pick another. An S-size task.
+
+**If deferred:** it stays as shipped.
 
 **Answer:** question
 

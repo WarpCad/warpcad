@@ -4,6 +4,8 @@ import { join } from 'node:path'
 
 import { test, expect } from '@playwright/test'
 
+import { wingPanelParams } from './support/wingPanel.js'
+
 /**
  * The Inspector's **Analyse** section and the analysis panel (`TODO/ui-206`), driven against `/`, the
  * running app, with no Assistant key: the example of `docs/strength-checks.md`'s "Will it tip over?"
@@ -824,6 +826,120 @@ test.describe('TODO/ui-210 — Analyse → Lighten, without the Assistant', () =
     expect(await previewTriangles(page)).toBe(0)
     expect(await documentVersion(page)).toBe(again)
     expect(await projectContents(page)).toBe(before)
+    await page.getByTestId('analysis-panel-done').click()
+    await expect(panel).toBeHidden()
+  })
+})
+
+/** @param {import('@playwright/test').Page} page */
+async function tapWingLoads(page) {
+  await showInspector(page)
+  const button = page.getByTestId('inspector-analyse-wing')
+  await button.scrollIntoViewIfNeeded()
+  await button.click()
+}
+
+/**
+ * Scenario 17's wing panel (the sketch the recorded turn builds, `e2e/fixtures/ai/airfoil-wing.json`) and a
+ * 10 mm square spar 500 mm along its span, with the wing selected.
+ *
+ * @param {import('@playwright/test').Page} page
+ */
+async function addWingAndSpar(page) {
+  await page.evaluate(async (params) => {
+    const { useDocumentStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/document.js')
+    const { useSelectionStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/selection.js')
+    const documentStore = useDocumentStore()
+    const local = { origin: 'local' }
+    documentStore.append({ id: 'wing-1', op: 'primitive.sketch', name: 'Wing', params }, local)
+    documentStore.append({ id: 'spar-1', op: 'primitive.cuboid', name: 'Spar', params: { size: [10, 10, 500], center: [30, 0, 250] } }, local)
+    useSelectionStore().select('wing-1')
+  }, wingPanelParams())
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '2')
+}
+
+test.describe('TODO/ui-211 — Analyse → Wing loads, without the Assistant', () => {
+  test('scenario 17’s wing panel at 1 kg and 4 g lifts 39.2 N; a spar adds its stress and the g it fails at', async ({ page }, info) => {
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+    await addWingAndSpar(page)
+    const before = await documentVersion(page)
+
+    // Inputs first: no mass, so Check is off and nothing has run.
+    await tapWingLoads(page)
+    const panel = page.getByTestId('analysis-panel')
+    await expect(panel).toBeVisible()
+    await expect(panel).toHaveAttribute('data-kind', 'wing')
+    const mass = page.getByTestId('analysis-panel-wing-mass')
+    await expect(mass).toBeFocused()
+    await expect(mass).toHaveValue('')
+    await expect(page.getByTestId('analysis-panel-wing-factor')).toHaveValue('4')
+    await expect(page.getByTestId('analysis-panel-wing-span')).toHaveAttribute('placeholder', '400')
+    await expect(page.getByTestId('analysis-panel-wing-spar').locator('option')).toHaveText(['None', 'Spar'])
+    await expect(page.getByTestId('analysis-panel-wing-material-pla')).toHaveCount(0)
+    await expect(page.getByTestId('analysis-panel-wing-check')).toBeDisabled()
+
+    // 1 kg at 4 g: Enter in the mass runs it.
+    await mass.fill('1')
+    await page.keyboard.press('Enter')
+    await expect(number(page, 'Lift')).toBeVisible()
+    expect(parseFloat((await number(page, 'Lift').textContent()) ?? '')).toBeCloseTo(39.2, 1)
+    expect(parseFloat((await number(page, 'Lift per half').textContent()) ?? '')).toBeCloseTo(19.6, 1)
+    await expect(number(page, 'Root moment')).toHaveText(/^[\d.]+ N·m$/)
+    await expect(number(page, 'Stall speed (estimate)')).toHaveText(/^[\d.]+ m\/s$/)
+    await expect(number(page, 'Peak stress')).toHaveCount(0)
+    await expect(page.getByTestId('analysis-panel-assumptions')).toBeAttached()
+    await expect(page.getByTestId('analysis-panel-not-checked')).toBeAttached()
+
+    // Show on part marks the wing's root; choosing a spar greys the answer until Check.
+    await page.getByTestId('analysis-panel-show-on-part').scrollIntoViewIfNeeded()
+    await page.getByTestId('analysis-panel-show-on-part').click()
+    await expect(page.getByTestId('viewport-analysis-marker-label')).toHaveText('Wing root')
+    // On a phone the sheet folds to its title row, so the marker is in view above it; the title row unfolds it.
+    const phone = (page.viewportSize()?.width ?? 1000) <= 640
+    if (phone) {
+      await expect(panel).toHaveAttribute('data-folded', 'true')
+      const marker = /** @type {any} */ (await page.getByTestId('viewport-analysis-marker').boundingBox())
+      expect(marker.y + marker.height).toBeLessThan(/** @type {any} */ (await panel.boundingBox()).y)
+      await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-wing-folded.png`) })
+      await panel.locator('.sheet__title').click()
+      await expect(panel).toHaveAttribute('data-folded', 'false')
+    }
+    await page.getByTestId('analysis-panel-wing-spar').selectOption('spar-1')
+    await expect(page.getByTestId('analysis-panel-strength-result')).toHaveAttribute('data-stale', 'true')
+    await expect(page.getByTestId('analysis-panel-wing-material-pla')).toHaveAttribute('aria-checked', 'true')
+    const span = page.getByTestId('analysis-panel-wing-span')
+    await span.fill('1000')
+    await span.blur()
+    await page.getByTestId('analysis-panel-wing-check').click()
+    await expect(page.getByTestId('analysis-panel-strength-result')).toHaveAttribute('data-stale', 'false')
+    await expect(number(page, 'Peak stress')).toHaveText(/^[\d.]+ MPa$/)
+    await expect(number(page, 'Fails at, PLA')).toHaveText(/^[\d.]+ g \(/)
+    await expect(number(page, 'Fails at, PETG')).toHaveText(/^[\d.]+ g \(/)
+    await expect(page.getByTestId('analysis-panel-margins')).toContainText('PLA')
+    await expect(page.getByTestId('analysis-panel-note')).toContainText('PLA softens')
+    await page.getByTestId('analysis-panel-show-on-part').scrollIntoViewIfNeeded()
+    await page.getByTestId('analysis-panel-show-on-part').click()
+    await expect(page.getByTestId('viewport-analysis-marker-label')).toHaveText(/MPa$/)
+    await expect(page.getByTestId('analysis-panel-show-on-part')).toHaveText('Hide marker')
+    if (phone) await panel.locator('.sheet__title').click()
+
+    // Layout: inside the view, no sideways scroll, tap-sized controls.
+    await noHorizontalScroll(page)
+    const panelBox = /** @type {any} */ (await panel.boundingBox())
+    const view = /** @type {any} */ (await page.getByTestId('viewport').boundingBox())
+    expect(panelBox.x).toBeGreaterThanOrEqual(view.x - 1)
+    expect(panelBox.x + panelBox.width).toBeLessThanOrEqual(view.x + view.width + 1)
+    for (const id of ['analysis-panel-wing-spar', 'analysis-panel-wing-mass', 'analysis-panel-wing-check', 'analysis-panel-done']) {
+      const box = /** @type {any} */ (await page.getByTestId(id).boundingBox())
+      expect(box.height).toBeGreaterThanOrEqual(43.5)
+    }
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-wing-panel.png`) })
+    await panel.evaluate((element) => void (element.scrollTop = 0))
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-wing-inputs.png`) })
+
+    // Nothing in the project changed.
+    expect(await documentVersion(page)).toBe(before)
     await page.getByTestId('analysis-panel-done').click()
     await expect(panel).toBeHidden()
   })

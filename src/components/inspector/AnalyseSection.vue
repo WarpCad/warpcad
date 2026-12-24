@@ -70,6 +70,15 @@ function toggle(kind) {
         Stress analysis
       </BaseButton>
       <BaseButton
+        data-testid="inspector-analyse-wing"
+        :pressed="isOpen('wing')"
+        :aria-expanded="isOpen('wing') ? 'true' : 'false'"
+        title="Wing loads — a model wing's lift, root shear and bending moment, stall speed and, with a spar, its stress"
+        @click="toggle('wing')"
+      >
+        Wing loads
+      </BaseButton>
+      <BaseButton
         data-testid="inspector-analyse-lighten"
         :pressed="isOpen('lighten')"
         :aria-expanded="isOpen('lighten') ? 'true' : 'false'"

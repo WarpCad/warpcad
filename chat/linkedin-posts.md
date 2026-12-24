@@ -8647,3 +8647,16 @@ In the browser, at laptop size with one run per engine on one Mac, the tube reac
 
 ---
 
+
+## [2026-12-24T21:30:00Z] — Wing loads without the Assistant (ui-211)
+
+**Post:** WarpCad could already work out a model aeroplane's wing loads, but only if you asked its AI Assistant. Analyse, then Wing loads, now runs the same calculation on the selected wing from a few fields: mass, load factor, the real span and a spar chosen from your project.
+
+It reports lift, root shear and bending moment and a stall speed marked as an estimate, plus the spar's stress and the load factor at which it fails. It applies no safety factor.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** the same tool run by the panel → diff (analysisPanel.js, the wing runner); the fields and figures → docs/model-aircraft.md "Without the Assistant"; no safety factor → docs/model-aircraft.md "What it does not check"
+**To Add:** repo URL once public

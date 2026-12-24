@@ -6,8 +6,14 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-23 (hand-driven UI for the new analysis tools)
 depends: [ui-206]
-status: open
+status: done
 ---
+
+**Shipped 2026-12-24** as proposed, with four additions. The tool takes a `byHand` flag, so a person at the panel is never
+told to set an input the panel lacks (`spanMm`, `airspeedMPerS`, `sparId`) or to call a tool; the Assistant's words are
+unchanged. The chat card is now a **Wing loads** card with the whole result, also without a spar. A spar that is hidden or
+deleted goes back to **None**. On a phone the sheet folds to its title row while the marker is shown, because it covered it;
+wider screens are filed as [`ui-213`](../FIND-ui-213-analyse-panel-covers-the-marker.md).
 
 **Filed 2026-12-23** with `ui-206`. `analyse_wing` (`ai-082`) gives a model wing's lift, root shear and bending moment, a
 stall-speed estimate and, with a spar, the spar's stress and the g at which it fails. It is Assistant-only today, and no card

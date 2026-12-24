@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { wingPanelParams } from '../support/wingPanel.js'
 import { openApp, shot } from './support.js'
 
 /**
@@ -12,6 +13,8 @@ import { openApp, shot } from './support.js'
  * the spar the turn placed are real. Laptop only.
  *
  * - "Will the spar take a 4 g pull-up?": the reply (`wing-loads-reply.png`).
+ * - "Without the Assistant" (`TODO/ui-211`): the same wing panel by hand, Analyse → Wing loads at 1 kg and 4 g
+ *   (`wing-panel.png`). The app's own panel, so it needs no provider and runs in the production build.
  */
 
 test.describe('docs: model aircraft', () => {
@@ -36,5 +39,26 @@ test.describe('docs: model aircraft', () => {
     await expect(page.getByTestId('assistant-panel')).toHaveAttribute('data-running', 'false', { timeout: 30_000 })
     await expect(page.getByTestId('ai-transcript')).toContainText('19.6 N on each half wing')
     await shot(page, 'wing-loads-reply.png')
+  })
+})
+
+test.describe('docs media: wing loads, without the Assistant', () => {
+  test('wing-panel still', async ({ page }, info) => {
+    test.skip(info.project.name.replace(/-dark$/, '') !== 'docs-laptop', 'laptop-only')
+    await openApp(page)
+    await page.evaluate(async (wing) => {
+      const { useDocumentStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/document.js')
+      const { useSelectionStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/selection.js')
+      useDocumentStore().append({ id: 'wing-1', op: 'primitive.sketch', name: 'Wing', params: wing }, { origin: 'local' })
+      useSelectionStore().select('wing-1')
+    }, wingPanelParams())
+    const button = page.getByTestId('inspector-analyse-wing')
+    await button.scrollIntoViewIfNeeded()
+    await button.click()
+    const mass = page.getByTestId('analysis-panel-wing-mass')
+    await mass.fill('1')
+    await mass.press('Enter')
+    await expect(page.locator('[data-testid="analysis-panel-number"][data-label="Lift"]')).toHaveText('39.2 N')
+    await shot(page, 'wing-panel.png')
   })
 })

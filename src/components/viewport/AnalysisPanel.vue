@@ -16,6 +16,9 @@
  * part** colours the body blue to red with the legend (`stores/resultField.js`), as the Assistant's card does;
  * on a phone the sheet folds to its title row while the colours are on.
  *
+ * **Wing loads** (`TODO/ui-211`) reads like a strength check, its marker on the spar or the wing's root; on a
+ * phone the sheet folds while the marker is shown.
+ *
  * **Lighten** (`TODO/ui-210`) previews its result in the view (`composables/useLightenPreviewView.js`), and
  * **Apply** and **Discard** take the place of Done until one is pressed. The form folds away meanwhile and
  * the panel narrows, so the previewed part is in sight; Discard brings the form back as it was filled in.
@@ -32,6 +35,7 @@ import HullInputs from './HullInputs.vue'
 import LightenInputs from './LightenInputs.vue'
 import StrengthInputs from './StrengthInputs.vue'
 import StressInputs from './StressInputs.vue'
+import WingInputs from './WingInputs.vue'
 import { analysisCardOf, hullPanelCardOf, lightenPanelCardOf, tippingCardOf } from '../../ai/analysisCard.js'
 import { useBelowToolbar } from '../../composables/useBelowToolbar.js'
 import { resultFieldOf } from '../../core/analysis/resultField.js'
@@ -47,7 +51,7 @@ const layout = usePanelLayoutStore()
 
 const card = computed(() => (panel.kind === 'tipping' ? tippingCardOf(panel.result) : panel.kind === 'hull' ? hullPanelCardOf(panel.result) : null))
 /** `TODO/ui-208`: a strength result, as the Assistant's card reads it (one template, `AnalysisCardBody`). */
-const strengthCard = computed(() => (panel.kind === 'lighten' ? lightenPanelCardOf(panel.result, panel.margin) : panel.kind === 'strength' || panel.kind === 'stress' ? analysisCardOf(panel.result) : null))
+const strengthCard = computed(() => (panel.kind === 'lighten' ? lightenPanelCardOf(panel.result, panel.margin) : panel.kind === 'strength' || panel.kind === 'stress' || panel.kind === 'wing' ? analysisCardOf(panel.result) : null))
 /** `TODO/ui-209`: a stress or vibration result carries a field handle that colours the body, while it is still held. */
 const hasField = computed(() => panel.kind === 'stress' && strengthCard.value !== null && strengthCard.value.fieldHandle !== '' && resultFieldOf(strengthCard.value.fieldHandle) !== null)
 /** Whatever the open kind shows: what Show on part marks, and what the assumptions come from. */
@@ -69,17 +73,21 @@ function toggleMarker() {
     marker.hide()
     return
   }
-  marker.show({ itemId: PANEL_MARKER_ID, bodyId: panel.bodyId, pointMm: value.pointMm, label: value.label, pathsMm: value.pathsMm, caption: value.caption })
+  // A wing's marker sits on its spar when one was checked (`TODO/ui-211`), so the card names the body.
+  const bodyId = panel.kind === 'wing' && strengthCard.value ? strengthCard.value.bodyId : panel.bodyId
+  marker.show({ itemId: PANEL_MARKER_ID, bodyId, pointMm: value.pointMm, label: value.label, pathsMm: value.pathsMm, caption: value.caption })
 }
 
 const anchor = useBelowToolbar(() => panel.open)
 
 /**
- * Phone width, colours on the part: the sheet folds to its title row, so the legend and the coloured part
- * are both in view. Tapping the title row unfolds it, and it folds again when the colours come back on.
+ * Phone width, something on the part that the sheet would cover: stress colours (`TODO/ui-209`), or a wing's
+ * marker (`TODO/ui-211`, at the root, low on a tall body). The sheet folds to its title row, so the part is in
+ * view. Tapping the title row unfolds it, and it folds again when the colours or the marker come back on.
  */
 const unfolded = ref(false)
-const folded = computed(() => layout.layout.phone && hasField.value && shown.value && !unfolded.value)
+const foldable = computed(() => hasField.value || panel.kind === 'wing')
+const folded = computed(() => layout.layout.phone && foldable.value && shown.value && !unfolded.value)
 watch(shown, () => {
   unfolded.value = false
 })
@@ -93,7 +101,7 @@ watch(tuckable, () => {
 
 /** @param {MouseEvent} event */
 function onFrameClick(event) {
-  if (!layout.layout.phone || !hasField.value || !shown.value) return
+  if (!layout.layout.phone || !foldable.value || !shown.value) return
   const target = event.target instanceof HTMLElement ? event.target : null
   if (target === null || target.closest('.sheet__head') === null || target.closest('.sheet__help') !== null) return
   unfolded.value = !unfolded.value
@@ -120,6 +128,7 @@ function onFrameClick(event) {
     <HullInputs v-if="panel.kind === 'hull'" />
     <StrengthInputs v-else-if="panel.kind === 'strength'" />
     <StressInputs v-else-if="panel.kind === 'stress'" />
+    <WingInputs v-else-if="panel.kind === 'wing'" />
     <LightenInputs v-else-if="panel.kind === 'lighten' && !panel.previewing" />
     <p v-if="panel.status === 'stopped'" class="analysis-panel__stopped" role="status" data-testid="analysis-panel-stopped">Stopped; nothing was changed.</p>
     <ErrorLine v-if="panel.status === 'failed'" class="analysis-panel__error" :text="panel.error ?? ''" data-testid="analysis-panel-error" />
@@ -205,6 +214,7 @@ body :global(.sheet.analysis-panel) {
   /* The strength form has three choices on a row, so it is wider again. */
   body :global(.sheet.analysis-panel[data-kind='strength']),
   body :global(.sheet.analysis-panel[data-kind='stress']),
+  body :global(.sheet.analysis-panel[data-kind='wing']),
   body :global(.sheet.analysis-panel[data-kind='lighten'][data-previewing='false']) {
     width: min(460px, calc(100vw - 32px));
   }
@@ -306,7 +316,7 @@ body :global(.sheet.analysis-panel) {
     font-size: var(--text-size-xs);
   }
 
-  /* Colours on the part: only the title row stays, and it unfolds when tapped. */
+  /* Colours or a wing's marker on the part: only the title row stays, and it unfolds when tapped. */
   body :global(.sheet.analysis-panel[data-folded='true']) {
     overflow: hidden;
     cursor: pointer;

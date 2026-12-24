@@ -125,4 +125,21 @@ describe('AnalysisResultCard', () => {
     const wrapper = mount(AnalysisResultCard, { props: { item: item({ error: 'no' }) } })
     expect(wrapper.find('[data-testid="analysis-card"]').exists()).toBe(false)
   })
+
+  it('shows a wing result: the loads, the spar’s figures, and Show on part on the spar (TODO/ui-211)', async () => {
+    const { wrapper, marker } = setup({
+      body: { id: 'w1' },
+      lift: { totalN: 39.227, halfWingN: 19.613 },
+      root: { shearN: 19.613, bendingMomentNm: 4.43 },
+      stall: { levelSpeedMPerS: 12.3 },
+      wing: { rootMidChordMm: [0, 0, 0] },
+      spar: { body: { id: 'c1' }, peak: { stressMPa: 26.1, atMm: [-30, 0, 3], where: 'at the held end' }, materials: [], orientation: { recommended: 'as placed' } },
+    })
+    expect(wrapper.text()).toContain('Wing loads')
+    expect(wrapper.findAll('[data-testid="analysis-number"]').map((entry) => entry.text()).slice(0, 2)).toEqual(['39.2 N', '19.6 N'])
+    await wrapper.get('[data-testid="analysis-show-on-part"]').trigger('click')
+    expect(marker.isShown('t1')).toBe(true)
+    expect(marker.bodyId).toBe('c1')
+    expect(marker.label).toBe('26.1 MPa')
+  })
 })

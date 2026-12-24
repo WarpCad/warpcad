@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
 
-import { analysisCardOf, hullPanelCardOf, tippingCardOf } from './analysisCard.js'
+import { analysisCardOf, hullPanelCardOf, tippingCardOf, wingCardOf } from './analysisCard.js'
 import { PRESSURE_WARNING } from './tools/strength.js'
 
 const stress = {
@@ -286,5 +286,83 @@ describe('the hull cards carry the resistance and power line, for both readers (
     expect(hullPanelCardOf(null)).toBeNull()
     expect(hullPanelCardOf({ error: 'x' })).toBeNull()
     expect(hullPanelCardOf({ verdict: 'stands', tipAngleDeg: 3 })).toBeNull()
+  })
+})
+
+/** An `analyse_wing` result, trimmed to what the card reads (`TODO/ui-211`). */
+const wingResult = {
+  body: { id: 'w1', op: 'primitive.sketch' },
+  lift: { totalN: 39.227, halfWingN: 19.613 },
+  root: { shearN: 19.613, bendingMomentNm: 4.4312 },
+  stall: { levelSpeedMPerS: 12.345 },
+  wing: { spanMm: 400, rootMidChordMm: [60, 1.2, 0] },
+  assumptions: ['Read as a right half.'],
+  notChecked: ['No spar.'],
+}
+const withSpar = {
+  ...wingResult,
+  temperatureNote: 'PLA softens (its heat-deflection temperature, list_print_materials).',
+  spar: {
+    body: { id: 's1', op: 'primitive.cuboid' },
+    peak: { stressMPa: 26.1, atMm: [30, -4, 0], where: 'at the held end, on the bottom face' },
+    orientation: { recommended: 'as placed' },
+    materials: [
+      { id: 'pla', name: 'PLA', orientations: [{ orientation: 'as placed', margin: { value: 1.9, min: 1.5, max: 2.3 } }] },
+      { id: 'petg', name: 'PETG', orientations: [{ orientation: 'as placed', margin: { value: 1.6, min: 1.3, max: 2 } }] },
+    ],
+    material: { id: 'petg' },
+  },
+  failsAtLoadFactor: [
+    { material: 'pla', orientation: 'as placed', value: 7.6, min: 6, max: 9.2 },
+    { material: 'petg', orientation: 'as placed', value: 6.4, min: 5.2, max: 8 },
+  ],
+}
+
+describe('wingCardOf (TODO/ui-211)', () => {
+  it('gives the loads with their units and no spar section without a spar, marking the root’s mid-chord', () => {
+    const card = wingCardOf(wingResult)
+    expect(card?.title).toBe('Wing loads')
+    expect(card?.numbers).toEqual([
+      { label: 'Lift', value: '39.2 N' },
+      { label: 'Lift per half', value: '19.6 N' },
+      { label: 'Root shear', value: '19.6 N' },
+      { label: 'Root moment', value: '4.43 N·m' },
+      { label: 'Stall speed (estimate)', value: '12.3 m/s' },
+    ])
+    expect(card?.margins).toEqual([])
+    expect(card?.where).toBe('')
+    expect(card?.bodyId).toBe('w1')
+    expect(card?.pointMm).toEqual([60, 1.2, 0])
+    expect(card?.label).toBe('Wing root')
+    expect(card?.caption).toBe('Wing root')
+    expect(card?.note).toBe('')
+    expect(card?.assumptions).toEqual(['Read as a right half.'])
+    expect(card?.notChecked).toEqual(['No spar.'])
+  })
+
+  it('adds the spar’s peak, margins and the g each material fails at, the chosen one first, and marks the spar', () => {
+    const card = wingCardOf(withSpar)
+    expect(card?.numbers.slice(5)).toEqual([
+      { label: 'Peak stress', value: '26.1 MPa' },
+      { label: 'Fails at, PETG', value: '6.4 g (5.2 to 8)' },
+      { label: 'Fails at, PLA', value: '7.6 g (6 to 9.2)' },
+    ])
+    expect(card?.margins.map((margin) => margin.material)).toEqual(['PLA', 'PETG'])
+    expect(card?.bodyId).toBe('s1')
+    expect(card?.pointMm).toEqual([30, -4, 0])
+    expect(card?.label).toBe('26.1 MPa')
+    expect(card?.where).toContain('held end')
+    expect(card?.orientation).toBe('as placed')
+    expect(card?.note).toBe('PLA softens (its heat-deflection temperature).')
+  })
+
+  it('carries a stall warning, and is what analysisCardOf gives for a wing result', () => {
+    expect(wingCardOf({ ...wingResult, stallWarning: 'Stalled.' })?.warning).toBe('Stalled.')
+    expect(analysisCardOf(wingResult)).toEqual(wingCardOf(wingResult))
+  })
+
+  it('is not a card for anything else', () => {
+    expect(wingCardOf(undefined)).toBeNull()
+    expect(wingCardOf({ error: 'no' })).toBeNull()
   })
 })

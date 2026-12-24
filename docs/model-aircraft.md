@@ -1,6 +1,7 @@
 # Model aircraft: wing loads and the spar
 
-Ask the **Assistant** whether a model aeroplane's wing spar will take a pull-up, and it works out how much the
+Ask the **Assistant** whether a model aeroplane's wing spar will take a pull-up, or use **Analyse → Wing loads**
+([without the Assistant](#without-the-assistant)), and it works out how much the
 wing lifts, how that lift loads the wing along its length, and how hard the spar is bent at the root. This page
 covers what to ask, what to tell it, what the reply gives, and what it leaves out.
 
@@ -23,10 +24,39 @@ say). The spar is optional: without one you get the loads and no stress.
    moment at the wing root of about **4 N·m**, and the spar's stress in MPa at its root.
 4. It says at what load factor each plastic reaches its limit, as a range. For a 10 mm square PLA spar over a
    500 mm half wing, that is about 7 to 8 g: more than the 4 g you asked about, with no safety factor applied.
-5. Under the reply a **Strength check** card marks the spar's most stressed point. Press **Show on part** and a
-   ring with the stress in MPa appears on the spar at the root, where the wing bends it most.
+5. Under the reply a **Wing loads** card gives the same figures. With a spar it marks the spar's most stressed
+   point: press **Show on part** and a ring with the stress in MPa appears on the spar at the root, where the wing
+   bends it most. Without a spar the card gives the loads alone, and the ring marks the wing's root.
 
 ![The Assistant answering a 4 g pull-up question: lift per half wing, root bending moment, the spar stress and the g at which PLA gives up](screenshots/wing-loads-reply.png)
+
+## Without the Assistant
+
+You do not need an Assistant, a key or a connection to get a wing's loads. Select the wing and the Inspector's
+**Analyse** section gives the same answer, from the same figures the Assistant is told.
+
+**Example.** Build the wing panel from the [airfoil example](sketch-mode.md#curves-and-airfoils) and select it.
+Scroll the Inspector to **Analyse** and tap **Wing loads**.
+
+1. The panel opens on its inputs. Type `1` in **Mass** (kilograms, the whole plane), leave **Load factor** on `4`,
+   and tap **Check**, or press Enter.
+2. The panel gives a **Lift** of 39.2 N, 19.6 N per half: four times the plane's 9.81 N weight. With it are the
+   **Root shear** in N, the **Root moment** in N·m and the **Stall speed**, which is an estimate. **Assumptions**
+   and **Not checked** fold open.
+3. If the body is only a printed panel of a longer wing, type the whole span, tip to tip, under **Real span**
+   (`1000` for a 1 m plane). Left empty, it is twice the body's own length, and the grey figure in the field says
+   what that is. The lift stays the same; the root moment changes with the span.
+4. Choose the spar body under **Spar** and pick its **Material**, then tap **Check** again. The list holds the
+   project's other bodies, apart from hidden ones. The panel adds the spar's **Peak stress** in MPa, its margins,
+   and **Fails at** in g for PLA and for PETG.
+5. Tap **Show on part** to see where the spar is most stressed, or, with no spar, the wing's root. On a phone the
+   panel folds to its title row so the part is in view; tap the title to open it again.
+
+A mass must be above zero before **Check** works, and the load factor stays between 1 and 10. The airspeed is
+assumed, as it is for the Assistant; ask the Assistant to use your own. Nothing in your project changes, and an
+edit to the wing or the spar runs the check again with the same inputs.
+
+![The Wing loads panel: the wing panel at 1 kg and 4 g lifts 39.2 N, 19.6 N per half](screenshots/wing-panel.png)
 
 ## What it tells you
 

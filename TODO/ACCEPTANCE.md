@@ -80,6 +80,7 @@ just clicked, not both at once).
 
 **Also re-drive**: re-run the closed-finding repros after any panel-layout change: ui-072 (phone Library drag), ui-043 and ui-027 (phone toolbar), ui-015 (tablet toolbar vs gizmo), ui-070 (phone Inspector tab over the Library sheet). Also re-run the ui-072 repro (phone Library drag registers) after any Library sheet or pop-out change (ui-081). Also drive by hand with the Assistant sheets overlaying the viewport at phone width; both bodies stay visible after closing (ai-029).
 
+**Last run**: 2026-12-24 21:15 UTC (`ui-211`, production build) — **PASS**: hand-driven by script on `chromium` 1440x900, `firefox` 820x1180 and `webkit` 390x844: a cube and a cylinder dragged in, both stayed drawn, a click on empty space cleared the selection and a click on each selected that one only.
 **Last run**: 2026-12-24 19:32 UTC (`ui-210`, production build) — **PASS**: Hand-driven by script on `chromium` 1440x900, `firefox` 820x1180: cube and cylinder dragged in with a real mouse, both stayed drawn, a click on empty space cleared the selection and a click on each selected that one only. Phone width not driven for this scenario.
 **Last run**: 2026-12-23 20:53 UTC (`ui-208`, wip tree, production build) — **PASS (by spec)**: `e2e/analysis-panel.e2e.js` (6 tests, two for ui-208) green on chromium-phone, webkit-tablet, firefox-phone and chromium-laptop: with Strength check open and a result shown the bar stays drawn and its marker shows at the clamped end. Not hand-driven.
 **Last run**: 2026-12-23 22:05 UTC (`ui-209`, wip tree, production build) — **PASS (by spec)**: `e2e/analysis-panel.e2e.js` (Stress analysis) on chromium-tablet, webkit-laptop and chromium-phone: the body stays drawn, selected and unchanged (document version unmoved) while the panel runs, is stopped and shows colours. Not hand-driven.
@@ -2870,6 +2871,7 @@ snaps the camera to the corresponding standard view.
 
 **Also re-drive**: re-drive touch pinch/orbit at 820 px with the narrower viewport pane (ui-079).
 
+**Last run**: 2026-12-24 21:15 UTC (`ui-211`, production build) — **PASS**: hand-driven by script on `chromium` and `webkit` 820x1180 with touch and Wing loads open: orbit, pan, zoom in and out from the navigation chrome and a tap on the view cube's Top each moved the camera as expected.
 **Last run**: 2026-12-23 20:53 UTC (`ui-208`, wip tree, production build) — **PASS (by spec)**: with the strength panel open (its form is the tallest of the three) at phone width it docks above the Library and Inspector tabs and the Inspector sheet steps it aside (`e2e/analysis-panel.e2e.js` on chromium-phone and firefox-phone). Not hand-driven on a device.
 **Last run**: 2026-12-23 22:05 UTC (`ui-209`, wip tree, production build) — **PASS (by spec)**: with Stress analysis open, a result shown and the colours on, at phone width the sheet folds to its title row and the view cube, Home and Views stay reachable and the coloured part is in view (`e2e/analysis-panel.e2e.js` on chromium-phone, screenshot read). Not hand-driven on a device.
 **Last run**: 2026-12-23 20:00 UTC (`ui-207`, wip tree, production build) — **PASS (by spec)**: the touch-navigation specs unaffected; with the hull panel open at phone width it docks above the Library and Inspector tabs and the Inspector sheet steps it aside (`e2e/analysis-panel.e2e.js` on firefox-phone, webkit-phone, chromium-phone). Not hand-driven on a device.
@@ -4332,6 +4334,7 @@ wing** (no new body, its span about 20 % longer) rather than building a second o
 **Repeatable number** (`ai-011`): `ANTHROPIC_API_KEY=… npm run eval:ai -- --case airfoil-wing` runs this
 sentence several times and scores the geometry (`bench/ai/README.md`); it never runs in CI.
 
+**Last run**: 2026-12-24 21:15 UTC (`ui-211`, wip tree) — **PASS (by spec)**: the wing is built as before. The landing run's `e2e/ai-scripted.e2e.js` covers the plumbing; no live model was run.
 **Last run**: 2026-12-23 UTC (`ai-083`, landing tree, dev server for the dev-only specs, covered by spec, not hand-driven in a browser; spec vs driven: **spec**) — **PASS (by spec)**: the tool list grew by `analyse_hull`. `e2e/ai-scripted.e2e.js`, `e2e/sketch-airfoil.e2e.js` and `e2e/mcp-connected-assistant.e2e.js` are green in the landing runs: the pair (chromium-tablet + webkit-laptop, 1,750 passed, 0 failed) and `test:e2e:dev` (117 passed, 0 failed).
 **Last run**: 2026-12-23 UTC (`ai-082`, uncommitted tree, dev server for the dev-only specs, covered by spec, not hand-driven in a browser; spec vs driven: **spec**) — **PASS (by spec)**: the tool list grew by `analyse_wing`. `e2e/ai-scripted.e2e.js`, `e2e/sketch-airfoil.e2e.js`, `e2e/mcp-connected-assistant.e2e.js`, `e2e/mcp-merge.e2e.js`, `e2e/ai-live-bridge-preview.e2e.js`, `e2e/webmcp.e2e.js`, `e2e/ai-wing.e2e.js` and `e2e/ai-strength.e2e.js` together on chromium-laptop, firefox-phone and webkit-tablet (dev host): 138 runs, 110 passed, 28 skipped by their own conditions, 0 failed. The wing turn and Undo AI turn in `ai-scripted.e2e.js` are the scripted plumbing of this scenario; `sketch-airfoil.e2e.js` stays green (the wing's parameters are read, not changed). **NOT DRIVEN**: a real model building the wing from the sentence.
 **Last run**: 2026-12-23 UTC (`ai-081`, uncommitted tree, dev server for the dev-only specs, covered by spec, not hand-driven in a browser; spec vs driven: **spec**) — **PASS (by spec)**: the tool list grew by `lighten_part`. `e2e/ai-scripted.e2e.js` (the wing turn and Undo AI turn) and `e2e/ai-lighten.e2e.js` green on chromium-laptop, firefox-phone and webkit-tablet (dev host); the full list of 105 dev-only runs had 78 passed, 26 skipped by design and 1 failed, `ai-capture.e2e.js:222` on webkit-tablet, which fails the same way on HEAD without this change (not caused by it). The wing is not lightened in a browser: **NOT DRIVEN** (a model's own choice to call `lighten_part` on it).
@@ -5478,6 +5481,10 @@ plumbing: `e2e/ai-wing.e2e.js`. The reply's judgement (asking the span, quoting 
 4. Press **Show on part** again, then **Undo AI turn**.
 5. *Drive it differently:* ask again with no spar named (*what lift does the wing make at 4 g?*), then name the fuselage
    as the wing, then ask *and what is its stall speed?*
+6. *By hand, no Assistant key* (`ui-211`): select the wing, scroll the Inspector to **Analyse** and tap **Wing loads**.
+   Type `1` in **Mass**, leave **Load factor** on `4`, press Enter. Tap **Show on part**. Choose the spar under **Spar**,
+   type `1000` in **Real span**, tap **Check**, then **Show on part** and **Hide marker**. Choose a body that is not a
+   spar and tap **Check**. Select a block and ask it for its wing loads.
 
 **Expect**: Step 2: it asks for the span or states the one it used (the body's own, twice its length), never silently.
 Step 3: the reply gives about 20 N a half wing, a root bending moment near 4 N·m, the spar's peak stress in MPa, and the
@@ -5486,8 +5493,12 @@ coefficient, calls the stall speed an estimate, carries the PLA temperature note
 flutter, gusts, the joint) and never calls the spar safe. The card's marker is a ring labelled with the stress at the
 spar's root, on the lower (tension) face. Step 4: the marker goes; Undo AI turn removes the wing and spar the turn made.
 Step 5: with no spar, the loads are given and the reply says the spar was not checked; the fuselage is refused with a
-sentence and nothing changes; the stall speed comes from the same result, with C_Lmax stated.
+sentence and nothing changes; the stall speed comes from the same result, with C_Lmax stated. Step 6: 39.2 N of lift,
+19.6 N per half; the ring reads **Wing root** without a spar and the peak stress with one (on a phone the panel folds to
+its title row while the ring is shown); the spar adds its peak, margins and the g for PLA and PETG; the wrong spar and the
+block are refused in sentences that name only what the panel offers; nothing in the project changes.
 
+**Last run**: 2026-12-24 21:20 UTC (`ui-211`, production build) — **PASS**: Step 6 hand-driven by script on `chromium` 1440x900 and 390x844 (touch), `webkit` 820x1180 and 390x844 (touch) and `firefox` 390x844, real clicks and taps, the wing seeded by the e2e hook and the spar a Cube dragged in and sized: 39.2 N (19.6 N per half), ring "Wing root" then "24.9 MPa", gone on Hide marker, the wrong spar and the block refused in the panel's words, document version unchanged, no page errors. `e2e/analysis-panel.e2e.js` (ui-211) green on all nine projects; steps 1 to 5's plumbing by `e2e/ai-wing.e2e.js` on the dev server (chromium-laptop, firefox-laptop, webkit-tablet). At 820x1180 and 1440x900 the panel covers part or all of the ring (`ui-213`). **NOT DRIVEN**: a live model.
 **Last run**: 2026-12-23 UTC (`ai-082`, uncommitted tree, dev server, scripted provider; spec vs driven: **both**) — **PASS
 with a note**. Driven with a real mouse on chromium-laptop, chromium-phone, webkit-tablet and firefox-phone (an ad hoc
 script, not in the repository, over the real app at `/`): the spar turn's **Show on part** drew the ring and "26.6 MPa" at

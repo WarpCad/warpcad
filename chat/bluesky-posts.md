@@ -5962,3 +5962,13 @@ Vibration on the docs' L-shaped bracket still runs past the two-minute solve cap
 
 ---
 
+
+---
+## 2026-12-24T21:30:00Z — Wing loads in the Analyse section (ui-211)
+
+**Post:** WarpCad's Analyse section now gives a model wing's lift, root bending moment and a stall-speed estimate without the AI Assistant. Pick a spar from the project to see its stress and the g at which it fails. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** Wing loads in the Analyse section, no Assistant or key → docs/model-aircraft.md "Without the Assistant" and e2e/analysis-panel.e2e.js (ui-211); lift, root moment, stall estimate, spar stress and failing g → docs/model-aircraft.md steps 2 and 4
+**To Add:** docs/screenshots/wing-panel.png

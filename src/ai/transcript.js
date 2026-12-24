@@ -27,7 +27,7 @@
  * @property {string} [thumbnail] `capture_view` (`TODO/ai-007`): the captured PNG as a `data:`
  *   URL, so the human sees what the model saw.
  * @property {string} [summary] A check's numbers in one line ("214 × 52 × 18 mm · 64000 mm³").
- * @property {any} [analysis] `TODO/ui-205`: a `check_strength` result as returned, which the Assistant's
+ * @property {any} [analysis] `TODO/ui-205`: an analysis tool's result as returned, which the Assistant's
  *   result card reads. Plain data in memory only, never written to the document.
  * @property {number} [progress] `TODO/ai-080`: a long read's progress while it runs, 0 … 1.
  * @property {'pass' | 'fail'} [check] A check tool's verdict: `fail` when it found an error or
@@ -239,11 +239,11 @@ function checkDetails(name, result) {
     }
   }
   if (name === 'analyse_wing') {
-    // `TODO/ai-082`: the lift and root moment, and, with a spar, the same card as check_strength: the
-    // spar's section check carries the body, the peak's point and the load, so Show on part marks the spar root.
+    // `TODO/ai-082`, `ui-211`: the lift and root moment, and a wing card (the loads, the spar's figures when one
+    // was named), whose Show on part marks the spar root, or the wing's without a spar.
     return {
       ...(typeof result?.summary === 'string' ? { summary: result.summary } : {}),
-      ...(result?.spar?.peak ? { analysis: result.spar } : {}),
+      ...(result?.lift ? { analysis: result } : {}),
     }
   }
   if (name === 'analyse_hull') {

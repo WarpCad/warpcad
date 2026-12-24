@@ -338,20 +338,22 @@ describe('a long read (TODO/ai-080)', () => {
   })
 })
 
-describe('analyse_wing (TODO/ai-082)', () => {
-  it('names the tool, carries the summary, and gives the card the spar’s section check so it marks the spar root', () => {
+describe('analyse_wing (TODO/ai-082, ui-211)', () => {
+  const answered = (/** @type {any} */ result) => {
+    const items = applyEvent([], { type: 'tool_call', id: 't1', name: 'analyse_wing', input: { ids: ['b1'] } })
+    return /** @type {any} */ (applyEvent(items, { type: 'tool_result', id: 't1', name: 'analyse_wing', result, isError: false })[0])
+  }
+
+  it('names the tool, carries the summary, and gives the card the whole wing result', () => {
     expect(describeCall('analyse_wing', {})).toBe('Analysed wing')
-    const spar = { body: { id: 'b2' }, load: { newtons: 19.6 }, peak: { stressMPa: 50.2, atMm: [30, -4, 0], where: 'at the held end' } }
-    let items = applyEvent([], { type: 'tool_call', id: 't1', name: 'analyse_wing', input: { ids: ['b1'] } })
-    items = applyEvent(items, { type: 'tool_result', id: 't1', name: 'analyse_wing', result: { summary: '4 g on 1 kg: lift 39.2 N.', spar }, isError: false })
-    expect(items[0]).toMatchObject({ status: 'ok', label: 'Analysed wing', summary: '4 g on 1 kg: lift 39.2 N.' })
-    expect(/** @type {any} */ (items[0]).analysis).toBe(spar)
+    const result = { summary: '4 g on 1 kg: lift 39.2 N.', body: { id: 'b1' }, lift: { totalN: 39.2 }, wing: {} }
+    const item = answered(result)
+    expect(item).toMatchObject({ status: 'ok', label: 'Analysed wing', summary: '4 g on 1 kg: lift 39.2 N.' })
+    expect(item.analysis).toBe(result)
   })
 
-  it('a wing with no spar has a summary and no card', () => {
-    let items = applyEvent([], { type: 'tool_call', id: 't1', name: 'analyse_wing', input: { ids: ['b1'] } })
-    items = applyEvent(items, { type: 'tool_result', id: 't1', name: 'analyse_wing', result: { summary: 'x' }, isError: false })
-    expect(/** @type {any} */ (items[0]).analysis).toBeUndefined()
+  it('a result with no lift has a summary and no card', () => {
+    expect(answered({ summary: 'x' }).analysis).toBeUndefined()
   })
 })
 

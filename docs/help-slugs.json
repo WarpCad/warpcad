@@ -99,7 +99,8 @@
     "hull",
     "strength",
     "stress",
-    "lighten"
+    "lighten",
+    "wing"
   ],
   "aliases": {}
 }

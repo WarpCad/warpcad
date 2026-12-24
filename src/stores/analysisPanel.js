@@ -38,6 +38,7 @@ import { landingFailure, optimiseLighten, writeLightened } from '../ai/tools/lig
 import { createStrengthTool } from '../ai/tools/strength.js'
 import { createStressTool } from '../ai/tools/stress.js'
 import { createTippingTool } from '../ai/tools/tipping.js'
+import { createWingTool, wingDefaultSpanMm } from '../ai/tools/wing.js'
 import { beamPointsOf, oppositeSide, sidePointOf, sideDirection, stressSideName } from '../core/analysis/sidePoint.js'
 import { userReason } from '../core/userReason.js'
 import { useAnalysisMarkerStore } from './analysisMarker.js'
@@ -49,7 +50,19 @@ import { useTiltTestStore } from './tiltTest.js'
 import { useTimelineStore } from './timeline.js'
 import { useToastsStore } from './toasts.js'
 
-/** @typedef {'tipping' | 'hull' | 'strength' | 'stress' | 'lighten'} AnalysisKind */
+/** @typedef {'tipping' | 'hull' | 'strength' | 'stress' | 'wing' | 'lighten'} AnalysisKind */
+
+/**
+ * @typedef {object} WingInputs What the Wing loads form holds (`TODO/ui-211`).
+ * @property {number | null} massKg The plane's all-up mass; required.
+ * @property {number} loadFactor In g, within {@link LOAD_FACTOR}.
+ * @property {number | null} spanMm The real tip-to-tip span; blank is the tool's own default.
+ * @property {string} sparId The spar's body id, or `''` for none.
+ * @property {'pla' | 'petg'} material The spar's; read only with a spar.
+ */
+
+/** The load factors Wing loads offers, in g. */
+export const LOAD_FACTOR = Object.freeze({ min: 1, max: 10, start: 4 })
 
 /** @typedef {{ weightKg: number | null, water: 'fresh' | 'salt', speedMPerS: number | null }} HullInputs */
 
@@ -98,18 +111,19 @@ export const KEEP_PERCENT = Object.freeze({ min: 20, max: 80, start: 50 })
 export const PANEL_MARKER_ID = 'analysis-panel'
 
 /** What each kind is called on screen. */
-export const ANALYSIS_TITLES = Object.freeze(/** @type {Record<AnalysisKind, string>} */ ({ tipping: 'Will it tip?', hull: 'Where does it float?', strength: 'Strength check', stress: 'Stress analysis', lighten: 'Lighten' }))
+export const ANALYSIS_TITLES = Object.freeze(/** @type {Record<AnalysisKind, string>} */ ({ tipping: 'Will it tip?', hull: 'Where does it float?', strength: 'Strength check', stress: 'Stress analysis', wing: 'Wing loads', lighten: 'Lighten' }))
 
 /** The Help topic each kind's **?** opens (`src/help/topics.js`). */
-export const ANALYSIS_HELP = Object.freeze(/** @type {Record<AnalysisKind, string>} */ ({ tipping: 'tipping', hull: 'hull', strength: 'strength', stress: 'stress', lighten: 'lighten' }))
+export const ANALYSIS_HELP = Object.freeze(/** @type {Record<AnalysisKind, string>} */ ({ tipping: 'tipping', hull: 'hull', strength: 'strength', stress: 'stress', wing: 'wing', lighten: 'lighten' }))
 
 const tipping = createTippingTool()
 const hull = createHullTool()
 const strength = createStrengthTool()
 const stress = createStressTool()
+const wing = createWingTool()
 
 /** The kinds that wait for **Check** with inputs, rather than running when opened. */
-const ASKS_FIRST = new Set(['hull', 'strength', 'stress', 'lighten'])
+const ASKS_FIRST = new Set(['hull', 'strength', 'stress', 'wing', 'lighten'])
 
 /** The kinds whose run takes seconds, in the worker: an edit never restarts one. */
 const LONG = new Set(['stress', 'lighten'])
@@ -122,6 +136,27 @@ const blankStressInputs = () => ({ mode: 'static', heldSide: '', loadSide: '', l
 
 /** @returns {LightenInputs} */
 const blankLightenInputs = () => ({ heldSide: '', loadSide: '', load: null, unit: 'N', direction: '-z', keepSides: [], keepPercent: KEEP_PERCENT.start, material: 'pla' })
+
+/** @returns {WingInputs} */
+const blankWingInputs = () => ({ massKg: null, loadFactor: LOAD_FACTOR.start, spanMm: null, sparId: '', material: 'pla' })
+
+/**
+ * `TODO/ui-211`: the `analyse_wing` input a form's choices stand for. The airspeed, the maximum lift
+ * coefficient and the print direction are left to the tool's stated defaults.
+ *
+ * @param {string} bodyId
+ * @param {WingInputs} inputs
+ * @returns {Record<string, any>}
+ */
+export function wingInputOf(bodyId, inputs) {
+  return {
+    ids: [bodyId],
+    massKg: inputs.massKg,
+    loadFactor: inputs.loadFactor,
+    ...(inputs.spanMm === null ? {} : { spanMm: inputs.spanMm }),
+    ...(inputs.sparId === '' ? {} : { sparId: inputs.sparId, material: inputs.material }),
+  }
+}
 
 /**
  * `TODO/ui-210`: the `lighten_part` input a form's choices stand for. The tool takes every side by name;
@@ -243,6 +278,8 @@ const RUNNERS = Object.freeze({
       }),
       stressInputOf(bodyId, inputs),
     ),
+  // `TODO/ui-211`: `byHand`, so no sentence names an input the panel has no control for.
+  wing: (document, bodyId, inputs) => wing.run(/** @type {any} */ ({ document, byHand: true }), wingInputOf(bodyId, inputs)),
   // `TODO/ui-210`: the tool's long read alone, on the live document. It writes nothing; Apply does.
   lighten: (document, bodyId, inputs, io) => optimiseLighten(document, { ...lightenInputOf(bodyId, inputs), ...e2eLightenMesh() }, { ...io, byHand: true }),
 })
@@ -285,12 +322,19 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
   const strengthInputs = reactive(blankStrengthInputs())
   const stressInputs = reactive(blankStressInputs())
   const lightenInputs = reactive(blankLightenInputs())
+  const wingInputs = reactive(blankWingInputs())
+  /** The span the tool assumes for the open wing, mm (`TODO/ui-211`): the Real span field's placeholder. */
+  const wingDefaultSpan = ref(/** @type {number | null} */ (null))
+  /** The spar choices: every other body that is not hidden, in the object list's order. */
+  const wingSpars = computed(() =>
+    documentStore.bodies.filter((body) => body.id !== bodyId.value && body.viewHidden !== true).map((body) => ({ id: body.id, name: body.name })),
+  )
   /** How far a long run is, 0 to 1 (`TODO/ui-209`). */
   const progress = ref(0)
   /** The inputs the answer on screen was asked with (a plain copy): an answer is stale once they differ. */
   const ranWith = ref(/** @type {any} */ (null))
   /** The form of the open kind, or `null` for a kind with none. */
-  const currentInputs = () => (kind.value === 'hull' ? hullInputs : kind.value === 'strength' ? strengthInputs : kind.value === 'stress' ? stressInputs : kind.value === 'lighten' ? lightenInputs : null)
+  const currentInputs = () => (kind.value === 'hull' ? hullInputs : kind.value === 'strength' ? strengthInputs : kind.value === 'stress' ? stressInputs : kind.value === 'wing' ? wingInputs : kind.value === 'lighten' ? lightenInputs : null)
   const inputsChanged = computed(() => {
     const now = currentInputs()
     return now !== null && ranWith.value !== null && JSON.stringify(ranWith.value) !== JSON.stringify(now)
@@ -308,6 +352,10 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
       if (stressInputs.mode === 'modal') return held
       const load = stressInputs.load
       return held && stressInputs.loadSide !== '' && stressInputs.loadSide !== stressInputs.heldSide && typeof load === 'number' && load > 0
+    }
+    if (kind.value === 'wing') {
+      const { massKg, loadFactor, spanMm } = wingInputs
+      return typeof massKg === 'number' && massKg > 0 && loadFactor >= LOAD_FACTOR.min && loadFactor <= LOAD_FACTOR.max && (spanMm === null || spanMm > 0)
     }
     if (kind.value === 'lighten') {
       const { heldSide, loadSide, load, keepSides, keepPercent } = lightenInputs
@@ -332,6 +380,8 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
   // Plain, never reactive: the body's geometry as last asked about.
   /** @type {unknown} */
   let asked = null
+  /** @type {unknown} Wing loads alone: the chosen spar's geometry as last asked about. */
+  let askedSpar = null
   let request = 0
   /** @type {AbortController | null} The run in flight, so Stop, a new run and closing can end it. */
   let running = null
@@ -420,6 +470,12 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
     status.value = 'failed'
   }
 
+  /** @param {string} id @returns {unknown} That body's geometry as it is now. */
+  const geometryOf = (id) =>
+    toRaw(documentStore.raw)
+      .bodies()
+      .find((candidate) => candidate.id === id)?.geometry
+
   /** Ask the tool about the body as it is now: at once for a quick tool, awaited for a long one. */
   function run() {
     const body = bodyNow()
@@ -431,6 +487,7 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
     // A hull or a strength check asks only once Check is pressed: an edit re-runs with the inputs it was last asked with.
     if (ASKS_FIRST.has(which) && ranWith.value === null) return
     asked = body.geometry
+    askedSpar = which === 'wing' && ranWith.value?.sparId ? geometryOf(ranWith.value.sparId) : null
     const mine = (request += 1)
     abortRun()
     const controller = new AbortController()
@@ -552,6 +609,8 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
     Object.assign(strengthInputs, blankStrengthInputs())
     Object.assign(stressInputs, blankStressInputs())
     Object.assign(lightenInputs, blankLightenInputs())
+    Object.assign(wingInputs, blankWingInputs())
+    wingDefaultSpan.value = next === 'wing' ? wingDefaultSpanMm(toRaw(documentStore.raw), id) : null
     ranWith.value = null
     run()
   }
@@ -573,6 +632,9 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
     Object.assign(strengthInputs, blankStrengthInputs())
     Object.assign(stressInputs, blankStressInputs())
     Object.assign(lightenInputs, blankLightenInputs())
+    Object.assign(wingInputs, blankWingInputs())
+    wingDefaultSpan.value = null
+    askedSpar = null
     progress.value = 0
     ranWith.value = null
   }
@@ -605,12 +667,30 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
     refuse(prepared?.stale()?.error ?? 'The body changed, so this result no longer describes it. Run it again.')
   }
 
+  /**
+   * **Wing loads** (`TODO/ui-211`) reads two bodies, so an edit to the spar asks again too. A spar that has left
+   * the model or been hidden is no longer a choice: the select goes back to None and the loads are worked again.
+   *
+   * @param {unknown} geometry The wing's, as it is now.
+   */
+  function editedUnderWing(geometry) {
+    const listed = (/** @type {string} */ id) => wingSpars.value.some((spar) => spar.id === id)
+    if (wingInputs.sparId !== '' && !listed(wingInputs.sparId)) wingInputs.sparId = ''
+    const ran = ranWith.value?.sparId ?? ''
+    const gone = ran !== '' && !listed(ran)
+    if (gone) ranWith.value = { ...ranWith.value, sparId: '' }
+    const moved = geometry !== asked
+    if (moved) wingDefaultSpan.value = wingDefaultSpanMm(toRaw(documentStore.raw), bodyId.value)
+    if (gone || moved || (ran !== '' && geometryOf(ran) !== askedSpar)) run()
+  }
+
   watch(
     () => documentStore.version,
     () => {
       if (!open.value) return
       const body = bodyNow()
       if (body === undefined) close()
+      else if (kind.value === 'wing') editedUnderWing(body.geometry)
       else if (body.geometry !== asked) {
         if (LONG.has(kind.value ?? '')) editedUnderLongRun(body.geometry)
         else run()
@@ -636,5 +716,5 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
     },
   )
 
-  return { kind, bodyId, status, result, error, open, stale, covered, title, helpTopic, hullInputs, strengthInputs, stressInputs, lightenInputs, progress, canCheck, canApply, margin, previewing, previewRevision, previewMesh, start, check, stop, apply, discard, close, tiltIt, setCovered }
+  return { kind, bodyId, status, result, error, open, stale, covered, title, helpTopic, hullInputs, strengthInputs, stressInputs, lightenInputs, wingInputs, wingSpars, wingDefaultSpanMm: wingDefaultSpan, progress, canCheck, canApply, margin, previewing, previewRevision, previewMesh, start, check, stop, apply, discard, close, tiltIt, setCovered }
 })
