@@ -6,8 +6,19 @@ priority: low
 model: opus
 milestone: none — Findings table, filed 2026-12-24 by perf-011
 depends: []
-status: open
+status: done
 ---
+
+**What shipped (2026-12-24).** Proposed fix 1 and 2 were not needed. `linalg/ldl.js` now stores each run of columns'
+shared row list once, so an entry of L costs about 8 bytes instead of 12; values stay 64-bit, and frequencies and
+iteration counts are unchanged. **A correction to the problem below:** the 38,880-cell, 585 MiB part is open at both
+ends (a 60 × 40 × 30 mm tube, 2 mm walls, no floor). A box with a 2 mm floor cuts to 15,744 cells, needed 216 MiB and
+already fitted. The tube's factor is now 398 MiB (bracket 293 to 199, floored box 216 to 148). Node, median of 3 on a
+shared M4 Pro: tube 25.9 s (Jacobi had not completed its first subspace step at 90 s), bracket 12.5 s, floored box
+9.6 s. In the browser, the tube from **Run** to 175 Hz at laptop size, one run each: Chromium 28.2 s, Firefox 43.5 s,
+WebKit 23.7 s. The cap and the 512 MiB limit are unchanged; a factor over the limit still falls back to Jacobi (the
+floored box cut to 52,488 cells would need about 690 MiB). No browser test for the tube was added (25 to 45 s per
+project per run); a unit test covers the size decision. No phone or tablet was measured.
 
 ## Problem
 

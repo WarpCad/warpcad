@@ -5,6 +5,7 @@ import { createVoxelGrid } from '../mesh/grid.js'
 import { assembleOperator } from './assemble.js'
 import { dissectionOrder, factorStiffness } from './factorStiffness.js'
 import { hex8Stiffness } from './hex8.js'
+import { MAX_FACTOR_BYTES } from './solveModal.js'
 
 /** An L of cells (two arms two cells thick), its x = 0 nodes held, and its operator. */
 function ell() {
@@ -46,5 +47,30 @@ describe('factorStiffness', () => {
     const operator = assembleOperator(grid, ke, new Uint8Array(grid.nodeCount * 3))
     const outcome = await factorStiffness(grid, ke, operator, new Float64Array(operator.size).fill(-1))
     expect(outcome).toEqual({ ok: false, reason: 'not-positive-definite' })
+  })
+
+  it('a 60 × 40 × 30 mm box open at both ends, 2 mm walls in 38,880 cells, fits the modal solver’s limit (TODO/perf-012)', async () => {
+    /** @type {[number, number, number]} */
+    const dims = [90, 60, 45]
+    const [nx, ny, nz] = dims
+    const occupancy = new Uint8Array(nx * ny * nz)
+    for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      if (i < 3 || i >= nx - 3 || j < 3 || j >= ny - 3) occupancy[i + nx * (j + ny * k)] = 1
+    }
+    const grid = createVoxelGrid({ originMm: [0, 0, 0], cellSizeMm: 2 / 3, dims, occupancy })
+    expect(grid.elementCount).toBe(38_880)
+    const held = new Uint8Array(grid.nodeCount * 3)
+    for (let n = 0; n < grid.nodeCount; n++) if (grid.latticeOfNode[n] % (nx + 1) === 0) held.fill(1, 3 * n, 3 * n + 3)
+    const ke = hex8Stiffness(2 / 3, 3250, 0.35)
+    const operator = assembleOperator(grid, ke, held)
+    // Its size is judged before any arithmetic, so stopping at the first progress report shows it was let through.
+    const controller = new AbortController()
+    const outcome = await factorStiffness(grid, ke, operator, new Float64Array(operator.size), {
+      maxFactorBytes: MAX_FACTOR_BYTES,
+      signal: controller.signal,
+      sliceMs: 0,
+      onProgress: () => controller.abort(),
+    })
+    expect(outcome).toEqual({ ok: false, reason: 'cancelled' })
   })
 })

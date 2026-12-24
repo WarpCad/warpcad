@@ -18,7 +18,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 | [2](#2-questions--answer-from-anywhere) | Questions | 201 (numbers between Q16 and Q302, with gaps; 82 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 42 | 169 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
-| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 16 + 14 | ~63 + 40 + 41 min | Gate 1 follow-ups, file types, Live MCP |
+| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 16 + 15 | ~63 + 40 + 46 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 7 | a few minutes, days apart | closes rows |
 | [7](#7-at-the-printer-or-bench) | At the printer or bench | 19 | print time | closes rows |
 | [8](#8-older-device-feel-checks) | Older device feel checks | closed (Q1) | none | — |
@@ -92,11 +92,11 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **Question:** Assumed the analysis worker may hold up to 512 MiB for the factored stiffness that makes **Vibration** fast. Keep that limit?
 
-**Background:** The docs' L-shaped bracket uses 293 MiB and now answers in 10 to 20 s in the three browser engines on the Mac, against more than two minutes before. No phone or tablet was measured, and a browser tab there may be closed for using that much memory. If the memory cannot be allocated, the solve falls back to the slow method; a tab the system kills cannot. A 60 x 40 x 30 mm open box with 2 mm walls would need 585 MiB, so it takes the slow path (`perf-012`).
+**Background:** The factor now keeps each shared row list once (`perf-012`). The docs' L-shaped bracket uses 199 MiB (was 293) and answers in 10 to 21 s in the three browser engines on the Mac. A thin-walled 60 x 40 x 30 mm box open at both ends uses 398 MiB (was 585, over the limit) and answers in 23 to 44 s. No phone or tablet was measured, and a browser tab there may be closed for using that much memory. If the memory cannot be allocated, the solve falls back to the slow method; a tab the system kills cannot. Storing the factor in 32-bit would about halve it again (tried: 204 and 102 MiB) for about 10 to 75 % more time.
 
 **Options:**
 - **Keep 512 MiB (Recommended):** no work. If a phone tab dies during Vibration, that becomes a finding.
-- **Lower it to 256 MiB:** a one-number change; safer on a phone, but the bracket then takes the slow path again and runs out of time.
+- **Lower it to 256 MiB:** a one-number change; safer on a phone. The bracket still fits, but the thin box open at both ends takes the slow path again and runs out of time.
 - **Explain more**
 
 **If deferred:** 512 MiB stays.
@@ -4242,11 +4242,21 @@ Do these on whichever device you are holding at the end of 5a or 5b.
 
 **Steps:** 1. Open the app. Drag in two cubes. Size one 40 x 20 x 4 mm, centred at X 0, Y 0, Z 2. Size the other 4 x 20 x 34 mm, centred at X -18, Y 0, Z 17. 2. Select both and **Union**, then select the new body. 3. Scroll the Inspector to **Analyse**, tap **Stress analysis**, choose **Vibration**, tap **-X** under **Held face**, tap **Run** and start a stopwatch. 4. Note the seconds, the frequency, and whether the page stayed open and answered to a drag.
 
-**Pass if:** a frequency of about 741 Hz appears before the two-minute cap (the Mac takes 10 to 20 s), the view still turns while it solves, and the tab is not reloaded or closed. Type the seconds in Other.
+**Pass if:** a frequency of about 741 Hz appears before the two-minute cap (the Mac takes 10 to 21 s), the view still turns while it solves, and the tab is not reloaded or closed. Type the seconds in Other.
 
 **Answer:** validation
 
 ---
+
+#### E16 · Time Vibration on a thin-walled box on a phone or tablet (perf-012)
+
+`perf-012` #1 · iPhone or iPad · 5 min · filed 2026-12-24 · **waits on:** the next release on `app.warpcad.com`
+
+**Steps:** 1. Open the app. Drag in a cube and size it 60 x 40 x 30 mm at X 0, Y 0, Z 15. 2. Drag in a second cube and size it 56 x 36 x 40 mm at the same position. 3. Select the large one, then the small one, and tap **Subtract**, so a rectangular tube with 2 mm walls is left. Select it. 4. Scroll the Inspector to **Analyse**, tap **Stress analysis**, choose **Vibration**, tap **-X** under **Held face**, tap **Run** and start a stopwatch. 5. Note the seconds, the frequency, and whether the page stayed open and answered to a drag.
+
+**Pass if:** a frequency of about 175 Hz appears before the two-minute cap (the Mac takes 23 to 44 s), the view still turns while it solves, and the tab is not reloaded or closed. This one holds about twice the memory of E14's bracket. Type the seconds in Other.
+
+**Answer:** validation
 
 #### E15 · Does Lighten finish within its 5 minutes on a phone (ui-210)
 

@@ -59,6 +59,18 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### perf-012 — Vibration on a thin-walled box (2026-12-24 20:13)
+
+Scenario 37 covers the answer on the Mac. These are what it leaves: memory and speed on a real device, and the closed
+findings re-run. Timings are one run each on a shared M4 Pro.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | Vibration on the thin tube (60 × 40 × 30 mm, 2 mm walls) finishes on a real phone or tablet, and the tab survives its 398 MiB factor | Owner | → `TODO/OWNER.md` E16, and Q302 for the memory limit. |
+| 2 | The finding's part at default settings answers under 60 s on the three engines | OK | Production build, Analyse panel: 175 Hz at laptop size in 28.2 s Chromium, 43.5 s Firefox, 23.7 s WebKit; again as chromium-phone 27.5 s, firefox-tablet 43.0 s, webkit-laptop 22.7 s. |
+| 3 | `perf-011`'s reproduction: the bracket, held at -X, Vibration, in the browser | OK | chromium-tablet 14.0 s, firefox-laptop 20.4 s, webkit-phone 10.9 s, 741 Hz, no errors. |
+| 4 | `core-142`'s reproductions: the modal cases of the validation corpus, a free body's rigid motions at 0 Hz, a square bar's repeated pair | OK | `bench/analysis-validation.mjs` 68 of 68 pass; `solveModal.spec.js` passes. |
+
 ### ui-210 — Lighten in the Analyse section (2026-12-24 19:36)
 
 A real phone is the open question: the optimiser stops itself at 5 minutes, and one run on a busy Mac reached that. The rest was driven here.

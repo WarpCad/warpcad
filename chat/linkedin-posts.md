@@ -8630,3 +8630,20 @@ The optimiser stops itself after five minutes and changes nothing. On one Mac, a
 
 ---
 
+## 2026-12-24T20:14:00Z — Vibration on a thin tube open at both ends (perf-012)
+
+**Post:**
+Vibration in WarpCad, the modal solver behind the Analyse panel, was stuck on a thin-walled part open at both ends. A 60 × 40 × 30 mm tube with 2 mm walls needed a 585 MiB factor of its stiffness matrix, past the 512 MiB limit, so it fell back to a slower solver that had not finished its first step at 90 seconds.
+
+The factor is a sparse LDLᵀ. Where neighbouring columns share a row list, which the columns of a separator do once they fill in, the list is now stored once. An entry of L takes about 8 bytes instead of 12, and the values stay 64-bit. The tube's factor is now 398 MiB and solves in 25.9 seconds in Node, median of three on a shared M4 Pro. The bracket in the docs went from 293 to 199 MiB.
+
+In the browser, at laptop size with one run per engine on one Mac, the tube reached 175 Hz in 28.2 seconds in Chromium, 43.5 in Firefox and 23.7 in WebKit. No phone or tablet has been measured. Built with Claude Code, reviewed by me.
+
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource #Numerics
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 585 MiB factor, past 512 MiB, Jacobi not finished at 90 s → TODO/done/perf-012 "Problem" and "What shipped"; shared row lists stored once, about 8 bytes an entry, 64-bit values → diff (ldl.js) and TODO/done/perf-012; 398 MiB, 25.9 s Node, median of 3, shared M4 Pro → TODO/done/perf-012 and docs/decisions/3d-print-analysis.md; bracket 293 to 199 MiB → docs/decisions/3d-print-analysis.md table; 175 Hz, 28.2 s Chromium, 43.5 s Firefox, 23.7 s WebKit, laptop size, one run each, one Mac → TODO/done/perf-012 "What shipped" (caller-supplied timings, not re-run in this session); no phone or tablet measured → TODO/done/perf-012 and TODO/OWNER.md E16
+**To Add:** repo URL once public
+
+---
+

@@ -11,6 +11,9 @@
  *
  * - **Its size is known before it is paid for.** The counts give L's memory exactly, so a factor over
  *   `maxFactorBytes` is refused before anything of that size is allocated.
+ * - **Columns that share a row list keep it once** (`TODO/perf-012`), as a supernodal code does. A
+ *   separator's columns fill in completely, so each one's rows are the last one's without its first:
+ *   the values are most of the memory, not the values and as many row numbers again.
  * - **It can be cancelled.** Every `sliceMs` it yields to the event loop, as `solvePcg` does, so a
  *   worker hears the message that stops it.
  *
@@ -86,8 +89,19 @@ export async function factorLdl(matrix, options = {}) {
     entries += count[k]
     work += (count[k] * (count[k] + 1)) / 2
   }
-  // L's rows and values, its column starts, D and the solve's scratch vector.
-  const bytes = entries * 12 + (n + 1) * 4 + n * 16
+  // Where each column's row list starts. Column k − 1's rows are k and then column k's rows when k is
+  // its parent and it holds one entry more, so k then reads the tail of k − 1's list.
+  const lr = new Int32Array(n)
+  let rows = 0
+  for (let k = 0; k < n; k++) {
+    if (k > 0 && parent[k - 1] === k && count[k - 1] === count[k] + 1) lr[k] = lr[k - 1] + 1
+    else {
+      lr[k] = rows
+      rows += count[k]
+    }
+  }
+  // L's values and row lists, where each column starts in both, D and the solve's scratch vector.
+  const bytes = entries * 8 + rows * 4 + (2 * n + 1) * 4 + n * 16
   if (bytes > (options.maxFactorBytes ?? Infinity) || entries > 0x7fffffff) return { ok: false, reason: 'too-large' }
 
   /** @type {Int32Array} */
@@ -95,7 +109,7 @@ export async function factorLdl(matrix, options = {}) {
   /** @type {Float64Array} */
   let lx
   try {
-    li = new Int32Array(entries)
+    li = new Int32Array(rows)
     lx = new Float64Array(entries)
   } catch {
     return { ok: false, reason: 'too-large' }
@@ -130,10 +144,12 @@ export async function factorLdl(matrix, options = {}) {
       const yi = y[i]
       y[i] = 0
       const end = lp[i] + count[i]
-      for (let p = lp[i]; p < end; p++) y[li[p]] -= lx[p] * yi
+      let row = lr[i]
+      for (let p = lp[i]; p < end; p++) y[li[row++]] -= lx[p] * yi
       const lki = yi / d[i]
       pivot -= lki * yi
-      li[end] = k
+      // Columns that share a list each write the same number here.
+      li[row] = k
       lx[end] = lki
       count[i] += 1
       done += count[i]
@@ -159,12 +175,16 @@ export async function factorLdl(matrix, options = {}) {
         if (x !== b) x.set(b)
         for (let j = 0; j < n; j++) {
           const xj = x[j]
-          for (let p = lp[j]; p < lp[j + 1]; p++) x[li[p]] -= lx[p] * xj
+          const end = lp[j + 1]
+          let row = lr[j]
+          for (let p = lp[j]; p < end; p++) x[li[row++]] -= lx[p] * xj
         }
         for (let j = 0; j < n; j++) x[j] /= d[j]
         for (let j = n - 1; j >= 0; j--) {
           let s = x[j]
-          for (let p = lp[j]; p < lp[j + 1]; p++) s -= lx[p] * x[li[p]]
+          const end = lp[j + 1]
+          let row = lr[j]
+          for (let p = lp[j]; p < end; p++) s -= lx[p] * x[li[row++]]
           x[j] = s
         }
       },

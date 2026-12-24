@@ -158,6 +158,30 @@ describe('a thin bracket (TODO/perf-011): the stiffness is factored once and reu
     expect(iterative.method).not.toMatch(/factor/i)
   })
 
+  it('a thin-walled box open at both ends (TODO/perf-012): the factored frequencies are those of the fallback when the factor does not fit', async () => {
+    // 60 × 40 × 30 mm, walls one 2 mm cell thick.
+    /** @type {[number, number, number]} */
+    const dims = [30, 20, 15]
+    const [nx, ny, nz] = dims
+    const occupancy = new Uint8Array(nx * ny * nz)
+    for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      if (i === 0 || i === nx - 1 || j === 0 || j === ny - 1) occupancy[i + nx * (j + ny * k)] = 1
+    }
+    const grid = createVoxelGrid({ originMm: [0, 0, 0], cellSizeMm: 2, dims, occupancy })
+    const problem = { grid, material: MATERIAL, supports: [{ nodes: nodesOnPlane(grid, 0, 0) }], modeCount: 6 }
+    const direct = await solveModal(problem)
+    const fallback = await solveModal(problem, { maxFactorBytes: 100_000 })
+    if (!direct.ok) throw new Error(direct.reason)
+    if (!fallback.ok) throw new Error(fallback.reason)
+    expect(direct.method).toMatch(/factor/i)
+    expect(fallback.method).not.toMatch(/factor/i)
+    expect(direct.result.converged).toBe(true)
+    expect(fallback.result.converged).toBe(true)
+    expect(direct.result.iterations / direct.result.solves).toBeLessThanOrEqual(5)
+    expect(direct.result.modes.length).toBe(6)
+    direct.result.modes.forEach((mode, i) => expect(mode.frequencyHz / fallback.result.modes[i].frequencyHz).toBeCloseTo(1, 7))
+  })
+
   it('a slender rod settles too, though rounding keeps its solves above the 1e-10 conjugate gradient aims for', async () => {
     // 300 × 4 × 4 mm, a square bar: its frequencies come in pairs.
     const beam = { lengthMm: 300, widthMm: 4, depthMm: 4, ...MATERIAL }

@@ -579,10 +579,31 @@ factor as `solvePcg`'s preconditioner, so every answer is still checked against 
 was added. It is chosen by memory, not by the conditioning or aspect-ratio test recommended above: any body whose
 factor fits in 512 MiB is factored, and a larger one falls back to Jacobi. The docs' L-shaped bracket (18,900 cells,
 64,170 unknowns) went from 79,828 conjugate-gradient iterations to 84, and in Node from 482 s (one run) to 12.3 s
-(median of 3), on a shared M4 Pro; its factor holds 293 MiB. A 60 × 40 × 30 mm open box with 2 mm walls (38,880
-cells) needs 585 MiB, so it is not factored and probably still passes the two-minute cap (`perf-012`). Static
-solves are unchanged. Phone memory and speed are unmeasured. This does not change whether the WASM route is wanted:
-that is still a question of speed alone (`TODO/OWNER.md` M49).
+(median of 3), on a shared M4 Pro; its factor held 293 MiB as first written. A thin 60 × 40 × 30 mm box needed 585 MiB,
+so it was not factored (`perf-012`, below). Static solves are unchanged. Phone memory and speed are unmeasured. This
+does not change whether the WASM route is wanted: that is still a question of speed alone (`TODO/OWNER.md` M49).
+
+**2026-12-24 (`perf-012`): the factor keeps each shared row list once.** The columns of a separator fill in
+completely, so each one's rows are the previous one's without its first. `ldl.js` now stores such a run's row list
+once, as a supernodal code does, and an entry of L costs about 8 bytes instead of 12. The values stay 64-bit, and the
+frequencies and iteration counts are unchanged. The part `perf-012` measured, then called an open box, is open at both
+ends: a 60 × 40 × 30 mm tube with 2 mm walls and no floor (38,880 cells, 150,558 unknowns, 50.8 million entries of L).
+The same box with a 2 mm floor cuts to 15,744 cells and already fitted. Node, median of 3 on a shared M4 Pro
+(`bench/analysis-solve.mjs`, cases `fem-modal-tube`, `fem-modal-bracket`, `fem-modal-box`):
+
+| Part | Factor before | Factor now | Time now |
+|---|---|---|---|
+| Tube, 38,880 cells | 585 MiB (refused) | 398 MiB | 25.9 s |
+| L-shaped bracket, 18,900 cells | 293 MiB | 199 MiB | 12.5 s |
+| Box with a floor, 15,744 cells | 216 MiB | 148 MiB | 9.6 s |
+
+Before the change the tube, on Jacobi, had not completed its first subspace step at 90 s (one run). In the browser,
+from **Run** to the frequency at laptop size, one run each: 28.2 s Chromium, 43.5 s Firefox, 23.7 s WebKit. Not used:
+a better ordering (about 5 % less fill, estimated, which would not have fitted); 32-bit values for L, which halve the
+value memory and were tried (tube 204 MiB, but about 10 to 75 % slower depending on the shape); incomplete Cholesky and
+coarser refinement were not tried. The byte count leaves out the reordered copy of the matrix (about 58 MiB for the
+tube). A factor over 512 MiB still falls back to Jacobi: the floored box cut to 52,488 cells would need about 690 MiB
+(counted from the symbolic pass, not allocated).
 
 **Not verified here.** The WASM size and speed (above); behaviour on a phone; the strip and plate under a
 different preconditioner than Jacobi (an incomplete Cholesky might close part of the gap, and was not tried);

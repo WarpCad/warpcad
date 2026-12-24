@@ -5951,3 +5951,14 @@ Vibration on the docs' L-shaped bracket still runs past the two-minute solve cap
 
 ---
 
+## 2026-12-24T20:14:00Z — Vibration on a thin tube open at both ends (perf-012)
+
+**Post:** WarpCad's Vibration solves a thin tube, open at both ends, in 25.9 s in Node. Its stiffness factor stores shared row lists once, so it fits the 512 MiB limit. In the browser, one run each on one Mac at laptop size: 23.7 to 43.5 s. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 25.9 s in Node, median of 3, shared M4 Pro → TODO/done/perf-012 "What shipped" and docs/decisions/3d-print-analysis.md; factor 398 MiB under the 512 MiB limit → TODO/done/perf-012 and diff (ldl.js, solveModal.js); 23.7 to 43.5 s in WebKit, Chromium and Firefox, laptop size, one Mac, one run each → TODO/done/perf-012 "What shipped" (caller-supplied timings, not re-run in this session)
+**To Add:** repo URL once public
+
+---
+

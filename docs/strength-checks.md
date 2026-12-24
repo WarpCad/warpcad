@@ -226,8 +226,9 @@ no longer have) and the Assistant says so. Ask again.
 
 **Natural frequencies.** Ask *at what frequency does this arm ring?* and the Assistant runs the same part in
 **modal** mode: the lowest natural frequencies in Hz and where each one moves most. A part whose frequency
-is near a motor's speed will shake. On a laptop a small bracket takes about 10 to 20 seconds; a thin, open
-box can run past the two minutes a solve is allowed, and the reply then says it ran out of time.
+is near a motor's speed will shake. On a laptop a small bracket takes about 10 to 20 seconds, and a thin-walled
+box about half a minute. A thin part much larger than that can run past the two minutes a solve is allowed, and
+the reply then says it ran out of time.
 
 **What it does not do yet.** Heat (a part sitting near a hot end or in a car) is not available from the
 Assistant yet, and asking for it gets a plain refusal. Parts over 100,000 cells are refused
@@ -265,8 +266,10 @@ plate at its −X end, joined into one body). Select it, scroll the Inspector to
 
 **Vibration.** Tap **Vibration** at the top and the load fields go away: it needs only the **Held face**. It gives the
 lowest natural frequency in Hz and where the part moves most, and **Show on part** colours the first mode's shape. On a
-laptop the example bracket answers in about 10 to 20 seconds. A thin, open shape, such as a box with thin walls, can
-take much longer and may not finish within the two minutes a solve is allowed; **Stop** ends it sooner.
+laptop the example bracket answers in about 10 to 20 seconds. A thin-walled shape takes longer: a 60 × 40 × 30 mm box
+with 2 mm walls, open at both ends and held at −X, answered in about 25 to 45 seconds in Chrome, Firefox and Safari's
+engine on an Apple M4 Pro laptop. A thin part much larger than that may not finish within the two minutes a solve is
+allowed; **Stop** ends it sooner. Phones and tablets have not been timed.
 
 Under **Held face** and **Load face** you tap a side, never a coordinate: the whole face at that end of the part is
 held or loaded, and the load must be on a different face from the one held (**Run** stays off until it is). **Run**

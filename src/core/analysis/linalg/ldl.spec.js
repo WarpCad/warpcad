@@ -67,6 +67,23 @@ describe('factorLdl', () => {
     expect(await factorLdl(upperOf(laplacian(9)), { maxFactorBytes: 1000 })).toEqual({ ok: false, reason: 'too-large' })
   })
 
+  it('keeps the row list of columns that share one once, so a dense factor takes about 8 bytes an entry (TODO/perf-012)', async () => {
+    // 40 dense unknowns: column j of L holds rows j + 1 … 39, the tail of column 0's list.
+    const n = 40
+    const a = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => (i === j ? n : 1 / (1 + Math.abs(i - j)))))
+    // The values, one row list, and what is held once an unknown (D, a scratch vector, two starts).
+    const most = 780 * 8 + 39 * 4 + (n + 1) * 24
+    const outcome = await factorLdl(upperOf(a), { maxFactorBytes: most })
+    if (!outcome.ok) throw new Error(outcome.reason)
+    expect(outcome.factor.entries).toBe(780)
+    expect(outcome.factor.bytes).toBeGreaterThanOrEqual(780 * 8 + 39 * 4)
+    expect(outcome.factor.bytes).toBeLessThanOrEqual(most)
+    const exact = Float64Array.from({ length: n }, (_, i) => Math.sin(i))
+    const x = Float64Array.from(a, (row) => row.reduce((s, v, i) => s + v * exact[i], 0))
+    outcome.factor.solve(x, x)
+    exact.forEach((v, i) => expect(x[i]).toBeCloseTo(v, 12))
+  })
+
   it('hears an abort between slices', async () => {
     const controller = new AbortController()
     /** @type {number[]} */

@@ -95,7 +95,7 @@ const MAX_STEPS = 200
  * The most memory the factored stiffness may take. A solid body's factor grows quickly with its
  * cells; past this the solves go back to Jacobi's preconditioner, which needs almost none.
  */
-const MAX_FACTOR_BYTES = 512 * 2 ** 20
+export const MAX_FACTOR_BYTES = 512 * 2 ** 20
 
 /** The share of the progress bar the factorisation takes. */
 const FACTOR_SHARE = 0.3
