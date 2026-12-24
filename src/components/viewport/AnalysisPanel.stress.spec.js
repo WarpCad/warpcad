@@ -151,8 +151,8 @@ describe('AnalysisPanel — Stress analysis (TODO/ui-209)', () => {
     expect(field.shown).toBe(false)
   })
 
-  it('on a phone the sheet folds to its title row while the colours are on, and the title row unfolds it', async () => {
-    usePanelLayoutStore().bodyWidthPx = 390
+  it.each([390, 820, 1440])('at %i px the sheet folds while the colours are on, and See the figures unfolds it', async (widthPx) => {
+    usePanelLayoutStore().bodyWidthPx = widthPx
     const { wrapper } = await open()
     tool.run.mockReturnValue({ pending: Promise.resolve(resultWithField()) })
     await fill(wrapper)
@@ -160,12 +160,17 @@ describe('AnalysisPanel — Stress analysis (TODO/ui-209)', () => {
     await nextTick()
     await nextTick()
     const sheet = () => wrapper.get('[data-testid="analysis-panel"]')
+    const fold = () => wrapper.get('[data-testid="analysis-panel-fold"]')
     expect(sheet().attributes('data-folded')).toBe('false')
+    expect(wrapper.find('[data-testid="analysis-panel-fold"]').exists()).toBe(false)
     await wrapper.get('[data-testid="analysis-panel-show-on-part"]').trigger('click')
     expect(sheet().attributes('data-folded')).toBe('true')
-    await wrapper.get('.sheet__title').trigger('click')
+    expect(fold().text()).toBe('See the figures')
+    expect(fold().attributes('aria-expanded')).toBe('false')
+    await fold().trigger('click')
     expect(sheet().attributes('data-folded')).toBe('false')
-    await wrapper.get('.sheet__title').trigger('click')
+    expect(fold().text()).toBe('See the part')
+    await fold().trigger('click')
     expect(sheet().attributes('data-folded')).toBe('true')
     // The legend's Close (the colours coming off) unfolds it for good.
     useResultFieldStore().hide()

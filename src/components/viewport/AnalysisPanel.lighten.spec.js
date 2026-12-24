@@ -96,8 +96,8 @@ describe('AnalysisPanel — Lighten (TODO/ui-210)', () => {
     expect(wrapper.find('[data-testid="analysis-panel-done"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="analysis-panel-show-on-part"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="analysis-panel-apply"]').exists()).toBe(true)
-    // Room beside the part at this width: nothing to tuck away.
-    expect(wrapper.find('[data-testid="analysis-panel-see-shape"]').exists()).toBe(false)
+    // Room beside the part at this width: nothing to fold.
+    expect(wrapper.find('[data-testid="analysis-panel-fold"]').exists()).toBe(false)
     // The form folds away so the part is in sight, and Discard brings it back as it was filled in.
     expect(wrapper.find('[data-testid="analysis-panel-lighten-inputs"]').exists()).toBe(false)
     await wrapper.get('[data-testid="analysis-panel-discard"]').trigger('click')
@@ -107,7 +107,7 @@ describe('AnalysisPanel — Lighten (TODO/ui-210)', () => {
     expect(wrapper.find('[data-testid="analysis-panel-done"]').exists()).toBe(true)
   })
 
-  it('on a phone, See the shape tucks the figures away and brings them back', async () => {
+  it('on a phone, See the shape folds the figures away and brings them back', async () => {
     usePanelLayoutStore().bodyWidthPx = 390
     const { wrapper } = await open()
     long.optimise.mockReturnValue({ pending: Promise.resolve(outcome) })
@@ -115,11 +115,11 @@ describe('AnalysisPanel — Lighten (TODO/ui-210)', () => {
     await wrapper.get('[data-testid="analysis-panel-lighten-inputs"]').trigger('submit')
     await nextTick()
     await nextTick()
-    const sheet = () => wrapper.get('[data-testid="analysis-panel"]').attributes('data-tucked')
+    const sheet = () => wrapper.get('[data-testid="analysis-panel"]').attributes('data-folded')
     expect(sheet()).toBe('false')
-    await wrapper.get('[data-testid="analysis-panel-see-shape"]').trigger('click')
+    await wrapper.get('[data-testid="analysis-panel-fold"]').trigger('click')
     expect(sheet()).toBe('true')
-    expect(wrapper.get('[data-testid="analysis-panel-see-shape"]').text()).toBe('See the figures')
+    expect(wrapper.get('[data-testid="analysis-panel-fold"]').text()).toBe('See the figures')
     await wrapper.get('[data-testid="analysis-panel-discard"]').trigger('click')
     expect(sheet()).toBe('false')
   })

@@ -1181,14 +1181,14 @@
     "spec": "e2e/docs/analysis-panel.docs.js",
     "theme": "dark",
     "specHash": "11ddb9cf6d5850d7a7ed9efb1846ad2b8a2a14be7a459f106df5ae95eff18d9a",
-    "bytes": 1785961,
-    "seconds": 8.88
+    "bytes": 1847601,
+    "seconds": 9.01
   },
   "tipping-panel.gif": {
     "spec": "e2e/docs/analysis-panel.docs.js",
     "theme": "light",
     "specHash": "11ddb9cf6d5850d7a7ed9efb1846ad2b8a2a14be7a459f106df5ae95eff18d9a",
-    "bytes": 1917409,
+    "bytes": 1913155,
     "seconds": 10.63
   }
 }

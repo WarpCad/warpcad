@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 204 (numbers between Q16 and Q305, with gaps; 82 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 205 (numbers between Q16 and Q306, with gaps; 82 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 42 | 169 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 16 + 15 | ~63 + 40 + 46 min | Gate 1 follow-ups, file types, Live MCP |
@@ -87,6 +87,20 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q306 · Keep the Analyse panel folding at every width while it marks the part (ui-213)?
+
+**Question:** Assumed that **Show on part** should fold the Analyse panel to its title and buttons on tablet and laptop as well as on a phone, so it never covers the marker. Keep that?
+
+**Background:** Before, the panel drew over the ring on a tablet and laptop (the Strength check picture in the docs had it hidden). Now the figures go until you tap **See the figures**; **Hide marker** and **Done** stay on the folded panel, and the camera does not move. The other way was to keep the figures and frame the part into the rest of the view, which needs new camera math and leaves a small space on a tablet.
+
+**Options:**
+- **Keep the fold (Recommended):** no work.
+- **Fold on a phone only, frame the part beside the panel elsewhere:** an M-size task; figures and marker are seen together.
+
+**If deferred:** nothing changes.
+
+**Answer:** question
 
 #### Q304 · Change the original in place when a lightened part is editable (core-152)?
 

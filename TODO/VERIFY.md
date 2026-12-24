@@ -59,6 +59,17 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ui-213 — The Analyse panel folds out of the marker's way (2026-12-24 23:05 UTC)
+
+Driven on a production build (`chromium` and `webkit` 820 × 1180 touch, `chromium` and `firefox` 390 × 844 touch,
+`chromium` 1440 × 900 mouse) with **Wing loads**, and by `e2e/analysis-panel.e2e.js` on all nine projects. Not on a device.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | With the panel folded at tablet and laptop width: orbit, pan, zoom and the view cube work, and unfolding and folding leave the camera where it was | OK | All passed on the five drives' tablet and laptop runs; the document version never moved. |
+| 2 | Whether folding at every width is wanted, rather than only where the panel reaches the part | Owner | → `TODO/OWNER.md` Q306. |
+| 3 | The navigation toggle on a phone with the panel open | Moved | `ui-215`: covered folded or unfolded, as before this task. |
+
 ### perf-012 — Vibration on a thin-walled box (2026-12-24 20:13)
 
 Scenario 37 covers the answer on the Mac. These are what it leaves: memory and speed on a real device, and the closed

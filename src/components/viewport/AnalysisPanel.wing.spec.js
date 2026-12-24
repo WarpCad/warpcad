@@ -91,8 +91,8 @@ describe('AnalysisPanel — Wing loads (TODO/ui-211)', () => {
     expect(marker.bodyId).toBe('spar')
   })
 
-  it('on a phone the sheet folds to its title row while the marker is shown, so the part is in view, and the title row unfolds it', async () => {
-    usePanelLayoutStore().bodyWidthPx = 390
+  it('the sheet folds while the marker is shown, See the figures unfolds it, and the next Show on part folds it again', async () => {
+    usePanelLayoutStore().bodyWidthPx = 1440
     const { get, type, panel } = await open()
     await type('analysis-panel-wing-mass', '1')
     panel.check()
@@ -101,9 +101,11 @@ describe('AnalysisPanel — Wing loads (TODO/ui-211)', () => {
     expect(sheet().attributes('data-folded')).toBe('false')
     await get('analysis-panel-show-on-part').trigger('click')
     expect(sheet().attributes('data-folded')).toBe('true')
-    await sheet().get('.sheet__head').trigger('click')
+    await get('analysis-panel-fold').trigger('click')
     expect(sheet().attributes('data-folded')).toBe('false')
     await get('analysis-panel-show-on-part').trigger('click')
     expect(sheet().attributes('data-folded')).toBe('false')
+    await get('analysis-panel-show-on-part').trigger('click')
+    expect(sheet().attributes('data-folded')).toBe('true')
   })
 })

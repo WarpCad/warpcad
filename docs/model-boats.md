@@ -48,7 +48,8 @@ long. With it selected, scroll the Inspector to **Analyse** and tap **Where does
    1 / 30 of a metre) and **Stable**, with the freeboard, trim, GM, hull speed, and the resistance and power at that
    speed. A line under them says a printed hull must be sealed. **Assumptions** and **Not checked** fold open.
 3. Tap **Salt**, and the answer greys out: the inputs changed. Tap **Check** again for the sea's 32.5 mm.
-4. Tap **Show on part** to see the waterline drawn on the hull with its draught label. **Hide marker** takes it off.
+4. Tap **Show on part** to see the waterline drawn on the hull with its draught label. The panel folds to its title
+   and buttons so the hull is in view; **See the figures** opens it again, and **Hide marker** takes the waterline off.
 5. Type `20` in **Weight**: the panel says **Sinks** and gives the most the hull can carry, 1.8 kg in fresh water.
 
 A weight must be above zero (the field turns red and **Check** stays off until it is), and so must a speed if you

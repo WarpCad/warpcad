@@ -5994,3 +5994,15 @@ Vibration on the docs' L-shaped bracket still runs past the two-minute solve cap
 **To Add:** repo URL once public
 
 ---
+
+## 2026-12-24T23:30:26Z — Analyse panel folds so it no longer covers its marker (ui-213)
+
+**Post:** WarpCad's Show on part could draw its marker right underneath the panel you asked from. The panel now folds to its title and buttons until you want the figures back. #CAD #OpenSource
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** marker drawn under the panel at 820 x 1180 with Wing loads → TODO/done/ui-213-analyse-panel-covers-the-marker.md "Problem"; panel folds to title row and buttons while a marker or colours are on, See the figures unfolds → diff (src/components/viewport/AnalysisPanel.vue, data-testid analysis-panel-fold); the marker clear of the panel → e2e/analysis-panel.e2e.js expectMarkerClearOfPanel (green in the landing check, e2e headless and dev)
+**To Add:** repo URL once public
+
+---

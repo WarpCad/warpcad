@@ -129,6 +129,43 @@ async function tapWillItTip(page) {
 /** The panel's number for one label. @param {import('@playwright/test').Page} page @param {string} label */
 const number = (page, label) => page.locator(`[data-testid="analysis-panel-number"][data-label="${label}"]`)
 
+/**
+ * `TODO/ui-213`: the marker Show on part drew, ring AND label, is clear of the panel and inside the view.
+ * It waits until two readings a frame apart agree, so the camera has finished framing the body.
+ *
+ * @param {import('@playwright/test').Page} page
+ */
+async function expectMarkerClearOfPanel(page) {
+  const read = () =>
+    page.evaluate(async () => {
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      const rect = (/** @type {string} */ id) => {
+        const element = document.querySelector(`[data-testid="${id}"]`)
+        if (element === null) return null
+        const { left, top, right, bottom } = element.getBoundingClientRect()
+        return { left: Math.round(left), top: Math.round(top), right: Math.round(right), bottom: Math.round(bottom) }
+      }
+      return { panel: rect('analysis-panel'), view: rect('viewport'), ring: rect('viewport-analysis-marker'), label: rect('viewport-analysis-marker-label') }
+    })
+  let last = ''
+  let boxes = await read()
+  await expect
+    .poll(async () => {
+      boxes = await read()
+      const now = JSON.stringify(boxes)
+      const settled = boxes.ring !== null && now === last
+      last = now
+      return settled
+    })
+    .toBe(true)
+  const { panel, view, ring, label } = /** @type {any} */ (boxes)
+  for (const [name, box] of [['ring', ring], ['label', label]]) {
+    const overlaps = box.left < panel.right && box.right > panel.left && box.top < panel.bottom && box.bottom > panel.top
+    expect(overlaps, `the marker's ${name} ${JSON.stringify(box)} is under the panel ${JSON.stringify(panel)}`).toBe(false)
+    expect(box.left >= view.left && box.right <= view.right && box.top >= view.top && box.bottom <= view.bottom, `the marker's ${name} ${JSON.stringify(box)} is outside the view`).toBe(true)
+  }
+}
+
 /** @param {import('@playwright/test').Page} page */
 async function noHorizontalScroll(page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
@@ -181,6 +218,7 @@ test.describe('TODO/ui-206 — Analyse → Will it tip?, without the Assistant',
     await expect(page.getByTestId('viewport-analysis-marker')).toBeVisible()
     await expect(page.getByTestId('viewport-analysis-marker-label')).toHaveText('Tips at 16.7°')
     await expect(page.getByTestId('analysis-panel-show-on-part')).toHaveText('Hide marker')
+    await expectMarkerClearOfPanel(page)
     await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-marker.png`) })
     await page.getByTestId('analysis-panel-show-on-part').click()
     await expect(page.getByTestId('viewport-analysis-marker')).toBeHidden()
@@ -319,7 +357,10 @@ test.describe('TODO/ui-207 — Analyse → Where does it float?, without the Ass
         return useAnalysisMarkerStore().pathsMm.length
       }),
     ).toBeGreaterThan(0)
+    await expectMarkerClearOfPanel(page)
     await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-hull-marker.png`) })
+    // The panel folded out of the waterline's way; See the figures brings the inputs back.
+    await page.getByTestId('analysis-panel-fold').click()
 
     // 20 kg is more than the box displaces: it sinks, and says the most it carries (1.8 L is 1.8 kg).
     await page.getByTestId('analysis-panel-hull-water-fresh').click()
@@ -425,6 +466,12 @@ test.describe('TODO/ui-208 — Analyse → Strength check, without the Assistant
       return useAnalysisMarkerStore().pointMm[0]
     })
     expect(markerX).toBeCloseTo(bounds[0], 1)
+    // `TODO/ui-213`: the panel has folded out of the marker's way, Hide marker still on it.
+    await expectMarkerClearOfPanel(page)
+    await expect(page.getByTestId('analysis-panel-show-on-part')).toBeInViewport({ ratio: 1 })
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-strength-marker.png`) })
+    await page.getByTestId('analysis-panel-fold').click()
+    await expect(panel).toHaveAttribute('data-folded', 'false')
 
     // Changing an input greys the answer; Check again refreshes it.
     await page.getByTestId('analysis-panel-strength-unit-N').click()
@@ -586,25 +633,21 @@ test.describe('TODO/ui-209 — Analyse → Stress analysis, without the Assistan
     expect(await field()).toBe(true)
     await expect(page.getByTestId('analysis-panel-show-on-part')).toHaveText('Hide colours')
     await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-stress-colours.png`) })
-    // On a phone the sheet folds to its title row while the colours are on, and the title row unfolds it.
-    const phone = (page.viewportSize()?.width ?? 1000) <= 640
-    if (phone) {
-      await expect(panel).toHaveAttribute('data-folded', 'true')
-      await expect(page.getByTestId('analysis-panel-show-on-part')).toBeHidden()
-      await panel.locator('.sheet__title').click()
-      await expect(panel).toHaveAttribute('data-folded', 'false')
-      await expect(page.getByTestId('analysis-panel-show-on-part')).toBeVisible()
-    }
+    // The panel folds to its title row and buttons while the colours are on (`TODO/ui-213`), and See the figures unfolds it.
+    await expect(panel).toHaveAttribute('data-folded', 'true')
+    await expect(number(page, 'Peak stress')).toBeHidden()
+    await expect(page.getByTestId('analysis-panel-show-on-part')).toBeInViewport({ ratio: 1 })
+    await page.getByTestId('analysis-panel-fold').click()
+    await expect(panel).toHaveAttribute('data-folded', 'false')
+    await expect(number(page, 'Peak stress')).toBeVisible()
     await page.getByTestId('analysis-panel-show-on-part').click()
     await expect(page.getByTestId('result-legend')).toBeHidden()
     expect(await field()).toBe(false)
     await page.getByTestId('analysis-panel-show-on-part').click()
     expect(await field()).toBe(true)
-    // Colours back on, so on a phone the sheet is folded again: its title row opens it for the next run.
-    if (phone) {
-      await expect(panel).toHaveAttribute('data-folded', 'true')
-      await panel.locator('.sheet__title').click()
-    }
+    // Colours back on, so the panel is folded again: See the figures opens it for the next run.
+    await expect(panel).toHaveAttribute('data-folded', 'true')
+    await page.getByTestId('analysis-panel-fold').click()
 
     // Run again, and Stop: the earlier result and its colours go, and it says so.
     await watchProgress(page)
@@ -781,7 +824,7 @@ test.describe('TODO/ui-210 — Analyse → Lighten, without the Assistant', () =
     await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-lighten-preview.png`) })
     // On a phone the sheet covers the part: See the shape tucks the figures away, Apply and Discard staying.
     if ((page.viewportSize()?.width ?? 1000) <= 640) {
-      await page.getByTestId('analysis-panel-see-shape').click()
+      await page.getByTestId('analysis-panel-fold').click()
       await expect(number(page, 'New mass')).toBeHidden()
       await expect(page.getByTestId('analysis-panel-apply')).toBeInViewport({ ratio: 1 })
       await expect(page.getByTestId('analysis-panel-discard')).toBeInViewport({ ratio: 1 })
@@ -895,16 +938,13 @@ test.describe('TODO/ui-211 — Analyse → Wing loads, without the Assistant', (
     await page.getByTestId('analysis-panel-show-on-part').scrollIntoViewIfNeeded()
     await page.getByTestId('analysis-panel-show-on-part').click()
     await expect(page.getByTestId('viewport-analysis-marker-label')).toHaveText('Wing root')
-    // On a phone the sheet folds to its title row, so the marker is in view above it; the title row unfolds it.
-    const phone = (page.viewportSize()?.width ?? 1000) <= 640
-    if (phone) {
-      await expect(panel).toHaveAttribute('data-folded', 'true')
-      const marker = /** @type {any} */ (await page.getByTestId('viewport-analysis-marker').boundingBox())
-      expect(marker.y + marker.height).toBeLessThan(/** @type {any} */ (await panel.boundingBox()).y)
-      await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-wing-folded.png`) })
-      await panel.locator('.sheet__title').click()
-      await expect(panel).toHaveAttribute('data-folded', 'false')
-    }
+    // `TODO/ui-213`: the panel folds to its title row and buttons at every width, and See the figures unfolds it.
+    await expectMarkerClearOfPanel(page)
+    await expect(panel).toHaveAttribute('data-folded', 'true')
+    await expect(page.getByTestId('analysis-panel-show-on-part')).toBeInViewport({ ratio: 1 })
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-wing-folded.png`) })
+    await page.getByTestId('analysis-panel-fold').click()
+    await expect(panel).toHaveAttribute('data-folded', 'false')
     await page.getByTestId('analysis-panel-wing-spar').selectOption('spar-1')
     await expect(page.getByTestId('analysis-panel-strength-result')).toHaveAttribute('data-stale', 'true')
     await expect(page.getByTestId('analysis-panel-wing-material-pla')).toHaveAttribute('aria-checked', 'true')
@@ -922,7 +962,10 @@ test.describe('TODO/ui-211 — Analyse → Wing loads, without the Assistant', (
     await page.getByTestId('analysis-panel-show-on-part').click()
     await expect(page.getByTestId('viewport-analysis-marker-label')).toHaveText(/MPa$/)
     await expect(page.getByTestId('analysis-panel-show-on-part')).toHaveText('Hide marker')
-    if (phone) await panel.locator('.sheet__title').click()
+    // The same with the marker on the chosen spar, the case that hid the ring at 820 x 1180.
+    await expectMarkerClearOfPanel(page)
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-wing-spar-marker.png`) })
+    await page.getByTestId('analysis-panel-fold').click()
 
     // Layout: inside the view, no sideways scroll, tap-sized controls.
     await noHorizontalScroll(page)

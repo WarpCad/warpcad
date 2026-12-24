@@ -13,17 +13,19 @@
  * the part can be edited, and comes back when the sheet folds.
  *
  * **Stress analysis** (`TODO/ui-209`) adds a progress bar with **Stop** while it solves, and its **Show on
- * part** colours the body blue to red with the legend (`stores/resultField.js`), as the Assistant's card does;
- * on a phone the sheet folds to its title row while the colours are on.
+ * part** colours the body blue to red with the legend (`stores/resultField.js`), as the Assistant's card does.
  *
- * **Wing loads** (`TODO/ui-211`) reads like a strength check, its marker on the spar or the wing's root; on a
- * phone the sheet folds while the marker is shown.
+ * **Wing loads** (`TODO/ui-211`) reads like a strength check, its marker on the spar or the wing's root.
+ *
+ * **Folding** (`TODO/ui-213`): while a marker or colours are on the part, at every width, the sheet folds to its
+ * title row and its buttons, so it does not cover them and **Hide marker** stays in reach. **See the figures**
+ * unfolds it and **See the part** folds it again. Folding leaves the camera where the person put it.
  *
  * **Lighten** (`TODO/ui-210`) previews its result in the view (`composables/useLightenPreviewView.js`), and
  * **Apply** and **Discard** take the place of Done until one is pressed. The form folds away meanwhile and
  * the panel narrows, so the previewed part is in sight; Discard brings the form back as it was filled in.
- * On a phone the sheet still covers the part, so **See the shape** tucks the figures away and leaves the
- * title and the buttons. Only Apply changes the project.
+ * On a phone the sheet still covers the part, so **See the shape** folds it the same way. Only Apply changes
+ * the project.
  */
 import { computed, ref, watch } from 'vue'
 
@@ -81,31 +83,20 @@ function toggleMarker() {
 const anchor = useBelowToolbar(() => panel.open)
 
 /**
- * Phone width, something on the part that the sheet would cover: stress colours (`TODO/ui-209`), or a wing's
- * marker (`TODO/ui-211`, at the root, low on a tall body). The sheet folds to its title row, so the part is in
- * view. Tapping the title row unfolds it, and it folds again when the colours or the marker come back on.
+ * Something in the view that the sheet would cover (`TODO/ui-213`): a marker or colours at any width, or a
+ * Lighten preview (`TODO/ui-210`) on a phone. Folded, only the title row and the buttons stay. A marker or
+ * colours fold it as they come on; a preview keeps its figures until **See the shape**.
  */
-const unfolded = ref(false)
-const foldable = computed(() => hasField.value || panel.kind === 'wing')
-const folded = computed(() => layout.layout.phone && foldable.value && shown.value && !unfolded.value)
-watch(shown, () => {
-  unfolded.value = false
-})
-
-/** Phone width, a Lighten preview (`TODO/ui-210`): the figures are tucked away so the shape is in view. */
-const tuckable = computed(() => layout.layout.phone && panel.previewing)
-const tucked = ref(false)
-watch(tuckable, () => {
-  tucked.value = false
-})
-
-/** @param {MouseEvent} event */
-function onFrameClick(event) {
-  if (!layout.layout.phone || !foldable.value || !shown.value) return
-  const target = event.target instanceof HTMLElement ? event.target : null
-  if (target === null || target.closest('.sheet__head') === null || target.closest('.sheet__help') !== null) return
-  unfolded.value = !unfolded.value
-}
+const foldable = computed(() => shown.value || (layout.layout.phone && panel.previewing))
+const foldAsked = ref(false)
+watch(
+  [shown, () => panel.previewing],
+  () => {
+    foldAsked.value = shown.value
+  },
+  { immediate: true },
+)
+const folded = computed(() => foldable.value && foldAsked.value)
 </script>
 
 <template>
@@ -121,8 +112,6 @@ function onFrameClick(event) {
     :data-status="panel.status"
     :data-folded="folded ? 'true' : 'false'"
     :data-previewing="panel.previewing ? 'true' : 'false'"
-    :data-tucked="tucked ? 'true' : 'false'"
-    @click="onFrameClick"
     @escape="panel.close()"
   >
     <HullInputs v-if="panel.kind === 'hull'" />
@@ -173,6 +162,9 @@ function onFrameClick(event) {
       </details>
     </template>
     <div class="analysis-panel__actions">
+      <BaseButton v-if="foldable" data-testid="analysis-panel-fold" :aria-expanded="folded ? 'false' : 'true'" @click="foldAsked = !foldAsked">
+        {{ folded ? 'See the figures' : panel.previewing ? 'See the shape' : 'See the part' }}
+      </BaseButton>
       <BaseButton v-if="markable" data-testid="analysis-panel-show-on-part" :pressed="shown" @click="toggleMarker()">
         {{ shown ? (hasField ? 'Hide colours' : 'Hide marker') : 'Show on part' }}
       </BaseButton>
@@ -180,7 +172,6 @@ function onFrameClick(event) {
         Tilt it
       </BaseButton>
       <template v-if="panel.previewing">
-        <BaseButton v-if="tuckable" data-testid="analysis-panel-see-shape" :aria-expanded="tucked ? 'false' : 'true'" @click="tucked = !tucked">{{ tucked ? 'See the figures' : 'See the shape' }}</BaseButton>
         <BaseButton data-testid="analysis-panel-discard" @click="panel.discard()">Discard</BaseButton>
         <BaseButton variant="primary" :disabled="!panel.canApply" title="Put the lightened part in the project and hide the original" data-testid="analysis-panel-apply" @click="panel.apply()">Apply</BaseButton>
       </template>
@@ -217,6 +208,24 @@ body :global(.sheet.analysis-panel) {
   body :global(.sheet.analysis-panel[data-kind='wing']),
   body :global(.sheet.analysis-panel[data-kind='lighten'][data-previewing='false']) {
     width: min(460px, calc(100vw - 32px));
+  }
+}
+
+/* A marker, colours or a preview on the part (`TODO/ui-213`): the title row and the buttons stay. From tablet
+   width up they make a narrow column at the view's left, the buttons stacked: the framed part is in the middle
+   of the view, so a narrow card at the edge stays off it where a wide, short strip would not. */
+body :global(.sheet.analysis-panel[data-folded='true'] > :not(.sheet__head, .analysis-panel__actions)) {
+  display: none;
+}
+
+@media (min-width: 641px) {
+  body :global(.sheet.analysis-panel[data-folded='true'][data-kind]) {
+    width: 200px;
+    padding: var(--space-3);
+  }
+
+  body :global(.sheet.analysis-panel[data-folded='true'] > .analysis-panel__actions) {
+    flex-direction: column;
   }
 }
 
@@ -314,21 +323,6 @@ body :global(.sheet.analysis-panel) {
 
   .analysis-panel__summary {
     font-size: var(--text-size-xs);
-  }
-
-  /* Colours or a wing's marker on the part: only the title row stays, and it unfolds when tapped. */
-  body :global(.sheet.analysis-panel[data-folded='true']) {
-    overflow: hidden;
-    cursor: pointer;
-  }
-
-  body :global(.sheet.analysis-panel[data-folded='true'] > :not(.sheet__head)) {
-    display: none;
-  }
-
-  /* Lighten's preview tucked: the title row and the buttons stay, the figures go. */
-  body :global(.sheet.analysis-panel[data-tucked='true'] > :not(.sheet__head, .analysis-panel__actions)) {
-    display: none;
   }
 }
 </style>

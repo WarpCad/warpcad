@@ -64,6 +64,8 @@ test.describe('docs: model boats, without the Assistant', () => {
     await expect(page.getByTestId('analysis-panel-verdict')).toHaveText('Stable')
     await page.getByTestId('analysis-panel-show-on-part').click()
     await expect(page.getByTestId('viewport-analysis-marker')).toBeVisible()
+    // `TODO/ui-213`: Show on part folds the panel; the picture is of its figures.
+    await page.getByTestId('analysis-panel-fold').click()
     await settle(page)
     await shot(page, 'hull-panel.png')
   })

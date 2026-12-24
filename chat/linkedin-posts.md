@@ -8690,3 +8690,18 @@ The new sentences are unit-tested. They have not been checked in a browser. Buil
 **To Add:** repo URL once public
 
 ---
+
+## 2026-12-24T23:30:26Z — Analyse panel folds so it no longer covers its marker (ui-213)
+
+**Post:** In WarpCad, the Analyse panel has a Show on part button that rings the spot on your model a result is talking about. On a tablet that ring could end up entirely behind the panel.
+
+The fix is small: while a marker or stress colours are on the part, the panel folds to its title and buttons, and See the figures brings the numbers back. I chose that over moving the camera. Show on part still frames the body as it always has, and folding or unfolding the panel does not move the camera.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** ring wholly behind the panel at 820 x 1180 with a spar chosen → TODO/done/ui-213-analyse-panel-covers-the-marker.md "Problem"; panel folds while a marker or colours are on, See the figures unfolds → diff (src/components/viewport/AnalysisPanel.vue, analysis-panel-fold); framing the body on Show on part → e2e/analysis-panel.e2e.js (waits for the camera to settle before reading the marker's box); folding and unfolding leaves the camera unchanged → driven check this session (reported by the owner)
+**To Add:** repo URL once public
+
+---

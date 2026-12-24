@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * Can `lighten_part`'s result be editable features instead of a mesh? (`TODO/FIND-core-152`,
+ * Can `lighten_part`'s result be editable features instead of a mesh? (`TODO/done/core-152-lightened-part-as-editable-features.md`,
  * `docs/decisions/3d-print-analysis.md`, "A lightened part as editable features"). A research
  * prototype, not shipped code: nothing under `src/` imports it.
  *

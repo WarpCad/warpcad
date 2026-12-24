@@ -49,8 +49,9 @@ Scroll the Inspector to **Analyse** and tap **Wing loads**.
 4. Choose the spar body under **Spar** and pick its **Material**, then tap **Check** again. The list holds the
    project's other bodies, apart from hidden ones. The panel adds the spar's **Peak stress** in MPa, its margins,
    and **Fails at** in g for PLA and for PETG.
-5. Tap **Show on part** to see where the spar is most stressed, or, with no spar, the wing's root. On a phone the
-   panel folds to its title row so the part is in view; tap the title to open it again.
+5. Tap **Show on part** to see where the spar is most stressed, or, with no spar, the wing's root. The panel folds to
+   its title and buttons so it does not cover the marker; tap **See the figures** to open it again, or **Hide marker**
+   to take the marker off.
 
 A mass must be above zero before **Check** works, and the load factor stays between 1 and 10. The airspeed is
 assumed, as it is for the Assistant; ask the Assistant to use your own. Nothing in your project changes, and an

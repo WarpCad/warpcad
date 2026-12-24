@@ -188,6 +188,8 @@ test.describe('docs media: strength check, without the Assistant', () => {
     await expect(page.locator('[data-testid="analysis-panel-number"][data-label="Peak stress"]')).toHaveText('16.3 MPa')
     await page.getByTestId('analysis-panel-show-on-part').click()
     await expect(page.getByTestId('viewport-analysis-marker')).toBeVisible()
+    // `TODO/ui-213`: Show on part folds the panel; the picture is of its figures.
+    await page.getByTestId('analysis-panel-fold').click()
     await settle(page)
     // The panel scrolls inside itself when it is taller than the view: the picture starts at its title.
     await page.getByTestId('analysis-panel').evaluate((node) => node.scrollTo(0, 0))
@@ -217,6 +219,8 @@ test.describe('docs media: strength check, without the Assistant', () => {
     await expect(page.locator('[data-testid="analysis-panel-number"][data-label="Peak stress"]')).toContainText('MPa', { timeout: 120_000 })
     await page.getByTestId('analysis-panel-show-on-part').click()
     await expect(page.getByTestId('result-legend')).toBeVisible()
+    // `TODO/ui-213`: Show on part folds the panel; the picture is of its figures.
+    await page.getByTestId('analysis-panel-fold').click()
     await settle(page)
     // The panel scrolls inside itself when it is taller than the view: the picture starts at its title.
     await page.getByTestId('analysis-panel').evaluate((node) => node.scrollTo(0, 0))

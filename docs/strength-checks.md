@@ -78,7 +78,9 @@ With it selected, scroll the Inspector to **Analyse** and tap **Strength check**
 2. The panel gives a **Load** of 19.6 N and a **Peak stress** of about 16.3 MPa at the clamped end, on the top face:
    19.6 N × 60 mm, over the bar's section modulus of 12 × 6² / 6 = 72 mm³. Below are the margin in PLA and in
    PETG, the print orientation to prefer, and **Assumptions** and **Not checked**, folded.
-3. Tap **Show on part**: a marker reading *16.3 MPa* sits on the top face at the clamped end. **Hide marker** takes it off.
+3. Tap **Show on part**: a marker reading *16.3 MPa* sits on the top face at the clamped end. The panel folds to its
+   title and buttons so it does not cover the marker; tap **See the figures** to open it again, or **See the part** to
+   fold it. **Hide marker** takes the marker off. Every check in this panel folds the same way.
 4. Tap **kg** to **N**: the answer greys out, because an input changed. Tap **Check** again for the new figures.
 
 ![The Strength check panel for the 60 × 12 × 6 mm bar clamped at −X with 2 kg](screenshots/strength-panel.png)
@@ -259,8 +261,8 @@ plate at its −X end, joined into one body). Select it, scroll the Inspector to
    the point of the example: a thin arm and a hard push. **Assumptions** and **Not checked** are folded below.
 4. Tap **Show on part**. The bracket is coloured blue to red, red at the inside corner, and the legend reads in MPa.
    **Deflection** on the legend draws the bend exaggerated. **Hide colours** (or the legend's **Close**) brings the
-   part's own colours back. On a phone the panel folds to its title row while the colours are on, so the part and
-   the legend are both in view; tap the title row to open it again.
+   part's own colours back. The panel folds to its title and buttons while the colours are on, so the part and the
+   legend are both in view; tap **See the figures** to read the numbers again.
 
 ![The Stress analysis panel for the bracket held at −X and loaded down at +X, coloured by stress](screenshots/stress-panel.png)
 
@@ -386,7 +388,8 @@ answer the Assistant would be given.
    from each edge and 100 mm up, and atan(30 / 100) = 16.7°. **Assumptions** and **Not checked** unfold to list
    what the check takes for granted.
 4. Tap **Show on part**. The view frames the box, the edge it tips over is drawn, and a marker reads
-   *Tips at 16.7°*. Tap **Hide marker** to take it off.
+   *Tips at 16.7°*. The panel folds to its title and buttons; **See the figures** opens it again. Tap **Hide marker**
+   to take the marker off.
 5. Tap **Tilt it**. The panel closes and the [Tilt test](checking-fit.md) opens on that edge at 16.7°: the
    see-through copy stands on the point of tipping. Drag the slider to see either side of it, then tap **Done**.
 6. Open **Will it tip?** again and change **Size** Z to `100`. The panel works it out again: **31°**. On a phone
