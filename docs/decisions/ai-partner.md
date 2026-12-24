@@ -90,7 +90,7 @@ assumptions and not-checked list the Assistant is told, in the same words. It of
 adds none to the registry and needs no transport; the one thing the panel drops is the summary sentence
 written for an agent (an edge id to quote to `capture_view`). Calling `src/core/analysis/` directly was
 the alternative, and lost because the panel would then shape its own result and wording, which would
-drift from the Assistant's. Open as OWNER.md Q297.
+drift from the Assistant's. Kept by the owner 2026-12-24 (Q297).
 
 **What would replace it:** two hand-maintained tool lists, one per transport. That's
 rejected for the same reason `CLAUDE.md` rejects a UI menu built by hand: the two would

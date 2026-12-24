@@ -96,4 +96,6 @@ S–M
 - **Closed findings re-run:** `ai-083`'s waterline marker through the Assistant's card still draws and hides; `ui-206`'s
   tipping test still passes with the inputs slot added.
 
+**Decided 2026-12-24 (owner, /owner), Q299:** Resistance and effective power stay on both the Analyse panel and the Assistant's Hull waterline card.
+
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

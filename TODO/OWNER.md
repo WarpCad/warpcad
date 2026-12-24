@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 227 (numbers between Q16 and Q301, with gaps; 109 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 223 (numbers between Q16 and Q301, with gaps; 105 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 42 | 169 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 16 + 12 | ~63 + 40 + 30 min | Gate 1 follow-ups, file types, Live MCP |
@@ -87,79 +87,6 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
-
-#### Q296 · Put the analyses in an Analyse section of the Inspector, not on the Operations toolbar (ui-206)?
-
-`ui-206` · filed 2026-12-23
-
-**Question:** The hand-driven analyses (tipping, floating, strength, stress, lighten, wing) open from a new **Analyse** section in the Inspector, shown when exactly one whole body is selected, rather than as buttons or a group on the Operations toolbar. Keep it there?
-
-**Background:** Every analysis tool takes one body, so the Inspector's own rule (it shows one selected body) is already their selection gate. The Operations toolbar budgets its width to the pixel at each tier (`stores/panelLayout.js`, `ui-043`, `ui-079`, `ui-204`), and six more buttons would push it into the groups tier at laptop width. The Tilt test and Overlap check stay on the toolbar: they are fit checks between bodies. A toolbar **Analyse** group (a fourth launcher) is the alternative; it would cost one launcher slot at every tier.
-
-**Options:**
-- **Inspector section (Recommended):** no toolbar width spent, gated by the selection the Inspector already shows, and reachable on a phone from the Inspector sheet.
-- **A fourth Operations group, Analyse:** beside Combine, Arrange and Shape; one tap more on a phone, and a new slot in the labelled row.
-
-**If deferred:** the Inspector section stays; moving it is one component and one e2e selector.
-
-**Answer:** question
-
----
-
-#### Q297 · Let the analysis panels run each tool's own run(), with a smaller set of inputs than the Assistant has (ui-206 to ui-211)?
-
-`ui-206` · filed 2026-12-23
-
-**Question:** Each panel calls the tool's `run()` from `src/ai/tools/`, so a person sees the same numbers, summary, assumptions and not-checked list the Assistant is told. Each offers fewer inputs than the tool takes: tipping has no extra weights; floating has one weight at the hull's centre; the strength check has cantilever, beam and column only, held and loaded by a side of the body rather than a typed point (snap-fit, gear tooth and pressure stay with the Assistant); stress and lighten choose faces by side. Hand-run Lighten lands as one ordinary **Undo** step with the local origin. Keep this shape?
-
-**Background:** The tools are framework-free and read-only apart from `lighten_part`, so a panel needs only the document to call them. That makes the UI a third reader of the one registry, recorded in `docs/decisions/ai-partner.md`; it adds no transport and no tool. A side (−X to +Z) is the middle of the body's end on that side, worked out in `src/core/analysis/sidePoint.js`. Anything the panel leaves out the Assistant still does.
-
-**Options:**
-- **Keep it (Recommended):** one source of numbers and wording; small forms a phone can hold; the rest through the Assistant.
-- **Call `src/core/analysis/` directly:** the panel would shape its own result and wording, which can drift from the Assistant's.
-- **Offer every input:** weights with places and typed points, at the cost of longer forms on a phone.
-
-**If deferred:** built as recommended; each extra input is its own small task.
-
-**Answer:** question
-
----
-
-#### Q298 · Leave analyse_frame to the Assistant, or file a frame editor so a person can lay out legs, struts and rails by hand?
-
-`ui-206` · filed 2026-12-23
-
-**Question:** `analyse_frame` takes a graph, not a body: nodes at points, members between them with sections and end conditions, supports and loads. The Assistant derives that graph from the model. No hand UI was filed for it. Leave it with the Assistant, or file a frame editor?
-
-**Background:** A hand UI would mean a new editor: place nodes in the view, join them with members, pick each member's section (or take it from a body), set supports and loads, and show the reactions and buckling margins on the members. That is a large task with a design question of its own (whether nodes snap to body corners, and how a frame relates to the bodies it stands for). The other two batch tools also have no hand UI: `list_print_materials` (its figures already show as margins in every analysis panel) and `capture_view`'s marker (it draws pictures for an agent with no viewport; a person has the live view and **Show on part**).
-
-**Options:**
-- **Leave it with the Assistant (Recommended):** the Assistant reads the frame from the model, which is the hard part; a person asks it in one sentence.
-- **File a frame editor:** an `L` task, with nodes snapped to the selected bodies' corners and members from the bodies between them.
-
-**If deferred:** nothing is filed.
-
-**Answer:** question
-
----
-
-#### Q299 · Show the resistance and effective power on the Assistant's Hull waterline card too (ui-207)?
-
-`ui-207` · filed 2026-12-23
-
-**Question:** Assumed yes: `ui-207` adds **Resistance** (newtons, at the speed the tool worked it for) and **Effective power** (watts) to the numbers of the Hull waterline card, because the spec asked for the resistance and power line "for both readers" and the card is shared. Keep the two extra numbers on the Assistant's card, or show them only in the Analyse panel?
-
-**Background:** The card lists the draught, freeboard, trim, GM and hull speed. The tool has always returned the resistance and power, and the Assistant's reply quotes them, but the card did not show them. The cost is two more rows on a card that is already narrow on a phone.
-
-**Options:**
-- **Keep them on both (Recommended):** the panel and the card agree figure for figure.
-- **Panel only:** the card stays as `ai-083` shipped it; one filter in `hullCardOf`.
-
-**If deferred:** they stay on both.
-
-**Answer:** question
-
----
 
 #### Q301 · Vibration of the L-shaped bracket runs past the two-minute cap in the browser: look at the modal solver's speed (ui-209)?
 
@@ -5015,6 +4942,10 @@ Reopen any of these by telling an agent "unpark Z<n>".
 
 One line per answered item, newest first: `YYYY-MM-DD · <code> · <answer> · <where it was recorded>`.
 
+- 2026-12-24 · Q299 · Decided by you: resistance and effective power stay on both the Analyse panel and the Assistant's Hull waterline card · `ui-207`
+- 2026-12-24 · Q298 · Decided by you: `analyse_frame` stays with the Assistant; no frame editor is filed · `ui-206`
+- 2026-12-24 · Q297 · Decided by you: the panels keep calling each tool's own `run()`, with the smaller set of inputs; the rest stays with the Assistant · `ui-206`
+- 2026-12-24 · Q296 · Decided by you: keep the analyses in the Inspector's Analyse section, not on the Operations toolbar · `ui-206`
 - 2026-12-05 · Q92 · Decided by you: faces within 0.01 mm are treated as flush so the cut goes through; thicker skins are kept as entered, and a note will say when a cut leaves one · `core-111`, `ui-172`; VERIFY `ui-014` #1 Moved
 - 2026-12-05 · Q93 · Settled (agent, `testing-057`, a test-only choice): leave the `> 4` guards and the fixture until someone next touches the file. The guarded X gap is 4.69 to 4.70 mm on all three phone projects, 6.57 to 6.58 mm on tablet and 33.98 mm on laptop, the same on Chromium, Firefox and WebKit, against a 0.05 mm assertion tolerance and at most 0.01 mm of measured error; 9 of 9 passed · VERIFY `data-003` #3 OK
 - 2026-12-05 · M21 · Settled against Raspberry Pi's drawings (agent, `testing-055`): on the B+, 3B, 3B+, 4 and 5 sheets every dimensioned position of a modelled part agrees within 0.3 mm, and one height is out, the Pi 2/3 HDMI socket (7.4 against 6.5); no separate Pi 2 B sheet was read, and hole diameter is Q173 · VERIFY `core-014` #1 Issue; filed `FIND-core-109`

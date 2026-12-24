@@ -158,4 +158,10 @@ M (a few hours)
   `style-error-line`): the panel's error sentence drew its own danger colour. It is now `display/ErrorLine.vue`.
 - **Not done here:** extra weights (a weighted base) stay with the Assistant (OWNER.md Q297).
 
+**Decided 2026-12-24 (owner, /owner), Q296:** Keep the analyses in the Inspector's Analyse section, not on the Operations toolbar.
+
+**Decided 2026-12-24 (owner, /owner), Q297:** The panels keep calling each tool's own `run()`, with the smaller set of inputs; the rest stays with the Assistant.
+
+**Decided 2026-12-24 (owner, /owner), Q298:** `analyse_frame` stays with the Assistant; no frame editor is filed.
+
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
