@@ -59,6 +59,15 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ui-210 — Lighten in the Analyse section (2026-12-24 19:36)
+
+A real phone is the open question: the optimiser stops itself at 5 minutes, and one run on a busy Mac reached that. The rest was driven here.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | Lighten finishes within its 5 minutes on a real phone | Owner | → `TODO/OWNER.md` E15. Production build on the Mac: 92 s (`webkit`, 390 x 844), 103 s (`chromium`, 1440 x 900), 208 s (`firefox`, 820 x 1180). |
+| 2 | With the preview up, the panel leaves enough of the part in view to judge it | OK | At 820 x 1180 (`firefox`) the panel covers the top of the upright plate; the lightened arm is in view. At 390 x 844 the sheet covers the part until **See the shape**. |
+
 ### perf-011 — Vibration answers on a thin part (2026-12-24 17:20)
 
 The new e2e test and scenario 37 cover the answer itself. These are what they leave: the closed findings re-run, and the

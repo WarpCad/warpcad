@@ -783,6 +783,40 @@ export const useDocumentStore = defineStore('document', () => {
   }
 
   /**
+   * `TODO/ui-210`: put a new body in an existing one's place, the original **hidden**, as one
+   * `local` undoable step. `write` does both through the command layer, in one atomic core batch;
+   * a throw leaves everything as it was and reaches the caller.
+   *
+   * A Hide is not an undo step (`TODO/ui-089`), so core's Undo would leave the original hidden. The
+   * step parks which body it hid (`meta.hid`), and {@link undo} and {@link redo} switch it with it.
+   *
+   * @template T
+   * @param {string} originalId
+   * @param {(document: import('../core/document.js').WarpDocument, transaction: { origin: 'local', label: string, meta: Record<string, any> }) => T} write
+   * @param {{ label: string }} options
+   * @returns {T}
+   */
+  function replaceBody(originalId, write, { label }) {
+    const hiddenBefore = raw.bodies().find((body) => body.id === originalId)?.viewHidden === true
+    const meta = { selectionBefore: [...useSelectionStore().ids], ...(hiddenBefore ? {} : { hid: originalId }) }
+    const result = raw.batch(() => write(raw, { origin: 'local', label, meta }), { label })
+    refresh()
+    return result
+  }
+
+  /**
+   * Switch the eye of the body a {@link replaceBody} step hid, as the step is undone or redone. A body
+   * no longer in the model (another copy deleted it since) is left alone.
+   *
+   * @param {{ meta?: Record<string, any> }} step
+   * @param {boolean} hidden
+   */
+  function switchHidden(step, hidden) {
+    const id = step.meta?.hid
+    if (typeof id === 'string' && raw.rootOf(id) !== undefined) raw.setViewHidden(id, { hidden }, { origin: 'local' })
+  }
+
+  /**
    * Several appends that each need the document *as the previous one left it*,
    * committed as **one undoable step**, atomically (`TODO/ui-044`, core's
    * `document.batch`). `build` gets an `append` to call as often as it needs and
@@ -1222,7 +1256,10 @@ export const useDocumentStore = defineStore('document', () => {
     } catch (error) {
       return { ok: false, message: error instanceof Error ? error.message : String(error) }
     }
-    if (undone?.note === undefined) for (const rename of renames) partRenamed(rename)
+    if (undone?.note === undefined) {
+      for (const rename of renames) partRenamed(rename)
+      switchHidden(step, false)
+    }
     refresh()
     // Dropped (a merge removed or revised its rows since): nothing changed on screen, so the
     // selection stays, and the note says why the step left the list.
@@ -1252,7 +1289,10 @@ export const useDocumentStore = defineStore('document', () => {
     } catch (error) {
       return { ok: false, message: error instanceof Error ? error.message : String(error) }
     }
-    if (redone?.note === undefined) for (const rename of renames) partRenamed(rename)
+    if (redone?.note === undefined) {
+      for (const rename of renames) partRenamed(rename)
+      switchHidden(step, true)
+    }
     refresh()
     // `TODO/ui-092`, part 4: a prompt edit a merged change has since overtaken is dropped, as Undo does.
     if (redone?.note !== undefined) return { ok: true, label: step.label, note: redone.note }
@@ -1294,6 +1334,7 @@ export const useDocumentStore = defineStore('document', () => {
     append,
     appendAll,
     importPart,
+    replaceBody,
     appendOperation,
     operationOffThread,
     pendingOperation,

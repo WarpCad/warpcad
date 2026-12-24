@@ -697,3 +697,134 @@ test.describe('TODO/ui-209 — Analyse → Stress analysis, without the Assistan
     await expect(page.getByTestId('analysis-panel')).toBeHidden()
   })
 })
+
+/** @param {import('@playwright/test').Page} page */
+async function tapLighten(page) {
+  await showInspector(page)
+  const button = page.getByTestId('inspector-analyse-lighten')
+  await button.scrollIntoViewIfNeeded()
+  await button.click()
+}
+
+/** The bracket's held face, loaded face, 222 N down, the bolted face kept, and 40 %. @param {import('@playwright/test').Page} page */
+async function fillLighten(page) {
+  await page.getByTestId('analysis-panel-lighten-held-minus-x').click()
+  await page.getByTestId('analysis-panel-lighten-load-face-plus-x').click()
+  const force = page.getByTestId('analysis-panel-lighten-force')
+  await force.fill('222')
+  await force.blur()
+  await page.getByTestId('analysis-panel-lighten-keep-solid-minus-x').click()
+  await page.getByTestId('analysis-panel-lighten-keep').fill('40')
+  await expect(page.getByTestId('analysis-panel-lighten-keep-percent')).toHaveValue('40')
+}
+
+/** The project as one Undo must restore it: every record, and what is hidden. @param {import('@playwright/test').Page} page */
+const projectContents = (page) =>
+  page.evaluate(async () => {
+    const { useDocumentStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/document.js')
+    const raw = useDocumentStore().raw
+    return JSON.stringify([raw.records, raw.viewHidden()])
+  })
+
+/** Each body's name, whether it is hidden, and whether it is selected. @param {import('@playwright/test').Page} page */
+const bodiesNow = (page) =>
+  page.evaluate(async () => {
+    const { useDocumentStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/document.js')
+    const { useSelectionStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/selection.js')
+    const selected = [...useSelectionStore().ids]
+    return useDocumentStore().bodies.map((/** @type {any} */ body) => ({ name: body.name, hidden: body.viewHidden === true, selected: selected.includes(body.id) }))
+  })
+
+/** Triangles of the see-through preview the view has drawn, 0 for none. @param {import('@playwright/test').Page} page */
+const previewTriangles = (page) => page.evaluate(() => /** @type {any} */ (window).__e2eLightenPreview.triangles())
+
+test.describe('TODO/ui-210 — Analyse → Lighten, without the Assistant', () => {
+  test('the bracket at 40 %: a preview, Apply lands one body and hides the original, one Undo restores it; Discard changes nothing', async ({ page }, info) => {
+    // Two real optimisations, the second coarse. Measured 2026-12-24: about 200 s for the first on Firefox with
+    // the machine to itself; the app itself stops one at 5 minutes.
+    const RUN_MS = 420_000
+    test.setTimeout(RUN_MS + 300_000)
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+    await addBracket(page)
+    const before = await projectContents(page)
+    const version = await documentVersion(page)
+
+    await tapLighten(page)
+    const panel = page.getByTestId('analysis-panel')
+    await expect(panel).toHaveAttribute('data-kind', 'lighten')
+    await expect(page.getByTestId('analysis-panel-lighten-run')).toBeDisabled()
+    await fillLighten(page)
+    await noHorizontalScroll(page)
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-lighten-inputs.png`) })
+
+    // Lighten: a progress bar with Stop, then the figures and the see-through shape. Nothing is written.
+    await watchProgress(page)
+    await page.getByTestId('analysis-panel-lighten-run').click()
+    await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__sawProgress), { timeout: 30_000 }).toBe(true)
+    await expect(page.getByTestId('analysis-panel-apply')).toBeVisible({ timeout: RUN_MS })
+    await expect(number(page, 'Old mass')).toHaveText(/^[\d.]+ g$/)
+    const oldMass = parseFloat((await number(page, 'Old mass').textContent()) ?? '')
+    const newMass = parseFloat((await number(page, 'New mass').textContent()) ?? '')
+    expect(newMass).toBeGreaterThan(oldMass * 0.25)
+    expect(newMass).toBeLessThan(oldMass * 0.55)
+    await expect(number(page, 'Peak stress')).toHaveText(/^[\d.]+ MPa$/)
+    await expect(page.getByTestId('analysis-panel-margins')).toContainText('PLA')
+    await expect(page.getByTestId('analysis-panel-assumptions')).toBeAttached()
+    await expect(page.getByTestId('analysis-panel-not-checked')).toBeAttached()
+    expect(await previewTriangles(page)).toBeGreaterThan(50)
+    expect(await documentVersion(page)).toBe(version)
+    await noHorizontalScroll(page)
+    await page.getByTestId('analysis-panel-apply').scrollIntoViewIfNeeded()
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-lighten-preview.png`) })
+    // On a phone the sheet covers the part: See the shape tucks the figures away, Apply and Discard staying.
+    if ((page.viewportSize()?.width ?? 1000) <= 640) {
+      await page.getByTestId('analysis-panel-see-shape').click()
+      await expect(number(page, 'New mass')).toBeHidden()
+      await expect(page.getByTestId('analysis-panel-apply')).toBeInViewport({ ratio: 1 })
+      await expect(page.getByTestId('analysis-panel-discard')).toBeInViewport({ ratio: 1 })
+      await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-lighten-shape.png`) })
+    }
+
+    // Apply: one more body, selected and named after the original, which is hidden.
+    await page.getByTestId('analysis-panel-apply').click()
+    await expect(panel).toBeHidden()
+    await expect(page.getByTestId('lighten-toast')).toHaveText(/^Lightened: [\d.]+ g to [\d.]+ g\. Undo to put it back\./)
+    expect(await bodiesNow(page)).toEqual([
+      { name: 'Bracket', hidden: true, selected: false },
+      { name: 'Bracket (lightened)', hidden: false, selected: true },
+    ])
+    expect(await previewTriangles(page)).toBe(0)
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-lighten-applied.png`) })
+
+    // In the object list: two rows, the original's eye off.
+    await showInspector(page)
+    const list = page.getByTestId('object-list')
+    if (!(await list.isVisible())) await page.getByTestId('inspector-objects-header').click()
+    await expect(list.locator('[data-testid^="objects-eye-"]')).toHaveCount(2)
+    await expect(page.getByTestId('objects-eye-bracket-1')).toHaveAttribute('data-eye', 'hidden')
+    await foldInspector(page)
+
+    // One Undo, with the button a person uses.
+    await page.getByTestId('undo-button').click()
+    expect(await projectContents(page)).toBe(before)
+    expect(await bodiesNow(page)).toEqual([{ name: 'Bracket', hidden: false, selected: true }])
+
+    // A second run, then Discard: nothing in the project changes. Discard does not care how fine the mesh
+    // is, so this run is a coarse one (the e2e build's hook); the first ran at the default.
+    await page.evaluate(() => void (/** @type {any} */ (window).__e2eLightenCells = 1200))
+    const again = await documentVersion(page)
+    await tapLighten(page)
+    await fillLighten(page)
+    await page.getByTestId('analysis-panel-lighten-run').click()
+    await expect(page.getByTestId('analysis-panel-discard')).toBeVisible({ timeout: RUN_MS })
+    await page.getByTestId('analysis-panel-discard').click()
+    await expect(page.getByTestId('analysis-panel-discard')).toHaveCount(0)
+    await expect(page.getByTestId('analysis-panel-lighten-force')).toHaveValue('222')
+    expect(await previewTriangles(page)).toBe(0)
+    expect(await documentVersion(page)).toBe(again)
+    expect(await projectContents(page)).toBe(before)
+    await page.getByTestId('analysis-panel-done').click()
+    await expect(panel).toBeHidden()
+  })
+})

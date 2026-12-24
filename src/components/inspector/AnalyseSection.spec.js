@@ -50,7 +50,7 @@ describe('AnalyseSection — Where does it float? (TODO/ui-207)', () => {
     useSelectionStore().select('tower')
     const wrapper = mount(AnalyseSection, { props: { bodyId: 'tower' }, global: { plugins: [pinia] } })
     const buttons = wrapper.findAll('button').map((node) => node.attributes('data-testid'))
-    expect(buttons).toEqual(['inspector-analyse-tipping', 'inspector-analyse-hull', 'inspector-analyse-strength', 'inspector-analyse-stress'])
+    expect(buttons).toEqual(['inspector-analyse-tipping', 'inspector-analyse-hull', 'inspector-analyse-strength', 'inspector-analyse-stress', 'inspector-analyse-lighten'])
     const button = wrapper.get('[data-testid="inspector-analyse-hull"]')
     expect(button.text()).toBe('Where does it float?')
     await button.trigger('click')

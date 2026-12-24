@@ -33,6 +33,10 @@
  * hidden (`setViewHidden`). Never the local undo stack. On the Assistant's fork it lands in the
  * turn's `ai` merge, which Undo AI turn takes back (`core/mergeUndo.js` puts the hide back too).
  *
+ * The long read and the write are two functions (`TODO/ui-210`): {@link optimiseLighten} writes
+ * nothing, and {@link writeLightened} is the write alone. The tool runs one then the other; the
+ * Analyse panel previews the first and lands the second as one `local` step when a person says Apply.
+ *
  * ## A long write
  *
  * Refusals it can give at once (not one body, nothing fixed, no load, nothing to keep, no target or
@@ -49,7 +53,7 @@
 import { lookupEntry } from '../../core/kernel/registry.js'
 import { composeIntent } from '../../core/intent.js'
 import { recordsForDrop } from '../../core/library.js'
-import { knownMaterials, materialOf } from '../../core/analysis/materials.js'
+import { knownMaterials, materialOf, printedAllowables } from '../../core/analysis/materials.js'
 import { massPropertiesOf } from '../../core/analysis/massProperties.js'
 import { projectImportIdentity } from '../../core/userPartTools.js'
 import { buildMeshAsset, encodedByteLength, validateMeshAsset } from '../../io/meshAsset.js'
@@ -184,106 +188,170 @@ export function createLightenTool(options = {}) {
     transports: ['ai', 'mcp'],
     run: (ctx, input) => {
       assertWriteOrigin(ctx.origin)
-      const ids = Array.isArray(input.ids) ? input.ids : []
-      if (ids.length !== 1) {
-        return {
-          error:
-            ids.length === 0
-              ? 'Name exactly one body: lighten_part lightens one body id. Call describe_scene for the ids there are.'
-              : `lighten_part lightens one body at a time; ${ids.length} ids were given. Call it once for each body.`,
-        }
-      }
-      const found = findBody(ctx.document, ids[0])
-      if (found.reason !== undefined) return { error: found.reason }
-      const body = found.body
-
-      const material = materialOf(input.material ?? DEFAULT_MATERIAL)
-      if (!material.ok) return { error: material.reason }
-
-      const fixed = Array.isArray(input.fixed) ? input.fixed : []
-      if (fixed.length === 0) {
-        return {
-          error:
-            'Say where the body is held (fixed): with nothing fixed no load can be carried, so there is nothing to optimise. ' +
-            'Give a side (minusX … plusZ) or a point on the body for each support, and ask the user if they have not said.',
-        }
-      }
-      const loads = Array.isArray(input.loads) ? input.loads : []
-      if (loads.length === 0) {
-        return { error: 'There is no load to carry: give at least one in loads (a force in N, kg or lb on a side or a point of the body). With no load any shape is as good as another; ask the user what it holds.' }
-      }
-      const keep = Array.isArray(input.keep) ? input.keep : []
-      if (keep.length === 0) {
-        return {
-          error:
-            'Say which faces must stay (keep): the mounting or screw faces, a face something rests on. Without them the optimiser may remove the very faces the part is fixed by. Ask the user if they have not said.',
-        }
-      }
-      if (input.cellCount !== undefined && input.cellCount > LIMITS.lightenCells) {
-        return {
-          error: `lighten_part optimises at most ${LIMITS.lightenCells.toLocaleString('en-US')} cells; ${input.cellCount} were asked for. Ask for fewer, or leave cellCount out (the default takes under a minute).`,
-        }
-      }
-      const buildDirection = input.buildDirection ?? [0, 0, 1]
-      if (!alongAnAxis(buildDirection)) {
-        return {
-          error:
-            'The build direction must lie along one axis (±x, ±y or ±z): the overhang check works layer by layer on the grid. Give the printer’s up as an axis of the body as placed, or turn the body first.',
-        }
-      }
-      for (const [index, region] of [...fixed, ...loads, ...keep].entries()) {
-        if (region.side === undefined && region.atMm === undefined) {
-          return { error: `Each support, load and kept face needs a side or a point (atMm); entry ${index + 1} has neither.` }
-        }
-      }
-      const forces = forcesOf(loads)
-      if (!Array.isArray(forces)) return forces
-
-      const target = input.target ?? {}
-      const hasFraction = target.volumeFraction !== undefined
-      const hasMass = target.mass !== undefined
-      if (hasFraction === hasMass) {
-        return { error: 'Give one target: volumeFraction (the share of the volume to keep, such as 0.4) or mass (such as { value: 30, unit: "g" }), not both and not neither.' }
-      }
-      const properties = massPropertiesOf(body.geometry)
-      if (!properties.ok) return { error: `This body cannot be lightened: ${properties.reason}` }
-      const densityGPerMm3 = material.material.densityGPerCm3.value / 1000
-      const massBeforeG = properties.volumeMm3 * densityGPerMm3
-      /** @type {number} */
-      let fraction
-      if (hasFraction) {
-        fraction = target.volumeFraction
-        if (!(fraction > 0 && fraction < 1)) {
-          return { error: `volumeFraction must be more than 0 and less than 1 (a lighter part keeps less than all of it); got ${fraction}.` }
-        }
-      } else {
-        const targetG = target.mass.value * MASS_UNITS[/** @type {keyof typeof MASS_UNITS} */ (target.mass.unit)]
-        fraction = targetG / massBeforeG
-        if (!(fraction > 0 && fraction < 1)) {
-          return {
-            error: `A target of ${text(targetG)} g is not lighter than the body: it is ${text(massBeforeG)} g in ${material.material.name}. Give a mass below that, or a volumeFraction.`,
-          }
-        }
-      }
-      return {
-        pending: lighten(ctx, input, body, {
-          material: { id: material.material.id, name: material.material.name, densityGPerMm3, named: input.material !== undefined },
-          fixed,
-          loads,
-          keep,
-          forces,
-          fraction,
-          massBeforeG,
-          buildDirection: /** @type {Vec3} */ (buildDirection),
-          maxAssetBytes,
-        }),
-      }
+      const started = optimiseLighten(ctx.document, input, ctx, { maxAssetBytes })
+      if (!('pending' in started)) return started
+      return { pending: started.pending.then((outcome) => ('error' in outcome ? outcome : landOutcome(ctx, input, outcome))) }
     },
   }
 }
 
 /**
- * @typedef {object} Plan What `run` checked, for the long part.
+ * @typedef {object} OptimiseContext What the long read needs of its caller; a {@link ToolContext} is one.
+ * @property {AbortSignal} [signal] Stop.
+ * @property {(fraction: number) => void} [onProgress] 0 to 1, never backwards.
+ * @property {(id: string) => unknown} [liveGeometryOf] The body's geometry in the live document, when `document` is a fork of it.
+ * @property {boolean} [byHand] A person is running it from the Analyse panel: the sentences name **Undo**, not
+ *   Undo AI turn, and a refusal never advises an input the panel has no control for (`cellCount`).
+ */
+
+/**
+ * @typedef {object} LightenLanding What {@link writeLightened} puts in the document.
+ * @property {string} bodyId The original, which is hidden.
+ * @property {string} name The new part's name.
+ * @property {boolean} [exactName] Name the new body exactly `name`, not numbered as a dropped part is.
+ * @property {import('../../io/meshAsset.js').MeshAssetRecord} record
+ * @property {number} triangleCount
+ * @property {Vec3} placeAt World mm.
+ * @property {{ color?: number, colorAlpha?: number }} [colour] The original's own colour.
+ */
+
+/**
+ * @typedef {object} LightenOutcome A finished optimisation; nothing has been written.
+ * @property {Record<string, any>} result The tool's answer, less the `body` that exists only once it lands.
+ * @property {{ value: number, min: number, max: number } | null} margin The material's strength across the
+ *   layers (its weakest way) over the new peak von Mises stress: a ratio, no safety factor.
+ * @property {LightenLanding} landing
+ * @property {{ positions: Float32Array, indices: Uint32Array }} mesh The new surface, world mm, to draw.
+ * @property {() => { error: string, stale: true } | null} stale The refusal once the original has changed since the run.
+ */
+
+/**
+ * The long read behind `lighten_part`, writing nothing (`TODO/ui-210`): refusals at once, or a promise of
+ * the finished shape with its figures.
+ *
+ * @param {import('../../core/document.js').WarpDocument} document
+ * @param {any} input The tool's input.
+ * @param {OptimiseContext} [ctx]
+ * @param {{ maxAssetBytes?: number }} [options]
+ * @returns {{ error: string } | { pending: Promise<LightenOutcome | { error: string, cancelled?: true, stale?: true }> }}
+ */
+export function optimiseLighten(document, input, ctx = {}, options = {}) {
+  const ids = Array.isArray(input.ids) ? input.ids : []
+  if (ids.length !== 1) {
+    return {
+      error:
+        ids.length === 0
+          ? 'Name exactly one body: lighten_part lightens one body id. Call describe_scene for the ids there are.'
+          : `lighten_part lightens one body at a time; ${ids.length} ids were given. Call it once for each body.`,
+    }
+  }
+  const found = findBody(document, ids[0])
+  if (found.reason !== undefined) return { error: found.reason }
+  const body = found.body
+
+  const material = materialOf(input.material ?? DEFAULT_MATERIAL)
+  if (!material.ok) return { error: material.reason }
+
+  const fixed = Array.isArray(input.fixed) ? input.fixed : []
+  if (fixed.length === 0) {
+    return {
+      error:
+        'Say where the body is held (fixed): with nothing fixed no load can be carried, so there is nothing to optimise. ' +
+        'Give a side (minusX … plusZ) or a point on the body for each support, and ask the user if they have not said.',
+    }
+  }
+  const loads = Array.isArray(input.loads) ? input.loads : []
+  if (loads.length === 0) {
+    return { error: 'There is no load to carry: give at least one in loads (a force in N, kg or lb on a side or a point of the body). With no load any shape is as good as another; ask the user what it holds.' }
+  }
+  const keep = Array.isArray(input.keep) ? input.keep : []
+  if (keep.length === 0) {
+    return {
+      error:
+        'Say which faces must stay (keep): the mounting or screw faces, a face something rests on. Without them the optimiser may remove the very faces the part is fixed by. Ask the user if they have not said.',
+    }
+  }
+  if (input.cellCount !== undefined && input.cellCount > LIMITS.lightenCells) {
+    return {
+      error: `lighten_part optimises at most ${LIMITS.lightenCells.toLocaleString('en-US')} cells; ${input.cellCount} were asked for. Ask for fewer, or leave cellCount out (the default takes under a minute).`,
+    }
+  }
+  const buildDirection = input.buildDirection ?? [0, 0, 1]
+  if (!alongAnAxis(buildDirection)) {
+    return {
+      error:
+        'The build direction must lie along one axis (±x, ±y or ±z): the overhang check works layer by layer on the grid. Give the printer’s up as an axis of the body as placed, or turn the body first.',
+    }
+  }
+  for (const [index, region] of [...fixed, ...loads, ...keep].entries()) {
+    if (region.side === undefined && region.atMm === undefined) {
+      return { error: `Each support, load and kept face needs a side or a point (atMm); entry ${index + 1} has neither.` }
+    }
+  }
+  const forces = forcesOf(loads)
+  if (!Array.isArray(forces)) return forces
+
+  const target = input.target ?? {}
+  const hasFraction = target.volumeFraction !== undefined
+  const hasMass = target.mass !== undefined
+  if (hasFraction === hasMass) {
+    return { error: 'Give one target: volumeFraction (the share of the volume to keep, such as 0.4) or mass (such as { value: 30, unit: "g" }), not both and not neither.' }
+  }
+  const properties = massPropertiesOf(body.geometry)
+  if (!properties.ok) return { error: `This body cannot be lightened: ${properties.reason}` }
+  const densityGPerMm3 = material.material.densityGPerCm3.value / 1000
+  const massBeforeG = properties.volumeMm3 * densityGPerMm3
+  /** @type {number} */
+  let fraction
+  if (hasFraction) {
+    fraction = target.volumeFraction
+    if (!(fraction > 0 && fraction < 1)) {
+      return { error: `volumeFraction must be more than 0 and less than 1 (a lighter part keeps less than all of it); got ${fraction}.` }
+    }
+  } else {
+    const targetG = target.mass.value * MASS_UNITS[/** @type {keyof typeof MASS_UNITS} */ (target.mass.unit)]
+    fraction = targetG / massBeforeG
+    if (!(fraction > 0 && fraction < 1)) {
+      return {
+        error: `A target of ${text(targetG)} g is not lighter than the body: it is ${text(massBeforeG)} g in ${material.material.name}. Give a mass below that, or a volumeFraction.`,
+      }
+    }
+  }
+  return {
+    pending: optimise(document, ctx, input, body, {
+      material: { id: material.material.id, name: material.material.name, densityGPerMm3, named: input.material !== undefined },
+      fixed,
+      loads,
+      keep,
+      forces,
+      fraction,
+      massBeforeG,
+      buildDirection: /** @type {Vec3} */ (buildDirection),
+      maxAssetBytes: options.maxAssetBytes ?? LIMITS.lightenAssetBytes,
+    }),
+  }
+}
+
+/**
+ * The tool's write, once the optimisation has finished: land it and name the new body in the answer.
+ *
+ * @param {ToolContext} ctx
+ * @param {any} input
+ * @param {LightenOutcome} outcome
+ * @returns {Record<string, any>}
+ */
+function landOutcome(ctx, input, outcome) {
+  if (ctx.signal?.aborted) return cancelled()
+  const stale = outcome.stale()
+  if (stale !== null) return stale
+  const landed = land(ctx, input, outcome.result.original.name, outcome.landing)
+  if ('error' in landed) return landed
+  ctx.onProgress?.(1)
+  return { body: { id: landed.id, name: landed.name, op: landed.op }, ...outcome.result }
+}
+
+/**
+ * @typedef {object} Plan What {@link optimiseLighten} checked, for the long part.
  * @property {{ id: string, name: string, densityGPerMm3: number, named: boolean }} material
  * @property {any[]} fixed
  * @property {any[]} loads
@@ -295,27 +363,28 @@ export function createLightenTool(options = {}) {
  * @property {number} maxAssetBytes
  */
 
-/** @returns {Record<string, any>} */
+/** @returns {{ error: string, cancelled: true }} */
 function cancelled() {
   return { error: 'The lightening was cancelled (Stop) before it finished. Nothing was changed.', cancelled: true }
 }
 
 /**
  * The long part: mesh, optimise and decimate in the worker, solve the result, check the body did
- * not change, store and land it, shape the answer.
+ * not change, encode it, shape the answer. Writes nothing.
  *
- * @param {ToolContext} ctx
+ * @param {import('../../core/document.js').WarpDocument} document
+ * @param {OptimiseContext} ctx
  * @param {any} input
  * @param {import('../../core/document.js').Body} body
  * @param {Plan} plan
- * @returns {Promise<Record<string, any>>}
+ * @returns {Promise<LightenOutcome | { error: string, cancelled?: true, stale?: true }>}
  */
-async function lighten(ctx, input, body, plan) {
+async function optimise(document, ctx, input, body, plan) {
   const id = body.id
   const before = { document: body.geometry, live: ctx.liveGeometryOf?.(id) }
   const stale = () =>
-    findBody(ctx.document, id).body?.geometry !== before.document || (ctx.liveGeometryOf !== undefined && ctx.liveGeometryOf(id) !== before.live)
-  const staleResult = () => ({
+    findBody(document, id).body?.geometry !== before.document || (ctx.liveGeometryOf !== undefined && ctx.liveGeometryOf(id) !== before.live)
+  const staleResult = () => /** @type {const} */ ({
     error: 'The body changed while it was being lightened, so the result was discarded and nothing was changed: it was computed for the shape before the edit. Run lighten_part again on the body as it is now.',
     stale: true,
   })
@@ -430,10 +499,12 @@ async function lighten(ctx, input, body, plan) {
     clearTimeout(timer)
     ctx.signal?.removeEventListener('abort', stop)
   }
+  /** What to try next: the Assistant can change the mesh, a person at the panel cannot. */
+  const advice = (/** @type {string} */ forTool, /** @type {string} */ byHand) => (ctx.byHand === true ? byHand : forTool)
   const refused = (/** @type {any} */ outcome, /** @type {string} */ what) => {
     if (timedOut) {
       return {
-        error: `The optimisation ran for more than ${LIMITS.lightenSolveMs / 60_000} minutes, so it was stopped and nothing was changed. Ask for a coarser mesh (a smaller cellCount) or fewer iterations (maxIterations).`,
+        error: `The optimisation ran for more than ${LIMITS.lightenSolveMs / 60_000} minutes, so it was stopped and nothing was changed. ${advice('Ask for a coarser mesh (a smaller cellCount) or fewer iterations (maxIterations).', 'Try again with fewer other programs busy, or on a faster computer.')}`,
       }
     }
     if (ctx.signal?.aborted || outcome.cancelled === true) return cancelled()
@@ -443,7 +514,7 @@ async function lighten(ctx, input, body, plan) {
   if (solution.surface === null) return { error: 'The optimisation drew no surface, so there is nothing to store. Nothing was changed.' }
   if (!check.ok) return refused(check, 'The lightened part could not be checked for stress, so it was not kept')
   if (solution.surface.openEdges > 0) {
-    return { error: `The lightened surface is not closed (${solution.surface.openEdges} open edges), so it was not stored. Nothing was changed; try another cellCount.` }
+    return { error: `The lightened surface is not closed (${solution.surface.openEdges} open edges), so it was not stored. Nothing was changed; ${advice('try another cellCount.', 'try keeping more of its volume.')}` }
   }
   if (stale()) return staleResult()
 
@@ -456,7 +527,7 @@ async function lighten(ctx, input, body, plan) {
     return {
       error:
         `The lightened part’s mesh is ${bytes.toLocaleString('en-US')} bytes, over the ${plan.maxAssetBytes.toLocaleString('en-US')}-byte size cap for a generated mesh asset, ` +
-        'so nothing was stored or changed. Ask for a coarser mesh (a smaller cellCount): fewer cells draw fewer triangles.',
+        `so nothing was stored or changed. ${advice('Ask for a coarser mesh (a smaller cellCount): fewer cells draw fewer triangles.', 'Try a simpler body.')}`,
     }
   }
   const record = await buildMeshAsset({ positions, indices })
@@ -487,10 +558,6 @@ async function lighten(ctx, input, body, plan) {
   }
   const massAfterG = (volumeSix / 6) * plan.material.densityGPerMm3
 
-  const landed = land(ctx, input, body, record, indices.length / 3, placeAt)
-  if ('error' in landed) return landed
-  progress(1)
-
   // The new part's peak stress, and where.
   const result = check.result
   const vonMises = result.peak.vonMises
@@ -501,7 +568,6 @@ async function lighten(ctx, input, body, plan) {
   const decimation = solution.decimation
   /** @type {Record<string, any>} */
   const out = {
-    body: { id: landed.id, name: landed.name, op: landed.op },
     original: { id, name: body.name, hidden: true },
     material: { id: plan.material.id, name: plan.material.name },
     target: input.target.mass !== undefined ? { mass: input.target.mass, volumeFraction: plan.fraction } : { volumeFraction: plan.fraction },
@@ -537,7 +603,7 @@ async function lighten(ctx, input, body, plan) {
       `Material ${plan.material.name}${plan.material.named ? '' : ' (none was named, so PLA is assumed; ask which plastic it is)'}, from the material table; mass is volume times its density.`,
       'Each support holds the surface it names rigidly in the axes given: stiffer than a real screw, clip or hand.',
       'Each load is spread over the surface it names by area; the material under a load and under each kept face (one layer of cells) is kept.',
-      `The result is stored as a mesh asset (an imported mesh, docs/decisions/mesh-import.md), not editable features: it has no sketch, dimensions or history. This is the reversible default while the owner decides whether a generated mesh asset is acceptable; Undo AI turn removes it whole.`,
+      `The result is stored as a mesh asset (an imported mesh, docs/decisions/mesh-import.md), not editable features: it has no sketch, dimensions or history. This is the reversible default while the owner decides whether a generated mesh asset is acceptable; ${ctx.byHand === true ? 'Undo' : 'Undo AI turn'} removes it whole.`,
       `The surface was decimated before storing by ${decimation.method}, each collapse within ${DECIMATION_TOLERANCE_CELLS} of a cell (${text(decimation.toleranceMm)} mm) of the planes of the faces it replaced: ${decimation.trianglesBefore.toLocaleString('en-US')} triangles to ${decimation.trianglesAfter.toLocaleString('en-US')}.`,
       'The new body stands where the original did, in world axes: a turned original is lightened as it stands, and the new body carries no turn of its own.',
     ],
@@ -547,70 +613,120 @@ async function lighten(ctx, input, body, plan) {
   if (input.holdsPerson === true || input.overhead === true) out.loadTest = LOAD_TEST_LINE
   // Counts stay exact: five significant figures would misstate a byte count against its cap.
   const shaped = rounded(out)
+  const colour = body.colorOverrides?.find((override) => override.subPart === undefined)
   return {
-    ...shaped,
-    decimation: { ...shaped.decimation, trianglesBefore: decimation.trianglesBefore, trianglesAfter: decimation.trianglesAfter },
-    asset: { kind: 'mesh asset', triangles: indices.length / 3, bytes, capBytes: plan.maxAssetBytes },
+    result: {
+      ...shaped,
+      decimation: { ...shaped.decimation, trianglesBefore: decimation.trianglesBefore, trianglesAfter: decimation.trianglesAfter },
+      asset: { kind: 'mesh asset', triangles: indices.length / 3, bytes, capBytes: plan.maxAssetBytes },
+    },
+    margin: marginOf(plan, vonMises.valueMpa),
+    landing: {
+      bodyId: id,
+      name: `${body.name} lightened`,
+      record,
+      triangleCount: indices.length / 3,
+      placeAt,
+      ...(colour === undefined ? {} : { colour: { color: colour.color, ...(colour.colorAlpha === undefined ? {} : { colorAlpha: colour.colorAlpha }) } }),
+    },
+    mesh: { positions, indices },
+    stale: () => (stale() ? staleResult() : null),
   }
 }
 
 /**
- * One synchronous write: the part, its placement, the original's colour on it, the original hidden.
- * Through `ctx.landWrite` when the transport hands one over.
+ * How far the new peak is below the material's strength. A von Mises peak has no direction, so it is
+ * judged as if it pulled the layers apart, the way a print is weakest: the lowest the margin can be.
  *
- * @param {ToolContext} ctx
- * @param {any} input
- * @param {import('../../core/document.js').Body} body
- * @param {import('../../io/meshAsset.js').MeshAssetRecord} record
- * @param {number} triangleCount
- * @param {Vec3} placeAt
- * @returns {{ id: string, name: string, op: string } | { error: string, stop?: true, limit?: string }}
+ * @param {Plan} plan
+ * @param {number} peakMpa
+ * @returns {{ value: number, min: number, max: number } | null}
  */
-function land(ctx, input, body, record, triangleCount, placeAt) {
-  const { document, turn } = ctx
-  const origin = /** @type {string} */ (ctx.origin)
-  const intent = composeIntent(ctx.request ?? ctx.prompt?.text, input.rationale)
-  const transaction = { origin, label: `Lighten ${body.name}`, ...(intent === undefined ? {} : { intent }) }
-  const identity = projectImportIdentity(`${body.name} lightened`, {
+function marginOf(plan, peakMpa) {
+  const allowables = printedAllowables({ material: plan.material.id, buildDirection: plan.buildDirection, stressDirection: plan.buildDirection })
+  if (!allowables.ok || !(peakMpa > 0)) return null
+  const strength = allowables.allowableStressMpa
+  return { value: strength.value / peakMpa, min: strength.min / peakMpa, max: strength.max / peakMpa }
+}
+
+/**
+ * The write alone: the part, its placement, the original's colour on it, the original hidden, in one
+ * `document.batch`, so a throw anywhere leaves the document as it was.
+ *
+ * @param {import('../../core/document.js').WarpDocument} document
+ * @param {LightenLanding} landing
+ * @param {import('../../core/document.js').TransactionOptions} transaction
+ * @param {() => void} [beforeHide] Runs once the records are in, before the hide; a throw rolls back.
+ * @returns {{ id: string, name: string, op: string }} The new body.
+ */
+export function writeLightened(document, landing, transaction, beforeHide) {
+  const { placeAt } = landing
+  const identity = projectImportIdentity(landing.name, {
     projectParts: document.userParts(),
     opTaken: (op) => lookupEntry(op) !== undefined || document.userParts().some((part) => part.op === op),
   })
-  const definition = meshPartDefinition({ record, name: identity.name, triangleCount, op: identity.op })
+  const definition = meshPartDefinition({ record: landing.record, name: identity.name, triangleCount: landing.triangleCount, op: identity.op })
   // Millimetres by construction: nothing for the person to confirm.
   const model = /** @type {any} */ (definition.records[1])
   model.params = { ...model.params, unitsConfirmed: true }
-  const colour = body.colorOverrides?.find((override) => override.subPart === undefined)
+  return document.batch(
+    () => {
+      const records = document.importUserPart(
+        /** @type {any} */ (definition),
+        () => {
+          const drop = recordsForDrop(definition.op, { x: placeAt[0], y: placeAt[1] }, document)
+          if (landing.exactName === true) drop[0].name = identity.name
+          const translate = drop.find((entry) => entry.op === 'transform.translate')
+          if (translate !== undefined) translate.params = { ...translate.params, vector: [placeAt[0], placeAt[1], placeAt[2]] }
+          return drop
+        },
+        transaction,
+      )
+      const created = records[0]
+      const newId = /** @type {string} */ (created.id)
+      if (landing.colour !== undefined) document.setColorOverride(newId, landing.colour, transaction)
+      beforeHide?.()
+      document.setViewHidden(landing.bodyId, { hidden: true }, { origin: transaction.origin })
+      return { id: newId, name: /** @type {string} */ (created.name), op: definition.op }
+    },
+    { label: transaction.label },
+  )
+}
 
+/**
+ * Why a landing failed, as a sentence.
+ *
+ * @param {unknown} error
+ * @returns {string}
+ */
+export function landingFailure(error) {
+  return `The lightened part could not be added: ${error instanceof Error ? error.message.replace(/^document\.\w+: /, '') : String(error)} Nothing was changed.`
+}
+
+/**
+ * The tool's one synchronous write ({@link writeLightened}) under the turn's record limit, through
+ * `ctx.landWrite` when the transport hands one over.
+ *
+ * @param {ToolContext} ctx
+ * @param {any} input
+ * @param {string} originalName
+ * @param {LightenLanding} landing
+ * @returns {{ id: string, name: string, op: string } | { error: string, stop?: true, limit?: string }}
+ */
+function land(ctx, input, originalName, landing) {
+  const { document, turn } = ctx
+  const intent = composeIntent(ctx.request ?? ctx.prompt?.text, input.rationale)
+  const transaction = { origin: /** @type {string} */ (ctx.origin), label: `Lighten ${originalName}`, ...(intent === undefined ? {} : { intent }) }
   /** @type {import('./limits.js').LimitHit | null} */
   let hit = null
   /** @type {{ id: string, name: string, op: string } | null} */
   let made = null
   const write = () => {
     const entriesBefore = document.entries.length
-    document.batch(
-      () => {
-        const records = document.importUserPart(
-          /** @type {any} */ (definition),
-          () => {
-            const drop = recordsForDrop(definition.op, { x: placeAt[0], y: placeAt[1] }, document)
-            const translate = drop.find((entry) => entry.op === 'transform.translate')
-            if (translate !== undefined) translate.params = { ...translate.params, vector: [placeAt[0], placeAt[1], placeAt[2]] }
-            return drop
-          },
-          transaction,
-        )
-        const created = records[0]
-        const newId = /** @type {string} */ (created.id)
-        if (colour !== undefined) {
-          document.setColorOverride(newId, { color: colour.color, ...(colour.colorAlpha === undefined ? {} : { colorAlpha: colour.colorAlpha }) }, transaction)
-        }
-        hit = turn.canAppend(document.entries.length - entriesBefore)
-        if (hit !== null) throw new LimitStop()
-        document.setViewHidden(body.id, { hidden: true }, { origin })
-        made = { id: newId, name: /** @type {string} */ (created.name), op: definition.op }
-      },
-      { label: transaction.label },
-    )
+    made = writeLightened(document, landing, transaction, () => {
+      hit = turn.canAppend(document.entries.length - entriesBefore)
+      if (hit !== null) throw new LimitStop()
+    })
     turn.commitRecords(document.entries.length - entriesBefore)
   }
   try {
@@ -618,7 +734,7 @@ function land(ctx, input, body, record, triangleCount, placeAt) {
     else write()
   } catch (error) {
     if (error instanceof LimitStop && hit !== null) return hit
-    return { error: `The lightened part could not be added: ${error instanceof Error ? error.message.replace(/^document\.\w+: /, '') : String(error)} Nothing was changed.` }
+    return { error: landingFailure(error) }
   }
   return /** @type {{ id: string, name: string, op: string }} */ (/** @type {unknown} */ (made))
 }

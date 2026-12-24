@@ -64,3 +64,17 @@ describe('SideChooser (TODO/ui-208)', () => {
     expect(radios[1]?.attributes('data-testid')).toBe('side-y')
   })
 })
+
+describe('SideChooser with several sides (TODO/ui-210)', () => {
+  it('is a group of checkboxes, each a Tab stop, that adds and removes sides in the chooser’s order', async () => {
+    const wrapper = mount(SideChooser, { props: { modelValue: ['+z'], multiple: true, label: 'Keep solid', testid: 'keep' } })
+    expect(wrapper.attributes('role')).toBe('group')
+    const boxes = wrapper.findAll('[role="checkbox"]')
+    expect(boxes.map((box) => box.attributes('aria-checked'))).toEqual(['false', 'false', 'false', 'false', 'false', 'true'])
+    expect(boxes.map((box) => box.attributes('tabindex'))).toEqual(['0', '0', '0', '0', '0', '0'])
+    await wrapper.get('[data-testid="keep-minus-x"]').trigger('click')
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([['-x', '+z']])
+    await wrapper.get('[data-testid="keep-plus-z"]').trigger('click')
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([[]])
+  })
+})

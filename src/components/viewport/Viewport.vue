@@ -68,6 +68,7 @@ import { useViewportContext } from '../../composables/useViewportContext.js'
 import { useViewportPlacement } from '../../composables/useViewportPlacement.js'
 import { useViewportLifecycle } from '../../composables/useViewportLifecycle.js'
 import { useHingeBetweenView } from '../../composables/useHingeBetweenView.js'
+import { useLightenPreviewView } from '../../composables/useLightenPreviewView.js'
 import { combineEdgePicks, useTiltTestView } from '../../composables/useTiltTestView.js'
 import { useAnalysisMarkerStore } from '../../stores/analysisMarker.js'
 import { useResultFieldStore } from '../../stores/resultField.js'
@@ -342,6 +343,8 @@ function setSection(state) {
 // meshes are really drawn with. Pruned from the shipped bundle.
 if (import.meta.env.VITE_E2E_HOOKS === '1') {
   /** @type {any} */ (window).__e2eBodyMaterials = bodyScene.materialsOf
+  // `TODO/ui-210`: what Lighten's preview has drawn in the scene.
+  ;/** @type {any} */ (window).__e2eLightenPreview = { triangles: () => lightenPreviewView.triangles() }
   // `TODO/FIND-render-010`: set the section plane and read the active one back, until `ui-175`'s control exists.
   ;/** @type {any} */ (window).__e2eSection = { set: setSection, plane: bodyScene.sectionInfo }
   // `TODO/ai-083`: what the waterline drew, and where its points land on the screen with the real camera.
@@ -633,6 +636,12 @@ const collisionView = useCollisionView({
   theme: () => sceneTheme.read(),
   scheduleRender: () => scheduleRender(),
 })
+/** **Lighten**'s see-through result, before Apply (`TODO/ui-210`): `src/composables/useLightenPreviewView.js`. */
+const lightenPreviewView = useLightenPreviewView({
+  scene: () => viewport?.graph.scene ?? null,
+  theme: () => sceneTheme.read(),
+  scheduleRender: () => scheduleRender(),
+})
 // The sketch editor takes the view over.
 watch(sketchMode, (on) => {
   if (on) tiltTest.cancel()
@@ -793,6 +802,7 @@ function onThemeChange() {
   tiltTestView.recolor()
   overlapCheckView.recolor()
   collisionView.recolor()
+  lightenPreviewView.recolor()
 }
 
 function cancelFrame() {

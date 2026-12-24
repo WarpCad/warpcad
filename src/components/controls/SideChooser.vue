@@ -11,14 +11,19 @@
  * with `aria-checked`, a `data-value` (`-x`, `+x`, `x`, ...) and, when `testid` is set, a `data-testid` of
  * `<testid>-minus-x`, `<testid>-plus-x` or `<testid>-x`. The value is a side or axis name, never a
  * coordinate: `core/analysis/sidePoint.js` turns it into a point.
+ *
+ * With `multiple` (`TODO/ui-210`, Keep solid) any number of sides may be pressed: a `role="group"` of
+ * `role="checkbox"` buttons, each its own Tab stop, and the value is an array in the chooser's order.
  */
 import { computed, ref } from 'vue'
 
 const props = defineProps({
-  /** The chosen side (`-x` ... `+z`), or axis (`x`, `y`, `z`) with `axes`; `''` for none yet. */
-  modelValue: { type: String, default: '' },
+  /** The chosen side (`-x` ... `+z`), or axis (`x`, `y`, `z`) with `axes`; `''` for none yet. An array of sides with `multiple`. */
+  modelValue: { type: /** @type {import('vue').PropType<string | string[]>} */ ([String, Array]), default: '' },
   /** Offer the three axes instead of the six sides. */
   axes: { type: Boolean, default: false },
+  /** Let several sides be pressed at once. */
+  multiple: { type: Boolean, default: false },
   /** The accessible name of the group. */
   label: { type: String, default: undefined },
   /** Prefix for each button's `data-testid`. */
@@ -44,8 +49,24 @@ const options = computed(() =>
 /** The button that takes the Tab stop: the chosen one, else the first. */
 const tabStop = computed(() => (options.value.some((o) => o.value === props.modelValue) ? props.modelValue : options.value[0]?.value))
 
+/** @param {string} value */
+const isChosen = (value) => (Array.isArray(props.modelValue) ? props.modelValue.includes(value) : props.modelValue === value)
+
+/** @param {string} value */
+function press(value) {
+  if (!props.multiple) {
+    emit('update:modelValue', value)
+    return
+  }
+  emit(
+    'update:modelValue',
+    options.value.map((option) => option.value).filter((side) => (side === value ? !isChosen(side) : isChosen(side))),
+  )
+}
+
 /** @param {KeyboardEvent} event @param {number} index */
 function onKeydown(event, index) {
+  if (props.multiple) return
   const forward = event.key === 'ArrowRight' || event.key === 'ArrowDown'
   const back = event.key === 'ArrowLeft' || event.key === 'ArrowUp'
   if (!forward && !back) return
@@ -58,21 +79,21 @@ function onKeydown(event, index) {
 </script>
 
 <template>
-  <div class="side-chooser" :class="{ 'side-chooser--axes': axes }" role="radiogroup" :aria-label="label">
+  <div class="side-chooser" :class="{ 'side-chooser--axes': axes }" :role="multiple ? 'group' : 'radiogroup'" :aria-label="label">
     <button
       v-for="(option, index) in options"
       :key="option.value"
       ref="buttons"
       type="button"
-      role="radio"
+      :role="multiple ? 'checkbox' : 'radio'"
       class="side-chooser__option"
       :class="`side-chooser__option--${option.axis}`"
-      :aria-checked="option.value === modelValue ? 'true' : 'false'"
+      :aria-checked="isChosen(option.value) ? 'true' : 'false'"
       :aria-label="option.name"
-      :tabindex="option.value === tabStop ? 0 : -1"
+      :tabindex="multiple || option.value === tabStop ? 0 : -1"
       :data-value="option.value"
       :data-testid="testid ? `${testid}-${option.id}` : undefined"
-      @click="emit('update:modelValue', option.value)"
+      @click="press(option.value)"
       @keydown="onKeydown($event, index)"
     >
       {{ option.label }}

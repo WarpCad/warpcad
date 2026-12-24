@@ -16,8 +16,9 @@ import NumberField from '../controls/NumberField.vue'
 import SegmentedToggle from '../controls/SegmentedToggle.vue'
 import SelectInput from '../controls/SelectInput.vue'
 import SideChooser from '../controls/SideChooser.vue'
+import RunProgress from './RunProgress.vue'
 import { useAnalysisPanelStore } from '../../stores/analysisPanel.js'
-import { LOAD_DIRECTION_OPTIONS as DIRECTIONS, LOAD_UNIT_OPTIONS as UNITS } from './analysisChoices.js'
+import { LOAD_DIRECTION_OPTIONS as DIRECTIONS, LOAD_UNIT_OPTIONS as UNITS, PRINT_MATERIAL_OPTIONS as MATERIALS } from './analysisChoices.js'
 
 const panel = useAnalysisPanelStore()
 const load = ref(/** @type {{ focus: () => void } | null} */ (null))
@@ -28,14 +29,7 @@ const MODES = [
   { value: 'modal', label: 'Vibration', title: 'How the part vibrates: its lowest frequencies' },
 ]
 
-const MATERIALS = [
-  { value: 'pla', label: 'PLA' },
-  { value: 'petg', label: 'PETG' },
-]
-
 const stress = computed(() => inputs.mode === 'static')
-const running = computed(() => panel.status === 'running')
-const percent = computed(() => Math.round(Math.max(0, Math.min(1, panel.progress)) * 100))
 /** A load that was typed and is not above zero: shown invalid, never run. */
 const notPositive = (/** @type {number | null} */ value) => value !== null && !(value > 0)
 /** The same face held and loaded: nothing to solve, so Run stays off and the line says why. */
@@ -83,22 +77,7 @@ onMounted(() => load.value?.focus())
       <CheckboxRow v-model="inputs.holdsPerson" data-testid="analysis-panel-stress-person">Holds a person</CheckboxRow>
       <CheckboxRow v-model="inputs.overhead" data-testid="analysis-panel-stress-overhead">Over a person</CheckboxRow>
     </div>
-    <div v-if="running" class="stress-inputs__run" data-testid="analysis-panel-stress-running">
-      <div
-        class="stress-inputs__bar"
-        role="progressbar"
-        aria-label="Analysing"
-        aria-valuemin="0"
-        aria-valuemax="100"
-        :aria-valuenow="percent"
-        data-testid="analysis-panel-progress"
-        :data-percent="percent"
-      >
-        <span class="stress-inputs__fill" :style="{ width: `${percent}%` }" />
-      </div>
-      <span class="stress-inputs__percent">{{ percent }}%</span>
-      <BaseButton data-testid="analysis-panel-stop" @click="panel.stop()">Stop</BaseButton>
-    </div>
+    <RunProgress v-if="panel.status === 'running'" label="Analysing" />
     <BaseButton v-else type="submit" variant="primary" :disabled="!panel.canCheck" data-testid="analysis-panel-stress-run">Run</BaseButton>
   </form>
 </template>
@@ -139,42 +118,6 @@ onMounted(() => load.value?.focus())
   margin: 0;
   font-size: var(--text-size-xs);
   color: var(--text-2);
-}
-
-.stress-inputs__run {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.stress-inputs__bar {
-  flex: 1;
-  min-width: 0;
-  height: 10px;
-  overflow: hidden;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-pill);
-  background: var(--surface-0);
-}
-
-.stress-inputs__fill {
-  display: block;
-  height: 100%;
-  background: var(--accent);
-  transition: width 0.15s linear;
-}
-
-.stress-inputs__percent {
-  min-width: 3ch;
-  font-size: var(--text-size-sm);
-  font-variant-numeric: tabular-nums;
-  color: var(--text-2);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .stress-inputs__fill {
-    transition: none;
-  }
 }
 
 @media (max-width: 640px) {

@@ -15,6 +15,12 @@
  * **Stress analysis** (`TODO/ui-209`) adds a progress bar with **Stop** while it solves, and its **Show on
  * part** colours the body blue to red with the legend (`stores/resultField.js`), as the Assistant's card does;
  * on a phone the sheet folds to its title row while the colours are on.
+ *
+ * **Lighten** (`TODO/ui-210`) previews its result in the view (`composables/useLightenPreviewView.js`), and
+ * **Apply** and **Discard** take the place of Done until one is pressed. The form folds away meanwhile and
+ * the panel narrows, so the previewed part is in sight; Discard brings the form back as it was filled in.
+ * On a phone the sheet still covers the part, so **See the shape** tucks the figures away and leaves the
+ * title and the buttons. Only Apply changes the project.
  */
 import { computed, ref, watch } from 'vue'
 
@@ -23,9 +29,10 @@ import ErrorLine from '../display/ErrorLine.vue'
 import BaseSheet from '../layout/BaseSheet.vue'
 import AnalysisCardBody from '../display/AnalysisCardBody.vue'
 import HullInputs from './HullInputs.vue'
+import LightenInputs from './LightenInputs.vue'
 import StrengthInputs from './StrengthInputs.vue'
 import StressInputs from './StressInputs.vue'
-import { analysisCardOf, hullPanelCardOf, tippingCardOf } from '../../ai/analysisCard.js'
+import { analysisCardOf, hullPanelCardOf, lightenPanelCardOf, tippingCardOf } from '../../ai/analysisCard.js'
 import { useBelowToolbar } from '../../composables/useBelowToolbar.js'
 import { resultFieldOf } from '../../core/analysis/resultField.js'
 import { useAnalysisMarkerStore } from '../../stores/analysisMarker.js'
@@ -40,7 +47,7 @@ const layout = usePanelLayoutStore()
 
 const card = computed(() => (panel.kind === 'tipping' ? tippingCardOf(panel.result) : panel.kind === 'hull' ? hullPanelCardOf(panel.result) : null))
 /** `TODO/ui-208`: a strength result, as the Assistant's card reads it (one template, `AnalysisCardBody`). */
-const strengthCard = computed(() => (panel.kind === 'strength' || panel.kind === 'stress' ? analysisCardOf(panel.result) : null))
+const strengthCard = computed(() => (panel.kind === 'lighten' ? lightenPanelCardOf(panel.result, panel.margin) : panel.kind === 'strength' || panel.kind === 'stress' ? analysisCardOf(panel.result) : null))
 /** `TODO/ui-209`: a stress or vibration result carries a field handle that colours the body, while it is still held. */
 const hasField = computed(() => panel.kind === 'stress' && strengthCard.value !== null && strengthCard.value.fieldHandle !== '' && resultFieldOf(strengthCard.value.fieldHandle) !== null)
 /** Whatever the open kind shows: what Show on part marks, and what the assumptions come from. */
@@ -77,6 +84,13 @@ watch(shown, () => {
   unfolded.value = false
 })
 
+/** Phone width, a Lighten preview (`TODO/ui-210`): the figures are tucked away so the shape is in view. */
+const tuckable = computed(() => layout.layout.phone && panel.previewing)
+const tucked = ref(false)
+watch(tuckable, () => {
+  tucked.value = false
+})
+
 /** @param {MouseEvent} event */
 function onFrameClick(event) {
   if (!layout.layout.phone || !hasField.value || !shown.value) return
@@ -98,12 +112,15 @@ function onFrameClick(event) {
     :data-kind="panel.kind ?? ''"
     :data-status="panel.status"
     :data-folded="folded ? 'true' : 'false'"
+    :data-previewing="panel.previewing ? 'true' : 'false'"
+    :data-tucked="tucked ? 'true' : 'false'"
     @click="onFrameClick"
     @escape="panel.close()"
   >
     <HullInputs v-if="panel.kind === 'hull'" />
     <StrengthInputs v-else-if="panel.kind === 'strength'" />
     <StressInputs v-else-if="panel.kind === 'stress'" />
+    <LightenInputs v-else-if="panel.kind === 'lighten' && !panel.previewing" />
     <p v-if="panel.status === 'stopped'" class="analysis-panel__stopped" role="status" data-testid="analysis-panel-stopped">Stopped; nothing was changed.</p>
     <ErrorLine v-if="panel.status === 'failed'" class="analysis-panel__error" :text="panel.error ?? ''" data-testid="analysis-panel-error" />
     <template v-else-if="card">
@@ -153,7 +170,12 @@ function onFrameClick(event) {
       <BaseButton v-if="card && card.tilt" data-testid="analysis-panel-tilt-it" title="Open the Tilt test on the edge it tips over, at the tip angle" @click="panel.tiltIt()">
         Tilt it
       </BaseButton>
-      <BaseButton variant="primary" data-testid="analysis-panel-done" @click="panel.close()">Done</BaseButton>
+      <template v-if="panel.previewing">
+        <BaseButton v-if="tuckable" data-testid="analysis-panel-see-shape" :aria-expanded="tucked ? 'false' : 'true'" @click="tucked = !tucked">{{ tucked ? 'See the figures' : 'See the shape' }}</BaseButton>
+        <BaseButton data-testid="analysis-panel-discard" @click="panel.discard()">Discard</BaseButton>
+        <BaseButton variant="primary" :disabled="!panel.canApply" title="Put the lightened part in the project and hide the original" data-testid="analysis-panel-apply" @click="panel.apply()">Apply</BaseButton>
+      </template>
+      <BaseButton v-else variant="primary" data-testid="analysis-panel-done" @click="panel.close()">Done</BaseButton>
     </div>
   </BaseSheet>
 </template>
@@ -182,7 +204,8 @@ body :global(.sheet.analysis-panel) {
 
   /* The strength form has three choices on a row, so it is wider again. */
   body :global(.sheet.analysis-panel[data-kind='strength']),
-  body :global(.sheet.analysis-panel[data-kind='stress']) {
+  body :global(.sheet.analysis-panel[data-kind='stress']),
+  body :global(.sheet.analysis-panel[data-kind='lighten'][data-previewing='false']) {
     width: min(460px, calc(100vw - 32px));
   }
 }
@@ -290,6 +313,11 @@ body :global(.sheet.analysis-panel) {
   }
 
   body :global(.sheet.analysis-panel[data-folded='true'] > :not(.sheet__head)) {
+    display: none;
+  }
+
+  /* Lighten's preview tucked: the title row and the buttons stay, the figures go. */
+  body :global(.sheet.analysis-panel[data-tucked='true'] > :not(.sheet__head, .analysis-panel__actions)) {
     display: none;
   }
 }

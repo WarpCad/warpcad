@@ -5,7 +5,7 @@ import { createDocument } from '../../core/document.js'
 import { createAnalysisRunner } from '../../core/analysis/analysisJob.js'
 import { setAnalysisClientDependencies } from '../../core/analysis/analysisClient.js'
 import { massPropertiesOf } from '../../core/analysis/massProperties.js'
-import { materialOf } from '../../core/analysis/materials.js'
+import { materialOf, printedAllowables } from '../../core/analysis/materials.js'
 import { MAX_CELLS } from '../../core/analysis/topopt/simp.js'
 import { boundsOf } from '../../core/kernel/group.js'
 import { mergeSnapshotOf } from '../../core/mergeUndo.js'
@@ -13,7 +13,7 @@ import { encodedByteLength } from '../../io/meshAsset.js'
 import { undoAiTurn } from '../agent.js'
 import { makeContext } from './__fixtures__/context.js'
 import { LIMITS, createToolRegistry } from './index.js'
-import { DECIMATION_TOLERANCE_CELLS, createLightenTool } from './lighten.js'
+import { DECIMATION_TOLERANCE_CELLS, createLightenTool, optimiseLighten, writeLightened } from './lighten.js'
 import { LOAD_TEST_LINE } from './strength.js'
 
 /**
@@ -494,5 +494,74 @@ describe('lighten_part — the transports', () => {
     expect(result.error).toBeUndefined()
     expect(document.bodies().some((body) => body.id === result.body.id)).toBe(true)
     expect(document.entries.slice(-1)[0].origin).toBe('mcp')
+  })
+})
+
+describe('optimiseLighten — the long read, split from the write (TODO/ui-210)', () => {
+  it('optimises and writes nothing; what it returns lands the same body the tool lands', async () => {
+    const { document, id } = block()
+    const version = document.version
+    const records = JSON.stringify(document.records)
+    const started = /** @type {any} */ (optimiseLighten(document, { ids: [id], ...BRACKET }))
+    const outcome = await started.pending
+    expect(outcome.error).toBeUndefined()
+    // Nothing written: no record, no part, no hide, no version.
+    expect(document.version).toBe(version)
+    expect(JSON.stringify(document.records)).toBe(records)
+    expect(document.userParts()).toEqual([])
+    expect(document.viewHidden()).toBeNull()
+
+    // A drawable mesh in world millimetres, and the tool's own figures.
+    expect(outcome.mesh.positions).toBeInstanceOf(Float32Array)
+    expect(outcome.mesh.indices.length % 3).toBe(0)
+    let low = Infinity
+    for (let v = 0; v < outcome.mesh.positions.length; v += 3) low = Math.min(low, outcome.mesh.positions[v])
+    expect(low).toBeCloseTo(-20, 0)
+    const other = block()
+    const answer = await call(makeContext({ document: other.document }), 'lighten_part', { ids: [other.id], ...BRACKET })
+    expect(outcome.result.mass).toEqual(answer.mass)
+    expect(outcome.result.stress).toEqual(answer.stress)
+
+    const made = writeLightened(document, outcome.landing, { origin: 'local', label: 'Lighten' })
+    const landed = document.bodies().find((body) => body.id === made.id)
+    const theirs = other.document.bodies().find((body) => body.id === answer.body.id)
+    expect(boundsOf(/** @type {any} */ (landed).geometry)).toEqual(boundsOf(/** @type {any} */ (theirs).geometry))
+    expect(document.bodies().find((body) => body.id === id)?.viewHidden).toBe(true)
+  })
+
+  it('gives the margin of the new peak: the across-layer strength over it, with its range', async () => {
+    const { document, id } = block()
+    const outcome = await /** @type {any} */ (optimiseLighten(document, { ids: [id], ...BRACKET })).pending
+    const strength = /** @type {any} */ (printedAllowables({ material: 'pla', buildDirection: [1, 0, 0], stressDirection: [1, 0, 0] })).allowableStressMpa
+    expect(outcome.margin.value).toBeCloseTo(strength.value / outcome.result.stress.peakMPa, 2)
+    expect(outcome.margin.min).toBeLessThan(outcome.margin.value)
+    expect(outcome.margin.max).toBeGreaterThan(outcome.margin.value)
+    // The Assistant's answer is unchanged by the split: it carries no new field.
+    expect(outcome.result.margin).toBeUndefined()
+  })
+
+  it('refuses with the tool’s own sentences, at once', () => {
+    const { document, id } = block()
+    const ours = /** @type {any} */ (optimiseLighten(document, { ...BRACKET, ids: [id], keep: [] }))
+    const theirs = /** @type {any} */ (tools.run(makeContext({ document }), 'lighten_part', { ...BRACKET, ids: [id], keep: [] }))
+    expect(ours).toEqual(theirs)
+    expect(ours.pending).toBeUndefined()
+  })
+
+  it('stale() is null until the body changes, then the tool’s sentence', async () => {
+    const { document, id } = block()
+    const outcome = await /** @type {any} */ (optimiseLighten(document, { ids: [id], ...BRACKET })).pending
+    expect(outcome.stale()).toBeNull()
+    tools.run(makeContext({ document }), 'set_params', { id, params: [{ name: 'size', value: [50, 10, 10] }] })
+    expect(outcome.stale().error).toMatch(/changed while it was being lightened/)
+  })
+
+  it('names the Undo that takes it back: Undo AI turn for the Assistant, Undo by hand', async () => {
+    const { document, id } = block()
+    const assistant = await /** @type {any} */ (optimiseLighten(document, { ids: [id], ...BRACKET })).pending
+    expect(assistant.result.assumptions.join(' ')).toContain('Undo AI turn removes it whole')
+    const byHand = await /** @type {any} */ (optimiseLighten(document, { ids: [id], ...BRACKET }, { byHand: true })).pending
+    expect(byHand.result.assumptions.join(' ')).toContain('; Undo removes it whole')
+    expect(byHand.result.assumptions.join(' ')).not.toContain('AI turn')
   })
 })

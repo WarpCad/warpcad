@@ -6,8 +6,19 @@ priority: low
 model: opus
 milestone: none — Findings table, filed 2026-12-23 (hand-driven UI for the new analysis tools)
 depends: [ui-209]
-status: open
+status: done
 ---
+
+**Shipped 2026-12-24**, as proposed, with these differences:
+
+- The documented example pushes with 20 N, not 222 N, so the margin it quotes is above 1 (2.33). The e2e test still uses 222 N.
+- **Keep solid** needs at least one face, as `lighten_part` does; the panel says so and keeps **Lighten** off until one is pressed.
+- On a phone the sheet covers the part, so it has **See the shape** / **See the figures**.
+- A Hide is not an undo step (`ui-089`), so the landing step records which body it hid and Undo and Redo switch it.
+- By hand, a refusal never advises `cellCount` or `maxIterations`. The tool's 5-minute stop is unchanged and documented; the
+  e2e test's second (Discard) run uses a coarse mesh through an e2e-build-only hook. A real phone is unmeasured
+  (`OWNER.md` E15). The Stress panel has the same advice problem (`ui-212`).
+
 
 **Filed 2026-12-23** with `ui-206`. `lighten_part` (`ai-081`) is the one analysis tool that writes: it lands a topology-
 optimised mesh body at the original's place and hides the original. Through the Assistant that write is an `ai`-origin merge

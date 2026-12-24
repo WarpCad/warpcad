@@ -5940,3 +5940,14 @@ Vibration on the docs' L-shaped bracket still runs past the two-minute solve cap
 **To Add:** repo URL once public
 
 ---
+## 2026-12-24T19:53:13Z — Lighten in the Analyse section (ui-210)
+
+**Post:** WarpCad's Analyse section can lighten a part without the AI Assistant or a key. Set the held and load faces, then the share to keep (20-80%). The lighter shape previews see-through; Apply lands one new body and one Undo takes it back. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** Lighten in the Analyse section, no Assistant or API key → docs/strength-checks.md "Lightening without the Assistant" and diff (AnalyseSection.vue); held and load faces, share kept 20-80 % → docs/strength-checks.md steps 1-4 and TODO/done/ui-210 "Interaction model"; preview see-through, Apply lands one new body, one Undo takes it back → docs/strength-checks.md steps 5-7; Discard writes nothing → docs/strength-checks.md ("Discard drops the result")
+**To Add:** docs/screenshots/lighten-panel.png
+
+---
+

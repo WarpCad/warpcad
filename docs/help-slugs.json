@@ -98,7 +98,8 @@
     "tipping",
     "hull",
     "strength",
-    "stress"
+    "stress",
+    "lighten"
   ],
   "aliases": {}
 }

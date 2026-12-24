@@ -115,6 +115,57 @@ export function analysisCardOf(result) {
 }
 
 /**
+ * `TODO/ui-210`: a finished `lighten_part` optimisation as the Analyse panel previews it, in the strength
+ * card's shape so one template reads both. The figures are the tool's; the only arithmetic is the share
+ * of the mass that is left. The peak is of a shape not in the project yet, so nothing is marked on the part.
+ *
+ * @param {any} result The tool's result.
+ * @param {{ value: number, min: number, max: number } | null} margin
+ * @returns {AnalysisCard | null} `null` for anything that is not a lightening.
+ */
+export function lightenPanelCardOf(result, margin) {
+  const { beforeG, afterG } = result?.mass ?? {}
+  if (!finite(beforeG) || !finite(afterG) || !finite(result.stress?.peakMPa)) return null
+  /** @type {CardNumber[]} */
+  const numbers = [
+    { label: 'New mass', value: `${three(afterG)} g` },
+    { label: 'Old mass', value: `${three(beforeG)} g` },
+    { label: 'Kept', value: `${Math.round((afterG / beforeG) * 100)} %` },
+    { label: 'Peak stress', value: `${three(result.stress.peakMPa)} MPa` },
+  ]
+  if (finite(result.load?.newtons)) numbers.push({ label: 'Load', value: `${three(result.load.newtons)} N` })
+  return {
+    title: 'Lighten',
+    whereLead: 'Most stressed',
+    bodyId: typeof result.original?.id === 'string' ? result.original.id : '',
+    numbers,
+    where: typeof result.stress.where === 'string' ? result.stress.where : '',
+    margins: margin === null ? [] : [{ material: String(result.material?.name ?? ''), value: `${three(margin.value)} (${three(margin.min)} to ${three(margin.max)})` }],
+    orientation: 'as it sits and pulled across the layers, its weakest way',
+    warning: '',
+    loadTest: typeof result.loadTest === 'string' ? result.loadTest : '',
+    pointMm: null,
+    label: '',
+    fieldHandle: '',
+    pathsMm: [],
+    caption: '',
+    note: '',
+    assumptions: stringsOf(result.assumptions),
+    notChecked: stringsOf(result.notChecked),
+  }
+}
+
+/**
+ * What the toast says once a lightened body has landed (`TODO/ui-210`).
+ *
+ * @param {any} result The tool's result.
+ * @returns {string}
+ */
+export function lightenedToast(result) {
+  return `Lightened: ${three(result.mass.beforeG)} g to ${three(result.mass.afterG)} g. Undo to put it back.`
+}
+
+/**
  * The card of an `analyse_hull` result (`TODO/ai-083`): the draught, freeboard, trim and GM with their
  * units, the hull speed, and the waterline to draw. The verdict is the tool's own stable or capsizes.
  *

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * The choices the analysis panel's load forms share (`TODO/ui-208`, `ui-209`): the force's unit and the
- * six directions a force can push. Plain data, so the Strength check and the Stress analysis offer the
- * same words and the same test ids.
+ * The choices the analysis panel's load forms share (`TODO/ui-208`, `ui-209`, `ui-210`): the force's unit,
+ * the six directions a force can push, and the two plastics. Plain data, so every form offers the same
+ * words and the same test ids.
  *
  * @module components/viewport/analysisChoices
  */
@@ -30,4 +30,14 @@ export const LOAD_DIRECTION_OPTIONS = ([
   { value: '+x', label: 'Towards +X' },
   { value: '-y', label: 'Towards \u2212Y' },
   { value: '+y', label: 'Towards +Y' },
+])
+
+/**
+ * What it is printed in.
+ *
+ * @type {{ value: string, label: string }[]}
+ */
+export const PRINT_MATERIAL_OPTIONS = ([
+  { value: 'pla', label: 'PLA' },
+  { value: 'petg', label: 'PETG' },
 ])

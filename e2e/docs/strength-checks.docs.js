@@ -25,6 +25,8 @@ import { endMovie, loadScene, openApp, settle, shot, startMovie } from './suppor
  * - "Stress and vibration analysis without the Assistant" (`TODO/ui-209`): the L-shaped bracket held at −X and
  *   pushed down at +X, Analyse → Stress analysis → Run → Show on part
  *   (`e2e/docs/fixtures/l-bracket.ndjson`, `stress-panel.png`).
+ * - "Lightening without the Assistant" (`TODO/ui-210`): the same bracket, Analyse → Lighten, 20 N down, the
+ *   back face kept, 40 %, and the preview before Apply (`e2e/docs/fixtures/l-bracket.ndjson`, `lighten-panel.png`).
  * - "Pressure parts" (`TODO/ai-078`): a 20 mm bore, 3 mm wall tube at 5 bar, the fixed warning
  *   quoted (`strength-pressure.json`, `strength-pressure-warning.png`).
  */
@@ -219,5 +221,35 @@ test.describe('docs media: strength check, without the Assistant', () => {
     // The panel scrolls inside itself when it is taller than the view: the picture starts at its title.
     await page.getByTestId('analysis-panel').evaluate((node) => node.scrollTo(0, 0))
     await shot(page, 'stress-panel.png')
+  })
+
+  // `TODO/ui-210`: the same bracket by hand: Analyse → Lighten, held −X, 20 N down at +X, −X kept, 40 %, the preview.
+  test('lighten-panel still', async ({ page }, info) => {
+    test.skip(info.project.name.replace(/-dark$/, '') !== 'docs-laptop', 'laptop-only')
+    test.setTimeout(600_000)
+    await openApp(page)
+    await loadScene(page, 'l-bracket.ndjson', 1)
+    await page.evaluate(async () => {
+      const { useSelectionStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/selection.js')
+      useSelectionStore().select('bracket-1')
+    })
+    const button = page.getByTestId('inspector-analyse-lighten')
+    await button.scrollIntoViewIfNeeded()
+    await button.click()
+    await page.getByTestId('analysis-panel-lighten-held-minus-x').click()
+    await page.getByTestId('analysis-panel-lighten-load-face-plus-x').click()
+    const force = page.getByTestId('analysis-panel-lighten-force')
+    await force.fill('20')
+    await force.blur()
+    await page.getByTestId('analysis-panel-lighten-keep-solid-minus-x').click()
+    await page.getByTestId('analysis-panel-lighten-keep').fill('40')
+    await page.getByTestId('analysis-panel-lighten-run').click()
+    await expect(page.getByTestId('analysis-panel-apply')).toBeVisible({ timeout: 480_000 })
+    // The figures the page quotes.
+    await expect(page.locator('[data-testid="analysis-panel-number"][data-label="New mass"]')).toHaveText('2.74 g')
+    await expect(page.locator('[data-testid="analysis-panel-number"][data-label="Peak stress"]')).toHaveText('15.7 MPa')
+    await settle(page)
+    await page.getByTestId('analysis-panel').evaluate((node) => node.scrollTo(0, 0))
+    await shot(page, 'lighten-panel.png')
   })
 })

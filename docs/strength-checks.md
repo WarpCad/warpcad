@@ -284,6 +284,9 @@ Once a part is strong enough, you can ask the Assistant to make it **lighter**. 
 cubes, removes the material the loads do not need, and keeps what carries them. The result is a new body in
 the same place as the old one, shaped to print without support. The old body is hidden, not deleted.
 
+You can ask the Assistant, as below, or [do it by hand](#lightening-without-the-assistant) with no key or
+connection.
+
 **Before you start.** Connect the Assistant, and have exactly one solid body in the project. Say four things:
 where it is held, what it carries, which faces must stay (screw faces, a face something sits on), and how it
 prints. The Assistant asks for any you leave out, because it will not guess where a part is bolted.
@@ -311,6 +314,44 @@ while the Assistant works, the result is thrown away and the Assistant says so. 
 
 **What to trust.** The stress is the full analysis above, run on the lighter part, so it carries the same
 accuracy statement. It never says a part is safe: print a prototype and load-test it before you rely on it.
+
+### Lightening without the Assistant
+
+The Inspector's **Analyse** section has a **Lighten** button, last in the list because it is the only one that can
+change your project. It asks the same four things with choices instead of words, shows you the result first, and
+changes nothing until you tap **Apply**.
+
+**Example.** Use the L-shaped bracket from *Stress and vibration analysis without the Assistant* above. Select it,
+scroll the Inspector to **Analyse** and tap **Lighten**.
+
+1. Tap **−X** under **Held face** (the back of the plate) and **+X** under **Load face** (the end of the arm).
+2. Type `20` in **Force** with **N** chosen, and leave **Direction** on **Down**.
+3. Tap **−X** under **Keep solid**: the back is where it is bolted. Tap as many faces as must stay, and at least
+   one; **Lighten** stays off until you do.
+4. Set **Keep** to `40` % with the slider or the number (20 to 80 % of the volume), leave **PLA** chosen, and tap
+   **Lighten**. A bar fills while it works, with **Stop** beside it. It takes from about a minute to several, depending on
+   the computer and the browser, and the view stays live. After 5 minutes it stops by itself and changes
+   nothing; close other busy programs and try again, or use a faster computer.
+5. The panel gives the **New mass**, 2.74 g, against the **Old mass**, 6.94 g (39 % kept), a **Peak stress** of
+   about 15.7 MPa, 6.54 mm from where it is held, and a PLA **margin** of about 2.33 (1.59 to 3.09). The new shape
+   is drawn see-through over the bracket. **Assumptions** and **Not checked** are folded below. On a phone, tap
+   **See the shape** to put the figures away and **See the figures** to bring them back.
+6. Tap **Apply**. *Bracket (lightened)* stands where the bracket was, selected, and the original is hidden, not
+   deleted (its eye is off in the object list). A message says *Lightened: 6.94 g to 2.74 g. Undo to put it back.*
+7. Press **Undo** once. The new body goes and the original shows again.
+
+![The Lighten panel for the bracket at 20 N, with the lightened shape drawn see-through](screenshots/lighten-panel.png)
+
+**Read the margin before you apply.** The margin is the plastic's strength across the layers divided by the peak
+stress, with no safety factor. Above 1 the estimate holds the load; below 1 the part would break under it, and the
+panel still lets you apply it. Stress grows with the load: at ten times this load, 200 N, the margin would be a
+tenth, about 0.23, so this bracket would break. If the margin is too low, keep more of the volume or keep the part
+as it is.
+
+**Discard** drops the result and brings the form back as you filled it in. Editing the bracket, closing the panel
+or opening another analysis drops it too. Nothing is written to the project until **Apply**. The panel does not ask
+whether the part holds a person or hangs over one, so it does not add the load-test line: load-test any part you
+rely on.
 
 ## A wing spar
 

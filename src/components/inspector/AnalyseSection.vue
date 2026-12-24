@@ -7,7 +7,7 @@
  *
  * The Inspector mounts it only for exactly one whole body (not a drilled-into part), so its buttons
  * need no disabled state of their own: the selection gate is the Inspector's. Pressing the button of
- * the analysis already open closes it.
+ * the analysis already open closes it. **Lighten** (`TODO/ui-210`) is last: it is the one that can change the project.
  */
 import BaseButton from '../controls/BaseButton.vue'
 import SectionHeading from '../display/SectionHeading.vue'
@@ -68,6 +68,15 @@ function toggle(kind) {
         @click="toggle('stress')"
       >
         Stress analysis
+      </BaseButton>
+      <BaseButton
+        data-testid="inspector-analyse-lighten"
+        :pressed="isOpen('lighten')"
+        :aria-expanded="isOpen('lighten') ? 'true' : 'false'"
+        title="Lighten — remove the material the loads do not need; you see the result before it changes the project"
+        @click="toggle('lighten')"
+      >
+        Lighten
       </BaseButton>
     </div>
   </section>

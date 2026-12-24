@@ -8613,3 +8613,20 @@ In Node the run went from 482 s to 12.3 s, median of three. In the browser it to
 **To Add:** repo URL once public
 
 ---
+## 2026-12-24T19:53:13Z — Lighten in the Analyse section (ui-210)
+
+**Post:**
+WarpCad can now lighten a part without the AI Assistant. Open the Inspector's Analyse section and choose the face the part is held by, the face it is loaded on, the force, the faces that must stay solid, and the share of volume to keep, from 20 to 80 %. The optimiser runs with a progress bar and a Stop button, and the lighter shape is drawn see-through over the original before anything changes.
+
+On the docs' L-shaped bracket at 20 N with 40 % kept, the mass goes from 6.94 g to 2.74 g and the peak stress is 15.7 MPa, which gives a PLA margin of 2.33. The margin is strength over peak stress with no safety factor, so it is an estimate and not a verdict on the part. Apply lands the result as one new body and hides the original, and one Undo takes it back. Discard writes nothing.
+
+The optimiser stops itself after five minutes and changes nothing. On one Mac, a production build took 92 s in WebKit, 103 s in Chromium and 208 s in Firefox. No real phone has been measured yet. Built with Claude Code, reviewed by me.
+
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource #Numerics
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** Analyse section, no Assistant or API key → docs/strength-checks.md and diff (AnalyseSection.vue); 6.94 g to 2.74 g, 15.7 MPa, PLA margin 2.33 → docs/strength-checks.md example (caller-supplied run figures, not re-run in this session); estimate, no safety factor → docs/strength-checks.md "Read the margin before you apply"; one new body, one Undo, Discard writes nothing → docs/strength-checks.md steps 6-7 and "Discard"; five-minute stop → diff (src/ai/tools/limits.js lightenSolveMs = 5 * 60 * 1000); 92 s WebKit, 103 s Chromium, 208 s Firefox, one Mac, production build → caller-supplied timings (not re-run in this session); no real phone measured → TODO/done/ui-210 (OWNER.md E15)
+**To Add:** docs/screenshots/lighten-panel.png
+
+---
+

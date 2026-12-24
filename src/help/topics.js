@@ -88,6 +88,8 @@ export const TOPICS = Object.freeze({
   strength: { page: 'strength-checks', anchor: 'strength-check-without-the-assistant', title: 'Strength check' },
   // `TODO/ui-209`: Stress analysis.
   stress: { page: 'strength-checks', anchor: 'stress-and-vibration-analysis-without-the-assistant', title: 'Stress analysis' },
+  // `TODO/ui-210`: Lighten.
+  lighten: { page: 'strength-checks', anchor: 'lightening-without-the-assistant', title: 'Lighten' },
 })
 
 /**

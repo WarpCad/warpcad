@@ -18,7 +18,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 | [2](#2-questions--answer-from-anywhere) | Questions | 201 (numbers between Q16 and Q302, with gaps; 82 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 42 | 169 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
-| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 16 + 13 | ~63 + 40 + 34 min | Gate 1 follow-ups, file types, Live MCP |
+| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 16 + 14 | ~63 + 40 + 41 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 7 | a few minutes, days apart | closes rows |
 | [7](#7-at-the-printer-or-bench) | At the printer or bench | 19 | print time | closes rows |
 | [8](#8-older-device-feel-checks) | Older device feel checks | closed (Q1) | none | — |
@@ -4116,7 +4116,7 @@ free-form · iPhone · 10 min · added 2026-11-17 by Q1
 
 **Answer:** validation
 
-### 5c. Either device (13 checks, ~34 min)
+### 5c. Either device (14 checks, ~41 min)
 
 Do these on whichever device you are holding at the end of 5a or 5b.
 
@@ -4243,6 +4243,18 @@ Do these on whichever device you are holding at the end of 5a or 5b.
 **Steps:** 1. Open the app. Drag in two cubes. Size one 40 x 20 x 4 mm, centred at X 0, Y 0, Z 2. Size the other 4 x 20 x 34 mm, centred at X -18, Y 0, Z 17. 2. Select both and **Union**, then select the new body. 3. Scroll the Inspector to **Analyse**, tap **Stress analysis**, choose **Vibration**, tap **-X** under **Held face**, tap **Run** and start a stopwatch. 4. Note the seconds, the frequency, and whether the page stayed open and answered to a drag.
 
 **Pass if:** a frequency of about 741 Hz appears before the two-minute cap (the Mac takes 10 to 20 s), the view still turns while it solves, and the tab is not reloaded or closed. Type the seconds in Other.
+
+**Answer:** validation
+
+---
+
+#### E15 · Does Lighten finish within its 5 minutes on a phone (ui-210)
+
+`ui-210` #1 · iPhone or iPad · 7 min · filed 2026-12-24 · **waits on:** the next release on `app.warpcad.com`
+
+**Steps:** 1. Open the app. Drag in two cubes. Size one 40 x 20 x 4 mm, centred at X 0, Y 0, Z 2. Size the other 4 x 20 x 34 mm, centred at X -18, Y 0, Z 17. 2. Select both and **Union**. 3. In the Inspector, scroll to **Analyse** and tap **Lighten**. Tap **−X** under Held face, **+X** under Load face, type `20` in Force, tap **−X** under Keep solid, set Keep to `40`, and tap **Lighten**. 4. Time it until the figures appear, keeping the screen on. 5. Tap **See the shape**, then **See the figures**, then **Apply**, then **Undo**.
+
+**Pass if:** the figures (about 2.74 g new, 6.94 g old) appear before it says it ran for more than 5 minutes (the Mac takes about 1.5 to 3.5 minutes), the page is not reloaded or closed, and Undo puts the bracket back. Type the seconds in Other.
 
 **Answer:** validation
 

@@ -1,0 +1,126 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment jsdom
+// @ts-nocheck
+import { createPinia, setActivePinia } from 'pinia'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
+
+import { useAnalysisPanelStore } from '../../stores/analysisPanel.js'
+import { useDocumentStore } from '../../stores/document.js'
+import { usePanelLayoutStore } from '../../stores/panelLayout.js'
+import { useSelectionStore } from '../../stores/selection.js'
+import AnalysisPanel from './AnalysisPanel.vue'
+
+enableAutoUnmount(afterEach)
+
+/** `TODO/ui-210`: what the panel shows for Lighten; the optimisation is mocked at its boundary. */
+
+const long = vi.hoisted(() => ({ optimise: vi.fn() }))
+vi.mock('../../ai/tools/lighten.js', async (importOriginal) => ({ ...(await importOriginal()), optimiseLighten: long.optimise }))
+
+const outcome = {
+  result: {
+    original: { id: 'bracket', name: 'Bracket' },
+    material: { id: 'pla', name: 'PLA' },
+    load: { newtons: 222 },
+    mass: { unit: 'g', beforeG: 182.4, afterG: 73.1 },
+    stress: { peakMPa: 12.3, atMm: [0, 0, 0], where: 'near the held face' },
+    assumptions: ['Material PLA.'],
+    notChecked: ['Fatigue.'],
+  },
+  margin: { value: 2, min: 1.5, max: 3 },
+  landing: {},
+  mesh: { positions: new Float32Array(9), indices: new Uint32Array(3) },
+  stale: () => null,
+}
+
+let pinia
+beforeEach(() => {
+  pinia = createPinia()
+  setActivePinia(pinia)
+  long.optimise.mockReset()
+  useDocumentStore().append({ id: 'bracket', op: 'primitive.cuboid', name: 'Bracket', params: { size: [40, 20, 4], center: [0, 0, 2] } })
+  useSelectionStore().select('bracket')
+})
+
+async function open() {
+  const wrapper = mount(AnalysisPanel, { global: { plugins: [pinia], stubs: { teleport: true } } })
+  const panel = useAnalysisPanelStore()
+  panel.start('lighten', 'bracket')
+  await nextTick()
+  return { wrapper, panel }
+}
+
+const at = (wrapper, id) => wrapper.get(`[data-testid="analysis-panel-lighten-${id}"]`)
+
+async function fill(wrapper) {
+  await at(wrapper, 'held-minus-x').trigger('click')
+  await at(wrapper, 'load-face-plus-x').trigger('click')
+  await at(wrapper, 'force').setValue('222')
+  await at(wrapper, 'force').trigger('blur')
+  await at(wrapper, 'keep-solid-minus-x').trigger('click')
+}
+
+describe('AnalysisPanel — Lighten (TODO/ui-210)', () => {
+  it('opens on its inputs: nothing pressed, 50 % kept on the slider and in the field, Lighten off', async () => {
+    const { wrapper } = await open()
+    expect(at(wrapper, 'keep').element.value).toBe('50')
+    expect(at(wrapper, 'keep').attributes()).toMatchObject({ min: '20', max: '80' })
+    expect(at(wrapper, 'keep-percent').element.value).toBe('50')
+    expect(at(wrapper, 'material-pla').attributes('aria-checked')).toBe('true')
+    expect(at(wrapper, 'run').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('[data-testid="analysis-panel-apply"]').exists()).toBe(false)
+    await fill(wrapper)
+    expect(at(wrapper, 'run').attributes('disabled')).toBeUndefined()
+    await at(wrapper, 'keep').setValue('40')
+    expect(at(wrapper, 'keep-percent').element.value).toBe('40')
+  })
+
+  it('shows progress with Stop, then both masses, the share kept, the peak, its margin, and Apply and Discard', async () => {
+    const { wrapper } = await open()
+    let answer
+    long.optimise.mockReturnValue({ pending: new Promise((resolve) => (answer = resolve)) })
+    await fill(wrapper)
+    await wrapper.get('[data-testid="analysis-panel-lighten-inputs"]').trigger('submit')
+    expect(wrapper.find('[data-testid="analysis-panel-progress"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="analysis-panel-stop"]').exists()).toBe(true)
+    answer(outcome)
+    await nextTick()
+    await nextTick()
+    const numbers = Object.fromEntries(wrapper.findAll('[data-testid="analysis-panel-number"]').map((node) => [node.attributes('data-label'), node.text()]))
+    expect(numbers).toEqual({ Load: '222 N', 'New mass': '73.1 g', 'Old mass': '182 g', Kept: '40 %', 'Peak stress': '12.3 MPa' })
+    expect(wrapper.get('[data-testid="analysis-panel-margins"]').text()).toContain('PLA margin 2 (1.5 to 3)')
+    expect(wrapper.find('[data-testid="analysis-panel-assumptions"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="analysis-panel-not-checked"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="analysis-panel-done"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="analysis-panel-show-on-part"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="analysis-panel-apply"]').exists()).toBe(true)
+    // Room beside the part at this width: nothing to tuck away.
+    expect(wrapper.find('[data-testid="analysis-panel-see-shape"]').exists()).toBe(false)
+    // The form folds away so the part is in sight, and Discard brings it back as it was filled in.
+    expect(wrapper.find('[data-testid="analysis-panel-lighten-inputs"]').exists()).toBe(false)
+    await wrapper.get('[data-testid="analysis-panel-discard"]').trigger('click')
+    expect(at(wrapper, 'force').element.value).toBe('222')
+    expect(wrapper.find('[data-testid="analysis-panel-apply"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="analysis-panel-number"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="analysis-panel-done"]').exists()).toBe(true)
+  })
+
+  it('on a phone, See the shape tucks the figures away and brings them back', async () => {
+    usePanelLayoutStore().bodyWidthPx = 390
+    const { wrapper } = await open()
+    long.optimise.mockReturnValue({ pending: Promise.resolve(outcome) })
+    await fill(wrapper)
+    await wrapper.get('[data-testid="analysis-panel-lighten-inputs"]').trigger('submit')
+    await nextTick()
+    await nextTick()
+    const sheet = () => wrapper.get('[data-testid="analysis-panel"]').attributes('data-tucked')
+    expect(sheet()).toBe('false')
+    await wrapper.get('[data-testid="analysis-panel-see-shape"]').trigger('click')
+    expect(sheet()).toBe('true')
+    expect(wrapper.get('[data-testid="analysis-panel-see-shape"]').text()).toBe('See the figures')
+    await wrapper.get('[data-testid="analysis-panel-discard"]').trigger('click')
+    expect(sheet()).toBe('false')
+  })
+})

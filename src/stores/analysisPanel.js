@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * The **Analyse** panel's session (`TODO/ui-206`): what the Inspector's Analyse section opens and
- * `viewport/AnalysisPanel.vue` shows. UI state only, and **nothing is ever written to the document**.
+ * `viewport/AnalysisPanel.vue` shows. UI state only, and **nothing is written to the document** but by
+ * Lighten's **Apply**.
  *
  * - **One result, two readers.** Each analysis runs the tool's own `run()` from the one registry
  *   (`src/ai/tools/`), so the panel shows exactly what the Assistant is told: the same numbers,
@@ -18,6 +19,11 @@
  *   never restarts it (a solve takes seconds): a run in flight is discarded by the tool's own stale check, and a
  *   finished answer is dropped with a sentence. The field it makes colours the part through `stores/resultField.js`.
  *
+ * - **Lighten** (`TODO/ui-210`) is the one analysis that can change the project. The long read
+ *   (`optimiseLighten`, the tool's own) writes nothing: its shape is a **preview** the 3D view draws, held
+ *   in a plain variable and dropped on Apply, Discard, a new run, an edit and closing. **Apply** checks
+ *   the original again and lands it through the document store as one `local` step, which Undo takes back.
+ *
  * The result is a plain object in a `shallowRef`: never deep-reactive.
  *
  * @module stores/analysisPanel
@@ -26,7 +32,9 @@
 import { defineStore } from 'pinia'
 import { computed, reactive, ref, shallowRef, toRaw, watch } from 'vue'
 
+import { lightenedToast } from '../ai/analysisCard.js'
 import { createHullTool } from '../ai/tools/hull.js'
+import { landingFailure, optimiseLighten, writeLightened } from '../ai/tools/lighten.js'
 import { createStrengthTool } from '../ai/tools/strength.js'
 import { createStressTool } from '../ai/tools/stress.js'
 import { createTippingTool } from '../ai/tools/tipping.js'
@@ -39,8 +47,9 @@ import { useSelectionStore } from './selection.js'
 import { useSketchEditorStore } from './sketchEditor.js'
 import { useTiltTestStore } from './tiltTest.js'
 import { useTimelineStore } from './timeline.js'
+import { useToastsStore } from './toasts.js'
 
-/** @typedef {'tipping' | 'hull' | 'strength' | 'stress'} AnalysisKind */
+/** @typedef {'tipping' | 'hull' | 'strength' | 'stress' | 'lighten'} AnalysisKind */
 
 /** @typedef {{ weightKg: number | null, water: 'fresh' | 'salt', speedMPerS: number | null }} HullInputs */
 
@@ -70,14 +79,29 @@ import { useTimelineStore } from './timeline.js'
  * @property {boolean} overhead
  */
 
+/**
+ * @typedef {object} LightenInputs What the Lighten form holds (`TODO/ui-210`).
+ * @property {string} heldSide The held face (`-x` ... `+z`); `''` until chosen.
+ * @property {string} loadSide The loaded face; `''` until chosen.
+ * @property {number | null} load The force, in `unit`; required.
+ * @property {'N' | 'kg' | 'lb'} unit
+ * @property {string} direction The side the force pushes towards (`-z` is down).
+ * @property {string[]} keepSides The faces that stay solid; the tool needs at least one and never assumes it.
+ * @property {number} keepPercent How much of the volume to keep, within {@link KEEP_PERCENT}.
+ * @property {'pla' | 'petg'} material
+ */
+
+/** How much of its volume Lighten can be asked to keep, percent. */
+export const KEEP_PERCENT = Object.freeze({ min: 20, max: 80, start: 50 })
+
 /** The marker's owner id in `stores/analysisMarker.js`, so the panel's marker is told from a chat card's. */
 export const PANEL_MARKER_ID = 'analysis-panel'
 
 /** What each kind is called on screen. */
-export const ANALYSIS_TITLES = Object.freeze(/** @type {Record<AnalysisKind, string>} */ ({ tipping: 'Will it tip?', hull: 'Where does it float?', strength: 'Strength check', stress: 'Stress analysis' }))
+export const ANALYSIS_TITLES = Object.freeze(/** @type {Record<AnalysisKind, string>} */ ({ tipping: 'Will it tip?', hull: 'Where does it float?', strength: 'Strength check', stress: 'Stress analysis', lighten: 'Lighten' }))
 
 /** The Help topic each kind's **?** opens (`src/help/topics.js`). */
-export const ANALYSIS_HELP = Object.freeze(/** @type {Record<AnalysisKind, string>} */ ({ tipping: 'tipping', hull: 'hull', strength: 'strength', stress: 'stress' }))
+export const ANALYSIS_HELP = Object.freeze(/** @type {Record<AnalysisKind, string>} */ ({ tipping: 'tipping', hull: 'hull', strength: 'strength', stress: 'stress', lighten: 'lighten' }))
 
 const tipping = createTippingTool()
 const hull = createHullTool()
@@ -85,13 +109,38 @@ const strength = createStrengthTool()
 const stress = createStressTool()
 
 /** The kinds that wait for **Check** with inputs, rather than running when opened. */
-const ASKS_FIRST = new Set(['hull', 'strength', 'stress'])
+const ASKS_FIRST = new Set(['hull', 'strength', 'stress', 'lighten'])
+
+/** The kinds whose run takes seconds, in the worker: an edit never restarts one. */
+const LONG = new Set(['stress', 'lighten'])
 
 /** @returns {StrengthInputs} */
 const blankStrengthInputs = () => ({ held: 'cantilever', side: '-x', axis: 'x', load: null, unit: 'kg', direction: '-z', endCondition: '', holdsPerson: false, overhead: false })
 
 /** @returns {StressInputs} */
 const blankStressInputs = () => ({ mode: 'static', heldSide: '', loadSide: '', load: null, unit: 'N', direction: '-z', material: 'pla', holdsPerson: false, overhead: false })
+
+/** @returns {LightenInputs} */
+const blankLightenInputs = () => ({ heldSide: '', loadSide: '', load: null, unit: 'N', direction: '-z', keepSides: [], keepPercent: KEEP_PERCENT.start, material: 'pla' })
+
+/**
+ * `TODO/ui-210`: the `lighten_part` input a form's choices stand for. The tool takes every side by name;
+ * the cells, the iterations and the print direction (as it sits) are left to its defaults.
+ *
+ * @param {string} bodyId
+ * @param {LightenInputs} inputs
+ * @returns {Record<string, any>}
+ */
+export function lightenInputOf(bodyId, inputs) {
+  return {
+    ids: [bodyId],
+    fixed: [{ side: stressSideName(inputs.heldSide) }],
+    loads: [{ side: stressSideName(inputs.loadSide), force: { value: inputs.load, unit: inputs.unit }, direction: sideDirection(inputs.direction) }],
+    keep: inputs.keepSides.map((side) => ({ side: stressSideName(side) })),
+    target: { volumeFraction: inputs.keepPercent / 100 },
+    material: inputs.material,
+  }
+}
 
 /**
  * `TODO/ui-209`: the `analyse_stress` input a form's choices stand for. The tool takes a side by name,
@@ -194,7 +243,21 @@ const RUNNERS = Object.freeze({
       }),
       stressInputOf(bodyId, inputs),
     ),
+  // `TODO/ui-210`: the tool's long read alone, on the live document. It writes nothing; Apply does.
+  lighten: (document, bodyId, inputs, io) => optimiseLighten(document, { ...lightenInputOf(bodyId, inputs), ...e2eLightenMesh() }, { ...io, byHand: true }),
 })
+
+/**
+ * The e2e build alone: a spec may ask for a coarser mesh where the run only has to finish (its Discard run).
+ * The shipped app always takes the tool's default.
+ *
+ * @returns {{ cellCount?: number }}
+ */
+function e2eLightenMesh() {
+  if (import.meta.env.VITE_E2E_HOOKS !== '1') return {}
+  const cellCount = /** @type {any} */ (globalThis).__e2eLightenCells
+  return typeof cellCount === 'number' ? { cellCount } : {}
+}
 
 /** @returns {HullInputs} */
 const blankHullInputs = () => ({ weightKg: null, water: 'fresh', speedMPerS: null })
@@ -221,12 +284,13 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
   const hullInputs = reactive(blankHullInputs())
   const strengthInputs = reactive(blankStrengthInputs())
   const stressInputs = reactive(blankStressInputs())
+  const lightenInputs = reactive(blankLightenInputs())
   /** How far a long run is, 0 to 1 (`TODO/ui-209`). */
   const progress = ref(0)
   /** The inputs the answer on screen was asked with (a plain copy): an answer is stale once they differ. */
   const ranWith = ref(/** @type {any} */ (null))
   /** The form of the open kind, or `null` for a kind with none. */
-  const currentInputs = () => (kind.value === 'hull' ? hullInputs : kind.value === 'strength' ? strengthInputs : kind.value === 'stress' ? stressInputs : null)
+  const currentInputs = () => (kind.value === 'hull' ? hullInputs : kind.value === 'strength' ? strengthInputs : kind.value === 'stress' ? stressInputs : kind.value === 'lighten' ? lightenInputs : null)
   const inputsChanged = computed(() => {
     const now = currentInputs()
     return now !== null && ranWith.value !== null && JSON.stringify(ranWith.value) !== JSON.stringify(now)
@@ -244,6 +308,11 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
       if (stressInputs.mode === 'modal') return held
       const load = stressInputs.load
       return held && stressInputs.loadSide !== '' && stressInputs.loadSide !== stressInputs.heldSide && typeof load === 'number' && load > 0
+    }
+    if (kind.value === 'lighten') {
+      const { heldSide, loadSide, load, keepSides, keepPercent } = lightenInputs
+      const faces = heldSide !== '' && loadSide !== '' && loadSide !== heldSide && keepSides.length > 0
+      return faces && typeof load === 'number' && load > 0 && keepPercent >= KEEP_PERCENT.min && keepPercent <= KEEP_PERCENT.max
     }
     return false
   })
@@ -266,6 +335,38 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
   let request = 0
   /** @type {AbortController | null} The run in flight, so Stop, a new run and closing can end it. */
   let running = null
+
+  /**
+   * **Lighten**'s finished shape, waiting for Apply or Discard. Plain, never reactive: it holds the
+   * surface's typed arrays. `previewRevision` counts its comings and goings for the 3D view.
+   *
+   * @type {import('../ai/tools/lighten.js').LightenOutcome | null}
+   */
+  let prepared = null
+  const previewRevision = ref(0)
+  const previewing = ref(false)
+  /** @type {import('vue').ShallowRef<{ value: number, min: number, max: number } | null>} */
+  const margin = shallowRef(null)
+
+  /** @param {import('../ai/tools/lighten.js').LightenOutcome | null} next */
+  function setPrepared(next) {
+    if (prepared === next) return
+    prepared = next
+    margin.value = next?.margin ?? null
+    previewing.value = next !== null
+    previewRevision.value += 1
+  }
+
+  /**
+   * The surface to draw see-through, world millimetres, or `null`. Not reactive: read it when
+   * `previewRevision` moves.
+   *
+   * @returns {{ positions: Float32Array, indices: Uint32Array } | null}
+   */
+  const previewMesh = () => prepared?.mesh ?? null
+
+  /** Apply lands what is on screen: not an answer the inputs have since moved away from. */
+  const canApply = computed(() => previewing.value && status.value === 'done' && !inputsChanged.value)
 
   /** End the run in flight, if any: the tool stops the solve and keeps nothing. */
   function abortRun() {
@@ -303,7 +404,10 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
       status.value = 'failed'
       return
     }
-    result.value = out
+    if (kind.value === 'lighten') {
+      setPrepared(out)
+      result.value = out.result
+    } else result.value = out
     error.value = null
     status.value = 'done'
   }
@@ -333,7 +437,8 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
     running = controller
     progress.value = 0
     // A long run replaces what was on screen; the old answer would sit beside a bar that is working on the next.
-    if (which === 'stress') {
+    if (LONG.has(which)) {
+      setPrepared(null)
       result.value = null
       error.value = null
     }
@@ -378,6 +483,55 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
     status.value = 'stopped'
   }
 
+  /** Show a sentence in place of the answer, and drop the preview. @param {string} sentence */
+  function refuse(sentence) {
+    setPrepared(null)
+    result.value = null
+    error.value = sentence
+    status.value = 'failed'
+  }
+
+  /**
+   * **Apply** (`TODO/ui-210`): land the previewed shape as one `local` step (the new body in, the original
+   * hidden), select it and close. The original is checked again first: one edited since the run is
+   * refused in the tool's own sentence, and nothing lands.
+   */
+  function apply() {
+    if (prepared === null || !canApply.value) return
+    const { landing, result: figures, stale: staleNow } = prepared
+    const changed = staleNow()
+    if (changed !== null) {
+      refuse(changed.error)
+      return
+    }
+    const name = figures.original.name
+    /** @type {{ id: string }} */
+    let made
+    try {
+      made = documentStore.replaceBody(
+        landing.bodyId,
+        (document, transaction) => writeLightened(document, { ...landing, name: `${name} (lightened)`, exactName: true }, transaction),
+        { label: `Lighten ${name}` },
+      )
+    } catch (caught) {
+      refuse(landingFailure(caught))
+      return
+    }
+    close()
+    selection.select(made.id)
+    useToastsStore().show({ key: 'lighten', text: lightenedToast(figures), testid: 'lighten-toast' })
+  }
+
+  /** **Discard** (`TODO/ui-210`): drop the preview. Nothing was written; the inputs stay for another go. */
+  function discard() {
+    if (prepared === null) return
+    setPrepared(null)
+    result.value = null
+    error.value = null
+    ranWith.value = null
+    status.value = 'idle'
+  }
+
   /**
    * Open one analysis on one body.
    *
@@ -397,14 +551,16 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
     Object.assign(hullInputs, blankHullInputs())
     Object.assign(strengthInputs, blankStrengthInputs())
     Object.assign(stressInputs, blankStressInputs())
+    Object.assign(lightenInputs, blankLightenInputs())
     ranWith.value = null
     run()
   }
 
-  /** Put it away. Nothing was written, so there is nothing to take back. */
+  /** Put it away, a preview with it. Nothing was written, so there is nothing to take back. */
   function close() {
     request += 1
     abortRun()
+    setPrepared(null)
     hideField()
     if (marker.isShown(PANEL_MARKER_ID)) marker.hide()
     kind.value = null
@@ -416,6 +572,7 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
     Object.assign(hullInputs, blankHullInputs())
     Object.assign(strengthInputs, blankStrengthInputs())
     Object.assign(stressInputs, blankStressInputs())
+    Object.assign(lightenInputs, blankLightenInputs())
     progress.value = 0
     ranWith.value = null
   }
@@ -435,19 +592,17 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
   }
 
   /**
-   * An edit to the body under a Stress analysis (`TODO/ui-209`). A solve takes seconds and is never
+   * An edit to the body under a long run (`TODO/ui-209`, `ui-210`). A solve takes seconds and is never
    * restarted by an edit: one still running is left to say, in the tool's own sentence, that its answer
    * was discarded; one that finished no longer describes the body, so it is dropped with a sentence.
    *
    * @param {unknown} geometry
    */
-  function editedUnderStress(geometry) {
+  function editedUnderLongRun(geometry) {
     if (status.value !== 'done') return
     asked = geometry
     hideField()
-    result.value = null
-    error.value = 'The body changed, so this result no longer describes it. Run it again.'
-    status.value = 'failed'
+    refuse(prepared?.stale()?.error ?? 'The body changed, so this result no longer describes it. Run it again.')
   }
 
   watch(
@@ -457,7 +612,7 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
       const body = bodyNow()
       if (body === undefined) close()
       else if (body.geometry !== asked) {
-        if (kind.value === 'stress') editedUnderStress(body.geometry)
+        if (LONG.has(kind.value ?? '')) editedUnderLongRun(body.geometry)
         else run()
       }
     },
@@ -481,5 +636,5 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
     },
   )
 
-  return { kind, bodyId, status, result, error, open, stale, covered, title, helpTopic, hullInputs, strengthInputs, stressInputs, progress, canCheck, start, check, stop, close, tiltIt, setCovered }
+  return { kind, bodyId, status, result, error, open, stale, covered, title, helpTopic, hullInputs, strengthInputs, stressInputs, lightenInputs, progress, canCheck, canApply, margin, previewing, previewRevision, previewMesh, start, check, stop, apply, discard, close, tiltIt, setCovered }
 })
