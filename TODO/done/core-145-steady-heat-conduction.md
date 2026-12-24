@@ -50,4 +50,6 @@ A bar between two temperatures is linear within 1e-6; a fin against the closed f
 - **Closed findings re-run:** none beyond `core-141`'s.
 - **Engines:** unit tests run in Node only. Nothing here touches WebGL, WASM, canvas or persistence.
 
+**Decided 2026-12-24 (owner, /owner), Q284:** Keep both: thermal conductivity is a required input, and still air defaults to 10 W/m²K with its warning.
+
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

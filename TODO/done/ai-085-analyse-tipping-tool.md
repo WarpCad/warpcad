@@ -174,4 +174,6 @@ Other gates:
 - **Engines**: Chromium only for the unit work (plain math, no kernel worker, WebGL or persistence). The e2e spec runs on
   the default rotation.
 
+**Decided 2026-12-24 (owner, /owner), Q295:** Keep all four: the `balances` verdict, the signed angle, the `tilt` hand-off and the trimmed guide wording.
+
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

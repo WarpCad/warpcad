@@ -55,4 +55,6 @@ An untwisted elliptic wing gives a lift-curve slope within 3 % of 2π·AR/(AR + 
 
 **Decided 2026-12-24 (owner, /owner), Q285:** Keep both references: 2π·AR/(AR + 2) at aspect ratio 12, and Tuck eq. 5.2 for rectangular wings.
 
+**Decided 2026-12-24 (owner, /owner), Q286:** Keep all three: no default profile drag, stall warnings at 1.2 or 12°, and the real span asked for or the assumption stated.
+
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

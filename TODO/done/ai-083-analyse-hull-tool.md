@@ -61,4 +61,6 @@ M (a few hours)
 - **Viewports:** the Assistant sheet is unchanged, so the spec runs at the default pair rotation; no new snapshot.
 - **Engines:** all three engines, and all three viewports for the waterline drawing.
 
+**Decided 2026-12-24 (owner, /owner), Q294:** Keep all five assumptions, each stated in the reply.
+
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

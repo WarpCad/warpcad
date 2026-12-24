@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 217 (numbers between Q16 and Q301, with gaps; 99 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 213 (numbers between Q16 and Q301, with gaps; 95 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 42 | 169 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 16 + 12 | ~63 + 40 + 30 min | Gate 1 follow-ups, file types, Live MCP |
@@ -124,82 +124,6 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 **Pass if:** the new body looks like a printable webbed part, you are content that it cannot be edited as features, and Undo AI turn shows the original block again with the new body gone.
 
 **If deferred:** the mesh asset stays.
-
-**Answer:** question
-
----
-
-#### Q295 · Keep the tipping tool's third verdict, signed angle, tilt hand-off and trimmed prompt wording (ai-085)?
-
-`ai-085` · filed 2026-12-23
-
-**Question:** `analyse_tipping` had four open choices, each stated in its result or reply. (1) A third verdict, `balances`, when the base is a single point or a line under the centre of mass (a cone on its tip, a cylinder on its side): it tips at 0°, and the reply says so instead of calling it `stands` or `falls`. (2) `tipAngleDeg` is signed: negative when the centre of mass is already outside the base, so the part falls. (3) A `tilt` of `{ id, edge, angleDeg }` is returned only when the verdict is `stands` and the critical edge is one of the body's straight edges, ready to pass to `capture_view`; the reply's text points at it without repeating the body's id. (4) The Assistant's guide was at its 12,000-character cap, so the new Checks sentence was paid for by trimming wording elsewhere in that section (it is now 11,984 characters) rather than raising the cap.
-
-**Background:** (1) to (3) are in `src/core/analysis/tipping.js` and `src/ai/tools/tipping.js`, each a small change. (4) is in `src/ai/prompt.js` (`PROMPT_VERSION` 2026-12-23.1); nothing the model was told was dropped, only repeated detail (the tilt test's sweep range, a few words of the other checks).
-
-**Options:**
-- **Keep all four (Recommended):** each is stated every time it matters, and each is a one-line change to undo.
-- **Two verdicts only, with a line or point base called `stands` at 0°:** simpler for the agent to read, but "stands" would then be wrong for a part that tips at the first touch.
-- **Raise the guide's cap instead of trimming:** the cap exists to keep the guide short enough for a small model to follow; raising it is the owner's call and is a one-line change in the guide's own spec.
-
-**If deferred:** all four stay as built.
-
-**Answer:** question
-
----
-
-#### Q294 · Keep the hull tool's assumed place for a weight, fresh water and its plain stability verdict (ai-083)?
-
-`ai-083` · filed 2026-12-23
-
-**Question:** `analyse_hull` had to choose what a person who asks "where does it float?" does not say, and states each choice in its reply. (1) A weight given with no place sits at the hull's own volume centre (a body's centre when `bodyId` is given). (2) Water is fresh unless the person says salt. (3) Without a speed, resistance and power are given at hull speed. (4) The stability verdict is the plain sign of GM (stable above zero, capsizes below), plus the GM as a share of the waterline beam and the righting-arm curve, with no invented "tender" threshold. (5) A hull must be a closed solid with its keel down, Z up, length along X or Y; a hull open at the deck is read as its outer shell.
-
-**Background:** Each is a line in `src/ai/tools/hull.js` and shows in the result's `assumptions`. The wave-making term it quotes is the unsourced fit already asked about in Q287. A body in the project has no mass of its own, so every weight is given in kilograms.
-
-**Options:**
-- **Keep all five (Recommended):** stated each time, one line each to change.
-- **Refuse a weight with no place:** the Assistant would always ask where each weight sits, and the answer would be no different for a centred weight.
-- **Add a "tender" band for a small GM:** needs a sourced rule of thumb (a data task, with citations as `core-136` did).
-
-**If deferred:** all five stay as built.
-
-**Answer:** question
-
----
-
-#### Q286 · Take no default profile drag, stall warnings at lift coefficient 1.2 or 12°, and a real span asked for when the body is one printed panel (core-146)?
-
-`core-146` · filed 2026-12-23
-
-**Question:** The wing solver is inviscid and attached, and every result says so. It carries no table of section drag: a caller who wants profile drag supplies the figure, and without one the result has induced drag only. It warns that the wing may be stalled when a section's lift coefficient exceeds 1.2 or the angle of attack exceeds 12°; both numbers are assumptions with no source in the decision record. When the wing body is only a printed test panel (scenario 17's 200 mm panel of a 1 m span trainer), the loads depend on the real span, so `ai-082` must ask for it or state its assumption. Keep all three?
-
-**Background:** A drag table for a thin section at model-aeroplane Reynolds numbers (about 100,000) would need sourced polars, and the decision record rules out XFOIL, so any default would be a guess presented as a figure. A stall warning at a wrong threshold is still better than none, and the thresholds are two constants.
-
-**Options:**
-- **Keep all three (Recommended):** no default drag, the 1.2 and 12° warnings, `ai-082` asks for the span.
-- **Source a drag table and the stall thresholds:** a data task (S to M), with citations as `core-136` did.
-- **Treat the body as the whole wing:** no question to ask, but a panel would be reported as a wing a fifth of the size, which is wrong for scenario 17.
-
-**If deferred:** all three stay as built.
-
-**Answer:** question
-
----
-
-#### Q284 · Take thermal conductivity as an input, and a still-air default of 10 W/m²K for convection (core-145)?
-
-`core-145` · filed 2026-12-23
-
-**Question:** `solveThermal` in `src/core/analysis/fem/solveThermal.js` needs the material's thermal conductivity and refuses a missing, zero or negative one, because `materialData.js` has no conductivity and no sourced figure for it is on record. A convection entry with no coefficient takes 10 W/m²K (the middle of Incropera et al., Table 1.1, free convection in gases, 2–25) and every result with convection carries a warning that the coefficient dominates the answer. Keep both?
-
-**Background:** Printed PLA, PETG and ABS conduct about 0.1–0.3 W/(m·K) along the beads and less across the layers, and the figure moves the temperature of a part held at a fixed temperature in proportion. Adding it to the table is a data task: median and range from datasheets with citations, as `core-136` did for strength and modulus. The softening temperature already comes from the table (heat-deflection value, `core-136`), with its range, and the result counts the cells at the low and high ends too. A part cooled mainly by the air rises about as 1 / h, so the 2–25 range changes the rise by about 12 times; the warning says so.
-
-**Options:**
-- **Keep both (Recommended):** the caller (`ai-080`) names the figure and its source, and the default is stated in every result.
-- **Add conductivity to every material in `materialData.js`:** one source of truth and no figure to look up, a data task (S) that needs datasheet citations; ask for it as a task.
-- **Refuse a convection entry that gives no coefficient:** removes the default that dominates the answer, at the cost of one more thing to type.
-
-**If deferred:** both stay as built.
 
 **Answer:** question
 
@@ -4829,6 +4753,10 @@ Reopen any of these by telling an agent "unpark Z<n>".
 
 One line per answered item, newest first: `YYYY-MM-DD · <code> · <answer> · <where it was recorded>`.
 
+- 2026-12-24 · Q284 · Decided by you: keep both: thermal conductivity is a required input, and still air defaults to 10 W/m²K with its warning · `core-145`
+- 2026-12-24 · Q286 · Decided by you: keep all three: no default profile drag, stall warnings at 1.2 or 12°, and the real span asked for or the assumption stated · `core-146`
+- 2026-12-24 · Q294 · Decided by you: keep all five assumptions, each stated in the reply · `ai-083`
+- 2026-12-24 · Q295 · Decided by you: keep all four: the `balances` verdict, the signed angle, the `tilt` hand-off and the trimmed guide wording · `ai-085`
 - 2026-12-24 · Q293 · Decided by you: keep all five assumptions, each stated in the reply · `ai-082`
 - 2026-12-24 · Q285 · Decided by you: keep both references: 2π·AR/(AR + 2) at aspect ratio 12, and Tuck eq. 5.2 for rectangular wings · `core-146`
 - 2026-12-24 · Q287 · Decided by you: keep the rough wave-making fit (1.5 % of the weight at hull speed, sixth power), stated as rough · `core-147`
