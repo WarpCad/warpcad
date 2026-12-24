@@ -238,6 +238,44 @@ the textbook answer, and the peak stress about 18 % under it. The result states 
 hand-formula margin for a pass or fail, and the colours for *where*. A pressure part is still never signed
 off, here or anywhere (see below).
 
+### Stress and vibration analysis without the Assistant
+
+The same full analysis is in the Inspector, with no Assistant, key or connection. Select the part and the **Analyse**
+section has a **Stress analysis** button. It asks the same question with choices instead of words, runs the same solve
+in the background, and gives the same card.
+
+**Example.** Use the L-shaped bracket from the Assistant example above (a 40 × 20 × 4 mm arm with a 4 × 20 × 34 mm back
+plate at its −X end, joined into one body). Select it, scroll the Inspector to **Analyse** and tap **Stress analysis**.
+
+1. Leave **Stress** chosen at the top. Tap **−X** under **Held face**: the back of the plate is held still.
+   Tap **+X** under **Load face**: the end of the arm takes the load. Type `222` in **Force** with **N** chosen, leave
+   **Direction** on **Down**, tap **PETG**, and tap **Run** (or press Enter in the force).
+2. **Run** becomes a bar that fills while the part is solved, with **Stop** beside it. The view stays live, so you can
+   orbit and zoom meanwhile. **Stop** ends the solve at once and says *Stopped; nothing was changed.*
+3. The panel gives a **Load** of 222 N and a **Peak stress** of about 135 MPa, and says where: a little over 4 mm
+   from the held face, at the inside corner where the arm meets the plate. That is far over what PETG takes, which is
+   the point of the example: a thin arm and a hard push. **Assumptions** and **Not checked** are folded below.
+4. Tap **Show on part**. The bracket is coloured blue to red, red at the inside corner, and the legend reads in MPa.
+   **Deflection** on the legend draws the bend exaggerated. **Hide colours** (or the legend's **Close**) brings the
+   part's own colours back. On a phone the panel folds to its title row while the colours are on, so the part and
+   the legend are both in view; tap the title row to open it again.
+
+![The Stress analysis panel for the bracket held at −X and loaded down at +X, coloured by stress](screenshots/stress-panel.png)
+
+**Vibration.** Tap **Vibration** at the top and the load fields go away: it needs only the **Held face**. It gives the
+lowest natural frequency in Hz and where the part moves most, and **Show on part** colours the first mode's shape. A
+part can take a minute or more to solve in this mode; **Stop** is there for that.
+
+Under **Held face** and **Load face** you tap a side, never a coordinate: the whole face at that end of the part is
+held or loaded, and the load must be on a different face from the one held (**Run** stays off until it is). **Run**
+also stays off until a held face is chosen, because a part held nowhere would simply fly away, and, for **Stress**,
+until the force is above zero. Tick **Holds a person** or **Over a person** and the card adds the load-test line.
+
+Nothing in your project changes. A run needs the part to be left alone: if you edit it while it solves, the answer is
+thrown away with a sentence saying so, and an edit after the answer drops it too. Closing the panel, or opening
+another analysis, stops a run. A part over 100,000 cells is refused at once with the size it would need. Heat, a
+snap-fit and a pressure part are not offered here: ask the Assistant.
+
 ## Lighten a part
 
 Once a part is strong enough, you can ask the Assistant to make it **lighter**. It cuts the part into small

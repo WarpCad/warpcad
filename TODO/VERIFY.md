@@ -59,6 +59,15 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ui-209 — Stress analysis in the Analyse section (2026-12-23 22:05)
+
+Two judgment calls no acceptance scenario covers: how the phone sheet folds while the colours are on, and how long Vibration takes in the browser.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | At phone width (390 x 844) with colours on, the sheet folds to its title row above the Library and Inspector tabs, so the legend, the peak marker and the coloured bracket are all in view, and tapping the title row unfolds it | OK | Read `chromium-phone-stress-colours.png` from the e2e run: the bracket is blue to red with the marker at the inside corner, the legend under the toolbar, and the folded title row clear of the tabs. |
+| 2 | Vibration on the L-shaped bracket finishes inside the tool's 2-minute cap in the browser | Owner | It did not (chromium-tablet, 8,000 cells): the panel showed the tool's own time-cap sentence. → `TODO/OWNER.md` Q301. |
+
 ### ui-208 — Strength check in the Analyse section (2026-12-23 20:53)
 
 A phone-width judgment call no acceptance scenario covers: the strength form is the tallest of the three, so on a phone the sheet is mostly inputs and the result scrolls below them.

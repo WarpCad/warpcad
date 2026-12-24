@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 226 (numbers between Q16 and Q300, with gaps; 109 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 227 (numbers between Q16 and Q301, with gaps; 109 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 42 | 169 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 16 + 12 | ~63 + 40 + 30 min | Gate 1 follow-ups, file types, Live MCP |
@@ -156,6 +156,24 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 - **Panel only:** the card stays as `ai-083` shipped it; one filter in `hullCardOf`.
 
 **If deferred:** they stay on both.
+
+**Answer:** question
+
+---
+
+#### Q301 · Vibration of the L-shaped bracket runs past the two-minute cap in the browser: look at the modal solver's speed (ui-209)?
+
+`ui-209` · filed 2026-12-23
+
+**Question:** Assumed yes, as a task for Opus: in the Analyse panel, **Vibration** on the docs' L-shaped bracket (a 40 × 20 × 4 mm arm and a 4 × 20 × 34 mm plate, held at −X) did not finish before `analyse_stress`'s two-minute solve cap (`LIMITS.stressSolveMs`) in chromium, so the panel showed the tool's sentence about it and no frequency. File a task to find out why and fix it, or leave Vibration as it is?
+
+**Background:** The same tool's modal mode is checked against a clamped bar in `stress.spec.js` and finishes, and Stress on this bracket finishes in about ten seconds with 30,000 cells. Vibration uses 8,000 cells but several eigen-solves. The cause may be the shape (a thin arm and a plate), the iteration count, or the worker; the panel is correct either way (a bar, Stop, and the tool's own sentence), so `ui-209`'s docs and tests do not depend on it, and its e2e stops that run instead of waiting.
+
+**Options:**
+- **File it for Opus (Recommended):** one task: time the modal solve on this bracket, find where it spends it, and bring it under the cap or give a smaller default.
+- **Leave it:** Vibration stays slow on parts like this; the docs already say it can take a minute or more.
+
+**If deferred:** nothing is filed; the docs line stays.
 
 **Answer:** question
 

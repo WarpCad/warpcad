@@ -22,6 +22,9 @@ import { endMovie, loadScene, openApp, settle, shot, startMovie } from './suppor
  *   stretchers (`strength-frame.json`, `strength-frame-reply.png`).
  * - "Strength check without the Assistant" (`TODO/ui-208`): the same bar by hand, Analyse → Strength check
  *   (`e2e/docs/fixtures/clamped-bar.ndjson`, `strength-panel.png`).
+ * - "Stress and vibration analysis without the Assistant" (`TODO/ui-209`): the L-shaped bracket held at −X and
+ *   pushed down at +X, Analyse → Stress analysis → Run → Show on part
+ *   (`e2e/docs/fixtures/l-bracket.ndjson`, `stress-panel.png`).
  * - "Pressure parts" (`TODO/ai-078`): a 20 mm bore, 3 mm wall tube at 5 bar, the fixed warning
  *   quoted (`strength-pressure.json`, `strength-pressure-warning.png`).
  */
@@ -187,5 +190,34 @@ test.describe('docs media: strength check, without the Assistant', () => {
     // The panel scrolls inside itself when it is taller than the view: the picture starts at its title.
     await page.getByTestId('analysis-panel').evaluate((node) => node.scrollTo(0, 0))
     await shot(page, 'strength-panel.png')
+  })
+
+  // `TODO/ui-209`: the L-shaped bracket by hand: Analyse → Stress analysis, held −X, pushed down at +X, PETG, Run, Show on part.
+  test('stress-panel still', async ({ page }, info) => {
+    test.skip(info.project.name.replace(/-dark$/, '') !== 'docs-laptop', 'laptop-only')
+    test.setTimeout(150_000)
+    await openApp(page)
+    await loadScene(page, 'l-bracket.ndjson', 1)
+    await page.evaluate(async () => {
+      const { useSelectionStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/selection.js')
+      useSelectionStore().select('bracket-1')
+    })
+    const button = page.getByTestId('inspector-analyse-stress')
+    await button.scrollIntoViewIfNeeded()
+    await button.click()
+    await page.getByTestId('analysis-panel-stress-held-minus-x').click()
+    await page.getByTestId('analysis-panel-stress-load-face-plus-x').click()
+    const force = page.getByTestId('analysis-panel-stress-force')
+    await force.fill('222')
+    await force.blur()
+    await page.getByTestId('analysis-panel-stress-material-petg').click()
+    await page.getByTestId('analysis-panel-stress-run').click()
+    await expect(page.locator('[data-testid="analysis-panel-number"][data-label="Peak stress"]')).toContainText('MPa', { timeout: 120_000 })
+    await page.getByTestId('analysis-panel-show-on-part').click()
+    await expect(page.getByTestId('result-legend')).toBeVisible()
+    await settle(page)
+    // The panel scrolls inside itself when it is taller than the view: the picture starts at its title.
+    await page.getByTestId('analysis-panel').evaluate((node) => node.scrollTo(0, 0))
+    await shot(page, 'stress-panel.png')
   })
 })

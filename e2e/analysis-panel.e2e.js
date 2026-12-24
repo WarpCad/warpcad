@@ -480,3 +480,203 @@ test.describe('TODO/ui-208 — Analyse → Strength check, without the Assistant
     await expect(page.getByTestId('analysis-panel-strength-load')).toHaveValue('')
   })
 })
+
+/** Type the force and commit it (the field commits on blur or Enter). @param {import('@playwright/test').Page} page @param {string} text */
+async function typeForce(page, text) {
+  const force = page.getByTestId('analysis-panel-stress-force')
+  await force.fill(text)
+  await force.blur()
+}
+
+/** @param {import('@playwright/test').Page} page */
+async function tapStressAnalysis(page) {
+  await showInspector(page)
+  const button = page.getByTestId('inspector-analyse-stress')
+  await button.scrollIntoViewIfNeeded()
+  await button.click()
+}
+
+/**
+ * The L-shaped bracket the docs build (`e2e/docs/fixtures/l-bracket.ndjson`): a 40 × 20 × 4 mm arm and a
+ * 4 × 20 × 34 mm back plate at its −X end, joined into one body, selected.
+ *
+ * @param {import('@playwright/test').Page} page
+ */
+async function addBracket(page) {
+  await page.evaluate(async () => {
+    const { useDocumentStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/document.js')
+    const { useSelectionStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/selection.js')
+    const documentStore = useDocumentStore()
+    const local = { origin: 'local' }
+    documentStore.append({ id: 'base-1', op: 'primitive.cuboid', name: 'Arm', params: { size: [40, 20, 4], center: [0, 0, 2] } }, local)
+    documentStore.append({ id: 'plate-1', op: 'primitive.cuboid', name: 'Back plate', params: { size: [4, 20, 34], center: [-18, 0, 17] } }, local)
+    documentStore.append({ id: 'bracket-1', op: 'boolean.union', name: 'Bracket', target: 'base-1', operands: ['plate-1'], consumes: ['base-1', 'plate-1'] }, local)
+    useSelectionStore().select('bracket-1')
+  })
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
+}
+
+/** Start watching for the progress bar, so a fast solve cannot slip past a poll. @param {import('@playwright/test').Page} page */
+async function watchProgress(page) {
+  await page.evaluate(() => {
+    const w = /** @type {any} */ (window)
+    w.__sawProgress = false
+    w.__progressSeen?.disconnect()
+    w.__progressSeen = new MutationObserver(() => {
+      if (document.querySelector('[data-testid="analysis-panel-progress"]')) w.__sawProgress = true
+    })
+    w.__progressSeen.observe(document.body, { childList: true, subtree: true })
+  })
+}
+
+test.describe('TODO/ui-209 — Analyse → Stress analysis, without the Assistant', () => {
+  test('the bracket held at −X and pushed down 222 N at +X shows a progress bar, a peak stress, colours, and Stop', async ({ page }, info) => {
+    test.setTimeout(240_000)
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+    await addBracket(page)
+    const before = await documentVersion(page)
+
+    await tapStressAnalysis(page)
+    const panel = page.getByTestId('analysis-panel')
+    await expect(panel).toBeVisible()
+    await expect(panel).toHaveAttribute('data-kind', 'stress')
+    await expect(page.getByTestId('analysis-panel-stress-mode-static')).toHaveAttribute('aria-checked', 'true')
+    await expect(page.getByTestId('analysis-panel-stress-direction')).toHaveValue('-z')
+    await expect(page.getByTestId('analysis-panel-stress-material-pla')).toHaveAttribute('aria-checked', 'true')
+    // Nothing is held until a face is chosen, so Run is off, and nothing has run.
+    await expect(page.getByTestId('analysis-panel-stress-run')).toBeDisabled()
+    await expect(number(page, 'Peak stress')).toHaveCount(0)
+
+    await page.getByTestId('analysis-panel-stress-held-minus-x').click()
+    await expect(page.getByTestId('analysis-panel-stress-run')).toBeDisabled()
+    await page.getByTestId('analysis-panel-stress-load-face-minus-x').click()
+    await typeForce(page, '222')
+    // The held face is not a face to load as well.
+    await expect(page.getByTestId('analysis-panel-stress-same')).toBeVisible()
+    await expect(page.getByTestId('analysis-panel-stress-run')).toBeDisabled()
+    await page.getByTestId('analysis-panel-stress-load-face-plus-x').click()
+    await expect(page.getByTestId('analysis-panel-stress-run')).toBeEnabled()
+    await page.getByTestId('analysis-panel-stress-material-petg').click()
+    await noHorizontalScroll(page)
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-stress-inputs.png`) })
+
+    // Run: a progress bar with Stop while the worker solves, then the Assistant's card.
+    await watchProgress(page)
+    await page.getByTestId('analysis-panel-stress-run').click()
+    await expect(panel).toHaveAttribute('data-status', /running|done/)
+    await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__sawProgress), { timeout: 30_000 }).toBe(true)
+    await expect(number(page, 'Peak stress')).toBeVisible({ timeout: 180_000 })
+    await expect(number(page, 'Peak stress')).toHaveText(/^[\d.]+ MPa$/)
+    await expect(page.getByTestId('analysis-panel-where')).not.toBeEmpty()
+    await expect(page.getByTestId('analysis-panel-progress')).toHaveCount(0)
+    await noHorizontalScroll(page)
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-stress-result.png`) })
+
+    // Show on part colours the body, with the legend.
+    const field = () =>
+      page.evaluate(async () => {
+        const { useResultFieldStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/resultField.js')
+        return useResultFieldStore().shown
+      })
+    await page.getByTestId('analysis-panel-show-on-part').click()
+    await expect(page.getByTestId('result-legend')).toBeVisible()
+    expect(await field()).toBe(true)
+    await expect(page.getByTestId('analysis-panel-show-on-part')).toHaveText('Hide colours')
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-stress-colours.png`) })
+    // On a phone the sheet folds to its title row while the colours are on, and the title row unfolds it.
+    const phone = (page.viewportSize()?.width ?? 1000) <= 640
+    if (phone) {
+      await expect(panel).toHaveAttribute('data-folded', 'true')
+      await expect(page.getByTestId('analysis-panel-show-on-part')).toBeHidden()
+      await panel.locator('.sheet__title').click()
+      await expect(panel).toHaveAttribute('data-folded', 'false')
+      await expect(page.getByTestId('analysis-panel-show-on-part')).toBeVisible()
+    }
+    await page.getByTestId('analysis-panel-show-on-part').click()
+    await expect(page.getByTestId('result-legend')).toBeHidden()
+    expect(await field()).toBe(false)
+    await page.getByTestId('analysis-panel-show-on-part').click()
+    expect(await field()).toBe(true)
+    // Colours back on, so on a phone the sheet is folded again: its title row opens it for the next run.
+    if (phone) {
+      await expect(panel).toHaveAttribute('data-folded', 'true')
+      await panel.locator('.sheet__title').click()
+    }
+
+    // Run again, and Stop: the earlier result and its colours go, and it says so.
+    await watchProgress(page)
+    await page.getByTestId('analysis-panel-stress-run').click()
+    await expect(page.getByTestId('analysis-panel-stop')).toBeVisible()
+    expect(await field()).toBe(false)
+    await page.getByTestId('analysis-panel-stop').click()
+    await expect(page.getByTestId('analysis-panel-stopped')).toHaveText('Stopped; nothing was changed.')
+    await expect(panel).toHaveAttribute('data-status', 'stopped')
+    await expect(number(page, 'Peak stress')).toHaveCount(0)
+    await expect(page.getByTestId('result-legend')).toBeHidden()
+    await expect(page.getByTestId('analysis-panel-stress-run')).toBeEnabled()
+
+    // Nothing in the project changed.
+    expect(await documentVersion(page)).toBe(before)
+    await page.getByTestId('analysis-panel-done').click()
+    await expect(panel).toBeHidden()
+  })
+
+  test('Vibration hides the load fields and runs with Stop; an edit during a run discards its answer', async ({ page }) => {
+    test.setTimeout(240_000)
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+    await addBracket(page)
+
+    await tapStressAnalysis(page)
+    await page.getByTestId('analysis-panel-stress-mode-modal').click()
+    await expect(page.getByTestId('analysis-panel-stress-force')).toHaveCount(0)
+    await expect(page.getByTestId('analysis-panel-stress-load-face-plus-x')).toHaveCount(0)
+    await expect(page.getByTestId('analysis-panel-stress-run')).toBeDisabled()
+    await page.getByTestId('analysis-panel-stress-held-minus-x').click()
+    // Vibration runs the same way: a bar and Stop. (Its answer takes longer than a test should wait, so it is stopped.)
+    await page.getByTestId('analysis-panel-stress-run').click()
+    await expect(page.getByTestId('analysis-panel-progress')).toBeVisible()
+    await page.getByTestId('analysis-panel-stop').click()
+    await expect(page.getByTestId('analysis-panel-stopped')).toBeVisible()
+
+    // Back to Stress; an edit while it solves discards the answer, in the tool's own words (or, if the
+    // solve beat the edit, the panel drops the finished one).
+    await page.getByTestId('analysis-panel-stress-mode-static').click()
+    await page.getByTestId('analysis-panel-stress-load-face-plus-x').click()
+    await typeForce(page, '222')
+    await page.getByTestId('analysis-panel-stress-run').click()
+    await expect(page.getByTestId('analysis-panel-stop')).toBeVisible()
+    await page.evaluate(async () => {
+      const { useDocumentStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/document.js')
+      const documentStore = useDocumentStore()
+      const record = documentStore.raw.recordOf('base-1')
+      documentStore.revise([{ id: 'base-1', record: { ...record, params: { ...record.params, size: [44, 20, 4], center: [2, 0, 2] } } }])
+    })
+    await expect(page.getByTestId('analysis-panel-error')).toContainText('changed', { timeout: 180_000 })
+    await expect(number(page, 'Peak stress')).toHaveCount(0)
+    await expect(page.getByTestId('result-legend')).toBeHidden()
+  })
+
+  test('closing the panel stops a run; opening another analysis does too', async ({ page }) => {
+    test.setTimeout(240_000)
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+    await addBracket(page)
+    await tapStressAnalysis(page)
+    await page.getByTestId('analysis-panel-stress-held-minus-x').click()
+    await page.getByTestId('analysis-panel-stress-load-face-plus-x').click()
+    await typeForce(page, '222')
+    await page.getByTestId('analysis-panel-stress-run').click()
+    await expect(page.getByTestId('analysis-panel-stop')).toBeVisible()
+    await tapWillItTip(page)
+    await expect(page.getByTestId('analysis-panel')).toHaveAttribute('data-kind', 'tipping')
+    await expect(page.getByTestId('analysis-panel-progress')).toHaveCount(0)
+    await expect(page.getByTestId('analysis-panel-stress-inputs')).toHaveCount(0)
+    // Coming back starts the form afresh: nothing held, nothing run.
+    await tapStressAnalysis(page)
+    await expect(page.getByTestId('analysis-panel-stress-run')).toBeDisabled()
+    await page.getByTestId('analysis-panel-done').click()
+    await expect(page.getByTestId('analysis-panel')).toBeHidden()
+  })
+})

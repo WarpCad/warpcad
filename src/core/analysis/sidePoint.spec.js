@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import modeling from '@jscad/modeling'
 
-import { beamPointsOf, oppositeSide, sideDirection, sidePointOf, SIDES } from './sidePoint.js'
+import { beamPointsOf, oppositeSide, sideDirection, sidePointOf, SIDES, stressSideName } from './sidePoint.js'
 
 const { primitives, transforms } = modeling
 
@@ -93,5 +93,14 @@ describe('beamPointsOf (TODO/ui-208)', () => {
     const left = box([10, 10, 10], [-25, 0, 0])
     const right = box([10, 10, 10], [25, 0, 0])
     expect(beamPointsOf(modeling.booleans.union(left, right), 'x', [0, 0, -1])).toMatchObject({ ok: false })
+  })
+})
+
+describe('stressSideName (TODO/ui-209)', () => {
+  it('names each side the way analyse_stress does, and nothing else', () => {
+    expect(['-x', '+x', '-y', '+y', '-z', '+z'].map(stressSideName)).toEqual(['minusX', 'plusX', 'minusY', 'plusY', 'minusZ', 'plusZ'])
+    expect(stressSideName('')).toBe('')
+    expect(stressSideName('up')).toBe('')
+    expect(stressSideName('x')).toBe('')
   })
 })

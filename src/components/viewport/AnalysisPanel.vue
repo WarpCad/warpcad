@@ -11,8 +11,12 @@
  * From tablet width up it sits under the Operations toolbar; on a phone it is a short sheet along the
  * bottom, above the Library and Inspector tabs; it steps aside while the Inspector's sheet is open, so
  * the part can be edited, and comes back when the sheet folds.
+ *
+ * **Stress analysis** (`TODO/ui-209`) adds a progress bar with **Stop** while it solves, and its **Show on
+ * part** colours the body blue to red with the legend (`stores/resultField.js`), as the Assistant's card does;
+ * on a phone the sheet folds to its title row while the colours are on.
  */
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import BaseButton from '../controls/BaseButton.vue'
 import ErrorLine from '../display/ErrorLine.vue'
@@ -20,24 +24,40 @@ import BaseSheet from '../layout/BaseSheet.vue'
 import AnalysisCardBody from '../display/AnalysisCardBody.vue'
 import HullInputs from './HullInputs.vue'
 import StrengthInputs from './StrengthInputs.vue'
+import StressInputs from './StressInputs.vue'
 import { analysisCardOf, hullPanelCardOf, tippingCardOf } from '../../ai/analysisCard.js'
 import { useBelowToolbar } from '../../composables/useBelowToolbar.js'
+import { resultFieldOf } from '../../core/analysis/resultField.js'
 import { useAnalysisMarkerStore } from '../../stores/analysisMarker.js'
 import { PANEL_MARKER_ID, useAnalysisPanelStore } from '../../stores/analysisPanel.js'
+import { usePanelLayoutStore } from '../../stores/panelLayout.js'
+import { useResultFieldStore } from '../../stores/resultField.js'
 
 const panel = useAnalysisPanelStore()
 const marker = useAnalysisMarkerStore()
+const resultField = useResultFieldStore()
+const layout = usePanelLayoutStore()
 
 const card = computed(() => (panel.kind === 'tipping' ? tippingCardOf(panel.result) : panel.kind === 'hull' ? hullPanelCardOf(panel.result) : null))
 /** `TODO/ui-208`: a strength result, as the Assistant's card reads it (one template, `AnalysisCardBody`). */
-const strengthCard = computed(() => (panel.kind === 'strength' ? analysisCardOf(panel.result) : null))
+const strengthCard = computed(() => (panel.kind === 'strength' || panel.kind === 'stress' ? analysisCardOf(panel.result) : null))
+/** `TODO/ui-209`: a stress or vibration result carries a field handle that colours the body, while it is still held. */
+const hasField = computed(() => panel.kind === 'stress' && strengthCard.value !== null && strengthCard.value.fieldHandle !== '' && resultFieldOf(strengthCard.value.fieldHandle) !== null)
 /** Whatever the open kind shows: what Show on part marks, and what the assumptions come from. */
 const shownCard = computed(() => card.value ?? strengthCard.value)
-const shown = computed(() => marker.isShown(PANEL_MARKER_ID))
+const shown = computed(() => (hasField.value ? resultField.isShown(PANEL_MARKER_ID) : marker.isShown(PANEL_MARKER_ID)))
+/** Something to show on the part: a field's colours, or a marker at a point. */
+const markable = computed(() => hasField.value || (shownCard.value !== null && shownCard.value.pointMm !== null))
 
 function toggleMarker() {
   const value = shownCard.value
-  if (value === null || value.pointMm === null) return
+  if (value === null) return
+  if (hasField.value) {
+    if (shown.value) resultField.hide()
+    else resultField.show({ itemId: PANEL_MARKER_ID, handle: strengthCard.value?.fieldHandle ?? '' })
+    return
+  }
+  if (value.pointMm === null) return
   if (shown.value) {
     marker.hide()
     return
@@ -46,6 +66,24 @@ function toggleMarker() {
 }
 
 const anchor = useBelowToolbar(() => panel.open)
+
+/**
+ * Phone width, colours on the part: the sheet folds to its title row, so the legend and the coloured part
+ * are both in view. Tapping the title row unfolds it, and it folds again when the colours come back on.
+ */
+const unfolded = ref(false)
+const folded = computed(() => layout.layout.phone && hasField.value && shown.value && !unfolded.value)
+watch(shown, () => {
+  unfolded.value = false
+})
+
+/** @param {MouseEvent} event */
+function onFrameClick(event) {
+  if (!layout.layout.phone || !hasField.value || !shown.value) return
+  const target = event.target instanceof HTMLElement ? event.target : null
+  if (target === null || target.closest('.sheet__head') === null || target.closest('.sheet__help') !== null) return
+  unfolded.value = !unfolded.value
+}
 </script>
 
 <template>
@@ -59,10 +97,14 @@ const anchor = useBelowToolbar(() => panel.open)
     :style="anchor"
     :data-kind="panel.kind ?? ''"
     :data-status="panel.status"
+    :data-folded="folded ? 'true' : 'false'"
+    @click="onFrameClick"
     @escape="panel.close()"
   >
     <HullInputs v-if="panel.kind === 'hull'" />
     <StrengthInputs v-else-if="panel.kind === 'strength'" />
+    <StressInputs v-else-if="panel.kind === 'stress'" />
+    <p v-if="panel.status === 'stopped'" class="analysis-panel__stopped" role="status" data-testid="analysis-panel-stopped">Stopped; nothing was changed.</p>
     <ErrorLine v-if="panel.status === 'failed'" class="analysis-panel__error" :text="panel.error ?? ''" data-testid="analysis-panel-error" />
     <template v-else-if="card">
       <p class="analysis-panel__verdict" :class="`analysis-panel__verdict--${card.verdict.toLowerCase()}`" :data-stale="panel.stale ? 'true' : 'false'" role="status" aria-live="polite" data-testid="analysis-panel-verdict">
@@ -105,8 +147,8 @@ const anchor = useBelowToolbar(() => panel.open)
       </details>
     </template>
     <div class="analysis-panel__actions">
-      <BaseButton v-if="shownCard && shownCard.pointMm" data-testid="analysis-panel-show-on-part" :pressed="shown" @click="toggleMarker()">
-        {{ shown ? 'Hide marker' : 'Show on part' }}
+      <BaseButton v-if="markable" data-testid="analysis-panel-show-on-part" :pressed="shown" @click="toggleMarker()">
+        {{ shown ? (hasField ? 'Hide colours' : 'Hide marker') : 'Show on part' }}
       </BaseButton>
       <BaseButton v-if="card && card.tilt" data-testid="analysis-panel-tilt-it" title="Open the Tilt test on the edge it tips over, at the tip angle" @click="panel.tiltIt()">
         Tilt it
@@ -139,9 +181,16 @@ body :global(.sheet.analysis-panel) {
   }
 
   /* The strength form has three choices on a row, so it is wider again. */
-  body :global(.sheet.analysis-panel[data-kind='strength']) {
+  body :global(.sheet.analysis-panel[data-kind='strength']),
+  body :global(.sheet.analysis-panel[data-kind='stress']) {
     width: min(460px, calc(100vw - 32px));
   }
+}
+
+.analysis-panel__stopped {
+  margin: 0;
+  font-size: var(--text-size-sm);
+  color: var(--text-2);
 }
 
 .analysis-panel__error {
@@ -232,6 +281,16 @@ body :global(.sheet.analysis-panel) {
 
   .analysis-panel__summary {
     font-size: var(--text-size-xs);
+  }
+
+  /* Colours on the part: only the title row stays, and it unfolds when tapped. */
+  body :global(.sheet.analysis-panel[data-folded='true']) {
+    overflow: hidden;
+    cursor: pointer;
+  }
+
+  body :global(.sheet.analysis-panel[data-folded='true'] > :not(.sheet__head)) {
+    display: none;
   }
 }
 </style>

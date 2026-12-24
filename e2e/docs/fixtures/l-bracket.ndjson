@@ -1,0 +1,4 @@
+{"id":"base-1","op":"primitive.cuboid","name":"Arm","params":{"size":[40,20,4],"center":[0,0,2]}}
+{"id":"plate-1","op":"primitive.cuboid","name":"Back plate","params":{"size":[4,20,34],"center":[-18,0,17]}}
+{"id":"bracket-1","op":"boolean.union","name":"Bracket","target":"base-1","operands":["plate-1"],"consumes":["base-1","plate-1"]}
+{"warpcad":"project-state","version":1,"resolution":"normal"}

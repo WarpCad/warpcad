@@ -60,6 +60,18 @@ export function oppositeSide(side) {
   return /** @type {Side} */ (`${side[0] === '+' ? '-' : '+'}${side[1]}`)
 }
 
+/**
+ * The name `analyse_stress` gives a side (`TODO/ui-209`): `-x` is `minusX`, `+z` is `plusZ`.
+ *
+ * @param {string} side One of {@link SIDES}.
+ * @returns {string} `''` for anything that is not a side.
+ */
+export function stressSideName(side) {
+  const parsed = parseSide(side)
+  if (parsed === null) return ''
+  return `${parsed.sign < 0 ? 'minus' : 'plus'}${side[1].toUpperCase()}`
+}
+
 /** @param {string} side @returns {Vec3} The unit vector the side points along. */
 export function sideDirection(side) {
   const parsed = parseSide(side)

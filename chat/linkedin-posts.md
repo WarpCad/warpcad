@@ -8579,3 +8579,20 @@ Built with Claude Code, reviewed by me.
 **Evidence:** Strength check button, six-way chooser, held-how options, N/kg/lb load, Nothing written to project → diff (AnalyseSection.vue, SideChooser.vue, AnalysisPanel.vue, analysisPanel.js); 19.6 N, 16.3 MPa, PLA/PETG margins, Show on part marks peak → landing evidence for ui-208 (not re-run in this commit); shared card → diff (AnalysisCardBody.vue)
 **To Add:** screenshot docs/screenshots/strength-panel.png
 
+---
+
+## 2026-12-24T04:39:56Z — Stress analysis in the Analyse section (ui-209)
+
+**Post:** WarpCad's Inspector now has a Stress analysis button in the Analyse section. It runs the same whole-body solve the AI Assistant uses, so the card and its numbers match, and it needs no API key and no connection.
+
+You choose Stress or Vibration, the side that is held, and for Stress the side that is loaded, plus the force and the material. While the solve runs a progress bar shows, with Stop beside it. Show on part colours the body from blue to red.
+
+Vibration on the docs' L-shaped bracket still runs past the two-minute solve cap in the browser, so that is open for a closer look at the modal solver. Built with Claude Code, reviewed by me.
+
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** Analyse button, Stress or Vibration, held and load face, material → diff (AnalyseSection.vue, StressInputs.vue, analysisChoices.js); same whole-body solve as the Assistant and same card → TODO/done/ui-209 "What shipped" and "Goal"; progress bar with Stop → diff (AnalysisPanel.vue, analysisPanel.js) and docs/strength-checks.md; Show on part colours the body blue to red → docs/strength-checks.md; Vibration past the two-minute cap in the browser → TODO/OWNER.md Q301 (open question, not fixed)
+**To Add:** docs/screenshots/stress-panel.png
+
+---

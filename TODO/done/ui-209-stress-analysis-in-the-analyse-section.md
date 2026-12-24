@@ -6,8 +6,10 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed 2026-12-23 (hand-driven UI for the new analysis tools)
 depends: [ui-208]
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-23).** As filed, with three choices made on the way. The docs bracket is an arm and a back plate joined into one body, so the held face is **−X** (the plate's back) and the load face **+X** (the arm's end), since a side is the whole face at that end of the body and **+Z** would be the plate's top, not the arm's. **Held face** and **Load face** start unchosen, and **Run** stays off until the held face is chosen and the load is on a different face. An edit to the body never restarts a solve: one in flight is discarded by the tool's own stale sentence, and a finished answer is dropped with a sentence. Vibration runs and stops the same way, but on the docs bracket it ran past the tool's two-minute cap in the browser (`TODO/OWNER.md` Q301), so the e2e stops that run instead of waiting for a frequency.
 
 **Filed 2026-12-23** with `ui-206`. `analyse_stress` (`ai-080`) is the whole-body voxel solve: where a part is stressed, or
 how it vibrates. It is the first long-running read in the panel, so this task adds progress and Stop. It reuses `ui-208`'s

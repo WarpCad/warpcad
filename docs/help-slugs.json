@@ -97,7 +97,8 @@
     "model-boats",
     "tipping",
     "hull",
-    "strength"
+    "strength",
+    "stress"
   ],
   "aliases": {}
 }

@@ -60,6 +60,15 @@ function toggle(kind) {
       >
         Strength check
       </BaseButton>
+      <BaseButton
+        data-testid="inspector-analyse-stress"
+        :pressed="isOpen('stress')"
+        :aria-expanded="isOpen('stress') ? 'true' : 'false'"
+        title="Stress analysis — where the whole part is stressed under a load, or how it vibrates; it takes a few seconds"
+        @click="toggle('stress')"
+      >
+        Stress analysis
+      </BaseButton>
     </div>
   </section>
 </template>

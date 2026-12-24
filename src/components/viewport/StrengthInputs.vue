@@ -19,6 +19,7 @@ import SegmentedToggle from '../controls/SegmentedToggle.vue'
 import SelectInput from '../controls/SelectInput.vue'
 import SideChooser from '../controls/SideChooser.vue'
 import { useAnalysisPanelStore } from '../../stores/analysisPanel.js'
+import { LOAD_DIRECTION_OPTIONS as DIRECTIONS, LOAD_UNIT_OPTIONS as UNITS } from './analysisChoices.js'
 
 const panel = useAnalysisPanelStore()
 const load = ref(/** @type {{ focus: () => void } | null} */ (null))
@@ -27,21 +28,6 @@ const HELD = [
   { value: 'cantilever', label: 'Clamped at one end', title: 'A cantilever: held at one end, loaded at the other' },
   { value: 'beam', label: 'Resting on two supports', title: 'A beam: resting on both ends, loaded midway' },
   { value: 'column', label: 'Pushed along its length', title: 'A column: pushed along its length, standing on one end' },
-]
-
-const UNITS = [
-  { value: 'N', label: 'N' },
-  { value: 'kg', label: 'kg' },
-  { value: 'lb', label: 'lb' },
-]
-
-const DIRECTIONS = [
-  { value: '-z', label: 'Down (\u2212Z)' },
-  { value: '+z', label: 'Up (+Z)' },
-  { value: '-x', label: 'Towards \u2212X' },
-  { value: '+x', label: 'Towards +X' },
-  { value: '-y', label: 'Towards \u2212Y' },
-  { value: '+y', label: 'Towards +Y' },
 ]
 
 /** The tool's four end conditions, in words (`END_CONDITIONS` in `core/analysis/loadCases.js`). */
