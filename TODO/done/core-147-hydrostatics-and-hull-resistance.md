@@ -68,4 +68,6 @@ A box barge against closed forms (draught, KB, BM, GM) at 1e-6; a cylinder float
 - `maxDisplacementKg` is approximate on curved deck edges.
 - Wave-making resistance is a rough fit (1.5 % of the weight at hull speed, sixth-power rise), unsourced and from memory. Q287 in `TODO/OWNER.md` asks whether to keep it. Friction on the ITTC line is also rough at model scale (Re near 5e5, where flow can stay laminar).
 
+**Decided 2026-12-24 (owner, /owner), Q287:** Keep the rough wave-making fit (1.5 % of the weight at hull speed, sixth power), stated as rough.
+
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

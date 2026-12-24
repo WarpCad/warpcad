@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 221 (numbers between Q16 and Q301, with gaps; 103 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 217 (numbers between Q16 and Q301, with gaps; 99 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 42 | 169 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 16 + 12 | ~63 + 40 + 30 min | Gate 1 follow-ups, file types, Live MCP |
@@ -124,82 +124,6 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 **Pass if:** the new body looks like a printable webbed part, you are content that it cannot be edited as features, and Undo AI turn shows the original block again with the new body gone.
 
 **If deferred:** the mesh asset stays.
-
-**Answer:** question
-
----
-
-#### Q283 · Judge the plate-with-a-hole case on finite-width K_t and max principal stress, and how to read a peak beside a clamp (core-141)?
-
-`core-141` · filed 2026-12-23
-
-**Question:** The plate-with-a-hole case in the validation corpus (`src/core/analysis/__fixtures__/validation/fem.json`) is judged against K_t of 2.506 (finite width, net section, from the hole-to-width ratio) on the maximum principal stress, within 15 %, and passes at -2.9 %. The task text said K_t = 3 on von Mises. Keep the finite-width reading? And for `ai-080`: should a result tell a person that the peak stress beside a fully held face grows as the mesh is refined (a clamp is a mathematical singularity), and read the peak a cell or two away from it?
-
-**Background:** K_t = 3 holds for a hole in an infinitely wide plate on the gross stress; the corpus plate is finite, whose net-section value is 2.506 (gross 3.13). Max principal is the quantity K_t is defined for; von Mises at the hole edge is the same under uniaxial load but reads differently once the field is not uniaxial. A fully clamped face makes the stress next to the clamp grow without bound under refinement; the solver states this in `notChecked`. A hand check against a clamped cantilever's peak would be off for the same reason.
-
-**Options:**
-- **Finite-width K_t on max principal, and `ai-080` carries the clamp caveat (Recommended):** the comparison is to the right number, and the user is told what a clamp peak means.
-- **Judge on K_t = 3 and von Mises as written:** the case then sits near -16 % and needs a looser tolerance to pass.
-- **Read the peak a fixed distance from any held face in the solver:** hides the singularity, but moves the reported peak away from where a person sees the stress.
-
-**If deferred:** the finite-width reading stays and `ai-080` carries the caveat.
-
-**Answer:** question
-
----
-
-#### Q287 · Keep a hull's wave-making resistance as 1.5 % of its weight at hull speed, rising as (v / v_hull)⁶ (core-147)?
-
-`core-147` · filed 2026-12-22
-
-**Question:** `resistanceCurve` in `src/core/analysis/hydro/resistance.js` adds a wave-making term to the ITTC 1957 friction line: R_W = 0.015 × weight × (speed / hull speed)⁶. The 1.5 % and the sixth power are a rough fit, not a sourced method, and every curve says the estimate is rough. Keep it?
-
-**Background:** The decision record (`docs/decisions/3d-print-analysis.md`) asks for "flat-plate friction plus a wave-making rise near hull speed" and names no wave model. Series data for displacement yachts (the Delft series) put residuary resistance at roughly 1–2 % of the weight at hull speed (Froude number 0.4), rising about as the sixth power of speed around it; that is where 1.5 % and the exponent come from, from memory of those curves rather than a cited table. For a 1.5 kg, 0.6 m model at hull speed (0.97 m/s) it gives about 0.22 N of wave resistance against about 0.26 N of friction. Past 1.2 × hull speed the result warns that the wave figure is an extrapolation. Hull speed itself is the record's 2.43·√(LWL m) knots (1.88 knots at 0.6 m), unchanged.
-
-**Options:**
-- **Keep the rough fit, stated as rough (Recommended):** one number to look up later, and `ai-083` prints the warning beside the power figure.
-- **Replace it with a sourced regression (Delft series or Holtrop–Mennen):** more defensible, needs the hull's prismatic coefficient and other form factors measured from the body, and a task of its own (M) with the source table cited.
-- **Drop the wave term and give friction only, with hull speed as a wall:** nothing invented, but the power to reach hull speed then reads well below what a model needs.
-
-**If deferred:** the rough fit stays, with its warning.
-
-**Answer:** question
-
----
-
-#### Q285 · Take the wing solver's references: an aspect-ratio-12 ellipse check, and Tuck's equation for aspect ratio 6 (core-146)?
-
-`core-146` · filed 2026-12-23
-
-**Question:** The record asked for an untwisted elliptic wing within 3 % of 2π·AR/(AR + 2). That formula is itself a lifting-line result, and it is least accurate at low aspect ratio. At aspect ratio 10 the solver is 3.04 % under it (1.44 % under Helmbold's corrected form), so the check runs at aspect ratio 12, where it is 2.30 % under with the span load within 0.96 % of elliptic. Rectangular wings are compared with Tuck (1993) equation 5.2 and are within 0.9 % at aspect ratios 4, 6 and 8. Keep both choices?
-
-**Background:** Moving the check from 10 to 12 changed the test, not the solver. The solver agrees with the better references at both. The alternative is to hold to the record's 3 % at aspect ratio 10 against Helmbold, which the solver passes at 1.44 %. Tuck's paper is the published value for the aspect ratio 6 rectangle (4.2156 against the solver's 4.2452).
-
-**Options:**
-- **Keep both (Recommended):** the 3 % check at aspect ratio 12 against 2π·AR/(AR + 2), and Tuck eq. 5.2 as the published rectangle value.
-- **Check against Helmbold at aspect ratio 10:** closer to the record's wording, a more accurate reference, the same solver.
-- **Add a second published rectangle source:** a data task, if one source feels thin.
-
-**If deferred:** both stay as built.
-
-**Answer:** question
-
----
-
-#### Q293 · Keep the wing tool's assumed pull-up speed, stall lift coefficient and spar loading (ai-082)?
-
-`ai-082` · filed 2026-12-23
-
-**Question:** `analyse_wing` had to choose what a person who asks "will the spar take 4 g?" does not say, and states each choice in its reply. (1) Airspeed, when not given: the speed at which the load factor needs a wing lift coefficient of 0.6 (lift is n times the weight at any speed, so the loads barely move with it). (2) The stall-speed estimate uses a maximum lift coefficient of 1.2 unless given. (3) The spar is checked as a cantilever held at its root end, carrying the root shear at the centre of lift (so the bending formula gets exactly the root moment); a spar shorter than the centre of lift's reach takes the load at its tip, harder. (4) A wing body is read as the right half, and with no `spanMm` the span is twice the body's (Q286's reversible route: the tool says to pass the real one). (5) A body that is not an airfoil sketch is read from sections with its longest side as the span, root at the low end. Keep all five?
-
-**Background:** Every one is a number or a reading in `src/ai/tools/wing.js`, changed in one line. Each shows in the result's `assumptions`. A default span the tool never states would be wrong for scenario 17's 200 mm panel; the 1.2 and 0.6 are round figures for a plain wing at model-aeroplane Reynolds numbers with no sourced polar behind them (Q286).
-
-**Options:**
-- **Keep all five (Recommended):** stated each time, one line to change.
-- **Refuse without a span, an airspeed and a C_Lmax:** the Assistant would always ask three questions before the first number, and the loads would be no different.
-- **Source an airfoil polar table for C_Lmax and drag:** a data task (S to M), with citations as `core-136` did.
-
-**If deferred:** all five stay as built.
 
 **Answer:** question
 
@@ -4905,6 +4829,10 @@ Reopen any of these by telling an agent "unpark Z<n>".
 
 One line per answered item, newest first: `YYYY-MM-DD · <code> · <answer> · <where it was recorded>`.
 
+- 2026-12-24 · Q293 · Decided by you: keep all five assumptions, each stated in the reply · `ai-082`
+- 2026-12-24 · Q285 · Decided by you: keep both references: 2π·AR/(AR + 2) at aspect ratio 12, and Tuck eq. 5.2 for rectangular wings · `core-146`
+- 2026-12-24 · Q287 · Decided by you: keep the rough wave-making fit (1.5 % of the weight at hull speed, sixth power), stated as rough · `core-147`
+- 2026-12-24 · Q283 · Decided by you: judge the plate-with-a-hole case on the finite-width factor (2.506) and maximum principal stress, and keep the warning about a peak beside a clamp, which `solveStatic.js` and `analyse_stress` already give · `core-141`
 - 2026-12-24 · Q282 · Decided by you: keep refusing a body with an unsupported piece, and keep the stated default Poisson's ratio of 0.35 · `core-141`
 - 2026-12-24 · Q300 · Decided by you: snap-fit, gear tooth and pressure stay with the Assistant; the Strength check panel keeps its three cases · `ui-208`
 - 2026-12-24 · Q299 · Decided by you: resistance and effective power stay on both the Analyse panel and the Assistant's Hull waterline card · `ui-207`

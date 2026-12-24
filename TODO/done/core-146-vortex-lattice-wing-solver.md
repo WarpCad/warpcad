@@ -53,4 +53,6 @@ An untwisted elliptic wing gives a lift-curve slope within 3 % of 2π·AR/(AR + 
 - **Closed findings re-run:** `core-093` (the knife-edge trailing edge read as a 0.01 mm wall): sections cut from a wing must cope with a zero-thickness trailing edge.
 - **Engines:** unit tests run in Node only. Nothing here touches WebGL, WASM, canvas or persistence.
 
+**Decided 2026-12-24 (owner, /owner), Q285:** Keep both references: 2π·AR/(AR + 2) at aspect ratio 12, and Tuck eq. 5.2 for rectangular wings.
+
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

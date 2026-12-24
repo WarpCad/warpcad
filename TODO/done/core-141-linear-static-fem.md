@@ -57,4 +57,6 @@ Against `testing-075`'s corpus: cantilever tip deflection within 5 % at the defa
 
 **Decided 2026-12-24 (owner, /owner), Q282:** Keep refusing a body with an unsupported piece, and keep the stated default Poisson's ratio of 0.35.
 
+**Decided 2026-12-24 (owner, /owner), Q283:** Judge the plate-with-a-hole case on the finite-width factor (2.506) and maximum principal stress, and keep the warning about a peak beside a clamp, which `solveStatic.js` and `analyse_stress` already give.
+
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
