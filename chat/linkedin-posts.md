@@ -8660,3 +8660,18 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** the same tool run by the panel → diff (analysisPanel.js, the wing runner); the fields and figures → docs/model-aircraft.md "Without the Assistant"; no safety factor → docs/model-aircraft.md "What it does not check"
 **To Add:** repo URL once public
+
+## [2026-12-24T22:26:32Z] — Lightened part as editable pockets, research (core-152)
+
+**Post:** WarpCad's lighten tool returns a mesh today. This research asked whether it could return sketched pockets instead, subtracted from the original part. In seven block runs at equal mass, the pockets beat the mesh in five, with the kept faces exact.
+
+It fails when the block prints as it sits. Clear of the clamps, the peak stress was 26% over the mesh with the load straight down, and 155% over with the load pushed out and down as well. An L-shaped bracket landed 7 to 11% over. This covers two shapes, one plastic and one target. Nothing was timed in a browser and nothing was printed.
+
+The plan is staged, with the mesh kept as the fallback. First the mesh's kept faces get fixed, then an optimiser held to one cut direction gets tested, and that work stops if printing as it sits still fails. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** mesh today, not editable → docs/decisions/3d-print-analysis.md (the mesh asset paragraph, "The result is a mesh asset"); five of seven block runs at equal mass, kept faces exact → same doc, section results and "Kept faces"; 26% and 155% clear-of-clamp, printed as it sits, load pushed out and down → same doc, results table; bracket 7 to 11% → same doc, bracket row (10 %, 11 %, 7 % by lattice); two shapes, one plastic, nothing timed in a browser, nothing printed → same doc, "Weakest evidence, and what was not done"; staged plan, mesh fallback, stop rule → same doc, "What would come next, in order" and "How the tool should check and report"
+**To Add:** repo URL once public
+
+---

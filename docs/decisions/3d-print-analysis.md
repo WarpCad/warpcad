@@ -762,6 +762,125 @@ What that measured task needs:
 - **The input files:** this bench's welded OFF, never an unwelded copy, and the `core-111` skin wedge fixed or
   stated.
 
+## A lightened part as editable features (2026-12-24, `core-152`)
+
+The owner decided (Q291) that a lightened part should come back as features a person can edit. This is the research; the
+prototype is `bench/lighten-as-features.mjs`, and nothing in the app changed.
+
+**Recommendation: go, in stages, with the mesh kept as the fallback.** Fitted pockets beat today's mesh on a block in five of seven
+runs, at equal mass and with the kept faces exact. They fail when the block prints as it sits, with the load pushing down
+the build direction, and printing as it sits is what the Analyse panel assumes today. The docs' L-shaped bracket lands on the tolerance, not
+inside it. So the optimiser has to pass those cases before the tool changes.
+
+### The three routes
+
+| Route | What it lands | Verdict |
+|---|---|---|
+| (a) Keep the original's features, subtract pockets fitted to today's 3D layout | A sketch and a Subtract on the original. Kept faces exact, because nothing touches them | **The landing is right, the source is wrong.** The free layout is not made of straight cuts. Averaged along one axis and cut at equal mass, it fell in two on the long block and on the bracket, and hinged on the turn's block (20.1 MPa against the mesh's 4.2) |
+| (b) Fit ribs and webs to the layout's skeleton, union them with the kept faces | New sketches for every rib; the original's features are gone | **Not prototyped.** It starts from the same free layout as (a), needs a skeleton and a joint wherever ribs meet, and throws away the original's history, which is what the owner asked to keep |
+| (c) Hold the optimiser to one extrusion direction, then trace the outline | One closed outline, extruded | **The source is right.** Landed as (a)'s pockets it needs no new feature type |
+
+**Prototyped: (c)'s optimiser with (a)'s landing.** The optimiser gives every cell in a column one density. The empty part of
+that outline is traced into pockets in one `primitive.sketch`, turned by a `transform.rotate` if it is not along Z, and taken
+from the original by one `boolean.subtract`. A body that is already an extrusion along the cut is optimised as a slab one cell
+thick, so its cells can be 1 mm where today's are 2.29 mm. The bracket is not one, so it is cut along two axes at once, with a
+cell's density the product of its two columns'.
+
+### How it was measured
+
+- **Equal mass:** the level at which the outline is traced is bisected until the evaluated body's volume is the stored mesh's,
+  within 0.2 %. The level the optimiser itself would use is 0.5; the blocks needed 0.51 to 0.56, the bracket 0.65.
+- **Like with like:** both bodies are cut on the same lattice, with the same loads and supports on the same faces, and solved
+  by the shipped `solveStatic`. The mesh is the decimated surface `lighten_part` stores, not the cells it reports on.
+- **Three stresses:** the peak anywhere; the peak at least 5 mm clear of the held and loaded faces; and the stress that 0.1 % of the
+  volume is above. A clamped face makes a peak that grows without bound as the cells shrink, so the first is reported and the
+  second is the one to judge by. All are at cell centres on stair-stepped surfaces, and a sloping rib has more steps than the
+  mesh's grid-aligned faces.
+- **Tolerance proposed:** peak clear of the clamps within 10 % of the mesh's at equal mass.
+- PLA, 80 iterations, 3,000 design cells asked for (the thin bracket needed 5,600), 45° overhang, 40 % of the volume kept.
+
+### Results
+
+Each cell is the mesh's figure, then the fitted part's. MPa and mm on the finest lattice (0.625 mm; 0.33 mm for the bracket).
+
+| Case | Features (added), pockets / points | Mass g | Peak anywhere | Peak clear of clamps | Fitted against mesh, clear, by lattice | Stress 0.1 % is above | Moves mm | Overhang past 46°, mm² | Kept faces mm² |
+|---|---|---|---|---|---|---|---|---|---|
+| Block, as `ai-081`’s turn asks: 20 mm deep, printed on its front | 4 (+3), 3 / 36 | 17.93 → 17.91 | 4.2 → 3.1 | 4.1 → 2.7 | -41 %, -32 % | 3.9 → 2.7 | 0.18 → 0.04 | 1211 → 1185 | 0 → 3000 |
+| Block, the long way: 60 mm out, printed on the held face | 4 (+3), 6 / 153 | 17.80 → 17.78 | 19.0 → 12.6 | 10.2 → 6.3 | -32 %, -38 % | 10.7 → 9.9 | 0.36 → 0.35 | 499 → 489 | 0 → 600 |
+| The same, printed on its side | 4 (+3), 6 / 153 | 17.80 → 17.81 | 21.4 → 12.4 | 10.7 → 6.7 | -37 %, -37 % | 12.6 → 9.7 | 0.40 → 0.35 | 166 → 0 | 0 → 600 |
+| The same, printed as it sits (+Z) | 4 (+3), 8 / 128 | 17.83 → 17.80 | 14.6 → 15.1 | 12.0 → 15.1 | 9 %, 26 % | 10.5 → 13.0 | 0.37 → 0.55 | 289 → 184 | 0 → 600 |
+| The same block pushed out and down, printed on the held face | 4 (+3), 6 / 157 | 17.83 → 17.86 | 20.4 → 14.3 | 10.7 → 7.6 | -15 %, -28 % | 11.9 → 11.0 | 0.34 → 0.39 | 478 → 543 | 0 → 600 |
+| The same push, printed on its side | 4 (+3), 7 / 161 | 17.82 → 17.83 | 22.8 → 13.3 | 11.5 → 7.2 | -27 %, -38 % | 13.0 → 10.2 | 0.40 → 0.33 | 207 → 0 | 0 → 600 |
+| The same push, printed as it sits (+Z) | 4 (+3), 8 / 133 | 17.88 → 17.87 | 16.4 → 24.9 | 9.8 → 24.9 | 115 %, 155 % | 9.7 → 23.6 | 0.34 → 1.22 | 273 → 329 | 0 → 600 |
+| L-shaped bracket, 20 N, cut along Y and Z, printed as it sits | 8 (+5), 4 / 61 | 2.74 → 2.74 | 23.4 → 25.1 | 23.4 → 25.1 | 10 %, 11 %, 7 % | 19.7 → 20.2 | 1.97 → 2.16 | 33 → 0 | 653 → 680 |
+
+Lattices are 1 and 0.625 mm for the blocks, and 0.5, 0.4 and 0.33 mm for the bracket. The drawn block is 44.6 g with kept faces of 3,000
+or 600 mm²; the bracket is 6.94 g with 680 mm².
+
+- **What a person gets.** On the bracket: a six-point outline trims the plate, and a tapered window and two side notches lighten
+  the arm. On the blocks, three to eight pockets in one sketch. With the largest pocket moved 0.5 mm in its sketch, every
+  part evaluated again to a closed body with its kept faces unchanged.
+- **Kept faces.** The fitted part's are the original's own. The mesh's are not: on this block they stand 0.12 to 0.30 mm off, because
+  2.29 mm cells do not divide the box. That is a defect in the shipped tool, filed on its own.
+- **Printed as it sits is the weak case.** The overhang rule, held along the load, leaves grey pillars in the outline and joints
+  pinched to a point. Straight down it is 26 % over the mesh; pushed sideways too it is two and a half times it. Twice the
+  iterations left four pieces, and a smaller member size was worse (106 MPa). With the same push and the part on its side or on its held
+  face, it beats the mesh.
+- **On its side there is no overhang at all**, because the pockets are upright walls.
+- **The bracket needs both axes.** Along Z alone it peaked at 37 MPa against 23, and along Y alone it came out in three pieces. Along both,
+  a 1.5 mm member size (instead of the default 2.5) cut the arm off its loaded end.
+- **Coarse cells do not work.** With one density a column on today's own 2.29 mm grid, the long block hinged (36 MPa).
+- **The overhang is no better than the mesh's** when the part prints on its held or loaded face. Nearly all of it, in both, is flat
+  ceiling: the overhang rule exempts the underside of a kept or loaded layer.
+- **How stable the comparison is.** The peak anywhere mostly rises with a finer lattice, as a clamp's does. Clear of the
+  clamps, two cases passed on the coarse lattice and failed on the finer one (9 % then 26 %, and 5 % then 20 % for the blind pocket below), and
+  the bracket crosses 10 % and back. The check must use the finer one.
+- **Is the mesh handicapped by its cells?** Partly. With 12,348 design cells instead of 3,042 (157 s instead of 49 s), the long block's mesh
+  peaks at 7.5 MPa clear of the clamps, not 10.2. The fitted part is still 16 % under it, but moves 11 % more.
+- **Time** (Apple M4 Pro, Node 24, a shared machine at load 5 to 8): mesh 35 to 49 s, slab 7 to 37 s, fitting under a second. The bracket took 110 s
+  and 98 s. Under load 30 or more the same runs took up to three times as long. Not measured in a browser.
+
+### Degenerate cases
+
+| Case | What happened |
+|---|---|
+| A web thinner than two design cells (20 % kept) | Refused, rightly: the slab came out in two pieces. On the 2.29 mm grid it stayed in one piece but hinged, at nearly 700 MPa. The mesh managed 25.5 MPa |
+| A cut that would break through a kept face (along Z, top kept) | The pocket stops blind at the kept layer, and all 1,800 mm² of kept face stay. Its peak clear of the clamps is 20 % over the mesh's (17.5 against 14.5 MPa), so it fails the tolerance, though its peak anywhere is lower |
+| A cut with kept faces at both ends | Refused: it would be a closed cavity |
+| A layout with no symmetry | The "pushed out and down" rows: two pass, one fails |
+| A load on one corner | Refused along Y and Z. No straight cut can follow the twist, and the mesh carries it |
+
+### How the tool should check and report
+
+1. Evaluate the fitted records in a scratch document and cut **that body** afresh, not on the optimiser's cells. Here
+   that took 0.625 mm, about 58,000 cells; the stress tool's default is 30,000.
+2. Put the same supports and loads on it and run `solveStatic`. The mass, stress, margin and movement in the answer all come from
+   that solve, **never the mesh's**, and the accuracy sentence says so.
+3. Solve the mesh on the same lattice at the same mass, and accept the features only when their peak clear of the clamps is within 10 %.
+4. **When the fit fails** (no usable axis, not one closed piece, or over 10 %), land today's mesh and say in one sentence why it is
+   not editable. Refuse only when the mesh fails too, as now. A hinged fit is one closed solid, so only the solve catches it.
+
+An edit makes the reported stress out of date. The answer should say to run the stress analysis again.
+
+### What would come next, in order
+
+1. Put the mesh's kept faces where the original's are. It matters whatever happens to the rest.
+2. Ask in the Analyse panel which way the part prints. The tool already takes it; the panel always sends "as it sits".
+3. The optimiser held to one cut axis, with a stop: if printing as it sits still fails, the work ends there.
+4. The outline to sketch step, then the tool and panel.
+5. Cuts along two axes, for brackets.
+
+### Weakest evidence, and what was not done
+
+- Two shapes, one block held two ways and one bracket; one plastic; one target (plus one run at 20 %). No body with screw holes, a curved
+  outline or an existing sketch was tried.
+- Stress is on stair-stepped cells, at cell centres. Neither part was printed or broken.
+- Route (b) was judged by reading, not by building it.
+- The cure for pinched joints most often used, optimising a slightly thinned and a slightly thickened outline together (Wang,
+  Lazarov & Sigmund, Struct. Multidisc. Optim. 43 (2011) 767–784), was not tried.
+- The boolean left open edges at some trace levels when two axes' outlines met inside the part. The prototype moves one axis's pockets an
+  eighth of a cell and retries nearby levels.
+
 ## Tasks filed
 
 Filed parked, unparked 2026-12-22 as `FIND-…`. The run order is in `TODO/ROADMAP.md`, Next up, rows 241–268.
@@ -772,6 +891,11 @@ Filed parked, unparked 2026-12-22 as `FIND-…`. The run order is in `TODO/ROADM
 | 1 | `core-135`, `core-136`, `core-137`, `core-138`, `ai-077`, `ai-078`, `ai-079`, `ui-205`, `testing-075`, `testing-076`, `testing-077` |
 | 2 | `core-139`, `core-140`, `core-141`, `core-142`, `core-143`, `core-144`, `core-145`, `ai-080`, `ai-081`, `render-012`, `build-049` |
 | 3 | `core-146`, `core-147`, `core-148`, `ai-082`, `ai-083` |
+
+`core-152` (2026-12-24) filed six more in `TODO/ROADMAP.md`, in this order: a finding, high priority, that the shipped mesh
+misses the faces it was told to keep; the panel asking which way the part prints; the optimiser held to one cut axis, with
+its stop (if printing as it sits stays over 10 %, the next three are closed unbuilt); the outline to pocket sketch step; the
+tool and panel landing those features, with the mesh as the fallback; and cuts along two axes.
 
 ## Not verified
 
@@ -836,7 +960,7 @@ port reproduces the MBB 233.715. Five deviations from the plan above:
   report states any remaining excess (never more than one cell in the specs) rather than editing the result again.
 
 The result is a mesh asset, not editable features (owner, 2026-12-24, Q291: it should become editable features;
-`core-152` researches how, and the mesh stays until then). `analysisJob.js` runs it as an `optimise` job (latest-only queue,
+`core-152` found how far that gets, "A lightened part as editable features" above, and the mesh stays until then). `analysisJob.js` runs it as an `optimise` job (latest-only queue,
 transferable buffers); `analysisClient.js` gains its method in `ai-081`. `assemble.js` gained an optional per-cell
 stiffness factor, backward compatible. The `simp.spec.js` run takes about 65 s and is in `HEAVY_SPECS`.
 

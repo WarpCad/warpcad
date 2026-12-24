@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 202 (numbers between Q16 and Q303, with gaps; 82 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 204 (numbers between Q16 and Q305, with gaps; 82 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 42 | 169 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 16 + 15 | ~63 + 40 + 46 min | Gate 1 follow-ups, file types, Live MCP |
@@ -87,6 +87,37 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q304 · Change the original in place when a lightened part is editable (core-152)?
+
+**Question:** When the lightened part comes back as editable pockets (`ai-086`, not built yet), should it change your part in place, or land as a second body beside a hidden original, as the mesh does today?
+
+**Background:** The research (`core-152`) re-expresses the lighter part as one sketch of pockets and one Subtract on your own part. In place, the part keeps its history and one Undo takes the whole change back. Today's mesh is a new body and the original is hidden. A mesh fallback would still land that way.
+
+**Options:**
+- **In place, as a Subtract in its history (Recommended):** nothing extra to tidy; to see the solid original again, Undo or suppress the Subtract.
+- **A second body beside a hidden original:** both stay in the project, matching the mesh, but the new one carries a copy of the history.
+- **Explain more**
+
+**If deferred:** in place.
+
+**Answer:** question
+
+#### Q305 · Accept editable pockets only within 10 % of the mesh's peak stress (core-152)?
+
+**Question:** Should `lighten_part` land editable pockets only when their peak stress, 5 mm clear of the held and loaded faces, is within 10 % of the mesh's at equal mass, and otherwise land the mesh and say why?
+
+**Background:** In the research (`core-152`) the pockets beat the mesh on a block in five of seven runs. Printing as it sits failed (26 % and 155 % over) and the L-shaped bracket came out 7 to 11 % over, depending on the lattice, so this rule decides what you get for such parts. It was tried on two shapes and one plastic, and nothing was timed in a browser.
+
+**Options:**
+- **10 %, otherwise the mesh with the reason (Recommended):** you always get a result, and it says whether it is editable.
+- **Another percentage** (type it in Other): higher lands more editable parts that are weaker than the mesh.
+- **Refuse instead of landing a mesh:** you only ever get editable results, and some parts get none.
+- **Explain more**
+
+**If deferred:** 10 %, with the mesh as the fallback.
+
+**Answer:** question
 
 #### Q302 · Keep Vibration's factored stiffness limit at 512 MiB (perf-011)?
 

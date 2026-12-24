@@ -1,0 +1,59 @@
+---
+title: Lighten a bracket with cuts along two axes
+category: core
+kind: feature
+priority: low
+model: opus
+milestone: none — Findings table, filed 2026-12-24 (core-152's go)
+depends: [ai-086]
+status: open
+---
+
+## Goal
+
+**In user terms:** an L-shaped bracket, not only a block, comes back as editable pockets: one sketch trims the plate, another
+cuts windows in the arm.
+
+**Done** is a measured answer first, then the code if it holds up: the docs' bracket and at least two more bodies that are not
+extrusions along any one useful axis, each within the 10 % gate or a stated reason why not.
+
+## Interaction model
+
+Same surface as `ai-086`; no new control. The result line reads "Editable: 5 pockets in two sketches".
+
+## Documentation
+
+`docs/strength-checks.md`, "Lighten a part": the bracket example's figures and what it lands, with its picture retaken.
+
+## Affected files
+
+- `src/core/analysis/topopt/cuts.js`, `pockets.js`, `src/ai/tools/lighten.js`, their specs
+- `bench/lighten-as-features.mjs` (more cases)
+
+## Proposed fix
+
+A cell's density is the product of its columns' densities, one per axis, so a cut along either empties it. `core-152` got the
+docs' bracket to work this way, with less margin than the block: the decision's table has the figures. What it left open:
+
+- **It is on the line.** 7 to 11 % over the mesh, by lattice. One axis is not enough: 37 MPa along Z alone against 23.
+- **It depends on the member size.** A 2.5 mm filter held together; 1.5 mm cut the arm off its loaded end. Find a rule from the
+  wall thickness, not a constant picked for one bracket.
+- **The start matters.** Without the penalty climbing from 1 to 3, the arm's root came out about 8 mm of its 20 mm wide.
+- **It is slow**: no slab, about 100 s beside the mesh's 110 s in Node, so running both may pass the five-minute cap in a browser. A faster
+  inner solve comes first.
+- **Outlines from two axes meet inside the part**, and the boolean sometimes left open edges. The prototype keeps the second
+  axis's pockets an eighth of a cell further from the kept faces.
+
+## Effort
+
+L
+
+## Testing
+
+- **Unit:** the product's gradient against finite differences; the bracket's fitted peak against the mesh's at equal mass.
+- **Degenerate cases:** an arm two cells thick; pockets from both axes meeting at a kept face; an asymmetric load.
+- **E2E spec:** `e2e/analysis-panel.e2e.js`: the bracket fixture lands two sketches and one Undo removes both. Three viewports,
+  three engines.
+- **Acceptance scenarios this could break:** 10, 11, 12, as `ai-086`.
+
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

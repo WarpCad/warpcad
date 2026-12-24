@@ -5972,3 +5972,14 @@ Vibration on the docs' L-shaped bracket still runs past the two-minute solve cap
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** Wing loads in the Analyse section, no Assistant or key → docs/model-aircraft.md "Without the Assistant" and e2e/analysis-panel.e2e.js (ui-211); lift, root moment, stall estimate, spar stress and failing g → docs/model-aircraft.md steps 2 and 4
 **To Add:** docs/screenshots/wing-panel.png
+
+## 2026-12-24T22:26:32Z — Lightened part as editable pockets, research (core-152)
+
+**Post:** Can a topology-optimised part come back as editable sketches? In WarpCad research: sometimes. Pockets beat the mesh in 5 of 7 block runs, but printed as it sits, their clear-of-clamp peak stress came out 26% and 155% higher. Not shipped. #CAD #OpenSource Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** research only, nothing shipped → docs/decisions/3d-print-analysis.md "A lightened part as editable features" and TODO/done/core-152-lightened-part-as-editable-features.md; pockets beat the mesh in 5 of 7 block runs at equal mass → same section, Results table; 26% and 155% higher clear-of-clamp peak, printed as it sits → same table, rows "printed as it sits (+Z)"; not shipped → TODO/ROADMAP.md open rows (ai-086 and core-155 unbuilt)
+**To Add:** repo URL once public
+
+---
