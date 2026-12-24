@@ -52,4 +52,8 @@ No code, so no unit or e2e spec. `npm run spdx` and the docs build (`scripts/hel
 - **Closed findings re-run:** none.
 - **Engines:** n/a.
 
+**Decided 2026-12-24 (owner, /owner), Q274:** Keep CalculiX off the allow-list; ask again if our own solver falls short.
+
+**Decided 2026-12-24 (owner, /owner), Q277:** Keep XFOIL off the allow-list; thin-airfoil theory covers a model wing's loads.
+
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

@@ -80,4 +80,6 @@ Closed 2026-12-22.
   4. No safety factor is applied for loads on or over a person: `safetyFactorApplied: false`, every margin a range, the load-test line added. The question of stating a minimum factor is `TODO/OWNER.md` Q278.
 - `ui-205` (the result card and viewport marker) is now ready; `testing-077` waits on it.
 
+**Decided 2026-12-24 (owner, /owner), Q278:** Keep saying that no safety factor is applied and asking for theirs; no unsourced minimum is named.
+
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

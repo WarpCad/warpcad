@@ -156,7 +156,7 @@ and the MCP server runs in Node with no GPU at all.
 
 Four libraries are GPL, LGPL-family or AGPL and still a candidate for a later task (`build-049`, `core-148`, or a
 dependency of either). Each has one question in `TODO/OWNER.md`: CalculiX, TetGen, Gmsh and XFOIL. OpenFOAM and SU2
-are not browser software and have none. No allow-list entry was added.
+are not browser software and have none. **Decided 2026-12-24 (owner, Q274 to Q277):** all four stay off the list. No allow-list entry was added.
 
 ## Rejection table
 
@@ -446,8 +446,10 @@ Formulas, the material model and reporting are in every row, which is the case f
   and an instruction to proof-test behind a shield with water, not air. It never returns a margin
   phrased as approval. The wording lives in code, not in the model's prompt, so a model cannot soften
   it.
-- **People.** Anything that holds a person (the stool), or hangs over one (a shelf), gets a stated
-  safety factor and a line saying a printed prototype must be load-tested before use.
+- **People.** Anything that holds a person (the stool), or hangs over one (a shelf), gets a line
+  saying a printed prototype must be load-tested before use. No safety factor is applied: the tool says so and asks the
+  person to state theirs, because no sourced figure is on record (decided 2026-12-24 by the owner, Q278; this bullet
+  first asked for a stated factor).
 - **Every result** carries its assumptions (material values, orientation, end conditions, load point)
   and a `notChecked` list, as `check_printability` carries `heuristic`.
 
@@ -706,6 +708,10 @@ boundary-fitted meshing measured, the candidates to take to a measured, owner-ap
    build, and it does `-order 2`, but both builds found are tens of megabytes with OpenCASCADE; a tet-only build
    without it has not been sized. GPL-2.0-or-later is the owner's decision.
 
+**Decided 2026-12-24 (owner):** TetGen and Gmsh are not built, even to measure them. The parked `core-150` would measure
+only the GMP-free fTetWild, and its downloads are not approved yet (Q275, Q276, Q288, Q290). The CSP is decided at
+adoption (Q289).
+
 What that measured task needs:
 
 - **The owner's approval to download and run toolchains and third-party code** (the Emscripten SDK, or Docker), in a
@@ -797,7 +803,8 @@ port reproduces the MBB 233.715. Five deviations from the plan above:
 - **(e) Overhang on the final cells is reported, not repaired.** The filter keeps the field within the limit; the
   report states any remaining excess (never more than one cell in the specs) rather than editing the result again.
 
-The result is a mesh asset, not editable features. `analysisJob.js` runs it as an `optimise` job (latest-only queue,
+The result is a mesh asset, not editable features (owner, 2026-12-24, Q291: it should become editable features;
+`core-152` researches how, and the mesh stays until then). `analysisJob.js` runs it as an `optimise` job (latest-only queue,
 transferable buffers); `analysisClient.js` gains its method in `ai-081`. `assemble.js` gained an optional per-cell
 stiffness factor, backward compatible. The `simp.spec.js` run takes about 65 s and is in `HEAVY_SPECS`.
 

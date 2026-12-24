@@ -1,5 +1,5 @@
 ---
-title: 'Measured tetrahedral-mesher build: TetGen 1.6.3 and a GMP-free fTetWild to WASM, timed on the spike''s inputs'
+title: 'Measured tetrahedral-mesher build: a GMP-free fTetWild to WASM, timed on the spike''s inputs'
 category: core
 kind: feature
 priority: low
@@ -10,8 +10,9 @@ status: open
 ---
 
 **Parked: waits on the owner (`TODO/OWNER.md`).** Not in the runner's queue, so `lane.mjs next` never picks it. It
-runs after the owner (1) approves downloading and running the Emscripten SDK and the mesher sources and (2) answers
-the licence and CSP questions below. `core-148` closed in its narrow form on 2026-12-23 because auto mode blocked
+runs after the owner approves downloading and running the Emscripten SDK and the mesher source (asked 2026-12-24: not
+yet). The licence and CSP questions are answered at the end of this file: **fTetWild without GMP is the only mesher to
+build.** `core-148` closed in its narrow form on 2026-12-23 because auto mode blocked
 the build; this is the half it could not do. The research, the figures and the recommendation are in
 `docs/decisions/3d-print-analysis.md`, "Tetrahedral meshing spike, 2026-12-23, narrow". Re-read it first.
 
@@ -39,11 +40,10 @@ Does not apply: no UI surface.
 
 ## Proposed fix
 
-1. **Owner approval first**: the Emscripten SDK (or Docker) and the TetGen, fTetWild and optionally Gmsh sources are
+1. **Owner approval first**: the Emscripten SDK (or Docker) and the GMP-free fTetWild source are
    downloaded into a scratch folder and built there; nothing is installed system-wide or added to the repository.
-2. Build **TetGen 1.6.3** (three files, no dependency: `tetgen.cxx`, `predicates.cxx`, `TETLIBRARY`) and a **GMP-free
-   fTetWild**, both single-threaded (GitHub Pages cannot send the cross-origin-isolation headers threads need). Gmsh
-   `--no-occ` only if the size budget allows.
+2. Build a **GMP-free fTetWild**, single-threaded (GitHub Pages cannot send the cross-origin-isolation headers threads
+   need). TetGen and Gmsh are not built (owner, 2026-12-24).
 3. On the bench's welded OFF inputs (bracket, wing-knife-edge, helical-gear, thin-wall-cup, two-islands,
    boolean-sliver-scoop, near-flush-0.001, near-flush-0.0101), measure per mesher: gzipped WASM size, cold-start
    time, mesh time, tetrahedron count, failure rate, peak memory, in the analysis worker on all three engines
@@ -64,5 +64,15 @@ L (multi-session)
 No shipped code until adoption. Unit tests run in Node only; the WASM load and CSP checks run on all three engines
 against the production build. Closed findings to re-run: `core-111` (near-flush cut fed to the mesher) and
 `core-149` once fixed. **Acceptance scenarios this could break:** none.
+
+**Decided 2026-12-24 (owner, /owner), Q275:** Keep TetGen off the list, and do not build it even to measure it; this task covers fTetWild only.
+
+**Decided 2026-12-24 (owner, /owner), Q276:** Keep Gmsh off the list; it is looked at again only if fTetWild fails.
+
+**Decided 2026-12-24 (owner, /owner), Q288:** Measure the GMP-free fTetWild build only.
+
+**Decided 2026-12-24 (owner, /owner), Q289:** Decide on `'wasm-unsafe-eval'` at adoption; the policies stay as they are, and this task checks the worker route on all three engines first.
+
+**Decided 2026-12-24 (owner, /owner), Q290:** Do not download the toolchain or mesher sources yet; this task stays parked until a curved-surface stress error matters.
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

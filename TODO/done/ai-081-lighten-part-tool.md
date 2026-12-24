@@ -63,4 +63,6 @@ L (multi-session / needs design discussion)
 - **Viewports:** the Assistant sheet is unchanged, so the spec runs at the default pair rotation; no new snapshot.
 - **Engines:** all three engines (worker, IndexedDB persistence of the asset).
 
+**Decided 2026-12-24 (owner, /owner), Q291:** The result should be re-expressed as editable features; filed the research task `core-152`, and the mesh asset stays until it leads to something better.
+
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

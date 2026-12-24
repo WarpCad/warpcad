@@ -53,4 +53,8 @@ Volume within 2 % for a box, sphere, tube and the bracket fixture (`e2e/fixtures
 - **Closed findings re-run:** `core-093` (thin features misread on a helical gear): voxelise that gear and check the teeth are connected to the hub.
 - **Engines:** unit tests run in Node only. Nothing here touches WebGL, WASM, canvas or persistence.
 
+**Decided 2026-12-24 (owner, /owner), Q280:** Keep how the voxel mesh refuses, caps and sizes itself.
+
+**Decided 2026-12-24 (owner, /owner), Q281:** Keep both: parts touching face to face are bonded, and edge-only or corner-only contacts are separate pieces.
+
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

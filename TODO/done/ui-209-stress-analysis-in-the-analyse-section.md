@@ -103,4 +103,6 @@ M
 - **Closed findings re-run:** `render-012` (legend, Deflection and Close), `ai-080` (stale result discarded after an edit), and
   `ui-205` (the Assistant card's Show on part still colours the body).
 
+**Decided 2026-12-24 (owner, /owner), Q301:** Look into the modal solver's speed on the L-shaped bracket; filed `perf-011` for Opus.
+
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

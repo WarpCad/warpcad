@@ -55,4 +55,6 @@ Residual below 1e-8 relative on: a 1D and 3D Laplacian, a random symmetric posit
 - **Closed findings re-run:** `core-085` and `core-086` (main-thread blocks and a GC pause when a dense result landed): transfer the solution buffer, do not copy it, and check `scripts/main-thread-readings.spec.js`.
 - **Engines:** unit tests run in Node only. Nothing here touches WebGL, WASM, canvas or persistence.
 
+**Decided 2026-12-24 (owner, /owner), Q279:** Keep both: a cancelled solve is a result with a reason, and a singular system stops early with its reason.
+
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

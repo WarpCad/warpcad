@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 213 (numbers between Q16 and Q301, with gaps; 95 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 200 (numbers between Q16 and Q292, with gaps; 82 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 42 | 169 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 16 + 12 | ~63 + 40 + 30 min | Gate 1 follow-ups, file types, Live MCP |
@@ -87,248 +87,6 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
-
-#### Q301 · Vibration of the L-shaped bracket runs past the two-minute cap in the browser: look at the modal solver's speed (ui-209)?
-
-`ui-209` · filed 2026-12-23
-
-**Question:** Assumed yes, as a task for Opus: in the Analyse panel, **Vibration** on the docs' L-shaped bracket (a 40 × 20 × 4 mm arm and a 4 × 20 × 34 mm plate, held at −X) did not finish before `analyse_stress`'s two-minute solve cap (`LIMITS.stressSolveMs`) in chromium, so the panel showed the tool's sentence about it and no frequency. File a task to find out why and fix it, or leave Vibration as it is?
-
-**Background:** The same tool's modal mode is checked against a clamped bar in `stress.spec.js` and finishes, and Stress on this bracket finishes in about ten seconds with 30,000 cells. Vibration uses 8,000 cells but several eigen-solves. The cause may be the shape (a thin arm and a plate), the iteration count, or the worker; the panel is correct either way (a bar, Stop, and the tool's own sentence), so `ui-209`'s docs and tests do not depend on it, and its e2e stops that run instead of waiting.
-
-**Options:**
-- **File it for Opus (Recommended):** one task: time the modal solve on this bracket, find where it spends it, and bring it under the cap or give a smaller default.
-- **Leave it:** Vibration stays slow on parts like this; the docs already say it can take a minute or more.
-
-**If deferred:** nothing is filed; the docs line stays.
-
-**Answer:** question
-
----
-
-#### Q291 · Is a generated mesh asset acceptable as `lighten_part`'s result, or must it be re-expressed as editable features (ai-081)?
-
-`ai-081` · filed 2026-12-23
-
-**Question:** `lighten_part` returns the lightened body as a mesh asset (an `asset.mesh` and `import.mesh` pair, the way an imported STL enters a project), not as features. Is a generated mesh asset acceptable, or must the result be re-expressed as editable features?
-
-**Background:** An optimised layout is a surface drawn around voxels: it has no sketch, dimensions or history to turn back into features, so re-expressing it would mean fitting features to the shape (a large research task, and a lossy one). The mesh asset is decimated in the worker (each collapse within a quarter of a cell) and capped at 1 MiB, so a typical result is tens of KB. The project file persists no mesh as derived state: the asset is source data, as an imported STL is. The default taken is the mesh asset: it is reversible, since **Undo AI turn** removes the asset and shows the original again, and the original is only hidden, never deleted.
-
-**Options:**
-- **Keep the mesh asset (Recommended):** it exports and prints, and Undo AI turn removes it whole.
-- **Re-express as features:** a research task (fit webs, ribs and holes to the optimised layout); the result would be editable but only approximately as strong.
-- **Offer both, the mesh as the default:** adds a second, harder path later without losing the first.
-
-**Steps:** 1. Connect the Assistant (or an MCP agent) and place a 60 x 20 x 30 mm block. 2. Ask: *Lighten this to 40 % of its volume. It is held at the back face, carries 50 lb on the front, keeps the back and top faces, and prints with the back face on the bed.* 3. When it finishes, orbit the new body and select it in the Objects list. 4. Tap **Undo AI turn**.
-
-**Pass if:** the new body looks like a printable webbed part, you are content that it cannot be edited as features, and Undo AI turn shows the original block again with the new body gone.
-
-**If deferred:** the mesh asset stays.
-
-**Answer:** question
-
----
-
-#### Q280 · Keep how the voxel mesh refuses, caps and sizes itself (core-140)?
-
-`core-140` · filed 2026-12-23
-
-**Question:** `voxelize` in `src/core/analysis/mesh/voxelize.js` aims for 30,000 solid cells, holds any request to 100,000 solid cells (and 4,000,000 cells in the grid's box) with a note, and refuses a body with a sentence when its volume cannot be matched within 2 % even at the cap. Keep all of that?
-
-**Background:** The task file said "capped; return the size used". Built: a cut that misses 2 % or splits a body into more pieces than it has (a neck thinner than a cell) is refined, doubling the count, up to the cap; a 100×100×0.05 mm sheet is refused rather than returned as a warned grid. The cap and the default are guesses until `core-141` measures a phone; 30,000 cells of a compact part is about 100,000 unknowns, which `core-139` solved in 0.14 s to 2.6 s on a laptop. Measured at the default, against the faceted body: box -1.74 %, sphere -0.22 %, tube -0.24 %, bracket -0.37 %, helical gear -1.27 %.
-
-**Options:**
-- **Keep it (Recommended):** a wrong volume is never handed to the solver, and a bigger request is held to the cap rather than refused.
-- **Return a warned grid instead of refusing:** the solver runs on a grid whose volume is off by more than 2 %, with a note. Less friction, less trust in the number.
-- **Refuse a request over the cap:** stricter; the caller must ask for a size that fits.
-
-**If deferred:** all three stay as built.
-
-**Answer:** question
-
----
-
-#### Q281 · Keep touching parts as one bonded grid, and edge-only contacts as separate pieces (core-140)?
-
-`core-140` · filed 2026-12-23
-
-**Question:** Two parts that touch face to face come out of `voxelize` as one solid grid, and the result says so in `notChecked` ("touching parts bonded"). Two parts that meet only along an edge or a corner count as separate islands and trigger refinement. Keep both?
-
-**Background:** The scanline parity cancels a shared face, so a stack of parts fuses into one block of cells: a stress run sees them as glued, which is right for a welded or printed-as-one part and wrong for a bolted joint. The alternative is one grid per part, which costs a contact model `core-141` does not have. A corner or edge touch has no face of cells in common, so the cells do not connect; the grid treats it as two islands and refines to try to join them, which usually cannot succeed and ends in a refusal.
-
-**Options:**
-- **Keep both (Recommended):** glued is the honest model for a body printed as one piece, and the note says it.
-- **Voxelise each part alone:** no bonding, but the solver needs contact between grids, a later task.
-- **Treat an edge or corner contact as connected:** the grid would pass where it now refuses, and the stress at a single shared node is meaningless.
-
-**If deferred:** both stay as built.
-
-**Answer:** question
-
----
-
-#### Q274 · Allow CalculiX (GPL-2.0, "or later" unconfirmed) as a dependency?
-
-`docs-051` · filed 2026-12-22
-
-**Question:** Should a GPL-licensed CalculiX, built to WebAssembly, be allowed into the app if a Phase 2 task wants it? Today it is not on the `npm run licenses` allow-list, and nothing adds it.
-
-**Background:** Read in `docs/decisions/3d-print-analysis.md` (2026-12-22): the CalculiX mirror's `LICENSE` is GPL version 2, and the FreeCAD web build's notice calls it GPL-2.0-or-later. If "or later" holds, it can combine with the app's AGPL-3.0-or-later; if it is GPL-2.0-only it cannot be linked in, only run as a separate program or WASM module. A WASM build exists elsewhere (`freecad-web`, single-threaded). No task needs it now: `core-141` plans our own solver first. This is a reading, not legal advice.
-
-**Options:**
-- **Keep it off the list for now (Recommended):** nothing is built that needs it, and `core-141` reads the MIT `axia-fem` first. Ask again if the own solver falls short.
-- **Allow it as a separately loaded WASM module:** an owner's decision with a licence note in `LICENSING.md`; not an allow-list entry for the main bundle.
-
-**If deferred:** it stays off the list and no task uses it.
-
-**Answer:** question
-
----
-
-#### Q275 · Allow TetGen (AGPL-3.0-or-later) as a dependency?
-
-`docs-051` · filed 2026-12-22, extended by `core-148` 2026-12-23
-
-**Question:** Should TetGen, built to WebAssembly, be allowed into the app for tetrahedral meshing (`core-148`)? It is not on the `npm run licenses` allow-list, and nothing adds it.
-
-**Background:** Read from source by `core-148` (2026-12-23), which closed in its narrow form: TetGen 1.6.3's `LICENSE` (Codeberg is now its primary home) is the bare AGPL-3.0 text with no "or later" statement, and its `README.md` says versions up to 1.6.x are dual-licensed, with a paid commercial licence from WIAS. That is the app's own licence family, so it can combine. **But `tetgen.h` (line 42) still says "It may be copied, modified, and redistributed for non-commercial use."** The two statements contradict each other; the README is the later and more specific one, but only WIAS can settle it. TetGen is not on the `npm run licenses` allow-list, has no npm package or WASM port, and builds from three files with no dependency, so it is the first candidate to measure. fTetWild (MPL-2.0) is the other; see Q288. A reading, not legal advice.
-
-**Options:**
-- **Accept LICENSE and README for a measurement only (Recommended):** the parked `core-150` may build TetGen in a scratch folder to measure it; adopting it stays a later question, and the `tetgen.h` header is raised with WIAS before any adoption.
-- **Keep it off the list:** nothing is built; the measured task covers fTetWild only.
-
-**If deferred:** it stays off the list.
-
-**Answer:** question
-
----
-
-#### Q276 · Allow Gmsh (GPL-2.0-or-later) as a dependency?
-
-`docs-051` · filed 2026-12-22, extended by `core-148` 2026-12-23
-
-**Question:** Should Gmsh, built to WebAssembly, be allowed into the app for meshing? It is not on the `npm run licenses` allow-list, and nothing adds it.
-
-**Background:** Its `LICENSE.txt` is GPL version 2 or later, with an exception for combining with Netgen, METIS, OpenCASCADE and ParaView, none of which we use. "Or later" means it can be taken as GPL-3.0 and combined with the app's AGPL-3.0-or-later. A browser build exists as `gmsh.wasm` inside `freecad-web`, but it is not a package we can install. A reading, not legal advice.
-
-**Options:**
-- **Keep it off the list (Recommended):** the measured task (`core-150`) can measure TetGen and fTetWild first; Gmsh joins only if both fail. `core-148` found that Gmsh 5.0.0 now has an upstream Emscripten build (`contrib/webapp/build.sh`, `--no-occ`), but the two third-party builds are 28.5 MB and 41.5 MB.
-- **Allow it:** a licence line in `LICENSING.md` and an allow-list entry, plus building the WASM ourselves.
-
-**If deferred:** it stays off the list.
-
-**Answer:** question
-
----
-
-#### Q288 · fTetWild needs GMP: allow GMP, or measure a GMP-free build?
-
-`core-148` · filed 2026-12-23
-
-**Question:** fTetWild is MPL-2.0 and on the allow-list, but its build needs the GMP library (`CMakeLists.txt` lines 84 to 87 stop without it). May the measured task build it with GMP, or only without?
-
-**Background:** GMP is LGPL-3 and GPL-2 (read from gmplib.org), not on the allow-list. A GMP-free fork exists (`float-tetwild-wasm` 0.2.0, 2.1 MB, one publisher, 0 stars) that swaps fTetWild's exact arithmetic for long doubles, which changes the numerics its robustness on sliver-ridden input rests on. A reading, not legal advice.
-
-**Options:**
-- **Measure the GMP-free build only (Recommended):** nothing leaves the allow-list; the result says how far the numerics differ.
-- **Also measure with GMP:** adds a licence line and an allow-list entry if it were ever adopted.
-
-**If deferred:** only the GMP-free build is measured.
-
-**Answer:** question
-
----
-
-#### Q289 · Allow `'wasm-unsafe-eval'` in the production and native CSPs?
-
-`core-148` · filed 2026-12-23
-
-**Question:** May `script-src` in `index.html` and `warpcad-native`'s `tauri.conf.json` gain `'wasm-unsafe-eval'` so WebAssembly can load, if a mesher is ever adopted?
-
-**Background:** Both policies say `script-src 'self'` today, so WASM does not load on the main thread; no module loads any now. It may load inside the same-origin analysis worker without a change on the web (a reading of CSP Level 3, not checked on any engine). `'wasm-unsafe-eval'` allows compiling WebAssembly only, not JavaScript `eval`. Nothing changes until a mesher is chosen.
-
-**Options:**
-- **Decide at adoption (Recommended):** the measured task checks the worker route on all three engines first and reports.
-- **Allow it now:** a one-line change in each policy, with `e2e/csp.e2e.js` updated.
-
-**If deferred:** the policies stay as they are.
-
-**Answer:** question
-
----
-
-#### Q290 · Approve downloading the Emscripten SDK and mesher sources for a measured build?
-
-`core-148` · filed 2026-12-23
-
-**Question:** May an agent download the Emscripten SDK and the TetGen, fTetWild and optionally Gmsh sources into a scratch folder outside the repository, build them, and run them on the spike's input meshes (parked task `core-150`)?
-
-**Background:** Auto mode blocked this on 2026-12-23 because it downloads and runs third-party code, so `core-148` closed in its narrow form (licences, health, CSP and inputs; no size, time or failure rate). Nothing would be installed system-wide or added to the repository. Voxels stay the plan of record whatever the answer, so nothing is lost by not asking yet.
-
-**Options:**
-- **Not yet (Recommended):** voxels are enough for `ai-080`; ask again when a curved-surface stress error matters.
-- **Approve:** `core-150` is unparked and the toolchain download is allowed in a scratch folder, in a session where auto mode permits it.
-
-**If deferred:** the task stays parked.
-
-**Answer:** question
-
----
-
-#### Q277 · Allow XFOIL (GPL, no version stated) for airfoil polars?
-
-`docs-051` · filed 2026-12-22
-
-**Question:** Should XFOIL, or code derived from it, be allowed into the app for airfoil section data (`core-146`)? It is not on the `npm run licenses` allow-list, and nothing adds it.
-
-**Background:** The release-conditions page says XFOIL is "released under the GNU General Public License" with no version, and that redistributions "must be done under the terms of the GPL". With no version stated a recipient may choose any, so it could combine with AGPL-3.0. It is Fortran with no repository to build from, so using it means porting. The plan is thin-airfoil theory and published section data instead. A reading, not legal advice.
-
-**Options:**
-- **Keep it off the list (Recommended):** thin-airfoil theory covers a model wing's loads.
-- **Allow a port of XFOIL:** a large piece of work and a licence line in `LICENSING.md`.
-
-**If deferred:** it stays off the list.
-
-**Answer:** question
-
----
-
-#### Q279 · Keep the sparse solver's cancel and singular-system behaviour (core-139)?
-
-`core-139` · filed 2026-12-23
-
-**Question:** `solveCG` in `src/core/analysis/linalg/pcg.js` reports a cancelled solve as a result with `reason: 'cancelled'`, and a singular or indefinite system as `reason: 'not-positive-definite'` at the first zero or negative curvature, not at the iteration cap. Keep both?
-
-**Background:** The task file said "stop with a reason at the iteration cap" for a singular matrix; stopping early with a named reason saves the rest of the iterations and says more. `src/core/kernel/tilt.js` throws `TiltCancelledError` on cancel instead; a result keeps the partial solution and iteration count for `core-141`'s progress card. In both cases the returned `x` must not be used. The shape of progress and signal copies `tilt.js`.
-
-**Options:**
-- **Keep both (Recommended):** the caller reads one `reason` field and never needs a try/catch around a solve.
-- **Throw on cancel, as `tilt.js` does:** one convention across the kernel, but the caller loses the partial iteration count.
-- **Run a singular system to the iteration cap:** matches the task file's wording, and costs up to the cap in wasted time.
-
-**If deferred:** both stay as built.
-
-**Answer:** question
-
----
-
-#### Q278 · Should `check_strength` state a safety factor of its own for loads on or over a person?
-
-`ai-078` · filed 2026-12-22
-
-**Question:** When a part holds a person (a stool, a step) or hangs over one (a shelf), should the strength check name a minimum safety factor, or keep saying that none is applied and ask the person to state theirs?
-
-**Background:** `docs/decisions/3d-print-analysis.md`, Safety, says such a load "gets a stated safety factor and a line saying a printed prototype must be load-tested before use", but gives no number. `ai-078` built the load-test line (`LOAD_TEST_LINE` in `src/ai/tools/strength.js`) and returns `safetyFactorApplied: false` with every margin as a range (allowable over peak). It invents no factor. Factors of 3 to 5 on a short-term strength are common for printed plastic, but that figure is not sourced in the record.
-
-**Options:**
-- **Keep "none applied; state yours" (Recommended):** no unsourced number enters the code. The reply already shows the low end of each margin and says to load-test.
-- **State a minimum factor (say 4) for person loads:** the tool would add one sentence naming it. A source must be added to the decision record first.
-
-**If deferred:** nothing changes; the tool states that no factor is applied.
-
-**Answer:** question
-
----
 
 #### Q273 · Hide Section while sketching, and leave the design reference pictures as they are (ui-203)?
 
@@ -4753,6 +4511,19 @@ Reopen any of these by telling an agent "unpark Z<n>".
 
 One line per answered item, newest first: `YYYY-MM-DD · <code> · <answer> · <where it was recorded>`.
 
+- 2026-12-24 · Q278 · Decided by you: keep saying that no safety factor is applied and asking for theirs; no unsourced minimum is named · `ai-078`
+- 2026-12-24 · Q279 · Decided by you: keep both: a cancelled solve is a result with a reason, and a singular system stops early with its reason · `core-139`
+- 2026-12-24 · Q277 · Decided by you: keep XFOIL off the allow-list; thin-airfoil theory covers a model wing's loads · `docs-051`
+- 2026-12-24 · Q290 · Decided by you: do not download the toolchain or mesher sources yet; this task stays parked until a curved-surface stress error matters · `core-150`
+- 2026-12-24 · Q289 · Decided by you: decide on `'wasm-unsafe-eval'` at adoption; the policies stay as they are, and this task checks the worker route on all three engines first · `core-150`
+- 2026-12-24 · Q288 · Decided by you: measure the GMP-free fTetWild build only · `core-150`
+- 2026-12-24 · Q276 · Decided by you: keep Gmsh off the list; it is looked at again only if fTetWild fails · `core-150`
+- 2026-12-24 · Q275 · Decided by you: keep TetGen off the list, and do not build it even to measure it; this task covers fTetWild only · `core-150`
+- 2026-12-24 · Q274 · Decided by you: keep CalculiX off the allow-list; ask again if our own solver falls short · `docs-051`
+- 2026-12-24 · Q281 · Decided by you: keep both: parts touching face to face are bonded, and edge-only or corner-only contacts are separate pieces · `core-140`
+- 2026-12-24 · Q280 · Decided by you: keep how the voxel mesh refuses, caps and sizes itself · `core-140`
+- 2026-12-24 · Q291 · Decided by you: the result should be re-expressed as editable features; filed the research task `core-152`, and the mesh asset stays until it leads to something better · `ai-081`
+- 2026-12-24 · Q301 · Decided by you: look into the modal solver's speed on the L-shaped bracket; filed `perf-011` for Opus · `ui-209`
 - 2026-12-24 · Q284 · Decided by you: keep both: thermal conductivity is a required input, and still air defaults to 10 W/m²K with its warning · `core-145`
 - 2026-12-24 · Q286 · Decided by you: keep all three: no default profile drag, stall warnings at 1.2 or 12°, and the real span asked for or the assumption stated · `core-146`
 - 2026-12-24 · Q294 · Decided by you: keep all five assumptions, each stated in the reply · `ai-083`
