@@ -266,12 +266,14 @@ const RUNNERS = Object.freeze({
   },
   // `TODO/ui-209`: a long read. The tool answers `{ pending }` (a promise) once its refusals are past: the
   // solve runs in the analysis worker, with Stop (`signal`), a progress fraction and, since this document
-  // is the live one, a stale answer discarded by the tool itself. `origin: 'ai'` so the tool keeps a field.
+  // is the live one, a stale answer discarded by the tool itself. `origin: 'ai'` so the tool keeps a field,
+  // and `byHand` (`TODO/ui-212`) so no refusal names an input or a tool a person here does not have.
   stress: (document, bodyId, inputs, io) =>
     stress.run(
       /** @type {any} */ ({
         document,
         origin: 'ai',
+        byHand: true,
         signal: io.signal,
         onProgress: io.onProgress,
         liveGeometryOf: (/** @type {string} */ id) => document.bodies().find((candidate) => candidate.id === id)?.geometry,

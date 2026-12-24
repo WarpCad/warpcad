@@ -8675,3 +8675,18 @@ The plan is staged, with the mesh kept as the fallback. First the mesh's kept fa
 **To Add:** repo URL once public
 
 ---
+
+## [2026-12-24T22:44:55Z] — Analyse panel refusals worded for a person (ui-212)
+
+**Post:** WarpCad's Analyse section runs stress analysis and Lighten without the AI Assistant. When a run was refused, the sentence was written for the Assistant. It could tell a person at the panel to use a smaller cellCount or to run a tool, and the panel has neither.
+
+The panel now passes a by-hand flag through the same analysis tools. A time-cap refusal suggests a simpler body or fewer busy programs. The edited-meanwhile refusal says "Press Run" or "Press Lighten", and the solvers' "use larger cells" advice is left off. The Assistant's sentences stay exactly as they were, and unit tests pin both wordings.
+
+The new sentences are unit-tested. They have not been checked in a browser. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** panel showed the Assistant's sentence with a cellCount advised → TODO/done/ui-212-stress-panel-advises-a-cell-count.md "Problem"; by-hand flag from the panel's stress runner → diff (src/stores/analysisPanel.js); the three by-hand sentences and "use larger cells" left off → diff (src/ai/tools/stress.js byHandReason, src/ai/tools/lighten.js); Assistant's sentences pinned → stress.spec.js and lighten.spec.js; unit 15161 passed in the landing run; the new sentences not seen in a browser → diff only (no browser run for ui-212)
+**To Add:** repo URL once public
+
+---

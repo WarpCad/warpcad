@@ -5983,3 +5983,14 @@ Vibration on the docs' L-shaped bracket still runs past the two-minute solve cap
 **To Add:** repo URL once public
 
 ---
+
+## 2026-12-24T22:44:55Z — Analyse panel refusals worded for a person (ui-212)
+
+**Post:** WarpCad's Analyse panel used to tell a person to change a cellCount, or to run a tool, when a stress or Lighten run was refused. Those sentences now name the panel's own Run and Lighten buttons. The Assistant's wording is unchanged. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** the panel showed the tool's sentence as it was, with a cellCount advised → TODO/done/ui-212-stress-panel-advises-a-cell-count.md "Problem"; the panel's stress runner passes byHand → diff (src/stores/analysisPanel.js); the time-cap, edited-meanwhile and solver sentences → diff (src/ai/tools/stress.js, src/ai/tools/lighten.js); Assistant's sentences unchanged → stress.spec.js and lighten.spec.js assertions, unit 15161 passed (landing run)
+**To Add:** repo URL once public
+
+---

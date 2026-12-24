@@ -157,6 +157,8 @@ describe('the Stress analysis session (TODO/ui-209)', () => {
     panel.start('stress', 'bracket')
     fill(panel)
     panel.check()
+    // `TODO/ui-212`: a person is running it, so no sentence names an input the panel has no control for.
+    expect(tool.run.mock.calls[0][0].byHand).toBe(true)
     const signal = tool.run.mock.calls[0][0].signal
     panel.stop()
     expect(signal.aborted).toBe(true)

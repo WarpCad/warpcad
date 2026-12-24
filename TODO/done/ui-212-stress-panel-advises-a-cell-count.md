@@ -6,8 +6,15 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-24 (found landing ui-210)
 depends: [ui-210]
-status: open
+status: done
 ---
+
+**Shipped 2026-12-24**, a little wider than proposed. Three sentences a panel run can show are now worded for a person: the
+time-cap advice (*Try a simpler body, or try again with fewer other programs busy.*), the edited-meanwhile refusal (*Press
+Run to analyse the body as it is now.*) and the solvers' "use larger cells", which is left off. Lighten's own
+edited-meanwhile refusal named `lighten_part` and its solver refusals carried the same words, so those changed too. The
+Assistant's sentences are unchanged. The "too many cells" refusal cannot be reached from the panel, which never passes
+`cellCount`, so it was left alone.
 
 ## Problem
 

@@ -554,6 +554,15 @@ describe('optimiseLighten — the long read, split from the write (TODO/ui-210)'
     expect(outcome.stale()).toBeNull()
     tools.run(makeContext({ document }), 'set_params', { id, params: [{ name: 'size', value: [50, 10, 10] }] })
     expect(outcome.stale().error).toMatch(/changed while it was being lightened/)
+    expect(outcome.stale().error).toContain('Run lighten_part again on the body as it is now.')
+  })
+
+  it('stale() by hand names the button to press, not the tool (TODO/ui-212)', async () => {
+    const { document, id } = block()
+    const outcome = await /** @type {any} */ (optimiseLighten(document, { ids: [id], ...BRACKET }, { byHand: true })).pending
+    tools.run(makeContext({ document }), 'set_params', { id, params: [{ name: 'size', value: [50, 10, 10] }] })
+    expect(outcome.stale().error).toMatch(/changed while it was being lightened.*Press Lighten to work on the body as it is now\.$/)
+    expect(outcome.stale().error).not.toContain('lighten_part')
   })
 
   it('names the Undo that takes it back: Undo AI turn for the Assistant, Undo by hand', async () => {

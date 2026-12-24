@@ -393,6 +393,8 @@ describe('analyse_stress — an edit while it runs discards the stale result (AC
     held.release()
     const result = await first.pending
     expect(result.stale).toBe(true)
+    // `TODO/ui-212`: the Assistant is still told which tool to run again.
+    expect(result.error).toContain('Run analyse_stress again on the body as it is now.')
   })
 
   it('an edit to another body leaves the result standing', async () => {
@@ -406,6 +408,71 @@ describe('analyse_stress — an edit while it runs discards the stale result (AC
     const result = await first.pending
     expect(result.error).toBeUndefined()
     expect(result.field).toMatch(/^field-/)
+  })
+})
+
+describe('analyse_stress — by hand, from the Analyse panel (TODO/ui-212)', () => {
+  /** A worker whose every solve fails with one sentence, as the solvers do. @param {string} reason */
+  function failingWorker(reason) {
+    const listeners = new Set()
+    const deliver = (/** @type {any} */ data) => setTimeout(() => listeners.forEach((listener) => listener({ data })), 0)
+    const made = {
+      addEventListener: (/** @type {string} */ type, /** @type {any} */ listener) => type === 'message' && listeners.add(listener),
+      removeEventListener: (/** @type {string} */ type, /** @type {any} */ listener) => listeners.delete(listener),
+      postMessage: (/** @type {any} */ message) => {
+        if (message.solve !== undefined) deliver({ id: message.id, done: true, solution: { ok: false, reason } })
+      },
+      terminate: () => {},
+    }
+    deliver({ ready: true })
+    setAnalysisClientDependencies({ makeWorker: () => /** @type {any} */ (made) })
+  }
+
+  /** @param {boolean} byHand @returns {Promise<string>} The time-cap refusal. */
+  async function pastTheCap(byHand) {
+    const held = useWorker({ hold: true })
+    const { document, id } = bar()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const ctx = { ...makeContext({ document }), ...(byHand ? { byHand } : {}) }
+    const first = /** @type {any} */ (tools.run(ctx, 'analyse_stress', { ids: [id], ...CANTILEVER }))
+    await vi.waitFor(() => expect(held.sent.some((message) => message.solve !== undefined)).toBe(true))
+    vi.advanceTimersByTime(LIMITS.stressSolveMs + 1)
+    const result = await first.pending
+    vi.useRealTimers()
+    return result.error
+  }
+
+  it('a solve past the time cap advises no cellCount by hand, and the Assistant’s sentence is unchanged', async () => {
+    const stopped = `The solve ran for more than ${LIMITS.stressSolveMs / 60_000} minutes, so it was stopped and nothing was kept. `
+    expect(await pastTheCap(false)).toBe(`${stopped}Ask for a coarser mesh (a smaller cellCount), or analyse a simpler body.`)
+    expect(await pastTheCap(true)).toBe(`${stopped}Try a simpler body, or try again with fewer other programs busy.`)
+  })
+
+  it('a stale answer names no tool by hand', async () => {
+    const held = useWorker({ hold: true })
+    const { document, id } = bar()
+    let liveGeometry = {}
+    const ctx = { ...makeContext({ document }), byHand: true, liveGeometryOf: (/** @type {string} */ bodyId) => (bodyId === id ? liveGeometry : undefined) }
+    const first = /** @type {any} */ (tools.run(ctx, 'analyse_stress', { ids: [id], ...CANTILEVER }))
+    await vi.waitFor(() => expect(held.sent.some((message) => message.solve !== undefined)).toBe(true))
+    liveGeometry = {}
+    held.release()
+    const result = await first.pending
+    expect(result.error).toBe('The body changed while the analysis ran, so its result was discarded: it described the shape before the edit. Press Run to analyse the body as it is now.')
+    expect(result.stale).toBe(true)
+  })
+
+  it.each([
+    ['A very slender or barely held part converges slowly; hold it more firmly, or use larger cells.', 'A very slender or barely held part converges slowly; hold it more firmly.'],
+    ['A very slender part converges slowly; use larger cells.', 'A very slender part converges slowly.'],
+  ])('a solver’s refusal asks for no larger cells by hand: %s', async (said, byHand) => {
+    failingWorker(said)
+    const { document, id } = bar()
+    const assistant = await call(makeContext({ document }), 'analyse_stress', { ids: [id], ...CANTILEVER })
+    expect(assistant.error).toBe(said)
+    failingWorker(said)
+    const person = await call(/** @type {any} */ ({ ...makeContext({ document }), byHand: true }), 'analyse_stress', { ids: [id], ...CANTILEVER })
+    expect(person.error).toBe(byHand)
   })
 })
 

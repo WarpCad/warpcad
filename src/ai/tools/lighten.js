@@ -62,7 +62,7 @@ import { LIMITS, assertWriteOrigin } from './limits.js'
 import { findBody } from './read.js'
 import { objectSchema, vectorSchema, withRationale } from './schema.js'
 import { LOAD_TEST_LINE } from './strength.js'
-import { LOAD_UNITS, MASS_UNITS, REGION, forcesOf, offBody, regionNodes, rounded, whereIn } from './stress.js'
+import { LOAD_UNITS, MASS_UNITS, REGION, byHandReason, forcesOf, offBody, regionNodes, rounded, whereIn } from './stress.js'
 
 /** @typedef {import('./index.js').Tool} Tool */
 /** @typedef {import('./index.js').ToolContext} ToolContext */
@@ -385,7 +385,7 @@ async function optimise(document, ctx, input, body, plan) {
   const stale = () =>
     findBody(document, id).body?.geometry !== before.document || (ctx.liveGeometryOf !== undefined && ctx.liveGeometryOf(id) !== before.live)
   const staleResult = () => /** @type {const} */ ({
-    error: 'The body changed while it was being lightened, so the result was discarded and nothing was changed: it was computed for the shape before the edit. Run lighten_part again on the body as it is now.',
+    error: `The body changed while it was being lightened, so the result was discarded and nothing was changed: it was computed for the shape before the edit. ${ctx.byHand === true ? 'Press Lighten to work on' : 'Run lighten_part again on'} the body as it is now.`,
     stale: true,
   })
   let reached = 0
@@ -508,7 +508,7 @@ async function optimise(document, ctx, input, body, plan) {
       }
     }
     if (ctx.signal?.aborted || outcome.cancelled === true) return cancelled()
-    return { error: `${what}: ${outcome.reason}` }
+    return { error: `${what}: ${ctx.byHand === true ? byHandReason(outcome.reason) : outcome.reason}` }
   }
   if (!solution.ok) return refused(solution, 'The part could not be lightened')
   if (solution.surface === null) return { error: 'The optimisation drew no surface, so there is nothing to store. Nothing was changed.' }

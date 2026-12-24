@@ -23,6 +23,11 @@
  * Assistant's **Show on part** and `capture_view`'s `field` draw it. The arrays never go to the
  * model. Over MCP on a closed file there is no viewport, so there is no field: the numbers stand alone.
  *
+ * ## By hand
+ *
+ * The Analyse panel runs this `run()` with `byHand` on the context (`TODO/ui-212`): a person there has no
+ * `cellCount` to change and calls no tool, so the refusals they can reach name the panel's own controls.
+ *
  * ## A long read
  *
  * A refusal it can give at once (not one body, nothing fixed, no load, over the cell cap) comes back
@@ -263,6 +268,17 @@ export function createStressTool() {
 }
 
 /**
+ * A solver's refusal as a person at the Analyse panel reads it (`TODO/ui-212`): neither Stress analysis
+ * nor Lighten has a control for the cell size, so that advice is left off. `lighten_part`'s too.
+ *
+ * @param {string} reason
+ * @returns {string}
+ */
+export function byHandReason(reason) {
+  return reason.replace(/(?:, or|;) use larger cells(?=\.)/, '')
+}
+
+/**
  * Each load's force in newtons, as a vector and as a sentence, or the refusal for a zero direction.
  * Also `lighten_part`'s (`./lighten.js`).
  *
@@ -372,18 +388,21 @@ async function analyse(ctx, input, body, material, fixed, loads, forces) {
     clearTimeout(timer)
     ctx.signal?.removeEventListener('abort', stop)
   }
+  // `TODO/ui-212`: a person at the Analyse panel is told what they can do there.
+  const byHand = /** @type {any} */ (ctx).byHand === true
   if (!solution.ok) {
     if (timedOut) {
+      const advice = byHand ? 'Try a simpler body, or try again with fewer other programs busy.' : 'Ask for a coarser mesh (a smaller cellCount), or analyse a simpler body.'
       return {
-        error: `The solve ran for more than ${LIMITS.stressSolveMs / 60_000} minutes, so it was stopped and nothing was kept. Ask for a coarser mesh (a smaller cellCount), or analyse a simpler body.`,
+        error: `The solve ran for more than ${LIMITS.stressSolveMs / 60_000} minutes, so it was stopped and nothing was kept. ${advice}`,
       }
     }
     if (ctx.signal?.aborted || solution.cancelled === true) return cancelled()
-    return { error: solution.reason }
+    return { error: byHand ? byHandReason(solution.reason) : solution.reason }
   }
   if (stale()) {
     return {
-      error: 'The body changed while the analysis ran, so its result was discarded: it described the shape before the edit. Run analyse_stress again on the body as it is now.',
+      error: `The body changed while the analysis ran, so its result was discarded: it described the shape before the edit. ${byHand ? 'Press Run to analyse' : 'Run analyse_stress again on'} the body as it is now.`,
       stale: true,
     }
   }
