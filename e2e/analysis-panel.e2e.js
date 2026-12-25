@@ -814,6 +814,9 @@ test.describe('TODO/ui-210 — Analyse → Lighten, without the Assistant', () =
     await page.getByTestId('analysis-panel-lighten-run').click()
     await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__sawProgress), { timeout: 30_000 }).toBe(true)
     await expect(page.getByTestId('analysis-panel-apply')).toBeVisible({ timeout: RUN_MS })
+    // `TODO/FIND-ai-086`: an L with an arm is no shape for straight pockets at this mass, so this is the mesh, and why.
+    await expect(page.getByTestId('analysis-panel-lands')).toHaveAttribute('data-as', 'mesh')
+    await expect(page.getByTestId('analysis-panel-lands')).toHaveText(/^A mesh, not editable: .+\.$/)
     await expect(number(page, 'Old mass')).toHaveText(/^[\d.]+ g$/)
     const oldMass = parseFloat((await number(page, 'Old mass').textContent()) ?? '')
     const newMass = parseFloat((await number(page, 'New mass').textContent()) ?? '')
@@ -877,6 +880,109 @@ test.describe('TODO/ui-210 — Analyse → Lighten, without the Assistant', () =
     expect(await projectContents(page)).toBe(before)
     await page.getByTestId('analysis-panel-done').click()
     await expect(panel).toBeHidden()
+  })
+})
+
+/** Every body's volume, mm³. @param {import('@playwright/test').Page} page */
+const volumesNow = (page) =>
+  page.evaluate(async () => {
+    const { useDocumentStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/document.js')
+    return useDocumentStore().bodies.map((/** @type {any} */ body) => body.volumeMm3)
+  })
+
+/**
+ * Pick the first pocket's outline with Select, and drag one of its points a little towards its middle with the mouse.
+ *
+ * @param {import('@playwright/test').Page} page
+ */
+async function dragAPocketPoint(page) {
+  await page.getByTestId('sketch-tool-select').click()
+  const outline = page.getByTestId('sketch-profile-p1')
+  await expect(outline).toBeVisible()
+  const start = await outline.evaluate((node) => {
+    const path = /** @type {SVGPathElement} */ (node)
+    const at = path.getPointAtLength(0).matrixTransform(/** @type {DOMMatrix} */ (path.getScreenCTM()))
+    return { x: at.x, y: at.y }
+  })
+  await page.mouse.click(start.x, start.y)
+  await expect(outline).toHaveAttribute('data-selected', 'true')
+  await expect(page.getByTestId('sketch-vertex-handles')).toBeAttached()
+  const dot = await page.getByTestId('sketch-vertex-0').boundingBox()
+  const whole = await outline.boundingBox()
+  if (!dot || !whole) throw new Error('no outline to drag')
+  const from = { x: dot.x + dot.width / 2, y: dot.y + dot.height / 2 }
+  const middle = { x: whole.x + whole.width / 2, y: whole.y + whole.height / 2 }
+  const away = Math.hypot(middle.x - from.x, middle.y - from.y)
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(from.x + ((middle.x - from.x) * 14) / away, from.y + ((middle.y - from.y) * 14) / away, { steps: 8 })
+  await page.mouse.up()
+}
+
+test.describe('TODO/FIND-ai-086 — Lighten lands pockets a person can edit', () => {
+  test('a block: "Editable" comes first, Apply cuts the pockets, History opens their sketch, a dragged point changes the part, and two Undos bring the block back', async ({ page }, info) => {
+    const RUN_MS = 300_000
+    test.setTimeout(RUN_MS + 180_000)
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+    // The optimiser, the fit and both stress checks are real, on coarser cells: what is tested is the way through.
+    await page.evaluate(async () => {
+      const load = /** @type {any} */ (window).__e2eImport
+      const { setAnalysisClientDependencies } = await load('/src/core/analysis/analysisClient.js')
+      setAnalysisClientDependencies({ pocketOptions: { designCellMm: 1.25, iterations: 40, checkCells: 6000 } })
+      Object.assign(window, { __e2eLightenCells: 1200 })
+      const { useDocumentStore } = await load('/src/stores/document.js')
+      const { useSelectionStore } = await load('/src/stores/selection.js')
+      useDocumentStore().append({ id: 'block-1', op: 'primitive.cuboid', name: 'Block', params: { size: [60, 20, 30], center: [0, 0, 15] } }, { origin: 'local' })
+      useSelectionStore().select('block-1')
+    })
+    const before = await projectContents(page)
+
+    // Held at the left, loaded down at the right, printed on its front: pockets go in from the front.
+    await tapLighten(page)
+    await fillLighten(page)
+    await page.getByTestId('analysis-panel-lighten-bed-minus-y').click()
+    await page.getByTestId('analysis-panel-lighten-run').click()
+    await expect(page.getByTestId('analysis-panel-stage')).toHaveText(/pockets/, { timeout: RUN_MS })
+    await noHorizontalScroll(page)
+    await expect(page.getByTestId('analysis-panel-apply')).toBeVisible({ timeout: RUN_MS })
+    const line = page.getByTestId('analysis-panel-lands')
+    await expect(line).toHaveText(/^Editable: \d+ pockets? in one sketch$/)
+    await expect(line).toHaveAttribute('data-as', 'features')
+    const top = async (/** @type {import('@playwright/test').Locator} */ locator) => (await locator.boundingBox())?.y ?? NaN
+    expect(await top(line)).toBeLessThan(await top(number(page, 'New mass')))
+    expect(await previewTriangles(page)).toBeGreaterThan(50)
+    expect(await projectContents(page)).toBe(before)
+    await noHorizontalScroll(page)
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-lighten-editable.png`) })
+
+    await page.getByTestId('analysis-panel-apply').click()
+    await expect(page.getByTestId('analysis-panel')).toBeHidden()
+    expect(await bodiesNow(page)).toEqual([{ name: 'Block (lightened)', hidden: false, selected: true }])
+    const [lightened] = await volumesNow(page)
+    expect(lightened).toBeLessThan(60 * 20 * 30 * 0.45)
+
+    // History, the sketch named Pockets, Edit: its outlines, on the block's front.
+    await page.getByTestId('timeline-toggle').click()
+    await page.getByTestId('timeline-rows').getByText('Pockets', { exact: false }).first().click()
+    await page.getByTestId('timeline-edit').click()
+    const view = page.getByTestId('viewport')
+    await expect(view).toHaveAttribute('data-sketch-mode', 'true')
+    await expect(page.getByTestId('timeline-panel')).toBeHidden()
+    await dragAPocketPoint(page)
+    await expect(view).toHaveAttribute('data-sketch-preview', 'ok')
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-lighten-pockets-sketch.png`) })
+    await page.getByTestId('sketch-done').click()
+    await expect(view).toHaveAttribute('data-sketch-mode', 'false')
+    await expect.poll(async () => Math.abs((await volumesNow(page))[0] - lightened)).toBeGreaterThan(1)
+    expect(await bodiesNow(page)).toEqual([{ name: 'Block (lightened)', hidden: false, selected: true }])
+
+    // One Undo for the drag, one for the pockets.
+    await page.getByTestId('undo-button').click()
+    await expect.poll(async () => (await volumesNow(page))[0]).toBeCloseTo(lightened, 3)
+    await page.getByTestId('undo-button').click()
+    expect(await projectContents(page)).toBe(before)
+    expect(await bodiesNow(page)).toEqual([{ name: 'Block', hidden: false, selected: true }])
   })
 })
 

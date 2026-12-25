@@ -538,6 +538,9 @@ or expired, someone turned it off in WarpCad: turn it on again under **Assistant
   minute apart, are one **Undo AI turn**. A new request, or a minute's pause, starts the next
   one. If you've since built on one of the agent's bodies (moved it, for example), **Undo AI turn**
   says which step is in the way. Undo that first, then try again.
+- **Lightening takes minutes.** WarpCad waits up to 5 ½ minutes for `lighten_part`, and a minute for other calls.
+  The Mac app still waits a minute for every call, so there a long `lighten_part` is answered with *did not answer*
+  although it may still land: the agent should check the timeline before trying again.
 - **You stay in charge of the editing.** MCP changes are made one at a time. If one arrives
   while you're dragging, or typing in a number field, it waits up to 10 seconds for you to
   finish. Then it's refused with *the user is editing; try again*, and the agent can retry. If the

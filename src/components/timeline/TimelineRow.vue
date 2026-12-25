@@ -38,6 +38,7 @@ import BaseButton from '../controls/BaseButton.vue'
 import IconButton from '../controls/IconButton.vue'
 import NumberField from '../controls/NumberField.vue'
 import BaseChip from '../display/BaseChip.vue'
+import { useSketchEditorCommands } from '../../composables/useSketchEditorCommands.js'
 import { useTimelineCommands } from '../../composables/useTimelineCommands.js'
 import { originChipText } from '../../core/origin.js'
 import { userReason } from '../../core/userReason.js'
@@ -66,6 +67,7 @@ const emit = defineEmits(['select'])
 
 const timeline = useTimelineStore()
 const commands = useTimelineCommands()
+const sketchCommands = useSketchEditorCommands()
 
 /** @type {import('vue').Ref<HTMLElement | null>} */
 const rootEl = ref(null)
@@ -144,6 +146,13 @@ watch(
 )
 
 function startEdit() {
+  // A sketch's params are outlines, which a form cannot show. Once a Subtract has used the sketch, no body on
+  // screen offers **Edit sketch**, so this row is the way back to it (`TODO/FIND-ai-086`).
+  if (sketchCommands.canEdit(props.row.id).editable) {
+    timeline.setOpen(false)
+    sketchCommands.openEdit(props.row.id)
+    return
+  }
   /** @type {Record<string, any>} */
   const next = {}
   for (const field of fields.value) {

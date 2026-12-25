@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { optimiseOffThread, setAnalysisClientDependencies, solveModalOffThread, solveStaticOffThread } from './analysisClient.js'
+import { QUICK_POCKETS, pocketsProblem } from './__fixtures__/pocketsProblem.js'
+import { optimiseOffThread, pocketsOffThread, setAnalysisClientDependencies, solveModalOffThread, solveStaticOffThread } from './analysisClient.js'
 import { createAnalysisRunner } from './analysisJob.js'
 import { createVoxelGrid } from './mesh/grid.js'
 
@@ -263,5 +264,30 @@ describe('optimiseOffThread (TODO/ai-081)', () => {
     const pending = optimiseOffThread(optimiseProblem(), { ...options, signal: controller.signal })
     controller.abort()
     expect(await pending).toMatchObject({ ok: false, cancelled: true })
+  })
+})
+
+describe('pocketsOffThread (TODO/ai-086)', () => {
+  it('runs in the worker and gives the same answer as on this thread', async () => {
+    const worker = fakeWorker()
+    setAnalysisClientDependencies({ makeWorker: () => /** @type {any} */ (worker), pocketOptions: QUICK_POCKETS })
+    const there = /** @type {any} */ (await pocketsOffThread(pocketsProblem(), { budgetMs: 60_000 }))
+    expect(worker.state.received.find((message) => message.pockets !== undefined)?.options).toMatchObject({ budgetMs: 60_000, ...QUICK_POCKETS })
+    setAnalysisClientDependencies({ makeWorker: () => null, pocketOptions: QUICK_POCKETS })
+    const here = /** @type {any} */ (await pocketsOffThread(pocketsProblem(), { budgetMs: 60_000 }))
+    expect(there.ok, there.reason).toBe(true)
+    expect(there.cut).toEqual(here.cut)
+    expect(there.stress).toEqual(here.stress)
+    expect(there.preview.positions).toBeInstanceOf(Float32Array)
+  }, 60_000)
+
+  it('cancels when the signal aborts, and tells the worker', async () => {
+    const worker = fakeWorker()
+    setAnalysisClientDependencies({ makeWorker: () => /** @type {any} */ (worker), pocketOptions: QUICK_POCKETS })
+    const controller = new AbortController()
+    const pending = pocketsOffThread(pocketsProblem(), { signal: controller.signal })
+    controller.abort()
+    expect(await pending).toMatchObject({ ok: false, cancelled: true })
+    expect(worker.state.received.some((message) => message.cancel === true)).toBe(true)
   })
 })

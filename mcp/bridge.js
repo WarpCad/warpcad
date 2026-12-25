@@ -27,7 +27,7 @@
  * Any number of MCP sessions may be open. Their calls share one queue and go one at a time, in
  * arrival order, to the enabled tab that said `hello` most recently (it does so on load, when it
  * gains focus, and when its stream reconnects). A call the tab does not answer within
- * {@link CALL_TIMEOUT_MS} is refused in words (it may still have landed; the model is told to
+ * {@link CALL_TIMEOUT_MS}, longer for a tool in `LONG_CALL_TIMEOUT_MS`, is refused in words (it may still have landed; the model is told to
  * check `get_timeline`), and a late answer is dropped. A tab whose socket drops fails its
  * in-flight call the same way; the next call goes to whichever enabled tab is left.
  *
@@ -45,6 +45,7 @@
 import {
   ACCESS_LEASES,
   CALL_TIMEOUT_MS,
+  LONG_CALL_TIMEOUT_MS,
   parseTabMessage,
 } from '../src/ai/bridge/protocol.js'
 
@@ -230,15 +231,16 @@ export function createBridge(options = {}) {
       return Promise.resolve({ kind: 'refused', text: routeRefusal(state, call.name) })
     }
     const id = nextCallId++
+    const waitMs = Math.max(callTimeoutMs, LONG_CALL_TIMEOUT_MS[call.name] ?? 0)
     return new Promise((resolve) => {
       const timer = setTimer(() => {
         if (inFlight?.id !== id) return
         log(`session ${short(linkId)}: ${call.name} timed out`)
         settle({
           kind: 'refused',
-          text: `WarpCad did not answer within ${Math.round(callTimeoutMs / 1000)} s, so it is not known whether ${call.name} landed. Call get_timeline to check before retrying.`,
+          text: `WarpCad did not answer within ${Math.round(waitMs / 1000)} s, so it is not known whether ${call.name} landed. Call get_timeline to check before retrying.`,
         })
-      }, callTimeoutMs)
+      }, waitMs)
       inFlight = { id, linkId, tab, resolve, timer }
       try {
         tab.send({ type: 'call', id, name: call.name, input: call.input, ...(call.request === undefined ? {} : { request: call.request }) })

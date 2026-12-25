@@ -243,7 +243,7 @@ export async function optimiseTopology(problem, options = {}) {
   if (cutAxis === undefined || !(problem.grid?.elementCount > 0)) return optimiseGrid(problem, options, false)
   if (options.signal?.aborted === true) return cancelled()
   const cut = slabOfCut(problem, cutAxis)
-  if (!cut.ok) return cut
+  if (!cut.ok) return refuse(cut.reason)
   /** The slab's end is not the end: the whole body is still to be drawn. @type {TopologyOptions['onProgress']} */
   const onProgress = (fraction, detail) => {
     if (detail.phase !== 'done') options.onProgress?.(fraction, detail)

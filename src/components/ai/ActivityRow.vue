@@ -43,7 +43,7 @@ const expanded = ref(false)
 
 const result = computed(() => {
   // `TODO/ai-080`: a long read (a solve) says how far it has got; Stop in the header cancels it.
-  if (props.item.status === 'running') return typeof props.item.progress === 'number' ? `working ${Math.round(props.item.progress * 100)} %` : 'working'
+  if (props.item.status === 'running') return typeof props.item.progress === 'number' ? `${props.item.stage ?? 'working'} ${Math.round(props.item.progress * 100)} %` : 'working'
   if (props.item.status === 'error') return plainIdsIn(userReason(props.item.error ?? 'failed'))
   if (props.item.status === 'discarded') return 'not kept'
   return ''

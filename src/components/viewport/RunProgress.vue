@@ -2,7 +2,7 @@
 <script setup>
 /**
  * A long analysis under way (`TODO/ui-209`, shared with Lighten in `TODO/ui-210`): the progress bar, the
- * percent and **Stop**, in the place of the form's run button. It reads `stores/analysisPanel.js`.
+ * percent, **Stop** and, when the run says, what it is doing, in the place of the form's run button. It reads `stores/analysisPanel.js`.
  */
 import { computed } from 'vue'
 
@@ -34,14 +34,23 @@ const percent = computed(() => Math.round(Math.max(0, Math.min(1, panel.progress
     </div>
     <span class="run-progress__percent">{{ percent }}%</span>
     <BaseButton data-testid="analysis-panel-stop" @click="panel.stop()">Stop</BaseButton>
+    <span v-if="panel.stage" class="run-progress__stage" role="status" data-testid="analysis-panel-stage">{{ panel.stage }}</span>
   </div>
 </template>
 
 <style scoped>
 .run-progress {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2) var(--space-3);
+}
+
+/* Its own row under the bar. */
+.run-progress__stage {
+  flex-basis: 100%;
+  font-size: var(--text-size-sm);
+  color: var(--text-2);
 }
 
 .run-progress__bar {

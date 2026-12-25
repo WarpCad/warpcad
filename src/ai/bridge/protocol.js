@@ -67,6 +67,12 @@ export const GROUP_IDLE_MS = 60_000
 /** How long the host waits for the tab to answer one call. */
 export const CALL_TIMEOUT_MS = 60_000
 
+/**
+ * The calls that are given longer, by tool name, ms. `lighten_part` may take its whole own limit
+ * (`LIMITS.lightenSolveMs`, five minutes) and lands after it: answering "did not answer" meanwhile would be wrong.
+ */
+export const LONG_CALL_TIMEOUT_MS = Object.freeze(/** @type {Record<string, number>} */ ({ lighten_part: 330_000 }))
+
 /** Decision 11 point 4, verbatim: what a call refused for a gesture in progress returns. */
 export const EDITING_REFUSAL = 'the user is editing; try again'
 

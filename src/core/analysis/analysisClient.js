@@ -32,6 +32,7 @@
 import { decimateToleranceOf, faceMapsOf } from './analysisJob.js'
 import { solveModal } from './fem/solveModal.js'
 import { solveStatic } from './fem/solveStatic.js'
+import { lightenAsPockets } from './topopt/asPockets.js'
 import { decimateTopologySurface } from './topopt/decimate.js'
 import { optimiseTopology } from './topopt/simp.js'
 
@@ -45,6 +46,9 @@ import { optimiseTopology } from './topopt/simp.js'
 
 /** @typedef {import('./topopt/simp.js').TopologyProblem} TopologyProblem */
 /** @typedef {import('./topopt/simp.js').TopologyOutcome & { decimation?: { method: string, toleranceMm: number, trianglesBefore: number, trianglesAfter: number } }} OptimiseOutcome */
+
+/** @typedef {import('./topopt/asPockets.js').AsPocketsProblem} AsPocketsProblem */
+/** @typedef {import('./topopt/asPockets.js').AsPockets | import('./topopt/asPockets.js').AsPocketsRefusal | { ok: false, reason: string, code?: undefined, cancelled?: true, superseded?: true }} OffThreadPocketsResult */
 
 /** @typedef {{ ok: false, superseded: true, reason: string }} Superseded */
 /** @typedef {StaticSolveResult | Superseded} OffThreadResult */
@@ -68,12 +72,15 @@ import { optimiseTopology } from './topopt/simp.js'
  *   (`topopt/decimate.js`), in the worker.
  * @property {import('./topopt/extract.js').AxisMaps} [faceMaps] Optimise only, with `decimateToleranceMm`:
  *   move the surface onto these planes first and keep it on them (`TODO/FIND-core-153`).
+ * @property {number} [budgetMs] Pockets only: when to stop, ms from the start.
  */
 
 /**
  * @typedef {object} AnalysisClientDependencies
  * @property {(() => Worker | null) | null} [makeWorker] Constructs the worker; may throw or return
  *   `null` for none. Default: the real module worker when `Worker` exists.
+ * @property {{ designCellMm?: number, iterations?: number, checkCells?: number }} [pocketOptions] Coarser cells and fewer
+ *   steps for {@link pocketsOffThread}, where a spec needs it to finish and not to be right.
  */
 
 /** @type {AnalysisClientDependencies} */
@@ -228,8 +235,21 @@ export function optimiseOffThread(problem, options = {}) {
 }
 
 /**
- * @param {'static' | 'modal' | 'optimise'} kind
- * @param {StaticProblem | ModalProblem | TopologyProblem} problem
+ * A lightening as pockets cut straight through the original, checked against the mesh (`topopt/asPockets.js`,
+ * `TODO/FIND-ai-086`), in the analysis worker or on this thread when there is none. The same stream as the solves.
+ * Never rejects. The problem is copied: `transfer` is not heard.
+ *
+ * @param {AsPocketsProblem} problem
+ * @param {OffThreadOptions} [options]
+ * @returns {Promise<OffThreadPocketsResult>}
+ */
+export function pocketsOffThread(problem, options = {}) {
+  return solveOffThread('pockets', problem, { ...options, transfer: false })
+}
+
+/**
+ * @param {'static' | 'modal' | 'optimise' | 'pockets'} kind
+ * @param {StaticProblem | ModalProblem | TopologyProblem | AsPocketsProblem} problem
  * @param {OffThreadOptions} options
  * @returns {Promise<any>}
  */
@@ -251,6 +271,8 @@ function solveOffThread(kind, problem, options) {
           decimateToleranceMm: options.decimateToleranceMm,
           faceMaps: options.faceMaps,
         }
+      : kind === 'pockets'
+      ? { budgetMs: options.budgetMs, sliceMs: options.sliceMs, ...dependencies.pocketOptions }
       : {
           tolerance: options.tolerance,
           maxIterations: options.maxIterations,
@@ -287,6 +309,8 @@ function solveOffThread(kind, problem, options) {
           ? optimiseTopology(/** @type {TopologyProblem} */ (problem), { ...solveOptions, signal: local.signal, onProgress }).then((outcome) =>
               decimateTopologySurface(outcome, decimateToleranceOf(solveOptions), faceMapsOf(solveOptions)),
             )
+          : kind === 'pockets'
+          ? lightenAsPockets(/** @type {AsPocketsProblem} */ (problem), { ...solveOptions, signal: local.signal, onProgress })
           : kind === 'modal'
             ? solveModal(/** @type {ModalProblem} */ (problem), { ...solveOptions, signal: local.signal, onProgress })
             : solveStatic(/** @type {StaticProblem} */ (problem), { ...solveOptions, signal: local.signal, onProgress })
@@ -300,10 +324,10 @@ function solveOffThread(kind, problem, options) {
       here()
       return
     }
-    const transfer = options.transfer === true ? problemBuffers(problem) : []
+    const transfer = options.transfer === true ? problemBuffers(/** @type {StaticProblem} */ (problem)) : []
     outstanding = { id, finish, onProgress, retryHere: transfer.length > 0 ? null : here }
     active.postMessage(
-      kind === 'optimise' ? { id, optimise: problem, options: solveOptions } : { id, solve: problem, ...(kind === 'modal' ? { kind } : {}), options: solveOptions },
+      kind === 'optimise' || kind === 'pockets' ? { id, [kind]: problem, options: solveOptions } : { id, solve: problem, ...(kind === 'modal' ? { kind } : {}), options: solveOptions },
       transfer,
     )
   })

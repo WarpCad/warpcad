@@ -108,7 +108,7 @@ const NOTHING_KEPT = 'Nothing from this turn was kept — the project is as it w
  *
  * @typedef {Extract<AiEvent, { type: 'text' | 'tool_call' | 'usage' }>
  *   | { type: 'tool_result', id: string, name: string, result: Record<string, any>, isError: boolean }
- *   | { type: 'tool_progress', id: string, name: string, fraction: number }
+ *   | { type: 'tool_progress', id: string, name: string, fraction: number, stage?: string }
  *   | { type: 'notice', kind: 'stopped' | 'cancelled' | 'failed', message: string }
  *   | { type: 'turn_end', outcome: TurnOutcome }} AgentEvent
  */
@@ -717,7 +717,7 @@ async function turnBody({ userMessage, images, attachmentIds, ctx, signal }) {
         if (signal?.aborted) return cancelled()
         // `TODO/ai-017`: anything the user wrote before this call is stamped earlier than it.
         fork.observeMergeClock(live.mergeClock())
-        toolCtx.onProgress = (fraction) => emit({ type: 'tool_progress', id: call.id, name: call.name, fraction })
+        toolCtx.onProgress = (fraction, stage) => emit({ type: 'tool_progress', id: call.id, name: call.name, fraction, ...(stage === undefined ? {} : { stage }) })
         let result = ctx.tools.run(toolCtx, call.name, call.input)
         // `TODO/ai-080`: a long read hands back a promise of its result.
         if (result.pending instanceof Promise) result = await result.pending

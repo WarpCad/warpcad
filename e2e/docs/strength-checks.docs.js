@@ -27,6 +27,8 @@ import { endMovie, loadScene, openApp, settle, shot, startMovie } from './suppor
  *   (`e2e/docs/fixtures/l-bracket.ndjson`, `stress-panel.png`).
  * - "Lightening without the Assistant" (`TODO/ui-210`): the same bracket, Analyse → Lighten, 20 N down, the
  *   back face kept, printed on its back (`TODO/ui-214`), 40 %, and the preview before Apply (`e2e/docs/fixtures/l-bracket.ndjson`, `lighten-panel.png`).
+ * - "Editable pockets, or a mesh" (`TODO/ai-086`): a 60 × 20 × 30 mm block lightened to 40 % at full size, applied, and
+ *   its **Pockets** sketch opened from History (`lighten-pockets-sketch.png`).
  * - "Pressure parts" (`TODO/ai-078`): a 20 mm bore, 3 mm wall tube at 5 bar, the fixed warning
  *   quoted (`strength-pressure.json`, `strength-pressure-warning.png`).
  */
@@ -250,11 +252,50 @@ test.describe('docs media: strength check, without the Assistant', () => {
     await page.getByTestId('analysis-panel-lighten-keep').fill('40')
     await page.getByTestId('analysis-panel-lighten-run').click()
     await expect(page.getByTestId('analysis-panel-apply')).toBeVisible({ timeout: 480_000 })
-    // The figures the page quotes.
+    // The figures the page quotes, and the kind of result it says this bracket gets.
+    await expect(page.getByTestId('analysis-panel-lands')).toHaveText(/^A mesh, not editable: .+\.$/)
     await expect(page.locator('[data-testid="analysis-panel-number"][data-label="New mass"]')).toHaveText('2.76 g')
     await expect(page.locator('[data-testid="analysis-panel-number"][data-label="Peak stress"]')).toHaveText('10.5 MPa')
     await settle(page)
     await page.getByTestId('analysis-panel').evaluate((node) => node.scrollTo(0, 0))
     await shot(page, 'lighten-panel.png')
+  })
+
+  // `TODO/ai-086`: a block that gets pockets: Apply, then History → Pockets → Edit. A full-size run, as a person's.
+  test('lighten-pockets-sketch still', async ({ page }, info) => {
+    test.skip(info.project.name.replace(/-dark$/, '') !== 'docs-laptop', 'laptop-only')
+    test.setTimeout(600_000)
+    await openApp(page)
+    await page.evaluate(async () => {
+      const load = /** @type {any} */ (window).__e2eImport
+      const { useDocumentStore } = await load('/src/stores/document.js')
+      const { useSelectionStore } = await load('/src/stores/selection.js')
+      useDocumentStore().append({ id: 'block-1', op: 'primitive.cuboid', name: 'Block', params: { size: [60, 20, 30], center: [0, 0, 15] } }, { origin: 'local' })
+      useSelectionStore().select('block-1')
+    })
+    const button = page.getByTestId('inspector-analyse-lighten')
+    await button.scrollIntoViewIfNeeded()
+    await button.click()
+    await page.getByTestId('analysis-panel-lighten-held-minus-x').click()
+    await page.getByTestId('analysis-panel-lighten-load-face-plus-x').click()
+    const force = page.getByTestId('analysis-panel-lighten-force')
+    await force.fill('222')
+    await force.blur()
+    await page.getByTestId('analysis-panel-lighten-keep-solid-minus-x').click()
+    await page.getByTestId('analysis-panel-lighten-keep').fill('40')
+    await page.getByTestId('analysis-panel-lighten-run').click()
+    await expect(page.getByTestId('analysis-panel-apply')).toBeVisible({ timeout: 480_000 })
+    await expect(page.getByTestId('analysis-panel-lands')).toHaveText(/^Editable: \d+ pockets? in one sketch$/)
+    await page.getByTestId('analysis-panel-apply').click()
+    await page.getByTestId('timeline-toggle').click()
+    await page.getByTestId('timeline-rows').getByText('Pockets', { exact: false }).first().click()
+    await page.getByTestId('timeline-edit').click()
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-sketch-mode', 'true')
+    await expect(page.getByTestId('sketch-profile-p1')).toBeVisible()
+    // Zoomed with the view's own buttons, so the outlines can be told apart.
+    for (let step = 0; step < 6; step += 1) await page.getByTestId('nav-zoom-in').click()
+    // The "Lightened" message goes by itself; the picture is of the sketch.
+    await expect(page.getByText(/^Lightened: /)).toBeHidden({ timeout: 30_000 })
+    await shot(page, 'lighten-pockets-sketch.png')
   })
 })

@@ -103,15 +103,28 @@ export function cutSchedule(iteration, iterations, lastPenalty) {
  */
 
 /**
+ * Why an axis cannot be cut along (`TODO/FIND-ai-086`):
+ *
+ * - `input`: the problem is malformed.
+ * - `shape`: the body is not an extrusion along it.
+ * - `kept`: a kept face is in the way.
+ * - `along`: a load pushes along it.
+ * - `span`: a load or a support does not reach all the way.
+ *
+ * @typedef {'input' | 'shape' | 'kept' | 'along' | 'span'} CutRefusalCode
+ */
+/** @typedef {{ ok: false, code: CutRefusalCode, reason: string }} CutRefusal */
+
+/**
  * The slab a cut along an axis is optimised on, or why there is none.
  *
  * @param {TopologyProblem} problem
  * @param {CutAxis} cutAxis
- * @returns {CutSlab | { ok: false, reason: string }}
+ * @returns {CutSlab | CutRefusal}
  */
 export function slabOfCut(problem, cutAxis) {
   const axis = /** @type {0 | 1 | 2} */ (AXES.indexOf(cutAxis))
-  if (axis < 0) return refuse(`The cut axis must be x, y or z; got ${String(cutAxis)}.`)
+  if (axis < 0) return refuse('input', `The cut axis must be x, y or z; got ${String(cutAxis)}.`)
   const { grid } = problem
   const { dims } = grid
   const layers = dims[axis]
@@ -130,7 +143,7 @@ export function slabOfCut(problem, cutAxis) {
   const filled = new Int32Array(slabDims[0] * slabDims[1] * slabDims[2])
   for (let e = 0; e < grid.elementCount; e++) filled[inSlab(grid.elementCell[e]).cell] += 1
   if (filled.some((count) => count !== 0 && count !== layers)) {
-    return refuse(`The body is not an extrusion along ${cutAxis}: its outline changes on the way through, so straight cuts along ${cutAxis} cannot be optimised as one outline. Cut along another axis.`)
+    return refuse('shape', `The body is not an extrusion along ${cutAxis}: its outline changes on the way through, so straight cuts along ${cutAxis} cannot be optimised as one outline. Cut along another axis.`)
   }
   const slabGrid = createVoxelGrid({ originMm: grid.originMm, cellSizeMm: grid.cellSizeMm, dims: slabDims, occupancy: Uint8Array.from(filled, (count) => (count > 0 ? 1 : 0)) })
   const elementAt = new Int32Array(filled.length).fill(-1)
@@ -141,7 +154,7 @@ export function slabOfCut(problem, cutAxis) {
   // What is kept: whole columns only.
   const keptColumn = new Uint8Array(slabGrid.elementCount)
   if (problem.kept !== undefined) {
-    if (problem.kept.length !== grid.elementCount) return refuse(`The kept cells need one flag a design cell (${grid.elementCount}); got ${problem.kept.length}.`)
+    if (problem.kept.length !== grid.elementCount) return refuse('input', `The kept cells need one flag a design cell (${grid.elementCount}); got ${problem.kept.length}.`)
     const count = new Int32Array(slabGrid.elementCount)
     const ends = new Uint8Array(slabGrid.elementCount)
     for (let e = 0; e < grid.elementCount; e++) {
@@ -160,9 +173,9 @@ export function slabOfCut(problem, cutAxis) {
         blocked |= ends[c]
       }
     }
-    if (blocked === 3) return refuse(`Both ends of a cut along ${cutAxis} are kept faces, so it would be a closed cavity. Cut along another axis, or keep fewer faces.`)
-    if (blocked !== 0) return refuse(`A kept face covers one end of a cut along ${cutAxis}, so it could not go straight through. Cut along another axis, or do not keep that face.`)
-    if (partly) return refuse(`A kept region stops part of the way along ${cutAxis}, inside the body, so a straight cut along ${cutAxis} would go through it. Cut along another axis.`)
+    if (blocked === 3) return refuse('kept', `Both ends of a cut along ${cutAxis} are kept faces, so it would be a closed cavity. Cut along another axis, or keep fewer faces.`)
+    if (blocked !== 0) return refuse('kept', `A kept face covers one end of a cut along ${cutAxis}, so it could not go straight through. Cut along another axis, or do not keep that face.`)
+    if (partly) return refuse('kept', `A kept region stops part of the way along ${cutAxis}, inside the body, so a straight cut along ${cutAxis} would go through it. Cut along another axis.`)
   }
 
   // Loads and supports: the same all the way along, and nothing pushing along the axis.
@@ -194,12 +207,12 @@ export function slabOfCut(problem, cutAxis) {
     return { spans, nodes: Int32Array.from(found).sort(), low: Int32Array.from(seen.keys(), (point) => slabGrid.nodeOfLattice[point]).sort() }
   }
   const allTheWay = (/** @type {string} */ what) =>
-    refuse(`${what} does not reach all the way along ${cutAxis}, so the part would twist, and no straight cut along ${cutAxis} can follow that. Cut along another axis, or spread it across the whole width.`)
+    refuse('span', `${what} does not reach all the way along ${cutAxis}, so the part would twist, and no straight cut along ${cutAxis} can follow that. Cut along another axis, or spread it across the whole width.`)
   const loads = []
   for (const [i, load] of (Array.isArray(problem.loads) ? problem.loads : []).entries()) {
     const name = `The load${load.label ? ` (${load.label})` : ` ${i + 1}`}`
     const size = Math.hypot(...load.forceN)
-    if (Math.abs(load.forceN[axis]) > 1e-9 * size) return refuse(`${name} pushes along ${cutAxis}, the way the cuts go, and an outline cannot see that bending. Cut along another axis.`)
+    if (Math.abs(load.forceN[axis]) > 1e-9 * size) return refuse('along', `${name} pushes along ${cutAxis}, the way the cuts go, and an outline cannot see that bending. Cut along another axis.`)
     const region = onSlab(load.nodes)
     if (region === null || !region.spans) return allTheWay(name)
     loads.push({ ...load, nodes: region.nodes, forceN: /** @type {[number, number, number]} */ (load.forceN.map((f) => f / layers)) })
@@ -226,8 +239,8 @@ export function slabOfCut(problem, cutAxis) {
   return { ok: true, slab: { ...rest, grid: slabGrid, loads, supports, kept }, axis, layers, column }
 }
 
-/** @param {string} reason @returns {{ ok: false, reason: string }} */
-const refuse = (reason) => ({ ok: false, reason })
+/** @param {CutRefusalCode} code @param {string} reason @returns {CutRefusal} */
+const refuse = (code, reason) => ({ ok: false, code, reason })
 
 /** @param {VoxelGrid} grid @param {number} element @param {Uint8Array} node One a node. @returns {0 | 1} */
 function touches(grid, element, node) {

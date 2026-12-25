@@ -310,7 +310,7 @@ export function renderLimits(limits = LIMITS) {
     ['stressSolveMs', 'Wall-clock milliseconds one `analyse_stress` solve may take before it is stopped and refused.'],
     ['lightenCells', 'Cells one `lighten_part` call may optimise (`cellCount`).'],
     ['lightenAssetBytes', 'Bytes the mesh asset `lighten_part` stores may hold; a larger result is refused and writes nothing.'],
-    ['lightenSolveMs', 'Wall-clock milliseconds one `lighten_part` optimisation may take before it is stopped and refused.'],
+    ['lightenSolveMs', 'Wall-clock milliseconds one `lighten_part` call may take. Stopped before its mesh is made it is refused; after that the mesh lands, not editable, and the result says the time ran out.'],
   ]
   const lines = ['| Limit | Value | What it caps |', '|---|---|---|']
   for (const [key, what] of rows) lines.push(`| \`${key}\` | ${limits[key].toLocaleString('en-US')} | ${what} |`)

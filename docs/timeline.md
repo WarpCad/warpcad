@@ -136,6 +136,11 @@ the same size. The row's text updates to `Chamfer Top (+Z) 3 mm on Cube 1`.
 
 All numbers are in **millimetres**.
 
+**Edit** on a **sketch** step opens the sketch editor on its outlines instead of a form, and **History** closes. This
+is the way back to a sketch that a **Union** or **Subtract** has already used, such as the *Pockets* that
+[Lighten](strength-checks.md#editable-pockets-or-a-mesh) cuts: change an outline, press **Done**, and everything
+built from the sketch is rebuilt.
+
 A **Rotate** step made with the gizmo or the Inspector shows only its **Angles**, in degrees. It
 turns the shape about the shape's own centre wherever the steps before it put the shape, so
 there is no centre to type: edit an earlier Move and the turned shape follows it, still turned

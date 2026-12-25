@@ -242,7 +242,7 @@ export function strengthInputOf(geometry, bodyId, inputs) {
   return { input }
 }
 
-/** @typedef {{ signal: AbortSignal, onProgress: (fraction: number) => void }} RunIo What a long run reads: Stop, and a place to say how far it is. */
+/** @typedef {{ signal: AbortSignal, onProgress: (fraction: number, stage?: string) => void }} RunIo What a long run reads: Stop, and a place to say how far it is. */
 
 /**
  * How each kind runs: the tool's own `run`, read-only, with only the document in its context.
@@ -336,6 +336,8 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
   )
   /** How far a long run is, 0 to 1 (`TODO/ui-209`). */
   const progress = ref(0)
+  /** What a long run is doing, in the tool's words; empty for one that does not say (`TODO/FIND-ai-086`). */
+  const stage = ref('')
   /** The inputs the answer on screen was asked with (a plain copy): an answer is stale once they differ. */
   const ranWith = ref(/** @type {any} */ (null))
   /** The form of the open kind, or `null` for a kind with none. */
@@ -427,6 +429,7 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
   function abortRun() {
     running?.abort()
     running = null
+    stage.value = ''
   }
 
   /** Take the colours off the part, if this panel put them there. */
@@ -507,8 +510,10 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
     status.value = 'running'
     const io = {
       signal: controller.signal,
-      onProgress: (/** @type {number} */ fraction) => {
-        if (mine === request) progress.value = fraction
+      onProgress: (/** @type {number} */ fraction, /** @type {string | undefined} */ now) => {
+        if (mine !== request) return
+        progress.value = fraction
+        stage.value = now ?? ''
       },
     }
     try {
@@ -554,8 +559,8 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
   }
 
   /**
-   * **Apply** (`TODO/ui-210`): land the previewed shape as one `local` step (the new body in, the original
-   * hidden), select it and close. The original is checked again first: one edited since the run is
+   * **Apply** (`TODO/ui-210`): land the previewed shape as one `local` step (pockets cut from the original, or a
+   * mesh in and the original hidden), select it and close. The original is checked again first: one edited since the run is
    * refused in the tool's own sentence, and nothing lands.
    */
   function apply() {
@@ -573,7 +578,7 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
       made = documentStore.replaceBody(
         landing.bodyId,
         (document, transaction) => writeLightened(document, { ...landing, name: `${name} (lightened)`, exactName: true }, transaction),
-        { label: `Lighten ${name}` },
+        { label: `Lighten ${name}`, hides: landing.features === undefined },
       )
     } catch (caught) {
       refuse(landingFailure(caught))
@@ -721,5 +726,5 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
     },
   )
 
-  return { kind, bodyId, status, result, error, open, stale, covered, title, helpTopic, hullInputs, strengthInputs, stressInputs, lightenInputs, wingInputs, wingSpars, wingDefaultSpanMm: wingDefaultSpan, progress, canCheck, canApply, margin, previewing, previewRevision, previewMesh, start, check, stop, apply, discard, close, tiltIt, setCovered }
+  return { kind, bodyId, status, result, error, open, stale, covered, title, helpTopic, hullInputs, strengthInputs, stressInputs, lightenInputs, wingInputs, wingSpars, wingDefaultSpanMm: wingDefaultSpan, stage, progress, canCheck, canApply, margin, previewing, previewRevision, previewMesh, start, check, stop, apply, discard, close, tiltIt, setCovered }
 })

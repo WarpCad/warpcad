@@ -22,6 +22,7 @@
  * unfolds it and **See the part** folds it again. Folding leaves the camera where the person put it.
  *
  * **Lighten** (`TODO/ui-210`) previews its result in the view (`composables/useLightenPreviewView.js`), and
+ * its first line says what Apply would land: pockets a person can edit, or a mesh and why (`TODO/FIND-ai-086`).
  * **Apply** and **Discard** take the place of Done until one is pressed. The form folds away meanwhile and
  * the panel narrows, so the previewed part is in sight; Discard brings the form back as it was filled in.
  * On a phone the sheet still covers the part, so **See the shape** folds it the same way. Only Apply changes
@@ -38,7 +39,7 @@ import LightenInputs from './LightenInputs.vue'
 import StrengthInputs from './StrengthInputs.vue'
 import StressInputs from './StressInputs.vue'
 import WingInputs from './WingInputs.vue'
-import { analysisCardOf, hullPanelCardOf, lightenPanelCardOf, tippingCardOf } from '../../ai/analysisCard.js'
+import { analysisCardOf, hullPanelCardOf, landsLineOf, lightenPanelCardOf, tippingCardOf } from '../../ai/analysisCard.js'
 import { useBelowToolbar } from '../../composables/useBelowToolbar.js'
 import { resultFieldOf } from '../../core/analysis/resultField.js'
 import { useAnalysisMarkerStore } from '../../stores/analysisMarker.js'
@@ -54,6 +55,8 @@ const layout = usePanelLayoutStore()
 const card = computed(() => (panel.kind === 'tipping' ? tippingCardOf(panel.result) : panel.kind === 'hull' ? hullPanelCardOf(panel.result) : null))
 /** `TODO/ui-208`: a strength result, as the Assistant's card reads it (one template, `AnalysisCardBody`). */
 const strengthCard = computed(() => (panel.kind === 'lighten' ? lightenPanelCardOf(panel.result, panel.margin) : panel.kind === 'strength' || panel.kind === 'stress' || panel.kind === 'wing' ? analysisCardOf(panel.result) : null))
+/** `TODO/FIND-ai-086`: pockets to edit, or a mesh and why, before Apply puts it in the project. */
+const lands = computed(() => (panel.kind === 'lighten' ? landsLineOf(panel.result) : null))
 /** `TODO/ui-209`: a stress or vibration result carries a field handle that colours the body, while it is still held. */
 const hasField = computed(() => panel.kind === 'stress' && strengthCard.value !== null && strengthCard.value.fieldHandle !== '' && resultFieldOf(strengthCard.value.fieldHandle) !== null)
 /** Whatever the open kind shows: what Show on part marks, and what the assumptions come from. */
@@ -147,6 +150,7 @@ const folded = computed(() => foldable.value && foldAsked.value)
       </details>
     </template>
     <template v-else-if="strengthCard">
+      <p v-if="lands" class="analysis-panel__lands" role="status" :data-as="lands.as" data-testid="analysis-panel-lands">{{ lands.line }}</p>
       <AnalysisCardBody :card="strengthCard" prefix="analysis-panel" compact :data-stale="panel.stale ? 'true' : 'false'" data-testid="analysis-panel-strength-result" />
       <details class="analysis-panel__list" data-testid="analysis-panel-assumptions">
         <summary>Assumptions</summary>
@@ -173,7 +177,7 @@ const folded = computed(() => foldable.value && foldAsked.value)
       </BaseButton>
       <template v-if="panel.previewing">
         <BaseButton data-testid="analysis-panel-discard" @click="panel.discard()">Discard</BaseButton>
-        <BaseButton variant="primary" :disabled="!panel.canApply" title="Put the lightened part in the project and hide the original" data-testid="analysis-panel-apply" @click="panel.apply()">Apply</BaseButton>
+        <BaseButton variant="primary" :disabled="!panel.canApply" :title="lands?.as === 'features' ? 'Cut the pockets from the part, as a sketch and a Subtract' : 'Put the lightened part in the project and hide the original'" data-testid="analysis-panel-apply" @click="panel.apply()">Apply</BaseButton>
       </template>
       <BaseButton v-else variant="primary" data-testid="analysis-panel-done" @click="panel.close()">Done</BaseButton>
     </div>
@@ -238,6 +242,14 @@ body :global(.sheet.analysis-panel[data-folded='true'] > :not(.sheet__head, .ana
 .analysis-panel__error {
   margin: 0;
   font-size: var(--text-size-sm);
+}
+
+.analysis-panel__lands {
+  margin: 0;
+  font-size: var(--text-size-md);
+  font-weight: var(--weight-medium);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 .analysis-panel__verdict {

@@ -214,10 +214,22 @@ export function lightenPanelCardOf(result, margin) {
     fieldHandle: '',
     pathsMm: [],
     caption: '',
-    note: '',
+    note: typeof result.lands?.moves === 'string' ? result.lands.moves : '',
     assumptions: stringsOf(result.assumptions),
     notChecked: stringsOf(result.notChecked),
   }
+}
+
+/**
+ * What Apply would put in the project, in the tool's own line (`TODO/FIND-ai-086`): pockets a person can edit, or a
+ * mesh and why. The panel shows it above the masses.
+ *
+ * @param {any} result The tool's result.
+ * @returns {{ as: 'features' | 'mesh', line: string } | null}
+ */
+export function landsLineOf(result) {
+  const { as, line } = result?.lands ?? {}
+  return (as === 'features' || as === 'mesh') && typeof line === 'string' ? { as, line } : null
 }
 
 /**

@@ -170,6 +170,55 @@ describe('the Lighten session (TODO/ui-210)', () => {
     expect(selection.ids).toEqual(['bracket'])
   })
 
+  it('Apply with pockets cuts them from the body in its place: a sketch, its turn and a Subtract, nothing hidden; one Undo and one Redo (TODO/FIND-ai-086)', async () => {
+    const all = setUp()
+    const outcome = await outcomeFor(all.documentStore.raw)
+    // One 10 × 4 mm pocket through 10 mm of the 40 × 10 × 10 block.
+    const cut = { axis: 'y', fromMm: -6, toMm: 6, pockets: [{ role: 'solid', pointsMm: [[-5, 3], [5, 3], [5, 7], [-5, 7]] }] }
+    Object.assign(outcome.result, { lands: { as: 'features', line: 'Editable: 1 pocket in one sketch' } })
+    outcome.landing = /** @type {any} */ ({ bodyId: 'bracket', name: 'Bracket lightened', features: { cut, volumeMm3: 3600 } })
+    long.optimise.mockReturnValue({ pending: Promise.resolve(outcome) })
+    all.panel.start('lighten', 'bracket')
+    fill(all.panel)
+    all.panel.check()
+    await vi.waitFor(() => expect(all.panel.status).toBe('done'))
+    const { raw } = all.documentStore
+    const records = JSON.stringify(raw.records)
+    all.panel.apply()
+    await nextTick()
+    expect(raw.records.slice(1).map((/** @type {any} */ record) => record.op)).toEqual(['primitive.sketch', 'transform.rotate', 'boolean.subtract'])
+    expect(raw.bodies()).toHaveLength(1)
+    expect(raw.bodies()[0].name).toBe('Bracket (lightened)')
+    expect(raw.viewHidden()).toBeNull()
+    expect(all.selection.ids).toEqual([raw.bodies()[0].id])
+    expect(all.panel.open).toBe(false)
+    all.documentStore.undo()
+    expect(JSON.stringify(raw.records)).toBe(records)
+    expect(raw.viewHidden()).toBeNull()
+    expect(all.selection.ids).toEqual(['bracket'])
+    all.documentStore.redo()
+    expect(raw.bodies()[0].name).toBe('Bracket (lightened)')
+    expect(raw.viewHidden()).toBeNull()
+  })
+
+  it('says which stage a run is at, and forgets it when the run ends', async () => {
+    const { panel } = setUp()
+    /** @type {any} */
+    let io
+    long.optimise.mockImplementation((_document, _input, ctx) => {
+      io = ctx
+      return { pending: new Promise(() => {}) }
+    })
+    panel.start('lighten', 'bracket')
+    fill(panel)
+    panel.check()
+    expect(panel.stage).toBe('')
+    io.onProgress(0.5, 'Laying out pockets along y')
+    expect(panel.stage).toBe('Laying out pockets along y')
+    panel.stop()
+    expect(panel.stage).toBe('')
+  })
+
   it('Discard drops the preview and lands nothing; the inputs stay for another go', async () => {
     const { documentStore, panel } = await previewed()
     const before = snapshot(documentStore)

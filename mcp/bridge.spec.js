@@ -4,6 +4,9 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { autoAccessEnabled, createBridge, createRequestGate, devAllowList } from './bridge.js'
 
+import { LONG_CALL_TIMEOUT_MS } from '../src/ai/bridge/protocol.js'
+import { LIMITS } from '../src/ai/tools/limits.js'
+
 /**
  * The live bridge's host core (`TODO/ai-012`, Decision 11): timed access, origin gate, the call queue,
  * timeouts, and the tab dropping mid-call. Framework-free and transport-free — the Vite plugin
@@ -33,6 +36,7 @@ function harness(options = {}) {
   return {
     bridge,
     logs,
+    timers,
     advance: (/** @type {number} */ ms) => {
       t += ms
     },
@@ -164,6 +168,15 @@ describe('createBridge: one call at a time', () => {
     expect(outcome.kind).toBe('refused')
     expect(/** @type {any} */ (outcome).text).toMatch(/did not answer/i)
     expect(() => bridge.tabMessage(tab, { type: 'result', id: tab.inbox[0].id, result: {} })).not.toThrow()
+  })
+
+  it('gives lighten_part longer than the other calls: it runs for minutes (TODO/ai-086)', async () => {
+    const { bridge, timers } = await paired()
+    bridge.call('s1', { name: 'lighten_part', input: {} })
+    await flush()
+    const waits = timers.filter((timer) => !timer.cleared).map((timer) => timer.ms)
+    expect(waits).toContain(LONG_CALL_TIMEOUT_MS.lighten_part)
+    expect(LONG_CALL_TIMEOUT_MS.lighten_part).toBeGreaterThan(LIMITS.lightenSolveMs)
   })
 
   it('takes calls from any number of MCP sessions, one at a time on the one tab', async () => {

@@ -253,6 +253,31 @@ export function voxelize(geometry, options = {}) {
   return { ok: false, reason: refusalFor(last) }
 }
 
+/** @typedef {{ originMm: Vec3Mm, centreMm: Vec3Mm, dims: [number, number, number], cellSizeMm: number }} BoxLattice */
+
+/**
+ * Lattices over a box, for cutting several bodies on the same cells (`topopt/asPockets.js`): every size within
+ * {@link SNAP_RANGE} of the one asked for that fits the box in whole cells, or else those that fit it best. The
+ * nearest to what was asked comes first.
+ *
+ * @param {{ min: Vec3Mm, max: Vec3Mm }} box
+ * @param {number} sizeMm
+ * @returns {BoxLattice[]} At least one.
+ */
+export function latticesOver(box, sizeMm) {
+  const extents = /** @type {Vec3Mm} */ ([0, 1, 2].map((axis) => box.max[axis] - box.min[axis]))
+  const centreMm = /** @type {Vec3Mm} */ ([0, 1, 2].map((axis) => (box.min[axis] + box.max[axis]) / 2))
+  const smallest = smallestSizeForLattice(extents)
+  const wanted = Math.max(sizeMm, smallest)
+  let sizes = sizesFittingWholeBox(wanted, extents, smallest).sort((a, b) => Math.abs(a - wanted) - Math.abs(b - wanted))
+  if (sizes.length === 0) sizes = boxFittingSizes(wanted, extents, smallest)
+  if (sizes.length === 0) sizes = [wanted]
+  return sizes.map((cellSizeMm) => {
+    const dims = dimsFor(extents, cellSizeMm)
+    return { originMm: /** @type {Vec3Mm} */ (centreMm.map((c, axis) => c - (dims[axis] / 2) * cellSizeMm)), centreMm, dims, cellSizeMm }
+  })
+}
+
 /**
  * @typedef {object} Cut One cut at one size.
  * @property {'pass' | 'miss' | 'odd' | 'over'} kind `pass` within tolerance and in one piece per

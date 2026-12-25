@@ -286,8 +286,14 @@ snap-fit and a pressure part are not offered here: ask the Assistant.
 ## Lighten a part
 
 Once a part is strong enough, you can ask the Assistant to make it **lighter**. It cuts the part into small
-cubes, removes the material the loads do not need, and keeps what carries them. The result is a new body in
-the same place as the old one, shaped to print without support. The old body is hidden, not deleted.
+cubes, removes the material the loads do not need, and keeps what carries them. Then it tries to do the same job
+with **pockets** cut straight through your part, which you can edit afterwards. The result is one of two kinds, and
+it says which first:
+
+- **Editable**, such as *Editable: 3 pockets in one sketch*. Your part stays your part, with a sketch named
+  *Pockets*, a turn that stands it up, and a **Subtract** added to its history. It takes the old body's place.
+- **A mesh, not editable**, followed by the reason in one sentence. The result is a new body with no sketch or
+  dimensions, shaped to print without support, and the old body is hidden, not deleted.
 
 You can ask the Assistant, as below, or [do it by hand](#lightening-without-the-assistant) with no key or
 connection.
@@ -300,28 +306,65 @@ prints. The Assistant asks for any you leave out, because it will not guess wher
 
 > Lighten this bracket to 40 % of its volume. Keep the screw faces and the shelf face. It prints with the back face on the bed.
 
-1. Press **Send**. A progress line under the tool's name counts up while it works. It takes tens of seconds
-   to a minute or two, and the viewport stays live. **Stop** ends it and changes nothing.
-2. When it finishes, a webbed bracket stands where the block was, and the block is hidden. The activity row
-   reads *Lightened* and the part's name.
+1. Press **Send**. A line under the tool's name says what it is doing and counts up while it works, and the
+   viewport stays live. Allow **two to three minutes**, and up to five: see
+   [How long it takes](#how-long-it-takes). **Stop** ends it and changes nothing.
+2. When it finishes, the activity row reads *Lightened* and the part's name, and starts its summary with
+   *Editable: …* or *A mesh, not editable: …*.
 3. The reply gives the mass before and after in grams, the new peak stress in MPa with its stated accuracy,
    and what it assumed and did not check.
-4. Not what you wanted? Tap **Undo AI turn**. The new body goes and the original shows again.
+4. Not what you wanted? Tap **Undo AI turn**. The part is back as it was.
 
-**What it keeps.** The material under every load and every kept face, no overhang steeper than the printer's
-limit (45 degrees from the build direction unless you say otherwise), and no member thinner than a printable
-wall. Say which way the part prints: a part printed on its back face has the build direction out of that face.
+**What it keeps.** The material under every load and every kept face, and for a mesh no overhang steeper than
+the printer's limit (45 degrees from the build direction unless you say otherwise) and no member thinner than a
+printable wall. Say which way the part prints: a part printed on its back face has the build direction out of that
+face.
 
 **Where the faces end up.** A flat held, loaded or kept face that is square to the X, Y or Z axis stays in the
-original's own plane, apart from a small chamfer, half a cube wide, along its edges. A slanted or round face is
-stepped by the cubes, and **Assumptions** says how far it is from the original's. If a face you asked to keep is
-carried by something thinner than one cube, so that the cubes would miss it, nothing is lightened and the message
-names the face.
+original's own plane. A mesh has a small chamfer, half a cube wide, along the edges of such a face, and steps a
+slanted or round one; **Assumptions** says how far it is from the original's. If a face you asked to keep is carried
+by something thinner than one cube, so that the cubes would miss it, nothing is lightened and the message names the
+face.
 
-**What it is.** The new body is a mesh, like an imported STL: it exports and prints, but it has no sketch or
-dimensions to edit. To change the design, change the original and lighten it again. If you edit the original
-while the Assistant works, the result is thrown away and the Assistant says so. Parts that need more than
-50,000 cells are refused with the size they would need.
+### Editable pockets, or a mesh
+
+Pockets go straight through the part along one axis, so they suit a part that is a straight extrusion between its
+loaded and held faces, such as a block or a plate. They are used only when they pass a check: the pocketed part and
+the mesh are cut into the same, finer cubes and both stressed, and away from the faces where the part is held and
+loaded (5 mm clear of them) the pockets' highest stress may be at most **10 % above the mesh's**. Otherwise you get
+the mesh and the reason, for example that a face you asked to keep is in the way, that no layout of straight
+pockets works at this mass, or that the time ran out. The mass, stress, margin and movement shown for an editable
+part are that part's own. When it moves more under the load than the mesh would, the result says by how much.
+
+**Example.** Lighten a block to 40 % (60 × 20 × 30 mm, held at one end with that face kept solid, 222 N down on
+the other, printed as it sits), and when the result is *Editable*:
+
+1. Open **History** and tap the sketch named **Pockets**, then press **Edit**. The sketch editor opens on the
+   pockets' outlines.
+2. With **Select**, tap the largest outline, drag one of its corners about 2 mm and press **Done**. The rib beside
+   it moves, and the part is rebuilt.
+3. Run **Analyse → Stress analysis** again, because the figure you had was for the shape before the edit.
+4. **Undo** takes back the drag, and a second **Undo** takes the pockets back.
+
+![The Pockets sketch open in the sketch editor, with the outlines of the pockets cut from a block](screenshots/lighten-pockets-sketch.png)
+
+A mesh is like an imported STL: it exports and prints, but it has no sketch or dimensions to edit. To change the
+design, change the original and lighten it again. If you edit the original while it works, the result is thrown
+away and you are told so. Parts that need more than 50,000 cells are refused with the size they would need.
+
+### How long it takes
+
+Looking for pockets happens after the mesh is worked out, so it adds to the wait, whether or not it finds any.
+Measured once each in Chrome on one laptop:
+
+- A small block took about **2 to 2 ½ minutes** (the mesh alone took 23 to 36 seconds).
+- A block twice as long took about **3 minutes**, and a slab about 2 ½.
+- A bracket that got a mesh took under a minute.
+- One slab loaded at its edge ran **almost five minutes** and ended as a mesh.
+
+Other browsers, phones and bigger parts can take longer and were not measured. It stops after **5 minutes**: if the
+mesh was ready by then you get the mesh, and if not, nothing changes. **Stop** changes nothing either, even when
+only the search for pockets was left.
 
 **What to trust.** The stress is the full analysis above, run on the lighter part, so it carries the same
 accuracy statement. It never says a part is safe: print a prototype and load-test it before you rely on it.
@@ -343,10 +386,10 @@ scroll the Inspector to **Analyse** and tap **Lighten**.
 4. This bracket prints on its back, so tap **−X** under **Prints on**. The side you pick is the one on the print
    bed, and the new shape is made to print that way up without support. It starts on **−Z**, the part as it sits.
 5. Set **Keep** to `40` % with the slider or the number (20 to 80 % of the volume), leave **PLA** chosen, and tap
-   **Lighten**. A bar fills while it works, with **Stop** beside it. It takes from about a minute to several, depending on
-   the computer and the browser, and the view stays live. After 5 minutes it stops by itself and changes
-   nothing; close other busy programs and try again, or use a faster computer.
-6. The panel gives the **New mass**, 2.76 g, against the **Old mass**, 6.94 g (40 % kept), a **Peak stress** of
+   **Lighten**. A bar fills while it works, with **Stop** beside it and a line under it saying what it is doing, and
+   the view stays live. See [How long it takes](#how-long-it-takes).
+6. The first line of the result says what **Apply** would put in the project. For this bracket it is *A mesh, not
+   editable:* and the reason. The panel gives the **New mass**, 2.76 g, against the **Old mass**, 6.94 g (40 % kept), a **Peak stress** of
    about 10.5 MPa, 6.54 mm from where it is held, and a PLA **margin** of about 3.47 (2.37 to 4.61). The new shape
    is drawn see-through over the bracket. **Assumptions** and **Not checked** are folded below; the assumptions name
    the face it was taken to print on. On a phone, tap **See the shape** to put the figures away and **See the
@@ -354,6 +397,9 @@ scroll the Inspector to **Analyse** and tap **Lighten**.
 7. Tap **Apply**. *Bracket (lightened)* stands where the bracket was, selected, and the original is hidden, not
    deleted (its eye is off in the object list). A message says *Lightened: 6.94 g to 2.76 g. Undo to put it back.*
 8. Press **Undo** once. The new body goes and the original shows again.
+
+With an **Editable** result, **Apply** cuts the pockets into the part itself: there is one body, *Bracket
+(lightened)*, and one **Undo** takes the pockets back.
 
 ![The Lighten panel for the bracket at 20 N, with the lightened shape drawn see-through](screenshots/lighten-panel.png)
 

@@ -59,6 +59,18 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ai-086 — Lighten lands editable pockets (2026-12-25 17:00 UTC)
+
+Driven by hand in a production build on Chromium 1440×900: a 60 × 20 × 30 mm block, 222 N, *Editable: 10 pockets*,
+Apply, History → Pockets → Edit, a point dragged, Done, two Undos, Redo, reload, delete and Undo, STL export; and
+`lighten_part` from a real MCP client over live access (answered after 176 s). Specs ran it on webkit-phone and
+firefox-tablet on coarse cells. No phone, tablet hardware or slicer was used.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | Lighten a block on a real phone: how long, and whether the tab survives 540 to 600 MB | Owner | → `TODO/OWNER.md` E15. |
+| 2 | Whether the pocket outlines are good enough to edit: many points an outline (16 to 32 seen) | Owner | → `TODO/OWNER.md` E15, step 6. |
+
 ### io-068 — Compress large 3MF files (2026-12-25 05:39 UTC)
 
 `unzip -t`, Python's `zipfile` and WarpCad's own reader accept the compressed file, and all three engines write it

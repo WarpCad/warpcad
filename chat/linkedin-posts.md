@@ -8947,3 +8947,19 @@ One thing I did not expect: which cases fail depends on the JavaScript engine. A
 **Evidence:** cause and fix → staged diff of src/core/kernel/offset.js and its module comment; 1,600 parts, 1,157 of 7,905 before, 0 after → the implementing session's sweep (copied in the handoff, not re-run); subtract and bisect by engine → Node and in-browser runs of the old kernel this session
 **Not checked:** no slicer, viewer or printer run
 **To Add:** repo URL once public
+
+---
+
+## 2026-12-25T17:04:04Z — Lighten lands editable pockets (ai-086)
+
+**Post:** WarpCad's AI assistant and the Lighten button under Analyse can now lighten a part into editable features when a stress check passes. The check compares the peak stress, measured 5 mm clear of the held and loaded faces, against the mesh's. If it is at most 10 % over, Apply writes the straight pockets as a sketch named Pockets, a turn and a Subtract in one batch. If not, the mesh lands and the reason is shown.
+
+Looking for pockets costs time. A small block took 130 to 142 seconds in Chromium on one laptop, against 23 to 36 seconds before, with a 300 second limit. Pockets landed in 6 of 10 test cases, which are not a sample of real use. Firefox, WebKit, phones and larger parts have not been timed.
+
+Three follow-ups are filed: a faster static solve, using the mesh while the pocket search runs, and a finding where the same block got the mesh at 100 N and pockets at 222 N, though the layout should not depend on the size of the load. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #3DPrinting #OpenSource #SoftwareEngineering
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** check rule and batch contents → staged diff this session, not re-read in full; 6 of 10 pockets landed, 23-36 s and 130-142 s, 100 N and 222 N → caller's run reports this session, not re-run here; feature rename → git status this session
+**Not checked:** full-size times in Firefox or WebKit, phones, larger parts
+**To Add:** repo URL once public

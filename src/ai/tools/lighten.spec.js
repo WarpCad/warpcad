@@ -4,8 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createDocument } from '../../core/document.js'
 import { createAnalysisRunner } from '../../core/analysis/analysisJob.js'
 import { setAnalysisClientDependencies } from '../../core/analysis/analysisClient.js'
+import { QUICK_POCKETS } from '../../core/analysis/__fixtures__/pocketsProblem.js'
 import { closedShellsOf, massPropertiesOf } from '../../core/analysis/massProperties.js'
 import { materialOf, printedAllowables } from '../../core/analysis/materials.js'
+import { POCKET_REFUSAL_CODES } from '../../core/analysis/topopt/pocketsGate.js'
 import { MAX_CELLS } from '../../core/analysis/topopt/simp.js'
 import { boundsOf } from '../../core/kernel/group.js'
 import { triangleSoup } from '../../core/kernel/meshQuery.js'
@@ -14,7 +16,8 @@ import { encodedByteLength } from '../../io/meshAsset.js'
 import { undoAiTurn } from '../agent.js'
 import { makeContext } from './__fixtures__/context.js'
 import { LIMITS, createToolRegistry } from './index.js'
-import { DECIMATION_TOLERANCE_CELLS, createLightenTool, optimiseLighten, writeLightened } from './lighten.js'
+import { createTurn } from './limits.js'
+import { DECIMATION_TOLERANCE_CELLS, createLightenTool, meshBecause, optimiseLighten, writeLightened } from './lighten.js'
 import { LOAD_TEST_LINE } from './strength.js'
 
 /**
@@ -35,13 +38,19 @@ const PLA = /** @type {any} */ (materialOf('pla')).material
 /** g per mm³. */
 const RHO_G_PER_MM3 = PLA.densityGPerCm3.value / 1000
 
+/** The answer for a body no straight pocket fits. */
+const NO_AXIS = { ok: false, code: 'shape', reason: 'The body is not an extrusion.' }
+
 /**
  * A stand-in for the analysis worker that runs the real protocol in this process. With `hold`,
  * requests are kept until `release`, so a test can act while a job "runs"; after it, requests run.
  *
- * @param {{ hold?: boolean }} [options]
+ * Looking for pockets (`TODO/FIND-ai-086`) is refused with `pockets`'s answer, so what the mesh does can be tested on
+ * its own; `'run'` does look, on coarse cells, and `'hold'` never answers.
+ *
+ * @param {{ hold?: boolean, pockets?: 'run' | 'hold' | Record<string, any> }} [options]
  */
-function fakeWorker({ hold: holding = false } = {}) {
+function fakeWorker({ hold: holding = false, pockets = NO_AXIS } = {}) {
   let hold = holding
   /** @type {Record<string, Set<(event: any) => void>>} */
   const listeners = { message: new Set(), error: new Set() }
@@ -59,6 +68,11 @@ function fakeWorker({ hold: holding = false } = {}) {
     postMessage: (/** @type {any} */ message) => {
       sent.push(message)
       const copy = structuredClone(message)
+      if (copy.pockets !== undefined && pockets !== 'run') {
+        if (pockets !== 'hold') deliver({ id: copy.id, done: true, solution: pockets })
+        return
+      }
+      if (copy.pockets !== undefined) copy.options = { ...copy.options, ...QUICK_POCKETS }
       if (hold && (copy.solve !== undefined || copy.optimise !== undefined)) held.push(copy)
       else runner.handle(copy)
     },
@@ -83,7 +97,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-/** @param {{ hold?: boolean }} options */
+/** @param {Parameters<typeof fakeWorker>[0]} options */
 function useWorker(options) {
   worker = fakeWorker(options)
   setAnalysisClientDependencies({ makeWorker: () => /** @type {any} */ (worker) })
@@ -732,5 +746,180 @@ describe('lighten_part — a kept face stays in the original’s plane (TODO/FIN
     const byHand = await /** @type {any} */ (optimiseLighten(document, { ids: [id], ...AS_RECORDED }, { byHand: true })).pending
     expect(byHand.error).toMatch(/more than half a cell/)
     expect(byHand.error).not.toMatch(/cellCount|atMm/)
+  })
+})
+
+/** A deeper block, x −25…25, y −5…5, z 0…20, which bends about y: pockets go through along y. */
+function deepBlock() {
+  const document = createDocument()
+  document.append({ id: 'arm', op: 'primitive.cuboid', name: 'Arm', params: { size: [50, 10, 20], center: [0, 0, 10] } }, { origin: 'local' })
+  return { document, id: 'arm' }
+}
+/** Few iterations, so its mesh is poor and the pockets hold better. */
+const ARM = { ...BRACKET, loads: [{ side: 'plusX', force: { value: 50, unit: 'N' } }], buildDirection: [0, 1, 0], cellCount: 1250, maxIterations: 12 }
+
+describe('lighten_part — pockets a person can edit (TODO/FIND-ai-086)', () => {
+  it('lands a sketch, its turn and a Subtract in the body’s own place, with that part’s own mass and stress', async () => {
+    useWorker({ pockets: 'run' })
+    const { document, id } = deepBlock()
+    tools.run(makeContext({ document }), 'set_color', { id, color: '#3366cc' })
+    const entriesBefore = document.entries.length
+    /** @type {any[]} */
+    const heard = []
+    const ctx = { ...makeContext({ document, request: 'Halve this arm.' }), onProgress: (/** @type {number} */ fraction, /** @type {string | undefined} */ stage) => heard.push([fraction, stage]) }
+    const result = await call(ctx, 'lighten_part', { ids: [id], ...ARM })
+    expect(result.error).toBeUndefined()
+
+    // The kind comes first, and says what there is to edit.
+    expect(result.lands.line).toMatch(/^Editable: \d+ pockets? in one sketch$/)
+    expect(result.lands).toMatchObject({ as: 'features', cutAlong: 'y' })
+    expect(result.summary).toMatch(/^Editable: /)
+
+    // Its records in one go, the colour last, with the call's origin and its intent.
+    const added = document.entries.slice(entriesBefore)
+    expect(added.map((entry) => entry.record.op)).toEqual(['primitive.sketch', 'transform.rotate', 'boolean.subtract', 'style.recolor'])
+    expect(added.every((entry) => entry.origin === 'ai')).toBe(true)
+    expect(JSON.stringify(added.map((entry) => /** @type {any} */ (entry).intent ?? /** @type {any} */ (entry.record).intent))).toContain('Halve this arm.')
+
+    // The original is used, not hidden: one body, no imported part.
+    const bodies = document.bodies()
+    expect(bodies).toHaveLength(1)
+    expect(document.viewHidden()).toBeNull()
+    expect(document.userParts()).toEqual([])
+    expect(bodies[0].id).toBe(result.body.id)
+    expect(bodies[0].name).toBe('Arm lightened')
+    expect(bodies[0].colorOverrides?.find((override) => override.subPart === undefined)?.color).toBe(0x3366cc)
+    expect(result.original).toEqual({ id, name: 'Arm', hidden: false })
+
+    // Its own mass, and its own stress: the mesh's figures are only what it is compared with.
+    const properties = /** @type {any} */ (massPropertiesOf(bodies[0].geometry))
+    expect(result.mass.afterG).toBeCloseTo(properties.volumeMm3 * RHO_G_PER_MM3, 3)
+    expect(result.stress.peakMPa).toBeGreaterThan(0)
+    const { pocketsMPa, meshMPa, overPercent, limitPercent } = result.lands.against
+    expect(limitPercent).toBe(10)
+    expect(pocketsMPa).toBeLessThanOrEqual(meshMPa * 1.1)
+    expect(overPercent).toBeCloseTo((pocketsMPa / meshMPa - 1) * 100, 1)
+    expect(result.accuracy.statement).toMatch(/pocketed part itself/)
+    expect(result.accuracy.statement).toMatch(/cut afresh/)
+    // Nothing about the mesh that did not land.
+    expect(result.asset).toBeUndefined()
+    expect(result.assumptions.join(' ')).not.toMatch(/mesh asset|decimated/)
+
+    // Progress names each stage and never goes back.
+    const stages = [...new Set(heard.map(([, stage]) => stage).filter(Boolean))]
+    expect(stages.length).toBeGreaterThanOrEqual(5)
+    expect(stages.join(' ')).toMatch(/pockets along y/)
+    for (let i = 1; i < heard.length; i++) expect(heard[i][0]).toBeGreaterThanOrEqual(heard[i - 1][0])
+    expect(heard.at(-1)[0]).toBe(1)
+  })
+
+  it('Undo AI turn takes all of it back at once', async () => {
+    useWorker({ pockets: 'run' })
+    const { document: live, id } = deepBlock()
+    const fork = createDocument()
+    fork.mergeFrom(live.mergeState(), { origin: 'merge' })
+    const result = await call(makeContext({ document: fork }), 'lighten_part', { ids: [id], ...ARM })
+    expect(result.lands.as).toBe('features')
+    const base = mergeSnapshotOf(live)
+    const landed = live.mergeFrom(fork.mergeState(), { origin: 'ai' })
+    expect(live.bodies()[0].name).toBe('Arm lightened')
+    undoAiTurn(live, { turnId: 't1', recordIds: landed.change.added, revisedIds: [], removedIds: [], base, merged: mergeSnapshotOf(live), change: landed.change, version: live.version })
+    expect(live.bodies()).toHaveLength(1)
+    expect(live.bodies()[0]).toMatchObject({ id, name: 'Arm', op: 'primitive.cuboid' })
+  })
+
+  it('without an axis to cut along it lands the mesh, and says why first', async () => {
+    const { document, id } = block()
+    const result = await call(makeContext({ document }), 'lighten_part', { ids: [id], ...BRACKET })
+    expect(result.lands).toEqual({ as: 'mesh', code: 'shape', line: 'A mesh, not editable: this shape is not a straight extrusion between its loaded and held faces.' })
+    expect(result.summary.startsWith(result.lands.line)).toBe(true)
+    expect(document.bodies().find((body) => body.id === result.body.id)?.op).toMatch(/^user\./)
+    expect(document.viewHidden()).toEqual({ [id]: { body: true } })
+  })
+
+  it('pockets over the limit are never landed: the mesh is, and how far over is said', async () => {
+    useWorker({ pockets: { ok: false, code: 'stress', overPercent: 31.4, reason: 'x' } })
+    const { document, id } = block()
+    const result = await call(makeContext({ document }), 'lighten_part', { ids: [id], ...BRACKET })
+    expect(result.lands).toMatchObject({ as: 'mesh', code: 'stress' })
+    expect(result.lands.line).toBe('A mesh, not editable: straight pockets would be stressed 31 % more than the mesh, over the 10 % allowed.')
+    expect(document.entries.some((entry) => entry.record.op === 'boolean.subtract')).toBe(false)
+  })
+
+  it('every refusal code has a plain sentence of its own', () => {
+    const lines = POCKET_REFUSAL_CODES.map((code) => meshBecause({ code, overPercent: 12 }))
+    for (const line of lines) expect(line).toMatch(/^A mesh, not editable: [a-z0-9].{15,140}\.$/)
+    expect(new Set(lines).size).toBe(POCKET_REFUSAL_CODES.length)
+    // An answer with no code (the worker died) still says something true.
+    expect(meshBecause({})).toMatch(/^A mesh, not editable: .+\.$/)
+    // Just over the limit is not rounded back onto it.
+    expect(meshBecause({ code: 'stress', overPercent: 10.2 })).toContain('10.2 % more')
+  })
+
+  it('tells the worker what time is left, and a part that runs out of it still has its mesh', async () => {
+    const held = useWorker({ pockets: 'hold' })
+    const { document, id } = block()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true })
+    const first = /** @type {any} */ (tools.run(makeContext({ document }), 'lighten_part', { ids: [id], ...BRACKET }))
+    await vi.waitFor(() => expect(held.sent.some((message) => message.pockets !== undefined)).toBe(true), { timeout: 30_000 })
+    const { options } = held.sent.find((message) => message.pockets !== undefined)
+    expect(options.budgetMs).toBeLessThan(LIMITS.lightenSolveMs)
+    expect(options.budgetMs).toBeGreaterThan(LIMITS.lightenSolveMs - 60_000)
+    vi.advanceTimersByTime(LIMITS.lightenSolveMs + 1)
+    const result = await first.pending
+    expect(result.error).toBeUndefined()
+    expect(result.lands).toMatchObject({ as: 'mesh', code: 'time' })
+    expect(result.lands.line).toMatch(/minutes/)
+  })
+
+  it('Stop between the two optimisations lands nothing, not even the mesh', async () => {
+    const held = useWorker({ pockets: 'hold' })
+    const { document, id } = block()
+    const entriesBefore = document.entries.length
+    const controller = new AbortController()
+    const first = /** @type {any} */ (tools.run({ ...makeContext({ document }), signal: controller.signal }, 'lighten_part', { ids: [id], ...BRACKET }))
+    await vi.waitFor(() => expect(held.sent.some((message) => message.pockets !== undefined)).toBe(true), { timeout: 30_000 })
+    controller.abort()
+    expect(await first.pending).toMatchObject({ cancelled: true })
+    expect(held.sent.at(-1)).toMatchObject({ cancel: true })
+    expect(document.entries.length).toBe(entriesBefore)
+  })
+
+  it('a body edited while the pockets are worked out lands nothing', async () => {
+    const { document, id } = deepBlock()
+    const outcome = await /** @type {any} */ (optimiseLighten(document, { ids: [id], ...ARM })).pending
+    expect(outcome.stale()).toBeNull()
+    const held = useWorker({ pockets: 'run' })
+    const first = /** @type {any} */ (tools.run(makeContext({ document }), 'lighten_part', { ids: [id], ...ARM }))
+    await vi.waitFor(() => expect(held.sent.some((message) => message.pockets !== undefined)).toBe(true), { timeout: 30_000 })
+    tools.run(makeContext({ document }), 'set_params', { id, params: [{ name: 'size', value: [60, 10, 20] }] })
+    const entries = document.entries.length
+    expect(await first.pending).toMatchObject({ stale: true })
+    expect(document.entries.length).toBe(entries)
+  })
+
+  it('counts its three records against the turn: past the limit it lands none', async () => {
+    useWorker({ pockets: 'run' })
+    const { document, id } = deepBlock()
+    const turn = createTurn({ limits: { ...LIMITS, recordsPerCall: 2 } })
+    const entriesBefore = document.entries.length
+    const result = await call({ ...makeContext({ document }), turn }, 'lighten_part', { ids: [id], ...ARM })
+    expect(result).toMatchObject({ limit: 'recordsPerCall' })
+    expect(document.entries.length).toBe(entriesBefore)
+    expect(document.bodies()[0].name).toBe('Arm')
+  })
+
+  it('a landing whose body is not the one that was checked is rolled back', async () => {
+    useWorker({ pockets: 'run' })
+    const { document, id } = deepBlock()
+    const outcome = await /** @type {any} */ (optimiseLighten(document, { ids: [id], ...ARM })).pending
+    expect(outcome.landing.features).toBeDefined()
+    const entriesBefore = document.entries.length
+    const { features } = outcome.landing
+    const other = { ...outcome.landing, features: { ...features, volumeMm3: features.volumeMm3 * 1.01 } }
+    expect(() => writeLightened(document, other, { origin: 'local', label: 'x' })).toThrow(/not the one that was checked/)
+    expect(document.entries.length).toBe(entriesBefore)
+    writeLightened(document, outcome.landing, { origin: 'local', label: 'x' })
+    expect(document.bodies()).toHaveLength(1)
   })
 })

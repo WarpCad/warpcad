@@ -5,7 +5,7 @@ kind: feature
 priority: low
 model: opus
 milestone: none — Findings table, filed 2026-12-24 (core-152's go)
-depends: [ai-086]
+depends: [ai-086, perf-013]
 status: open
 ---
 
@@ -21,6 +21,15 @@ extrusions along any one useful axis, each within the 10 % gate or a stated reas
 a fresh block is 31 to 63 % over the mesh (`docs/decisions/3d-print-analysis.md`, "Straight cuts that hold when the part prints as it sits").
 
 **From `core-154`:** `cutAxis` takes one axis only.
+
+**From `ai-086`:** what two axes need that is not there:
+
+- the density product over the two axes in the optimiser (below);
+- `fitPockets` and the landing (`pocketRecords`, `writeLightened`) for two sketches;
+- the "in two sketches" wording of the result line.
+
+It waits on `perf-013` too: a fully checked one-axis case already takes two to three minutes, and a second axis adds
+to the same 300 s.
 
 ## Interaction model
 

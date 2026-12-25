@@ -16,6 +16,9 @@
  *   off the main thread and the answer carries `decimation`; with `options.faceMaps` as well
  *   (`TODO/FIND-core-153`) it is first moved onto the original's planes, and kept on them. A problem
  *   with a `cutAxis` (`TODO/FIND-core-154`) is held to straight cuts, and its `outline` is transferred too.
+ * - `{ id, pockets: problem, options }` (`TODO/FIND-ai-086`): run `topopt/asPockets.js`'s
+ *   `lightenAsPockets(problem, options)`: a layout, a fit and two stress solves an axis, all here, so nothing
+ *   is given back unchecked. `options.budgetMs` ends it.
  * - `{ id, solve: problem, kind: 'modal', options }` (`TODO/ai-080`): run `fem/solveModal.js`'s
  *   `solveModal(problem, options)` instead; `options` may also carry `maxSteps`. Its mode shapes
  *   are transferred as a static solution's fields are.
@@ -43,12 +46,13 @@
 
 import { solveModal } from './fem/solveModal.js'
 import { solveStatic, staticSolutionTransferables } from './fem/solveStatic.js'
+import { asPocketsTransferables, lightenAsPockets } from './topopt/asPockets.js'
 import { decimateTopologySurface } from './topopt/decimate.js'
 import { optimiseTopology, topologyTransferables } from './topopt/simp.js'
 
 /** @typedef {import('./fem/solveStatic.js').StaticProblem} StaticProblem */
 /** @typedef {import('./topopt/simp.js').TopologyProblem} TopologyProblem */
-/** @typedef {{ id: number, solve?: StaticProblem | ModalProblem, kind?: 'static' | 'modal', optimise?: TopologyProblem, options?: Record<string, unknown> }} JobRequest */
+/** @typedef {{ id: number, solve?: StaticProblem | ModalProblem, kind?: 'static' | 'modal', optimise?: TopologyProblem, pockets?: import('./topopt/asPockets.js').AsPocketsProblem, options?: Record<string, unknown> }} JobRequest */
 /** @typedef {import('./fem/solveModal.js').ModalProblem} ModalProblem */
 /** @typedef {import('./fem/solveModal.js').ModalSolveResult} ModalSolveResult */
 
@@ -98,6 +102,13 @@ export function createAnalysisRunner(post) {
         })
         const solution = decimateTopologySurface(optimised, decimateToleranceOf(request.options), faceMapsOf(request.options))
         post({ id, done: true, solution }, topologyTransferables(solution))
+      } else if (request.pockets !== undefined) {
+        const solution = await lightenAsPockets(request.pockets, {
+          ...plainPocketOptions(request.options),
+          signal: controller.signal,
+          onProgress: (progress, detail) => post({ id, progress, detail }),
+        })
+        post({ id, done: true, solution }, asPocketsTransferables(solution))
       } else {
         const options = {
           ...plainOptions(request.options),
@@ -133,7 +144,7 @@ export function createAnalysisRunner(post) {
         }
         return
       }
-      if (message?.solve === undefined && message?.optimise === undefined) return
+      if (message?.solve === undefined && message?.optimise === undefined && message?.pockets === undefined) return
       if (running === null) {
         void run(message)
         return
@@ -182,6 +193,22 @@ export function decimateToleranceOf(options) {
 export function faceMapsOf(options) {
   const value = options?.faceMaps
   return Array.isArray(value) && value.length === 3 ? /** @type {any} */ (value) : undefined
+}
+
+/**
+ * @param {Record<string, unknown> | undefined} options
+ * @returns {import('./topopt/asPockets.js').AsPocketsOptions}
+ */
+function plainPocketOptions(options) {
+  /** @param {unknown} v */
+  const num = (v) => (typeof v === 'number' ? v : undefined)
+  return {
+    budgetMs: num(options?.budgetMs),
+    sliceMs: num(options?.sliceMs),
+    designCellMm: num(options?.designCellMm),
+    iterations: num(options?.iterations),
+    checkCells: num(options?.checkCells),
+  }
 }
 
 /**

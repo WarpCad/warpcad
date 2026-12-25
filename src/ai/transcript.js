@@ -30,6 +30,7 @@
  * @property {any} [analysis] `TODO/ui-205`: an analysis tool's result as returned, which the Assistant's
  *   result card reads. Plain data in memory only, never written to the document.
  * @property {number} [progress] `TODO/ai-080`: a long read's progress while it runs, 0 … 1.
+ * @property {string} [stage] What that long read is doing, in its own words (`TODO/FIND-ai-086`).
  * @property {'pass' | 'fail'} [check] A check tool's verdict: `fail` when it found an error or
  *   warning, or two bodies interpenetrate. The row looks different, not only coloured.
  * @typedef {{ kind: 'notice', level: 'stopped' | 'cancelled' | 'failed' | 'info', message: string }} NoticeItem
@@ -327,7 +328,7 @@ export function applyEvent(items, event, nameOf) {
       })
     case 'tool_progress':
       // `TODO/ai-080`: a long read's progress line, on its own running row.
-      return changeTool(items, event.id, (item) => (item.status === 'running' ? { ...item, progress: event.fraction } : item))
+      return changeTool(items, event.id, (item) => (item.status === 'running' ? { ...item, progress: event.fraction, ...(event.stage === undefined ? {} : { stage: event.stage }) } : item))
     case 'notice':
       return [...items, { kind: 'notice', level: event.kind, message: event.message }]
     case 'turn_end': {

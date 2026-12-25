@@ -391,6 +391,8 @@ describe('a long write (TODO/ai-081)', () => {
     let items = applyEvent([], { type: 'tool_call', id: 't1', name: 'lighten_part', input: { ids: ['b1'] } }, nameOf)
     items = applyEvent(items, { type: 'tool_progress', id: 't1', name: 'lighten_part', fraction: 0.5 }, nameOf)
     expect(items[0]).toMatchObject({ kind: 'tool', status: 'running', progress: 0.5, label: 'Lightened Bracket' })
+    items = applyEvent(items, { type: 'tool_progress', id: 't1', name: 'lighten_part', fraction: 0.6, stage: 'Laying out pockets along y' }, nameOf)
+    expect(items[0]).toMatchObject({ progress: 0.6, stage: 'Laying out pockets along y' })
     const result = { body: { id: 'n1', name: 'Bracket lightened 1' }, summary: 'Bracket lightened from 49.6 g to 19.8 g (60 % lighter) in PLA; peak von Mises 12 MPa.' }
     items = applyEvent(items, { type: 'tool_result', id: 't1', name: 'lighten_part', result, isError: false }, nameOf)
     expect(items[0]).toMatchObject({ status: 'ok', summary: result.summary })

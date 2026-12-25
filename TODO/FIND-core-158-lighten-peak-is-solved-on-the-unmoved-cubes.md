@@ -16,6 +16,9 @@ the original's flat faces by up to half a cell (before decimation). Where the ce
 face sits between two cell planes, the stored part is that much thicker or thinner than the one solved.
 `accuracy.statement` names the chamfer the solve does not see, and says nothing about the move.
 
+**Since `ai-086` (2026-12-25):** moot when pockets land, because the figures are then those of the pocketed part
+itself, cut afresh. Unchanged for the mesh fallback.
+
 ## Affected files
 
 - `src/ai/tools/lighten.js` (`accuracy.statement`), `lighten.spec.js`

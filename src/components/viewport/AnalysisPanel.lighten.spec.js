@@ -122,6 +122,35 @@ describe('AnalysisPanel — Lighten (TODO/ui-210)', () => {
     expect(wrapper.find('[data-testid="analysis-panel-done"]').exists()).toBe(true)
   })
 
+  it.each([
+    ['features', { as: 'features', line: 'Editable: 4 pockets in one sketch', moves: 'It moves 0.4 mm under the load, 20 % more than the mesh would (0.333 mm).' }, /cut the pockets/i],
+    ['mesh', { as: 'mesh', code: 'shape', line: 'A mesh, not editable: this shape is not a straight extrusion between its loaded and held faces.' }, /hide the original/i],
+  ])('says first whether the result is %s, above the masses, while Apply is still to come (TODO/FIND-ai-086)', async (as, lands, title) => {
+    const { wrapper } = await open()
+    let progress
+    let answer
+    long.optimise.mockImplementation((_document, _input, io) => {
+      progress = io.onProgress
+      return { pending: new Promise((resolve) => (answer = resolve)) }
+    })
+    await fill(wrapper)
+    await wrapper.get('[data-testid="analysis-panel-lighten-inputs"]').trigger('submit')
+    progress(0.6, 'Laying out pockets along y')
+    await nextTick()
+    expect(wrapper.get('[data-testid="analysis-panel-stage"]').text()).toBe('Laying out pockets along y')
+    answer({ ...outcome, result: { ...outcome.result, lands } })
+    await nextTick()
+    await nextTick()
+    const line = wrapper.get('[data-testid="analysis-panel-lands"]')
+    expect(line.text()).toBe(lands.line)
+    expect(line.attributes('data-as')).toBe(as)
+    const first = wrapper.get('[data-testid="analysis-panel-number"]')
+    expect(line.element.compareDocumentPosition(first.element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(wrapper.find('[data-testid="analysis-panel-note"]').exists()).toBe(lands.moves !== undefined)
+    if (lands.moves) expect(wrapper.get('[data-testid="analysis-panel-note"]').text()).toBe(lands.moves)
+    expect(wrapper.get('[data-testid="analysis-panel-apply"]').attributes('title')).toMatch(title)
+  })
+
   it('on a phone, See the shape folds the figures away and brings them back', async () => {
     usePanelLayoutStore().bodyWidthPx = 390
     const { wrapper } = await open()

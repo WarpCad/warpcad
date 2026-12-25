@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
 
+import { QUICK_POCKETS, pocketsProblem } from './__fixtures__/pocketsProblem.js'
 import { createAnalysisRunner } from './analysisJob.js'
 import { createVoxelGrid } from './mesh/grid.js'
 
@@ -158,4 +159,31 @@ describe('createAnalysisRunner: topology optimisation (core-143)', () => {
     expect((await first).solution.cancelled).toBe(true)
     expect((await second).solution.ok).toBe(true)
   })
+})
+
+describe('createAnalysisRunner: a lightening as pockets (ai-086)', () => {
+  it('answers with the cut and its checked stress, its phases in the progress, and the arrays in the transfer list', async () => {
+    const { runner, posts, doneOf } = recorded()
+    const done = doneOf(1)
+    runner.handle({ id: 1, pockets: pocketsProblem(), options: { ...QUICK_POCKETS } })
+    const { solution } = await done
+    expect(solution.ok, solution.reason).toBe(true)
+    expect(solution.stress.clearMpa).toBeGreaterThan(0)
+    const phases = new Set(posts.filter(({ message }) => message.progress !== undefined).map(({ message }) => message.detail.phase))
+    expect([...phases]).toEqual(['layout', 'fit', 'check', 'meshCheck'])
+    const { transfer } = /** @type {any} */ (posts.at(-1))
+    expect(transfer).toContain(solution.preview.positions.buffer)
+    expect(new Set(transfer).size).toBe(transfer.length)
+  }, 60_000)
+
+  it('a cancel stops it, and a budget of its own ends it with its own code', async () => {
+    const { runner, doneOf } = recorded()
+    const stopped = doneOf(1)
+    runner.handle({ id: 1, pockets: pocketsProblem(), options: { ...QUICK_POCKETS } })
+    runner.handle({ id: 1, cancel: true })
+    expect((await stopped).solution).toMatchObject({ ok: false, cancelled: true })
+    const late = doneOf(2)
+    runner.handle({ id: 2, pockets: pocketsProblem(), options: { ...QUICK_POCKETS, budgetMs: 1 } })
+    expect((await late).solution).toMatchObject({ ok: false, code: 'time' })
+  }, 60_000)
 })

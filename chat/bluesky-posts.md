@@ -6182,3 +6182,15 @@ Built with Claude Code, reviewed by me.
 **Evidence:** bisect of the turned, offset plate in the app, Chromium: 2286.57 mm3 and 44 open edges before, 3410.88 mm3 and closed after → MCP drive this session; eight files saved by the old build reopened closed in Chromium and WebKit → same drive; faces cut into triangles → staged diff of src/core/kernel/offset.js
 **Not checked:** no slicer, viewer or printer run
 **To Add:** repo URL once public
+
+---
+
+## 2026-12-25T17:04:04Z — Lighten lands editable pockets (ai-086)
+
+**Post:** WarpCad's Lighten can now land straight pockets as an editable sketch, turn and Subtract when a stress check passes, and the mesh otherwise. The wait is longer: 130-142 s for a small block, up from 23-36 s. Pockets landed in 6 of 10 test cases. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #AI #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** pockets land only when peak stress is within 10 % of the mesh's, and landed in 6 of 10 test cases → caller's run report this session, not re-run here; 23-36 s before and 130-142 s now, 540-600 MB → caller's run report (Chromium, production build, one laptop, one run each); TODO file moved → git status this session shows the staged rename TODO/FIND-ai-086 to TODO/done/ai-086
+**Not checked:** full-size times in Firefox or WebKit, phones, larger parts; the wait is open as owner question Q312
+**To Add:** repo URL once public

@@ -74,8 +74,9 @@ import { REPEAT_LIMITS } from '../../core/repeat.js'
  * @property {number} lightenCells Voxel cells one `lighten_part` design volume may have (`TODO/ai-081`):
  *   the optimiser's own cap (`MAX_CELLS` in `src/core/analysis/topopt/simp.js`), written out here so
  *   the registry does not load the optimiser; `lighten.spec.js` holds the two to one number.
- * @property {number} lightenSolveMs Wall-clock time one `lighten_part` optimisation and its stress
- *   solve may take before they are stopped and refused (`TODO/ai-081`), in milliseconds. The default
+ * @property {number} lightenSolveMs Wall-clock time one `lighten_part` call may take (`TODO/ai-081`), in
+ *   milliseconds. Passed before its mesh is made and checked, it is refused; passed after, while pockets are
+ *   looked for (`TODO/FIND-ai-086`), the mesh lands. The default
  *   design volume (3,000 cells, 80 iterations) took 44 s in Node on a laptop (`TODO/ai-081`).
  * @property {number} lightenAssetBytes The largest mesh `lighten_part` may store, encoded, before base64
  *   (`TODO/ai-081`): 1 MiB, a fifth of an imported mesh's cap (`MESH_LIMITS.maxStoredBytes`, 5 MiB), so a

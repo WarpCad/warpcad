@@ -4,19 +4,19 @@
  * The body is cut into cubes (`core-140`), and `core-143`'s topology optimisation
  * (`core/analysis/topopt/simp.js`) removes the material the loads do not need, down to a target
  * share of its volume or a target mass, with no overhang past the printer's limit and no member
- * thinner than a printable wall. The result lands as **one new body** at the original's place; the
- * original is **hidden, not deleted**, so **Undo AI turn** restores everything.
+ * thinner than a printable wall.
  *
- * ## The result is a mesh asset (the reversible default)
+ * ## What lands: pockets when they hold, else the mesh (`TODO/FIND-ai-086`)
  *
- * An optimised layout is a surface around voxels: it has no sketch, dimensions or history to
- * re-express as features. It enters the document the way a mesh already does, as an import
- * (`docs/decisions/mesh-import.md`): a project part `user.<slug>` whose records are
- * `[asset.mesh, import.mesh]`, placed by one instance record and its translate. The document still
- * persists no derived mesh as state of its own: the asset is source data, like an imported STL.
- * Whether a *generated* mesh asset is acceptable, or the result must be re-expressed as features,
- * is the owner's open question; this takes the mesh asset, which Undo AI turn removes whole, and
- * says so in every result's `assumptions`.
+ * That shape is a mesh. A second stage in the worker (`core/analysis/topopt/asPockets.js`) then looks for
+ * pockets cut straight through the original that hold as well at the same mass, and checks the pocketed part
+ * itself. When it passes, a sketch, its turn and a Subtract land **in the original's place**, and the mass,
+ * stress, margin and movement given are that part's own. Otherwise **the mesh** lands beside the original, which
+ * is hidden, and the answer says why ({@link meshBecause}). `lands` says which, and comes first.
+ *
+ * The mesh enters the document as an import does (`docs/decisions/mesh-import.md`): a project part
+ * `user.<slug>` whose records are `[asset.mesh, import.mesh]`, placed by one instance record and its translate.
+ * The asset is source data, like an imported STL, so no derived mesh is document state.
  *
  * ## Size
  *
@@ -37,9 +37,10 @@
  * ## Landing
  *
  * One synchronous write, through `ctx.landWrite` when the transport hands one over (the live tab
- * diffs exactly that), in one `document.batch` with the call's origin: `importUserPart` (the part
- * definition and the records that place it), the original's colour copied on, and the original
- * hidden (`setViewHidden`). Never the local undo stack. On the Assistant's fork it lands in the
+ * diffs exactly that), in one `document.batch` with the call's origin. Pockets: their two or three records, the original's colour, and the
+ * body they leave is compared with the one that was checked, which rolls it all back if they differ. A mesh:
+ * `importUserPart` (the part definition and the records that place it), the original's colour copied on, and the
+ * original hidden (`setViewHidden`). Never the local undo stack. On the Assistant's fork it lands in the
  * turn's `ai` merge, which Undo AI turn takes back (`core/mergeUndo.js` puts the hide back too).
  *
  * The long read and the write are two functions (`TODO/ui-210`): {@link optimiseLighten} writes
@@ -52,7 +53,8 @@
  * one that is not lighter, a tilted build direction, over the cell cap) come back synchronously.
  * Otherwise `run` returns `{ pending }` (`./index.js`, "Running a tool"): the optimisation and the
  * stress solve of the result run in the analysis worker with progress, Stop and a time cap
- * ({@link LIMITS}`.lightenSolveMs`). A body edited meanwhile discards the result, writing nothing.
+ * ({@link LIMITS}`.lightenSolveMs`) over all of it. The cap ends the mesh with a refusal; passed while the pockets
+ * are worked out, the mesh is there and lands. Stop lands nothing. A body edited meanwhile discards the result, writing nothing.
  *
  * Units: N, mm, MPa, g; world millimetres, Z up.
  *
@@ -60,10 +62,14 @@
  */
 
 import { lookupEntry } from '../../core/kernel/registry.js'
+import { packGeometry } from '../../core/kernel/transport.js'
 import { composeIntent } from '../../core/intent.js'
 import { recordsForDrop } from '../../core/library.js'
 import { knownMaterials, materialOf, printedAllowables } from '../../core/analysis/materials.js'
 import { massPropertiesOf } from '../../core/analysis/massProperties.js'
+import { SIDES, SIDE_WORDS, pointText, regionNodes, whereIn } from '../../core/analysis/mesh/regions.js'
+import { MAX_OVER_MESH } from '../../core/analysis/topopt/pocketsGate.js'
+import { pocketRecords } from '../../core/analysis/topopt/pockets.js'
 import { projectImportIdentity } from '../../core/userPartTools.js'
 import { buildMeshAsset, encodedByteLength, validateMeshAsset } from '../../io/meshAsset.js'
 import { meshPartDefinition } from '../../io/meshPart.js'
@@ -71,7 +77,7 @@ import { LIMITS, assertWriteOrigin } from './limits.js'
 import { findBody } from './read.js'
 import { objectSchema, vectorSchema, withRationale } from './schema.js'
 import { LOAD_TEST_LINE } from './strength.js'
-import { LOAD_UNITS, MASS_UNITS, REGION, SIDES, SIDE_WORDS, byHandReason, forcesOf, offBody, pointText, regionNodes, rounded, whereIn } from './stress.js'
+import { LOAD_UNITS, MASS_UNITS, REGION, byHandReason, forcesOf, offBody, rounded } from './stress.js'
 
 /** @typedef {import('./index.js').Tool} Tool */
 /** @typedef {import('./index.js').ToolContext} ToolContext */
@@ -94,6 +100,12 @@ const MAX_OVERHANG_DEG = 75
 const DEFAULT_MATERIAL = 'pla'
 /** A kept face this near the original's plane is said to be in it, mm. */
 const IN_PLANE_MM = 1e-3
+/** Kept back from the time cap for the write and the answer, ms. */
+const LANDING_MS = 2000
+/** How much of the progress the mesh takes; the pockets take the rest. */
+const MESH_SHARE = 0.4
+/** The pocketed body and the one that was checked are the same evaluation: a share of the volume, for rounding. */
+const SAME_VOLUME = 1e-6
 
 /** @param {number} value @returns {string} For a sentence: three significant figures. */
 const text = (value) => String(Number(value.toPrecision(3)))
@@ -121,12 +133,13 @@ export function createLightenTool(options = {}) {
     name: 'lighten_part',
     description:
       'Make ONE body lighter while it still carries its loads (TODO/ai-081): a topology optimisation removes the material the loads do not need, down to a target, ' +
-      'with no overhang past the printer’s limit and no member thinner than a printable wall. It takes tens of seconds. ' +
-      'It lands one new body at the original’s place, named after it, and hides the original (not deleted); Undo AI turn restores everything. ' +
+      'with no overhang past the printer’s limit and no member thinner than a printable wall. It takes one to five minutes. ' +
+      'Where pockets cut straight through hold as well as the best shape, it lands them in the body’s place: a sketch and a Subtract the user can edit. ' +
+      'Otherwise it lands a mesh beside the hidden original, which is not editable. lands.line in the result says which and why: tell the user that first. Undo AI turn restores everything. ' +
       'Give fixed (where it is held), loads (forces in N, kg or lb), keep (faces that must stay: screw faces, a shelf face), and target: a share of its volume or a mass. ' +
       'If the user has not said where it is held, loaded, what must stay, or how it prints, ask them; do not guess. ' +
       'Returns the mass before and after in grams, the new part’s peak von Mises stress in MPa with its stated accuracy, assumptions and notChecked. ' +
-      'The new body is a mesh, not editable features. No safety factor; it never says a part is safe.',
+      'No safety factor; it never says a part is safe.',
     inputSchema: withRationale(
       objectSchema(
         {
@@ -209,7 +222,7 @@ export function createLightenTool(options = {}) {
 /**
  * @typedef {object} OptimiseContext What the long read needs of its caller; a {@link ToolContext} is one.
  * @property {AbortSignal} [signal] Stop.
- * @property {(fraction: number) => void} [onProgress] 0 to 1, never backwards.
+ * @property {(fraction: number, stage?: string) => void} [onProgress] 0 to 1, never backwards, and what is being done, in words.
  * @property {(id: string) => unknown} [liveGeometryOf] The body's geometry in the live document, when `document` is a fork of it.
  * @property {boolean} [byHand] A person is running it from the Analyse panel: the sentences name **Undo**, not
  *   Undo AI turn, and a refusal never advises an input the panel has no control for (`cellCount`).
@@ -217,12 +230,14 @@ export function createLightenTool(options = {}) {
 
 /**
  * @typedef {object} LightenLanding What {@link writeLightened} puts in the document.
- * @property {string} bodyId The original, which is hidden.
+ * @property {string} bodyId The original: a mesh hides it, pockets are cut from it.
  * @property {string} name The new part's name.
- * @property {boolean} [exactName] Name the new body exactly `name`, not numbered as a dropped part is.
- * @property {import('../../io/meshAsset.js').MeshAssetRecord} record
- * @property {number} triangleCount
- * @property {Vec3} placeAt World mm.
+ * @property {boolean} [exactName] A mesh: name the new body exactly `name`, not numbered as a dropped part is.
+ * @property {{ cut: import('../../core/analysis/topopt/pockets.js').PocketCut, volumeMm3: number }} [features] Pockets, and the
+ *   volume of the body that was checked. With them there is no mesh: no `record`, `triangleCount` or `placeAt`.
+ * @property {import('../../io/meshAsset.js').MeshAssetRecord} [record]
+ * @property {number} [triangleCount]
+ * @property {Vec3} [placeAt] World mm.
  * @property {{ color?: number, colorAlpha?: number }} [colour] The original's own colour.
  */
 
@@ -232,7 +247,7 @@ export function createLightenTool(options = {}) {
  * @property {{ value: number, min: number, max: number } | null} margin The material's strength across the
  *   layers (its weakest way) over the new peak von Mises stress: a ratio, no safety factor.
  * @property {LightenLanding} landing
- * @property {{ positions: Float32Array, indices: Uint32Array }} mesh The new surface, world mm, to draw.
+ * @property {{ positions: Float32Array, indices: Uint32Array }} mesh The new part's surface, world mm, to draw: the pocketed part's when that is what lands.
  * @property {() => { error: string, stale: true } | null} stale The refusal once the original has changed since the run.
  */
 
@@ -374,6 +389,57 @@ function landOutcome(ctx, input, outcome) {
  * @property {number} maxAssetBytes
  */
 
+/** Why the mesh lands and not pockets, by the refusal's code. Each ends a sentence that began "A mesh, not editable:". */
+const WHY_MESH = Object.freeze(
+  /** @type {Record<Exclude<import('../../core/analysis/topopt/pocketsGate.js').AsPocketsCode, 'stress' | 'time'>, string>} */ ({
+    shape: 'this shape is not a straight extrusion between its loaded and held faces',
+    kept: 'a face that must stay is in the way of pockets cut straight through',
+    along: 'a load pushes the only way straight pockets could go',
+    span: 'a load or a support reaches only part of the way across, so the part would twist',
+    layout: 'no layout of straight pockets works at this mass',
+    empty: 'the best layout leaves nothing to cut straight through',
+    cavity: 'the pockets would leave a closed hollow inside the part',
+    open: 'the pockets would not leave one closed solid',
+    volume: 'no set of straight pockets comes out at this mass',
+    pieces: 'straight pockets would cut the part into pieces',
+    keptFace: 'straight pockets would cut into a face that must stay',
+    held: 'straight pockets would take away a face it is held or loaded on',
+    solve: 'the stress in the pocketed part could not be worked out',
+    clear: 'the part is too small to compare its stress away from where it is held and loaded',
+    mesh: 'the mesh could not be checked beside the pockets, so there was nothing to hold them to',
+    cancelled: 'the check of the pockets was stopped before it finished',
+  })
+)
+
+/**
+ * Why a mesh was landed and not pockets, as the line that comes first (`TODO/FIND-ai-086`).
+ *
+ * @param {{ code?: string, overPercent?: number, superseded?: boolean }} refusal `core/analysis/topopt/asPockets.js`'s; no code when the worker gave no answer.
+ * @returns {string}
+ */
+export function meshBecause({ code, overPercent = 0, superseded }) {
+  const limit = MAX_OVER_MESH * 100
+  // A little over must not round onto the limit it is over.
+  const over = overPercent < limit + 1 ? overPercent.toFixed(1) : overPercent.toFixed(0)
+  const why =
+    code === 'stress'
+      ? `straight pockets would be stressed ${over} % more than the mesh, over the ${limit} % allowed`
+      : code === 'time'
+        ? `the ${LIMITS.lightenSolveMs / 60_000} minutes allowed ran out before straight pockets were checked`
+        : (WHY_MESH[/** @type {keyof typeof WHY_MESH} */ (superseded === true ? 'cancelled' : code)] ?? 'the check of the pockets failed, so they were not used')
+  return `A mesh, not editable: ${why}.`
+}
+
+/** What each phase of the search for pockets is, for the progress. @param {{ phase: string, axis: string }} detail */
+const pocketStage = ({ phase, axis }) =>
+  phase === 'layout'
+    ? `Laying out pockets along ${axis}`
+    : phase === 'fit'
+      ? `Fitting the pockets along ${axis}`
+      : phase === 'check'
+        ? `Checking the stress with pockets along ${axis}`
+        : 'Checking the mesh beside the pockets'
+
 /** @returns {{ error: string, cancelled: true }} */
 function cancelled() {
   return { error: 'The lightening was cancelled (Stop) before it finished. Nothing was changed.', cancelled: true }
@@ -411,11 +477,14 @@ async function optimise(document, ctx, input, body, plan) {
     stale: true,
   })
   let reached = 0
-  /** @param {number} fraction */
-  const progress = (fraction) => {
+  let stage = 'Cutting the part into cells'
+  /** @param {number} fraction Of the whole. */
+  const progressTo = (fraction) => {
     reached = Math.max(reached, Math.min(1, fraction))
-    ctx.onProgress?.(reached)
+    ctx.onProgress?.(reached, stage)
   }
+  /** @param {number} fraction Of the mesh's share. */
+  const progress = (fraction) => progressTo(MESH_SHARE * fraction)
   progress(0)
 
   // The mesher, the optimiser and the solver are loaded on first use, so the registry's chunk does not carry them.
@@ -469,6 +538,7 @@ async function optimise(document, ctx, input, body, plan) {
   ].map(({ region, what, nodes }) => {
     const [axis, sign] = region.side === undefined ? [] : SIDES[/** @type {keyof typeof SIDES} */ (region.side)]
     return {
+      region,
       name: `${what}, ${region.side === undefined ? `at ${pointText(region.atMm)}` : `the ${SIDE_WORDS[/** @type {keyof typeof SIDE_WORDS} */ (region.side)]} side`}`,
       face: keptFaces.keptFaceOf(original, grid, axis === undefined || sign === undefined ? { nodes, atMm: region.atMm, normal: region.normal } : { nodes, side: { axis, sign } }),
     }
@@ -500,6 +570,7 @@ async function optimise(document, ctx, input, body, plan) {
   const stop = () => controller.abort()
   ctx.signal?.addEventListener('abort', stop)
   let timedOut = false
+  const endsAt = performance.now() + LIMITS.lightenSolveMs - LANDING_MS
   const timer = setTimeout(() => {
     timedOut = true
     controller.abort()
@@ -514,6 +585,7 @@ async function optimise(document, ctx, input, body, plan) {
   let printed = null
   /** @type {any[]} */
   let printedSupports = []
+  stage = 'Finding the lightest shape'
   try {
     solution = await client.optimiseOffThread(
       { grid, kept, loads: loadInputs, supports, material: { id: plan.material.id }, volumeFraction: plan.fraction, buildDirection: plan.buildDirection, maxOverhangDeg },
@@ -540,6 +612,7 @@ async function optimise(document, ctx, input, body, plan) {
         return Int32Array.from(out)
       }
       printedSupports = supports.map((support) => ({ ...support, nodes: moved(support.nodes) })).filter((support) => support.nodes.length > 0)
+      stage = 'Checking its stress'
       const printedLoads = loadInputs.map((load) => ({ ...load, nodes: moved(load.nodes) }))
       check = await client.solveStaticOffThread(
         { grid: lattice, material: { id: plan.material.id }, supports: printedSupports, loads: printedLoads, buildDirection: plan.buildDirection },
@@ -620,17 +693,50 @@ async function optimise(document, ctx, input, body, plan) {
   const result = check.result
   const vonMises = result.peak.vonMises
   const where = whereIn(gridModule, /** @type {VoxelGrid} */ (printed), printedSupports)
+
+  // Now the same as pockets a person can edit. The mesh is there already, so whatever goes wrong here, it lands.
+  const pockets = await asPockets(
+    client,
+    {
+      original: packGeometry(body.geometry, { planes: true }),
+      mesh: { positions, indices },
+      targetVolumeMm3: volumeSix / 6,
+      volumeFraction: plan.fraction,
+      fixed: plan.fixed.map((region) => ({ ...placeOf(region, grid.cellSizeMm), ...(Array.isArray(region.fix) && region.fix.length > 0 ? { fix: region.fix } : {}) })),
+      loads: plan.loads.map((region, index) => ({ ...placeOf(region, grid.cellSizeMm), forceN: plan.forces[index].forceN })),
+      keep: plan.keep.map((region) => placeOf(region, grid.cellSizeMm)),
+      // The kept sides that are one flat face of the original; a point or a curved side is kept by its cells alone.
+      keptFaces: named.slice(0, plan.keep.length).flatMap(({ region, face }) => {
+        const outer = region.side === undefined ? undefined : face.planes.find((plane) => plane.moved)
+        return outer === undefined ? [] : [{ axis: outer.axis, sign: outer.sign, atMm: outer.atMm }]
+      }),
+      material: { id: plan.material.id },
+      buildDirection: plan.buildDirection,
+      maxOverhangDeg,
+    },
+    {
+      signal: ctx.signal,
+      endsAt,
+      onProgress: (fraction, detail) => {
+        stage = pocketStage(detail)
+        progressTo(MESH_SHARE + (0.98 - MESH_SHARE) * fraction)
+      },
+    },
+  )
+  if (ctx.signal?.aborted) return cancelled()
+  if (stale()) return staleResult()
+  if (pockets.ok) return pocketOutcome(plan, input, body, pockets, { stale: () => (stale() ? staleResult() : null), byHand: ctx.byHand === true })
+  const because = meshBecause(pockets)
+
   const savedG = plan.massBeforeG - massAfterG
   const savedPercent = (savedG / plan.massBeforeG) * 100
   const overhang = solution.overhang
   const decimation = solution.decimation
   /** @type {Record<string, any>} */
   const out = {
+    lands: { as: 'mesh', code: pockets.code ?? 'failed', line: because },
     original: { id, name: body.name, hidden: true },
-    material: { id: plan.material.id, name: plan.material.name },
-    target: input.target.mass !== undefined ? { mass: input.target.mass, volumeFraction: plan.fraction } : { volumeFraction: plan.fraction },
-    ...(plan.forces.length === 1 ? { load: { newtons: plan.forces[0].newtons, stated: plan.forces[0].stated } } : {}),
-    loads: plan.forces.map((force) => ({ newtons: force.newtons, forceN: force.forceN, stated: force.stated })),
+    ...askedFor(plan, input),
     mass: { unit: 'g', beforeG: plan.massBeforeG, afterG: massAfterG, savedG, savedPercent },
     stress: { quantity: 'von Mises stress', peakMPa: vonMises.valueMpa, unit: 'MPa', atMm: vonMises.atMm, where: where(vonMises.atMm), largestMovementMm: result.peak.displacement.valueMm },
     optimisation: {
@@ -654,17 +760,16 @@ async function optimise(document, ctx, input, body, plan) {
         'The stored mesh chamfers every convex edge by half a cell, which this solve does not see; run analyse_stress on the new body for its own figure.',
     },
     summary:
-      `${body.name} lightened from ${text(plan.massBeforeG)} g to ${text(massAfterG)} g (${text(savedPercent)} % lighter) in ${plan.material.name}; ` +
+      `${because} ${body.name} lightened from ${text(plan.massBeforeG)} g to ${text(massAfterG)} g (${text(savedPercent)} % lighter) in ${plan.material.name}; ` +
       `peak von Mises ${text(vonMises.valueMpa)} MPa, ${where(vonMises.atMm)}. The original is hidden, not deleted.`,
     method: `${solution.method}. Mass after: the stored mesh’s enclosed volume times the material’s density.`,
     assumptions: [
       ...solution.assumptions,
-      `Material ${plan.material.name}${plan.material.named ? '' : ' (none was named, so PLA is assumed; ask which plastic it is)'}, from the material table; mass is volume times its density.`,
-      'Each support holds the surface it names rigidly in the axes given: stiffer than a real screw, clip or hand.',
+      ...heldAndMadeOf(plan),
       'Each load is spread over the surface it names by area; the material under a load and under each kept face (one layer of cells) is kept.',
       keptFacesSentence(faces),
       printedOn(plan.buildDirection),
-      `The result is stored as a mesh asset (an imported mesh, docs/decisions/mesh-import.md), not editable features: it has no sketch, dimensions or history. This is the reversible default while the owner decides whether a generated mesh asset is acceptable; ${ctx.byHand === true ? 'Undo' : 'Undo AI turn'} removes it whole.`,
+      `The result is stored as a mesh asset (an imported mesh, docs/decisions/mesh-import.md), not editable features: it has no sketch, dimensions or history; ${ctx.byHand === true ? 'Undo' : 'Undo AI turn'} removes it whole.`,
       `The surface was decimated before storing by ${decimation.method}, each collapse within ${DECIMATION_TOLERANCE_CELLS} of a cell (${text(decimation.toleranceMm)} mm) of the planes of the faces it replaced: ${decimation.trianglesBefore.toLocaleString('en-US')} triangles to ${decimation.trianglesAfter.toLocaleString('en-US')}.`,
       'The new body stands where the original did, in world axes: a turned original is lightened as it stands, and the new body carries no turn of its own.',
     ],
@@ -674,7 +779,6 @@ async function optimise(document, ctx, input, body, plan) {
   if (input.holdsPerson === true || input.overhead === true) out.loadTest = LOAD_TEST_LINE
   // Counts stay exact: five significant figures would misstate a byte count against its cap.
   const shaped = rounded(out)
-  const colour = body.colorOverrides?.find((override) => override.subPart === undefined)
   return {
     result: {
       ...shaped,
@@ -688,10 +792,143 @@ async function optimise(document, ctx, input, body, plan) {
       record,
       triangleCount: indices.length / 3,
       placeAt,
-      ...(colour === undefined ? {} : { colour: { color: colour.color, ...(colour.colorAlpha === undefined ? {} : { colorAlpha: colour.colorAlpha }) } }),
+      ...colourOf(body),
     },
     mesh: { positions, indices },
     stale: () => (stale() ? staleResult() : null),
+  }
+}
+
+/**
+ * A region as the worker takes it: plain, and with the radius the mesh's cells gave it, so a patch is the same size
+ * on every lattice it is put on.
+ *
+ * @param {any} region
+ * @param {number} cellSizeMm The mesh's.
+ * @returns {import('../../core/analysis/mesh/regions.js').Region}
+ */
+function placeOf(region, cellSizeMm) {
+  if (region.side !== undefined) return { side: region.side }
+  return { atMm: /** @type {Vec3} */ ([...region.atMm]), ...(region.normal === undefined ? {} : { normal: /** @type {Vec3} */ ([...region.normal]) }), radiusMm: region.radiusMm ?? 2 * cellSizeMm }
+}
+
+/**
+ * The search for pockets, in what is left of the time. Never throws.
+ *
+ * @param {typeof import('../../core/analysis/analysisClient.js')} client
+ * @param {import('../../core/analysis/topopt/asPockets.js').AsPocketsProblem} problem
+ * @param {{ signal?: AbortSignal, endsAt: number, onProgress: (fraction: number, detail: any) => void }} options `endsAt` on `performance.now()`'s clock.
+ * @returns {Promise<import('../../core/analysis/analysisClient.js').OffThreadPocketsResult>}
+ */
+async function asPockets(client, problem, { signal, endsAt, onProgress }) {
+  const budgetMs = endsAt - performance.now()
+  const late = /** @type {const} */ ({ ok: false, code: 'time', reason: 'The time ran out before a pocketed part was checked.' })
+  if (budgetMs <= 0) return late
+  // The worker stops itself between slices; this ends one that has no slice left to stop at.
+  const controller = new AbortController()
+  const stop = () => controller.abort()
+  signal?.addEventListener('abort', stop)
+  let timedOut = false
+  const timer = setTimeout(() => {
+    timedOut = true
+    stop()
+  }, budgetMs + LANDING_MS / 2)
+  try {
+    const answer = await client.pocketsOffThread(problem, { signal: controller.signal, budgetMs, onProgress })
+    return timedOut && !answer.ok ? late : answer
+  } finally {
+    clearTimeout(timer)
+    signal?.removeEventListener('abort', stop)
+  }
+}
+
+/** The body's own colour, for the new part. @param {import('../../core/document.js').Body} body @returns {Pick<LightenLanding, 'colour'>} */
+function colourOf(body) {
+  const colour = body.colorOverrides?.find((override) => override.subPart === undefined)
+  return colour === undefined ? {} : { colour: { color: colour.color, ...(colour.colorAlpha === undefined ? {} : { colorAlpha: colour.colorAlpha }) } }
+}
+
+/** What was asked for, given back. @param {Plan} plan @param {any} input */
+const askedFor = (plan, input) => ({
+  material: { id: plan.material.id, name: plan.material.name },
+  target: input.target.mass !== undefined ? { mass: input.target.mass, volumeFraction: plan.fraction } : { volumeFraction: plan.fraction },
+  ...(plan.forces.length === 1 ? { load: { newtons: plan.forces[0].newtons, stated: plan.forces[0].stated } } : {}),
+  loads: plan.forces.map((force) => ({ newtons: force.newtons, forceN: force.forceN, stated: force.stated })),
+})
+
+/** Assumptions true of both kinds. @param {Plan} plan */
+const heldAndMadeOf = (plan) => [
+  `Material ${plan.material.name}${plan.material.named ? '' : ' (none was named, so PLA is assumed; ask which plastic it is)'}, from the material table; mass is volume times its density.`,
+  'Each support holds the surface it names rigidly in the axes given: stiffer than a real screw, clip or hand.',
+]
+
+/**
+ * The answer when pockets passed their check: every figure is the pocketed part's own.
+ *
+ * @param {Plan} plan
+ * @param {any} input
+ * @param {import('../../core/document.js').Body} body
+ * @param {import('../../core/analysis/topopt/asPockets.js').AsPockets} pockets
+ * @param {{ stale: LightenOutcome['stale'], byHand: boolean }} options
+ * @returns {LightenOutcome}
+ */
+function pocketOutcome(plan, input, body, pockets, { stale, byHand }) {
+  const { stress, meshStress, lattice } = pockets
+  const massAfterG = pockets.volumeMm3 * plan.material.densityGPerMm3
+  const savedG = plan.massBeforeG - massAfterG
+  const savedPercent = (savedG / plan.massBeforeG) * 100
+  const line = `Editable: ${pockets.pockets} pocket${pockets.pockets === 1 ? '' : 's'} in one sketch`
+  const movesMore = (stress.movesMm / meshStress.movesMm - 1) * 100
+  const moves = movesMore >= 1 ? `It moves ${text(stress.movesMm)} mm under the load, ${text(movesMore)} % more than the mesh would (${text(meshStress.movesMm)} mm).` : ''
+  /** @type {Record<string, any>} */
+  const out = {
+    lands: {
+      as: 'features',
+      line,
+      pockets: pockets.pockets,
+      cutAlong: pockets.axis,
+      against: {
+        pocketsMPa: stress.clearMpa,
+        meshMPa: meshStress.clearMpa,
+        overPercent: (stress.clearMpa / meshStress.clearMpa - 1) * 100,
+        limitPercent: MAX_OVER_MESH * 100,
+        meshMovementMm: meshStress.movesMm,
+      },
+      ...(moves === '' ? {} : { moves }),
+    },
+    original: { id: body.id, name: body.name, hidden: false },
+    ...askedFor(plan, input),
+    mass: { unit: 'g', beforeG: plan.massBeforeG, afterG: massAfterG, savedG, savedPercent },
+    stress: { quantity: 'von Mises stress', peakMPa: stress.peakMpa, unit: 'MPa', atMm: stress.peakAtMm, where: stress.where, largestMovementMm: stress.movesMm },
+    mesh: { cellSizeMm: lattice.cellSizeMm, cells: lattice.cells },
+    accuracy: {
+      statement:
+        `The mass, the peak stress, the margin and the movement are those of the pocketed part itself: evaluated from its own sketch and Subtract, cut afresh into ${lattice.cells.toLocaleString('en-US')} cells of ${text(lattice.cellSizeMm)} mm and solved. ` +
+        `Its peak 5 mm clear of the held and loaded faces is ${text(stress.clearMpa)} MPa; the mesh of the same mass, on the same cells, has ${text(meshStress.clearMpa)} MPa. ` +
+        (stress.volumeError > 0 ? `Those cells hold ${text(stress.volumeError * 100)} % more than the part, so its stresses and its movement are raised to make up for it. ` : '') +
+        'Stress is taken at cell centres on a stair-stepped surface: a bending peak on a smooth face reads low by about one cell over the depth, and at a sharp inside corner or where it is held it grows as the cells shrink, so read it as a place and a size, not a precise figure.',
+    },
+    summary:
+      `${line}. ${body.name} lightened from ${text(plan.massBeforeG)} g to ${text(massAfterG)} g (${text(savedPercent)} % lighter) in ${plan.material.name}; ` +
+      `peak von Mises ${text(stress.peakMpa)} MPa, ${stress.where}.${moves === '' ? '' : ` ${moves}`} It is cut from the original, which stays in the timeline.`,
+    method: 'Topology optimisation held to cuts along one axis, its outline drawn as pockets in one sketch and subtracted from the original. Mass after: the pocketed part’s own volume times the material’s density.',
+    assumptions: [
+      ...pockets.assumptions,
+      ...heldAndMadeOf(plan),
+      'Each load is spread over the surface it names by area; the material under a load and under each kept face is kept.',
+      printedOn(plan.buildDirection),
+      `The pockets go straight through along ${pockets.axis}. Editing their sketch changes the part and not these figures: check it again after an edit. ${byHand ? 'Undo' : 'Undo AI turn'} takes the sketch and the Subtract back together.`,
+    ],
+    notChecked: [...pockets.notChecked, 'Whether a pocket’s roof needs support where it is wider than your printer bridges.', 'Whether the new part fits what it mounts to beyond the kept faces.'],
+    safetyFactorApplied: false,
+  }
+  if (input.holdsPerson === true || input.overhead === true) out.loadTest = LOAD_TEST_LINE
+  return {
+    result: rounded(out),
+    margin: marginOf(plan, stress.peakMpa),
+    landing: { bodyId: body.id, name: `${body.name} lightened`, features: { cut: pockets.cut, volumeMm3: pockets.volumeMm3 }, ...colourOf(body) },
+    mesh: pockets.preview,
+    stale,
   }
 }
 
@@ -732,22 +969,24 @@ function marginOf(plan, peakMpa) {
 }
 
 /**
- * The write alone: the part, its placement, the original's colour on it, the original hidden, in one
- * `document.batch`, so a throw anywhere leaves the document as it was.
+ * The write alone, in one `document.batch`, so a throw anywhere leaves the document as it was: the pockets cut from
+ * the original ({@link writePockets}), or the mesh's part, its placement, the original's colour on it and the
+ * original hidden.
  *
  * @param {import('../../core/document.js').WarpDocument} document
  * @param {LightenLanding} landing
  * @param {import('../../core/document.js').TransactionOptions} transaction
- * @param {() => void} [beforeHide] Runs once the records are in, before the hide; a throw rolls back.
+ * @param {() => void} [beforeHide] Runs once the records are in, before a hide; a throw rolls back.
  * @returns {{ id: string, name: string, op: string }} The new body.
  */
 export function writeLightened(document, landing, transaction, beforeHide) {
-  const { placeAt } = landing
+  if (landing.features !== undefined) return writePockets(document, landing, landing.features, transaction, beforeHide)
+  const placeAt = /** @type {Vec3} */ (landing.placeAt)
   const identity = projectImportIdentity(landing.name, {
     projectParts: document.userParts(),
     opTaken: (op) => lookupEntry(op) !== undefined || document.userParts().some((part) => part.op === op),
   })
-  const definition = meshPartDefinition({ record: landing.record, name: identity.name, triangleCount: landing.triangleCount, op: identity.op })
+  const definition = meshPartDefinition({ record: /** @type {import('../../io/meshAsset.js').MeshAssetRecord} */ (landing.record), name: identity.name, triangleCount: /** @type {number} */ (landing.triangleCount), op: identity.op })
   // Millimetres by construction: nothing for the person to confirm.
   const model = /** @type {any} */ (definition.records[1])
   model.params = { ...model.params, unitsConfirmed: true }
@@ -770,6 +1009,40 @@ export function writeLightened(document, landing, transaction, beforeHide) {
       beforeHide?.()
       document.setViewHidden(landing.bodyId, { hidden: true }, { origin: transaction.origin })
       return { id: newId, name: /** @type {string} */ (created.name), op: definition.op }
+    },
+    { label: transaction.label },
+  )
+}
+
+/**
+ * The pockets' sketch, its turn and the Subtract, in the original's place. The body they leave is compared with the
+ * one whose stress was checked: a difference means the figures are not this part's, so nothing lands.
+ *
+ * @param {import('../../core/document.js').WarpDocument} document
+ * @param {LightenLanding} landing
+ * @param {NonNullable<LightenLanding['features']>} features
+ * @param {import('../../core/document.js').TransactionOptions} transaction
+ * @param {() => void} [afterRecords] Runs once every record is in; a throw rolls back.
+ * @returns {{ id: string, name: string, op: string }}
+ */
+function writePockets(document, landing, { cut, volumeMm3 }, transaction, afterRecords) {
+  return document.batch(
+    () => {
+      const original = document.bodies().find((body) => body.id === landing.bodyId)
+      if (original === undefined) throw new Error('the original is no longer in the project.')
+      const records = pocketRecords(document, { id: original.id, terminal: original.recordId, name: original.name, ref: original.recordId }, cut)
+      const subtract = records[records.length - 1]
+      subtract.name = landing.name
+      document.appendAll(records, transaction)
+      const made = document.bodies().find((body) => body.recordId === subtract.id)
+      const properties = made === undefined ? undefined : massPropertiesOf(made.geometry)
+      if (made === undefined || properties === undefined || !properties.ok || Math.abs(properties.volumeMm3 / volumeMm3 - 1) > SAME_VOLUME) {
+        throw new Error('the pocketed part is not the one that was checked.')
+      }
+      // A Subtract is a new body, with no colour of its own.
+      if (landing.colour !== undefined) document.setColorOverride(made.id, landing.colour, transaction)
+      afterRecords?.()
+      return { id: made.id, name: made.name, op: made.op }
     },
     { label: transaction.label },
   )

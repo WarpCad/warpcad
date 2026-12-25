@@ -48,6 +48,18 @@ export function useSketchEditorCommands() {
   const editor = useSketchEditorStore()
   const paramCommands = useParamCommands()
 
+  /**
+   * The body on screen that a sketch is in: itself, or the one a Subtract or a Union made with it
+   * (`TODO/FIND-ai-086`), since a used sketch is no body a person can select.
+   *
+   * @param {string} id
+   * @returns {string}
+   */
+  function bodyShowing(id) {
+    const raw = toRaw(documentStore.raw)
+    return raw.rootOf(raw.currentIdOf(id) ?? id) ?? id
+  }
+
   /** @param {string} bodyId */
   function canEdit(bodyId) {
     const raw = toRaw(documentStore.raw)
@@ -105,7 +117,7 @@ export function useSketchEditorCommands() {
           paramCommands.setParams(id, { slices: draft.slices, extrusion: draft.extrusion }, { append: editor.assetsToCommit() })
         }
         editor.close()
-        selection.select(id)
+        selection.select(bodyShowing(id))
         return true
       } catch (error) {
         // Nothing was committed — `append` and `revise` are atomic. Say why, and stay open.
@@ -119,7 +131,7 @@ export function useSketchEditorCommands() {
       // user is exactly where they were before Edit sketch; a new sketch leaves nothing.
       const id = editor.bodyId
       editor.close()
-      if (id !== null) selection.select(id)
+      if (id !== null) selection.select(bodyShowing(id))
     },
   }
 }

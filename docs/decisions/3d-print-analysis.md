@@ -1075,6 +1075,36 @@ against: it is the only clean check there is.
 - **Time:** 52 s for a slab of 2,592 cells against 33 s for the mesh (Apple M4 Pro, load 9 to 15), so slower than the mesh. Factoring is
   the largest part. Not measured in a browser.
 
+## Lighten lands pockets (2026-12-25 UTC, `ai-086`)
+
+`lighten_part` and **Analyse → Lighten** make the mesh as before, then look for straight pockets in the same worker
+(`core/analysis/topopt/asPockets.js`, the gate in `pocketsGate.js`): the layout on 0.83 mm cells, the pocket fit, then the
+fitted part cut afresh into about 60,000 cells and solved, and the stored mesh solved on the same cells. The pockets land
+when their peak, 5 mm clear of the held and loaded faces, is at most 10 % over the mesh's. Otherwise the mesh lands with
+the reason. The limit for the whole run is 300 s.
+
+Measured in Chromium, production build, one laptop, one run each. "Before" is the wait when there was only the mesh stage.
+
+| Part, print direction | Lands | Peak MPa, pockets / mesh | Wait before → now |
+|---|---|---|---|
+| block, as it sits | 3 pockets | 2.03 / 6.66 | 23-36 → 130-142 s (three directions) |
+| block-y | 3 pockets | 1.89 / 6.30 | same range |
+| block-x | 3 pockets | 1.65 / 12.31 | same range |
+| long-y | 6 pockets | 6.86 / 14.26 | 19-26 → 178-192 s (three directions) |
+| long-x | 6 pockets | 6.86 / 12.25 | same range |
+| long-z, as it sits | mesh, 18 % over | 12.5 / 10.6 | same range |
+| pull | 5 pockets | 12.78 / 19.15 | 32 → 190 s |
+| slab | mesh, layout in 2 pieces | - | 128 → 149 s |
+| slab-edge | mesh, out of time | - | 135 → 298 s |
+| bracket | mesh, layout in 2 pieces | - | 45 → 49 s |
+
+Driven by hand in the same build, a 60 × 20 × 30 mm block held at one end and loaded down at the other, as it sits:
+at 100 N the mesh landed (pockets 12 % over), at 222 N ten pockets landed. A linear analysis should lay out the same
+shape at any load, so the gate's answer depends on something it should not; a finding is filed.
+
+Features land in 6 of these 10 test cases, which are not a sample of real use. Memory was 540-600 MB. Not measured:
+full-size times in Firefox or WebKit, any phone, any larger part.
+
 ## Tasks filed
 
 Filed parked, unparked 2026-12-22 as `FIND-…`. The run order is in `TODO/ROADMAP.md`, Next up, rows 241–268.

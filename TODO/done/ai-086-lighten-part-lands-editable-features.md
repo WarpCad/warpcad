@@ -6,8 +6,16 @@ priority: low
 model: opus
 milestone: none — Findings table, filed 2026-12-24 (core-152's go)
 depends: [core-153, core-155, ui-214]
-status: open
+status: done
 ---
+
+**What shipped** (2026-12-25): both paths, as proposed, with these differences. The mesh is made first and is the
+fallback, so the wait is longer than before, not shorter: about 2 to 3 minutes on a small block in Chromium (23 to 36 s
+before), 5 at worst. Features landed in 6 of 10 measured test cases (`docs/decisions/3d-print-analysis.md`, "Lighten
+lands pockets"). **Edit** on a sketch step in History now opens the sketch editor, since a sketch a Subtract has used
+could not be opened before. The live-MCP bridge now gives `lighten_part` 330 s (every call had 60 s); the Mac app's
+host still has 60 s. Filed `perf-013` (faster solve), `ui-216` (use the mesh without waiting) and `core-167`
+(the verdict changes with the size of the load).
 
 ## Goal
 

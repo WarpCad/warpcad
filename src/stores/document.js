@@ -793,11 +793,12 @@ export const useDocumentStore = defineStore('document', () => {
    * @template T
    * @param {string} originalId
    * @param {(document: import('../core/document.js').WarpDocument, transaction: { origin: 'local', label: string, meta: Record<string, any> }) => T} write
-   * @param {{ label: string }} options
+   * @param {{ label: string, hides?: boolean }} options `hides: false` when `write` uses the original up rather than hiding it
+   *   (`TODO/FIND-ai-086`'s pockets): core's Undo alone brings it back.
    * @returns {T}
    */
-  function replaceBody(originalId, write, { label }) {
-    const hiddenBefore = raw.bodies().find((body) => body.id === originalId)?.viewHidden === true
+  function replaceBody(originalId, write, { label, hides = true }) {
+    const hiddenBefore = !hides || raw.bodies().find((body) => body.id === originalId)?.viewHidden === true
     const meta = { selectionBefore: [...useSelectionStore().ids], ...(hiddenBefore ? {} : { hid: originalId }) }
     const result = raw.batch(() => write(raw, { origin: 'local', label, meta }), { label })
     refresh()
