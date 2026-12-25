@@ -580,7 +580,8 @@ was added. It is chosen by memory, not by the conditioning or aspect-ratio test 
 factor fits in 512 MiB is factored, and a larger one falls back to Jacobi. The docs' L-shaped bracket (18,900 cells,
 64,170 unknowns) went from 79,828 conjugate-gradient iterations to 84, and in Node from 482 s (one run) to 12.3 s
 (median of 3), on a shared M4 Pro; its factor held 293 MiB as first written. A thin 60 × 40 × 30 mm box needed 585 MiB,
-so it was not factored (`perf-012`, below). Static solves are unchanged. Phone memory and speed are unmeasured. This
+so it was not factored (`perf-012`, below). Static solves were unchanged then (`perf-013` changed them: "A faster
+static solve", below). Phone memory and speed are unmeasured. This
 does not change whether the WASM route is wanted: that is still a question of speed alone (`TODO/OWNER.md` M49).
 
 **2026-12-24 (`perf-012`): the factor keeps each shared row list once.** The columns of a separator fill in
@@ -605,8 +606,8 @@ coarser refinement were not tried. The byte count leaves out the reordered copy 
 tube). A factor over 512 MiB still falls back to Jacobi: the floored box cut to 52,488 cells would need about 690 MiB
 (counted from the symbolic pass, not allocated).
 
-**Not verified here.** The WASM size and speed (above); behaviour on a phone; the strip and plate under a
-different preconditioner than Jacobi (an incomplete Cholesky might close part of the gap, and was not tried);
+**Not verified here.** The WASM size and speed (above); behaviour on a phone; the strip and plate under incomplete
+Cholesky or block Jacobi (neither was tried; multigrid since solved a plate, in "A faster static solve" below);
 and the 530 ms further-load solve on laplace-47 against 136 ms on the larger cube-32, which looks like
 single-run noise on a shared machine and was not repeated.
 
@@ -1083,27 +1084,80 @@ fitted part cut afresh into about 60,000 cells and solved, and the stored mesh s
 when their peak, 5 mm clear of the held and loaded faces, is at most 10 % over the mesh's. Otherwise the mesh lands with
 the reason. The limit for the whole run is 300 s.
 
-Measured in Chromium, production build, one laptop, one run each. "Before" is the wait when there was only the mesh stage.
+Measured in Chromium, production build, one laptop, one run each, machine load 5 to 19 for the last column. "Mesh
+only" is the wait before `ai-086`, when there was only the mesh stage; "`ai-086`" had Jacobi in every solve. The peaks
+are those of the current build (`perf-013`, "A faster static solve", below).
 
-| Part, print direction | Lands | Peak MPa, pockets / mesh | Wait before → now |
-|---|---|---|---|
-| block, as it sits | 3 pockets | 2.03 / 6.66 | 23-36 → 130-142 s (three directions) |
-| block-y | 3 pockets | 1.89 / 6.30 | same range |
-| block-x | 3 pockets | 1.65 / 12.31 | same range |
-| long-y | 6 pockets | 6.86 / 14.26 | 19-26 → 178-192 s (three directions) |
-| long-x | 6 pockets | 6.86 / 12.25 | same range |
-| long-z, as it sits | mesh, 18 % over | 12.5 / 10.6 | same range |
-| pull | 5 pockets | 12.78 / 19.15 | 32 → 190 s |
-| slab | mesh, layout in 2 pieces | - | 128 → 149 s |
-| slab-edge | mesh, out of time | - | 135 → 298 s |
-| bracket | mesh, layout in 2 pieces | - | 45 → 49 s |
+| Part, print direction | Lands | Peak MPa, pockets / mesh | Mesh only, s | `ai-086`, s | Now, s | Both checks now, s |
+|---|---|---|---|---|---|---|
+| block, as it sits | 3 pockets | 2.03 / 6.66 | 23-36 (three directions) | 129.5 | 45.9 (38.8 at load 3.4) | 6.0 |
+| block-y | 3 pockets | 1.89 / 6.30 | same range | 131.8 | 44.2 | 5.1 |
+| block-x | 3 pockets | 1.65 / 12.31 | same range | 142.2 | 52.5 | 5.4 |
+| long-y | 6 pockets | 6.86 / 14.26 | 19-26 (three directions) | 181.4 | 103.6 | 4.2 |
+| long-x | 6 pockets | 6.86 / 12.25 | same range | 191.9 | 93.0 | 4.5 |
+| long-z, as it sits | mesh, 18 % over | 12.5 / 10.6 | same range | 178.3 | 94.5 | 5.1 |
+| pull | 5 pockets | 12.78 / 19.15 | 32 | 190.1 | 131.1 | 4.6 |
+| slab | mesh, layout in 2 pieces | - | 128 | 149.1 | 166.0 (load 14; no check runs) | - |
+| slab-edge | 6 pockets (with `ai-086`: mesh, out of time) | 30.75 / 36.63 | 135 | 298.3 | 247.5 | 10.8 |
+| bracket | mesh, layout in 2 pieces | - | 45 | 48.8 | 48.2 | - |
 
 Driven by hand in the same build, a 60 × 20 × 30 mm block held at one end and loaded down at the other, as it sits:
 at 100 N the mesh landed (pockets 12 % over), at 222 N ten pockets landed. A linear analysis should lay out the same
 shape at any load, so the gate's answer depends on something it should not; a finding is filed.
 
-Features land in 6 of these 10 test cases, which are not a sample of real use. Memory was 540-600 MB. Not measured:
-full-size times in Firefox or WebKit, any phone, any larger part.
+Features land in 7 of these 10 test cases (6 with `ai-086`), which are not a sample of real use. The Chromium tab used
+392-626 MB across the runs of the current build (540-600 MB was recorded with `ai-086`). Full-size in Firefox and
+WebKit only the block was timed (below). Not measured: any phone, any larger part.
+
+## A faster static solve
+
+2026-12-25 UTC, `perf-013`. Every static solve is now conjugate gradient preconditioned by geometric multigrid
+(`core/analysis/fem/multigrid.js`): Galerkin coarse levels, damped Jacobi on the mesh's own cells, Gauss-Seidel on the
+coarser ones and LDLᵀ on the coarsest. The tolerance is still 1e-8 on the true residual. If the set-up fails, or the
+solve has not converged in 300 iterations, Jacobi carries on; `preconditioner: 'jacobi'` asks for it outright.
+
+A 60 × 30 × 20 mm block with round holes, 77,184 cells, 287,793 unknowns, one run each
+(`bench/analysis-solve.mjs --preconditioners chromium`):
+
+| Browser (load) | Method | Iterations | Set-up | Solve | Holds |
+|---|---|---|---|---|---|
+| Chromium (4) | multigrid | 43 | 0.38 s | 3.38 s | 32 MiB |
+| | Jacobi (before) | 1,152 | 0 | 26.14 s | about 0 |
+| | LDLᵀ, cap lifted (load 2.6 to 4.8) | 1 | 227.15 s | 0.47 s | 1,856 MiB |
+| Firefox (3.9) | multigrid / Jacobi | 43 / 1,152 | 0.49 s / 0 | 6.56 / 55.02 s | 32 MiB / about 0 |
+| WebKit (2.8) | multigrid / Jacobi | 43 / 1,152 | 0.33 s / 0 | 2.60 / 20.88 s | 32 MiB / about 0 |
+
+**Why not the LDLᵀ.** `perf-011` and `perf-012` built one, and here it needs 227 s to set up and holds 1,856 MiB, far
+over its 512 MiB cap. One load case cannot pay that back.
+
+**The optimiser's starting solve stays on Jacobi** (`topopt/simp.js`). The iteration that follows is sensitive to it: a
+difference of about 1e-7 in that solve changed layouts. Its grids are small, so the solve it was tuned with stays.
+
+**A layout that cannot finish is given up early** (`topopt/asPockets.js`): when the pace of its own steps shows that
+even the fewest it can settle in would pass the time limit, the mesh lands with the time reason. It triggers on none of
+the ten cases above on this laptop. It was tested in Node on long-z with a shortened limit: with 19 s left it stopped at
+10.6 s, with 49 s left at 42.8 s, and with 104 s left it ran to its normal verdict. It can wrongly stop a run if the
+machine was only briefly busy.
+
+**Lighten, end to end** (the table in "Lighten lands pockets"). The block, old and new builds back to back in Chromium:
+138.4 and 144.1 s before, 45.9, 46.5 and 40.5 s after. In Firefox 258.3 became 72.5 s, in WebKit 147.9 became 32.8 s.
+A block is still slower than the 23-36 s it took before `ai-086`. The block of `ai-086`'s hand drive and the docs'
+example (held at −X, 222 N on +X, printed as it sits; ten pockets, 15.5 MPa peak) is not in the table: 176.8 s with the
+old build (one run, load 1.8), 89.9 and 87.3 s with the new one (load about 4). What remains is the mesh optimisation (21 to 145 s)
+and the layout (4 to 93 s). The Lighten times came from a browser harness written for `ai-086` in a session scratch
+folder, which is not in the repository.
+
+**One stress check.** The docs' L-shaped bracket held at −X, 222 N down, PETG, by hand in the built app: 135 MPa at
+the same place with both, 790 iterations and 7.4 s before, 28 iterations and 1.3 s after.
+
+**Memory and other solves.** Like for like the Chromium tab grew about 190 MB with the new solve against 160 MB with
+the old. One stress check alone in Node peaked at 76 MB of typed arrays against 35 MB. Firefox memory was not measured
+and WebKit's figure is unreliable. A 100 × 100 × 1 plate went from 22.7 s to 0.6 s with the same figures to 9 digits.
+Very slender bars (300 × 4 × 2 cells and longer) are still refused, with the same message. Modal solves do not use
+multigrid, so a body whose factor is over the 512 MiB cap still falls back to Jacobi there.
+
+Not tried: incomplete Cholesky, block Jacobi. Not measured: any phone, larger parts, full-size Firefox or WebKit for
+anything but the block.
 
 ## Tasks filed
 

@@ -307,7 +307,7 @@ prints. The Assistant asks for any you leave out, because it will not guess wher
 > Lighten this bracket to 40 % of its volume. Keep the screw faces and the shelf face. It prints with the back face on the bed.
 
 1. Press **Send**. A line under the tool's name says what it is doing and counts up while it works, and the
-   viewport stays live. Allow **two to three minutes**, and up to five: see
+   viewport stays live. Allow **about a minute or two**, and up to five: see
    [How long it takes](#how-long-it-takes). **Stop** ends it and changes nothing.
 2. When it finishes, the activity row reads *Lightened* and the part's name, and starts its summary with
    *Editable: …* or *A mesh, not editable: …*.
@@ -355,16 +355,21 @@ away and you are told so. Parts that need more than 50,000 cells are refused wit
 ### How long it takes
 
 Looking for pockets happens after the mesh is worked out, so it adds to the wait, whether or not it finds any.
-Measured once each in Chrome on one laptop:
+Measured on one laptop, usually once:
 
-- A small block took about **2 to 2 ½ minutes** (the mesh alone took 23 to 36 seconds).
-- A block twice as long took about **3 minutes**, and a slab about 2 ½.
+- A small block took about **40 seconds to 1 ½ minutes** in Chrome, depending on how it is held. The block in the
+  example above, held at one end, takes about 1 ½ minutes and comes back with ten pockets. Before WarpCad looked for
+  pockets a block took 23 to 36 seconds, so it is still slower than that.
+- A block held at its back took a little over a minute in Firefox and about half a minute in Safari's engine.
+- A block twice as long took about **1 ½ minutes**, and a slab up to about 3.
+- One part pulled along its length took a little over **2 minutes**.
 - A bracket that got a mesh took under a minute.
-- One slab loaded at its edge ran **almost five minutes** and ended as a mesh.
+- One slab loaded at its edge took about **4 minutes**, and comes back as editable pockets.
 
-Other browsers, phones and bigger parts can take longer and were not measured. It stops after **5 minutes**: if the
-mesh was ready by then you get the mesh, and if not, nothing changes. **Stop** changes nothing either, even when
-only the search for pockets was left.
+Phones and bigger parts can take longer and were not measured. It stops after **5 minutes**: if the mesh was ready by
+then you get the mesh, and if not, nothing changes. It also stops looking for pockets sooner when its pace shows they
+could not be finished in time, and you get the mesh. **Stop** changes nothing either, even when only the search for
+pockets was left.
 
 **What to trust.** The stress is the full analysis above, run on the lighter part, so it carries the same
 accuracy statement. It never says a part is safe: print a prototype and load-test it before you rely on it.

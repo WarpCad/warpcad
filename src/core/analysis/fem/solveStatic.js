@@ -15,7 +15,8 @@
  *
  * Eight-node hexahedra with incompatible modes (`./hex8.js`; isotropic, the in-plane modulus),
  * one shared element stiffness, a matrix-free operator with the held degrees of freedom eliminated
- * (`./assemble.js`), and Jacobi-preconditioned conjugate gradient (`linalg/pcg.js`). Isotropy is the
+ * (`./assemble.js`), and conjugate gradient (`linalg/pcg.js`) preconditioned by multigrid (`./multigrid.js`,
+ * `TODO/perf-013`), or by the diagonal (Jacobi) when that cannot be set up or gets nowhere. Isotropy is the
  * first step: a printed part is stiffer along its beads than across them, and an orthotropic
  * stiffness is the second step, behind this same interface.
  *
@@ -52,6 +53,7 @@ import { materialOf, printedAllowables } from '../materials.js'
 import { cellCentreMm, createVoxelGrid, islandsOf, nodePositionMm } from '../mesh/grid.js'
 import { assembleOperator, distributeForce, reactionOf } from './assemble.js'
 import { hex8Stiffness } from './hex8.js'
+import { createMultigrid } from './multigrid.js'
 import { elementStresses } from './stress.js'
 
 /** @typedef {import('../mesh/grid.js').VoxelGrid} VoxelGrid */
@@ -63,6 +65,9 @@ import { elementStresses } from './stress.js'
 /** The relative residual a solve stops at: 1e-8, as `core-139` measured. */
 export const DEFAULT_TOLERANCE = 1e-8
 
+/** What multigrid may take: tens are usual, so more means it is getting nowhere and Jacobi has the rest. */
+const MULTIGRID_MAX_ITERATIONS = 300
+
 /** Poisson's ratio taken when none is given: the material table has none (PLA and PETG are about 0.35). */
 const DEFAULT_POISSON_RATIO = 0.35
 
@@ -72,7 +77,8 @@ const SOURCE =
   'Eight-node hexahedra with incompatible modes: Wilson, Taylor, Doherty & Ghaboussi, "Incompatible displacement models", ' +
   'in Numerical and Computer Methods in Structural Mechanics (Academic Press, 1973); Taylor, Beresford & Wilson, ' +
   '"A non-conforming element for stress analysis", Int. J. Numer. Meth. Eng. 10 (1976) 1211–1219. Conjugate gradient: ' +
-  'Saad, Iterative Methods for Sparse Linear Systems, 2nd ed. (SIAM, 2003), §9.2'
+  'Saad, Iterative Methods for Sparse Linear Systems, 2nd ed. (SIAM, 2003), §9.2. Multigrid: Briggs, Henson & McCormick, ' +
+  'A Multigrid Tutorial, 2nd ed. (SIAM, 2000)'
 
 /**
  * @typedef {object} MaterialInput Either a table material (`core-136`) or the figures themselves.
@@ -116,6 +122,7 @@ const SOURCE =
  * @typedef {object} StaticOptions
  * @property {number} [tolerance] Relative residual, default {@link DEFAULT_TOLERANCE}.
  * @property {number} [maxIterations] Default `linalg/pcg.js`'s.
+ * @property {'multigrid' | 'jacobi'} [preconditioner] Default `multigrid`, which goes on with `jacobi` when it has to.
  * @property {Hex8Formulation} [formulation] Default `incompatible`.
  * @property {AbortSignal} [signal] Aborting it stops the solve, which then resolves cancelled.
  * @property {(fraction: number, detail: SolveDetail) => void} [onProgress] 0 … 1, never backwards.
@@ -266,14 +273,30 @@ export async function solveStatic(problem, options = {}) {
     if (eq >= 0) b[eq] = force[dof]
   }
   const tolerance = options.tolerance ?? DEFAULT_TOLERANCE
-  const solved = await solvePcg(operator, b, {
-    tolerance,
-    maxIterations: options.maxIterations,
-    signal,
-    sliceMs: options.sliceMs,
-    onProgress: (fraction, progress) =>
-      onProgress?.(0.05 + 0.9 * fraction, { phase: 'solve', iterations: progress.iterations, relativeResidual: progress.relativeResidual }),
-  })
+  /** @param {Partial<import('../linalg/pcg.js').PcgOptions>} more */
+  const iterate = (more) =>
+    solvePcg(operator, b, {
+      tolerance,
+      maxIterations: options.maxIterations,
+      signal,
+      sliceMs: options.sliceMs,
+      onProgress: (fraction, progress) =>
+        onProgress?.(0.05 + 0.9 * fraction, { phase: 'solve', iterations: progress.iterations, relativeResidual: progress.relativeResidual }),
+      ...more,
+    })
+  const wanted = options.preconditioner ?? 'multigrid'
+  const multigrid = wanted === 'multigrid' ? await createMultigrid(grid, ke, operator, { signal, sliceMs: options.sliceMs }) : null
+  if (multigrid?.ok === false && multigrid.reason === 'cancelled') return cancelled()
+  const cap = options.maxIterations ?? Infinity
+  let solved = multigrid?.ok ? await iterate({ preconditioner: multigrid.precondition, maxIterations: Math.min(cap, MULTIGRID_MAX_ITERATIONS) }) : null
+  const byMultigrid = solved !== null && (solved.converged || solved.reason === 'cancelled' || solved.iterations >= cap)
+  if (solved === null || !byMultigrid) {
+    // From where it got to, if it got anywhere.
+    const spent = solved?.iterations ?? 0
+    const x0 = solved?.reason === 'iteration-cap' && solved.relativeResidual < 1 ? solved.x : undefined
+    solved = await iterate({ x0, ...(options.maxIterations === undefined ? {} : { maxIterations: cap - spent }) })
+    solved.iterations += spent
+  }
   if (solved.reason === 'cancelled') return cancelled()
   if (!solved.converged) return refuse(notConverged(solved))
   if (solved.reason === 'zero-rhs') notes.push('There is no load (every force is zero), so the displacement and the stress are zero everywhere.')
@@ -301,7 +324,7 @@ export async function solveStatic(problem, options = {}) {
     solver: 'voxel hex8 linear static',
     method:
       'Eight-node hexahedra with incompatible modes on a voxel grid, one shared element stiffness, matrix-free ' +
-      'Jacobi-preconditioned conjugate gradient; stress at each cell centre',
+      `conjugate gradient preconditioned by ${byMultigrid ? 'multigrid' : 'its diagonal (Jacobi)'}; stress at each cell centre`,
     source: SOURCE,
     material: { id: material.id, name: material.name, modulusMpa: material.modulusMpa, poissonRatio: material.poissonRatio },
     buildDirection: [buildDirection[0], buildDirection[1], buildDirection[2]],

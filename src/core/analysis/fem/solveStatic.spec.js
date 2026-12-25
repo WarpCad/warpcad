@@ -304,6 +304,107 @@ describe('progress and cancellation', () => {
   })
 })
 
+describe('the multigrid solve (TODO/perf-013)', () => {
+  /** Walls one and two cells thick round square holes, held at one end and pushed down at the other. */
+  const walls = () => {
+    const g = gridOf([60, 5, 25], 0.5, (i, _j, k) => i < 2 || i > 57 || i % 12 < 2 || k % 12 < 1)
+    return { grid: g, material: { id: 'pla' }, supports: [{ nodes: nodesOnPlane(g, 0, 0) }], loads: [{ nodes: nodesOnPlane(g, 0, 60), forceN: /** @type {[number, number, number]} */ ([0, 3, -20]) }] }
+  }
+  const rollers = () => {
+    const g = gridOf([24, 9, 7], 1)
+    return {
+      grid: g,
+      material: MATERIAL,
+      supports: [{ nodes: nodesOnPlane(g, 0, 0), fix: /** @type {('x' | 'y' | 'z')[]} */ (['x']) }, { nodes: nodesOnPlane(g, 1, 0), fix: /** @type {('x' | 'y' | 'z')[]} */ (['y']) }, { nodes: nodesOnPlane(g, 2, 0), fix: /** @type {('x' | 'y' | 'z')[]} */ (['z']) }],
+      loads: [{ nodes: nodesOnPlane(g, 0, 24), forceN: /** @type {[number, number, number]} */ ([40, 0, 0]) }],
+    }
+  }
+  const sheet = () => {
+    const g = gridOf([40, 30, 1], 1)
+    return { grid: g, material: MATERIAL, supports: [{ nodes: nodesOnPlane(g, 0, 0) }], loads: [{ nodes: nodesOnPlane(g, 0, 40), forceN: /** @type {[number, number, number]} */ ([0, 0, -0.2]) }] }
+  }
+
+  it.each([['thin walls', walls], ['rollers', rollers], ['a sheet one cell thick', sheet]])('%s: the figures are Jacobi’s, in a tenth of the iterations or so', async (_name, problem) => {
+    const fast = await solveStatic(problem())
+    const plain = await solveStatic(problem(), { preconditioner: 'jacobi' })
+    if (!fast.ok || !plain.ok) throw new Error('refused')
+    expect(fast.method).toMatch(/multigrid/i)
+    expect(plain.method).toMatch(/Jacobi/)
+    expect(fast.result.relativeResidual).toBeLessThan(1e-8)
+    const { vonMises, displacement } = fast.result.peak
+    expect(vonMises.valueMpa / plain.result.peak.vonMises.valueMpa).toBeCloseTo(1, 5)
+    expect(displacement.valueMm / plain.result.peak.displacement.valueMm).toBeCloseTo(1, 5)
+    let apart = 0
+    for (let e = 0; e < fast.elementCount; e++) apart = Math.max(apart, Math.abs(fast.result.vonMisesMpa[e] - plain.result.vonMisesMpa[e]))
+    expect(apart / vonMises.valueMpa).toBeLessThan(1e-5)
+    expect(fast.result.iterations).toBeLessThan(60)
+    expect(fast.result.iterations).toBeLessThan(plain.result.iterations / 3)
+  })
+
+  it('goes on with Jacobi when the set-up fails or its solve stops, and says which it was', async () => {
+    const plain = await solveStatic(rollers(), { preconditioner: 'jacobi' })
+    if (!plain.ok) throw new Error(plain.reason)
+    for (const outcome of [
+      { ok: false, reason: 'not-positive-definite' },
+      { ok: true, bytes: 0, precondition: (/** @type {Float64Array} */ _r, /** @type {Float64Array} */ z) => z.fill(NaN) },
+      { ok: true, bytes: 0, precondition: (/** @type {Float64Array} */ r, /** @type {Float64Array} */ z) => z.fill(0).set([r[0]]) },
+    ]) {
+      vi.resetModules()
+      vi.doMock('./multigrid.js', () => ({ createMultigrid: async () => outcome }))
+      const { solveStatic: other } = await import('./solveStatic.js')
+      const solution = await other(rollers())
+      vi.doUnmock('./multigrid.js')
+      if (!solution.ok) throw new Error(solution.reason)
+      expect(solution.method).toMatch(/Jacobi/)
+      expect(solution.result.relativeResidual).toBeLessThan(1e-8)
+      expect(solution.result.peak.displacement.valueMm).toBeCloseTo(plain.result.peak.displacement.valueMm, 9)
+      // A set-up that failed spent nothing, so the count is Jacobi's own.
+      if (!outcome.ok) expect(solution.result.iterations).toBe(plain.result.iterations)
+    }
+  })
+
+  it('hands over to Jacobi at 300 iterations, counts both, and never reports progress backwards', async () => {
+    const plain = await solveStatic(walls(), { preconditioner: 'jacobi' })
+    if (!plain.ok) throw new Error(plain.reason)
+    let applied = 0
+    // Plain conjugate gradient: a sound preconditioner that is nowhere near done at 300 on these walls.
+    const precondition = (/** @type {Float64Array} */ r, /** @type {Float64Array} */ z) => {
+      applied++
+      z.set(r)
+    }
+    vi.resetModules()
+    vi.doMock('./multigrid.js', () => ({ createMultigrid: async () => ({ ok: true, bytes: 0, precondition }) }))
+    const { solveStatic: other } = await import('./solveStatic.js')
+    /** @type {{ fraction: number, iterations: number | undefined }[]} */
+    const seen = []
+    const solution = await other(walls(), { sliceMs: 0, onProgress: (fraction, detail) => seen.push({ fraction, iterations: detail.iterations }) })
+    vi.doUnmock('./multigrid.js')
+    if (!solution.ok) throw new Error(solution.reason)
+    // One application to start and one an iteration, short of the last: it ran the whole 300.
+    expect(applied).toBeGreaterThanOrEqual(300)
+    expect(applied).toBeLessThanOrEqual(301)
+    expect(solution.method).toMatch(/Jacobi/)
+    expect(solution.result.iterations).toBeGreaterThan(300)
+    expect(solution.result.relativeResidual).toBeLessThan(1e-8)
+    expect(solution.result.peak.vonMises.valueMpa / plain.result.peak.vonMises.valueMpa).toBeCloseTo(1, 5)
+    expect(solution.result.peak.displacement.valueMm / plain.result.peak.displacement.valueMm).toBeCloseTo(1, 5)
+    for (let n = 1; n < seen.length; n++) expect(seen[n].fraction).toBeGreaterThanOrEqual(seen[n - 1].fraction)
+    expect(seen.at(-1)).toMatchObject({ fraction: 1, iterations: solution.result.iterations })
+  })
+
+  it('holds both solves to maxIterations between them, and refuses as before', async () => {
+    const solution = await solveStatic(walls(), { maxIterations: 3 })
+    expect(solution).toMatchObject({ ok: false })
+    expect(!solution.ok && solution.reason).toMatch(/did not converge in 3 iterations/)
+  })
+
+  it('hears a cancel while the bigger cells are made', async () => {
+    const controller = new AbortController()
+    const solution = await solveStatic(walls(), { signal: controller.signal, sliceMs: 0, onProgress: (_f, detail) => detail.phase === 'prepare' && setTimeout(() => controller.abort(), 0) })
+    expect(solution).toMatchObject({ ok: false, cancelled: true })
+  })
+})
+
 describe('the result', () => {
   it('is plain typed arrays a worker can transfer, each over its own buffer', async () => {
     const solution = await solveBlock({ sizeMm: [4, 2, 2], cellSizeMm: 1, material: MATERIAL, supports: [{ face: 'minusX' }], loads: [{ face: 'plusX', forceN: [0, 0, -1] }] })

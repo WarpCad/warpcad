@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { createDocument } from '../../document.js'
 import { packGeometry, unpackGeometry } from '../../kernel/transport.js'
@@ -202,5 +202,44 @@ describe('lightenAsPockets — refusals, each with a code and nothing to land', 
       const result = await lightenAsPockets(problemOf(geometry), { ...QUICK, signal: during.signal, onProgress: (_, detail) => detail.phase === phase && during.abort() })
       expect(result, phase).toMatchObject({ ok: false, code: 'cancelled', cancelled: true })
     }
+  })
+})
+
+describe('lightenAsPockets — a layout that cannot be done in time (TODO/perf-013)', () => {
+  const { geometry } = bodyOf(SIZE)
+  afterEach(() => vi.restoreAllMocks())
+
+  /** The clock moves a second a step of the layout, and not otherwise. @param {number} budgetMs @param {(step: number) => number} [secondsOf] */
+  const run = async (budgetMs, secondsOf = () => 1) => {
+    let clock = 0
+    let steps = 0
+    vi.spyOn(performance, 'now').mockImplementation(() => clock)
+    const result = /** @type {any} */ (
+      await lightenAsPockets(problemOf(geometry), {
+        ...QUICK,
+        budgetMs,
+        onProgress: (_, detail) => {
+          if (detail.phase === 'layout') clock += 1000 * secondsOf(steps++)
+        },
+      })
+    )
+    return { result, steps }
+  }
+
+  it('stops early when even its fewest steps would not fit, with the time reason', async () => {
+    // 40 steps, of which it cannot do with fewer than 37: 37 s at a second each.
+    const { result, steps } = await run(20_000)
+    expect(result).toMatchObject({ ok: false, code: 'time', reason: 'The time ran out before a pocketed part was checked.' })
+    expect(result.tried.find((/** @type {any} */ entry) => entry.axis === 'y')).toMatchObject({ code: 'time', reason: expect.stringMatching(/would not have been worked out in the time left/) })
+    expect(steps).toBeLessThanOrEqual(12)
+  })
+  it('goes on when it might, and lands', async () => {
+    const { result } = await run(46_000)
+    expect(result.ok, result.reason).toBe(true)
+  })
+  it('a slow start is not held against it', async () => {
+    // The first steps are slow (code still being compiled); at the pace of the first eight it would not fit.
+    const { result } = await run(75_000, (step) => (step < 4 ? 8 : 1))
+    expect(result.ok, result.reason).toBe(true)
   })
 })

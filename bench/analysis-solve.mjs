@@ -29,16 +29,27 @@
  * - `fem-modal-box` and `fem-modal-tube` (`TODO/perf-012`): the same solve on a 60 × 40 × 30 mm box with
  *   2 mm walls, open at the top (the cut refines to 15,744 cells) and open at both ends (38,880 cells).
  *
+ * **Preconditioners** (`TODO/perf-013`): `--preconditioners node|chromium|firefox|webkit` solves one part three ways
+ * instead of the cases above: `multigrid` (`fem/multigrid.js`, what ships), `jacobi` (what shipped before) and `ldl` (the
+ * stiffness factored, `fem/factorStiffness.js`). The part is a 60 × 30 × 20 mm block with straight round holes, 77,184
+ * cells at the default 0.625 mm, held at one end and pushed down at the other: the size and the kind of part Lighten's
+ * stress checks solve. In a browser the modules are served as they are and run on the page. `--with` picks the ways,
+ * `--cell` the cell size (it must divide 60, 30 and 20), `--max-factor-mib` refuses a larger factor (its size is counted
+ * before it is allocated).
+ *
  * The element is a standard trilinear hex8 with 2 × 2 × 2 Gauss points, E = 3,500 MPa, ν = 0.35
  * (PLA-like), 1 mm voxels. It lives here, not in `src/`: the voxel mesh itself is a later task's.
  *
  * Usage: node bench/analysis-solve.mjs [--case laplace,cube-csr,...] [--runs 1] [--write]
  *   `--write` saves `bench/results/<date>-core-139.md`.
+ *        node bench/analysis-solve.mjs --preconditioners chromium [--with multigrid,jacobi,ldl] [--cell 0.625] [--runs 1]
+ *   [--max-factor-mib 512]
  *
- * Plain Node, no browser. The solver modules are the ones a worker would load.
+ * Plain Node, no browser but for `--preconditioners`. The solver modules are the ones a worker would load.
  */
-import { mkdirSync, writeFileSync } from 'node:fs'
-import { cpus, totalmem } from 'node:os'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { cpus, loadavg, totalmem } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -363,11 +374,15 @@ const CASES = {
 
 /** @param {string[]} argv */
 function parseArgs(argv) {
-  const out = { cases: [...Object.keys(CASES), FEM_CASE, MODAL_CASE, 'fem-modal-bracket', 'fem-modal-box', 'fem-modal-tube'], runs: 1, write: false }
+  const out = { cases: [...Object.keys(CASES), FEM_CASE, MODAL_CASE, 'fem-modal-bracket', 'fem-modal-box', 'fem-modal-tube'], runs: 1, write: false, where: /** @type {string | null} */ (null), ways: ['multigrid', 'jacobi', 'ldl'], cell: 0.625, maxFactorMib: 512 }
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--case') out.cases = argv[++i].split(',')
     else if (argv[i] === '--runs') out.runs = Math.max(1, Number(argv[++i]))
     else if (argv[i] === '--write') out.write = true
+    else if (argv[i] === '--preconditioners') out.where = argv[++i]
+    else if (argv[i] === '--with') out.ways = argv[++i].split(',')
+    else if (argv[i] === '--cell') out.cell = Number(argv[++i])
+    else if (argv[i] === '--max-factor-mib') out.maxFactorMib = Number(argv[++i])
   }
   return out
 }
@@ -375,8 +390,89 @@ function parseArgs(argv) {
 /** @param {number[]} values */
 const median = (values) => [...values].sort((a, b) => a - b)[values.length >> 1]
 
+/**
+ * One pocketed part, solved each way. Runs in Node or on a browser page, so it closes over nothing.
+ *
+ * @param {{ base: string, cellSizeMm: number, ways: string[], runs: number, maxFactorBytes: number }} options `base` is `src/core/analysis/`.
+ */
+async function solveEachWay({ base, cellSizeMm, ways, runs, maxFactorBytes }) {
+  const { blockGrid } = await import(`${base}fem/solveStatic.js`)
+  const { assembleOperator, distributeForce } = await import(`${base}fem/assemble.js`)
+  const { hex8Stiffness: elementOf } = await import(`${base}fem/hex8.js`)
+  const { factorStiffness } = await import(`${base}fem/factorStiffness.js`)
+  const { createMultigrid } = await import(`${base}fem/multigrid.js`)
+  const { solvePcg: solve } = await import(`${base}linalg/pcg.js`)
+  const holes = []
+  for (let x = 6; x < 60; x += 12) for (let y = 5; y < 30; y += 10) holes.push({ centreMm: [x, y], diameterMm: 8.5 })
+  const { grid, nodesOf } = blockGrid({ sizeMm: [60, 30, 20], cellSizeMm, holes })
+  const held = new Uint8Array(grid.nodeCount * 3)
+  for (const node of nodesOf('minusX')) held.fill(1, 3 * node, 3 * node + 3)
+  const force = new Float64Array(grid.nodeCount * 3)
+  distributeForce(grid, nodesOf('plusX'), [0, -222.4, 0], force)
+  const ke = elementOf(cellSizeMm, 3250, 0.35, {})
+  const operator = assembleOperator(grid, ke, held)
+  const b = new Float64Array(operator.size)
+  for (let dof = 0; dof < force.length; dof++) if (operator.equationOf[dof] >= 0) b[operator.equationOf[dof]] = force[dof]
+  const rows = []
+  for (const way of ways) {
+    for (let run = 0; run < runs; run++) {
+      const start = performance.now()
+      const setUp =
+        way === 'multigrid' ? await createMultigrid(grid, ke, operator)
+          : way === 'ldl' ? await factorStiffness(grid, ke, operator, new Float64Array(operator.size), { maxFactorBytes })
+            : { ok: true, bytes: 0, precondition: undefined }
+      const ready = performance.now()
+      if (!setUp.ok) {
+        rows.push({ way, reason: setUp.reason, setUpMs: ready - start })
+        continue
+      }
+      const solved = await solve(operator, b, { preconditioner: setUp.precondition })
+      let largest = 0
+      for (const v of solved.x) largest = Math.max(largest, Math.abs(v))
+      rows.push({ way, reason: solved.reason, setUpMs: ready - start, solveMs: performance.now() - ready, iterations: solved.iterations, residual: solved.relativeResidual, bytes: setUp.bytes, largestMm: largest })
+    }
+  }
+  return { cells: grid.elementCount, unknowns: operator.size, rows }
+}
+
+/** `--preconditioners`. @param {ReturnType<typeof parseArgs>} args */
+async function preconditioners(args) {
+  const options = { cellSizeMm: args.cell, ways: args.ways, runs: args.runs, maxFactorBytes: args.maxFactorMib * 2 ** 20 }
+  const root = join(dirname(fileURLToPath(import.meta.url)), '..')
+  const before = loadavg()[0]
+  let answer
+  if (args.where === 'node') answer = await solveEachWay({ ...options, base: new URL('../src/core/analysis/', import.meta.url).href })
+  else {
+    const playwright = /** @type {any} */ (await import('@playwright/test'))
+    const server = createServer((request, response) => {
+      const path = new URL(request.url ?? '/', 'http://localhost').pathname
+      // Only the solver's own modules, which import nothing but each other.
+      if (!/^\/src\/core\/[\w/.-]+\.js$/.test(path) || path.includes('..')) return response.writeHead(path === '/' ? 200 : 404, { 'content-type': 'text/html' }).end('<!doctype html>')
+      response.writeHead(200, { 'content-type': 'text/javascript' }).end(readFileSync(join(root, path)))
+    })
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(undefined)))
+    const { port } = /** @type {import('node:net').AddressInfo} */ (server.address())
+    const browser = await playwright[/** @type {string} */ (args.where)].launch()
+    try {
+      const page = await browser.newPage()
+      await page.goto(`http://127.0.0.1:${port}/`)
+      answer = await page.evaluate(`(${solveEachWay})(${JSON.stringify({ ...options, base: '/src/core/analysis/' })})`)
+    } finally {
+      await browser.close()
+      server.close()
+    }
+  }
+  console.log(`${args.where}, ${answer.cells.toLocaleString('en')} cells, ${answer.unknowns.toLocaleString('en')} unknowns, load average ${before.toFixed(1)} before and ${loadavg()[0].toFixed(1)} after\n`)
+  console.log('| preconditioner | iterations | set-up (s) | solve (s) | it holds (MiB) | true residual | largest movement (mm) | ended |\n|---|---|---|---|---|---|---|---|')
+  for (const row of answer.rows) {
+    const cells = row.solveMs === undefined ? ['—', (row.setUpMs / 1000).toFixed(2), '—', '—', '—', '—'] : [row.iterations, (row.setUpMs / 1000).toFixed(2), (row.solveMs / 1000).toFixed(2), (row.bytes / 2 ** 20).toFixed(0), row.residual.toExponential(1), row.largestMm.toPrecision(9)]
+    console.log(`| ${[row.way, ...cells, row.reason].join(' | ')} |`)
+  }
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2))
+  if (args.where !== null) return preconditioners(args)
   const machine = `${cpus()[0]?.model ?? 'unknown CPU'}, ${cpus().length} cores, ${(totalmem() / 2 ** 30).toFixed(0)} GB, Node ${process.version}, ${process.platform}-${process.arch}`
   const lines = [
     `Machine: ${machine}`,

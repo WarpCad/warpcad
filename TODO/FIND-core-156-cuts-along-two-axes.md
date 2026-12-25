@@ -5,7 +5,7 @@ kind: feature
 priority: low
 model: opus
 milestone: none — Findings table, filed 2026-12-24 (core-152's go)
-depends: [ai-086, perf-013]
+depends: [ai-086, perf-013, perf-014]
 status: open
 ---
 
@@ -28,8 +28,9 @@ a fresh block is 31 to 63 % over the mesh (`docs/decisions/3d-print-analysis.md`
 - `fitPockets` and the landing (`pocketRecords`, `writeLightened`) for two sketches;
 - the "in two sketches" wording of the result line.
 
-It waits on `perf-013` too: a fully checked one-axis case already takes two to three minutes, and a second axis adds
-to the same 300 s.
+It waited on `perf-013` too, which closed on 2026-12-25: a fully checked one-axis case now takes about 45 to 130 s of
+the same 300 s. It still waits on `perf-014`, the faster inner solve that the note under **Proposed fix** asks to come
+first.
 
 ## Interaction model
 

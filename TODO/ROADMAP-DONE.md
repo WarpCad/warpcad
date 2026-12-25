@@ -1160,6 +1160,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `testing-069` | The mcp-merge "file broken on disk is refused by name on Reload" spec waits up to 30 s for the refusal, so a busy machine no longer fails it while the chip still reads `Opening bracket.warpcad…`. [`done/testing-069`](done/testing-069-mcp-merge-reload-refusal-races-the-opening-chip.md) | Finding | — | none (test only) |
 | ✅ `io-064` | The Android, Windows and Mac apps now keep a second note that a project was saved outside web storage, so clearing all web storage still gets the cleared-data message | Finding | — | 10, 28 |
 | ✅ `testing-074` | Two dev-only specs failed when the dev set ran in parallel: one read a volume before the worker had measured it, and an early click on **Assistant** opened the key sheet on a browser with WebMCP (an app bug, fixed) | Finding | — | none |
+| ✅ `perf-013` | A faster static solve for Lighten's two stress checks: multigrid preconditions every static solve. [`done/perf-013`](done/perf-013-faster-static-solve-for-the-lighten-checks.md) | Finding | — | none |
 
 ---
 ---
@@ -2065,5 +2066,6 @@ convention going forward.
 | `ui-215` | 2026-12-25 18:00 | about 55m from the claim's start at 17:06. The Analyse panel reports its height and the phone's chrome is lifted over it; the popup docks at the window's foot. Filed three findings on what else the panel covers. |
 | `ui-217` | 2026-12-25 18:38 | about 38m from the claim, the landing run included. Sonnet built, drove and landed it: `frameBounds` takes the covered part of the view. |
 | `ui-218` | 2026-12-25 18:38 | no time of its own: closed by `ui-217`'s fix and one check. |
+| `perf-013` | 2026-12-25 19:10 | 2h02m from the claim at 17:08, landing runs and waits for the shared slot included. Opus wrote the solver, Sonnet the docs, drive and landing. A block's Lighten went from 129.5 s to 45.9 s. |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

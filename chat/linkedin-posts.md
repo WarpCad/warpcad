@@ -8995,3 +8995,18 @@ Checked in emulated phone sizes in Chromium, Firefox and WebKit, not yet on a re
 **Evidence:** RED then GREEN runs of e2e/analysis-panel.e2e.js on three phone engines; scripted drive of acceptance scenarios 7, 38 and 40
 **Not checked:** a real phone
 **To Add:** repo URL once public
+
+## 2026-12-25T19:15:00Z — Multigrid makes Lighten's stress checks faster
+
+**Post:** WarpCad's Lighten tries to take material out of a part as pockets you can still edit, and it stress-checks them before offering them. Those checks were slow: the solver needed more than a thousand iterations on a part of about 77,000 cells.
+
+It now uses a geometric multigrid preconditioner. On that test part in Chromium the solve takes 43 iterations instead of 1,152. A sparse direct factorisation was measured too and lost, needing 227 s to set up and 1,856 MiB of memory.
+
+End to end, one test block went from 129.5 s to 45.9 s and the example block in the docs from about three minutes to about a minute and a half, on one laptop. Both are still slower than the 23 to 36 seconds a block took before Lighten looked for pockets. No phone has been timed.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #Geometry #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 43 vs 1,152 iterations, 227 s and 1,856 MiB -> bench/analysis-solve.mjs runs this session; 129.5/45.9 s and 176.8/89.9/87.3 s -> Lighten runs this session; 23-36 s -> docs/decisions/3d-print-analysis.md
+**To Add:** screenshot of a lightened block with its pockets

@@ -23,7 +23,8 @@
  * One axis costs an optimisation, the slowest step here. `budgetMs` stops the work wherever it is. An axis that has
  * passed by then is still given; with none, the refusal is `time`. The axis the part prints along goes first, because
  * its pockets are upright walls with no overhang, and then the one with the fewest columns. A second is started only when
- * the time the first took is still there.
+ * the time the first took is still there. A layout is given up as soon as the pace of its own steps shows that even the
+ * fewest it can settle in would run past the end (`TODO/perf-013`): it could only be thrown away.
  *
  * Framework-free, runs in the analysis worker (`../analysisJob.js`). World millimetres, N, MPa.
  *
@@ -39,7 +40,7 @@ import { closedShellsOf } from '../massProperties.js'
 import * as gridModule from '../mesh/grid.js'
 import { SIDES, regionNodes, whereIn } from '../mesh/regions.js'
 import { latticesOver, scanOccupancy } from '../mesh/voxelize.js'
-import { CUT_SETTINGS, slabOfCut } from './cuts.js'
+import { CUT_SETTINGS, fewestCutSteps, slabOfCut } from './cuts.js'
 import { fitPockets } from './pockets.js'
 import { CLEAR_MM, stressCorrection, withinGate } from './pocketsGate.js'
 import { optimiseTopology } from './simp.js'
@@ -69,6 +70,11 @@ const MAX_DESIGN_CELLS = 250_000
 const MAX_VOLUME_ERROR = 0.05
 /** Crumbs the check's cells may drop, as a share of them: a spur thinner than a cell. */
 const MAX_CRUMBS = 0.005
+
+/** The share of a layout's steps its pace is timed from: the first few are slow, while the code is still being compiled. */
+const PACE_FROM = 0.1
+/** The share of them after which that pace is believed. */
+const PACE_KNOWN = 0.2
 
 const AXES = /** @type {const} */ (['x', 'y', 'z'])
 
@@ -276,13 +282,31 @@ async function search(problem, options, signal, endsAt) {
     }
 
     progressOf('layout', turn)(0)
+    const pace = paceOf(options.iterations ?? CUT_SETTINGS.iterations, endsAt, signal)
+    const layoutProgress = progressOf('layout', turn)
     const layout = await timed('layout', () =>
       optimiseTopology(
         { ...design.problem, cutAxis: axis },
-        { extract: false, signal, sliceMs, maxIterations: options.iterations, filterRadiusCells: design.filterRadiusCells, onProgress: progressOf('layout', turn) },
+        {
+          extract: false,
+          signal: pace.signal,
+          sliceMs,
+          maxIterations: options.iterations,
+          filterRadiusCells: design.filterRadiusCells,
+          onProgress: (fraction, detail) => {
+            layoutProgress(fraction)
+            if (detail.phase === 'iterate') pace.step(detail.iteration ?? 0)
+          },
+        },
       ),
     )
+    pace.done()
     if (stopped()) return cancelled()
+    if (pace.hopeless()) {
+      late = true
+      tried.push({ axis, code: 'time', reason: 'Its layout would not have been worked out in the time left, so it was stopped early.' })
+      continue
+    }
     if (over()) {
       late = true
       tried.push({ axis, code: 'time', reason: 'The time ran out while its layout was worked out.' })
@@ -382,6 +406,41 @@ async function search(problem, options, signal, endsAt) {
   }
   if (late) return { ...refuse('time', 'The time ran out before a pocketed part was checked.'), tried, seconds }
   return { .../** @type {AsPocketsRefusal} */ (/** @type {unknown} */ (failure)), tried, seconds }
+}
+
+/**
+ * Whether a layout can still be done in time, from the pace of its own steps. It errs towards going on: the later steps
+ * are no quicker than the early ones (once the outline sharpens, each solves for the stress as well), it may take more
+ * than the fewest, and the fit and the checks after it are not counted. Only a machine that was busy with something else
+ * and then stopped being could have done it after all.
+ *
+ * @param {number} iterations The layout's most.
+ * @param {number} endsAt On `performance.now()`'s clock.
+ * @param {AbortSignal} signal Passed on.
+ */
+function paceOf(iterations, endsAt, signal) {
+  const controller = new AbortController()
+  const pass = () => controller.abort()
+  if (signal.aborted) pass()
+  signal.addEventListener('abort', pass)
+  const fewest = fewestCutSteps(iterations)
+  const from = Math.max(1, Math.floor(iterations * PACE_FROM))
+  let fromAt = 0
+  let hopeless = false
+  return {
+    signal: controller.signal,
+    hopeless: () => hopeless,
+    done: () => signal.removeEventListener('abort', pass),
+    /** @param {number} step How many are done. */
+    step(step) {
+      const now = performance.now()
+      if (step === from) fromAt = now
+      if (hopeless || step <= from || step < iterations * PACE_KNOWN || step >= fewest) return
+      if (now + ((now - fromAt) / (step - from)) * (fewest - step) <= endsAt) return
+      hopeless = true
+      pass()
+    },
+  }
 }
 
 /**

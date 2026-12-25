@@ -6214,3 +6214,12 @@ Built with Claude Code, reviewed by me.
 **Evidence:** pockets land only when peak stress is within 10 % of the mesh's, and landed in 6 of 10 test cases → caller's run report this session, not re-run here; 23-36 s before and 130-142 s now, 540-600 MB → caller's run report (Chromium, production build, one laptop, one run each); TODO file moved → git status this session shows the staged rename TODO/FIND-ai-086 to TODO/done/ai-086
 **Not checked:** full-size times in Firefox or WebKit, phones, larger parts; the wait is open as owner question Q312
 **To Add:** repo URL once public
+
+## 2026-12-25T19:15:00Z — Multigrid makes Lighten's stress checks faster
+
+**Post:** WarpCad's static stress solves now use multigrid. Lighten on a test block dropped from 129.5 s to 45.9 s (Chromium, one laptop). That is still slower than the 23-36 s it took before it looked for editable pockets. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #3DPrinting #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** multigrid on every static solve -> diff; 129.5 s and 45.9 s -> Lighten runs this session (production build, one run each); 23-36 s -> docs/decisions/3d-print-analysis.md
+**To Add:** screenshot of a lightened block with its pockets

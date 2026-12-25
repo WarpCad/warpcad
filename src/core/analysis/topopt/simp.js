@@ -392,7 +392,9 @@ async function optimiseGrid(problem, options, cut) {
   // The full design volume, by core-141: checks the supports and loads, and is the stiffest shape.
   progress(0, { phase: 'prepare' })
   const statics = { grid, material: problem.material, supports, loads, buildDirection }
-  const full = await solveStatic(statics, { tolerance: solveTolerance, formulation: options.formulation, signal, sliceMs })
+  // The iteration starts from this displacement, and where it ends is sensitive: a part in ten million here moved a
+  // layout's peak stress by a few percent (`TODO/perf-013`). These grids are small, so the solve it was tuned with stays.
+  const full = await solveStatic(statics, { tolerance: solveTolerance, formulation: options.formulation, preconditioner: 'jacobi', signal, sliceMs })
   if (!full.ok) return full.cancelled ? cancelled() : refuse(full.reason)
   const held = new Uint8Array(grid.nodeCount * 3)
   for (const support of supports) {

@@ -24,6 +24,10 @@ places, should get the same layout and the same verdict at any load. It does not
 The cause was not looked for. Places to start: fixed constants in the optimality-criteria update and its bisection
 bounds (`topopt/simp.js`), and in the pocket layout and fit (`topopt/cuts.js`, `pockets.js`).
 
+A lead from `perf-013`, **untested** against this finding: the layout is very sensitive to tiny numerical differences.
+A difference of about 1e-7 in the starting solve moved `long-z` from 15 % to 12 % over the mesh in Node, and `long-z`
+sits near the 10 % gate.
+
 ## Affected files
 
 - `src/core/analysis/topopt/`, their specs

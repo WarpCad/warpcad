@@ -118,14 +118,14 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **Answer:** question
 
-#### Q312 · Wait two to three minutes for editable pockets (ai-086)?
+#### Q312 · Wait up to a minute and a half on a small block for editable pockets (ai-086)?
 
-**Question:** Assumed that **Lighten** should always look for editable pockets before it shows a result, which takes about 2 to 3 minutes on a small block (5 at worst). The block took 23 to 36 seconds before. Keep that?
+**Question:** Assumed that **Lighten** should always look for editable pockets before it shows a result, which now takes about 40 to 90 seconds on a small block (5 minutes at worst). The block took 23 to 36 seconds before. Keep that?
 
-**Background:** The mesh is worked out first, as before. Then the app looks for straight pockets, fits them and stress-checks them against the mesh. Pockets landed in 6 of 10 test cases (not a sample of real use); the other four got the mesh after the same or a longer wait. Measured in Chromium on one laptop. No phone, and no full-size run in Firefox or Safari, was timed.
+**Background:** The mesh is worked out first, then the app looks for straight pockets and stress-checks them against it. `perf-013` made the checks faster: a block that had taken 130 to 140 s takes 41 to 53 s, a longer block about 93 to 104 s, a slab loaded at its edge about 4 minutes. A block held at one end (222 N, ten pockets) takes about 88 s, against 177 s before. Pockets land in 7 of 10 test cases (not a sample of real use); the other three get the mesh after the same or a longer wait. One laptop, Chromium; no phone was timed.
 
 **Options:**
-- **Yes for now, always look (Recommended):** no work now. `ui-216` adds a "Use the mesh now" button and `perf-013` makes the checks faster.
+- **Yes for now, always look (Recommended):** no work now. `ui-216` adds a "Use the mesh now" button.
 - **Show the mesh at once and look for pockets only when asked:** a new button and a small-to-medium task.
 - **Explain more**
 
@@ -4460,7 +4460,7 @@ Do these on whichever device you are holding at the end of 5a or 5b.
 
 **Steps:** 1. Open the app. Drag in two cubes. Size one 40 x 20 x 4 mm, centred at X 0, Y 0, Z 2. Size the other 4 x 20 x 34 mm, centred at X -18, Y 0, Z 17. 2. Select both and **Union**. 3. In the Inspector, scroll to **Analyse** and tap **Lighten**. Tap **−X** under Held face, **+X** under Load face, type `20` in Force, tap **−X** under Keep solid, set Keep to `40`, and tap **Lighten**. 4. Time it until the figures appear, keeping the screen on. 5. Tap **Discard**, then **Done**. Start a new project, drag in a cube, size it 60 x 20 x 30 mm at X 0, Y 0, Z 15, and lighten it the same way with `222` in Force. Time it again. 6. When it says **Editable**, tap **Apply**, open **History**, tap **Pockets**, **Edit**, drag one point with a finger, tap **Done**, then **Undo** twice.
 
-**Pass if:** both results appear without the page being reloaded or closed (the block uses 540 to 600 MB; the laptop takes under a minute for the first and about 2 to 3 minutes for the second, and it stops by itself at 5), a point can be picked and dragged, and two Undos bring the block back. Type both times in Other, and whether the outlines were easy to edit.
+**Pass if:** both results appear without the page being reloaded or closed (the block uses 540 to 600 MB; the laptop takes under a minute for the first and about a minute and a half for the second, and it stops by itself at 5), a point can be picked and dragged, and two Undos bring the block back. Type both times in Other, and whether the outlines were easy to edit.
 
 **Answer:** validation
 

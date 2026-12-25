@@ -78,6 +78,18 @@ export function cutSchedule(iteration, iterations, lastPenalty) {
 }
 
 /**
+ * The fewest iterations a layout can settle in: it may only once the projection is at its sharpest.
+ *
+ * @param {number} iterations The run's length.
+ * @returns {number}
+ */
+export function fewestCutSteps(iterations) {
+  let step = 0
+  while (step < iterations - 1 && cutSchedule(step, iterations, CUT_SETTINGS.penalty).beta < CUT_SETTINGS.maxBeta) step++
+  return step + 1
+}
+
+/**
  * The outline of a layout held to cuts: a density for each column, seen along the axis.
  *
  * @typedef {object} CutOutline

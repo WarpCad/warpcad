@@ -7,7 +7,7 @@ import { hex8Stiffness } from '../fem/hex8.js'
 import { solveStatic } from '../fem/solveStatic.js'
 import { createVoxelGrid } from '../mesh/grid.js'
 import { enclosedHoles, top88 } from './__fixtures__/top88.js'
-import { CUT_SETTINGS, createStressNorm, cutSchedule, slabOfCut } from './cuts.js'
+import { CUT_SETTINGS, createStressNorm, cutSchedule, fewestCutSteps, slabOfCut } from './cuts.js'
 import { createDensityFilter, createOverhangFilter } from './filters.js'
 import { createObjective } from './objective.js'
 import { optimiseTopology, topologyTransferables } from './simp.js'
@@ -252,6 +252,12 @@ describe('a cut axis: what comes back', () => {
     expect(at(0)).toEqual({ penalty: 1, beta: 1 })
     expect(at(80)).toEqual({ penalty: 4, beta: 1 })
     expect([100, 120, 140, 160, 180, 199].map((i) => at(i).beta)).toEqual([2, 4, 8, 16, 32, 32])
+  })
+
+  it('a layout cannot settle before the sharpest step', () => {
+    expect(fewestCutSteps(200)).toBe(181)
+    expect(fewestCutSteps(40)).toBe(37)
+    expect(fewestCutSteps(1)).toBe(1)
   })
 })
 

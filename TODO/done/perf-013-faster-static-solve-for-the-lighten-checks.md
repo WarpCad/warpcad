@@ -6,8 +6,17 @@ priority: medium
 model: opus
 milestone: none — Findings table, filed 2026-12-25 (found by ai-086)
 depends: [ai-086]
-status: open
+status: done
 ---
+
+**What shipped** (2026-12-25): multigrid preconditions every static solve, with Jacobi behind it, and a pocket layout
+that cannot finish in time is given up early. It differs from the proposal in three ways. The sparse LDLT was measured
+and rejected (227 s to set up and 1,856 MiB at 77,184 cells). The skip sits in `topopt/asPockets.js`, not
+`ai/tools/lighten.js`. The optimiser's starting solve stays on Jacobi, because a 1e-7 difference there changed layouts.
+A block is about two to three times faster than it was with `ai-086`, and still slower than the 23 to 36 s before it
+(`docs/decisions/3d-print-analysis.md`, "A faster static solve"). Follow-ups: `perf-014` (the optimiser's inner
+solves) and `ai-089` (the Mac app's 60 s limit, carried from this file's Problem). Not measured: any phone, larger
+parts, full-size Firefox or WebKit for anything but the block.
 
 ## Problem
 
