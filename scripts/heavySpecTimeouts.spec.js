@@ -31,6 +31,11 @@ export const HEAVY_SPECS = [
   'src/ai/tools/lighten.spec.js',
   'mcp/server.spec.js',
   'mcp/mcp-add.spec.js',
+  // TODO/testing-078: each case builds git checkouts and runs child processes.
+  'scripts/agents/claims.spec.js',
+  'scripts/agents/landing.spec.js',
+  'scripts/agents/landing-site.spec.js',
+  'scripts/agents/lanes.spec.js',
 ]
 
 /**

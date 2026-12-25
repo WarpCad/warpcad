@@ -6099,3 +6099,15 @@ Built with Claude Code, reviewed by me.
 **Evidence:** 16,266,646 to 3,144,649 bytes and 1,170 to 1,302 ms median of 3 → Node 24 measurement of the export function, this session, load average 5 to 11; no new dependency → diff (CompressionStream, package.json unchanged)
 **Not checked:** no slicer has opened a compressed file (OWNER.md M50); export time not measured in a browser or on a phone
 **To Add:** repo URL once public
+
+---
+
+## 2026-12-25T06:40:00Z — Tests that tell slow from broken (testing-078)
+
+**Post:** Some WarpCad tests failed only because the computer was busy. I timed them quiet and loaded, gave the slow process-starting ones 30 s instead of 5 s, and cut a solver test from 69 s to 6 s with the same checks. Hangs still fail. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #Testing #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** slowest cases 6.5 s under load against the old 5 s limit; temporary hanging tests failed at 30 s; thin-walled tube 69.5 s to 5.9 s at load 7 to 9
+**Not checked:** load above 42
+**To Add:** repo URL once public

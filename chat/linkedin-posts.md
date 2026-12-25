@@ -8836,3 +8836,19 @@ Built with Claude Code, reviewed by me.
 **Evidence:** 16,266,646 bytes stored, 3,144,649 deflated, STL 11,472,684, 1,170 to 1,302 ms → this session's Node measurement; fallback stores → zip.spec.js tests, green this session
 **Not checked:** no slicer has opened a compressed file (OWNER.md M50)
 **To Add:** repo URL once public
+
+---
+
+## 2026-12-25T06:40:00Z — Tests that tell slow from broken (testing-078)
+
+**Post:** WarpCad's landing tests had started failing for a reason that had nothing to do with the code under test: the machine was busy. Cases that build git checkouts and run the command line twice need a few seconds under load, and the default limit is 5.
+
+I timed them quiet and loaded and set 30 s for those files only. The slowest solver test turned out to spend nearly all its time in the reference solve it compares against, so I halved each dimension of the part: 69 s to 6 s on a quiet machine, same assertions. I also checked that a hanging test still fails.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #Testing #SoftwareEngineering #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** slowest cases 1.9 to 2.3 s quiet and 3.4 to 6.5 s loaded → Vitest per-case durations; thin-walled tube 69.5 s to 5.9 s quiet and 104 s to 7.2 s loaded; temporary hanging tests failed at 30 s
+**Not checked:** load above 42
+**To Add:** repo URL once public

@@ -8,7 +8,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync,
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { pairFor } from '../e2e-rotate.mjs'
 import { fingerprint, RUNS_FILE } from '../todo-progress-lib.mjs'
 import { claimNext, enterClaim, finishClaim, readClaims } from './claims.mjs'
@@ -19,6 +19,12 @@ import { readSiteQueue } from './queue-site.mjs'
 import { readStepQueue } from './queue-step.mjs'
 import { readState } from './state.mjs'
 import { APP_EMAIL, git, isolateGit, makeRepos, writeFiles } from './testRepos.js'
+
+// Each case builds git checkouts and runs child processes: seconds with several lanes running (testing-078).
+vi.setConfig({ testTimeout: 30_000 })
+vi.setConfig({ hookTimeout: 30_000 })
+// A synchronous child blocks the worker, where neither limit above can stop it, so it has its own.
+const CLI_LIMIT = { timeout: 30_000, killSignal: /** @type {const} */ ('SIGKILL') }
 
 const CLI = fileURLToPath(new URL('./lane.mjs', import.meta.url))
 const HERE = fileURLToPath(new URL('.', import.meta.url))
@@ -111,7 +117,7 @@ function cli(cwd, owner, args, extra = {}) {
   const env = { ...process.env, CLAUDE_PID: String(owner.pid), ...extra }
   for (const key of ['CI', 'WARPCAD_SLOT', 'WARPCAD_LANE_PORT', 'WARPCAD_LAND_CRASH_AFTER', 'WARPCAD_LAND_POLL_MS']) if (!(key in extra)) delete env[key]
   try {
-    return { code: 0, out: execFileSync(process.execPath, [CLI, ...args], { cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }), err: '' }
+    return { code: 0, out: execFileSync(process.execPath, [CLI, ...args], { cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...CLI_LIMIT }), err: '' }
   } catch (e) {
     return { code: e.status, out: e.stdout, err: e.stderr }
   }

@@ -1248,6 +1248,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `testing-076` | Printed test coupons, agent half: `bench/fixtures/analysis-coupons.warpcad` (three bending bars and three snap arms in their print poses), the owner procedure, `bench/coupon-strength.mjs` (break loads to MPa, outliers, standing over flat) and its spec, and a "How accurate is this?" section in `docs/strength-checks.md`. The across-layer range is unchanged until the owner's measurements exist (OWNER.md X19, K10). | M |
 | ✅ `build-048` | `npm run roadmap:check` counts a `<category>-NEW-<n>` placeholder row in Next up and the Findings table, so a lane that files a finding passes `land check` before it takes its numbers. [`done/build-048`](done/build-048-roadmap-check-rejects-lane-placeholder-ids.md) | Finding | — | none |
 | ✅ `core-152` | Research: re-express a lightened part as editable features | Feature | — | none |
+| ✅ `testing-078` | The lane tools' specs that start child processes have 30 s limits, so a loaded machine slows them instead of failing a landing, and the thin-walled tube in the modal solver spec is half the size. [`done/testing-078`](done/testing-078-land-finish-crash-matrix-times-out-under-load.md) | Finding | — | none |
 
 ## M11 — Gears: the `jscad-gears` library, ported and extended
 
@@ -2041,5 +2042,6 @@ convention going forward.
 | `core-159` | 2026-12-25 05:18 | 0h26m from the start of the Sonnet half; the Opus half ran before it and is not counted. Opus found the causes and wrote the repair and its tests, Sonnet documented, drove and landed it. |
 | `io-068` | 2026-12-25 05:59 | 0h28m from the Step 3 check, including the landing run and one unit re-run for load timeouts. Sonnet wrote the code and tests, checked and landed it. |
 | `core-160` | 2026-12-25 06:17 | 0h46m from the task's first recorded step, both halves and the landing run included. Opus found the cause and wrote the repair and its tests, Sonnet documented, drove and landed it. |
+| `testing-078` | 2026-12-25 06:27 | 0h45m from the first step, the timing runs and the landing run included. Sonnet measured, built and landed it. |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

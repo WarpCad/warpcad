@@ -4,12 +4,18 @@ import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, realpathSyn
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { claimNext, failClaim, finishClaim, HOLD_MS, readClaims, resetFailures, takeNext, touchClaim } from './claims.mjs'
 import { createLanes } from './lanes.mjs'
 import { processStart } from './process.mjs'
 import { writeState } from './state.mjs'
 import { APP_EMAIL, git, isolateGit, makeRepos, writeFiles } from './testRepos.js'
+
+// Each case builds git checkouts and runs child processes: seconds with several lanes running (testing-078).
+vi.setConfig({ testTimeout: 30_000 })
+vi.setConfig({ hookTimeout: 30_000 })
+// A synchronous child blocks the worker, where neither limit above can stop it, so it has its own.
+const CLI_LIMIT = { timeout: 30_000, killSignal: /** @type {const} */ ('SIGKILL') }
 
 const CLI = fileURLToPath(new URL('./lane.mjs', import.meta.url))
 const MIN = 60 * 1000
@@ -128,7 +134,7 @@ function cli(cwd, owner, ...args) {
   if (owner) env.CLAUDE_PID = String(owner.pid)
   let result
   try {
-    result = { code: 0, out: execFileSync(process.execPath, [CLI, ...args], { cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }), err: '' }
+    result = { code: 0, out: execFileSync(process.execPath, [CLI, ...args], { cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...CLI_LIMIT }), err: '' }
   } catch (e) {
     result = { code: e.status, out: e.stdout, err: e.stderr }
   }

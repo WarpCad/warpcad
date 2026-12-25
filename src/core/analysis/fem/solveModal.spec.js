@@ -159,9 +159,10 @@ describe('a thin bracket (TODO/perf-011): the stiffness is factored once and reu
   })
 
   it('a thin-walled box open at both ends (TODO/perf-012): the factored frequencies are those of the fallback when the factor does not fit', async () => {
-    // 60 × 40 × 30 mm, walls one 2 mm cell thick.
+    // 30 × 20 × 16 mm, walls one 2 mm cell thick. Half the size of perf-012's part, whose Jacobi fallback alone
+    // took over 100 s under load (testing-078); factorStiffness.spec.js checks that part's factor still fits.
     /** @type {[number, number, number]} */
-    const dims = [30, 20, 15]
+    const dims = [15, 10, 8]
     const [nx, ny, nz] = dims
     const occupancy = new Uint8Array(nx * ny * nz)
     for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {

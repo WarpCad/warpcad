@@ -4,10 +4,16 @@ import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, re
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createLanes, LANE_GRANTS, laneGrants, laneStatus, REPOS } from './lanes.mjs'
 import { withLock, writeState } from './state.mjs'
 import { APP_EMAIL, git, isolateGit, makeRepos, PICTURE, writeFiles } from './testRepos.js'
+
+// Each case builds git checkouts and runs child processes: seconds with several lanes running (testing-078).
+vi.setConfig({ testTimeout: 30_000 })
+vi.setConfig({ hookTimeout: 30_000 })
+// A synchronous child blocks the worker, where neither limit above can stop it, so it has its own.
+const CLI_LIMIT = { timeout: 30_000, killSignal: /** @type {const} */ ('SIGKILL') }
 
 const CLI = fileURLToPath(new URL('./lane.mjs', import.meta.url))
 const DIRS = ['warpcad', 'warpcad-native', 'warpcad.github.io', 'step23mf']
@@ -63,7 +69,7 @@ function cli(cwd, ...args) {
   const env = { ...process.env }
   for (const key of ['CI', 'WARPCAD_SLOT', 'WARPCAD_LANE_PORT', 'CLAUDE_PID']) delete env[key]
   try {
-    const out = execFileSync(process.execPath, [CLI, ...args], { cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+    const out = execFileSync(process.execPath, [CLI, ...args], { cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...CLI_LIMIT })
     return { code: 0, out, err: '' }
   } catch (e) {
     return { code: e.status, out: e.stdout, err: e.stderr }
