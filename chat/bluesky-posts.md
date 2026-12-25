@@ -6123,3 +6123,15 @@ Built with Claude Code, reviewed by me.
 **Evidence:** three cases 1267, 1239, 1978 closed → TODO/done/core-161 "What shipped" and this session's sweep output; one of 7,500 groups still open (seed 31337, group 362) → sweep output this session, TODO/FIND-core-163; printability check reads the written triangles → diff of src/core/kernel/watertight.js and docs/export.md (staged)
 **Not checked:** no slicer or viewer opened the changed files; no printer run; rare gaps remain
 **To Add:** repo URL once public
+
+---
+
+## 2026-12-25T12:17:09Z — Print pieces lays turned parts on the right face (core-162)
+
+**Post:** WarpCad's Print pieces export could lay a turned part with a drilled hole on a small side instead of its largest face, and flag it as needing supports. It now measures each face from its outline. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #3DPrinting #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 30 x 20 x 10 mm drilled plate turned 30/30/30: old 300 mm² bed face with supports flagged, new 550.55 mm² → Node comparison and chromium and webkit drive this session; unit test fails on the old code → src/core/printPrep.spec.js
+**Not checked:** no slicer or viewer opened the file; no printer run
+**To Add:** repo URL once public

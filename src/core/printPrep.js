@@ -60,7 +60,7 @@ import modeling from '@jscad/modeling'
 import { fitVerdict } from './buildVolume.js'
 import { ExportError, exportBodies, slugifyName } from './export.js'
 import { boundsOf, hardwareOf, hasNamedParts, partMetaOf, toGeom3 } from './kernel/group.js'
-import { makeWatertight, openEdgesOf } from './kernel/watertight.js'
+import { makeWatertight, newellOf, openEdgesOf } from './kernel/watertight.js'
 import { createZip } from './zip.js'
 
 const { geometries, maths, transforms } = modeling
@@ -152,6 +152,30 @@ export function bodyFit(body, volume) {
 }
 
 /**
+ * A polygon's plane and area. jscad's plane is a sum of one unit normal per corner, so a face
+ * with several corners bowed slightly inward can have normals that cancel or point backwards,
+ * and its area with them (`TODO/core-162`). The outline's Newell vector does not: it is used
+ * where the two disagree, and jscad's values otherwise, so equal faces still tie as they did.
+ *
+ * @param {import('@jscad/modeling').geometries.poly3.Poly3} polygon
+ * @returns {{ plane: ArrayLike<number>, area: number }}
+ */
+function faceOf(polygon) {
+  const plane = geometries.poly3.plane(polygon)
+  const area = geometries.poly3.measureArea(polygon)
+  const [x, y, z] = newellOf(polygon.vertices)
+  const length = Math.hypot(x, y, z)
+  // No outline area: nothing to take a normal from, and `layFlat` skips it.
+  if (!(length > 0)) return { plane, area: 0 }
+  const agrees =
+    (plane[0] * x + plane[1] * y + plane[2] * z) / length > 1 - 1e-9 && Math.abs(area - length / 2) <= (1e-6 * length) / 2
+  if (agrees) return { plane, area }
+  const normal = [x / length, y / length, z / length]
+  const [vx, vy, vz] = polygon.vertices[0]
+  return { plane: [...normal, normal[0] * vx + normal[1] * vy + normal[2] * vz], area: length / 2 }
+}
+
+/**
  * Lay a solid on its largest flat face (or leave it as placed), bottom on z = 0, centred on
  * the origin in X and Y.
  *
@@ -166,8 +190,7 @@ export function layFlat(solid, options = {}) {
   /** @type {Map<string, { normal: Vec3Mm, w: number, area: number }>} */
   const planes = new Map()
   for (const polygon of polygons) {
-    const plane = geometries.poly3.plane(polygon)
-    const area = geometries.poly3.measureArea(polygon)
+    const { plane, area } = faceOf(polygon)
     if (!(area > 1e-9)) continue
     const key = `${plane[0].toFixed(4)},${plane[1].toFixed(4)},${plane[2].toFixed(4)},${plane[3].toFixed(3)}`
     const entry = planes.get(key)
@@ -217,7 +240,7 @@ export function layFlat(solid, options = {}) {
   const limit = -Math.cos((OVERHANG_LIMIT_DEG * Math.PI) / 180)
   let mayNeedSupports = false
   for (const polygon of geometries.geom3.toPolygons(placed)) {
-    const plane = geometries.poly3.plane(polygon)
+    const { plane } = faceOf(polygon)
     if (!(plane[2] < limit - 1e-6)) continue
     if (polygon.vertices.some((vertex) => vertex[2] > 0.01)) {
       mayNeedSupports = true

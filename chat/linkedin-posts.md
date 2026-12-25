@@ -8868,3 +8868,17 @@ Across 7,500 random groups, one still writes an open side. That case is filed as
 **Evidence:** three cases closed → TODO/done/core-161 "What shipped" and this session's sweep output; 1267 gap 1.16 widened to 48 → TODO/done/core-161 Problem and What shipped; repair tries closing first on a copy → diff of src/core/kernel/watertight.js (staged); 1239 joinFlattenedFaces before turnQuads → diff and TODO/done/core-161; one of 7,500 groups open (seed 31337, group 362) → sweep output this session, TODO/FIND-core-163; printability reads written triangles → diff of docs/export.md (staged)
 **Not checked:** no slicer or viewer opened the changed files; no printer run; rare gaps remain
 **To Add:** repo URL once public
+
+---
+
+## 2026-12-25T12:17:09Z — Print pieces lays turned parts on the right face (core-162)
+
+**Post:** WarpCad's Print pieces export turns each part so its largest flat face sits on the print bed. It could get that wrong. After the mesh repair that runs before export, some faces carry extra corners along straight edges, and the geometry library's area measure reads them too small or too large. A 30 x 20 x 10 mm plate with a drilled hole, turned 30 degrees on each axis, was laid on a 300 mm2 side instead of its 550 mm2 face, and was flagged as needing supports.
+
+The fix measures a face from its outline wherever the two disagree. Where they agree, nothing changes, which I checked by comparing old and new output on 880 test solids. The same measure also affects the surface area the Assistant reports; that is filed as a separate task. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #3DPrinting #OpenSource #SoftwareEngineering
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** plate case → Node comparison and chromium and webkit drive this session, src/core/printPrep.spec.js; 880 solids identical unless a face disagrees, 58 differences all previously wrong → comparison script run this session; surface area → measured this session, TODO/FIND-core-164
+**Not checked:** no slicer or viewer opened the file; no printer run
+**To Add:** repo URL once public

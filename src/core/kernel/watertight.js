@@ -2394,7 +2394,7 @@ function flatCarve(polygons, ids, loop, cornerCount, tolerance) {
 }
 
 /** @param {Vec3[]} vertices @returns {Vec3} A polygon's Newell vector: its normal, twice its area long. */
-function newellOf(vertices) {
+export function newellOf(vertices) {
   let x = 0
   let y = 0
   let z = 0

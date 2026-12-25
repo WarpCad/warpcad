@@ -7,6 +7,7 @@ import { runPrintPiecesJob } from './exportJob.js'
 import { boundsOf, volumeOf } from './kernel/group.js'
 import { splitWithJoint } from './kernel/split.js'
 import { packBodies } from './kernel/transport.js'
+import { makeWatertight } from './kernel/watertight.js'
 import { bodyFit, exportPrintPieces, layFlat, printPiecesOf } from './printPrep.js'
 import { DEFAULT_BUILD_VOLUME } from './buildVolume.js'
 import { readZip } from './zip.js'
@@ -114,6 +115,58 @@ describe('layFlat — the print orientation', () => {
     const span = primitives.cuboid({ size: [60, 10, 10], center: [0, 0, 45] })
     const bridge = modeling.booleans.union(left, right, span)
     expect(layFlat(bridge, { bedFace: 'as-placed' }).mayNeedSupports).toBe(true)
+  })
+})
+
+describe('layFlat — a face with corners bowed inward (TODO/core-162)', () => {
+  /**
+   * A right-angled wedge, 10 mm legs, 1 mm thick, with four corners along its long side bowed
+   * inward by up to 0.0005 mm. jscad's plane for a cap (a sum of unit corner normals) cancels
+   * or points backwards. A constructed shape: no boolean or import has been seen to make one.
+   *
+   * @param {(t: number) => number} depth Fraction of the bow at `t` along the long side.
+   */
+  const bowedWedge = (depth) => {
+    const ring = [[0, 0], [10, 0]]
+    for (let k = 1; k <= 4; k += 1) {
+      const inward = (0.0005 * depth(k / 5)) / Math.SQRT2
+      ring.push([10 - 2 * k - inward, 2 * k - inward])
+    }
+    ring.push([0, 10])
+    const at = (/** @type {number} */ z) => ring.map(([x, y]) => /** @type {[number, number, number]} */ ([x, y, z]))
+    const sides = ring.map((a, i) => {
+      const b = ring[(i + 1) % ring.length]
+      return geometries.poly3.create([[a[0], a[1], 0], [b[0], b[1], 0], [b[0], b[1], 1], [a[0], a[1], 1]])
+    })
+    return geometries.geom3.create([geometries.poly3.create(at(0).reverse()), geometries.poly3.create(at(1)), ...sides])
+  }
+
+  it.each([
+    ['all four the same depth, where the normals cancel', () => 1],
+    ['curved, where the normals point backwards', (/** @type {number} */ t) => 4 * t * (1 - t)],
+  ])('lays it on a cap: %s', (_label, depth) => {
+    const { solid, bedFaceAreaMm2, mayNeedSupports } = layFlat(bowedWedge(depth))
+    expect(Math.abs(bedFaceAreaMm2 - 49.99)).toBeLessThan(0.01)
+    const [min, max] = boundsOf(solid)
+    expect(min[2]).toBeCloseTo(0, 6)
+    expect(max[2] - min[2]).toBeCloseTo(1, 6)
+    expect(mayNeedSupports).toBe(false)
+  })
+})
+
+describe('layFlat — a repaired boolean result (TODO/core-162)', () => {
+  it('lays a turned, drilled box on a drilled face, not a smaller side', () => {
+    // `makeWatertight` leaves corners along straight edges, where jscad's normals are noise.
+    const drilled = modeling.booleans.subtract(
+      primitives.cuboid({ size: [30, 20, 10] }),
+      primitives.cylinder({ radius: 4, height: 30 })
+    )
+    const { solid, bedFaceAreaMm2, mayNeedSupports } = layFlat(makeWatertight(transforms.rotate([0.5, 0.5, 0.5], drilled)))
+    // 600 mm² less the 32-sided hole.
+    expect(bedFaceAreaMm2).toBeCloseTo(550.057, 2)
+    const [min, max] = boundsOf(solid)
+    expect(max[2] - min[2]).toBeCloseTo(10, 4)
+    expect(mayNeedSupports).toBe(false)
   })
 })
 

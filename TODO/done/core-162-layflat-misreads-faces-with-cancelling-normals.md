@@ -6,8 +6,18 @@ priority: low
 model: sonnet
 milestone: none — Findings table (filed 2026-12-25 by `core-160`)
 depends: []
-status: open
+status: done
 ---
+
+**What shipped (2026-12-25).** The fault was wider than the Problem below says. Repairing a turned boolean result
+(`makeWatertight`, which Print pieces runs first) leaves corners along straight edges, where JSCAD's unit corner
+normals are rounding noise. A 30 x 20 x 10 mm plate with a drilled hole, turned 30 degrees about X, Y and Z, was laid
+on a 300 mm² side instead of its 550 mm² face, and flagged "may need supports". `layFlat` now reads each face's Newell
+vector (`newellOf`, exported from `kernel/watertight.js`) and uses it where JSCAD's plane or area disagree with it, for
+both the ranking and the support hint. Where they agree, JSCAD's values are kept, so equal faces tie as before: across
+880 solids (11 shapes, 40 placements, raw and repaired) the output is identical on every solid without a disagreeing
+face, and the 58 that differ were all wrong before. The same JSCAD measure gives the Assistant's `measure` tool a wrong
+surface area (filed `core-164`).
 
 ## Problem
 
