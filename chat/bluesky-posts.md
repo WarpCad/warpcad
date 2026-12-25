@@ -6018,3 +6018,14 @@ Built with Claude Code, reviewed by me.
 **To Add:** repo URL once public
 
 ---
+
+## 2026-12-25T02:03:25Z — Lightening benchmark's mesh baseline matches the Lighten tool (core-157)
+
+**Post:** Internal fix, nothing changes in WarpCad itself: our lightening benchmark now builds its mesh baseline the way the Lighten tool does. On a 60 x 20 x 30 mm test block, the baseline's kept faces went from up to 0.30 mm off the original to 0 mm. #CAD #OpenSource Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** internal benchmark, no product change → diff (bench/lighten-as-features.mjs; nothing under src/); block mesh faces 0.3024 mm off before and 0.0000 mm after → bench output, this session (Apple M4 Pro, Node 24, as reported in the commit brief); 17.93 g before and 17.58 g after → same bench output
+**To Add:** repo URL once public
+
+---

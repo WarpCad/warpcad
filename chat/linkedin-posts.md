@@ -8721,3 +8721,19 @@ In a Chromium production build the block went from 44.6 g to 17.6 g, and its exp
 **To Add:** repo URL once public
 
 ---
+
+## 2026-12-25T02:03:25Z — Lightening benchmark's mesh baseline matches the Lighten tool (core-157)
+
+**Post:** WarpCad's Lighten tool removes material from a part while keeping the faces you name. To judge its alternatives, we benchmark them against a mesh baseline, and that baseline had drifted. The bench still used the old cell layout and never moved the kept faces onto the original's flat planes, so it was comparing against a mesh the tool no longer produces.
+
+This change brings the benchmark's baseline in line with the tool. It is an internal benchmark fix, and nothing in the app changes for users. On a 60 x 20 x 30 mm test block the baseline is now 17.58 g with every named face 0 mm from the original, where it was 17.93 g and up to 0.30 mm off. The tool itself gives 17.584 g and a worst face offset of 0 on the same inputs.
+
+The decision record's results table was run again against the corrected baseline. Five of seven block runs still beat the mesh, and the same two still fail. The whole-grid route got worse on the new 2.5 mm cells, and one blind-pocket edit check now gives a body with one open edge. Both are recorded in that document. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** internal benchmark, no product change → diff (bench/lighten-as-features.mjs; nothing under src/); 17.93 g and 0.3024 mm before, 17.58 g and 0.0000 mm after → bench output, this session (Apple M4 Pro, Node 24, as reported in the commit brief); tool gives 17.584 g and worst offset 0 → lighten_part call on the same inputs, this session (commit brief); five of seven block runs beat the mesh, same two fail → docs/decisions/3d-print-analysis.md "Measured again against the shipped mesh" (re-run this session); whole-grid route worse on 2.5 mm cells and one open edge in a blind-pocket edit check → same section of the decision record
+**Not checked:** no real printed part; no browser run, since nothing user-facing changed.
+**To Add:** repo URL once public
+
+---

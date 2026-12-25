@@ -7,7 +7,8 @@
  * For each case it makes four bodies and measures them the same way:
  *
  * - `original`: the body as drawn.
- * - `mesh`: what `lighten_part` lands today (`optimiseTopology`, then `decimateSurface`).
+ * - `mesh`: what `lighten_part` lands today: cells fitted to the box where a size fits, then
+ *   `optimiseTopology`, then the surface moved onto the original's planes and decimated on them.
  * - `project`: today's free 3D layout averaged along one axis, traced and cut as pockets. Route (a).
  * - `pockets`: the optimiser held to straight-through cuts (one density a column, along one axis, or
  *   along several whose cuts multiply), traced and cut as pockets. Routes (c) and (a) together.
@@ -47,7 +48,9 @@ import { fileURLToPath } from 'node:url'
 
 import modeling from '@jscad/modeling'
 
-import { regionNodes } from '../src/ai/tools/stress.js'
+import { DECIMATION_TOLERANCE_CELLS } from '../src/ai/tools/lighten.js'
+import { LIMITS } from '../src/ai/tools/limits.js'
+import { SIDES, regionNodes } from '../src/ai/tools/stress.js'
 import { closedShellsOf, massPropertiesOf } from '../src/core/analysis/massProperties.js'
 import { assembleOperator, distributeForce } from '../src/core/analysis/fem/assemble.js'
 import { hex8Stiffness } from '../src/core/analysis/fem/hex8.js'
@@ -55,8 +58,9 @@ import { resolveMaterial, solveStatic } from '../src/core/analysis/fem/solveStat
 import { solvePcg } from '../src/core/analysis/linalg/pcg.js'
 import * as gridModule from '../src/core/analysis/mesh/grid.js'
 import { scanOccupancy, voxelize } from '../src/core/analysis/mesh/voxelize.js'
-import { decimateSurface } from '../src/core/analysis/topopt/decimate.js'
+import { decimateTopologySurface } from '../src/core/analysis/topopt/decimate.js'
 import { MIN_MEMBER_MM, createDensityFilter, createOverhangFilter, overhangViolations } from '../src/core/analysis/topopt/filters.js'
+import { axisMapsOf, keptFaceOf, keptFaceOffsetMm, meshTreeOf, originalSurfaceOf } from '../src/core/analysis/topopt/keptFaces.js'
 import { optimiseTopology } from '../src/core/analysis/topopt/simp.js'
 import { createDocument } from '../src/core/document.js'
 import { triangleSoup } from '../src/core/kernel/meshQuery.js'
@@ -752,9 +756,27 @@ function solidOf(positions, indices) {
 
 /** The design grid with its supports, loads and kept cells, as `lighten_part` sets it up. @param {Case} subject @param {any} geometry @param {number} designCells */
 function setUp(subject, geometry, designCells) {
-  const cut = voxelize(geometry, { cellCount: designCells })
+  let cut = voxelize(geometry, { cellCount: designCells, fitBox: true })
+  if (cut.ok && cut.cellCount > LIMITS.lightenCells) cut = voxelize(geometry, { cellCount: designCells })
   if (!cut.ok) throw new Error(cut.reason)
   return problemOn(subject, cut.grid, 1)
+}
+
+/**
+ * The original's faces under the kept, loaded and held regions, in the order `lighten_part` gives them.
+ *
+ * @param {Case} subject @param {any} geometry @param {VoxelGrid} grid
+ */
+function namedFacesOf(subject, geometry, grid) {
+  const original = originalSurfaceOf(geometry)
+  if (original === null) throw new Error('the original has no closed surface')
+  const faces = [...subject.keep, ...subject.loads, ...subject.fixed].map((region) => {
+    const nodes = regionNodes(gridModule, grid, region)
+    if (region.side === undefined) return keptFaceOf(original, grid, { nodes, atMm: /** @type {Vec3} */ (region.atMm) })
+    const [axis, sign] = SIDES[/** @type {keyof typeof SIDES} */ (region.side)]
+    return keptFaceOf(original, grid, { nodes, side: { axis, sign } })
+  })
+  return { original, faces }
 }
 
 /** @param {Case} subject @param {VoxelGrid} grid @param {number} layers How many cells deep a kept face is kept. */
@@ -844,21 +866,30 @@ async function runCase(name, options) {
     return { ...value, seconds: (performance.now() - start) / 1000 }
   }
 
-  const free = await cached(options.cache, `free ${key}`, () =>
+  // The cells are in the key, so a result cached before them is not read.
+  const free = await cached(options.cache, `free kept-faces ${grid.cellSizeMm} ${grid.dims} ${key}`, () =>
     timed(async () => {
+      const { original: drawn, faces } = namedFacesOf(subject, original, grid)
+      if (faces.some((face) => face.missedMm > 0)) return { error: 'a named face is thinner than a cell, which lighten_part refuses' }
       const outcome = await optimiseTopology(
         { grid, kept: problem.kept, loads: problem.loads, supports: problem.supports, material: { id: 'pla' }, volumeFraction: subject.fraction, buildDirection: subject.build, maxOverhangDeg: OVERHANG_DEG },
         { maxIterations: options.iterations },
       )
       if (!outcome.ok) return { error: outcome.reason }
       if (outcome.surface === null) return { error: 'no surface' }
-      const surface = decimateSurface(outcome.surface, { toleranceMm: 0.25 * grid.cellSizeMm })
+      const landed = decimateTopologySurface(outcome, DECIMATION_TOLERANCE_CELLS * grid.cellSizeMm, axisMapsOf(drawn, grid, faces))
+      const surface = /** @type {NonNullable<typeof landed.surface>} */ (landed.surface)
+      // As the tool reports `keptFaces.worstMm`; the mesh there is stored in 32 bits.
+      const stored = meshTreeOf(Float32Array.from(surface.positions), surface.indices)
+      const printed = gridModule.createVoxelGrid({ originMm: grid.originMm, cellSizeMm: grid.cellSizeMm, dims: grid.dims, occupancy: Uint8Array.from(outcome.solid) })
+      const keptOffMm = Math.max(0, ...faces.map((face) => keptFaceOffsetMm(face, drawn, stored, grid, printed) ?? 0))
       const own = await toolStress(subject, problem, outcome.solid)
       return {
         solid: Array.from(outcome.solid),
         positions: Array.from(surface.positions),
         indices: Array.from(surface.indices),
-        trianglesBefore: surface.trianglesBefore,
+        trianglesBefore: landed.decimation?.trianglesBefore,
+        keptOffMm,
         iterations: outcome.iterations,
         reportedPeak: own,
       }
@@ -888,7 +919,7 @@ async function runCase(name, options) {
   await measure('original', original, { features: subject.records.length }, cells.slice(0, 1))
   let targetVolume = subject.fraction * properties.volumeMm3
   if (free.error !== undefined) rows.push({ body: 'mesh', error: free.error })
-  else targetVolume = await measure('mesh', solidOf(free.positions, free.indices), { features: 0, seconds: free.seconds, iterations: free.iterations, reportedPeak: free.reportedPeak })
+  else targetVolume = await measure('mesh', solidOf(free.positions, free.indices), { features: 0, seconds: free.seconds, iterations: free.iterations, reportedPeak: free.reportedPeak, keptOffMm: free.keptOffMm })
 
   const fitted = async (/** @type {string} */ body, /** @type {ReturnType<typeof setUp>} */ on, /** @type {() => Promise<any>} */ make) => {
     try {
@@ -1041,7 +1072,7 @@ function print(report) {
   }
   if (report.straight !== undefined) console.log(`\nThe free layout’s cells that differ from their column: ${report.straight.map((/** @type {number} */ s, /** @type {number} */ a) => `${s.toFixed(0)} % along ${AXIS_NAMES[a]}`).join(', ')}.`)
   for (const row of report.rows) {
-    if (row.reportedPeak !== undefined) console.log(`\n${row.body}: lighten_part itself reports ${fixed(row.reportedPeak, 2)} MPa (the optimiser's own cells).`)
+    if (row.reportedPeak !== undefined) console.log(`\n${row.body}: lighten_part itself reports ${fixed(row.reportedPeak, 2)} MPa (the optimiser's own cells). Its held, loaded and kept faces are within ${fixed(row.keptOffMm, 4)} mm of the original's.`)
     if (row.edit !== undefined) console.log(`\n${row.body}: a pocket moved 0.5 mm and evaluated again: ${row.edit}. Fitted in ${fixed(row.fitSeconds, 1)} s; ${row.openLevels} trial${row.openLevels === 1 ? '' : 's'} came out of the boolean open.`)
   }
 }

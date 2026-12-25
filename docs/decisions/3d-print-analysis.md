@@ -801,6 +801,9 @@ cell's density the product of its two columns'.
 
 ### Results
 
+**Measured 2026-12-24, against the mesh as it landed before `core-153`** (2.29 mm cells on the block, faces up to 0.3 mm off).
+"Measured again against the shipped mesh", below, has the same runs against today's.
+
 Each cell is the mesh's figure, then the fitted part's. MPa and mm on the finest lattice (0.625 mm; 0.33 mm for the bracket).
 
 | Case | Features (added), pockets / points | Mass g | Peak anywhere | Peak clear of clamps | Fitted against mesh, clear, by lattice | Stress 0.1 % is above | Moves mm | Overhang past 46°, mm² | Kept faces mm² |
@@ -851,6 +854,39 @@ or 600 mm²; the bracket is 6.94 g with 680 mm².
 | A cut with kept faces at both ends | Refused: it would be a closed cavity |
 | A layout with no symmetry | The "pushed out and down" rows: two pass, one fails |
 | A load on one corner | Refused along Y and Z. No straight cut can follow the twist, and the mesh carries it |
+
+### Measured again against the shipped mesh (2026-12-25 UTC, `core-157`)
+
+The bench now cuts, moves and decimates the mesh as `lighten_part` does since `core-153`. On the turn's block its `mesh` row is
+the tool's own answer: 17.58 g, 2,304 cells of 2.5 mm, 4.33 MPa on those cells, every named face 0 mm from the original's
+(before: 17.93 g, 3,042 cells of 2.29 mm, 2.78 MPa, 0.30 mm). The bracket's cells did not move, and its figures are unchanged
+(its finest lattice is 1/3 mm, given as `--cells 0.5,0.4,0.3333333333333333`). The fitted parts are cut on the block's new cells too. Every figure in this table and the list under it was run
+again; the two tables above and below, and the other bullets, were not.
+
+| Case | Features (added), pockets / points | Mass g | Peak anywhere | Peak clear of clamps | Fitted against mesh, clear, by lattice | Stress 0.1 % is above | Moves mm | Overhang past 46°, mm² | Kept faces mm² |
+|---|---|---|---|---|---|---|---|---|---|
+| Block, as `ai-081`’s turn asks | 4 (+3), 3 / 38 | 17.58 → 17.60 | 7.8 → 3.1 | 6.1 → 2.7 | -49 %, -56 % | 5.1 → 2.6 | 0.11 → 0.04 | 1198 → 1197 | 2791 → 3000 |
+| Block, the long way, printed on the held face | 4 (+3), 6 / 157 | 17.49 → 17.47 | 19.4 → 12.9 | 12.7 → 6.3 | -48 %, -50 % | 11.0 → 10.1 | 0.36 → 0.36 | 519 → 607 | 539 → 600 |
+| The same, printed on its side | 4 (+3), 6 / 159 | 17.52 → 17.49 | 20.5 → 12.6 | 14.3 → 6.6 | -38 %, -54 % | 13.5 → 9.9 | 0.44 → 0.36 | 172 → 0 | 539 → 600 |
+| The same, printed as it sits (+Z) | 4 (+3), 8 / 139 | 17.53 → 17.56 | 13.8 → 15.2 | 10.6 → 15.2 | 54 %, 43 % | 10.5 → 13.0 | 0.39 → 0.55 | 244 → 369 | 539 → 600 |
+| Pushed out and down, printed on the held face | 4 (+3), 6 / 154 | 17.52 → 17.54 | 21.1 → 14.5 | 11.6 → 7.4 | -21 %, -36 % | 11.9 → 11.2 | 0.34 → 0.40 | 470 → 437 | 539 → 600 |
+| The same push, printed on its side | 4 (+3), 7 / 170 | 17.52 → 17.51 | 21.8 → 13.4 | 12.2 → 7.4 | in two pieces, -40 % | 13.9 → 10.3 | 0.44 → 0.34 | 165 → 0 | 539 → 600 |
+| The same push, printed as it sits (+Z) | 4 (+3), 8 / 137 | 17.59 → 17.60 | 16.9 → 26.0 | 10.0 → 26.0 | 102 %, 159 % | 9.8 → 24.6 | 0.36 → 1.30 | 262 → 299 | 539 → 600 |
+| L-shaped bracket | 8 (+5), 4 / 61 | 2.74 → 2.74 | 23.4 → 25.1 | 23.4 → 25.1 | 10 %, 11 %, 7 % | 19.7 → 20.2 | 1.97 → 2.16 | 33 → 0 | 653 → 680 |
+
+- **The verdict is the same.** Five of the seven block runs beat the mesh; the same two, printed as they sit, fail. The straight-down
+  one fails by more (43 % on the finer lattice, was 26 %).
+- **The mesh's kept faces are on the original's planes**, so its kept area is above 0. It is short of the whole face, by what is most
+  likely the chamfer the surface leaves at each edge.
+- **A new failure on the coarser lattice.** The side-printed pushed block's fitted part is in two pieces at 1 mm, and whole at 0.625 mm.
+- **One density a column on the block's own cells** (the `pockets` route, without the thin slab) is worse on the 2.5 mm cells: on the
+  turn's block it is 37.5 MPa at 0.625 mm, was 4.6, and in four pieces at 1 mm; printed on its side, the long block is 41.5 MPa, was
+  12.2, and in two pieces at 1 mm. `core-154` should not rely on a 3D grid of this coarseness.
+- **A web thinner than two cells:** the slab is still in two pieces, the whole-grid route is now in two or three (it was one, hinged),
+  and the mesh is 38.2 MPa, was 25.5.
+- **The blind pocket under a kept top:** its peak clear of the clamps is 7 % under the mesh's at 0.625 mm and 36 % over it at 1 mm
+  (was 20 % over at the finer). With its largest pocket moved 0.5 mm the part no longer evaluated to a closed body (one open edge).
+- **Refused as before:** the corner load along Y, and a cut with kept faces at both ends.
 
 ### How the tool should check and report
 

@@ -6,8 +6,14 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-24 (found by core-153)
 depends: [core-153]
-status: open
+status: done
 ---
+
+**Shipped (2026-12-25 UTC).** As proposed: the bench now cuts, moves and decimates its `mesh` case as `lighten_part` does, and
+prints how far the named faces are from the original's (0.0000 mm on `ai-081`'s block, was 0.3024; 17.58 g, the tool's own
+answer, was 17.93). Every row of the decision's results table was run again on the block's new cells and recorded there,
+dated. The verdict holds (five of seven block runs), with new failures of the whole-grid `pockets` route and one edit check
+that matter to `core-154` and `core-155`.
 
 ## Problem
 
