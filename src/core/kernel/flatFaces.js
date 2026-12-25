@@ -167,6 +167,16 @@
  * a smaller one, in a body over about 46 mm across, is still read as a sliver, and moves at most
  * 0.1 mm³.
  *
+ * ## A tip that holds the bounding box (`TODO/FIND-core-159`)
+ *
+ * Two overlapping cylinders, one shell per colour: the shell ends in a thin tip, and the rename of a
+ * corner 0.029 mm away onto the tip's own neighbour flattened it, leaving a triangle 0.13 mm long
+ * lying on the wall beside it. `cutSharedRuns` is what takes such a flap away, but the tip was the
+ * box's lowest x, so it could not. The surface balanced, and only the file showed it: the
+ * serializer cut the wall along the flap's own side, which then carried four triangles. A flap that
+ * cannot be cut now undoes what made it: the go is redone with that face's corners kept, as for a
+ * bulge.
+ *
  * @module core/kernel/flatFaces
  */
 
@@ -1020,6 +1030,8 @@ function cleanOnce(polygons, ids, cornerCount, boxFaces, tolerance, excluded, un
   let changed = 0
   /** @type {number[]} Where in `keptPolygons` the polygons a collapse touched landed. */
   const collapsedAt = []
+  /** @type {Map<number, number>} Where in `keptPolygons` a new triangle landed → the face it is of. */
+  const rebuiltAt = new Map()
   /** @type {{ vertices: Vec3[] }[]} */
   const keptPolygons = []
   /** @type {number[][]} */
@@ -1054,9 +1066,10 @@ function cleanOnce(polygons, ids, cornerCount, boxFaces, tolerance, excluded, un
   // corners. Measured on a planetary set turned by 89.1, 0, 86.8° and cut by a 2 mm hole: a
   // planet's flank and the ring's, one triangle each, walked opposite ways, so one side of the file
   // carried four triangles.
-  for (const triangles of triangulated.values()) {
+  for (const [face, triangles] of triangulated) {
     for (const triangle of triangles) {
       collapsedAt.push(keptPolygons.length)
+      rebuiltAt.set(keptPolygons.length, face)
       keptPolygons.push({ vertices: triangle.map((id) => /** @type {Vec3} */ (coordinates[id])) })
       keptIds.push(triangle)
     }
@@ -1080,7 +1093,16 @@ function cleanOnce(polygons, ids, cornerCount, boxFaces, tolerance, excluded, un
     }
   }
   // Two that walk back along two sides of each other in a row share a triangle of no volume.
-  changed += cutSharedRuns(keptPolygons, keptIds, collapsedAt, gone, (vertex) => facesAt(vertex) !== 0)
+  const shared = cutSharedRuns(keptPolygons, keptIds, collapsedAt, gone, (vertex) => facesAt(vertex) !== 0)
+  changed += shared.changed
+  // One it had to leave, because its tip holds the bounding box, is a flap lying on its neighbour:
+  // the go is redone without what made it (`TODO/FIND-core-159`).
+  const flapped = new Set(shared.left.flatMap((at) => rebuiltAt.get(at) ?? []))
+  if (flapped.size > 0) {
+    const renamed = [...flapped].filter((face) => renamedFaces.has(face))
+    if (renamed.length > 0) return { changed: 0, failed: [], bulging: renamed.flatMap((face) => faces[face]) }
+    return { changed: 0, failed: [...flapped].flatMap((face) => faces[face]), bulging: [] }
+  }
   if (gone.includes(1)) {
     let write = 0
     for (let at = 0; at < keptPolygons.length; at += 1) {
@@ -1162,17 +1184,21 @@ function reverses(first, second) {
  * moves, every side keeps its balance, and the volume changes only by the two triangles'
  * difference, a weld at most. A polygon that is then two corners was the shared triangle itself. It
  * repeats until no pair is left, so two polygons that share all their corners end up both gone, as
- * twins do. A `y` that `pinned` holds (a vertex on the bounding box) stays.
+ * twins do. A `y` that `pinned` holds (a vertex on the bounding box) stays, and the two polygons are
+ * reported in `left`.
  *
  * @param {{ vertices: Vec3[] }[]} polygons
  * @param {number[][]} ids Per polygon, its corner ids.
  * @param {number[]} candidates Indices into `polygons` a collapse touched.
  * @param {Uint8Array} gone Per polygon, 1 once dropped.
  * @param {(vertex: Vec3) => boolean} pinned
- * @returns {number} How many polygons changed.
+ * @returns {{ changed: number, left: number[] }} How many polygons changed, and the indices of those
+ *   still sharing a triangle that `pinned` holds.
  */
 function cutSharedRuns(polygons, ids, candidates, gone, pinned) {
   let changed = 0
+  /** @type {number[]} */
+  let left = []
   for (let round = 0; round < candidates.length; round += 1) {
     /** @type {Map<string, number>} `x,y,z` → the polygon walking those three corners in a row. */
     const runs = new Map()
@@ -1184,6 +1210,7 @@ function cutSharedRuns(polygons, ids, candidates, gone, pinned) {
       }
     }
     let cut = false
+    left = []
     for (const at of candidates) {
       if (gone[at] === 1) continue
       const polygonIds = ids[at]
@@ -1196,7 +1223,10 @@ function cutSharedRuns(polygons, ids, candidates, gone, pinned) {
         if (other === undefined || other === at || gone[other] === 1) continue
         const otherIds = ids[other]
         const otherMiddle = (otherIds.indexOf(z) + 1) % otherIds.length
-        if (pinned(polygons[at].vertices[middle]) || pinned(polygons[other].vertices[otherMiddle])) continue
+        if (pinned(polygons[at].vertices[middle]) || pinned(polygons[other].vertices[otherMiddle])) {
+          left.push(at, other)
+          continue
+        }
         for (const [index, where] of /** @type {[number, number][]} */ ([
           [at, middle],
           [other, otherMiddle],
@@ -1215,7 +1245,7 @@ function cutSharedRuns(polygons, ids, candidates, gone, pinned) {
     }
     if (!cut) break
   }
-  return changed
+  return { changed, left }
 }
 
 /**

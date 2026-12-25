@@ -668,6 +668,10 @@ Read from the npm registry and the GitHub API on 2026-12-24.
   up within 0.1 %. Two shells failed the closed-edge check: in one, four faces meet along a single edge, and
   the other also has an open edge that the watertight repair reports. The single-solid union the STL uses failed
   the same check on four of the 2,500.
+- **2026-12-25, `core-159`.** Those six cases are closed. On a second seed of 2,500 groups three still fail
+  (one STL drops a whole cap face; two have smaller leftovers), so
+  "watertight" is a repair that works in nearly every case, not a guarantee, and `docs/export.md` says so.
+  `openEdgesOf` reading 0 does not prove the written file is closed (`TROUBLESHOOTING.md`, 2026-12-25).
 - **Size and time.** A 229,452-triangle scan is 16.27 MB (11.47 MB as STL) and takes 1,254 ms (1,239 ms as STL).
 - **Not compressed.** Deflate would bring that file to 3.14 MB, but it would make the export job asynchronous. The
   files run 1.3 to 1.4 times the STL, so they are stored uncompressed.

@@ -8787,3 +8787,20 @@ Built with Claude Code, reviewed by me.
 
 ---
 
+## 2026-12-25T05:19:08Z — Fewer gaps in overlapping-part exports (core-159)
+
+**Post:** WarpCad's exports of overlapping parts could leave rare open edges: an open triangle side, and in one 3MF shell an edge met by four faces instead of two. On one set of 2,500 random groups, the STL unions and 3MF colour parts that had any gap now have none.
+
+There were three causes. A strip thinner than the weld folded back along its neighbour, a quad's diagonal landed on a side that already existed, and a flat-face cleanup flattened a thin tip into a flap. Each now has its own targeted fix. No corner moves, and the largest volume change is under four millionths. Exports driven in a production build on Chromium and WebKit slice in CuraEngine with no overlapping or disconnected face.
+
+Gaps are still possible. A second seed of groups still fails, one case with a whole cap face missing from the file, so the export docs no longer promise that every file is closed. The fix is recorded in the project's TODO files with the cases still open.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #3DPrinting #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** seed 7 sweep of 2,500 groups: STL unions open 4 to 0, 3MF shells 2 of 6,611 to 0, groups with any failure 5 to 0 → caller-run sweep output, this session; largest volume change 3.9e-6 relative → same run; CuraEngine slice with no overlapping or disconnected face, production build on Chromium and WebKit → caller-run export check, this session; second seed still failing, docs/export.md no longer says every file is closed → seed 20261224 sweep output, this session; diff of docs/export.md (staged)
+**Not checked:** no printer run; no slicer besides the CuraEngine slice
+**To Add:** repo URL once public
+
+---

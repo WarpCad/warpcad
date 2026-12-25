@@ -881,3 +881,24 @@ such a race, preload a delayed `DecompressionStream` with `NODE_OPTIONS="--impor
 **Fix / Prevention:** a support sum below `SMAX_MIN_SUM` (1e-280, a support density of about 1e-7) is treated as empty, so the smooth maximum is 0 and the derivative is 0. The result changes by less than 1e-7. The regression test in `filters.spec.js` fails on the old code. When a derivative has `sum ** negative`, guard on a threshold well above the denormal range, not on `> 0`.
 
 **Steps taken to resolve:** traced the first non-finite value in the inner solve back to the filter's derivative array, printed the support sums at that iteration (denormal), and reproduced it with a 3D cantilever in Node.
+
+---
+
+### 2026-12-25 — `openEdgesOf` reads 0 and the exported file still has open or four-way edges
+
+**What happened:** overlapping parts whose repaired solid counted 0 open edges wrote an STL or 3MF with an edge
+met by four triangles, and in one case with a whole cap face missing (`core-159`).
+
+**Why it happened:** `openEdgesOf` walks the polygons. The file is made later, by the serializer, which does two
+more things. It splits a quad along a diagonal, which can lie on a side that already exists, so that side then
+carries four triangles. And JSCAD's `generalize` snaps first (`snapPolygons`), which sums unit corner normals to
+decide whether a polygon has any area; on a six-corner cap with corners in a line the sum can cancel to exactly
+0, and the face is dropped.
+
+**Fix / Prevention:** check the triangles that are written, not the polygons: serialise the solid (or take
+`generalize({ snap: true, triangulate: true })`), weld the corners, and count directed edges that are not matched
+exactly once by their reverse. `src/core/kernel/watertightOverlaps.spec.js` does this. `makeWatertight`'s
+`turnQuads` turns a quad's diagonal where it would land on a side.
+
+**Steps taken to resolve:** generated 2,500 random groups with a fixed seed, checked the written triangles, reduced
+the failing groups to the parts that matter and traced which step left the edge.

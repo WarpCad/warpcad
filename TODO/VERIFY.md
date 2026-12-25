@@ -59,6 +59,16 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### core-159 — Close the rare open edges in overlapping parts (2026-12-25 05:18 UTC)
+
+Driven on a production build (`chromium` and `webkit`, 1440 × 900, real mouse). Scenario 11 records the exports. The
+downloads were checked by reading their triangles and by CuraEngine, not by eye in a viewer.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | Six overlapping spheres, cylinders and boxes in three colours, a gear cut and a thread cut: STL and 3MF are closed | OK | 0 unmatched sides in all 3MF parts and STL files; CuraEngine sliced the STL files with no overlapping or disconnected face |
+| 2 | The three cases still open on the second seed | Moved | `core-160` (case 487), `core-161` (1267, 1239) |
+
 ### io-066 — Export a 3MF that keeps each part's colour (2026-12-25 04:45 UTC)
 
 Driven on a production build (`chromium` 1440 × 900, real mouse): the documented cube and cylinder, the cylinder sunk

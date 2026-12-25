@@ -5,7 +5,7 @@ import modeling from '@jscad/modeling'
 import { libraryRow } from '../library.js'
 import { evaluate } from './index.js'
 import { getEntry } from './registry.js'
-import { makeWatertight, openEdgesOf, releasePinchedEdges } from './watertight.js'
+import { makeWatertight, openEdgesOf, releasePinchedEdges, turnQuads } from './watertight.js'
 
 const { primitives, geometries, transforms, measurements, booleans, modifiers } = modeling
 
@@ -365,6 +365,117 @@ describe('releasePinchedEdges: a folded sliver pair (FIND-core-103)', () => {
     const before = structuredClone(ids)
     expect(releasePinchedEdges(polygons, ids, cornerCount, tolerance)).toBe(0)
     expect(ids).toEqual(before)
+  })
+})
+
+/**
+ * `FIND-core-159`'s strip, in miniature: a 10 mm cube whose top is two rectangles meeting along
+ * y = 5 from `A` (id 8) to `C` (id 9), with two more corners on that line, `v` (id 10, x = 4) and `w`
+ * (id 11, x = 6). Both rectangles walk the chain, and on it lie the strip `A, v, w, C` and, the other
+ * way up, the two triangles `C, w, A` and `w, v, A` that cover it. Every side is walked as often one
+ * way as the other, v–w twice each way, and no two faces are each other reversed.
+ *
+ * @param {{ off?: number }} [options] `off`: how far `v` and `w` are off the line, mm.
+ */
+function foldedChain(options = {}) {
+  const off = options.off ?? 5e-4
+  /** @type {[number, number, number][]} */
+  const corners = [
+    [0, 0, 0],
+    [10, 0, 0],
+    [10, 10, 0],
+    [0, 10, 0],
+    [0, 0, 10],
+    [10, 0, 10],
+    [10, 10, 10],
+    [0, 10, 10],
+    [0, 5, 10],
+    [10, 5, 10],
+    [4, 5 + off, 10],
+    [6, 5 + off, 10],
+  ]
+  const loops = [
+    [0, 3, 2, 1],
+    [4, 5, 9, 11, 10, 8],
+    [8, 10, 11, 9],
+    [8, 10, 11, 9, 6, 7],
+    [9, 11, 8],
+    [11, 10, 8],
+    [0, 1, 5, 4],
+    [1, 2, 6, 9, 5],
+    [2, 3, 7, 6],
+    [3, 0, 4, 8, 7],
+  ]
+  return {
+    corners,
+    polygons: loops.map((loop) => ({ vertices: loop.map((id) => corners[id]) })),
+    ids: loops.map((loop) => loop.slice()),
+    cornerCount: corners.length,
+    tolerance: 1e-3,
+  }
+}
+
+describe('releasePinchedEdges: a strip folded back along a chain of sides (FIND-core-159)', () => {
+  /** @param {ReturnType<typeof foldedChain>} surface */
+  const solidOf = ({ polygons }) => geometries.geom3.create(polygons.map(({ vertices }) => geometries.poly3.create(vertices)))
+
+  it.each([
+    ['half a weld off the line', 5e-4],
+    ['1.4 welds off it, one on either side', 1.4e-3],
+  ])('joins it to the face it lies on, %s, and moves nothing', (_, off) => {
+    const surface = foldedChain({ off })
+    const { corners, polygons, ids, cornerCount, tolerance } = surface
+    expect([walks(ids, 10, 11), walks(ids, 11, 10)]).toEqual([2, 2])
+    expect(releasePinchedEdges(polygons, ids, cornerCount, tolerance)).toBeGreaterThan(0)
+    for (const loop of ids) {
+      for (let at = 0; at < loop.length; at += 1) {
+        const [from, to] = [loop[at], loop[(at + 1) % loop.length]]
+        expect([walks(ids, from, to), walks(ids, to, from)]).toEqual([1, 1])
+      }
+    }
+    for (let index = 0; index < polygons.length; index += 1) expect(polygons[index].vertices).toEqual(ids[index].map((id) => corners[id]))
+    expect(measurements.measureVolume(solidOf(surface))).toBeCloseTo(1000, 1)
+    expect(measurements.measureBoundingBox(solidOf(surface))).toEqual([[0, 0, 0], [10, 10, 10]])
+  })
+
+  it('keeps one wider than two welds: that is surface', () => {
+    const { polygons, ids, cornerCount, tolerance } = foldedChain({ off: 1e-2 })
+    const before = structuredClone(ids)
+    expect(releasePinchedEdges(polygons, ids, cornerCount, tolerance)).toBe(0)
+    expect(ids).toEqual(before)
+  })
+})
+
+describe('turnQuads: a quad is not cut along a side the surface has (FIND-core-159)', () => {
+  /** @param {number[][]} loops @param {[number, number, number][]} corners */
+  const surfaceOf = (loops, corners) => ({ polygons: loops.map((loop) => ({ vertices: loop.map((id) => corners[id]) })), ids: loops.map((loop) => loop.slice()) })
+  /** @type {[number, number, number][]} */
+  const square = [[0, 0, 0], [10, 0, 0], [10, 10, 0], [0, 10, 0], [5, 5, -5]]
+
+  it('starts the quad one corner later, at the same corners', () => {
+    const { polygons, ids } = surfaceOf([[0, 1, 2, 3], [0, 2, 4]], square)
+    expect(turnQuads(polygons, ids, 5, 1e-3)).toBe(1)
+    expect(ids).toEqual([[1, 2, 3, 0], [0, 2, 4]])
+    expect(polygons[0].vertices).toEqual([square[1], square[2], square[3], square[0]])
+  })
+
+  it('turns one of two quads cut along the same diagonal, not both', () => {
+    const { polygons, ids } = surfaceOf([[0, 1, 2, 3], [2, 1, 0, 4]], square)
+    expect(turnQuads(polygons, ids, 5, 1e-3)).toBe(1)
+    expect(ids).toEqual([[1, 2, 3, 0], [2, 1, 0, 4]])
+  })
+
+  it('leaves a quad whose cut is its own, one whose other cut is a side too, and a dented one', () => {
+    for (const [loops, corners] of /** @type {[number[][], [number, number, number][]][]} */ ([
+      [[[0, 1, 2, 3], [1, 3, 4]], square],
+      [[[0, 1, 2, 3], [0, 2, 4], [1, 3, 4]], square],
+      // Corner 2 pushed in past the other diagonal: cut 1–3 would turn a triangle over.
+      [[[0, 1, 2, 3], [0, 2, 4]], [[0, 0, 0], [10, 0, 0], [3, 3, 0], [0, 10, 0], [5, 5, -5]]],
+    ])) {
+      const { polygons, ids } = surfaceOf(loops, corners)
+      expect(turnQuads(polygons, ids, 5, 1e-3)).toBe(0)
+      expect(ids).toEqual(loops)
+    }
   })
 })
 

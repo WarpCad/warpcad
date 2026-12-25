@@ -62,7 +62,7 @@ History, so Undo puts it back. A 3MF file says what units it uses, so it has no 
   A file over a cap is refused, with its reason shown in the line at the top of the view, and
   nothing is added to the project. A file that is not an STL, or is cut short, is refused the same way.
 - **Cleaned up on the way in:** corners that coincide are welded so the faces share edges,
-  and triangles with no area are dropped, so the part exports as a closed shape.
+  and triangles with no area are dropped, so the part can [export as a closed shape](export.md#checking-a-file).
 - **Not parametric.** An imported mesh has no sizes to edit, so the Inspector shows its size as a
   measurement. You can move, rotate, combine and cut it (Union, Subtract and Intersect work as
   they do with any body), but you can't change its dimensions as numbers.

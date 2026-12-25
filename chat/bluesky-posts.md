@@ -6064,3 +6064,14 @@ Built with Claude Code, reviewed by me.
 
 ---
 
+## 2026-12-25T05:19:08Z — Fewer gaps in overlapping-part exports (core-159)
+
+**Post:** Overlapping parts now export with far fewer gaps. On one test seed, 4 of 2,500 STL unions and 2 of 6,611 3MF colour parts had open edges; now none do. A second seed still shows rare gaps, so the export docs no longer promise every file is closed. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #3DPrinting #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** STL unions open 4 to 0 and 3MF shells 2 of 6,611 to 0 on seed 7 (2,500 groups), measured this session → caller-run sweep output; second seed still has failing groups (8 to 3) → caller-run sweep output, this session; docs/export.md no longer says every file is closed → diff of docs/export.md (staged)
+**Not checked:** no slicer or printer run on these files beyond the CuraEngine slice reported for the commit
+**To Add:** repo URL once public, docs site URL once it exists
+
+---

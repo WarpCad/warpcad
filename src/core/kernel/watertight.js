@@ -123,6 +123,11 @@
  * pair on a side walked twice each way qualifies, each face no wider than the weld, and never one
  * that holds the bounding box.
  *
+ * And it takes out a strip folded back along several of a neighbour's sides (`TODO/FIND-core-159`):
+ * where two overlapping parts cross almost along a line, one face got the whole chain of corners
+ * on that line inserted and split into itself and a strip a weld or so wide, lying back on it. Four
+ * faces then met on each side of the chain. {@link foldedStrip} joins the strip to the neighbour.
+ *
  * ### Corners on the bounding box (`TODO/FIND-core-089`)
  *
  * `@jscad/modeling` re-tessellates every flat face a boolean leaves with the same sweep line, which
@@ -356,7 +361,11 @@ export function makeWatertight(solid) {
 
   // A face can now visit one corner twice — fused onto itself, or given the same corner on
   // two sides of an acute angle — so it is split into the simple loops it walks.
-  inserted += splitAtRepeatedCorners(polygons, ids)
+  const split = splitAtRepeatedCorners(polygons, ids)
+  // A strip that split left folded back on its neighbour goes before the cleanup below, which would
+  // cut the neighbour into triangles that no longer walk the strip's sides in a row
+  // (`TODO/FIND-core-159`).
+  if (split > 0) inserted += split + releasePinchedEdges(polygons, ids, cornerCount, tolerance)
 
   // The surface is closed now, at the serializer's weld. A flat face a boolean cut into sweep
   // strips thinner than a slicer's own weld is triangulated afresh from its outline
@@ -382,6 +391,10 @@ export function makeWatertight(solid) {
     const again = cleanFlatFaces(polygons, ids, cornerCount, box.faces, tolerance)
     if (again > 0) inserted += again + splitAtRepeatedCorners(polygons, ids) + releasePinchedEdges(polygons, ids, cornerCount, tolerance)
   }
+
+  // The file is triangles: a quad must not be cut along a side the surface already has
+  // (`TODO/FIND-core-159`).
+  inserted += turnQuads(polygons, ids, cornerCount, tolerance)
 
   // `inserted` also counts corners fused, faces dropped and loops split: the polygons changed.
   if (inserted === 0) return solid
@@ -711,6 +724,13 @@ function splitAtRepeatedCorners(polygons, ids) {
  * qualifies: both faces within `tolerance` wide, and the box kept bit for bit). The side keeps one
  * face each way, and no other side's balance changes.
  *
+ * ## A strip folded back along a chain of sides (`TODO/FIND-core-159`)
+ *
+ * The first two repairs take out one corner, or a pair that is reversed whole. A strip whose sides
+ * run back along two or more of a neighbour's is neither: its last corner cannot be taken out,
+ * because the side that would replace it is the strip's own far side, already walked. When nothing
+ * else qualifies, the strip is joined to that neighbour ({@link foldedStrip} says what qualifies).
+ *
  * @param {{ vertices: Vec3[] }[]} polygons
  * @param {number[][]} ids Per polygon, its vertices' corner ids, with no corner repeated.
  * @param {number} cornerCount
@@ -765,14 +785,27 @@ export function releasePinchedEdges(polygons, ids, cornerCount, tolerance) {
         if (walked(low, high) < 2 || walked(high, low) < 2) break
         box ??= boxOfPolygons(polygons)
         const fold = foldedSliverPair(polygons, ids, visitors, gone, low, tolerance, box)
-        if (fold === null) break
-        for (const index of fold) {
-          gone.add(index)
+        // Or a strip folded back along several sides of one neighbour (`TODO/FIND-core-159`).
+        const strip = fold === null ? foldedStrip(polygons, ids, visitors, walked, gone, low, high, tolerance, box) : null
+        if (fold === null && strip === null) break
+        /** @param {number} index @param {number} by */
+        const tallySides = (index, by) => {
           const polygonIds = ids[index]
-          for (let corner = 0; corner < polygonIds.length; corner += 1) {
-            tally(polygonIds[corner], polygonIds[(corner + 1) % polygonIds.length], -1)
-            visitors.get(polygonIds[corner])?.delete(index)
-          }
+          for (let corner = 0; corner < polygonIds.length; corner += 1) tally(polygonIds[corner], polygonIds[(corner + 1) % polygonIds.length], by)
+        }
+        const dropped = fold ?? [/** @type {FoldedStrip} */ (strip).strip]
+        for (const index of dropped) {
+          gone.add(index)
+          tallySides(index, -1)
+          for (const id of ids[index]) visitors.get(id)?.delete(index)
+        }
+        if (strip !== null) {
+          const { neighbour, chain } = strip
+          tallySides(neighbour, -1)
+          polygons[neighbour] = { vertices: polygons[neighbour].vertices.filter((_, at) => !chain.includes(ids[neighbour][at])) }
+          ids[neighbour] = ids[neighbour].filter((id) => !chain.includes(id))
+          tallySides(neighbour, 1)
+          for (const id of chain) visitors.get(id)?.delete(neighbour)
         }
         changed += 2
         continue
@@ -861,6 +894,97 @@ function foldedSliverPair(polygons, ids, visitors, gone, corner, tolerance, box)
 }
 
 /**
+ * A strip {@link releasePinchedEdges} can join to the face it is folded back on.
+ *
+ * @typedef {object} FoldedStrip
+ * @property {number} strip Index of the polygon to drop.
+ * @property {number} neighbour Index of the polygon it lies along.
+ * @property {number[]} chain The corners `neighbour` loses: every corner of the strip but two.
+ */
+
+/**
+ * A face of the side `low`–`high` that is a strip folded back along two or more sides in a row of
+ * one neighbour (`TODO/FIND-core-159`), or `null` when there is none.
+ *
+ * ## The defect
+ *
+ * Measured on the unions of overlapping spheres, cylinders and boxes. Where a curved part leaves a
+ * flat face almost along one of its own edges, a run of corners 6 to 35 ε apart lies on one line to
+ * within the weld. The T-junction pass inserts the run into every open side along that line, one
+ * polygon gets it on both of its long sides, and {@link splitAtRepeatedCorners} cuts that polygon
+ * into real surface and a strip `a, w₁ … wₙ, b` 0.2 to 1.4 ε wide. The strip walks back along
+ * `b … a` of the large face beside it, while the facets of the curved part and small slivers walk
+ * the same sides rightly, so each side of the chain has four faces.
+ *
+ * ## What qualifies
+ *
+ * - The strip's corners are `a, w₁ … wₙ, b`, and the neighbour walks all of them, in a row, the
+ *   other way: `b, wₙ … w₁, a`.
+ * - Every `w` lies between `a` and `b`, `tolerance` clear of both, and within `2 × tolerance` of the
+ *   line between them, at both polygons' own coordinates ({@link offsetFromSide}). A corner gets into a strip by lying within
+ *   `tolerance` of a line, and a strip has one on either side, so that is as wide as one can be:
+ *   the two parts of the finding's case 137 alone leave one 1.42 ε wide. A wider one is real surface.
+ * - The strip's remaining side is shared: another face walks it the other way. Where none does, the
+ *   surface is open there, and that is not this pass's to close.
+ * - The neighbour has a corner besides these, so it is still a polygon.
+ * - The box stays the same bit for bit.
+ *
+ * Joined, the neighbour walks `b → a` straight, which is the strip's own remaining side. The strip's
+ * other sides and the neighbour's cancel, so each side of the chain loses one face each way, no
+ * side gains one, and no balance changes. No coordinate moves, and no surface either: every corner
+ * of the strip is one of the neighbour's, so the two lie on each other. The first that qualifies in
+ * polygon order goes.
+ *
+ * @param {{ vertices: Vec3[] }[]} polygons
+ * @param {number[][]} ids
+ * @param {Map<number, Set<number>>} visitors Holds `low` and `high`, without the polygons in `gone`.
+ * @param {(from: number, to: number) => number} walked How often a directed side is walked.
+ * @param {Set<number>} gone Polygons already dropped.
+ * @param {number} low
+ * @param {number} high
+ * @param {number} tolerance
+ * @param {{ min: Vec3, max: Vec3 }} box The polygons' box before anything was dropped.
+ * @returns {FoldedStrip | null}
+ */
+function foldedStrip(polygons, ids, visitors, walked, gone, low, high, tolerance, box) {
+  const reach = 2 * tolerance
+  const atHigh = /** @type {Set<number>} */ (visitors.get(high))
+  const around = [.../** @type {Set<number>} */ (visitors.get(low))].filter((index) => atHigh.has(index)).sort((x, y) => x - y)
+  for (const strip of around) {
+    const stripIds = ids[strip]
+    const n = stripIds.length
+    for (let last = 0; last < n; last += 1) {
+      // The strip read from the far end of its remaining side, `b → a`: a, w₁ … wₙ, b.
+      const walk = stripIds.map((_, step) => (last + 1 + step) % n)
+      const run = walk.map((at) => stripIds[at])
+      const chain = run.slice(1, -1)
+      // The pinched side must be one of the chain's, not the side that stays.
+      const lowAt = run.indexOf(low)
+      const highAt = run.indexOf(high)
+      if (Math.abs(lowAt - highAt) !== 1) continue
+      if (walked(run[0], run[n - 1]) < walked(run[n - 1], run[0])) continue
+      const points = walk.map((at) => polygons[strip].vertices[at])
+      if (!points.slice(1, -1).every((point) => offsetFromSide(points[0], point, points[n - 1], tolerance, reach) >= 0)) continue
+      for (const neighbour of around) {
+        const neighbourIds = ids[neighbour]
+        const size = neighbourIds.length
+        if (neighbour === strip || size <= n) continue
+        const start = neighbourIds.indexOf(run[n - 1])
+        if (start === -1 || !run.every((id, step) => neighbourIds[(start + n - 1 - step) % size] === id)) continue
+        const { vertices } = polygons[neighbour]
+        const from = vertices[start]
+        const to = vertices[(start + n - 1) % size]
+        if (!chain.every((_, step) => offsetFromSide(from, vertices[(start + 1 + step) % size], to, tolerance, reach) >= 0)) continue
+        const rest = { vertices: vertices.filter((_, at) => !chain.includes(neighbourIds[at])) }
+        if (holdsBox(polygons, gone, [strip, neighbour], box, rest)) continue
+        return { strip, neighbour, chain }
+      }
+    }
+  }
+  return null
+}
+
+/**
  * Whether `second` walks the corners of `first` in exactly the reverse order.
  *
  * @param {number[]} first
@@ -896,24 +1020,24 @@ function isSliver(vertices, tolerance) {
 }
 
 /**
- * Whether dropping `drop` (and what is in `gone`) would change the bounding box: only when one of
- * their corners lies on it, and then by measuring what is left.
+ * Whether dropping `drop` (and what is in `gone`), and adding `instead` when given, would change the
+ * bounding box: only when one of their corners lies on it, and then by measuring what is left.
  *
  * @param {{ vertices: Vec3[] }[]} polygons
  * @param {Set<number>} gone
  * @param {number[]} drop
  * @param {{ min: Vec3, max: Vec3 }} box
+ * @param {{ vertices: Vec3[] }} [instead] What replaces a dropped polygon.
  * @returns {boolean}
  */
-function holdsBox(polygons, gone, drop, box) {
+function holdsBox(polygons, gone, drop, box, instead) {
   const touches = drop.some((index) =>
     polygons[index].vertices.some((vertex) => [0, 1, 2].some((axis) => vertex[axis] === box.min[axis] || vertex[axis] === box.max[axis]))
   )
   if (!touches) return false
-  return !boxIs(
-    polygons.filter((_, index) => !gone.has(index) && !drop.includes(index)),
-    box
-  )
+  const left = polygons.filter((_, index) => !gone.has(index) && !drop.includes(index))
+  if (instead) left.push(instead)
+  return !boxIs(left, box)
 }
 
 /**
@@ -980,9 +1104,10 @@ function pinchedPair(polygons, ids, visitors, walked, low, high, tolerance) {
  * @param {Vec3} point
  * @param {Vec3} end
  * @param {number} tolerance
+ * @param {number} [reach] How far off the line it may be, where that is not `tolerance`.
  * @returns {number} Perpendicular distance in mm, or -1.
  */
-function offsetFromSide(start, point, end, tolerance) {
+function offsetFromSide(start, point, end, tolerance, reach = tolerance) {
   const dx = end[0] - start[0]
   const dy = end[1] - start[1]
   const dz = end[2] - start[2]
@@ -996,7 +1121,89 @@ function offsetFromSide(start, point, end, tolerance) {
   const offY = start[1] + dy * along - point[1]
   const offZ = start[2] + dz * along - point[2]
   const offset = Math.sqrt(offX * offX + offY * offY + offZ * offZ)
-  return offset > tolerance ? -1 : offset
+  return offset > reach ? -1 : offset
+}
+
+/**
+ * Start a quad one corner later where the serializer would cut it along a side the surface already
+ * has (`TODO/FIND-core-159`). Mutates `polygons` and `ids` in place.
+ *
+ * The serializer writes a quad as two triangles split along its first diagonal, corner 0 to corner
+ * 2 (a polygon of more corners is split round a point of its own, so only a quad can do this).
+ * Measured on the unions of overlapping parts: slivers about a weld wide lie on one line, and a
+ * quad `721, 55, 11, 54` there had the 15 mm side 721–11 of two other faces as its diagonal. Every
+ * side of the polygons was walked once each way, so {@link openEdgesOf} read 0, and in the file that
+ * side had four triangles.
+ *
+ * Only where the quad starts changes, so the same quad is cut along its other diagonal. That one
+ * must be no side and no other quad's cut either, and must not turn over a triangle wider than the
+ * weld (the quad would have to be dented); otherwise the quad is left as it was. Exported for its
+ * spec; {@link makeWatertight} runs it last.
+ *
+ * @param {{ vertices: Vec3[] }[]} polygons
+ * @param {number[][]} ids
+ * @param {number} cornerCount
+ * @param {number} tolerance
+ * @returns {number} How many quads were turned.
+ */
+export function turnQuads(polygons, ids, cornerCount, tolerance) {
+  /** @param {number} a @param {number} b */
+  const keyOf = (a, b) => Math.min(a, b) * cornerCount + Math.max(a, b)
+  /** @type {Map<number, number>} The cut a quad gets → how many quads get it. */
+  const cuts = new Map()
+  for (const polygonIds of ids) {
+    if (polygonIds.length !== 4) continue
+    const key = keyOf(polygonIds[0], polygonIds[2])
+    cuts.set(key, (cuts.get(key) ?? 0) + 1)
+  }
+  if (cuts.size === 0) return 0
+  /** @type {Set<number>} The sides that are also a cut. */
+  const taken = new Set()
+  for (const polygonIds of ids) {
+    for (let corner = 0; corner < polygonIds.length; corner += 1) {
+      const key = keyOf(polygonIds[corner], polygonIds[(corner + 1) % polygonIds.length])
+      if (cuts.has(key)) taken.add(key)
+    }
+  }
+  /** @param {number} key */
+  const doubled = (key) => taken.has(key) || /** @type {number} */ (cuts.get(key)) > 1
+  /** @type {number[]} */
+  const stuck = []
+  for (let index = 0; index < ids.length; index += 1) {
+    if (ids[index].length === 4 && doubled(keyOf(ids[index][0], ids[index][2]))) stuck.push(index)
+  }
+  if (stuck.length === 0) return 0
+
+  /** @type {Set<number>} */
+  const sides = new Set()
+  for (const polygonIds of ids) {
+    for (let corner = 0; corner < polygonIds.length; corner += 1) sides.add(keyOf(polygonIds[corner], polygonIds[(corner + 1) % polygonIds.length]))
+  }
+  let turned = 0
+  for (const index of stuck) {
+    const [a, b, c, d] = ids[index]
+    const now = keyOf(a, c)
+    // An earlier turn may have freed it.
+    if (!doubled(now)) continue
+    const next = keyOf(b, d)
+    if (sides.has(next) || (cuts.get(next) ?? 0) > 0) continue
+    const [p, q, r, s] = polygons[index].vertices
+    const normal = newellOf(polygons[index].vertices)
+    const sound = [
+      [q, r, s],
+      [q, s, p],
+    ].every((triangle) => {
+      const own = newellOf(triangle)
+      return own[0] * normal[0] + own[1] * normal[1] + own[2] * normal[2] > 0 || isSliver(triangle, tolerance)
+    })
+    if (!sound) continue
+    polygons[index] = { vertices: [q, r, s, p] }
+    ids[index] = [b, c, d, a]
+    cuts.set(now, /** @type {number} */ (cuts.get(now)) - 1)
+    cuts.set(next, 1)
+    turned += 1
+  }
+  return turned
 }
 
 /**

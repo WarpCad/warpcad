@@ -130,7 +130,7 @@ In glTF each piece is its own named mesh.
 
 | Format | File | Best for | Notes |
 |---|---|---|---|
-| **STL** | `.stl` (binary) | Slicers and 3D printing | The default. Written so the surface is closed — no gaps for a slicer to complain about or "repair" into the wrong shape. |
+| **STL** | `.stl` (binary) | Slicers and 3D printing | The default. Repaired to a closed surface, so a slicer has no gaps to guess at. [Rare exceptions](#checking-a-file). |
 | **OBJ** | `.obj` | Mesh viewers and other modelling tools | Triangles, with shared corner points. Closed, exactly like the STL — it is written from the same solid. |
 | **glTF** | `.glb` (one binary file) | Web viewers, game engines, AR | A single self-contained file — there is no separate `.bin` to lose. Closed, like STL and OBJ. |
 | **3MF** | `.3mf` | Printing in more than one colour | The only one of the four that keeps your parts' colours. Each colour is a closed part of its own. |
@@ -242,15 +242,20 @@ The quickest check is to open it somewhere else. Any slicer (PrusaSlicer, Cura, 
 Studio), a mesh viewer (MeshLab, Blender, macOS Quick Look for STL and OBJ), or an online
 glTF viewer will do. The shape should match your viewport, at the size you built it.
 
-Every file WarpCad writes — STL, OBJ, glTF **and** 3MF — is a **closed surface**: every edge is
-shared by exactly two triangles. If your slicer offers a mesh check — PrusaSlicer's *Fix by
-Netfabb*, Bambu Studio's repair prompt, MeshLab's **Filters → Selection → Select
-non-manifold edges** — it should find nothing to repair, whether you exported a plain box, a
-Union of two shapes, a bolt from the library, or a whole scene of them in one file. In a 3MF, each
-colour's part is closed on its own.
+WarpCad repairs the surface of every file it writes — STL, OBJ, glTF **and** 3MF — so that it is **closed**:
+no holes, and every edge met by a matching one. In a 3MF, each colour's part is closed on its own. Your slicer's
+mesh check — PrusaSlicer's *Fix by Netfabb*, Bambu Studio's repair prompt, MeshLab's **Filters → Selection →
+Select non-manifold edges** — should normally find nothing to repair, whether you exported a plain box, a Union
+of two shapes, a bolt from the library, or a whole scene of them in one file.
+
+**Very rarely, overlapping parts can still leave a gap.** In tests on thousands of random groups of
+overlapping shapes, a few files had a small open edge and one was missing a whole flat face. A slicer will
+normally report this when it opens the file, and can usually repair a small one. Check the slicer's preview:
+if a surface is missing or looks wrong, move or resize one of the overlapping parts slightly and export
+again. WarpCad's own printability check can miss a gap that only appears in the written file.
 
 That holds for a **dense imported scan** with a cut made in it by **Subtract** too: the cut
-file is a closed surface at the precision the file is written in (a hundredth of a micrometre).
+file is repaired to a closed surface at the precision the file is written in (a hundredth of a micrometre).
 Slicers merge corners closer than a few hundredths of a millimetre (Cura's limit is 0.03 mm), so
 on the flat faces of a cut WarpCad leaves no corners that close: where the scan's surface runs
 nearly flat along a face of the cutter, corners a hair apart are joined before the file is

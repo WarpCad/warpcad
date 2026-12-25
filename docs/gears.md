@@ -98,7 +98,7 @@ sun are not available in the app yet.
 ## Printing pairs and sets
 
 A **Gear pair**, **Bevel pair**, **Worm pair** or **Planetary gear set** exports as separate
-pieces in one file, each a closed shape. To print the planetary set from the example above:
+pieces in one file, each [closed on its own](export.md#checking-a-file). To print the planetary set from the example above:
 
 1. Select the set and choose **File ▾ → Export…**, then **STL** and **Export**.
 2. Open the file in your slicer and split it into separate objects (often called **Split to
