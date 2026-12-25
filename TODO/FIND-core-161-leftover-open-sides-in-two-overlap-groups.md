@@ -18,6 +18,12 @@ Two leftovers of `core-159`'s second seed, both failing before that change too.
   the snap, JSCAD's `generalize` returns 2 fewer polygons and two quads share a diagonal. That its T-junction pass
   makes those quads is a suspicion, not traced.
 
+**Also: the closed-edge check does not see what the serializer's triangulation does** (added by `core-160`).
+`openEdgesOf` walks the polygons, so it reads 0 where the serializer's cut into triangles opens a side or doubles one
+(1239 above, and a quad's diagonal on an existing side, `TROUBLESHOOTING.md` 2026-12-25). `core-160` made it count the
+sides of a face the serializer leaves out, and no more. Checking the written triangles
+(`generalize({ snap: true, triangulate: true })`) would let the printability check report these.
+
 ## Reproduction
 
 `seed = 20261224`; case `n` is the `n`th pass of the loop, counting from 0, so every earlier case has to be generated too.
@@ -53,7 +59,7 @@ for(let n=0;n<2500;n++){const count=2+Math.floor(rnd()*3);const sh=[];for(let i=
 It prints, for the three cases:
 
 ```
-487  union openEdgesOf 0  file [6]  shells openEdgesOf [0,0,0]  file [0,0,0]
+487  union openEdgesOf 0  file [6]  shells openEdgesOf [0,0,0]  file [0,0,0]   (closed by core-160: file [0] now)
 1239 union openEdgesOf 0  file [0]  shells openEdgesOf [0,0,0]  file [2,0,0]
 1267 union openEdgesOf 4  file [4]  shells openEdgesOf [0,0,0]  file [0,0,0]
 ```
@@ -69,7 +75,8 @@ first. Move no corner further than the existing limits allow.
 
 ## Testing
 
-- **Unit:** each case writes 0 unmatched sides, volume unchanged within 0.1 %.
+- **Unit:** each case writes 0 unmatched sides, volume unchanged within 0.1 %. If the check is changed, a solid whose
+  file has open sides reads more than 0 from `openEdgesOf`.
 - **Regression:** `src/core/kernel/watertightOverlaps.spec.js`, and the `io-004`, `core-088`, `core-089`, `core-149` and
   `core-151` shapes stay closed.
 - **Acceptance scenarios that could break:** 11.

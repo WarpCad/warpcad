@@ -1,5 +1,15 @@
 # BlueSky Posts
 
+## [2026-12-25T06:10:00Z] — An exported union no longer loses a flat face
+
+**Post:** Some unions of overlapping shapes exported with a whole flat face missing, and WarpCad's own check said they were fine. The face's corner directions cancelled to zero, so the exporter took it for empty. It is now written as triangles. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #3DPrinting
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** the filed case's downloaded STL, OBJ and 3MF had 6 unmatched sides before and 0 after, in Chromium and WebKit; CuraEngine slices the STL with no mesh warning
+**Not checked:** a mesh viewer or a printer. Rare small open edges remain (2 of 5,000 random groups)
+**To Add:** repo URL once public, docs site URL once it exists
+
 ## [2026-12-21T02:15:00Z] — Double-click a project and WarpCad opens it, on Mac and Windows
 
 **Post:** WarpCad projects are .warpcad files, and until now the Mac and Windows apps never told the system so: Finder and Explorer had no idea the app could open one. The bundles now declare .warpcad as WarpCad's own type and .ndjson as an old-format alternate, and on Windows a second double-click hands its file to the open window instead of starting another copy.

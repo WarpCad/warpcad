@@ -5,7 +5,7 @@ import modeling from '@jscad/modeling'
 import { libraryRow } from '../library.js'
 import { evaluate } from './index.js'
 import { getEntry } from './registry.js'
-import { makeWatertight, openEdgesOf, releasePinchedEdges, turnQuads } from './watertight.js'
+import { makeWatertight, openEdgesOf, releasePinchedEdges, splitVanishingFaces, turnQuads } from './watertight.js'
 
 const { primitives, geometries, transforms, measurements, booleans, modifiers } = modeling
 
@@ -475,6 +475,77 @@ describe('turnQuads: a quad is not cut along a side the surface has (FIND-core-1
       const { polygons, ids } = surfaceOf(loops, corners)
       expect(turnQuads(polygons, ids, 5, 1e-3)).toBe(0)
       expect(ids).toEqual(loops)
+    }
+  })
+})
+
+describe('splitVanishingFaces: a face the serializer would drop is cut into triangles (FIND-core-160)', () => {
+  /** @param {number[][]} loops @param {[number, number, number][]} corners */
+  const surfaceOf = (loops, corners) => ({ polygons: loops.map((loop) => ({ vertices: loop.map((id) => corners[id]) })), ids: loops.map((loop) => loop.slice()) })
+  // Three corners turn left and three, on the bowed side, turn right: the normals sum to exactly 0
+  // (binary fractions on a binary grid, or a rounding error is left over and the face is kept).
+  const GRID = 1 / 1024
+  /** @type {[number, number, number][]} */
+  const bowed = [[0, 0, 0], [16, 0, 0], [11.75, 3.75, 0], [7.625, 7.625, 0], [3.75, 11.75, 0], [0, 16, 0], [5, 5, -5]]
+  const face = [0, 1, 2, 3, 4, 5]
+  /** @param {number[][]} ids Undirected sides, each once. */
+  const sidesOf = (ids) => new Set(ids.flatMap((loop) => loop.map((id, at) => [id, loop[(at + 1) % loop.length]].sort((a, b) => a - b).join('-'))))
+
+  it('uses every corner, adds none, keeps the outline and the winding', () => {
+    const { polygons, ids } = surfaceOf([face], bowed)
+    expect(splitVanishingFaces(polygons, ids, 7, GRID)).toBe(1)
+    expect(ids).toHaveLength(4)
+    expect(ids.every((loop) => loop.length === 3)).toBe(true)
+    expect(new Set(ids.flat())).toEqual(new Set(face))
+    polygons.forEach(({ vertices }, at) => expect(vertices).toEqual(ids[at].map((id) => bowed[id])))
+    const directed = ids.flatMap((loop) => loop.map((id, at) => `${id}>${loop[(at + 1) % 3]}`))
+    const outline = directed.filter((side) => !directed.includes(side.split('>').reverse().join('>')))
+    expect(outline.sort()).toEqual(face.map((id, at) => `${id}>${face[(at + 1) % 6]}`).sort())
+    expect(polygons.every(({ vertices }) => geometries.poly3.plane(/** @type {any} */ ({ vertices }))[2] > 0.999)).toBe(true)
+  })
+
+  it('adds no side the surface has, and none a quad will be cut along', () => {
+    // Four corners bowed into the top of a square, each in sight of both bottom corners.
+    /** @type {[number, number, number][]} */
+    const corners = [[0, 0, 0], [16, 0, 0], [16, 16, 0], [13, 15.75, 0], [10, 15.625, 0], [6, 15.625, 0], [3, 15.75, 0], [0, 16, 0], [5, 5, -5]]
+    const loop = [0, 1, 2, 3, 4, 5, 6, 7]
+    const inner = (/** @type {number[][]} */ ids) => [...sidesOf(ids.filter((ring) => !ring.includes(8)))].filter((side) => !sidesOf([loop]).has(side))
+    const free = surfaceOf([loop], corners)
+    expect(splitVanishingFaces(free.polygons, free.ids, 9, GRID)).toBe(1)
+    // Each cut it would choose, taken first by another face's side and then by a quad's diagonal.
+    const taken = inner(free.ids).map((side) => side.split('-').map(Number))
+    let split = 0
+    for (const [from, to] of taken) {
+      for (const other of [[from, to, 8], [from, 8, to, from + 1]]) {
+        const { polygons, ids } = surfaceOf([loop, other], corners)
+        if (splitVanishingFaces(polygons, ids, 9, GRID) === 0) {
+          expect(ids).toEqual([loop, other])
+          continue
+        }
+        split += 1
+        expect(ids).toContainEqual(other)
+        expect(inner(ids)).toHaveLength(5)
+        expect(inner(ids)).not.toContain(`${from}-${to}`)
+      }
+    }
+    expect(split).toBeGreaterThan(0)
+  })
+
+  it('leaves the face whole when its only cuts are taken', () => {
+    const { polygons, ids } = surfaceOf([face, [0, 3, 6]], bowed)
+    expect(splitVanishingFaces(polygons, ids, 7, GRID)).toBe(0)
+    expect(ids).toEqual([face, [0, 3, 6]])
+  })
+
+  it('leaves a sound face, and a sliver the serializer is right to drop', () => {
+    for (const corners of /** @type {[number, number, number][][]} */ ([
+      [[0, 0, 0], [10, 0, 0], [10, 5, 0], [10, 10, 0], [0, 10, 0], [0, 5, 0]],
+      // Every corner snaps onto one line.
+      [[0, 0, 0], [4, 1e-4, 0], [7, 0, 0], [10, 0, 0], [6, 2e-4, 0], [3, 3e-4, 0]],
+    ])) {
+      const { polygons, ids } = surfaceOf([face], corners)
+      expect(splitVanishingFaces(polygons, ids, 6, 1e-3)).toBe(0)
+      expect(ids).toEqual([face])
     }
   })
 })

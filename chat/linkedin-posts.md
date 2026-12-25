@@ -1,5 +1,21 @@
 # LinkedIn Posts
 
+## [2026-12-25T06:10:00Z] — A face that added up to nothing
+
+**Post:** One union of four overlapping shapes exported from WarpCad with a whole flat face missing. The model looked right on screen, and the printability check reported it closed.
+
+The library that writes the file asks whether each polygon has any area, and works out which way it faces by adding a direction for every corner, however slight the bend there. This face had six corners, three pointing up and three down. The sum was exactly zero, so the face was treated as empty. Our own repair step had created it, by placing corners a hair inside a straight side. Such a face is now written as triangles using its own corners, and the check counts any face the writer would still leave out.
+
+This does not make every export closed. Two of 5,000 random groups in our tests still had a small open edge.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #3DPrinting #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** unit tests red before the change; downloaded STL, OBJ and 3MF of the filed case read back with 0 unmatched sides in Chromium and WebKit
+**Not checked:** a mesh viewer or a printer
+**To Add:** repo URL once public, docs site URL once it exists
+
 ## [2026-12-21T02:15:00Z] — A file type is a promise the operating system has to hear
 
 **Post:** WarpCad saves projects as .warpcad files. On iPhone and iPad the app declared that type a month ago, so tapping one opens it. The Mac and Windows apps had the code to receive a file but never told Finder or Explorer they could, so a double-click did nothing useful.

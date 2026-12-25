@@ -13,7 +13,7 @@ status: done
 along several sides of its neighbour (`foldedStrip`), a quad whose written diagonal lay on an existing side
 (`turnQuads`), and, in 1357, a thin tip the flat-face cleanup flattened into a flap (`cutSharedRuns`). None was parts
 truly touching along one edge. No corner moves. Over a second seed of 2,500 groups three still fail, none worse than
-before: filed as [`core-160`](../FIND-core-160-whole-cap-face-missing-from-exported-union.md) (a whole cap face
+before: filed as [`core-160`](core-160-whole-cap-face-missing-from-exported-union.md) (a whole cap face
 missing from the file) and [`core-161`](../FIND-core-161-leftover-open-sides-in-two-overlap-groups.md).
 `docs/export.md` no longer promises that every file is closed.
 

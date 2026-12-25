@@ -900,5 +900,10 @@ decide whether a polygon has any area; on a six-corner cap with corners in a lin
 exactly once by their reverse. `src/core/kernel/watertightOverlaps.spec.js` does this. `makeWatertight`'s
 `turnQuads` turns a quad's diagonal where it would land on a side.
 
+**Update (`core-160`):** the dropped face is repaired and visible now. `splitVanishingFaces` triangulates such a
+face with its own corners, and `openEdgesOf` skips a face the serializer would leave out, so its sides read
+open. The quad-diagonal half is not: `openEdgesOf` still does not look at the written triangles, so it can read
+0 for a file that has open or four-way edges.
+
 **Steps taken to resolve:** generated 2,500 random groups with a fixed seed, checked the written triangles, reduced
 the failing groups to the parts that matter and traced which step left the edge.

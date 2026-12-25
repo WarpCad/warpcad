@@ -5,6 +5,9 @@
 // faces met on them (`foldedStrip`, watertight.js). In 1357 the sliver cleanup renamed a corner and
 // flattened the part's tip into a flap on the wall beside it, which only the written triangles
 // show (`cutSharedRuns`, flatFaces.js).
+//
+// And 487 (TODO/FIND-core-160), which needs all four of its parts: the serializer dropped a whole cap
+// face, because three of the cap's six corner normals point up and three down and it adds them up.
 import { describe, expect, it } from 'vitest'
 import modeling from '@jscad/modeling'
 
@@ -30,6 +33,12 @@ const softBox = (size) => primitives.roundedCuboid({ size, roundRadius: 1.5, seg
 // The sweep's own numbers in full: the defects are a fraction of a weld wide, and rounding loses them.
 /** @type {Record<string, () => Geom3[]>} */
 const GROUPS = {
+  487: () => [
+    placed(ball(10.083760131150484), [45.804450751747936, -36.363223255611956, 0.05967601994052529], [0.7106173443607986, 1.04332607681863, 0.046220448799431324]),
+    placed(primitives.cuboid({ size: [20.608235092367977, 20.65489110071212, 18.747180136386305] }), [46.92380849039182, -35.423307043500245, 8.092641266528517]),
+    placed(rod(9.159191721584648, 19.902626036200672), [48.64077534340322, -33.172298243734986, 6.515070534311235]),
+    placed(softBox([20.551132917404175, 22.296429749578238, 8.50600428134203]), [46.01983348513022, -32.41894010826945, 1.9655062998645008], [1.3252916252240539, 0.7506799867842346, 2.31320594670251]),
+  ],
   137: () => [
     placed(ball(4.7262346195057034), [57.68112780340016, -32.493821839336306, -8.547897753305733]),
     placed(rod(8.673585250973701, 9.626391822239384), [54.95581207703799, -28.653244828339666, -8.098668571561575], [0.5242058399599046, 1.4339631786569953, 2.26815795362927]),
@@ -130,5 +139,40 @@ describe('overlapping parts export closed (FIND-core-159)', () => {
     expect(repaired.map((solid) => openEdgesOf(solid).openEdges)).toEqual(raw.map(() => 0))
     expect(await openInFile(repaired)).toEqual(raw.map(() => 0))
     raw.forEach((solid, index) => expectSameShape(solid, repaired[index]))
+  })
+})
+
+describe('a face whose corner normals cancel is still written (FIND-core-160)', () => {
+  // A right-angled wedge, 5 mm thick. Its long side is bowed inward by less than a micron, at three
+  // corners: each cap then has three corners turning one way and three the other.
+  /** @type {[number, number][]} */
+  const CAP = [[0, 0], [10, 0], [7.4995, 2.4995], [4.9993, 4.9993], [2.4995, 7.4995], [0, 10]]
+  const wedge = () => {
+    /** @param {number} z @returns {Vec3[]} */
+    const ring = (z) => CAP.map(([x, y]) => [x, y, z])
+    const [low, high] = [ring(0), ring(5)]
+    return geometries.geom3.create([
+      geometries.poly3.create(high),
+      geometries.poly3.create(low.slice().reverse()),
+      ...CAP.map((_, at) => {
+        const next = (at + 1) % CAP.length
+        return geometries.poly3.create([low[at], low[next], high[next], high[at]])
+      }),
+    ])
+  }
+
+  it('has a cap the serializer reads as area-less, and the check sees it missing', () => {
+    const solid = wedge()
+    // The other cap, walked the other way, sums to a rounding error instead of 0, and is kept.
+    expect(geometries.poly3.measureArea(geometries.geom3.toPolygons(solid)[0])).toBe(0)
+    expect(openEdgesOf(solid).openEdges).toBe(6)
+  })
+
+  it('is written closed, with the same volume and box', async () => {
+    const solid = wedge()
+    const repaired = makeWatertight(solid)
+    expect(openEdgesOf(repaired).openEdges).toBe(0)
+    expect(await openInFile([repaired])).toEqual([0])
+    expectSameShape(solid, repaired)
   })
 })

@@ -231,7 +231,7 @@ import modeling from '@jscad/modeling'
 
 import { cleanFlatFaces, triangulateFace } from './flatFaces.js'
 
-const { geometries, measurements } = modeling
+const { geometries, maths, measurements } = modeling
 
 /** @typedef {import('@jscad/modeling').geometries.geom3.Geom3} Geom3 */
 /** @typedef {import('@jscad/modeling').maths.vec3.Vec3} Vec3 */
@@ -395,6 +395,9 @@ export function makeWatertight(solid) {
   // The file is triangles: a quad must not be cut along a side the surface already has
   // (`TODO/FIND-core-159`).
   inserted += turnQuads(polygons, ids, cornerCount, tolerance)
+  // Nor may it leave out a face whose corner normals cancel (`TODO/FIND-core-160`). Last, because
+  // the answer depends on each face's exact corners in their final order.
+  inserted += splitVanishingFaces(polygons, ids, cornerCount, epsilon)
 
   // `inserted` also counts corners fused, faces dropped and loops split: the polygons changed.
   if (inserted === 0) return solid
@@ -412,6 +415,10 @@ export function makeWatertight(solid) {
  * the STL serializer is about to fuse over — so "open" here means open in the written file.
  * Run it on `makeWatertight(solid)` to ask about the export rather than about the kernel's
  * raw T-junctions, which the export repairs.
+ *
+ * A face the serializer would leave out though it has area ({@link vanishesInFile},
+ * `TODO/FIND-core-160`) is left out here too, so its sides read open. What this still does not see is
+ * what the serializer's cut into triangles does, such as a quad's diagonal on an existing side.
  *
  * @param {Geom3} solid
  * @param {{ limit?: number }} [options] `limit`: how many locations to return (default 5).
@@ -432,6 +439,7 @@ export function openEdgesOf(solid, options = {}) {
   const edges = new Map()
   for (let index = 0; index < polygons.length; index += 1) {
     const { vertices } = polygons[index]
+    if (vanishesInFile(vertices, epsilon)) continue
     const polygonIds = ids[index]
     for (let corner = 0; corner < vertices.length; corner += 1) {
       const from = polygonIds[corner]
@@ -1138,7 +1146,7 @@ function offsetFromSide(start, point, end, tolerance, reach = tolerance) {
  * Only where the quad starts changes, so the same quad is cut along its other diagonal. That one
  * must be no side and no other quad's cut either, and must not turn over a triangle wider than the
  * weld (the quad would have to be dented); otherwise the quad is left as it was. Exported for its
- * spec; {@link makeWatertight} runs it last.
+ * spec; {@link makeWatertight} runs it last but for {@link splitVanishingFaces}.
  *
  * @param {{ vertices: Vec3[] }[]} polygons
  * @param {number[][]} ids
@@ -1204,6 +1212,161 @@ export function turnQuads(polygons, ids, cornerCount, tolerance) {
     turned += 1
   }
   return turned
+}
+
+/**
+ * Whether the serializer leaves a face out of the file although it has area (`TODO/FIND-core-160`).
+ *
+ * `generalize`'s `snapPolygons` snaps a polygon's corners and drops it when
+ * `poly3.measureArea` is no more than `√3/4 × ε²`, which is meant for a sliver the snap closed.
+ * But `measureArea` measures along the polygon's plane, whose normal is the sum of a unit normal per
+ * corner, however little the outline bends there. A side with corners inserted a hair inside it has a
+ * unit normal the wrong way at each of them, so three such corners cancel the three a triangle has.
+ * The sum is then exactly 0, or a rounding error away from it, and at exactly 0 the area reads 0.
+ * Measured on a union of four parts: a flat 4.48 mm² cap with six corners, three normals up and three
+ * down. The sum is over every corner, so starting the polygon elsewhere does not help.
+ *
+ * This runs the same snap and the same measure, and asks the outline itself (its Newell vector)
+ * whether the area is really gone. On the snap grid that is a clean question: corners not on one
+ * line enclose at least `ε²/2`, more than the limit. A triangle has one normal and cannot cancel.
+ *
+ * @param {Vec3[]} vertices
+ * @param {number} epsilon The serializer's snap, `measureEpsilon` of the whole solid.
+ * @returns {boolean}
+ */
+function vanishesInFile(vertices, epsilon) {
+  if (vertices.length < 4 || turnsOneWay(vertices, epsilon)) return false
+  const snapped = vertices.map((vertex) => maths.vec3.snap(maths.vec3.create(), vertex, epsilon))
+  const corners = snapped.filter((vertex, at) => !maths.vec3.equals(vertex, snapped[(at + 1) % snapped.length]))
+  if (corners.length < 4) return false
+  const limit = (epsilon * epsilon * Math.sqrt(3)) / 4
+  const area = Math.abs(geometries.poly3.measureArea(geometries.poly3.create(corners)))
+  if (Number.isFinite(area) && area > limit) return false
+  const [x, y, z] = newellOf(corners)
+  return Math.hypot(x, y, z) / 2 > limit
+}
+
+/**
+ * Whether a polygon's snapped corners all plainly turn the way its outline does, so that its corner
+ * normals cannot cancel: the quick answer for almost every face, with no allocation, before
+ * {@link vanishesInFile} runs the serializer's own measure. `false` only means "measure it".
+ *
+ * Every corner normal within 25.8° (`cos² ≥ 0.81`) of the Newell vector puts their sum there too,
+ * whose largest component is then on an axis at most 54.8° + 25.8° from the Newell vector. So the
+ * serializer measures at least `cos 80.6° > 0.16` of the true area, and that must clear its limit.
+ *
+ * @param {Vec3[]} vertices
+ * @param {number} epsilon
+ * @returns {boolean}
+ */
+function turnsOneWay(vertices, epsilon) {
+  const n = vertices.length
+  // In whole steps of the snap grid, from the first corner.
+  const ox = Math.round(vertices[0][0] / epsilon)
+  const oy = Math.round(vertices[0][1] / epsilon)
+  const oz = Math.round(vertices[0][2] / epsilon)
+  let nx = 0
+  let ny = 0
+  let nz = 0
+  // The first round sums the outline's Newell vector, the second holds each corner against it.
+  for (let round = 0; round < 2; round += 1) {
+    const length2 = nx * nx + ny * ny + nz * nz
+    // Twice the area, squared, against twice the limit (√3/4 of a grid step squared) over 0.16.
+    if (round === 1 && !(length2 > 30)) return false
+    let ax = 0
+    let ay = 0
+    let az = 0
+    let bx = Math.round(vertices[1][0] / epsilon) - ox
+    let by = Math.round(vertices[1][1] / epsilon) - oy
+    let bz = Math.round(vertices[1][2] / epsilon) - oz
+    for (let corner = 0; corner < n; corner += 1) {
+      const next = vertices[(corner + 2) % n]
+      const cx = Math.round(next[0] / epsilon) - ox
+      const cy = Math.round(next[1] / epsilon) - oy
+      const cz = Math.round(next[2] / epsilon) - oz
+      if (round === 0) {
+        // The snap closed this side, so the serializer sees other corners than these.
+        if (ax === bx && ay === by && az === bz) return false
+        nx += ay * bz - az * by
+        ny += az * bx - ax * bz
+        nz += ax * by - ay * bx
+      } else {
+        const ux = bx - ax
+        const uy = by - ay
+        const uz = bz - az
+        const vx = cx - ax
+        const vy = cy - ay
+        const vz = cz - az
+        const x = uy * vz - uz * vy
+        const y = uz * vx - ux * vz
+        const z = ux * vy - uy * vx
+        const along = x * nx + y * ny + z * nz
+        if (along < 0 || along * along < 0.81 * (x * x + y * y + z * z) * length2) return false
+      }
+      ax = bx
+      ay = by
+      az = bz
+      bx = cx
+      by = cy
+      bz = cz
+    }
+  }
+  return true
+}
+
+/**
+ * Cut every face the serializer would leave out ({@link vanishesInFile}) into triangles, which it
+ * keeps (`TODO/FIND-core-160`). Mutates `polygons` and `ids` in place.
+ *
+ * The triangles use the face's own corners, all of them and no others ({@link triangulateFace}), so
+ * the outline, and with it every neighbour's side, stays as it was. A new side is never one the
+ * surface already has, nor the diagonal the serializer cuts a quad along, which would put four
+ * triangles on it (see {@link turnQuads}). A face that cannot be cut that way is left as it was, and
+ * {@link openEdgesOf} then reports it. Exported for its spec; {@link makeWatertight} runs it last.
+ *
+ * @param {{ vertices: Vec3[] }[]} polygons
+ * @param {number[][]} ids Per polygon, its vertices' corner ids, with no corner repeated.
+ * @param {number} cornerCount
+ * @param {number} epsilon The serializer's snap.
+ * @returns {number} How many faces were cut.
+ */
+export function splitVanishingFaces(polygons, ids, cornerCount, epsilon) {
+  let split = 0
+  // Triangles are appended, and never vanish themselves.
+  const count = polygons.length
+  for (let index = 0; index < count; index += 1) {
+    const { vertices } = polygons[index]
+    if (!vanishesInFile(vertices, epsilon)) continue
+    const loop = ids[index]
+    const own = new Set(loop)
+    if (own.size !== loop.length) continue
+    /** @type {Set<number>} */
+    const chords = new Set()
+    const take = (/** @type {number} */ from, /** @type {number} */ to) => {
+      if (own.has(from) && own.has(to)) chords.add(Math.min(from, to) * cornerCount + Math.max(from, to))
+    }
+    for (const polygonIds of ids) {
+      for (let corner = 0; corner < polygonIds.length; corner += 1) take(polygonIds[corner], polygonIds[(corner + 1) % polygonIds.length])
+      if (polygonIds.length === 4) take(polygonIds[0], polygonIds[2])
+    }
+    const normal = newellOf(vertices)
+    const length = Math.hypot(normal[0], normal[1], normal[2])
+    if (!(length > 0)) continue
+    /** @type {Vec3[]} */
+    const coordinates = new Array(cornerCount)
+    loop.forEach((id, at) => {
+      coordinates[id] = vertices[at]
+    })
+    const triangles = triangulateFace([loop], coordinates, [normal[0] / length, normal[1] / length, normal[2] / length], chords)
+    if (triangles === null) continue
+    const pieces = triangles.map((triangle) => ({ vertices: triangle.map((id) => coordinates[id]) }))
+    polygons[index] = pieces[0]
+    ids[index] = triangles[0]
+    polygons.push(...pieces.slice(1))
+    ids.push(...triangles.slice(1))
+    split += 1
+  }
+  return split
 }
 
 /**

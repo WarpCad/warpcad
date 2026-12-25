@@ -672,6 +672,10 @@ Read from the npm registry and the GitHub API on 2026-12-24.
   (one STL drops a whole cap face; two have smaller leftovers), so
   "watertight" is a repair that works in nearly every case, not a guarantee, and `docs/export.md` says so.
   `openEdgesOf` reading 0 does not prove the written file is closed (`TROUBLESHOOTING.md`, 2026-12-25).
+- **2026-12-25, `core-160`.** The dropped cap face is closed: such a face is written as triangles, and
+  `openEdgesOf` now counts the sides of any face the serializer would still leave out. On the same two sets of
+  2,500 groups, 2 of the 5,000 still had a small open edge, so the wording above stands. The check still does
+  not see what the serializer's cut into triangles does.
 - **Size and time, stored (`io-066`).** A 229,452-triangle scan was 16.27 MB (11.47 MB as STL) and took
   1,254 ms (1,239 ms as STL).
 - **Deflated (`io-068`, 2026-12-25).** The same scan, Node 24, median of 3, load average 5 to 11:

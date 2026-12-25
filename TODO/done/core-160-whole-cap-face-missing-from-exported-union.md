@@ -6,8 +6,16 @@ priority: medium
 model: opus
 milestone: none — Findings table (filed 2026-12-25 by `core-159`)
 depends: []
-status: open
+status: done
 ---
+
+**What shipped (2026-12-25).** A face the serializer would leave out is cut into triangles with its own corners
+(`splitVanishingFaces`), and `openEdgesOf` counts the sides of any face it would still leave out. Starting the polygon
+at another corner, as proposed below, would not have helped: the sum is over every corner. `makeWatertight` itself made
+the face, by inserting corners a hair inside a straight side. Case 487 writes 0 unmatched sides (6 before) in STL, OBJ
+and 3MF. The closed-edge check still does not look at the written triangles (added to
+[`core-161`](../FIND-core-161-leftover-open-sides-in-two-overlap-groups.md)), and `layFlat` can misread such a face's
+area (filed [`core-162`](../FIND-core-162-layflat-misreads-faces-with-cancelling-normals.md)).
 
 ## Problem
 
