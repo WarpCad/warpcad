@@ -18,7 +18,7 @@ win is the slab's smaller cells, the cells are stair-stepped and nothing was tim
 Filed [`core-153`](core-153-lightened-mesh-misses-the-kept-faces.md),
 [`ui-214`](../FIND-ui-214-lighten-panel-asks-which-way-it-prints.md),
 [`core-154`](core-154-optimiser-held-to-straight-through-cuts.md),
-[`core-155`](../FIND-core-155-pocket-sketches-from-a-cut-layout.md),
+[`core-155`](core-155-pocket-sketches-from-a-cut-layout.md),
 [`ai-086`](../FIND-ai-086-lighten-part-lands-editable-features.md) and
 [`core-156`](../FIND-core-156-cuts-along-two-axes.md); owner questions Q304 and Q305.
 

@@ -12,14 +12,16 @@
  * - `project`: today's free 3D layout averaged along one axis, traced and cut as pockets. Route (a).
  * - `pockets`: the optimiser held to straight-through cuts (one density a column, along one axis, or
  *   along several whose cuts multiply), traced and cut as pockets. Routes (c) and (a) together. The `slab`
- *   route is the shipped optimiser with a `cutAxis` (`src/core/analysis/topopt/cuts.js`, core-154); `pockets`,
- *   on the 3D design cells and along several axes, is still this file's own.
+ *   route is the shipped optimiser with a `cutAxis` (`src/core/analysis/topopt/cuts.js`, core-154) and the
+ *   shipped fit (`src/core/analysis/topopt/pockets.js`, core-155); `project`, and `pockets` on the 3D design
+ *   cells and along several axes, are still this file's own optimiser and fit.
  *
  * ## The fitted body
  *
  * Real timeline records, evaluated by the real document: the original's own records, then for each
  * axis a `primitive.sketch` holding every pocket outline, a `transform.rotate` when the axis is not
- * Z, and one `boolean.subtract`. The outline is a level curve of the smoothed density.
+ * Z, and one `boolean.subtract`. The outline is a level curve of the smoothed density. The shipped fit
+ * places its points on the level between samples; this file's own steps by whole samples, an eighth of a cell.
  *
  * ## Equal mass
  *
@@ -64,6 +66,7 @@ import { CUT_SETTINGS } from '../src/core/analysis/topopt/cuts.js'
 import { decimateTopologySurface } from '../src/core/analysis/topopt/decimate.js'
 import { MIN_MEMBER_MM, createDensityFilter, createOverhangFilter, overhangViolations } from '../src/core/analysis/topopt/filters.js'
 import { axisMapsOf, keptFaceOf, keptFaceOffsetMm, meshTreeOf, originalSurfaceOf } from '../src/core/analysis/topopt/keptFaces.js'
+import { fitPockets, pocketRecords } from '../src/core/analysis/topopt/pockets.js'
 import { optimiseTopology } from '../src/core/analysis/topopt/simp.js'
 import { createDocument } from '../src/core/document.js'
 import { triangleSoup } from '../src/core/kernel/meshQuery.js'
@@ -470,7 +473,28 @@ async function shippedCuts(subject, geometry, box, axis, cellMm, iterations) {
     grey += 4 * d * (1 - d)
     inside += 1
   }
-  return { fields: [{ axis, field: Array.from(outline.density).filter((_, c) => outline.inside[c] === 1) }], iterations: outcome.iterations, greyPercent: (100 * grey) / inside }
+  // Plain arrays, so the cache can hold it.
+  return { outline: { ...outline, density: Array.from(outline.density), kept: Array.from(outline.kept), inside: Array.from(outline.inside) }, iterations: outcome.iterations, greyPercent: (100 * grey) / inside }
+}
+
+/**
+ * The shipped fit of an outline, landed in a document after the original's own records.
+ *
+ * @param {Case} subject @param {any} geometry @param {any} outline From {@link shippedCuts}, perhaps out of the cache.
+ * @param {number} volumeMm3 @param {Box} box
+ */
+async function shippedFit(subject, geometry, outline, volumeMm3, box) {
+  const keptFaces = subject.keep.filter(({ side }) => side !== undefined).map(({ side }) => {
+    const [axis, sign] = SIDES[/** @type {keyof typeof SIDES} */ (side)]
+    return { axis, sign, atMm: (sign < 0 ? box.min : box.max)[axis] }
+  })
+  const typed = { ...outline, density: Float64Array.from(outline.density), kept: Uint8Array.from(outline.kept), inside: Uint8Array.from(outline.inside) }
+  const outcome = await fitPockets({ outline: typed, original: geometry, targetVolumeMm3: volumeMm3, keptFaces })
+  if (!outcome.ok) throw new Error(outcome.reason)
+  const document = createDocument({ resolution: 'normal' })
+  document.appendAll(structuredClone(subject.records), { origin: 'remote' })
+  const records = [...subject.records, ...pocketRecords(document, { id: 'part', terminal: 'part', name: 'Block', ref: 'part' }, outcome.cut)]
+  return { records, geometry: evaluated(records), level: outcome.level, cuts: [outcome.cut], ownVolumeMm3: outcome.ownVolumeMm3, openLevels: outcome.openTrials }
 }
 
 // ---- from a density field to timeline records --------------------------------------------------
@@ -1039,10 +1063,11 @@ async function runCase(name, options) {
   else targetVolume = await measure('mesh', solidOf(free.positions, free.indices), { features: 0, seconds: free.seconds, iterations: free.iterations, reportedPeak: free.reportedPeak, keptOffMm: free.keptOffMm })
 
   const fitted = async (/** @type {string} */ body, /** @type {ReturnType<typeof setUp>} */ on, /** @type {() => Promise<any>} */ make) => {
+    // The shipped optimiser gives an outline, for the shipped fit; this file's own give fields, for its own.
     try {
       const made = await make()
       const start = performance.now()
-      const result = fit(subject, on, made.fields, targetVolume, box)
+      const result = made.outline === undefined ? fit(subject, on, made.fields, targetVolume, box) : await shippedFit(subject, original, made.outline, targetVolume, box)
       const fitSeconds = (performance.now() - start) / 1000
       const pockets = result.cuts.flatMap((cut) => cut.pockets)
       await measure(body, result.geometry, {
@@ -1080,7 +1105,7 @@ async function runCase(name, options) {
   const slab = axes.length === 1 && options.routes.includes('slab') ? slabOf(subject, original, problem, box, axes[0], options.slabMm) : null
   if (slab !== null) {
     await fitted(`slab-${letters}`, slab, () =>
-      cached(options.cache, `shipped cuts ${axes} ${options.slabMm} ${options.slabIterations} ${JSON.stringify(CUT_SETTINGS)} ${key}`, () =>
+      cached(options.cache, `shipped cuts outline ${axes} ${options.slabMm} ${options.slabIterations} ${JSON.stringify(CUT_SETTINGS)} ${key}`, () =>
         timed(() => shippedCuts(subject, original, box, axes[0], options.slabMm, options.slabIterations)),
       ),
     )

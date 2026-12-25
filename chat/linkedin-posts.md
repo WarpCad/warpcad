@@ -8754,3 +8754,19 @@ Built with Claude Code, reviewed by me.
 **To Add:** repo URL once public, docs site URL once it exists
 
 ---
+
+## 2026-12-25T04:30:36Z — Cut layouts trace into a sketch of pockets (core-155)
+
+**Post:** The straight-cut optimiser (core-154) returns a density field, which a person cannot edit. fitPockets now traces the empty part into one sketch of pockets, and pocketRecords writes that sketch plus one Subtract of the original as timeline records. It refuses, with a reason, when the body is open, falls into separate pieces, misses the target volume or loses a kept face.
+
+The one change from the prototype is that outline points sit where the level crosses between samples, so the 0.2 % volume band can be met. On three bench blocks run again, the clear peak at 0.625 mm moved from 10.57 to 10.63 MPa, from 10.33 to 10.11 MPa and from 6.88 to 6.83 MPa. Nothing in the app calls it yet, and nothing was run in a browser.
+
+It says nothing about strength, so a stress check on each part, with the mesh as the fallback, stays mandatory. The unit suite for the new module has 27 tests, and the full unit run passed with 15,233 tests. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** fitPockets and pocketRecords in src/core/analysis/topopt/pockets.js → diff (this commit); 27 unit tests → pockets.spec.js (24 plain it/test calls plus one it.each over three axes); pocket-level prototype-to-shipped peaks 10.57 to 10.63, 10.33 to 10.11, 6.88 to 6.83 MPa at 0.625 mm, three rows re-run on blocks → docs/decisions/3d-print-analysis.md "The fit as shipped"; outline points interpolated, the one change from the prototype → same section and pockets.js header; not in the app yet → grep of src/, bench/, e2e/, mcp/ finds callers only in topopt and the bench; says nothing about strength, nothing run in a browser → TODO/done/core-155 "Limits"; 15,233 unit tests passed → caller-supplied full unit run, this session (first run had 5 load timeouts, second passed)
+**Not checked:** no browser run; no real strength check of any part.
+**To Add:** repo URL once public
+
+---

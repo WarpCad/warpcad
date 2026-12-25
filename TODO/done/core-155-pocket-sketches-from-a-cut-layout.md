@@ -6,8 +6,21 @@ priority: low
 model: opus
 milestone: none — Findings table, filed 2026-12-24 (core-152's go)
 depends: [core-154]
-status: open
+status: done
 ---
+
+**What shipped (2026-12-25).** `fitPockets` and `pocketRecords` in `src/core/analysis/topopt/pockets.js`; nothing in the app
+calls them (`ai-086` will), and the bench's slab route now does. One difference from the prototype: outline points are placed
+where the level falls between two samples, so the 0.2 % volume band can be met. Limits:
+
+- It says nothing about strength. `ai-086`'s stress check of each part, with the mesh as the fallback, stays mandatory.
+- Three of the ten bench rows were run again (`docs/decisions/3d-print-analysis.md`, "The fit as shipped"), on blocks only.
+- Nothing was run in a browser or a real worker.
+- The optimiser still refuses a kept end (`slabOfCut`), so blind pockets are reached only by tests.
+- A cancel is not heard inside one boolean.
+- A kept face is measured over its whole plane, so one kept only under a load's patch could be refused wrongly.
+
+No acceptance scenario applies: nothing in the app calls it.
 
 ## Goal
 

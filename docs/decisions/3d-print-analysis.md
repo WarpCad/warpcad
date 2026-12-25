@@ -940,8 +940,8 @@ ships as `optimiseTopology` with a `cutAxis` (`src/core/analysis/topopt/cuts.js`
   browser.
 
 So this is not something to rely on without the check on each part, with the mesh as the fallback (steps 3 and 4 of "How the tool
-should check and report"). Whether to build the rest on it (`core-155`, `ai-086`, `core-156`) is the owner's question in
-`TODO/OWNER.md`, and the three are held until it is answered.
+should check and report"). The owner decided on 2026-12-25 (Q307) to build the rest on it, with that check, for every print direction:
+`core-155` (below), `ai-086` and `core-156`.
 
 ### The seven rows, and three checks
 
@@ -989,6 +989,22 @@ The gate still holds on the seven, at 180 and 220 iterations too for the two as 
 in the percentages is the mesh getting worse, not the pockets getting better. The clean check gets worse (+61 % at 180, +63 % at 220), and at 220
 its layout hinges on the 1 mm lattice (about eight times the mesh's peak), which the 0.625 mm figure alone does not show. Both rows as they sit
 still have a worse figure above 0.1 % of the volume (13.0 against 10.5 MPa, 13.1 against 9.8) and move more (0.57 against 0.39 mm, 0.42 against 0.36).
+
+### The fit as shipped (2026-12-25 UTC, `core-155`)
+
+`fitPockets` and `pocketRecords` (`src/core/analysis/topopt/pockets.js`) replace the prototype's fit on the bench's slab route.
+There is one difference: outline points are placed where the level falls between two samples, not half way between them. The
+prototype moved a straight edge an eighth of a cell at a time, so on a layout with long straight edges the volume could step over the
+0.2 % band, and the fit would have been refused. With that switched off, the shipped function gives the prototype's points exactly on the
+three rows below. The tables above are the prototype's fit. Both parts of each row have the same optimised layout and four features.
+
+| Row | Pockets / points | Mass g | Clear peak, 0.625 mm | Clear peak, 1 mm |
+|---|---|---|---|---|
+| Long way, as it sits | 9 / 162 → 9 / 154 | 17.52 → 17.52 | 10.57 → 10.63 | 12.54 → 11.80 |
+| Pushed out and down, as it sits | 12 / 188 → 12 / 188 | 17.57 → 17.61 | 10.33 → 10.11 | 10.42 → 10.63 |
+| Long way, on its side | 6 / 202 → 6 / 202 | 17.49 → 17.55 | 6.88 → 6.83 | 6.45 → 6.42 |
+
+Against the mesh on the 0.625 mm lattice that is 0 %, +1 % and -52 %. The other rows were not run again.
 
 ### What was wrong
 

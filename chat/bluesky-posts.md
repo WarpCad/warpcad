@@ -6040,3 +6040,14 @@ Built with Claude Code, reviewed by me.
 **To Add:** repo URL once public, docs site URL once it exists
 
 ---
+
+## 2026-12-25T04:30:36Z — Cut layouts trace into a sketch of pockets (core-155)
+
+**Post:** WarpCad's topology optimiser can now turn its cut layout into one sketch of pockets, subtracted from the original. Not in the app yet, and it says nothing about strength. #CAD #OpenSource Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** fitPockets and pocketRecords added in src/core/analysis/topopt/pockets.js → diff (this commit); 27 unit tests → pockets.spec.js (24 plain it/test calls plus one it.each over three axes); not in the app yet → grep of src/, bench/, e2e/, mcp/ finds callers only in topopt and the bench; says nothing about strength, and no browser run → TODO/done/core-155 "Limits"; full unit run 15233 passed in 691 files, e2e pair webkit-tablet and firefox-laptop passed, dev-server e2e passed → caller-supplied run output, this session
+**To Add:** repo URL once public, docs site URL once it exists
+
+---

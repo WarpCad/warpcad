@@ -23,6 +23,14 @@ a fresh block is 31 to 63 % over the mesh (`docs/decisions/3d-print-analysis.md`
 **From `core-154`:** pass the body in cells of about 0.83 mm. The stress check of each part, with the mesh as the fallback, is mandatory and must use
 the finer lattice: one held-out layout reads 63 % over the mesh at 0.625 mm and about eight times over on the 1 mm lattice, where it hinges.
 
+**From `core-155`** (`src/core/analysis/topopt/pockets.js`):
+
+- `src/core/analysis/analysisJob.js` needs a job that calls `fitPockets`, with `geometry` packed to cross from the worker; `cut`
+  is plain JSON and crosses as it is.
+- Pass whole kept sides or `KeptPlane`s as `keptFaces`, never load patches: each plane is measured whole.
+- Append `pocketRecords(document, operand, cut)` as one transaction.
+- A refusal has a `code` and a `reason` sentence. A cancel is not heard inside one boolean.
+
 ## Interaction model
 
 - **Precondition** — as today: exactly one closed body; held, loaded and kept faces, a target.
