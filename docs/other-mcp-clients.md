@@ -62,7 +62,7 @@ have checked the extension's program against `npm start`, but not from inside Cl
 | *WarpCad is not reachable. Open the WarpCad app on this computer, then turn on Assistant → Live MCP access, and try again.* | Open WarpCad, enable access, and ask again. Claude does not need restarting. |
 | *WarpCad refused the request: it needs its access token…* | You set an address on another device. Copy the token from **Assistant → Live MCP access…** into the extension's **Access token** setting. |
 | *WarpCad dropped the connection during this call and has been reconnected…* | Check **History** before asking again, so the step is not added twice. |
-| *WarpCad did not answer this call in time…* | WarpCad gave no answer for about a minute. Check it is still responding, then check **History** before asking again. |
+| *WarpCad did not answer this call in time…* | WarpCad gave no answer for about a minute, or for nearly six when lightening a part. A call made while a part is being lightened waits behind it and can get this too. Check WarpCad is still responding, then check **History** before asking again. |
 
 ## Other MCP clients
 

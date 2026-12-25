@@ -6270,3 +6270,13 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code.
 **Evidence:** pairing rule and same-count condition → diff of src/sketch/resample.js in this commit (TODO/core-168); saved Lofts change shape on open → TODO/done/core-168-loft-cuts-corners-when-proportions-differ.md
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-25T23:11:53Z] — The Mac app waits long enough for Lighten (ai-089)
+
+**Post:** An AI agent working in WarpCad's Mac app was told a long Lighten "did not answer", though it could still land. The app now waits 5½ minutes for that one call, and a minute for the rest. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** told "did not answer" though it could land → pre-change docs/mcp.md and TODO/done/ai-089, Problem; 330 s and 60 s → diff of warpcad-native src-tauri/src/mcp/gate.rs, tests run this session
+**Not checked:** a built Mac app (TODO/OWNER.md M51)
+**To Add:** repo URL once public, docs site URL once it exists

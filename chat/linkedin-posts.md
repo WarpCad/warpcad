@@ -9077,3 +9077,21 @@ Not every case improved. A rectangle to a rhombus is now 600 mm3, against 716.7 
 **Disclosure:** Built with Claude Code.
 **Evidence:** pairing rule → diff of src/sketch/resample.js in this commit (TODO/core-168); 8 corners and 872 mm3 → STL exported from the built app, this session; 12 corners and 867.2 mm3 before → TODO/done/core-168, and 867.2 rebuilt with the old code this session; rectangle to rhombus 716.7 before, 600 after, 800 smooth walls → kernel and ruled-wall figures computed this session, old and new code; saved projects change shape on open → TODO/done/core-168
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-25T23:11:53Z] — Three time limits stood between an agent and a long Lighten call (ai-089)
+
+**Post:**
+WarpCad's Mac app lets an AI agent edit the open project over MCP. Lightening a part can take minutes, and the app gave every call 60 seconds. The agent was told the call "did not answer", although it could still land.
+
+Raising that limit to 330 seconds was only part of it. The same host closed a session after 5 minutes without a new request, even with a call still running, and the Claude desktop extension gave up after 70 seconds. All three now allow for the long call.
+
+I drove one 75 second call through the real host and the extension, with a stand-in for the app's page. I have not yet tried it in a built Mac app.
+
+Built with Claude Code, reviewed by me.
+
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 60 s for every call, 330 s now → diff of warpcad-native src-tauri/src/mcp/gate.rs; idle close at 5 minutes and its fix → gate.rs SESSION_IDLE_MS, sweep_idle and the host test that failed first this session; 70 s extension limit → diff of mcp/desktop-extension/server/forwarder.js; 75 s call → one-off run this session, temporary test not committed
+**Not checked:** a built Mac app (TODO/OWNER.md M51)
+**To Add:** repo URL once public, docs site URL once it exists

@@ -6,10 +6,17 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed 2026-12-25 (carried over from perf-013)
 depends: []
-status: open
+status: done
 ---
 
 > **Two repositories:** `warpcad-native` (`src-tauri/src/mcp/gate.rs` and its tests) and `warpcad` (`docs/mcp.md`).
+
+**What shipped (2026-12-25).** The Mac app's host now waits 330 s for `lighten_part` and 60 s for the rest, and a
+test compares both with `src/ai/bridge/protocol.js`. Two more limits would have cut the same call, and went with it:
+the host's idle sweep closed a session after 5 minutes without a request, its own call running or queued included;
+and the Claude desktop extension gave up after 70 s (now 340 s for `lighten_part`, extension 1.0.5). The version
+sync under **Proposed fix** landed on its own, as `warpcad-native` `a5c5710`, and is not part of this task.
+Found and filed: `ai-090`, `ai-091`. Not run in a built Mac app: `TODO/OWNER.md` M51.
 
 ## Problem
 

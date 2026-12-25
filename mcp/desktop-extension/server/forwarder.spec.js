@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { CALL_TIMEOUT_MS as HOST_TIMEOUT_MS, LONG_CALL_TIMEOUT_MS as HOST_LONG_TIMEOUT_MS } from '../../../src/ai/bridge/protocol.js'
+import * as limits from './forwarder.js'
 import {
   CALL_TIMEOUT_MS,
   FIRST_PORT,
@@ -52,6 +54,22 @@ function refused() {
  * @returns {Record<string, string>}
  */
 const headersOf = (init) => /** @type {Record<string, string>} */ (init.headers)
+
+/**
+ * A listener that accepts a request and never answers it: only the request's own signal ends it,
+ * as with the real `fetch`.
+ *
+ * @param {RequestInit} init
+ * @returns {Response}
+ */
+const hang = (init) =>
+  /** @type {Response} */ (
+    /** @type {unknown} */ (
+      new Promise((_resolve, reject) =>
+        init.signal?.addEventListener('abort', () => reject(init.signal?.reason)),
+      )
+    )
+  )
 
 describe('parseReply', () => {
   it('reads a JSON body as one message', () => {
@@ -379,22 +397,6 @@ describe('createForwarder keeps the token off the port search (ai-071)', () => {
 describe('createForwarder gives up on a listener that never answers (ai-075)', () => {
   const LIST = { jsonrpc: '2.0', id: 5, method: 'tools/list' }
 
-  /**
-   * A listener that accepts a request and never answers it: only the request's own signal ends it,
-   * as with the real `fetch`.
-   *
-   * @param {RequestInit} init
-   * @returns {Response}
-   */
-  const hang = (init) =>
-    /** @type {Response} */ (
-      /** @type {unknown} */ (
-        new Promise((_resolve, reject) =>
-          init.signal?.addEventListener('abort', () => reject(init.signal?.reason)),
-        )
-      )
-    )
-
   it('moves the search on to the next port and finds the app there', async () => {
     const { fetch } = fakeFetch((url, init) => {
       if (url.includes(`:${FIRST_PORT}/`)) return hang(init)
@@ -474,5 +476,69 @@ describe('createForwarder gives up on a listener that never answers (ai-075)', (
     await forwarder.close({ timeoutMs: 50 })
     expect(Date.now() - started).toBeLessThan(1_000)
     expect(calls.filter((c) => c.init.method === 'DELETE')).toEqual([])
+  })
+})
+
+describe('createForwarder waits longer for a long tool (ai-089)', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  /** `AbortSignal.timeout` on the fake clock, so minutes pass at once. */
+  function fakeClock() {
+    vi.useFakeTimers()
+    vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
+      const controller = new AbortController()
+      setTimeout(() => controller.abort(new DOMException('timed out', 'TimeoutError')), ms)
+      return controller.signal
+    })
+  }
+
+  /**
+   * A forwarder, initialised, whose app never answers a tool call; `replies` is set if it gives up.
+   *
+   * @param {string} tool
+   */
+  async function unanswered(tool) {
+    fakeClock()
+    const { fetch } = fakeFetch((url, init) => {
+      const message = JSON.parse(String(init.body))
+      if (message.method === 'initialize') return json(WARPCAD_INIT, { 'mcp-session-id': 's1' })
+      if (message.method === 'notifications/initialized') return new Response(null, { status: 202 })
+      return hang(init)
+    })
+    const forwarder = createForwarder({ fetch, endpoint: 'http://127.0.0.1:5184/mcp' })
+    await forwarder.forward(INIT)
+    /** @type {{ replies?: import('./forwarder.js').JsonRpcMessage[] }} */
+    const state = {}
+    void forwarder
+      .forward({ jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: tool, arguments: {} } })
+      .then((replies) => (state.replies = replies))
+    return state
+  }
+
+  it('still waits for lighten_part after the app would have refused it', async () => {
+    const state = await unanswered('lighten_part')
+    await vi.advanceTimersByTimeAsync(HOST_LONG_TIMEOUT_MS.lighten_part)
+    expect(state.replies).toBeUndefined()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(state.replies?.[0].error?.message).toMatch(/may or may not have completed/)
+  })
+
+  it('gives up on another tool after 70 s', async () => {
+    const state = await unanswered('create')
+    await vi.advanceTimersByTimeAsync(69_000)
+    expect(state.replies).toBeUndefined()
+    await vi.advanceTimersByTimeAsync(2_000)
+    expect(state.replies?.[0].error?.message).toMatch(/may or may not have completed/)
+  })
+
+  it('outlasts the app on every limit, so the app answers first', () => {
+    expect(limits.CALL_TIMEOUT_MS).toBeGreaterThan(HOST_TIMEOUT_MS)
+    expect(Object.keys(limits.LONG_CALL_TIMEOUT_MS ?? {})).toEqual(Object.keys(HOST_LONG_TIMEOUT_MS))
+    for (const [tool, ms] of Object.entries(HOST_LONG_TIMEOUT_MS)) {
+      expect(limits.LONG_CALL_TIMEOUT_MS[tool]).toBeGreaterThan(ms)
+    }
   })
 })

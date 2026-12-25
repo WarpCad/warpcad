@@ -59,6 +59,16 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ai-089 — the Mac app waits for a long `lighten_part` (2026-12-25 22:55)
+
+The limits are covered by Rust and unit tests on a mocked clock, and one real 75 s call was driven through the host and
+the extension's forwarder with the page faked. A built Mac app was not launched: it shares the installed app's project
+folder and needs clicks on this screen.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | A `lighten_part` through the installed Mac app, from Claude Code and Claude desktop, with the window behind others (macOS throttling of a hidden window is not measured) | Owner | → `TODO/OWNER.md` M51. |
+
 ### ui-220 — a History row with many operands (2026-12-25 21:28)
 
 Driven on a production build in Chromium at 1440 x 900, 820 x 1180 and 390 x 844 (emulated touch): the 60-hole row is

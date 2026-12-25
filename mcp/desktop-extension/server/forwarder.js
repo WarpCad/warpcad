@@ -32,6 +32,7 @@
  *   JSON-RPC error the model can relay.
  * - **Never waits for ever** (`TODO/ai-075`). Every request has a time limit: a silent port is passed
  *   over by the search, and a call that gets no answer is reported as possibly done and not re-sent.
+ *   A long tool's call has a longer one ({@link LONG_CALL_TIMEOUT_MS}).
  * - **Ends its session when Claude Desktop lets go** (`TODO/ai-067`): `close` sends DELETE, with a
  *   short timeout that also covers a search still running, so the app forgets the link at once instead of at its five-minute idle sweep.
  *
@@ -52,6 +53,12 @@ export const PROBE_TIMEOUT_MS = 1_500
 export const FIXED_INIT_TIMEOUT_MS = 10_000
 /** How long a forwarded message waits for its reply; longer than the host's own 60 s limit. */
 export const CALL_TIMEOUT_MS = 70_000
+/**
+ * The tool calls that wait longer, by tool name (`TODO/ai-089`): past the host's limit for the same
+ * tool (`src/ai/bridge/protocol.js`, which this file cannot import: the extension is packed alone).
+ * A spec compares the two.
+ */
+export const LONG_CALL_TIMEOUT_MS = Object.freeze(/** @type {Record<string, number>} */ ({ lighten_part: 340_000 }))
 
 /** How long `close` waits for the app, DELETE and any search in progress together (`TODO/ai-067`). */
 export const CLOSE_TIMEOUT_MS = 1_000
@@ -122,7 +129,8 @@ export function settingOrUndefined(value) {
  *   Wi-Fi address). Sent only with `endpoint`.
  * @param {number} [options.probeTimeoutMs] The limit on `initialize` and the session notification;
  *   {@link PROBE_TIMEOUT_MS} for a searched port and {@link FIXED_INIT_TIMEOUT_MS} for `endpoint`.
- * @param {number} [options.callTimeoutMs] The limit on a forwarded message, {@link CALL_TIMEOUT_MS}.
+ * @param {number} [options.callTimeoutMs] The limit on a forwarded message, {@link CALL_TIMEOUT_MS};
+ *   a call of a tool in {@link LONG_CALL_TIMEOUT_MS} has at least that one.
  * @param {typeof fetch} [options.fetch] The HTTP client; a test passes a fake.
  * @param {(line: string) => void} [options.log] Diagnostics; Claude Desktop writes stderr to its log.
  * @returns {{ forward: (message: JsonRpcMessage) => Promise<JsonRpcMessage[]>, close: (options?: { timeoutMs?: number }) => Promise<void> }}
@@ -323,6 +331,16 @@ export function createForwarder(options = {}) {
 
   /**
    * @param {JsonRpcMessage} message
+   * @returns {number} How long to wait for the reply to it.
+   */
+  function limitFor(message) {
+    if (message.method !== 'tools/call') return callTimeoutMs
+    const name = /** @type {{ name?: string } | undefined} */ (message.params)?.name ?? ''
+    return Object.hasOwn(LONG_CALL_TIMEOUT_MS, name) ? Math.max(callTimeoutMs, LONG_CALL_TIMEOUT_MS[name]) : callTimeoutMs
+  }
+
+  /**
+   * @param {JsonRpcMessage} message
    * @param {boolean} [retried] True on the one automatic resend after a refused connection.
    * @returns {Promise<JsonRpcMessage[]>}
    */
@@ -332,7 +350,7 @@ export function createForwarder(options = {}) {
     if (!endpoint) return errorReply(message, NOT_OPEN_MESSAGE)
     let reply
     try {
-      reply = await post(endpoint, message, callTimeoutMs)
+      reply = await post(endpoint, message, limitFor(message))
     } catch (error) {
       forgetFoundEndpoint()
       if (isTimeout(error)) {
@@ -355,7 +373,7 @@ export function createForwarder(options = {}) {
       // The app restarted and forgot the session: start another and retry once.
       if (!(await reconnect()) || !endpoint) return errorReply(message, NOT_OPEN_MESSAGE)
       try {
-        reply = await post(endpoint, message, callTimeoutMs)
+        reply = await post(endpoint, message, limitFor(message))
       } catch (error) {
         return isTimeout(error) ? unansweredReply(message) : errorReply(message, NOT_OPEN_MESSAGE)
       }
