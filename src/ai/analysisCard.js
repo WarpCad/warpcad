@@ -206,7 +206,7 @@ export function lightenPanelCardOf(result, margin) {
     numbers,
     where: typeof result.stress.where === 'string' ? result.stress.where : '',
     margins: margin === null ? [] : [{ material: String(result.material?.name ?? ''), value: `${three(margin.value)} (${three(margin.min)} to ${three(margin.max)})` }],
-    orientation: 'as it sits and pulled across the layers, its weakest way',
+    orientation: 'and pulled across the layers, its weakest way',
     warning: '',
     loadTest: typeof result.loadTest === 'string' ? result.loadTest : '',
     pointMm: null,

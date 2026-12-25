@@ -2,8 +2,8 @@
 <script setup>
 /**
  * The inputs of the analysis panel's **Lighten** (`TODO/ui-210`): the held face, the loaded face with its
- * force and direction, the faces to keep solid (several may be pressed), how much of the volume to keep,
- * the material, and **Lighten**. While it works the button becomes a progress bar with **Stop**. The
+ * force and direction, the faces to keep solid (several may be pressed), the face on the print bed
+ * (`TODO/ui-214`), how much of the volume to keep, the material, and **Lighten**. While it works the button becomes a progress bar with **Stop**. The
  * faces are chosen, never typed; `lighten_part` takes them by name. Everything is UI state in
  * `stores/analysisPanel.js`: nothing is written until **Apply**, which the panel shows with the result.
  */
@@ -60,6 +60,11 @@ const sameFace = computed(() => inputs.heldSide !== '' && inputs.heldSide === in
       <span class="lighten-inputs__caption">Keep solid</span>
       <SideChooser v-model="inputs.keepSides" multiple label="Keep solid" testid="analysis-panel-lighten-keep-solid" />
       <p v-if="inputs.keepSides.length === 0" class="lighten-inputs__hint" data-testid="analysis-panel-lighten-keep-hint">Tap every face that must stay, at least one: where it is bolted, or where something sits on it.</p>
+    </div>
+    <div class="lighten-inputs__field">
+      <span class="lighten-inputs__caption">Prints on</span>
+      <SideChooser v-model="inputs.bedSide" label="Prints on" testid="analysis-panel-lighten-bed" />
+      <p class="lighten-inputs__hint">The face on the print bed. −Z is as it sits now.</p>
     </div>
     <div class="lighten-inputs__field">
       <span class="lighten-inputs__caption">Keep, % of its volume</span>

@@ -86,7 +86,7 @@ describe('the Lighten session (TODO/ui-210)', () => {
     const { panel } = setUp()
     panel.start('lighten', 'bracket')
     expect(panel.title).toBe('Lighten')
-    expect(panel.lightenInputs).toMatchObject({ heldSide: '', loadSide: '', load: null, unit: 'N', direction: '-z', keepSides: [], keepPercent: 50, material: 'pla' })
+    expect(panel.lightenInputs).toMatchObject({ heldSide: '', loadSide: '', load: null, unit: 'N', direction: '-z', keepSides: [], bedSide: '-z', keepPercent: 50, material: 'pla' })
     expect(panel.canCheck).toBe(false)
     fill(panel)
     expect(panel.canCheck).toBe(true)
@@ -110,7 +110,23 @@ describe('the Lighten session (TODO/ui-210)', () => {
       keep: [{ side: 'minusX' }, { side: 'plusZ' }],
       target: { volumeFraction: 0.4 },
       material: 'pla',
+      buildDirection: [0, 0, 1],
     })
+  })
+
+  it.each([
+    ['-z', [0, 0, 1]],
+    ['+z', [0, 0, -1]],
+    ['-x', [1, 0, 0]],
+    ['+x', [-1, 0, 0]],
+    ['-y', [0, 1, 0]],
+    ['+y', [0, -1, 0]],
+  ])('the side %s on the bed prints towards %j (TODO/ui-214)', (bedSide, direction) => {
+    const { panel } = setUp()
+    panel.start('lighten', 'bracket')
+    fill(panel)
+    panel.lightenInputs.bedSide = bedSide
+    expect(lightenInputOf('bracket', panel.lightenInputs).buildDirection).toEqual(direction)
   })
 
   it('previews without writing: the figures, and a plain mesh outside Vue’s reactivity', async () => {

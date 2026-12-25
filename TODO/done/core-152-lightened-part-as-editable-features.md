@@ -16,7 +16,7 @@ L-shaped bracket is borderline, 7 to 11 % over. The evidence is narrow (two shap
 win is the slab's smaller cells, the cells are stair-stepped and nothing was timed in a browser. Figures and limits:
 `docs/decisions/3d-print-analysis.md`, "A lightened part as editable features"; prototype `bench/lighten-as-features.mjs`.
 Filed [`core-153`](core-153-lightened-mesh-misses-the-kept-faces.md),
-[`ui-214`](../FIND-ui-214-lighten-panel-asks-which-way-it-prints.md),
+[`ui-214`](ui-214-lighten-panel-asks-which-way-it-prints.md),
 [`core-154`](core-154-optimiser-held-to-straight-through-cuts.md),
 [`core-155`](core-155-pocket-sketches-from-a-cut-layout.md),
 [`ai-086`](../FIND-ai-086-lighten-part-lands-editable-features.md) and

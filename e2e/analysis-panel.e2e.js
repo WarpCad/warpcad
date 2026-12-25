@@ -800,6 +800,12 @@ test.describe('TODO/ui-210 — Analyse → Lighten, without the Assistant', () =
     await expect(panel).toHaveAttribute('data-kind', 'lighten')
     await expect(page.getByTestId('analysis-panel-lighten-run')).toBeDisabled()
     await fillLighten(page)
+    // `TODO/ui-214`: Prints on starts as it sits (−Z); this bracket prints on its back. A tap-sized target.
+    await expect(page.getByTestId('analysis-panel-lighten-bed-minus-z')).toHaveAttribute('aria-checked', 'true')
+    const onItsBack = page.getByTestId('analysis-panel-lighten-bed-minus-x')
+    await onItsBack.click()
+    await expect(onItsBack).toHaveAttribute('aria-checked', 'true')
+    expect((await onItsBack.boundingBox())?.height).toBeGreaterThanOrEqual(43.5)
     await noHorizontalScroll(page)
     await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-lighten-inputs.png`) })
 
@@ -815,7 +821,7 @@ test.describe('TODO/ui-210 — Analyse → Lighten, without the Assistant', () =
     expect(newMass).toBeLessThan(oldMass * 0.55)
     await expect(number(page, 'Peak stress')).toHaveText(/^[\d.]+ MPa$/)
     await expect(page.getByTestId('analysis-panel-margins')).toContainText('PLA')
-    await expect(page.getByTestId('analysis-panel-assumptions')).toBeAttached()
+    await expect(page.getByTestId('analysis-panel-assumptions')).toContainText('Printed with its −X face on the bed')
     await expect(page.getByTestId('analysis-panel-not-checked')).toBeAttached()
     expect(await previewTriangles(page)).toBeGreaterThan(50)
     expect(await documentVersion(page)).toBe(version)

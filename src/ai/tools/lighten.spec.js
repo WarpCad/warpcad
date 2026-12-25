@@ -566,6 +566,14 @@ describe('optimiseLighten — the long read, split from the write (TODO/ui-210)'
     expect(outcome.stale().error).not.toContain('lighten_part')
   })
 
+  it('names the face the part was taken to print on, whichever way was asked (TODO/ui-214)', async () => {
+    const { document, id } = block()
+    const onItsBack = await /** @type {any} */ (optimiseLighten(document, { ids: [id], ...BRACKET })).pending
+    expect(onItsBack.result.assumptions).toContain('Printed with its \u2212X face on the bed: overhangs are judged from there.')
+    const asItSits = await /** @type {any} */ (optimiseLighten(document, { ids: [id], ...BRACKET, buildDirection: undefined, target: { volumeFraction: 0.7 } })).pending
+    expect(asItSits.result.assumptions).toContain('Printed as it sits, with its \u2212Z face on the bed: overhangs are judged from there.')
+  })
+
   it('names the Undo that takes it back: Undo AI turn for the Assistant, Undo by hand', async () => {
     const { document, id } = block()
     const assistant = await /** @type {any} */ (optimiseLighten(document, { ids: [id], ...BRACKET })).pending
@@ -671,7 +679,7 @@ describe('lighten_part — a kept face stays in the original’s plane (TODO/FIN
       // The result says so, from its own measurement of the stored mesh.
       expect(result.keptFaces.worstMm).toBeLessThanOrEqual(EXACT_MM)
       expect(result.assumptions.join(' ')).toMatch(/held, loaded and kept face lies in the original’s plane within 0\.001 mm, measured on the stored mesh/)
-    })
+    }, 180_000) // the bracket at the default cells takes 21.5 s by itself on a busy Mac, and passed the file's 60 s beside the whole suite (TODO/testing-079)
   }
 
   it('a kept face given as a point, inside the body’s box: the top of the bracket’s arm', async () => {

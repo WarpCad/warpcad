@@ -329,8 +329,9 @@ accuracy statement. It never says a part is safe: print a prototype and load-tes
 ### Lightening without the Assistant
 
 The Inspector's **Analyse** section has a **Lighten** button, last in the list because it is the only one that can
-change your project. It asks the same four things with choices instead of words, shows you the result first, and
-changes nothing until you tap **Apply**.
+change your project. It asks the same things with choices instead of words (where it is held, how it is loaded, what
+must stay, how much to keep, the material, and which way it prints), shows you the result first, and changes nothing
+until you tap **Apply**.
 
 **Example.** Use the L-shaped bracket from *Stress and vibration analysis without the Assistant* above. Select it,
 scroll the Inspector to **Analyse** and tap **Lighten**.
@@ -339,24 +340,27 @@ scroll the Inspector to **Analyse** and tap **Lighten**.
 2. Type `20` in **Force** with **N** chosen, and leave **Direction** on **Down**.
 3. Tap **−X** under **Keep solid**: the back is where it is bolted. Tap as many faces as must stay, and at least
    one; **Lighten** stays off until you do.
-4. Set **Keep** to `40` % with the slider or the number (20 to 80 % of the volume), leave **PLA** chosen, and tap
+4. This bracket prints on its back, so tap **−X** under **Prints on**. The side you pick is the one on the print
+   bed, and the new shape is made to print that way up without support. It starts on **−Z**, the part as it sits.
+5. Set **Keep** to `40` % with the slider or the number (20 to 80 % of the volume), leave **PLA** chosen, and tap
    **Lighten**. A bar fills while it works, with **Stop** beside it. It takes from about a minute to several, depending on
    the computer and the browser, and the view stays live. After 5 minutes it stops by itself and changes
    nothing; close other busy programs and try again, or use a faster computer.
-5. The panel gives the **New mass**, 2.74 g, against the **Old mass**, 6.94 g (39 % kept), a **Peak stress** of
-   about 15.7 MPa, 6.54 mm from where it is held, and a PLA **margin** of about 2.33 (1.59 to 3.09). The new shape
-   is drawn see-through over the bracket. **Assumptions** and **Not checked** are folded below. On a phone, tap
-   **See the shape** to put the figures away and **See the figures** to bring them back.
-6. Tap **Apply**. *Bracket (lightened)* stands where the bracket was, selected, and the original is hidden, not
-   deleted (its eye is off in the object list). A message says *Lightened: 6.94 g to 2.74 g. Undo to put it back.*
-7. Press **Undo** once. The new body goes and the original shows again.
+6. The panel gives the **New mass**, 2.76 g, against the **Old mass**, 6.94 g (40 % kept), a **Peak stress** of
+   about 10.5 MPa, 6.54 mm from where it is held, and a PLA **margin** of about 3.47 (2.37 to 4.61). The new shape
+   is drawn see-through over the bracket. **Assumptions** and **Not checked** are folded below; the assumptions name
+   the face it was taken to print on. On a phone, tap **See the shape** to put the figures away and **See the
+   figures** to bring them back.
+7. Tap **Apply**. *Bracket (lightened)* stands where the bracket was, selected, and the original is hidden, not
+   deleted (its eye is off in the object list). A message says *Lightened: 6.94 g to 2.76 g. Undo to put it back.*
+8. Press **Undo** once. The new body goes and the original shows again.
 
 ![The Lighten panel for the bracket at 20 N, with the lightened shape drawn see-through](screenshots/lighten-panel.png)
 
 **Read the margin before you apply.** The margin is the plastic's strength across the layers divided by the peak
 stress, with no safety factor. Above 1 the estimate holds the load; below 1 the part would break under it, and the
 panel still lets you apply it. Stress grows with the load: at ten times this load, 200 N, the margin would be a
-tenth, about 0.23, so this bracket would break. If the margin is too low, keep more of the volume or keep the part
+tenth, about 0.35, so this bracket would break. If the margin is too low, keep more of the volume or keep the part
 as it is.
 
 **Discard** drops the result and brings the form back as you filled it in. Editing the bracket, closing the panel

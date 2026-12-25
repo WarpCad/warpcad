@@ -100,6 +100,7 @@ export const LOAD_FACTOR = Object.freeze({ min: 1, max: 10, start: 4 })
  * @property {'N' | 'kg' | 'lb'} unit
  * @property {string} direction The side the force pushes towards (`-z` is down).
  * @property {string[]} keepSides The faces that stay solid; the tool needs at least one and never assumes it.
+ * @property {string} bedSide The side on the print bed (`-x` ... `+z`); `-z` is as it sits.
  * @property {number} keepPercent How much of the volume to keep, within {@link KEEP_PERCENT}.
  * @property {'pla' | 'petg'} material
  */
@@ -135,7 +136,7 @@ const blankStrengthInputs = () => ({ held: 'cantilever', side: '-x', axis: 'x', 
 const blankStressInputs = () => ({ mode: 'static', heldSide: '', loadSide: '', load: null, unit: 'N', direction: '-z', material: 'pla', holdsPerson: false, overhead: false })
 
 /** @returns {LightenInputs} */
-const blankLightenInputs = () => ({ heldSide: '', loadSide: '', load: null, unit: 'N', direction: '-z', keepSides: [], keepPercent: KEEP_PERCENT.start, material: 'pla' })
+const blankLightenInputs = () => ({ heldSide: '', loadSide: '', load: null, unit: 'N', direction: '-z', keepSides: [], bedSide: '-z', keepPercent: KEEP_PERCENT.start, material: 'pla' })
 
 /** @returns {WingInputs} */
 const blankWingInputs = () => ({ massKg: null, loadFactor: LOAD_FACTOR.start, spanMm: null, sparId: '', material: 'pla' })
@@ -160,7 +161,8 @@ export function wingInputOf(bodyId, inputs) {
 
 /**
  * `TODO/ui-210`: the `lighten_part` input a form's choices stand for. The tool takes every side by name;
- * the cells, the iterations and the print direction (as it sits) are left to its defaults.
+ * the cells and the iterations are left to its defaults. The printer's up (`buildDirection`) points away
+ * from the side on the bed (`TODO/ui-214`): −Z on the bed is `[0, 0, 1]`.
  *
  * @param {string} bodyId
  * @param {LightenInputs} inputs
@@ -174,6 +176,7 @@ export function lightenInputOf(bodyId, inputs) {
     keep: inputs.keepSides.map((side) => ({ side: stressSideName(side) })),
     target: { volumeFraction: inputs.keepPercent / 100 },
     material: inputs.material,
+    buildDirection: sideDirection(oppositeSide(/** @type {any} */ (inputs.bedSide))),
   }
 }
 

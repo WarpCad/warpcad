@@ -6,8 +6,12 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed 2026-12-24 (found by core-152)
 depends: [ui-210]
-status: open
+status: done
 ---
+
+**What shipped beyond the plan:** no assumption line named a print direction, so `src/ai/tools/lighten.js` gained one
+(the Assistant sees it too), and the Lighten card's margin note in `src/ai/analysisCard.js` no longer says "printed as it
+sits", which was wrong once another side could be chosen (the margin itself is across the layers either way).
 
 ## Goal
 

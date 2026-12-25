@@ -26,7 +26,7 @@ import { endMovie, loadScene, openApp, settle, shot, startMovie } from './suppor
  *   pushed down at +X, Analyse → Stress analysis → Run → Show on part
  *   (`e2e/docs/fixtures/l-bracket.ndjson`, `stress-panel.png`).
  * - "Lightening without the Assistant" (`TODO/ui-210`): the same bracket, Analyse → Lighten, 20 N down, the
- *   back face kept, 40 %, and the preview before Apply (`e2e/docs/fixtures/l-bracket.ndjson`, `lighten-panel.png`).
+ *   back face kept, printed on its back (`TODO/ui-214`), 40 %, and the preview before Apply (`e2e/docs/fixtures/l-bracket.ndjson`, `lighten-panel.png`).
  * - "Pressure parts" (`TODO/ai-078`): a 20 mm bore, 3 mm wall tube at 5 bar, the fixed warning
  *   quoted (`strength-pressure.json`, `strength-pressure-warning.png`).
  */
@@ -227,7 +227,7 @@ test.describe('docs media: strength check, without the Assistant', () => {
     await shot(page, 'stress-panel.png')
   })
 
-  // `TODO/ui-210`: the same bracket by hand: Analyse → Lighten, held −X, 20 N down at +X, −X kept, 40 %, the preview.
+  // `TODO/ui-210`: the same bracket by hand: Analyse → Lighten, held −X, 20 N down at +X, −X kept, printed on −X (`TODO/ui-214`), 40 %, the preview.
   test('lighten-panel still', async ({ page }, info) => {
     test.skip(info.project.name.replace(/-dark$/, '') !== 'docs-laptop', 'laptop-only')
     test.setTimeout(600_000)
@@ -246,12 +246,13 @@ test.describe('docs media: strength check, without the Assistant', () => {
     await force.fill('20')
     await force.blur()
     await page.getByTestId('analysis-panel-lighten-keep-solid-minus-x').click()
+    await page.getByTestId('analysis-panel-lighten-bed-minus-x').click()
     await page.getByTestId('analysis-panel-lighten-keep').fill('40')
     await page.getByTestId('analysis-panel-lighten-run').click()
     await expect(page.getByTestId('analysis-panel-apply')).toBeVisible({ timeout: 480_000 })
     // The figures the page quotes.
-    await expect(page.locator('[data-testid="analysis-panel-number"][data-label="New mass"]')).toHaveText('2.74 g')
-    await expect(page.locator('[data-testid="analysis-panel-number"][data-label="Peak stress"]')).toHaveText('15.7 MPa')
+    await expect(page.locator('[data-testid="analysis-panel-number"][data-label="New mass"]')).toHaveText('2.76 g')
+    await expect(page.locator('[data-testid="analysis-panel-number"][data-label="Peak stress"]')).toHaveText('10.5 MPa')
     await settle(page)
     await page.getByTestId('analysis-panel').evaluate((node) => node.scrollTo(0, 0))
     await shot(page, 'lighten-panel.png')

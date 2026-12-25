@@ -6029,6 +6029,17 @@ Built with Claude Code, reviewed by me.
 
 ---
 
+## 2026-12-25T01:39:40Z — Lighten asks which face of a part prints on the bed (ui-214)
+
+**Post:** WarpCad's Lighten panel now asks which face of a lightened part sits on the print bed, and shapes the new part for that direction. It used to assume the part prints as it sits. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** "used to assume it prints as it sits" → TODO/done/ui-214-lighten-panel-asks-which-way-it-prints.md "Goal" (always assumes as it sits) and the removed `as it sits` note in src/stores/analysisPanel.js lightenInputOf (diff); asks which face is on the bed, shapes for that direction → diff (src/components/viewport/LightenInputs.vue Prints on chooser, src/stores/analysisPanel.js buildDirection, analysisPanel.lighten.spec.js it.each)
+**To Add:** repo URL once public
+
+---
+
 ## 2026-12-25T02:03:25Z — Lightening benchmark's mesh baseline matches the Lighten tool (core-157)
 
 **Post:** Internal fix, nothing changes in WarpCad itself: our lightening benchmark now builds its mesh baseline the way the Lighten tool does. On a 60 x 20 x 30 mm test block, the baseline's kept faces went from up to 0.30 mm off the original to 0 mm. #CAD #OpenSource Built with Claude Code, reviewed by me.

@@ -380,6 +380,17 @@ function cancelled() {
 }
 
 /**
+ * The assumption that names the face on the bed (`TODO/ui-214`): the one the build direction points away from.
+ *
+ * @param {Readonly<number[]>} buildDirection Along one axis, any length.
+ */
+function printedOn(buildDirection) {
+  const axis = buildDirection.findIndex((value) => value !== 0)
+  const face = `${buildDirection[axis] > 0 ? '\u2212' : '+'}${'XYZ'[axis]} face on the bed: overhangs are judged from there.`
+  return axis === 2 && buildDirection[axis] > 0 ? `Printed as it sits, with its ${face}` : `Printed with its ${face}`
+}
+
+/**
  * The long part: mesh, optimise and decimate in the worker, solve the result, check the body did
  * not change, encode it, shape the answer. Writes nothing.
  *
@@ -652,6 +663,7 @@ async function optimise(document, ctx, input, body, plan) {
       'Each support holds the surface it names rigidly in the axes given: stiffer than a real screw, clip or hand.',
       'Each load is spread over the surface it names by area; the material under a load and under each kept face (one layer of cells) is kept.',
       keptFacesSentence(faces),
+      printedOn(plan.buildDirection),
       `The result is stored as a mesh asset (an imported mesh, docs/decisions/mesh-import.md), not editable features: it has no sketch, dimensions or history. This is the reversible default while the owner decides whether a generated mesh asset is acceptable; ${ctx.byHand === true ? 'Undo' : 'Undo AI turn'} removes it whole.`,
       `The surface was decimated before storing by ${decimation.method}, each collapse within ${DECIMATION_TOLERANCE_CELLS} of a cell (${text(decimation.toleranceMm)} mm) of the planes of the faces it replaced: ${decimation.trianglesBefore.toLocaleString('en-US')} triangles to ${decimation.trianglesAfter.toLocaleString('en-US')}.`,
       'The new body stands where the original did, in world axes: a turned original is lightened as it stands, and the new body carries no turn of its own.',

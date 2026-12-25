@@ -77,6 +77,18 @@ describe('AnalysisPanel — Lighten (TODO/ui-210)', () => {
     expect(at(wrapper, 'keep-percent').element.value).toBe('40')
   })
 
+  it('asks which side is on the bed: −Z to start, and the chosen one goes to the tool (TODO/ui-214)', async () => {
+    const { wrapper } = await open()
+    expect(at(wrapper, 'bed-minus-z').attributes('aria-checked')).toBe('true')
+    long.optimise.mockReturnValue({ pending: new Promise(() => {}) })
+    await fill(wrapper)
+    await at(wrapper, 'bed-minus-x').trigger('click')
+    expect(at(wrapper, 'bed-minus-x').attributes('aria-checked')).toBe('true')
+    expect(at(wrapper, 'bed-minus-z').attributes('aria-checked')).toBe('false')
+    await wrapper.get('[data-testid="analysis-panel-lighten-inputs"]').trigger('submit')
+    expect(long.optimise.mock.calls[0][1].buildDirection).toEqual([1, 0, 0])
+  })
+
   it('shows progress with Stop, then both masses, the share kept, the peak, its margin, and Apply and Discard', async () => {
     const { wrapper } = await open()
     let answer
@@ -91,6 +103,9 @@ describe('AnalysisPanel — Lighten (TODO/ui-210)', () => {
     const numbers = Object.fromEntries(wrapper.findAll('[data-testid="analysis-panel-number"]').map((node) => [node.attributes('data-label'), node.text()]))
     expect(numbers).toEqual({ Load: '222 N', 'New mass': '73.1 g', 'Old mass': '182 g', Kept: '40 %', 'Peak stress': '12.3 MPa' })
     expect(wrapper.get('[data-testid="analysis-panel-margins"]').text()).toContain('PLA margin 2 (1.5 to 3)')
+    // The margin is across the layers whichever side is on the bed (TODO/ui-214): it must not say "as it sits".
+    expect(wrapper.text()).toContain('printed and pulled across the layers, its weakest way')
+    expect(wrapper.text()).not.toContain('printed as it sits')
     expect(wrapper.find('[data-testid="analysis-panel-assumptions"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="analysis-panel-not-checked"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="analysis-panel-done"]').exists()).toBe(false)

@@ -8738,6 +8738,21 @@ In a Chromium production build the block went from 44.6 g to 17.6 g, and its exp
 
 ---
 
+## 2026-12-25T01:39:40Z — Lighten asks which face of a part prints on the bed (ui-214)
+
+**Post:** WarpCad's Lighten tool used to assume every part prints as it sits. A part printed on its back was then shaped to avoid the wrong overhangs, and the panel gave no way to say which face was on the bed.
+
+Lighten now has a Prints on chooser after Keep solid. You tap the face that sits on the print bed, and the new shape is made for that direction. It starts on the part as it sits, and the result's assumptions name the face used, for the Assistant as well as the panel.
+
+The docs example is the 20 N bracket printed on its back. The lightened shape comes out at 2.76 g against 6.94 g for the original, with a peak stress of 10.5 MPa and a PLA margin of 3.47. Not checked: a real device, and a real Assistant model run. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource #Engineering
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** always assumed as it sits → TODO/done/ui-214-lighten-panel-asks-which-way-it-prints.md "Goal"; Prints on chooser, starts as it sits, sends the opposite side's direction → diff (LightenInputs.vue, analysisPanel.js bedSide and buildDirection, analysisPanel.lighten.spec.js it.each); assumptions name the face, Assistant sees it → diff (src/ai/tools/lighten.js printedOn, lighten.spec.js ui-214 test); 6.94 g → 2.76 g and 10.5 MPa → diff (e2e/docs/strength-checks.docs.js assertions, docs/strength-checks.md); PLA margin 3.47 → diff (docs/strength-checks.md only, not asserted by an e2e spec); Not checked items → commit brief, this session
+**To Add:** repo URL once public
+
+---
+
 ## 2026-12-25T02:03:25Z — Lightening benchmark's mesh baseline matches the Lighten tool (core-157)
 
 **Post:** WarpCad's Lighten tool removes material from a part while keeping the faces you name. To judge its alternatives, we benchmark them against a mesh baseline, and that baseline had drifted. The bench still used the old cell layout and never moved the kept faces onto the original's flat planes, so it was comparing against a mesh the tool no longer produces.
