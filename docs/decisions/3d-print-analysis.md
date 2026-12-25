@@ -770,7 +770,8 @@ prototype is `bench/lighten-as-features.mjs`, and nothing in the app changed.
 **Recommendation: go, in stages, with the mesh kept as the fallback.** Fitted pockets beat today's mesh on a block in five of seven
 runs, at equal mass and with the kept faces exact. They fail when the block prints as it sits, with the load pushing down
 the build direction, and printing as it sits is what the Analyse panel assumes today. The docs' L-shaped bracket lands on the tolerance, not
-inside it. So the optimiser has to pass those cases before the tool changes.
+inside it. So the optimiser has to pass those cases before the tool changes. **It now does on those rows, but fragilely:** a block outside
+them still fails. See "Straight cuts that hold when the part prints as it sits" (`core-154`).
 
 ### The three routes
 
@@ -919,6 +920,145 @@ An edit makes the reported stress out of date. The answer should say to run the 
 - The boolean left open edges at some trace levels when two axes' outlines met inside the part. The prototype moves one axis's pockets an
   eighth of a cell and retries nearby levels.
 
+## Straight cuts that hold when the part prints as it sits (2026-12-24, `core-154`)
+
+**The gate is met on the seven agreed rows, and it is fragile.** All seven block rows are within 10 % of the mesh with one setting. Against
+the mesh `lighten_part` lands now (`core-157`'s baseline), the two that failed, printed as they sit, are 0 % (load straight down) and +3 % (the
+same load pushed sideways too), where the prototype was at +43 % and +159 %; the other five are 20 to 71 % under the mesh. Against the mesh as it
+was when the gate was set, they went from +26 % to -11 % and from +155 % to +3 %, and the other five were 11 to 57 % under. The optimiser
+ships as `optimiseTopology` with a `cutAxis` (`src/core/analysis/topopt/cuts.js`). Nothing in the app calls it. What stands against it:
+
+- **The only clean held-out block fails.** 65 × 20 × 40 mm, defined after the setting was frozen: 31 % over today's mesh, and 61 to 63 % over
+  at 180 or 220 iterations instead of 200 (against the earlier mesh, 15 %, and 42 to 44 %). The prototype gave +4 % on it at the same
+  settings on the earlier mesh.
+- The other two held-out blocks (-3 % and -1 %) were seen while tuning, so they are not independent.
+- The setting was chosen on two of the seven rows, after about fifty settings.
+- On the 1 mm lattice the straight-down row is still over 10 % (+37 %; on the earlier mesh both were, +41 % and +16 %).
+- The stress that 0.1 % of the volume is above is worse than the mesh's on both (13.0 against 10.5 MPa, 13.1 against 9.8), and both parts move
+  more.
+- Blocks only, one plastic, one target share of the volume. A slab took 52 s against the mesh's 33 s on a loaded machine. Not measured in a
+  browser.
+
+So this is not something to rely on without the check on each part, with the mesh as the fallback (steps 3 and 4 of "How the tool
+should check and report"). Whether to build the rest on it (`core-155`, `ai-086`, `core-156`) is the owner's question in
+`TODO/OWNER.md`, and the three are held until it is answered.
+
+### The seven rows, and three checks
+
+Peak von Mises 5 mm clear of the clamps, MPa, on the 0.625 mm lattice at equal mass. Before is `core-152`'s prototype, after is
+the shipped code. The mesh is the bench's baseline, 3,042 design cells of 2.289 mm, which is what `lighten_part` landed before `core-153`.
+
+| Row | Mesh | Before | After | Before → after, against the mesh | After, on the 1 mm lattice |
+|---|---|---|---|---|---|
+| Turn's block, printed on its front | 4.05 | 2.74 | 1.75 | -32 % → -57 % | -55 % |
+| Long way, on the held face | 10.21 | 6.28 | 6.94 | -38 % → -32 % | -28 % |
+| Long way, on its side | 10.75 | 6.75 | 6.87 | -37 % → -36 % | -35 % |
+| **Long way, as it sits** | 12.02 | 15.14 | 10.66 | **+26 % → -11 %** | +41 % |
+| Pushed out and down, on the held face | 10.66 | 7.64 | 9.49 | -28 % → -11 % | -8 % |
+| Pushed out and down, on its side | 11.54 | 7.18 | 7.32 | -38 % → -37 % | -22 % |
+| **Pushed out and down, as it sits** | 9.76 | 24.92 | 10.06 | **+155 % → +3 %** | +16 % |
+| Check: 70 × 20 × 35 mm, 150 N down, as it sits (2.500 mm cells) | 5.68 | 9.67 | 5.50 | +70 % → -3 % | +8 % |
+| Check: 50 × 20 × 30 mm, pushed in and down, as it sits (2.000 mm cells) | 5.55 | 12.96 | 5.47 | +134 % → -1 % | +23 % |
+| Check, first run after the setting was fixed: 65 × 20 × 40 mm, pushed out and down, as it sits (2.588 mm cells) | 5.60 | not run | 6.45 | **+15 %** | +47 % |
+
+`node bench/lighten-as-features.mjs --routes slab --case <case> --build <x,y,z>`, one row a run: `block 0,-1,0`; `block-long` and
+`askew` with `1,0,0`, `0,1,0` and `0,0,1`; `held-out`, `held-out-push` and `held-out-tall` with `0,0,1`.
+
+The first two checks were seen while tuning but not used to choose; only the third is a clean test.
+
+### Against the mesh the tool lands now
+
+`core-153` moved `lighten_part` to cells fitted to the box (2.5 mm on the 60 × 20 × 30 mm block) and put its mesh on the kept planes.
+`core-157` taught the bench the same; the table above was measured before it. These are the same rows with that change, the optimiser
+untouched. Both sides move: the mesh, and the equal mass each pocket layout is fitted to. **This is the baseline the bench measures now.**
+
+| Row | Mesh | Pockets | Against the mesh | On the 1 mm lattice |
+|---|---|---|---|---|
+| Turn's block, printed on its front | 6.08 | 1.76 | -71 % | -67 % |
+| Long way, on the held face | 12.69 | 6.83 | -46 % | -45 % |
+| Long way, on its side | 14.32 | 6.88 | -52 % | -38 % |
+| **Long way, as it sits** | 10.60 | 10.57 | **0 %** | +37 % |
+| Pushed out and down, on the held face | 11.57 | 9.21 | -20 % | -14 % |
+| Pushed out and down, on its side | 12.23 | 7.29 | -40 % | -31 % |
+| **Pushed out and down, as it sits** | 10.02 | 10.33 | **+3 %** | +7 % |
+| Check, 70 × 20 × 35 mm, as it sits | 5.68 | 5.50 | -3 % | +8 % |
+| Check, 50 × 20 × 30 mm, as it sits | 5.55 | 5.47 | -1 % | +23 % |
+| **Clean check, 65 × 20 × 40 mm, as it sits** | 4.94 | 6.45 | **+31 %** | +62 % |
+
+The gate still holds on the seven, at 180 and 220 iterations too for the two as they sit (+6 % and -2 %; 0 % and 0 %). Most of the gain
+in the percentages is the mesh getting worse, not the pockets getting better. The clean check gets worse (+61 % at 180, +63 % at 220), and at 220
+its layout hinges on the 1 mm lattice (about eight times the mesh's peak), which the 0.625 mm figure alone does not show. Both rows as they sit
+still have a worse figure above 0.1 % of the volume (13.0 against 10.5 MPa, 13.1 against 9.8) and move more (0.57 against 0.39 mm, 0.42 against 0.36).
+
+### What was wrong
+
+Mostly not the outline. **The optimiser never settled.** With the usual move limit of 0.2, the overhang filter made it swing: every
+step still hit the limit at the last iteration and the stiffness was still changing by a tenth. Solving the same equations exactly
+instead of to 1e-4 moved one case from +26 % to -8 % and the other from +155 % to 2,668 %, so a single good figure meant nothing.
+Each change below was therefore judged with its neighbouring settings.
+
+| Tried, on the two failing cases (straight / oblique push, against the mesh) | Result |
+|---|---|
+| Robust formulation, outlines at 0.5 ± 0.1 | +164 % / in two pieces |
+| Robust, 0.5 ± 0.2 | +49 % / +187 % |
+| Overhang filter before the projection | hinged (over 50 times) / in two pieces |
+| Both, ± 0.1 | +38 % / +173 % |
+| Robust, with the outside of the block counted as empty; radius 2.5, 3.5 and 4.5 mm, ± 0.2 and 0.3 | +48 % to over 10 times / over 100 % |
+| The same with the overhang filter first, 3.5 and 4.5 mm | over 5 times / over 8 times: the top chord went |
+| **Steps of 0.05, 200 iterations** | -11 % / +11 % |
+| The same: 300 iterations; steps of 0.03 | in two pieces, -18 % / -1 %, +10 % |
+| Small steps with the robust formulation, ± 0.1; ± 0.2 with the padded edge | +11 %, +30 % / +95 %, +63 % |
+| Small steps with the overhang filter first | hinged / in three pieces |
+| Small steps with the padded edge | -15 % / over 14 times |
+| Small steps, sharpness 32; radius 3 mm; longer hold before sharpening | -12 %, two pieces, -21 % / +160 %, +15 %, +3 % |
+| Final penalty 4 or 5, 1 mm cells (7 settings) | -5 % to -16 % / +11 % to +26 % |
+| 0.625 mm cells, penalty 3, 4 and 5 | -15 % to -26 % / +73 %, a loose cell, +5 % |
+| 0.833 mm cells, penalty 4 or 5 (8 settings) | -24 % to +12 % / +4 % to +22 % |
+| The same layouts, corners smoothed over 1.5 or 2 mm | -15 % to -29 % / 0 % to +23 %, and thin struts broke in 5 of 14 |
+| **Stress weighed in, 0.833 mm, penalty 4** (weights 0.5, 1 and 2; power 8 and 12) | -2 % to -8 % / +3 % to +10 % |
+| The same with penalty 3 | -13 % / +81 % |
+| **Weight 0.5, sharpness 16 or 32, radius 2.3 to 2.7 mm, 200 or 240 iterations** (8 settings) | -3 % to -19 % / +2 % to +6 % |
+
+What ships is the last row's middle: steps of 0.05, 200 iterations, a penalty climbing from 1 to 4, sharpness doubling to 32, a
+2.5 mm radius, and the logarithm of a p-norm of the von Mises stress (Le et al., Struct. Multidisc. Optim. 41 (2010) 605–620) at half
+the weight of the compliance's. The robust formulation does not ship: it made every one of these cases worse.
+
+### What it takes and refuses
+
+The body is given in cells of about 0.83 mm, and one layer of them is solved with a direct factor. The solution carries the
+outline: a density, a kept flag and an inside flag for each column. It refuses, each with its own sentence, a body that is not an extrusion
+along the axis, a kept face across one end or both, a load or support that does not reach all the way along, a load that pushes along the axis,
+and a target the kept layers already pass. Without `cutAxis` every result is bit-identical to before.
+
+One kept end is refused too, though the prototype cut blind pockets there: that case was 20 % over the mesh, and a slab cannot hold one.
+
+### How stable it is
+
+Peak against the mesh, 0.625 mm lattice, shipped code, only the length of the run changed (`--slab-iterations`):
+
+| Row | 180 | 200 (shipped) | 220 |
+|---|---|---|---|
+| Long way, as it sits | -7 % | -11 % | -13 % |
+| Pushed out and down, as it sits | +1 % | +3 % | +2 % |
+| Check, 70 × 20 × 35 mm | -1 % | -3 % | -2 % |
+| Check, 50 × 20 × 30 mm | 0 % | -1 % | +7 % |
+| **Check, 65 × 20 × 40 mm (the clean one)** | **+42 %** | **+15 %** | **+44 %** |
+
+The prototype, with the same settings and only its rounding different, gave +4 % on that last block, so a layout can still jump between two
+near-equal ones. Its peak sits by the top corner of the held face, 6 mm from the clamp, over the first pocket. It was not tuned
+against: it is the only clean check there is.
+
+### Weakest evidence
+
+- **On the 1 mm lattice both failing rows are still over** (+41 % and +16 %). The finer lattice is the one this record chose to judge by, but
+  a peak that depends that much on the lattice is partly stair steps.
+- **The stress that 0.1 % of the volume is above is worse than the mesh's** in both rows printed as it sits (12.9 against 10.5 MPa, 12.4 against
+  9.7), and both move more (0.56 against 0.37 mm, 0.41 against 0.34). Only the peak passes.
+- **The baseline decides the figures.** The same layouts read 15 % or 31 % over on the clean check, depending on which mesh they are held to.
+- The settings were chosen on two of the seven rows, after some fifty runs. Blocks only, one plastic, one target.
+- **Time:** 52 s for a slab of 2,592 cells against 33 s for the mesh (Apple M4 Pro, load 9 to 15), so slower than the mesh. Factoring is
+  the largest part. Not measured in a browser.
+
 ## Tasks filed
 
 Filed parked, unparked 2026-12-22 as `FIND-…`. The run order is in `TODO/ROADMAP.md`, Next up, rows 241–268.
@@ -934,6 +1074,9 @@ Filed parked, unparked 2026-12-22 as `FIND-…`. The run order is in `TODO/ROADM
 misses the faces it was told to keep; the panel asking which way the part prints; the optimiser held to one cut axis, with
 its stop (if printing as it sits stays over 10 %, the next three are closed unbuilt); the outline to pocket sketch step; the
 tool and panel landing those features, with the mesh as the fallback; and cuts along two axes.
+
+`core-154` (2026-12-24) built the one-axis optimiser and met its stop's 10 % on the seven agreed rows, fragilely: a fresh block fails
+it. The three after it are therefore held for the owner's answer instead of starting on their own.
 
 ## Not verified
 

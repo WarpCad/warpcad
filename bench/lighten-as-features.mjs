@@ -11,7 +11,9 @@
  *   `optimiseTopology`, then the surface moved onto the original's planes and decimated on them.
  * - `project`: today's free 3D layout averaged along one axis, traced and cut as pockets. Route (a).
  * - `pockets`: the optimiser held to straight-through cuts (one density a column, along one axis, or
- *   along several whose cuts multiply), traced and cut as pockets. Routes (c) and (a) together.
+ *   along several whose cuts multiply), traced and cut as pockets. Routes (c) and (a) together. The `slab`
+ *   route is the shipped optimiser with a `cutAxis` (`src/core/analysis/topopt/cuts.js`, core-154); `pockets`,
+ *   on the 3D design cells and along several axes, is still this file's own.
  *
  * ## The fitted body
  *
@@ -33,7 +35,7 @@
  *
  * Usage: node bench/lighten-as-features.mjs [--case block,block-long,…|all] [--cells 1,0.625]
  *   [--routes project,pockets,slab] [--iterations 80] [--axes xz] [--build 0,0,1] [--design-cells 3000]
- *   [--slab-cell 1] [--radius 2.5] [--cache <dir>] [--json <file>] [--jobs 4]
+ *   [--slab-cell 0.8333] [--slab-iterations 200] [--radius 2.5] [--cache <dir>] [--json <file>] [--jobs 4]
  *   `--cells` are the stress lattice's cell sizes in mm (default: each case's own two).
  *   `--cache` keeps the optimisers' output between runs, for work on the fitting alone.
  *
@@ -58,6 +60,7 @@ import { resolveMaterial, solveStatic } from '../src/core/analysis/fem/solveStat
 import { solvePcg } from '../src/core/analysis/linalg/pcg.js'
 import * as gridModule from '../src/core/analysis/mesh/grid.js'
 import { scanOccupancy, voxelize } from '../src/core/analysis/mesh/voxelize.js'
+import { CUT_SETTINGS } from '../src/core/analysis/topopt/cuts.js'
 import { decimateTopologySurface } from '../src/core/analysis/topopt/decimate.js'
 import { MIN_MEMBER_MM, createDensityFilter, createOverhangFilter, overhangViolations } from '../src/core/analysis/topopt/filters.js'
 import { axisMapsOf, keptFaceOf, keptFaceOffsetMm, meshTreeOf, originalSurfaceOf } from '../src/core/analysis/topopt/keptFaces.js'
@@ -183,6 +186,39 @@ const CASES = {
     records: block([60, 20, 30]),
     fixed: [{ side: 'minusX' }],
     loads: [{ side: 'plusX', forceN: [150, 0, -FIFTY_LB_N] }],
+    keep: [{ side: 'minusX' }],
+    fraction: 0.4,
+    build: [0, 0, 1],
+    axes: 'y',
+    cells: [1, 0.625],
+  },
+  'held-out': {
+    what: 'a check (core-154), seen while tuning but not used to choose the setting: a longer, taller block, 150 N straight down, printed as it sits',
+    records: block([70, 20, 35]),
+    fixed: [{ side: 'minusX' }],
+    loads: [{ side: 'plusX', forceN: down(150) }],
+    keep: [{ side: 'minusX' }],
+    fraction: 0.4,
+    build: [0, 0, 1],
+    axes: 'y',
+    cells: [1, 0.625],
+  },
+  'held-out-push': {
+    what: 'a check (core-154), seen while tuning but not used to choose the setting: a shorter block pushed in and down, printed as it sits',
+    records: block([50, 20, 30]),
+    fixed: [{ side: 'minusX' }],
+    loads: [{ side: 'plusX', forceN: [-100, 0, -150] }],
+    keep: [{ side: 'minusX' }],
+    fraction: 0.4,
+    build: [0, 0, 1],
+    axes: 'y',
+    cells: [1, 0.625],
+  },
+  'held-out-tall': {
+    what: 'held out of all tuning (core-154), first run after the setting was frozen: a taller block pushed out and down, printed as it sits',
+    records: block([65, 20, 40]),
+    fixed: [{ side: 'minusX' }],
+    loads: [{ side: 'plusX', forceN: [80, 0, -180] }],
     keep: [{ side: 'minusX' }],
     fraction: 0.4,
     build: [0, 0, 1],
@@ -410,6 +446,33 @@ async function optimiseCuts(problem, { axes, iterations, build, radiusMm }) {
   return { fields: planes.map((p) => ({ axis: p.axis, field: Array.from(p.xi) })), iterations: used, greyPercent: 100 * grey }
 }
 
+/**
+ * The shipped optimiser held to cuts along one axis (`cutAxis`, core-154): the body in cells of `cellMm`, of
+ * which it solves one layer.
+ *
+ * @param {Case} subject @param {any} geometry @param {Box} box @param {AxisIndex} axis @param {number} cellMm @param {number | null} iterations
+ */
+async function shippedCuts(subject, geometry, box, axis, cellMm, iterations) {
+  const centre = /** @type {Vec3} */ ([0, 1, 2].map((a) => (box.max[a] + box.min[a]) / 2))
+  const dims = /** @type {Vec3} */ ([0, 1, 2].map((a) => Math.round((box.max[a] - box.min[a]) / cellMm)))
+  const { occupancy } = scanOccupancy(soupsOf(geometry), centre, dims, cellMm)
+  const grid = gridModule.createVoxelGrid({ originMm: /** @type {Vec3} */ (centre.map((c, a) => c - (dims[a] * cellMm) / 2)), cellSizeMm: cellMm, dims, occupancy })
+  const { kept, loads, supports } = problemOn(subject, grid, 1)
+  const outcome = await optimiseTopology(
+    { grid, kept, loads, supports, material: { id: 'pla' }, volumeFraction: subject.fraction, buildDirection: subject.build, maxOverhangDeg: OVERHANG_DEG, cutAxis: /** @type {'x' | 'y' | 'z'} */ (AXIS_NAMES[axis]) },
+    { extract: false, ...(iterations === null ? {} : { maxIterations: iterations }) },
+  )
+  if (!outcome.ok) throw new Error(outcome.reason)
+  const outline = /** @type {import('../src/core/analysis/topopt/cuts.js').CutOutline} */ (outcome.outline)
+  let grey = 0
+  let inside = 0
+  for (const [c, d] of outline.density.entries()) if (outline.inside[c] === 1) {
+    grey += 4 * d * (1 - d)
+    inside += 1
+  }
+  return { fields: [{ axis, field: Array.from(outline.density).filter((_, c) => outline.inside[c] === 1) }], iterations: outcome.iterations, greyPercent: (100 * grey) / inside }
+}
+
 // ---- from a density field to timeline records --------------------------------------------------
 
 /**
@@ -534,6 +597,35 @@ function pocketsAt(smooth, level, cellMm) {
 }
 
 /**
+ * Material standing free inside a cut that goes right through is not joined to anything: it carries no load, and
+ * the optimiser drops such pieces from its own mesh (`keepLoadedPieces`). One holding a kept cell stays, and the
+ * body is then refused for being in two pieces.
+ *
+ * @param {ReturnType<typeof planeOf>} plane
+ * @param {ReturnType<typeof pocketsAt>} pockets
+ */
+function withoutCrumbs(plane, pockets) {
+  if (!plane.openLow || !plane.openHigh) return pockets
+  const { u, v, passive } = plane
+  const { dims, originMm, cellSizeMm: h, elementCell } = plane.plane
+  const holdsKept = (/** @type {[number, number][]} */ ring) => {
+    for (let c = 0; c < passive.length; c++) {
+      if (passive[c] === 0) continue
+      const at = [elementCell[c] % dims[0], Math.floor(elementCell[c] / dims[0]) % dims[1], Math.floor(elementCell[c] / (dims[0] * dims[1]))]
+      const x = originMm[u] + (at[u] + 0.5) * h
+      const y = originMm[v] + (at[v] + 0.5) * h
+      let inside = false
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        if (ring[i][1] > y !== ring[j][1] > y && x < ((ring[j][0] - ring[i][0]) * (y - ring[i][1])) / (ring[j][1] - ring[i][1]) + ring[i][0]) inside = !inside
+      }
+      if (inside) return true
+    }
+    return false
+  }
+  return pockets.filter((pocket) => pocket.role === 'solid' || holdsKept(pocket.pointsMm))
+}
+
+/**
  * The timeline: the original's records, then a sketch of pockets, its turn and a Subtract an axis.
  *
  * @param {Case} subject
@@ -612,7 +704,7 @@ function fit(subject, problem, fields, volumeMm3, box) {
     }
   }
   const build = (/** @type {number} */ level) => {
-    const cuts = planes.map(({ plane, smooth }) => ({ plane, pockets: pocketsAt(smooth, level, grid.cellSizeMm) }))
+    const cuts = planes.map(({ plane, smooth }) => ({ plane, pockets: withoutCrumbs(plane, pocketsAt(smooth, level, grid.cellSizeMm)) }))
     const records = recordsOf(subject, grid, cuts, box)
     const geometry = evaluated(records)
     const properties = massPropertiesOf(geometry)
@@ -642,6 +734,29 @@ function soupsOf(geometry) {
 }
 
 /**
+ * A lattice without the pieces that touch neither a support nor a load: a spur thinner than a cell leaves one or
+ * two cells joined to nothing, and they carry nothing. A severed load path is not hidden: its piece is loaded or held.
+ *
+ * @param {Case} subject @param {VoxelGrid} grid
+ */
+function withoutLoosePieces(subject, grid) {
+  const islands = gridModule.islandsOf(grid)
+  if (islands.count === 1) return { grid, dropped: 0 }
+  const touched = new Uint8Array(grid.nodeCount)
+  for (const region of [...subject.fixed, ...subject.loads]) for (const node of regionNodes(gridModule, grid, region)) touched[node] = 1
+  const used = new Uint8Array(islands.count)
+  for (let e = 0; e < grid.elementCount; e++) for (let a = 0; a < 8; a++) if (touched[grid.elementNodes[e * 8 + a]] === 1) used[islands.elementIsland[e]] = 1
+  const occupancy = Uint8Array.from(grid.occupancy)
+  let dropped = 0
+  for (let e = 0; e < grid.elementCount; e++) {
+    if (used[islands.elementIsland[e]] === 1) continue
+    occupancy[grid.elementCell[e]] = 0
+    dropped += 1
+  }
+  return { grid: gridModule.createVoxelGrid({ originMm: grid.originMm, cellSizeMm: grid.cellSizeMm, dims: grid.dims, occupancy }), dropped }
+}
+
+/**
  * One body on a stress lattice, with the case's supports and loads.
  *
  * @param {Case} subject
@@ -652,9 +767,10 @@ function soupsOf(geometry) {
 async function stressOf(subject, soups, box, cellMm) {
   const dims = /** @type {Vec3} */ ([0, 1, 2].map((a) => Math.round((box.max[a] - box.min[a]) / cellMm)))
   const centre = /** @type {Vec3} */ ([0, 1, 2].map((a) => (box.max[a] + box.min[a]) / 2))
-  const { occupancy } = scanOccupancy(soups, centre, dims, cellMm)
+  const scanned = scanOccupancy(soups, centre, dims, cellMm).occupancy
   const originMm = /** @type {Vec3} */ (centre.map((c, a) => c - (dims[a] * cellMm) / 2))
-  const grid = gridModule.createVoxelGrid({ originMm, cellSizeMm: cellMm, dims, occupancy })
+  const { grid, dropped } = withoutLoosePieces(subject, gridModule.createVoxelGrid({ originMm, cellSizeMm: cellMm, dims, occupancy: scanned }))
+  const occupancy = grid.occupancy
   const supports = subject.fixed.map((region) => ({ nodes: regionNodes(gridModule, grid, region), label: 'held' }))
   const loads = subject.loads.map((region) => ({ nodes: regionNodes(gridModule, grid, region), forceN: region.forceN, label: 'load' }))
   const solved = await solveStatic({ grid, material: { id: 'pla' }, supports, loads, buildDirection: subject.build }, { tolerance: 1e-7 })
@@ -686,6 +802,7 @@ async function stressOf(subject, soups, box, cellMm) {
   return {
     cellMm,
     cells: grid.elementCount,
+    dropped,
     pieces: gridModule.islandsOf(grid).count,
     peak: solved.result.peak.vonMises.valueMpa,
     peakAt: solved.result.peak.vonMises.atMm?.map((p) => Math.round(p * 10) / 10),
@@ -840,7 +957,7 @@ async function cached(cache, key, make) {
 
 /**
  * @param {string} name
- * @param {{ cells: number[] | null, iterations: number, axes: string | null, designCells: number, slabMm: number, radiusMm: number, routes: string[], build: Vec3 | null, cache: string | null }} options
+ * @param {{ cells: number[] | null, iterations: number, axes: string | null, designCells: number, slabMm: number, radiusMm: number, routes: string[], build: Vec3 | null, cache: string | null, slabIterations: number | null }} options
  */
 async function runCase(name, options) {
   const subject = options.build === null ? CASES[name] : { ...CASES[name], build: options.build }
@@ -903,7 +1020,7 @@ async function runCase(name, options) {
     const soups = soupsOf(geometry)
     const mass = massPropertiesOf(geometry)
     if (!mass.ok) throw new Error(mass.reason)
-    const stress = await Promise.all(on.map((cellMm) => stressOf(subject, soups, box, cellMm)))
+    const stress = await Promise.all(on.map((cellMm) => (body === 'mesh' || body === 'original' ? cached(options.cache, `stress ${body} ${cellMm} ${key}`, () => stressOf(subject, soups, box, cellMm)) : stressOf(subject, soups, box, cellMm))))
     rows.push({
       body,
       ...extra,
@@ -961,7 +1078,13 @@ async function runCase(name, options) {
     )
   if (options.routes.includes('pockets')) await cutOn(`pockets-${letters}`, problem)
   const slab = axes.length === 1 && options.routes.includes('slab') ? slabOf(subject, original, problem, box, axes[0], options.slabMm) : null
-  if (slab !== null) await cutOn(`slab-${letters}`, slab)
+  if (slab !== null) {
+    await fitted(`slab-${letters}`, slab, () =>
+      cached(options.cache, `shipped cuts ${axes} ${options.slabMm} ${options.slabIterations} ${JSON.stringify(CUT_SETTINGS)} ${key}`, () =>
+        timed(() => shippedCuts(subject, original, box, axes[0], options.slabMm, options.slabIterations)),
+      ),
+    )
+  }
   // How far the free layout is from straight-through cuts: the share of its free cells that differ from
   // the rest of their column, along each axis (0 %: already an extrusion).
   const straight = free.error !== undefined ? undefined : AXIS_NAMES.map((_, axis) => {
@@ -1092,11 +1215,12 @@ async function main() {
         iterations: Number(flagOf('iterations', '80')),
         axes: flagOf('axes', null),
         designCells: Number(flagOf('design-cells', '3000')),
-        slabMm: Number(flagOf('slab-cell', '1')),
+        slabMm: Number(flagOf('slab-cell', String(5 / 6))),
         radiusMm: Number(flagOf('radius', '2.5')),
         routes: (flagOf('routes', 'project,pockets,slab') ?? '').split(','),
         build: /** @type {Vec3 | null} */ (flagOf('build', null)?.split(',').map(Number) ?? null),
         cache: flagOf('cache', null),
+        slabIterations: flagOf('slab-iterations', null) === null ? null : Number(flagOf('slab-iterations', null)),
       }),
     ]
   } else {

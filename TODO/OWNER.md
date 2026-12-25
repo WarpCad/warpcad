@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 205 (numbers between Q16 and Q306, with gaps; 82 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 206 (numbers between Q16 and Q307, with gaps; 83 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 42 | 169 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 16 + 15 | ~63 + 40 + 46 min | Gate 1 follow-ups, file types, Live MCP |
@@ -87,6 +87,23 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q307 · Go ahead with editable lightened parts, given that the straight-cut optimiser is fragile (core-154)?
+
+**Question:** The straight-cut optimiser passes the seven agreed cases but fails a fresh one (31 to 63 % over the mesh, printed as it sits). Go ahead with editable lightened parts? To go ahead only for parts printed on their side or on the held face, type that in Other.
+
+**Background:** `core-154` is built and nothing in the app calls it. Against the mesh `lighten_part` lands now, at equal mass on the 0.625 mm lattice, the two cases printed as they sit are 0 % and +3 %, and the other five are 20 % or more under it. Against it: the only clean held-out block (65 × 20 × 40 mm) is +31 % at 200 iterations and +61 to +63 % at 180 or 220, and at 220 its layout hinges on the 1 mm lattice. The other two held-outs passed (-3 %, -1 %) but were seen while tuning. The setting was chosen on two of the seven rows after about 50 settings. On the 1 mm lattice the straight-down row is +37 %. The stress above 0.1 % of the volume is worse than the mesh's and the part moves more. Blocks only, one plastic, one target; a slab took 52 s against 33 s for the mesh on a loaded machine; not measured in a browser. Figures: `docs/decisions/3d-print-analysis.md`, "Straight cuts that hold when the part prints as it sits".
+
+**Options:**
+- **Go ahead for every print direction (Recommended):** `core-155`, `ai-086` and `core-156` are released. Each part is checked for stress on the fine lattice, and the mesh is landed when it does not pass.
+- **Stop here and keep the mesh:** the three are closed unbuilt; `lighten_part` keeps landing the mesh.
+- **Explain more**
+
+**Third answer, typed in Other:** go ahead only for parts printed on their side or on the held face (those five rows pass by 20 % or more). The other cases keep the mesh.
+
+**If deferred:** the three tasks stay held and `lighten_part` keeps landing the mesh.
+
+**Answer:** question
 
 #### Q306 · Keep the Analyse panel folding at every width while it marks the part (ui-213)?
 

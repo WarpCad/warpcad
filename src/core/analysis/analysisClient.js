@@ -63,6 +63,7 @@ import { optimiseTopology } from './topopt/simp.js'
  * @property {number} [sliceMs]
  * @property {number} [maxSteps] Modal only: subspace steps.
  * @property {number} [changeTolerance] Optimise only (`TODO/ai-081`): core-143's stopping rule.
+ * @property {number} [stressWeight] Optimise only, with a `cutAxis`: the stress against the stiffness.
  * @property {number} [decimateToleranceMm] Optimise only: decimate the surface to this, mm
  *   (`topopt/decimate.js`), in the worker.
  * @property {import('./topopt/extract.js').AxisMaps} [faceMaps] Optimise only, with `decimateToleranceMm`:
@@ -215,7 +216,8 @@ export function solveModalOffThread(problem, options = {}) {
  * Topology optimisation (`topopt/simp.js`, core-143) in the analysis worker, its surface decimated
  * there when `decimateToleranceMm` is given, or both on this thread when there is no worker
  * (`TODO/ai-081`). The same stream as the solves: a newer call of any kind supersedes it. Never
- * rejects.
+ * rejects. A problem with a `cutAxis` is held to straight-through cuts and answers with an `outline`
+ * (`TODO/FIND-core-154`).
  *
  * @param {TopologyProblem} problem
  * @param {OffThreadOptions} [options]
@@ -245,6 +247,7 @@ function solveOffThread(kind, problem, options) {
           changeTolerance: options.changeTolerance,
           formulation: options.formulation,
           sliceMs: options.sliceMs,
+          stressWeight: options.stressWeight,
           decimateToleranceMm: options.decimateToleranceMm,
           faceMaps: options.faceMaps,
         }

@@ -49,6 +49,90 @@ export async function factorStiffness(grid, ke, operator, addDiagonal, options =
 }
 
 /**
+ * A factorisation to repeat while the cells' stiffness factors change (`TODO/FIND-core-154`): a topology
+ * optimiser solves the same mesh hundreds of times. The order and the matrix's pattern are found once;
+ * each call adds up the values again and factors them. Worth it on a mesh one cell thick, whose factor
+ * is small and whose conjugate gradient is slow (empty cells are 10⁹ times softer than full ones).
+ *
+ * @param {VoxelGrid} grid
+ * @param {Float64Array} ke The 24 × 24 element stiffness `operator` was assembled from.
+ * @param {VoxelOperator} operator
+ * @param {Float64Array} elementScale One a cell, read at every call: the operator's own.
+ * @returns {(options?: import('../linalg/ldl.js').LdlOptions) => ReturnType<typeof factorStiffness>}
+ */
+export function createScaledFactor(grid, ke, operator, elementScale) {
+  const n = operator.size
+  const { elementDofs } = operator
+  const order = dissectionOrder(grid, operator.equationOf, n)
+  const position = new Int32Array(n)
+  for (let k = 0; k < n; k++) position[order[k]] = k
+  // The rows of each column of the upper triangle.
+  /** @type {Set<number>[]} */
+  const rowsOf = Array.from({ length: n }, () => new Set())
+  let places = 0
+  /** @param {(e: number, i: number, j: number, row: number, column: number) => void} visit */
+  const eachEntry = (visit) => {
+    for (let e = 0; e < grid.elementCount; e++) {
+      for (let j = 0; j < 24; j++) {
+        const dof = elementDofs[e * 24 + j]
+        if (dof < 0) continue
+        const column = position[dof]
+        for (let i = 0; i < 24; i++) {
+          const other = elementDofs[e * 24 + i]
+          if (other >= 0 && position[other] <= column) visit(e, i, j, position[other], column)
+        }
+      }
+    }
+  }
+  eachEntry((_e, _i, _j, row, column) => {
+    rowsOf[column].add(row)
+    places += 1
+  })
+  const colPtr = new Int32Array(n + 1)
+  for (let k = 0; k < n; k++) colPtr[k + 1] = colPtr[k] + rowsOf[k].size
+  const rowIndex = new Int32Array(colPtr[n])
+  /** @type {Map<number, number>[]} */
+  const slotOf = rowsOf.map((rows, k) => {
+    const slots = new Map()
+    let next = colPtr[k]
+    for (const row of rows) {
+      rowIndex[next] = row
+      slots.set(row, next++)
+    }
+    return slots
+  })
+  // Each cell entry's cell, place in `ke` and place in the matrix.
+  const cell = new Int32Array(places)
+  const from = new Int32Array(places)
+  const to = new Int32Array(places)
+  let place = 0
+  eachEntry((e, i, j, row, column) => {
+    cell[place] = e
+    from[place] = i * 24 + j
+    to[place] = /** @type {number} */ (slotOf[column].get(row))
+    place += 1
+  })
+  const values = new Float64Array(colPtr[n])
+  const permuted = new Float64Array(n)
+  return async (options = {}) => {
+    values.fill(0)
+    for (let p = 0; p < places; p++) values[to[p]] += elementScale[cell[p]] * ke[from[p]]
+    const outcome = await factorLdl({ size: n, colPtr, rowIndex, values }, options)
+    if (!outcome.ok) return outcome
+    const { factor } = outcome
+    return {
+      ok: true,
+      bytes: factor.bytes,
+      precondition(r, z) {
+        for (let k = 0; k < n; k++) permuted[k] = r[order[k]]
+        factor.solve(permuted, permuted)
+        for (let k = 0; k < n; k++) z[order[k]] = permuted[k]
+      },
+    }
+  }
+}
+
+/**
  * The nested-dissection order of a grid's free degrees of freedom.
  *
  * @param {VoxelGrid} grid

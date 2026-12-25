@@ -17,6 +17,11 @@ cuts windows in the arm.
 **Done** is a measured answer first, then the code if it holds up: the docs' bracket and at least two more bodies that are not
 extrusions along any one useful axis, each within the 10 % gate or a stated reason why not.
 
+**Held (2026-12-25, `core-154`):** not to start until the owner answers OWNER.md Q307. `core-154` met its gate on the seven agreed rows, but fragilely:
+a fresh block is 31 to 63 % over the mesh (`docs/decisions/3d-print-analysis.md`, "Straight cuts that hold when the part prints as it sits").
+
+**From `core-154`:** `cutAxis` takes one axis only.
+
 ## Interaction model
 
 Same surface as `ai-086`; no new control. The result line reads "Editable: 5 pockets in two sketches".

@@ -29,6 +29,10 @@
  *   left, the left edge held in x (symmetry), the bottom right corner held in y. `cantilever`
  *   (§5.1): the left edge clamped, unit load down at the bottom right corner.
  * @property {number} [maxLoop] Default 1000.
+ * @property {boolean} [projected] Also sharpen the filtered field (Wang, Lazarov & Sigmund, Struct.
+ *   Multidisc. Optim. 43 (2011) 767–784, eq. 9, η = 0.5) on `../cuts.js`'s schedule: `maxLoop`
+ *   iterations, moves of 0.05, the penalty climbing from 1 and the sharpness doubling to 32. Written
+ *   out again here, so the reference stays independent of the code under test. Default off: the paper's.
  */
 
 /**
@@ -46,8 +50,12 @@
  */
 export function top88(input) {
   const { nelx, nely, volfrac, rmin, problem } = input
-  const penal = input.penal ?? 3
+  const lastPenal = input.penal ?? 3
+  let penal = lastPenal
+  let beta = 1
   const maxLoop = input.maxLoop ?? 1000
+  const projected = input.projected === true
+  const move = projected ? 0.05 : 0.2
   const E0 = 1
   const Emin = 1e-9
   const nu = 0.3
@@ -130,6 +138,17 @@ export function top88(input) {
       out[e] = s / Hs[e]
     }
   }
+  const slope = new Float64Array(nel).fill(1)
+  /** Sharpen the filtered densities in place, keeping the slope for the chain rule. @param {Float64Array} field */
+  const project = (field) => {
+    if (!projected) return
+    const half = Math.tanh(beta / 2)
+    for (let e = 0; e < nel; e++) {
+      const t = Math.tanh(beta * (field[e] - 0.5))
+      field[e] = (half + t) / (2 * half)
+      slope[e] = (beta * (1 - t * t)) / (2 * half)
+    }
+  }
   let x = new Float64Array(nel).fill(volfrac)
   const xPhys = Float64Array.from(x)
   const U = new Float64Array(ndof)
@@ -141,7 +160,14 @@ export function top88(input) {
   let change = 1
   let loop = 0
   let c = 0
-  while (change > 0.01 && loop < maxLoop) {
+  while ((projected || change > 0.01) && loop < maxLoop) {
+    if (projected) {
+      const done = loop / maxLoop
+      penal = Math.min(lastPenal, 1 + ((lastPenal - 1) * done) / 0.4)
+      beta = done < 0.5 ? 1 : Math.min(32, 2 ** (1 + Math.floor((done - 0.5) * 10 + 1e-9)))
+      filter(x, xPhys)
+      project(xPhys)
+    }
     loop += 1
     band.fill(0)
     for (let e = 0; e < nel; e++) {
@@ -185,14 +211,14 @@ export function top88(input) {
         ce += U[edof[e * 8 + a]] * r
       }
       c += (Emin + xPhys[e] ** penal * (E0 - Emin)) * ce
-      scaled[e] = (-penal * (E0 - Emin) * xPhys[e] ** (penal - 1) * ce) / Hs[e]
+      scaled[e] = (slope[e] * (-penal * (E0 - Emin) * xPhys[e] ** (penal - 1) * ce)) / Hs[e]
     }
     for (let e = 0; e < nel; e++) {
       let s = 0
       let t = 0
       for (const [j, w] of neighbours[e]) {
         s += w * scaled[j]
-        t += w / Hs[j]
+        t += (w * slope[j]) / Hs[j]
       }
       dc[e] = s
       dv[e] = t
@@ -203,9 +229,10 @@ export function top88(input) {
     while ((l2 - l1) / (l1 + l2) > 1e-3) {
       const lmid = 0.5 * (l2 + l1)
       for (let e = 0; e < nel; e++) {
-        xnew[e] = Math.max(0, Math.max(x[e] - 0.2, Math.min(1, Math.min(x[e] + 0.2, x[e] * Math.sqrt(-dc[e] / dv[e] / lmid)))))
+        xnew[e] = Math.max(0, Math.max(x[e] - move, Math.min(1, Math.min(x[e] + move, x[e] * Math.sqrt(-dc[e] / dv[e] / lmid)))))
       }
       filter(xnew, xPhys)
+      project(xPhys)
       let sum = 0
       for (let e = 0; e < nel; e++) sum += xPhys[e]
       if (sum > volfrac * nel) l1 = lmid

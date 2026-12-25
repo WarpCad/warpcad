@@ -232,6 +232,21 @@ describe('optimiseOffThread (TODO/ai-081)', () => {
     expect(there.surface?.volumeMm3).toBeCloseTo(/** @type {number} */ (here.surface?.volumeMm3), 9)
   })
 
+  it('takes a cut axis there and back: the outline arrives typed, the same as on this thread (core-154)', async () => {
+    const problem = { ...optimiseProblem(), cutAxis: /** @type {const} */ ('y'), volumeFraction: 0.8 }
+    const cutOptions = { maxIterations: 20, stressWeight: 0.25 }
+    const worker = fakeWorker()
+    setAnalysisClientDependencies({ makeWorker: () => /** @type {any} */ (worker) })
+    const there = await optimiseOffThread(problem, cutOptions)
+    expect(worker.state.received.find((message) => message.optimise !== undefined)?.options).toMatchObject({ stressWeight: 0.25 })
+    setAnalysisClientDependencies({ makeWorker: () => null })
+    const here = await optimiseOffThread(problem, cutOptions)
+    if (!there.ok || !here.ok) throw new Error('refused')
+    expect(there.outline?.density).toBeInstanceOf(Float64Array)
+    expect(there.outline).toEqual(here.outline)
+    expect(there.outline).toMatchObject({ axis: 'y', dims: [12, 5], fromMm: 0, toMm: 5 })
+  })
+
   it('shares the one stream: a static solve supersedes an outstanding optimisation', async () => {
     const worker = fakeWorker()
     setAnalysisClientDependencies({ makeWorker: () => /** @type {any} */ (worker) })

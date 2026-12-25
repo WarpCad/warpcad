@@ -6029,3 +6029,14 @@ Built with Claude Code, reviewed by me.
 **To Add:** repo URL once public
 
 ---
+
+## 2026-12-25T03:17:26Z — Straight-through cuts pass the bar, fragilely
+
+**Post:** WarpCad's topology optimiser can now be held to straight-through cuts. It meets the 10% stress bar on the seven agreed blocks, then misses a fresh one by 31% over the plain mesh. Too fragile to trust alone, so no part of the app turns it on yet. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** seven rows within 10% and the fresh block at +31% → docs/decisions/3d-print-analysis.md "Against the mesh the tool lands now"; no part of the app sets cutAxis → grep of src/ (only the optimiser, its spec, and doc comments mention it)
+**To Add:** repo URL once public, docs site URL once it exists
+
+---

@@ -6,8 +6,24 @@ priority: low
 model: opus
 milestone: none — Findings table, filed 2026-12-24 (core-152's go)
 depends: [core-143, core-152]
-status: open
+status: done
 ---
+
+**What shipped (2026-12-25):** `optimiseTopology` takes `cutAxis` and returns `outline`; results without it are bit-identical, and nothing in the
+app calls it. **The gate is met on the seven agreed rows, and it is fragile.** As it sits, peak stress against the mesh `lighten_part` lands now is 0 %
+(load straight down) and +3 % (oblique), where the prototype was at +43 % and +159 %; against the mesh as it was before `core-153`, +26 % to -11 % and
++155 % to +3 %. The other five rows are 20 to 71 % under today's mesh (11 to 57 % under the earlier one). Against it:
+
+- the only clean held-out block (65 × 20 × 40 mm, defined after the setting was frozen) **fails**: +31 % at 200 iterations and +61 to +63 % at 180 or
+  220 (earlier mesh: +15 %, and +42 to +44 %). The prototype gave +4 % on it at the same settings on the earlier mesh;
+- the other two held-out blocks (-3 %, -1 %) were seen while tuning, so are not independent;
+- the setting was chosen on two of the seven rows after about 50 settings;
+- on the 1 mm lattice the straight-down row is still +37 % (earlier mesh: +41 % and +16 % on the two);
+- the stress the top 0.1 % of volume exceeds is worse than the mesh's (13.0 against 10.5, 13.1 against 9.8 MPa) and the part moves more;
+- blocks only, one plastic, one target share; a slab took 52 s against the mesh's 33 s on a loaded machine; not measured in a browser.
+
+The robust formulation the file suggested made every case worse; what settled it was small steps (0.05), 200 iterations and stress weighed into the
+objective. `core-155`, `ai-086` and `core-156` are held for OWNER.md Q307. Figures: `docs/decisions/3d-print-analysis.md`.
 
 ## Goal
 

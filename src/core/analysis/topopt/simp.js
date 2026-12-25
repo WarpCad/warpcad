@@ -46,6 +46,12 @@
  *   thinner survives. A cell is the smallest thing the grid can draw, so with cells of about the
  *   wall or larger this is automatic, and a member may then be up to half a cell under it.
  *
+ * ## Straight cuts
+ *
+ * With {@link TopologyProblem.cutAxis} the layout is held to cuts that go straight through along one axis
+ * (`./cuts.js`): the same loop runs on one layer of the body, with a projection, smaller steps and the
+ * stress weighed in, and the solution carries the {@link CutOutline} as well. Without it nothing here changes.
+ *
  * ## Caps, progress, cancel
  *
  * At most {@link MAX_CELLS} design cells and {@link MAX_ITERATIONS} iterations, each one a solve.
@@ -60,10 +66,12 @@
  */
 
 import { assembleOperator, distributeForce } from '../fem/assemble.js'
+import { createScaledFactor } from '../fem/factorStiffness.js'
 import { hex8Stiffness } from '../fem/hex8.js'
 import { solveStatic } from '../fem/solveStatic.js'
 import { solvePcg } from '../linalg/pcg.js'
 import { createVoxelGrid, islandsOf } from '../mesh/grid.js'
+import { CUT_SETTINGS, createStressNorm, cutSchedule, outlineOf, slabOfCut } from './cuts.js'
 import { extractSurface } from './extract.js'
 import {
   MAX_OVERHANG_DEG,
@@ -74,12 +82,15 @@ import {
   openSolid,
   overhangViolations,
 } from './filters.js'
+import { createObjective } from './objective.js'
 
 /** @typedef {import('../mesh/grid.js').VoxelGrid} VoxelGrid */
 /** @typedef {import('../fem/solveStatic.js').MaterialInput} MaterialInput */
 /** @typedef {import('../fem/solveStatic.js').SupportInput} SupportInput */
 /** @typedef {import('../fem/solveStatic.js').LoadInput} LoadInput */
 /** @typedef {import('../fem/hex8.js').Hex8Formulation} Hex8Formulation */
+/** @typedef {import('./cuts.js').CutAxis} CutAxis */
+/** @typedef {import('./cuts.js').CutOutline} CutOutline */
 /** @typedef {[number, number, number]} Vec3 */
 
 /** The most design cells an optimisation takes: tens of solves each, so half the single-solve cap. */
@@ -125,6 +136,9 @@ const AS_MESH =
  * @property {number | null} [maxOverhangDeg] Degrees from the build direction a downward surface
  *   may lean; default {@link DEFAULT_MAX_OVERHANG_DEG}; `null` turns the overhang filter off.
  * @property {number} [minMemberMm] Default and least {@link MIN_MEMBER_MM}.
+ * @property {CutAxis} [cutAxis] Hold the layout to straight-through cuts along this axis. The body must be
+ *   an extrusion along it, held and loaded all the way along (`./cuts.js`). Cells of about 0.8 mm are
+ *   needed: at 2.3 mm the outline hinged. Only one layer of them is solved.
  */
 
 /**
@@ -138,10 +152,11 @@ const AS_MESH =
 
 /**
  * @typedef {object} TopologyOptions
- * @property {number} [maxIterations] Default {@link DEFAULT_ITERATIONS}, held to {@link MAX_ITERATIONS}.
+ * @property {number} [maxIterations] Default {@link DEFAULT_ITERATIONS} (200 with a cut axis), held to {@link MAX_ITERATIONS}.
  * @property {number} [changeTolerance] Stop when no design density moves more; default 0.01.
- * @property {number} [penalty] p; default 3.
- * @property {number} [filterRadiusCells] Default 1.5; raised to the minimum member size.
+ * @property {number} [penalty] p; default 3, or 4 with a cut axis, where it is the last of a climb from 1.
+ * @property {number} [filterRadiusCells] Default 1.5, or 2.5 mm with a cut axis; raised to the minimum member size.
+ * @property {number} [stressWeight] With a cut axis only: the stress against the compliance; default 0.5, 0 for none.
  * @property {number} [minStiffnessRatio] E_min / E of an empty cell; default 1e-9 (top88).
  * @property {number} [solveTolerance] Relative residual of each inner solve; default 1e-6.
  * @property {Hex8Formulation} [formulation] Default `incompatible` (core-141's).
@@ -193,6 +208,7 @@ const AS_MESH =
  * @property {number} minMemberMm
  * @property {OverhangReport | null} overhang `null` with the filter off.
  * @property {SurfaceMesh | null} surface `null` when extraction was not asked for.
+ * @property {CutOutline} [outline] With a cut axis only: the layout as one outline.
  * @property {string[]} assumptions
  * @property {string[]} notChecked
  * @property {string[]} notes
@@ -223,6 +239,63 @@ const pct = (v) => `${Number((100 * v).toPrecision(3))} %`
  * @returns {Promise<TopologyOutcome>} Never rejects for a bad problem: a refusal says why.
  */
 export async function optimiseTopology(problem, options = {}) {
+  const cutAxis = problem?.cutAxis
+  if (cutAxis === undefined || !(problem.grid?.elementCount > 0)) return optimiseGrid(problem, options, false)
+  if (options.signal?.aborted === true) return cancelled()
+  const cut = slabOfCut(problem, cutAxis)
+  if (!cut.ok) return cut
+  /** The slab's end is not the end: the whole body is still to be drawn. @type {TopologyOptions['onProgress']} */
+  const onProgress = (fraction, detail) => {
+    if (detail.phase !== 'done') options.onProgress?.(fraction, detail)
+  }
+  const outcome = await optimiseGrid(cut.slab, { ...options, extract: false, onProgress }, true)
+  return outcome.ok ? extruded(problem, cut, outcome, options) : outcome
+}
+
+/**
+ * A slab's solution as the whole body's: every layer the same, and the work of every layer's share of the load.
+ *
+ * @param {TopologyProblem} problem
+ * @param {import('./cuts.js').CutSlab} cut
+ * @param {TopologySolution} slab
+ * @param {TopologyOptions} options
+ * @returns {TopologySolution}
+ */
+function extruded(problem, cut, slab, options) {
+  const { grid } = problem
+  const { column, layers } = cut
+  const slabCell = cut.slab.grid.elementCell
+  const solid = new Uint8Array(grid.occupancy.length)
+  for (let e = 0; e < grid.elementCount; e++) solid[grid.elementCell[e]] = slab.solid[slabCell[column[e]]]
+  const passive = Uint8Array.from(column, (c) => slab.passive[c])
+  const surface = options.extract === false ? null : surfaceOf(grid, solid)
+  options.onProgress?.(1, { phase: 'done', iteration: slab.iterations, compliance: slab.compliance * layers })
+  return {
+    ...slab,
+    method: `${slab.method}; cut straight through along ${problem.cutAxis}: one layer optimised, with a projection${(options.stressWeight ?? CUT_SETTINGS.stressWeight) > 0 ? ' and the stress weighed in' : ''}`,
+    density: Float64Array.from(column, (c) => slab.density[c]),
+    passive,
+    solid,
+    compliance: slab.compliance * layers,
+    solidCompliance: slab.solidCompliance * layers,
+    printedCompliance: slab.printedCompliance * layers,
+    history: slab.history.map((c) => c * layers),
+    surface,
+    overhang: slab.overhang === null ? null : overhangReport(grid, solid, passive, slab.overhang.buildDirection, slab.overhang.maxOverhangDeg),
+    outline: outlineOf(cut, slab.density, slab.passive),
+    assumptions: [...slab.assumptions, `The part bends in its own plane only: every layer along ${problem.cutAxis} is held, loaded and cut the same.`],
+  }
+}
+
+/**
+ * The optimisation itself, on the cells it is given.
+ *
+ * @param {TopologyProblem} problem
+ * @param {TopologyOptions} options
+ * @param {boolean} cut The grid is a slab, held to an outline (`./cuts.js`).
+ * @returns {Promise<TopologyOutcome>}
+ */
+async function optimiseGrid(problem, options, cut) {
   const { signal } = options
   let reached = 0
   /** @param {number} fraction @param {IterationDetail} detail */
@@ -276,9 +349,10 @@ export async function optimiseTopology(problem, options = {}) {
     return refuse(`The kept cells need one flag a design cell (${elements}); got ${problem.kept.length}.`)
   }
 
-  const maxIterations = Math.min(MAX_ITERATIONS, Math.max(0, Math.floor(options.maxIterations ?? DEFAULT_ITERATIONS)))
+  const maxIterations = Math.min(MAX_ITERATIONS, Math.max(0, Math.floor(options.maxIterations ?? (cut ? CUT_SETTINGS.iterations : DEFAULT_ITERATIONS))))
   if ((options.maxIterations ?? 0) > MAX_ITERATIONS) notes.push(`The iterations asked for were held to the cap of ${MAX_ITERATIONS}.`)
-  const penalty = options.penalty ?? DEFAULT_PENALTY
+  const penalty = options.penalty ?? (cut ? CUT_SETTINGS.penalty : DEFAULT_PENALTY)
+  const moveLimit = cut ? CUT_SETTINGS.moveLimit : MOVE_LIMIT
   const changeTolerance = options.changeTolerance ?? DEFAULT_CHANGE_TOLERANCE
   const minStiffness = options.minStiffnessRatio ?? DEFAULT_MIN_STIFFNESS_RATIO
   const solveTolerance = options.solveTolerance ?? DEFAULT_SOLVE_TOLERANCE
@@ -395,7 +469,7 @@ export async function optimiseTopology(problem, options = {}) {
   }
 
   // The loop.
-  const filterRadiusCells = Math.max(options.filterRadiusCells ?? DEFAULT_FILTER_RADIUS_CELLS, minMemberMm / h)
+  const filterRadiusCells = Math.max(options.filterRadiusCells ?? (cut ? CUT_SETTINGS.filterRadiusMm / h : DEFAULT_FILTER_RADIUS_CELLS), minMemberMm / h)
   const density = createDensityFilter(grid, filterRadiusCells)
   const am = maxOverhangDeg === null ? null : createOverhangFilter(grid, { buildDirection, maxOverhangDeg, passive })
   const ke = hex8Stiffness(h, full.material.modulusMpa, full.material.poissonRatio, { formulation: options.formulation })
@@ -414,28 +488,26 @@ export async function optimiseTopology(problem, options = {}) {
   const x = new Float64Array(elements)
   for (let e = 0; e < elements; e++) x[e] = passive[e] === 1 ? 1 : fraction
   const xnew = new Float64Array(elements)
-  const rho = new Float64Array(elements)
-  const xi = new Float64Array(elements)
-  const ce = new Float64Array(elements)
-  const dcXi = new Float64Array(elements)
-  const dvXi = new Float64Array(elements)
-  const dcRho = new Float64Array(elements)
-  const dvRho = new Float64Array(elements)
-  const dc = new Float64Array(elements)
-  const dv = new Float64Array(elements)
-  const local = new Float64Array(24)
   const history = new Float64Array(maxIterations)
   const target = fraction * elements
-
-  /** Physical densities of a design field, into xi; returns their sum. @param {Float64Array} design */
-  const physical = (design) => {
-    density.apply(design, rho)
-    if (am !== null) am.apply(rho, xi)
-    else for (let e = 0; e < elements; e++) xi[e] = passive[e] === 1 ? 1 : rho[e]
-    let sum = 0
-    for (let e = 0; e < elements; e++) sum += xi[e]
-    return sum
-  }
+  const stressWeight = cut ? (options.stressWeight ?? CUT_SETTINGS.stressWeight) : 0
+  const objective = createObjective({
+    grid,
+    ke,
+    operator,
+    scale,
+    passive,
+    filter: density,
+    overhang: am,
+    minStiffness,
+    strength:
+      stressWeight > 0
+        ? { norm: createStressNorm({ grid, ke, operator, material: full.material, ends: [...supports, ...loads].map((region) => region.nodes) }), weight: stressWeight }
+        : null,
+  })
+  const { xi, dc, dv, physical } = objective
+  // A slab's factor is small, and with it an inner solve takes a step or two instead of hundreds.
+  const refactor = cut ? createScaledFactor(grid, ke, operator, scale) : null
 
   physical(x)
   let iterations = 0
@@ -444,8 +516,27 @@ export async function optimiseTopology(problem, options = {}) {
   let lastYield = performance.now()
   while (iterations < maxIterations) {
     if (aborted()) return cancelled()
-    for (let e = 0; e < elements; e++) scale[e] = minStiffness + xi[e] ** penalty * (1 - minStiffness)
-    const solved = await solvePcg(operator, b, { x0: u, tolerance: solveTolerance, signal, sliceMs })
+    let penaltyNow = penalty
+    let sharpest = true
+    let weighStress = false
+    if (cut) {
+      const now = cutSchedule(iterations, maxIterations, penalty)
+      penaltyNow = now.penalty
+      sharpest = now.beta === CUT_SETTINGS.maxBeta
+      // Not before the outline starts to sharpen: until then every cell is grey, and its stress means little.
+      weighStress = stressWeight > 0 && now.beta > 1
+      objective.sharpen(now.beta)
+      physical(x)
+    }
+    objective.setScale(penaltyNow)
+    /** @type {((r: Float64Array, z: Float64Array) => void) | undefined} */
+    let preconditioner
+    if (refactor !== null) {
+      const factor = await refactor({ signal, sliceMs })
+      if (factor.ok) preconditioner = factor.precondition
+      else if (factor.reason === 'cancelled') return cancelled()
+    }
+    const solved = await solvePcg(operator, b, { x0: u, tolerance: solveTolerance, signal, sliceMs, preconditioner })
     if (solved.reason === 'cancelled') return cancelled()
     if (!solved.converged) {
       return refuse(
@@ -454,34 +545,15 @@ export async function optimiseTopology(problem, options = {}) {
       )
     }
     u = solved.x
-    // Strain energy of each cell at unit stiffness factor, and the compliance.
-    compliance = 0
-    for (let e = 0; e < elements; e++) {
-      for (let j = 0; j < 24; j++) {
-        const c = operator.elementDofs[e * 24 + j]
-        local[j] = c < 0 ? 0 : u[c]
-      }
-      let energy = 0
-      for (let i = 0; i < 24; i++) {
-        let s = 0
-        for (let j = 0; j < 24; j++) s += ke[i * 24 + j] * local[j]
-        energy += local[i] * s
-      }
-      ce[e] = energy
-      compliance += scale[e] * energy
-      dcXi[e] = passive[e] === 1 ? 0 : -penalty * xi[e] ** (penalty - 1) * (1 - minStiffness) * energy
-      dvXi[e] = passive[e] === 1 ? 0 : 1
+    /** @type {import('./objective.js').AdjointSolve} */
+    const adjointSolve = async (rhs) => {
+      const adjoint = await solvePcg(operator, rhs, { tolerance: solveTolerance, signal, sliceMs, preconditioner })
+      return adjoint.converged ? adjoint.x : null
     }
+    const evaluated = await objective.evaluate(u, penaltyNow, weighStress ? adjointSolve : undefined)
+    if (evaluated === null) return aborted() ? cancelled() : refuse(`The stress solve did not converge at iteration ${iterations + 1}. Hold the part more firmly, or raise the target.`)
+    compliance = evaluated
     history[iterations] = compliance
-    if (am !== null) {
-      am.backward(dcXi, dcRho)
-      am.backward(dvXi, dvRho)
-    } else {
-      dcRho.set(dcXi)
-      dvRho.set(dvXi)
-    }
-    density.backward(dcRho, dc)
-    density.backward(dvRho, dv)
     let dcScale = 0
     let dvScale = 0
     for (let e = 0; e < elements; e++) {
@@ -502,7 +574,7 @@ export async function optimiseTopology(problem, options = {}) {
           continue
         }
         const ratio = Math.max(0, -dc[e] / dcScale) / Math.max(dv[e], dvFloor) / lmid
-        xnew[e] = Math.max(0, x[e] - MOVE_LIMIT, Math.min(1, x[e] + MOVE_LIMIT, x[e] * Math.sqrt(ratio)))
+        xnew[e] = Math.max(0, x[e] - moveLimit, Math.min(1, x[e] + moveLimit, x[e] * Math.sqrt(ratio)))
       }
       if (physical(xnew) > target) l1 = lmid
       else l2 = lmid
@@ -514,7 +586,7 @@ export async function optimiseTopology(problem, options = {}) {
     let volume = 0
     for (let e = 0; e < elements; e++) volume += xi[e]
     progress(0.05 + (0.85 * iterations) / maxIterations, { phase: 'iterate', iteration: iterations, compliance, volumeFraction: volume / elements, change })
-    if (change < changeTolerance) {
+    if (change < changeTolerance && sharpest) {
       converged = true
       break
     }
@@ -723,5 +795,6 @@ export function topologyTransferables(outcome) {
   /** @type {ArrayBufferView[]} */
   const views = [outcome.density, outcome.passive, outcome.solid, outcome.history]
   if (outcome.surface !== null) views.push(outcome.surface.positions, outcome.surface.indices)
+  if (outcome.outline !== undefined) views.push(outcome.outline.density, outcome.outline.kept, outcome.outline.inside)
   return views.map((v) => /** @type {ArrayBuffer} */ (v.buffer))
 }

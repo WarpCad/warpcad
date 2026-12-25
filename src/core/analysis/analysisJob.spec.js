@@ -135,6 +135,20 @@ describe('createAnalysisRunner: topology optimisation (core-143)', () => {
     expect(last.transfer).toEqual(expect.arrayContaining([message.solution.density.buffer, message.solution.solid.buffer]))
   })
 
+  it('holds a problem with a cut axis to an outline, and transfers it (core-154)', async () => {
+    const { runner, posts, doneOf } = recorded()
+    const done = doneOf(14)
+    const problem = bracketProblem()
+    // The whole wall and the whole far face, so the load spans the slab.
+    const far = Int32Array.from(Array.from({ length: problem.grid.nodeCount }, (_, n) => n).filter((n) => problem.grid.latticeOfNode[n] % 9 === 8))
+    const loads = [{ nodes: far, forceN: /** @type {[number, number, number]} */ ([0, -1, 0]) }]
+    runner.handle({ id: 14, optimise: { ...problem, loads, volumeFraction: 0.8, cutAxis: 'z' }, options: { maxIterations: 20 } })
+    const { solution } = await done
+    expect(solution).toMatchObject({ ok: true, outline: { axis: 'z', plane: ['x', 'y'], dims: [8, 4] } })
+    expect(posts.some((p) => p.message.id === 14 && p.message.detail?.phase === 'iterate')).toBe(true)
+    expect(posts[posts.length - 1].transfer).toEqual(expect.arrayContaining([solution.outline.density.buffer, solution.outline.kept.buffer]))
+  })
+
   it('a newer request stops a running optimisation: it ends cancelled', async () => {
     const { runner, doneOf } = recorded()
     const first = doneOf(12)

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { createVoxelGrid } from '../mesh/grid.js'
 import { assembleOperator } from './assemble.js'
-import { dissectionOrder, factorStiffness } from './factorStiffness.js'
+import { createScaledFactor, dissectionOrder, factorStiffness } from './factorStiffness.js'
 import { hex8Stiffness } from './hex8.js'
 import { MAX_FACTOR_BYTES } from './solveModal.js'
 
@@ -40,6 +40,25 @@ describe('factorStiffness', () => {
     const x = new Float64Array(n)
     factor.precondition(b, x)
     for (let i = 0; i < n; i++) expect(x[i]).toBeCloseTo(exact[i], 9)
+  })
+
+  it('factored again as the cells’ stiffness factors change, its solve inverts the operator each time (core-154)', async () => {
+    const { grid, held, ke } = ell()
+    const scale = new Float64Array(grid.elementCount)
+    const operator = assembleOperator(grid, ke, held, scale)
+    const refactor = createScaledFactor(grid, ke, operator, scale)
+    const n = operator.size
+    const exact = Float64Array.from({ length: n }, (_, i) => Math.cos(i))
+    const b = new Float64Array(n)
+    const x = new Float64Array(n)
+    for (const softest of [1, 0.01]) {
+      for (let e = 0; e < scale.length; e++) scale[e] = e % 3 === 0 ? softest : 1
+      const factor = await refactor()
+      if (!factor.ok) throw new Error(factor.reason)
+      operator.apply(exact, b)
+      factor.precondition(b, x)
+      for (let i = 0; i < n; i++) expect(x[i]).toBeCloseTo(exact[i], 8)
+    }
   })
 
   it('a matrix that is not positive-definite (a free body, its diagonal lowered) is refused', async () => {

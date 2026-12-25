@@ -14,7 +14,8 @@
  *   cells and surface transferred (`topologyTransferables`). With `options.decimateToleranceMm`
  *   (`TODO/ai-081`) the surface is decimated here too (`topopt/decimate.js`), so the collapse runs
  *   off the main thread and the answer carries `decimation`; with `options.faceMaps` as well
- *   (`TODO/FIND-core-153`) it is first moved onto the original's planes, and kept on them.
+ *   (`TODO/FIND-core-153`) it is first moved onto the original's planes, and kept on them. A problem
+ *   with a `cutAxis` (`TODO/FIND-core-154`) is held to straight cuts, and its `outline` is transferred too.
  * - `{ id, solve: problem, kind: 'modal', options }` (`TODO/ai-080`): run `fem/solveModal.js`'s
  *   `solveModal(problem, options)` instead; `options` may also carry `maxSteps`. Its mode shapes
  *   are transferred as a static solution's fields are.
@@ -201,5 +202,6 @@ function plainTopologyOptions(options) {
     sliceMs: num(options.sliceMs),
     formulation: options.formulation === 'full' || options.formulation === 'incompatible' ? options.formulation : undefined,
     extract: typeof options.extract === 'boolean' ? options.extract : undefined,
+    stressWeight: num(options.stressWeight),
   }
 }

@@ -8701,7 +8701,7 @@ Built with Claude Code, reviewed by me.
 **Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
 **Hashtags:** #CAD #OpenSource
 **Disclosure:** Built with Claude Code, reviewed by me.
-**Evidence:** ring wholly behind the panel at 820 x 1180 with a spar chosen → TODO/done/ui-213-analyse-panel-covers-the-marker.md "Problem"; panel folds while a marker or colours are on, See the figures unfolds → diff (src/components/viewport/AnalysisPanel.vue, analysis-panel-fold); framing the body on Show on part → e2e/analysis-panel.e2e.js (waits for the camera to settle before reading the marker's box); folding and unfolding leaves the camera unchanged → driven check this session (reported by the owner)
+**Evidence:** ring wholly behind the panel at 820 x 1180 with a spar chosen → TODO/done/ui-213-analyse-panel-covers-the-marker.md "Problem"; panel folds while a marker or colours are on, See the figures unfolds → diff (src/components/viewport/AnalysisPanel.vue, analysis-panel-fold); framing the body on Show on part → e2e/analysis-panel.e2e.js (waits for the camera to settle before reading the marker's box); folding and unfolding leaves the camera unchanged → driven check this session (the agent's own scripted drive)
 **To Add:** repo URL once public
 
 ---
@@ -8735,5 +8735,22 @@ The decision record's results table was run again against the corrected baseline
 **Evidence:** internal benchmark, no product change → diff (bench/lighten-as-features.mjs; nothing under src/); 17.93 g and 0.3024 mm before, 17.58 g and 0.0000 mm after → bench output, this session (Apple M4 Pro, Node 24, as reported in the commit brief); tool gives 17.584 g and worst offset 0 → lighten_part call on the same inputs, this session (commit brief); five of seven block runs beat the mesh, same two fail → docs/decisions/3d-print-analysis.md "Measured again against the shipped mesh" (re-run this session); whole-grid route worse on 2.5 mm cells and one open edge in a blind-pocket edit check → same section of the decision record
 **Not checked:** no real printed part; no browser run, since nothing user-facing changed.
 **To Add:** repo URL once public
+
+---
+
+## 2026-12-25T03:17:26Z — A pass on the agreed cases, a fail on the fresh one
+
+**Post:** To turn a topology optimiser's result into sketched pockets, the layout has to be a 2D outline cut straight through the part. WarpCad's optimiser can now be held to that.
+
+The bar was peak stress within 10% of the mesh at equal mass, on seven block cases. It is met. The two that the prototype failed, printed as they sit, went from 43% and 159% over the mesh to 0% and 3%. The fix that held was smaller steps, 0.05 against the usual 0.2, because the optimiser had never settled.
+
+It is also fragile. A block defined after the settings were frozen is 31% over, and 61 to 63% over with the run a tenth shorter or longer. The settings were chosen on two of the seven cases. No part of the app turns the cut mode on yet, and the follow-up work waits on a decision.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #TopologyOptimization #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 10% gate → TODO/done/core-154 file; 43%/159% → 0%/3% and held-out 31%, 61-63% → docs/decisions/3d-print-analysis.md "Straight cuts that hold when the part prints as it sits"; move limit 0.2 and steps 0.05 → same doc, "What was wrong"; never settled → same doc "What was wrong"; no part of the app sets cutAxis → grep of src/
+**To Add:** repo URL once public, docs site URL once it exists
 
 ---
