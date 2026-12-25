@@ -8882,3 +8882,19 @@ The fix measures a face from its outline wherever the two disagree. Where they a
 **Evidence:** plate case → Node comparison and chromium and webkit drive this session, src/core/printPrep.spec.js; 880 solids identical unless a face disagrees, 58 differences all previously wrong → comparison script run this session; surface area → measured this session, TODO/FIND-core-164
 **Not checked:** no slicer or viewer opened the file; no printer run
 **To Add:** repo URL once public
+
+## 2026-12-25T12:58:08Z — Overlap closing no longer leaves a four-face side (core-163)
+
+**Post:** WarpCad's export repair closes the seams where overlapping parts meet before the mesh is written. In a sweep of 2,500 random groups for each of five seeds, a few files still came out with a small gap.
+
+This change closes two of them, one in an STL union and one in a 3MF colour shell, both with the same cause. A triangle lying as a strip along two sides of a neighbour was not joined, because its middle corner had to sit more than one weld tolerance clear of both ends, a margin that only matters when a new side is made. The release pass also ran again after closing only if a second cleanup changed something. The strip now uses the existing side test, and the release always runs after a gap closes. In the sweep only two cases changed, and every other repaired surface has identical polygons.
+
+Two groups from seed 77120263 still write a small gap, which the printability check reports. They are filed as core-165 and parked. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #3DPrinting #OpenSource #SoftwareEngineering
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** five seeds of 2,500 groups, open-side counts before and after → sweep output from the implementing session (copied in the handoff); only cases 362 and 1815 changed → same sweep output; strip join and release change → staged diff of src/core/kernel/watertight.js; two groups open → same sweep output, TODO/DEFER-core-165-two-small-gaps-on-seed-77120263.md
+**Not checked:** no slicer or viewer opened the changed files; no printer run
+**To Add:** repo URL once public
+
+---

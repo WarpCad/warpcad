@@ -17,7 +17,7 @@ keeps that only if it closes. 1239 was the suspected T-junction pass: `joinFlatt
 needles before `turnQuads`. A third case from a new seed (1978 of 990017, a bowed quad 0.4 tolerances wide) is cut by
 `cutBowedQuad`. `openEdgesOf` now counts the sides of the triangles the file holds, so it can report "Not watertight"
 where it read 0 before. One case of seed 31337 is still open, filed as
-[`core-163`](../FIND-core-163-four-faces-on-a-side-after-closing-a-loop.md).
+[`core-163`](core-163-four-faces-on-a-side-after-closing-a-loop.md).
 
 ## Problem
 

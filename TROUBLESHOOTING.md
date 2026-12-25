@@ -910,5 +910,9 @@ open: a pass that closes narrow gaps (`closeLeftoverLoops`) must run before any 
 (`cleanFlatFaces`), or be retried first. A gap 1.16 weld tolerances wide was widened to 48 by the cleanup, out of the
 closing pass's reach. To find such a case, snapshot the open sides after each pass and see which one makes them grow.
 
+**Update (`core-163`):** closing a gap by inserting a corner can put four faces on a side about one weld long, so
+`releasePinchedEdges` must run after the closing pass even when the second cleanup changes nothing, and an endpoint
+clearance belongs only where a new side is made (a join of a folded strip makes none).
+
 **Steps taken to resolve:** generated 2,500 random groups with a fixed seed, checked the written triangles, reduced
 the failing groups to the parts that matter and traced which step left the edge.

@@ -6,15 +6,26 @@ priority: low
 model: opus
 milestone: none — Findings table (filed 2026-12-25 by `core-161`)
 depends: []
-status: open
+status: done
 ---
+
+**What shipped (2026-12-25).** Group 362 writes a closed STL union. `closeLeftoverLoops` is right to insert the corner
+(about 1.04 welds from another), which leaves four faces on the short side. One is a triangle lying as a strip along two
+sides of a neighbour, which `foldedStrip` (`core-159`) should join. It did not, for two reasons: it wanted the strip's
+middle corner more than 1 weld clear of both ends (0.76 in this group), a clearance that matters only where a new side is
+made, and after closing, `releasePinchedEdges` ran again only if the second `cleanFlatFaces` changed something. Now
+`foldedStrip` uses `alongSide`, and `cleanAndClose` always runs the release after a gap was closed. No new pass, no wider
+tolerance, no corner moves. Case 1815 of seed 4242025 (a colour shell) has the same cause, needs both changes, and is
+closed too. Two groups of seed 77120263 are still open, filed as
+[`core-165`](../DEFER-core-165-two-small-gaps-on-seed-77120263.md) (parked).
 
 ## Problem
 
 One STL union of overlapping parts, out of 7,500 random groups, still writes 2 unmatched sides, before and after
 `core-161`. `openEdgesOf` reads 1, so `check_printability` reports it. `closeLeftoverLoops` inserts a corner that
-leaves four faces on one side 1.04 weld tolerances long. Running `releasePinchedEdges` again does not help. That one of
-the folded faces is a triangle is a suspicion about why, not traced.
+leaves four faces on one side 1.04 weld tolerances long. Running `releasePinchedEdges` again did not help, because of the
+endpoint clearance alone (traced while fixing it): one of the folded faces is a triangle whose middle corner is 0.76
+weld tolerances from an end.
 
 ## Reproduction
 

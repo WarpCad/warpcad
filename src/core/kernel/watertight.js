@@ -446,10 +446,12 @@ function cleanAndClose(polygons, ids, cornerCount, box, tolerance) {
   changed += closed
   // The sliver cleanup above gives up on a surface that is still open, so the caps of a cut this
   // last pass closed keep their sweep strips (`TODO/FIND-core-096`): it runs again on the closed
-  // surface. A surface that pass left alone is not touched again.
+  // surface. A corner that closed a gap can also have put four faces on a side
+  // (`TODO/FIND-core-163`), cleaned or not. A surface that pass left alone is not touched again.
   if (closed > 0) {
     const again = cleanFlatFaces(polygons, ids, cornerCount, box.faces, tolerance)
-    if (again > 0) changed += again + splitAtRepeatedCorners(polygons, ids) + releasePinchedEdges(polygons, ids, cornerCount, tolerance)
+    if (again > 0) changed += again + splitAtRepeatedCorners(polygons, ids)
+    changed += releasePinchedEdges(polygons, ids, cornerCount, tolerance)
   }
   return changed
 }
@@ -1026,10 +1028,12 @@ function foldedSliverPair(polygons, ids, visitors, gone, corner, tolerance, box)
  *
  * - The strip's corners are `a, w₁ … wₙ, b`, and the neighbour walks all of them, in a row, the
  *   other way: `b, wₙ … w₁, a`.
- * - Every `w` lies between `a` and `b`, `tolerance` clear of both, and within `2 × tolerance` of the
- *   line between them, at both polygons' own coordinates ({@link offsetFromSide}). A corner gets into a strip by lying within
+ * - Every `w` lies between `a` and `b`, and within `2 × tolerance` of the line between them, at both
+ *   polygons' own coordinates ({@link alongSide}). A corner gets into a strip by lying within
  *   `tolerance` of a line, and a strip has one on either side, so that is as wide as one can be:
  *   the two parts of the finding's case 137 alone leave one 1.42 ε wide. A wider one is real surface.
+ *   How near `w` is to an end does not matter (`TODO/FIND-core-163`, 0.76 ε): the clearance
+ *   {@link offsetFromSide} keeps is for a side about to be made, and a join makes none.
  * - The strip's remaining side is shared: another face walks it the other way. Where none does, the
  *   surface is open there, and that is not this pass's to close.
  * - The neighbour has a corner besides these, so it is still a polygon.
@@ -1070,7 +1074,7 @@ function foldedStrip(polygons, ids, visitors, walked, gone, low, high, tolerance
       if (Math.abs(lowAt - highAt) !== 1) continue
       if (walked(run[0], run[n - 1]) < walked(run[n - 1], run[0])) continue
       const points = walk.map((at) => polygons[strip].vertices[at])
-      if (!points.slice(1, -1).every((point) => offsetFromSide(points[0], point, points[n - 1], tolerance, reach) >= 0)) continue
+      if (!points.slice(1, -1).every((point) => alongSide(points[0], point, points[n - 1], reach) !== null)) continue
       for (const neighbour of around) {
         const neighbourIds = ids[neighbour]
         const size = neighbourIds.length
@@ -1080,7 +1084,7 @@ function foldedStrip(polygons, ids, visitors, walked, gone, low, high, tolerance
         const { vertices } = polygons[neighbour]
         const from = vertices[start]
         const to = vertices[(start + n - 1) % size]
-        if (!chain.every((_, step) => offsetFromSide(from, vertices[(start + 1 + step) % size], to, tolerance, reach) >= 0)) continue
+        if (!chain.every((_, step) => alongSide(from, vertices[(start + 1 + step) % size], to, reach) !== null)) continue
         const rest = { vertices: vertices.filter((_, at) => !chain.includes(neighbourIds[at])) }
         if (holdsBox(polygons, gone, [strip, neighbour], box, rest)) continue
         return { strip, neighbour, chain }
@@ -1210,10 +1214,9 @@ function pinchedPair(polygons, ids, visitors, walked, low, high, tolerance) {
  * @param {Vec3} point
  * @param {Vec3} end
  * @param {number} tolerance
- * @param {number} [reach] How far off the line it may be, where that is not `tolerance`.
  * @returns {number} Perpendicular distance in mm, or -1.
  */
-function offsetFromSide(start, point, end, tolerance, reach = tolerance) {
+function offsetFromSide(start, point, end, tolerance) {
   const dx = end[0] - start[0]
   const dy = end[1] - start[1]
   const dz = end[2] - start[2]
@@ -1227,7 +1230,7 @@ function offsetFromSide(start, point, end, tolerance, reach = tolerance) {
   const offY = start[1] + dy * along - point[1]
   const offZ = start[2] + dz * along - point[2]
   const offset = Math.sqrt(offX * offX + offY * offY + offZ * offZ)
-  return offset > reach ? -1 : offset
+  return offset > tolerance ? -1 : offset
 }
 
 /**

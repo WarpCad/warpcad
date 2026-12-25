@@ -13,6 +13,10 @@
 // into the file by way of its own T-junction pass, which cut a quad along a side the surface had. 1267:
 // a gap 1.16 welds wide, which the sliver cleanup widened to 48 before the pass that closes such gaps.
 // 1978 (a third seed, 990017): a bowed quad under a weld wide, whose corner normals cancel.
+//
+// And 362 of seed 31337 (TODO/FIND-core-163), which needs two of its four parts: closing the last gap put
+// four faces on a side 1.04 welds long, one of them a strip with a corner 0.76 welds from its end.
+// 1815 (seed 4242025) is the same in a colour shell, where the second cleanup finds nothing to do.
 import { describe, expect, it } from 'vitest'
 import modeling from '@jscad/modeling'
 
@@ -87,6 +91,14 @@ const GROUPS = {
     placed(softBox([15.944441765546799, 21.70688435062766, 23.450816072523594]), [54.53122093388811, -37.22579638659954, -4.481181089300662], [1.4698773035779595, 1.226942021632567, 2.376761867199093]),
     placed(ball(11.224314829800278), [58.74455943470821, -25.957718809135258, -7.651552354451269]),
   ],
+  362: () => [
+    placed(softBox([13.271603476256132, 23.553402803838253, 15.579146433621645]), [43.67624027840793, -23.901359526906163, -8.21729996893555], [0.8915356595534831, 1.1019221800379455, 1.7249315797816962]),
+    placed(rod(4.899707369506359, 24.424768252065405), [55.12255395995453, -24.62058317475021, 6.04027241980657]),
+  ],
+  1815: () => [
+    placed(primitives.cuboid({ size: [16.603824371472, 16.899691726546735, 29.508897497318685] }), [48.02582788094878, -22.59724021749571, 2.9761964650824666]),
+    placed(rod(9.188013149425387, 29.870567553443834), [42.346757606603205, -25.045645288657397, 5.525121057406068], [2.63302307180129, 0.4367939606308937, 2.1755230568815023]),
+  ],
 }
 
 /** The group as the sweep built it: three colours, in turn. @param {string} name */
@@ -131,7 +143,7 @@ function expectSameShape(raw, repaired) {
   expect(geometries.geom3.toPolygons(repaired).every(({ vertices }) => vertices.every((vertex) => corners.has(vertex.join(','))))).toBe(true)
 }
 
-describe('overlapping parts export closed (FIND-core-159, core-160, core-161)', () => {
+describe('overlapping parts export closed (FIND-core-159, core-160, core-161, core-163)', () => {
   it('group 1357: the tip that holds the bounding box is not flattened into a flap', () => {
     const group = groupOf('1357')
     const repaired = makeWatertight(colorShellsOf(group, (part) => group.colors[/** @type {string} */ (part)].color ?? 0)[0].solid)

@@ -6135,3 +6135,15 @@ Built with Claude Code, reviewed by me.
 **Evidence:** 30 x 20 x 10 mm drilled plate turned 30/30/30: old 300 mm² bed face with supports flagged, new 550.55 mm² → Node comparison and chromium and webkit drive this session; unit test fails on the old code → src/core/printPrep.spec.js
 **Not checked:** no slicer or viewer opened the file; no printer run
 **To Add:** repo URL once public
+
+## 2026-12-25T12:58:08Z — Overlap closing no longer leaves a four-face side (core-163)
+
+**Post:** WarpCad export fix: closing a tiny gap between overlapping parts could leave four faces on one short edge. Both cases found, one STL and one 3MF, now export closed. 2 of 12,500 random groups still write a small gap, filed for later. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #3DPrinting #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** seed 31337 group 362 open file 1->0 across a 2,500-group sweep → sweep output from the implementing session (copied in the handoff); two of 12,500 groups still open (seed 77120263) → same sweep output, TODO/DEFER-core-165-two-small-gaps-on-seed-77120263.md; strip join and release change → staged diff of src/core/kernel/watertight.js
+**Not checked:** no slicer or viewer opened the changed files; no printer run; the two open groups remain
+**To Add:** repo URL once public
+
+---

@@ -375,10 +375,12 @@ describe('releasePinchedEdges: a folded sliver pair (FIND-core-103)', () => {
  * way up, the two triangles `C, w, A` and `w, v, A` that cover it. Every side is walked as often one
  * way as the other, v–w twice each way, and no two faces are each other reversed.
  *
- * @param {{ off?: number }} [options] `off`: how far `v` and `w` are off the line, mm.
+ * @param {{ off?: number, v?: number }} [options] `off`: how far `v` and `w` are off the line, mm.
+ *   `v`: how far along it `v` is from `A`, mm.
  */
 function foldedChain(options = {}) {
   const off = options.off ?? 5e-4
+  const v = options.v ?? 4
   /** @type {[number, number, number][]} */
   const corners = [
     [0, 0, 0],
@@ -391,7 +393,7 @@ function foldedChain(options = {}) {
     [0, 10, 10],
     [0, 5, 10],
     [10, 5, 10],
-    [4, 5 + off, 10],
+    [v, 5 + off, 10],
     [6, 5 + off, 10],
   ]
   const loops = [
@@ -420,10 +422,11 @@ describe('releasePinchedEdges: a strip folded back along a chain of sides (FIND-
   const solidOf = ({ polygons }) => geometries.geom3.create(polygons.map(({ vertices }) => geometries.poly3.create(vertices)))
 
   it.each([
-    ['half a weld off the line', 5e-4],
-    ['1.4 welds off it, one on either side', 1.4e-3],
-  ])('joins it to the face it lies on, %s, and moves nothing', (_, off) => {
-    const surface = foldedChain({ off })
+    ['half a weld off the line', { off: 5e-4 }],
+    ['1.4 welds off it, one on either side', { off: 1.4e-3 }],
+    ['with a corner 0.76 welds from its end (FIND-core-163)', { off: 7e-4, v: 7.6e-4 }],
+  ])('joins it to the face it lies on, %s, and moves nothing', (_, options) => {
+    const surface = foldedChain(options)
     const { corners, polygons, ids, cornerCount, tolerance } = surface
     expect([walks(ids, 10, 11), walks(ids, 11, 10)]).toEqual([2, 2])
     expect(releasePinchedEdges(polygons, ids, cornerCount, tolerance)).toBeGreaterThan(0)
