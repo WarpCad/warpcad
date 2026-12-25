@@ -54,7 +54,8 @@
  * Otherwise `run` returns `{ pending }` (`./index.js`, "Running a tool"): the optimisation and the
  * stress solve of the result run in the analysis worker with progress, Stop and a time cap
  * ({@link LIMITS}`.lightenSolveMs`) over all of it. The cap ends the mesh with a refusal; passed while the pockets
- * are worked out, the mesh is there and lands. Stop lands nothing. A body edited meanwhile discards the result, writing nothing.
+ * are worked out, the mesh is there and lands. Stop lands nothing. A second signal (`meshNow`, `TODO/FIND-ui-216`) ends
+ * the search for pockets alone, and the mesh lands. A body edited meanwhile discards the result, writing nothing.
  *
  * Units: N, mm, MPa, g; world millimetres, Z up.
  *
@@ -222,6 +223,8 @@ export function createLightenTool(options = {}) {
 /**
  * @typedef {object} OptimiseContext What the long read needs of its caller; a {@link ToolContext} is one.
  * @property {AbortSignal} [signal] Stop.
+ * @property {AbortSignal} [meshNow] Do not wait for pockets: end that search and answer with the mesh. Ends nothing else.
+ * @property {() => void} [onMeshReady] Called once, when the mesh is worked out and the search for pockets starts.
  * @property {(fraction: number, stage?: string) => void} [onProgress] 0 to 1, never backwards, and what is being done, in words.
  * @property {(id: string) => unknown} [liveGeometryOf] The body's geometry in the live document, when `document` is a fork of it.
  * @property {boolean} [byHand] A person is running it from the Analyse panel: the sentences name **Undo**, not
@@ -391,7 +394,7 @@ function landOutcome(ctx, input, outcome) {
 
 /** Why the mesh lands and not pockets, by the refusal's code. Each ends a sentence that began "A mesh, not editable:". */
 const WHY_MESH = Object.freeze(
-  /** @type {Record<Exclude<import('../../core/analysis/topopt/pocketsGate.js').AsPocketsCode, 'stress' | 'time'>, string>} */ ({
+  /** @type {Record<Exclude<import('../../core/analysis/topopt/pocketsGate.js').AsPocketsCode, 'stress' | 'time'> | 'chosen', string>} */ ({
     shape: 'this shape is not a straight extrusion between its loaded and held faces',
     kept: 'a face that must stay is in the way of pockets cut straight through',
     along: 'a load pushes the only way straight pockets could go',
@@ -408,6 +411,7 @@ const WHY_MESH = Object.freeze(
     clear: 'the part is too small to compare its stress away from where it is held and loaded',
     mesh: 'the mesh could not be checked beside the pockets, so there was nothing to hold them to',
     cancelled: 'the check of the pockets was stopped before it finished',
+    chosen: 'you chose not to wait for pockets',
   })
 )
 
@@ -716,6 +720,8 @@ async function optimise(document, ctx, input, body, plan) {
     },
     {
       signal: ctx.signal,
+      meshNow: ctx.meshNow,
+      onStart: ctx.onMeshReady,
       endsAt,
       onProgress: (fraction, detail) => {
         stage = pocketStage(detail)
@@ -813,14 +819,15 @@ function placeOf(region, cellSizeMm) {
 }
 
 /**
- * The search for pockets, in what is left of the time. Never throws.
+ * The search for pockets, in what is left of the time, or until the mesh is asked for as it is. Never throws.
  *
  * @param {typeof import('../../core/analysis/analysisClient.js')} client
  * @param {import('../../core/analysis/topopt/asPockets.js').AsPocketsProblem} problem
- * @param {{ signal?: AbortSignal, endsAt: number, onProgress: (fraction: number, detail: any) => void }} options `endsAt` on `performance.now()`'s clock.
- * @returns {Promise<import('../../core/analysis/analysisClient.js').OffThreadPocketsResult>}
+ * @param {{ signal?: AbortSignal, meshNow?: AbortSignal, onStart?: () => void, endsAt: number, onProgress: (fraction: number, detail: any) => void }} options
+ *   `endsAt` on `performance.now()`'s clock.
+ * @returns {Promise<import('../../core/analysis/analysisClient.js').OffThreadPocketsResult | { ok: false, code: 'chosen', reason: string }>}
  */
-async function asPockets(client, problem, { signal, endsAt, onProgress }) {
+async function asPockets(client, problem, { signal, meshNow, onStart, endsAt, onProgress }) {
   const budgetMs = endsAt - performance.now()
   const late = /** @type {const} */ ({ ok: false, code: 'time', reason: 'The time ran out before a pocketed part was checked.' })
   if (budgetMs <= 0) return late
@@ -828,17 +835,24 @@ async function asPockets(client, problem, { signal, endsAt, onProgress }) {
   const controller = new AbortController()
   const stop = () => controller.abort()
   signal?.addEventListener('abort', stop)
+  meshNow?.addEventListener('abort', stop)
   let timedOut = false
   const timer = setTimeout(() => {
     timedOut = true
     stop()
   }, budgetMs + LANDING_MS / 2)
+  // Asked for the mesh as it is, that is the answer, whatever the search or the clock did meanwhile.
+  const chosen = /** @type {const} */ ({ ok: false, code: 'chosen', reason: 'The mesh was asked for without waiting for pockets.' })
   try {
+    onStart?.()
+    if (meshNow?.aborted) return chosen
     const answer = await client.pocketsOffThread(problem, { signal: controller.signal, budgetMs, onProgress })
+    if (meshNow?.aborted) return chosen
     return timedOut && !answer.ok ? late : answer
   } finally {
     clearTimeout(timer)
     signal?.removeEventListener('abort', stop)
+    meshNow?.removeEventListener('abort', stop)
   }
 }
 

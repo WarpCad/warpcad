@@ -9010,3 +9010,17 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** 43 vs 1,152 iterations, 227 s and 1,856 MiB -> bench/analysis-solve.mjs runs this session; 129.5/45.9 s and 176.8/89.9/87.3 s -> Lighten runs this session; 23-36 s -> docs/decisions/3d-print-analysis.md
 **To Add:** screenshot of a lightened block with its pockets
+
+## 2026-12-25T20:06:20Z — Use the mesh now ends Lighten's pocket search (ui-216)
+
+**Post:** WarpCad's Analyse panel can lighten a part to a set share of its volume. It works out a mesh first, then searches for pockets you can still edit. On a 60 x 20 x 30 mm block that search was most of the wait, and Stop threw the finished mesh away with it.
+
+A new Use the mesh now button sits beside Stop once the mesh is ready. Pressing it ends only the search. The mesh comes up with Apply and Discard, and nothing changes until Apply. On that block, on one laptop in Chromium, the button appeared after about 23 seconds and the mesh showed 0.2 seconds after the press. A full run took 98.6 seconds.
+
+I have not tested a real phone or tablet. On a phone the progress row now sticks to the foot of the sheet while the button is offered, because in a WebKit phone test only 43 % of the button was on screen before that. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 23.4 s button, 0.2 s press, 98.6 s full run, 43 % on screen -> caller's hand-measurement report this session (production build, Chromium 1440x900, one laptop, not re-run here) and TODO/done/ui-216 text; sticky foot on phone -> diff of src/components/viewport/RunProgress.vue
+**Not checked:** real phones and tablets
+**To Add:** screenshot of the Use the mesh now button beside Stop

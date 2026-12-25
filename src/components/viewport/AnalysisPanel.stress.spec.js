@@ -116,6 +116,8 @@ describe('AnalysisPanel — Stress analysis (TODO/ui-209)', () => {
     tool.run.mock.calls[0][0].onProgress(0.4)
     await nextTick()
     expect(wrapper.get('[data-testid="analysis-panel-progress"]').attributes('aria-valuenow')).toBe('40')
+    // The progress row is Lighten's too; its Use the mesh now is not Stress analysis's (TODO/FIND-ui-216).
+    expect(wrapper.find('[data-testid="analysis-panel-use-mesh"]').exists()).toBe(false)
     await wrapper.get('[data-testid="analysis-panel-stop"]').trigger('click')
     expect(wrapper.find('[data-testid="analysis-panel-progress"]').exists()).toBe(false)
     expect(wrapper.get('[data-testid="analysis-panel-stopped"]').text()).toBe('Stopped; nothing was changed.')

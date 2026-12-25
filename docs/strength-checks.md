@@ -369,7 +369,8 @@ Measured on one laptop, usually once:
 Phones and bigger parts can take longer and were not measured. It stops after **5 minutes**: if the mesh was ready by
 then you get the mesh, and if not, nothing changes. It also stops looking for pockets sooner when its pace shows they
 could not be finished in time, and you get the mesh. **Stop** changes nothing either, even when only the search for
-pockets was left.
+pockets was left. To keep the mesh and give up only the search, tap **Use the mesh now** in the panel (see
+[Lightening without the Assistant](#lightening-without-the-assistant)). The Assistant's row has no such button.
 
 **What to trust.** The stress is the full analysis above, run on the lighter part, so it carries the same
 accuracy statement. It never says a part is safe: print a prototype and load-test it before you rely on it.
@@ -392,7 +393,8 @@ scroll the Inspector to **Analyse** and tap **Lighten**.
    bed, and the new shape is made to print that way up without support. It starts on **−Z**, the part as it sits.
 5. Set **Keep** to `40` % with the slider or the number (20 to 80 % of the volume), leave **PLA** chosen, and tap
    **Lighten**. A bar fills while it works, with **Stop** beside it and a line under it saying what it is doing, and
-   the view stays live. See [How long it takes](#how-long-it-takes).
+   the view stays live. See [How long it takes](#how-long-it-takes). Only want the mesh? See **Use the mesh now**
+   below.
 6. The first line of the result says what **Apply** would put in the project. For this bracket it is *A mesh, not
    editable:* and the reason. The panel gives the **New mass**, 2.76 g, against the **Old mass**, 6.94 g (40 % kept), a **Peak stress** of
    about 10.5 MPa, 6.54 mm from where it is held, and a PLA **margin** of about 3.47 (2.37 to 4.61). The new shape
@@ -405,6 +407,15 @@ scroll the Inspector to **Analyse** and tap **Lighten**.
 
 With an **Editable** result, **Apply** cuts the pockets into the part itself: there is one body, *Bracket
 (lightened)*, and one **Undo** takes the pockets back.
+
+**Use the mesh now.** The mesh is worked out first, and most of the wait after that is the search for editable
+pockets. Once the mesh is ready, a **Use the mesh now** button stands beside **Stop**. Tapping it ends the search and
+shows the mesh, with its figures, **Apply** and **Discard**, and the line *A mesh, not editable: you chose not to
+wait for pockets.* Nothing changes until you tap **Apply**.
+
+**Example.** Lighten a block to 40 % (60 × 20 × 30 mm, held at −X with that face kept solid, 222 N down on +X). When
+the line under the bar reads *Laying out pockets*, tap **Use the mesh now**, then **Apply**. *Block (lightened)*
+stands where the block was; **Undo** brings the block back.
 
 ![The Lighten panel for the bracket at 20 N, with the lightened shape drawn see-through](screenshots/lighten-panel.png)
 

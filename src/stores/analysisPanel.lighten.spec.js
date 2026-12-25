@@ -304,3 +304,103 @@ describe('the Lighten session (TODO/ui-210)', () => {
     expect(panel.previewMesh()).toBeNull()
   })
 })
+
+describe('Use the mesh now (TODO/FIND-ui-216)', () => {
+  /** A run in flight whose tool context the spec holds. */
+  async function running() {
+    const all = setUp()
+    const outcome = await outcomeFor(all.documentStore.raw)
+    /** @type {any[]} */
+    const runs = []
+    long.optimise.mockImplementation((_document, _input, ctx) => {
+      /** @type {any} */
+      const one = { ctx }
+      runs.push(one)
+      return { pending: new Promise((resolve) => (one.answer = resolve)) }
+    })
+    all.panel.start('lighten', 'bracket')
+    fill(all.panel)
+    all.panel.check()
+    return { ...all, outcome, runs }
+  }
+
+  it('is offered only once the tool says the mesh is ready, whatever the stage’s words', async () => {
+    const { panel, runs } = await running()
+    expect(panel.meshReady).toBe(false)
+    runs[0].ctx.onProgress(0.5, 'Laying out pockets along y')
+    expect(panel.meshReady).toBe(false)
+    runs[0].ctx.onMeshReady()
+    expect(panel.meshReady).toBe(true)
+  })
+
+  it('pressing it ends the search alone, and the mesh previews with nothing written', async () => {
+    const { documentStore, panel, runs, outcome } = await running()
+    const before = snapshot(documentStore)
+    runs[0].ctx.onMeshReady()
+    panel.useMeshNow()
+    expect(runs[0].ctx.meshNow.aborted).toBe(true)
+    expect(runs[0].ctx.signal.aborted).toBe(false)
+    expect(panel.meshReady).toBe(false)
+    expect(panel.status).toBe('running')
+    runs[0].answer(outcome)
+    await vi.waitFor(() => expect(panel.status).toBe('done'))
+    expect(panel.previewMesh()).not.toBeNull()
+    expect(panel.canApply).toBe(true)
+    expect(snapshot(documentStore)).toBe(before)
+  })
+
+  it('does nothing before the mesh is ready', async () => {
+    const { panel, runs } = await running()
+    panel.useMeshNow()
+    expect(runs[0].ctx.meshNow.aborted).toBe(false)
+  })
+
+  it('Stop still writes nothing and takes the button away', async () => {
+    const { documentStore, panel, runs } = await running()
+    const before = snapshot(documentStore)
+    runs[0].ctx.onMeshReady()
+    panel.stop()
+    expect(panel.meshReady).toBe(false)
+    expect(panel.status).toBe('stopped')
+    expect(runs[0].ctx.signal.aborted).toBe(true)
+    runs[0].ctx.onMeshReady()
+    expect(panel.meshReady).toBe(false)
+    expect(snapshot(documentStore)).toBe(before)
+  })
+
+  it('a run that finishes on its own takes it away', async () => {
+    const { panel, runs, outcome } = await running()
+    runs[0].ctx.onMeshReady()
+    runs[0].answer(outcome)
+    await vi.waitFor(() => expect(panel.status).toBe('done'))
+    expect(panel.meshReady).toBe(false)
+  })
+
+  it('a new run starts without it, and hears nothing from the run before', async () => {
+    const { panel, runs } = await running()
+    runs[0].ctx.onMeshReady()
+    panel.check()
+    expect(panel.meshReady).toBe(false)
+    runs[0].ctx.onMeshReady()
+    expect(panel.meshReady).toBe(false)
+    runs[1].ctx.onMeshReady()
+    expect(panel.meshReady).toBe(true)
+  })
+
+  it('closing takes it away', async () => {
+    const { panel, runs } = await running()
+    runs[0].ctx.onMeshReady()
+    panel.close()
+    expect(panel.meshReady).toBe(false)
+  })
+
+  it('an edit to the body takes it away, before or after the mesh is ready: that mesh is of the old shape', async () => {
+    const { documentStore, panel, runs } = await running()
+    runs[0].ctx.onMeshReady()
+    widen(documentStore)
+    await nextTick()
+    expect(panel.meshReady).toBe(false)
+    runs[0].ctx.onMeshReady()
+    expect(panel.meshReady).toBe(false)
+  })
+})

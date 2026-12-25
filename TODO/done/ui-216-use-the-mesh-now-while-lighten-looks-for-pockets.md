@@ -6,8 +6,18 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed 2026-12-25 (found by ai-086)
 depends: [ai-086]
-status: open
+status: done
 ---
+
+## What shipped (2026-12-25)
+
+As proposed: `optimiseLighten` takes a second signal (`meshNow`) that ends the pocket stage alone, and calls
+`onMeshReady()` as that stage starts, which is what puts the button up. One thing beyond the proposal: on a phone the
+progress row, with the button, arrived below the sheet's fold (43 % of the button on screen), so while the button is
+on offer the row sticks to the foot of the sheet. An edit to the body during the run takes the button away, since the
+tool would discard that mesh. The times in **Problem** are from before `perf-013`: on the 60 × 20 × 30 mm block of
+`docs/strength-checks.md`, held at one end, in Chromium on one laptop, the button appeared after about 23 s, the run
+left alone took 98.6 s, and a press showed the mesh in under half a second.
 
 ## Problem
 

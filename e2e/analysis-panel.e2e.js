@@ -986,6 +986,102 @@ test.describe('TODO/FIND-ai-086 — Lighten lands pockets a person can edit', ()
   })
 })
 
+test.describe('TODO/FIND-ui-216 — Use the mesh now, while Lighten looks for pockets', () => {
+  test('the block: pressed in the pocket stage it gives the mesh and why, Apply and Undo; Stop still throws both away; the next run finds its pockets', async ({ page }, info) => {
+    const RUN_MS = 300_000
+    test.setTimeout(3 * RUN_MS)
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+    // Coarse cells for the mesh, so it is soon ready. The search for pockets is left as a person has it: long.
+    await page.evaluate(async () => {
+      const load = /** @type {any} */ (window).__e2eImport
+      Object.assign(window, { __e2eLightenCells: 1200 })
+      const { useDocumentStore } = await load('/src/stores/document.js')
+      const { useSelectionStore } = await load('/src/stores/selection.js')
+      useDocumentStore().append({ id: 'block-1', op: 'primitive.cuboid', name: 'Block', params: { size: [60, 20, 30], center: [0, 0, 15] } }, { origin: 'local' })
+      useSelectionStore().select('block-1')
+    })
+    const before = await projectContents(page)
+    const version = await documentVersion(page)
+    const useMesh = page.getByTestId('analysis-panel-use-mesh')
+    const stop = page.getByTestId('analysis-panel-stop')
+    const toThePocketStage = async () => {
+      await page.getByTestId('analysis-panel-lighten-run').click()
+      await expect(stop).toBeVisible()
+      await expect(useMesh).toBeVisible({ timeout: RUN_MS })
+      await expect(page.getByTestId('analysis-panel-stage')).toHaveText(/pockets/)
+    }
+
+    await tapLighten(page)
+    await fillLighten(page)
+    await toThePocketStage()
+    // It is on screen as it arrives, with nothing scrolled for it: a phone's sheet is shorter than the form above it.
+    await expect(useMesh).toBeInViewport({ ratio: 1 })
+    await expect(stop).toBeInViewport({ ratio: 1 })
+    expect(
+      await useMesh.evaluate((element) => {
+        const at = element.getBoundingClientRect()
+        return element.contains(document.elementFromPoint(at.left + at.width / 2, at.bottom - 4))
+      }),
+    ).toBe(true)
+    // Beside Stop, or wrapped under it, at tap size and inside the panel's row.
+    const box = await useMesh.boundingBox()
+    expect(box?.height).toBeGreaterThanOrEqual(43.5)
+    expect((await stop.boundingBox())?.height).toBeGreaterThanOrEqual(43.5)
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0)
+    await noHorizontalScroll(page)
+    // `TODO/ui-215`: a taller progress row, and the phone's navigation toggle still sits above the panel.
+    if ((page.viewportSize()?.width ?? 1000) <= 640) await expectNavOpens(page, 'Lighten looking for pockets')
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-lighten-use-mesh.png`) })
+
+    await useMesh.click()
+    // The search ends at once: the mesh and why, well inside the time the search had left.
+    await expect(page.getByTestId('analysis-panel-apply')).toBeVisible({ timeout: 30_000 })
+    await expect(useMesh).toHaveCount(0)
+    const line = page.getByTestId('analysis-panel-lands')
+    await expect(line).toHaveAttribute('data-as', 'mesh')
+    await expect(line).toHaveText('A mesh, not editable: you chose not to wait for pockets.')
+    await expect(number(page, 'New mass')).toHaveText(/^[\d.]+ g$/)
+    await expect(page.getByTestId('analysis-panel-discard')).toBeVisible()
+    expect(await previewTriangles(page)).toBeGreaterThan(50)
+    expect(await documentVersion(page)).toBe(version)
+    await noHorizontalScroll(page)
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-lighten-use-mesh-preview.png`) })
+
+    await page.getByTestId('analysis-panel-apply').click()
+    await expect(page.getByTestId('analysis-panel')).toBeHidden()
+    expect(await bodiesNow(page)).toEqual([
+      { name: 'Block', hidden: true, selected: false },
+      { name: 'Block (lightened)', hidden: false, selected: true },
+    ])
+    await page.getByTestId('undo-button').click()
+    expect(await projectContents(page)).toBe(before)
+    expect(await bodiesNow(page)).toEqual([{ name: 'Block', hidden: false, selected: true }])
+
+    // Stop, in the same stage, keeps nothing.
+    const again = await documentVersion(page)
+    await tapLighten(page)
+    await fillLighten(page)
+    await toThePocketStage()
+    await stop.click()
+    await expect(page.getByTestId('analysis-panel-stopped')).toBeVisible()
+    await expect(useMesh).toHaveCount(0)
+    await expect(page.getByTestId('analysis-panel-apply')).toHaveCount(0)
+    expect(await documentVersion(page)).toBe(again)
+
+    // Both ended searches left the worker free: the next run goes through to its pockets.
+    await page.evaluate(async () => {
+      const { setAnalysisClientDependencies } = await /** @type {any} */ (window).__e2eImport('/src/core/analysis/analysisClient.js')
+      setAnalysisClientDependencies({ pocketOptions: { designCellMm: 1.25, iterations: 40, checkCells: 6000 } })
+    })
+    await page.getByTestId('analysis-panel-lighten-bed-minus-y').click()
+    await page.getByTestId('analysis-panel-lighten-run').click()
+    await expect(page.getByTestId('analysis-panel-apply')).toBeVisible({ timeout: RUN_MS })
+    await expect(line).toHaveAttribute('data-as', 'features')
+    await page.getByTestId('analysis-panel-done').or(page.getByTestId('analysis-panel-discard')).first().click()
+  })
+})
+
 /** @param {import('@playwright/test').Page} page */
 async function tapWingLoads(page) {
   await showInspector(page)

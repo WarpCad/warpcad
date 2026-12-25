@@ -65,6 +65,7 @@ const SHAPES = /** @type {[string, Parameters<typeof systemOf>][]} */ ([
 ])
 
 describe('createMultigrid', () => {
+  // The largest shape takes about 4 s alone, so a loaded full run passes vitest's 5 s (TODO/testing-004).
   it.each(SHAPES)('%s: is symmetric and positive, and the solve it conditions is the plain one’s', async (_name, args) => {
     const system = systemOf(...args)
     const { operator } = system
@@ -93,7 +94,7 @@ describe('createMultigrid', () => {
     }
     expect(apart / largest).toBeLessThan(1e-6)
     expect(fast.iterations).toBeLessThanOrEqual(100)
-  })
+  }, 30_000)
 
   it('leaves the residual it is given alone, and answers the same twice', async () => {
     const system = systemOf([12, 6, 6], lattice)

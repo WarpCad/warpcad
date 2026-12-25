@@ -18,6 +18,8 @@
  *   closing the panel and opening another analysis all abort it through one `AbortController`. An edit to the body
  *   never restarts it (a solve takes seconds): a run in flight is discarded by the tool's own stale check, and a
  *   finished answer is dropped with a sentence. The field it makes colours the part through `stores/resultField.js`.
+ *   A Lighten whose mesh is ready can also be ended short (`TODO/FIND-ui-216`): {@link useMeshNow} aborts its search
+ *   for pockets alone, through a second controller, and the mesh previews.
  *
  * - **Lighten** (`TODO/ui-210`) is the one analysis that can change the project. The long read
  *   (`optimiseLighten`, the tool's own) writes nothing: its shape is a **preview** the 3D view draws, held
@@ -242,7 +244,10 @@ export function strengthInputOf(geometry, bodyId, inputs) {
   return { input }
 }
 
-/** @typedef {{ signal: AbortSignal, onProgress: (fraction: number, stage?: string) => void }} RunIo What a long run reads: Stop, and a place to say how far it is. */
+/**
+ * @typedef {{ signal: AbortSignal, onProgress: (fraction: number, stage?: string) => void, meshNow: AbortSignal, onMeshReady: () => void }} RunIo
+ *   What a long run reads: Stop, and a place to say how far it is. Lighten alone reads `meshNow` and `onMeshReady`.
+ */
 
 /**
  * How each kind runs: the tool's own `run`, read-only, with only the document in its context.
@@ -338,6 +343,8 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
   const progress = ref(0)
   /** What a long run is doing, in the tool's words; empty for one that does not say (`TODO/FIND-ai-086`). */
   const stage = ref('')
+  /** Lighten has its mesh and is looking for pockets: **Use the mesh now** is on offer (`TODO/FIND-ui-216`). */
+  const meshReady = ref(false)
   /** The inputs the answer on screen was asked with (a plain copy): an answer is stale once they differ. */
   const ranWith = ref(/** @type {any} */ (null))
   /** The form of the open kind, or `null` for a kind with none. */
@@ -398,6 +405,8 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
   let request = 0
   /** @type {AbortController | null} The run in flight, so Stop, a new run and closing can end it. */
   let running = null
+  /** @type {AbortController | null} Ends that run's search for pockets alone. */
+  let meshOnly = null
 
   /**
    * **Lighten**'s finished shape, waiting for Apply or Discard. Plain, never reactive: it holds the
@@ -435,6 +444,8 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
   function abortRun() {
     running?.abort()
     running = null
+    meshOnly = null
+    meshReady.value = false
     stage.value = ''
   }
 
@@ -456,6 +467,7 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
    */
   function settle(mine, out) {
     if (mine !== request) return
+    meshReady.value = false
     if (out?.cancelled === true) {
       result.value = null
       error.value = null
@@ -479,6 +491,7 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
   /** @param {number} mine @param {unknown} caught */
   function fail(mine, caught) {
     if (mine !== request) return
+    meshReady.value = false
     result.value = null
     error.value = userReason(caught instanceof Error ? caught.message : String(caught))
     status.value = 'failed'
@@ -506,6 +519,8 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
     abortRun()
     const controller = new AbortController()
     running = controller
+    const search = new AbortController()
+    meshOnly = search
     progress.value = 0
     // A long run replaces what was on screen; the old answer would sit beside a bar that is working on the next.
     if (LONG.has(which)) {
@@ -520,6 +535,11 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
         if (mine !== request) return
         progress.value = fraction
         stage.value = now ?? ''
+      },
+      meshNow: search.signal,
+      // A mesh of a body edited since the run began is one the tool will discard: nothing to offer.
+      onMeshReady: () => {
+        if (mine === request && bodyNow()?.geometry === asked) meshReady.value = true
       },
     }
     try {
@@ -554,6 +574,16 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
     result.value = null
     error.value = null
     status.value = 'stopped'
+  }
+
+  /**
+   * **Use the mesh now** (`TODO/FIND-ui-216`): end the search for pockets and keep the mesh the run already has. The run
+   * goes on to its answer, the mesh preview; nothing is written until Apply.
+   */
+  function useMeshNow() {
+    if (status.value !== 'running' || !meshReady.value) return
+    meshReady.value = false
+    meshOnly?.abort()
   }
 
   /** Show a sentence in place of the answer, and drop the preview. @param {string} sentence */
@@ -677,6 +707,7 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
    * @param {unknown} geometry
    */
   function editedUnderLongRun(geometry) {
+    if (status.value === 'running') meshReady.value = false
     if (status.value !== 'done') return
     asked = geometry
     hideField()
@@ -732,5 +763,5 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
     },
   )
 
-  return { kind, bodyId, status, result, error, open, stale, covered, title, helpTopic, hullInputs, strengthInputs, stressInputs, lightenInputs, wingInputs, wingSpars, wingDefaultSpanMm: wingDefaultSpan, stage, progress, canCheck, canApply, margin, previewing, previewRevision, previewMesh, start, check, stop, apply, discard, close, tiltIt, setCovered, sheetHeightPx, setSheetHeightPx }
+  return { kind, bodyId, status, result, error, open, stale, covered, title, helpTopic, hullInputs, strengthInputs, stressInputs, lightenInputs, wingInputs, wingSpars, wingDefaultSpanMm: wingDefaultSpan, stage, meshReady, progress, canCheck, canApply, margin, previewing, previewRevision, previewMesh, start, check, stop, useMeshNow, apply, discard, close, tiltIt, setCovered, sheetHeightPx, setSheetHeightPx }
 })

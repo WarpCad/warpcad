@@ -6223,3 +6223,13 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** multigrid on every static solve -> diff; 129.5 s and 45.9 s -> Lighten runs this session (production build, one run each); 23-36 s -> docs/decisions/3d-print-analysis.md
 **To Add:** screenshot of a lightened block with its pockets
+
+## 2026-12-25T20:06:20Z — Use the mesh now ends Lighten's pocket search (ui-216)
+
+**Post:** Lighten spent most of its wait hunting for editable pockets, and Stop threw the mesh away too. A button beside Stop now ends only that search and keeps the mesh. One laptop: button at 23 s, mesh shown 0.2 s after the press. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** button after 23.4 s (25.5 s and 22.9 s in two other runs), press shows mesh in 0.2 s, CPU 103 % to 0 % -> caller's hand-measurement report this session (production build, Chromium 1440x900, one laptop; not re-run here); button only while mesh is ready and search runs -> diff of src/stores/analysisPanel.js (onMeshReady, meshNow)
+**Not checked:** real phones and tablets; WebKit timing beyond the caller's one phone-size run (21.9 s)
+**To Add:** screenshot of the Use the mesh now button beside Stop

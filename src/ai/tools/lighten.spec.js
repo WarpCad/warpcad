@@ -923,3 +923,97 @@ describe('lighten_part — pockets a person can edit (TODO/FIND-ai-086)', () => 
     expect(document.bodies()).toHaveLength(1)
   })
 })
+
+describe('optimiseLighten — the mesh now, without waiting for pockets (TODO/FIND-ui-216)', () => {
+  const CHOSEN = 'A mesh, not editable: you chose not to wait for pockets.'
+
+  /** Start a run whose search for pockets never answers, and wait for it to get there. */
+  async function inPocketStage(extra = {}) {
+    const held = useWorker({ pockets: 'hold' })
+    const { document, id } = block()
+    const meshNow = new AbortController()
+    const onMeshReady = vi.fn()
+    const started = /** @type {any} */ (optimiseLighten(document, { ids: [id], ...BRACKET }, { meshNow: meshNow.signal, onMeshReady, byHand: true, ...extra }))
+    await vi.waitFor(() => expect(held.sent.some((message) => message.pockets !== undefined)).toBe(true), { timeout: 30_000 })
+    return { held, document, id, meshNow, onMeshReady, pending: started.pending }
+  }
+
+  it('says the mesh is ready once, when the search for pockets starts, and not before', async () => {
+    const held = useWorker({ pockets: 'hold' })
+    const { document, id } = block()
+    const controller = new AbortController()
+    /** @type {number[]} */
+    const sentWhenSaid = []
+    const onMeshReady = vi.fn(() => sentWhenSaid.push(held.sent.filter((message) => message.solve !== undefined).length))
+    const started = /** @type {any} */ (optimiseLighten(document, { ids: [id], ...BRACKET }, { signal: controller.signal, onMeshReady }))
+    await vi.waitFor(() => expect(held.sent.some((message) => message.optimise !== undefined)).toBe(true), { timeout: 30_000 })
+    expect(onMeshReady).not.toHaveBeenCalled()
+    await vi.waitFor(() => expect(held.sent.some((message) => message.pockets !== undefined)).toBe(true), { timeout: 30_000 })
+    expect(onMeshReady).toHaveBeenCalledTimes(1)
+    // The mesh's own stress is worked out by then.
+    expect(sentWhenSaid).toEqual([1])
+    controller.abort()
+    await started.pending
+  })
+
+  it('gives the mesh with its own reason, stops the worker’s search, and writes nothing', async () => {
+    const run = await inPocketStage()
+    const entries = run.document.entries.length
+    const search = run.held.sent.find((message) => message.pockets !== undefined)
+    run.meshNow.abort()
+    const outcome = await run.pending
+    expect(outcome.error).toBeUndefined()
+    expect(outcome.result.lands).toEqual({ as: 'mesh', code: 'chosen', line: CHOSEN })
+    expect(outcome.result.summary.startsWith(CHOSEN)).toBe(true)
+    expect(outcome.result.stress.peakMPa).toBeGreaterThan(0)
+    expect(outcome.mesh.indices.length).toBeGreaterThan(0)
+    expect(run.held.sent.at(-1)).toEqual({ id: search.id, cancel: true })
+    expect(run.document.entries.length).toBe(entries)
+    expect(run.document.viewHidden()).toBeNull()
+  })
+
+  it('Stop still cancels everything, pressed before or after', async () => {
+    const stop = new AbortController()
+    const run = await inPocketStage({ signal: stop.signal })
+    run.meshNow.abort()
+    stop.abort()
+    expect(await run.pending).toMatchObject({ cancelled: true })
+  })
+
+  it('pressed as the search answers, it is the mesh, never a failure or time running out', async () => {
+    const meshNow = new AbortController()
+    useWorker({ pockets: { ok: false, code: 'stress', overPercent: 31.4, reason: 'x' } })
+    const { document, id } = block()
+    // Aborted before the search is asked: nothing is sent to it.
+    meshNow.abort()
+    const outcome = await /** @type {any} */ (optimiseLighten(document, { ids: [id], ...BRACKET }, { meshNow: meshNow.signal })).pending
+    expect(outcome.result.lands).toEqual({ as: 'mesh', code: 'chosen', line: CHOSEN })
+    expect(worker.sent.some((message) => message.pockets !== undefined)).toBe(false)
+  })
+
+  it('pressed after the search has answered, it changes nothing', async () => {
+    const meshNow = new AbortController()
+    const { document, id } = block()
+    const outcome = await /** @type {any} */ (optimiseLighten(document, { ids: [id], ...BRACKET }, { meshNow: meshNow.signal })).pending
+    meshNow.abort()
+    expect(outcome.result.lands.code).toBe('shape')
+    expect(worker.sent.some((message) => message.cancel === true)).toBe(false)
+  })
+
+  it('a body edited while the search runs is still refused after the press', async () => {
+    const run = await inPocketStage()
+    tools.run(makeContext({ document: run.document }), 'set_params', { id: run.id, params: [{ name: 'size', value: [60, 10, 10] }] })
+    run.meshNow.abort()
+    expect(await run.pending).toMatchObject({ stale: true })
+  })
+
+  it('the next run looks for pockets as usual', async () => {
+    const run = await inPocketStage()
+    run.meshNow.abort()
+    await run.pending
+    useWorker({ pockets: 'run' })
+    const { document, id } = deepBlock()
+    const outcome = await /** @type {any} */ (optimiseLighten(document, { ids: [id], ...ARM }, { meshNow: new AbortController().signal })).pending
+    expect(outcome.result.lands.as).toBe('features')
+  })
+})

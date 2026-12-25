@@ -167,4 +167,30 @@ describe('AnalysisPanel — Lighten (TODO/ui-210)', () => {
     await wrapper.get('[data-testid="analysis-panel-discard"]').trigger('click')
     expect(sheet()).toBe('false')
   })
+
+  it('offers Use the mesh now beside Stop once the mesh is ready, and it ends the search alone (TODO/FIND-ui-216)', async () => {
+    const { wrapper } = await open()
+    let io
+    let answer
+    long.optimise.mockImplementation((_document, _input, ctx) => {
+      io = ctx
+      return { pending: new Promise((resolve) => (answer = resolve)) }
+    })
+    await fill(wrapper)
+    await wrapper.get('[data-testid="analysis-panel-lighten-inputs"]').trigger('submit')
+    const useMesh = () => wrapper.find('[data-testid="analysis-panel-use-mesh"]')
+    expect(useMesh().exists()).toBe(false)
+    io.onMeshReady()
+    await nextTick()
+    expect(useMesh().text()).toBe('Use the mesh now')
+    expect(useMesh().element.previousElementSibling.getAttribute('data-testid')).toBe('analysis-panel-stop')
+    await useMesh().trigger('click')
+    expect(io.meshNow.aborted).toBe(true)
+    expect(io.signal.aborted).toBe(false)
+    expect(useMesh().exists()).toBe(false)
+    answer(outcome)
+    await nextTick()
+    await nextTick()
+    expect(wrapper.find('[data-testid="analysis-panel-apply"]').exists()).toBe(true)
+  })
 })
