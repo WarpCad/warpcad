@@ -8,6 +8,11 @@
 //
 // And 487 (TODO/FIND-core-160), which needs all four of its parts: the serializer dropped a whole cap
 // face, because three of the cap's six corner normals point up and three down and it adds them up.
+//
+// And three of TODO/FIND-core-161. 1239: two needles that the serializer's snap flattens to a line went
+// into the file by way of its own T-junction pass, which cut a quad along a side the surface had. 1267:
+// a gap 1.16 welds wide, which the sliver cleanup widened to 48 before the pass that closes such gaps.
+// 1978 (a third seed, 990017): a bowed quad under a weld wide, whose corner normals cancel.
 import { describe, expect, it } from 'vitest'
 import modeling from '@jscad/modeling'
 
@@ -67,6 +72,21 @@ const GROUPS = {
     placed(ball(13.478021895047277), [52.56100009428337, -27.0688394587487, 4.24914983427152]),
     placed(softBox([19.957475055009127, 23.94302663207054, 10.181834783405066]), [42.560285915154964, -29.837853172793984, -8.303221395704895]),
   ],
+  1239: () => [
+    placed(rod(11.973525742534548, 18.243180117569864), [44.64569315640256, -27.34961552079767, -2.525532230269164], [0.4353275843895972, 0.35561001277528703, 1.4647187031805515]),
+    placed(ball(7.389030068647116), [53.356380762998015, -32.06124721840024, 4.723015851806849]),
+    placed(primitives.cuboid({ size: [27.27422114321962, 13.086184931918979, 18.111569731961936] }), [49.86851692805067, -38.61111295223236, -8.537591059226543]),
+  ],
+  1267: () => [
+    placed(ball(9.60856506228447), [58.2316457638517, -25.58570123417303, 6.902411649003625]),
+    placed(ball(5.058394475840032), [52.72214003279805, -23.612683311570436, 8.56003173161298]),
+    placed(softBox([8.43494425714016, 19.366703789681196, 14.402606658637524]), [46.1727701430209, -21.528464628383517, -5.336336562875658], [1.442536186426878, 1.2539161175955087, 0.4338445826433599]),
+    placed(rod(10.574455671478063, 25.46811687760055), [48.83110904414207, -35.96907591400668, 4.163461541756988]),
+  ],
+  1978: () => [
+    placed(softBox([15.944441765546799, 21.70688435062766, 23.450816072523594]), [54.53122093388811, -37.22579638659954, -4.481181089300662], [1.4698773035779595, 1.226942021632567, 2.376761867199093]),
+    placed(ball(11.224314829800278), [58.74455943470821, -25.957718809135258, -7.651552354451269]),
+  ],
 }
 
 /** The group as the sweep built it: three colours, in turn. @param {string} name */
@@ -111,7 +131,7 @@ function expectSameShape(raw, repaired) {
   expect(geometries.geom3.toPolygons(repaired).every(({ vertices }) => vertices.every((vertex) => corners.has(vertex.join(','))))).toBe(true)
 }
 
-describe('overlapping parts export closed (FIND-core-159)', () => {
+describe('overlapping parts export closed (FIND-core-159, core-160, core-161)', () => {
   it('group 1357: the tip that holds the bounding box is not flattened into a flap', () => {
     const group = groupOf('1357')
     const repaired = makeWatertight(colorShellsOf(group, (part) => group.colors[/** @type {string} */ (part)].color ?? 0)[0].solid)

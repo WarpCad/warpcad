@@ -8852,3 +8852,19 @@ Built with Claude Code, reviewed by me.
 **Evidence:** slowest cases 1.9 to 2.3 s quiet and 3.4 to 6.5 s loaded → Vitest per-case durations; thin-walled tube 69.5 s to 5.9 s quiet and 104 s to 7.2 s loaded; temporary hanging tests failed at 30 s
 **Not checked:** load above 42
 **To Add:** repo URL once public
+
+---
+
+## 2026-12-25T07:15:37Z — Closed exports for overlapping parts (core-161)
+
+**Post:** WarpCad's STL and 3MF exports could write files with open sides when parts overlapped. Three cases failed: an STL union with four open edges, a 3MF colour shell with two unmatched sides, and a bowed quad the serializer dropped.
+
+The causes were not one bug. In one case the gap was 1.16 weld tolerances wide, and a sliver cleanup widened it to 48 before the gap-closing pass ran. When the surface is still open, the repair now retries on a copy, closing first, and keeps that result only if it closes. In the 3MF case the serializer's T-junction pass cut a quad along a shared side, so two flattened faces are now joined before triangulation. The printability check also reads the triangles that are actually written.
+
+Across 7,500 random groups, one still writes an open side. That case is filed as core-163, and the export docs still say that rare gaps remain. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #3DPrinting #OpenSource #SoftwareEngineering
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** three cases closed → TODO/done/core-161 "What shipped" and this session's sweep output; 1267 gap 1.16 widened to 48 → TODO/done/core-161 Problem and What shipped; repair tries closing first on a copy → diff of src/core/kernel/watertight.js (staged); 1239 joinFlattenedFaces before turnQuads → diff and TODO/done/core-161; one of 7,500 groups open (seed 31337, group 362) → sweep output this session, TODO/FIND-core-163; printability reads written triangles → diff of docs/export.md (staged)
+**Not checked:** no slicer or viewer opened the changed files; no printer run; rare gaps remain
+**To Add:** repo URL once public

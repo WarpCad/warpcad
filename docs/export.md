@@ -251,8 +251,8 @@ of two shapes, a bolt from the library, or a whole scene of them in one file.
 **Very rarely, overlapping parts can still leave a small gap.** In tests on thousands of random groups of
 overlapping shapes, a few files had a small open edge. A slicer will normally report this when it opens the
 file, and can usually repair it. Check the slicer's preview: if a surface is missing or looks wrong, move or
-resize one of the overlapping parts slightly and export again. WarpCad's own printability check can miss a
-gap that only appears in the written file.
+resize one of the overlapping parts slightly and export again. WarpCad's own printability check reads the
+triangles the file holds, so it normally reports such a gap too.
 
 That holds for a **dense imported scan** with a cut made in it by **Subtract** too: the cut
 file is repaired to a closed surface at the precision the file is written in (a hundredth of a micrometre).

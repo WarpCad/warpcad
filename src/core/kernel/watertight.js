@@ -187,6 +187,19 @@
  * for M4, M6 and M8. The cutter exported alone logs it too, and this repair cannot reach it
  * without moving the thread's own corners.
  *
+ * ### What only the written triangles showed (`TODO/FIND-core-161`)
+ *
+ * Three groups of overlapping parts, out of 5,000, still wrote an open or four-face side:
+ *
+ * - **A gap widened by the cleanup.** Three corners in a chain, each within the weld of the next but
+ *   the ends 1.16 ε apart, fuse to two, which leaves a gap. {@link cleanFlatFaces} then moved one end
+ *   48 ε away, out of reach of {@link closeLeftoverLoops}. Where a surface is still open after both, it
+ *   is closed first and cleaned second, from a copy; a surface the usual order closes is untouched.
+ * - **A needle the snap flattens** is joined to its neighbour here ({@link joinFlattenedFaces}), not by
+ *   the serializer, so that {@link turnQuads} sees the quad that makes.
+ * - **A bowed quad under a weld wide**, dropped for its cancelling normals, is cut although one half
+ *   turns over ({@link cutBowedQuad}).
+ *
  * The result of this pass is for **serialization only**. Inserting a vertex into an
  * edge can leave a polygon a hair non-convex, so it must not be fed back into a boolean
  * — the same caveat `@jscad/modeling`'s own `insertTjunctions` carries.
@@ -272,7 +285,7 @@ export function makeWatertight(solid) {
   const tolerance = epsilon
 
   /** @type {{ vertices: Vec3[] }[]} */
-  const polygons = sourcePolygons.map((polygon) => ({ vertices: polygon.vertices.slice() }))
+  let polygons = sourcePolygons.map((polygon) => ({ vertices: polygon.vertices.slice() }))
 
   // Every vertex's welded identity, resolved ONCE for the whole repair. Inserting a
   // vertex only ever re-uses a corner that already exists, so no pass can invent a new
@@ -280,7 +293,7 @@ export function makeWatertight(solid) {
   // string building (`TODO/perf-001`; see the module comment's Performance section).
   const identity = new CornerIdentity(epsilon)
   /** @type {number[][]} Per polygon, its vertices' corner ids — spliced alongside `vertices`. */
-  const ids = polygons.map((polygon) => polygon.vertices.map((vertex) => identity.idOf(vertex)))
+  let ids = polygons.map((polygon) => polygon.vertices.map((vertex) => identity.idOf(vertex)))
   const cornerCount = identity.size
   const grid = new CornerGrid(cornerCount, tolerance)
 
@@ -367,31 +380,25 @@ export function makeWatertight(solid) {
   // (`TODO/FIND-core-159`).
   if (split > 0) inserted += split + releasePinchedEdges(polygons, ids, cornerCount, tolerance)
 
-  // The surface is closed now, at the serializer's weld. A flat face a boolean cut into sweep
-  // strips thinner than a slicer's own weld is triangulated afresh from its outline
-  // (`TODO/FIND-io-032`, and `flatFaces.js` for why). A corner on the bounding box goes there only
-  // as it may here: where every box face it lies on is still held (`TODO/FIND-core-090`).
-  const cleaned = cleanFlatFaces(polygons, ids, cornerCount, box.faces, tolerance)
-  // Collapsing a short outline side can make a neighbour visit one corner twice.
-  if (cleaned > 0) inserted += cleaned + splitAtRepeatedCorners(polygons, ids)
-
-  // A corner the T-junction pass put on two lines that leave one corner at an acute angle
-  // pinches four faces onto one short edge (`TODO/FIND-io-033`): it comes off the line it
-  // only sat near.
-  inserted += releasePinchedEdges(polygons, ids, cornerCount, tolerance)
-
-  // What a boolean's own sweep left open on a flat face, which no pass above can see
-  // (`TODO/FIND-core-091`): it does nothing to a surface that is already closed.
-  const closed = closeLeftoverLoops(polygons, ids, cornerCount, tolerance)
-  inserted += closed
-  // The sliver cleanup above gives up on a surface that is still open, so the caps of a cut this
-  // last pass closed keep their sweep strips (`TODO/FIND-core-096`): it runs again on the closed
-  // surface. A surface that pass left alone is not touched again.
-  if (closed > 0) {
-    const again = cleanFlatFaces(polygons, ids, cornerCount, box.faces, tolerance)
-    if (again > 0) inserted += again + splitAtRepeatedCorners(polygons, ids) + releasePinchedEdges(polygons, ids, cornerCount, tolerance)
+  // A gap the weld left open is closed below, after the sliver cleanup, which can first pull its two
+  // ends farther apart than that pass reaches. Kept for a second try (`TODO/FIND-core-161`).
+  const early = sidesBalance(ids) ? null : { polygons: polygons.slice(), ids: ids.map((polygonIds) => polygonIds.slice()) }
+  inserted += cleanAndClose(polygons, ids, cornerCount, box, tolerance)
+  if (early !== null && !sidesBalance(ids)) {
+    const closedFirst = closeLeftoverLoops(early.polygons, early.ids, cornerCount, tolerance)
+    if (closedFirst > 0 && sidesBalance(early.ids)) {
+      const changed = cleanAndClose(early.polygons, early.ids, cornerCount, box, tolerance)
+      if (sidesBalance(early.ids)) {
+        inserted += closedFirst + changed
+        polygons = early.polygons
+        ids = early.ids
+      }
+    }
   }
 
+  // A needle the serializer's snap flattens to a line is not written, and what it leaves open is
+  // closed there by a pass that cannot see the cuts below (`TODO/FIND-core-161`).
+  inserted += joinFlattenedFaces(polygons, ids, cornerCount, epsilon)
   // The file is triangles: a quad must not be cut along a side the surface already has
   // (`TODO/FIND-core-159`).
   inserted += turnQuads(polygons, ids, cornerCount, tolerance)
@@ -408,6 +415,46 @@ export function makeWatertight(solid) {
 }
 
 /**
+ * The passes of {@link makeWatertight} that follow the T-junction repair: clean the flat faces of
+ * slivers, take out what pinches a side, close what is still open. Mutates `polygons` and `ids`.
+ *
+ * @param {{ vertices: Vec3[] }[]} polygons
+ * @param {number[][]} ids
+ * @param {number} cornerCount
+ * @param {BoxFaces} box
+ * @param {number} tolerance
+ * @returns {number} How much changed (0 when nothing did).
+ */
+function cleanAndClose(polygons, ids, cornerCount, box, tolerance) {
+  let changed = 0
+  // The surface is closed now, at the serializer's weld. A flat face a boolean cut into sweep
+  // strips thinner than a slicer's own weld is triangulated afresh from its outline
+  // (`TODO/FIND-io-032`, and `flatFaces.js` for why). A corner on the bounding box goes there only
+  // as it may here: where every box face it lies on is still held (`TODO/FIND-core-090`).
+  const cleaned = cleanFlatFaces(polygons, ids, cornerCount, box.faces, tolerance)
+  // Collapsing a short outline side can make a neighbour visit one corner twice.
+  if (cleaned > 0) changed += cleaned + splitAtRepeatedCorners(polygons, ids)
+
+  // A corner the T-junction pass put on two lines that leave one corner at an acute angle
+  // pinches four faces onto one short edge (`TODO/FIND-io-033`): it comes off the line it
+  // only sat near.
+  changed += releasePinchedEdges(polygons, ids, cornerCount, tolerance)
+
+  // What a boolean's own sweep left open on a flat face, which no pass above can see
+  // (`TODO/FIND-core-091`): it does nothing to a surface that is already closed.
+  const closed = closeLeftoverLoops(polygons, ids, cornerCount, tolerance)
+  changed += closed
+  // The sliver cleanup above gives up on a surface that is still open, so the caps of a cut this
+  // last pass closed keep their sweep strips (`TODO/FIND-core-096`): it runs again on the closed
+  // surface. A surface that pass left alone is not touched again.
+  if (closed > 0) {
+    const again = cleanFlatFaces(polygons, ids, cornerCount, box.faces, tolerance)
+    if (again > 0) changed += again + splitAtRepeatedCorners(polygons, ids) + releasePinchedEdges(polygons, ids, cornerCount, tolerance)
+  }
+  return changed
+}
+
+/**
  * What is still open about a solid's surface (`TODO/ai-007`, the assistant's printability
  * check): undirected edges not walked exactly once each way, located by their midpoints.
  *
@@ -416,9 +463,13 @@ export function makeWatertight(solid) {
  * Run it on `makeWatertight(solid)` to ask about the export rather than about the kernel's
  * raw T-junctions, which the export repairs.
  *
- * A face the serializer would leave out though it has area ({@link vanishesInFile},
- * `TODO/FIND-core-160`) is left out here too, so its sides read open. What this still does not see is
- * what the serializer's cut into triangles does, such as a quad's diagonal on an existing side.
+ * What is counted is the sides of the triangles the file holds, not of the polygons
+ * (`TODO/FIND-core-161`): {@link writtenTriangles} cuts each face as the serializer does, so a quad's
+ * diagonal on a side the surface already has reads as the side of four faces it is written as. A face
+ * the serializer would leave out though it has area ({@link vanishesInFile}, `TODO/FIND-core-160`) is
+ * left out here too, so its sides read open. A needle the snap flattens to a line is counted as if it
+ * were written, because the serializer's own T-junction pass closes over it; {@link makeWatertight}
+ * leaves none it can join to a neighbour.
  *
  * @param {Geom3} solid
  * @param {{ limit?: number }} [options] `limit`: how many locations to return (default 5).
@@ -431,29 +482,29 @@ export function openEdgesOf(solid, options = {}) {
   const epsilon = measurements.measureEpsilon(solid)
   if (!(epsilon > 0)) return { openEdges: 0, where: [] }
   const identity = new CornerIdentity(epsilon)
-  const ids = polygons.map((polygon) => polygon.vertices.map((vertex) => identity.idOf(vertex)))
+  /** @type {number[]} Three corner ids a triangle. */
+  const triangles = []
+  /** @type {Vec3[]} Corner id → a coordinate of it. */
+  const representative = []
+  for (const { vertices } of polygons) {
+    if (!vanishesInFile(vertices, epsilon)) writtenTriangles(vertices, identity, representative, triangles)
+  }
   const cornerCount = identity.size
-  /** @type {(Vec3 | undefined)[]} */
-  const representative = new Array(cornerCount)
   /** @type {Map<number, { uses: number, net: number, from: number, to: number }>} */
   const edges = new Map()
-  for (let index = 0; index < polygons.length; index += 1) {
-    const { vertices } = polygons[index]
-    if (vanishesInFile(vertices, epsilon)) continue
-    const polygonIds = ids[index]
-    for (let corner = 0; corner < vertices.length; corner += 1) {
-      const from = polygonIds[corner]
-      const to = polygonIds[(corner + 1) % vertices.length]
-      if (representative[from] === undefined) representative[from] = vertices[corner]
-      // A side the weld collapses to a point is not an edge of the written file.
-      if (from === to) continue
+  for (let first = 0; first < triangles.length; first += 3) {
+    for (let corner = 0; corner < 3; corner += 1) {
+      const from = triangles[first + corner]
+      const to = triangles[first + ((corner + 1) % 3)]
       const lo = Math.min(from, to)
       const hi = Math.max(from, to)
       const key = lo * cornerCount + hi
-      const entry = edges.get(key) ?? { uses: 0, net: 0, from: lo, to: hi }
-      entry.uses += 1
-      entry.net += from < to ? 1 : -1
-      edges.set(key, entry)
+      const entry = edges.get(key)
+      if (entry === undefined) edges.set(key, { uses: 1, net: from < to ? 1 : -1, from: lo, to: hi })
+      else {
+        entry.uses += 1
+        entry.net += from < to ? 1 : -1
+      }
     }
   }
   let openEdges = 0
@@ -463,11 +514,58 @@ export function openEdgesOf(solid, options = {}) {
     if (entry.uses === 2 && entry.net === 0) continue
     openEdges += 1
     if (where.length >= limit) continue
-    const a = /** @type {Vec3} */ (representative[entry.from])
-    const b = /** @type {Vec3} */ (representative[entry.to])
+    const a = representative[entry.from]
+    const b = representative[entry.to]
     where.push([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2])
   }
   return { openEdges, where }
+}
+
+/**
+ * Add the triangles the serializer writes for one face, as corner ids: a quad is cut along its first
+ * diagonal, and a face of more corners round the snapped mean of its corners (`triangulatePolygons`
+ * in `@jscad/modeling`). A triangle with two corners in one cell is a line in the file and is left out.
+ *
+ * @param {Vec3[]} vertices
+ * @param {CornerIdentity} identity
+ * @param {Vec3[]} representative Corner id → a coordinate of it; filled in here.
+ * @param {number[]} triangles Added to.
+ */
+function writtenTriangles(vertices, identity, representative, triangles) {
+  /** @type {number[]} */
+  const ring = []
+  for (const vertex of vertices) {
+    const id = identity.idOf(vertex)
+    representative[id] ??= vertex
+    if (ring[ring.length - 1] !== id) ring.push(id)
+  }
+  // A side the weld collapses to a point is not a side of the written file.
+  while (ring.length > 1 && ring[ring.length - 1] === ring[0]) ring.pop()
+  const n = ring.length
+  if (n < 3) return
+  /** @param {number} a @param {number} b @param {number} c */
+  const add = (a, b, c) => {
+    if (a !== b && b !== c && c !== a) triangles.push(a, b, c)
+  }
+  if (n <= 4) {
+    add(ring[0], ring[1], ring[2])
+    if (n === 4) add(ring[0], ring[2], ring[3])
+    return
+  }
+  const { epsilon } = identity
+  let x = 0
+  let y = 0
+  let z = 0
+  for (const id of ring) {
+    x += identity.x[id] * epsilon
+    y += identity.y[id] * epsilon
+    z += identity.z[id] * epsilon
+  }
+  /** @type {Vec3} */
+  const middle = [x / n, y / n, z / n]
+  const hub = identity.idOf(middle)
+  representative[hub] ??= middle
+  for (let corner = 0; corner < n; corner += 1) add(hub, ring[corner], ring[(corner + 1) % n])
 }
 
 /**
@@ -1146,7 +1244,8 @@ function offsetFromSide(start, point, end, tolerance, reach = tolerance) {
  * Only where the quad starts changes, so the same quad is cut along its other diagonal. That one
  * must be no side and no other quad's cut either, and must not turn over a triangle wider than the
  * weld (the quad would have to be dented); otherwise the quad is left as it was. Exported for its
- * spec; {@link makeWatertight} runs it last but for {@link splitVanishingFaces}.
+ * spec; {@link makeWatertight} runs it last but for
+ * {@link splitVanishingFaces}.
  *
  * @param {{ vertices: Vec3[] }[]} polygons
  * @param {number[][]} ids
@@ -1200,10 +1299,7 @@ export function turnQuads(polygons, ids, cornerCount, tolerance) {
     const sound = [
       [q, r, s],
       [q, s, p],
-    ].every((triangle) => {
-      const own = newellOf(triangle)
-      return own[0] * normal[0] + own[1] * normal[1] + own[2] * normal[2] > 0 || isSliver(triangle, tolerance)
-    })
+    ].every((triangle) => facesOrSliver(triangle, normal, tolerance))
     if (!sound) continue
     polygons[index] = { vertices: [q, r, s, p] }
     ids[index] = [b, c, d, a]
@@ -1321,8 +1417,9 @@ function turnsOneWay(vertices, epsilon) {
  * The triangles use the face's own corners, all of them and no others ({@link triangulateFace}), so
  * the outline, and with it every neighbour's side, stays as it was. A new side is never one the
  * surface already has, nor the diagonal the serializer cuts a quad along, which would put four
- * triangles on it (see {@link turnQuads}). A face that cannot be cut that way is left as it was, and
- * {@link openEdgesOf} then reports it. Exported for its spec; {@link makeWatertight} runs it last.
+ * triangles on it (see {@link turnQuads}). A strip narrower than the weld may be bowed so that one half
+ * is turned over, which that refuses; a quad then goes to {@link cutBowedQuad}. A face that cannot be
+ * cut either way is left as it was, and {@link openEdgesOf} then reports it. Exported for its spec; {@link makeWatertight} runs it last.
  *
  * @param {{ vertices: Vec3[] }[]} polygons
  * @param {number[][]} ids Per polygon, its vertices' corner ids, with no corner repeated.
@@ -1347,7 +1444,8 @@ export function splitVanishingFaces(polygons, ids, cornerCount, epsilon) {
     }
     for (const polygonIds of ids) {
       for (let corner = 0; corner < polygonIds.length; corner += 1) take(polygonIds[corner], polygonIds[(corner + 1) % polygonIds.length])
-      if (polygonIds.length === 4) take(polygonIds[0], polygonIds[2])
+      // Another quad's cut; its own is gone once it is cut here.
+      if (polygonIds.length === 4 && polygonIds !== loop) take(polygonIds[0], polygonIds[2])
     }
     const normal = newellOf(vertices)
     const length = Math.hypot(normal[0], normal[1], normal[2])
@@ -1357,7 +1455,7 @@ export function splitVanishingFaces(polygons, ids, cornerCount, epsilon) {
     loop.forEach((id, at) => {
       coordinates[id] = vertices[at]
     })
-    const triangles = triangulateFace([loop], coordinates, [normal[0] / length, normal[1] / length, normal[2] / length], chords)
+    const triangles = triangulateFace([loop], coordinates, [normal[0] / length, normal[1] / length, normal[2] / length], chords) ?? cutBowedQuad(loop, coordinates, normal, chords, epsilon)
     if (triangles === null) continue
     const pieces = triangles.map((triangle) => ({ vertices: triangle.map((id) => coordinates[id]) }))
     polygons[index] = pieces[0]
@@ -1367,6 +1465,175 @@ export function splitVanishingFaces(polygons, ids, cornerCount, epsilon) {
     split += 1
   }
   return split
+}
+
+/**
+ * Cut a quad along a diagonal the surface does not have, where one half may be turned over by less
+ * than the weld (`TODO/FIND-core-161`), or `null`. Measured on the union of a rounded box and a ball:
+ * a strip 1.2 mm long and 0.4 ε wide, two of whose corner normals point up and two down. No choice of
+ * triangles keeps both facing its way. It takes the rule {@link turnQuads} has: a half turned over
+ * must be no wider than the weld. Neither half may be one the snap flattens, which the file leaves out.
+ *
+ * @param {number[]} loop
+ * @param {Vec3[]} coordinates Per corner id.
+ * @param {Vec3} normal The quad's Newell vector.
+ * @param {Set<number>} chords Sides the cut must not be, `min * coordinates.length + max`.
+ * @param {number} epsilon The serializer's snap.
+ * @returns {number[][] | null}
+ */
+function cutBowedQuad(loop, coordinates, normal, chords, epsilon) {
+  if (loop.length !== 4) return null
+  for (let start = 0; start < 2; start += 1) {
+    const [a, b, c, d] = [0, 1, 2, 3].map((step) => loop[(start + step) % 4])
+    if (chords.has(Math.min(a, c) * coordinates.length + Math.max(a, c))) continue
+    const halves = [
+      [a, b, c],
+      [a, c, d],
+    ]
+    const sound = halves.every((half) => {
+      const triangle = half.map((id) => coordinates[id])
+      return !isFlattened(triangle, epsilon) && facesOrSliver(triangle, normal, epsilon)
+    })
+    if (sound) return halves
+  }
+  return null
+}
+
+/**
+ * Whether a triangle faces the way `normal` does, or is no wider than `tolerance`.
+ *
+ * @param {Vec3[]} triangle @param {Vec3} normal @param {number} tolerance
+ * @returns {boolean}
+ */
+function facesOrSliver(triangle, normal, tolerance) {
+  const own = newellOf(triangle)
+  return own[0] * normal[0] + own[1] * normal[1] + own[2] * normal[2] > 0 || isSliver(triangle, tolerance)
+}
+
+/**
+ * Whether the serializer's snap puts all of a face's corners on one line, so that the face is not
+ * written. Allocation-free: it runs once per polygon of every exported solid.
+ *
+ * @param {Vec3[]} vertices
+ * @param {number} epsilon The serializer's snap.
+ * @returns {boolean}
+ */
+function isFlattened(vertices, epsilon) {
+  // In whole steps of the snap grid, from the first corner.
+  const ox = Math.round(vertices[0][0] / epsilon)
+  const oy = Math.round(vertices[0][1] / epsilon)
+  const oz = Math.round(vertices[0][2] / epsilon)
+  let ax = 0
+  let ay = 0
+  let az = 0
+  for (let corner = 1; corner < vertices.length; corner += 1) {
+    const bx = Math.round(vertices[corner][0] / epsilon) - ox
+    const by = Math.round(vertices[corner][1] / epsilon) - oy
+    const bz = Math.round(vertices[corner][2] / epsilon) - oz
+    if (ax === 0 && ay === 0 && az === 0) {
+      ax = bx
+      ay = by
+      az = bz
+    } else if (ay * bz !== az * by || az * bx !== ax * bz || ax * by !== ay * bx) return false
+  }
+  return true
+}
+
+/**
+ * Give the corners of a needle the serializer will not write to the face along its long side, and drop
+ * it (`TODO/FIND-core-161`). Mutates `polygons` and `ids` in place.
+ *
+ * `generalize` drops a face its snap flattens to a line, and then closes the sides that opens with
+ * JSCAD's own T-junction pass, which does what this does. But that comes after {@link turnQuads}, so
+ * nothing looks at the quads it makes: measured on one colour of a cylinder, a ball and a box, the
+ * needle `a, p, c` went into the triangle beside it, and the quad that made was cut along a side two
+ * other faces share. Done here, the later passes see the faces the file will have.
+ *
+ * The needle's sides cancel: its long side `a → c` meets the neighbour's `c → a`, which becomes the
+ * needle's other sides, so every other side keeps its faces. No corner moves, and the surface moves by
+ * less than the weld. A needle is left as it is where no face lies along its long side, where that face
+ * already has one of the corners between, or where an end holds a box face that the neighbour's does
+ * not. Exported for its spec.
+ *
+ * @param {{ vertices: Vec3[] }[]} polygons
+ * @param {number[][]} ids Per polygon, its vertices' corner ids, with no corner repeated.
+ * @param {number} cornerCount
+ * @param {number} epsilon The serializer's snap.
+ * @returns {number} How many needles were joined.
+ */
+export function joinFlattenedFaces(polygons, ids, cornerCount, epsilon) {
+  /** @type {Set<number>} */
+  const flat = new Set()
+  for (let index = 0; index < polygons.length; index += 1) if (isFlattened(polygons[index].vertices, epsilon)) flat.add(index)
+  if (flat.size === 0) return 0
+
+  const box = boxOfPolygons(polygons)
+  /** @type {Set<number>} */
+  const ends = new Set()
+  for (const index of flat) for (const id of ids[index]) ends.add(id)
+  /** @type {Map<number, number[]>} Directed side between two needle corners → the faces that walk it. */
+  const walkers = new Map()
+  /** @param {number} index */
+  const enter = (index) => {
+    const polygonIds = ids[index]
+    for (let corner = 0; corner < polygonIds.length; corner += 1) {
+      const from = polygonIds[corner]
+      const to = polygonIds[(corner + 1) % polygonIds.length]
+      if (!ends.has(from) || !ends.has(to)) continue
+      const key = from * cornerCount + to
+      const list = walkers.get(key)
+      if (list === undefined) walkers.set(key, [index])
+      else if (!list.includes(index)) list.push(index)
+    }
+  }
+  for (let index = 0; index < ids.length; index += 1) enter(index)
+
+  /** @type {Set<number>} */
+  const gone = new Set()
+  for (const needle of flat) {
+    const { vertices } = polygons[needle]
+    const needleIds = ids[needle]
+    const n = needleIds.length
+    let long = 0
+    let longest = -1
+    for (let corner = 0; corner < n; corner += 1) {
+      const from = vertices[corner]
+      const to = vertices[(corner + 1) % n]
+      const length = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2])
+      if (length <= longest) continue
+      long = corner
+      longest = length
+    }
+    // The long side runs `a → c`; the rest of the needle runs back from `c` to `a`.
+    const a = needleIds[long]
+    const c = needleIds[(long + 1) % n]
+    const between = Array.from({ length: n - 2 }, (_, step) => (long + 2 + step) % n)
+    const held = [boxFacesAt(vertices[long], box), boxFacesAt(vertices[(long + 1) % n], box)]
+    for (const neighbour of walkers.get(c * cornerCount + a) ?? []) {
+      if (neighbour === needle || gone.has(neighbour)) continue
+      const near = polygons[neighbour].vertices
+      const nearIds = ids[neighbour]
+      const at = nearIds.findIndex((id, corner) => id === c && nearIds[(corner + 1) % nearIds.length] === a)
+      if (at === -1 || between.some((corner) => nearIds.includes(needleIds[corner]))) continue
+      if ((held[0] & ~boxFacesAt(near[(at + 1) % near.length], box)) !== 0 || (held[1] & ~boxFacesAt(near[at], box)) !== 0) continue
+      polygons[neighbour] = { vertices: [...near.slice(0, at + 1), ...between.map((corner) => vertices[corner]), ...near.slice(at + 1)] }
+      ids[neighbour] = [...nearIds.slice(0, at + 1), ...between.map((corner) => needleIds[corner]), ...nearIds.slice(at + 1)]
+      enter(neighbour)
+      gone.add(needle)
+      break
+    }
+  }
+  if (gone.size === 0) return 0
+  let kept = 0
+  for (let index = 0; index < polygons.length; index += 1) {
+    if (gone.has(index)) continue
+    polygons[kept] = polygons[index]
+    ids[kept] = ids[index]
+    kept += 1
+  }
+  polygons.length = kept
+  ids.length = kept
+  return gone.size
 }
 
 /**

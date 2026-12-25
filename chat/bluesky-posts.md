@@ -6111,3 +6111,15 @@ Built with Claude Code, reviewed by me.
 **Evidence:** slowest cases 6.5 s under load against the old 5 s limit; temporary hanging tests failed at 30 s; thin-walled tube 69.5 s to 5.9 s at load 7 to 9
 **Not checked:** load above 42
 **To Add:** repo URL once public
+
+---
+
+## 2026-12-25T07:15:37Z — Closed exports for overlapping parts (core-161)
+
+**Post:** Overlapping WarpCad parts could export with open sides in three cases. All three now write closed files. One of 7,500 random test groups still does, and the printability check now reads the triangles the file holds. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #3DPrinting #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** three cases 1267, 1239, 1978 closed → TODO/done/core-161 "What shipped" and this session's sweep output; one of 7,500 groups still open (seed 31337, group 362) → sweep output this session, TODO/FIND-core-163; printability check reads the written triangles → diff of src/core/kernel/watertight.js and docs/export.md (staged)
+**Not checked:** no slicer or viewer opened the changed files; no printer run; rare gaps remain
+**To Add:** repo URL once public

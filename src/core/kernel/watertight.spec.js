@@ -5,7 +5,7 @@ import modeling from '@jscad/modeling'
 import { libraryRow } from '../library.js'
 import { evaluate } from './index.js'
 import { getEntry } from './registry.js'
-import { makeWatertight, openEdgesOf, releasePinchedEdges, splitVanishingFaces, turnQuads } from './watertight.js'
+import { joinFlattenedFaces, makeWatertight, openEdgesOf, releasePinchedEdges, splitVanishingFaces, turnQuads } from './watertight.js'
 
 const { primitives, geometries, transforms, measurements, booleans, modifiers } = modeling
 
@@ -552,6 +552,88 @@ describe('splitVanishingFaces: a face the serializer would drop is cut into tria
 
 // TODO/ai-007: the printability check reports open edges the way the exported file would have
 // them — after this repair — and says where they are.
+describe('splitVanishingFaces: a bowed strip under a weld wide (FIND-core-161)', () => {
+  const GRID = 1 / 1024
+  // A strip 4 mm long whose four corner normals point up, up, down, down. Cut along 0-2, one half is
+  // turned over, by a third of a grid step.
+  /** @type {[number, number, number][]} */
+  const strip = [[4070, 0, 0], [6, 3219, 0], [0, 3223, 0], [4069, 1, 0], [0, 0, -4000]].map(([x, y, z]) => /** @type {[number, number, number]} */ ([x * GRID, y * GRID, z * GRID]))
+  /** @param {number[][]} loops */
+  const surfaceOf = (loops) => ({ polygons: loops.map((loop) => ({ vertices: loop.map((id) => strip[id]) })), ids: loops.map((loop) => loop.slice()) })
+
+  it('is cut along the diagonal the surface does not have', () => {
+    const { polygons, ids } = surfaceOf([[0, 1, 2, 3], [1, 3, 4]])
+    expect(splitVanishingFaces(polygons, ids, 5, GRID)).toBe(1)
+    expect(ids).toEqual([[0, 1, 2], [1, 3, 4], [0, 2, 3]])
+    polygons.forEach(({ vertices }, at) => expect(vertices).toEqual(ids[at].map((id) => strip[id])))
+  })
+
+  it('is left alone when both diagonals are sides already', () => {
+    const { polygons, ids } = surfaceOf([[0, 1, 2, 3], [1, 3, 4], [0, 2, 4]])
+    expect(splitVanishingFaces(polygons, ids, 5, GRID)).toBe(0)
+    expect(ids).toHaveLength(3)
+  })
+})
+
+describe('joinFlattenedFaces: a needle the snap closes to a line goes to its neighbour (FIND-core-161)', () => {
+  // Corner 1 is 0.4 of a grid step off the line 0-2, so the snap puts it on the line.
+  /** @type {[number, number, number][]} */
+  const corners = [[0, 0, 0], [5, 0.4, 0], [10, 0, 0], [5, 9, 0], [5, 0, -9]]
+  /** @param {number[][]} loops */
+  const surfaceOf = (loops) => ({ polygons: loops.map((loop) => ({ vertices: loop.map((id) => corners[id]) })), ids: loops.map((loop) => loop.slice()) })
+
+  it('gives its middle corner to the face along its long side, and is dropped', () => {
+    const { polygons, ids } = surfaceOf([[0, 2, 1], [2, 0, 4], [1, 2, 3], [0, 1, 3]])
+    expect(joinFlattenedFaces(polygons, ids, 5, 1)).toBe(1)
+    expect(ids).toEqual([[2, 1, 0, 4], [1, 2, 3], [0, 1, 3]])
+    expect(polygons[0].vertices).toEqual([corners[2], corners[1], corners[0], corners[4]])
+  })
+
+  it('leaves a face with area, a needle no face lies along, and one whose neighbour has the corner', () => {
+    for (const loops of [[[0, 2, 3], [2, 0, 4]], [[0, 2, 1], [1, 2, 3]], [[0, 2, 1], [2, 0, 4, 1]]]) {
+      const { polygons, ids } = surfaceOf(loops)
+      expect(joinFlattenedFaces(polygons, ids, 5, 1)).toBe(0)
+      expect(ids).toEqual(loops)
+    }
+  })
+})
+
+describe('openEdgesOf counts the sides of the triangles the file holds (FIND-core-161)', () => {
+  // A 10 mm cube whose top is one quad, cut in the file from corner 0 to corner 2, and wedges standing
+  // on the top's diagonals. Every polygon side is walked once each way.
+  /** @type {[number, number, number][]} */
+  const top = [[0, 0, 10], [10, 0, 10], [10, 10, 10], [0, 10, 10]]
+  const cube = () => {
+    const low = top.map(([x, y]) => /** @type {[number, number, number]} */ ([x, y, 0]))
+    return [top, low.slice().reverse(), ...top.map((_, at) => [low[at], low[(at + 1) % 4], top[(at + 1) % 4], top[at]])]
+  }
+  /** @param {number} from @param {number} to @param {number} height */
+  const wedge = (from, to, height) => {
+    /** @type {[number, number, number][]} */
+    const [a, b, c, d] = [top[from], top[to], [4, 5, height], [6, 5, height]]
+    return [[a, b, c], [b, a, d], [a, c, d], [b, d, c]]
+  }
+  /** @param {[number, number, number][][]} faces */
+  const solidOf = (faces) => geometries.geom3.create(faces.map((vertices) => geometries.poly3.create(vertices)))
+
+  it('reads a quad cut along a side the surface has, which the repair then turns', () => {
+    const solid = solidOf([...cube(), ...wedge(0, 2, 15)])
+    expect(openEdgesOf(solid)).toEqual({ openEdges: 1, where: [[5, 5, 10]] })
+    expect(openEdgesOf(makeWatertight(solid)).openEdges).toBe(0)
+  })
+
+  it('still reads it after the repair where neither cut is free', () => {
+    const solid = solidOf([...cube(), ...wedge(0, 2, 15), ...wedge(1, 3, 20)])
+    expect(openEdgesOf(makeWatertight(solid)).openEdges).toBe(1)
+  })
+
+  it('reads 0 for closed primitives, whose caps are cut round a middle point', () => {
+    for (const solid of [primitives.cylinder({ radius: 5, height: 8, segments: 48 }), primitives.cuboid({ size: [4, 5, 6] }), primitives.sphere({ radius: 6, segments: 32 })]) {
+      expect(openEdgesOf(solid).openEdges).toBe(0)
+    }
+  })
+})
+
 describe('openEdgesOf — what is still open after the repair', () => {
   it('a closed cube has none', () => {
     expect(openEdgesOf(primitives.cuboid({ size: [10, 10, 10] }))).toEqual({ openEdges: 0, where: [] })

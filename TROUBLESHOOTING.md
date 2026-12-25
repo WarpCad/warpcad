@@ -902,8 +902,13 @@ exactly once by their reverse. `src/core/kernel/watertightOverlaps.spec.js` does
 
 **Update (`core-160`):** the dropped face is repaired and visible now. `splitVanishingFaces` triangulates such a
 face with its own corners, and `openEdgesOf` skips a face the serializer would leave out, so its sides read
-open. The quad-diagonal half is not: `openEdgesOf` still does not look at the written triangles, so it can read
-0 for a file that has open or four-way edges.
+open. The quad-diagonal half was left for `core-161`.
+
+**Update (`core-161`):** `openEdgesOf` now counts the sides of the triangles the file holds, cut as the serializer
+cuts them, so a quad's diagonal on an existing side reads as open. One thing to know about order when a side is still
+open: a pass that closes narrow gaps (`closeLeftoverLoops`) must run before any pass that moves corners
+(`cleanFlatFaces`), or be retried first. A gap 1.16 weld tolerances wide was widened to 48 by the cleanup, out of the
+closing pass's reach. To find such a case, snapshot the open sides after each pass and see which one makes them grow.
 
 **Steps taken to resolve:** generated 2,500 random groups with a fixed seed, checked the written triangles, reduced
 the failing groups to the parts that matter and traced which step left the edge.

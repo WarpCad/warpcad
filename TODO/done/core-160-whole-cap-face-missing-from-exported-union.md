@@ -14,7 +14,7 @@ status: done
 at another corner, as proposed below, would not have helped: the sum is over every corner. `makeWatertight` itself made
 the face, by inserting corners a hair inside a straight side. Case 487 writes 0 unmatched sides (6 before) in STL, OBJ
 and 3MF. The closed-edge check still does not look at the written triangles (added to
-[`core-161`](../FIND-core-161-leftover-open-sides-in-two-overlap-groups.md)), and `layFlat` can misread such a face's
+[`core-161`](core-161-leftover-open-sides-in-two-overlap-groups.md)), and `layFlat` can misread such a face's
 area (filed [`core-162`](../FIND-core-162-layflat-misreads-faces-with-cancelling-normals.md)).
 
 ## Problem
