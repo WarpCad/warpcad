@@ -123,6 +123,8 @@ const { geometries } = modeling
  * @property {string} id
  * @property {string} name
  * @property {PackedGeometry} geometry
+ * @property {import('../document.js').ColorOverride[]} [colorOverrides] The user's colours
+ *   (`TODO/io-066`), for the format that writes them. Absent when there are none.
  */
 
 /**
@@ -452,7 +454,13 @@ export function unpackGeometry(packed) {
  * @returns {PackedBody[]}
  */
 export function packBodies(bodies) {
-  return bodies.map((body) => ({ id: body.id, name: body.name, geometry: packGeometry(body.geometry) }))
+  return bodies.map((body) => ({
+    id: body.id,
+    name: body.name,
+    geometry: packGeometry(body.geometry),
+    // Copied flat: plain data, whatever the caller's own list is.
+    ...(body.colorOverrides === undefined ? {} : { colorOverrides: body.colorOverrides.map((entry) => ({ ...entry })) }),
+  }))
 }
 
 /**
@@ -460,7 +468,12 @@ export function packBodies(bodies) {
  * @returns {import('../export.js').ExportBody[]}
  */
 export function unpackBodies(packed) {
-  return packed.map((body) => ({ id: body.id, name: body.name, geometry: unpackGeometry(body.geometry) }))
+  return packed.map((body) => ({
+    id: body.id,
+    name: body.name,
+    geometry: unpackGeometry(body.geometry),
+    ...(body.colorOverrides === undefined ? {} : { colorOverrides: body.colorOverrides }),
+  }))
 }
 
 /**

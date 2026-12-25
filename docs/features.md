@@ -98,7 +98,7 @@ catches. You can also make a case see-through or cut the view open with Section.
 
 ## Printing
 
-Export STL, OBJ or glTF, and split a part that is too big for your printer into pieces with pins or
+Export STL, OBJ, glTF, or a 3MF that keeps each part's colour, and split a part that is too big for your printer into pieces with pins or
 a tongue and groove. You can also import an STL or 3MF and change it.
 
 ![The Split panel cutting a long tray into two pieces that each fit the printer.](./screenshots/3d-printing-split.png)

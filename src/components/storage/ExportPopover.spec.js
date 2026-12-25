@@ -92,7 +92,7 @@ describe('ExportPopover (TODO/ui-034)', () => {
     expect(q('export-summary').textContent.trim()).toBe('Exports Cube 1 as cube-1.stl')
   })
 
-  it('the format radios: STL checked by default, all three present, choosing one updates the file name', async () => {
+  it('the format radios: STL checked by default, all four present, choosing one updates the file name', async () => {
     const { dialog, selection } = setup()
     selection.select('a')
     dialog.open()
@@ -101,10 +101,26 @@ describe('ExportPopover (TODO/ui-034)', () => {
     expect(q('export-format-obj')).not.toBeNull()
     expect(q('export-format-glb')).not.toBeNull()
     expect(q('export-format-glb-label').textContent).toContain('glTF (.glb)')
+    expect(q('export-format-3mf-label').textContent.trim()).toBe('3MF')
     q('export-format-obj').click()
     await nextTick()
     expect(dialog.format).toBe('obj')
     expect(q('export-summary').textContent.trim()).toBe('Exports Cube 1 as cube-1.obj')
+  })
+
+  it('3MF adds a line saying how many colours the file will have, and only 3MF does (TODO/io-066)', async () => {
+    const { dialog } = setup()
+    dialog.open()
+    await nextTick()
+    expect(q('export-color-note')).toBeNull()
+    q('export-format-3mf').click()
+    await nextTick()
+    expect(q('export-color-note').textContent.trim()).toBe('1 colour. To print a part in another, set its Color in the Inspector.')
+    expect(q('export-color-note').getAttribute('role')).toBe('status')
+    useDocumentStore().raw.setColorOverride('b', { color: 0xff0000 }, { origin: 'local' })
+    useDocumentStore().refresh()
+    await nextTick()
+    expect(q('export-color-note').textContent.trim()).toBe('2 colours, each a separate part')
   })
 
   it('choosing the scope radios drives the store', async () => {

@@ -4,7 +4,8 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { ExportError } from '../core/export.js'
+import { ExportError, NEUTRAL_PART_COLOR } from '../core/export.js'
+import { parseThreeMf } from '../io/meshFormats/threeMf.js'
 import { useDocumentStore } from './document.js'
 import { PENDING_AFTER_MS, setExportDependencies, useExportDialogStore } from './exportDialog.js'
 import { setPersistenceDependencies, usePersistenceStore } from './persistence.js'
@@ -691,5 +692,63 @@ describe('the Resolution override (TODO/core-035)', () => {
     expect(downloads[1].filename).toBe('cylinder-1.stl')
     expect(persistence.notice).toContain(`${atPrint.toLocaleString('en-US')} triangles`)
     expect(documentStore.raw.resolution()).toBe('normal')
+  })
+})
+
+describe('3MF and its colour line (TODO/io-066)', () => {
+  /** The two cubes as one Group, `Cube 2` recoloured. */
+  function grouped() {
+    const it = setup()
+    it.documentStore.append({ id: 'g', op: 'group.assemble', name: 'Sign', target: 'a', operands: ['b'], consumes: ['a', 'b'], params: { names: ['Base', 'Letter'] } })
+    return it
+  }
+  const paint = (documentStore, subPart, color) => {
+    documentStore.raw.setColorOverride('g', { color, subPart }, { origin: 'local' })
+    documentStore.refresh()
+  }
+
+  it('says how many colours the file will have, and follows the document while open', () => {
+    const { dialog, documentStore } = grouped()
+    dialog.open()
+    dialog.chooseFormat('3mf')
+    expect(dialog.colorNote).toBe("1 colour. To print a part in another, set its Color in the Inspector.")
+    paint(documentStore, 'Letter', 0xff0000)
+    expect(dialog.colorNote).toBe('2 colours, each a separate part')
+    paint(documentStore, 'Base', 0xff0000)
+    expect(dialog.colorNote).toMatch(/^1 colour\./)
+  })
+
+  it('counts only the scope being exported', () => {
+    const { dialog, documentStore, selection } = setup()
+    documentStore.raw.setColorOverride('a', { color: 0xff0000 }, { origin: 'local' })
+    documentStore.refresh()
+    dialog.open()
+    dialog.chooseFormat('3mf')
+    expect(dialog.colorNote).toBe('2 colours, each a separate part')
+    selection.select('a')
+    expect(dialog.colorNote).toMatch(/^1 colour\./)
+  })
+
+  it('is silent for the formats that carry no colours', () => {
+    const { dialog } = grouped()
+    dialog.open()
+    for (const format of ['stl', 'obj', 'glb']) {
+      dialog.chooseFormat(format)
+      expect(dialog.colorNote).toBe('')
+    }
+  })
+
+  it('exports a .3mf of the bodies as they are, colours included, and reports it as the others do', async () => {
+    const { dialog, documentStore, downloads, persistence } = grouped()
+    paint(documentStore, 'Letter', 0xff0000)
+    dialog.open()
+    dialog.chooseFormat('3mf')
+    expect(dialog.summary).toBe('Exports Sign as sign.3mf')
+    await dialog.commit()
+    expect(downloads[0].filename).toBe('sign.3mf')
+    expect(downloads[0].mimeType).toBe('model/3mf')
+    const read = await parseThreeMf(downloads[0].bytes)
+    expect(read.parts.map(({ name, color }) => [name, color])).toEqual([['Base', NEUTRAL_PART_COLOR], ['Letter', 0xff0000]])
+    expect(persistence.chipText).toMatch(/^Exported sign\.3mf — \d+ triangles$/)
   })
 })

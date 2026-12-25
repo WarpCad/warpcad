@@ -15,12 +15,12 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 205 (numbers between Q16 and Q306, with gaps; 82 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
-| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 42 | 169 min total | closes rows |
+| [2](#2-questions--answer-from-anywhere) | Questions | 208 (numbers between Q16 and Q310, with gaps; 85 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 43 | 179 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 16 + 15 | ~63 + 40 + 46 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 7 | a few minutes, days apart | closes rows |
-| [7](#7-at-the-printer-or-bench) | At the printer or bench | 19 | print time | closes rows |
+| [7](#7-at-the-printer-or-bench) | At the printer or bench | 20 | print time | closes rows |
 | [8](#8-older-device-feel-checks) | Older device feel checks | closed (Q1) | none | — |
 | [9](#9-parked--not-asked) | Parked | 20 | none until reopened | — |
 
@@ -87,6 +87,51 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q308 · Let the later part keep the space where two colours overlap (io-066)?
+
+**Question:** Assumed that in a 3MF, where two parts of different colours overlap, the part listed **lower** under the group keeps the shared space and it is cut out of the other. Keep that?
+
+**Background:** No space can be printed twice. Lettering or an inlay added after its base then cuts into the base. A cylinder sunk 20 mm into a cube stayed whole and the cube was hollowed to fit.
+
+**Options:**
+- **The later part keeps it (Recommended):** no work.
+- **The earlier part keeps it:** a small change.
+- **Explain more**
+
+**If deferred:** nothing changes.
+
+**Answer:** question
+
+#### Q309 · Write a part with no colour as one fixed grey in a 3MF (io-066)?
+
+**Question:** Assumed that a part you never coloured is written as grey `#B0B0B0`, whatever theme the app is in. Keep that?
+
+**Background:** The 3D view paints such a part in the theme's colour, which differs between light and dark. A fixed grey makes the same model give the same file.
+
+**Options:**
+- **Fixed grey (Recommended):** no work.
+- **A different fixed colour:** say which in Other; a small change.
+- **Explain more**
+
+**If deferred:** grey.
+
+**Answer:** question
+
+#### Q310 · Leave opacity out of a 3MF (io-066)?
+
+**Question:** Assumed that a see-through part is written solid: the 3MF carries its colour and no opacity. Keep that?
+
+**Background:** See-through is a way of looking inside a model on screen. In a print it is a choice of filament.
+
+**Options:**
+- **Write every colour solid (Recommended):** no work.
+- **Write the opacity too:** a small change; a slicer may ignore it or show the part see-through.
+- **Explain more**
+
+**If deferred:** solid.
+
+**Answer:** question
 
 #### Q306 · Keep the Analyse panel folding at every width while it marks the part (ui-213)?
 
@@ -3647,6 +3692,16 @@ Lane a3's `ai-075` agent printed the token into its session transcript on 2026-1
 
 **Answer:** action
 
+#### M50 · Open a two-colour 3MF from WarpCad in your slicer
+
+`io-066` #1 · Mac · 10 min · filed 2026-12-25
+
+**Steps:** 1. In WarpCad, drag in a **Cube**, then a **Cylinder** beside it. 2. Click both (Shift-click the second) and press **Group**. 3. In **Objects**, open **Group 1**; click **Cylinder 1** and set its **Color** to red, then click **Cube 1** and set it to white. 4. **File ▾ → Export…**, pick **3MF**, press **Export**. 5. Open `group-1.3mf` in Bambu Studio or OrcaSlicer.
+
+**Pass if:** the two shapes load as separate parts of one object, in place, and you can give each its own filament (Bambu Studio should offer to match the colours). In Other, say which slicer and version you use, which printer, and whether the colours showed.
+
+**Answer:** validation
+
 ## 4. Accounts and settings
 
 Things only your signed-in accounts can do.
@@ -4579,6 +4634,16 @@ Needs printed parts, calipers or a real object. Print the files the item names, 
 **Pass if:** all 18 bars have a load, and `node bench/coupon-strength.mjs <your csv>` prints a table with three bars per group and standing over flat below 1 for both plastics. Type the CSV's path in Other, or paste its rows.
 
 **Answer:** action
+
+#### X20 · Print a two-colour part from a WarpCad 3MF
+
+`io-066` #2 · printer · 20 min plus print · filed 2026-12-25 · **waits on:** M50
+
+**Steps:** 1. Take the two-colour file from M50, or one of your own made the same way. 2. In your slicer give each part a filament and slice it. 3. Print it on the multicolour printer.
+
+**Pass if:** each colour prints where the model has it, and the two bond where they touch with no gap. In Other, name the printer and slicer.
+
+**Answer:** validation
 
 ## 8. Older device feel checks
 

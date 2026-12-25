@@ -958,6 +958,59 @@ export function exportSolidsOf(value) {
 }
 
 /**
+ * {@link exportSolidsOf} for a format that keeps colours (`TODO/io-066`): the same shells, but parts
+ * of different colours never share one. Within a colour the parts are written exactly as
+ * `exportSolidsOf` writes a group of them, holes cut; a body of one colour is `exportSolidsOf`'s own
+ * answer.
+ *
+ * Where parts of different colours overlap, the **later** part in part order keeps the volume, so
+ * lettering added to a base cuts its own seat. Each part therefore first loses every later part of
+ * another colour whose box overlaps its own; a part with nothing left is dropped. Parts of one
+ * clear set, or of an assembly marked {@link markSeparateParts}, never interpenetrate, so nothing
+ * is cut between them although their boxes overlap.
+ *
+ * The caller decides what a part's colour is: this module knows only that two are the same.
+ *
+ * @param {Geom3 | Group} value
+ * @param {(part: string | undefined) => number} colorOf A visible part's colour, or with
+ *   `undefined` a bare solid's.
+ * @returns {{ part?: string, color: number, solid: Geom3 }[]} In order of each colour's first part.
+ * @throws {Error} What {@link exportSolidsOf} throws.
+ */
+export function colorShellsOf(value, colorOf) {
+  if (!isGroup(value) || value.names.length === 0) {
+    return exportSolidsOf(value).map((shell) => ({ ...shell, color: colorOf(undefined) }))
+  }
+  const colors = value.names.map((name) => colorOf(name))
+  if (colors.every((color) => color === colors[0])) {
+    return exportSolidsOf(value).map((shell) => ({ ...shell, color: colors[0] }))
+  }
+  const sets = clearSetsOf(value)
+  const boxes = value.names.map((name) => boxOrNull(value.parts[name]))
+  /** @type {Map<number, Record<string, Geom3>>} colour → its parts, trimmed, in part order */
+  const byColor = new Map()
+  value.names.forEach((name, index) => {
+    const winners = value.names.filter(
+      (other, at) =>
+        at > index &&
+        colors[at] !== colors[index] &&
+        boxesOverlap(boxes[index], boxes[at]) &&
+        !sets.some((set) => set.includes(name) && set.includes(other))
+    )
+    const whole = value.parts[name]
+    const left = winners.length === 0 ? whole : booleans.subtract(whole, ...winners.map((other) => value.parts[other]))
+    if (!byColor.has(colors[index])) byColor.set(colors[index], {})
+    if (geom3.toPolygons(left).length > 0) /** @type {Record<string, Geom3>} */ (byColor.get(colors[index]))[name] = left
+  })
+  return [...byColor].flatMap(([color, parts]) => {
+    const names = Object.keys(parts)
+    if (names.length === 0) return []
+    const shells = exportSolidsOf({ name: value.name, names, parts, holes: value.holes, colors: NO_COLORS, ...clearSetsField(sets, (name) => names.includes(name)) })
+    return shells.map(({ part, solid }) => ({ part: part ?? names.join(' + '), color, solid }))
+  })
+}
+
+/**
  * A solid to **draw**, never to measure or cut with: a hole-free group's visible parts side by
  * side in one solid, with no union, else {@link toGeom3}. The drag ghost uses it (`TODO/io-024`):
  * a 29-part imported model took half a second to union in the pointer path, and a see-through

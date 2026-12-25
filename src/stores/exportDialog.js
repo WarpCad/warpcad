@@ -21,6 +21,8 @@
  *   parent body's id in the selection store, so it exports the whole parent body
  *   ({@link wholeBodyNote} says so). Several bodies are one combined file, and the labels say so.
  * - **Format**: STL default, remembered per viewer through `stores/settings.js`.
+ * - **3MF's colours** (`TODO/io-066`, {@link colorNote}): how many colours the file will have, counted
+ *   from the live bodies by the same rule the writer paints with. Only that format has the line.
  * - **Print pieces** (`TODO/io-007`, {@link printPieces}): a second action beside Export, over
  *   the same scope — one STL per top-level part, each laid flat, in a zip, through the same
  *   worker (`runPrintPiecesExport`). Unlike Export it leaves the popover open afterwards, listing
@@ -71,7 +73,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
-import { EXPORT_FORMATS, ExportError, exportFilename, resolveExportScope } from '../core/export.js'
+import { EXPORT_FORMATS, ExportError, exportColorsOf, exportFilename, resolveExportScope } from '../core/export.js'
 import { EXPORT_CANCELLED, cancelExport, pendingFilename, runExport, runPrintPiecesExport } from '../core/exportClient.js'
 import { refoldRequestOf } from '../core/exportJob.js'
 import { CHOOSABLE_RESOLUTIONS, resolutionLabel } from '../core/kernel/tessellation.js'
@@ -278,6 +280,18 @@ export const useExportDialogStore = defineStore('exportDialog', () => {
     return bodies.length === 1
       ? `Exports ${bodies[0].name} as ${filename}`
       : `Exports ${bodiesPhrase(bodies.length)} together as ${filename}`
+  })
+
+  /** `TODO/io-066`: what a 3MF of this scope says about colour, or `''` for a format with none. */
+  const colorNote = computed(() => {
+    if (format.value !== '3mf' || unavailableReason.value !== '' || scopeProblem.value !== '') return ''
+    // The summaries are what changes; the geometry and its part names are on the raw bodies.
+    const wanted = new Set(scopeBodies.value.map((body) => body.id))
+    const count = exportColorsOf(documentStore.raw.bodies().filter((body) => wanted.has(body.id))).length
+    if (count === 0) return ''
+    return count === 1
+      ? '1 colour. To print a part in another, set its Color in the Inspector.'
+      : `${count} colours, each a separate part`
   })
 
   /** §12: a drilled-in sub-part exports its whole parent body. Says so, so nobody is surprised. */
@@ -490,6 +504,7 @@ export const useExportDialogStore = defineStore('exportDialog', () => {
     selectionLabel,
     sceneLabel,
     summary,
+    colorNote,
     wholeBodyNote,
     rollbackNote,
     emptyNote,

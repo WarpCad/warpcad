@@ -612,4 +612,64 @@ it ever needs trimming.
   (at 0.0101 mm thick, about 30 mm² of skin) is still read as a sliver in a body over about 46 mm
   across. It loses at most 0.1 mm³. The weld radius is unchanged (`io-031`).
 
+## Addendum — 3MF with one part per colour (`io-066`, 2026-12-24)
+
+**Decision.** WarpCad writes 3MF itself (`src/io/meshFormats/threeMfWrite.js`), with no new dependency.
+Each colour of a body becomes its own closed mesh, and each colour its own `m:colorgroup`.
+
+### Writer options
+
+Read from the npm registry and the GitHub API on 2026-12-24.
+
+| Option | Size | Release | Maintainers | Repository health | Colours and parts |
+|---|---|---|---|---|---|
+| **Our own writer** | One file, on the zip code already here | n/a | n/a | n/a | One `m:colorgroup` per colour, parts under one object |
+| `@jscad/3mf-serializer` 2.1.17 (MIT) | 26.5 KB unpacked, plus `onml`, `fflate` | 2026-02-22 (3.0.8-alpha.0: 2026-11-07) | 4 on npm | OpenJSCAD.org: 3,300 stars, 129 open / 516 closed issues, 71 contributors | `basematerials` only, no parent object |
+| `@3mfconsortium/lib3mf` 2.5.0-fix.2 (BSD-2-Clause) | 2.39 MB of WASM | 2026-02-25 | 3 on npm | lib3mf: 326 stars, 41 open / 159 closed. The WASM wrapper: 2 stars, 1 contributor | The full specification |
+| `three-3mf-exporter` 45.2.1 (MIT) | 36 KB, plus `jszip`, `fast-xml-parser` | 2026-10-20 | 1 on npm | Not checked | Not checked: ruled out by its three.js dependency |
+
+| Rejected | Why it lost |
+|---|---|
+| `@jscad/3mf-serializer` | OrcaSlicer does not read `basematerials`, so its colours would be lost there. It also stamps the creation date, so the same model gives different bytes each time |
+| `@3mfconsortium/lib3mf` | 2.39 MB of WASM to write three small XML files |
+| `three-3mf-exporter` | Needs three.js, which `core/` and the export worker cannot import |
+
+### What the slicers read
+
+**Read from source, not tried in the app.** No slicer was opened on a WarpCad file for this record.
+
+| Slicer | Colour forms it reads | What a coloured group should become |
+|---|---|---|
+| Bambu Studio [v02.09.02.65](https://github.com/bambulab/BambuStudio/blob/7aff212e8ab491fb29065973e65de5e5fe0918b8/src/libslic3r/Format/bbs_3mf.cpp) | `basematerials` and `m:colorgroup` | One object with a part per colour. A dialog matches colours to filaments |
+| OrcaSlicer [v2.5.4](https://github.com/OrcaSlicer/OrcaSlicer/blob/74449c731fb5ebcbb13dd950aa2016feef83a76c/src/libslic3r/Format/bbs_3mf.cpp) | `m:colorgroup` only, one colour kept per group | One object with a part per colour, but the filaments are picked by hand. Only a body of a single colour gets its filament |
+| PrusaSlicer [2.9.8](https://github.com/prusa3d/PrusaSlicer/blob/9d6d12461f0ac466fa3f923a266a6ba818ef464a/src/libslic3r/Format/3mf.cpp) | None | Separate shapes with no colour. It may offer to load them as one object with several parts |
+| Cura [main, 8169ee2](https://github.com/Ultimaker/Cura/blob/8169ee22b0a4a6d7b9c740586c6d35ada726cca4/plugins/3MFReader/ThreeMFReader.py) | None found in its Python reader | Separate shapes with no colour |
+
+- **Why one group per colour.** `m:colorgroup` is the one form both Bambu Studio and OrcaSlicer read,
+  and OrcaSlicer keeps only the last colour of a group. An object has one `pid`, so it cannot use
+  `basematerials` as well.
+- **Why the parent has no colour.** The [core specification](https://github.com/3MFConsortium/spec_core)
+  forbids `pid` on an object made of components. That is also why OrcaSlicer assigns no filaments to a group.
+- **Names.** Bambu Studio and OrcaSlicer name the parts after the object, with a number, rather than by our part names.
+
+### Rules for the split
+
+- **Overlap.** Where two colours overlap, the later part keeps the shared volume, so no space is printed twice.
+- **No colour set.** The part is neutral grey, `#B0B0B0`, whatever the app's theme. Opacity is not written.
+- **One colour.** The body gets the same solids as its STL.
+- **Kept from the other formats.** Hidden parts stay out, holes cut every colour, and parts printed apart or
+  with a clearance stay separate.
+- **Unchanged.** `exportSolidsOf` is untouched. `exportColoursUnchanged.spec.js` pins the STL and OBJ bytes, and
+  the solids handed to glTF, to values recorded before this work.
+
+### Measured
+
+- **Random groups.** 2,500 groups of overlapping parts in three colours gave 6,611 shells. Volumes always added
+  up within 0.1 %. Two shells failed the closed-edge check: in one, four faces meet along a single edge, and
+  the other also has an open edge that the watertight repair reports. The single-solid union the STL uses failed
+  the same check on four of the 2,500.
+- **Size and time.** A 229,452-triangle scan is 16.27 MB (11.47 MB as STL) and takes 1,254 ms (1,239 ms as STL).
+- **Not compressed.** Deflate would bring that file to 3.14 MB, but it would make the export job asynchronous. The
+  files run 1.3 to 1.4 times the STL, so they are stored uncompressed.
+
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

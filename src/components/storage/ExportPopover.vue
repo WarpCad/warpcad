@@ -13,7 +13,9 @@
  * - **Scope**, two radios: `Selection — Union 1` and `Whole scene — 3 bodies, in one file`.
  *   The default follows the selection, the Selection radio is disabled at 0 selected, and the
  *   line under both always states exactly what will be written and under what filename.
- * - **Format**, a segmented radio: STL (default) · OBJ · glTF (.glb), remembered per viewer.
+ * - **Format**, a segmented radio: STL (default) · OBJ · glTF (.glb) · 3MF, remembered per viewer.
+ *   3MF is the one that carries colours, so with it chosen a line says how many the file will have
+ *   (`TODO/io-066`): `2 colours, each a separate part`.
  * - `Export` (commit) and `Cancel`. `Export` reads `Preparing…` while glTF's lazy exporter
  *   loads; a refusal appears **by name** in a `role="alert"` and the popover stays open.
  * - **A slow export says so** (`TODO/perf-001`). Precondition: an export is in flight and has
@@ -71,7 +73,7 @@ const dialog = useExportDialogStore()
 /** @type {import('vue').Ref<HTMLElement | null>} */
 const rootRef = ref(null)
 
-const formatKeys = /** @type {Array<'stl' | 'obj' | 'glb'>} */ (Object.keys(EXPORT_FORMATS))
+const formatKeys = /** @type {Array<import('../../core/export.js').ExportFormat>} */ (Object.keys(EXPORT_FORMATS))
 
 /** The frame's width: 320px, or the viewport minus the 8px margins. `BasePopover` places it under the File button. */
 const frameStyle = { width: 'min(320px, calc(100vw - 16px))', maxHeight: 'calc(100dvh - 72px)' }
@@ -169,6 +171,9 @@ watch(
             <span>{{ EXPORT_FORMATS[key].label }}</span>
           </CheckboxRow>
         </div>
+        <p v-if="dialog.colorNote" class="export__note" role="status" data-testid="export-color-note">
+          {{ dialog.colorNote }}
+        </p>
 
         <label class="export__heading export__heading--label" for="export-resolution">Resolution</label>
         <SelectInput

@@ -6051,3 +6051,16 @@ Built with Claude Code, reviewed by me.
 **To Add:** repo URL once public, docs site URL once it exists
 
 ---
+
+## 2026-12-25T04:45:00Z — 3MF export keeps your part colours (io-066)
+
+**Post:** WarpCad now exports 3MF with each part's colour: every colour is its own closed part, already in place, for multicolour printing. Not yet tried in a slicer or printed. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #3DPrinting #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** export-ui.e2e.js parses the download for two parts, two colours, no open edges; a production-build drive did the same and re-imported the file
+**Not checked:** no slicer opened a file; nothing was printed
+**To Add:** repo URL once public, docs site URL once it exists
+
+---
+

@@ -4,8 +4,9 @@ import { readFileSync } from 'node:fs'
 import { openApp, loadScene, startMovie, endMovie, shot, settle } from './support.js'
 
 /**
- * Docs media for `docs/export.md` (`TODO/docs-016`): the Export popover as a still, and
- * "export an STL" as a movie. Laptop, Chromium only.
+ * Docs media for `docs/export.md` (`TODO/docs-016`): the Export popover as a still, the same
+ * popover with 3MF chosen on a two-colour group (`TODO/io-066`), and "export an STL" as a movie.
+ * Laptop, Chromium only.
  *
  * The scene is a cube-and-cylinder Union (the shape `io-004`/`io-005` found open edges on),
  * loaded through File > Open. The movie asserts a real `download` event with the expected
@@ -39,7 +40,7 @@ test.describe('docs media: export', () => {
     await el.click()
   }
 
-  /** A human-paced real click on the canvas selects the body under it. */
+  /** A human-paced real click on the canvas selects the body under it (the Union, or the group). */
   const selectUnion = async (page) => {
     const b = await page.getByTestId('viewport-canvas').boundingBox()
     await glideTo(page, { x: b.x + b.width * UNION_AT.fx, y: b.y + b.height * UNION_AT.fy })
@@ -98,10 +99,22 @@ test.describe('docs media: export', () => {
     await expect(page.getByTestId('export-format-stl')).toBeChecked()
     await expect(page.getByTestId('export-format-obj')).toBeVisible()
     await expect(page.getByTestId('export-format-glb')).toBeVisible()
+    await expect(page.getByTestId('export-format-3mf')).toBeVisible()
     await expect(page.getByTestId('export-resolution')).toBeVisible()
     await expect(page.getByTestId('export-summary')).toContainText('union-1.stl')
     // The popover's translucent edge shows the scene behind it: up to 152 px between runs (`TODO/docs-043`).
     await shot(page, 'export-popover.png', { locator: popover, maxDiffPixels: 250 })
+  })
+
+  test('export-3mf-popover still', async ({ page }) => {
+    await openApp(page)
+    await loadScene(page, 'two-colour-group.ndjson', 1)
+    await selectUnion(page)
+    await openExport(page)
+    await page.getByTestId('export-format-3mf').check()
+    await expect(page.getByTestId('export-color-note')).toHaveText('2 colours, each a separate part')
+    await expect(page.getByTestId('export-summary')).toHaveText('Exports Group 1 as group-1.3mf')
+    await shot(page, 'export-3mf-popover.png', { locator: page.getByTestId('export-popover'), maxDiffPixels: 250 })
   })
 
   test('export-download', { tag: '@movie' }, async ({ page }) => {

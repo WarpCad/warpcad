@@ -59,6 +59,17 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### io-066 — Export a 3MF that keeps each part's colour (2026-12-25 04:45 UTC)
+
+Driven on a production build (`chromium` 1440 × 900, real mouse): the documented cube and cylinder, the cylinder sunk
+20 mm into the cube, the file read back and imported again, and by `e2e/export-ui.e2e.js`. No slicer was opened and
+nothing was printed.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | A two-colour 3MF in a multicolour slicer: separate parts, colours offered or shown | Owner | → `TODO/OWNER.md` M50. |
+| 2 | A two-colour print on the real printer | Owner | → `TODO/OWNER.md` X20. |
+
 ### ui-213 — The Analyse panel folds out of the marker's way (2026-12-24 23:05 UTC)
 
 Driven on a production build (`chromium` and `webkit` 820 × 1180 touch, `chromium` and `firefox` 390 × 844 touch,

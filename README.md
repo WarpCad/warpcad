@@ -116,7 +116,7 @@ link for the page that explains it, with a step-by-step example.
 | **Browser agents** | An agent running inside a browser that supports WebMCP gets the same tools, with no key or helper program | [Browser agents (WebMCP)](docs/webmcp.md) |
 | **Merging** | Bring two copies of a project back together, say one edited on a phone and one on a laptop, without replacing either | [Merging two copies](docs/merging.md) |
 | **Help** | Every page here is also inside the app, opens offline, and each tool's **?** jumps straight to its section | [Using the built-in help](docs/help.md) |
-| **Exporting** | STL, OBJ and glTF for the whole scene or just your selection, at a resolution you choose | [Export](docs/export.md), [Resolution](docs/resolution.md) |
+| **Exporting** | STL, OBJ, glTF and 3MF (with each part's colour) for the whole scene or just your selection, at a resolution you choose | [Export](docs/export.md), [Resolution](docs/resolution.md) |
 | **Bill of materials** | A running tally of the bolts, nuts, boards and parts you've placed, by size | [Bill of materials](docs/bill-of-materials.md) |
 | **Navigation** | Orbit, pan, zoom, view cube, touch gestures | [Moving around the 3D view](docs/viewport-navigation.md) |
 | **Phones and tablets** | Every tool works by touch; panels become sheets at phone width | [Using WarpCad on a phone or tablet](docs/mobile.md) |
@@ -147,7 +147,7 @@ flowchart LR
     C --> D["Meshes<br/>(rebuilt, never saved)"]
     D --> E["3D view<br/>three.js"]
     B --> F["Save: browser, file, GitHub"]
-    D --> G["Export: STL, OBJ, glTF"]
+    D --> G["Export: STL, OBJ, glTF, 3MF"]
 
     classDef input fill:#1f6feb,stroke:#0b3d91,stroke-width:2px,color:#ffffff
     classDef doc fill:#8250df,stroke:#4c2889,stroke-width:2px,color:#ffffff

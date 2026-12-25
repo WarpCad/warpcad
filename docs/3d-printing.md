@@ -12,8 +12,9 @@ This page puts the steps for printing in order. Each step links to the page with
 Starting from someone else's model? [Import it first](#remixing-a-model-you-downloaded). To see
 all the steps on one part, go to the [worked example](#worked-example-a-raspberry-pi-tray-for-a-220-mm-bed).
 
-WarpCad works in millimetres with Z up. It exports **STL**, **OBJ** and **glTF**. It does **not**
-export 3MF or STEP.
+WarpCad works in millimetres with Z up. It exports **STL**, **OBJ**, **glTF** and **3MF**. It does
+**not** export STEP. To print in more than one colour, use 3MF:
+[Print in more than one colour](export.md#print-in-more-than-one-colour).
 
 ## 1. Check that the parts fit
 
@@ -82,7 +83,8 @@ Open **File ▾ → Export…**.
   it after a split. A piece marked **may need supports** has a face that overhangs by more than
   45°: check it in your slicer.
 - **Export** writes one file. **Scope** is your selection (select nothing for the whole scene),
-  and **Format** is **STL** (use this for slicers), **OBJ** or **glTF (.glb)**.
+  and **Format** is **STL** (use this for slicers), **OBJ**, **glTF (.glb)** or **3MF** (for
+  [more than one colour](export.md#print-in-more-than-one-colour)).
 
 [Exporting your model](export.md) covers file names and why an export can be refused.
 

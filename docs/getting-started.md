@@ -86,7 +86,7 @@ shape](selection-and-inspector.md#moving-and-turning-a-shape).
 ![The Export panel: Scope Selection — Subtract 1, Format STL chosen, and the line Exports Subtract 1 as subtract-1.stl above the Cancel and Export buttons](./screenshots/tour-step-5-export.png)
 
 Open the file in your slicer or a mesh viewer: it should look like what you had on screen.
-[Exporting your model](export.md) covers OBJ and glTF, exporting a finer mesh, and the whole
+[Exporting your model](export.md) covers OBJ, glTF and 3MF, exporting a finer mesh, and the whole
 scene.
 
 ## Where your work is saved

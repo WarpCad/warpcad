@@ -159,8 +159,8 @@ nothing to install. The home page, **https://warpcad.com**, links every page her
   changes from a copy you edited somewhere else (a phone, another tab) into the project you
   have open, what the strip under the top bar counts, what a conflict is and how to fix the
   step it marks, **Undo merge**, and when a merge is refused.
-- [Exporting your model: STL, OBJ and glTF](export.md) — **File ▾ → Export…**:
-  choosing the whole scene or just your selection, picking STL, OBJ or glTF, what
+- [Exporting your model: STL, OBJ, glTF and 3MF](export.md) — **File ▾ → Export…**:
+  choosing the whole scene or just your selection, picking STL, OBJ, glTF or 3MF, printing in more than one colour, what
   each format contains, how files are named, why the menu item is sometimes
   greyed out (nothing to export; History is showing a past step), what a rolled-back
   export holds, exporting at a finer resolution than the design, and what it says when an

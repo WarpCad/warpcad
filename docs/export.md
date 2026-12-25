@@ -1,11 +1,12 @@
-# Exporting your model: STL, OBJ and glTF
+# Exporting your model: STL, OBJ, glTF and 3MF
 
 **Printing your model?** [3D printing: from model to slicer](3d-printing.md) puts the steps in order.
 
 On a phone, **Export...** is in the File menu in the top bar; see [Using WarpCad on a phone or tablet](mobile.md#the-file-menu).
 
 Export turns your model into a **mesh file** other tools read — an STL for a slicer, an OBJ for
-a mesh viewer, a glTF for a web viewer or game engine. It is separate from
+a mesh viewer, a glTF for a web viewer or game engine, a 3MF for a
+[multicolour print](#print-in-more-than-one-colour). It is separate from
 [saving](save-load.md): saving keeps your model editable in WarpCad; exporting hands a finished
 shape to something else.
 
@@ -31,7 +32,7 @@ Looking at a model someone shared with you? You can download its parts without m
 2. Open **File ▾** in the top bar and choose **Export…**. A small panel opens under the button.
 3. Read the panel before you touch anything:
 
-   ![The Export panel: Scope set to Selection — Union 1, Format STL, OBJ and glTF (.glb) with STL chosen, Resolution Same as design (Normal), the line Exports Union 1 as union-1.stl, and Cancel and Export buttons](./screenshots/export-popover.png)
+   ![The Export panel: Scope set to Selection — Union 1, Format STL, OBJ, glTF (.glb) and 3MF with STL chosen, Resolution Same as design (Normal), the line Exports Union 1 as union-1.stl, and Cancel and Export buttons](./screenshots/export-popover.png)
 
    - **Scope** says what is going to be written. With something selected it is already set to
      `Selection — Union 1` (or `Selection — 2 bodies, in one file`); with nothing selected it is
@@ -115,6 +116,8 @@ combined solid** you would actually print: its visible parts fused together, wit
 holes cut out. A part marked [**Hidden by default**](selection-and-inspector.md#hidden-by-default)
 (a bolt's `tap`, say) stays out, exactly as it is on screen. A shape or part you hid only with the
 eye is still exported. A finished [sketch shape](sketch-mode.md) exports like any other solid.
+A **3MF** differs in one way: parts of different colours are
+[kept apart](#print-in-more-than-one-colour).
 
 [Gear pairs and planetary sets](gears.md#printing-pairs-and-sets) are the exception: their parts
 are meant to be separate, so each is written as its own closed piece in the same file, and your
@@ -123,25 +126,80 @@ other shapes, keeps the pieces apart where nothing overlaps them; other combinat
 combined shape. [Holes and extra shapes](gears.md#holes-and-extra-shapes) lists which is which.
 In glTF each piece is its own named mesh.
 
-## The three formats
+## The four formats
 
 | Format | File | Best for | Notes |
 |---|---|---|---|
 | **STL** | `.stl` (binary) | Slicers and 3D printing | The default. Written so the surface is closed — no gaps for a slicer to complain about or "repair" into the wrong shape. |
 | **OBJ** | `.obj` | Mesh viewers and other modelling tools | Triangles, with shared corner points. Closed, exactly like the STL — it is written from the same solid. |
-| **glTF** | `.glb` (one binary file) | Web viewers, game engines, AR | A single self-contained file — there is no separate `.bin` to lose. Closed, like the other two. |
+| **glTF** | `.glb` (one binary file) | Web viewers, game engines, AR | A single self-contained file — there is no separate `.bin` to lose. Closed, like STL and OBJ. |
+| **3MF** | `.3mf` | Printing in more than one colour | The only one of the four that keeps your parts' colours. Each colour is a closed part of its own. |
 
-How smooth the curves in any of the three are is the **Resolution** choice above, which
+How smooth the curves in any of the four are is the **Resolution** choice above, which
 defaults to the design's own setting. Round holes in a mesh always print slightly small,
 by an amount that depends on the number of sides; [Resolution](resolution.md) has the
 table and how to choose.
 
 STL and OBJ carry no unit of their own; they are written in **millimetres**, with **Z up**,
-which is what slicers assume — your 40 mm cube is a 40-unit cube.
+which is what slicers assume — your 40 mm cube is a 40-unit cube. A 3MF is in millimetres
+with Z up too, and says so in the file.
 
 glTF is the exception, because the format itself insists on **metres** and **Y up**. The
 file records that conversion in one place (so it opens the right way up and the right
 size in a glTF viewer) and leaves your geometry untouched.
+
+## Print in more than one colour
+
+A **3MF** keeps the colours you set in the Inspector, so a multicolour printer's slicer can
+receive each colour as its own part, already in position. Parts you want in different colours have
+to stay separate parts, so put them in a **Group**. **Union** and **Subtract** make one solid, and
+one solid has one colour.
+
+Example: a red cylinder standing on a white cube.
+
+1. Drag a **Cube** into the 3D view, then a **Cylinder** onto an empty spot beside it. (A dropped
+   shape always lands on the ground.)
+2. Stand the cylinder on the cube. Click the cube and note the **X** and **Y** of its
+   **Position** in the Inspector. Click the cylinder, type the same **X** and **Y**, and **65** for
+   **Z**, pressing **Enter** after each. (65 is the cube's height of 40 plus half of the cylinder's height of 50.)
+3. Click the cube, **Shift**-click the cylinder and press **Group**. (On a phone or tablet, open
+   **Objects**, tap the cube's row, then tick the cylinder's box.)
+4. In **Objects**, open **Group 1** and click **Cylinder 1**. Set its **Color** to red. Then click
+   **Cube 1** and set it to white.
+5. Open **File ▾**, choose **Export…** and pick **3MF**. The panel reads
+   `2 colours, each a separate part`.
+
+   ![The Export panel with 3MF chosen, the line 2 colours, each a separate part under the formats, and Exports Group 1 as group-1.3mf above the Cancel and Export buttons](./screenshots/export-3mf-popover.png)
+
+6. Press **Export**. You get `group-1.3mf`.
+7. Open it in your slicer and give each part a filament.
+
+What goes into the file:
+
+- **Colours** are the ones you see in the 3D view. A part with no colour of its own is written in a
+  plain grey, the same in the light and dark themes. See-through parts are written solid.
+- **Parts of one body with the same colour** are joined into one piece.
+- **Where two colours overlap**, the part listed lower under the group in **Objects** keeps the
+  shared space, and it is cut out of the other. So text or an inlay added after its base cuts into
+  the base.
+- **Holes** cut every colour, and parts that are [hidden by default](selection-and-inspector.md#hidden-by-default)
+  stay out.
+
+If the panel says `1 colour`, every part is the same colour. Select a part on its own and set its
+**Color**.
+
+### What your slicer may do with the colours
+
+No slicer has been tried with a WarpCad file yet. This is what to expect from reading their source
+code:
+
+| Slicer | What to expect |
+|---|---|
+| **Bambu Studio** | One object with a part for each colour, and an offer to match the file's colours to your filaments. |
+| **OrcaSlicer** | One object with a part for each colour. You pick the filament for each part of a multi-colour object yourself. |
+| **PrusaSlicer**, **Cura** | The colours are ignored. The parts arrive as separate shapes, so give each one a filament. If you are asked whether to load them as one object with several parts, say yes to keep them together. |
+
+A slicer may name the parts after the whole object, with a number, rather than by your part names.
 
 ## In the iOS app
 
@@ -156,7 +214,7 @@ and a project copy from **Share** go to the same folder.
 
 - One body: its name, lowercased — `Union 1` becomes `union-1.stl`, `Cube 1` becomes
   `cube-1.obj`.
-- Several bodies, or the whole scene: `warpcad-scene.stl` (or `.obj` / `.glb`).
+- Several bodies, or the whole scene: `warpcad-scene.stl` (or `.obj` / `.glb` / `.3mf`).
 
 ## When an export is refused
 
@@ -184,11 +242,12 @@ The quickest check is to open it somewhere else. Any slicer (PrusaSlicer, Cura, 
 Studio), a mesh viewer (MeshLab, Blender, macOS Quick Look for STL and OBJ), or an online
 glTF viewer will do. The shape should match your viewport, at the size you built it.
 
-Every file WarpCad writes — STL, OBJ **and** glTF — is a **closed surface**: every edge is
+Every file WarpCad writes — STL, OBJ, glTF **and** 3MF — is a **closed surface**: every edge is
 shared by exactly two triangles. If your slicer offers a mesh check — PrusaSlicer's *Fix by
 Netfabb*, Bambu Studio's repair prompt, MeshLab's **Filters → Selection → Select
 non-manifold edges** — it should find nothing to repair, whether you exported a plain box, a
-Union of two shapes, a bolt from the library, or a whole scene of them in one file.
+Union of two shapes, a bolt from the library, or a whole scene of them in one file. In a 3MF, each
+colour's part is closed on its own.
 
 That holds for a **dense imported scan** with a cut made in it by **Subtract** too: the cut
 file is a closed surface at the precision the file is written in (a hundredth of a micrometre).
@@ -215,7 +274,7 @@ The solid should stand upright, read **0.04 m** across if you built a 40 mm cube
 part that changed — import as **one closed shell**, not a surface with holes along the seam
 where the cylinder meets the cube. In Blender, *Edit Mode → Select → All by Trait →
 Non Manifold* should select nothing. Export the same body as STL and you should see the
-same solid, with the same closed surface: the three formats do not disagree about the shape
+same solid, with the same closed surface: STL, OBJ and glTF do not disagree about the shape
 you built.
 
 ## Related

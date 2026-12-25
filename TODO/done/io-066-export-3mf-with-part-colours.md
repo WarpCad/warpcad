@@ -6,8 +6,15 @@ priority: medium
 model: opus
 milestone: none — Findings table, outside the milestone plan (filed 2026-12-24 at the owner's request)
 depends: []
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-25).** 3MF is the fourth Export format, as proposed, with the three open questions taking their
+> recommendations (OWNER.md Q308 to Q310) and no new dependency. **One line of the Goal is not met yet:** the file has not
+> been opened in any multicolour slicer. What the slicers should do with it was read from their source
+> (`docs/decisions/persistence-export.md`), not tried; the check is OWNER.md **M50**, and the two-colour print is **X20**.
+> Follow-ups: `io-067` (OrcaSlicer filament assignment and part names, held on M50), `core-159` (rare open edges),
+> `io-068` (compressing large 3MF files).
 
 > Filed 2026-12-24. Owner: "add 3mf export so that I can export an object and maintain its colors to print in a
 > multicolor 3d printer."

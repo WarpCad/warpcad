@@ -8770,3 +8770,20 @@ It says nothing about strength, so a stress check on each part, with the mesh as
 **To Add:** repo URL once public
 
 ---
+
+## 2026-12-25T04:45:00Z — Colour survives the export (io-066)
+
+**Post:** WarpCad can now export a 3MF that keeps the colour of each part, for printers that use more than one filament. Parts of different colours are written as separate closed solids under one object, already in position. Where two colours overlap, the later part keeps the space, so nothing is printed twice.
+
+STL, OBJ and glTF files are unchanged. No slicer has been tried yet and nothing has been printed: what Bambu Studio and OrcaSlicer should do with the colours comes from reading their source code, and checking it is next.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #3DPrinting #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** src/io/meshFormats/threeMfWrite.js and colorShellsOf; exportColoursUnchanged.spec.js pins the other formats; slicer table in docs/decisions/persistence-export.md
+**Not checked:** no slicer opened a file; nothing was printed
+**To Add:** repo URL once public
+
+---
+

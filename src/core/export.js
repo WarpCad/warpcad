@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * Export: kernel solids → STL / OBJ file bytes (`TODO/io-003`).
+ * Export: kernel solids → STL / OBJ / 3MF file bytes (`TODO/io-003`, `TODO/io-066`).
  *
  * Pure serialization. Nothing here touches the DOM, starts a download or reads
  * selection state from a store: it takes evaluated bodies and a format, and hands back
@@ -55,6 +55,12 @@
  *   would write twice: a gear stacked on its twin is one taller gear, while a gear standing on a
  *   larger plate stays its own shell. A Subtract hands back one solid, so its set is unioned;
  *   `watertight.js` closes it.
+ * - **3MF keeps colours, so it is the one format that does not fuse a body's parts** (`TODO/io-066`):
+ *   the visible parts of one colour are one solid, and parts of different colours are separate
+ *   solids sharing no volume ({@link coloredSolidsForExport}, `group.js`'s `colorShellsOf`), under
+ *   one parent object. A part's colour is `paintColorOf`'s, the viewport's own rule, written
+ *   opaque; one with no colour gets {@link NEUTRAL_PART_COLOR}, not the theme's body colour, so a
+ *   model exports the same file in light and dark. The file itself is `io/meshFormats/threeMfWrite.js`.
  * - **Nothing is silently empty.** No bodies, or a body that tessellates to zero
  *   triangles, is refused with an {@link ExportError} that names the body; so is a
  *   body whose geometry cannot be reduced to a solid.
@@ -80,13 +86,15 @@ import modeling from '@jscad/modeling'
 import stlSerializer from '@jscad/stl-serializer'
 import objSerializer from '@jscad/obj-serializer'
 
-import { exportSolidsOf } from './kernel/group.js'
+import { writeThreeMf } from '../io/meshFormats/threeMfWrite.js'
+import { paintColorOf } from './colorOverride.js'
+import { colorShellsOf, exportSolidsOf, isGroup } from './kernel/group.js'
 import { makeWatertight } from './kernel/watertight.js'
 
 /** @typedef {import('@jscad/modeling').geometries.geom3.Geom3} Geom3 */
 /** @typedef {import('./kernel/group.js').Group} KernelGroup */
 
-/** @typedef {'stl' | 'obj' | 'glb'} ExportFormat */
+/** @typedef {'stl' | 'obj' | 'glb' | '3mf'} ExportFormat */
 
 /**
  * The part of a document `Body` (`document.bodies()`) that export needs. A real `Body`
@@ -96,6 +104,8 @@ import { makeWatertight } from './kernel/watertight.js'
  * @property {string} id Lineage-root id — what a selection holds.
  * @property {string} name Display name, e.g. `"Union 1"`.
  * @property {Geom3 | KernelGroup} geometry Evaluated solid, or a composite's Group.
+ * @property {import('./document.js').ColorOverride[]} [colorOverrides] The user's colours, which
+ *   only 3MF writes.
  */
 
 /**
@@ -106,9 +116,9 @@ import { makeWatertight } from './kernel/watertight.js'
  */
 
 /**
- * The three v1 formats. glTF is binary `.glb` — one file, with no sidecar `.bin` to
+ * The formats, in the picker's order. glTF is binary `.glb` — one file, with no sidecar `.bin` to
  * lose in a downloads folder (`docs/decisions/interaction-model-qa.md` §12 proposed it,
- * `TODO/io-003` confirmed it).
+ * `TODO/io-003` confirmed it). 3MF is the one that carries colours (`TODO/io-066`).
  *
  * @type {Readonly<Record<ExportFormat, ExportFormatInfo>>}
  */
@@ -116,7 +126,11 @@ export const EXPORT_FORMATS = Object.freeze({
   stl: Object.freeze({ label: 'STL', extension: 'stl', mimeType: 'model/stl' }),
   obj: Object.freeze({ label: 'OBJ', extension: 'obj', mimeType: 'model/obj' }),
   glb: Object.freeze({ label: 'glTF (.glb)', extension: 'glb', mimeType: 'model/gltf-binary' }),
+  '3mf': Object.freeze({ label: '3MF', extension: '3mf', mimeType: 'model/3mf' }),
 })
+
+/** What a part with no colour of its own is in a 3MF: one light grey, whatever the theme (`TODO/io-066`). */
+export const NEUTRAL_PART_COLOR = 0xb0b0b0
 
 /** Filename stem for several bodies, or the whole scene. */
 export const SCENE_FILENAME_STEM = 'warpcad-scene'
@@ -240,14 +254,70 @@ function hasTriangles(solid) {
  * @throws {ExportError} `nothing-to-export`, `evaluation-failed` or `empty-geometry`.
  */
 export function solidsForExport(bodies) {
+  return validShells(bodies, (body) => exportSolidsOf(body.geometry)).flatMap(({ body, shells }) =>
+    shells.map(({ part, solid }) => ({ name: part === undefined ? body.name : `${body.name} / ${part}`, solid }))
+  )
+}
+
+/**
+ * {@link solidsForExport} for the format that keeps colours (`TODO/io-066`): each body with its
+ * closed-to-be shells, no two of different colours sharing any volume. Refuses exactly what
+ * `solidsForExport` refuses, in the same words.
+ *
+ * @param {readonly ExportBody[]} bodies
+ * @returns {{ name: string, parts: { name: string, color: number, solid: Geom3 }[] }[]}
+ * @throws {ExportError} See {@link solidsForExport}.
+ */
+export function coloredSolidsForExport(bodies) {
+  return validShells(bodies, (body) => colorShellsOf(body.geometry, (part) => partColorOf(body, part))).map(({ body, shells }) => ({
+    name: body.name,
+    parts: shells.map(({ part, color, solid }) => ({ name: part ?? body.name, color, solid })),
+  }))
+}
+
+/**
+ * The colour a 3MF gives one part: what the viewport paints it (`paintColorOf`), without its
+ * opacity, or {@link NEUTRAL_PART_COLOR} where the viewport uses the theme's.
+ *
+ * @param {ExportBody} body
+ * @param {string | undefined} part A part's name, or `undefined` for a bare solid.
+ * @returns {number} `0xRRGGBB`.
+ */
+function partColorOf(body, part) {
+  const recipeColors = isGroup(body.geometry) ? body.geometry.colors : undefined
+  return paintColorOf(body.colorOverrides, recipeColors, part)?.color ?? NEUTRAL_PART_COLOR
+}
+
+/**
+ * The distinct colours a 3MF of these bodies holds, for the Export popover's line. No geometry is
+ * computed, so a part that another colour swallows whole is still counted.
+ *
+ * @param {readonly ExportBody[]} bodies
+ * @returns {number[]} In order of first use.
+ */
+export function exportColorsOf(bodies) {
+  const parts = bodies.flatMap((body) => (isGroup(body.geometry) ? body.geometry.names : [undefined]).map((part) => partColorOf(body, part)))
+  return [...new Set(parts)]
+}
+
+/**
+ * Every body's shells, checked: the refusals all the formats share.
+ *
+ * @template {{ part?: string, solid: Geom3 }} Shell
+ * @param {readonly ExportBody[]} bodies
+ * @param {(body: ExportBody) => Shell[]} shellsOf
+ * @returns {{ body: ExportBody, shells: Shell[] }[]}
+ * @throws {ExportError} See {@link solidsForExport}.
+ */
+function validShells(bodies, shellsOf) {
   if (bodies.length === 0) {
     throw new ExportError('nothing-to-export', 'Nothing to export — the scene has no bodies')
   }
-  return bodies.flatMap((body) => {
-    /** @type {{ part?: string, solid: Geom3 }[]} */
+  return bodies.map((body) => {
+    /** @type {Shell[]} */
     let shells
     try {
-      shells = exportSolidsOf(body.geometry)
+      shells = shellsOf(body)
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error)
       throw new ExportError('evaluation-failed', `Cannot export "${body.name}": ${reason}`, body.name)
@@ -263,7 +333,7 @@ export function solidsForExport(bodies) {
         body.name
       )
     }
-    return written.map(({ part, solid }) => ({ name: part === undefined ? body.name : `${body.name} / ${part}`, solid }))
+    return { body, shells: written }
   })
 }
 
@@ -324,11 +394,11 @@ function countWrittenTriangles(bytes, format, ascii = false) {
  */
 
 /**
- * Serialize bodies to a binary STL or an OBJ. Several bodies go into one file.
+ * Serialize bodies to a binary STL, an OBJ or a 3MF. Several bodies go into one file.
  *
  * @param {readonly ExportBody[]} bodies What to write — the caller has already applied
  *   the selection rule (see {@link resolveExportScope}).
- * @param {ExportFormat} format `'stl'` or `'obj'`. `'glb'` is
+ * @param {ExportFormat} format `'stl'`, `'obj'` or `'3mf'`. `'glb'` is
  *   `src/render/export.js`'s job and is refused here by name.
  * @param {{ ascii?: boolean }} [options] `ascii`: write an STL as text, not binary (`TODO/io-040`: a
  *   gist file is a JSON string, so only the text form can be published).
@@ -342,6 +412,18 @@ export function exportBodies(bodies, format, options = {}) {
       'unsupported-format',
       'glTF is exported from the rendered mesh — use exportGltf in src/render/export.js'
     )
+  }
+  if (format === '3mf') {
+    const { bytes, triangleCount } = writeThreeMf(
+      coloredSolidsForExport(bodies).map(({ name, parts }) => ({
+        name,
+        parts: parts.map((part) => ({ ...part, solid: makeWatertight(part.solid) })),
+      }))
+    )
+    if (triangleCount === 0) {
+      throw new ExportError('empty-geometry', 'Cannot export: the result has no triangles, so the file would be empty')
+    }
+    return { bytes, filename: exportFilename(bodies, format), mimeType: info.mimeType, triangleCount }
   }
   // T-junction repair before serializing, not after: the serializer's own pass is the
   // thing that misses these (`TODO/io-004`, and `src/core/kernel/watertight.js` for why),

@@ -108,6 +108,14 @@ describe('packGeometry / unpackGeometry (perf-001)', () => {
     }
   })
 
+  it("carries a body's user colours, and adds nothing to a body with none (TODO/io-066)", () => {
+    const geometry = primitives.cuboid({ size: [1, 1, 1] })
+    const colorOverrides = [{ color: 0xffffff }, { color: 0xff0000, colorAlpha: 0.5, subPart: 'Peg' }]
+    const [painted, plain] = unpackBodies(roundTrip(packBodies([{ id: 'a', name: 'A', geometry, colorOverrides }, { id: 'b', name: 'B', geometry }])))
+    expect(painted.colorOverrides).toEqual(colorOverrides)
+    expect(Object.keys(plain)).toEqual(['id', 'name', 'geometry'])
+  })
+
   it('round-trips prepared solids for the glTF path without changing the snap epsilon', () => {
     // `measureEpsilon` is derived from the bounding box, and the repair keys corners by
     // it — so a round trip that perturbed coordinates would change what welds to what.

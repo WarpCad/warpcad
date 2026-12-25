@@ -310,9 +310,9 @@
   "export-download.gif": {
     "spec": "e2e/docs/export.docs.js",
     "theme": "light",
-    "specHash": "7926c3da4b109dd4ede16682430a04d416fb316df2c96f1b4aab7c0361ce2cba",
-    "bytes": 613793,
-    "seconds": 10.76
+    "specHash": "8e4aea03b54b7c3c0757fa827036d49c32ba91f26565a147cba40a6f94b75628",
+    "bytes": 906805,
+    "seconds": 10.63
   },
   "open-project.gif": {
     "spec": "e2e/docs/save-load.docs.js",
@@ -647,9 +647,9 @@
   "export-download.dark.gif": {
     "spec": "e2e/docs/export.docs.js",
     "theme": "dark",
-    "specHash": "7926c3da4b109dd4ede16682430a04d416fb316df2c96f1b4aab7c0361ce2cba",
-    "bytes": 737339,
-    "seconds": 12.01
+    "specHash": "8e4aea03b54b7c3c0757fa827036d49c32ba91f26565a147cba40a6f94b75628",
+    "bytes": 942330,
+    "seconds": 10.88
   },
   "fillet-operation.dark.gif": {
     "spec": "e2e/docs/fillet-chamfer.docs.js",

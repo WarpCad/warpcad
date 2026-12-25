@@ -223,8 +223,8 @@ const body = (name, geometry) => ({ id: name.toLowerCase().replace(/\s+/g, '-'),
 const cube10 = () => primitives.cuboid({ size: [10, 10, 10] })
 
 describe('EXPORT_FORMATS', () => {
-  it('names an extension and mime type for each of the three v1 formats', () => {
-    expect(Object.keys(EXPORT_FORMATS).sort()).toEqual(['glb', 'obj', 'stl'])
+  it('names an extension and mime type for each format', () => {
+    expect(Object.keys(EXPORT_FORMATS).sort()).toEqual(['3mf', 'glb', 'obj', 'stl'])
     expect(EXPORT_FORMATS.stl.extension).toBe('stl')
     expect(EXPORT_FORMATS.obj.extension).toBe('obj')
     // glTF is binary .glb: one file, no sidecar .bin to lose (io-003's decision).

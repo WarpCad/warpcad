@@ -5,6 +5,8 @@ import { join } from 'node:path'
 
 import { binaryStl } from '../src/io/__fixtures__/stl.js'
 import { lumpyScan } from '../src/core/kernel/__fixtures__/denseMeshes.js'
+import { readZip } from '../src/core/zip.js'
+import { parseThreeMf } from '../src/io/meshFormats/threeMf.js'
 import { closeLibrary as closeLibraryRows, isPhone, openLibrary as openLibraryRows, pointer, viewportPoint } from './support/humanInput.js'
 import { importModel, openObjectList } from './support/importModel.js'
 import { opsMember } from './support/opsMember.js'
@@ -898,6 +900,7 @@ test('layout, measured: the menu row and the popover fit, are tappable at 44px, 
     'export-format-stl-label',
     'export-format-obj-label',
     'export-format-glb-label',
+    'export-format-3mf-label',
     'export-commit',
     'export-cancel',
   ]) {
@@ -1179,4 +1182,161 @@ test('io-039: an imported scan swallowed by a Cube and Subtracted leaves nothing
   await expect(page.getByTestId('export-popover')).toBeVisible()
   await page.waitForTimeout(300)
   expect(downloaded, 'no file for a body with no volume').toBe(false)
+})
+
+// ---------------------------------------------------------------------------------------
+// 3MF: each colour its own part (`TODO/io-066`)
+// ---------------------------------------------------------------------------------------
+
+/**
+ * A 3MF, read twice: its parts by the app's own reader, which shares no code with the writer, and
+ * the raw model text for its structure.
+ *
+ * @param {Buffer} bytes
+ */
+async function read3mf(bytes) {
+  const read = await parseThreeMf(new Uint8Array(bytes))
+  expect(read.ok, read.ok ? '' : read.reason).toBe(true)
+  const text = new TextDecoder().decode(readZip(new Uint8Array(bytes)).find((file) => file.name === '3D/3dmodel.model').bytes)
+  const parts = read.parts.map((part) => {
+    const tris = []
+    for (let i = 0; i < part.indices.length; i += 3) {
+      tris.push([0, 1, 2].flatMap((k) => [0, 1, 2].map((axis) => part.positions[3 * part.indices[i + k] + axis])))
+    }
+    return { name: part.name, color: part.color, ...meshStats(tris) }
+  })
+  return { parts, items: text.match(/<item /g)?.length, components: text.match(/<component /g)?.length }
+}
+
+/**
+ * `docs/export.md`'s example, step by step: a Cube, a Cylinder stood on its top face, Group, then
+ * the cylinder red and the cube white from the Inspector. **All three viewports** (the popover grows
+ * a line and a fourth format) and **all three engines** (the kernel split runs in the export worker).
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {import('@playwright/test').TestInfo} info
+ */
+async function buildTwoColourSign(page, info) {
+  const input = await pointer(page, info)
+  for (const [count, op, fx] of [[1, 'primitive.cuboid', 0.35], [2, 'primitive.cylinder', 0.75]]) {
+    const drop = await viewportPoint(page, fx, 0.34)
+    await openLibraryRows(page, input.press)
+    await input.dragRow(page.getByTestId(`library-row-${op}`), drop.x, drop.y)
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', String(count))
+    await closeLibraryRows(page, input.press)
+  }
+  const [placed, dropped] = await sceneBodies(page)
+
+  // A drop always lands on the ground: stand the cylinder on the cube from the Inspector's Position.
+  const [minX, minY, , maxX, maxY, topZ] = placed.bounds
+  const seat = { x: (minX + maxX) / 2, y: (minY + maxY) / 2, z: topZ + (dropped.bounds[5] - dropped.bounds[2]) / 2 }
+  await openObjectList(page, input.press)
+  await input.press(page.getByTestId(`objects-row-${dropped.id}`))
+  for (const [axis, mm] of Object.entries(seat)) {
+    const field = page.getByTestId(`inspector-position-${axis}`)
+    await field.fill(mm.toFixed(2))
+    await field.press('Enter')
+  }
+  await expect.poll(async () => (await sceneBodies(page)).find((body) => body.id === dropped.id).bounds[2], 'the cylinder stands on the cube').toBeCloseTo(topZ, 2)
+  const cylinder = dropped
+
+  await openObjectList(page, input.press)
+  await input.press(page.getByTestId(`objects-row-${placed.id}`))
+  await openObjectList(page, input.press)
+  await input.press(page.getByTestId(`objects-check-${cylinder.id}`))
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', '2')
+  await input.press(await opsMember(page, 'operation-group'))
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
+  const [group] = await sceneBodies(page)
+  return { input, group, partNames: [placed.name, cylinder.name] }
+}
+
+/**
+ * Pick one part of the group in the Objects list, and set its colour in the Inspector.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {Awaited<ReturnType<typeof pointer>>} input
+ * @param {{ groupId: string, partName: string, hex: string }} options
+ */
+async function colourPart(page, input, { groupId, partName, hex }) {
+  await openObjectList(page, input.press)
+  const row = page.getByTestId(`objects-part-${groupId}-${partName}`)
+  if (!(await row.isVisible())) await input.press(page.getByTestId(`objects-expand-${groupId}`))
+  await input.press(row)
+  await expect(page.getByTestId('inspector-breadcrumb-part')).toContainText(partName)
+  const swatch = page.getByTestId('inspector-color-input')
+  if (!(await swatch.isVisible())) await input.press(page.getByTestId('inspector-tab'))
+  await swatch.fill(hex)
+  await expect(page.locator(`[data-body-id="${groupId}"]`)).toHaveAttribute('data-body-part-colors', new RegExp(hex))
+  // The phone's sheet covers the File menu's popover: put it away.
+  const tab = page.getByTestId('inspector-tab')
+  if ((await tab.isVisible()) && (await page.getByTestId('inspector').getAttribute('data-open')) === 'true') await input.press(tab)
+}
+
+test('3MF: a red cylinder grouped on a white cube exports as two parts in two colours, at the design and at Print resolution', async ({ page }, info) => {
+  test.setTimeout(120_000)
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+  const { input, group, partNames } = await buildTwoColourSign(page, info)
+  const [cubeName, cylinderName] = partNames
+
+  // Before any colour: one line saying so, and where colours are set.
+  await openExportPopover(page)
+  await expect(page.getByTestId('export-color-note')).toHaveCount(0)
+  await page.getByTestId('export-format-3mf').check()
+  await expect(page.getByTestId('export-color-note')).toHaveText('1 colour. To print a part in another, set its Color in the Inspector.')
+  await page.getByTestId('export-cancel').click()
+
+  await colourPart(page, input, { groupId: group.id, partName: cylinderName, hex: '#ff0000' })
+  await colourPart(page, input, { groupId: group.id, partName: cubeName, hex: '#ffffff' })
+
+  await openExportPopover(page)
+  await expect(page.getByTestId('export-format-3mf'), 'the format is remembered').toBeChecked()
+  await expect(page.getByTestId('export-color-note')).toHaveText('2 colours, each a separate part')
+  await expect(page.getByTestId('export-summary')).toHaveText('Exports Group 1 as group-1.3mf')
+  const viewport = page.viewportSize()
+  const box = await page.getByTestId('export-popover').boundingBox()
+  expect(box.y + box.height).toBeLessThanOrEqual(viewport.height)
+  expect(await page.getByTestId('export-popover').evaluate((el) => el.scrollWidth <= el.clientWidth), 'no sideways scroll').toBe(true)
+  for (const id of ['export-format-stl-label', 'export-format-glb-label', 'export-format-3mf-label', 'export-commit']) {
+    const reach = await isReachable(page, id)
+    expect(reach.onScreen && reach.topmostIsItem, `${id} is on screen and uncovered`).toBe(true)
+    expect(reach.height, `${id} tap height`).toBeGreaterThanOrEqual(44)
+  }
+  await page.screenshot({ path: join(SNAPSHOT_DIR, `popover-3mf-${info.project.name}.png`) })
+
+  const design = await pressExport(page)
+  expect(design.name).toBe('group-1.3mf')
+  const file = await read3mf(design.bytes)
+  expect(file.parts.map(({ name, color }) => [name, color])).toEqual([[cubeName, 0xffffff], [cylinderName, 0xff0000]])
+  expect(file.items, 'one object in the build, holding both parts').toBe(1)
+  expect(file.components).toBe(2)
+  for (const part of file.parts) expect(part.unmatchedEdges, `${part.name} is closed`).toBe(0)
+  const total = file.parts.reduce((sum, part) => sum + part.volume, 0)
+  expect(Math.abs(total - group.volume) / group.volume).toBeLessThan(1e-3)
+  const triangles = file.parts.reduce((sum, part) => sum + part.triangles, 0)
+  await expect(page.getByTestId('save-status')).toContainText(`Exported group-1.3mf — ${triangles.toLocaleString('en-US')} triangles`)
+
+  // Another resolution folds the records in the worker: the colours must come that way too.
+  await openExportPopover(page)
+  await page.getByTestId('export-resolution').selectOption('print')
+  await expect(page.getByTestId('export-color-note')).toHaveText('2 colours, each a separate part')
+  await page.screenshot({ path: join(SNAPSHOT_DIR, `popover-3mf-print-${info.project.name}.png`) })
+  await expect(page.getByTestId('export-commit')).toBeVisible()
+  const print = await read3mf((await pressExport(page)).bytes)
+  expect(print.parts.map(({ name, color, unmatchedEdges }) => [name, color, unmatchedEdges])).toEqual([[cubeName, 0xffffff, 0], [cylinderName, 0xff0000, 0]])
+  expect(print.parts[1].triangles, 'a finer cylinder').toBeGreaterThan(file.parts[1].triangles)
+
+  // Scenario 31: WarpCad reads its own file back, as the same two coloured parts.
+  await importModel(page, input.press, { name: 'group-1.3mf', mimeType: 'model/3mf', buffer: design.bytes })
+  await expect(page.getByTestId('placement-chip-label')).toHaveText('Place group-1.3mf')
+  const spot = await viewportPoint(page, 0.2, 0.3)
+  await input.placeArmed(spot.x, spot.y)
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '2')
+  const back = (await sceneBodies(page)).find((body) => body.id !== group.id)
+  expect(Math.abs(back.volume - group.volume) / group.volume).toBeLessThan(1e-3)
+  const colours = await storeApi(page).run((api, id) => {
+    const { names, colors } = api.documentStore.raw.bodies().find((body) => body.id === id).geometry
+    return names.map((name) => [name, colors[name]?.color])
+  }, back.id)
+  expect(colours).toEqual([[cubeName, 0xffffff], [cylinderName, 0xff0000]])
 })

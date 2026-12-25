@@ -1,0 +1,6 @@
+{"id":"cube-1","op":"primitive.cuboid","name":"Cube 1","params":{"size":[40,40,40],"center":[0,0,20]}}
+{"id":"cyl-1","op":"primitive.cylinder","name":"Cylinder 1","params":{"diameter":40,"height":50,"center":[0,0,65]}}
+{"id":"group-1","op":"group.assemble","name":"Group 1","target":"cube-1","operands":["cyl-1"],"consumes":["cube-1","cyl-1"],"params":{"names":["Cube 1","Cylinder 1"]}}
+{"id":"group-1-color-1","op":"style.recolor","target":"group-1","supersedes":"group-1","subPart":"Cylinder 1","colorOverride":16711680}
+{"id":"group-1-color-2","op":"style.recolor","target":"group-1-color-1","supersedes":"group-1-color-1","subPart":"Cube 1","colorOverride":16777215}
+{"warpcad":"project-state","version":1,"resolution":"normal"}
