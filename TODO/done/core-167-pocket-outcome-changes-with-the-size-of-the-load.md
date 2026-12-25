@@ -6,8 +6,15 @@ priority: low
 model: opus
 milestone: none — Findings table, filed 2026-12-25 (found driving ai-086)
 depends: [ai-086]
-status: open
+status: done
 ---
+
+**Shipped 2026-12-25.** The cause was rounding, amplified by the optimiser, not a load-dependent constant. The loads are
+divided by their largest component and rounded to a multiple of 2⁻³² (`topopt/unitLoads.js`); the optimiser, the pocket
+fit and the gate run at unit load and every figure is multiplied back. The block now gets the same pockets and verdict at
+100, 222 and 300 N in each of Chromium (10 pockets), WebKit (10) and Firefox (8). Browsers still differ from each other
+(`core-169`). In Node one test part, `held-out-push`, now gets the mesh (`core-170`); in the three browsers it still
+gets pockets.
 
 ## Problem
 

@@ -9051,3 +9051,16 @@ Built with Claude Code, reviewed by me.
 **Evidence:** 124 px, 178 px list, 220 px at 820 px and 300 px at 390 px (old build) and 44 px now -> TODO/done/ui-220-many-cutter-subtract-row-taller-than-history.md ("Shipped" paragraph), measured this session on a production Chromium build; shortened row kinds -> diff of src/core/timelineLabel.js and src/components/timeline/TimelineRow.vue; tablet scroll limit -> TODO/done/ui-220 ("Shipped", Q315)
 **Not checked:** real phones and tablets
 **To Add:** screenshot of the 60-hole row, closed and open
+
+## [2026-12-25T22:20:10Z] — Lighten's pockets no longer depend on the size of the load
+
+**Post:** WarpCad can lighten a part by cutting pockets you can edit. It had a strange habit: a 60 x 20 x 30 mm block got a mesh at 100 N and ten pockets at 222 N, though the same part held and loaded the same way should get the same layout at any load.
+
+The cause was not a load-dependent constant. Loads of 1, 2 and 1024 N matched bit for bit once scaled. 100 N rounded differently from 1 N, about one part in 10^12, and the optimiser grew that into about one part in 100 of the layout. Lighten now solves with the loads scaled to unit size and multiplies the stresses back. The block gets the same verdict at 100, 222 and 300 N in Chromium, WebKit and Firefox. The engines still differ from one another (Firefox cuts eight pockets, the others ten), and that sensitivity is filed as its own task.
+
+Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource #WebGL
+**Disclosure:** Built with Claude Code.
+**Evidence:** 60 x 20 x 30 mm block, mesh at 100 N and ten pockets at 222 N (before) → TODO/done/core-167-pocket-outcome-changes-with-the-size-of-the-load.md, Problem table; loads 1, 2 and 1024 N bit for bit once scaled, and about 1 part in 10^12 at 1 N vs 100 N growing to about 1 in 100 in the layout → docs/decisions/3d-print-analysis.md, core-167 section (this session); unit-load solve and multiply-back → diff of src/core/analysis/topopt/unitLoads.js and simp.js; same verdict in Chromium, WebKit and Firefox, eight pockets in Firefox → 3d-print-analysis.md core-167 table; engines still differ → TODO/FIND-core-169-pocket-layout-turns-on-tiny-differences.md
+**To Add:** repo URL once public, docs site URL once it exists

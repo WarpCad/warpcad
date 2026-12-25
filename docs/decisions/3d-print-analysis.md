@@ -1086,7 +1086,8 @@ the reason. The limit for the whole run is 300 s.
 
 Measured in Chromium, production build, one laptop, one run each, machine load 5 to 19 for the last column. "Mesh
 only" is the wait before `ai-086`, when there was only the mesh stage; "`ai-086`" had Jacobi in every solve. The peaks
-are those of the current build (`perf-013`, "A faster static solve", below).
+are those of the `perf-013` build ("A faster static solve", below), before `core-167`; what `core-167` changed follows the
+table.
 
 | Part, print direction | Lands | Peak MPa, pockets / mesh | Mesh only, s | `ai-086`, s | Now, s | Both checks now, s |
 |---|---|---|---|---|---|---|
@@ -1101,9 +1102,37 @@ are those of the current build (`perf-013`, "A faster static solve", below).
 | slab-edge | 6 pockets (with `ai-086`: mesh, out of time) | 30.75 / 36.63 | 135 | 298.3 | 247.5 | 10.8 |
 | bracket | mesh, layout in 2 pieces | - | 45 | 48.8 | 48.2 | - |
 
-Driven by hand in the same build, a 60 × 20 × 30 mm block held at one end and loaded down at the other, as it sits:
-at 100 N the mesh landed (pockets 12 % over), at 222 N ten pockets landed. A linear analysis should lay out the same
-shape at any load, so the gate's answer depends on something it should not; a finding is filed.
+### The size of the load (`core-167`, 2026-12-25)
+
+A linear analysis lays out the same shape at any load, and Lighten did not. The cause was rounding, not a fixed
+constant: loads of 1, 2 and 1024 N matched bit for bit at every step once scaled, while 100 N and 1 N started about 1
+part in 10¹² apart and ended about 1 in 100 apart in the pocket layout. The optimiser, the fit and the gate now run with
+the loads divided by their largest component, each rounded to a multiple of 2⁻³² (`core/analysis/topopt/unitLoads.js`),
+and every stress, movement and compliance is multiplied back. The 10 % gate and the optimiser's settings are unchanged.
+
+The 60 × 20 × 30 mm block held at one end with that face kept, loaded down at the other, 40 %, PLA, as it sits, in the
+built app on one laptop. Each cell is the result, the pockets' stress over the mesh's where pockets were judged:
+
+| Browser | Build | 100 N | 222 N | 300 N |
+|---|---|---|---|---|
+| Chromium | before | mesh, 12 % over | 10 pockets, 3.1 % | mesh, 14 % over |
+| Chromium | after | 10 pockets, 1.9 % | 10 pockets, 1.9 % | 10 pockets, 1.9 % |
+| WebKit | before | mesh, 18 % over | 10 pockets | 10 pockets |
+| WebKit | after | 10 pockets, 2.8 % | 10 pockets, 2.8 % | 10 pockets, 2.8 % |
+| Firefox | after | 8 pockets, 8.3 % | 8 pockets, 8.3 % | 8 pockets, 8.3 % |
+
+After the change the peak stress is in ratio to the load in each browser. Browsers still differ from one another, and
+Firefox sits near the gate; the layout remains very sensitive to any small difference, and a finding is filed for that.
+
+Cases of the table above, measured again in Chromium at 222 N: block and block-y 3 pockets, long-x and long-y 6, all with
+the peaks above to within 1 % (long-x's mesh is 12.1 MPa for 12.25); **long-z, as it sits, now lands 10 pockets** (10.8
+against 10.6 MPa) where it gave a mesh, 18 % over; the bracket still gets a mesh. block-x, pull, slab and slab-edge were
+not measured again, because their definitions were in a session scratch folder.
+
+**One part lost its pockets in Node, not in the app.** A held-out block (50 × 20 × 30 mm, 222 N pushed out and down) got
+9 pockets before and now gets the mesh in Node: the fit's nearest volume is 0.25 % off where 0.2 % is allowed. In the
+built app it still lands: 8 pockets in Chromium, 9 in WebKit and Firefox. Six other rounding steps would have landed it
+in Node; the step was fixed before any result and was not changed to rescue one part. A finding is filed.
 
 Features land in 7 of these 10 test cases (6 with `ai-086`), which are not a sample of real use. The Chromium tab used
 392-626 MB across the runs of the current build (540-600 MB was recorded with `ai-086`). Full-size in Firefox and
@@ -1142,7 +1171,7 @@ machine was only briefly busy.
 **Lighten, end to end** (the table in "Lighten lands pockets"). The block, old and new builds back to back in Chromium:
 138.4 and 144.1 s before, 45.9, 46.5 and 40.5 s after. In Firefox 258.3 became 72.5 s, in WebKit 147.9 became 32.8 s.
 A block is still slower than the 23-36 s it took before `ai-086`. The block of `ai-086`'s hand drive and the docs'
-example (held at −X, 222 N on +X, printed as it sits; ten pockets, 15.5 MPa peak) is not in the table: 176.8 s with the
+example (held at −X, 222 N on +X, printed as it sits; ten pockets, 15.5 MPa peak, 15.4 MPa since `core-167`) is not in the table: 176.8 s with the
 old build (one run, load 1.8), 89.9 and 87.3 s with the new one (load about 4). What remains is the mesh optimisation (21 to 145 s)
 and the layout (4 to 93 s). The Lighten times came from a browser harness written for `ai-086` in a session scratch
 folder, which is not in the repository.

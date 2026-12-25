@@ -341,3 +341,67 @@ describe('optimiseTopology: caps, progress and cancel', () => {
     expect(iterationsSeen).toBeLessThan(5)
   })
 })
+
+describe('optimiseTopology: the size of the load changes the figures, never the layout (TODO/FIND-core-167)', () => {
+  /** @typedef {(k: number) => Vec3[]} Forces One force for the tip and one for the top corner, `k` times as large. */
+  /** Its free end kept, so two loads there are on one piece. @param {Forces} forces @param {number} k */
+  const outcomeOf = (forces, k) => {
+    const { grid, nodes } = slab(20, 10)
+    const at = [nodes((i, j) => i === 20 && j === 0), nodes((i, j) => i === 20 && j === 10)]
+    const kept = Uint8Array.from(grid.elementCell, (cell) => (cell % 20 === 19 ? 1 : 0))
+    const problem = { ...cantilever(20, 10, 0.5), grid, kept, loads: forces(k).map((forceN, i) => ({ nodes: at[i], forceN })) }
+    return optimiseTopology(problem, { maxIterations: 25 })
+  }
+  /** @param {Forces} forces @param {number} k */
+  const run = (forces, k) => solved(outcomeOf(forces, k))
+  /** @type {[string, Forces, number[]][]} */
+  const cases = [
+    ['one load', (k) => [[0, -k, 0]], [100, 222, 222.411, 1e-6, 1e9]],
+    ['one load askew', (k) => [[0.6 * k, -0.7 * k, 0]], [100, 222.411]],
+    ['two loads of different size', (k) => [[0, -k, 0], [0.3 * k, 0.1 * k, 0]], [100, 222.411]],
+    ['two opposite loads', (k) => [[0, -k, 0], [0, 0.4 * k, 0]], [100, 222.411]],
+  ]
+  for (const [what, forces, sizes] of cases) {
+    it(`${what}: the same densities to the last bit, and the compliance as the load squared`, async () => {
+      const one = await run(forces, 1)
+      for (const k of sizes) {
+        const scaled = await run(forces, k)
+        expect(scaled.density, `${k} N`).toEqual(one.density)
+        expect(scaled.solid, `${k} N`).toEqual(one.solid)
+        expect(scaled.iterations).toBe(one.iterations)
+        for (const figure of /** @type {const} */ (['compliance', 'solidCompliance', 'printedCompliance'])) {
+          expect(scaled[figure] / k ** 2 / one[figure], `${figure} at ${k} N`).toBeCloseTo(1, 9)
+        }
+        scaled.history.forEach((c, i) => expect(c / k ** 2 / one.history[i]).toBeCloseTo(1, 9))
+      }
+    })
+  }
+
+  it('two loads that cancel, which need no support, are refused the same way at any size', async () => {
+    const reasons = []
+    for (const k of [1, 100, 222.411]) reasons.push(await outcomeOf((n) => [[0, -n, 0], [0, n, 0]], k))
+    expect(reasons[0]).toMatchObject({ ok: false, reason: expect.stringMatching(/cannot carry the loads as printed/) })
+    expect(reasons[1]).toEqual(reasons[0])
+    expect(reasons[2]).toEqual(reasons[0])
+  })
+
+  it('the progress gives the compliance at the load asked for', async () => {
+    /** @type {number[]} */
+    const heard = []
+    const result = await solved(
+      optimiseTopology({ ...cantilever(8, 4, 0.5), loads: cantilever(8, 4, 0.5).loads.map((l) => ({ ...l, forceN: /** @type {Vec3} */ ([0, -30, 0]) })) }, {
+        maxIterations: 4,
+        onProgress: (_, detail) => detail.phase === 'iterate' && heard.push(/** @type {number} */ (detail.compliance)),
+      }),
+    )
+    expect(heard).toEqual(Array.from(result.history))
+  })
+
+  it('a force that is not a number is still refused by name', async () => {
+    const problem = cantilever(6, 3, 0.5)
+    for (const bad of [NaN, Infinity]) {
+      const outcome = await optimiseTopology({ ...problem, loads: [...problem.loads, { ...problem.loads[0], label: 'second', forceN: [0, bad, 0] }] })
+      expect(outcome).toMatchObject({ ok: false, reason: expect.stringMatching(/second.*three finite numbers/) })
+    }
+  })
+})

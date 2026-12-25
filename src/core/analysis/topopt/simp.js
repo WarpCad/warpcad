@@ -52,6 +52,12 @@
  * (`./cuts.js`): the same loop runs on one layer of the body, with a projection, smaller steps and the
  * stress weighed in, and the solution carries the {@link CutOutline} as well. Without it nothing here changes.
  *
+ * ## The size of the load
+ *
+ * Everything is solved with the loads at unit size (`./unitLoads.js`, `TODO/FIND-core-167`) and the compliances given
+ * are multiplied back, so proportional loads have one layout. Solved as given they do not: the loop amplifies the
+ * rounding of its first solve from one part in 10¹³ to one in a hundred.
+ *
  * ## Caps, progress, cancel
  *
  * At most {@link MAX_CELLS} design cells and {@link MAX_ITERATIONS} iterations, each one a solve.
@@ -83,6 +89,7 @@ import {
   overhangViolations,
 } from './filters.js'
 import { createObjective } from './objective.js'
+import { unitLoads } from './unitLoads.js'
 
 /** @typedef {import('../mesh/grid.js').VoxelGrid} VoxelGrid */
 /** @typedef {import('../fem/solveStatic.js').MaterialInput} MaterialInput */
@@ -303,6 +310,9 @@ async function optimiseGrid(problem, options, cut) {
     reached = Math.max(reached, fraction)
     options.onProgress?.(reached, detail)
   }
+  const { loads, scaleN } = unitLoads(Array.isArray(problem?.loads) ? problem.loads : [])
+  /** Work at the loads given, from the work of the unit ones. @param {number} value */
+  const workAtLoad = (value) => value * scaleN * scaleN
   const aborted = () => signal?.aborted === true
   if (aborted()) return cancelled()
 
@@ -339,7 +349,6 @@ async function optimiseGrid(problem, options, cut) {
       return refuse(`The maximum overhang must be 0 … ${MAX_OVERHANG_DEG}° from the build direction; got ${maxOverhangDeg}.`)
     }
   }
-  const loads = Array.isArray(problem.loads) ? problem.loads : []
   if (loads.length === 0 || loads.every((l) => Array.isArray(l?.forceN) && l.forceN.every((f) => f === 0))) {
     return refuse('There is no load, so every shape is as good as any other: give at least one force for the part to carry.')
   }
@@ -417,7 +426,7 @@ async function optimiseGrid(problem, options, cut) {
       ', a minimum member by opening; voxel hex8 inner solve by conjugate gradient; surface by marching tetrahedra',
     source: SOURCE,
     passive,
-    solidCompliance,
+    solidCompliance: workAtLoad(solidCompliance),
     maxIterations,
     filterRadiusCells: 0,
     minMemberMm,
@@ -452,8 +461,8 @@ async function optimiseGrid(problem, options, cut) {
       filterRadiusCells: 0,
       density: new Float64Array(elements).fill(1),
       solid,
-      compliance: solidCompliance,
-      printedCompliance: solidCompliance,
+      compliance: workAtLoad(solidCompliance),
+      printedCompliance: workAtLoad(solidCompliance),
       volumeFraction: 1,
       solidFraction: 1,
       iterations: 0,
@@ -555,7 +564,7 @@ async function optimiseGrid(problem, options, cut) {
     const evaluated = await objective.evaluate(u, penaltyNow, weighStress ? adjointSolve : undefined)
     if (evaluated === null) return aborted() ? cancelled() : refuse(`The stress solve did not converge at iteration ${iterations + 1}. Hold the part more firmly, or raise the target.`)
     compliance = evaluated
-    history[iterations] = compliance
+    history[iterations] = workAtLoad(compliance)
     let dcScale = 0
     let dvScale = 0
     for (let e = 0; e < elements; e++) {
@@ -587,7 +596,7 @@ async function optimiseGrid(problem, options, cut) {
     iterations += 1
     let volume = 0
     for (let e = 0; e < elements; e++) volume += xi[e]
-    progress(0.05 + (0.85 * iterations) / maxIterations, { phase: 'iterate', iteration: iterations, compliance, volumeFraction: volume / elements, change })
+    progress(0.05 + (0.85 * iterations) / maxIterations, { phase: 'iterate', iteration: iterations, compliance: workAtLoad(compliance), volumeFraction: volume / elements, change })
     if (change < changeTolerance && sharpest) {
       converged = true
       break
@@ -661,14 +670,14 @@ async function optimiseGrid(problem, options, cut) {
 
   progress(0.96, { phase: 'extract' })
   const surface = options.extract === false ? null : surfaceOf(grid, solid)
-  progress(1, { phase: 'done', iteration: iterations, compliance })
+  progress(1, { phase: 'done', iteration: iterations, compliance: workAtLoad(compliance) })
   return {
     ...common,
     filterRadiusCells,
     density: Float64Array.from(xi),
     solid,
-    compliance,
-    printedCompliance: printed.compliance,
+    compliance: workAtLoad(compliance),
+    printedCompliance: workAtLoad(printed.compliance),
     volumeFraction: volumeSum / elements,
     solidFraction: solidCells / elements,
     iterations,

@@ -243,3 +243,52 @@ describe('lightenAsPockets — a layout that cannot be done in time (TODO/perf-0
     expect(result.ok, result.reason).toBe(true)
   })
 })
+
+describe('lightenAsPockets: the size of the load (TODO/FIND-core-167)', () => {
+  const { geometry } = bodyOf([60, 20, 30])
+  /** @param {number} newtons @param {any} [change] */
+  const at = async (newtons, change = {}) =>
+    /** @type {any} */ (
+      await lightenAsPockets(
+        problemOf(geometry, {
+          mesh: boxMesh([-30, -10, 0], [30, 10, 12]),
+          targetVolumeMm3: 14_400,
+          volumeFraction: 0.4,
+          loads: [{ side: 'plusX', forceN: [0, 0, -newtons] }],
+          keptFaces: [{ axis: 0, sign: -1, atMm: -30 }],
+          buildDirection: [0, 0, 1],
+          ...change,
+        }),
+        { ...QUICK, designCellMm: 1.5 },
+      )
+    )
+
+  it('cuts the same pockets at 1, 100 and 222 N, with the stress and the movement in ratio', async () => {
+    const one = await at(1)
+    expect(one.ok, one.reason).toBe(true)
+    for (const newtons of [100, 222]) {
+      const more = await at(newtons)
+      expect(more.ok, more.reason).toBe(true)
+      expect(more.cut, `${newtons} N`).toEqual(one.cut)
+      for (const which of ['stress', 'meshStress']) {
+        for (const figure of ['peakMpa', 'clearMpa', 'movesMm']) expect(more[which][figure] / newtons / one[which][figure], `${which}.${figure}`).toBeCloseTo(1, 9)
+        expect(more[which].clearAtMm).toEqual(one[which].clearAtMm)
+      }
+      expect(more.tried.find((/** @type {any} */ entry) => entry.axis === 'y').clearMpa).toBe(more.stress.clearMpa)
+    }
+  })
+
+  it('refuses the same way at any load, and says the stress at the load asked for', async () => {
+    // Pulled along its length a plain bar is the best there is.
+    /** @param {number} newtons */
+    const refusedAt = (newtons) => at(newtons, { loads: [{ side: 'plusX', forceN: [newtons, 0, 0] }] })
+    const one = await refusedAt(1)
+    expect(one).toMatchObject({ ok: false, code: 'stress' })
+    const more = await refusedAt(300)
+    expect(more).toMatchObject({ ok: false, code: 'stress', overPercent: one.overPercent })
+    expect(more.tried.map((/** @type {any} */ entry) => [entry.axis, entry.code])).toEqual(one.tried.map((/** @type {any} */ entry) => [entry.axis, entry.code]))
+    const { clearMpa } = more.tried.find((/** @type {any} */ entry) => entry.clearMpa !== undefined)
+    expect(more.reason).toContain(`${clearMpa.toPrecision(3)} MPa`)
+    expect(clearMpa / 300).toBeCloseTo(one.tried.find((/** @type {any} */ entry) => entry.clearMpa !== undefined).clearMpa, 9)
+  })
+})

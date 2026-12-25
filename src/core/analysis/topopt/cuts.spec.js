@@ -329,3 +329,16 @@ describe('slabOfCut', () => {
     expect(made.slab.loads[0].nodes.length).toBe(2 * 7)
   })
 })
+
+describe('a cut axis: the size of the load (TODO/FIND-core-167)', () => {
+  it('the same outline to the last bit at 1, 100 and 222.411 N, with the stress weighed in', async () => {
+    /** @param {number} k */
+    const at = (k) => solved(arm([24, 6, 12], { loads: arm([24, 6, 12]).loads.map((load) => ({ ...load, forceN: /** @type {Vec3} */ ([0.3 * k, 0, -k]) })) }), { maxIterations: 40 })
+    const one = await at(1)
+    for (const k of [100, 222.411]) {
+      const scaled = await at(k)
+      expect(scaled.outline.density, `${k} N`).toEqual(one.outline.density)
+      expect(scaled.compliance / k ** 2 / one.compliance).toBeCloseTo(1, 9)
+    }
+  })
+})

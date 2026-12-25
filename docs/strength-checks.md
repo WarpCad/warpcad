@@ -336,6 +336,11 @@ the mesh and the reason, for example that a face you asked to keep is in the way
 pockets works at this mass, or that the time ran out. The mass, stress, margin and movement shown for an editable
 part are that part's own. When it moves more under the load than the mesh would, the result says by how much.
 
+How large the load is does not change the answer. The same part, held and loaded in the same places, gets the same
+pockets and the same verdict at 100 N as at 300 N; only the stresses and the movement grow with the load. A different
+browser can lay the pockets out a little differently: for the block in the example below, Chrome and Safari's engine
+cut ten pockets and Firefox cuts eight.
+
 **Example.** Lighten a block to 40 % (60 × 20 × 30 mm, held at one end with that face kept solid, 222 N down on
 the other, printed as it sits), and when the result is *Editable*:
 

@@ -6252,3 +6252,12 @@ Built with Claude Code, reviewed by me.
 **Evidence:** 124 px to 44 px at 1440x900 -> TODO/done/ui-220-many-cutter-subtract-row-taller-than-history.md ("Shipped" paragraph), measured in this session's production build (Chromium); first three names then "+ 58 more" -> diff of src/core/timelineLabel.js
 **Not checked:** real phones
 **To Add:** screenshot of the 60-hole Subtract row, closed and open
+
+## [2026-12-25T22:20:10Z] — Lighten gives the same verdict at any load
+
+**Post:** WarpCad's Lighten gave a block a mesh at 100 N and editable pockets at 222 N. A linear analysis should not care. The cause was rounding the optimiser amplified, so it now solves at unit load. The same verdict at 100, 222 and 300 N in each browser engine. Built with Claude Code. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** 100 N mesh and 222 N ten pockets (before) → TODO/done/core-167-pocket-outcome-changes-with-the-size-of-the-load.md, Problem table; unit-load solve and multiply-back → diff of src/core/analysis/topopt/unitLoads.js, simp.js, asPockets.js; same verdict at 100, 222, 300 N with ten pockets in Chromium and WebKit and eight in Firefox → docs/decisions/3d-print-analysis.md, core-167 table (built app, this session)
+**To Add:** repo URL once public, docs site URL once it exists

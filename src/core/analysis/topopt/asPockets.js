@@ -18,6 +18,9 @@
  * cells shrink, so it is reported and never judged. A layout can look right and hinge at a joint, so nothing is given
  * unchecked: whatever cannot be compared is refused, and every refusal has a code and a sentence.
  *
+ * The search runs with the loads at unit size (`./unitLoads.js`, `TODO/FIND-core-167`), so the pockets and the verdict
+ * are the same at any load; every stress and movement given is at the loads asked for.
+ *
  * ## Time
  *
  * One axis costs an optimisation, the slowest step here. `budgetMs` stops the work wherever it is. An axis that has
@@ -44,6 +47,7 @@ import { CUT_SETTINGS, fewestCutSteps, slabOfCut } from './cuts.js'
 import { fitPockets } from './pockets.js'
 import { CLEAR_MM, stressCorrection, withinGate } from './pocketsGate.js'
 import { optimiseTopology } from './simp.js'
+import { unitLoads } from './unitLoads.js'
 
 const { geometries } = modeling
 
@@ -188,7 +192,8 @@ export async function lightenAsPockets(problem, options = {}) {
   const endsAt = budgetMs === undefined ? Infinity : performance.now() + budgetMs
   const timer = budgetMs === undefined ? undefined : setTimeout(onAbort, budgetMs)
   try {
-    return await search(problem, options, stop.signal, endsAt)
+    const { loads, scaleN } = unitLoads(problem.loads)
+    return await search({ ...problem, loads }, options, stop.signal, endsAt, scaleN)
   } finally {
     clearTimeout(timer)
     signal?.removeEventListener('abort', onAbort)
@@ -196,13 +201,14 @@ export async function lightenAsPockets(problem, options = {}) {
 }
 
 /**
- * @param {AsPocketsProblem} problem
+ * @param {AsPocketsProblem} problem With its loads at unit size.
  * @param {AsPocketsOptions} options
  * @param {AbortSignal} signal Stop or out of time.
  * @param {number} endsAt On `performance.now()`'s clock.
+ * @param {number} scaleN What a stress or a movement is multiplied by to be given.
  * @returns {Promise<AsPockets | AsPocketsRefusal>}
  */
-async function search(problem, options, signal, endsAt) {
+async function search(problem, options, signal, endsAt, scaleN) {
   const { sliceMs = 100, checkCells = CHECK_CELLS } = options
   const stopped = () => options.signal?.aborted === true
   const over = () => signal.aborted || performance.now() >= endsAt
@@ -374,7 +380,7 @@ async function search(problem, options, signal, endsAt) {
       failed('mesh', `The mesh could not be checked on the same cells, so there is nothing to hold the pockets to: ${mesh.reason}`)
       continue
     }
-    tried.push({ axis, clearMpa: checked.stress.clearMpa })
+    tried.push({ axis, clearMpa: checked.stress.clearMpa * scaleN })
     if (best === null || checked.stress.clearMpa < best.checked.stress.clearMpa) best = { axis, fit, checked, mesh, lattice }
   }
 
@@ -393,8 +399,8 @@ async function search(problem, options, signal, endsAt) {
         geometry: packGeometry(fit.geometry, { planes: true }),
         preview: previewOf(fit.geometry),
         lattice: { cellSizeMm: lattice.cellSizeMm, cells: checked.cells },
-        stress: checked.stress,
-        meshStress: mesh.stress,
+        stress: atLoad(checked.stress, scaleN),
+        meshStress: atLoad(mesh.stress, scaleN),
         assumptions: checked.assumptions,
         notChecked: checked.notChecked,
         tried,
@@ -402,7 +408,7 @@ async function search(problem, options, signal, endsAt) {
       }
     }
     const overPercent = (clearMpa / against - 1) * 100
-    return { ...refuse('stress', `The pockets peak at ${clearMpa.toPrecision(3)} MPa clear of the held and loaded faces, the mesh at ${against.toPrecision(3)} MPa.`), overPercent, tried, seconds }
+    return { ...refuse('stress', `The pockets peak at ${(clearMpa * scaleN).toPrecision(3)} MPa clear of the held and loaded faces, the mesh at ${(against * scaleN).toPrecision(3)} MPa.`), overPercent, tried, seconds }
   }
   if (late) return { ...refuse('time', 'The time ran out before a pocketed part was checked.'), tried, seconds }
   return { .../** @type {AsPocketsRefusal} */ (/** @type {unknown} */ (failure)), tried, seconds }
@@ -496,6 +502,9 @@ function designOf(problem, soups, box, axis, cellMm) {
     filterRadiusCells: Math.max(CUT_SETTINGS.filterRadiusMm / DESIGN_CELL_MM, CUT_SETTINGS.filterRadiusMm / lattice.cellSizeMm),
   }
 }
+
+/** A body's figures at the loads asked for, from those at unit loads. @param {CheckedStress} stress @param {number} scaleN @returns {CheckedStress} */
+const atLoad = (stress, scaleN) => ({ ...stress, peakMpa: stress.peakMpa * scaleN, clearMpa: stress.clearMpa * scaleN, movesMm: stress.movesMm * scaleN })
 
 /** The cells' volume over the body's, less one; infinite for no cells. @param {VoxelGrid | null} grid @param {number} volumeMm3 */
 const volumeErrorOf = (grid, volumeMm3) => (grid === null ? Infinity : (grid.elementCount * grid.cellSizeMm ** 3) / volumeMm3 - 1)

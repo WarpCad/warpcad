@@ -943,3 +943,23 @@ broke in all of them. The app also builds a small cylinder with fewer sides (20 
 
 **Steps taken to resolve:** compared each polygon's `poly3.plane` with its own corners, then gave the faces the
 outline's plane before the failing subtract, which gave no open edges and exactly the control volume.
+
+---
+
+### 2026-12-25 — An outcome that changes with the size of the load: try powers of two first
+
+**What happened:** **Lighten** cut 10 pockets from a block at 222 N and gave a mesh at 100 N (`core-167`), though a
+linear analysis lays out the same shape at any load. The search started with fixed constants and bisection bounds in
+the optimiser. None of them was the cause.
+
+**Why it happened:** rounding, amplified. 100 N and 1 N rounded differently in the last place, so the starting solves
+differed by about 1 part in 10¹², and by step 100 the pocket layouts differed by about 1 in 100.
+
+**Fix / Prevention:** to test that something is proportional to the load, run it at powers of two first (1, 2, 1024 N).
+Those change only the exponent, so a proportional calculation matches bit for bit. If they match and 100 N does not,
+the cause is rounding, not a constant. Here the loads are now divided by their largest component and rounded to a
+multiple of 2⁻³² before anything is solved (`core/analysis/topopt/unitLoads.js`), and the figures multiplied back.
+That makes proportional loads identical; it does not make the optimiser less sensitive to other small differences, such
+as another engine or a slightly different shape.
+
+**Steps taken to resolve:** compared densities and pocket outlines iteration by iteration, at several loads, in Node.
