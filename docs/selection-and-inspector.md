@@ -254,8 +254,11 @@ Two cases, and the panel tells you which:
   above). A ready-made part or a combined shape inside a group does not, and a part's
   Position and Rotation are always for measurement only: step back up to the group with
   the breadcrumb link to move it.
-- **The shape was made by combining others.** A Union, Subtract or Group has no numbers of
-  its own: its shape *is* the shapes it was built from. Select one of those and change it.
+- **The shape was made by combining others.** A Union, Subtract or Intersect has no numbers
+  of its own: its shape *is* the shapes it was built from. Those are no longer in the object
+  list. Open **History**, select a shape's row and press **Edit** (see
+  [Changing a step](timeline.md#changing-a-step-edit)). A group is different: tap one of its
+  parts, as **Inside a group** above describes.
 
 A shape with a **Fillet** or **Chamfer** on it is editable. The rim is re-applied at the
 new size; if the new size is too small for it (a 5 mm fillet on a cylinder you shrink to

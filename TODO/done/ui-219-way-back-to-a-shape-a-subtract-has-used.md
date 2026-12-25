@@ -6,8 +6,16 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-25 (found by step2warpcad's wcad-002)
 depends: []
-status: open
+status: done
 ---
+
+**Shipped 2026-12-25.** The repro was driven first: **Edit** on the used sketch already opened the editor, a new
+height landed and the hole was cut again. Its **Position** could not be changed without rolling back (the editor takes a
+rectangle's, circle's or polygon's centre in X and Y only, and nothing sets Z), which `ai-086` had caused, so the
+sketch's History row gained a **Position** button beside **Edit** that opens the old three boxes. The note now sends the
+reader to History and **Edit**. Also fixed in the same sentence: "a Intersect", and a Mirror printing its raw id
+(`transform.mirror`). The movies under `docs/media/` were not re-recorded: those that end on a combined shape still show
+the old note in small text.
 
 ## Problem
 

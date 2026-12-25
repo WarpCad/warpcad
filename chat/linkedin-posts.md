@@ -9024,3 +9024,16 @@ I have not tested a real phone or tablet. On a phone the progress row now sticks
 **Evidence:** 23.4 s button, 0.2 s press, 98.6 s full run, 43 % on screen -> caller's hand-measurement report this session (production build, Chromium 1440x900, one laptop, not re-run here) and TODO/done/ui-216 text; sticky foot on phone -> diff of src/components/viewport/RunProgress.vue
 **Not checked:** real phones and tablets
 **To Add:** screenshot of the Use the mesh now button beside Stop
+
+## 2026-12-25T21:18:41Z — A used sketch can be moved again (ui-219)
+
+**Post:** WarpCad builds a part as a history of steps. Once a Subtract has used a shape, that shape leaves the object list. The panel for the result used to tell you to select it anyway, which you could not do.
+
+It now sends you to History, where Edit on the shape's row changes it. Sketches needed one more thing. Edit opens the sketch editor for the outline and height, and nothing in that editor can lift the sketch off the grid. A Position button beside Edit brings back the X, Y and Z boxes. Change one, press Apply, and the cut is made again from the new spot.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** old and new note -> diff of ParamFields.vue; Edit opens the editor, Position button -> diff of TimelineRow.vue; cut made again after Apply -> TimelineRowSketch.spec.js and e2e/timeline-panel.e2e.js runs, and a hand drive, this session
+**To Add:** screenshot of a sketch's History row with the Position button

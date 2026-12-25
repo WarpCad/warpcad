@@ -6233,3 +6233,12 @@ Built with Claude Code, reviewed by me.
 **Evidence:** button after 23.4 s (25.5 s and 22.9 s in two other runs), press shows mesh in 0.2 s, CPU 103 % to 0 % -> caller's hand-measurement report this session (production build, Chromium 1440x900, one laptop; not re-run here); button only while mesh is ready and search runs -> diff of src/stores/analysisPanel.js (onMeshReady, meshNow)
 **Not checked:** real phones and tablets; WebKit timing beyond the caller's one phone-size run (21.9 s)
 **To Add:** screenshot of the Use the mesh now button beside Stop
+
+## 2026-12-25T21:18:41Z — A used sketch can be moved again (ui-219)
+
+**Post:** In WarpCad, a shape made by Subtract now says where its ingredients went: History. A sketch a cut has used also has a Position button there again, so you can move it and the hole is re-cut without rolling back. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** note wording and Position button -> diff of ParamFields.vue and TimelineRow.vue; hole re-cut after a move -> e2e/timeline-panel.e2e.js run this session (chromium-laptop, webkit-phone, firefox-tablet) and a hand drive at 390 px and 1440 px
+**To Add:** screenshot of a sketch's History row with the Position button

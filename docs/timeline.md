@@ -141,6 +141,16 @@ is the way back to a sketch that a **Union** or **Subtract** has already used, s
 [Lighten](strength-checks.md#editable-pockets-or-a-mesh) cuts: change an outline, press **Done**, and everything
 built from the sketch is rebuilt.
 
+A sketch's row has a **Position** button beside **Edit**, because the editor draws outlines and has nowhere to say
+where the sketch is. It opens three boxes (X, Y, Z) in the row; change them and press **Apply**. A sketch that a
+**Subtract** has used moves this way, and the cut is made again from where it now is. The other shapes stay put.
+
+**Example: make a drilled plate thinner.** Draw a rectangle with **Sketch**, drag a **Cylinder** onto it, select
+the plate and then the cylinder, and press **Subtract**. Open **History**, tap `Sketch 1 — placed`, press
+**Edit**, tap **Extrude ▾**, change **Height** to `8` and press **Done**. The plate is 8 mm tall and the hole is cut
+again. To lift the plate 2 mm off the grid instead, tap the same row, press **Position**, type `2` in **Z** and
+press **Apply**.
+
 A **Rotate** step made with the gizmo or the Inspector shows only its **Angles**, in degrees. It
 turns the shape about the shape's own centre wherever the steps before it put the shape, so
 there is no centre to type: edit an earlier Move and the turned shape follows it, still turned

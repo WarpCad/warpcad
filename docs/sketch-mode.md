@@ -415,6 +415,9 @@ since. Make your changes, then:
   to the new outline;
 - **Cancel** leaves the shape exactly as it was.
 
+A sketch that a **Union** or **Subtract** has used is no longer on screen to select. Change or move it from its row
+in [History](timeline.md#changing-a-step-edit).
+
 ## Worked example: a block
 
 Drag **Sketch** into the view and release. Click the **Line** tool. Drag along each side

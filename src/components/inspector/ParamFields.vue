@@ -71,6 +71,7 @@ const BLOCKING_OP_LABELS = Object.freeze({
   'boolean.intersect': 'Intersect',
   'group.assemble': 'Group',
   'group.merge': 'Group',
+  'transform.mirror': 'Mirror',
 })
 
 const isSubPart = computed(() => Boolean(props.body.subPart))
@@ -808,8 +809,9 @@ function onEnumChange(event, field) {
         shape's options, such as a Raspberry Pi's Model, are in that shape's row in History.
       </template>
       <template v-else>
-        This shape is a {{ blockingOpLabel || 'combination' }} of other shapes, so it has no
-        parameters of its own. Select one of the shapes it was built from to change its size.
+        This shape is {{ blockingOpLabel === 'Intersect' ? 'an' : 'a' }} {{ blockingOpLabel || 'combination' }}
+        of other shapes, so it has no parameters of its own. The shapes it was built from are in History:
+        select a shape’s row there and press Edit to change it.
       </template>
     </p>
     <p

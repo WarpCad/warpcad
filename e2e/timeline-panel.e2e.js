@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { test, expect } from '@playwright/test'
+import { mkdirSync } from 'node:fs'
+import { join } from 'node:path'
 import { expectMemberDisabled, opsMember } from './support/opsMember.js'
+
+const SNAPSHOT_DIR = join(process.cwd(), 'test-results', 'timeline-snapshots')
 
 /**
  * The History panel (`TODO/ui-032`), driven against `/` — the running app, not
@@ -803,4 +807,136 @@ test('TODO/ui-160: the broken chip is one filled swatch, the box says what broke
   await expect(why).toContainText('Re-link')
   await expect(why).toContainText('another step already changed the part it works on')
   await expect(page.getByTestId('dependents-banner-text')).not.toContainText('Re-link points')
+})
+
+/**
+ * A plate drawn by hand in the sketch editor, 60 × 60 mm, standing 10 mm tall at the Library drop point.
+ *
+ * @param {import('@playwright/test').Page} page
+ */
+async function sketchPlate(page) {
+  await openLibrary(page)
+  await dragRowIntoViewport(page, { op: 'primitive.sketch', fx: 0.5, fy: 0.4 })
+  await closeLibrary(page)
+  await expect(page.getByTestId('sketch-toolbar')).toBeVisible()
+  await page.getByTestId('sketch-tool-rect').click()
+  const view = page.getByTestId('viewport')
+  const box = await view.boundingBox()
+  if (!box) throw new Error('no viewport')
+  const distanceMm = Number(await view.getAttribute('data-camera-distance'))
+  // The editor looks straight down with the sketch's origin at the centre, at a 45° field of view.
+  const pxPerMm = box.height / (2 * distanceMm * Math.tan(Math.PI / 8))
+  const cx = box.x + box.width / 2
+  const cy = box.y + box.height / 2
+  await page.mouse.move(cx - 30 * pxPerMm, cy - 30 * pxPerMm)
+  await page.mouse.down()
+  await page.mouse.move(cx + 30 * pxPerMm, cy + 30 * pxPerMm, { steps: 10 })
+  await page.mouse.up()
+  await page.getByTestId('sketch-done').click()
+  await expect(view).toHaveAttribute('data-body-count', '1')
+}
+
+/** @param {string} bounds */
+const numbers = (bounds) => bounds.split(',').map(Number)
+
+// `TODO/FIND-ui-219`: a shape a Subtract has used is not in the object list, so the Inspector's note has to
+// send the user to History, and History has to be able to change it: its outline and height by **Edit**, and
+// where it is by **Position**.
+test('a sketch a Subtract has used is changed and moved from its History row, as the note says', async ({
+  page,
+}, info) => {
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+  const phone = await libraryIsSheet(page)
+  const inspector = async (/** @type {boolean} */ open) => {
+    if (!phone) return
+    const isOpen = (await page.getByTestId('inspector').getAttribute('data-open')) === 'true'
+    if (isOpen !== open) await page.getByTestId('inspector-tab').click()
+  }
+
+  await sketchPlate(page)
+  const [plate] = await sceneBodies(page)
+  const [x0, y0, , x1, y1] = numbers(plate.bounds)
+  const areaMm2 = plate.volumeMm3 / 10
+
+  await inspector(false)
+  await openLibrary(page)
+  // High up: after a sketch a phone is left looking straight down, with the Library sheet over the lower half.
+  await dragRowIntoViewport(page, { op: 'primitive.cylinder', fx: 0.5, fy: 0.25 })
+  await closeLibrary(page)
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '2')
+  const cylinder = await bodyNamed(page, 'Cylinder 1')
+  // Stand it in the middle of the plate, wherever the drop put it.
+  await inspector(true)
+  for (const [axis, value] of [['x', (x0 + x1) / 2], ['y', (y0 + y1) / 2]]) {
+    const field = page.getByTestId(`inspector-position-${axis}`)
+    await field.fill(String(value))
+    await field.press('Enter')
+  }
+
+  // The plate first (the base), then the cylinder, from the Inspector's Objects list.
+  const header = page.getByTestId('inspector-objects-header')
+  const expandObjects = async () => {
+    if ((await header.getAttribute('aria-expanded')) !== 'true') await header.click()
+  }
+  await expandObjects()
+  await page.getByTestId(`objects-row-${plate.id}`).click()
+  await expandObjects()
+  await page.getByTestId(`objects-check-${cylinder.id}`).click()
+  await (await opsMember(page, 'operation-subtract')).click()
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
+
+  const holeMm2 = Math.PI * 20 ** 2
+  const drilled = async () => (await sceneBodies(page))[0]
+  const expectDrilled = async (/** @type {number} */ heightMm) => {
+    const expected = (areaMm2 - holeMm2) * heightMm
+    await expect.poll(async () => Math.abs((await drilled()).volumeMm3 - expected) / expected).toBeLessThan(0.01)
+  }
+  await expectDrilled(10)
+
+  await inspector(true)
+  const note = page.getByTestId('inspector-params-note')
+  await note.scrollIntoViewIfNeeded()
+  await expect(note).toContainText('are in History')
+  await expect(note).toContainText('press Edit')
+  mkdirSync(SNAPSHOT_DIR, { recursive: true })
+  await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-note.png`) })
+
+  // Edit: the outlines and the height, in the sketch editor.
+  await openHistory(page)
+  await page.getByTestId('timeline-row-1').click()
+  await page.getByTestId('timeline-edit').click()
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-sketch-mode', 'true')
+  if ((await page.getByTestId('sketch-extrude-panel').count()) === 0) await page.getByTestId('sketch-extrude-toggle').click()
+  const height = page.getByTestId('sketch-param-heightMm')
+  await height.fill('8')
+  await height.press('Enter')
+  await page.getByTestId('sketch-done').click()
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-sketch-mode', 'false')
+  await expectDrilled(8)
+  const before = numbers((await drilled()).bounds)
+
+  // Position: where the sketch is, which the editor has no place for.
+  await openHistory(page)
+  await page.getByTestId('timeline-row-1').click()
+  const position = page.getByTestId('timeline-position')
+  await expect(position).toBeVisible()
+  expect((await position.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+  await position.click()
+  await expect(page.getByTestId('timeline-edit-form')).toBeVisible()
+  await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-position.png`) })
+  const x = page.getByTestId('timeline-field-center-0')
+  await x.fill(String(Number.parseFloat(await x.inputValue()) + 5))
+  await page.getByTestId('timeline-field-center-2').fill('2')
+  await page.getByTestId('timeline-apply').click()
+  await expect(page.getByTestId('timeline-edit-form')).toHaveCount(0)
+  // The plate moves and the cylinder stays, so the hole is cut again 5 mm off the plate's middle.
+  await expect.poll(async () => numbers((await drilled()).bounds)[2]).toBeCloseTo(2, 3)
+  const after = numbers((await drilled()).bounds)
+  expect(after[0]).toBeCloseTo(before[0] + 5, 1)
+  expect(after[5]).toBeCloseTo(before[5] + 2, 1)
+  await expectDrilled(8)
+
+  await page.getByTestId('undo-button').click()
+  await expect.poll(async () => numbers((await drilled()).bounds)[2]).toBeCloseTo(0, 3)
+  await expectDrilled(8)
 })

@@ -86,6 +86,17 @@ const fields = computed(() => commands.fieldsFor(props.row.id))
 const upVerdict = computed(() => commands.canMove(props.row.id, -1))
 const downVerdict = computed(() => commands.canMove(props.row.id, 1))
 
+/** A sketch's params are outlines, which a form cannot show, so its **Edit** opens the sketch editor instead. */
+const opensSketchEditor = computed(() => sketchCommands.canEdit(props.row.id).editable)
+
+/**
+ * The editor has nowhere to say where the sketch is, so the row offers its Position boxes by their own button
+ * (`TODO/FIND-ui-219`): a sketch that a Subtract has used is on no body to drag or to select.
+ */
+const positionOffered = computed(
+  () => opensSketchEditor.value && fields.value.some((field) => field.key === 'center'),
+)
+
 /**
  * §18: a rollback target must be **active** and **not the last row** — there
  * would be no tail to deactivate otherwise.
@@ -146,13 +157,17 @@ watch(
 )
 
 function startEdit() {
-  // A sketch's params are outlines, which a form cannot show. Once a Subtract has used the sketch, no body on
-  // screen offers **Edit sketch**, so this row is the way back to it (`TODO/FIND-ai-086`).
-  if (sketchCommands.canEdit(props.row.id).editable) {
+  // Once a Subtract has used a sketch, no body on screen offers **Edit sketch**, so this row is the way back to
+  // it (`TODO/FIND-ai-086`).
+  if (opensSketchEditor.value) {
     timeline.setOpen(false)
     sketchCommands.openEdit(props.row.id)
     return
   }
+  openForm()
+}
+
+function openForm() {
   /** @type {Record<string, any>} */
   const next = {}
   for (const field of fields.value) {
@@ -327,6 +342,15 @@ function cancel() {
         @click="startEdit()"
       >
         Edit
+      </BaseButton>
+      <BaseButton
+        v-if="positionOffered"
+        data-testid="timeline-position"
+        :disabled="!editVerdict.editable || editing"
+        :title="editVerdict.reason ?? 'Move this sketch: change its X, Y and Z'"
+        @click="openForm()"
+      >
+        Position
       </BaseButton>
       <BaseButton
         data-testid="timeline-suppress"

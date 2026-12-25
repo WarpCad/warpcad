@@ -67,6 +67,44 @@ describe('TimelineRow — Edit on a sketch step', () => {
     expect(volume()).toBeCloseTo(before, 6)
   })
 
+  // `TODO/FIND-ui-219`: Edit opens the editor, which has no place for where the sketch is, so the row keeps the
+  // Position boxes behind their own button.
+  async function pressPosition() {
+    const timeline = useTimelineStore()
+    timeline.setOpen(true)
+    const row = timeline.rows.find((entry) => entry.id === sketchId)
+    const wrapper = mount(TimelineRow, { props: { row, selected: true } })
+    await wrapper.get('[data-testid="timeline-position"]').trigger('click')
+    return { wrapper, timeline }
+  }
+
+  it('Position opens the three boxes in the row, and leaves the editor closed', async () => {
+    const { wrapper, timeline } = await pressPosition()
+    expect(timeline.open).toBe(true)
+    expect(useSketchEditorStore().active).toBe(false)
+    expect(wrapper.findAll('[data-testid^="timeline-field-center-"]')).toHaveLength(3)
+    expect(wrapper.get('[data-testid="timeline-position"]').attributes('disabled')).toBeDefined()
+  })
+
+  it('Apply moves a used sketch and rebuilds the body it was cut from, as one undo step', async () => {
+    const { wrapper } = await pressPosition()
+    const volume = () => documentStore.bodies[0].volumeMm3
+    const before = volume()
+    const x = wrapper.get('[data-testid="timeline-field-center-0"]')
+    // 18 mm along X: 3 mm of the 10 mm pocket now hangs off the end, so 3 × 4 × 10 mm less is cut.
+    await x.setValue(String(Number(x.element.value) + 18))
+    await wrapper.get('[data-testid="timeline-edit-form"]').trigger('submit')
+    expect(volume()).toBeCloseTo(before + 120, 3)
+    documentStore.undo()
+    expect(volume()).toBeCloseTo(before, 6)
+  })
+
+  it('a cube’s row has no Position button: its Edit form already has one', () => {
+    const row = useTimelineStore().rows.find((entry) => entry.id === 'part')
+    const wrapper = mount(TimelineRow, { props: { row, selected: true } })
+    expect(wrapper.find('[data-testid="timeline-position"]').exists()).toBe(false)
+  })
+
   it('Cancel changes nothing and selects that body too', async () => {
     await pressEdit()
     const version = documentStore.version
