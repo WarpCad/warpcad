@@ -6,8 +6,30 @@ priority: medium
 model: opus
 milestone: none — Findings table, filed 2026-12-25 (found by step2warpcad's core-009)
 depends: []
-status: open
+status: done
 ---
+
+**Shipped 2026-12-25.** Neighbouring slices with the same number of points are joined corner to corner when that
+gives clearly flatter walls than joining by distance round the outline, which is still how different counts and corners
+that do not correspond are joined. A starting corner the old matching got wrong is also corrected (an L whose arm goes
+from 4.9 to 4.7 mm; a squashed hexagon). No Loft in the repository changes its rings; 50 synthetic airfoil combinations
+moved their start by one point (0.1 mm³ or less in the three inspected).
+
+Two results to know:
+
+1. A rectangle to a rhombus is joined corner to corner, as asked, but the solid is 600 mm³ against 716.667 before and
+   800 with smooth walls, so it is **further** from the smooth shape. The walls are warped and the kernel appears (not
+   confirmed) to split each one inward. A square to a diamond was already like that (1200 mm³, smooth 1600). Filed as
+   `core-171`.
+2. In a Twist sweep of 16 × 6 on 20 × 10 the solid slips to the next corner between 64.6° and 64.7°. It did before, and
+   the step is now larger: 686 mm³ built (554 before), 223 mm³ with smooth walls (98 before). Filed as `core-173`.
+
+A point in the middle of a straight side still makes the counts differ (`core-172`).
+
+**For the release notes** (`CHANGELOG.md` is generated from commit subjects, so the commit subject says it too): a saved
+project with a Loft between outlines of the same corner count and different proportions changes shape when next opened.
+The 20 × 10 to 16 × 6 mm block, 6 mm tall, goes from 867.2 to 872.0 mm³; a rectangle to a rhombus goes from 716.7 to
+600 mm³.
 
 ## Problem
 

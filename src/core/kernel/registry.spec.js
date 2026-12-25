@@ -1961,6 +1961,54 @@ describe('primitive.sketch — a sketch is a primitive that always extrudes to a
     expect(measurements.measureVolume(lofted)).toBeCloseTo(measurements.measureVolume(linear), 6)
   })
 
+  describe('Loft joins matching corners, whatever the proportions (TODO/core-168)', () => {
+    /** @param {any[]} profiles @param {number} [resolution] */
+    const lofted = (profiles, resolution = 0) =>
+      sketch({
+        slices: profiles.map((profile, index) => ({ id: `s${index}`, zMm: 6 * index, profiles: [profile] })),
+        extrusion: { method: 'loft', resolution },
+      })
+    /** Distinct vertices of the built solid. @param {any} solid */
+    const corners = (solid) =>
+      new Set(
+        modeling.geometries.geom3
+          .toPolygons(solid)
+          .flatMap((polygon) => polygon.vertices.map((vertex) => Array.from(vertex, (value) => (Math.round(value * 1e6) / 1e6 + 0).toFixed(6)).join()))
+      ).size
+    /** @param {string} id @param {number[][]} pointsMm */
+    const outline = (id, pointsMm) => ({ id, kind: 'polyline', role: 'solid', closed: true, pointsMm })
+
+    it.each([
+      ['20 × 10 to 16 × 6', 16, 6, 872],
+      ['20 × 10 to 16 × 8 (same proportions)', 16, 8, 976],
+      ['20 × 10 to 10 × 20', 10, 20, 1300],
+    ])('%s mm, 6 mm up: 8 corners, the exact volume, closed', async (_label, width, height, exactMm3) => {
+      const { makeWatertight, openEdgesOf } = await import('./watertight.js')
+      const solid = lofted([rect('a', 'solid', [0, 0], 20, 10), rect('b', 'solid', [0, 0], width, height)])
+      expect(corners(solid)).toBe(8)
+      expect(measurements.measureVolume(solid)).toBeCloseTo(exactMm3, 3)
+      expect(openEdgesOf(makeWatertight(solid)).openEdges).toBe(0)
+    })
+
+    it('three slices and a point count above four keep the same solid', () => {
+      const solids = [rect('a', 'solid', [0, 0], 20, 10), rect('b', 'solid', [0, 0], 16, 6), rect('c', 'solid', [0, 0], 10, 20)]
+      expect(corners(lofted(solids))).toBe(12)
+      expect(measurements.measureVolume(lofted(solids))).toBeCloseTo(872 + 972, 3)
+      expect(measurements.measureVolume(lofted(solids, 32))).toBeCloseTo(872 + 972, 3)
+    })
+
+    it('a repeated point is dropped; a point in the middle of one side still builds a closed solid', async () => {
+      const { makeWatertight, openEdgesOf } = await import('./watertight.js')
+      const base = rect('a', 'solid', [0, 0], 20, 10)
+      const doubled = lofted([base, outline('b', [[-8, -3], [8, -3], [8, -3], [8, 3], [-8, 3]])])
+      expect(corners(doubled)).toBe(8)
+      expect(measurements.measureVolume(doubled)).toBeCloseTo(872, 3)
+      const split = lofted([base, outline('b', [[-8, -3], [0, -3], [8, -3], [8, 3], [-8, 3]])])
+      expect(openEdgesOf(makeWatertight(split)).openEdges).toBe(0)
+      expect(measurements.measureVolume(split)).toBeGreaterThan(860)
+    })
+  })
+
   it('Loft skins three differently sized ribs into one solid spanning all of them', () => {
     const wing = sketch({
       slices: [

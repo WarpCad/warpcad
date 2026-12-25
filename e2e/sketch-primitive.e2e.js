@@ -325,6 +325,53 @@ test('a three-slice Loft skins one solid through all the ribs', async ({ page })
   expect(bodies[0].volume).toBeLessThan(Math.PI * 30 ** 2 * 200)
 })
 
+/**
+ * Draw a rectangle about the sketch origin by hand, then type its size and centre in the
+ * Inspector so it is exact.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {number} widthMm
+ * @param {number} heightMm
+ */
+async function drawExactRect(page, widthMm, heightMm) {
+  await page.getByTestId('sketch-tool-rect').click()
+  const { cx, cy, pxPerMm } = await sketchScreen(page)
+  await mouseDrag(page, cx - 25 * pxPerMm, cy + 20 * pxPerMm, cx + 25 * pxPerMm, cy - 20 * pxPerMm)
+  await page.getByTestId('sketch-tool-select').click()
+  await page.mouse.click(cx + 8 * pxPerMm, cy + 20 * pxPerMm)
+  await expect(page.getByTestId('sketch-selection-status')).toContainText('Rectangle, Solid')
+  await inInspector(page, async () => {
+    for (const [field, value] of [['centerMm-0', '0'], ['centerMm-1', '0'], ['widthMm', String(widthMm)], ['heightMm', String(heightMm)]]) {
+      const input = page.getByTestId(`inspector-sketch-field-${field}`)
+      await input.fill(value)
+      await input.press('Enter')
+    }
+  })
+  await expect(page.getByTestId('sketch-selection-status')).toHaveText(`Rectangle, Solid — ${widthMm} × ${heightMm} mm`)
+}
+
+test('Loft joins two rectangles of different proportions corner to corner: 872 mm³ (TODO/core-168)', async ({ page }) => {
+  await openNewSketch(page)
+  await drawExactRect(page, 20, 10)
+  await page.getByTestId('sketch-slices-toggle').click()
+  await page.getByTestId('sketch-slice-add').click()
+  await expect(page.getByTestId('sketch-slice-row-1')).toHaveAttribute('data-active', 'true')
+  const z = page.getByTestId('sketch-slice-z-1')
+  await z.fill('6')
+  await z.press('Enter')
+  await page.getByTestId('sketch-slices-toggle').click()
+  await drawExactRect(page, 16, 6)
+  await extrude(page, 'loft')
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-sketch-preview', 'ok')
+  await page.getByTestId('sketch-done').click()
+
+  const bodies = await sceneBodies(page)
+  expect(bodies).toHaveLength(1)
+  expect(bodies[0].bounds[5] - bodies[0].bounds[2]).toBeCloseTo(6, 3)
+  // 6/6 × (200 + 4 × 18 × 8 + 96). With the corners cut off it was 867.2.
+  expect(bodies[0].volume).toBeCloseTo(872, 1)
+})
+
 test('a press on a drawn outline still draws — the overlay never swallows the gesture (ui-020 finding #1)', async ({ page }) => {
   await openNewSketch(page)
   await drawCircle(page, 20)

@@ -346,6 +346,23 @@ it flat. Export it from **File ▾ → Export…** as usual.
 The assistant can do the same: its `create` tool takes a `curve` outline (an airfoil or an
 ellipse) in place of a list of points.
 
+Where two neighbouring slices' outlines have the same number of corners, the Loft joins them
+corner to corner. Outlines with different numbers of corners, such as a rectangle and a circle,
+are joined by distance round the outline, and so are outlines whose corners do not match, such as
+two rectangles chamfered at opposite ends.
+
+Step by step, a block with four slanted sides:
+
+1. Drag **Sketch** into the view. With **Rectangle**, drag out a rectangle about the origin.
+2. Tap **Select** and tap the rectangle's edge. In the **Inspector**, set **Centre X** and
+   **Centre Y** to `0`, **Width** to `20` and **Height** to `10`, pressing Enter after each.
+3. Tap **Slices**, then **＋ Slice**. Set the new slice's **Z** to `6` and press Enter.
+4. With the new slice active, draw a second rectangle and size it the same way, `16` by `6`.
+5. Tap **Extrude ▾**, choose **Loft**, and tap **Done**.
+
+You now have a 6 mm tall block with a 20 × 10 mm base, a 16 × 6 mm top and four flat sides:
+8 corners and 872 mm³.
+
 ## Extrusion methods
 
 Tap **Extrude ▾** (it shows the current method's name) to choose how the outlines become
