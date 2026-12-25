@@ -23,7 +23,7 @@ why it is a column. The panel does not measure where the marker is, so a person 
 under it, as with any panel.
 
 Found while driving it: on a phone the panel covers the navigation toggle, folded or not, as before this task
-(`TODO/FIND-ui-215-phone-nav-toggle-under-the-analysis-panel.md`).
+(`TODO/done/ui-215-phone-nav-toggle-under-the-analysis-panel.md`).
 
 ## Problem
 

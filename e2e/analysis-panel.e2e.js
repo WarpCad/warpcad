@@ -1099,3 +1099,112 @@ test.describe('TODO/ui-211 — Analyse → Wing loads, without the Assistant', (
     await expect(panel).toBeHidden()
   })
 })
+
+/**
+ * `TODO/ui-215`: the navigation toggle is the topmost thing at its own centre, a tap on it opens the popup inside
+ * the window, and neither it nor the popup covers a marker on the part. Leaves the popup closed.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {string} state What the panel is doing, for the failure message.
+ */
+async function expectNavOpens(page, state) {
+  const toggle = page.getByTestId('nav-expand-toggle')
+  await expect
+    .poll(
+      () =>
+        toggle.evaluate((element) => {
+          const box = element.getBoundingClientRect()
+          const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+          return element.contains(hit) ? 'the toggle' : (hit?.closest('[data-testid]')?.getAttribute('data-testid') ?? 'something else')
+        }),
+      { message: `${state}: what is on top at the navigation toggle` },
+    )
+    .toBe('the toggle')
+  await toggle.click()
+  const popup = page.getByTestId('nav-popup')
+  await expect(popup).toBeVisible()
+  await expect(page.getByTestId('nav-zoom-in')).toBeInViewport({ ratio: 1 })
+  await expect(page.getByTestId('nav-mode-orbit')).toBeInViewport({ ratio: 1 })
+  const boxes = await page.evaluate(() => {
+    const rect = (/** @type {string} */ id) => {
+      const element = document.querySelector(`[data-testid="${id}"]`)
+      if (element === null) return null
+      const { left, top, right, bottom } = element.getBoundingClientRect()
+      return { left, top, right, bottom }
+    }
+    return { toggle: rect('nav-expand-toggle'), popup: rect('nav-popup'), ring: rect('viewport-analysis-marker'), label: rect('viewport-analysis-marker-label') }
+  })
+  for (const chrome of /** @type {const} */ (['toggle', 'popup'])) {
+    for (const marked of /** @type {const} */ (['ring', 'label'])) {
+      const a = boxes[chrome]
+      const b = boxes[marked]
+      if (a === null || b === null || b.right === b.left) continue
+      const overlaps = a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
+      expect(overlaps, `${state}: the navigation ${chrome} ${JSON.stringify(a)} covers the marker's ${marked} ${JSON.stringify(b)}`).toBe(false)
+    }
+  }
+  await toggle.click()
+  await expect(popup).toBeHidden()
+}
+
+test.describe('TODO/ui-215 — on a phone the navigation toggle sits above the panel', () => {
+  test.skip(({ viewport }) => (viewport?.width ?? 0) > 640, 'the panel is a bottom sheet on a phone only')
+
+  test('a short panel and the tallest one, folded and unfolded', async ({ page }, info) => {
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+    await openLibrary(page)
+    await dragRowIntoViewport(page, { op: 'primitive.cuboid', fx: 0.5, fy: 0.4 })
+    await closeLibrary(page)
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
+    const panel = page.getByTestId('analysis-panel')
+
+    await tapWillItTip(page)
+    await expect(page.getByTestId('analysis-panel-verdict')).toBeVisible()
+    await expectNavOpens(page, 'Will it tip?')
+
+    await page.getByTestId('analysis-panel-show-on-part').click()
+    await expect(panel).toHaveAttribute('data-folded', 'true')
+    await expectMarkerClearOfPanel(page)
+    await expectNavOpens(page, 'Will it tip?, folded')
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-nav-folded.png`) })
+    await page.getByTestId('analysis-panel-fold').click()
+    await expect(panel).toHaveAttribute('data-folded', 'false')
+    await expectNavOpens(page, 'Will it tip?, unfolded with its marker')
+    await page.getByTestId('analysis-panel-done').click()
+    await expect(panel).toBeHidden()
+
+    // The tallest: the Lighten form fills the sheet to its limit.
+    await tapLighten(page)
+    await expect(panel).toHaveAttribute('data-kind', 'lighten')
+    expect((await panel.boundingBox())?.height).toBeGreaterThan((page.viewportSize()?.height ?? 0) * 0.45)
+    await expectNavOpens(page, 'the Lighten form')
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-nav-tall.png`) })
+    // History's sheet lifts the chrome by less than this panel is tall, and the panel stays on top of it.
+    await page.getByTestId('timeline-toggle').click()
+    await expectNavOpens(page, 'the Lighten form with History open')
+    await page.getByTestId('timeline-toggle').click()
+    await page.getByTestId('nav-expand-toggle').click()
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-nav-tall-popup.png`) })
+  })
+
+  test('Wing loads, the panel the finding was measured with', async ({ page }, info) => {
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+    await addWingAndSpar(page)
+    await tapWingLoads(page)
+    const panel = page.getByTestId('analysis-panel')
+    const mass = page.getByTestId('analysis-panel-wing-mass')
+    await mass.fill('1')
+    await page.keyboard.press('Enter')
+    await expect(number(page, 'Lift')).toBeVisible()
+    await expectNavOpens(page, 'Wing loads')
+    await page.getByTestId('analysis-panel-show-on-part').scrollIntoViewIfNeeded()
+    await page.getByTestId('analysis-panel-show-on-part').click()
+    await expect(panel).toHaveAttribute('data-folded', 'true')
+    await expectMarkerClearOfPanel(page)
+    await expectNavOpens(page, 'Wing loads, folded')
+    await page.getByTestId('nav-expand-toggle').click()
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-nav-wing-folded-popup.png`) })
+  })
+})

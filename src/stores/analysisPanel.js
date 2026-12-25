@@ -381,6 +381,12 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
   const setCovered = (on) => {
     covered.value = on
   }
+  /** The panel's measured height in CSS px, 0 while it is not drawn: a phone lifts the view's chrome over it (`TODO/ui-215`). */
+  const sheetHeightPx = ref(0)
+  /** @param {number} px */
+  const setSheetHeightPx = (px) => {
+    sheetHeightPx.value = px
+  }
   const title = computed(() => (kind.value === null ? '' : ANALYSIS_TITLES[kind.value]))
   const helpTopic = computed(() => (kind.value === null ? '' : ANALYSIS_HELP[kind.value]))
 
@@ -726,5 +732,5 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
     },
   )
 
-  return { kind, bodyId, status, result, error, open, stale, covered, title, helpTopic, hullInputs, strengthInputs, stressInputs, lightenInputs, wingInputs, wingSpars, wingDefaultSpanMm: wingDefaultSpan, stage, progress, canCheck, canApply, margin, previewing, previewRevision, previewMesh, start, check, stop, apply, discard, close, tiltIt, setCovered }
+  return { kind, bodyId, status, result, error, open, stale, covered, title, helpTopic, hullInputs, strengthInputs, stressInputs, lightenInputs, wingInputs, wingSpars, wingDefaultSpanMm: wingDefaultSpan, stage, progress, canCheck, canApply, margin, previewing, previewRevision, previewMesh, start, check, stop, apply, discard, close, tiltIt, setCovered, sheetHeightPx, setSheetHeightPx }
 })

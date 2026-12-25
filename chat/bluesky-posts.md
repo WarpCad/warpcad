@@ -1,5 +1,15 @@
 # BlueSky Posts
 
+## [2026-12-25T17:45:00Z] — The orbit button is no longer stuck under the Analyse panel
+
+**Post:** On a phone, WarpCad's Analyse panel sat on top of the one button that opens orbit, pan and zoom. The button now rides just above the panel, however tall it is, and its popup opens low so your marker stays visible. Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** the new phone specs failed before the change and pass in emulated Chromium, Firefox and WebKit
+**Not checked:** a real phone
+**To Add:** repo URL once public, docs site URL once it exists
+
 ## [2026-12-25T06:10:00Z] — An exported union no longer loses a flat face
 
 **Post:** Some unions of overlapping shapes exported with a whole flat face missing, and WarpCad's own check said they were fine. The face's corner directions cancelled to zero, so the exporter took it for empty. It is now written as triangles. Built with Claude Code, reviewed by me.

@@ -199,6 +199,11 @@ then tap a shape: the popup closes and the shape is selected. Tap the button aga
 Escape, to close it without tapping the view. You can always move the camera with your
 fingers, whether or not the popup is open.
 
+On a phone, while an [Analyse](strength-checks.md) panel is open, the button sits just above the
+panel, and its popup opens over the bottom of the screen, so a marker on your part stays in view.
+For example: tap **Will it tip?**, then **Show on part**, then the navigation button, and tap **+**
+to zoom in on the marked edge.
+
 ![A phone with the Inspector open and the navigation controls as the small button above the sheet.](./screenshots/nav-chrome-folded-phone.png)
 
 ![The same screen with the button tapped: the full pad open above it.](./screenshots/nav-chrome-open-phone.png)

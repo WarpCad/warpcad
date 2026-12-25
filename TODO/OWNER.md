@@ -15,10 +15,10 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 210 (numbers between Q16 and Q312, with gaps; 87 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 211 (numbers between Q16 and Q313, with gaps; 87 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 43 | 179 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
-| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 16 + 15 | ~63 + 40 + 53 min | Gate 1 follow-ups, file types, Live MCP |
+| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 17 + 15 | ~63 + 42 + 53 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 7 | a few minutes, days apart | closes rows |
 | [7](#7-at-the-printer-or-bench) | At the printer or bench | 20 | print time | closes rows |
 | [8](#8-older-device-feel-checks) | Older device feel checks | closed (Q1) | none | — |
@@ -87,6 +87,21 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q313 · Keep the navigation popup over the Analyse panel's foot on a phone (ui-215)?
+
+**Question:** Assumed that on a phone, while an Analyse panel is open, the navigation popup should open at the bottom of the screen, on top of the panel, not just above its button. The button itself sits just above the panel. Keep that?
+
+**Background:** Opening upward, the popup (about 330 x 206 px) covered the marker that **Show on part** draws. At the bottom it covers the panel's buttons until you close it, and the 3D view stays clear. Tried in Chromium, Firefox and WebKit at phone size, not on a real phone.
+
+**Options:**
+- **Keep it over the panel's foot (Recommended):** no work.
+- **Open it above the button as everywhere else:** a small change; it then covers the marker while open.
+- **Explain more**
+
+**If deferred:** it stays over the panel's foot.
+
+**Answer:** question
 
 #### Q312 · Wait two to three minutes for editable pockets (ai-086)?
 
@@ -4115,7 +4130,7 @@ The agent has already done sizes (Mac build), wry's handling of a killed web vie
 
 **Answer:** validation
 
-### 5b. iPhone session (16 checks, ~40 min)
+### 5b. iPhone session (17 checks, ~42 min)
 
 **Setup (action):** iPhone in hand, Safari on https://app.warpcad.com (or the home-screen app where a check
 says so). Unless a check says otherwise, start each from a fresh project (File ▾ → New).
@@ -4259,6 +4274,16 @@ free-form · iPhone · 10 min · added 2026-11-17 by Q1
 **Steps:** 1. After the change is live at app.warpcad.com, a stored example field stands in for the real tool (`analyse_stress`, `ai-080`, is not built yet), so use the e2e build or the dev bridge if the hosted app cannot show it: run the clamped-bar strength check in the Assistant and tap **Show on part**. 2. Look at the bar under the toolbar: are the lowest and highest values and **Peak** readable, and is **Close** easy to hit with a thumb? 3. Select two parts so the toolbar grows a row: does the bar still clear it? 4. Tap **Deflection**, then orbit with one finger and zoom with two. 5. Tap **Close**: do the part's own colours and the move handles come back?
 
 **Pass if:** the bar never covers the toolbar, the view cube or the navigation pad; the colours run smoothly from blue to red with no stray purple edges; orbiting and zooming stay smooth with the colours on; **Close** returns the exact colour. **Fail** with what you saw (type it in Other).
+
+**Answer:** validation
+
+#### H15 · The navigation button above an Analyse panel on a real iPhone
+
+`ui-215` #1 · iPhone · 2 min · filed 2026-12-25 · **waits on:** `ui-215` being in the deployed app
+
+**Steps:** 1. Add a Cube, open the Inspector and tap **Will it tip?**. 2. Tap the navigation button above the panel, then **+** once. 3. Close the popup with the same button, tap **Show on part**, and open it again.
+
+**Pass if:** the button is just above the panel both times, the popup is wholly on screen above the home indicator, the marker stays visible with it open, and **+** zooms.
 
 **Answer:** validation
 

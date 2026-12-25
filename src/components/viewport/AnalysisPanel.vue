@@ -10,7 +10,8 @@
  * opens the Tilt test on that edge at the tip angle. Non-modal, so the view still orbits and pans.
  * From tablet width up it sits under the Operations toolbar; on a phone it is a short sheet along the
  * bottom, above the Library and Inspector tabs; it steps aside while the Inspector's sheet is open, so
- * the part can be edited, and comes back when the sheet folds.
+ * the part can be edited, and comes back when the sheet folds. On a phone the view's navigation chrome sits
+ * above it (`TODO/ui-215`): the panel reports its height and `AppView` lifts the chrome by it.
  *
  * **Stress analysis** (`TODO/ui-209`) adds a progress bar with **Stop** while it solves, and its **Show on
  * part** colours the body blue to red with the legend (`stores/resultField.js`), as the Assistant's card does.
@@ -28,7 +29,7 @@
  * On a phone the sheet still covers the part, so **See the shape** folds it the same way. Only Apply changes
  * the project.
  */
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 
 import BaseButton from '../controls/BaseButton.vue'
 import ErrorLine from '../display/ErrorLine.vue'
@@ -84,6 +85,27 @@ function toggleMarker() {
 }
 
 const anchor = useBelowToolbar(() => panel.open)
+
+/** The sheet's own height (`TODO/ui-215`): folded, unfolded and each form differ, so it is measured, not listed. */
+/** @type {ResizeObserver | null} */
+let sizeObserver = null
+function unwatchSheet() {
+  sizeObserver?.disconnect()
+  sizeObserver = null
+  panel.setSheetHeightPx(0)
+}
+watch(
+  () => panel.open && !panel.covered,
+  (drawn) => {
+    unwatchSheet()
+    const sheet = drawn ? /** @type {HTMLElement | null} */ (document.querySelector('[data-testid="analysis-panel"]')) : null
+    if (sheet === null || typeof ResizeObserver === 'undefined') return
+    sizeObserver = new ResizeObserver(() => panel.setSheetHeightPx(sheet.offsetHeight))
+    sizeObserver.observe(sheet, { box: 'border-box' })
+  },
+  { flush: 'post', immediate: true },
+)
+onBeforeUnmount(unwatchSheet)
 
 /**
  * Something in the view that the sheet would cover (`TODO/ui-213`): a marker or colours at any width, or a

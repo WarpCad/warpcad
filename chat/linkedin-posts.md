@@ -8963,3 +8963,19 @@ Three follow-ups are filed: a faster static solve, using the mesh while the pock
 **Evidence:** check rule and batch contents → staged diff this session, not re-read in full; 6 of 10 pockets landed, 23-36 s and 130-142 s, 100 N and 222 N → caller's run reports this session, not re-run here; feature rename → git status this session
 **Not checked:** full-size times in Firefox or WebKit, phones, larger parts
 **To Add:** repo URL once public
+
+---
+
+## 2026-12-25T17:45:00Z — The orbit button under the panel (ui-215)
+
+**Post:** On a phone, WarpCad's Analyse panel covered the button that opens orbit, pan and zoom. Dragging and pinching still worked, so it was easy to miss.
+
+The panel's height changes with every form and result, and it folds, so a fixed offset would be wrong somewhere. The panel now measures itself and the button moves above it. The first version of the fix then had a second problem that the new test caught: the popup opened upward, over the marker you had just asked to see. It now opens at the bottom of the screen, over the panel.
+
+Checked in emulated phone sizes in Chromium, Firefox and WebKit, not yet on a real phone. Driving it also turned up three other things the panel can cover, now filed. Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #ResponsiveDesign #OpenSource #SoftwareEngineering
+**Disclosure:** Built with Claude Code.
+**Evidence:** RED then GREEN runs of e2e/analysis-panel.e2e.js on three phone engines; scripted drive of acceptance scenarios 7, 38 and 40
+**Not checked:** a real phone
+**To Add:** repo URL once public

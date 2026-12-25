@@ -59,6 +59,15 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ui-215 — navigation toggle above the phone's Analyse panel (2026-12-25 17:45)
+
+Emulated phones in three engines pass (scenario 7 and `e2e/analysis-panel.e2e.js`). Safari's own toolbars and the home
+indicator on a real iPhone are not emulated.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | On a real iPhone, the toggle above the panel and the popup at the foot: both wholly on screen, the marker clear | Owner | → `TODO/OWNER.md` H15. |
+
 ### ai-086 — Lighten lands editable pockets (2026-12-25 17:00 UTC)
 
 Driven by hand in a production build on Chromium 1440×900: a 60 × 20 × 30 mm block, 222 N, *Editable: 10 pockets*,

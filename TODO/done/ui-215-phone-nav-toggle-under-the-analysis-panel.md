@@ -6,8 +6,13 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed 2026-12-24 (found driving ui-213)
 depends: [ui-213]
-status: open
+status: done
 ---
+
+**What shipped.** On a phone the chrome is lifted over the panel's measured height (`ResizeObserver` in
+`AnalysisPanel.vue`, so no state is listed), counted as at least 120 px, or over an Overlap list or the History sheet
+when that is taller. The navigation popup, which would have covered the marker when it opened upward, docks at the
+window's foot while the panel is up. The chat sheet keeps its own lift.
 
 ## Problem
 

@@ -324,6 +324,7 @@ const bodyStyle = computed(() => {
     '--layout-gizmo-reserve': `${panelLayout.layout.gizmoReservePx}px`,
   }
   if (chatSheet.value === 'linked' && aiChat.linkedHeight > 0) style['--layout-chat-linked-height'] = `${aiChat.linkedHeight}px`
+  if (analysisPanel.sheetHeightPx > 0) style['--layout-analysis-panel-height'] = `${analysisPanel.sheetHeightPx}px`
   return style
 })
 
@@ -408,6 +409,7 @@ function onInspectorClaim() {
       :data-repeat-bar="repeat.armed && repeat.minimized ? 'true' : 'false'"
       :data-tilt-panel="tiltTest.step === 'tilt' ? 'true' : 'false'"
       :data-overlap-panel="overlapCheck.open ? 'true' : 'false'"
+      :data-analysis-panel="analysisPanel.sheetHeightPx > 0 ? 'true' : 'false'"
       @transitionend="onBodyTransitionEnd"
     >
       <LibraryPanel
@@ -637,6 +639,7 @@ function onInspectorClaim() {
   --layout-inspector-bottom: var(--layout-library-tab-height);
   --layout-library-bottom: 0px;
   --layout-chat-linked-height: 160px;
+  --layout-analysis-panel-height: 0px;
   /* `--layout-library-tab-height` (the Library tab's height, which the Inspector sheet stacks on) is
      defined on the root in semantic.css, where the teleported dock sheets can read it too. */
   /* How tall the Inspector sheet is allowed to get at phone width, kept in step with the panel's own
@@ -752,6 +755,29 @@ function onInspectorClaim() {
      Three rows of the panel, the list's one line and its padding. */
   .app__body[data-tilt-panel='true'][data-inspector-sheet] {
     --layout-viewport-bottom-inset: calc(var(--layout-library-tab-height) + 200px);
+  }
+
+  /* The analysis panel (TODO/ui-215) sits on the Library and Inspector tabs, as tall as its form or result:
+     the view's chrome lifts over its measured height. An Overlap list or the History sheet left open
+     beneath it counts when it is the taller; the chat sheet keeps its own lift. The panel counts as at
+     least 120px: a one-row folded sheet would leave the popup below no room under its own icon. */
+  .app__body[data-analysis-panel='true'][data-timeline-sheet='none'][data-chat-sheet='none'] {
+    --layout-viewport-bottom-inset: calc(
+      var(--layout-library-tab-height) + var(--layout-inspector-tab-height) + max(120px, var(--layout-analysis-panel-height))
+    );
+  }
+
+  .app__body[data-analysis-panel='true'][data-overlap-panel='true'][data-timeline-sheet='none'][data-chat-sheet='none'] {
+    --layout-viewport-bottom-inset: calc(
+      var(--layout-library-tab-height) + var(--layout-inspector-tab-height) + max(248px, var(--layout-analysis-panel-height))
+    );
+  }
+
+  .app__body[data-analysis-panel='true'][data-timeline-sheet='open'][data-chat-sheet='none'] {
+    --layout-viewport-bottom-inset: max(
+      var(--layout-bottom-panel-bottom) + var(--layout-bottom-panel-height) + 12px,
+      var(--layout-library-tab-height) + var(--layout-inspector-tab-height) + max(120px, var(--layout-analysis-panel-height))
+    );
   }
 
   .app__body[data-timeline-sheet='open'] {
@@ -938,6 +964,19 @@ function onInspectorClaim() {
 @media (max-width: 640px) {
   .app__body:not([data-chat-sheet='none']) :is([data-testid='library-panel'], [data-testid='inspector'], [data-testid='timeline-panel']) {
     visibility: hidden;
+  }
+}
+</style>
+
+<style>
+/* `TODO/ui-215`: the navigation popup opens upward from its icon, which would put it over the marker the
+   analysis panel's Show on part drew. While the panel is up on a phone it docks at the window's foot instead,
+   over the panel and the tabs, and grows upward when the gear menu opens. Unscoped: the popup is teleported to
+   <body>. `BasePopover` places it with inline `top`, hence `!important`. */
+@media (max-width: 640px) {
+  body:has(.app__body[data-analysis-panel='true'][data-chat-sheet='none']) [data-testid='nav-popup'] {
+    top: auto !important;
+    bottom: calc(8px + var(--layout-safe-bottom)) !important;
   }
 }
 </style>
