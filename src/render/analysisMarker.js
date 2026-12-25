@@ -118,3 +118,61 @@ export function drawAnalysisMarker(context, point, label, danger, widthPx, heigh
   }
   context.restore()
 }
+
+/**
+ * `TODO/ai-087`: the marker's outlines in picture pixels, each point projected as the marker's own
+ * point is. A point behind the camera has no place in the picture, so the line stops there and starts
+ * again at the next one in front.
+ *
+ * @param {Parameters<typeof captureMarkerPoint>[0]} framed The capture's camera.
+ * @param {number} fovDeg
+ * @param {readonly (readonly (readonly number[])[])[]} pathsMm World millimetres.
+ * @param {number} widthPx
+ * @param {number} heightPx
+ * @returns {{ x: number, y: number }[][]} Runs of picture pixels to stroke, each of two or more.
+ */
+export function captureOutlines(framed, fovDeg, pathsMm, widthPx, heightPx) {
+  /** @type {{ x: number, y: number }[][]} */
+  const runs = []
+  for (const path of pathsMm) {
+    /** @type {{ x: number, y: number }[]} */
+    let run = []
+    for (const point of path) {
+      const at = captureMarkerPoint(framed, fovDeg, point, widthPx, heightPx)
+      if (at.visible) run.push({ x: at.x, y: at.y })
+      else {
+        if (run.length > 1) runs.push(run)
+        run = []
+      }
+    }
+    if (run.length > 1) runs.push(run)
+  }
+  return runs
+}
+
+/**
+ * Stroke the outlines in the danger colour, as the viewport draws a waterline: over the model, 3 px
+ * on a 768 px picture. Plain 2D canvas calls, like {@link drawAnalysisMarker}; draw these first, so
+ * the ring and label sit on top.
+ *
+ * @param {CanvasRenderingContext2D} context
+ * @param {readonly (readonly { x: number, y: number }[])[]} runs From {@link captureOutlines}.
+ * @param {string} danger CSS colour.
+ * @param {number} widthPx The picture's width.
+ * @returns {void}
+ */
+export function drawAnalysisOutlines(context, runs, danger, widthPx) {
+  if (runs.length === 0) return
+  context.save()
+  context.lineWidth = 3 * Math.max(1, widthPx / 768)
+  context.lineJoin = 'round'
+  context.lineCap = 'round'
+  context.strokeStyle = danger
+  context.beginPath()
+  for (const run of runs) {
+    context.moveTo(run[0].x, run[0].y)
+    for (let index = 1; index < run.length; index += 1) context.lineTo(run[index].x, run[index].y)
+  }
+  context.stroke()
+  context.restore()
+}

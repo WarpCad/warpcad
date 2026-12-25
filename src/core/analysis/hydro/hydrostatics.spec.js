@@ -534,3 +534,19 @@ describe("immersionAt", () => {
     expectRelative(immersion.volumeMm3, 5e5, EXACT);
   });
 });
+
+// `TODO/ai-087`, found driving acceptance scenario 39: a weight far toward one end, still inside the
+// hull in plan, trimmed the hull until it stood on end and threw a RangeError.
+describe("floatingPosition: a weight so far to one end that the hull stands on end", () => {
+  const hull = primitives.cuboid({ size: [400, 120, 60], center: [0, 0, 30] });
+
+  it.each([-1, 1])("refuses with a sentence, at the %i end, and does not throw", (end) => {
+    const result = floatingPosition(hull, [
+      { massKg: 1.2, positionMm: [0, 0, 30] },
+      { massKg: 0.3, positionMm: [end * 900, 0, 30] },
+    ]);
+    expect(result.ok).toBe(false);
+    expect("reason" in result && result.reason).toMatch(/stands on end.*toward the middle/);
+    expect("sinks" in result).toBe(false);
+  });
+});

@@ -30,7 +30,7 @@
 import { floatingPosition, hullOf, FRESH_WATER_DENSITY_KG_M3, SEA_WATER_DENSITY_KG_M3 } from '../../core/analysis/hydro/hydrostatics.js'
 import { hullSpeedOf, resistanceCurve } from '../../core/analysis/hydro/resistance.js'
 import { rightingArmCurve } from '../../core/analysis/hydro/stability.js'
-import { waterlineLoopsOf } from '../../core/analysis/hydro/waterline.js'
+import { simplifyLoops, waterlineLoopsOf } from '../../core/analysis/hydro/waterline.js'
 import { massPropertiesOf } from '../../core/analysis/massProperties.js'
 import { findBody } from './read.js'
 import { objectSchema, vectorSchema } from './schema.js'
@@ -54,8 +54,12 @@ const sig = (value) => (Math.abs(value) < 1e-9 ? 0 : Number(value.toPrecision(5)
 const text = (value) => String(Number(value.toPrecision(3)))
 /** @param {unknown} value @returns {value is number} */
 const finite = (value) => typeof value === 'number' && Number.isFinite(value)
-/** @param {number} value @returns {number} Four decimal places, for a drawing. */
-const fixed4 = (value) => Math.round(value * 1e4) / 1e4 + 0
+
+/** `TODO/ai-087`: a hundredth of a millimetre is past what a drawn waterline can show. */
+const fixed2 = (/** @type {number} */ value) => Math.round(value * 100) / 100 + 0
+
+/** `TODO/ai-087`: how far the drawn waterline may stray from the true one, and how many points it may have in all. */
+const WATERLINE_THINNING = Object.freeze({ toleranceMm: 0.1, maxPoints: 240 })
 
 /**
  * Every number rounded to five significant figures.
@@ -229,7 +233,7 @@ export function createHullTool() {
       let waterline = null
       if (welded.ok) {
         const offset = plane.normal[0] * plane.pointMm[0] + plane.normal[1] * plane.pointMm[1] + plane.normal[2] * plane.pointMm[2]
-        const loops = waterlineLoopsOf(welded.hull, plane.normal, offset).map((loop) => loop.map((point) => /** @type {Vec3} */ (point.map(fixed4))))
+        const loops = waterlineLoopsOf(welded.hull, plane.normal, offset)
         if (loops.length > 0) {
           const across = welded.hull.transverseAxis
           const along = welded.hull.lengthAxis
@@ -240,10 +244,11 @@ export function createHullTool() {
           }
           waterline = {
             bodyId: hull.id,
-            loopsMm: loops,
+            // `TODO/ai-087`: thinned and rounded, so an agent can write them back into capture_view's marker.
+            loopsMm: simplifyLoops(loops, WATERLINE_THINNING).map((loop) => loop.map((point) => /** @type {Vec3} */ (point.map(fixed2)))),
             labelPointMm: best,
             label: `${text(floated.draughtMm)} mm draught`,
-            note: 'The water\u2019s plane meeting the hull\u2019s outside, as closed outlines in world millimetres.',
+            note: 'The water\u2019s plane meeting the hull\u2019s outside, as closed outlines in world millimetres. To see it in a picture, call capture_view with marker: { pointMm: labelPointMm, label, pathsMm: loopsMm }.',
           }
         }
       }

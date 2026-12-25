@@ -221,6 +221,16 @@ describe('analyse_hull — the waterline drawn on the hull', () => {
     expect(waterline.label).toMatch(/31\.3 mm|31\.2 mm/)
   })
 
+  it('is thinned, so it is small enough to hand back to capture_view’s marker (TODO/ai-087)', () => {
+    const document = createDocument()
+    const id = create(document, { op: 'primitive.sphere', positionMm: [0, 0, 0], params: { diameter: 400 } })
+    const result = call(document, 'analyse_hull', { ids: [id], masses: [{ massKg: 1.5 }] })
+    const loops = /** @type {number[][][]} */ (result.waterline.loopsMm)
+    expect(loops.reduce((sum, loop) => sum + loop.length, 0)).toBeLessThanOrEqual(40) // 62 points before thinning
+    for (const loop of loops) expect(loop[0]).toEqual(loop[loop.length - 1])
+    expect(result.waterline.note).toMatch(/pathsMm/)
+  }, 30_000)
+
   it('tilts with the trim: one end of the loop sits higher than the other', () => {
     const { document, id } = barge()
     const { waterline } = call(document, 'analyse_hull', { ids: [id], masses: [{ massKg: 1.2 }, { massKg: 0.3, positionMm: [-100, 0, 30] }] })

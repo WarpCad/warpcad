@@ -193,6 +193,18 @@ describe('the preview host (warpcadLivePreviewBridge)', () => {
     browser.close()
   })
 
+  // `TODO/ai-087`: a capture_view result carries a PNG, far over the 64 KiB this route once allowed.
+  it('takes a tab message as large as a picture', async () => {
+    const browser = await tab()
+    const picture = await fetch(`${base}${PREVIEW_BRIDGE_PATH}/message?tab=${browser.id}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ type: 'hello', padding: 'x'.repeat(2 * 1024 * 1024) }),
+    })
+    expect(picture.status).toBe(204)
+    browser.close()
+  })
+
   it('answers a plain-text post, an unknown tab, a bad tab id and an oversized body with a refusal', async () => {
     const browser = await tab()
     const plain = await fetch(`${base}${PREVIEW_BRIDGE_PATH}/message?tab=spec-plain001`, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: '{}' })
@@ -201,7 +213,7 @@ describe('the preview host (warpcadLivePreviewBridge)', () => {
     expect(unknown.status).toBe(410)
     const badId = await fetch(`${base}${PREVIEW_BRIDGE_PATH}/events?tab=x`)
     expect(badId.status).toBe(400)
-    const huge = await fetch(`${base}${PREVIEW_BRIDGE_PATH}/message?tab=${browser.id}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: 'x'.repeat(70 * 1024) })
+    const huge = await fetch(`${base}${PREVIEW_BRIDGE_PATH}/message?tab=${browser.id}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: 'x'.repeat(12 * 1024 * 1024 + 1) })
     expect(huge.status).toBe(413)
     browser.close()
   })

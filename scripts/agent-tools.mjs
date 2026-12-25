@@ -62,6 +62,7 @@ export const DEFAULTS = Object.freeze({
   'capture_view.sliceId': 'the most recently scaled image',
   'capture_view.marker': 'no marker',
   'capture_view.marker.label': 'no label',
+  'capture_view.marker.pathsMm': 'no outlines',
   'capture_view.field': 'no analysis colours',
   'check_clearance.a': 'needed unless `tilt` is given',
   'check_clearance.aPieces': WHOLE_BODY,

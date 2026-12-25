@@ -6236,6 +6236,15 @@ Built with Claude Code, reviewed by me.
 **Evidence:** multigrid on every static solve -> diff; 129.5 s and 45.9 s -> Lighten runs this session (production build, one run each); 23-36 s -> docs/decisions/3d-print-analysis.md
 **To Add:** screenshot of a lightened block with its pockets
 
+## 2026-12-25T13:55:29-0600 — analyse_hull's waterline can be drawn back onto a capture
+
+**Post:** capture_view can now draw the waterline analyse_hull finds, as outlines over the picture. An agent gets the hull's flotation outline from one call and can check it in the next. Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #WebGL #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** marker.pathsMm draws over the picture -> diff (src/render/analysisMarker.js, src/render/offscreenCapture.js); analyse_hull thins its waterline to 240 points at most (0.1 mm tolerance unless more is needed to fit), rounded to 0.01 mm -> diff (src/core/analysis/hydro/waterline.js); 75 points, 1,539 characters for a 360 x 120 x 60 mm hull -> MCP client drive this session, headless Chromium, WebKit and Firefox against the production build
+**To Add:** screenshot of a capture_view picture with the waterline drawn over a hull
+
 ## 2026-12-25T20:06:20Z — Use the mesh now ends Lighten's pocket search (ui-216)
 
 **Post:** Lighten spent most of its wait hunting for editable pockets, and Stop threw the mesh away too. A button beside Stop now ends only that search and keeps the mesh. One laptop: button at 23 s, mesh shown 0.2 s after the press. Built with Claude Code, reviewed by me. #CAD #OpenSource

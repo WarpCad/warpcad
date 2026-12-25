@@ -40,8 +40,13 @@ export const LIVE_PREVIEW_MARKER = '.live-bridge'
 
 /** A Server-Sent Events comment every this often, so an idle stream is not cut by a proxy. */
 const HEARTBEAT_MS = 20_000
-/** A tab message is one call's result or one access change; anything larger is not from the tab. */
-const MAX_BODY_BYTES = 64 * 1024
+/**
+ * A tab message is one call's result or one access change; anything larger is not from the tab. A
+ * `capture_view` result carries its PNG as base64 (at most 1568 x 1176 px, about 10 MB if nothing
+ * compressed), so the limit is above that (`TODO/ai-087`: at 64 KiB most pictures were refused and the
+ * call waited out its time).
+ */
+const MAX_BODY_BYTES = 12 * 1024 * 1024
 /** The preview port `vite.config.js` pins. Used only if the server reports no address. */
 const DEFAULT_PORT = 4173
 

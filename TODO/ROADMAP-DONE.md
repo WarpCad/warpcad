@@ -1168,6 +1168,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `io-064` | The Android, Windows and Mac apps now keep a second note that a project was saved outside web storage, so clearing all web storage still gets the cleared-data message | Finding | — | 10, 28 |
 | ✅ `testing-074` | Two dev-only specs failed when the dev set ran in parallel: one read a volume before the worker had measured it, and an early click on **Assistant** opened the key sheet on a browser with WebMCP (an app bug, fixed) | Finding | — | none |
 | ✅ `perf-013` | A faster static solve for Lighten's two stress checks: multigrid preconditions every static solve. [`done/perf-013`](done/perf-013-faster-static-solve-for-the-lighten-checks.md) | Finding | — | none |
+| ✅ `ai-087` | `capture_view`'s marker takes outlines (`pathsMm`), so `analyse_hull`'s waterline shows in the picture. [`done/ai-087`](done/ai-087-capture-view-marker-draws-a-waterline.md) | Feature | — | 39 |
 
 ---
 ---
@@ -2081,5 +2082,6 @@ convention going forward.
 | `core-168` | 2026-12-25 22:37 | about 52m from the start of the recorded step at 21:45 to this row, about 13 minutes of waiting for the landing turn and the landing run included. Opus wrote the fix, Sonnet drove, documented and landed it. |
 | `ai-089` | 2026-12-25 22:55 | about 9m from the start of work at 22:46 to this row, the landing run still going. Sonnet wrote, drove, documented and landed it. |
 | `ui-221` | 2026-12-25 23:25 | about 35m from the start to this row, part of the landing run included. Sonnet built, drove and landed it. Filed two findings on the panels in that corner. |
+| `ai-087` | 2026-12-25 23:41 | about 40m from the claim to a tested commit; it then waited for edits to `TODO/NEW-TODO.md` to be committed and was landed by a later session. Sonnet built, drove and landed it; it also fixed the preview bridge's 64 KiB limit and a floating-position crash. |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

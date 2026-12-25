@@ -6,8 +6,19 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-25 (found by ai-083)
 depends: []
-status: open
+status: done
 ---
+
+**What shipped** (2026-12-25). `marker.pathsMm` as proposed: at most 16 outlines and 600 points, at least 2 points each,
+drawn over the picture (the result's note says the far side shows through, as the viewport's line does); a segment with an
+end behind the camera is left out. Three things went beyond the file:
+
+- `analyse_hull` now thins its waterline (240 points at most, to 0.1 mm unless a hull needs more slack to fit, rounded to 0.01 mm), so an agent can write it back
+  into the call; a finely meshed hull gave hundreds or thousands of points.
+- The preview host of the live bridge (`npm start`, `npm run preview`) refused any reply over 64 KiB, so a
+  `capture_view` picture over about 48 KB never reached an MCP client, with or without a marker. The limit is now 12 MiB.
+- Driving scenario 39: a heavy weight near one end of a hull threw a `RangeError` (*Something went wrong*, the turn lost).
+  `floatingPosition` now refuses it in a sentence.
 
 ## Goal
 

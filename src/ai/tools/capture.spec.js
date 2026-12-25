@@ -226,3 +226,67 @@ describe('capture_view — a strength marker (TODO/ai-084)', () => {
     expect(props.marker.properties.label.description).toMatch(/MPa/)
   })
 })
+
+describe('capture_view — outlines on the marker (TODO/ai-087)', () => {
+  const run = (/** @type {any} */ input) => {
+    const document = createDocument()
+    create(document, { op: 'primitive.cuboid', positionMm: [0, 0, 0], params: { size: [60, 12, 6] } })
+    const capture = fakeCapture()
+    const result = /** @type {any} */ (tools.run({ ...makeContext({ document }), capture }, 'capture_view', { view: 'iso', ...input }))
+    return { result, capture }
+  }
+  const square = [[0, 0, 3], [10, 0, 3], [10, 10, 3], [0, 10, 3], [0, 0, 3]]
+  const line = (/** @type {number} */ count) => Array.from({ length: count }, (_, i) => [i, 0, 0])
+
+  it('hands the renderer the outlines, and says what was drawn without echoing them back', () => {
+    const { result, capture } = run({ marker: { pointMm: [0, 0, 3], label: '3 mm draught', pathsMm: [square] } })
+    expect(result.error).toBeUndefined()
+    expect(capture.requests[0].marker).toEqual({ pointMm: [0, 0, 3], label: '3 mm draught', pathsMm: [square] })
+    expect(result.markerDrawn).toMatchObject({ pointMm: [0, 0, 3], label: '3 mm draught', outlines: 1, outlinePoints: 5 })
+    expect(result.markerDrawn.pathsMm).toBeUndefined()
+    expect(result.markerDrawn.note).toMatch(/far side/i)
+  })
+
+  it('gives the same call as before without outlines, and for an empty list', () => {
+    for (const marker of [{ pointMm: [0, 0, 3], label: 'x' }, { pointMm: [0, 0, 3], label: 'x', pathsMm: [] }]) {
+      const { result, capture } = run({ marker })
+      expect(capture.requests[0].marker).toEqual({ pointMm: [0, 0, 3], label: 'x' })
+      expect(result.markerDrawn.outlines).toBeUndefined()
+      expect(result.markerDrawn.note).not.toMatch(/far side/i)
+    }
+  })
+
+  it('takes exactly the caps and refuses one more, saying what to change, rendering nothing', () => {
+    const at = { pointMm: [0, 0, 0] }
+    expect(run({ marker: { ...at, pathsMm: Array.from({ length: 16 }, () => line(2)) } }).result.error).toBeUndefined()
+    expect(run({ marker: { ...at, pathsMm: [line(300), line(300)] } }).result.error).toBeUndefined()
+    for (const [pathsMm, says] of /** @type {const} */ ([
+      [Array.from({ length: 17 }, () => line(2)), /at most 16 outlines/],
+      [[line(601)], /at most 600 points/],
+      [[line(301), line(300)], /at most 600 points/],
+    ])) {
+      const refused = run({ marker: { ...at, pathsMm } })
+      expect(refused.result.error).toMatch(says)
+      expect(refused.capture.requests).toHaveLength(0)
+    }
+  })
+
+  it('refuses a malformed outline: not a list, a short point, a value that is not finite, a single point', () => {
+    for (const pathsMm of ['square', [square[0]], [[[0, 0]]], [[[0, 0, 0], [1, 0, NaN]]], [[[0, 0, 0], [1, 0, Infinity]]], [[[0, 0, 0], [1, 0, '0']]], [[[0, 0, 0]]], [[]]]) {
+      const refused = run({ marker: { pointMm: [0, 0, 0], pathsMm } })
+      expect(refused.result.error === 'invalid input' ? refused.result.reason : refused.result.error, JSON.stringify(pathsMm)).toMatch(/pathsMm/)
+      expect(refused.capture.requests).toHaveLength(0)
+    }
+  })
+
+  it('takes analyse_hull’s waterline as it comes', () => {
+    const document = createDocument()
+    const made = /** @type {any} */ (tools.run(makeContext({ document }), 'create', { op: 'primitive.cuboid', positionMm: [0, 0, 0], params: { size: [400, 120, 60] } }))
+    const hull = /** @type {any} */ (tools.run(makeContext({ document }), 'analyse_hull', { ids: [made.applied[0].bodyId], masses: [{ massKg: 1.5 }] }))
+    const { loopsMm, labelPointMm, label } = hull.waterline
+    const capture = fakeCapture()
+    const result = /** @type {any} */ (tools.run({ ...makeContext({ document }), capture }, 'capture_view', { view: 'iso', marker: { pointMm: labelPointMm, label, pathsMm: loopsMm } }))
+    expect(result.error).toBeUndefined()
+    expect(capture.requests[0].marker.pathsMm).toEqual(loopsMm)
+  })
+})

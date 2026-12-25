@@ -150,3 +150,87 @@ export function waterlineLoopsOf(hull, normal, offsetMm) {
     return depth % 2 === 0
   })
 }
+
+/**
+ * Which points of an open polyline Douglas-Peucker keeps between `first` and `last`, without recursion.
+ *
+ * @param {readonly Vec3Mm[]} points
+ * @param {number} first
+ * @param {number} last
+ * @param {number} toleranceMm
+ * @param {Uint8Array} keep Marked in place.
+ * @returns {void}
+ */
+function keepBetween(points, first, last, toleranceMm, keep) {
+  keep[first] = 1
+  keep[last] = 1
+  const stack = [[first, last]]
+  while (stack.length > 0) {
+    const [from, to] = /** @type {[number, number]} */ (stack.pop())
+    const a = points[from]
+    const b = points[to]
+    const dx = b[0] - a[0]
+    const dy = b[1] - a[1]
+    const dz = b[2] - a[2]
+    const length2 = dx * dx + dy * dy + dz * dz
+    let worst = toleranceMm
+    let at = -1
+    for (let i = from + 1; i < to; i += 1) {
+      const p = points[i]
+      const along = length2 > 0 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy + (p[2] - a[2]) * dz) / length2)) : 0
+      const away = Math.hypot(p[0] - a[0] - along * dx, p[1] - a[1] - along * dy, p[2] - a[2] - along * dz)
+      if (away > worst) {
+        worst = away
+        at = i
+      }
+    }
+    if (at >= 0) {
+      keep[at] = 1
+      stack.push([from, at], [at, to])
+    }
+  }
+}
+
+/**
+ * @param {readonly Vec3Mm[]} loop A closed loop: the last point repeats the first.
+ * @param {number} toleranceMm
+ * @returns {Vec3Mm[]}
+ */
+function simplifyLoop(loop, toleranceMm) {
+  if (loop.length <= 4) return loop.slice()
+  // A closed loop has no chord to measure from, so it is split at the point farthest from its start.
+  let far = 0
+  let farthest = -1
+  for (let i = 1; i < loop.length - 1; i += 1) {
+    const away = Math.hypot(loop[i][0] - loop[0][0], loop[i][1] - loop[0][1], loop[i][2] - loop[0][2])
+    if (away > farthest) {
+      farthest = away
+      far = i
+    }
+  }
+  const keep = new Uint8Array(loop.length)
+  keepBetween(loop, 0, far, toleranceMm, keep)
+  keepBetween(loop, far, loop.length - 1, toleranceMm, keep)
+  return loop.filter((_, index) => keep[index] === 1)
+}
+
+/**
+ * `TODO/ai-087`: thin closed loops until they are small enough to hand back to a tool. A finely
+ * meshed hull gives a point for every triangle the water crosses, hundreds or thousands of them,
+ * and an agent has to write them out again as `capture_view`'s `marker.pathsMm`. Every dropped
+ * point stays within the tolerance of what is left; the tolerance doubles until the loops fit
+ * `maxPoints` together.
+ *
+ * @param {readonly (readonly Vec3Mm[])[]} loops Closed loops, millimetres.
+ * @param {{ toleranceMm: number, maxPoints: number }} options
+ * @returns {Vec3Mm[][]}
+ */
+export function simplifyLoops(loops, { toleranceMm, maxPoints }) {
+  let tolerance = toleranceMm
+  for (;;) {
+    const out = loops.map((loop) => simplifyLoop(loop, tolerance))
+    // A loop cannot go below a few points, so many tiny loops may never fit; stop well past any hull.
+    if (out.reduce((sum, loop) => sum + loop.length, 0) <= maxPoints || !(tolerance > 0) || tolerance > 1000) return out
+    tolerance *= 2
+  }
+}

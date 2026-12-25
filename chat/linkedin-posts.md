@@ -9025,6 +9025,19 @@ Built with Claude Code, reviewed by me.
 **Evidence:** 43 vs 1,152 iterations, 227 s and 1,856 MiB -> bench/analysis-solve.mjs runs this session; 129.5/45.9 s and 176.8/89.9/87.3 s -> Lighten runs this session; 23-36 s -> docs/decisions/3d-print-analysis.md
 **To Add:** screenshot of a lightened block with its pockets
 
+## 2026-12-25T13:55:29-0600 — analyse_hull's waterline can be drawn back onto a capture
+
+**Post:** WarpCad's hull tools can now show a model where the water line sits, not only report it. analyse_hull returns the outline where the water plane meets the hull, thinned to 240 points or fewer, so the same outline goes straight back into capture_view and is drawn over the picture. The far side shows through the model, and segments with an end behind the camera are skipped.
+
+Two faults surfaced on the way. The live bridge refused any tab reply over 64 KiB, so any picture over about 48 KB never reached the MCP client; the limit is now 12 MiB. A weight placed far toward one end could stand the hull on end and throw a RangeError, which lost the Assistant turn; it now refuses with a sentence saying to move the weight toward the middle.
+
+In a drive through a real MCP client against the production build, in headless Chromium, WebKit and Firefox, a 360 x 120 x 60 mm lens-shaped hull gave a 75-point, 1,539-character outline. Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #Geometry #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** far-side and behind-camera behaviour -> diff (src/render/analysisMarker.js, src/render/offscreenCapture.js); thinning to 240 points, 0.1 mm, 0.01 mm rounding -> diff (src/core/analysis/hydro/waterline.js); 12 MiB limit replacing 64 KiB -> diff (mcp/livePreview.js); RangeError refusal -> diff (src/core/analysis/hydro/hydrostatics.js) and its spec; 75 points, 1,539 characters -> MCP client drive this session, headless Chromium, WebKit and Firefox, production build; not checked: a live model writing the outline back, a real phone or tablet, Safari itself
+**To Add:** screenshot of a capture_view picture with the waterline drawn over a hull
+
 ## 2026-12-25T20:06:20Z — Use the mesh now ends Lighten's pocket search (ui-216)
 
 **Post:** WarpCad's Analyse panel can lighten a part to a set share of its volume. It works out a mesh first, then searches for pockets you can still edit. On a 60 x 20 x 30 mm block that search was most of the wait, and Stop threw the finished mesh away with it.

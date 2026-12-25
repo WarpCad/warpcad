@@ -61,6 +61,14 @@ const NEARLY_EMPTY = 0.002
  */
 
 /**
+ * @typedef {object} CaptureMarker
+ * @property {Vec3} pointMm World millimetres.
+ * @property {string} label
+ * @property {Vec3[][]} [pathsMm] `TODO/ai-087`: outlines in world millimetres (`analyse_hull`'s waterline),
+ *   drawn point to point; absent when there are none.
+ */
+
+/**
  * @typedef {object} CaptureRequest
  * @property {string} view One of {@link CAPTURE_VIEW_NAMES}.
  * @property {CaptureBody[]} bodies What to draw.
@@ -75,8 +83,8 @@ const NEARLY_EMPTY = 0.002
  * @property {[Vec3, Vec3] | null} boundsMm The box to frame; `null` for an empty scene.
  * @property {number} widthPx
  * @property {number} heightPx
- * @property {{ pointMm: Vec3, label: string } | null} [marker] `TODO/ai-084`: a strength check's
- *   critical point (world millimetres) and its short label, drawn as a ring and a pill in the danger colour.
+ * @property {CaptureMarker | null} [marker] `TODO/ai-084`: a strength check's critical point (world
+ *   millimetres) and its short label, drawn as a ring and a pill in the danger colour, with any outlines under them.
  * @property {import('./overlay.js').CaptureOverlay | null} [overlay] `TODO/ai-008`: a reference
  *   image to draw under the model, which is then drawn semi-transparent from straight above.
  */
@@ -146,6 +154,10 @@ function opacityOf(body) {
 /** `TODO/ai-084`: the longest marker label; a card's is ("16.3 MPa") a few characters. */
 const MARKER_LABEL_MAX = 40
 
+/** `TODO/ai-087`: the most outlines a marker carries, and the most points in all of them together. */
+const MARKER_OUTLINES_MAX = 16
+const MARKER_OUTLINE_POINTS_MAX = 600
+
 const ID_LIST = { type: /** @type {'array'} */ ('array'), items: { type: /** @type {'string'} */ ('string') } }
 
 /** @returns {Tool} */
@@ -161,7 +173,8 @@ export function createCaptureTool() {
       'tilt draws one body turned angleDeg about one of its edges (ids from describe_body) with whatever it then overlaps in red, for a part that rocks into place: ' +
       'take the angle from check_clearance’s tilt sweep (captureAtDeg). field takes the handle analyse_stress returned (field-3) and colours that body by the result, blue lowest to red highest; ' +
       'the result gives the range with its unit. marker draws a ring and a label (for example "16.3 MPa") at a point in millimetres, ' +
-      'so a strength check\u2019s most stressed point (check_strength\u2019s peak.atMm and stress) shows in the picture; it is not drawn over an overlay.',
+      'so a strength check\u2019s most stressed point (check_strength\u2019s peak.atMm and stress) shows in the picture; it is not drawn over an overlay. ' +
+      'marker.pathsMm also draws outlines: for the waterline analyse_hull found, pass its waterline.labelPointMm as pointMm, waterline.label as label and waterline.loopsMm as pathsMm.',
     inputSchema: objectSchema(
       {
         view: { type: 'string', enum: CAPTURE_VIEW_NAMES, description: 'Which way to look: iso is the 3/4 Home view.' },
@@ -188,9 +201,16 @@ export function createCaptureTool() {
           {
             pointMm: vectorSchema(3, 'Where to draw the ring, as [x, y, z] in millimetres (world space); for a strength check its peak.atMm.'),
             label: { type: 'string', description: `Short text beside the ring, at most ${MARKER_LABEL_MAX} characters: the figure with its unit as the check reported it, such as "16.3 MPa". Default none.` },
+            pathsMm: {
+              type: 'array',
+              description:
+                `Outlines in world millimetres, each a list of [x, y, z] points drawn point to point (repeat the first point to close one): analyse_hull\u2019s waterline.loopsMm as it is. ` +
+                `At most ${MARKER_OUTLINES_MAX} outlines and ${MARKER_OUTLINE_POINTS_MAX} points in all, at least 2 points each. Drawn over the picture, so the far side shows through the model. Default none.`,
+              items: { type: 'array', items: vectorSchema(3, 'One point, [x, y, z] in millimetres.') },
+            },
           },
           ['pointMm'],
-          'A ring and a label in the danger colour on one point of the model, as the Assistant\u2019s strength card draws them on screen.'
+          'A ring and a label in the danger colour on one point of the model, and any outlines, as the Assistant\u2019s strength and hull cards draw them on screen.'
         ),
         field: { type: 'string', description: 'A field handle from analyse_stress (field-3): colour its body by that result, blue lowest to red highest.' },
       },
@@ -236,7 +256,7 @@ export function createCaptureTool() {
         .bodies()
         .filter((body) => wanted === null || wanted.has(body.id))
         .map((body) => (tilted !== null && body.id === tilted.id ? { ...body, geometry: tilted.geometry } : body))
-      /** @type {{ pointMm: Vec3, label: string } | null} */
+      /** @type {CaptureMarker | null} */
       let marker = null
       if (input.marker !== undefined) {
         const point = input.marker.pointMm
@@ -246,7 +266,9 @@ export function createCaptureTool() {
         const label = input.marker.label ?? ''
         if (typeof label !== 'string' || label.length > MARKER_LABEL_MAX) return { error: `marker.label must be text of at most ${MARKER_LABEL_MAX} characters, such as "16.3 MPa".` }
         if (input.overlay !== undefined) return { error: 'marker is drawn in the named perspective views, not over a reference overlay (which is a straight-down plan view). Ask for them in two captures.' }
-        marker = { pointMm: [point[0], point[1], point[2]], label }
+        const outlines = outlinesOf(input.marker.pathsMm)
+        if (typeof outlines === 'string') return { error: outlines }
+        marker = { pointMm: [point[0], point[1], point[2]], label, ...(outlines.length > 0 ? { pathsMm: outlines } : {}) }
       }
       const resolved = resolveOverlay(ctx, input)
       if (resolved.error !== undefined) return { error: resolved.error }
@@ -293,7 +315,7 @@ export function createCaptureTool() {
             }
           : {}),
         ...(field === null ? {} : { fieldDrawn: fieldNote(input.field, field, bodies.some((body) => body.id === field?.bodyId)) }),
-        ...(marker === null ? {} : { markerDrawn: { ...marker, note: 'A red ring and this label mark that point in the picture; it is drawn over the model, not part of it.' } }),
+        ...(marker === null ? {} : { markerDrawn: markerNote(marker) }),
         ...(framed ? { framedMm: [round3(framed[0]), round3(framed[1])] } : {}),
         contentFraction: Math.round(image.contentFraction * 1000) / 1000,
         ...(overlay
@@ -315,6 +337,57 @@ export function createCaptureTool() {
         image: { mediaType: image.mediaType, data: image.data },
       }
     },
+  }
+}
+
+/**
+ * `TODO/ai-087`: the marker's outlines as the renderer takes them, or the sentence that says what is
+ * wrong with them. The input is the model's, so its size is capped here.
+ *
+ * @param {unknown} value `marker.pathsMm`.
+ * @returns {Vec3[][] | string}
+ */
+function outlinesOf(value) {
+  if (value === undefined) return []
+  const shape = 'marker.pathsMm must be a list of outlines, each a list of at least 2 points [x, y, z] of finite numbers in millimetres; analyse_hull\u2019s waterline.loopsMm is one.'
+  if (!Array.isArray(value)) return shape
+  if (value.length > MARKER_OUTLINES_MAX) return `marker.pathsMm takes at most ${MARKER_OUTLINES_MAX} outlines and ${value.length} were given: send the outer ones, or ask for them in two captures.`
+  let points = 0
+  for (const path of value) {
+    if (!Array.isArray(path) || path.length < 2) return shape
+    points += path.length
+    if (points > MARKER_OUTLINE_POINTS_MAX) return `marker.pathsMm takes at most ${MARKER_OUTLINE_POINTS_MAX} points in all: send fewer points in each outline (leave out those on straight stretches).`
+  }
+  /** @type {Vec3[][]} */
+  const outlines = []
+  for (const path of value) {
+    /** @type {Vec3[]} */
+    const out = []
+    for (const point of path) {
+      if (!Array.isArray(point) || point.length !== 3 || !point.every((/** @type {unknown} */ number) => typeof number === 'number' && Number.isFinite(number))) return shape
+      out.push([point[0], point[1], point[2]])
+    }
+    outlines.push(out)
+  }
+  return outlines
+}
+
+/**
+ * What `capture_view` says about the marker it drew: the point and label, and how much outline, not
+ * the points themselves, which the caller already has.
+ *
+ * @param {CaptureMarker} marker
+ * @returns {{ pointMm: Vec3, label: string, outlines?: number, outlinePoints?: number, note: string }}
+ */
+function markerNote(marker) {
+  const { pathsMm, ...at } = marker
+  const ring = 'A red ring and this label mark that point in the picture; it is drawn over the model, not part of it.'
+  if (pathsMm === undefined) return { ...at, note: ring }
+  return {
+    ...at,
+    outlines: pathsMm.length,
+    outlinePoints: pathsMm.reduce((sum, path) => sum + path.length, 0),
+    note: `${ring} The red outline is drawn over the model too, so its far side shows through where the model would hide it.`,
   }
 }
 

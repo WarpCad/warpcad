@@ -80,6 +80,12 @@ const FREEBOARD_STATIONS = 32;
 const DEFAULT_MAX_ITERATIONS = 50;
 /** The largest turn of the water normal in one Newton step, radians. */
 const MAX_STEP_RAD = 0.25;
+
+/**
+ * Past this trim a hull is standing on end, which keel-down hydrostatics does not describe: the
+ * water's frame is built along the hull's length and is lost when the two line up (`TODO/ai-087`).
+ */
+const MAX_TRIM_SINE = Math.sin((80 * Math.PI) / 180);
 /** Samples of the immersed volume when looking for the most a hull can displace. */
 const VOLUME_SCAN_SAMPLES = 64;
 
@@ -871,6 +877,14 @@ export function floatingPosition(geometry, masses, options = {}) {
       n[2] + alpha * u[2] + beta * v[2],
     ]);
     iterations += 1;
+    if (Math.abs(normal[hull.lengthAxis]) > MAX_TRIM_SINE) {
+      return {
+        ok: false,
+        reason:
+          "The weight is so far toward one end that the hull stands on end, so there is no floating " +
+          "position with its keel down; move the weight toward the middle.",
+      };
+    }
     solved = offsetForVolume(hull, normal, volumeMm3, immersion.offsetMm);
     if (!solved.ok)
       return sinksRefusal(centre.massKg, solved.maxVolumeMm3, kgPerMm3, true);

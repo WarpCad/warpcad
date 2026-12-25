@@ -68,6 +68,7 @@ inputs. A body that is not a closed solid, or is not modelled upright, gets a se
 | Where they sit | *The battery is 100 mm behind the middle.* Or the name of a block you modelled for the battery: its centre is used. With no place given, a weight sits at the hull's own centre. |
 | The water | *In the sea* for salt water. Fresh water is the default, and the reply says so. |
 | A speed | *How much power to go 0.5 m/s?* The default is hull speed. |
+| A picture | *Where does the hull float? Show me a picture with the waterline drawn.* The reply carries a picture with the outline, a ring and the draught on the hull; the far side of the outline shows through. |
 
 ## What it tells you
 

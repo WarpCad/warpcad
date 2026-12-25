@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
 
-import { captureMarkerPoint, createAnalysisMarkerAnnotation, drawAnalysisMarker, updateAnalysisMarker } from './analysisMarker.js'
+import { captureMarkerPoint, captureOutlines, createAnalysisMarkerAnnotation, drawAnalysisMarker, drawAnalysisOutlines, updateAnalysisMarker } from './analysisMarker.js'
 import { createOrbitCamera } from './camera.js'
 
 describe('updateAnalysisMarker', () => {
@@ -87,5 +87,41 @@ describe('captureMarkerPoint and drawAnalysisMarker (TODO/ai-084)', () => {
     const { calls, context } = recorder()
     drawAnalysisMarker(context, { x: 100, y: 100 }, '', '#b3261e', 768, 576, '#101010')
     expect(calls.some((entry) => entry.call === 'fillText')).toBe(false)
+  })
+
+  it('strokes an outline at its projected points, segment by segment', () => {
+    const path = [[0, 0, 5], [20, 0, 5], [20, 10, 5]]
+    const outlines = captureOutlines(framed, 45, [path], 768, 576)
+    const at = path.map((point) => captureMarkerPoint(framed, 45, point, 768, 576))
+    const { calls, context } = recorder()
+    drawAnalysisOutlines(context, outlines, '#b3261e', 768)
+    const drawn = calls.filter((entry) => entry.call === 'moveTo' || entry.call === 'lineTo')
+    expect(drawn.map((entry) => entry.call)).toEqual(['moveTo', 'lineTo', 'lineTo'])
+    drawn.forEach((entry, index) => {
+      expect(entry.args[0]).toBeCloseTo(at[index].x, 6)
+      expect(entry.args[1]).toBeCloseTo(at[index].y, 6)
+    })
+    const stroke = calls.find((entry) => entry.call === 'stroke')
+    expect(stroke?.strokeStyle).toBe('#b3261e')
+    expect(calls.some((entry) => entry.call === 'fill' || entry.call === 'closePath')).toBe(false)
+  })
+
+  it('draws nothing for no outlines and for a single point', () => {
+    for (const paths of [[], [[[0, 0, 5]]]]) {
+      const { calls, context } = recorder()
+      drawAnalysisOutlines(context, captureOutlines(framed, 45, paths, 768, 576), '#b3261e', 768)
+      expect(calls.some((entry) => entry.call === 'lineTo')).toBe(false)
+    }
+  })
+
+  it('breaks the line at a point behind the camera instead of drawing a stray one', () => {
+    const behind = [1e6, 1e6, 1e6]
+    const path = [[0, 0, 5], [20, 0, 5], behind, [20, 10, 5], [0, 10, 5]]
+    const { calls, context } = recorder()
+    drawAnalysisOutlines(context, captureOutlines(framed, 45, [path], 768, 576), '#b3261e', 768)
+    const drawn = calls.filter((entry) => entry.call === 'moveTo' || entry.call === 'lineTo')
+    expect(drawn.map((entry) => entry.call)).toEqual(['moveTo', 'lineTo', 'moveTo', 'lineTo'])
+    const gap = captureMarkerPoint(framed, 45, [20, 10, 5], 768, 576)
+    expect(drawn[2].args[0]).toBeCloseTo(gap.x, 6)
   })
 })

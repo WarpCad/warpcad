@@ -256,8 +256,7 @@ function checkDetails(name, result) {
     }
   }
   if (name === 'analyse_tipping') {
-    // `TODO/ai-085`: the verdict, the angle and the direction. No card: Show on part needs capture_view's
-    // marker to draw paths first (TODO/NEW-TODO.md).
+    // `TODO/ai-085`: the verdict, the angle and the direction. No card yet.
     return typeof result?.summary === 'string' ? { summary: result.summary } : {}
   }
   if (name === 'lighten_part') {

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { test, expect } from '@playwright/test'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { clickAssistant } from './support/assistantEntry.js'
 
@@ -329,6 +329,71 @@ test('capture_view with overlaps draws where two bodies overlap in red, through 
     return count
   }, src)
   expect(red, 'red pixels where the cubes overlap').toBeGreaterThan(200)
+})
+
+test('capture_view draws analyse_hull’s waterline from marker.pathsMm (TODO/ai-087)', async ({ page }, info) => {
+  /** @type {any} */
+  let waterline = null
+  /** The waterline as the model read it, out of the last tool result it was sent. @param {string} body */
+  const readWaterline = (body) => {
+    const block = JSON.parse(body).messages.at(-1).content.find((/** @type {any} */ entry) => entry.type === 'tool_result')
+    const text = typeof block.content === 'string' ? block.content : block.content.map((/** @type {any} */ part) => part.text ?? '').join('')
+    return JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)).waterline
+  }
+  const look = (/** @type {any} */ extra) => ({
+    calls: [{ name: 'capture_view', input: { view: 'iso', marker: { pointMm: waterline.labelPointMm, label: waterline.label, ...extra } } }],
+  })
+  await scriptedProvider(page, [
+    { calls: [{ name: 'create', input: { op: 'primitive.cuboid', positionMm: [0, 0, 0], params: { size: [400, 120, 60] } } }] },
+    (body) => ({ calls: [{ name: 'analyse_hull', input: { ids: [body.match(/cuboid-[a-z2-7]{6}-\d+/)?.[0]], masses: [{ massKg: 1.5 }] } }] }),
+    (body) => {
+      waterline = readWaterline(body)
+      return look({})
+    },
+    () => look({ pathsMm: waterline.loopsMm }),
+    { text: 'The waterline is drawn.' },
+  ])
+  await connect(page)
+  await page.getByTestId('ai-input').fill('where does a 1.5 kg barge float? show me the waterline')
+  await page.getByTestId('ai-send').click()
+  await expect(page.getByTestId('ai-assistant-message').last()).toHaveText('The waterline is drawn.', { timeout: 60_000 })
+
+  const thumbnails = page.getByTestId('ai-activity-thumbnail-img')
+  await expect(thumbnails).toHaveCount(2)
+  const [plain, outlined] = await Promise.all([0, 1].map(async (index) => /** @type {string} */ (await thumbnails.nth(index).getAttribute('src'))))
+  writeFileSync(join(SNAPSHOT_DIR, `waterline-${info.project.name}.png`), Buffer.from(outlined.split(',')[1], 'base64'))
+
+  // The pixels the outline added: red, and spread along the whole hull rather than one more ring.
+  const added = await page.evaluate(async ([before, after]) => {
+    const read = async (/** @type {string} */ url) => {
+      const img = document.createElement('img')
+      img.src = url
+      await img.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = img.naturalWidth
+      canvas.height = img.naturalHeight
+      const context = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'))
+      context.drawImage(img, 0, 0)
+      return context.getImageData(0, 0, canvas.width, canvas.height)
+    }
+    const a = await read(before)
+    const b = await read(after)
+    let count = 0
+    let left = Infinity
+    let right = -Infinity
+    for (let i = 0; i < b.data.length; i += 4) {
+      const red = b.data[i] > 170 && b.data[i + 1] < 120 && b.data[i + 2] < 120
+      const wasRed = a.data[i] > 170 && a.data[i + 1] < 120 && a.data[i + 2] < 120
+      if (!red || wasRed) continue
+      count += 1
+      const x = (i / 4) % b.width
+      left = Math.min(left, x)
+      right = Math.max(right, x)
+    }
+    return { count, span: (right - left) / b.width }
+  }, [plain, outlined])
+  expect(added.count, 'red pixels the outline added').toBeGreaterThan(1500)
+  expect(added.span, 'the outline runs across the hull').toBeGreaterThan(0.45)
 })
 
 test('a failed check reads as a distinct row: a 0.3 mm fin is flagged by check_printability', async ({ page }) => {

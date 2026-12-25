@@ -57,7 +57,7 @@ import {
 import { STANDARD_VIEWS, positionFromSpherical, upFromSpherical } from './camera.js'
 import { createBodyMaterial, createBodyObject, disposeBodyObject } from './mesh.js'
 import { referenceImageMatrix } from './referenceImage.js'
-import { captureMarkerPoint, drawAnalysisMarker } from './analysisMarker.js'
+import { captureMarkerPoint, captureOutlines, drawAnalysisMarker, drawAnalysisOutlines } from './analysisMarker.js'
 import { fieldPaletteOf, paintFieldColors, subdivideTriangles } from './resultField.js'
 import { fieldStats } from '../core/analysis/resultField.js'
 import { clipMaterial, createSectionCapMaterial, createSectionPlane, createSectionTwin } from './sectionPlane.js'
@@ -370,6 +370,8 @@ export function createOffscreenCapture({ renderer, graph, makeCanvas }) {
       let camera
       /** @type {{ x: number, y: number, label: string } | null} */
       let marker = null
+      /** @type {{ x: number, y: number }[][]} `TODO/ai-087`: the marker's outlines, picture pixels. */
+      let outlines = []
       if (overlay) {
         const top = frameTopOrthographic(request.boundsMm ?? EMPTY_BOUNDS, aspect)
         const ortho = new OrthographicCamera(-top.halfWidth, top.halfWidth, top.halfHeight, -top.halfHeight, 0.1, top.depth)
@@ -389,6 +391,7 @@ export function createOffscreenCapture({ renderer, graph, makeCanvas }) {
         perspective.lookAt(framed.target.x, framed.target.y, framed.target.z)
         camera = perspective
         marker = markerForCapture(request, framed, graph.camera.fov, widthPx, heightPx)
+        outlines = captureOutlines(framed, graph.camera.fov, request.marker?.pathsMm ?? [], widthPx, heightPx)
       }
       camera.updateMatrixWorld(true)
 
@@ -441,6 +444,7 @@ export function createOffscreenCapture({ renderer, graph, makeCanvas }) {
       context.drawImage(full, 0, 0, widthPx, heightPx)
       const stats = pixelStats(context.getImageData(0, 0, widthPx, heightPx).data, rgbOf(colors.background))
       // `TODO/ai-084`: drawn after the statistic, so it never hides a blank picture; plain 2D canvas calls.
+      drawAnalysisOutlines(context, outlines, cssOf(colors.overlap), widthPx)
       if (marker) drawAnalysisMarker(context, marker, marker.label, cssOf(colors.overlap), widthPx, heightPx, cssOf(colors.background))
       const url = out.toDataURL('image/png')
       return {
