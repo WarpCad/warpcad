@@ -1,5 +1,21 @@
 # LinkedIn Posts
 
+## [2026-12-25T18:19:00Z] — "In view" has to mean the part of the screen you can see
+
+**Post:** WarpCad's strength checks have a Show on part button: it frames the body and rings the spot under most stress. On a phone, the ring could end up behind the Assistant's bottom sheet. For a 500 mm spar marked at its root, it did every time.
+
+The camera was fitting the part to the whole 3D view, and the sheet covers about half of it. It now fits to what is left, aiming below the part so it rises above the sheet. The sheet's height is read from the same style rule that lifts the other controls, so there is no second list of sizes to drift. It also fixed a boat's waterline ring that sat at the sheet's edge, mostly hidden.
+
+The trade-off: orbiting right afterwards turns about a point slightly below the part.
+
+Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource #WebGL
+**Disclosure:** Built with Claude Code.
+**Evidence:** new specs red before the change; before and after marker positions measured in emulated Chromium, Firefox and WebKit
+**Not checked:** a real phone or tablet, and a live model (the replies were scripted)
+**To Add:** repo URL once public, docs site URL once it exists
+
 ## [2026-12-25T06:10:00Z] — A face that added up to nothing
 
 **Post:** One union of four overlapping shapes exported from WarpCad with a whole flat face missing. The model looked right on screen, and the printability check reported it closed.

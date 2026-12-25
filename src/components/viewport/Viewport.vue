@@ -488,15 +488,32 @@ function syncOverlay() {
 
 // **Show on part** on a strength-check card (`TODO/ui-205`): frame the body, then draw the marker.
 // Only the camera moves; the selection and the document are not touched.
+// A bottom sheet (the Assistant, the Analyse panel) covers the foot of the view (`TODO/ui-217`). How much
+// is `--layout-viewport-bottom-inset`, a `calc()` that only layout resolves, so the hidden `coveredEl` is
+// sized by it and read here. Two frames on: the sheet first drops to Half or folds, and is measured.
+/** @type {import('vue').Ref<HTMLElement | null>} */
+const coveredEl = ref(null)
+let markerFrameRaf = 0
+function frameMarkedBody() {
+  markerFrameRaf = 0
+  const bounds = analysisMarker.frameBounds
+  if (bounds === null) return
+  orbit.frameBounds(bounds[0], bounds[1], heightPx > 0 ? widthPx / heightPx : 1, {
+    bottomInset: heightPx > 0 ? (coveredEl.value?.offsetHeight ?? 0) / heightPx : 0,
+    includeMm: analysisMarker.pointMm,
+  })
+  scheduleRender()
+}
 watch(
   () => analysisMarker.frameRevision,
   () => {
-    const bounds = analysisMarker.frameBounds
-    if (bounds === null) return
-    orbit.frameBounds(bounds[0], bounds[1], heightPx > 0 ? widthPx / heightPx : 1)
-    scheduleRender()
+    cancelAnimationFrame(markerFrameRaf)
+    markerFrameRaf = requestAnimationFrame(() => {
+      markerFrameRaf = requestAnimationFrame(frameMarkedBody)
+    })
   },
 )
+onBeforeUnmount(() => cancelAnimationFrame(markerFrameRaf))
 watch(
   () => analysisMarker.shownFor,
   () => scheduleRender(),
@@ -1000,6 +1017,7 @@ useViewportLifecycle({
          the gizmo would change the model under the test. -->
     <DimensionLines v-if="!presentation && tiltTest.step === 'off'" :annotations="dimensionAnnotations" />
     <!-- A strength check's critical point (TODO/ui-205): pointer-transparent, so gestures pass through. -->
+    <div ref="coveredEl" class="viewport__covered" aria-hidden="true"></div>
     <AnalysisMarker v-if="!presentation" :annotation="analysisMarkerAnnotation" :label="analysisMarker.label" :caption="analysisMarker.caption" />
     <!-- A result field's legend (TODO/FIND-render-012): Deflection and Close. -->
     <ResultLegend
@@ -1114,6 +1132,17 @@ useViewportLifecycle({
 </template>
 
 <style scoped>
+/* Never drawn: as tall as whatever covers the foot of the view, for `frameMarkedBody` to read. */
+.viewport__covered {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 0;
+  height: var(--layout-viewport-bottom-inset);
+  visibility: hidden;
+  pointer-events: none;
+}
+
 /* TODO/ui-107: while an import waits to be placed, its chip takes the bottom row of the view, and
    the navigation chrome and the scale readout move up by its height (they read this variable),
    so the chip never covers the zoom buttons or the readout at any width. */

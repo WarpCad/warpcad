@@ -1,5 +1,15 @@
 # BlueSky Posts
 
+## [2026-12-25T18:19:00Z] — Show on part no longer hides behind the Assistant
+
+**Post:** On a phone, "Show on part" could put the marker behind the Assistant sheet: the camera centred the part on the whole screen, sheet and all. It now frames the part in the space the sheet leaves. Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** new unit and phone specs failed before the change; marker clear of the sheet in emulated Chromium, Firefox and WebKit at phone and tablet size
+**Not checked:** a real phone or tablet, and a live model (the replies were scripted)
+**To Add:** repo URL once public, docs site URL once it exists
+
 ## [2026-12-25T17:45:00Z] — The orbit button is no longer stuck under the Analyse panel
 
 **Post:** On a phone, WarpCad's Analyse panel sat on top of the one button that opens orbit, pan and zoom. The button now rides just above the panel, however tall it is, and its popup opens low so your marker stays visible. Built with Claude Code.

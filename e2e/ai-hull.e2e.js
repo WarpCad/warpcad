@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { clickAssistant } from './support/assistantEntry.js'
+import { expectMarkerAboveAssistant } from './support/markerClear.js'
 
 /**
  * `TODO/ai-083` — the **plumbing** of `analyse_hull`: a recorded turn (the scripted provider,
@@ -79,6 +80,8 @@ test.describe('TODO/ai-083 — analyse_hull through the Assistant', () => {
     await expect(marker).toBeVisible()
     await expect(marker).toContainText('draught')
     await expect(marker).toHaveAttribute('aria-label', /^Waterline: /)
+    // `TODO/ui-218`: the ring and its draught label are clear of the sheet, not on its edge.
+    await expectMarkerAboveAssistant(page)
     // The outline is drawn, and its points land on the screen with the camera the person sees.
     await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__e2eWaterline.info().shown)).toBe(true)
     const info = await page.evaluate(() => /** @type {any} */ (window).__e2eWaterline.info())

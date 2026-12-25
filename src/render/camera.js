@@ -57,6 +57,8 @@ export const MIN_DISTANCE_MM = 5
 export const MAX_DISTANCE_MM = 100000
 /** Breathing room around framed content: 1.25× the exact fit. */
 const FRAME_MARGIN = 1.25
+/** Most of a view that framing treats as covered: beyond this the part would be framed from too far off to see. */
+const MAX_BOTTOM_INSET = 0.8
 export const MIN_ELEVATION_DEG = -90
 export const MAX_ELEVATION_DEG = 90
 
@@ -190,6 +192,13 @@ export function chooseScaleBar(mmPerPx, maxPx) {
  */
 
 /**
+ * @typedef {object} FrameOptions
+ * @property {number} [bottomInset] Fraction of the view's height, from the bottom, that something covers
+ *   (a bottom sheet). The box is framed in the middle of what is left (`TODO/ui-217`).
+ * @property {readonly number[] | null} [includeMm] A point that has to be in view as well, world millimetres.
+ */
+
+/**
  * @typedef {object} OrbitCamera
  * @property {OrbitCameraState} state live, plain (non-reactive) state
  * @property {number} version bumps on every change — a render-loop dirty flag
@@ -202,7 +211,7 @@ export function chooseScaleBar(mmPerPx, maxPx) {
  * @property {(frame: readonly number[], zMm?: number) => void} snapToPlane Look straight
  *   down at a sketch slice in its body's frame (`TODO/sketch-001`).
  * @property {() => void} reset
- * @property {(min: readonly number[], max: readonly number[], aspect?: number) => void} frameBounds
+ * @property {(min: readonly number[], max: readonly number[], aspect?: number, options?: FrameOptions) => void} frameBounds
  * @property {(out: Vec3) => Vec3} getPosition
  * @property {(out: Vec3) => Vec3} getUp
  * @property {(viewportHeightPx: number) => number} getMmPerPixel
@@ -317,22 +326,40 @@ export function createOrbitCamera(options = {}) {
       camera.version += 1
     },
 
-    frameBounds(min, max, aspect = 1) {
+    frameBounds(min, max, aspect = 1, { bottomInset = 0, includeMm = null } = {}) {
       if (![...min, ...max].every(Number.isFinite)) return
       const cx = (min[0] + max[0]) / 2
       const cy = (min[1] + max[1]) / 2
       const cz = (min[2] + max[2]) / 2
-      const radius = Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]) / 2
+      let radius = Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]) / 2
+      if (includeMm) {
+        const reach = Math.hypot(includeMm[0] - cx, includeMm[1] - cy, includeMm[2] - cz)
+        if (reach > radius) radius = reach
+      }
       // The bounding *sphere* fits whatever orientation the camera is in, so the
       // framing does not change under the user when they orbit. The narrower of the
-      // two fields of view decides: on a portrait phone that is the horizontal one.
+      // fields of view decides: on a portrait phone that is the horizontal one.
       const halfV = (camera.fovDeg * DEG) / 2
       const halfH = Math.atan(Math.tan(halfV) * (aspect > 0 ? aspect : 1))
-      const fit = Math.min(halfV, halfH)
-      state.target.x = cx
-      state.target.y = cy
-      state.target.z = cz
-      state.distanceMm = clamp((radius / Math.sin(fit)) * FRAME_MARGIN, MIN_DISTANCE_MM, MAX_DISTANCE_MM)
+      // With the foot of the view covered, the box's centre goes to the middle of the rest: `beta` is
+      // the angle above the view axis it is then seen at, and the sphere has to clear the screen's top,
+      // the covered edge and the sides from there. With nothing covered `beta` is 0.
+      const covered = bottomInset > 0 ? Math.min(bottomInset, MAX_BOTTOM_INSET) : 0
+      const tanV = Math.tan(halfV)
+      const beta = Math.atan(covered * tanV)
+      const fit = Math.min(
+        halfV - beta,
+        beta - Math.atan((2 * covered - 1) * tanV),
+        Math.asin(Math.sin(halfH) * Math.cos(beta)),
+      )
+      const distance = (radius / Math.sin(fit)) * FRAME_MARGIN * Math.cos(beta)
+      state.distanceMm = clamp(distance, MIN_DISTANCE_MM, MAX_DISTANCE_MM)
+      // The target sits below the centre along the screen's up, which lifts the centre on screen.
+      const dropMm = covered * tanV * state.distanceMm
+      upFromSpherical(state.azimuthDeg, state.elevationDeg, scratchUp)
+      state.target.x = cx - scratchUp.x * dropMm
+      state.target.y = cy - scratchUp.y * dropMm
+      state.target.z = cz - scratchUp.z * dropMm
       camera.version += 1
     },
 

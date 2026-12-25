@@ -59,6 +59,16 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ui-217 — Show on part above the Assistant sheet (2026-12-25 18:19)
+
+Driven in emulated Chromium, Firefox and WebKit at phone, tablet and laptop sizes: the marker is above the sheet on every
+phone and tablet run. What is left is a real phone and how orbiting feels about the lower aim point.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | The part, ring and label above the Assistant sheet on a real iPhone, with Safari's own toolbars showing | Owner | → `TODO/OWNER.md` H16. |
+| 2 | Orbiting after **Show on part** turns about a point below the part's centre | Owner | → `TODO/OWNER.md` Q314. |
+
 ### ui-215 — navigation toggle above the phone's Analyse panel (2026-12-25 17:45)
 
 Emulated phones in three engines pass (scenario 7 and `e2e/analysis-panel.e2e.js`). Safari's own toolbars and the home

@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { clickAssistant } from './support/assistantEntry.js'
+import { expectMarkerAboveAssistant } from './support/markerClear.js'
 
 /**
  * `TODO/ai-082` — the **plumbing** of `analyse_wing`: a recorded turn (the scripted provider,
@@ -74,6 +75,22 @@ test.describe('TODO/ai-082 — analyse_wing through the Assistant', () => {
     await page.getByTestId('analysis-show-on-part').click()
     await expect(page.getByTestId('viewport-analysis-marker')).toBeVisible()
     await expect(page.getByTestId('viewport-analysis-marker')).toContainText('MPa')
+  })
+
+  test('Show on part puts the whole marker above the Assistant sheet at Half, from Half and from Tall (ui-217)', async ({ page }) => {
+    await askAboutTheSpar(page)
+    const button = page.getByTestId('analysis-show-on-part')
+    await button.click()
+    await expectMarkerAboveAssistant(page)
+
+    // From Tall the card drops the sheet to Half first: the framing has to read the height it lands on.
+    const tall = page.getByTestId('ai-sheet-full')
+    if (!(await tall.isVisible())) return
+    await button.click()
+    await tall.click()
+    await button.click()
+    await expect(page.getByTestId('ai-sheet-half')).toHaveAttribute('aria-pressed', 'true')
+    await expectMarkerAboveAssistant(page)
   })
 
   test('Undo AI turn takes the wing and the spar back; the tool itself had changed nothing', async ({ page }) => {

@@ -6,8 +6,10 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed 2026-12-25 (found by ai-082)
 depends: []
-status: open
+status: done
 ---
+
+**Shipped 2026-12-25.** `frameBounds` takes a covered fraction and a point: it fits the body to the uncovered part of the view and moves the target so the body's centre lands in the middle of it. `Viewport.vue` reads the covered height from a hidden element sized by `--layout-viewport-bottom-inset`, two frames after **Show on part**, so a sheet that drops to Half or folds is measured at its new height. The **Analyse** panel's **Show on part** uses the same framing; it was already clear of the marker before, and the body now sits higher above it. Laptop and the Overlap check are unchanged. The words in `docs/strength-checks.md` needed no change. Orbiting afterwards turns about a point below the body's centre (OWNER.md Q314).
 
 ## Problem
 

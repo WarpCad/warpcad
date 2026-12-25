@@ -6,8 +6,10 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-25 (found by ai-083)
 depends: []
-status: open
+status: done
 ---
+
+**Closed 2026-12-25 by `ui-217`'s fix**, with no code of its own, as **Proposed fix** allowed: the ring was y 421 to 443 against a sheet top of 422 on all three phone engines before, and is y 211 to 233 after. The check this task asked for is in `e2e/ai-hull.e2e.js` (ring and draught label wholly above the sheet); it failed on the three phone projects without the fix and passes with it.
 
 ## Problem
 

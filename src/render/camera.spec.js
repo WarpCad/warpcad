@@ -13,6 +13,7 @@ import {
   MIN_DISTANCE_MM,
   MAX_DISTANCE_MM,
 } from './camera.js'
+import { worldToScreen } from './annotate.js'
 
 const v = () => ({ x: 0, y: 0, z: 0 })
 
@@ -306,6 +307,73 @@ describe('frameBounds — frame loaded content (TODO/io-001)', () => {
     const camera = createOrbitCamera()
     camera.frameBounds([0, 0, 0], [10, 10, 10])
     expect(camera.version).toBe(1)
+  })
+})
+
+describe('frameBounds — the part a bottom sheet covers (TODO/ui-217)', () => {
+  // Scenario 38's spar: 10 x 10 x 500 mm standing along Z, marked at its root.
+  const min = [25, -5, -250]
+  const max = [35, 5, 250]
+  const root = [30, 0, -250]
+  const corners = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [i & 1 ? max[0] : min[0], i & 2 ? max[1] : min[1], i & 4 ? max[2] : min[2]])
+
+  /** @param {ReturnType<typeof createOrbitCamera>} camera @param {number[]} point @param {number} widthPx @param {number} heightPx */
+  const project = (camera, point, widthPx, heightPx) => {
+    const out = { x: 0, y: 0, depth: 0, visible: false }
+    worldToScreen(camera, point[0], point[1], point[2], widthPx, heightPx, out)
+    return out
+  }
+
+  // Viewport size and the covered fraction: the phone's and the tablet's Half sheet, and the phone's Tall one.
+  it.each([
+    ['phone, Half', 390, 791, 434 / 791],
+    ['tablet, Half', 820, 1127, 437 / 1127],
+    ['phone, Tall', 390, 791, 586 / 791],
+  ])('keeps the whole body and a mark at its root above the covered part (%s)', (_name, widthPx, heightPx, bottomInset) => {
+    for (const view of ['home', 'front', 'top', 'right']) {
+      const camera = createOrbitCamera()
+      camera.snapTo(view)
+      camera.frameBounds(min, max, widthPx / heightPx, { bottomInset })
+      const edge = heightPx * (1 - bottomInset)
+      for (const point of [...corners, root]) {
+        const at = project(camera, point, widthPx, heightPx)
+        expect(at.visible).toBe(true)
+        expect(at.y).toBeGreaterThan(0)
+        expect(at.y).toBeLessThan(edge)
+        expect(at.x).toBeGreaterThan(0)
+        expect(at.x).toBeLessThan(widthPx)
+      }
+      const centre = project(camera, [30, 0, 0], widthPx, heightPx)
+      expect(centre.x).toBeCloseTo(widthPx / 2, 6)
+      expect(centre.y).toBeCloseTo(edge / 2, 6)
+    }
+  })
+
+  it('pulls back for a mark that lies outside the box', () => {
+    const camera = createOrbitCamera()
+    const outside = [30, 0, -600]
+    camera.frameBounds(min, max, 390 / 791, { bottomInset: 0.55, includeMm: outside })
+    const at = project(camera, outside, 390, 791)
+    expect(at.y).toBeGreaterThan(0)
+    expect(at.y).toBeLessThan(791 * 0.45)
+  })
+
+  it('with nothing covered, or a mark inside the box, is what it was without the options', () => {
+    const plain = createOrbitCamera()
+    const asked = createOrbitCamera()
+    plain.frameBounds(min, max, 390 / 791)
+    asked.frameBounds(min, max, 390 / 791, { bottomInset: 0, includeMm: root })
+    expect(asked.state).toEqual(plain.state)
+  })
+
+  it('leaves a usable framing when nearly everything is covered, or the figure is nonsense', () => {
+    for (const bottomInset of [1, 3, -1, NaN]) {
+      const camera = createOrbitCamera()
+      camera.frameBounds(min, max, 390 / 791, { bottomInset })
+      expect(Number.isFinite(camera.state.distanceMm)).toBe(true)
+      expect(Number.isFinite(camera.state.target.z)).toBe(true)
+      expect(camera.state.distanceMm).toBeLessThan(MAX_DISTANCE_MM)
+    }
   })
 })
 

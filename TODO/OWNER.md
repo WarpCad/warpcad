@@ -15,10 +15,10 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 211 (numbers between Q16 and Q313, with gaps; 87 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 212 (numbers between Q16 and Q314, with gaps; 87 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 43 | 179 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
-| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 17 + 15 | ~63 + 42 + 53 min | Gate 1 follow-ups, file types, Live MCP |
+| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 18 + 15 | ~63 + 44 + 53 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 7 | a few minutes, days apart | closes rows |
 | [7](#7-at-the-printer-or-bench) | At the printer or bench | 20 | print time | closes rows |
 | [8](#8-older-device-feel-checks) | Older device feel checks | closed (Q1) | none | — |
@@ -87,6 +87,21 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q314 · Keep orbiting about a point below the part after Show on part (ui-217)?
+
+**Question:** Assumed that on a phone or tablet, after **Show on part**, orbiting may turn about a point a little below the part's centre, not the centre itself. Keep that?
+
+**Background:** The Assistant sheet covers the foot of the view, so the camera now aims below the part to lift it above the sheet. The aim point is also what orbit turns about, so the part swings a little as you orbit until you press the home button. Seen in emulated Chromium, Firefox and WebKit; not felt on a real phone. Laptop is unchanged.
+
+**Options:**
+- **Keep it (Recommended):** no work. The whole part and its marker are above the sheet.
+- **Keep orbit on the part's centre and shift the picture instead:** a medium task, because the pointer picking and the overlays would have to follow the shift.
+- **Explain more**
+
+**If deferred:** it stays as it is.
+
+**Answer:** question
 
 #### Q313 · Keep the navigation popup over the Analyse panel's foot on a phone (ui-215)?
 
@@ -4130,7 +4145,7 @@ The agent has already done sizes (Mac build), wry's handling of a killed web vie
 
 **Answer:** validation
 
-### 5b. iPhone session (17 checks, ~42 min)
+### 5b. iPhone session (18 checks, ~44 min)
 
 **Setup (action):** iPhone in hand, Safari on https://app.warpcad.com (or the home-screen app where a check
 says so). Unless a check says otherwise, start each from a fresh project (File ▾ → New).
@@ -4284,6 +4299,16 @@ free-form · iPhone · 10 min · added 2026-11-17 by Q1
 **Steps:** 1. Add a Cube, open the Inspector and tap **Will it tip?**. 2. Tap the navigation button above the panel, then **+** once. 3. Close the popup with the same button, tap **Show on part**, and open it again.
 
 **Pass if:** the button is just above the panel both times, the popup is wholly on screen above the home indicator, the marker stays visible with it open, and **+** zooms.
+
+**Answer:** validation
+
+#### H16 · Show on part above the Assistant sheet on a real iPhone
+
+`ui-217` #1 · iPhone · 2 min · filed 2026-12-25 · **waits on:** `ui-217` being in the deployed app, and an Assistant key or a connected agent
+
+**Steps:** 1. Ask the Assistant: *Make a 10 x 10 x 500 mm spar standing up, then check it as a clamped bar with 2 kg on its top end.* 2. Tap **Show on part** on the result card. 3. Drag to orbit once around the part.
+
+**Pass if:** after step 2 the whole bar, the ring and its label are above the sheet without tapping **Fold**, and orbiting in step 3 feels normal.
 
 **Answer:** validation
 
