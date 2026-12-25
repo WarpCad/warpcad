@@ -7,8 +7,16 @@ priority: high
 model: opus
 milestone: none — Findings table (filed 2026-12-25 by `core-164`)
 depends: []
-status: open
+status: done
 ---
+
+**What shipped** (2026-12-25): the proposed cut. `cutUnsteadyFaces` in `offset.js` triangulates, with its own corners,
+each face of an Offset result that has a corner on a straight side (the narrower test was that rule, not "the plane
+disagrees", since an unturned part's planes are right only until a transform). No corner moves. Offset then turn then
+bisect was broken too and is now right, as is `sectionOutline` after an Offset. A sweep of 1,600 parts: 1,157 of 7,905
+later operations broken before, 0 after; 56 splits once refused as "no room" now work, and 3 tongue splits that returned
+broken pieces are now refused. In the app, built at its normal resolution, the drive's sphere subtract and union rows
+came out right even before the fix and the bisect did not: which rows fail depends on the engine's rounding.
 
 ## Problem
 

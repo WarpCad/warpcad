@@ -51,6 +51,18 @@
  * leaves a piece non-convex (the L's front face), and a sliver piece between a chord and a
  * hole's facet turns over though the face is fine (the Raspberry Pi board's top).
  *
+ * ## A face JSCAD would misread is cut (`TODO/core-166`)
+ *
+ * A face kept whole has every T-junction corner along its straight sides. `poly3.plane` adds one unit
+ * normal per corner, however little the outline bends there, so a corner within rounding of the side
+ * adds a unit vector pointing anywhere, and the plane of a drilled plate's face came out up to 14 mm
+ * off its own corners. JSCAD's booleans split by that plane: the next union, subtract, intersect or
+ * bisect returned a solid with holes in it. An axis-aligned part has the right planes by luck (its
+ * rounding noise is zero), until it is turned, because a transform works them out again. So
+ * {@link cutUnsteadyFaces} cuts such a face into triangles of its own corners, whose planes hold
+ * wherever the part goes. Measured by tilting every plane of 80 parts before a subtract: up to
+ * 3e-6 mm at a corner broke 1 of 560 results, and 1e-5 mm, JSCAD's own `EPS`, broke 47 of 80.
+ *
  * ## What it refuses
  *
  * Edges stay parallel to themselves, so a face keeps its shape and the solid keeps its
@@ -98,6 +110,14 @@ const { geometries, measurements } = modeling
  * pieces a boolean split one face into. A 256-segment cylinder's facets are 1.4° apart.
  */
 const SAME_PLANE = 1e-8
+
+/**
+ * A corner nearer than this, mm, to the line through its neighbours counts as on a straight side,
+ * where rounding decides which way its normal points. Measured on 18,810 offset faces: the corners
+ * along a side are within 1e-14 mm of it, and the flattest real corner is 0.01 mm out. Kept well
+ * under the bend of a finely cut circle: 1e-4 mm at each corner of a 1,000-sided one of 5 mm radius.
+ */
+const STRAIGHT_MM = 1e-6
 
 /** An eigenvalue below this fraction of the largest is a direction no plane constrains. */
 const RANK_TOLERANCE = 1e-9
@@ -231,8 +251,9 @@ export function offsetSolidWithReport(solid, distanceMm) {
     throw collapse(d, [crossing])
   }
 
+  // Last, so that no refusal above depends on it.
   const result = geometries.geom3.create(
-    outIds.map((corners) => geometries.poly3.create(corners.map((id) => moved[id])))
+    cutUnsteadyFaces(outIds, moved).map((corners) => geometries.poly3.create(corners.map((id) => moved[id])))
   )
   return { solid: result, corners: cornerCount, approximateCorners }
 }
@@ -747,6 +768,61 @@ function isConvex(points, unit) {
     if (turn < -1e-9 * Math.hypot(e1[0], e1[1], e1[2]) * Math.hypot(e2[0], e2[1], e2[2])) return false
   }
   return true
+}
+
+/**
+ * The faces, with each one that has a corner along a straight side cut into triangles (see the
+ * module comment). The triangles use all of the face's corners and no others, so every neighbour
+ * still matches edge for edge. The other faces, and one that cannot be cut that way, are returned
+ * as they are.
+ *
+ * @param {number[][]} faces Corner ids per face.
+ * @param {Vec3[]} corners Position per corner id.
+ * @returns {number[][]}
+ */
+function cutUnsteadyFaces(faces, corners) {
+  const straight = faces.map((face) => straightCorners(face, corners))
+  if (!straight.some((flags) => flags.includes(true))) return faces
+  // The new sides must be none the surface already has, and none that runs along a straight side:
+  // ear clipping could otherwise use up the last corner off that side and be left with a line.
+  /** @type {Set<number>} Corner pairs, as {@link triangulateFace} keys them. */
+  const taken = new Set()
+  faces.forEach((face, index) => {
+    face.forEach((from, at) => {
+      if (straight[index][at]) return
+      const run = [from]
+      for (let step = 1; step <= face.length; step += 1) {
+        const next = (at + step) % face.length
+        for (const id of run) taken.add(Math.min(id, face[next]) * corners.length + Math.max(id, face[next]))
+        run.push(face[next])
+        if (!straight[index][next]) break
+      }
+    })
+  })
+  return faces.flatMap((face, index) => {
+    if (!straight[index].includes(true)) return [face]
+    const [x, y, z] = newell(face.map((id) => corners[id]))
+    const length = Math.hypot(x, y, z)
+    return triangulateFace([face], corners, [x / length, y / length, z / length], taken) ?? [face]
+  })
+}
+
+/**
+ * Which corners of a face are within {@link STRAIGHT_MM} of the line through their neighbours. None
+ * of a triangle's: it has one normal, whichever corner it is taken at.
+ *
+ * @param {number[]} face Corner ids.
+ * @param {Vec3[]} corners
+ * @returns {boolean[]}
+ */
+function straightCorners(face, corners) {
+  return face.map((id, at) => {
+    if (face.length === 3) return false
+    const a = corners[face[(at + face.length - 1) % face.length]]
+    const c = corners[face[(at + 1) % face.length]]
+    const [x, y, z] = newell([a, corners[id], c])
+    return Math.hypot(x, y, z) <= STRAIGHT_MM * dist(a, c)
+  })
 }
 
 /**

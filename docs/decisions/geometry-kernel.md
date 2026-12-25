@@ -337,6 +337,10 @@ corners) and 155 ms on a plate with six 64-segment holes and a 128-segment boss 
   of a grown part; this one keeps them sharp, which is what a clearance cutter for a printed part
   wants, and is a choice the owner can reverse (`TODO/OWNER.md`).
 
+**Note, 2026-12-25 (`core-166`).** JSCAD's booleans split by `poly3.plane`, which is wrong for a face with a corner
+along a straight side. Offset now cuts such a face into triangles of its own corners (`cutUnsteadyFaces`), so its
+result is safe to pass to a boolean wherever it is turned. No corner moves. See `TROUBLESHOOTING.md`, 2026-12-25.
+
 ## Helical threads (`core-074`, 2026-11-28)
 
 A thread is its cross-section twisted once per lead (the worm's method, `gears.md`), with the end chamfer clamped into

@@ -8922,10 +8922,28 @@ Two groups from seed 77120263 still write a small gap, which the printability ch
 
 The fix sums each face's area from its outline. Where the old number was right, the new one matches it to floating-point noise.
 
-Checking who else reads those faces turned up something worse: a union or subtract run after such an Offset can return a solid with holes in it. That is measured and filed, and not fixed yet. Built with Claude Code, reviewed by me.
+Checking who else reads those faces turned up something worse: a union or subtract run after such an Offset can return a solid with holes in it. That was measured and filed, and is fixed in the change after this one. Built with Claude Code, reviewed by me.
 **Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
 **Hashtags:** #CAD #3DPrinting #OpenSource #SoftwareEngineering
 **Disclosure:** Built with Claude Code, reviewed by me.
-**Evidence:** drilled 30 x 20 x 10 mm plate turned 30 deg, Offset -1 mm: 1711.79 before, 1838.79 after → src/core/kernel/measure.spec.js, failing then passing this session; same flow over a live MCP client in Chromium and WebKit: 1839.64 mm2, hand-checked; booleans break after that Offset → Node measurements this session, TODO/FIND-core-166
-**Not checked:** no slicer, viewer or printer run; the boolean fault is measured and not fixed
+**Evidence:** drilled 30 x 20 x 10 mm plate turned 30 deg, Offset -1 mm: 1711.79 before, 1838.79 after → src/core/kernel/measure.spec.js, failing then passing this session; same flow over a live MCP client in Chromium and WebKit: 1839.64 mm2, hand-checked; booleans broke after that Offset → Node measurements this session, TODO/done/core-166
+**Not checked:** no slicer, viewer or printer run; the boolean fault was open when this was written and is fixed by core-166
+**To Add:** repo URL once public
+
+---
+
+## 2026-12-25T15:58:00Z — Booleans after Offset on a turned part (core-166)
+
+**Post:** A WarpCad bug worth writing down: after Offset on a turned part with a hole, the next cut or union could return a solid with holes in it.
+
+The cause was one plane per face. The geometry library builds that plane from a unit normal at each corner. An offset face keeps extra corners along its straight sides, where the normal is only rounding noise, so the plane could land millimetres away from its own face. The booleans split by it.
+
+Offset now cuts those faces into triangles of their own corners, so no point moves. In a sweep of 1,600 parts, 1,157 of 7,905 later operations were broken before and none after.
+
+One thing I did not expect: which cases fail depends on the JavaScript engine. A subtract that broke in Node came out clean in both Chromium and WebKit, while a bisect of the same part broke in all of them. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #3DPrinting #OpenSource #SoftwareEngineering
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** cause and fix → staged diff of src/core/kernel/offset.js and its module comment; 1,600 parts, 1,157 of 7,905 before, 0 after → the implementing session's sweep (copied in the handoff, not re-run); subtract and bisect by engine → Node and in-browser runs of the old kernel this session
+**Not checked:** no slicer, viewer or printer run
 **To Add:** repo URL once public

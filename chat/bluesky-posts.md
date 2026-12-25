@@ -6163,10 +6163,22 @@ Built with Claude Code, reviewed by me.
 
 ## 2026-12-25T12:59:50Z — Surface area after Offset (core-164)
 
-**Post:** WarpCad's measure tool could report the wrong surface area after Offset on a turned part with a hole: 1712 mm2 instead of 1839. It now sums each face's outline. The same faces can still break a later boolean, filed as its own fix. Built with Claude Code, reviewed by me.
+**Post:** WarpCad's measure tool could report the wrong surface area after Offset on a turned part with a hole: 1712 mm2 instead of 1839. It now sums each face's outline. The same faces could also break a later cut, fixed separately (core-166). Built with Claude Code, reviewed by me.
 **Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
 **Hashtags:** #CAD #3DPrinting #OpenSource
 **Disclosure:** Built with Claude Code, reviewed by me.
-**Evidence:** drilled 30 x 20 x 10 mm plate turned 30 deg, Offset -1 mm: 1711.79 before, 1838.79 after → src/core/kernel/measure.spec.js, failing then passing this session; same flow over a live MCP client in Chromium and WebKit: 1839.64 mm2, hand-checked; booleans break after that Offset → Node measurements this session, TODO/FIND-core-166
-**Not checked:** no slicer, viewer or printer run; the boolean fault is measured and not fixed
+**Evidence:** drilled 30 x 20 x 10 mm plate turned 30 deg, Offset -1 mm: 1711.79 before, 1838.79 after → src/core/kernel/measure.spec.js, failing then passing this session; same flow over a live MCP client in Chromium and WebKit: 1839.64 mm2, hand-checked; booleans broke after that Offset → Node measurements this session, TODO/done/core-166
+**Not checked:** no slicer, viewer or printer run; the boolean fault was open when this was written and is fixed by core-166
+**To Add:** repo URL once public
+
+---
+
+## 2026-12-25T15:58:00Z — Booleans after Offset on a turned part (core-166)
+
+**Post:** WarpCad fix: a cut after Offset on a turned, drilled part could leave holes in the solid. A test plate read 2286 mm3 instead of 3411. Offset now splits those faces into triangles, and files saved before the fix reopen closed. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #3DPrinting #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** bisect of the turned, offset plate in the app, Chromium: 2286.57 mm3 and 44 open edges before, 3410.88 mm3 and closed after → MCP drive this session; eight files saved by the old build reopened closed in Chromium and WebKit → same drive; faces cut into triangles → staged diff of src/core/kernel/offset.js
+**Not checked:** no slicer, viewer or printer run
 **To Add:** repo URL once public

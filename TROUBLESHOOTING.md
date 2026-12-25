@@ -916,3 +916,30 @@ clearance belongs only where a new side is made (a join of a folded strip makes 
 
 **Steps taken to resolve:** generated 2,500 random groups with a fixed seed, checked the written triangles, reduced
 the failing groups to the parts that matter and traced which step left the edge.
+
+---
+
+### 2026-12-25 — A face with corners along a straight side has a wrong `poly3.plane` and area
+
+**What happened:** four faults in one day, all on faces that keep a corner part way along a straight side, which
+`makeWatertight` leaves behind. A cap face was missing from an STL (`core-160`), Print pieces laid a turned, holed
+part on the wrong face (`core-162`), the measure tool read 1712 mm2 of surface for 1839 (`core-164`), and a union,
+subtract or bisect after an Offset of a turned part returned a solid with holes in it (`core-166`).
+
+**Why it happened:** `poly3.plane` and `poly3.measureArea` add or use one unit normal per corner. At a corner within
+rounding of a straight side that normal points anywhere, so the sum can be far off (planes up to 14 mm off the face's
+own corners) or cancel to nothing. JSCAD's booleans split by the plane. An axis-aligned part is right by luck (its
+rounding noise is zero) until it is turned, because a transform computes the planes again.
+
+**Fix / Prevention:** for a normal or an area, use `newellOf` (`src/core/kernel/watertight.js`), which sums the whole
+outline. Never hand such a face to a boolean: cut it into triangles of its own corners first
+(`cutUnsteadyFaces` in `offset.js`). Setting `polygon.plane` is not enough, since the next transform recomputes it.
+A test of a face-producing op should turn the part before and after the op, not only build it square to the axes.
+
+**Which case fails depends on the JavaScript engine.** The rounding noise comes out differently in Node, Chromium and
+WebKit: the same old records gave 36 open edges in Node and none in either browser for a subtract, while a bisect
+broke in all of them. The app also builds a small cylinder with fewer sides (20 at 8 mm) than the kernel's default of
+32, so compare volumes at the same segment count. A clean drive in one engine does not clear a case.
+
+**Steps taken to resolve:** compared each polygon's `poly3.plane` with its own corners, then gave the faces the
+outline's plane before the failing subtract, which gave no open edges and exactly the control volume.

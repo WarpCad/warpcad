@@ -6,7 +6,8 @@ import modeling from '@jscad/modeling'
 
 import { offset, offsetSolid } from './offset.js'
 import { add, addHole, boundsOf, createGroup, enlarge, isGroup, volumeOf } from './group.js'
-import { openEdgesOf } from './watertight.js'
+import { evaluate } from './index.js'
+import { makeWatertight, openEdgesOf } from './watertight.js'
 
 const { booleans, geometries, measurements, primitives, transforms } = modeling
 
@@ -266,5 +267,127 @@ describe('offset — groups', () => {
     group = add(group, box([0, 0, 0], [10, 10, 10]), 'head')
     group = add(group, box([0, 0, 10], [10, 10, 11]), 'flange')
     expect(() => offset(group, -0.6)).toThrow(/part "flange"/)
+  })
+})
+
+/**
+ * JSCAD's booleans split by each face's plane, which it sums from one unit normal per corner. The
+ * Offset of a drilled part has corners along straight edges, whose normals are rounding noise, so
+ * the plane came out wrong and the next boolean returned a solid with holes in it.
+ */
+describe('offset — a boolean after it (TODO/core-166)', () => {
+  const SEGMENTS = 32
+
+  /**
+   * A 30 × 20 × 10 plate with an 8 mm hole, as a timeline: Offset by `distanceMm`, or built at its
+   * offset size with no Offset at all, which is what the Offset must equal.
+   *
+   * @param {number} distanceMm
+   * @param {{ angles?: number[], turnAfter?: boolean, control?: boolean }} options
+   * @param {(part: string) => any} last The record that makes `result` from the part.
+   */
+  function resultOf(distanceMm, { angles, turnAfter = false, control = false }, last) {
+    // Each facet of the hole moves by the distance, so its corners move by distance / cos(π/n).
+    const drill = control ? 8 - (2 * distanceMm) / Math.cos(Math.PI / SEGMENTS) : 8
+    const grow = control ? 2 * distanceMm : 0
+    /** @type {any[]} */
+    const records = [
+      { id: 'box', op: 'primitive.cuboid', params: { size: [30 + grow, 20 + grow, 10 + grow] } },
+      { id: 'hole', op: 'primitive.cylinder', params: { diameter: drill, height: 30, segments: SEGMENTS } },
+      { id: 'plate', op: 'boolean.subtract', operands: ['box', 'hole'] },
+    ]
+    let current = 'plate'
+    const step = (/** @type {string} */ id, /** @type {string} */ op, /** @type {any} */ params) => {
+      records.push({ id, op, operands: [current], params })
+      current = id
+    }
+    if (angles && !turnAfter) step('turn', 'transform.rotate', { angles })
+    if (!control) step('offset', 'modify.offset', { distanceMm })
+    if (angles && turnAfter) step('turnAfter', 'transform.rotate', { angles })
+    records.push({ id: 'ball', op: 'primitive.sphere', params: { diameter: 18, segments: SEGMENTS } }, last(current))
+    const value = /** @type {any} */ (evaluate(records).byId.get('result'))
+    return isGroup(value) ? Object.values(value.parts) : [value]
+  }
+
+  /** @param {Geom3} solid Volume from the corners alone, whatever planes the faces carry. */
+  function outlineVolume(solid) {
+    let sum = 0
+    for (const { vertices } of geometries.geom3.toPolygons(solid)) {
+      const [a] = vertices
+      for (let at = 1; at + 1 < vertices.length; at += 1) {
+        const b = vertices[at]
+        const c = vertices[at + 1]
+        sum += a[0] * (b[1] * c[2] - b[2] * c[1]) + a[1] * (b[2] * c[0] - b[0] * c[2]) + a[2] * (b[0] * c[1] - b[1] * c[0])
+      }
+    }
+    return sum / 6
+  }
+
+  const boolean = (/** @type {string} */ op) => (/** @type {string} */ part) => ({ id: 'result', op: `boolean.${op}`, operands: [part, 'ball'] })
+  const bisect = (/** @type {string} */ part) => ({ id: 'result', op: 'modify.bisect', operands: [part], params: { axis: 'z', offsetMm: 1 } })
+  const split = (/** @type {string} */ part) => ({ id: 'result', op: 'modify.splitWithJoint', operands: [part], params: { axis: 'x', offsetMm: 6, joint: 'none' } })
+
+  const CASES = /** @type {[string, number, number[], (part: string) => any][]} */ ([
+    ['-1 mm, turned 30° about Z, subtract', -1, [0, 0, 30], boolean('subtract')],
+    ['2 mm, turned 30° about Z, subtract', 2, [0, 0, 30], boolean('subtract')],
+    ['-1 mm, turned 30° about Z, union', -1, [0, 0, 30], boolean('union')],
+    ['-1 mm, turned 30° about Z, intersect', -1, [0, 0, 30], boolean('intersect')],
+    ['-1 mm, turned 10, 20, 30°, subtract', -1, [10, 20, 30], boolean('subtract')],
+    ['2 mm, turned 30, 30, 30°, union', 2, [30, 30, 30], boolean('union')],
+    ['-1 mm, turned 30° about Z, bisect', -1, [0, 0, 30], bisect],
+    ['-1 mm, turned 30° about Z, split', -1, [0, 0, 30], split],
+  ])
+
+  describe.each([
+    ['turned, then Offset', false],
+    ['Offset, then turned', true],
+  ])('%s', (_label, turnAfter) => {
+    it.each(CASES)('%s is closed, with the volume of the part built at that size', (_name, distanceMm, angles, last) => {
+      const made = resultOf(distanceMm, { angles, turnAfter }, last)
+      const wanted = resultOf(distanceMm, { angles, control: true }, last)
+      expect(made).toHaveLength(wanted.length)
+      made.forEach((solid, index) => {
+        expect(openEdgesOf(makeWatertight(solid)).openEdges).toBe(0)
+        expect(Math.abs(outlineVolume(solid) - outlineVolume(wanted[index]))).toBeLessThan(0.01)
+      })
+    })
+  })
+
+  const drilled = () => booleans.subtract(primitives.cuboid({ size: [30, 20, 10] }), primitives.cylinder({ radius: 4, height: 30 }))
+
+  // The second is a triangle-like side with a row of corners along one edge, which ear clipping can
+  // leave as a line by cutting off the other corners first.
+  const DEG = Math.PI / 180
+  const blind = () => booleans.subtract(primitives.cuboid({ size: [30, 20, 10] }), primitives.cylinder({ radius: 3, height: 10, center: [0, 0, 4], segments: 32 }))
+  it.each([
+    ['a drilled plate', () => transforms.rotateZ(30 * DEG, drilled())],
+    ['a tilted block with a blind hole', () => transforms.rotate([30 * DEG, 0, 30 * DEG], blind())],
+  ])('every face of %s lies on its own plane however it is turned', (_name, build) => {
+    const shrunk = offsetSolid(build(), -1)
+    for (const angles of [[0, 0, 0], [0, 0, 0.5], [0.3, 0.5, 0.2], [1, 2, 0.4]]) {
+      let worst = 0
+      for (const polygon of geometries.geom3.toPolygons(transforms.rotate(/** @type {any} */ (angles), shrunk))) {
+        const [x, y, z, w] = geometries.poly3.plane(geometries.poly3.create(polygon.vertices))
+        for (const v of polygon.vertices) worst = Math.max(worst, Math.abs(x * v[0] + y * v[1] + z * v[2] - w))
+      }
+      expect(worst).toBeLessThan(1e-9)
+    }
+  })
+
+  it('cuts such a face with its own corners, so the surface stays closed with no corner added', () => {
+    const turned = transforms.rotateZ(Math.PI / 6, drilled())
+    const grown = offsetSolid(turned, -1)
+    expect(openEdgesOf(grown).openEdges).toBe(0)
+    const cornersOf = (/** @type {Geom3} */ solid) =>
+      new Set(geometries.geom3.toPolygons(solid).flatMap(({ vertices }) => vertices.map((v) => v.map((x) => x.toFixed(6)).join())))
+    expect(cornersOf(grown).size).toBe(cornersOf(makeWatertight(turned)).size)
+  })
+
+  it('leaves whole every face of an Offset with no corner along a straight edge', () => {
+    const sizes = (/** @type {Geom3} */ solid) => geometries.geom3.toPolygons(solid).map(({ vertices }) => vertices.length)
+    const brick = transforms.rotate([0.5, 0.5, 0.5], primitives.cuboid({ size: [30, 20, 10] }))
+    expect(sizes(offsetSolid(brick, 1))).toEqual([4, 4, 4, 4, 4, 4])
+    const rod = transforms.rotate([0.5, 0.5, 0.5], primitives.cylinder({ radius: 5, height: 9, segments: 32 }))
+    expect(sizes(offsetSolid(rod, -1)).sort((a, b) => a - b)).toEqual([...new Array(32).fill(4), 32, 32])
   })
 })
