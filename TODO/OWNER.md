@@ -15,10 +15,10 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 212 (numbers between Q16 and Q314, with gaps; 87 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 213 (numbers between Q16 and Q315, with gaps; 88 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 43 | 179 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
-| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 18 + 15 | ~63 + 44 + 53 min | Gate 1 follow-ups, file types, Live MCP |
+| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 19 + 15 | ~63 + 46 + 53 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 7 | a few minutes, days apart | closes rows |
 | [7](#7-at-the-printer-or-bench) | At the printer or bench | 20 | print time | closes rows |
 | [8](#8-older-device-feel-checks) | Older device feel checks | closed (Q1) | none | — |
@@ -87,6 +87,21 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q315 · Keep three names, then a count, on a History row with many shapes (ui-220)?
+
+**Question:** Assumed that a History row with more than three names shows the first three and counts the rest (`Subtract Plate + Plate hole 1 + Plate hole 2 + 58 more`), and lists them all under the row while it is selected. Keep that?
+
+**Background:** The same limit covers Union, Intersect, Group, Merge, Repeat, a refused step's message and the Repeat panel's list. The Assistant is still told every name. The open list is four lines tall (three on a phone) and scrolls. At 820 px wide the History panel is small enough that, with the list open, the second row of buttons (**Roll back to here**) needs a scroll; before this change the row alone was taller than the panel there.
+
+**Options:**
+- **Keep it (Recommended):** no work.
+- **A shorter open list on a tablet (two lines):** a small task; the last button would still need a short scroll.
+- **Explain more**
+
+**If deferred:** it stays as it is.
+
+**Answer:** question
 
 #### Q314 · Keep orbiting about a point below the part after Show on part (ui-217)?
 
@@ -4145,7 +4160,7 @@ The agent has already done sizes (Mac build), wry's handling of a killed web vie
 
 **Answer:** validation
 
-### 5b. iPhone session (18 checks, ~44 min)
+### 5b. iPhone session (19 checks, ~46 min)
 
 **Setup (action):** iPhone in hand, Safari on https://app.warpcad.com (or the home-screen app where a check
 says so). Unless a check says otherwise, start each from a fresh project (File ▾ → New).
@@ -4309,6 +4324,16 @@ free-form · iPhone · 10 min · added 2026-11-17 by Q1
 **Steps:** 1. Ask the Assistant: *Make a 10 x 10 x 500 mm spar standing up, then check it as a clamped bar with 2 kg on its top end.* 2. Tap **Show on part** on the result card. 3. Drag to orbit once around the part.
 
 **Pass if:** after step 2 the whole bar, the ring and its label are above the sheet without tapping **Fold**, and orbiting in step 3 feels normal.
+
+**Answer:** validation
+
+#### H17 · Scroll a long list of names in History on a real iPhone
+
+`ui-220` #1 · iPhone · 2 min · filed 2026-12-25 · **waits on:** `ui-220` being in the deployed app
+
+**Steps:** 1. Drag in a Cube and then four Cylinders that overlap it. 2. Select the Cube first, tick the four Cylinders in the **Objects** list and press **Subtract**. 3. Open History and tap the Subtract row. 4. Swipe up inside the list of names under the row.
+
+**Pass if:** the row reads `Subtract` with three names and `+ 2 more`, and the swipe in step 4 moves the names (to `Cylinder 4`) without dragging the whole sheet or page.
 
 **Answer:** validation
 

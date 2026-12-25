@@ -41,7 +41,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 
 import { REPEAT_OP, followersOf as coreFollowersOf, mentionsSeed, nameFamily, repeatRefusal } from '../core/repeat.js'
-import { buildNameIndex, describeRow } from '../core/timelineLabel.js'
+import { ROW_NAME_LIMIT, buildNameIndex, describeRow } from '../core/timelineLabel.js'
 import { useDocumentStore } from './document.js'
 import { useSelectionStore } from './selection.js'
 import { useTimelineStore } from './timeline.js'
@@ -224,7 +224,7 @@ export const useRepeatStore = defineStore('repeat', () => {
       const onSubject = current !== null && raw.rootOf(id) === current.id
       const step = {
         id,
-        label: describeRow(record, names),
+        label: describeRow(record, names, { maxNames: ROW_NAME_LIMIT }),
         mentionsSeed: seedRef !== null && mentionsSeed([record], seedRef, (ref) => raw.rootOf(ref)),
         origin,
         onSubject,

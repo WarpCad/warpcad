@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { createDocument } from './document.js'
 import { recordsForDrop } from './library.js'
-import { buildNameIndex, describeRow, formatMmBare } from './timelineLabel.js'
+import { ROW_NAME_LIMIT, buildNameIndex, describeRow, formatMmBare } from './timelineLabel.js'
 
 /**
  * The History panel's **rich** row label (`TODO/ui-032`).
@@ -367,5 +367,69 @@ describe('formatMmBare', () => {
     expect(formatMmBare(5)).toBe('5')
     expect(formatMmBare(2.50000001)).toBe('2.5')
     expect(formatMmBare(Number.NaN)).toBe('?')
+  })
+})
+
+describe('describeRow — a step with many operands (TODO/ui-220)', () => {
+  const plate = { id: 'plate', op: 'primitive.cuboid', name: 'Plate', params: {} }
+  const holes = Array.from({ length: 60 }, (_, i) => ({ id: `h${i + 1}`, op: 'primitive.cylinder', name: `Plate hole ${i + 1}`, params: {} }))
+  const names = buildNameIndex([plate, ...holes])
+  const subtract = (/** @type {number} */ count) => ({
+    id: 'sub',
+    op: 'boolean.subtract',
+    target: 'plate',
+    operands: holes.slice(0, count).map((hole) => hole.id),
+    consumes: ['plate', ...holes.slice(0, count).map((hole) => hole.id)],
+  })
+  const short = { maxNames: ROW_NAME_LIMIT }
+
+  it('keeps three names as they are and shortens the fourth away', () => {
+    expect(describeRow(subtract(2), names, short)).toBe('Subtract Plate + Plate hole 1 + Plate hole 2')
+    expect(describeRow(subtract(3), names, short)).toBe('Subtract Plate + Plate hole 1 + Plate hole 2 + 1 more')
+  })
+
+  it('names the base and two operands of 60, then counts the rest', () => {
+    expect(describeRow(subtract(60), names, short)).toBe('Subtract Plate + Plate hole 1 + Plate hole 2 + 58 more')
+  })
+
+  it('names every operand when no limit is asked for', () => {
+    const text = describeRow(subtract(60), names)
+    expect(text.split(' + ')).toHaveLength(61)
+    expect(text.endsWith('Plate hole 60')).toBe(true)
+  })
+
+  it('counts the names it left out, not the refs, when some refs have no name', () => {
+    const record = { ...subtract(4), operands: ['gone', 'h1', 'gone-too', 'h2', 'h3', 'h4'] }
+    expect(describeRow(record, names, short)).toBe('Subtract Plate + Plate hole 1 + Plate hole 2 + 2 more')
+    expect(describeRow({ ...record, operands: ['gone', 'h1', 'h2', 'gone'] }, names, short)).toBe('Subtract Plate + Plate hole 1 + Plate hole 2')
+    expect(describeRow({ ...record, target: 'x', operands: ['y'] }, names, short)).toBe('Subtract')
+  })
+
+  it('reads a renamed operand by its new name', () => {
+    const rename = { id: 'r', op: 'style.rename', supersedes: 'h1', params: { name: 'Pilot' } }
+    const renamed = buildNameIndex([plate, ...holes, rename])
+    expect(describeRow(subtract(60), renamed, short)).toBe('Subtract Plate + Pilot + Plate hole 2 + 58 more')
+  })
+
+  it('shortens Union, Intersect and Group the same way', () => {
+    for (const [op, verb] of [['boolean.union', 'Union'], ['boolean.intersect', 'Intersect'], ['group.assemble', 'Group']]) {
+      expect(describeRow({ ...subtract(5), op }, names, short)).toBe(`${verb} Plate + Plate hole 1 + Plate hole 2 + 3 more`)
+    }
+  })
+
+  it('shortens both forms of a merge, counting the target among the names', () => {
+    const merge = { ...subtract(5), op: 'group.merge', params: { members: [{}] } }
+    expect(describeRow(merge, names, short)).toBe('Merge Plate hole 1, Plate hole 2 + 3 more into Plate')
+    expect(describeRow({ ...subtract(2), op: 'group.merge', params: { members: [{}] } }, names, short)).toBe(
+      'Merge Plate hole 1, Plate hole 2 into Plate'
+    )
+    const grouped = { ...merge, params: { members: [{ name: 'a' }, { name: 'b' }] } }
+    expect(describeRow(grouped, names, short)).toBe('Group Plate + Plate hole 1 + Plate hole 2 + 3 more')
+  })
+
+  it('shortens the targets of a Repeat', () => {
+    const repeat = { id: 'rep', op: 'pattern.repeat', params: { targets: ['hole2', 'hole3', 'hole4', 'hole5', 'hole6'] } }
+    expect(describeRow(repeat, names, short)).toBe('Repeat → hole2, hole3, hole4 + 2 more')
+    expect(describeRow(repeat, names)).toBe('Repeat → hole2, hole3, hole4, hole5, hole6')
   })
 })

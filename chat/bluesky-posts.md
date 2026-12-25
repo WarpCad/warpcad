@@ -6242,3 +6242,13 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** note wording and Position button -> diff of ParamFields.vue and TimelineRow.vue; hole re-cut after a move -> e2e/timeline-panel.e2e.js run this session (chromium-laptop, webkit-phone, firefox-tablet) and a hand drive at 390 px and 1440 px
 **To Add:** screenshot of a sketch's History row with the Position button
+
+## 2026-12-25T21:42:02Z — A long History row names fewer steps (ui-220)
+
+**Post:** A Subtract with 60 cutters used to fill a WarpCad History row with every name. Now the row names the first three, then "+ 58 more", and selecting it lists them all in a box that scrolls. That row went from 124 px to 44 px at laptop width. Built with Claude Code, reviewed by me. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 124 px to 44 px at 1440x900 -> TODO/done/ui-220-many-cutter-subtract-row-taller-than-history.md ("Shipped" paragraph), measured in this session's production build (Chromium); first three names then "+ 58 more" -> diff of src/core/timelineLabel.js
+**Not checked:** real phones
+**To Add:** screenshot of the 60-hole Subtract row, closed and open

@@ -37,7 +37,7 @@
 import { ReplayRejection } from '../core/document.js'
 import { hasEditableParams, lookupEntry, paramOptions } from '../core/kernel/registry.js'
 import { isUnshownStepParam, stepParamEditRecord, stepParamEditability } from '../core/paramEdit.js'
-import { RIM_FACE_OPTIONS, buildNameIndex, describeRow } from '../core/timelineLabel.js'
+import { RIM_FACE_OPTIONS, ROW_NAME_LIMIT, buildNameIndex, describeRow } from '../core/timelineLabel.js'
 import { useDocumentStore } from '../stores/document.js'
 import { useRepairDialogStore } from '../stores/repairDialog.js'
 import { useSelectionStore } from '../stores/selection.js'
@@ -163,7 +163,7 @@ export function useTimelineCommands() {
   function richLabel(id) {
     const record = documentStore.raw.recordOf(id)
     if (record === undefined) return null
-    return describeRow(record, buildNameIndex(documentStore.raw.records))
+    return describeRow(record, buildNameIndex(documentStore.raw.records), { maxNames: ROW_NAME_LIMIT })
   }
 
   /**

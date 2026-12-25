@@ -59,6 +59,17 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ui-220 — a History row with many operands (2026-12-25 21:28)
+
+Driven on a production build in Chromium at 1440 x 900, 820 x 1180 and 390 x 844 (emulated touch): the 60-hole row is
+44 px, and the open list scrolls to `Plate hole 60` by wheel, swipe and arrow keys without moving History. A finger on a
+real iPhone, scrolling a list inside the History sheet, is not emulated.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | A finger scrolls the open list of names inside the phone's History sheet on a real iPhone | Owner | → `TODO/OWNER.md` H17. |
+| 2 | Three names before the count, and the open list's height at tablet width | Owner | → `TODO/OWNER.md` Q315. |
+
 ### ui-217 — Show on part above the Assistant sheet (2026-12-25 18:19)
 
 Driven in emulated Chromium, Firefox and WebKit at phone, tablet and laptop sizes: the marker is above the sheet on every

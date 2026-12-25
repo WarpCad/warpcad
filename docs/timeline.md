@@ -57,6 +57,11 @@ Subtract cut from what:
 
 ![A History row reading "Subtract Cube 1 + Cylinder 1"](./screenshots/timeline-boolean-row.png)
 
+A row with more than three names prints the first three and counts the rest: a Subtract with 60
+holes reads `Subtract Plate + Plate hole 1 + Plate hole 2 + 58 more`. Tap the row to see them
+all. The full list appears under it and scrolls, down to `Plate hole 60`; tap another row to put
+it away. Union, Intersect, Group, Merge and Repeat rows are shortened the same way.
+
 A [Repeat](snap-align.md#repeating-a-placement-on-every-hole) is **one** row, however many
 parts it places: `Repeat → hole2, hole3, hole4`. Its `broken` label appears when the bolt it
 follows, or a hole it points at, no longer exists.

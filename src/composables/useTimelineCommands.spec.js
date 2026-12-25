@@ -564,3 +564,20 @@ describe('useTimelineCommands (TODO/ui-032)', () => {
     })
   })
 })
+
+describe('useTimelineCommands — a refusal quoting a step with many operands (TODO/ui-220)', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  it('names the step the way its row does', () => {
+    const doc = useDocumentStore()
+    for (let i = 1; i <= 5; i += 1) {
+      doc.append({ id: `c${i}`, op: 'primitive.cuboid', name: `Cube ${i}`, params: { size: [10, 10, 10], center: [i * 5, 0, 5] } }, { origin: 'local' })
+    }
+    doc.append({ id: 'u', op: 'boolean.union', target: 'c1', operands: ['c2', 'c3', 'c4', 'c5'], consumes: ['c1', 'c2', 'c3', 'c4', 'c5'] }, { origin: 'local' })
+    const result = useTimelineCommands().setSuppressed('c2', true)
+    expect(result.ok).toBe(false)
+    expect(result.message).toMatch(/^Step 6 \(Union Cube 1 \+ Cube 2 \+ Cube 3 \+ 2 more\) /)
+  })
+})

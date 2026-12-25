@@ -322,6 +322,20 @@ function cancel() {
       </IconButton>
     </div>
 
+    <!-- TODO/ui-220: a row that counts some names ("+ 57 more") lists them all while it is selected,
+         in a block that scrolls itself so the row stays inside the panel. Focusable, so the arrow
+         keys can scroll it. A `title` would not do: a phone has no hover. -->
+    <p
+      v-if="selected && row.fullText"
+      class="row__all"
+      role="group"
+      aria-label="Every name in this step"
+      tabindex="0"
+      data-testid="timeline-all-names"
+    >
+      {{ row.fullText }}
+    </p>
+
     <div v-if="row.intent !== null && intentOpen" :id="intentId" class="intent" data-testid="timeline-intent">
       <BaseChip class="intent__origin" size="sm" data-testid="timeline-intent-origin">{{ originLabel }}</BaseChip>
       <p class="intent__text">{{ row.intent }}</p>
@@ -574,6 +588,25 @@ function cancel() {
 .row__intent-icon {
   width: 16px;
   height: 16px;
+}
+
+.row__all {
+  margin: 0 var(--space-4h) var(--space-3) var(--space-5);
+  /* Four lines, then it scrolls. */
+  max-height: 5.4em;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-size: var(--text-size-sm);
+  line-height: 1.35;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+/* The phone's History sheet is short: three lines, so the step's buttons stay in view. */
+@media (max-width: 640px) {
+  .row__all {
+    max-height: 4.05em;
+  }
 }
 
 .row__broken-reason {

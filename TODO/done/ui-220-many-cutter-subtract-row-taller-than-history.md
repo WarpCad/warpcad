@@ -6,8 +6,16 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-25 (found by step2warpcad's wcad-002)
 depends: []
-status: open
+status: done
 ---
+
+**Shipped 2026-12-25.** A History row with more than three names prints the base and two more, then "+ 58 more", and the
+selected row lists them all in a block that scrolls inside itself (four lines, three on a phone). The 60-hole row went from
+124 px to 44 px at 1440 x 900 (220 px at 820, 300 px at 390, both also 44 px now). Shortened: Union, Subtract, Intersect,
+Group, both forms of Merge, a Repeat's targets, and the two other places that quote a row (a refused row action's message
+and the Repeat panel's step list). `describeRow` still names everything by default, because `src/ai/agent.js` puts its
+labels into what the Assistant is told. At 820 px the open list leaves the second row of buttons below the fold of the
+178 px list, a scroll away (Q315).
 
 ## Problem
 

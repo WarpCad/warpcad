@@ -208,14 +208,35 @@ function nameOf(ref, names) {
 }
 
 /**
+ * How many names a step's row prints before it counts the rest (`TODO/ui-220`): the base and two
+ * operands, so two or three shapes read in full.
+ */
+export const ROW_NAME_LIMIT = 3
+
+/**
+ * The first `max` names joined, then how many were left out: `A + B + C + 57 more`.
+ *
+ * @param {readonly string[]} list
+ * @param {string} separator
+ * @param {number} max
+ * @returns {string}
+ */
+function joinNames(list, separator, max) {
+  const shown = list.slice(0, max).join(separator)
+  return list.length > max ? `${shown} + ${list.length - max} more` : shown
+}
+
+/**
  * One row's label — the string the History list actually shows.
  *
  * @param {OpRecord | undefined} record
  * @param {Map<string, string>} names From {@link buildNameIndex}.
+ * @param {{ maxNames?: number }} [options] `maxNames` shortens a step that names more than that
+ *   many; without it every name is printed, which is what the Assistant is told.
  * @returns {string} Always a non-empty string; see the module note on why this
  *   never throws.
  */
-export function describeRow(record, names) {
+export function describeRow(record, names, { maxNames = Infinity } = {}) {
   if (!record || typeof record.op !== 'string' || record.op.length === 0) return 'Unknown step'
 
   const index = names ?? new Map()
@@ -229,10 +250,12 @@ export function describeRow(record, names) {
   if (record.op === 'group.merge' && Array.isArray(params.members)) {
     const members = /** @type {Array<{ name?: string }>} */ (params.members)
     const named = [record.target, ...(record.operands ?? [])].map((ref) => nameOf(ref, index))
-    const shown = (/** @type {Array<string | undefined>} */ list) => list.filter((name) => name !== undefined).join(', ')
-    if (members.every((member) => member?.name !== undefined)) return `Group ${shown(named).replaceAll(', ', ' + ')}`.trimEnd()
+    const known = (/** @type {Array<string | undefined>} */ list) => /** @type {string[]} */ (list.filter((name) => name !== undefined))
+    if (members.every((member) => member?.name !== undefined)) return `Group ${joinNames(known(named), ' + ', maxNames)}`.trimEnd()
     if (named[0] === undefined) return 'Merge'
-    return named.length > 1 ? `Merge ${shown(named.slice(1))} into ${named[0]}` : `Merge into ${named[0]}`
+    // The target is one of the names, so the sources get one fewer.
+    const sources = known(named.slice(1))
+    return sources.length > 0 ? `Merge ${joinNames(sources, ', ', maxNames - 1)} into ${named[0]}` : `Merge into ${named[0]}`
   }
 
   // A boolean or a group: its geometry *is* its operands, so the row names them
@@ -248,7 +271,7 @@ export function describeRow(record, names) {
     const operands = refs
       .map((ref) => nameOf(ref, index))
       .filter((name) => name !== undefined)
-    return operands.length > 0 ? `${verb} ${operands.join(' + ')}` : verb
+    return operands.length > 0 ? `${verb} ${joinNames(operands, ' + ', maxNames)}` : verb
   }
 
   // A rename (`TODO/core-038`): the subject already reads as its new name, so say so.
@@ -305,7 +328,7 @@ export function describeRow(record, names) {
   // A linked Repeat (`TODO/core-061`): the targets are the interesting half.
   if (record.op === 'pattern.repeat') {
     const targets = Array.isArray(params.targets) ? params.targets.filter((target) => typeof target === 'string') : []
-    return targets.length === 0 ? 'Repeat' : `Repeat → ${targets.join(', ')}`
+    return targets.length === 0 ? 'Repeat' : `Repeat → ${joinNames(targets, ', ', maxNames)}`
   }
 
   // Removing one part of a group (`TODO/ui-051`): the part is the interesting half.

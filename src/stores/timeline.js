@@ -55,7 +55,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, shallowRef, toRaw, watch } from 'vue'
 
 import { createDocument, foldableEntry } from '../core/document.js'
-import { buildNameIndex, describeRow } from '../core/timelineLabel.js'
+import { ROW_NAME_LIMIT, buildNameIndex, describeRow } from '../core/timelineLabel.js'
 import { summarizeBody, useDocumentStore } from './document.js'
 import { useSelectionStore } from './selection.js'
 
@@ -79,7 +79,9 @@ export const WATCH_TEXT = 'Watching the Assistant — your project is unchanged'
  * @typedef {object} TimelineRowView
  * @property {number} step 1-based, as the list numbers rows.
  * @property {string} id The record's id.
- * @property {string} text The rich label (`Chamfer Top (+Z) 5 mm on Cube 1`).
+ * @property {string} text The rich label (`Chamfer Top (+Z) 5 mm on Cube 1`), shortened past
+ *   {@link ROW_NAME_LIMIT} names (`TODO/ui-220`).
+ * @property {string | null} fullText The label with every name, or null when `text` leaves none out.
  * @property {string} origin §19's origin chip source; `local` for the user's own.
  * @property {string | null} intent `TODO/ai-003`: the row's design intent, or `null`.
  *   Untrusted text — rendered as text, never markup.
@@ -128,20 +130,25 @@ export const useTimelineStore = defineStore('timeline', () => {
     // non-reactive, so the version ref is what Vue actually tracks here.
     void documentStore.version
     const names = buildNameIndex(documentStore.raw.records)
-    return documentStore.raw.timeline().map((row) => ({
-      step: row.step,
-      id: row.id,
-      text: describeRow(row.record, names),
-      origin: row.origin,
-      intent: row.intent,
-      suppressed: row.suppressed,
-      active: row.active,
-      broken: row.broken,
-      relinkTo: row.relinkTo,
-      inactiveBy: row.inactiveBy,
-      condition: row.condition,
-      record: row.record,
-    }))
+    return documentStore.raw.timeline().map((row) => {
+      const text = describeRow(row.record, names, { maxNames: ROW_NAME_LIMIT })
+      const full = describeRow(row.record, names)
+      return {
+        step: row.step,
+        id: row.id,
+        text,
+        fullText: full === text ? null : full,
+        origin: row.origin,
+        intent: row.intent,
+        suppressed: row.suppressed,
+        active: row.active,
+        broken: row.broken,
+        relinkTo: row.relinkTo,
+        inactiveBy: row.inactiveBy,
+        condition: row.condition,
+        record: row.record,
+      }
+    })
   })
 
   const stepCount = computed(() => rows.value.length)

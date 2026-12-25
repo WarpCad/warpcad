@@ -940,3 +940,78 @@ test('a sketch a Subtract has used is changed and moved from its History row, as
   await expect.poll(async () => numbers((await drilled()).bounds)[2]).toBeCloseTo(0, 3)
   await expectDrilled(8)
 })
+
+/**
+ * `TODO/ui-220`: a plate and one Subtract that takes 60 cylinders named `Plate hole 1` to `60`,
+ * after two placements so there is a row above the last one.
+ */
+function sixtyHoleProject() {
+  const holes = Array.from({ length: 60 }, (_, i) => ({
+    id: `h${i + 1}`,
+    op: 'primitive.cylinder',
+    name: `Plate hole ${i + 1}`,
+    params: { diameter: 6, height: 20, center: [(i % 10) * 12 - 54, Math.floor(i / 10) * 12 - 30, 3] },
+  }))
+  const ids = ['plate', ...holes.map((hole) => hole.id)]
+  return [
+    { id: 'plate', op: 'primitive.cuboid', name: 'Plate', params: { size: [130, 82, 6], center: [0, 0, 3] } },
+    ...holes,
+    { id: 'drill', op: 'boolean.subtract', name: 'Subtract 1', target: 'plate', operands: ids.slice(1), consumes: ids },
+  ]
+    .map((record) => JSON.stringify(record))
+    .join('\n')
+}
+
+test('TODO/ui-220: a Subtract of 60 holes is a short row, and selecting it lists them all', async ({ page }, info) => {
+  // Text layout only: nothing here differs by engine (the spec's Testing section).
+  test.skip(!info.project.name.startsWith('chromium'), 'text layout: Chromium at the three viewports')
+  // Chromium's own open picker raises no `filechooser` event; without it the app uses a file input.
+  await page.addInitScript(() => Object.defineProperty(window, 'showOpenFilePicker', { value: undefined, configurable: true }))
+  await page.reload()
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+  await page.getByTestId('file-menu-button').click()
+  const chooserEvent = page.waitForEvent('filechooser')
+  await page.getByTestId('file-open').click()
+  await (await chooserEvent).setFiles({ name: 'plate.ndjson', mimeType: 'text/plain', buffer: Buffer.from(sixtyHoleProject()) })
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
+  await openHistory(page)
+
+  const list = page.getByTestId('timeline-rows')
+  const last = page.getByTestId('timeline-row-62')
+  await expect(last).toContainText('Subtract Plate + Plate hole 1 + Plate hole 2 + 58 more')
+  await list.evaluate((node) => { node.scrollTop = node.scrollHeight })
+
+  /** Is the whole of `inner` inside the list's own box? Half a pixel for rounding. */
+  const inList = async (/** @type {import('@playwright/test').Locator} */ inner) => {
+    const outer = await list.boundingBox()
+    const box = await inner.boundingBox()
+    if (!outer || !box) return false
+    return box.y >= outer.y - 0.5 && box.y + box.height <= outer.y + outer.height + 0.5
+  }
+  // Unselected: the last row and the one above it are both wholly in view.
+  expect(await inList(last)).toBe(true)
+  expect(await inList(page.getByTestId('timeline-row-61'))).toBe(true)
+  expect((await last.boundingBox())?.height).toBeLessThanOrEqual(80)
+  await expect(page.getByTestId('timeline-all-names')).toHaveCount(0)
+
+  mkdirSync(SNAPSHOT_DIR, { recursive: true })
+  await page.screenshot({ path: join(SNAPSHOT_DIR, `many-operands-short-${info.project.name}.png`) })
+
+  await last.click()
+  const all = page.getByTestId('timeline-all-names')
+  await expect(all).toContainText('Plate hole 60')
+  // The open block scrolls inside itself, and row, block and buttons stay together in the panel.
+  const sizes = await all.evaluate((node) => ({ client: node.clientHeight, scroll: node.scrollHeight }))
+  expect(sizes.scroll).toBeGreaterThan(sizes.client)
+  expect(sizes.client).toBeLessThanOrEqual(80)
+  await expect.poll(() => inList(last)).toBe(true)
+  await expect.poll(() => inList(all)).toBe(true)
+  await expect.poll(() => inList(page.getByTestId('timeline-suppress'))).toBe(true)
+  await all.evaluate((node) => { node.scrollTop = node.scrollHeight })
+  expect(await all.evaluate((node) => node.scrollTop)).toBeGreaterThan(0)
+  await page.screenshot({ path: join(SNAPSHOT_DIR, `many-operands-open-${info.project.name}.png`) })
+
+  // Another row takes the selection and the list goes away.
+  await page.getByTestId('timeline-row-61').click()
+  await expect(page.getByTestId('timeline-all-names')).toHaveCount(0)
+})

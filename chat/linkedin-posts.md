@@ -9037,3 +9037,17 @@ Built with Claude Code, reviewed by me.
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** old and new note -> diff of ParamFields.vue; Edit opens the editor, Position button -> diff of TimelineRow.vue; cut made again after Apply -> TimelineRowSketch.spec.js and e2e/timeline-panel.e2e.js runs, and a hand drive, this session
 **To Add:** screenshot of a sketch's History row with the Position button
+
+## 2026-12-25T21:42:02Z — A long History row names fewer steps (ui-220)
+
+**Post:** WarpCad's History panel lists each step by name. A Subtract that cut 60 holes named every hole in its row, so the row alone was 124 px tall in a list 178 px high at laptop width, and it grew taller still at phone and tablet widths. Now the row names the base and the first few cutters, then gives the count of the rest. Selecting the row shows the full list in a block that scrolls inside itself.
+
+The same shortening went to Union, Intersect, Group, Merge and Repeat rows. The 60-hole row is now 44 px at 1440 x 900. One known limit remains: at tablet width with the list open, the second row of buttons needs a scroll.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource #WebGL
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 124 px, 178 px list, 220 px at 820 px and 300 px at 390 px (old build) and 44 px now -> TODO/done/ui-220-many-cutter-subtract-row-taller-than-history.md ("Shipped" paragraph), measured this session on a production Chromium build; shortened row kinds -> diff of src/core/timelineLabel.js and src/components/timeline/TimelineRow.vue; tablet scroll limit -> TODO/done/ui-220 ("Shipped", Q315)
+**Not checked:** real phones and tablets
+**To Add:** screenshot of the 60-hole row, closed and open

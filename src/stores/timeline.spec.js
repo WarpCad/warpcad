@@ -241,3 +241,21 @@ describe('timeline store (TODO/ui-032)', () => {
     expect(timeline.previewDocument()).toBeNull()
   })
 })
+
+describe('timeline store — a row with many operands (TODO/ui-220)', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  it('shortens the row text and keeps the full one beside it, only when names were left out', () => {
+    const doc = useDocumentStore()
+    for (let i = 1; i <= 5; i += 1) {
+      doc.append({ id: `c${i}`, op: 'primitive.cuboid', name: `Cube ${i}`, params: { size: [10, 10, 10], center: [i * 5, 0, 5] } }, { origin: 'local' })
+    }
+    doc.append({ id: 'u', op: 'boolean.union', target: 'c1', operands: ['c2', 'c3', 'c4', 'c5'], consumes: ['c1', 'c2', 'c3', 'c4', 'c5'] }, { origin: 'local' })
+    const rows = useTimelineStore().rows
+    expect(rows[5].text).toBe('Union Cube 1 + Cube 2 + Cube 3 + 2 more')
+    expect(rows[5].fullText).toBe('Union Cube 1 + Cube 2 + Cube 3 + Cube 4 + Cube 5')
+    expect(rows[0].fullText).toBeNull()
+  })
+})

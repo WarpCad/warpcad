@@ -432,3 +432,18 @@ describe('the repeat body’s own commands (document store)', () => {
     expect(documentStore.bodies.some((body) => body.id === id)).toBe(true)
   })
 })
+
+describe('a session step with many operands (TODO/ui-220)', () => {
+  beforeEach(() => setActivePinia(createPinia()))
+
+  it('is listed the way its History row reads', () => {
+    const { documentStore, repeat } = armOnHole1()
+    firstScrew(documentStore)
+    const ids = [1, 2, 3, 4].map((i) => `cube-${i}`)
+    ids.forEach((id, i) => {
+      documentStore.append({ id, op: 'primitive.cuboid', name: `Cube ${i + 1}`, params: { size: [5, 5, 5], center: [30 + i * 3, 0, 2.5] } }, LOCAL)
+    })
+    documentStore.append({ id: 'u', op: 'boolean.union', target: ids[0], operands: ids.slice(1), consumes: ids }, LOCAL)
+    expect(repeat.outside.at(-1)?.label).toBe('Union Cube 1 + Cube 2 + Cube 3 + 1 more')
+  })
+})
