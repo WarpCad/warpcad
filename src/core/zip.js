@@ -2,11 +2,14 @@
 /**
  * A minimal zip writer (and reader) for Export → Print pieces (`TODO/io-007`).
  *
- * **Stored, not deflated.** Print pieces are a handful of binary STLs, which deflate poorly
+ * **{@link createZip} stores; {@link createCompressedZip} deflates.** Print pieces are a handful of binary STLs, which deflate poorly
  * anyway, and storing keeps this to a CRC and two headers per file — about a hundred lines
  * with no dependency, rather than a new production package and its licence review
  * (`npm run licenses`). Every zip reader (Windows Explorer, macOS Archive Utility, iOS Files,
  * every slicer that opens zips) reads method 0.
+ *
+ * A 3MF is mostly XML text, which deflates to about a fifth, so its writer takes the second
+ * (`TODO/io-068`), with the platform's `CompressionStream` and still no dependency.
  *
  * File names are written UTF-8 with the language-encoding flag set. No timestamps beyond a
  * fixed 1980-01-01 — the bytes depend only on the files, so the same export is the same zip.
@@ -27,7 +30,7 @@
  * @module core/zip
  */
 
-import { inflate } from './shareLink.js'
+import { deflate, inflate } from './shareLink.js'
 import { UserFacingError } from './userError.js'
 
 /** CRC-32 (IEEE) lookup table, built once. */
@@ -58,6 +61,35 @@ const UTF8_FLAG = 0x0800
 /** MS-DOS date for 1980-01-01. */
 const DOS_DATE = (0 << 9) | (1 << 5) | 1
 
+/** Zip's method numbers. */
+const STORED = 0
+const DEFLATED = 8
+
+/**
+ * @typedef {object} ZipWrite One entry ready to be laid out.
+ * @property {Uint8Array} name UTF-8.
+ * @property {number} method {@link STORED} or {@link DEFLATED}.
+ * @property {number} crc Of the file as it is once unpacked.
+ * @property {number} size Its unpacked length.
+ * @property {Uint8Array} data What the zip holds.
+ */
+
+/**
+ * Each file as a stored entry, names checked.
+ *
+ * @param {readonly { name: string, bytes: Uint8Array }[]} files Names must be unique.
+ * @returns {ZipWrite[]}
+ */
+function storedEntries(files) {
+  const encoder = new TextEncoder()
+  const names = new Set()
+  return files.map((file) => {
+    if (names.has(file.name)) throw new UserFacingError('zip/createzip-duplicate-file-name', `createZip: duplicate file name "${file.name}"`)
+    names.add(file.name)
+    return { name: encoder.encode(file.name), method: STORED, crc: crc32(file.bytes), size: file.bytes.length, data: file.bytes }
+  })
+}
+
 /**
  * Build a stored zip of `files`, in order.
  *
@@ -65,15 +97,42 @@ const DOS_DATE = (0 << 9) | (1 << 5) | 1
  * @returns {Uint8Array}
  */
 export function createZip(files) {
-  const encoder = new TextEncoder()
-  const names = new Set()
-  const entries = files.map((file) => {
-    if (names.has(file.name)) throw new UserFacingError('zip/createzip-duplicate-file-name', `createZip: duplicate file name "${file.name}"`)
-    names.add(file.name)
-    return { name: encoder.encode(file.name), bytes: file.bytes, crc: crc32(file.bytes) }
-  })
+  return layOut(storedEntries(files))
+}
 
-  const localSize = entries.reduce((sum, entry) => sum + 30 + entry.name.length + entry.bytes.length, 0)
+/**
+ * The same zip with each file deflated, where that makes it smaller. Where the engine has no
+ * `CompressionStream`, or does not know `deflate-raw` (Safari before 16.4, Firefox before 113), the
+ * file is stored: a larger zip, never a failed one. The bytes depend only on the files and the
+ * engine's compressor.
+ *
+ * @param {readonly { name: string, bytes: Uint8Array }[]} files Names must be unique.
+ * @returns {Promise<Uint8Array>}
+ */
+export async function createCompressedZip(files) {
+  const entries = storedEntries(files)
+  // One at a time: each compression holds a working copy of its file.
+  for (const entry of entries) {
+    let packed
+    try {
+      packed = await deflate(entry.data)
+    } catch {
+      continue
+    }
+    if (packed.length < entry.data.length) {
+      entry.method = DEFLATED
+      entry.data = packed
+    }
+  }
+  return layOut(entries)
+}
+
+/**
+ * @param {readonly ZipWrite[]} entries
+ * @returns {Uint8Array} Local headers and data, the central directory, the end record.
+ */
+function layOut(entries) {
+  const localSize = entries.reduce((sum, entry) => sum + 30 + entry.name.length + entry.data.length, 0)
   const centralSize = entries.reduce((sum, entry) => sum + 46 + entry.name.length, 0)
   const out = new Uint8Array(localSize + centralSize + 22)
   const view = new DataView(out.buffer)
@@ -86,17 +145,17 @@ export function createZip(files) {
     view.setUint32(at, 0x04034b50, true)
     view.setUint16(at + 4, 20, true) // version needed: 2.0
     view.setUint16(at + 6, UTF8_FLAG, true)
-    view.setUint16(at + 8, 0, true) // stored
+    view.setUint16(at + 8, entry.method, true)
     view.setUint16(at + 10, 0, true) // time
     view.setUint16(at + 12, DOS_DATE, true)
     view.setUint32(at + 14, entry.crc, true)
-    view.setUint32(at + 18, entry.bytes.length, true)
-    view.setUint32(at + 22, entry.bytes.length, true)
+    view.setUint32(at + 18, entry.data.length, true)
+    view.setUint32(at + 22, entry.size, true)
     view.setUint16(at + 26, entry.name.length, true)
     view.setUint16(at + 28, 0, true)
     out.set(entry.name, at + 30)
-    out.set(entry.bytes, at + 30 + entry.name.length)
-    at += 30 + entry.name.length + entry.bytes.length
+    out.set(entry.data, at + 30 + entry.name.length)
+    at += 30 + entry.name.length + entry.data.length
   }
 
   const centralStart = at
@@ -105,12 +164,12 @@ export function createZip(files) {
     view.setUint16(at + 4, 20, true) // made by
     view.setUint16(at + 6, 20, true) // needed
     view.setUint16(at + 8, UTF8_FLAG, true)
-    view.setUint16(at + 10, 0, true)
+    view.setUint16(at + 10, entry.method, true)
     view.setUint16(at + 12, 0, true)
     view.setUint16(at + 14, DOS_DATE, true)
     view.setUint32(at + 16, entry.crc, true)
-    view.setUint32(at + 20, entry.bytes.length, true)
-    view.setUint32(at + 24, entry.bytes.length, true)
+    view.setUint32(at + 20, entry.data.length, true)
+    view.setUint32(at + 24, entry.size, true)
     view.setUint16(at + 28, entry.name.length, true)
     // extra, comment, disk, internal attrs: 0; external attrs 0; then offset
     view.setUint32(at + 42, offsets[index], true)

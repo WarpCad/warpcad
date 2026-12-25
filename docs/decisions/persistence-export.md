@@ -672,8 +672,25 @@ Read from the npm registry and the GitHub API on 2026-12-24.
   (one STL drops a whole cap face; two have smaller leftovers), so
   "watertight" is a repair that works in nearly every case, not a guarantee, and `docs/export.md` says so.
   `openEdgesOf` reading 0 does not prove the written file is closed (`TROUBLESHOOTING.md`, 2026-12-25).
-- **Size and time.** A 229,452-triangle scan is 16.27 MB (11.47 MB as STL) and takes 1,254 ms (1,239 ms as STL).
-- **Not compressed.** Deflate would bring that file to 3.14 MB, but it would make the export job asynchronous. The
-  files run 1.3 to 1.4 times the STL, so they are stored uncompressed.
+- **Size and time, stored (`io-066`).** A 229,452-triangle scan was 16.27 MB (11.47 MB as STL) and took
+  1,254 ms (1,239 ms as STL).
+- **Deflated (`io-068`, 2026-12-25).** The same scan, Node 24, median of 3, load average 5 to 11:
+
+  | | File | Export time |
+  |---|---|---|
+  | 3MF, stored | 16,266,646 bytes | 1,170 ms |
+  | 3MF, deflated | 3,144,649 bytes (19 %) | 1,302 ms |
+  | STL, for scale | 11,472,684 bytes | 982 ms, then 958 ms |
+
+  `unzip -t` and Python's `zipfile` accept the file.
+
+### Compression (`io-068`)
+
+The 3MF's entries are deflated with the platform's `CompressionStream('deflate-raw')`, so there is still no
+dependency. An entry that would not shrink is stored. Where `CompressionStream` or `deflate-raw` is missing
+(Safari before 16.4, Firefox before 113), every entry is stored: a larger file, never a failed export. The
+same model gives the same bytes on one engine, though two engines' compressors may differ. Writing a 3MF, and
+so the export job, is asynchronous. The Print pieces and one-STL-per-part zips are still stored: binary STL
+deflates poorly.
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

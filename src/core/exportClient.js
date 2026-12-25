@@ -49,7 +49,7 @@
  * @module core/exportClient
  */
 
-import { EXPORT_FORMATS, exportBodies, exportFilename } from './export.js'
+import { EXPORT_FORMATS, exportBodies, exportFilename, exportThreeMf } from './export.js'
 import { runExportJob, runGistStlJob, runPartsJob, runPrintPiecesJob, unpackError } from './exportJob.js'
 import { packBodies, unpackSolids } from './kernel/transport.js'
 import { WORKER_PREEMPTED, WORKER_TIME_LIMIT, createWorkerAsker } from './kernel/workerAsk.js'
@@ -228,7 +228,7 @@ export async function runExport(bodies, format, options) {
   // on the main thread, which is what "no worker" means; it is the fallback, never the
   // path a browser with module workers takes.
   if (refold !== undefined) {
-    const job = runExportJob({ format, bodies: [], refold, ascii: options.ascii })
+    const job = await runExportJob({ format, bodies: [], refold, ascii: options.ascii })
     if (job.kind === 'bytes') {
       return {
         bytes: /** @type {Uint8Array} */ (job.bytes),
@@ -246,6 +246,7 @@ export async function runExport(bodies, format, options) {
     const exporter = await options.loadGltfExporter()
     return await exporter(bodies)
   }
+  if (format === '3mf') return exportThreeMf(bodies)
   return exportBodies(bodies, format, { ascii: options.ascii === true })
 }
 

@@ -38,7 +38,7 @@ import { packError, runExportJob, runGistStlJob, runPartsJob, runPrintPiecesJob 
 // transfer list; the project's DOM typings describe the window one, which does not.
 const scope = /** @type {any} */ (self)
 
-scope.addEventListener('message', (/** @type {MessageEvent} */ event) => {
+scope.addEventListener('message', async (/** @type {MessageEvent} */ event) => {
   const { id, format, bodies, refold, mode, ascii, zipStem, groups, measure } = event.data ?? {}
   try {
     if (mode === 'gist-stl') {
@@ -52,7 +52,7 @@ scope.addEventListener('message', (/** @type {MessageEvent} */ event) => {
       return
     }
     // `refold` (TODO/core-035): export at another resolution — the job folds the records.
-    const result = runExportJob({ format, bodies, refold, ascii })
+    const result = await runExportJob({ format, bodies, refold, ascii })
     // The finished file is a `Uint8Array`, which IS transferable — so the bytes move
     // rather than being copied, and only the (much smaller) glTF solid lists are cloned.
     const transfer = result.kind === 'bytes' && result.bytes ? [result.bytes.buffer] : []

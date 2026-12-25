@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import modeling from '@jscad/modeling'
 
-import { readZip } from '../../core/zip.js'
+import { listZipEntries, readZipEntry } from '../../core/zip.js'
 import { parseThreeMf } from './threeMf.js'
 import { writeThreeMf } from './threeMfWrite.js'
 
@@ -11,8 +11,19 @@ const { booleans, primitives } = modeling
 /** @param {number} size @param {[number, number, number]} [center] */
 const cube = (size, center = [0, 0, 0]) => primitives.cuboid({ size: [size, size, size], center })
 
+/** @param {Uint8Array} zip */
+function modelEntry(zip) {
+  const listed = listZipEntries(zip)
+  if (!listed.ok) throw new Error(listed.reason)
+  return /** @type {any} */ (listed.entries.get('3D/3dmodel.model'))
+}
+
 /** @param {Uint8Array} bytes */
-const modelText = (bytes) => new TextDecoder().decode(readZip(bytes).find((file) => file.name === '3D/3dmodel.model')?.bytes)
+async function modelText(bytes) {
+  const read = await readZipEntry(bytes, modelEntry(bytes), 1 << 26)
+  if (!read.ok) throw new Error(read.reason)
+  return new TextDecoder().decode(read.bytes)
+}
 
 /** @param {Uint8Array} bytes */
 async function readBack(bytes) {
@@ -35,7 +46,7 @@ function boxOf(positions) {
 describe('writeThreeMf (io-066)', () => {
   it('reads back as the same parts, names, colours and sizes, in millimetres', async () => {
     // On the serializers' snap grid (2e-5 mm for this size), which 3MF shares with STL.
-    const { bytes, triangleCount } = writeThreeMf([
+    const { bytes, triangleCount } = await writeThreeMf([
       { name: 'Sign', parts: [
         { name: 'Base', color: 0xffffff, solid: cube(2, [1.25, 0.5, 0.1234]) },
         { name: 'Letter', color: 0xff0000, solid: cube(1, [4, 0, 0]) },
@@ -54,11 +65,11 @@ describe('writeThreeMf (io-066)', () => {
     expect(read.triangleCount).toBe(24)
   })
 
-  it('puts a body with several parts under one parent object, and a body with one straight in the build', () => {
-    const text = modelText(writeThreeMf([
+  it('puts a body with several parts under one parent object, and a body with one straight in the build', async () => {
+    const text = await modelText((await writeThreeMf([
       { name: 'Sign', parts: [{ name: 'A', color: 1, solid: cube(1) }, { name: 'B', color: 2, solid: cube(1, [5, 0, 0]) }] },
       { name: 'Cube 1', parts: [{ name: 'Cube 1', color: 1, solid: cube(1, [9, 0, 0]) }] },
-    ]).bytes)
+    ])).bytes)
     expect(text.match(/<item /g)).toHaveLength(2)
     expect(text.match(/<component /g)).toHaveLength(2)
     // The core specification: an object made of components carries no property of its own.
@@ -66,21 +77,21 @@ describe('writeThreeMf (io-066)', () => {
     expect(text).toContain('unit="millimeter"')
   })
 
-  it('gives every colour a colour group of its own, the one form OrcaSlicer and Bambu Studio both read', () => {
-    const text = modelText(writeThreeMf([
+  it('gives every colour a colour group of its own, the one form OrcaSlicer and Bambu Studio both read', async () => {
+    const text = await modelText((await writeThreeMf([
       { name: 'S', parts: [
         { name: 'A', color: 0xff0000, solid: cube(1) },
         { name: 'B', color: 0x0000ff, solid: cube(1, [3, 0, 0]) },
         { name: 'C', color: 0xff0000, solid: cube(1, [6, 0, 0]) },
       ] },
-    ]).bytes)
+    ])).bytes)
     expect(text).toContain('xmlns:m="http://schemas.microsoft.com/3dmanufacturing/material/2015/02"')
     expect([...text.matchAll(/<m:colorgroup id="(\d+)"><m:color color="([^"]+)"\/><\/m:colorgroup>/g)].map((m) => [m[1], m[2]])).toEqual([['1', '#FF0000'], ['2', '#0000FF']])
     expect([...text.matchAll(/ pid="(\d+)" pindex="0"/g)].map((m) => m[1])).toEqual(['1', '2', '1'])
   })
 
   it('escapes markup in names, and drops what XML 1.0 cannot hold', async () => {
-    const { bytes } = writeThreeMf([
+    const { bytes } = await writeThreeMf([
       { name: '</object><!DOCTYPE x>', parts: [
         { name: `<b> & "quoted" 'it'`, color: 1, solid: cube(1) },
         { name: 'a\u0000b\u001fc\ufffed\ud800e\tf', color: 1, solid: cube(1, [3, 0, 0]) },
@@ -89,17 +100,17 @@ describe('writeThreeMf (io-066)', () => {
     ])
     const read = await readBack(bytes)
     expect(read.parts.map((part) => part.name)).toEqual([`<b> & "quoted" 'it'`, 'abcde f', '</object><!DOCTYPE x>'])
-    expect(modelText(bytes)).not.toContain('<!DOCTYPE')
+    expect(await modelText(bytes)).not.toContain('<!DOCTYPE')
   })
 
-  it('writes the same bytes for the same input', () => {
-    const build = () => writeThreeMf([{ name: 'S', parts: [{ name: 'A', color: 3, solid: primitives.cylinder({ radius: 3, height: 4, segments: 24 }) }] }]).bytes
-    expect(build()).toEqual(build())
+  it('writes the same bytes for the same input', async () => {
+    const build = async () => (await writeThreeMf([{ name: 'S', parts: [{ name: 'A', color: 3, solid: primitives.cylinder({ radius: 3, height: 4, segments: 24 }) }] }])).bytes
+    expect(await build()).toEqual(await build())
   })
 
-  it('shares corners, so every side of a boolean result is walked once each way by index', () => {
+  it('shares corners, so every side of a boolean result is walked once each way by index', async () => {
     const solid = booleans.subtract(cube(20), primitives.cylinder({ radius: 3.3, height: 40, segments: 32 }))
-    const text = modelText(writeThreeMf([{ name: 'S', parts: [{ name: 'A', color: 3, solid }] }]).bytes)
+    const text = await modelText((await writeThreeMf([{ name: 'S', parts: [{ name: 'A', color: 3, solid }] }])).bytes)
     /** @type {Map<string, number>} */
     const sides = new Map()
     for (const [, ...corners] of text.matchAll(/<triangle v1="(\d+)" v2="(\d+)" v3="(\d+)"\/>/g)) {
@@ -113,9 +124,17 @@ describe('writeThreeMf (io-066)', () => {
     }
   })
 
-  it('refuses a coordinate that is not a number, rather than writing one', () => {
+  it('refuses a coordinate that is not a number, rather than writing one', async () => {
     const solid = cube(1)
     solid.polygons[0].vertices[0][0] = Number.NaN
-    expect(() => writeThreeMf([{ name: 'S', parts: [{ name: 'A', color: 3, solid }] }])).toThrow(/finite/)
+    await expect(async () => writeThreeMf([{ name: 'S', parts: [{ name: 'A', color: 3, solid }] }])).rejects.toThrow(/finite/)
+  })
+
+  it('deflates the model, and the reader of imports reads it (io-068)', async () => {
+    const { bytes } = await writeThreeMf([{ name: 'S', parts: [{ name: 'A', color: 3, solid: primitives.cylinder({ radius: 3, height: 4, segments: 64 }) }] }])
+    const entry = modelEntry(bytes)
+    expect(entry.method).toBe(8)
+    expect(entry.compressedSize).toBeLessThan(entry.uncompressedSize / 2)
+    expect((await readBack(bytes)).parts.map((part) => part.name)).toEqual(['S'])
   })
 })

@@ -18,6 +18,8 @@
  *
  * Names come from the document and are untrusted: see {@link xmlText}.
  *
+ * The zip is deflated (`TODO/io-068`), which makes the writer asynchronous.
+ *
  * Framework-free, and deterministic: no date, no random id.
  *
  * @module io/meshFormats/threeMfWrite
@@ -26,7 +28,7 @@
 import modeling from '@jscad/modeling'
 
 import { colorIntToCssHex } from '../../core/colorOverride.js'
-import { createZip } from '../../core/zip.js'
+import { createCompressedZip } from '../../core/zip.js'
 
 /** @typedef {import('@jscad/modeling').geometries.geom3.Geom3} Geom3 */
 
@@ -143,10 +145,20 @@ function meshXml(solid) {
  * Write bodies as one 3MF. A part with no triangles is left out, and so is a body with no part.
  *
  * @param {readonly ThreeMfBody[]} bodies
- * @returns {{ bytes: Uint8Array, triangleCount: number }}
+ * @returns {Promise<{ bytes: Uint8Array, triangleCount: number }>}
  * @throws {Error} On a coordinate that is not a finite number.
  */
-export function writeThreeMf(bodies) {
+export async function writeThreeMf(bodies) {
+  // Two steps, so the XML strings are free to be collected while the files are compressed.
+  const { files, triangleCount } = threeMfFiles(bodies)
+  return { bytes: await createCompressedZip(files), triangleCount }
+}
+
+/**
+ * @param {readonly ThreeMfBody[]} bodies
+ * @returns {{ files: { name: string, bytes: Uint8Array }[], triangleCount: number }} The package's files.
+ */
+function threeMfFiles(bodies) {
   const colors = [...new Set(bodies.flatMap((body) => body.parts.map((part) => part.color)))]
   // Property groups and objects share one id space: the colours first, so a colour's group id is
   // its place in the file, which is the filament slot a slicer gives it.
@@ -180,11 +192,11 @@ export function writeThreeMf(bodies) {
   const model = `${MODEL_OPEN}${resources.join('\n')}\n</resources>\n<build>${items.join('')}</build>\n</model>\n`
   const encoder = new TextEncoder()
   return {
-    bytes: createZip([
+    files: [
       { name: '[Content_Types].xml', bytes: encoder.encode(CONTENT_TYPES) },
       { name: '_rels/.rels', bytes: encoder.encode(RELATIONSHIPS) },
       { name: '3D/3dmodel.model', bytes: encoder.encode(model) },
-    ]),
+    ],
     triangleCount,
   }
 }

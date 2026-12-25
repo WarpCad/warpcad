@@ -5,7 +5,7 @@ import modeling from '@jscad/modeling'
 import { parseThreeMf } from '../io/meshFormats/threeMf.js'
 import { applyViewHides, planGroupMerge } from './groupMerge.js'
 import { createDocument } from './document.js'
-import { EXPORT_FORMATS, NEUTRAL_PART_COLOR, exportBodies, exportColorsOf, exportFilename } from './export.js'
+import { EXPORT_FORMATS, NEUTRAL_PART_COLOR, exportBodies, exportColorsOf, exportFilename, exportThreeMf } from './export.js'
 import { refoldRequestOf, runExportJob } from './exportJob.js'
 import { add, createGroup } from './kernel/group.js'
 import { evaluate } from './kernel/index.js'
@@ -61,9 +61,9 @@ function meshCheck({ positions, indices }) {
 }
 
 /** Both ways a document reaches the export worker: its packed bodies, and its records re-folded. */
-const PATHS = /** @type {[string, (document: any) => Uint8Array][]} */ ([
-  ['packed', (document) => /** @type {Uint8Array} */ (runExportJob({ format: '3mf', bodies: structuredClone(packBodies(document.bodies())) }).bytes)],
-  ['re-folded', (document) => /** @type {Uint8Array} */ (runExportJob({ format: '3mf', bodies: [], refold: structuredClone(refoldRequestOf(document, 'fine', [])) }).bytes)],
+const PATHS = /** @type {[string, (document: any) => Promise<Uint8Array>][]} */ ([
+  ['packed', async (document) => /** @type {Uint8Array} */ ((await runExportJob({ format: '3mf', bodies: structuredClone(packBodies(document.bodies())) })).bytes)],
+  ['re-folded', async (document) => /** @type {Uint8Array} */ ((await runExportJob({ format: '3mf', bodies: [], refold: structuredClone(refoldRequestOf(document, 'fine', [])) })).bytes)],
 ])
 
 describe('3MF export (io-066)', () => {
@@ -78,27 +78,27 @@ describe('3MF export (io-066)', () => {
       const document = sign()
       document.setColorOverride('g', { color: WHITE }, LOCAL)
       document.setColorOverride('g', { color: RED, subPart: 'Peg' }, LOCAL)
-      expect(await coloursIn(write(document))).toEqual({ Base: WHITE, Peg: RED })
+      expect(await coloursIn(await write(document))).toEqual({ Base: WHITE, Peg: RED })
     })
 
     it("the whole body's colour, over the recipe's", async () => {
       const document = createDocument({ resolution: 'normal' })
       document.append({ id: 'b', op: 'hardware.bolt', name: 'Bolt 1', params: { spec: 'm10 hex', length: 30 } }, LOCAL)
       document.setColorOverride('b', { color: GREEN }, LOCAL)
-      expect(await coloursIn(write(document))).toEqual({ 'Bolt 1': GREEN })
+      expect(await coloursIn(await write(document))).toEqual({ 'Bolt 1': GREEN })
     })
 
     it("the recipe's own colours, when the user picked none", async () => {
       const document = createDocument({ resolution: 'normal' })
       document.append({ id: 'b', op: 'hardware.bolt', name: 'Bolt 1', params: { spec: 'm10 hex', length: 30 } }, LOCAL)
       const { colors, names } = /** @type {any} */ (document.bodies()[0].geometry)
-      expect(await coloursIn(write(document))).toEqual(Object.fromEntries(names.map((/** @type {string} */ name) => [name, colors[name].color])))
+      expect(await coloursIn(await write(document))).toEqual(Object.fromEntries(names.map((/** @type {string} */ name) => [name, colors[name].color])))
     })
 
     it('one fixed grey for a part with no colour, and every colour opaque', async () => {
       const document = sign()
       document.setColorOverride('g', { color: RED, colorAlpha: 0.3, subPart: 'Peg' }, LOCAL)
-      const parts = await readBack(write(document))
+      const parts = await readBack(await write(document))
       expect(parts.map(({ name, color, colorAlpha }) => [name, color, colorAlpha])).toEqual([['Base', NEUTRAL_PART_COLOR, undefined], ['Peg', RED, undefined]])
     })
 
@@ -106,14 +106,14 @@ describe('3MF export (io-066)', () => {
       const document = sign()
       document.setColorOverride('g', { color: RED, subPart: 'Peg' }, LOCAL)
       document.renamePart('g', 'Peg', 'Letter', LOCAL)
-      expect(await coloursIn(write(document))).toEqual({ Base: NEUTRAL_PART_COLOR, Letter: RED })
+      expect(await coloursIn(await write(document))).toEqual({ Base: NEUTRAL_PART_COLOR, Letter: RED })
     })
 
     it('a bare solid in its own colour', async () => {
       const document = createDocument({ resolution: 'normal' })
       document.append({ id: 'a', op: 'primitive.cuboid', name: 'Cube 1', params: { size: [20, 20, 20], center: [0, 0, 10] } }, LOCAL)
       document.setColorOverride('a', { color: GREEN }, LOCAL)
-      expect(await coloursIn(write(document))).toEqual({ 'Cube 1': GREEN })
+      expect(await coloursIn(await write(document))).toEqual({ 'Cube 1': GREEN })
     })
   })
 
@@ -123,7 +123,7 @@ describe('3MF export (io-066)', () => {
     document.append({ id: 'b', op: 'primitive.cylinder', name: 'Cylinder 1', params: { diameter: 40, height: 50, center: [-100.89, 66.93, 25] } }, LOCAL)
     document.append({ id: 'g', op: 'group.assemble', name: 'Sign', target: 'a', operands: ['b'], consumes: ['a', 'b'], params: { names: ['Base', 'Peg'] } }, LOCAL)
     document.setColorOverride('g', { color: RED, subPart: 'Peg' }, LOCAL)
-    const { bytes, triangleCount } = exportBodies(document.bodies(), '3mf')
+    const { bytes, triangleCount } = await exportThreeMf(document.bodies())
     const parts = await readBack(bytes)
     const checks = parts.map(meshCheck)
     expect(checks.map(({ open }) => open)).toEqual([0, 0])
@@ -137,7 +137,7 @@ describe('3MF export (io-066)', () => {
 
   it.each([['gear.pair'], ['gear.planetary']])('writes %s as one closed object per gear (core-088)', async (op) => {
     const geometry = /** @type {any} */ (evaluate([{ id: 'p', op, params: libraryRow(op).defaults }]).byId.get('p'))
-    const parts = await readBack(exportBodies([{ id: 'p', name: 'Gears', geometry }], '3mf').bytes)
+    const parts = await readBack((await exportThreeMf([{ id: 'p', name: 'Gears', geometry }])).bytes)
     expect(parts).toHaveLength(geometry.names.length)
     expect(parts.map((part) => meshCheck(part).open)).toEqual(parts.map(() => 0))
   })
@@ -154,21 +154,22 @@ describe('3MF export (io-066)', () => {
     const [merged] = document.bodies()
     const names = /** @type {any} */ (merged.geometry).names
     ;[RED, GREEN, WHITE].forEach((color, index) => document.setColorOverride(merged.id, { color, subPart: names[index] }, LOCAL))
-    const parts = await readBack(exportBodies(document.bodies(), '3mf').bytes)
+    const parts = await readBack((await exportThreeMf(document.bodies())).bytes)
     expect(parts.map((part) => part.color)).toEqual([RED, GREEN, WHITE])
     expect(parts.map((part) => meshCheck(part).open)).toEqual([0, 0, 0])
   })
 
-  it('names the body it refuses, as the other formats do (io-039)', () => {
+  it('names the body it refuses, as the other formats do (io-039)', async () => {
     const { byId } = evaluate([
       { id: 'a', op: 'primitive.cuboid', params: { size: [10, 10, 10] } },
       { id: 'b', op: 'primitive.cuboid', params: { size: [40, 40, 40] } },
       { id: 's', op: 'boolean.subtract', target: 'a', operands: ['b'] },
     ])
-    expect(() => exportBodies([{ id: 's', name: 'Subtract 1', geometry: /** @type {any} */ (byId.get('s')) }], '3mf')).toThrow(/Cannot export "Subtract 1": it has no triangles/)
-    expect(() => exportBodies([], '3mf')).toThrow(/Nothing to export/)
+    await expect(exportThreeMf([{ id: 's', name: 'Subtract 1', geometry: /** @type {any} */ (byId.get('s')) }])).rejects.toThrow(/Cannot export "Subtract 1": it has no triangles/)
+    await expect(exportThreeMf([])).rejects.toThrow(/Nothing to export/)
     const allHidden = add(createGroup('G'), primitives.cuboid({ size: [1, 1, 1] }), 'ghost', { hidden: true })
-    expect(() => exportBodies([{ id: 'g', name: 'Group 1', geometry: allHidden }], '3mf')).toThrow(/Cannot export "Group 1"/)
+    await expect(exportThreeMf([{ id: 'g', name: 'Group 1', geometry: allHidden }])).rejects.toThrow(/Cannot export "Group 1"/)
+    expect(() => exportBodies(sign().bodies(), '3mf')).toThrow(/exportThreeMf/)
   })
 
   it('counts the colours a file will have, for the popover, by the same rule', () => {

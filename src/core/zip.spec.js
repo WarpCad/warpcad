@@ -5,9 +5,9 @@
  * methods, every offset bounds-checked, every CRC verified, encryption and zip64 refused, and a
  * deflate bomb stopped at the limit. `createZip`/`readZip` (Export → Print pieces) are unchanged.
  */
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { ZIP_LIMITS, createZip, listZipEntries, readZip, readZipEntry } from './zip.js'
+import { ZIP_LIMITS, createCompressedZip, createZip, crc32, listZipEntries, readZip, readZipEntry } from './zip.js'
 import { buildZip, deflateRaw } from '../io/__fixtures__/threeMf.js'
 
 const text = (/** @type {Uint8Array} */ bytes) => new TextDecoder().decode(bytes)
@@ -146,3 +146,70 @@ describe('listZipEntries / readZipEntry', () => {
     })
   })
 })
+
+describe('createCompressedZip (io-068)', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  const text = new TextEncoder().encode('<vertex x="1" y="2" z="3"/>\n'.repeat(2000))
+  const tiny = new Uint8Array([1, 2, 3])
+  const files = () => [
+    { name: 'big.model', bytes: text },
+    { name: 'tiny.bin', bytes: tiny },
+  ]
+
+  /** @param {Uint8Array} zip */
+  async function readAll(zip) {
+    const listed = entries(zip)
+    return Promise.all(
+      [...listed.values()].map(async (entry) => {
+        const read = await readZipEntry(zip, entry, 1 << 20)
+        if (!read.ok) throw new Error(read.reason)
+        return { entry, bytes: read.bytes }
+      })
+    )
+  }
+
+  it('deflates what shrinks and stores what does not, with the CRC and both sizes of each', async () => {
+    const zip = await createCompressedZip(files())
+    const [big, small] = await readAll(zip)
+    expect(big.entry.method).toBe(8)
+    expect(big.entry.uncompressedSize).toBe(text.length)
+    expect(big.entry.compressedSize).toBeLessThan(text.length / 4)
+    expect(big.entry.crc).toBe(crc32(text))
+    expect(big.bytes).toEqual(text)
+    expect(small.entry.method).toBe(0)
+    expect(small.entry.compressedSize).toBe(3)
+    expect(small.bytes).toEqual(tiny)
+    expect(zip.length).toBeLessThan(createZip(files()).length / 4)
+    // The local header says the same as the central directory: some readers use it.
+    const view = new DataView(zip.buffer)
+    expect(view.getUint16(8, true)).toBe(8)
+    expect(view.getUint32(14, true)).toBe(crc32(text))
+    expect(view.getUint32(18, true)).toBe(big.entry.compressedSize)
+    expect(view.getUint32(22, true)).toBe(text.length)
+  })
+
+  it('gives the same bytes for the same files', async () => {
+    expect(await createCompressedZip(files())).toEqual(await createCompressedZip(files()))
+  })
+
+  it('refuses a duplicate name, as createZip does', async () => {
+    await expect(createCompressedZip([files()[0], files()[0]])).rejects.toThrow(/duplicate/)
+  })
+
+  it.each([
+    ['there is no CompressionStream', undefined],
+    [
+      'the engine does not know deflate-raw',
+      class {
+        constructor() {
+          throw new TypeError('Unsupported compression format: deflate-raw')
+        }
+      },
+    ],
+  ])('stores, and does not fail, where %s', async (_, stream) => {
+    vi.stubGlobal('CompressionStream', stream)
+    expect(await createCompressedZip(files())).toEqual(createZip(files()))
+  })
+})
+

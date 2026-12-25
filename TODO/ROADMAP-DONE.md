@@ -878,6 +878,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `core-155` | A cut layout is traced into one sketch of pockets and taken from the original by one Subtract (`fitPockets`, `pocketRecords`), or refused with the reason; nothing in the app calls it yet | Feature | `core-154` ✅ | none |
 | ✅ `io-066` | **File ▾ → Export…** writes a 3MF that keeps each part's colour, each colour its own closed part in position, in millimetres. Not yet opened in a slicer (OWNER.md M50) or printed (X20). Filed `io-067`, `core-159` and `io-068`. | Feature | — | 11, 13, 31 |
 | ✅ `core-159` | The six filed cases of open edges in overlapping parts export closed, in the STL union and the 3MF shells. Rare gaps remain (filed `core-160`, `core-161`), and `docs/export.md` no longer promises every file is closed | Finding | `io-066` ✅ | 11 |
+| ✅ `io-068` | A 3MF is compressed: a 229,452-triangle scan's file went from 16.27 MB to 3.14 MB for about 0.13 s more. A browser without `deflate-raw` writes it stored. | Finding | `io-066` ✅ | 11, 31 |
 | ✅ `perf-011` | **Vibration** on the docs' L-shaped bracket answers in 10 to 20 s in all three engines instead of running past the two-minute cap: the stiffness is factored once (sparse LDLᵀ in plain JavaScript) and preconditions the conjugate gradient. A thin-walled open box is still slow (`perf-012`). [`done/perf-011`](done/perf-011-vibration-runs-past-the-cap-on-a-thin-bracket.md) | Finding | — | 37 |
 | ✅ `perf-012` | **Vibration** on a thin-walled 60 × 40 × 30 mm box open at both ends answers (175 Hz; 24 to 44 s in the three browser engines) instead of falling back to the slow solve: the factored stiffness keeps each shared row list once, 585 to 398 MiB. Values, frequencies, limit and cap unchanged. [`done/perf-012`](done/perf-012-vibration-of-a-thin-open-box-passes-the-cap.md) | Finding | `perf-011` | 37 (steps 2 and 4 driven, 1, 3 and 5 by spec; the `perf-011` and `core-142` repros re-run, see Completion Log) |
 | ✅ `core-145` | Steady heat conduction through a body | Feature | — | none |
@@ -2037,5 +2038,6 @@ convention going forward.
 | `core-155` | 2026-12-25 04:03 | 0h23m from the claim, not counting the wait for the landing run. Opus wrote the fit and its tests, Sonnet checked and landed it. |
 | `io-066` | 2026-12-25 04:45 | 1h27m from the batch's start, including waits for another lane's heavy job and landing turn. Opus wrote the writer, the colour split and their tests; Sonnet checked, documented and landed it. |
 | `core-159` | 2026-12-25 05:18 | 0h26m from the start of the Sonnet half; the Opus half ran before it and is not counted. Opus found the causes and wrote the repair and its tests, Sonnet documented, drove and landed it. |
+| `io-068` | 2026-12-25 05:59 | 0h28m from the Step 3 check, including the landing run and one unit re-run for load timeouts. Sonnet wrote the code and tests, checked and landed it. |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

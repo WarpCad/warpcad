@@ -5,7 +5,7 @@ import { join } from 'node:path'
 
 import { binaryStl } from '../src/io/__fixtures__/stl.js'
 import { lumpyScan } from '../src/core/kernel/__fixtures__/denseMeshes.js'
-import { readZip } from '../src/core/zip.js'
+import { listZipEntries, readZipEntry } from '../src/core/zip.js'
 import { parseThreeMf } from '../src/io/meshFormats/threeMf.js'
 import { closeLibrary as closeLibraryRows, isPhone, openLibrary as openLibraryRows, pointer, viewportPoint } from './support/humanInput.js'
 import { importModel, openObjectList } from './support/importModel.js'
@@ -1197,7 +1197,12 @@ test('io-039: an imported scan swallowed by a Cube and Subtracted leaves nothing
 async function read3mf(bytes) {
   const read = await parseThreeMf(new Uint8Array(bytes))
   expect(read.ok, read.ok ? '' : read.reason).toBe(true)
-  const text = new TextDecoder().decode(readZip(new Uint8Array(bytes)).find((file) => file.name === '3D/3dmodel.model').bytes)
+  // The model is deflated by the engine under test (`TODO/io-068`), not stored.
+  const zip = new Uint8Array(bytes)
+  const model = listZipEntries(zip).entries.get('3D/3dmodel.model')
+  expect(model.method, 'the model is deflated').toBe(8)
+  expect(model.compressedSize).toBeLessThan(model.uncompressedSize / 2)
+  const text = new TextDecoder().decode((await readZipEntry(zip, model, 1 << 26)).bytes)
   const parts = read.parts.map((part) => {
     const tris = []
     for (let i = 0; i < part.indices.length; i += 3) {

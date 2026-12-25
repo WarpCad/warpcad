@@ -86,7 +86,7 @@ function fromBase64Url(text) {
  * @param {Uint8Array} bytes
  * @returns {Promise<Uint8Array>} The `deflate-raw` compression of `bytes`.
  */
-async function deflate(bytes) {
+export async function deflate(bytes) {
   const stream = new Blob([/** @type {BlobPart} */ (bytes)]).stream().pipeThrough(new CompressionStream('deflate-raw'))
   return new Uint8Array(await new Response(stream).arrayBuffer())
 }

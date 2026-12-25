@@ -76,7 +76,7 @@ function groupOf(name) {
  * @param {Geom3[]} solids
  */
 async function openInFile(solids) {
-  const { bytes } = writeThreeMf([{ name: 'G', parts: solids.map((solid, index) => ({ name: `s${index}`, color: index, solid })) }])
+  const { bytes } = await writeThreeMf([{ name: 'G', parts: solids.map((solid, index) => ({ name: `s${index}`, color: index, solid })) }])
   const read = await parseThreeMf(bytes)
   if (!read.ok) throw new Error(read.reason)
   return read.parts.map(({ indices }) => {

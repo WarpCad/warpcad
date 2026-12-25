@@ -75,7 +75,8 @@
  * {@link exportBodies} is still the one implementation, but the **UI no longer calls it
  * directly**: `stores/exportDialog.js` goes through `src/core/exportClient.js`, which runs
  * this same function inside `src/core/export.worker.js` so the main thread does not freeze
- * for a third of a second on a phone. This module stays synchronous and unchanged — it is
+ * for a third of a second on a phone. This module is synchronous but for {@link exportThreeMf}
+ * (the platform's compressor is a stream, `TODO/io-068`) — it is
  * what the worker runs, what the fallback runs when a `Worker` cannot be constructed, and
  * what every unit test here measures.
  *
@@ -394,16 +395,16 @@ function countWrittenTriangles(bytes, format, ascii = false) {
  */
 
 /**
- * Serialize bodies to a binary STL, an OBJ or a 3MF. Several bodies go into one file.
+ * Serialize bodies to a binary STL or an OBJ. Several bodies go into one file.
  *
  * @param {readonly ExportBody[]} bodies What to write — the caller has already applied
  *   the selection rule (see {@link resolveExportScope}).
- * @param {ExportFormat} format `'stl'`, `'obj'` or `'3mf'`. `'glb'` is
- *   `src/render/export.js`'s job and is refused here by name.
+ * @param {ExportFormat} format `'stl'` or `'obj'`. `'3mf'` is {@link exportThreeMf}'s and `'glb'`
+ *   `src/render/export.js`'s job; both are refused here by name.
  * @param {{ ascii?: boolean }} [options] `ascii`: write an STL as text, not binary (`TODO/io-040`: a
  *   gist file is a JSON string, so only the text form can be published).
  * @returns {ExportResult}
- * @throws {ExportError} See {@link solidsForExport}; plus `unsupported-format` for glb.
+ * @throws {ExportError} See {@link solidsForExport}; plus `unsupported-format` for glb and 3mf.
  */
 export function exportBodies(bodies, format, options = {}) {
   const info = formatInfo(format)
@@ -414,16 +415,7 @@ export function exportBodies(bodies, format, options = {}) {
     )
   }
   if (format === '3mf') {
-    const { bytes, triangleCount } = writeThreeMf(
-      coloredSolidsForExport(bodies).map(({ name, parts }) => ({
-        name,
-        parts: parts.map((part) => ({ ...part, solid: makeWatertight(part.solid) })),
-      }))
-    )
-    if (triangleCount === 0) {
-      throw new ExportError('empty-geometry', 'Cannot export: the result has no triangles, so the file would be empty')
-    }
-    return { bytes, filename: exportFilename(bodies, format), mimeType: info.mimeType, triangleCount }
+    throw new ExportError('unsupported-format', '3MF is compressed, so it is written asynchronously — use exportThreeMf')
   }
   // T-junction repair before serializing, not after: the serializer's own pass is the
   // thing that misses these (`TODO/io-004`, and `src/core/kernel/watertight.js` for why),
@@ -444,6 +436,27 @@ export function exportBodies(bodies, format, options = {}) {
     throw new ExportError('empty-geometry', 'Cannot export: the result has no triangles, so the file would be empty')
   }
   return { bytes, filename: exportFilename(bodies, format), mimeType: info.mimeType, triangleCount }
+}
+
+/**
+ * Serialize bodies to one 3MF, each colour a part of its own (`TODO/io-066`). Asynchronous, unlike
+ * {@link exportBodies}, because the package is compressed (`TODO/io-068`).
+ *
+ * @param {readonly ExportBody[]} bodies Scoped as for {@link exportBodies}.
+ * @returns {Promise<ExportResult>}
+ * @throws {ExportError} See {@link coloredSolidsForExport}; plus `empty-geometry`.
+ */
+export async function exportThreeMf(bodies) {
+  const { bytes, triangleCount } = await writeThreeMf(
+    coloredSolidsForExport(bodies).map(({ name, parts }) => ({
+      name,
+      parts: parts.map((part) => ({ ...part, solid: makeWatertight(part.solid) })),
+    }))
+  )
+  if (triangleCount === 0) {
+    throw new ExportError('empty-geometry', 'Cannot export: the result has no triangles, so the file would be empty')
+  }
+  return { bytes, filename: exportFilename(bodies, '3mf'), mimeType: formatInfo('3mf').mimeType, triangleCount }
 }
 
 /** `solid JSCAD\n` and `\nendsolid JSCAD\n`: the ASCII STL serializer's frame. */

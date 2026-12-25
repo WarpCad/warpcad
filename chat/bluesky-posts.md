@@ -6075,3 +6075,17 @@ Built with Claude Code, reviewed by me.
 **To Add:** repo URL once public, docs site URL once it exists
 
 ---
+
+---
+
+## 2026-12-25T05:46:04Z — Smaller 3MF exports (io-068)
+
+**Post:** WarpCad's 3MF files are now compressed. A 229,452-triangle scan went from 16.3 MB to 3.1 MB, for about 0.13 s more export time. No new dependency: the browser does the compression.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #3DPrinting #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 16,266,646 to 3,144,649 bytes and 1,170 to 1,302 ms median of 3 → Node 24 measurement of the export function, this session, load average 5 to 11; no new dependency → diff (CompressionStream, package.json unchanged)
+**Not checked:** no slicer has opened a compressed file (OWNER.md M50); export time not measured in a browser or on a phone
+**To Add:** repo URL once public

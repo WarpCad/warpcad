@@ -59,6 +59,15 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### io-068 — Compress large 3MF files (2026-12-25 05:39 UTC)
+
+`unzip -t`, Python's `zipfile` and WarpCad's own reader accept the compressed file, and all three engines write it
+(`export-ui.e2e.js`). No slicer was opened.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | A slicer opens a compressed 3MF from WarpCad | Owner | → `TODO/OWNER.md` M50, the same sitting as `io-066` #1. |
+
 ### core-159 — Close the rare open edges in overlapping parts (2026-12-25 05:18 UTC)
 
 Driven on a production build (`chromium` and `webkit`, 1440 × 900, real mouse). Scenario 11 records the exports. The

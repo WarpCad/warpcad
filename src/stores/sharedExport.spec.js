@@ -51,7 +51,7 @@ function useWorker({ silent = false } = {}) {
       postMessage(message) {
         posted.push(message)
         if (silent) return
-        queueMicrotask(() => {
+        queueMicrotask(async () => {
           let data
           try {
             const result =
@@ -59,7 +59,7 @@ function useWorker({ silent = false } = {}) {
                 ? runPartsJob(message)
                 : message.mode === 'print-pieces'
                   ? runPrintPiecesJob(message)
-                  : runExportJob(message)
+                  : await runExportJob(message)
             data = { id: message.id, ok: true, result }
           } catch (error) {
             data = { id: message.id, ok: false, error: packError(error) }

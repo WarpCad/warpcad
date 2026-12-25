@@ -3694,11 +3694,11 @@ Lane a3's `ai-075` agent printed the token into its session transcript on 2026-1
 
 #### M50 · Open a two-colour 3MF from WarpCad in your slicer
 
-`io-066` #1 · Mac · 10 min · filed 2026-12-25
+`io-066` #1, `io-068` #1 · Mac · 10 min · filed 2026-12-25
 
 **Steps:** 1. In WarpCad, drag in a **Cube**, then a **Cylinder** beside it. 2. Click both (Shift-click the second) and press **Group**. 3. In **Objects**, open **Group 1**; click **Cylinder 1** and set its **Color** to red, then click **Cube 1** and set it to white. 4. **File ▾ → Export…**, pick **3MF**, press **Export**. 5. Open `group-1.3mf` in Bambu Studio or OrcaSlicer.
 
-**Pass if:** the two shapes load as separate parts of one object, in place, and you can give each its own filament (Bambu Studio should offer to match the colours). In Other, say which slicer and version you use, which printer, and whether the colours showed.
+**Pass if:** the file opens with no error (since `io-068` it is compressed), the two shapes load as separate parts of one object, in place, and you can give each its own filament (Bambu Studio should offer to match the colours). In Other, say which slicer and version you use, which printer, and whether the colours showed.
 
 **Answer:** validation
 

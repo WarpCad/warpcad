@@ -90,12 +90,12 @@ function stats(samples) {
 }
 
 /** @param {() => any} fn */
-function time(fn) {
+async function time(fn) {
   const samples = []
   let last
   for (let run = 0; run < runs; run += 1) {
     const start = performance.now()
-    last = fn()
+    last = await fn()
     samples.push(performance.now() - start)
   }
   return { ...stats(samples), last }
@@ -112,14 +112,14 @@ for (const [name, build] of Object.entries(SCENES)) {
   // too, so the two `stl@design` rows are the same work.
   const design = documentOf(records)
   const packed = () => packBodies(design.bodies())
-  const atDesign = time(() => exportJob.runExportJob({ format: 'stl', bodies: packed() }))
+  const atDesign = await time(() => exportJob.runExportJob({ format: 'stl', bodies: packed() }))
   console.log(
     `${name.padEnd(11)} stl@design     ${fmt(atDesign.min)} ${fmt(atDesign.median)} ${fmt(atDesign.p95)} ${fmt(atDesign.worst)}   ${atDesign.last.triangleCount}`
   )
   if (!hasResolution) continue
 
   for (const preset of ['normal', 'print']) {
-    const job = time(() =>
+    const job = await time(() =>
       exportJob.runExportJob({ format: 'stl', bodies: [], refold: exportJob.refoldRequestOf(design, preset, []) })
     )
     console.log(
@@ -145,7 +145,7 @@ for (const [name, build] of Object.entries(SCENES)) {
 // scene, every other record served from the fold cache.
 {
   const document = documentOf(twentyFourBodyRecords())
-  const cached = time(() => {
+  const cached = await time(() => {
     document.setSuppressed('pit5', true, { origin: 'local' })
     document.setSuppressed('pit5', false, { origin: 'local' })
   })

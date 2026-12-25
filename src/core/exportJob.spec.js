@@ -101,35 +101,35 @@ function refoldJob(document, format, resolution, ids = []) {
 }
 
 describe('runExportJob — the resolution override re-folds the records', () => {
-  it('a Print override writes more triangles than the design resolution', () => {
+  it('a Print override writes more triangles than the design resolution', async () => {
     const document = design()
-    const atDesign = runExportJob({ format: 'stl', bodies: packBodies(document.bodies()) })
-    const atPrint = refoldJob(document, 'stl', 'print')
+    const atDesign = await runExportJob({ format: 'stl', bodies: packBodies(document.bodies()) })
+    const atPrint = await refoldJob(document, 'stl', 'print')
     expect(atPrint.kind).toBe('bytes')
     expect(/** @type {number} */ (atPrint.triangleCount)).toBeGreaterThan(/** @type {number} */ (atDesign.triangleCount))
     expect(stlTriangles(/** @type {Uint8Array} */ (atPrint.bytes)).length).toBe(atPrint.triangleCount)
   })
 
-  it('a Draft override writes fewer', () => {
+  it('a Draft override writes fewer', async () => {
     const document = design()
-    const atDesign = runExportJob({ format: 'stl', bodies: packBodies(document.bodies()) })
-    const atDraft = refoldJob(document, 'stl', 'draft')
+    const atDesign = await runExportJob({ format: 'stl', bodies: packBodies(document.bodies()) })
+    const atDraft = await refoldJob(document, 'stl', 'draft')
     expect(/** @type {number} */ (atDraft.triangleCount)).toBeLessThan(/** @type {number} */ (atDesign.triangleCount))
   })
 
-  it('the same resolution as the design gives the identical file', () => {
+  it('the same resolution as the design gives the identical file', async () => {
     const document = design()
-    const atDesign = runExportJob({ format: 'stl', bodies: packBodies(document.bodies()) })
-    const refolded = refoldJob(document, 'stl', 'normal')
+    const atDesign = await runExportJob({ format: 'stl', bodies: packBodies(document.bodies()) })
+    const refolded = await refoldJob(document, 'stl', 'normal')
     expect(refolded.bytes).toEqual(atDesign.bytes)
   })
 
-  it('leaves the design document untouched', () => {
+  it('leaves the design document untouched', async () => {
     const document = design()
     const before = JSON.stringify(document.entries)
     const geometry = document.bodies().map((body) => body.geometry)
     const version = document.version
-    refoldJob(document, 'stl', 'print')
+    await refoldJob(document, 'stl', 'print')
     expect(JSON.stringify(document.entries)).toBe(before)
     expect(document.resolution()).toBe('normal')
     expect(document.version).toBe(version)
@@ -142,22 +142,22 @@ describe('runExportJob — the resolution override re-folds the records', () => 
     expect(JSON.parse(JSON.stringify(request))).toEqual(request)
   })
 
-  it('honours the selection scope, by body id', () => {
-    const result = refoldJob(design(), 'stl', 'print', ['cyl-1'])
+  it('honours the selection scope, by body id', async () => {
+    const result = await refoldJob(design(), 'stl', 'print', ['cyl-1'])
     expect(result.filename).toBe('cylinder-1.stl')
   })
 
-  it('exports the active state only while rolled back', () => {
+  it('exports the active state only while rolled back', async () => {
     const document = design()
     document.rollBackTo('cube-1', local)
-    const result = refoldJob(document, 'stl', 'print')
+    const result = await refoldJob(document, 'stl', 'print')
     expect(result.filename).toBe('cube-1.stl')
   })
 
-  it('refuses, by name, a selection that no longer names anything', () => {
+  it('refuses, by name, a selection that no longer names anything', async () => {
     let caught
     try {
-      refoldJob(design(), 'stl', 'print', ['gone'])
+      await refoldJob(design(), 'stl', 'print', ['gone'])
     } catch (error) {
       caught = error
     }
@@ -167,15 +167,15 @@ describe('runExportJob — the resolution override re-folds the records', () => 
 
 describe('runExportJob — watertight at Print (io-004 / io-005 re-run at the finest preset)', () => {
   /** @param {(document: any) => void} build */
-  function printStl(build) {
+  async function printStl(build) {
     const document = createDocument({ resolution: 'normal' })
     build(document)
-    const result = refoldJob(document, 'stl', 'print')
+    const result = await refoldJob(document, 'stl', 'print')
     return stlTriangles(/** @type {Uint8Array} */ (result.bytes))
   }
 
-  it('a cube minus a Ø6 bore has 0 open edges', () => {
-    const triangles = printStl((document) => {
+  it('a cube minus a Ø6 bore has 0 open edges', async () => {
+    const triangles = await printStl((document) => {
       document.append({ id: 'cube', op: 'primitive.cuboid', name: 'Cube 1', params: { size: [20, 20, 20] } }, local)
       document.append({ id: 'bore', op: 'primitive.cylinder', name: 'Cylinder 1', params: { diameter: 6, height: 30 } }, local)
       document.append(
@@ -187,8 +187,8 @@ describe('runExportJob — watertight at Print (io-004 / io-005 re-run at the fi
     expect(openEdges(triangles)).toBe(0)
   })
 
-  it('a sphere ∪ cube has 0 open edges', () => {
-    const triangles = printStl((document) => {
+  it('a sphere ∪ cube has 0 open edges', async () => {
+    const triangles = await printStl((document) => {
       document.append({ id: 'cube', op: 'primitive.cuboid', name: 'Cube 1', params: { size: [30, 30, 30] } }, local)
       document.append({ id: 'ball', op: 'primitive.sphere', name: 'Sphere 1', params: { diameter: 34, center: [10, 10, 10] } }, local)
       document.append(
@@ -199,8 +199,8 @@ describe('runExportJob — watertight at Print (io-004 / io-005 re-run at the fi
     expect(openEdges(triangles)).toBe(0)
   })
 
-  it("io-004's two reproductions (the off-origin union and an m10 bolt) have 0 open edges", () => {
-    const triangles = printStl((document) => {
+  it("io-004's two reproductions (the off-origin union and an m10 bolt) have 0 open edges", async () => {
+    const triangles = await printStl((document) => {
       document.append(
         { id: 'cyl', op: 'primitive.cylinder', name: 'Cylinder 1', params: { diameter: 40, height: 50, center: [-100.89, 66.93, 25] } },
         local
@@ -212,7 +212,7 @@ describe('runExportJob — watertight at Print (io-004 / io-005 re-run at the fi
     expect(openEdges(triangles)).toBe(0)
   })
 
-  it("io-005: the .glb's repaired solids are closed at Print too", () => {
+  it("io-005: the .glb's repaired solids are closed at Print too", async () => {
     const document = createDocument({ resolution: 'normal' })
     document.append(
       { id: 'cyl', op: 'primitive.cylinder', name: 'Cylinder 1', params: { diameter: 40, height: 50, center: [-100.89, 66.93, 25] } },
@@ -220,7 +220,7 @@ describe('runExportJob — watertight at Print (io-004 / io-005 re-run at the fi
     )
     document.append({ id: 'cube', op: 'primitive.cuboid', name: 'Cube 1', params: { size: [40, 40, 40], center: [-95, 75, 20] } }, local)
     document.append({ id: 'u', op: 'boolean.union', name: 'Union 1', operands: ['cyl', 'cube'], consumes: ['cyl', 'cube'] }, local)
-    const result = refoldJob(document, 'glb', 'print')
+    const result = await refoldJob(document, 'glb', 'print')
     expect(result.kind).toBe('solids')
     const solids = unpackSolids(result.solids ?? [])
     expect(solids).toHaveLength(1)
@@ -241,8 +241,8 @@ describe('runExportJob — watertight at Print (io-004 / io-005 re-run at the fi
     ['helical', [{ id: 's1', zMm: 0, profiles: [{ id: 'a', kind: 'circle', role: 'solid', centerMm: [10, 0], radiusMm: 2 }] }], { method: 'helical', pitchMm: 8, turns: 2, endOffsetMm: 0, segmentsPerTurn: 24 }],
     ['outline', [{ id: 's1', zMm: 0, profiles: [{ id: 'a', kind: 'rect', role: 'solid', centerMm: [0, 0], widthMm: 40, heightMm: 30 }] }], { method: 'outline', wallMm: 2, heightMm: 10 }],
     ['loft', [{ id: 's1', zMm: 0, profiles: [{ id: 'a', kind: 'circle', role: 'solid', centerMm: [0, 0], radiusMm: 30 }] }, { id: 's2', zMm: 60, profiles: [{ id: 'b', kind: 'rect', role: 'solid', centerMm: [0, 0], widthMm: 30, heightMm: 20 }] }, { id: 's3', zMm: 120, profiles: [{ id: 'c', kind: 'circle', role: 'solid', centerMm: [0, 0], radiusMm: 8 }] }], { method: 'loft', resolution: 0 }],
-  ])('a %s sketch body has 0 open edges', (_method, slices, extrusion) => {
-    const triangles = printStl((document) => {
+  ])('a %s sketch body has 0 open edges', async (_method, slices, extrusion) => {
+    const triangles = await printStl((document) => {
       document.append({ id: 'sketch-1', op: 'primitive.sketch', name: 'Sketch 1', params: { center: [12.5, -3, 0], slices, extrusion } }, local)
     })
     expect(triangles.length).toBeGreaterThan(0)
@@ -283,12 +283,12 @@ describe('runExportJob — a rim op on a hexagon is watertight (io-006)', () => 
    * @param {'modify.filletRim' | 'modify.chamferRim'} op
    * @param {'normal' | 'print'} resolution
    */
-  function stl(base, op, resolution) {
+  async function stl(base, op, resolution) {
     const document = createDocument({ resolution: 'normal' })
     base(document)
     document.append({ id: 'rim', op, target: 'hex', supersedes: 'hex', params: { radius: 2, orientation: 'z+' } }, local)
     const result =
-      resolution === 'normal' ? runExportJob({ format: 'stl', bodies: packBodies(document.bodies()) }) : refoldJob(document, 'stl', resolution)
+      resolution === 'normal' ? await runExportJob({ format: 'stl', bodies: packBodies(document.bodies()) }) : await refoldJob(document, 'stl', resolution)
     return stlTriangles(/** @type {Uint8Array} */ (result.bytes))
   }
 
@@ -306,8 +306,8 @@ describe('runExportJob — a rim op on a hexagon is watertight (io-006)', () => 
     ['an off-origin primitive.cylinder', 'modify.filletRim', 'normal', cylinder],
     ['an off-origin primitive.cylinder', 'modify.filletRim', 'print', cylinder],
     ['an off-origin primitive.cylinder', 'modify.chamferRim', 'print', cylinder],
-  ])('%s + %s has 0 open edges at %s', (_name, op, resolution, base) => {
-    const triangles = stl(base, /** @type {any} */ (op), /** @type {any} */ (resolution))
+  ])('%s + %s has 0 open edges at %s', async (_name, op, resolution, base) => {
+    const triangles = await stl(base, /** @type {any} */ (op), /** @type {any} */ (resolution))
     expect(triangles.length).toBeGreaterThan(20)
     expect(openEdges(triangles)).toBe(0)
   })
@@ -332,13 +332,13 @@ describe('runExportJob — a rim op on a face with a hole is watertight (core-05
    * @param {number} radius
    * @param {'normal' | 'print'} resolution
    */
-  function stl(op, radius, resolution) {
+  async function stl(op, radius, resolution) {
     const document = createDocument({ resolution: 'normal' })
     const [sketch, rim] = fixtureRecords()
     document.append(sketch, local)
     document.append({ ...rim, op, params: { ...rim.params, radius } }, local)
     const result =
-      resolution === 'normal' ? runExportJob({ format: 'stl', bodies: packBodies(document.bodies()) }) : refoldJob(document, 'stl', resolution)
+      resolution === 'normal' ? await runExportJob({ format: 'stl', bodies: packBodies(document.bodies()) }) : await refoldJob(document, 'stl', resolution)
     return stlTriangles(/** @type {Uint8Array} */ (result.bytes))
   }
 
@@ -349,8 +349,8 @@ describe('runExportJob — a rim op on a face with a hole is watertight (core-05
     ['modify.chamferRim', 2, 'normal'],
     ['modify.filletRim', 2, 'normal'],
     ['modify.filletRim', 2, 'print'],
-  ])('the user\'s holed plate + %s r=%d has 0 open edges at %s', (op, radius, resolution) => {
-    const triangles = stl(/** @type {any} */ (op), /** @type {number} */ (radius), /** @type {any} */ (resolution))
+  ])('the user\'s holed plate + %s r=%d has 0 open edges at %s', async (op, radius, resolution) => {
+    const triangles = await stl(/** @type {any} */ (op), /** @type {number} */ (radius), /** @type {any} */ (resolution))
     expect(triangles.length).toBeGreaterThan(20)
     expect(openEdges(triangles)).toBe(0)
   })
@@ -361,7 +361,7 @@ describe('a re-fold carries the project\'s user parts to the worker (TODO/core-0
     resetUserParts()
   })
 
-  it('exports a placed user part at another resolution from a registry that has never seen it', () => {
+  it('exports a placed user part at another resolution from a registry that has never seen it', async () => {
     setLibraryParts([
       {
         op: 'user.peg',
@@ -378,7 +378,7 @@ describe('a re-fold carries the project\'s user parts to the worker (TODO/core-0
     expect(request.userParts?.map((part) => part.op)).toEqual(['user.peg'])
     // What the export worker has: a fresh module instance, no layers registered at all.
     resetUserParts()
-    const result = runExportJob({ format: 'stl', bodies: [], refold: request })
+    const result = await runExportJob({ format: 'stl', bodies: [], refold: request })
     expect(result).not.toHaveProperty('error')
   })
 })
@@ -412,31 +412,31 @@ describe('a re-fold carries the per-row Leave-broken flag to the worker (TODO/co
     return document
   }
 
-  it('copies leftBroken onto the request and the worker folds the row as skipped', () => {
+  it('copies leftBroken onto the request and the worker folds the row as skipped', async () => {
     const request = refoldRequestOf(withLeftBrokenRow(), 'fine', [])
     expect(request.entries[1].leftBroken).toBe(true)
     expect(request.entries[0].leftBroken).toBeUndefined()
-    const result = runExportJob({ format: 'stl', bodies: [], refold: request })
+    const result = await runExportJob({ format: 'stl', bodies: [], refold: request })
     expect(result).not.toHaveProperty('error')
   })
 
-  it('keeps leftBroken and suppressed independent when both are set', () => {
+  it('keeps leftBroken and suppressed independent when both are set', async () => {
     const request = refoldRequestOf(withLeftBrokenRow({ suppressed: true }), 'fine', [])
     expect(request.entries[1].leftBroken).toBe(true)
     expect(request.entries[1].suppressed).toBe(true)
-    expect(() => runExportJob({ format: 'stl', bodies: [], refold: request })).not.toThrow()
+    await expect(runExportJob({ format: 'stl', bodies: [], refold: request })).resolves.toBeDefined()
   })
 })
 
 describe('runExportJob — a gear assembly in the worker (TODO/FIND-core-088)', () => {
-  it('writes a dropped gear pair as two closed shells from packed bodies, and prepares one glTF solid per part', () => {
+  it('writes a dropped gear pair as two closed shells from packed bodies, and prepares one glTF solid per part', async () => {
     const document = createDocument({ resolution: 'normal' })
     for (const record of recordsForDrop('gear.pair', { x: 12, y: -7 }, document)) document.append(record, local)
     const packed = packBodies(document.bodies())
-    const stl = runExportJob({ format: 'stl', bodies: packed })
+    const stl = await runExportJob({ format: 'stl', bodies: packed })
     const triangles = stlTriangles(/** @type {Uint8Array} */ (stl.bytes))
     expect(openEdges(triangles)).toBe(0)
-    const glb = runExportJob({ format: 'glb', bodies: packed })
+    const glb = await runExportJob({ format: 'glb', bodies: packed })
     const [{ name }] = document.bodies()
     expect(unpackSolids(glb.solids ?? []).map((entry) => entry.name)).toEqual([`${name} / drive`, `${name} / pinion`])
   })

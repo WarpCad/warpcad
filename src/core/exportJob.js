@@ -9,7 +9,7 @@
  *
  * ## Why the split between `bytes` and `solids`
  *
- * STL and OBJ are serialized kernel-side (`src/core/export.js`), so the worker can do
+ * STL, OBJ and 3MF are serialized kernel-side (`src/core/export.js`), so the worker can do
  * the whole job and return the file. glTF is serialized by three.js's `GLTFExporter`
  * over a `BufferGeometry` (`src/render/export.js`, and
  * `docs/decisions/persistence-export.md` sub-decision 4 for why there is no kernel-side
@@ -39,7 +39,7 @@
  */
 
 import { createDocument } from './document.js'
-import { EXPORT_FORMATS, ExportError, estimateAsciiStl, exportBodies, exportFilename, resolveExportScope, slugifyName, solidsForExport } from './export.js'
+import { EXPORT_FORMATS, ExportError, estimateAsciiStl, exportBodies, exportFilename, exportThreeMf, resolveExportScope, slugifyName, solidsForExport } from './export.js'
 import { resolutionLabel } from './kernel/tessellation.js'
 import { makeWatertight } from './kernel/watertight.js'
 import { packSolids, unpackBodies } from './kernel/transport.js'
@@ -147,11 +147,11 @@ function bodiesAtResolution(refold) {
  * Run an export end to end from packed geometry.
  *
  * @param {ExportJobRequest} request
- * @returns {ExportJobResult}
+ * @returns {Promise<ExportJobResult>} A promise for every format: a 3MF is compressed (`TODO/io-068`).
  * @throws {ExportError} Exactly what the synchronous path throws — `nothing-to-export`,
  *   `evaluation-failed`, `empty-geometry`.
  */
-export function runExportJob({ format, bodies: packed, refold, ascii }) {
+export async function runExportJob({ format, bodies: packed, refold, ascii }) {
   const bodies = refold ? bodiesAtResolution(refold) : unpackBodies(packed)
   if (format === 'glb') {
     // Validate and prepare here; `src/render/export.js` meshes and serializes.
@@ -163,7 +163,7 @@ export function runExportJob({ format, bodies: packed, refold, ascii }) {
       solids: packSolids(prepared),
     }
   }
-  const result = exportBodies(bodies, format, { ascii: ascii === true })
+  const result = format === '3mf' ? await exportThreeMf(bodies) : exportBodies(bodies, format, { ascii: ascii === true })
   return {
     kind: 'bytes',
     filename: result.filename,

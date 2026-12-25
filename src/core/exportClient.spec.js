@@ -4,7 +4,7 @@
 // possibly-undefined. The client itself is typechecked; this file mocks its boundary.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { ExportError, exportBodies } from './export.js'
+import { ExportError, exportBodies, exportThreeMf } from './export.js'
 import { EXPORT_CANCELLED, EXPORT_TIME_LIMIT_MS, cancelExport, runExport, runPartsExport, runPrintPiecesExport, setExportWorkerFactory, workerAvailable, disposeExportWorker } from './exportClient.js'
 import { packError, refoldRequestOf, runExportJob, runPartsJob, runPrintPiecesJob } from './exportJob.js'
 import { readZip } from './zip.js'
@@ -59,7 +59,7 @@ class FakeWorker {
   postMessage(message) {
     this.posted.push(message)
     if (this.behaviour.fail === 'silent') return
-    queueMicrotask(() => {
+    queueMicrotask(async () => {
       if (this.behaviour.fail === 'error') {
         this.emit('error', new Error('worker blew up'))
         return
@@ -70,7 +70,7 @@ class FakeWorker {
             ? runPartsJob({ bodies: message.bodies, refold: message.refold, zipStem: message.zipStem })
             : message.mode === 'print-pieces'
               ? runPrintPiecesJob({ bodies: message.bodies, refold: message.refold })
-              : runExportJob({ format: message.format, bodies: message.bodies, refold: message.refold })
+              : await runExportJob({ format: message.format, bodies: message.bodies, refold: message.refold })
         this.emit('message', { data: { id: message.id, ok: true, result } })
       } catch (error) {
         this.emit('message', { data: { id: message.id, ok: false, error: packError(error) } })
@@ -242,6 +242,13 @@ describe('runExport falls back to the main thread (perf-001)', () => {
     await runExport([unionBody()], 'stl', fakeGltf())
     await runExport([unionBody()], 'stl', fakeGltf())
     expect(workers).toHaveLength(1)
+  })
+
+  it('writes the same compressed 3MF with no worker at all (io-068)', async () => {
+    useFakeWorker({ fail: 'construct' })
+    const result = await runExport([unionBody()], '3mf', { loadGltfExporter: async () => fakeGltf().exportGltf })
+    expect(result.bytes).toEqual((await exportThreeMf([unionBody()])).bytes)
+    expect(result.filename).toMatch(/\.3mf$/)
   })
 
   it('still refuses an empty body by name on the fallback path', async () => {

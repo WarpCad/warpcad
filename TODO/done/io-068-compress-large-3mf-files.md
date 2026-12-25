@@ -6,8 +6,18 @@ priority: low
 model: sonnet
 milestone: none — Findings table (filed 2026-12-25 by `io-066`)
 depends: []
-status: open
+status: done
 ---
+
+## What shipped (2026-12-25)
+
+The 3MF's entries are deflated by a new `createCompressedZip`; `createZip` still stores, so the Print pieces and
+one-STL-per-part zips and the Claude Desktop extension are unchanged. On the same 229,452-triangle scan the file went
+from 16,266,646 to 3,144,649 bytes and the export from 1,170 to 1,302 ms (median of 3). Writing a 3MF is now
+asynchronous: `exportBodies` refuses `3mf` by name, `exportThreeMf` writes it, and `runExportJob` returns a promise,
+which also touched `export.worker.js` and `exportClient.js`. Where `CompressionStream` or `deflate-raw` is missing the
+entries are stored. `readZip` still reads stored zips only, so the tests read a 3MF with `listZipEntries` and
+`readZipEntry`.
 
 ## Problem
 

@@ -60,15 +60,15 @@ describe('STL, OBJ and glTF bytes for a coloured model are what they were before
     ['a coloured group', colouredGroup, '9784:cb0b75b6', '5061:8a23a63', '9632:b9451d8d'],
     ['a coloured gear pair', colouredGears, '175284:80eb8028', '140598:bf23ab96', '417963:776985cd'],
     ['a coloured group with a hole and a hidden part', holedGroup, '16284:bae8717e', '11999:197f0524', '15663:e01c48c2'],
-  ])('%s', (_name, build, stl, obj, glb) => {
+  ])('%s', async (_name, build, stl, obj, glb) => {
     const bodies = build()
     const packed = () => packBodies(bodies)
     const seen = {
       stl: print(exportBodies(bodies, 'stl').bytes),
-      packedStl: print(/** @type {Uint8Array} */ (runExportJob({ format: 'stl', bodies: packed() }).bytes)),
+      packedStl: print(/** @type {Uint8Array} */ ((await runExportJob({ format: 'stl', bodies: packed() })).bytes)),
       obj: print(exportBodies(bodies, 'obj').bytes),
       // glTF is meshed on the main thread from these solids, so they are what must not move.
-      glb: print(new TextEncoder().encode(JSON.stringify((runExportJob({ format: 'glb', bodies: packed() }).solids ?? []).map((solid) => [solid.name, [...solid.polygons.counts], [...solid.polygons.positions]])))),
+      glb: print(new TextEncoder().encode(JSON.stringify(((await runExportJob({ format: 'glb', bodies: packed() })).solids ?? []).map((solid) => [solid.name, [...solid.polygons.counts], [...solid.polygons.positions]])))),
     }
     expect(seen).toEqual({ stl, packedStl: stl, obj, glb })
   })

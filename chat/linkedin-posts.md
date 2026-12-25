@@ -8804,3 +8804,19 @@ Built with Claude Code, reviewed by me.
 **To Add:** repo URL once public
 
 ---
+
+---
+
+## 2026-12-25T05:46:04Z — Smaller 3MF exports (io-068)
+
+**Post:** A 3MF file is a zip of XML, and WarpCad had been writing it without compression. On a 229,452-triangle scan that meant 16.3 MB, larger than the 11.5 MB STL of the same model.
+
+The writer now deflates each entry with the browser's own CompressionStream, so there is no new dependency. The same scan comes out at 3.1 MB and takes about 0.13 s longer to export (timed in Node, not in a browser). A browser without that compressor still gets a file, just an uncompressed one.
+
+Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #3DPrinting #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 16,266,646 bytes stored, 3,144,649 deflated, STL 11,472,684, 1,170 to 1,302 ms → this session's Node measurement; fallback stores → zip.spec.js tests, green this session
+**Not checked:** no slicer has opened a compressed file (OWNER.md M50)
+**To Add:** repo URL once public
