@@ -1,5 +1,19 @@
 # LinkedIn Posts
 
+## [2026-12-25T23:39:39Z] — A tall analysis panel no longer covers the camera buttons
+
+**Post:** A small layout bug in WarpCad, my browser CAD project: with a long analysis form open at laptop size, the panel covered the pan and zoom buttons underneath it. A click on Zoom out landed on the form.
+
+The panel now measures how high those controls reach and stops above them. Measuring matters because the controls change height, between the full pad, a single icon and an open settings list. In very short windows the panel keeps a 240 px minimum, so some overlap remains there.
+
+Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource #WebGL
+**Disclosure:** Built with Claude Code.
+**Evidence:** the new laptop spec failed before the change and passes in emulated Chromium, Firefox and WebKit at laptop and tablet size; hand-driven by script in a production build
+**Not checked:** a real tablet or touch laptop
+**To Add:** repo URL once public, docs site URL once it exists
+
 ## [2026-12-25T18:19:00Z] — "In view" has to mean the part of the screen you can see
 
 **Post:** WarpCad's strength checks have a Show on part button: it frames the body and rings the spot under most stress. On a phone, the ring could end up behind the Assistant's bottom sheet. For a 500 mm spar marked at its root, it did every time.

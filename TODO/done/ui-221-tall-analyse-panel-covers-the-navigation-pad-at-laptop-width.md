@@ -6,8 +6,13 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed 2026-12-25 (found driving ui-215)
 depends: []
-status: open
+status: done
 ---
+
+**What shipped 2026-12-25.** From tablet width up the panel's `max-height` leaves the navigation controls free,
+measured by `src/composables/useNavigationReach.js` (the pad, its one-icon form, the gear's list and the Section panel).
+It keeps 240 px in a window too short for both, where it still covers some buttons (OWNER.md Q316). Three docs
+pictures of the panel were regenerated, scrolled to the panel's foot.
 
 ## Problem
 

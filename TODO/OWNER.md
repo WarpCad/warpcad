@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 213 (numbers between Q16 and Q315, with gaps; 88 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 214 (numbers between Q16 and Q316, with gaps; 88 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 44 | 189 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 19 + 15 | ~63 + 46 + 53 min | Gate 1 follow-ups, file types, Live MCP |
@@ -87,6 +87,21 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q316 · Keep a 240 px minimum on the Analyse panel in a short window (ui-221)?
+
+**Question:** Assumed that the Analyse panel stops above the navigation buttons, but never gets shorter than 240 px, so in a short window it covers some of them again. Keep that?
+
+**Background:** With an 1440 x 900 or 1280 x 720 window every button is clear. At 1280 x 600, or 1280 x 720 with History open, there is less than 240 px between the toolbar and the buttons, and the panel covers some of them; the ⌄ button folds them to one icon, which stays clear. Measured in emulated Chromium, Firefox and WebKit.
+
+**Options:**
+- **Keep 240 px (Recommended):** no work. The form stays usable.
+- **Always stop above the buttons:** a small change; in a window 600 px tall the form would be about 130 px tall.
+- **Explain more**
+
+**If deferred:** it stays as it is.
+
+**Answer:** question
 
 #### Q315 · Keep three names, then a count, on a History row with many shapes (ui-220)?
 

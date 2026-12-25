@@ -193,8 +193,9 @@ test.describe('docs media: strength check, without the Assistant', () => {
     // `TODO/ui-213`: Show on part folds the panel; the picture is of its figures.
     await page.getByTestId('analysis-panel-fold').click()
     await settle(page)
-    // The panel scrolls inside itself when it is taller than the view: the picture starts at its title.
-    await page.getByTestId('analysis-panel').evaluate((node) => node.scrollTo(0, 0))
+    // The panel scrolls inside itself above the navigation controls (`TODO/ui-221`): the picture ends at its
+    // buttons, so it shows the figures.
+    await page.getByTestId('analysis-panel').evaluate((node) => node.scrollTo(0, node.scrollHeight))
     await shot(page, 'strength-panel.png')
   })
 
@@ -224,8 +225,9 @@ test.describe('docs media: strength check, without the Assistant', () => {
     // `TODO/ui-213`: Show on part folds the panel; the picture is of its figures.
     await page.getByTestId('analysis-panel-fold').click()
     await settle(page)
-    // The panel scrolls inside itself when it is taller than the view: the picture starts at its title.
-    await page.getByTestId('analysis-panel').evaluate((node) => node.scrollTo(0, 0))
+    // The panel scrolls inside itself above the navigation controls (`TODO/ui-221`): the picture ends at its
+    // buttons, so it shows the figures.
+    await page.getByTestId('analysis-panel').evaluate((node) => node.scrollTo(0, node.scrollHeight))
     await shot(page, 'stress-panel.png')
   })
 

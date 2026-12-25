@@ -1,5 +1,17 @@
 # BlueSky Posts
 
+## [2026-12-25T23:39:39Z] — The Analyse panel stops above the navigation pad
+
+**Post:** In WarpCad, a tall analysis form could sit on top of the camera buttons: you clicked Pan and hit the form. The panel now stops above them, and scrolls inside itself. In a very short window it keeps 240 px and still overlaps some. #CAD #OpenSource
+
+Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** the new laptop spec failed before the change and passes in emulated Chromium, Firefox and WebKit at laptop and tablet size; hand-driven by script in a production build
+**Not checked:** a real tablet or touch laptop
+**To Add:** repo URL once public, docs site URL once it exists
+
 ## [2026-12-25T18:19:00Z] — Show on part no longer hides behind the Assistant
 
 **Post:** On a phone, "Show on part" could put the marker behind the Assistant sheet: the camera centred the part on the whole screen, sheet and all. It now frames the part in the space the sheet leaves. Built with Claude Code.

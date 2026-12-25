@@ -783,6 +783,99 @@ const bodiesNow = (page) =>
 /** Triangles of the see-through preview the view has drawn, 0 for none. @param {import('@playwright/test').Page} page */
 const previewTriangles = (page) => page.evaluate(() => /** @type {any} */ (window).__e2eLightenPreview.triangles())
 
+/**
+ * `TODO/ui-221`: from tablet width up the panel stops above the navigation controls, so every one of their
+ * buttons is the topmost element at its own centre. Named by test id, with whatever covers it.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {string} state
+ */
+async function expectNavClear(page, state) {
+  await expect
+    .poll(
+      () =>
+        page.getByTestId('navigation-chrome').evaluate((chrome) => {
+          const panel = document.querySelector('[data-testid="analysis-panel"]')
+          if (panel === null) return ['the panel is not up']
+          return [...chrome.querySelectorAll('button')].flatMap((button) => {
+            const box = button.getBoundingClientRect()
+            if (box.width === 0) return []
+            const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+            return button.contains(hit) ? [] : [`${button.dataset.testid} under ${hit?.closest('[data-testid]')?.getAttribute('data-testid') ?? 'something else'}`]
+          })
+        }),
+      { message: `${state}: navigation buttons with something on top` },
+    )
+    .toEqual([])
+}
+
+/** The panel's own last buttons come into view by scrolling inside it. @param {import('@playwright/test').Page} page */
+async function expectPanelActionsReachable(page) {
+  for (const id of ['analysis-panel-lighten-run', 'analysis-panel-done']) {
+    const button = page.getByTestId(id)
+    await button.scrollIntoViewIfNeeded()
+    await expect(button).toBeInViewport({ ratio: 1 })
+  }
+}
+
+test.describe('TODO/ui-221 — from tablet width up the panel stops above the navigation controls', () => {
+  test.skip(({ viewport }) => (viewport?.width ?? 0) <= 640, 'the panel is a bottom sheet on a phone (ui-215)')
+
+  test('the Lighten form and Wing loads leave every navigation button on top, in a short window too', async ({ page }, info) => {
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+    await addWingAndSpar(page)
+
+    await tapLighten(page)
+    const panel = page.getByTestId('analysis-panel')
+    await expect(panel).toHaveAttribute('data-kind', 'lighten')
+    await foldInspector(page)
+    await expectNavClear(page, 'the Lighten form')
+    await expectPanelActionsReachable(page)
+    // What opens above the pad is clear too: the gear's preset list and the Section panel.
+    if (await page.getByTestId('nav-settings-gear').isVisible()) {
+      await page.getByTestId('nav-settings-gear').click()
+      await expectNavClear(page, 'the gear menu open')
+      await page.getByTestId('nav-settings-gear').click()
+      await page.getByTestId('section-toggle').click()
+      await expect(page.getByTestId('section-panel')).toBeVisible()
+      await expectNavClear(page, 'the Section panel open')
+      await page.getByTestId('section-off').click()
+    }
+    // History's dock moves the controls up without changing their size; the panel follows them.
+    if ((page.viewportSize()?.width ?? 0) >= 1100) {
+      await page.getByTestId('timeline-toggle').click()
+      await expectNavClear(page, 'the Lighten form with History open')
+      await page.getByTestId('timeline-toggle').click()
+    }
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-nav-clear-lighten.png`) })
+
+    // A shorter laptop window: the panel is shorter, still usable, and still clear of the controls.
+    const full = page.viewportSize() ?? { width: 1440, height: 900 }
+    if (full.width >= 1100) {
+      await page.setViewportSize({ width: 1280, height: 720 })
+      await expectNavClear(page, 'the Lighten form at 1280 x 720')
+      expect((await panel.boundingBox())?.height).toBeGreaterThanOrEqual(240)
+      await expectPanelActionsReachable(page)
+      await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-nav-clear-720.png`) })
+      // Too short for both at full height: the panel keeps a usable 240px rather than shrinking to a sliver.
+      await page.setViewportSize({ width: 1280, height: 560 })
+      await expect.poll(async () => Math.round((await panel.boundingBox())?.height ?? 0)).toBeGreaterThanOrEqual(240)
+      await expectPanelActionsReachable(page)
+      await page.setViewportSize(full)
+    }
+
+    await page.getByTestId('analysis-panel-done').click()
+    await tapWingLoads(page)
+    await foldInspector(page)
+    const mass = page.getByTestId('analysis-panel-wing-mass')
+    await mass.fill('1')
+    await page.keyboard.press('Enter')
+    await expect(number(page, 'Lift')).toBeVisible()
+    await expectNavClear(page, 'Wing loads before Show on part')
+  })
+})
+
 test.describe('TODO/ui-210 — Analyse → Lighten, without the Assistant', () => {
   test('the bracket at 40 %: a preview, Apply lands one body and hides the original, one Undo restores it; Discard changes nothing', async ({ page }, info) => {
     // Two real optimisations, the second coarse. Measured 2026-12-24: about 200 s for the first on Firefox with

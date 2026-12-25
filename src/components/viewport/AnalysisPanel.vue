@@ -8,10 +8,11 @@
  *
  * **Show on part** puts `ui-205`'s marker on the edge it tips over (and draws the edge); **Tilt it**
  * opens the Tilt test on that edge at the tip angle. Non-modal, so the view still orbits and pans.
- * From tablet width up it sits under the Operations toolbar; on a phone it is a short sheet along the
- * bottom, above the Library and Inspector tabs; it steps aside while the Inspector's sheet is open, so
- * the part can be edited, and comes back when the sheet folds. On a phone the view's navigation chrome sits
- * above it (`TODO/ui-215`): the panel reports its height and `AppView` lifts the chrome by it.
+ * From tablet width up it sits under the Operations toolbar and stops above the navigation controls
+ * (`TODO/ui-221`). On a phone it is a short sheet along the bottom, above the Library and Inspector tabs;
+ * it steps aside while the Inspector's sheet is open, so the part can be edited, and comes back when the
+ * sheet folds. There the view's navigation chrome sits above it (`TODO/ui-215`): the panel reports its
+ * height and `AppView` lifts the chrome by it.
  *
  * **Stress analysis** (`TODO/ui-209`) adds a progress bar with **Stop** while it solves, and its **Show on
  * part** colours the body blue to red with the legend (`stores/resultField.js`), as the Assistant's card does.
@@ -42,6 +43,7 @@ import StressInputs from './StressInputs.vue'
 import WingInputs from './WingInputs.vue'
 import { analysisCardOf, hullPanelCardOf, landsLineOf, lightenPanelCardOf, tippingCardOf } from '../../ai/analysisCard.js'
 import { useBelowToolbar } from '../../composables/useBelowToolbar.js'
+import { useNavigationReach } from '../../composables/useNavigationReach.js'
 import { resultFieldOf } from '../../core/analysis/resultField.js'
 import { useAnalysisMarkerStore } from '../../stores/analysisMarker.js'
 import { PANEL_MARKER_ID, useAnalysisPanelStore } from '../../stores/analysisPanel.js'
@@ -85,6 +87,9 @@ function toggleMarker() {
 }
 
 const anchor = useBelowToolbar(() => panel.open)
+/** From tablet width up the panel stops above the navigation controls in the same corner (`TODO/ui-221`). */
+const navReachPx = useNavigationReach(() => panel.open && !panel.covered)
+const placement = computed(() => ({ ...anchor.value, '--layout-nav-reach': `${navReachPx.value}px` }))
 
 /** The sheet's own height (`TODO/ui-215`): folded, unfolded and each form differ, so it is measured, not listed. */
 /** @type {ResizeObserver | null} */
@@ -132,7 +137,7 @@ const folded = computed(() => foldable.value && foldAsked.value)
     testid="analysis-panel"
     :title="panel.title"
     :help-topic="panel.helpTopic"
-    :style="anchor"
+    :style="placement"
     :data-kind="panel.kind ?? ''"
     :data-status="panel.status"
     :data-folded="folded ? 'true' : 'false'"
@@ -207,14 +212,19 @@ const folded = computed(() => foldable.value && foldAsked.value)
 </template>
 
 <style scoped>
-/* Tablet and laptop: hung under the Operations toolbar, at the view's left (the Tilt test's place). */
+/* Tablet and laptop: hung under the Operations toolbar, at the view's left (the Tilt test's place). It stops
+   above the navigation controls (`TODO/ui-221`), but keeps 240px in a window too short for both, and never
+   passes the window's foot. */
 body :global(.sheet.analysis-panel) {
   top: var(--layout-below-top);
   right: auto;
   bottom: auto;
   left: var(--layout-below-left);
   width: min(340px, calc(100vw - 32px));
-  max-height: calc(100dvh - var(--layout-below-top) - 8px);
+  max-height: min(
+    calc(100dvh - var(--layout-below-top) - 8px),
+    max(240px, calc(100dvh - var(--layout-below-top) - 8px - var(--layout-nav-reach)))
+  );
   overflow-y: auto;
   border-radius: var(--radius-lg);
   background: var(--surface-1);
