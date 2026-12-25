@@ -6,8 +6,14 @@ priority: medium
 model: sonnet
 milestone: none — Findings table (filed 2026-12-25 by `core-162`)
 depends: []
-status: open
+status: done
 ---
+
+**What shipped** (2026-12-25): the proposed sum, in one `surfaceAreaOf` helper used by both functions; flat (2D) and
+line geometry still go to `measureArea`. The two things left unchecked: an **Offset** of a turned part with a hole did
+hand a real document body with such faces to `measure` (a 30 x 20 x 10 mm plate with an 8 mm hole, turned 30° about Z,
+Offset -1 mm, read 1711.79 mm² instead of 1838.79), and nothing else tried did. The other readers: JSCAD's booleans
+split by the same planes and return broken solids after such an Offset, filed as `core-166`.
 
 ## Problem
 

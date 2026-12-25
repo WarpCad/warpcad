@@ -6,18 +6,21 @@ import { add, addHole, boundsOf, combine, createGroup, volumeOf } from './group.
 import { evaluate, evaluateOp } from './index.js'
 import {
   analyseGeometry,
+  analyseTogether,
   cachedMeasurementOf,
+  intersectionOf,
   measureGeometry,
   minimumDistance,
   overlapVolume,
   rememberMeasurement,
   wallThickness,
 } from './measure.js'
+import { makeWatertight } from './watertight.js'
 
 // Heavy kernel/library work: slow-but-correct under full-suite load, so a file-level budget (TODO/testing-004).
 vi.setConfig({ testTimeout: 30_000 })
 
-const { booleans, measurements, primitives, transforms } = modeling
+const { booleans, geometries, measurements, primitives, transforms } = modeling
 
 /**
  * Measuring a body without paying for a kernel union on the main thread (`TODO/core-029`).
@@ -314,5 +317,112 @@ describe('minimumDistance and overlapVolume — clearance between two bodies', (
 
   it('an empty operand has no distance', () => {
     expect(minimumDistance(modeling.geometries.geom3.create(), primitives.cuboid({ size: [1, 1, 1] })).distanceMm).toBeNull()
+  })
+})
+
+/**
+ * JSCAD measures a face along a plane summed from one unit normal per corner, so corners on a
+ * straight edge or bowed inward make the plane, and the area with it, wrong. The area comes from
+ * each face's outline instead.
+ */
+describe('surface area from each face outline (TODO/core-164)', () => {
+  /**
+   * A right-angled wedge, 10 mm legs, 1 mm thick, with four corners along its long side bowed
+   * inward by up to 0.0005 mm. A constructed shape.
+   *
+   * @param {(t: number) => number} depth Fraction of the bow at `t` along the long side.
+   */
+  const bowedWedge = (depth) => {
+    const ring = [[0, 0], [10, 0]]
+    for (let k = 1; k <= 4; k += 1) {
+      const inward = (0.0005 * depth(k / 5)) / Math.SQRT2
+      ring.push([10 - 2 * k - inward, 2 * k - inward])
+    }
+    ring.push([0, 10])
+    const at = (/** @type {number} */ z) => ring.map(([x, y]) => /** @type {[number, number, number]} */ ([x, y, z]))
+    const sides = ring.map((a, i) => {
+      const b = ring[(i + 1) % ring.length]
+      return geometries.poly3.create([[a[0], a[1], 0], [b[0], b[1], 0], [b[0], b[1], 1], [a[0], a[1], 1]])
+    })
+    return geometries.geom3.create([geometries.poly3.create(at(0).reverse()), geometries.poly3.create(at(1)), ...sides])
+  }
+
+  it.each([
+    ['all four the same depth, where the normals cancel', () => 1],
+    ['curved, where the normals point backwards', (/** @type {number} */ t) => 4 * t * (1 - t)],
+  ])('measures a wedge with corners bowed inward: %s', (_label, depth) => {
+    // Two 49.99 mm² caps and a 34.14 mm outline, 1 mm high.
+    expect(Math.abs(analyseGeometry(bowedWedge(depth)).surfaceAreaMm2 - 134.13)).toBeLessThan(0.01)
+  })
+
+  const drilled = () =>
+    booleans.subtract(primitives.cuboid({ size: [30, 20, 10] }), primitives.cylinder({ radius: 4, height: 30 }))
+
+  it('measures a repaired, turned drilled box the same as before the repair', () => {
+    const turned = transforms.rotate([0.5, 0.5, 0.5], drilled())
+    const before = analyseGeometry(turned).surfaceAreaMm2
+    expect(analyseGeometry(makeWatertight(turned)).surfaceAreaMm2).toBeCloseTo(before, 6)
+  })
+
+  /** A 30 × 20 × 10 plate, 8 mm hole, turned 30° about Z, then Offset: a real document timeline. */
+  const offsetPlate = (/** @type {number} */ distanceMm) =>
+    /** @type {any} */ (
+      evaluate([
+        { id: 'box', op: 'primitive.cuboid', params: { size: [30, 20, 10] } },
+        { id: 'hole', op: 'primitive.cylinder', params: { diameter: 8, height: 30 } },
+        { id: 'plate', op: 'boolean.subtract', operands: ['box', 'hole'] },
+        { id: 'turn', op: 'transform.rotate', target: 'plate', params: { angles: [0, 0, 30] } },
+        { id: 'offset', op: 'modify.offset', operands: ['turn'], params: { distanceMm } },
+      ]).byId.get('offset')
+    )
+
+  // 28 × 18 × 8 with a 32-sided hole of 5.0048 mm radius.
+  const OFFSET_AREA = 1838.792
+  const OFFSET_VOLUME = 3406.5
+
+  it('measures an Offset of a turned, drilled plate', () => {
+    const analysis = analyseGeometry(offsetPlate(-1))
+    expect(analysis.volumeMm3).toBeCloseTo(OFFSET_VOLUME, 1)
+    expect(analysis.surfaceAreaMm2).toBeCloseTo(OFFSET_AREA, 2)
+  })
+
+  it('gives an overlap with that body its area and thickness', () => {
+    const around = primitives.cuboid({ size: [100, 100, 100] })
+    const hit = /** @type {NonNullable<ReturnType<typeof intersectionOf>>} */ (intersectionOf(offsetPlate(-1), around))
+    expect(hit.areaMm2).toBeCloseTo(OFFSET_AREA, 2)
+    expect(hit.thicknessMm).toBeCloseTo((2 * OFFSET_VOLUME) / OFFSET_AREA, 3)
+  })
+
+  it('keeps jscad\'s answer for ordinary solids, moved and turned', () => {
+    const solids = [
+      primitives.cuboid({ size: [30, 20, 10] }),
+      primitives.sphere({ radius: 12, segments: 48 }),
+      primitives.torus({ innerRadius: 2, outerRadius: 9 }),
+      transforms.translate([400, -250, 90], drilled()),
+      transforms.rotate([0.5, 0.5, 0.5], booleans.union(drilled(), primitives.sphere({ radius: 7 }))),
+      transforms.mirror({ normal: [1, 0, 0] }, drilled()),
+      transforms.scale([2, 0.5, 3], primitives.cylinder({ radius: 5, height: 9 })),
+    ]
+    for (const solid of solids) {
+      const jscad = measurements.measureArea(solid)
+      expect(Math.abs(analyseGeometry(solid).surfaceAreaMm2 - jscad)).toBeLessThan(1e-9 * jscad)
+    }
+  })
+
+  it('keeps the area of a flat shape, and zero for empty or line geometry', () => {
+    const rectangle = /** @type {any} */ (primitives.rectangle({ size: [3, 4] }))
+    expect(analyseGeometry(rectangle).surfaceAreaMm2).toBeCloseTo(12, 9)
+    expect(analyseTogether([rectangle, transforms.translate([10, 0, 0], rectangle)]).surfaceAreaMm2).toBeCloseTo(24, 2)
+    expect(analyseGeometry(geometries.geom3.create()).surfaceAreaMm2).toBe(0)
+    expect(analyseGeometry(/** @type {any} */ (geometries.path2.fromPoints({}, [[0, 0], [5, 0]]))).surfaceAreaMm2).toBe(0)
+  })
+
+  it('measures a group as the union of its parts', () => {
+    const cube = primitives.cuboid({ size: [10, 10, 10] })
+    let group = createGroup('g')
+    group = add(group, cube, 'a')
+    group = add(group, transforms.translate([5, 0, 0], cube), 'b')
+    // The union is one 15 × 10 × 10 box.
+    expect(analyseGeometry(group).surfaceAreaMm2).toBeCloseTo(800, 6)
   })
 })

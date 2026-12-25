@@ -58,6 +58,7 @@ import modeling from '@jscad/modeling'
 
 import { boundsOf, toGeom3, volumeOf } from './group.js'
 import { TriangleTree, triangleSoup } from './meshQuery.js'
+import { newellOf } from './watertight.js'
 
 const { booleans, geometries, measurements } = modeling
 const { geom3 } = geometries
@@ -138,7 +139,7 @@ export function rememberMeasurement(geometry, measurement) {
 export function analyseGeometry(geometry) {
   const solid = toGeom3(geometry)
   const volumeMm3 = measurements.measureVolume(solid)
-  const surfaceAreaMm2 = measurements.measureArea(solid)
+  const surfaceAreaMm2 = surfaceAreaOf(solid)
   const center = volumeMm3 > 0 ? measurements.measureCenterOfMass(solid) : [0, 0, 0]
   return {
     bounds: boundsOf(geometry),
@@ -157,6 +158,26 @@ export function analyseGeometry(geometry) {
 export function analyseTogether(geometries) {
   if (geometries.length === 1) return analyseGeometry(geometries[0])
   return analyseGeometry(booleans.union(geometries.map(toGeom3)))
+}
+
+/**
+ * A solid's surface area, from each face's outline (its Newell vector). JSCAD's `measureArea`
+ * measures a face along a plane summed from one unit normal per corner, so corners along a straight
+ * edge or bowed inward make it wrong, even negative (`TODO/core-164`). An Offset of a turned part,
+ * and anything `makeWatertight` repaired, has such faces. Flat shapes and lines have no faces, and
+ * JSCAD measures those.
+ *
+ * @param {Geom3} solid
+ * @returns {number} Square millimetres.
+ */
+function surfaceAreaOf(solid) {
+  if (!geom3.isA(solid)) return measurements.measureArea(solid)
+  let area = 0
+  for (const { vertices } of geom3.toPolygons(solid)) {
+    const [x, y, z] = newellOf(vertices)
+    area += Math.hypot(x, y, z) / 2
+  }
+  return area
 }
 
 /** @param {number} value @returns {number} */
@@ -454,7 +475,7 @@ export function intersectionOf(a, b, minus = []) {
   if (minus.length > 0 && geom3.toPolygons(solid).length > 0) solid = booleans.subtract(solid, ...minus)
   if (geom3.toPolygons(solid).length === 0) return null
   const volumeMm3 = Math.max(0, measurements.measureVolume(solid))
-  const areaMm2 = measurements.measureArea(solid)
+  const areaMm2 = surfaceAreaOf(solid)
   const [min, max] = measurements.measureBoundingBox(solid)
   /** @type {BoundsMm} */
   const boundsMm = [
