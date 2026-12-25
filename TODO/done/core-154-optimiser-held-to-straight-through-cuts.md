@@ -23,7 +23,7 @@ app calls it. **The gate is met on the seven agreed rows, and it is fragile.** A
 - blocks only, one plastic, one target share; a slab took 52 s against the mesh's 33 s on a loaded machine; not measured in a browser.
 
 The robust formulation the file suggested made every case worse; what settled it was small steps (0.05), 200 iterations and stress weighed into the
-objective. `core-155`, `ai-086` and `core-156` are held for OWNER.md Q307. Figures: `docs/decisions/3d-print-analysis.md`.
+objective. `core-155`, `ai-086` and `core-156` were held for OWNER.md Q307 (decided 2026-12-25: go ahead, each part stress-checked, the mesh as the fallback). Figures: `docs/decisions/3d-print-analysis.md`.
 
 ## Goal
 

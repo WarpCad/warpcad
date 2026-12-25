@@ -17,7 +17,7 @@ a sketch called *Pockets*. Open the sketch to move a rib, thicken a web or resiz
 **Done** is both paths (the Assistant's `lighten_part` and **Analyse → Lighten**) landing those features when the fit passes its
 checks, reporting the fitted part's **own** mass and stress, and landing today's mesh, with the reason, when it does not.
 
-**Held (2026-12-25, `core-154`):** not to start until the owner answers OWNER.md Q307. `core-154` met its gate on the seven agreed rows, but fragilely:
+**Decided 2026-12-25 (owner, OWNER.md Q307):** go ahead for every print direction. Each part is stress-checked on the finer lattice, and lands as today's mesh, with the reason, when the pockets do not pass. `core-154` met its gate on the seven agreed rows, but fragilely:
 a fresh block is 31 to 63 % over the mesh (`docs/decisions/3d-print-analysis.md`, "Straight cuts that hold when the part prints as it sits").
 
 **From `core-154`:** pass the body in cells of about 0.83 mm. The stress check of each part, with the mesh as the fallback, is mandatory and must use

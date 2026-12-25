@@ -19,7 +19,7 @@ records to append (one `primitive.sketch` of pocket outlines, a `transform.rotat
 
 `core-152`'s prototype is `smoothField`, `pocketsAt`, `recordsOf` and `fit` in `bench/lighten-as-features.mjs`.
 
-**Held (2026-12-25, `core-154`):** not to start until the owner answers OWNER.md Q307. `core-154` met its gate on the seven agreed rows, but fragilely:
+**Decided 2026-12-25 (owner, OWNER.md Q307):** go ahead for every print direction. Each part is stress-checked on the finer lattice, and lands as today's mesh, with the reason, when the pockets do not pass. `core-154` met its gate on the seven agreed rows, but fragilely:
 a fresh block is 31 to 63 % over the mesh (`docs/decisions/3d-print-analysis.md`, "Straight cuts that hold when the part prints as it sits").
 
 **From `core-154`:** the input is `solution.outline` (`axis`, `plane`, `dims`, `originMm`, `cellSizeMm`, `fromMm`, `toMm`, `density`, `kept`,
