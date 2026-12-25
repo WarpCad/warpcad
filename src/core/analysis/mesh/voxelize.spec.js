@@ -351,3 +351,44 @@ describe('voxelize — closed findings re-run (TODO/FIND-core-140)', () => {
     expect(teeth).toBe(24)
   })
 })
+
+describe('voxelize — fitBox: cells that fit the body’s box, for a caller that keeps faces (TODO/FIND-core-153)', () => {
+  /** @param {[number, number, number]} size */
+  const box = (size) => asBody(primitives.cuboid({ size }))
+
+  it('without the option the grids are the ones it always gave', () => {
+    // Pinned from main at 58f5481c.
+    for (const [size, cellSizeMm, dims] of /** @type {[[number, number, number], number, number[]][]} */ ([
+      [[60, 20, 30], 2.28942848510666, [26, 9, 13]],
+      [[61.3, 19.7, 29.1], 2.452, [25, 8, 12]],
+      [[40, 10, 10], 10 / 9, [36, 9, 9]],
+    ])) {
+      const cut = ok(voxelize(box(size), { cellCount: 3000 }))
+      expect(cut.cellSizeMm).toBeCloseTo(cellSizeMm, 12)
+      expect(cut.grid.dims).toEqual(dims)
+    }
+  })
+
+  it('takes a size that fits the box in whole cells within its 10 % search, though the asked size passes, and says so', () => {
+    const cut = ok(voxelize(box([60, 20, 30]), { cellCount: 3000, fitBox: true }))
+    expect(cut.cellSizeMm).toBeCloseTo(2.5, 12)
+    expect(cut.grid.dims).toEqual([24, 8, 12])
+    expect(cut.cellCount).toBe(2304)
+    expect(cut.volumeError).toBeCloseTo(0, 12)
+    expect(cut.notes.join(' ')).toMatch(/moved from 2\.289 to 2\.5 mm to fit/)
+  })
+
+  it('a box no size fits gets the grid it gets without the option', () => {
+    const plain = ok(voxelize(box([61.3, 19.7, 29.1]), { cellCount: 3000 }))
+    const fitted = ok(voxelize(box([61.3, 19.7, 29.1]), { cellCount: 3000, fitBox: true }))
+    expect(fitted.cellSizeMm).toBe(plain.cellSizeMm)
+    expect(fitted.grid.dims).toEqual(plain.grid.dims)
+  })
+
+  it('takes the larger of the sizes that fit, so the count does not grow when it need not', () => {
+    // 100 mm cube, 10 mm cells asked: 100/11 and 100/10 both fit; 12 % up (100/9) is out of the search.
+    expect(ok(voxelize(box([100, 100, 100]), { cellCount: 1000, fitBox: true })).cellSizeMm).toBeCloseTo(10, 12)
+    // 10.4 mm asked: 100/10 is 4 % down, 100/9 is 7 % up; up wins.
+    expect(ok(voxelize(box([100, 100, 100]), { cellSizeMm: 10.4, fitBox: true })).cellSizeMm).toBeCloseTo(100 / 9, 12)
+  })
+})

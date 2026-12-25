@@ -41,6 +41,11 @@
  * is refused with a sentence. A body is never returned as an empty or silently broken grid. The
  * size used is returned, with a note whenever it is not the one asked for.
  *
+ * With `fitBox` (`TODO/FIND-core-153`), a size within that 10 % that puts all six sides of the box on
+ * cell faces is tried before the size asked for, even though that one would pass: for a caller that
+ * promises to keep the faces where they are (`lighten_part`). The larger such size first, so the
+ * count grows (by at most a third) only when no larger one fits.
+ *
  * ## Not checked, and not persisted
  *
  * A stair-stepped surface overstates the peak stress at its corners and steps; the result says so
@@ -81,6 +86,8 @@ const REFINE_FACTOR = Math.cbrt(2)
 const SNAP_RANGE = 0.1
 /** Box-fitting sizes tried when a size misses, before the cells are made smaller. */
 const FIT_CANDIDATES = 3
+/** How far whole cells may miss the box along an axis and still count as fitting it (`fitBox`), mm. */
+const BOX_FIT_MM = 1e-6
 /** The most times the cells are made smaller; six doublings is 64 times the cells. */
 const MAX_REFINEMENTS = 6
 
@@ -90,6 +97,8 @@ const MAX_REFINEMENTS = 6
  *   held to {@link MAX_CELL_COUNT}.
  * @property {number} [cellSizeMm] A cell size to use as given (mm), instead of a count. Enlarged
  *   if it would pass the cap.
+ * @property {boolean} [fitBox] Prefer a size within 10 % that fits the body's box in whole cells on all
+ *   three axes, where there is one (default false: only when the size asked for misses).
  */
 
 /**
@@ -129,7 +138,7 @@ const MAX_REFINEMENTS = 6
  *   both are given.
  */
 export function voxelize(geometry, options = {}) {
-  const { cellCount, cellSizeMm } = options
+  const { cellCount, cellSizeMm, fitBox = false } = options
   if (cellCount !== undefined && cellSizeMm !== undefined) {
     throw new RangeError('voxelize: give a cell count or a cell size, not both')
   }
@@ -190,7 +199,8 @@ export function voxelize(geometry, options = {}) {
   let last = null
   for (let refinements = 0; refinements <= MAX_REFINEMENTS; refinements += 1) {
     // The size itself first; only if it misses, the nearby sizes that fit the box best.
-    for (const candidate of [size, ...boxFittingSizes(size, extents, minSize)]) {
+    const exact = fitBox ? sizesFittingWholeBox(size, extents, minSize) : []
+    for (const candidate of [...exact, size, ...boxFittingSizes(size, extents, minSize)]) {
       let cut = cutAt(soups, centre, extents, candidate, bodyVolume)
       if (cut.kind === 'odd') {
         return {
@@ -398,6 +408,38 @@ function smallestSizeForLattice(extents) {
  * @returns {number[]}
  */
 function boxFittingSizes(size, extents, minSize) {
+  return sizesDividingAnAxis(size, extents, minSize)
+    .sort((a, b) => a.miss - b.miss || Math.abs(a.size - size) - Math.abs(b.size - size))
+    .slice(0, FIT_CANDIDATES)
+    .map((entry) => entry.size)
+}
+
+/**
+ * The sizes within {@link SNAP_RANGE} of `size` that fit the box in whole cells on all three axes: those
+ * no smaller than `size` first, nearest first, then the smaller ones, nearest first.
+ *
+ * @param {number} size
+ * @param {Vec3Mm} extents
+ * @param {number} minSize
+ * @returns {number[]}
+ */
+function sizesFittingWholeBox(size, extents, minSize) {
+  const fits = [{ size }, ...sizesDividingAnAxis(size, extents, minSize)]
+    .map((entry) => entry.size)
+    .filter((candidate) => extents.every((extent) => Math.abs(Math.max(1, Math.round(extent / candidate)) * candidate - extent) <= BOX_FIT_MM))
+  return fits.sort((a, b) => Number(a < size) - Number(b < size) || Math.abs(a - size) - Math.abs(b - size))
+}
+
+/**
+ * Every size within {@link SNAP_RANGE} of `size` (none under `minSize`) that divides the box along at
+ * least one axis, with how badly it misses the others.
+ *
+ * @param {number} size
+ * @param {Vec3Mm} extents
+ * @param {number} minSize
+ * @returns {{ size: number, miss: number }[]}
+ */
+function sizesDividingAnAxis(size, extents, minSize) {
   const low = Math.max(size * (1 - SNAP_RANGE), minSize)
   const high = size * (1 + SNAP_RANGE)
   /** @type {{ size: number, miss: number }[]} */
@@ -410,8 +452,7 @@ function boxFittingSizes(size, extents, minSize) {
       found.push({ size: candidate, miss: boxMiss(candidate, extents) })
     }
   }
-  found.sort((a, b) => a.miss - b.miss || Math.abs(a.size - size) - Math.abs(b.size - size))
-  return found.slice(0, FIT_CANDIDATES).map((entry) => entry.size)
+  return found
 }
 
 /**

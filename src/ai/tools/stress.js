@@ -89,11 +89,11 @@ const DEFAULT_MODES = 6
 const MAX_MODES = 12
 
 /** Each side: the axis it looks along and which way. */
-const SIDES = /** @type {Readonly<Record<Side, [0 | 1 | 2, 1 | -1]>>} */ (
+export const SIDES = /** @type {Readonly<Record<Side, [0 | 1 | 2, 1 | -1]>>} */ (
   Object.freeze({ minusX: [0, -1], plusX: [0, 1], minusY: [1, -1], plusY: [1, 1], minusZ: [2, -1], plusZ: [2, 1] })
 )
 /** A side in words. */
-const SIDE_WORDS = Object.freeze({ minusX: 'left (−x)', plusX: 'right (+x)', minusY: 'front (−y)', plusY: 'back (+y)', minusZ: 'bottom (−z)', plusZ: 'top (+z)' })
+export const SIDE_WORDS = Object.freeze({ minusX: 'left (−x)', plusX: 'right (+x)', minusY: 'front (−y)', plusY: 'back (+y)', minusZ: 'bottom (−z)', plusZ: 'top (+z)' })
 
 const AXES = /** @type {const} */ (['x', 'y', 'z'])
 
@@ -102,7 +102,7 @@ const sig = (value) => Number(value.toPrecision(5)) + 0
 /** @param {number} value @returns {string} For a sentence: three significant figures. */
 const text = (value) => String(Number(value.toPrecision(3)))
 /** @param {ArrayLike<number>} p @returns {string} */
-const pointText = (p) => `(${text(p[0])}, ${text(p[1])}, ${text(p[2])}) mm`
+export const pointText = (p) => `(${text(p[0])}, ${text(p[1])}, ${text(p[2])}) mm`
 
 /**
  * Every number rounded for the model: points (`…Mm` triples) to 0.001 mm, the rest to five

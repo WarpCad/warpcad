@@ -312,6 +312,12 @@ prints. The Assistant asks for any you leave out, because it will not guess wher
 limit (45 degrees from the build direction unless you say otherwise), and no member thinner than a printable
 wall. Say which way the part prints: a part printed on its back face has the build direction out of that face.
 
+**Where the faces end up.** A flat held, loaded or kept face that is square to the X, Y or Z axis stays in the
+original's own plane, apart from a small chamfer, half a cube wide, along its edges. A slanted or round face is
+stepped by the cubes, and **Assumptions** says how far it is from the original's. If a face you asked to keep is
+carried by something thinner than one cube, so that the cubes would miss it, nothing is lightened and the message
+names the face.
+
 **What it is.** The new body is a mesh, like an imported STL: it exports and prints, but it has no sketch or
 dimensions to edit. To change the design, change the original and lighten it again. If you edit the original
 while the Assistant works, the result is thrown away and the Assistant says so. Parts that need more than

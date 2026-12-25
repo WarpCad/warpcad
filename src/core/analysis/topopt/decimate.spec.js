@@ -245,3 +245,36 @@ describe('decimateSurface: quadric edge collapse held to a distance', () => {
     expect(result.volumeMm3).toBeCloseTo(1 / 6, 12)
   })
 })
+
+describe('decimateSurface: a kept plane is kept (TODO/FIND-core-153)', () => {
+  /** A slab whose top at z = 2 has one corner cell a hair lower, well inside the tolerance. */
+  function slab() {
+    const { positions, indices } = surfaceOf([6, 6, 2], () => 1)
+    const moved = Float64Array.from(positions)
+    // Every vertex round the top's rim (the chamfer's foot, z = 1.5) brought up to 0.05 under the top.
+    for (let v = 2; v < moved.length; v += 3) if (moved[v] === 1.5) moved[v] = 1.95
+    return { positions: moved, indices }
+  }
+  /** Area of the faces lying in z = 2. @param {{ positions: ArrayLike<number>, indices: ArrayLike<number> }} mesh */
+  function topArea({ positions, indices }) {
+    let area = 0
+    for (let t = 0; t < indices.length; t += 3) {
+      const [a, b, c] = [0, 1, 2].map((k) => 3 * indices[t + k])
+      if ([a, b, c].some((o) => positions[o + 2] !== 2)) continue
+      area += Math.abs((positions[b] - positions[a]) * (positions[c + 1] - positions[a + 1]) - (positions[b + 1] - positions[a + 1]) * (positions[c] - positions[a])) / 2
+    }
+    return area
+  }
+
+  it('without it a shallow chamfer pulls the flat face off its plane; with it the face keeps its plane and its area', () => {
+    const start = slab()
+    const before = topArea(start)
+    expect(before).toBeGreaterThan(20)
+    const loose = decimateSurface(start, { toleranceMm: 0.25 })
+    expect(topArea(loose)).toBeLessThan(before - 1)
+    const kept = decimateSurface(start, { toleranceMm: 0.25, planes: [[], [], [2]] })
+    expect(topArea(kept)).toBeGreaterThanOrEqual(before - 1e-9)
+    expect(badEdges(kept.indices)).toBe(0)
+    expect(kept.trianglesAfter).toBeLessThan(kept.trianglesBefore)
+  })
+})

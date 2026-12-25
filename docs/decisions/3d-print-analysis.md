@@ -821,7 +821,9 @@ or 600 mm²; the bracket is 6.94 g with 680 mm².
   the arm. On the blocks, three to eight pockets in one sketch. With the largest pocket moved 0.5 mm in its sketch, every
   part evaluated again to a closed body with its kept faces unchanged.
 - **Kept faces.** The fitted part's are the original's own. The mesh's are not: on this block they stand 0.12 to 0.30 mm off, because
-  2.29 mm cells do not divide the box. That is a defect in the shipped tool, filed on its own.
+  2.29 mm cells do not divide the box. That is a defect in the shipped tool, filed on its own. `core-153` has since
+  fixed it: the cells are fitted to the box where a size fits (this block now gets 2.5 mm cells and weighs 17.6 g), and
+  flat faces square to the axes are moved into the original's planes. The figures in this section are from before.
 - **Printed as it sits is the weak case.** The overhang rule, held along the load, leaves grey pillars in the outline and joints
   pinched to a point. Straight down it is 26 % over the mesh; pushed sideways too it is two and a half times it. Twice the
   iterations left four pieces, and a smaller member size was worse (106 MPa). With the same push and the part on its side or on its held

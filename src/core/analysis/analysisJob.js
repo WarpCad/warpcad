@@ -13,7 +13,8 @@
  *   (`TODO/FIND-core-143`), with its plain-data options. Answered like a solve, its density, solid
  *   cells and surface transferred (`topologyTransferables`). With `options.decimateToleranceMm`
  *   (`TODO/ai-081`) the surface is decimated here too (`topopt/decimate.js`), so the collapse runs
- *   off the main thread and the answer carries `decimation`.
+ *   off the main thread and the answer carries `decimation`; with `options.faceMaps` as well
+ *   (`TODO/FIND-core-153`) it is first moved onto the original's planes, and kept on them.
  * - `{ id, solve: problem, kind: 'modal', options }` (`TODO/ai-080`): run `fem/solveModal.js`'s
  *   `solveModal(problem, options)` instead; `options` may also carry `maxSteps`. Its mode shapes
  *   are transferred as a static solution's fields are.
@@ -94,7 +95,7 @@ export function createAnalysisRunner(post) {
           signal: controller.signal,
           onProgress: (progress, detail) => post({ id, progress, detail }),
         })
-        const solution = decimateTopologySurface(optimised, decimateToleranceOf(request.options))
+        const solution = decimateTopologySurface(optimised, decimateToleranceOf(request.options), faceMapsOf(request.options))
         post({ id, done: true, solution }, topologyTransferables(solution))
       } else {
         const options = {
@@ -169,6 +170,17 @@ function plainOptions(options) {
 export function decimateToleranceOf(options) {
   const value = options?.decimateToleranceMm
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined
+}
+
+/**
+ * The maps an `optimise` request asks its surface to be moved by before it is decimated, or `undefined`.
+ *
+ * @param {Record<string, unknown> | undefined} options
+ * @returns {import('./topopt/extract.js').AxisMaps | undefined}
+ */
+export function faceMapsOf(options) {
+  const value = options?.faceMaps
+  return Array.isArray(value) && value.length === 3 ? /** @type {any} */ (value) : undefined
 }
 
 /**

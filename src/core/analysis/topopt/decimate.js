@@ -23,6 +23,10 @@
  * - leave fewer than four faces (a tetrahedron, the least closed surface);
  * - touch an open edge (one face only): an open boundary stays as it is.
  *
+ * With `planes`, a vertex on one of those planes never moves off it (`TODO/FIND-core-153`): a kept face
+ * stays in its plane whatever the tolerance, and keeps its outline's reach where a shallow chamfer
+ * beside it would otherwise be within the tolerance.
+ *
  * Flat faces and straight creases collapse at no cost, so their area and the enclosed volume are
  * unchanged; a collapse at a corner moves the surface by at most the tolerance.
  *
@@ -31,12 +35,21 @@
  * @module core/analysis/topopt/decimate
  */
 
+import { moveSurface } from './extract.js'
+
+/** @typedef {import('./extract.js').AxisMaps} AxisMaps */
+
 /** The method, in words, for a result's assumptions. */
 export const DECIMATION_METHOD =
   'quadric edge collapse (Garland & Heckbert, SIGGRAPH 1997), half-edge, keeping the surface closed and its holes'
 
 /** The rounding allowance, as a share of the part's bounding diagonal. */
 const ROUNDING_RATIO = 1e-7
+
+/** A vertex this near a kept plane is on it, as a share of the plane's coordinate (at least 1 mm). */
+const ON_PLANE = 1e-9
+/** @param {number} value @param {number} at */
+const near = (value, at) => Math.abs(value - at) <= ON_PLANE * Math.max(1, Math.abs(at))
 
 /**
  * @typedef {object} IndexedSurface
@@ -59,7 +72,8 @@ const ROUNDING_RATIO = 1e-7
  * Collapse the edges of a triangle surface that move it by no more than `toleranceMm`.
  *
  * @param {IndexedSurface} surface
- * @param {{ toleranceMm: number }} options
+ * @param {{ toleranceMm: number, planes?: readonly (readonly number[])[] }} options `planes`: for each
+ *   axis, the coordinates (mm) of planes square to it whose vertices stay on them.
  * @returns {DecimatedSurface}
  * @throws {RangeError} For a tolerance that is negative or not finite.
  */
@@ -105,6 +119,17 @@ export function decimateSurface(surface, options) {
       quadric[q + 8] += nz * d
       quadric[q + 9] += d * d
     }
+  }
+
+  // Whether each coordinate is on a kept plane square to its axis.
+  const held = new Uint8Array(positions.length)
+  if (options.planes !== undefined) {
+    for (let i = 0; i < positions.length; i++) held[i] = options.planes[i % 3].some((at) => near(positions[i], at)) ? 1 : 0
+  }
+  /** Moving `from` onto `to` would take it off a kept plane. @param {number} from @param {number} to */
+  const leavesPlane = (from, to) => {
+    for (let axis = 0; axis < 3; axis++) if (held[3 * from + axis] === 1 && !near(positions[3 * from + axis], positions[3 * to + axis])) return true
+    return false
   }
 
   let diagonal = 0
@@ -170,6 +195,7 @@ export function decimateSurface(surface, options) {
       if (seen.has(key)) continue
       seen.add(key)
       for (const [from, to] of [[a, b], [b, a]]) {
+        if (leavesPlane(from, to)) continue
         const cost = costOf(from, to)
         if (cost <= limit) heap.push(cost, from, to)
       }
@@ -239,6 +265,7 @@ export function decimateSurface(surface, options) {
     // The edges round `to` are new or dearer: queue them again.
     for (const w of neighboursOf(to, toNeighbours)) {
       for (const [a, b] of [[to, w], [w, to]]) {
+        if (leavesPlane(a, b)) continue
         const next = costOf(a, b)
         if (next <= limit) heap.push(next, a, b)
       }
@@ -390,15 +417,20 @@ function createHeap() {
 /**
  * An optimisation's surface, decimated (`TODO/ai-081`): what the analysis worker's `optimise` job
  * runs when its options carry `decimateToleranceMm`, and what the client runs on this thread when
- * there is no worker. A refusal, or a result with no surface, is returned as it came.
+ * there is no worker. With `faceMaps` the surface is first moved onto the original's planes
+ * (`TODO/FIND-core-153`), and the decimation keeps it on them. A refusal, or a result with no surface,
+ * is returned as it came.
  *
  * @param {import('./simp.js').TopologyOutcome} outcome
  * @param {number | undefined} toleranceMm
+ * @param {AxisMaps} [faceMaps]
  * @returns {import('./simp.js').TopologyOutcome & { decimation?: { method: string, toleranceMm: number, trianglesBefore: number, trianglesAfter: number } }}
  */
-export function decimateTopologySurface(outcome, toleranceMm) {
+export function decimateTopologySurface(outcome, toleranceMm, faceMaps) {
   if (!outcome.ok || outcome.surface === null || toleranceMm === undefined) return outcome
-  const result = decimateSurface(outcome.surface, { toleranceMm })
+  const { indices } = outcome.surface
+  const surface = faceMaps === undefined ? outcome.surface : { positions: moveSurface(outcome.surface.positions, faceMaps), indices }
+  const result = decimateSurface(surface, { toleranceMm, planes: faceMaps?.map((map) => map.map(([, to]) => to)) })
   return {
     ...outcome,
     surface: {

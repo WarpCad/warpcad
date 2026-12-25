@@ -45,14 +45,14 @@ test.describe('TODO/ai-081 — lighten_part through the Assistant', () => {
     await expect(row).toContainText('Lightened Cube 1')
     await expect(row.locator('[data-testid="ai-activity-next"]')).toHaveCount(0)
     // The row's summary is the tool's own, computed in this browser's worker.
-    await expect(row.locator('[data-testid="ai-activity-summary"]')).toContainText('44.6 g to 17.9 g')
+    await expect(row.locator('[data-testid="ai-activity-summary"]')).toContainText('44.6 g to 17.6 g')
     await expect(row.locator('[data-testid="ai-activity-summary"]')).toContainText('MPa')
     await expect(row).toHaveAttribute('data-check', '')
 
     // The reply carries grams before and after, the assumptions and what was not checked.
     const reply = page.getByTestId('ai-assistant-message').last()
     await expect(reply).toContainText('44.6 g')
-    await expect(reply).toContainText('17.9 g')
+    await expect(reply).toContainText('17.6 g')
     await expect(reply).toContainText('Not checked')
     await expect(reply).not.toContainText(/\bsafe\b/i)
 

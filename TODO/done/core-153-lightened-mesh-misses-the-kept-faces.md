@@ -6,8 +6,17 @@ priority: high
 model: opus
 milestone: none — Findings table, filed 2026-12-24 (found by core-152)
 depends: [ai-081]
-status: open
+status: done
 ---
+
+**What shipped** (both parts of the proposed fix, plus two additions). `voxelize` takes `fitBox`, passed only by
+`lighten_part`; the surface is moved onto the original's planes by one increasing map per axis
+(`topopt/keptFaces.js`) before decimation, which then never moves a vertex off a plane. A named flat face the cells
+would miss by more than half a cell is refused before optimising, and the result carries `keptFaces`, with a sentence
+in `assumptions`. Only faces flat and square to the world axes are moved; others are stepped by the cells and their
+distance is reported. On the 60 x 20 x 30 mm block the cells are now 2.5 mm, the worst offset 0 mm (was 0.302) and the
+mass 17.6 g (was 17.9). Follow-ups: `core-157` (the research bench no longer matches) and `core-158` (the peak is
+solved on the unmoved cubes).
 
 ## Problem
 

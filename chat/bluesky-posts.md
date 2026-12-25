@@ -6006,3 +6006,15 @@ Built with Claude Code, reviewed by me.
 **To Add:** repo URL once public
 
 ---
+
+## 2026-12-25T00:02:09Z — Lighten keeps flat faces on the original's planes (core-153)
+
+**Post:** WarpCad's Lighten tool used to leave a kept flat face up to half a cell off the original. On a 60 x 20 x 30 mm block that face now sits on the original's plane. In a Chromium build the block went from 44.6 g to 17.6 g, with 0 open edges in the exported STL. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** kept face up to half a cell off, 0.302 mm on the 60 x 20 x 30 mm block → measurement supplied with this commit's brief (plain Node, this session); block 44.6 g to 17.6 g and 0 open edges in the exported STL → production build in Chromium, this session; face sits on the original's plane → diff (src/core/analysis/topopt/keptFaces.js, src/ai/tools/lighten.js)
+**Not checked:** no real printed part, no real model run.
+**To Add:** repo URL once public
+
+---

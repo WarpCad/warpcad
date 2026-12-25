@@ -4,10 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createDocument } from '../../core/document.js'
 import { createAnalysisRunner } from '../../core/analysis/analysisJob.js'
 import { setAnalysisClientDependencies } from '../../core/analysis/analysisClient.js'
-import { massPropertiesOf } from '../../core/analysis/massProperties.js'
+import { closedShellsOf, massPropertiesOf } from '../../core/analysis/massProperties.js'
 import { materialOf, printedAllowables } from '../../core/analysis/materials.js'
 import { MAX_CELLS } from '../../core/analysis/topopt/simp.js'
 import { boundsOf } from '../../core/kernel/group.js'
+import { triangleSoup } from '../../core/kernel/meshQuery.js'
 import { mergeSnapshotOf } from '../../core/mergeUndo.js'
 import { encodedByteLength } from '../../io/meshAsset.js'
 import { undoAiTurn } from '../agent.js'
@@ -572,5 +573,156 @@ describe('optimiseLighten — the long read, split from the write (TODO/ui-210)'
     const byHand = await /** @type {any} */ (optimiseLighten(document, { ids: [id], ...BRACKET }, { byHand: true })).pending
     expect(byHand.result.assumptions.join(' ')).toContain('; Undo removes it whole')
     expect(byHand.result.assumptions.join(' ')).not.toContain('AI turn')
+  })
+})
+
+/**
+ * `TODO/FIND-core-153`: the faces it is told to keep stay in the original's planes. Measured on the body
+ * that lands, so after decimation, single-precision storage and the import's recentring.
+ */
+describe('lighten_part — a kept face stays in the original’s plane (TODO/FIND-core-153)', () => {
+  const AXIS_OF = /** @type {Record<string, [number, 1 | -1]>} */ ({ minusX: [0, -1], plusX: [0, 1], minusY: [1, -1], plusY: [1, 1], minusZ: [2, -1], plusZ: [2, 1] })
+  /** The finding's bar, mm. */
+  const EXACT_MM = 1e-3
+
+  /** @param {any[]} records The last is the body. */
+  function part(records) {
+    const document = createDocument()
+    for (const record of records) document.append(record, { origin: 'local' })
+    return { document, id: /** @type {string} */ (document.bodies()[0].id), original: /** @type {any} */ (document.bodies()[0].geometry) }
+  }
+  /** @param {[number, number, number]} size @param {[number, number, number]} [center] */
+  const cuboid = (size, center = [0, 0, size[2] / 2]) => ({ id: 'part', op: 'primitive.cuboid', name: 'Block', params: { size, center } })
+  /** The docs' L-shaped bracket (`docs/strength-checks.md`): a 40 × 20 × 4 mm arm and a 34 mm back plate. */
+  const lBracket = [
+    { id: 'arm', op: 'primitive.cuboid', name: 'Arm', params: { size: [40, 20, 4], center: [0, 0, 2] } },
+    { id: 'plate', op: 'primitive.cuboid', name: 'Back plate', params: { size: [4, 20, 34], center: [-18, 0, 17] } },
+    { id: 'bracket', op: 'boolean.union', name: 'Bracket', target: 'arm', operands: ['plate'], consumes: ['arm', 'plate'] },
+  ]
+  /** `ai-081`'s recorded turn (`e2e/fixtures/ai/lighten-part.json`), a few iterations of it. */
+  const AS_RECORDED = {
+    fixed: [{ side: 'plusY' }],
+    loads: [{ side: 'minusY', force: { value: 50, unit: 'lb' } }],
+    keep: [{ side: 'plusY' }, { side: 'plusZ' }],
+    target: { volumeFraction: 0.4 },
+    material: 'pla',
+    buildDirection: [0, -1, 0],
+    cellCount: 3000,
+    maxIterations: 4,
+  }
+  const ON_THE_BRACKET = {
+    fixed: [{ side: 'minusX' }],
+    loads: [{ side: 'plusX', force: { value: 20, unit: 'N' } }],
+    keep: [{ side: 'minusX' }],
+    target: { volumeFraction: 0.4 },
+    material: 'pla',
+    maxIterations: 15,
+  }
+
+  /**
+   * The body's faces looking along `sign`·`axis` nearest to a plane: the farthest any corner of them
+   * lies from it, and their area.
+   *
+   * @param {any} geometry @param {number} axis @param {1 | -1} sign @param {number} planeMm
+   */
+  function faceAt(geometry, axis, sign, planeMm) {
+    const closed = /** @type {any} */ (closedShellsOf(geometry))
+    expect(closed.ok, closed.reason).toBe(true)
+    let offset = Infinity
+    let area = 0
+    for (const shell of closed.shells) {
+      const soup = triangleSoup(shell)
+      for (let t = 0; t < soup.count; t += 1) {
+        if (sign * soup.normals[3 * t + axis] < 0.99) continue
+        const far = Math.max(...[0, 3, 6].map((corner) => Math.abs(soup.positions[9 * t + corner + axis] - planeMm)))
+        if (far > 0.7) continue // the next layer of cells, not this face
+        offset = Number.isFinite(offset) ? Math.max(offset, far) : far
+        area += soup.areas[t]
+      }
+    }
+    return { offset, area }
+  }
+
+  /** @param {any} document @param {string} id @param {any} input */
+  async function lightened(document, id, input) {
+    const result = await call(makeContext({ document }), 'lighten_part', { ids: [id], ...input })
+    expect(result.error).toBeUndefined()
+    return { result, geometry: /** @type {any} */ (document.bodies().find((/** @type {any} */ body) => body.id === result.body.id)).geometry }
+  }
+
+  for (const [what, records, input, sides] of /** @type {[string, any[], any, string[]][]} */ ([
+    ['ai-081’s 60 × 20 × 30 mm block', [cuboid([60, 20, 30])], AS_RECORDED, ['plusY', 'minusY', 'plusZ']],
+    ['a 61.3 × 19.7 × 29.1 mm box, which no cell size fits', [cuboid([61.3, 19.7, 29.1])], AS_RECORDED, ['plusY', 'minusY', 'plusZ']],
+    ['the docs’ bracket at the default cells', lBracket, ON_THE_BRACKET, ['minusX', 'plusX']],
+    ['the docs’ bracket at the 1,200 cells ui-210’s browser test asks for', lBracket, { ...ON_THE_BRACKET, cellCount: 1200 }, ['minusX', 'plusX']],
+    ['a box away from the origin', [cuboid([61.3, 19.7, 29.1], [203.7, -88.1, 41.9])], AS_RECORDED, ['plusY', 'minusY', 'plusZ']],
+  ])) {
+    it(`${what}: every held, loaded and kept side is within ${EXACT_MM} mm, and the body is closed`, async () => {
+      const { document, id, original } = part(records)
+      const [low, high] = boundsOf(original)
+      const { result, geometry } = await lightened(document, id, input)
+      for (const side of sides) {
+        const [axis, sign] = AXIS_OF[side]
+        const { offset, area } = faceAt(geometry, axis, sign, (sign > 0 ? high : low)[axis])
+        expect(offset, `${side}, mm from the original’s plane`).toBeLessThanOrEqual(EXACT_MM)
+        expect(area, `${side}, mm² in the plane`).toBeGreaterThan(20)
+      }
+      expect(/** @type {any} */ (massPropertiesOf(geometry)).ok).toBe(true)
+      // The result says so, from its own measurement of the stored mesh.
+      expect(result.keptFaces.worstMm).toBeLessThanOrEqual(EXACT_MM)
+      expect(result.assumptions.join(' ')).toMatch(/held, loaded and kept face lies in the original’s plane within 0\.001 mm, measured on the stored mesh/)
+    })
+  }
+
+  it('a kept face given as a point, inside the body’s box: the top of the bracket’s arm', async () => {
+    const { document, id } = part(lBracket)
+    const { result, geometry } = await lightened(document, id, { ...ON_THE_BRACKET, cellCount: 1200, target: { volumeFraction: 0.6 }, keep: [{ side: 'minusX' }, { atMm: [10, 0, 4], normal: [0, 0, 1] }] })
+    expect(faceAt(geometry, 2, 1, 4).offset).toBeLessThanOrEqual(EXACT_MM)
+    expect(faceAt(geometry, 2, 1, 4).area).toBeGreaterThan(5)
+    expect(result.keptFaces.worstMm).toBeLessThanOrEqual(EXACT_MM)
+  })
+
+  it('a turned block: the face still square to the axes is exact, and the slanted ones are given their measured distance, not called exact', async () => {
+    const { document, id, original } = part([
+      cuboid([60, 20, 30]),
+      { id: 'turned', op: 'transform.rotate', name: 'Turned', target: 'part', supersedes: 'part', params: { angles: [0, 0, 30], center: [0, 0, 0], rotation: [0, 0, 30] } },
+    ])
+    const [low] = boundsOf(original)
+    const { result, geometry } = await lightened(document, id, {
+      ...AS_RECORDED,
+      target: { volumeFraction: 0.6 },
+      buildDirection: [0, 0, 1],
+      fixed: [{ side: 'minusZ' }],
+      loads: [{ atMm: [Math.cos(Math.PI / 6) * 30, 15, 25], radiusMm: 6, force: { value: 20, unit: 'N' } }],
+      keep: [{ side: 'minusZ' }],
+    })
+    expect(faceAt(geometry, 2, -1, low[2]).offset).toBeLessThanOrEqual(EXACT_MM)
+    const [held, loaded] = ['held face 1', 'loaded face 1'].map((name) => result.keptFaces.faces.find((/** @type {any} */ face) => face.face.startsWith(name)))
+    expect(held).toMatchObject({ squareToAxes: true, offsetMm: 0 })
+    expect(loaded.squareToAxes).toBe(false)
+    expect(loaded.offsetMm).toBeGreaterThan(0.01)
+    expect(loaded.offsetMm).toBeLessThan(2 * result.mesh.cellSizeMm)
+    expect(result.keptFaces.worstMm).toBe(loaded.offsetMm)
+    const assumptions = result.assumptions.join(' ')
+    expect(assumptions).toMatch(/not flat and square to the world axes/)
+    expect(assumptions).not.toMatch(/Every held, loaded and kept face lies/)
+  })
+
+  it('a kept side the cells miss by more than half a cell is refused before the optimisation, in words each reader can act on', async () => {
+    // A 1 mm fin, 3 mm tall, between two columns of cell centres: the cells' top is the block's, 3 mm down.
+    const { document, id } = part([
+      cuboid([60, 20, 30]),
+      { id: 'fin', op: 'primitive.cuboid', name: 'Fin', params: { size: [1, 20, 4], center: [0, 0, 31] } },
+      { id: 'finned', op: 'boolean.union', name: 'Finned', target: 'part', operands: ['fin'], consumes: ['part', 'fin'] },
+    ])
+    const entries = document.entries.length
+    const result = await call(makeContext({ document }), 'lighten_part', { ids: [id], ...AS_RECORDED })
+    expect(result.error).toMatch(/kept face 2, the top \(\+z\) side, cannot be kept where it is: the cells put it [23]\.\d+ mm from there, more than half a cell/i)
+    expect(result.error).toMatch(/cellCount/)
+    expect(document.entries.length).toBe(entries)
+    expect(worker.sent.some((message) => message.optimise !== undefined)).toBe(false)
+    const byHand = await /** @type {any} */ (optimiseLighten(document, { ids: [id], ...AS_RECORDED }, { byHand: true })).pending
+    expect(byHand.error).toMatch(/more than half a cell/)
+    expect(byHand.error).not.toMatch(/cellCount|atMm/)
   })
 })

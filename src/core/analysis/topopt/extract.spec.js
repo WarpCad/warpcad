@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { flushOperands } from '../../kernel/flush.js'
 import { makeWatertight, openEdgesOf } from '../../kernel/watertight.js'
-import { extractSurface } from './extract.js'
+import { extractSurface, moveSurface } from './extract.js'
 
 // The core-111 unions below run the kernel's BSP booleans on a few thousand triangles.
 vi.setConfig({ testTimeout: 30_000 })
@@ -189,4 +189,80 @@ describe('core-111 re-run: the extracted surface survives a union with the kept 
       expect(hi[0]).toBeCloseTo(6, 6)
     })
   }
+})
+
+describe('moveSurface: a surface carried onto other planes, axis by axis (TODO/FIND-core-153)', () => {
+  /** A repeatable 0 … 1. @param {number} seed */
+  const random = (seed) => () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0
+    return seed / 2 ** 32
+  }
+  /** @param {ArrayLike<number>} p @param {ArrayLike<number>} indices @param {number} t @returns {number[][]} */
+  const corners = (p, indices, t) => [0, 1, 2].map((c) => [0, 1, 2].map((axis) => p[3 * indices[3 * t + c] + axis]))
+  /** @param {number[][]} tri */
+  const normalOf = ([a, b, c]) => {
+    const u = b.map((v, i) => v - a[i])
+    const v = c.map((w, i) => w - a[i])
+    return [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
+  }
+  /** Whether the edge a → b goes through the inside of a triangle. @param {number[]} a @param {number[]} b @param {number[][]} tri */
+  const pierces = (a, b, tri) => {
+    const n = normalOf(tri)
+    const side = (/** @type {number[]} */ p) => n.reduce((sum, value, i) => sum + value * (p[i] - tri[0][i]), 0)
+    const [da, db] = [side(a), side(b)]
+    if (Math.abs(da) < 1e-9 || Math.abs(db) < 1e-9 || da > 0 === db > 0) return false
+    const at = a.map((value, i) => value + (da / (da - db)) * (b[i] - value))
+    return [0, 1, 2].every((c) => {
+      const m = normalOf([tri[c], tri[(c + 1) % 3], at])
+      return m.reduce((sum, value, i) => sum + value * n[i], 0) > 1e-9
+    })
+  }
+
+  it('lands a mapped plane on its target to the last bit, moves what is between in proportion and what is outside with the end', () => {
+    const maps = /** @type {import('./extract.js').AxisMaps} */ ([[[0, 0.1], [10, 10.3]], [], [[2, 1.7]]])
+    const moved = moveSurface([0, 5, 2, 10, 5, 3, 5, 5, 0, -1, 5, 2, 12, 5, 2 + 1e-13], maps)
+    expect([moved[0], moved[3]]).toEqual([0.1, 10.3])
+    expect(moved[6]).toBeCloseTo(5.2, 12)
+    expect(moved[9]).toBeCloseTo(-0.9, 12)
+    expect(moved[12]).toBeCloseTo(12.3, 12)
+    expect([moved[1], moved[4]]).toEqual([5, 5])
+    expect([moved[2], moved[14]]).toEqual([1.7, 1.7])
+    expect(moved[5]).toBeCloseTo(2.7, 12)
+  })
+
+  it('random designs moved as far as the kept planes may ask: no triangle flattened or turned over, none through another, still closed', () => {
+    const next = random(153)
+    for (let trial = 0; trial < 12; trial += 1) {
+      const dims = /** @type {Dims} */ ([4, 3, 3])
+      const surface = extractSurface({ field: fieldOf(dims, () => (next() < 0.6 ? 1 : 0)), dims, originMm: [0, 0, 0], cellSizeMm: 1 })
+      if (!surface.ok) throw new Error(surface.reason)
+      // Every lattice plane moved up to half a cell, with at least a quarter of each layer left (MIN_STRETCH).
+      const maps = /** @type {import('./extract.js').AxisMaps} */ (
+        dims.map((n) => {
+          /** @type {[number, number][]} */
+          const map = []
+          for (let plane = 0; plane <= n; plane += 1) map.push([plane, Math.max(plane + next() - 0.5, (map.at(-1)?.[1] ?? -9) + 0.25)])
+          return map
+        })
+      )
+      const moved = moveSurface(surface.positions, maps)
+      expect(edgeUse(surface.indices).bad).toBe(0)
+      expect(signedVolume(moved, surface.indices)).toBeGreaterThan(0)
+      const count = surface.triangleCount
+      let turned = 0
+      let through = 0
+      const all = Array.from({ length: count }, (_, t) => corners(moved, surface.indices, t))
+      for (let t = 0; t < count; t += 1) {
+        const before = normalOf(corners(surface.positions, surface.indices, t))
+        const after = normalOf(all[t])
+        if (!(Math.hypot(...after) > 1e-3) || before.reduce((sum, value, i) => sum + value * after[i], 0) <= 0) turned += 1
+        for (let other = 0; other < count; other += 1) {
+          if (other === t) continue
+          for (let c = 0; c < 3; c += 1) if (pierces(all[other][c], all[other][(c + 1) % 3], all[t])) through += 1
+        }
+      }
+      expect(turned).toBe(0)
+      expect(through).toBe(0)
+    }
+  })
 })

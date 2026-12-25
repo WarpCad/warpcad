@@ -1,0 +1,38 @@
+---
+title: A lightened part's peak stress is solved on cubes the stored mesh has moved from
+category: core
+kind: finding
+priority: low
+model: sonnet
+milestone: none — Findings table, filed 2026-12-24 (found by core-153)
+depends: [core-153]
+status: open
+---
+
+## Problem
+
+`lighten_part` solves the new part's peak stress on the solid cells, then stores a surface that `core-153` moves onto
+the original's flat faces by up to half a cell (before decimation). Where the cells did not fit the body's box, or a
+face sits between two cell planes, the stored part is that much thicker or thinner than the one solved.
+`accuracy.statement` names the chamfer the solve does not see, and says nothing about the move.
+
+## Affected files
+
+- `src/ai/tools/lighten.js` (`accuracy.statement`), `lighten.spec.js`
+
+## Proposed fix
+
+When the move is more than 0.001 mm, add one sentence to `accuracy.statement` with the largest move, in mm, and that the
+solve is on the cells as they were. Solving on a moved lattice is not proposed: the solver takes cubes.
+
+## Effort
+
+S
+
+## Testing
+
+- **Unit:** `lighten.spec.js`: a box with no common cell size (61.3 x 19.7 x 29.1 mm) names the move; a box the cells
+  fit does not.
+- **Acceptance scenarios this could break:** none (wording of the result).
+
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

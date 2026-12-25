@@ -22,6 +22,12 @@
  * (a kept mounting face is reproduced on its plane) and cuts each convex edge and corner by half a
  * cell, a 45° chamfer.
  *
+ * ## Onto the original's planes
+ *
+ * The cells' faces are where whole cells put them, up to half a cell from the body they were cut from.
+ * {@link moveSurface} moves the surface by a map of each axis onto itself (`./keptFaces.js` makes it),
+ * so a face on a lattice plane lands on the original's plane (`TODO/FIND-core-153`).
+ *
  * ## The result is a mesh
  *
  * A surface from a density field is a mesh, so in the document it is a mesh asset (`asset.mesh`,
@@ -76,6 +82,13 @@ const TETRAHEDRA = [
  */
 
 /** @typedef {{ ok: false, reason: string }} ExtractRefusal */
+
+/**
+ * Where planes square to the world axes go: for each axis, `[from, to]` pairs in mm, both ascending. A
+ * coordinate between two pairs moves in proportion; one outside them moves as the end pair does.
+ *
+ * @typedef {[[number, number][], [number, number][], [number, number][]]} AxisMaps
+ */
 
 /**
  * Extract the closed surface of a cell field.
@@ -249,3 +262,40 @@ export function extractSurface(input, options = {}) {
   }
 }
 
+/** A coordinate this near a mapped plane is on it, as a share of the coordinate (at least 1 mm). */
+const ON_PLANE = 1e-9
+
+/**
+ * The vertices of a surface moved by a map of each axis onto itself. Only positions change, so the
+ * triangles, and with them the closure, are the ones that came in. Each map keeps the order of the
+ * coordinates, so {@link extractSurface}'s triangles never turn over: the corners of each lie on a
+ * lattice of half cells inside one cube, where a triangle's projection along an axis keeps its sense
+ * unless it was edge-on. A coordinate on a mapped plane lands on its target exactly, to the last bit.
+ *
+ * @param {ArrayLike<number>} positions Three a vertex, mm.
+ * @param {AxisMaps} maps
+ * @returns {Float64Array}
+ */
+export function moveSurface(positions, maps) {
+  const out = Float64Array.from(positions)
+  for (let i = 0; i < out.length; i++) out[i] = mapped(out[i], maps[i % 3])
+  return out
+}
+
+/**
+ * @param {number} value
+ * @param {[number, number][]} map
+ * @returns {number}
+ */
+function mapped(value, map) {
+  if (map.length === 0) return value
+  const near = ON_PLANE * Math.max(1, Math.abs(value))
+  let after = 0
+  while (after < map.length && map[after][0] < value - near) after += 1
+  if (after < map.length && Math.abs(map[after][0] - value) <= near) return map[after][1]
+  if (after === 0) return value + map[0][1] - map[0][0]
+  const [from, to] = map[after - 1]
+  if (after === map.length) return value + to - from
+  const [nextFrom, nextTo] = map[after]
+  return to + ((value - from) * (nextTo - to)) / (nextFrom - from)
+}

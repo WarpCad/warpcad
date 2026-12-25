@@ -8705,3 +8705,19 @@ Built with Claude Code, reviewed by me.
 **To Add:** repo URL once public
 
 ---
+
+## 2026-12-25T00:02:09Z — Lighten keeps flat faces on the original's planes (core-153)
+
+**Post:** WarpCad's Lighten tool removes material from a part while keeping the faces you name. Its grid used to be cut into a fixed number of cells, so a flat face you asked to keep could land up to half a cell from where it was. On a 60 x 20 x 30 mm test block that came to 0.302 mm.
+
+The cells are now sized to fit the body's box where a size nearby does, and the surface is moved onto the original's flat planes before it is simplified. A named face the cells would miss by more than half a cell is refused before the optimiser runs. Slanted and curved faces are not moved; the result reports how far each one ended up from the original.
+
+In a Chromium production build the block went from 44.6 g to 17.6 g, and its exported STL had no open edges. The peak stress is still solved before that move, so that is a known follow-up. Built with Claude Code, reviewed by me.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 0.302 mm off on the 60 x 20 x 30 mm block → measurement supplied with this commit's brief (plain Node, this session); 44.6 g to 17.6 g and no open edges in the exported STL → production build in Chromium, this session; cells sized to fit the box, surface moved onto planes before decimation, refusal before optimising → diff (src/core/analysis/mesh/voxelize.js, src/core/analysis/topopt/keptFaces.js, src/ai/tools/lighten.js); slanted and curved faces reported, not moved → diff (keptFacesSentence in src/ai/tools/lighten.js); peak stress solved before the move → TODO/FIND-core-158-lighten-peak-is-solved-on-the-unmoved-cubes.md
+**Not checked:** no real printed part, no real model run.
+**To Add:** repo URL once public
+
+---

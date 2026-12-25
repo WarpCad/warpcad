@@ -25,6 +25,15 @@
  * {@link DECIMATION_TOLERANCE_CELLS} of a cell of the surface it came from), and the encoded mesh is
  * held to {@link LIMITS}`.lightenAssetBytes`; one over it is refused, writing nothing.
  *
+ * ## The kept faces
+ *
+ * A held, loaded or kept face that is flat and square to the world axes lies in the original's own plane
+ * (`TODO/FIND-core-153`): the cells are sized to fit the body's box where a size does (`voxelize`'s
+ * `fitBox`), and the surface is moved onto the planes before it is decimated, which then keeps it on them
+ * (`topopt/keptFaces.js`). A face the cells would miss by more than half a cell is refused before the
+ * optimisation. Any other face is stepped by the cells. `keptFaces` gives every one's distance from the
+ * original's, measured on the mesh that is stored.
+ *
  * ## Landing
  *
  * One synchronous write, through `ctx.landWrite` when the transport hands one over (the live tab
@@ -62,7 +71,7 @@ import { LIMITS, assertWriteOrigin } from './limits.js'
 import { findBody } from './read.js'
 import { objectSchema, vectorSchema, withRationale } from './schema.js'
 import { LOAD_TEST_LINE } from './strength.js'
-import { LOAD_UNITS, MASS_UNITS, REGION, byHandReason, forcesOf, offBody, regionNodes, rounded, whereIn } from './stress.js'
+import { LOAD_UNITS, MASS_UNITS, REGION, SIDES, SIDE_WORDS, byHandReason, forcesOf, offBody, pointText, regionNodes, rounded, whereIn } from './stress.js'
 
 /** @typedef {import('./index.js').Tool} Tool */
 /** @typedef {import('./index.js').ToolContext} ToolContext */
@@ -83,6 +92,8 @@ const DEFAULT_OVERHANG_DEG = 45
 /** The largest the overhang filter takes (`MAX_OVERHANG_DEG`, `topopt/filters.js`). */
 const MAX_OVERHANG_DEG = 75
 const DEFAULT_MATERIAL = 'pla'
+/** A kept face this near the original's plane is said to be in it, mm. */
+const IN_PLANE_MM = 1e-3
 
 /** @param {number} value @returns {string} For a sentence: three significant figures. */
 const text = (value) => String(Number(value.toPrecision(3)))
@@ -397,14 +408,18 @@ async function optimise(document, ctx, input, body, plan) {
   progress(0)
 
   // The mesher, the optimiser and the solver are loaded on first use, so the registry's chunk does not carry them.
-  const [{ voxelize }, gridModule, client] = await Promise.all([
+  const [{ voxelize }, gridModule, client, keptFaces] = await Promise.all([
     import('../../core/analysis/mesh/voxelize.js'),
     import('../../core/analysis/mesh/grid.js'),
     import('../../core/analysis/analysisClient.js'),
+    import('../../core/analysis/topopt/keptFaces.js'),
   ])
   if (ctx.signal?.aborted) return cancelled()
 
-  const cut = voxelize(body.geometry, { cellCount: input.cellCount ?? DEFAULT_CELLS })
+  // Cells that fit the body's box, unless they take a count that was within the cap over it.
+  const cellCount = input.cellCount ?? DEFAULT_CELLS
+  let cut = voxelize(body.geometry, { cellCount, fitBox: true })
+  if (cut.ok && cut.cellCount > LIMITS.lightenCells) cut = voxelize(body.geometry, { cellCount })
   if (!cut.ok) return { error: `This body cannot be cut into cells for the optimisation: ${cut.reason}` }
   const grid = cut.grid
   if (grid.elementCount > LIMITS.lightenCells) {
@@ -433,6 +448,30 @@ async function optimise(document, ctx, input, body, plan) {
     if (nodes.length === 0) return { error: offBody(`Kept face ${index + 1}`, region, grid) }
     for (const node of nodes) keptNode[node] = 1
   }
+
+  // Where those faces are on the original, the ones that must stay first; and the way there from the cells'.
+  const original = /** @type {import('../../core/analysis/topopt/keptFaces.js').OriginalSurface} */ (keptFaces.originalSurfaceOf(body.geometry))
+  const named = [
+    ...plan.keep.map((region, index) => ({ region, what: `kept face ${index + 1}`, nodes: regionNodes(gridModule, grid, region) })),
+    ...plan.loads.map((region, index) => ({ region, what: `loaded face ${index + 1}`, nodes: loadInputs[index].nodes })),
+    ...plan.fixed.map((region, index) => ({ region, what: `held face ${index + 1}`, nodes: supports[index].nodes })),
+  ].map(({ region, what, nodes }) => {
+    const [axis, sign] = region.side === undefined ? [] : SIDES[/** @type {keyof typeof SIDES} */ (region.side)]
+    return {
+      name: `${what}, ${region.side === undefined ? `at ${pointText(region.atMm)}` : `the ${SIDE_WORDS[/** @type {keyof typeof SIDE_WORDS} */ (region.side)]} side`}`,
+      face: keptFaces.keptFaceOf(original, grid, axis === undefined || sign === undefined ? { nodes, atMm: region.atMm, normal: region.normal } : { nodes, side: { axis, sign } }),
+    }
+  })
+  const missed = named.find(({ face }) => face.missedMm > 0)
+  if (missed !== undefined) {
+    const where = Number.isFinite(missed.face.missedMm) ? `the cells put it ${text(missed.face.missedMm)} mm from there, more than half a cell (${text(grid.cellSizeMm / 2)} mm)` : 'no cell has a face there'
+    return {
+      error:
+        `${missed.name[0].toUpperCase()}${missed.name.slice(1)}, cannot be kept where it is: ${where}. The part of the body that carries it is thinner than a cell. ` +
+        `${ctx.byHand === true ? 'Choose another face, or lighten the body without that thin part.' : 'Ask for smaller cells (a larger cellCount), or name another face.'} Nothing was changed.`,
+    }
+  }
+
   const kept = new Uint8Array(grid.elementCount)
   let keptCells = 0
   for (let e = 0; e < grid.elementCount; e += 1) {
@@ -470,6 +509,7 @@ async function optimise(document, ctx, input, body, plan) {
       {
         maxIterations: input.maxIterations ?? DEFAULT_ITERATIONS,
         decimateToleranceMm: toleranceMm,
+        faceMaps: keptFaces.axisMapsOf(original, grid, named.map(({ face }) => face)),
         signal: controller.signal,
         onProgress: (/** @type {number} */ fraction) => progress(0.05 + 0.8 * fraction),
       },
@@ -558,6 +598,13 @@ async function optimise(document, ctx, input, body, plan) {
   }
   const massAfterG = (volumeSix / 6) * plan.material.densityGPerMm3
 
+  // How far each held, loaded and kept face is from the original's, on the mesh as it is stored.
+  const meshTree = keptFaces.meshTreeOf(positions, indices)
+  const faces = named.map(({ name, face }) => {
+    const offset = keptFaces.keptFaceOffsetMm(face, original, meshTree, grid, /** @type {VoxelGrid} */ (printed))
+    return { face: name, squareToAxes: face.squareToAxes, offsetMm: offset === null ? null : Math.round(offset * 1e4) / 1e4 }
+  })
+
   // The new part's peak stress, and where.
   const result = check.result
   const vonMises = result.peak.vonMises
@@ -587,6 +634,7 @@ async function optimise(document, ctx, input, body, plan) {
       ...(solution.notes.length > 0 ? { notes: solution.notes } : {}),
     },
     mesh: { cellSizeMm: cut.cellSizeMm, cells: grid.elementCount, keptCells, volumeErrorPercent: cut.volumeError * 100 },
+    keptFaces: { worstMm: Math.max(0, ...faces.map((face) => face.offsetMm ?? 0)), faces },
     decimation: { method: decimation.method, toleranceMm: decimation.toleranceMm, trianglesBefore: decimation.trianglesBefore, trianglesAfter: decimation.trianglesAfter },
     accuracy: {
       statement:
@@ -603,6 +651,7 @@ async function optimise(document, ctx, input, body, plan) {
       `Material ${plan.material.name}${plan.material.named ? '' : ' (none was named, so PLA is assumed; ask which plastic it is)'}, from the material table; mass is volume times its density.`,
       'Each support holds the surface it names rigidly in the axes given: stiffer than a real screw, clip or hand.',
       'Each load is spread over the surface it names by area; the material under a load and under each kept face (one layer of cells) is kept.',
+      keptFacesSentence(faces),
       `The result is stored as a mesh asset (an imported mesh, docs/decisions/mesh-import.md), not editable features: it has no sketch, dimensions or history. This is the reversible default while the owner decides whether a generated mesh asset is acceptable; ${ctx.byHand === true ? 'Undo' : 'Undo AI turn'} removes it whole.`,
       `The surface was decimated before storing by ${decimation.method}, each collapse within ${DECIMATION_TOLERANCE_CELLS} of a cell (${text(decimation.toleranceMm)} mm) of the planes of the faces it replaced: ${decimation.trianglesBefore.toLocaleString('en-US')} triangles to ${decimation.trianglesAfter.toLocaleString('en-US')}.`,
       'The new body stands where the original did, in world axes: a turned original is lightened as it stands, and the new body carries no turn of its own.',
@@ -632,6 +681,27 @@ async function optimise(document, ctx, input, body, plan) {
     mesh: { positions, indices },
     stale: () => (stale() ? staleResult() : null),
   }
+}
+
+/**
+ * How far the held, loaded and kept faces are from the original's, as a sentence.
+ *
+ * @param {{ face: string, squareToAxes: boolean, offsetMm: number | null }[]} faces
+ * @returns {string}
+ */
+function keptFacesSentence(faces) {
+  const off = faces.filter((face) => face.offsetMm === null || face.offsetMm > IN_PLANE_MM)
+  const edges = 'less the half-cell chamfer along its edges'
+  if (off.length === 0) return `Every held, loaded and kept face lies in the original’s plane within ${IN_PLANE_MM} mm, measured on the stored mesh, ${edges}.`
+  const each = off.map(({ face, squareToAxes, offsetMm }) => {
+    if (offsetMm === null) return `${face}: none of the face is left (it was held, not kept)`
+    const why = squareToAxes ? 'the original has flat faces there closer together than the cells can tell apart' : 'it is not flat and square to the world axes, so the cells step along it'
+    return `${face}: up to ${text(offsetMm)} mm (${why})`
+  })
+  return (
+    `Measured on the stored mesh, ${off.length === 1 ? 'one face is' : `${off.length} faces are`} not where the original’s ${off.length === 1 ? 'is' : 'are'}: ${each.join('; ')}.` +
+    (off.length < faces.length ? ` Every other held, loaded or kept face lies in the original’s plane within ${IN_PLANE_MM} mm, ${edges}.` : '')
+  )
 }
 
 /**

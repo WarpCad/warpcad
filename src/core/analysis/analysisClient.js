@@ -29,7 +29,7 @@
  * @module core/analysis/analysisClient
  */
 
-import { decimateToleranceOf } from './analysisJob.js'
+import { decimateToleranceOf, faceMapsOf } from './analysisJob.js'
 import { solveModal } from './fem/solveModal.js'
 import { solveStatic } from './fem/solveStatic.js'
 import { decimateTopologySurface } from './topopt/decimate.js'
@@ -65,6 +65,8 @@ import { optimiseTopology } from './topopt/simp.js'
  * @property {number} [changeTolerance] Optimise only (`TODO/ai-081`): core-143's stopping rule.
  * @property {number} [decimateToleranceMm] Optimise only: decimate the surface to this, mm
  *   (`topopt/decimate.js`), in the worker.
+ * @property {import('./topopt/extract.js').AxisMaps} [faceMaps] Optimise only, with `decimateToleranceMm`:
+ *   move the surface onto these planes first and keep it on them (`TODO/FIND-core-153`).
  */
 
 /**
@@ -244,6 +246,7 @@ function solveOffThread(kind, problem, options) {
           formulation: options.formulation,
           sliceMs: options.sliceMs,
           decimateToleranceMm: options.decimateToleranceMm,
+          faceMaps: options.faceMaps,
         }
       : {
           tolerance: options.tolerance,
@@ -279,7 +282,7 @@ function solveOffThread(kind, problem, options) {
       const running =
         kind === 'optimise'
           ? optimiseTopology(/** @type {TopologyProblem} */ (problem), { ...solveOptions, signal: local.signal, onProgress }).then((outcome) =>
-              decimateTopologySurface(outcome, decimateToleranceOf(solveOptions)),
+              decimateTopologySurface(outcome, decimateToleranceOf(solveOptions), faceMapsOf(solveOptions)),
             )
           : kind === 'modal'
             ? solveModal(/** @type {ModalProblem} */ (problem), { ...solveOptions, signal: local.signal, onProgress })
