@@ -351,6 +351,11 @@ corner to corner. Outlines with different numbers of corners, such as a rectangl
 are joined by distance round the outline, and so are outlines whose corners do not match, such as
 two rectangles chamfered at opposite ends.
 
+Where a side of one outline runs a different way from the side it joins, as between a rectangle
+and a rhombus or between two twisted slices, the wall between them is curved. WarpCad builds it
+from four flat triangles that meet at its middle and enclose the same volume as the smooth wall.
+For a smoother wall, raise **Points per slice**.
+
 Step by step, a block with four slanted sides:
 
 1. Drag **Sketch** into the view. With **Rectangle**, drag out a rectangle about the origin.

@@ -6,8 +6,32 @@ priority: medium
 model: opus
 milestone: none — Findings table, filed 2026-12-25 (found while building core-168)
 depends: [core-168]
-status: open
+status: done
 ---
+
+**Shipped 2026-12-26.** A Loft wall that is not flat gets one extra point at the middle of the smooth (ruled) wall and
+four triangles round it, where it had two. The point is inside the wall, so neighbours and caps are untouched and the
+solid stays closed. A wall whose triangles stray no more than 1/20,000 of the longer outline's perimeter is built as
+before. The options and measurements are in `docs/decisions/geometry-kernel.md`.
+
+**The cause in the title and Problem was wrong.** The split was not always inward. The kernel always uses the diagonal
+from lower point i to upper point i + 1, which is inside the smooth wall when the upper outline is turned one way and
+outside when turned the other, so left and right twists, and mirrored Lofts, came out different sizes. So no diagonal
+is "chosen": neither is nearer the smooth wall.
+
+Figures: rectangle to rhombus 600 to 800 mm3, square to diamond 1,200 to 1,600 mm3, a 20 mm square twisted 30 degrees
+6,309 one way and 8,976 the other to 7,643 both ways. Lofts with only flat walls, gears, threads and bolts are
+unchanged. One thing can stop building: a rim Fillet on a rectangle-to-rhombus-to-rectangle Loft was accepted at 0.2
+and 0.5 mm only because of how the diagonal leaned, and is now refused as "not prismatic".
+
+**For the release notes** (`CHANGELOG.md` is generated from commit subjects). This paragraph covers `core-168` too, so
+paste this one only:
+
+> A saved Loft can change size when next opened. Outlines with the same number of corners and different proportions are
+> now joined corner to corner (a 20 x 10 to 16 x 6 mm block, 6 mm tall, goes from 867.2 to 872.0 mm3), and curved walls
+> are now built with the smooth surface's volume (a 20 x 10 mm rectangle to a rhombus goes from 716.7 to 800 mm3; a
+> two-slice wing with washout is about 0.2 to 0.3 % lighter; a 20 mm square twisted 30 degrees is 7,643 mm3 whichever
+> way it turns). A rim Fillet on a Loft with curved walls may now be refused.
 
 ## Problem
 

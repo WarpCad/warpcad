@@ -9213,3 +9213,18 @@ Built with Claude Code.
 - height published as --layout-app-strip-height via ResizeObserver, sheets listed -> diff
 - spec green on three engines -> 24/24 passed on chromium-phone, webkit-phone, firefox-phone this session
 **To Add:** phone screenshot of the panel above the strip.
+
+## [2026-12-26T05:00:00Z] — A twisted Loft is the same size whichever way it turns
+
+**Post:** A Loft between outlines that twist or lean has walls that are not flat. WarpCad split each of them on the same diagonal, so a twist to the left and a twist to the right gave different volumes. The task had been filed as an inward split. That was wrong: which side the diagonal falls on depends on the direction of the turn.
+
+Each curved wall now gets one extra point at the middle of the smooth surface, with four triangles round it, and the solid stays closed. A 20 mm square twisted 30 degrees was 6,309 mm3 one way and 8,976 the other. Both are now 7,643 mm3.
+
+Saved Lofts with curved walls change shape when next opened, and a rim Fillet on one may now be refused. Checked in emulated browsers, not on a real device or a printed part.
+
+Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #Geometry #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** rectangle to rhombus 800 mm3 -> e2e/sketch-primitive.e2e.js, green in the landing run, and a production-build drive; 600 before -> the same spec's red run; twisted square 6,309 / 8,976 -> 7,643 -> TODO/done/core-171 file (7,642.7 also read in the app); saved Lofts and rim Fillet -> TODO/done/core-171 file
+**To Add:** repo URL once public, docs site URL once it exists, a picture of the faceted walls

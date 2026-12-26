@@ -131,12 +131,15 @@ function edgesOf(loop, reverse) {
 const MIN_TRIANGLE_AREA_MM2 = ((maths.constants.EPS * maths.constants.EPS) / 2) * Math.sin(Math.PI / 3)
 
 /**
+ * Add a triangle, unless it is too small to keep ({@link MIN_TRIANGLE_AREA_MM2}). A Loft's walls
+ * (`./loft.js`) use it too.
+ *
  * @param {Poly3[]} polygons
  * @param {Vec3Mm} a
  * @param {Vec3Mm} b
  * @param {Vec3Mm} c
  */
-function pushTriangle(polygons, a, b, c) {
+export function pushTriangle(polygons, a, b, c) {
   const triangle = geometries.poly3.create([a, b, c])
   const area = geometries.poly3.measureArea(triangle)
   if (Number.isFinite(area) && area > MIN_TRIANGLE_AREA_MM2) polygons.push(triangle)

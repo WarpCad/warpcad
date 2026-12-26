@@ -13,12 +13,12 @@ status: open
 
 Sweep the upper slice's **Twist** on a Loft from a 20 x 10 mm rectangle to a 16 x 6 mm one, 6 mm up. Between 64.6 and
 64.7 degrees the upper outline is joined from the next corner, so the solid changes shape all at once. It did this
-before core-168 too, and the step is larger now:
+before core-168 too. Since `core-171` the built solid has the smooth walls' volume:
 
 | | 64.6 degrees | 64.7 degrees | Step |
 |---|---|---|---|
 | Built solid, before core-168 | 366.8 mm3 | 920.5 mm3 | 553.7 mm3 |
-| Built solid, after | 368.8 mm3 | 1055.2 mm3 | 686.4 mm3 |
+| Built solid, after | 712.1 mm3 | 935.6 mm3 | 223.5 mm3 |
 | Smooth walls, before | 677.1 mm3 | 775.6 mm3 | 98.5 mm3 |
 | Smooth walls, after | 712.1 mm3 | 935.6 mm3 | 223.5 mm3 |
 

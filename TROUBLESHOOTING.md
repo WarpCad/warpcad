@@ -589,6 +589,23 @@ Before blaming a diff, run it alone and then with `--workers=7`:
 `npm run test:e2e:headless -- e2e/import-3mf.e2e.js -g "dense 3MF" --project=webkit-laptop --repeat-each=14 --workers=7`.
 The test itself is `TODO/FIND-testing-063`.
 
+---
+
+### 2026-12-25 — `extrudeFromSlices` has a handedness: a twist one way is bigger than the other
+
+**What happened:** a 20 mm square lofted to the same square twisted +30° enclosed 6,309 mm³, and twisted −30°
+8,976 mm³. A rectangle lofted to a rhombus lost a quarter of its volume (`core-171`, filed as "walls split inward").
+
+**Why it happened:** a warped quad wall is two triangles, and the kernel always cuts from lower point *i* to upper
+point *i + 1*. Which side of the smooth wall that diagonal lies on depends on which way the upper outline is turned.
+It is not always inward.
+
+**Fix / Prevention:** a Loft builds its own walls (`core/kernel/loft.js`): one point at the middle of a warped wall and
+four triangles round it. To check any builder that walls quads, build the shape and its mirror image and compare
+volumes.
+
+**Steps taken to resolve:** computed the volumes of both diagonals and of the smooth wall, then mirrored the input.
+
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
 
 ---

@@ -2009,6 +2009,88 @@ describe('primitive.sketch — a sketch is a primitive that always extrudes to a
     })
   })
 
+  describe('Loft builds warped walls on the smooth surface (TODO/core-171)', () => {
+    /** @typedef {[number, number][]} Ring */
+    /** @param {Ring[]} rings @param {{ stepMm?: number, resolution?: number }} [options] */
+    const lofted = (rings, { stepMm = 6, resolution = 0 } = {}) =>
+      sketch({
+        slices: rings.map((pointsMm, index) => ({
+          id: `s${index}`,
+          zMm: stepMm * index,
+          profiles: [{ id: `p${index}`, kind: 'polyline', role: 'solid', closed: true, pointsMm }],
+        })),
+        extrusion: { method: 'loft', resolution },
+      })
+    /** @param {number} width @param {number} height @returns {Ring} */
+    const block = (width, height) => [[-width / 2, -height / 2], [width / 2, -height / 2], [width / 2, height / 2], [-width / 2, height / 2]]
+    /** @param {number} width @param {number} height @returns {Ring} */
+    const rhombus = (width, height) => [[width / 2, 0], [0, height / 2], [-width / 2, 0], [0, -height / 2]]
+    /** @param {Ring} ring @param {number} deg @returns {Ring} */
+    const turned = (ring, deg) => {
+      const [cos, sin] = [Math.cos((deg * Math.PI) / 180), Math.sin((deg * Math.PI) / 180)]
+      return ring.map(([x, y]) => [x * cos - y * sin, x * sin + y * cos])
+    }
+    /** @param {Ring} ring @returns {Ring} */
+    const mirrored = (ring) => /** @type {Ring} */ (ring.map(([x, y]) => [-x, y])).reverse()
+    /** @param {any} solid */
+    const volume = (solid) => measurements.measureVolume(solid)
+    /** @type {Ring} */
+    const ell = [[-10, -10], [10, -10], [10, -5], [-5, -5], [-5, 10], [-10, 10]]
+
+    /** @type {[string, Ring[], number][]} */
+    const rows = [
+      ['a rectangle to a rhombus', [block(20, 10), rhombus(20, 10)], 800],
+      ['a square to a diamond', [block(20, 20), rhombus(20, 20)], 1600],
+      ['a rectangle to a rhombus and back', [block(20, 10), rhombus(20, 10), block(20, 10)], 1600],
+      ['a rectangle to a trapezoid', [block(20, 10), [[-10, -5], [10, -5], [5, 5], [-5, 5]]], 1050],
+    ]
+    it.each(rows)('%s has the smooth walls’ volume and is closed', async (_label, rings, smoothMm3) => {
+      const { makeWatertight, openEdgesOf } = await import('./watertight.js')
+      const solid = lofted(rings)
+      expect(volume(solid)).toBeCloseTo(smoothMm3, 6)
+      expect(openEdgesOf(makeWatertight(solid)).openEdges).toBe(0)
+    })
+
+    it.each([
+      ['a square', block(20, 20)],
+      ['an L', ell],
+    ])('%s twisted left and right encloses the same volume, closed, and mirrors point for point', async (_label, ring) => {
+      const { makeWatertight, openEdgesOf } = await import('./watertight.js')
+      const base = /** @type {Ring} */ (ring)
+      const left = lofted([base, turned(base, 25)], { stepMm: 15 })
+      const right = lofted([mirrored(base), mirrored(turned(base, 25))], { stepMm: 15 })
+      expect(volume(right)).toBeCloseTo(volume(left), 6)
+      /** @param {any} solid @param {number} sign */
+      const corners = (solid, sign) =>
+        [
+          ...new Set(
+            modeling.geometries.geom3
+              .toPolygons(solid)
+              .flatMap((polygon) => polygon.vertices.map(([x, y, z]) => [x * sign, y, z].map((v) => (Math.round(v * 1e6) / 1e6 + 0).toFixed(6)).join()))
+          ),
+        ].sort()
+      expect(corners(right, -1)).toEqual(corners(left, 1))
+      for (const solid of [left, right]) expect(openEdgesOf(makeWatertight(solid)).openEdges).toBe(0)
+    })
+
+    it('a point count above the corners keeps the smooth volume', () => {
+      for (const resolution of [16, 32]) {
+        expect(volume(lofted([block(20, 10), rhombus(20, 10)], { resolution }))).toBeCloseTo(800, 6)
+      }
+    })
+
+    it('stays closed after a cut through a warped wall', async () => {
+      const { makeWatertight, openEdgesOf } = await import('./watertight.js')
+      const cut = modeling.booleans.subtract(
+        lofted([block(20, 10), rhombus(20, 10)]),
+        modeling.primitives.cylinder({ radius: 2, height: 40, segments: 32, center: [6, 1, 0] })
+      )
+      expect(openEdgesOf(makeWatertight(/** @type {any} */ (cut))).openEdges).toBe(0)
+      expect(volume(cut)).toBeLessThan(800)
+      expect(volume(cut)).toBeGreaterThan(700)
+    })
+  })
+
   it('Loft skins three differently sized ribs into one solid spanning all of them', () => {
     const wing = sketch({
       slices: [

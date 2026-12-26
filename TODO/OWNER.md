@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 215 (numbers between Q16 and Q317, with gaps; 88 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 216 (numbers between Q16 and Q318, with gaps; 88 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 44 | 189 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 20 + 15 | ~63 + 48 + 53 min | Gate 1 follow-ups, file types, Live MCP |
@@ -87,6 +87,21 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q318 · Keep four flat facets on each curved Loft wall (core-171)?
+
+**Question:** Assumed that a curved Loft wall drawn as four flat triangles is good enough, and that saved Lofts may change size when next opened. Keep that?
+
+**Background:** A rectangle lofted to a rhombus now has the smooth shape's volume (800 mm3, was 600), and left and right twists come out the same size. On screen each curved wall shows four flat shades meeting at its middle, a low-poly X; no edge lines are drawn. A rim Fillet on such a Loft may now be refused. Looked at in Chromium and in WebKit at phone size, not on a real device or a printed part.
+
+**Options:**
+- **Keep it (Recommended):** no work. Points per slice already gives a finer wall.
+- **Make curved walls smoother by default:** a follow-up; finer walls make cuts and unions slower (the plain four facets already take a 40-slice twisted vase's cut from 127 to 319 ms).
+- **Explain more**
+
+**If deferred:** it stays as it is.
+
+**Answer:** question
 
 #### Q317 · Keep the Inspector folded when History or the Library closes over an analysis (ui-222)?
 

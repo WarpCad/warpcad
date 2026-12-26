@@ -64,6 +64,7 @@ import {
 } from './group.js'
 import { label } from './text.js'
 import { assertRecordColor } from './colors.js'
+import { buildLoft } from './loft.js'
 import { splitWithJoint } from './split.js'
 import { importMesh, meshValueOf } from './recipes/importMesh.js'
 import {
@@ -930,20 +931,15 @@ function buildSketch(params, policy) {
     solid = walls.length === 1 ? walls[0] : booleans.union(walls)
   } else {
     // Loft: one Solid outline per slice (sketchProblem enforced it), resampled so
-    // `extrudeFromSlices` can wall them by vertex index.
-    const rings = loftRings(
-      params.slices.map((/** @type {import('../../sketch/profile.js').Slice} */ slice) => ({
-        zMm: slice.zMm,
-        pointsMm: sketchSliceRegion(slice, policy).solids[0],
-      })),
-      options.resolution
-    )
-    const sections = rings.map((ring) =>
-      extrusions.slice.fromPoints(ring.pointsMm.map((point) => [point[0], point[1], ring.zMm]))
-    )
-    solid = extrusions.extrudeFromSlices(
-      { numberOfSlices: sections.length, capStart: true, capEnd: true, callback: (_t, index) => sections[index] },
-      sections[0]
+    // `buildLoft` can wall them by vertex index.
+    solid = buildLoft(
+      loftRings(
+        params.slices.map((/** @type {import('../../sketch/profile.js').Slice} */ slice) => ({
+          zMm: slice.zMm,
+          pointsMm: sketchSliceRegion(slice, policy).solids[0],
+        })),
+        options.resolution
+      )
     )
   }
 

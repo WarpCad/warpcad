@@ -355,6 +355,43 @@ each slice and a nut's collar as an outer loop, so no 3D boolean is used and the
   `bench/thread-cut-sweep.mjs` reads 0 for all 80. Not solved: CuraEngine, which welds within 30 µm, still reports
   overlapping faces on some small thread cuts, as it did before (`core-096`).
 
+## Warped Loft walls (`core-171`, 2026-12-25)
+
+A wall between a lower and an upper edge that run different ways is not flat. The smooth wall is the ruled surface of
+straight lines from each point of the lower edge to the matching point of the upper one. `extrudeFromSlices` always
+splits it from lower point *i* to upper point *i + 1*: inside the smooth wall when the upper outline is turned one way,
+outside it when turned the other, so left and right twists and mirrored Lofts came out different sizes (a 20 mm square
+twisted 30°: 6,309 and 8,976 mm³). `kernel/loft.js` now builds the walls itself: a warped one gets **one point at the
+middle of the smooth wall** and four triangles round it. The point is inside the wall, so neighbours and caps are
+untouched and the solid stays closed. The volume is the smooth wall's, the mean of the two diagonals'.
+
+A wall whose triangles stray no more than 1/20,000 of the longer outline's perimeter (`FLAT_WALL_RATIO`) is built as
+before, polygon for polygon.
+
+Rectangle 20 × 10 to rhombus 20 × 10, 6 mm tall (smooth 800 mm³):
+
+| Option | Result | Why not |
+|---|---|---|
+| **A middle point, four triangles** | 800 mm³, farthest 0.56 mm (from 1.51), 20 polygons | Chosen |
+| The other diagonal | 1,000 mm³ | The same bias the other way |
+| Alternating diagonals | Right only when walls cancel | Hexagon to square −4.6 % |
+| Diagonal nearest the smooth wall | No choice to make | Both are always equally far |
+| Strips of 2 or 4 | 36 or 68 polygons | Flat neighbours must be split too |
+| A 4 × 4 grid | 787.5 mm³, 132 polygons | More polygons, not exact |
+
+Limits and measurements:
+
+- Square 20 to diamond: 1,200 → 1,600 mm³ (smooth 1,600), farthest 1.63 → 0.74 mm. L twisted 20°: 2,016 → 2,572.
+  Hexagon to square, 20 mm tall: 9,962 → 8,885. Triangle to square: 3,134 → 2,653. Two-slice wings with washout are
+  about 0.2 to 0.3 % lighter.
+- Unchanged polygon for polygon: Lofts with only flat walls, and finely sliced sections with micrometre warps (a
+  64-slice wing). 42 gear, thread and bolt builds hashed identical.
+- Wall polygons at most double. The slowest measured case, a 40-slice vase twisted 4° a slice, went from 5,116 to
+  10,108 polygons, a cut from 127 to 319 ms and a union from 116 to 240 ms. Building time did not change measurably.
+- In 1,800 random concave Lofts the middle point never created crossing walls, and removed 21 of the 35 that had them.
+- A rim Fillet on a rectangle-to-rhombus-to-rectangle Loft was accepted at 0.2 and 0.5 mm only because of how the
+  diagonal leaned; it is now refused as "not prismatic". Rim Fillet already refused almost every warped Loft.
+
 ## Hinges (`core-095`, 2026-11-29)
 
 `hinge.butt` and `hinge.clevis` are composites built from cylinders, boxes, cones and booleans: no new native op.

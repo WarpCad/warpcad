@@ -6362,3 +6362,12 @@ Built with Claude Code.
 - height published as --layout-app-strip-height via ResizeObserver, sheets listed -> diff
 - spec green on three engines -> 24/24 passed on chromium-phone, webkit-phone, firefox-phone this session
 **To Add:** phone screenshot of the panel above the strip.
+
+## [2026-12-26T05:00:00Z] — A twisted Loft is the same size whichever way it turns
+
+**Post:** In WarpCad, twisting a Loft left or right gave two different volumes: every curved wall was split on the same diagonal. Each one now gets a middle point and four triangles. A 20x10 mm rectangle to a rhombus goes from 600 to 800 mm3. Saved Lofts can change size. Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** rectangle to rhombus 800 mm3 -> e2e/sketch-primitive.e2e.js, green in the landing run, and a production-build drive; 600 before -> the same spec's red run; twisted square 6,309 / 8,976 -> 7,643 -> TODO/done/core-171 file (7,642.7 also read in the app); saved Lofts and rim Fillet -> TODO/done/core-171 file
+**To Add:** repo URL once public, docs site URL once it exists

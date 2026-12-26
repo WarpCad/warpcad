@@ -372,6 +372,45 @@ test('Loft joins two rectangles of different proportions corner to corner: 872 m
   expect(bodies[0].volume).toBeCloseTo(872, 1)
 })
 
+test('Loft from a rectangle to a rhombus has the smooth walls’ volume: 800 mm³ (TODO/core-171)', async ({ page }, info) => {
+  await openNewSketch(page)
+  await drawExactRect(page, 20, 10)
+  await page.getByTestId('sketch-slices-toggle').click()
+  await page.getByTestId('sketch-slice-add').click()
+  await expect(page.getByTestId('sketch-slice-row-1')).toHaveAttribute('data-active', 'true')
+  const z = page.getByTestId('sketch-slice-z-1')
+  await z.fill('6')
+  await z.press('Enter')
+  await page.getByTestId('sketch-slices-toggle').click()
+  // The rhombus: a rectangle converted to an outline, then each point's X and Y typed. Its
+  // points run bottom-left, bottom-right, top-right, top-left.
+  await convertedRectangle(page)
+  for (const [index, xMm, yMm] of [[0, -10, 0], [1, 0, -5], [2, 10, 0], [3, 0, 5]]) {
+    const dot = await centreOf(page, `sketch-vertex-${index}`)
+    await page.mouse.click(dot.x, dot.y)
+    await expect(page.getByTestId(`sketch-vertex-${index}`)).toHaveAttribute('data-selected', 'true')
+    await inInspector(page, async () => {
+      for (const [axis, value] of [['x', xMm], ['y', yMm]]) {
+        const input = page.getByTestId(`inspector-sketch-vertex-${axis}`)
+        await input.fill(String(value))
+        await input.press('Enter')
+      }
+    })
+    expect(await vertexMm(page, index)).toEqual([xMm, yMm])
+  }
+  await extrude(page, 'loft')
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-sketch-preview', 'ok')
+  await page.getByTestId('sketch-done').click()
+
+  const bodies = await sceneBodies(page)
+  expect(bodies).toHaveLength(1)
+  expect(bodies[0].bounds[5] - bodies[0].bounds[2]).toBeCloseTo(6, 3)
+  // 6/6 × (200 + 4 × 125 + 100). Every warped wall split the same way made it 600.
+  expect(bodies[0].volume).toBeCloseTo(800, 1)
+  mkdirSync(SNAPSHOT_DIR, { recursive: true })
+  await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-loft-rhombus.png`) })
+})
+
 test('a press on a drawn outline still draws — the overlay never swallows the gesture (ui-020 finding #1)', async ({ page }) => {
   await openNewSketch(page)
   await drawCircle(page, 20)

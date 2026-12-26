@@ -15,6 +15,9 @@ Loft joins two outlines corner to corner only when they have the same number of 
 the middle of a straight side, such as a 5-point upper outline over a 4-point rectangle, makes the counts differ, so
 they are joined by distance round the outline again and corners are cut off when the proportions differ.
 
+Since `core-171` (curved walls built on the smooth surface) the 5-point upper outline over a 20 x 10 mm rectangle (the
+16 x 6 mm case) builds 869.6 mm3, up from 867.2. The target is still 872.
+
 ## Affected files
 
 - `src/sketch/resample.js` (`loftRings`, `inOrderShift`) and `resample.spec.js`

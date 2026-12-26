@@ -59,6 +59,19 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### core-171: curved Loft walls (2026-12-26 04:40)
+
+Driven on a production build, `chromium` 1440x900 and `webkit` 390x844: the rectangle-to-rhombus Loft (800 mm3) from
+front, three-quarter and orbited views, and a 30 degree twisted square (7,642.7 mm3). STL and 3MF, and the pieces of a
+Split across the walls and parallel to the caps, are closed. A saved record from before the change (same format) opens
+without error. The app has no face picking, so "a wall and a cap" was a press on each, which selects the body.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | The four facets and edges on screen | OK | No edge lines; each curved wall shows four flat shades meeting at its middle. |
+| 2 | Is that look, and the change of size for saved Lofts, acceptable? | Owner | → `TODO/OWNER.md` Q318. |
+| 3 | Printability check on the rhombus Loft | OK | Watertight. Thin-wall errors at its sharp corners; the old build sampled thinner spots there too. |
+
 ### ui-223: foot sheets over the offline and update strip on a phone (2026-12-26 04:05)
 
 Driven against the production build at 390 x 844 (`chromium`; `webkit` with a simulated 34 px safe area) and 320 x 568
