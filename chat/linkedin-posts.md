@@ -9243,3 +9243,18 @@ Built with Claude Code.
 **Disclosure:** Built with Claude Code.
 **Evidence:** 872 and 869.6 mm³ → unit and e2e runs this session; no points removed → `resample.spec.js` and the 3,155-pair comparison in TODO/done/core-172; equal counts unchanged → diff
 **To Add:** screenshot of the block
+
+## [2026-12-26T15:20:00Z] — Every browser now cuts the same pockets
+
+**Post:** The same part, the same load and the same code gave different results in three browsers. WarpCad's Lighten lays out pockets with an optimiser that runs a couple of hundred steps. JavaScript fixes the result of addition, multiplication and square roots, but not of tanh, log or the power operator, and Chrome, Safari and Firefox differ in the last digit. The optimiser grew that digit into a different part.
+
+The loop now does that arithmetic itself. Seven cases gave identical results in all three engines, one run each.
+
+It has a price. The change is no better or worse on average, so the block used as the documentation example now comes back as a mesh instead of editable pockets, and the example moved to a different setup. The optimiser is also still very sensitive: a change of load too small to matter can flip the verdict. That is filed as its own task.
+
+Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #JavaScript #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** different per engine before, identical after -> docs/decisions/3d-print-analysis.md, "How far the pocket layout moves on tiny differences"; docs example moved -> docs/strength-checks.md diff; spread not improved -> the same section's tables
+**To Add:** repo URL once public, docs site URL once it exists, a picture of the pockets

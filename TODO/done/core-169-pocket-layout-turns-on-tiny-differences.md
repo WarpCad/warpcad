@@ -6,8 +6,16 @@ priority: low
 model: opus
 milestone: none — Findings table, filed 2026-12-25 (found by core-167)
 depends: [core-167]
-status: open
+status: done
 ---
+
+**Shipped 2026-12-26, the engine half only.** ECMAScript leaves the last digit of `**`, `Math.tanh`, `log`, `hypot` and
+`cbrt` to the engine, and the layout grew that into different pockets. The optimiser's loop takes them from
+`topopt/sameMaths.js`: Chromium, WebKit and Firefox give identical results in seven cases in the built app. **The layout's
+sensitivity is not fixed** and is [`core-182`](../FIND-core-182-pocket-layout-still-turns-on-tiny-differences.md). The cost, accepted by the owner on 2026-12-26 ("Land
+it"): the documented 60 × 20 × 30 mm block held at −X now gets the mesh, and the docs example is the same block held at
++Y. The fix judged by the spread rule fails it; it is kept under a second rule written after damping was failing. Record:
+`docs/decisions/3d-print-analysis.md`, "How far the pocket layout moves on tiny differences".
 
 ## Problem
 

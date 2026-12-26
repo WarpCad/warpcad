@@ -26,6 +26,7 @@
  */
 import { createVoxelGrid } from '../mesh/grid.js'
 import { MIN_MEMBER_MM, buildAxisOf, createDensityFilter, createOverhangFilter } from './filters.js'
+import { powOf, tanhOf } from './sameMaths.js'
 
 /** @typedef {import('../mesh/grid.js').VoxelGrid} VoxelGrid */
 /** @typedef {import('./cuts.js').CutAxis} CutAxis */
@@ -116,8 +117,8 @@ export function axesToCut(grid, passive) {
  * @returns {number}
  */
 export function twoCutCellMm(wallMm, volumeMm3) {
-  const wanted = Math.min(wallMm / CELLS_A_WALL, Math.cbrt(volumeMm3 / FEWEST_CELLS))
-  return Math.max(wanted, DESIGN_CELL_MM, Math.cbrt(volumeMm3 / MOST_CELLS))
+  const wanted = Math.min(wallMm / CELLS_A_WALL, powOf(volumeMm3 / FEWEST_CELLS, 1 / 3))
+  return Math.max(wanted, DESIGN_CELL_MM, powOf(volumeMm3 / MOST_CELLS, 1 / 3))
 }
 
 /**
@@ -188,9 +189,9 @@ export function createProductField(elements, cuts, { filterRadiusCells, buildDir
       for (const p of planes) {
         p.filter.apply(design.subarray(p.from, p.from + p.count), p.rho)
         if (beta !== null) {
-          const half = Math.tanh(beta / 2)
+          const half = tanhOf(beta / 2)
           for (let c = 0; c < p.count; c++) {
-            const t = Math.tanh(beta * (p.rho[c] - 0.5))
+            const t = tanhOf(beta * (p.rho[c] - 0.5))
             p.rho[c] = (half + t) / (2 * half)
             p.slope[c] = (beta * (1 - t * t)) / (2 * half)
           }

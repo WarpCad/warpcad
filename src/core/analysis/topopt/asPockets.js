@@ -50,6 +50,7 @@ import { DESIGN_CELL_MM, axesToCut, twoCutCellMm, wallMmOf } from './columns.js'
 import { CUT_SETTINGS, fewestCutSteps, slabOfCut } from './cuts.js'
 import { fitPockets } from './pockets.js'
 import { CLEAR_MM, stressCorrection, withinGate } from './pocketsGate.js'
+import { powOf } from './sameMaths.js'
 import { optimiseTopology } from './simp.js'
 import { unitLoads } from './unitLoads.js'
 
@@ -539,7 +540,7 @@ function twoAxes(problem, soups, box, tried, cellMm = 0) {
 function outlineCellMm(box, axis, cellMm) {
   const size = [0, 1, 2].map((a) => box.max[a] - box.min[a])
   const across = axis === null ? 0 : AXES.reduce((area, name, a) => (name === axis ? area : area * size[a]), 1)
-  return Math.max(cellMm, Math.sqrt(across / MAX_COLUMNS), Math.cbrt((size[0] * size[1] * size[2]) / MAX_DESIGN_CELLS))
+  return Math.max(cellMm, Math.sqrt(across / MAX_COLUMNS), powOf((size[0] * size[1] * size[2]) / MAX_DESIGN_CELLS, 1 / 3))
 }
 
 /**

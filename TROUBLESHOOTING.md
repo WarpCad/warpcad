@@ -980,3 +980,31 @@ That makes proportional loads identical; it does not make the optimiser less sen
 as another engine or a slightly different shape.
 
 **Steps taken to resolve:** compared densities and pocket outlines iteration by iteration, at several loads, in Node.
+
+### 2026-12-26 — The same code gives another shape in another browser: `**`, `tanh`, `log`, `hypot` and `cbrt` are not fixed
+
+**What happened:** **Lighten** cut 10 pockets from a block in Chromium and 8 in Firefox, from the same code on the same
+machine (`core-169`). Node gave a third layout.
+
+**Why it happened:** ECMAScript calls `**`, `Math.pow`, `Math.tanh`, `Math.exp`, `Math.log`, `Math.hypot`, `Math.cbrt`
+and the trigonometric functions "implementation-approximated", and V8, SpiderMonkey and JavaScriptCore differ in the last
+digit. IEEE 754 fixes only `+`, `-`, `*`, `/` and `Math.sqrt`. An optimiser that feeds each step into the next grew the
+last digit into different pockets in 200 steps.
+
+**Fix / Prevention:** anything iterated, whose result must match between engines, takes those functions from
+`core/analysis/topopt/sameMaths.js` and nothing from `Math` but `sqrt`, `abs`, `min`, `max` and the roundings
+(`sameMaths.spec.js` reads the loop's files and fails on one). It does not make an iteration less sensitive to a real
+difference in its input; a load turned by 1e-9 can still give another layout. To find such a difference, run one problem in
+all engines and compare the exact doubles (`bench/lighten-engines.mjs`); to test without three engines, stub the `Math`
+functions to answer one step in the last digit away (`cuts.spec.js`).
+
+### 2026-12-26 — Two browsers driving one preview server's live bridge get each other's calls
+
+**What happened:** three engines were driven at once over MCP against one `vite preview` built with `VITE_LIVE_BRIDGE=1`,
+and calls made for one browser were answered by another's tab.
+
+**Why it happened:** the bridge has one endpoint, and one connected tab takes the calls. Nothing ties an MCP client to a
+tab.
+
+**Fix / Prevention:** one preview server, on its own port, for each browser driven at the same time. Do not pick 4190:
+Node's `fetch` refuses it ("bad port").

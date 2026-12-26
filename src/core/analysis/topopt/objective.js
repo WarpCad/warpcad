@@ -17,6 +17,8 @@
  * @module core/analysis/topopt/objective
  */
 
+import { powOf, tanhOf } from './sameMaths.js'
+
 /** @typedef {import('../mesh/grid.js').VoxelGrid} VoxelGrid */
 /** @typedef {import('../fem/assemble.js').VoxelOperator} VoxelOperator */
 /** @typedef {import('./filters.js').DensityFilter} DensityFilter */
@@ -96,7 +98,7 @@ export function createObjective(input) {
       return sum
     },
     setScale(penalty) {
-      for (let e = 0; e < elements; e++) scale[e] = minStiffness + xi[e] ** penalty * (1 - minStiffness)
+      for (let e = 0; e < elements; e++) scale[e] = minStiffness + powOf(xi[e], penalty) * (1 - minStiffness)
     },
     async evaluate(u, penalty, solve) {
       // Strain energy of each cell at unit stiffness factor, and the compliance.
@@ -113,7 +115,7 @@ export function createObjective(input) {
           energy += local[i] * s
         }
         compliance += scale[e] * energy
-        dcXi[e] = passive[e] === 1 ? 0 : -penalty * xi[e] ** (penalty - 1) * (1 - minStiffness) * energy
+        dcXi[e] = passive[e] === 1 ? 0 : -penalty * powOf(xi[e], penalty - 1) * (1 - minStiffness) * energy
         dvXi[e] = passive[e] === 1 ? 0 : 1
       }
       norm = 0
@@ -150,9 +152,9 @@ function createCellField({ grid, passive, filter, overhang = null }) {
       sharp = beta !== null
       filter.apply(design, rho)
       if (beta !== null) {
-        const half = Math.tanh(beta / 2)
+        const half = tanhOf(beta / 2)
         for (let e = 0; e < elements; e++) {
-          const t = Math.tanh(beta * (rho[e] - 0.5))
+          const t = tanhOf(beta * (rho[e] - 0.5))
           rho[e] = (half + t) / (2 * half)
           slope[e] = (beta * (1 - t * t)) / (2 * half)
         }

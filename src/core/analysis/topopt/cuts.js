@@ -34,6 +34,7 @@
 import { centroidStrainMatrix, isotropicElasticity } from '../fem/hex8.js'
 import { cellCentreMm, createVoxelGrid, nodePositionMm } from '../mesh/grid.js'
 import { MIN_MEMBER_MM } from './filters.js'
+import { lengthOf, powOf } from './sameMaths.js'
 
 /** @typedef {import('../mesh/grid.js').VoxelGrid} VoxelGrid */
 /** @typedef {import('../fem/assemble.js').VoxelOperator} VoxelOperator */
@@ -336,7 +337,7 @@ export function createStressNorm({ grid, ke, operator, material, ends, clearMm =
   for (let e = 0; e < elements; e++) {
     cellCentreMm(grid, grid.elementCell[e], at)
     let clear = 1
-    for (let k = 0; k < near.length && clear === 1; k += 3) if (Math.hypot(at[0] - near[k], at[1] - near[k + 1], at[2] - near[k + 2]) < clearMm) clear = 0
+    for (let k = 0; k < near.length && clear === 1; k += 3) if (lengthOf(at[0] - near[k], at[1] - near[k + 1], at[2] - near[k + 2]) < clearMm) clear = 0
     counted[e] = clear
   }
   const { elementDofs } = operator
@@ -369,15 +370,15 @@ export function createStressNorm({ grid, ke, operator, material, ends, clearMm =
       if (counted[e] === 0) continue
       read(u, e)
       squared[e] = Math.max(0, times(form))
-      sum += (density[e] * squared[e]) ** (power / 2)
+      sum += powOf(density[e] * squared[e], power / 2)
     }
     if (!(sum > 0)) return 0
-    const norm = sum ** (1 / power)
-    const outer = norm ** (1 - power)
+    const norm = powOf(sum, 1 / power)
+    const outer = powOf(norm, 1 - power)
     pull.fill(0)
     for (let e = 0; e < elements; e++) {
       if (counted[e] === 0) continue
-      const rise = outer * (density[e] * squared[e]) ** (power / 2 - 1)
+      const rise = outer * powOf(density[e] * squared[e], power / 2 - 1)
       gradient[e] = 0.5 * rise * squared[e]
       read(u, e)
       times(form)
@@ -396,7 +397,7 @@ export function createStressNorm({ grid, ke, operator, material, ends, clearMm =
         const c = elementDofs[e * 24 + j]
         if (c >= 0) work += adjoint[c] * turned[j]
       }
-      gradient[e] -= penalty * density[e] ** (penalty - 1) * stiffnessRange * work
+      gradient[e] -= penalty * powOf(density[e], penalty - 1) * stiffnessRange * work
     }
     return norm
   }

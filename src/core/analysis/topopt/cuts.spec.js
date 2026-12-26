@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { assembleOperator, distributeForce } from '../fem/assemble.js'
 import { createScaledFactor } from '../fem/factorStiffness.js'
@@ -339,6 +339,45 @@ describe('a cut axis: the size of the load (TODO/FIND-core-167)', () => {
       const scaled = await at(k)
       expect(scaled.outline.density, `${k} N`).toEqual(one.outline.density)
       expect(scaled.compliance / k ** 2 / one.compliance).toBeCloseTo(1, 9)
+    }
+  })
+})
+
+describe('a cut axis: the browser engine (TODO/FIND-core-169)', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('the same outline to the last bit when the engine rounds its own functions another way', async () => {
+    const problem = arm([24, 6, 12], { loads: arm([24, 6, 12]).loads.map((load) => ({ ...load, forceN: /** @type {Vec3} */ ([0.3, 0, -1]) })) })
+    const here = await solved(problem, { maxIterations: 40 })
+    // Another engine: one step in the last digit away.
+    let asked = 0
+    for (const name of /** @type {const} */ (['tanh', 'log', 'exp', 'pow', 'cbrt', 'hypot'])) {
+      const own = /** @type {(...values: number[]) => number} */ (Math[name])
+      vi.spyOn(Math, name).mockImplementation((/** @type {number[]} */ ...values) => {
+        asked += 1
+        return own(...values) * (1 + Number.EPSILON)
+      })
+    }
+    const there = await solved(problem, { maxIterations: 40 })
+    // The stand-ins were in place: what is only shown or compared still asks the engine.
+    expect(asked).toBeGreaterThan(0)
+    expect(there.outline.density).toEqual(here.outline.density)
+  })
+})
+
+describe('a cut axis: a load turned by 1e-9 (TODO/FIND-core-169)', () => {
+  it('may be another layout, but one about as stiff: the recorded bound', async () => {
+    // Not the same outline: the densities swing at the move limit to the last step, and multiply the difference. Measured on
+    // this slab, turned by ±1e-9, 1e-8 and -3e-8: up to 1.5 % in compliance, 17 of 450 cells the other side of a half and
+    // 0.037 a cell. What was tried to settle it, and why none of it is here: docs/decisions/3d-print-analysis.md.
+    /** @param {number} tilt */
+    const at = (tilt) => solved(arm([30, 1, 15], { loads: arm([30, 1, 15]).loads.map((load) => ({ ...load, forceN: /** @type {Vec3} */ ([tilt, 0, -1]) })) }))
+    const straight = await at(0)
+    for (const tilt of [1e-9, -1e-9]) {
+      const turned = await at(tilt)
+      expect(Math.abs(turned.compliance / straight.compliance - 1), `${tilt}`).toBeLessThan(0.05)
+      const apart = turned.outline.density.reduce((sum, density, c) => sum + Math.abs(density - straight.outline.density[c]), 0) / turned.outline.density.length
+      expect(apart, `${tilt}`).toBeLessThan(0.08)
     }
   })
 })

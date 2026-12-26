@@ -40,6 +40,8 @@
  * @module core/analysis/topopt/filters
  */
 
+import { lengthOf, logOf, powOf } from './sameMaths.js'
+
 /** @typedef {import('../mesh/grid.js').VoxelGrid} VoxelGrid */
 /** @typedef {[number, number, number]} Vec3 */
 
@@ -123,7 +125,7 @@ export function createDensityFilter(grid, radiusCells) {
   for (let dk = -reach; dk <= reach; dk++) {
     for (let dj = -reach; dj <= reach; dj++) {
       for (let di = -reach; di <= reach; di++) {
-        const w = radiusCells - Math.hypot(di, dj, dk)
+        const w = radiusCells - lengthOf(di, dj, dk)
         if (w > 0) offsets.push(di, dj, dk, w)
       }
     }
@@ -302,7 +304,7 @@ export function createOverhangFilter(grid, input) {
   }
   // Elements in layer order, plate first.
   const order = Int32Array.from({ length: elements }, (_, e) => e).sort((a, b) => layer[a] - layer[b])
-  const q = SMAX_P + Math.log(size) / Math.log(SMAX_XI0)
+  const q = SMAX_P + logOf(size) / logOf(SMAX_XI0)
   const sqrtEpsilon = Math.sqrt(SMIN_EPSILON)
   const dXiDRho = new Float64Array(elements)
   const dXiDSupport = new Float64Array(elements)
@@ -329,13 +331,13 @@ export function createOverhangFilter(grid, input) {
         let sum = 0
         for (let s = 0; s < size; s++) {
           const j = support[e * size + s]
-          if (j >= 0) sum += xi[j] ** SMAX_P
+          if (j >= 0) sum += powOf(xi[j], SMAX_P)
         }
         const live = sum > SMAX_MIN_SUM
-        const smax = live ? sum ** (1 / q) : 0
+        const smax = live ? powOf(sum, 1 / q) : 0
         for (let s = 0; s < size; s++) {
           const j = support[e * size + s]
-          dSmax[e * size + s] = j >= 0 && live ? (SMAX_P / q) * sum ** (1 / q - 1) * xi[j] ** (SMAX_P - 1) : 0
+          dSmax[e * size + s] = j >= 0 && live ? (SMAX_P / q) * powOf(sum, 1 / q - 1) * powOf(xi[j], SMAX_P - 1) : 0
         }
         const a = rho[e]
         const d = a - smax

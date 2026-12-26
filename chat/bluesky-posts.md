@@ -6380,3 +6380,12 @@ Built with Claude Code.
 **Disclosure:** Built with Claude Code.
 **Evidence:** 872 mm³ → unit, e2e and hand-scripted drive this session; corners cut off (869.6 mm³ before) → RED e2e run and TODO/core-172; equal counts not covered → diff (`chooseLoftPlan`) and TODO/core-180
 **To Add:** screenshot of the block
+
+## [2026-12-26T15:20:00Z] — Every browser now cuts the same pockets
+
+**Post:** WarpCad's Lighten cut different pockets in Chrome, Safari and Firefox. JavaScript leaves the last digit of tanh and ** to the engine, and 200 optimiser steps grew it. Own arithmetic fixed that. It is still touchy: a tiny change of load can flip the verdict. Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #JavaScript
+**Disclosure:** Built with Claude Code.
+**Evidence:** different pockets per engine, identical after, seven cases one run each -> docs/decisions/3d-print-analysis.md, "How far the pocket layout moves on tiny differences"; cause -> same section and TROUBLESHOOTING.md; sensitivity left -> the finding filed with the task
+**To Add:** repo URL once public, docs site URL once it exists

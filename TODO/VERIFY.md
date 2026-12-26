@@ -59,6 +59,16 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### core-169: the same pockets in every browser (2026-12-26)
+
+Driven on a production build of the merged tree: the Lighten panel on `chromium` 1440x900 and 390x844, `webkit` 820x1180
+and 1440x900, `firefox` 390x844 and 820x1180, and `lighten_part` over MCP at 100, 222 and 300 N on each engine.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | The documented block held at its back: 3 pockets, a corner dragged, stress re-run, both Undos | OK | Three engines, identical volumes before the drag. |
+| 2 | Editing an outline on a phone | OK | At the phone's opening zoom (about 2.5 px per mm) a short drag can cross the outline or cut a rib through; the app refuses the first and the stress check names the second. Zoomed in, a 2 mm drag is fine. |
+
 ### core-172 — points in the middle of a straight side (2026-12-26 14:49)
 
 Driven by script on a production build, Chromium laptop 1440x900 and phone 390x844 (touch): a typed 20 x 10 mm

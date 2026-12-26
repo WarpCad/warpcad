@@ -24,6 +24,10 @@ refuse a part over a very small jump, and which part and which engine meets it i
 The layout changed only by rounding. Six other rounding steps of the unit loads would have landed this part in Node;
 `core-167` kept 2⁻³², fixed before any result, because choosing a step to rescue one part would be tuning.
 
+**Since `core-169` (2026-12-26) no kept part shows it.** The optimiser's arithmetic changed, and `held-out-push` lands
+pockets in Node and in all three engines (7 of 7 tilts in `bench/lighten-spread.mjs`). That is another draw, not a fix: the
+fit is unchanged. The task needs another reproducer (search tilts and parts for the refusal before changing anything).
+
 ## Affected files
 
 - `src/core/analysis/topopt/pockets.js`, its spec
@@ -40,7 +44,7 @@ S
 
 ## Testing
 
-- **Unit:** `held-out-push` lands pockets in Node; a case whose volume is far off is still refused with the same code.
+- **Unit:** a reproducer found for this task lands pockets in Node; a case whose volume is far off is still refused with the same code.
 - **E2E spec:** none new; `e2e/analysis-panel.e2e.js`'s Lighten tests stay green on three engines.
 - **Acceptance scenarios this could break:** none that do not run Lighten.
 

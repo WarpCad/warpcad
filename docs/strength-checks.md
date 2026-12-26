@@ -343,12 +343,15 @@ pockets works at this mass, or that the time ran out. The mass, stress, margin a
 part are that part's own. When it moves more under the load than the mesh would, the result says by how much.
 
 How large the load is does not change the answer. The same part, held and loaded in the same places, gets the same
-pockets and the same verdict at 100 N as at 300 N; only the stresses and the movement grow with the load. A different
-browser can lay the pockets out a little differently: for the block in the example below, Chrome and Safari's engine
-cut ten pockets and Firefox cuts eight.
+pockets and the same verdict at 100 N as at 300 N; only the stresses and the movement grow with the load. Chrome,
+Safari's engine and Firefox also give the same answer: in seven cases tried, each once, all three cut the same pockets
+or gave the same mesh. Small changes to the part itself can still matter. A part whose pockets come out near the 10 %
+limit may get the mesh, where a part that is almost the same gets pockets, or the other way round.
 
-**Example.** Lighten a block to 40 % (60 × 20 × 30 mm, held at one end with that face kept solid, 222 N down on
-the other, printed as it sits), and when the result is *Editable*:
+**Example.** Lighten a block to 40 % (60 × 20 × 30 mm, held at its back, 222 N down on its front, printed as it sits).
+By hand: **Held face** **+Y**, **Load face** **−Y**, **Force** `222` N **Down**, **Keep solid** **+Y** (the back) and
+**+Z** (the top), **Keep** `40` %, then **Lighten**. The result is *Editable: 3 pockets in one sketch*; tap **Apply**.
+Then:
 
 1. Open **History** and tap the sketch named **Pockets**, then press **Edit**. The sketch editor opens on the
    pockets' outlines.
@@ -368,14 +371,17 @@ away and you are told so. Parts that need more than 50,000 cells are refused wit
 Looking for pockets happens after the mesh is worked out, so it adds to the wait, whether or not it finds any.
 Measured on one laptop, usually once:
 
-- A small block held at its back took about **25 seconds** in Chrome and Safari's engine, and about 45 in Firefox.
-- The block in the example above, held at one end, takes about **1 ¼ minutes** and comes back with ten pockets.
+- The block in the example above, held at its back, took about **25 seconds** in Chrome and Safari's engine, and
+  about 45 in Firefox.
+- The same block held at one end (**−X**, with that face kept, the load on **+X**) took about **1 ¼ minutes** in Chrome
+  and Safari's engine and 2 ½ in Firefox, and comes back as a mesh: its pockets would be stressed 20 % more than the
+  mesh.
 - A block twice as long took about **1 ¼ minutes**.
 - A part pulled along its length took **under 2 minutes**.
 - A slab took about **40 seconds**, and a slab loaded at its edge about **2 minutes**.
 - A bracket takes **about 1 to 3 minutes**, whether it ends up with pockets or a mesh, because it is tried along two
-  axes. The bracket in the example below, lightened as it sits, took about 80 seconds in Chrome and Safari's engine
-  and 145 in Firefox. **Use the mesh now** is there if you would rather not wait.
+  axes. The bracket in the example below, lightened as it sits, took about 1 ½ minutes in Chrome and Safari's engine
+  and a little over 3 in Firefox. **Use the mesh now** is there if you would rather not wait.
 
 Times are in Chrome unless another browser is named.
 Phones and bigger parts can take longer and were not measured. It stops after **5 minutes**: if the mesh was ready by

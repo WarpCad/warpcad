@@ -29,7 +29,7 @@ import { endMovie, loadScene, openApp, settle, shot, startMovie } from './suppor
  *   back face kept, printed on its back (`TODO/ui-214`), 40 %, and the preview before Apply (`e2e/docs/fixtures/l-bracket.ndjson`, `lighten-panel.png`).
  * - The same bracket left as it sits (`TODO/core-156`): cuts along two axes, "Editable: 2 pockets in two sketches"
  *   (`lighten-two-sketches.png`).
- * - "Editable pockets, or a mesh" (`TODO/ai-086`): a 60 × 20 × 30 mm block lightened to 40 % at full size, applied, and
+ * - "Editable pockets, or a mesh" (`TODO/ai-086`): a 60 × 20 × 30 mm block held at its back, lightened to 40 % at full size, applied, and
  *   its **Pockets** sketch opened from History (`lighten-pockets-sketch.png`).
  * - "Pressure parts" (`TODO/ai-078`): a 20 mm bore, 3 mm wall tube at 5 bar, the fixed warning
  *   quoted (`strength-pressure.json`, `strength-pressure-warning.png`).
@@ -296,7 +296,8 @@ test.describe('docs media: strength check, without the Assistant', () => {
     await shot(page, 'lighten-two-sketches.png')
   })
 
-  // `TODO/ai-086`: a block that gets pockets: Apply, then History → Pockets → Edit. A full-size run, as a person's.
+  // `TODO/ai-086`: a block that gets pockets: held at its back, Apply, then History → Pockets → Edit. A full-size run, as a
+  // person's. It keeps its pockets far under the gate (`TODO/core-169`), which the same block held at −X does not.
   test('lighten-pockets-sketch still', async ({ page }, info) => {
     test.skip(info.project.name.replace(/-dark$/, '') !== 'docs-laptop', 'laptop-only')
     test.setTimeout(600_000)
@@ -311,16 +312,17 @@ test.describe('docs media: strength check, without the Assistant', () => {
     const button = page.getByTestId('inspector-analyse-lighten')
     await button.scrollIntoViewIfNeeded()
     await button.click()
-    await page.getByTestId('analysis-panel-lighten-held-minus-x').click()
-    await page.getByTestId('analysis-panel-lighten-load-face-plus-x').click()
+    await page.getByTestId('analysis-panel-lighten-held-plus-y').click()
+    await page.getByTestId('analysis-panel-lighten-load-face-minus-y').click()
     const force = page.getByTestId('analysis-panel-lighten-force')
     await force.fill('222')
     await force.blur()
-    await page.getByTestId('analysis-panel-lighten-keep-solid-minus-x').click()
+    await page.getByTestId('analysis-panel-lighten-keep-solid-plus-y').click()
+    await page.getByTestId('analysis-panel-lighten-keep-solid-plus-z').click()
     await page.getByTestId('analysis-panel-lighten-keep').fill('40')
     await page.getByTestId('analysis-panel-lighten-run').click()
     await expect(page.getByTestId('analysis-panel-apply')).toBeVisible({ timeout: 480_000 })
-    await expect(page.getByTestId('analysis-panel-lands')).toHaveText(/^Editable: \d+ pockets? in one sketch$/)
+    await expect(page.getByTestId('analysis-panel-lands')).toHaveText('Editable: 3 pockets in one sketch')
     await page.getByTestId('analysis-panel-apply').click()
     await page.getByTestId('timeline-toggle').click()
     await page.getByTestId('timeline-rows').getByText('Pockets', { exact: false }).first().click()
@@ -328,7 +330,7 @@ test.describe('docs media: strength check, without the Assistant', () => {
     await expect(page.getByTestId('viewport')).toHaveAttribute('data-sketch-mode', 'true')
     await expect(page.getByTestId('sketch-profile-p1')).toBeVisible()
     // Zoomed with the view's own buttons, so the outlines can be told apart.
-    for (let step = 0; step < 6; step += 1) await page.getByTestId('nav-zoom-in').click()
+    for (let step = 0; step < 4; step += 1) await page.getByTestId('nav-zoom-in').click()
     // The "Lightened" message goes by itself; the picture is of the sketch.
     await expect(page.getByText(/^Lightened: /)).toBeHidden({ timeout: 30_000 })
     await shot(page, 'lighten-pockets-sketch.png')

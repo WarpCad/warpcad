@@ -765,6 +765,9 @@ What that measured task needs:
 
 ## A lightened part as editable features (2026-12-24, `core-152`)
 
+> Pocket figures in this section are from the arithmetic before `core-169` (2026-12-26): see "How far the pocket layout
+> moves on tiny differences" below.
+
 The owner decided (Q291) that a lightened part should come back as features a person can edit. This is the research; the
 prototype is `bench/lighten-as-features.mjs`, and nothing in the app changed.
 
@@ -923,6 +926,9 @@ An edit makes the reported stress out of date. The answer should say to run the 
 
 ## Straight cuts that hold when the part prints as it sits (2026-12-24, `core-154`)
 
+> Pocket figures in this section are from the arithmetic before `core-169` (2026-12-26): see "How far the pocket layout
+> moves on tiny differences" below.
+
 **The gate is met on the seven agreed rows, and it is fragile.** All seven block rows are within 10 % of the mesh with one setting. Against
 the mesh `lighten_part` lands now (`core-157`'s baseline), the two that failed, printed as they sit, are 0 % (load straight down) and +3 % (the
 same load pushed sideways too), where the prototype was at +43 % and +159 %; the other five are 20 to 71 % under the mesh. Against the mesh as it
@@ -1077,6 +1083,9 @@ against: it is the only clean check there is.
   the largest part. Not measured in a browser.
 
 ## Lighten lands pockets (2026-12-25 UTC, `ai-086`)
+
+> Pocket figures in this section are from the arithmetic before `core-169` (2026-12-26): see "How far the pocket layout
+> moves on tiny differences" below.
 
 `lighten_part` and **Analyse → Lighten** make the mesh as before, then look for straight pockets in the same worker
 (`core/analysis/topopt/asPockets.js`, the gate in `pocketsGate.js`): the layout on 0.83 mm cells, the pocket fit, then the
@@ -1251,6 +1260,9 @@ cells was timed end to end.
 
 ## Cuts along two axes
 
+> Pocket figures in this section are from the arithmetic before `core-169` (2026-12-26): see "How far the pocket layout
+> moves on tiny differences" below.
+
 2026-12-25 UTC, `core-156`. Lighten looks for pockets along one axis first, as before. When none passes, and at least one
 usable axis was refused because the body is not a straight extrusion that way, it also tries cuts along two axes at once
 (`core/analysis/topopt/columns.js`): a sketch and a Subtract each, "Pockets along Y" then "Pockets along Z", one Undo,
@@ -1343,6 +1355,88 @@ long-z, long-x and slab were not run again.
 
 No phone was timed. The pace check gives up early there and lands the mesh, which only a unit test with a faked clock
 covers. One plastic, linear analysis, one laptop. Parts like `corner` flip between pockets and a mesh on tiny changes.
+
+## How far the pocket layout moves on tiny differences (2026-12-26, `core-169`)
+
+`core-167` removed one source of difference, the size of the load, and the layout stayed sensitive: a load turned by 1e-9
+could give other pockets and another verdict, and each browser engine cut its own pockets. **The engine half is fixed. The
+sensitivity is not**: it has a finding of its own in `TODO/ROADMAP.md`.
+
+### What was measured, and the rule fixed first
+
+`bench/lighten-spread.mjs` lightens a part once, up to its mesh, then runs the pocket search on that one mesh seven times
+with the load turned by 0, ±1e-9, 4e-9, 1e-8, −3e-8 and 1e-7 of its size. **Over** is the pockets' peak stress against the
+mesh's on the same cubes; a refusal counts as +50 %. **Spread** is the largest over less the smallest. Fixed before any
+candidate ran: a change is kept when, on the `choose` parts, the mean spread falls by a third or more, the mean of the
+medians does not rise and no part's median rises by more than 2 points, no fewer runs land, and the pocket stage is not
+over 25 % slower; then, on the `held` parts, the mean spread falls under the same three other rules.
+
+Node 24, Apple M4 Pro. `choose` is long-z, slab-edge, held-out-push and corner (28 runs); `held` is held-out-tall,
+held-out, pull, post and block (35 runs).
+
+| Candidate, `choose` | Mean median, % | Mean spread, points | Lands | Verdict |
+|---|---|---|---|---|
+| Before | 2.2 | 41.2 | 20 of 28 | baseline |
+| Update's exponent 0.15 for 0.5 | −1.1 | 2.6 | 21 | fails: held-out-push lands 0 of 7 |
+| 0.25 | −0.4 | 7.5 | 21 | fails the same way |
+| 0.35 | −4.3 | 3.9 | 28 | passes |
+| Fixed arithmetic only (kept) | 8.6 | 31.6 | 21 | **fails this rule** |
+
+| Part, median % / spread / lands | Before | Fixed arithmetic |
+|---|---|---|
+| long-z | 8.5 / 28.4 / 4 | 6.2 / 21.4 / 5 |
+| slab-edge | −11.9 / 34.9 / 6 | 27.5 / 67.9 / 3 |
+| held-out-push | 4.0 / 52.3 / 5 | −1.6 / 6.6 / 7 |
+| corner | 8.2 / 49.3 / 5 | 2.4 / 30.7 / 6 |
+
+**The exponent 0.35 failed on `held`** and was reverted: mean spread 5.8 to 13.0 points and 28 to 22 of 35 runs landing,
+with part `held-out` falling from 7 of 7 to 1 of 7. `held` has now been looked at, so a next attempt needs parts of its
+own to be confirmed on.
+
+### Why fixed arithmetic is kept, although it fails that rule
+
+It was judged by a **second rule, engine identity**: kept only when every part of `choose` comes out the same, to the exact
+outline points, in Node, Chromium, Firefox and WebKit, with the pocket stage not over 25 % slower
+(`bench/lighten-engines.mjs`). **That rule was written after damping was already failing, and before any engine was run.**
+Read the verdict with that in mind.
+
+The cause of the difference between engines: ECMAScript leaves `**`, `Math.tanh`, `Math.log`, `Math.hypot` and
+`Math.cbrt` "implementation-approximated", and the engines differ in the last digit. The optimiser's loop now takes them
+from `topopt/sameMaths.js`, which uses only `+ − × ÷` and `Math.sqrt`, all of which IEEE 754 fixes. Before, only one part
+was compared across engines (long-z: Node 8.45 %, Chromium 1.89 %, Firefox 8.27 %, WebKit 2.75 %) and three others, all
+different. After, all four parts of `choose` give the same outline in all four: long-z 19.62 % (mesh), slab-edge
+−17.91 % (6 pockets), held-out-push −2.47 % (8), corner 0.34 % (5).
+
+### In the built app
+
+Production build, `lighten_part` over MCP, one run each, 40 % kept, 2026-12-26. Chromium / WebKit / Firefox. After the
+change all three engines gave identical outline points (as exact doubles), mesh bytes and every figure.
+
+| Case | Before: pockets, over | After |
+|---|---|---|
+| 60 × 20 × 30 mm block held at −X, 222 N down at +X | 10 / 10 / 8 pockets, 1.89 / 2.75 / 8.28 % | **mesh**, 20 % over (8.05 MPa, 17.53 g) |
+| 80 × 30 × 10 mm, pulled along its length | 5 / 5 / 5 (Firefox's outline differs) | 5 pockets, 13.25 MPa, 11.75 g |
+| The block held at +Y, +Y and +Z kept | 3 / 3 / 3 (all outlines differ) | 3 pockets, 2.78 MPa, 17.56 g |
+| held-out-push (50 × 20 × 30 mm) | 8 / 9 / 9 | 8 pockets, 9.46 MPa, 14.73 g |
+| The documented bracket, printed as it sits | not run | 2 pockets in two sketches, 24.99 MPa, 2.74 g |
+| The same printed on its back (−X) | not run | mesh, 30 % over, 10.55 MPa, 2.76 g |
+
+Wall time in the same runs, two or three engines driven at once: Firefox took 0 to 20 % longer than before (block held at
+−X 95 to 107 s, at +Y 38 to 42, pull 151 to 152, held-out-push 87 to 105), Chromium and WebKit up to about 13 % longer.
+
+**The cost, accepted by the owner on 2026-12-26 ("Land it").** The new arithmetic is no better or worse on average, but it
+is another draw from the same spread: the block that was the documented example, held at its end, now gets the mesh in
+every browser. The documented example moved to the same block held at its back, which keeps 3 pockets at 69 % under its
+mesh in 7 of 7 tilts (`bench/lighten-spread.mjs --parts block`, on the landed code). Figures for pockets elsewhere in this
+file, dated before this section, are from the old arithmetic.
+
+### What the cause of the sensitivity is, and what was only screened
+
+On long-z the largest design step sits at the 0.05 move limit on all 200 steps: the densities swing and never settle, and a
+difference of 1e-9 grows about tenfold every five steps between steps 20 and 60. Screened on a few runs and not measured
+against the rule: a filter radius of 3.5 mm, smoother sharpening, adaptive step sizes, and snapping densities to 1/1024
+(which hides a 1e-9 difference and does nothing at 1e-7). Not tried: a symmetric starting layout, longer runs, and a
+second, damped layout only when the first fails the check.
 
 ## Tasks filed
 

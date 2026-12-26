@@ -92,6 +92,7 @@ import {
 } from './filters.js'
 import { THIN_COARSEST_NODES, createScaledSolver, solveScaled } from './innerSolve.js'
 import { createObjective } from './objective.js'
+import { powOf } from './sameMaths.js'
 import { unitLoads } from './unitLoads.js'
 
 /** @typedef {import('../mesh/grid.js').VoxelGrid} VoxelGrid */
@@ -519,7 +520,7 @@ async function optimiseGrid(problem, options, cut) {
   // The design: a density a cell, or a column.
   const size = field?.size ?? elements
   const still = field?.passive ?? passive
-  const start = cuts === undefined ? fraction : fraction ** (1 / cuts.length)
+  const start = cuts === undefined ? fraction : powOf(fraction, 1 / cuts.length)
   const x = new Float64Array(size)
   for (let e = 0; e < size; e++) x[e] = still[e] === 1 ? 1 : start
   const xnew = new Float64Array(size)
