@@ -426,7 +426,8 @@ With an **Editable** result, **Apply** cuts the pockets into the part itself: th
 1. While it works, the line under the bar reads *Laying out pockets along y and z*.
 2. The first line of the result is *Editable: 2 pockets in two sketches*. The mass goes from 6.94 g to 2.74 g, the
    peak stress over the whole part is 25 MPa, and it moves 2.05 mm under the load, 4.1 % more than the mesh's
-   1.97 mm. (The mesh's highest stress, 15.7 MPa, is lower: the check leaves out 5 mm at the held and loaded faces.)
+   1.97 mm. On the same cubes the mesh's highest stress is 23.4 MPa. (Press **Use the mesh now** and the panel shows
+   15.7 MPa for that mesh, because it was worked out on larger cubes, which read lower. The two do not compare.)
 3. Tap **Apply**. Open **History**: *Pockets along Y* and *Pockets along Z* are two sketches, each cut away by its
    own Subtract. Tap either sketch and press **Edit** to move a point; the part is rebuilt.
 4. **Undo** once, straight after **Apply**, takes both sketches and both Subtracts away and the bracket is back.

@@ -9168,5 +9168,5 @@ Built with Claude Code, reviewed by me.
 **Hashtags:** #CAD #OpenSource
 **Disclosure:** Built with Claude Code, reviewed by me.
 **Evidence:** 14 cases on 6 bodies, 7 / 4 / 3 split → docs/decisions/3d-print-analysis.md, "Cuts along two axes"; 6.94 g to 2.74 g on the docs bracket → docs/strength-checks.md, Lighten result step 2 and the L-shaped bracket row in the same decision section; 10 % gate → "Cuts along two axes", Rules and docs/strength-checks.md; 45 to 165 s longer → "Wait and memory"; Use the mesh now → docs/strength-checks.md; nothing printed, no phone timed, one laptop → "Limits" and "Cuts along two axes" in the decision doc
-**Not checked:** a phone, a printed part, Firefox and WebKit beyond the block case
+**Not checked:** a phone, a printed part, Firefox and WebKit beyond the docs bracket
 **To Add:** repo URL once public, docs site URL once it exists

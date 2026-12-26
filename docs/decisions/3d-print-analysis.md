@@ -1289,7 +1289,9 @@ large passes are partly a poor mesh, not only good pockets. Four more cases (pos
 -z) have no comparison, because the mesh stage itself is refused there today. Nothing was printed.
 
 The gate leaves out 5 mm at the held and loaded faces, so the whole-part peak can be worse than the mesh's while the
-judged peak is better: on the docs bracket on -z the app shows 25.0 MPa for the pockets and 15.7 MPa for the mesh.
+judged peak is better: on the docs bracket on -z, on the same 59,268 cells of 0.33 mm, it is 25.0 MPa for the pockets,
+4.2 mm from the held face, and 23.4 MPa for the mesh (+6.6 %). The 15.7 MPa (PLA margin 2.33) the app shows when that
+mesh lands is not comparable: it is solved on the mesh stage's own, larger cells, and reads a third lower (`core-175`).
 
 `gallows` is the "bracket" of the `ai-086` and `perf-014` tables above, which got a mesh. It now lands 5 pockets in two
 sketches on -x.
