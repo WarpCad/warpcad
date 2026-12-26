@@ -49,10 +49,11 @@ const percent = computed(() => Math.round(Math.max(0, Math.min(1, panel.progress
   gap: var(--space-2) var(--space-3);
 }
 
-/* While there is a choice to make, the row stays at the sheet's foot: the form above it is longer than a phone's sheet. */
+/* While there is a choice to make, the row stays at the sheet's foot, above the panel's own held buttons
+   (`TODO/ui-225`, one tap target high): the form above it is longer than a phone's sheet. */
 .run-progress--offer {
   position: sticky;
-  bottom: 0;
+  bottom: var(--tap);
   padding-block: var(--space-2);
   background: var(--surface-1);
 }

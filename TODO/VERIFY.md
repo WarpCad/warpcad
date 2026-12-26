@@ -59,6 +59,18 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ui-225: the Analyse panel's buttons held at its foot (2026-12-26 19:48)
+
+Driven by script on production builds of the commit before and the fix, emulated Chromium at 1440x900, 1280x720,
+820x1180 (touch) and 390x844 (touch), and WebKit at 1280x720 and 390x844, using each panel kind with the mouse and the
+wheel. No console errors. Not driven: Firefox by hand (its spec ran), a real device, the on-screen keyboard.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | Show on part and Done in sight for every kind, before and after | OK | Before: cut off at 1440x900 (Strength, float, Stress, Lighten), at 1280x720 (also Will it tip? and Wing loads) and at 390x844. After: in sight in every state. |
+| 2 | Lighten's progress row with Stop and Use the mesh now stands on the held buttons | OK | All four sizes; on phone the first attempt covered it, caught by the `ui-216` spec and fixed. |
+| 3 | The held row on a phone: worth the 56 px it takes? | Owner | → `TODO/OWNER.md` Q321. |
+
 ### core-170: Lighten's pocket fit and a volume that steps past the target (2026-12-26 17:49)
 
 Driven by script on production builds with `VITE_LIVE_BRIDGE=1`, one preview server at a time: emulated Chromium,

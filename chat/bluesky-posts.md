@@ -6448,3 +6448,12 @@ Built with Claude Code.
 **Evidence:** unit specs in useAgent.spec.js red before the change and green after; e2e case in e2e/ai-scripted.e2e.js red without the composable fix and green with it; landing run unit 15711 passed; e2e pair firefox-phone + chromium-tablet 1762 passed, 0 failed; a temporary drive script (not committed) passed 171 of 171 checks on chromium, firefox and webkit at 390x844, 820x1180 and 1440x900, scripted model, no live model
 **Not checked:** a live model; a real phone or tablet
 **To Add:** repo URL once public, docs site URL once it exists
+
+## 2026-12-26T20:13:45Z — Analyse panel buttons stay in sight (ui-225)
+
+**Post:** WarpCad's Analyse panel could scroll Show on part and Done out of sight. They now stay at the panel's foot while the form and figures scroll above, on laptop, tablet and phone. Built with Claude Code.
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** buttons out of sight before -> red e2e runs and before-build screenshots, this session; held on laptop, tablet, phone -> e2e/analysis-panel.e2e.js green on 9 engine/viewport projects for the ui-225 test, this session
+**To Add:** screenshot of the panel at 1280 x 720

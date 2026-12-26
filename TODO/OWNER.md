@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 218 (numbers between Q16 and Q320, with gaps; 88 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 219 (numbers between Q16 and Q321, with gaps; 88 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 44 | 189 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 20 + 15 | ~63 + 48 + 53 min | Gate 1 follow-ups, file types, Live MCP |
@@ -87,6 +87,21 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q321 · Keep the Analyse panel's buttons held at its foot on a phone too (ui-225)?
+
+**Question:** Assumed that on a phone, as on a tablet and laptop, the Analyse panel's buttons (Show on part, Done, Apply, Discard) stay at the bottom of the sheet while the form and figures scroll above them. Keep that?
+
+**Background:** The task said to leave the phone unchanged unless it showed the same fault. At 390 x 844 it did: Done was out of sight for Strength check, Stress analysis, Where does it float?, Wing loads and Lighten. The held row takes about 56 px of the 422 px sheet, so a little less of the form shows at once. Seen in emulated Chromium and WebKit, not on a real phone, and not with the on-screen keyboard up.
+
+**Options:**
+- **Keep it on the phone (Recommended):** no work.
+- **Tablet and laptop only:** a small change; on a phone you scroll to the end of the sheet for Done, as before.
+- **Explain more**
+
+**If deferred:** it stays as it is.
+
+**Answer:** question
 
 #### Q320 · Keep a 176 px minimum on the Tilt test and Overlap panels in a short window (ui-224)?
 

@@ -9,7 +9,8 @@
  * **Show on part** puts `ui-205`'s marker on the edge it tips over (and draws the edge); **Tilt it**
  * opens the Tilt test on that edge at the tip angle. Non-modal, so the view still orbits and pans.
  * From tablet width up it sits under the Operations toolbar and stops above the navigation controls
- * (`TODO/ui-221`). On a phone it is a short sheet along the bottom, above the Library and Inspector tabs;
+ * (`TODO/ui-221`). At every width its buttons are held at its foot while the form and figures scroll (`TODO/ui-225`).
+ * On a phone it is a short sheet along the bottom, above the Library and Inspector tabs;
  * it steps aside while the Inspector's sheet or History's (`TODO/ui-222`) is open and comes back when that
  * sheet closes. There the view's navigation chrome sits above it (`TODO/ui-215`): the panel reports its
  * height and `AppView` lifts the chrome by it.
@@ -226,6 +227,8 @@ body :global(.sheet.analysis-panel) {
     max(240px, calc(100dvh - var(--layout-below-top) - 8px - var(--layout-nav-reach)))
   );
   overflow-y: auto;
+  /* A focused control scrolls clear of the buttons held at the foot. */
+  scroll-padding-bottom: calc(var(--tap) + var(--space-3));
   border-radius: var(--radius-lg);
   background: var(--surface-1);
   padding: var(--space-3) var(--space-4);
@@ -345,11 +348,18 @@ body :global(.sheet.analysis-panel[data-folded='true'] > :not(.sheet__head, .ana
   line-height: 1.4;
 }
 
+/* Held at the panel's foot while the rest scrolls (`TODO/ui-225`), at every width; the margin and padding cover
+   the sheet's own. */
 .analysis-panel__actions {
+  position: sticky;
+  bottom: calc(-1 * var(--space-3));
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--space-2);
+  margin-bottom: calc(-1 * var(--space-3));
+  padding-bottom: var(--space-3);
+  background: var(--surface-1);
 }
 
 /* Phone: a short sheet along the bottom, scrolling inside itself. It docks above the Library tab and

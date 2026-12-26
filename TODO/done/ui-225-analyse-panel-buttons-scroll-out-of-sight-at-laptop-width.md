@@ -6,8 +6,14 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-25 (found while doing ui-221)
 depends: []
-status: open
+status: done
 ---
+
+**What shipped 2026-12-26.** The Analyse panel's buttons are held at its foot while the form and figures scroll, **at
+every width**, phone included: the file said "phone unchanged unless it shows the same", and at 390 x 844 it did
+(OWNER.md Q321). `ui-216`'s progress row, which was already held at the foot while **Use the mesh now** is offered,
+moved up one tap target so it stands on the buttons (`RunProgress.vue`, outside the files listed). A control reached by
+Tab or scrolled into view stops above the held buttons.
 
 ## Problem
 

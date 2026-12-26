@@ -9342,3 +9342,18 @@ Built with Claude Code.
 **Evidence:** unit specs red before the change, green after; e2e case red without the composable fix, green with it; drive script 171 of 171 on chromium, firefox, webkit at 390x844, 820x1180, 1440x900 (scripted model)
 **Not checked:** a live model; a real phone or tablet
 **To Add:** repo URL once public, docs site URL once it exists
+
+## 2026-12-26T20:13:45Z — The Analyse panel keeps its buttons in view (ui-225)
+
+**Post:** WarpCad's Analyse panel could push its own buttons out of view. After a strength check on a laptop, Show on part and Done sat below the fold of a scrolling panel, and only cut-off text hinted there was more.
+
+The panel now holds those buttons at its foot while the form and figures scroll above them. The same goes for Discard and Apply on a Lighten preview. A phone had the same fault at 390 by 844, so it gets the same fix.
+
+One catch along the way: Lighten's progress row was already pinned to the foot, so the new button row covered Use the mesh now on phones. An existing end-to-end spec caught it, and the progress row now sits one tap target higher.
+
+Built with Claude Code.
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** buttons out of sight before -> red e2e runs and before-build screenshots, this session; held on laptop, tablet, phone -> e2e/analysis-panel.e2e.js green on 9 engine/viewport projects for the ui-225 test, this session; 390x844 fault -> before-build drive, this session; progress row covering Use the mesh now -> ui-216 spec red on three phone projects, this session; row moved -> diff of RunProgress.vue
+**To Add:** before and after screenshots at 1440 x 900 and 390 x 844

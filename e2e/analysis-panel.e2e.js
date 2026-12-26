@@ -851,6 +851,140 @@ test.describe('TODO/ui-221 — from tablet width up the panel stops above the na
   })
 })
 
+/**
+ * `TODO/ui-225`: each of the panel's buttons is whole and on top with the panel scrolled to its head and
+ * to its foot, with no scroll of its own. Playwright's click scrolls for you, so it could not prove this.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {string[]} ids
+ * @param {string} state
+ */
+async function expectActionsHeld(page, ids, state) {
+  for (const end of ['head', 'foot']) {
+    await expect
+      .poll(
+        () =>
+          page.getByTestId('analysis-panel').evaluate(
+            (panel, { ids, end }) => {
+              panel.scrollTop = end === 'head' ? 0 : panel.scrollHeight
+              const frame = panel.getBoundingClientRect()
+              return ids.filter((id) => {
+                const button = /** @type {Element} */ (panel.querySelector(`[data-testid="${id}"]`))
+                const box = button.getBoundingClientRect()
+                const x = box.left + box.width / 2
+                return box.bottom > frame.bottom || ![box.top + 4, box.bottom - 4].every((y) => button.contains(document.elementFromPoint(x, y)))
+              })
+            },
+            { ids, end },
+          ),
+        { message: `${state}: panel buttons out of sight, scrolled to its ${end}` },
+      )
+      .toEqual([])
+  }
+  await page.getByTestId('analysis-panel').evaluate((panel) => (panel.scrollTop = 0))
+}
+
+/**
+ * Whatever scrolls inside the panel comes to rest clear of the buttons held at its foot.
+ *
+ * @param {import('@playwright/test').Locator} target
+ * @param {string} state
+ */
+async function expectScrollsClearOfActions(target, state) {
+  await target.evaluate((el) => el.scrollIntoView({ block: 'nearest' }))
+  const onTop = await target.evaluate((el) => {
+    const box = el.getBoundingClientRect()
+    return el.contains(document.elementFromPoint(box.left + box.width / 2, box.bottom - 4))
+  })
+  expect(onTop, `${state}: under the held buttons after scrolling`).toBe(true)
+}
+
+test.describe('TODO/ui-225 — the panel holds its buttons at its foot', () => {
+  test('Done and Show on part stay in sight for every analysis, at full height and at the 240 px floor', async ({ page }, info) => {
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+    await openLibrary(page)
+    await dragRowIntoViewport(page, { op: 'primitive.cuboid', fx: 0.5, fy: 0.4 })
+    await closeLibrary(page)
+    const panel = page.getByTestId('analysis-panel')
+
+    await tapStrengthCheck(page)
+    await foldInspector(page)
+    await expectActionsHeld(page, ['analysis-panel-done'], 'the Strength check form')
+    await page.getByTestId('analysis-panel-strength-load').fill('2')
+    await page.keyboard.press('Enter')
+    await expect(number(page, 'Peak stress')).toBeVisible()
+    await expectActionsHeld(page, ['analysis-panel-show-on-part', 'analysis-panel-done'], 'a Strength check result')
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-held-strength.png`) })
+    await page.getByTestId('analysis-panel-show-on-part').click()
+    await page.getByTestId('analysis-panel-fold').click()
+    await expect(panel).toHaveAttribute('data-folded', 'false')
+    await expectActionsHeld(page, ['analysis-panel-fold', 'analysis-panel-show-on-part', 'analysis-panel-done'], 'the figures unfolded with the marker up')
+    await page.getByTestId('analysis-panel-show-on-part').click()
+
+    await tapWhereDoesItFloat(page)
+    await foldInspector(page)
+    await typeWeight(page, '0.001')
+    await expect(page.getByTestId('analysis-panel-verdict')).toHaveText('Stable')
+    await expectActionsHeld(page, ['analysis-panel-show-on-part', 'analysis-panel-done'], 'a float result')
+
+    await tapStressAnalysis(page)
+    await foldInspector(page)
+    await expectActionsHeld(page, ['analysis-panel-done'], 'the Stress analysis form')
+
+    // Wing loads reads a wing, so one replaces the cube as the selection.
+    await page.getByTestId('analysis-panel-done').click()
+    await page.evaluate(async (params) => {
+      const { useDocumentStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/document.js')
+      const { useSelectionStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/selection.js')
+      useDocumentStore().append({ id: 'wing-1', op: 'primitive.sketch', name: 'Wing', params }, { origin: 'local' })
+      useDocumentStore().append({ id: 'spar-1', op: 'primitive.cuboid', name: 'Spar', params: { size: [10, 10, 500], center: [30, 0, 250] } }, { origin: 'local' })
+      useSelectionStore().select('wing-1')
+    }, wingPanelParams())
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '3')
+    await tapWingLoads(page)
+    await foldInspector(page)
+    await page.getByTestId('analysis-panel-wing-spar').selectOption('spar-1')
+    await page.getByTestId('analysis-panel-wing-mass').fill('1')
+    await page.keyboard.press('Enter')
+    await expect(number(page, 'Lift')).toBeVisible()
+    await expectActionsHeld(page, ['analysis-panel-show-on-part', 'analysis-panel-done'], 'a Wing loads result')
+
+    await tapLighten(page)
+    await foldInspector(page)
+    await expectActionsHeld(page, ['analysis-panel-done'], 'the Lighten form')
+
+    // A short window: from tablet width up too short for the panel and the navigation controls both, so it keeps
+    // 240 px; a phone's sheet is half of it.
+    const full = page.viewportSize() ?? { width: 1440, height: 900 }
+    await page.setViewportSize(full.width >= 1100 ? { width: 1280, height: 560 } : { width: full.width, height: 560 })
+    await tapStrengthCheck(page)
+    await foldInspector(page)
+    const load = page.getByTestId('analysis-panel-strength-load')
+    await load.fill('2')
+    await page.keyboard.press('Enter')
+    await expect(number(page, 'Peak stress')).toBeVisible()
+    await expect.poll(async () => Math.round((await panel.boundingBox())?.height ?? 0)).toBeGreaterThanOrEqual(240)
+    await expectActionsHeld(page, ['analysis-panel-show-on-part', 'analysis-panel-done'], 'a short window')
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-held-short.png`) })
+    await expectScrollsClearOfActions(page.getByTestId('analysis-panel-strength-check'), 'Check')
+    await expectScrollsClearOfActions(page.getByTestId('analysis-panel-assumptions').locator('summary'), 'Assumptions')
+    // The keyboard too: no control Tab lands on is left behind the held buttons.
+    await panel.evaluate((el) => (el.scrollTop = 0))
+    await load.focus()
+    for (let step = 0; step < 6; step += 1) {
+      await page.keyboard.press('Tab')
+      const hidden = await panel.evaluate((el) => {
+        const focused = /** @type {HTMLElement} */ (document.activeElement)
+        if (!el.contains(focused)) return null
+        const box = focused.getBoundingClientRect()
+        return focused.contains(document.elementFromPoint(box.left + box.width / 2, box.bottom - 4)) ? null : (focused.dataset.testid ?? focused.tagName)
+      })
+      expect(hidden, `focus after ${step + 1} Tab is out of sight`).toBeNull()
+    }
+  })
+})
+
 test.describe('TODO/ui-210 — Analyse → Lighten, without the Assistant', () => {
   test('the bracket at 40 %: a preview, Apply lands one body and hides the original, one Undo restores it; Discard changes nothing', async ({ page }, info) => {
     // Two real optimisations, the second coarse. Measured 2026-12-24: about 200 s for the first on Firefox with
@@ -897,6 +1031,11 @@ test.describe('TODO/ui-210 — Analyse → Lighten, without the Assistant', () =
     expect(await previewTriangles(page)).toBeGreaterThan(50)
     expect(await documentVersion(page)).toBe(version)
     await noHorizontalScroll(page)
+    // `TODO/ui-225`: Discard and Apply are held too. A 1440 x 900 window fits them anyway, so a shorter one.
+    const full = page.viewportSize() ?? { width: 1440, height: 900 }
+    await page.setViewportSize({ width: full.width, height: 560 })
+    await expectActionsHeld(page, ['analysis-panel-discard', 'analysis-panel-apply'], 'a Lighten preview')
+    await page.setViewportSize(full)
     await page.getByTestId('analysis-panel-apply').scrollIntoViewIfNeeded()
     await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-lighten-preview.png`) })
     // On a phone the sheet covers the part: See the shape tucks the figures away, Apply and Discard staying.
