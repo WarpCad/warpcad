@@ -59,6 +59,21 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### perf-015: a faster factor in Lighten's pocket layout and in Vibration (2026-12-26 22:35)
+
+Driven by script on production builds, the commit before against this one, one run of each part (two for Vibration),
+Apple M4 Pro, shared with other lanes (load 2 to 26), so single times are approximate. 1440x900 only. No phone or tablet
+was timed. The builds are from the tree before `core-175`, which only moves the mesh's fine solve earlier in the pocket
+search.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | Lighten gives the same result old and new: panel figures, and the records after **Apply**; one **Undo** restores | OK | All the same. Chromium, seven parts and the 120 mm block held at its back; WebKit and Firefox, the docs' block, the block held at −X and the docs' bracket. Waits, Chromium: block 26.0 → 18.9 s, held at −X 76.2 → 39.5, 120 mm 139.1 → 76.7, pull 109.9 → 51.6, slab 127.5 → 66.2, slab-edge 109.9 → 52.1, bracket (two axes) 81.2 → 76.2. |
+| 2 | A part held with a `fix` axis, `lighten_part` over MCP | OK | Chromium: same 8 pockets, answer and records, 53.8 → 35.1 s. |
+| 3 | **Stop** while the pockets are being laid out, then **Lighten** again | OK | Chromium, new build: stopped in 37 ms, no **Apply**, document unchanged; the second run gave the same figures as an uninterrupted one. |
+| 4 | **Vibration**, bracket and 60 × 40 × 30 tube | OK | Chromium, WebKit, Firefox: identical cards; 1.7 to 1.9 times as fast. |
+| 5 | The docs' waits | OK | Replaced with the figures above. The slab line (about 40 s) is unchanged: which part it was measured on is not recorded. "A block twice as long" now says it is held at one end, the case that takes 1 ¼ minutes. |
+
 ### ui-226: the Analyse panel under the Assistant's sheet on a phone (2026-12-26 21:11)
 
 Driven by script on production builds of the commit before and the fix, with the API stubbed: emulated Chromium and

@@ -228,8 +228,8 @@ no longer have) and the Assistant says so. Ask again.
 
 **Natural frequencies.** Ask *at what frequency does this arm ring?* and the Assistant runs the same part in
 **modal** mode: the lowest natural frequencies in Hz and where each one moves most. A part whose frequency
-is near a motor's speed will shake. On a laptop a small bracket takes about 10 to 20 seconds, and a thin-walled
-box about half a minute. A thin part much larger than that can run past the two minutes a solve is allowed, and
+is near a motor's speed will shake. On a laptop a small bracket takes about 5 to 15 seconds, and a thin-walled
+box about 15 to 25 seconds. A thin part much larger than that can run past the two minutes a solve is allowed, and
 the reply then says it ran out of time.
 
 **What it does not do yet.** Heat (a part sitting near a hot end or in a car) is not available from the
@@ -268,8 +268,8 @@ plate at its −X end, joined into one body). Select it, scroll the Inspector to
 
 **Vibration.** Tap **Vibration** at the top and the load fields go away: it needs only the **Held face**. It gives the
 lowest natural frequency in Hz and where the part moves most, and **Show on part** colours the first mode's shape. On a
-laptop the example bracket answers in about 10 to 20 seconds. A thin-walled shape takes longer: a 60 × 40 × 30 mm box
-with 2 mm walls, open at both ends and held at −X, answered in about 25 to 45 seconds in Chrome, Firefox and Safari's
+laptop the example bracket answers in about 5 to 15 seconds. A thin-walled shape takes longer: a 60 × 40 × 30 mm box
+with 2 mm walls, open at both ends and held at −X, answered in about 15 to 25 seconds in Chrome, Firefox and Safari's
 engine on an Apple M4 Pro laptop. A thin part much larger than that may not finish within the two minutes a solve is
 allowed; **Stop** ends it sooner. Phones and tablets have not been timed.
 
@@ -371,14 +371,14 @@ away and you are told so. Parts that need more than 50,000 cells are refused wit
 Looking for pockets happens after the mesh is worked out, so it adds to the wait, whether or not it finds any.
 Measured on one laptop, usually once:
 
-- The block in the example above, held at its back, took about **25 seconds** in Chrome and Safari's engine, and
-  about 45 in Firefox.
-- The same block held at one end (**−X**, with that face kept, the load on **+X**) took about **1 ¼ minutes** in Chrome
-  and Safari's engine and 2 ½ in Firefox, and comes back as a mesh: its pockets would be stressed 20 % more than the
-  mesh.
-- A block twice as long took about **1 ¼ minutes**.
-- A part pulled along its length took **under 2 minutes**.
-- A slab took about **40 seconds**, and a slab loaded at its edge about **2 minutes**.
+- The block in the example above, held at its back, took about **20 seconds** in Chrome and Safari's engine, and
+  about 35 in Firefox.
+- The same block held at one end (**−X**, with that face kept, the load on **+X**) took about **40 seconds** in Chrome
+  and Safari's engine and just over a minute in Firefox, and comes back as a mesh: its pockets would be stressed 20 %
+  more than the mesh.
+- A block twice as long, held at one end the same way, took about **1 ¼ minutes**.
+- A part pulled along its length took about **50 seconds**.
+- A slab took about **40 seconds**, and a slab loaded at its edge about **1 minute**.
 - A bracket takes **about 1 to 3 minutes**, whether it ends up with pockets or a mesh, because it is tried along two
   axes. The bracket in the example below, lightened as it sits, took about 1 ½ minutes in Chrome and Safari's engine
   and a little over 3 in Firefox. **Use the mesh now** is there if you would rather not wait.

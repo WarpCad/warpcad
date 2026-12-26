@@ -1,5 +1,17 @@
 # BlueSky Posts
 
+## [2026-12-26T22:35:00Z] — Lighten waits less, and gives the same answer
+
+**Post:** WarpCad's Lighten now cuts a quarter to half off the wait on parts pocketed in one direction: its solver works in blocks and gives the same result to the last bit. A test block went from 76 s to 40. Pockets in two directions gain little. #CAD #OpenSource
+
+Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** old and new production builds driven in Chromium, Firefox and WebKit on one Apple M4 Pro; unit specs compare the solver bit for bit
+**Not checked:** a phone or tablet
+**To Add:** repo URL once public, docs site URL once it exists
+
 ## [2026-12-25T23:39:39Z] — The Analyse panel stops above the navigation pad
 
 **Post:** In WarpCad, a tall analysis form could sit on top of the camera buttons: you clicked Pan and hit the form. The panel now stops above them, and scrolls inside itself. In a very short window it keeps 240 px and still overlaps some. #CAD #OpenSource

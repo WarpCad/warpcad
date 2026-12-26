@@ -6,8 +6,15 @@ priority: low
 model: opus
 milestone: none — Findings table, filed 2026-12-26 (found by perf-014)
 depends: [perf-014]
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-26).** The numeric pass of `linalg/ldl.js` works on blocks: a node's three rows of L together,
+> against up to six columns that share a row list. L and D are the same to the last bit, so no layout, outline or
+> verdict changed. About 3 times as fast a factor on captured steps (Chromium 3.2, WebKit 2.6, Firefox 3.7); in the
+> built app a one-axis Lighten wait fell by about a quarter to a half, and a Vibration solve runs about 1.75 times as
+> fast. `factorStiffness.js` and `simp.js` needed no change. Parts cut along two axes do not gain (`TODO/perf-017`).
+> Figures: `docs/decisions/3d-print-analysis.md`, "The pocket layout's factor".
 
 ## Problem
 

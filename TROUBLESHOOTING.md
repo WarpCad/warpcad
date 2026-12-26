@@ -1037,3 +1037,21 @@ search again (here: only the pockets there were at the last level that left too 
 measured and rejected (`docs/decisions/3d-print-analysis.md`, "The volume that steps past the target").
 
 **Steps taken to resolve:** traced 16 layouts level by level in Node; every step wider than the window was a new pocket.
+
+### 2026-12-26 — Neighbouring row lists do not mean shared row lists, and sorted columns hide it
+
+**What happened:** the first version of the block factor in `linalg/ldl.js` (`perf-015`) passed its specs and matched
+the old code bit for bit on every captured Lighten step, yet solved some small systems wrongly, by up to 8e-4.
+
+**Why it happened:** columns of L that share a row list are stored as windows into one array, each starting one entry
+after the last, so the code took "the next column's list starts one entry later" to mean "shared". A column with a
+single row also has its list just before the next column's, shared or not. When a column of the input lists its row
+numbers out of order, the walk up the elimination tree can visit two such columns one after the other, and the pair was
+processed as one block.
+
+**Fix / Prevention:** a column joins the block only if it is also the parent's child (`parent[stop - 1] === stop`). When
+a faster version of a numeric routine must give the same bits, fuzz it against the old one on random small systems,
+**once with each column's entries sorted and once shuffled**: real meshes and hand-made matrices tend to come sorted.
+
+**Steps taken to resolve:** ran the old and new factors on 120,000 shuffled random systems and compared every solve bit
+for bit (1,339 differed before the fix, none after), then reduced a failing one to the six unknowns in `ldl.spec.js`.

@@ -1,5 +1,21 @@
 # LinkedIn Posts
 
+## [2026-12-26T22:35:00Z] — Three rows at a time, and not one bit different
+
+**Post:** WarpCad's Lighten spends much of its wait factoring a large sparse matrix. A node of the mesh has three unknowns whose rows share a shape, so the factor now takes the three together, against up to six columns at once.
+
+The constraint was that nothing may change. The pocket layout turns on differences around one part in a billion, so every number still gets the same subtractions in the same order. In the built app a test block went from 76 to 40 seconds in Chromium, and a vibration check runs about 1.75 times as fast. Parts pocketed in two directions use a different solver and gain little.
+
+The first version passed its tests and every captured case, and was still wrong on some small random systems whose entries were not sorted. A fuzz against the old code found it.
+
+Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource #JavaScript
+**Disclosure:** Built with Claude Code.
+**Evidence:** old and new production builds on one Apple M4 Pro; the fuzz and the captured steps are recorded in docs/decisions and TROUBLESHOOTING.md
+**Not checked:** a phone or tablet
+**To Add:** repo URL once public, docs site URL once it exists
+
 ## [2026-12-25T23:39:39Z] — A tall analysis panel no longer covers the camera buttons
 
 **Post:** A small layout bug in WarpCad, my browser CAD project: with a long analysis form open at laptop size, the panel covered the pan and zoom buttons underneath it. A click on Zoom out landed on the form.

@@ -584,6 +584,9 @@ so it was not factored (`perf-012`, below). Static solves were unchanged then (`
 static solve", below). Phone memory and speed are unmeasured. This
 does not change whether the WASM route is wanted: that is still a question of speed alone (`TODO/OWNER.md` M49).
 
+**2026-12-26 (`perf-015`):** the factor takes a node's three rows together, so a vibration solve is also faster, with
+identical results. The figures are in "The pocket layout's factor", below, which also weakens the speed case for WASM.
+
 **2026-12-24 (`perf-012`): the factor keeps each shared row list once.** The columns of a separator fill in
 completely, so each one's rows are the previous one's without its first. `ldl.js` now stores such a run's row list
 once, as a supernodal code does, and an entry of L costs about 8 bytes instead of 12. The values stay 64-bit, and the
@@ -1287,7 +1290,7 @@ results on six captured systems. The starting solve stays on Jacobi, as above.
 
 **The pocket layout is unchanged.** The task that asked for this said the layout's solves used Jacobi too; they did
 not. The layout solves with a sparse direct factor (`fem/factorStiffness.js`), and with the mesh stage now short it is
-the largest part of the wait on most parts.
+the largest part of the wait on most parts. `perf-015`, below, made the factor about three times as fast.
 
 One captured step, set-up included, Jacobi against multigrid: block 143-294 against 63-81 ms, long-y 181-301 against
 62-69, slab 945-1,502 against 149-185, slab-edge 824-2,642 against 123-146. Compliance agrees within 1e-8. Over a block
@@ -1337,6 +1340,95 @@ slab-edge from 347-393 to 413. Six cases on the final build peak at 413-485 MB; 
 
 **Limits.** One laptop, mostly one run each. No phone. No case but the block in Firefox or WebKit. Nothing above 4,608
 cells was timed end to end.
+
+### The pocket layout's factor
+
+2026-12-26 UTC, `perf-015`. The numeric pass of `linalg/ldl.js` now takes rows of L in threes (a node's three
+unknowns, falling back to two or one) and the columns that share a row list in sixes, then threes, then ones. Every
+number of L and D still has the same subtractions in the same order, so **L and D are the same to the last bit** and
+every layout, outline and verdict is what it was. No WASM, SIMD, dependency or API change. The factor's `bytes` is
+unchanged; the pass holds 16 more bytes an unknown while it runs (1.4 % of the factor on slab-edge, 1.9 % on the
+block).
+
+**Rule, written before any candidate.** On captured steps, old and new interleaved, median of at least 5: Node at
+least 1.5 times as fast (geometric mean, and long-y), WebKit and Firefox at least 1.25 times; no captured step over
+5 % slower; `bytes` unchanged; bit-identical preferred, and a method that reorders the arithmetic only if it is at
+least 1.5 times as fast as the best bit-identical one; then confirmed once on corner, post and held-out-tall.
+
+**Candidates**, rows by columns, geometric mean over 8 captured steps, times as fast as before (load 11 to 17):
+
+| Rows × columns | Chromium | WebKit | Firefox |
+|---|---|---|---|
+| 3 × 1, and 1 × 4 (Node only) | 1.2 to 1.5 | - | - |
+| 3 × 3 | 2.79 | 2.29 | 3.32 |
+| 3 × 4 | 2.93 | 2.66 | 3.61 |
+| **3 × 6, kept** | **3.46** | **2.87** | **4.05** |
+| 3 × 9 | 3.44 | 2.81 | 4.21 |
+| 3 × 12 | 3.45 | 2.68 | 4.12 |
+
+A reordered method was not built: the layout is sensitive to a difference of 1e-9 (`core-182`), so it would redraw
+every layout.
+
+**The kept one, ms a factor, old → new**, step 100, median of 5:
+
+| Case | Chromium | WebKit | Firefox |
+|---|---|---|---|
+| block | 44.9 → 14.2 | 23 → 10 | 54 → 19 |
+| long-y | 254.6 → 72.7 | 171 → 65 | 389 → 84 |
+| pull | 366.4 → 109.4 | 225 → 83 | 562 → 135 |
+| slab-edge | 390.5 → 113.8 | 248 → 85 | 563 → 130 |
+| held-out-push | 185.0 → 55.5 | 127 → 46 | 245 → 57 |
+
+Geometric means: 3.22, 2.61 and 3.72 on the cases the choice was made on; 3.26, 2.51 and 3.88 on the three held out.
+
+**The pocket search in Node**, one run each, layout s and then the whole stage s (load 2.6 to 14.9, and not the same
+within a pair, so approximate):
+
+| Case | Layout | Whole stage |
+|---|---|---|
+| long-y | 65.7 → 24.6 | 71.5 → 30.1 |
+| block | 13.2 → 7.6 | 19.6 → 13.7 |
+| slab-edge | 99.3 → 29.1 | 104.6 → 34.1 |
+| pull | 82.7 → 37.8 | 87.4 → 42.4 |
+| long-z | 72.9 → 27.9 | 79.6 → 32.2 |
+| held-out-push | 40.5 → 19.2 | 45.5 → 24.0 |
+| held-out-tall | 109.3 → 47.8 | 114.9 → 53.4 |
+| held-out | 103.7 → 54.2 | 112.1 → 63.2 |
+
+Verdicts and outlines are identical on all eleven cases. **Parts cut along two axes do not gain**, because their
+layout runs on multigrid: corner 133.6 → 131.8 s, post 41.4 → 41.8 s, the docs' bracket 75.1 → 72.9 s of layout. They
+are now the slowest layouts measured.
+
+**In the built app**
+Chromium, WebKit and Firefox production builds, old and new back to back, one run each, on the same laptop (Apple M4
+Pro, load 2 to 26), on the tree before `core-175` landed (it moved the mesh's fine solve to the start of the pocket search),
+from **Lighten** to the result, s:
+
+| Case | Chromium | WebKit | Firefox | Lands (same old and new) |
+|---|---|---|---|---|
+| the docs' block, held at +Y | 26.0 → 18.9 | 23.5 → 17.4 | 43.2 → 33.1 | 3 pockets |
+| the block held at −X | 76.2 → 39.5 | 58.6 → 32.0 | 114.2 → 62.8 | mesh, 20 % over |
+| twice as long (120 × 20 × 30), held at −X | 139.1 → 76.7 | - | - | 17 pockets |
+| pull | 109.9 → 51.6 | - | - | 5 pockets |
+| slab (120 × 10 × 60, 890 N) | 127.5 → 66.2 | - | - | 11 pockets |
+| slab-edge | 109.9 → 52.1 | - | - | 6 pockets |
+| the docs' bracket (two axes) | 81.2 → 76.2 | 80.8 → 76.2 | 194.3 → 182.2 | 2 pockets in two sketches |
+
+In every row the panel's figures and, after **Apply**, the document's records were the same old and new (ids apart),
+and one **Undo** restored the project. A `lighten_part` over MCP
+(Chromium) on the block held at −X and, along y only, at +Y gave the same 8 pockets, answer and records, 53.8 → 35.1 s.
+**Stop** during the pocket search on the new build ended it in under 0.1 s and changed nothing.
+
+**Vibration**, two runs each, s: bracket 13.9 → 7.9 (Chromium), 11.4 → 6.4 (WebKit), 19.5 → 10.5 to 10.9 (Firefox);
+the 60 × 40 × 30 tube 28.0 → 15.9 to 16.4, 22.5 → 12.9, 42 → 22.0. The cards are identical.
+
+**The bug the first version had.** It took two neighbouring row lists for one shared list, which column entries in an
+unsorted order can hide, and gave wrong solves (up to 8e-4 off) on some small systems; it never landed
+(`TROUBLESHOOTING.md`, 2026-12-26). The fixed one matches the old code exactly on 480,000 random systems (two seeds,
+sorted and shuffled), 67 captured steps and the modal results.
+
+**Limits.** One Apple laptop shared with other work. No phone or tablet. Nothing above 4,608 cells was timed end to
+end.
 
 ## Cuts along two axes
 
