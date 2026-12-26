@@ -9271,3 +9271,16 @@ Built with Claude Code.
 **Disclosure:** Built with Claude Code.
 **Evidence:** volumes 1,600 / 2,400 / 2,339 mm3 -> production-build drive this session; slips past 30 to 65 degrees before -> e2e run red on the old source (935.6 mm3 at 64.7 degrees) and TODO/done/core-173; saved Lofts change and the fallback -> diff
 **To Add:** a picture of the twisted square with two and with five slices
+
+## [2026-12-26T17:17:30Z] — An agent's session stays open while its call runs (ai-090)
+
+**Post:** WarpCad lets an AI agent edit the open project over MCP. The local web server closed a session that had sent nothing new for five minutes, even while that session was still waiting for an answer.
+
+A session with an unanswered call now stays open. A scripted check froze the browser tab for a little over six minutes with seven agent sessions queued: the seventh got its real answer after 369 seconds. The six ahead of it were told at 60 seconds that the tab had not answered.
+
+Built with Claude Code.
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** old behaviour -> unit test red on the old source; 369 s and the 60 s timeouts -> scripted drive this session, TODO/ACCEPTANCE.md scenario 25
+**To Add:** nothing

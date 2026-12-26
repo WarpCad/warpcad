@@ -223,6 +223,18 @@ async function writeResponse(res, response, req) {
 }
 
 /**
+ * Run `done` once the response is over, answered or dropped. It may be over already: a client can go
+ * while the request is still being read, and `close` is not sent twice.
+ *
+ * @param {import('node:http').ServerResponse} res
+ * @param {() => void} done
+ */
+function whenClosed(res, done) {
+  if (res.closed) done()
+  else res.once('close', done)
+}
+
+/**
  * @param {import('node:http').ServerResponse} res
  * @param {number} status
  * @param {string} message
@@ -241,9 +253,10 @@ function refuse(res, status, message) {
  *   only once the server listens).
  * @param {(line: string) => void} [options.log]
  * @param {() => number} [options.now] Clock, injectable for tests.
- * @param {number} [options.idleMs] A link with no request for this long is closed. A 2025-11-25 client
- *   that dies without sending the protocol's DELETE would otherwise stay counted forever, and a
- *   2026-07-28 client never sends one.
+ * @param {number} [options.idleMs] A link with no request for this long is closed, counted from its last
+ *   answer and never while a POST is unanswered (`TODO/ai-090`). A 2025-11-25 client that dies without
+ *   sending the protocol's DELETE would otherwise stay counted forever, and a 2026-07-28 client never
+ *   sends one.
  * @param {number} [options.endedMs] A 2025-11-25 session with no open socket or stream, silent for this
  *   long, is closed (`TODO/ai-038`). A client that is still connected is never closed by this, only
  *   by `idleMs`. A 2026-07-28 link holds no connection between calls, so only `idleMs` ends it.
@@ -251,7 +264,7 @@ function refuse(res, status, message) {
  * @returns {{ handle: (req: import('node:http').IncomingMessage, res: import('node:http').ServerResponse) => Promise<void>, close: () => Promise<void> }}
  */
 export function createLiveHttpHandler({ bridge, allow, log = () => {}, now = Date.now, idleMs = SESSION_IDLE_MS, endedMs = SESSION_ENDED_MS, sweepEveryMs = SWEEP_EVERY_MS }) {
-  /** 2025-11-25 sessions, by `Mcp-Session-Id`. @type {Map<string, { transport: WebStandardStreamableHTTPServerTransport, server: Server, lastSeen: number, sockets: Set<import('node:net').Socket>, inflight: number }>} */
+  /** 2025-11-25 sessions, by `Mcp-Session-Id`. @type {Map<string, { transport: WebStandardStreamableHTTPServerTransport, server: Server, lastSeen: number, sockets: Set<import('node:net').Socket>, inflight: number, posts: number }>} */
   const sessions = new Map()
   /** 2026-07-28 links ({@link sessionlessLinkId}): when each was last heard from. @type {Map<string, number>} */
   const peers = new Map()
@@ -293,7 +306,9 @@ export function createLiveHttpHandler({ bridge, allow, log = () => {}, now = Dat
     const cutoff = now() - idleMs
     for (const [id, entry] of sessions) {
       const ended = entry.sockets.size === 0 && entry.inflight === 0 && entry.lastSeen <= now() - endedMs
-      if (entry.lastSeen > cutoff && !ended) continue
+      // A held GET stream idles out; a POST waits for its call, however long that takes.
+      const idle = entry.lastSeen <= cutoff && entry.posts === 0
+      if (!idle && !ended) continue
       sessions.delete(id)
       bridge.closeLink(id)
       log(ended ? `session ${id.slice(0, 8)}: closed, its connection ended without a DELETE` : `session ${id.slice(0, 8)}: closed after ${Math.round(idleMs / 1000)}s without a request`)
@@ -340,16 +355,21 @@ export function createLiveHttpHandler({ bridge, allow, log = () => {}, now = Dat
       })
       const server = createLiveServer(bridge, () => transport.sessionId)
       await server.connect(transport)
-      entry = { transport, server, lastSeen: now(), sockets: new Set(), inflight: 0 }
+      entry = { transport, server, lastSeen: now(), sockets: new Set(), inflight: 0, posts: 0 }
     }
     entry.lastSeen = now()
     const live = entry
     const socket = req.socket
-    live.sockets.add(socket)
+    if (!socket.destroyed) {
+      live.sockets.add(socket)
+      socket.once('close', () => live.sockets.delete(socket))
+    }
+    const post = req.method === 'POST' ? 1 : 0
     live.inflight += 1
-    socket.once('close', () => live.sockets.delete(socket))
-    res.once('close', () => {
+    live.posts += post
+    whenClosed(res, () => {
       live.inflight -= 1
+      live.posts -= post
       live.lastSeen = now()
     })
     await writeResponse(res, await entry.transport.handleRequest(request), req)
@@ -367,7 +387,7 @@ export function createLiveHttpHandler({ bridge, allow, log = () => {}, now = Dat
     const link = sessionlessLinkId(req.socket.remoteAddress, clientNameOf(parsed))
     linkOf.set(request, link)
     busy.set(link, (busy.get(link) ?? 0) + 1)
-    res.once('close', () => {
+    whenClosed(res, () => {
       const left = (busy.get(link) ?? 1) - 1
       if (left > 0) busy.set(link, left)
       else busy.delete(link)

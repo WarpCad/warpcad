@@ -6398,3 +6398,12 @@ Built with Claude Code.
 **Disclosure:** Built with Claude Code.
 **Evidence:** volumes 1,600 / 2,400 / 2,339 mm3 -> production-build drive this session; slips past 30 to 65 degrees before -> e2e run red on the old source (935.6 mm3 at 64.7 degrees) and TODO/done/core-173; saved Lofts change and the fallback -> diff
 **To Add:** a picture of the twisted square with two and with five slices
+
+## [2026-12-26T17:17:30Z] — An agent's session stays open while its call runs (ai-090)
+
+**Post:** WarpCad's local MCP server could drop an AI agent's session while its call was still running, if the call waited more than 5 minutes. Now the session stays open until the answer is sent. Built with Claude Code. #CAD #OpenSource
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** old behaviour -> unit test red on the old source; new behaviour -> mcp/liveHttp.spec.js and a scripted drive this session (tab frozen 6 min 12 s, answer after 369 s)
+**To Add:** nothing

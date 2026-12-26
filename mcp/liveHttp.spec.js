@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { CLIENT_CAPABILITIES_META_KEY, CLIENT_INFO_META_KEY, Client, PROTOCOL_VERSION_META_KEY, StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
+import { once } from 'node:events'
 import { Agent, createServer, request as httpRequest } from 'node:http'
+import { Readable } from 'node:stream'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { guideFor } from '../src/ai/prompt.js'
@@ -27,22 +29,26 @@ let calls
 let handler
 /** @type {import('node:net').Socket[]} */
 const held = []
+/** When set, the bridge's answer to every call waits on it, as a long `lighten_part` does. @type {Promise<void> | undefined} */
+let answer
 
 beforeEach(async () => {
   clock = 1_000
   opened = []
   closed = []
   calls = []
+  answer = undefined
   /** @type {any} */
   const bridge = {
     openLink: (/** @type {string} */ id) => opened.push(id),
     closeLink: (/** @type {string} */ id) => closed.push(id),
     call: async (/** @type {string} */ linkId, /** @type {any} */ call) => {
       calls.push({ linkId, call })
+      await answer
       return { kind: 'result', result: { ran: call.name } }
     },
   }
-  http = createServer((req, res) => void handler.handle(req, res))
+  http = createServer((req, res) => void (req.headers['x-test-gone'] === undefined ? handler.handle(req, res) : handleGone(req, res)))
   await new Promise((resolve) => http.listen(0, '127.0.0.1', () => resolve(undefined)))
   port = /** @type {import('node:net').AddressInfo} */ (http.address()).port
   handler = createLiveHttpHandler({ bridge, allow: () => devAllowList(port), now: () => clock, idleMs: 60_000, endedMs: 10_000, sweepEveryMs: 20 })
@@ -55,6 +61,31 @@ afterEach(async () => {
   http.closeAllConnections()
   await new Promise((resolve) => http.close(() => resolve(undefined)))
 })
+
+/**
+ * Hand the host a request whose connection is already gone: the body has arrived, and the response
+ * has closed before the host could listen for that.
+ *
+ * @param {import('node:http').IncomingMessage} req
+ * @param {import('node:http').ServerResponse} res
+ */
+async function handleGone(req, res) {
+  const chunks = []
+  for await (const chunk of req) chunks.push(chunk)
+  const { headers, method, url, socket } = req
+  const closing = once(res, 'close')
+  socket.destroy()
+  await closing
+  await handler.handle(/** @type {any} */ (Object.assign(Readable.from(chunks), { headers, method, url, socket })), res)
+}
+
+/** Hold the bridge's answers until the returned function is called. */
+function holdAnswers() {
+  /** @type {() => void} */
+  let release = () => {}
+  answer = new Promise((resolve) => (release = () => resolve()))
+  return release
+}
 
 async function connect() {
   const client = new Client({ name: 'live-http-spec', version: '0.0.0' })
@@ -180,6 +211,111 @@ describe('live /mcp ended sessions stop counting (TODO/ai-038)', () => {
     const other = await connect()
     expect(closed).not.toContain(first.id)
     await other.close()
+  })
+})
+
+/** @param {string} id A session's `Mcp-Session-Id`. */
+const sessionHeaders = (id) => ({ ...HEADERS, 'mcp-session-id': id, 'mcp-protocol-version': '2025-06-18' })
+
+const TOOL_CALL = JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'describe_scene', arguments: {} } })
+
+/**
+ * Open the session's standalone SSE stream and keep it.
+ *
+ * @param {string} id
+ */
+async function openStream(id) {
+  const res = await new Promise((resolve, reject) => {
+    const req = httpRequest({ host: '127.0.0.1', port, path: '/mcp', method: 'GET', agent: false, headers: { ...sessionHeaders(id), accept: 'text/event-stream' } }, (response) => {
+      held.push(/** @type {any} */ (response.socket))
+      resolve(response)
+    })
+    req.on('error', reject)
+    req.end()
+  })
+  expect(/** @type {any} */ (res).statusCode).toBe(200)
+}
+
+/** Let the sweep timer (every 20 ms) run a few times. */
+const sweeps = () => new Promise((resolve) => setTimeout(resolve, 100))
+
+describe('live /mcp never closes a session mid-call (TODO/ai-090)', () => {
+  it('keeps a session whose call is 6 minutes old, answers it, and counts the idle time from the answer', async () => {
+    const client = await connect()
+    const release = holdAnswers()
+    const running = client.callTool({ name: 'describe_scene', arguments: {} })
+    await until(() => calls.length === 1)
+
+    clock += 6 * 60_000
+    await sweeps()
+    const other = await connect() // a request sweeps too
+    expect(closed).toEqual([])
+
+    release()
+    const result = /** @type {any} */ (await running)
+    expect(result.isError).not.toBe(true)
+    expect(result.content[0].text).toContain('describe_scene')
+
+    await sweeps() // let the response close be seen
+    clock += 59_000
+    await sweeps()
+    expect(closed).not.toContain(opened[0])
+    clock += 2_000
+    await until(() => closed.includes(opened[0]))
+    expect(closed).toContain(opened[0])
+    await client.close()
+    await other.close()
+  })
+
+  it('still idles out a session that holds only a GET stream', async () => {
+    const session = await rawInitialize(false)
+    await openStream(session.id)
+    clock += 61_000
+    await until(() => closed.includes(session.id))
+    expect(closed).toEqual([session.id])
+  })
+
+  it('idles out a session whose client dropped the connection during a POST', async () => {
+    const session = await rawInitialize(false)
+    await openStream(session.id) // so only the idle rule can end it
+    const release = holdAnswers()
+    const post = httpRequest({ host: '127.0.0.1', port, path: '/mcp', method: 'POST', agent: false, headers: sessionHeaders(session.id) })
+    post.on('error', () => {})
+    post.end(TOOL_CALL)
+    await until(() => calls.length === 1)
+    post.destroy()
+    await sweeps()
+
+    clock += 61_000
+    await until(() => closed.includes(session.id))
+    expect(closed).toEqual([session.id])
+    release()
+  })
+
+  it('does not count a POST whose response closed before the host was listening', async () => {
+    const session = await rawInitialize(false)
+    const post = httpRequest({ host: '127.0.0.1', port, path: '/mcp', method: 'POST', agent: false, headers: { ...sessionHeaders(session.id), 'x-test-gone': '1' } })
+    post.on('error', () => {})
+    post.end(TOOL_CALL)
+    await until(() => calls.length === 1)
+
+    clock += 11_000 // no socket and nothing unanswered: the ended rule applies
+    await until(() => closed.includes(session.id))
+    expect(closed).toEqual([session.id])
+  })
+
+  it('does not leave a 2026-07-28 link busy when its response closed before the host was listening', async () => {
+    const meta = { [PROTOCOL_VERSION_META_KEY]: MODERN, [CLIENT_CAPABILITIES_META_KEY]: {} }
+    const headers = { ...HEADERS, 'mcp-protocol-version': MODERN, 'mcp-method': 'tools/call', 'mcp-name': 'describe_scene', 'x-test-gone': '1' }
+    const post = httpRequest({ host: '127.0.0.1', port, path: '/mcp', method: 'POST', agent: false, headers })
+    post.on('error', () => {})
+    post.end(JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'describe_scene', arguments: {}, _meta: meta } }))
+    await until(() => opened.length === 1)
+
+    clock += 61_000
+    await until(() => closed.length === 1)
+    // A destroyed socket no longer says where it came from, so compare with what was opened.
+    expect(closed).toEqual(opened)
   })
 })
 

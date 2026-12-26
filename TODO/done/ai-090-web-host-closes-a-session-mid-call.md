@@ -6,8 +6,13 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-25 by ai-089
 depends: []
-status: open
+status: done
 ---
+
+**What shipped (2026-12-26).** As proposed: a 2025-11-25 session counts its unanswered POSTs and is not idle-closed
+while it has one. A second fault of the same kind went with it: a connection that closed before the host began
+listening for it left its request counted for good, on both protocol paths. Idle time was already counted from the
+answer. Found while driving: `ai-094`.
 
 ## Problem
 
