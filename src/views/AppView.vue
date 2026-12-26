@@ -970,7 +970,7 @@ function onInspectorClaim() {
 @media (max-width: 640px) {
   body:has(.app__body[data-analysis-panel='true'][data-chat-sheet='none']) [data-testid='nav-popup'] {
     top: auto !important;
-    bottom: calc(8px + var(--layout-safe-bottom)) !important;
+    bottom: calc(8px + max(var(--layout-safe-bottom), var(--layout-app-strip-height))) !important;
   }
 }
 </style>

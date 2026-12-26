@@ -59,6 +59,15 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ui-223: foot sheets over the offline and update strip on a phone (2026-12-26 04:05)
+
+Driven against the production build at 390 x 844 (`chromium`; `webkit` with a simulated 34 px safe area) and 320 x 568
+(`webkit`), and by `e2e/offline-strip.e2e.js` on all three engines. A real safe area cannot be emulated here.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | A real iPhone's first visit, with an Analyse panel up: tabs and **OK** clear, and the gap the home indicator leaves | Owner | → `TODO/OWNER.md` H18. |
+
 ### ui-222: History over an open Analyse panel on a phone (2026-12-26 03:30)
 
 Driven at 390 x 844 on `chromium` and `webkit` against the production build; the specs also run on `firefox`. Not tried

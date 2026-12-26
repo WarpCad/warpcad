@@ -358,7 +358,7 @@ body :global(.sheet.analysis-panel[data-folded='true'] > :not(.sheet__head, .ana
 @media (max-width: 640px) {
   body :global(.sheet.analysis-panel) {
     top: auto;
-    bottom: calc(var(--layout-library-tab-height) + var(--layout-inspector-tab-height));
+    bottom: calc(var(--layout-library-tab-height) + var(--layout-inspector-tab-height) + var(--layout-app-strip-height));
     left: 0;
     width: 100%;
     max-height: 50dvh;

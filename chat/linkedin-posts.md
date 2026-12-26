@@ -9197,3 +9197,19 @@ Five new phone specs failed in all 15 runs before the change and passed in all 1
 **Evidence:** tap landed on the panel, History's sheet under it → TODO/done/ui-222-phone-history-sheet-opens-under-the-analyse-panel.md, "Problem"; panel steps aside on phone only, keeps its session → diff of src/stores/analysisPanel.js and its spec; Inspector stays folded when History gives the slot back → diff of src/components/inspector/Inspector.vue and OWNER.md Q317; 15 of 15 before and after → caller's test runs this session (not re-run here)
 **Not checked:** a real phone; the Assistant's sheet over a tall panel (filed as TODO/FIND-ui-226)
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-26T04:12:00Z] — Phone sheets stand on the offline strip (ui-223)
+
+**Post:** A small layout bug with a simple cause. On a phone, WarpCad shows a strip at the foot the first time it is ready to work offline, and again when a new version is available. The app shortens to make room, but sheets positioned from the window's bottom edge stayed where they were, on top of the tabs they are meant to sit above.
+
+The fix measures the strip with a ResizeObserver and publishes its height as one CSS variable. The Analyse, Tilt test, Overlap, Hinge between, Repeat and Assistant sheets add it to their position at phone width. The spec that runs with the service worker on passed on Chromium, Firefox and WebKit phone projects.
+
+Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #PWA
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+- the strip shortens the app and the Analyse panel covered the Inspector tab -> TODO/done/ui-223 Problem text; red run of e2e/offline-strip.e2e.js this session
+- height published as --layout-app-strip-height via ResizeObserver, sheets listed -> diff
+- spec green on three engines -> 24/24 passed on chromium-phone, webkit-phone, firefox-phone this session
+**To Add:** phone screenshot of the panel above the strip.

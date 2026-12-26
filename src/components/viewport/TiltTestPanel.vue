@@ -311,7 +311,7 @@ body :global(.sheet.tilt-panel) {
 @media (max-width: 640px) {
   body :global(.sheet.tilt-panel) {
     top: auto;
-    bottom: var(--layout-library-tab-height);
+    bottom: calc(var(--layout-library-tab-height) + var(--layout-app-strip-height));
     left: 0;
     width: 100%;
     max-height: 60dvh;

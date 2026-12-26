@@ -312,7 +312,7 @@ body :global(.sheet.repeat) {
   body :global(.sheet.repeat) {
     /* Above the Library's tab (the root `--layout-library-tab-height`, 52px plus the home-indicator inset), never over it: the user
        has to open the Library from here to drag the first part in (found driving the phone flow). */
-    bottom: var(--layout-library-tab-height);
+    bottom: calc(var(--layout-library-tab-height) + var(--layout-app-strip-height));
     left: 0;
     transform: none;
     width: 100%;

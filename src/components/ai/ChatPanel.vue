@@ -371,6 +371,15 @@ const HEIGHTS = /** @type {const} */ ([
   color: var(--text-1);
 }
 
+/* Phone: the strip at the app's foot stays in view, so its buttons can be pressed (`TODO/ui-223`). A raised
+   keyboard is over the strip, so the sheet takes whichever is taller, not their sum. */
+@media (max-width: 640px) {
+  .chat {
+    bottom: max(var(--layout-kb-inset), var(--layout-app-strip-height));
+    max-height: calc(100dvh - max(var(--layout-kb-inset), var(--layout-app-strip-height)) - 60px);
+  }
+}
+
 .chat[data-sheet='peek'] {
   --layout-chat-sheet-height: auto;
 }

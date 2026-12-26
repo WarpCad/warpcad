@@ -6350,3 +6350,15 @@ Built with Claude Code.
 **Disclosure:** Built with Claude Code.
 **Evidence:** tap landed on the panel, History's sheet under it → TODO/done/ui-222-phone-history-sheet-opens-under-the-analyse-panel.md, "Problem"; panel steps aside on phone only, keeps its session → diff of src/stores/analysisPanel.js and its spec; five phone specs 15 of 15 failing before, 15 of 15 passing after, on three engines → caller's test runs this session (not re-run here)
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-26T04:12:00Z] — Phone sheets stand on the offline strip (ui-223)
+
+**Post:** On a phone's first visit, WarpCad's "ready to work offline" strip shortens the app, but the bottom sheets didn't know. The Analyse panel covered the Inspector's tab. Now the strip's measured height is published and those sheets stand on it. Built with Claude Code. #CAD #PWA
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #PWA
+**Disclosure:** Built with Claude Code.
+**Evidence:**
+- the strip shortens the app and the Analyse panel covered the Inspector tab -> TODO/done/ui-223 Problem text; red run of e2e/offline-strip.e2e.js this session
+- height published as --layout-app-strip-height via ResizeObserver, sheets listed -> diff
+- spec green on three engines -> 24/24 passed on chromium-phone, webkit-phone, firefox-phone this session
+**To Add:** phone screenshot of the panel above the strip.

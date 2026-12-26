@@ -18,7 +18,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 | [2](#2-questions--answer-from-anywhere) | Questions | 215 (numbers between Q16 and Q317, with gaps; 88 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 44 | 189 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
-| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 19 + 15 | ~63 + 46 + 53 min | Gate 1 follow-ups, file types, Live MCP |
+| [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 20 + 15 | ~63 + 48 + 53 min | Gate 1 follow-ups, file types, Live MCP |
 | [6](#6-start-now-check-later) | Start now, check later | 7 | a few minutes, days apart | closes rows |
 | [7](#7-at-the-printer-or-bench) | At the printer or bench | 20 | print time | closes rows |
 | [8](#8-older-device-feel-checks) | Older device feel checks | closed (Q1) | none | — |
@@ -4205,7 +4205,7 @@ The agent has already done sizes (Mac build), wry's handling of a killed web vie
 
 **Answer:** validation
 
-### 5b. iPhone session (19 checks, ~46 min)
+### 5b. iPhone session (20 checks, ~48 min)
 
 **Setup (action):** iPhone in hand, Safari on https://app.warpcad.com (or the home-screen app where a check
 says so). Unless a check says otherwise, start each from a fresh project (File ▾ → New).
@@ -4379,6 +4379,16 @@ free-form · iPhone · 10 min · added 2026-11-17 by Q1
 **Steps:** 1. Drag in a Cube and then four Cylinders that overlap it. 2. Select the Cube first, tick the four Cylinders in the **Objects** list and press **Subtract**. 3. Open History and tap the Subtract row. 4. Swipe up inside the list of names under the row.
 
 **Pass if:** the row reads `Subtract` with three names and `+ 2 more`, and the swipe in step 4 moves the names (to `Cylinder 4`) without dragging the whole sheet or page.
+
+**Answer:** validation
+
+#### H18 · The offline strip under an Analyse panel on a real iPhone
+
+`ui-223` #1 · iPhone · 2 min · filed 2026-12-26 · **waits on:** `ui-223` being in the deployed app
+
+**Steps:** 1. In Safari, Settings → Safari → Advanced → Website Data, remove `app.warpcad.com` (this removes projects saved there, so save any you want first). 2. Open https://app.warpcad.com and wait for **WarpCad is ready to work offline**; do not tap **OK**. 3. Drag in a Cube, open the Inspector and tap **Will it tip?**. 4. Tap the Inspector's tab, then fold it again.
+
+**Pass if:** the panel sits on the two tabs, the tabs sit on the strip, step 4 opens the Inspector, and **OK** is above the home indicator. **Fail** also if the empty space under the Library tab looks wrong.
 
 **Answer:** validation
 

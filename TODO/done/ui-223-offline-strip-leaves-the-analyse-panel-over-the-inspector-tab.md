@@ -6,8 +6,15 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-25 (found driving ui-215)
 depends: []
-status: open
+status: done
 ---
+
+**What shipped 2026-12-26.** The strip's measured height is written on the root as `--layout-app-strip-height`
+(`UpdateToast.vue`), and each phone sheet placed from the window's foot adds it to its `bottom`: Analyse, Tilt test,
+Overlap, Hinge between, Repeat, the Assistant's, and the navigation popup over an Analyse panel. Library, Inspector,
+History and the navigation controls are inside the app and already followed it. Tests: `e2e/offline-strip.e2e.js`. The
+Assistant's sheet still covers the strip at tablet width, filed as `ui-228`; the Library under an Analyse panel, which
+needs no strip, as `ui-227`.
 
 ## Problem
 

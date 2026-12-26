@@ -1,0 +1,220 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { test, expect } from '@playwright/test'
+
+import { clickAssistant } from './support/assistantEntry.js'
+import { openNavChrome } from './support/navChrome.js'
+import { opsMember } from './support/opsMember.js'
+
+/**
+ * `TODO/ui-223`: on a phone the strip at the foot (*"WarpCad is ready to work offline"*, or *"A new
+ * version of WarpCad is available"*) shortens the app. The sheets placed from the window's foot have to
+ * stand on the strip, not on the window, or they cover the tabs they dock above.
+ *
+ * Driven against `/` of the production build with the service worker on: a first visit raises the
+ * offline strip by itself.
+ */
+
+const PREVIEW = process.env.E2E_PREVIEW === '1'
+
+/** @typedef {import('@playwright/test').Page} Page */
+
+/** Put boxes (or any features) in the document, as placed ones would be. @param {Page} page @param {object[]} features */
+async function seed(page, features) {
+  await page.evaluate(async (list) => {
+    const { useDocumentStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/document.js')
+    const store = useDocumentStore()
+    for (const feature of list) store.append(feature, { origin: 'local' })
+  }, features)
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', String(features.length))
+}
+
+const box = (/** @type {string} */ id, /** @type {number} */ x, size = [10, 10, 10]) => ({
+  id,
+  op: 'primitive.cuboid',
+  name: id,
+  params: { size, center: [x, 0, size[2] / 2] },
+})
+
+/** @param {Page} page @param {string[]} ids */
+async function select(page, ids) {
+  await page.evaluate(async (list) => {
+    const { useSelectionStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/selection.js')
+    const selection = useSelectionStore()
+    selection.clear()
+    list.forEach((id, i) => (i === 0 ? selection.select(id) : selection.toggle(id)))
+  }, ids)
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-selected-count', String(ids.length))
+}
+
+/** Whether the element is what a tap at its middle would land on. @param {Page} page @param {string} testId */
+function topmost(page, testId) {
+  return page.evaluate((id) => {
+    const element = document.querySelector(`[data-testid="${id}"]`)
+    if (!element) return `no ${id}`
+    const r = element.getBoundingClientRect()
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+    if (hit && element.contains(hit)) return 'topmost'
+    return `covered by ${hit?.closest('[data-testid]')?.getAttribute('data-testid') ?? hit?.tagName}`
+  }, testId)
+}
+
+/** @param {Page} page @param {string} testId */
+const expectTopmost = (page, testId) => expect.poll(() => topmost(page, testId), { message: testId }).toBe('topmost')
+
+/** How far the sheet's foot is below the strip's top (0 or less is clear of it). @param {Page} page @param {string} sheetId */
+function overStripPx(page, sheetId) {
+  return page.evaluate((id) => {
+    const sheet = document.querySelector(`[data-testid="${id}"]`)
+    const strip = document.querySelector('.update-slot > *')
+    if (!sheet) throw new Error(`no ${id}`)
+    const foot = strip ? strip.getBoundingClientRect().top : window.innerHeight
+    return Math.round(sheet.getBoundingClientRect().bottom - foot)
+  }, sheetId)
+}
+
+/** @param {Page} page @param {string} sheetId */
+const expectClearOfStrip = (page, sheetId) =>
+  expect.poll(() => overStripPx(page, sheetId), { message: `${sheetId} over the strip, px` }).toBeLessThanOrEqual(0)
+
+/** Open **Will it tip?** on one box from the Inspector, leaving the Inspector folded. @param {Page} page */
+async function openTippingPanel(page) {
+  await seed(page, [box('tall', 0, [60, 60, 200])])
+  await select(page, ['tall'])
+  const inspector = page.getByTestId('inspector')
+  if ((await inspector.getAttribute('data-open')) !== 'true') await page.getByTestId('inspector-tab').click()
+  const view = page.getByTestId('inspector-view-inspector')
+  if (await view.isVisible()) await view.click()
+  const button = page.getByTestId('inspector-analyse-tipping')
+  await button.scrollIntoViewIfNeeded()
+  await button.click()
+  await expect(page.getByTestId('analysis-panel-verdict')).toBeVisible()
+  if ((await inspector.getAttribute('data-open')) === 'true') await page.getByTestId('inspector-tab').click()
+  await expect(inspector).not.toHaveAttribute('data-open', 'true')
+  await expect(page.getByTestId('analysis-panel')).toBeVisible()
+}
+
+/** Raise the "new version" strip, which a second deploy would (`pwa-update` proves that part). @param {Page} page */
+async function raiseUpdateStrip(page) {
+  await page.evaluate(async () => {
+    const { useAppUpdateStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/appUpdate.js')
+    useAppUpdateStore().needRefresh = true
+  })
+  await expect(page.getByTestId('pwa-update-toast')).toBeVisible()
+}
+
+test.describe('TODO/ui-223 — on a phone the foot sheets stand on the offline strip', () => {
+  test.skip(!PREVIEW, 'the service worker exists only in the production build — run with E2E_PREVIEW=1')
+  test.use({ serviceWorkers: 'allow' })
+  test.setTimeout(120_000)
+
+  test.beforeEach(async ({ page }, info) => {
+    test.skip(!info.project.name.endsWith('-phone'), 'the sheets dock at the foot at phone width only')
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+    await expect(page.getByTestId('pwa-offline-ready')).toBeVisible({ timeout: 60_000 })
+  })
+
+  test('the Analyse panel leaves the Inspector tab on top, and comes back down when the strip goes', async ({ page }) => {
+    await openTippingPanel(page)
+    await expectTopmost(page, 'inspector-tab')
+    await expectTopmost(page, 'library-tab')
+    await expectClearOfStrip(page, 'analysis-panel')
+
+    await page.getByTestId('inspector-tab').click()
+    await expect(page.getByTestId('inspector')).toHaveAttribute('data-open', 'true')
+    await page.getByTestId('inspector-tab').click()
+
+    await page.getByTestId('pwa-offline-ready-dismiss').click()
+    await expect(page.getByTestId('pwa-offline-ready')).toBeHidden()
+    await expect(page.getByTestId('analysis-panel')).toBeVisible()
+    await expectTopmost(page, 'inspector-tab')
+    // Back on the tabs: no gap left where the strip was.
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const panel = document.querySelector('[data-testid="analysis-panel"]')?.getBoundingClientRect()
+          const tab = document.querySelector('[data-testid="inspector-tab"]')?.getBoundingClientRect()
+          return panel && tab ? Math.abs(Math.round(tab.top - panel.bottom)) : 99
+        }),
+      )
+      .toBeLessThanOrEqual(2)
+  })
+
+  test('the two-button update strip at 320 px, coming while the panel is open', async ({ page }) => {
+    await page.getByTestId('pwa-offline-ready-dismiss').click()
+    await page.setViewportSize({ width: 320, height: 700 })
+    await openTippingPanel(page)
+    await raiseUpdateStrip(page)
+    await expectTopmost(page, 'inspector-tab')
+    await expectClearOfStrip(page, 'analysis-panel')
+    await expectTopmost(page, 'pwa-update-reload')
+  })
+
+  test('the navigation popup over the Analyse panel docks above the strip', async ({ page }) => {
+    await openTippingPanel(page)
+    await openNavChrome(page)
+    await expectClearOfStrip(page, 'nav-popup')
+    await expectTopmost(page, 'pwa-offline-ready-dismiss')
+  })
+
+  test('the Tilt test sheet leaves the Library tab on top', async ({ page }) => {
+    await openTippingPanel(page)
+    await page.getByTestId('analysis-panel-tilt-it').click()
+    await expect(page.getByTestId('tilt-panel')).toBeVisible()
+    await expectTopmost(page, 'library-tab')
+    await expectClearOfStrip(page, 'tilt-panel')
+  })
+
+  // The Inspector's tab is drawn over the list, not under it, so a hit test on the tab alone proves
+  // nothing: the list has to end above it.
+  test('the Overlap list ends above both tabs', async ({ page }) => {
+    await seed(page, [box('a', 0), box('b', 5)])
+    await select(page, ['a', 'b'])
+    await (await opsMember(page, 'op-overlap')).click()
+    await expect(page.getByTestId('overlap-results')).toHaveAttribute('data-status', 'done')
+    await expectTopmost(page, 'library-tab')
+    await expectTopmost(page, 'inspector-tab')
+    await expectClearOfStrip(page, 'overlap-results')
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const list = document.querySelector('[data-testid="overlap-results"]')?.getBoundingClientRect()
+          const tab = document.querySelector('[data-testid="inspector-tab"]')?.getBoundingClientRect()
+          return list && tab ? Math.round(list.bottom - tab.top) : 999
+        }),
+      )
+      .toBeLessThanOrEqual(2)
+  })
+
+  test('the Hinge between sheet leaves the Library tab on top', async ({ page }) => {
+    await seed(page, [box('camera', -15, [30, 50, 20]), box('screen', 15, [30, 50, 20])])
+    await select(page, ['camera', 'screen'])
+    await (await opsMember(page, 'operation-hinge-between')).click()
+    await expect(page.getByTestId('hinge-between-panel')).toBeVisible()
+    await expectTopmost(page, 'library-tab')
+    await expectClearOfStrip(page, 'hinge-between-panel')
+  })
+
+  test('the Repeat sheet leaves the Library tab on top', async ({ page }) => {
+    await seed(page, [{ id: 'pi', op: 'raspberrypi.bplus', name: 'Pi 5', params: { model: 5 } }])
+    await page.evaluate(async () => {
+      const { useSelectionStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/selection.js')
+      useSelectionStore().selectPart('pi', 'hole1', false)
+    })
+    await (await opsMember(page, 'op-repeat')).click()
+    await expect(page.getByTestId('repeat-sheet')).toBeVisible()
+    await expectTopmost(page, 'library-tab')
+    await expectClearOfStrip(page, 'repeat-sheet')
+  })
+
+  test('the Assistant sheet does not cover the strip', async ({ page }) => {
+    await clickAssistant(page)
+    await page.evaluate(async () => {
+      const { useAssistantStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/assistant.js')
+      useAssistantStore().view = 'chat'
+    })
+    await expect(page.getByTestId('assistant-panel')).toBeVisible()
+    await expectTopmost(page, 'pwa-offline-ready-dismiss')
+    await expectClearOfStrip(page, 'assistant-panel')
+  })
+})

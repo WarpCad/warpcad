@@ -147,7 +147,7 @@ body :global(.sheet.hinge-between) {
  */
 @media (max-width: 640px) {
   body :global(.sheet.hinge-between) {
-    bottom: var(--layout-library-tab-height);
+    bottom: calc(var(--layout-library-tab-height) + var(--layout-app-strip-height));
     left: 0;
     transform: none;
     width: 100%;

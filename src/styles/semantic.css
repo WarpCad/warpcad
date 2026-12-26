@@ -26,6 +26,10 @@
   /* The Inspector's collapsed tab at phone width, which stacks on the Library tab. On the root for the same
      reason (`TODO/ui-206`): the analysis panel docks above both tabs, so the tab stays reachable under it. */
   --layout-inspector-tab-height: 44px;
+  /* The height of the strip at the app's foot (offline ready, or a new version), which shortens the app
+     (`TODO/ui-223`). `UpdateToast.vue` measures it and writes it on the root; 0 while there is none. A phone
+     sheet placed from the window's foot adds it to its `bottom`, so it stands on the strip as the app does. */
+  --layout-app-strip-height: 0px;
 
   /* Shape */
   --radius-xs: 3px;

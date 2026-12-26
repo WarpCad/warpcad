@@ -15,10 +15,13 @@
  *   viewport up instead of covering the navigation chrome, the orientation cube, the gizmo or
  *   the chat sheet, at every width. Tap targets are 44px.
  *
+ * Sheets placed from the window's foot do not follow the app when it shortens, so the strip's measured
+ * height is published on the root as `--layout-app-strip-height` (`TODO/ui-223`).
+ *
  * What a reload loses is transient UI state only: the document is in the project file and the
  * autosave in IndexedDB.
  */
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 import { canReloadNow } from '../../core/appUpdate.js'
 import { useAppUpdateStore } from '../../stores/appUpdate.js'
@@ -41,10 +44,27 @@ const safe = computed(() =>
     mergeWaiting: persistence.diskWaiting,
   }),
 )
+
+/** The slot stays mounted and is as tall as the strip in it, or 0, so one observer covers both strips. */
+const slot = ref(/** @type {HTMLElement | null} */ (null))
+const HEIGHT_VAR = '--layout-app-strip-height'
+/** @type {ResizeObserver | null} */
+let sizes = null
+
+onMounted(() => {
+  const element = slot.value
+  if (element === null || typeof ResizeObserver === 'undefined') return
+  sizes = new ResizeObserver(() => document.documentElement.style.setProperty(HEIGHT_VAR, `${element.offsetHeight}px`))
+  sizes.observe(element, { box: 'border-box' })
+})
+onBeforeUnmount(() => {
+  sizes?.disconnect()
+  document.documentElement.style.removeProperty(HEIGHT_VAR)
+})
 </script>
 
 <template>
-  <div class="update-slot" role="status" aria-live="polite">
+  <div ref="slot" class="update-slot" role="status" aria-live="polite">
     <BaseBanner v-if="update.needRefresh" layout="dock" data-testid="pwa-update-toast" text-testid="pwa-update-text">
       A new version of WarpCad is available.
       <span class="update-strip__version" data-testid="pwa-update-current">You are on {{ update.buildLabel }}.</span>
