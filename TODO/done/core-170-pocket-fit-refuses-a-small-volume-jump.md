@@ -6,8 +6,15 @@ priority: low
 model: opus
 milestone: none — Findings table, filed 2026-12-25 (seen in Node after core-167)
 depends: [core-167]
-status: open
+status: done
 ---
+
+**Shipped 2026-12-26.** Where the fit would refuse for `volume`, it now searches once more with only the pockets there
+were at the last level that left too much, which widen slightly. No tolerance or constant changed: widening the 0.2 %
+was measured and rejected, as were a finer simplify tolerance and holding the number of pockets. **This rarely changes
+the final answer.** The new reproducer (30 × 15 × 15 mm, 0.54 % off) passes the fit and is then refused by the stress
+gate, 15.6 % over the mesh, so it still gets the mesh, with a truer reason. Record:
+`docs/decisions/3d-print-analysis.md`, "The volume that steps past the target".
 
 ## Problem
 

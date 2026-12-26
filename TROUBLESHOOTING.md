@@ -1023,3 +1023,17 @@ be silent for 5 minutes, and an SSE comment (`: keepalive`) does not count.
 every 30 s). To test a client's limit, hold a call on a throwaway server and drive it with `claude -p --mcp-config
 <file> --strict-mcp-config`; `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT` shortens the idle one. A unit test sees only what the
 host sends, not what a client counts.
+
+### 2026-12-26 — A bisection that misses its target by a little: something is arriving all at once
+
+**What happened:** **Lighten** refused parts as "no set of straight pockets comes out at this mass" when the nearest
+volume it reached was 0.25 to 2 % off (`core-170`). The level was being bisected, and no level gave the volume asked.
+
+**Why it happened:** the volume is not continuous in the level. An outline under 5.76 mm² is not cut
+(`MIN_POCKET_MM2`), so a new pocket appears already that big, about 2 % of a 30 × 15 × 15 mm block.
+
+**Fix / Prevention:** where a searched quantity has a threshold inside it, hold the set that passed the threshold and
+search again (here: only the pockets there were at the last level that left too much). Widening the tolerance was
+measured and rejected (`docs/decisions/3d-print-analysis.md`, "The volume that steps past the target").
+
+**Steps taken to resolve:** traced 16 layouts level by level in Node; every step wider than the window was a new pocket.

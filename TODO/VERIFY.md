@@ -59,6 +59,20 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### core-170: Lighten's pocket fit and a volume that steps past the target (2026-12-26 17:49)
+
+Driven by script on production builds with `VITE_LIVE_BRIDGE=1`, one preview server at a time: emulated Chromium,
+WebKit and Firefox at 1440x900. "Before" is a build of the commit before this one. The panel offers only the six axis
+directions, so the tilted load of the reproducer went through `lighten_part` over MCP. The fix rarely changes the final
+answer: a rescued fit still has to pass the stress gate. Not driven: a phone or tablet viewport, a real device, and a
+part whose final answer changes from mesh to pockets in the app (none was looked for).
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | Reproducer (30 × 15 × 15 mm PLA, held and kept at −X, (−60, 0, 180) N on +X, 50 %) | OK | Before, all three: "no set of straight pockets comes out at this mass" (`volume`). After, all three: "straight pockets would be stressed 16 % more than the mesh, over the 10 % allowed" (`stress`). Mesh both times, 4.1342 g, 15.061 MPa. Tool call 19 / 15 / 33 s before and 24 / 21 / 41 s after (Chromium / WebKit / Firefox), one run each. |
+| 2 | The docs' block held at +Y, by hand in the panel | OK | All three: "Editable: 3 pockets in one sketch", 44.6 g to 17.6 g, 2.78 MPa. |
+| 3 | Apply, Undo, Redo, reload | OK | All three: one Undo gave back the scene as it was, Redo the lightened one, and a reload kept it (compared as `describe_scene`). |
+| 4 | Stop while the pockets are being looked for | OK | All three: stopped at "Laying out pockets along x", no Apply, scene unchanged. |
 ### ui-224 — the Tilt test panel and Overlap list stop above the navigation pad (2026-12-26 17:24)
 
 Driven by real clicks on `chromium` and `webkit` at 1280x720, 1440x900, 820x1180, and the Tilt test also at 1280x660
@@ -81,6 +95,7 @@ navigation popup open over part of the finished solid.
 | 1 | Volumes, preview against finished solid, save and reopen, STL at 90 degrees, console | OK | 712.102, 711.66, 592 and 834.487 mm3 on both sizes; square 1,600, 2,165.7 and 2,339.1 against 2,400; 592 after a reload; STL of the 90 degree part 20 triangles, no unmatched edges; wing tip trailing edge 2.443 mm above the root's; no console errors (WebGL driver and blocked service worker warnings only). |
 | 2 | The look of the shapes | OK | 90 degrees on two slices is plainly pinched at mid height; five slices keep the width, with faceted creased sides; 150 reads as a gentle turn the other way. |
 | 3 | Is the narrowing, the change to saved projects and the silent fallback acceptable? | Owner | → `TODO/OWNER.md` Q319. |
+
 
 ### core-169: the same pockets in every browser (2026-12-26)
 

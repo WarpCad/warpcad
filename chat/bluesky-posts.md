@@ -6425,3 +6425,15 @@ Built with Claude Code.
 **Disclosure:** Built with Claude Code.
 **Evidence:** 60 s and 300 s drops and the same calls succeeding afterwards -> claude -p runs against the real local host this session (Claude Code 2.1.358); 30 s interval -> diff (PROGRESS_EVERY_MS)
 **To Add:** nothing
+
+## [2026-12-26T18:11:39Z] — Lighten no longer refuses pockets over a small jump in volume
+
+**Post:** WarpCad's Lighten could refuse to cut pockets over a 0.5 % miss in volume: a new pocket arrives all at once and steps past the target. Now it widens the ones already there. The catch: my test part still gets the mesh, with a truer reason. #CAD #OpenSource
+
+Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** new specs red on the old code; the reproducer driven in emulated Chromium, Firefox and WebKit on production builds before and after
+**Not checked:** a real phone or tablet
+**To Add:** repo URL once public, docs site URL once it exists

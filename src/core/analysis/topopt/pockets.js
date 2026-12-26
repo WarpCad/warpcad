@@ -23,6 +23,11 @@
  * empty. The level is bisected until the **evaluated body** has the volume asked for, because that is what the
  * layout was solved for and what a comparison at equal mass needs. The kept cells are solid at every level.
  *
+ * A pocket comes in at {@link MIN_POCKET_MM2}, all at once, so the volume can step past the target (`TODO/FIND-core-170`):
+ * by 0.6 % on a 60 mm block, by 2 % on a 30 mm one. Then the level goes on up from the last one that left too much, with
+ * only the pockets there were at that one, which widen a little to make up the difference. The volume is not let further
+ * off instead: a heavier part looks stronger than the mesh it is held to.
+ *
  * ## It refuses, it does not repair
  *
  * A body that is not one closed solid, is in pieces, misses the volume or lost some of a kept face is refused
@@ -241,14 +246,15 @@ export async function fitPockets(problem, options = {}) {
    * The body at one level, or why it is not a closed solid.
    * @param {number} level
    * @param {number} [thenLevel] The second outline's, when it is another.
+   * @param {number} [since] Only the pockets there are at this level.
    * @returns {{ level: number, cut: PocketCut, geometry: Geom3 | Group, volumeMm3: number } | { open: string }}
    */
-  const bodyAt = (level, thenLevel = level) => {
-    const traced = pocketsAt(field, level)
+  const bodyAt = (level, thenLevel = level, since = undefined) => {
+    const traced = pocketsAt(field, level, since)
     /** @type {PocketCut} */
     const cut = { axis, fromMm, toMm, pockets: goesThrough ? withoutCrumbs(outline, traced) : traced }
     if (thenOutline !== undefined && thenField !== undefined) {
-      const second = withoutCrumbs(thenOutline, pocketsAt(thenField, thenLevel))
+      const second = withoutCrumbs(thenOutline, pocketsAt(thenField, thenLevel, since))
       if (second.length > 0) {
         const [thenLowMm, thenHighMm] = thenExtentMm
         const then = { axis: thenOutline.axis, fromMm: thenLowMm - OVERSHOOT_MM, toMm: thenHighMm + OVERSHOOT_MM, pockets: second }
@@ -280,14 +286,15 @@ export async function fitPockets(problem, options = {}) {
   let nearestMm3 = Infinity
   // A small pocket that comes or goes makes the volume step, perhaps over the target. With two outlines there is a way
   // round it: one stays at the level that leaves a little too much, and the other is cut deeper; then the other way about.
-  /** @type {(0 | 1)[]} Which outline is still to be held. */
-  const toHold = thenOutline === undefined ? [] : [0, 1]
-  /** @type {0 | 1 | undefined} */
+  // Last, and at once with one outline, no more pockets are let in after that level.
+  /** @type {(0 | 1 | 'pockets')[]} What is still to be held. */
+  const toHold = thenOutline === undefined ? ['pockets'] : [0, 1, 'pockets']
+  /** @type {0 | 1 | 'pockets' | undefined} */
   let holding
   let heldLevel = 0
-  /** The body with the level at `at`, for the outline still being searched. @param {number} at */
+  /** The body with the level at `at`, for what is still being searched. @param {number} at */
   const tryAt = (at) => {
-    const found = bodyAt(holding === 0 ? heldLevel : at, holding === 1 ? heldLevel : at)
+    const found = bodyAt(holding === 0 ? heldLevel : at, holding === 1 ? heldLevel : at, holding === 'pockets' ? heldLevel : undefined)
     return 'open' in found ? found : { ...found, level: at }
   }
   for (;;) {
@@ -474,17 +481,22 @@ async function smoothField(outline, stopped, margin = 0) {
 // ---- the outlines ------------------------------------------------------------------------------
 
 /**
- * The outlines of the field where it is under a level: a pocket, or the material standing inside one.
+ * @typedef {object} Ring
+ * @property {Vec2Mm[]} ring In samples, not mm.
+ * @property {number} areaMm2 Under 0 for a pocket, over 0 for the material standing inside one.
+ * @property {Vec2Mm} within The centre of an empty sample beside the ring: inside it, when it is a pocket's.
+ */
+
+/**
+ * The rings round the field where it is under a level, those worth a pocket.
  *
  * @param {SmoothField} field
  * @param {number} level
- * @returns {Pocket[]}
+ * @returns {Ring[]}
  */
-function pocketsAt(field, level) {
-  const { value, width, height, stepMm, originMm, cellSizeMm } = field
+function ringsAt(field, level) {
+  const { value, width, height, stepMm } = field
   const empty = Uint8Array.from(value, (density) => (density < level ? 1 : 0))
-  /** @type {Pocket[]} */
-  const pockets = []
   // Each point is half way between a sample that is in and one that is out. Slid to where the level is between them, the
   // volume follows the level smoothly; left there, a straight side moves an eighth of a cell at once, and steps over the target.
   // Beside a kept cell it stays: half way is that cell's own edge.
@@ -496,13 +508,39 @@ function pocketsAt(field, level) {
   }
   const onLevel = (/** @type {Vec2Mm} */ [x, y]) =>
     /** @type {Vec2Mm} */ (Number.isInteger(x) ? [x + slid(at(x - 1, y - 0.5), at(x, y - 0.5)), y] : [x, y + slid(at(x - 0.5, y - 1), at(x - 0.5, y))])
+  const emptyBeside = (/** @type {Vec2Mm} */ [x, y]) =>
+    /** @type {Vec2Mm} */ (Number.isInteger(x) ? [at(x - 1, y - 0.5) < level ? x - 0.5 : x + 0.5, y] : [x, at(x - 0.5, y - 1) < level ? y - 0.5 : y + 0.5])
+  /** @type {Ring[]} */
+  const rings = []
   for (const traced of contoursOf(empty, width, height)) {
     const ring = traced.map(onLevel)
-    const areaMm2 = signedAreaMm2(ring) * stepMm ** 2
-    if (Math.abs(areaMm2) < MIN_POCKET_MM2) continue
-    const pointsMm = simplified(ring.map(([x, y]) => [originMm[0] + x * stepMm, originMm[1] + y * stepMm]), SIMPLIFY_CELLS * cellSizeMm)
     // `contoursOf` walks round what is set one way, and round a gap in it the other.
-    if (pointsMm !== null) pockets.push({ role: areaMm2 < 0 ? 'solid' : 'hole', pointsMm })
+    const areaMm2 = signedAreaMm2(ring) * stepMm ** 2
+    if (Math.abs(areaMm2) >= MIN_POCKET_MM2) rings.push({ ring, areaMm2, within: emptyBeside(traced[0]) })
+  }
+  return rings
+}
+
+/**
+ * The outlines of the field where it is under a level: a pocket, or the material standing inside one.
+ *
+ * @param {SmoothField} field
+ * @param {number} level
+ * @param {number} [since] A lower level: a pocket there was none of at that one is left out, with what is in it.
+ * @returns {Pocket[]}
+ */
+function pocketsAt(field, level, since) {
+  const { stepMm, originMm, cellSizeMm } = field
+  const rings = ringsAt(field, level)
+  // What is empty at a level is empty at a higher one, so a pocket that was there holds all of what it was.
+  const before = since === undefined ? undefined : ringsAt(field, since).filter(({ areaMm2 }) => areaMm2 < 0)
+  const fresh = before === undefined ? [] : rings.filter(({ ring, areaMm2 }) => areaMm2 < 0 && !before.some(({ within }) => holds(ring, within)))
+  /** @type {Pocket[]} */
+  const pockets = []
+  for (const one of rings) {
+    if (fresh.includes(one) || fresh.some(({ ring }) => holds(ring, one.ring[0]))) continue
+    const pointsMm = simplified(one.ring.map(([x, y]) => [originMm[0] + x * stepMm, originMm[1] + y * stepMm]), SIMPLIFY_CELLS * cellSizeMm)
+    if (pointsMm !== null) pockets.push({ role: one.areaMm2 < 0 ? 'solid' : 'hole', pointsMm })
   }
   return pockets
 }

@@ -1141,11 +1141,48 @@ not measured again, because their definitions were in a session scratch folder.
 **One part lost its pockets in Node, not in the app.** A held-out block (50 × 20 × 30 mm, 222 N pushed out and down) got
 9 pockets before and now gets the mesh in Node: the fit's nearest volume is 0.25 % off where 0.2 % is allowed. In the
 built app it still lands: 8 pockets in Chromium, 9 in WebKit and Firefox. Six other rounding steps would have landed it
-in Node; the step was fixed before any result and was not changed to rescue one part. A finding is filed.
+in Node; the step was fixed before any result and was not changed to rescue one part. A finding is filed, and closed in
+"The volume that steps past the target" below (`core-170`).
 
 Features land in 7 of these 10 test cases (6 with `ai-086`), which are not a sample of real use. The Chromium tab used
 392-626 MB across the runs of the current build (540-600 MB was recorded with `ai-086`). Full-size in Firefox and
 WebKit only the block was timed (below). Not measured: any phone, any larger part.
+
+### The volume that steps past the target (`core-170`, 2026-12-26)
+
+**Cause.** A pocket is cut only once it reaches 5.76 mm² (`MIN_POCKET_MM2`), so it arrives all at once: 0.6-0.7 % of the
+volume on 50-60 mm blocks and about 2 % on 30 × 15 × 15 mm, against a window of ±0.2 %. On the 16 layouts traced step
+by step, every step wider than the window was a new pocket. With the code unchanged, 101 of 4,961 fits (133 optimiser
+layouts, each at 41 targets within ±2 %) were refused for `volume`, 1 of the 133 at its own target.
+
+**Rule, written before any candidate was run** (amended once, before candidates ran on the added parts, to take in
+small parts): every fit that lands today is identical; `volume` refusals fall by three quarters or more, with at most 1
+in 10 of the rescued moving to another refusal; the volume stays the body's own and within 0.2 % (a wider bound only if
+it moves the judged stress under 0.5 %); under twice the slowest refusal's time; rescued bodies' peak at most 5 % over
+neighbouring fits, at the median; then one confirmation on parts kept aside.
+
+| Candidate | `volume` refusals rescued | Verdict |
+|---|---|---|
+| Accept the nearest within 0.25 / 0.3 / 0.5 / 1 % | 8 / 21 / 59 / 95 of 101 | Rejected. Stress goes about with volume squared, so only 0.25 % is fair to the gate, and it rescues 8 |
+| Finer simplify tolerance | 19 of 39 mid-size, 18 of 49 small | Rejected |
+| Hold the number of pockets | 26 of 39 mid-size | Rejected: when two pockets merge, the new one gets in |
+| **Leave out any pocket that was not there at the held level** | **95 of 101** | **Kept** |
+
+The search runs only where the fit used to refuse: it raises the level from the last one that left too much, so the
+pockets there were widen slightly. The other 6 become `pieces`, all one part that is in pieces at nearly every target.
+No constant changed.
+
+**Measured.** 4,787 fits that landed before are identical. 13 rescued fits solved: peak stress +1.4 % over their
+neighbours at the median (-1.6 to +8.8 %). The slowest affected fit went from 1,013 to 1,280 ms. On the parts kept
+aside, run once, 1,656 of 1,681 fits are identical and 2 of 2 refusals were rescued, both from one layout, so that
+confirmation is thin.
+
+**It rarely changes the final answer.** A rescued fit still meets the 10 % stress gate. The reproducer (30 × 15 × 15 mm
+PLA, held and kept at -X, (-60, 0, 180) N on +X, 50 %, as it sits: 3,334 mm³ wanted, 3,316 nearest, 0.54 % off) now
+passes the fit and is refused by the gate, 15.6 % over the mesh, so it still gets the mesh, with a truer reason and
+about 4 s later (12.3 to 16.8 s in Node). Of rescued cases held to their meshes (targets moved up to 2 % off the part's
+own), all 7 distinct larger layouts pass the gate (-25 to +5.8 %) and all 4 small ones fail it (+15 to +276 %).
+`held-out-push`, the part that started this, is the same before and after (8 pockets, 2.47 % under the mesh).
 
 ## A faster static solve
 

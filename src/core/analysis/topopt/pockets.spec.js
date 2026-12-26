@@ -373,6 +373,119 @@ describe('fitPockets, degenerate layouts', () => {
   })
 })
 
+describe('fitPockets, when a pocket comes in all at once (TODO/FIND-core-170)', () => {
+  /** A dip in the density: `floor` within `r` of its middle, and rising by `slope` a millimetre. */
+  const dip = (/** @type {number} */ cu, /** @type {number} */ cv, /** @type {number} */ r, /** @type {number} */ floor, /** @type {number} */ slope) => (/** @type {number} */ u, /** @type {number} */ v) =>
+    Math.min(1, Math.max(0, floor + slope * Math.max(0, Math.hypot(u - cu, v - cv) - r)))
+  /** One wide pocket, and a small one that is worth cutting only from a level of about 0.52: 58 mm³, 1.3 %, at once. */
+  const late = all(dip(10, 10, 5, 0, 0.25), dip(24, 10, 0, 0.35, 0.12))
+  const solids = (/** @type {any} */ fit) => fit.cut.pockets.filter((/** @type {any} */ pocket) => pocket.role === 'solid').length
+
+  it('widens the pockets there were, and leaves the new one out', async () => {
+    const block = blockWith({ density: late })
+    for (const target of [4430, 4440, 4450]) {
+      const fit = fitted(await fitPockets({ ...block, targetVolumeMm3: target, keptFaces: [] }))
+      expect(Math.abs(fit.volumeMm3 / target - 1)).toBeLessThanOrEqual(0.002)
+      expect(volumeOf(fit.geometry)).toBe(fit.volumeMm3)
+      expect(solids(fit)).toBe(1)
+    }
+    // Either side of the step nothing is left out.
+    expect(solids(fitted(await fitPockets({ ...block, targetVolumeMm3: 4470, keptFaces: [] })))).toBe(1)
+    expect(solids(fitted(await fitPockets({ ...block, targetVolumeMm3: 4410, keptFaces: [] })))).toBe(2)
+  })
+
+  it('leaves it out still when two of the others run into one', async () => {
+    // Told apart by how many there are, the new one would come in as those two become one.
+    const block = blockWith({ density: all(dip(6, 10, 2.5, 0, 0.2), dip(13.4, 10, 2.5, 0, 0.2), dip(24, 10, 0, -0.01, 0.12)) })
+    const fit = fitted(await fitPockets({ ...block, targetVolumeMm3: 5300, keptFaces: [] }))
+    expect(Math.abs(fit.volumeMm3 / 5300 - 1)).toBeLessThanOrEqual(0.002)
+    expect(solids(fit)).toBe(1)
+    for (const [x] of fit.cut.pockets[0].pointsMm) expect(x - block.low[0]).toBeLessThan(20)
+  })
+
+  it('leaves out what stands inside it too', async () => {
+    // The new pocket is a ring round a kept column.
+    const off = (/** @type {number} */ u, /** @type {number} */ v) => Math.max(Math.abs(u - 24.5), Math.abs(v - 10.5))
+    const block = blockWith({ density: (u, v) => Math.min(dip(10, 10, 5, 0, 0.25)(u, v), off(u, v) < 4 ? 0.5 : 1), kept: (u, v) => off(u, v) < 2 })
+    const fit = fitted(await fitPockets({ ...block, targetVolumeMm3: 4490, keptFaces: [] }))
+    expect(fit.cut.pockets.map((/** @type {any} */ pocket) => pocket.role)).toEqual(['solid'])
+  })
+
+  it('refuses still when the others cannot make up the step', async () => {
+    // 80 mm² that go at once at a level of 0.5, beside a window with upright sides.
+    const block = blockWith({ density: (u, v) => Math.min(window(3, 6, 11, 14)(u, v), window(16, 6, 26, 14)(u, v) === 0 ? 0.5 : 1) })
+    const outcome = await fitPockets({ ...block, targetVolumeMm3: 6000 - 640 - 400, keptFaces: [] })
+    expect(outcome).toMatchObject({ ok: false, code: 'volume' })
+    expect(/** @type {any} */ (outcome).reason).toMatch(/leaves 4960 mm³ of material: the nearest leaves \d+ mm³/)
+  })
+
+  it('can be stopped while it widens them', async () => {
+    const block = blockWith({ density: late })
+    const controller = new AbortController()
+    let calls = 0
+    const outcome = await fitPockets({ ...block, targetVolumeMm3: 4440, keptFaces: [] }, {
+      signal: controller.signal,
+      sliceMs: 0,
+      evaluate: (original, records) => {
+        // The levels alone take 13.
+        if (++calls === 14) controller.abort()
+        return kernel(original, records)
+      },
+    })
+    expect(outcome).toMatchObject({ ok: false, cancelled: true })
+    expect(calls).toBe(14)
+  })
+
+  it('fits the 30 × 15 × 15 mm block that was refused 0.5 % off', async () => {
+    // The optimiser's own layout along y: held at −x and kept there, 190 N on +x toward (−60, 0, 180), half to stay. A
+    // column a digit, base 36, from 0 empty to z solid.
+    const rows = [
+      'zzzzzzzzzzzzzzzzzzzzzzzzzzzzz20000zz',
+      'zzzzzzzzzzzz8000000000001vzzzz1000zz',
+      'zzzzzzzzzzzx00000000000001zzzzz100zz',
+      'zzz00000zzzz00000000000001xyyzzz1gzz',
+      'zz0000000zzz3000000000000uy300zzzzzz',
+      'zz00000000zzz000000000002yy0001zzzzz',
+      'zz000000000yzy0000000000vzx0000wzzzz',
+      'zz0000000000zzy000000000yz80001zzzzz',
+      'zz0000000000wzzy00000000zz6000zzzzzz',
+      'zz0000000000uzzz00000002zzz30zzzzzzz',
+      'zz0000000000zzzzy000000zzzzzzzzzzzzz',
+      'zz100000000yzzyzzz0000zzzzzzzx501zzz',
+      'zzz0000000yzz100zzz00zzzzz50000000zz',
+      'zzzz00000zzzz000xzzzzzzz0000000000zz',
+      'zzzzz000zzzzzx00zzzzzz200000000000zz',
+      'zzzzzz0zzzzzzzyzzzzzz0000000000000zz',
+      'zzzzzzzzzzzzzzzzzzzz00000000000000zz',
+      'zzzzzzzzzzzzzzzzzzz000000000000000zz',
+    ]
+    const document = createDocument({ resolution: 'normal' })
+    document.append({ id: 'part', op: 'primitive.cuboid', name: 'Block', params: { size: [30, 15, 15], center: [0, 0, 7.5] } }, { origin: 'local' })
+    const original = document.bodies()[0].geometry
+    const columns = rows.join('')
+    /** @type {CutOutline} */
+    const outline = {
+      axis: 'y',
+      plane: ['x', 'z'],
+      dims: [36, 18],
+      originMm: [-15, 0],
+      cellSizeMm: 30 / 36,
+      fromMm: -7.5,
+      toMm: 7.5,
+      density: Float64Array.from(columns, (digit) => parseInt(digit, 36) / 35),
+      kept: Uint8Array.from(columns, (_, c) => (c % 36 < 2 || c % 36 > 33 ? 1 : 0)),
+      inside: new Uint8Array(36 * 18).fill(1),
+    }
+    const target = 3334
+    const fit = fitted(await fitPockets({ outline, original, targetVolumeMm3: target, keptFaces: [{ axis: 0, sign: -1, atMm: -15 }] }))
+    expect(Math.abs(fit.volumeMm3 / target - 1)).toBeLessThanOrEqual(0.002)
+    expect(solids(fit)).toBe(5)
+    document.appendAll(pocketRecords(document, OPERAND, fit.cut), { origin: 'local' })
+    expect(volumeOf(document.bodies()[0].geometry)).toBeCloseTo(fit.volumeMm3, 6)
+    expect(areaOnPlane(document.bodies()[0].geometry, 0, -15)).toBeCloseTo(15 * 15, 6)
+  })
+})
+
 describe('fitPockets, when the boolean leaves the body open', () => {
   /** @param {any} geometry A body with one of its faces missing. */
   const torn = (geometry) => geometries.geom3.create(geometries.geom3.toPolygons(geometry).slice(1))
@@ -532,6 +645,19 @@ describe('fitPockets along two axes (TODO/FIND-core-156)', () => {
       expect(fit.cut.then).toBeUndefined()
       expect(pocketRecords(document, OPERAND, fit.cut)[0].name).toBe('Pockets')
     }
+  })
+
+  it('a pocket that comes in all at once is left out when the other outline has nothing to give', async () => {
+    const { original } = elbow()
+    // A wide pocket through the arm, and a small one worth cutting only from a level of about 0.5: 23 mm³ at once.
+    const dip = (/** @type {number} */ u, /** @type {number} */ r, /** @type {number} */ floor, /** @type {number} */ slope) => (/** @type {number} */ x, /** @type {number} */ y) =>
+      Math.min(1, Math.max(0, floor + slope * Math.max(0, Math.hypot(x - u, y - 8) - r)))
+    const late = seen('z', all(dip(10, 3, 0, 0.25), dip(20, 0, 0.35, 0.12)))
+    const target = 2235
+    const fit = fitted(await fitPockets({ outline: seen('y', () => 1), thenOutline: late, original, targetVolumeMm3: target, keptFaces: KEPT_BACK }))
+    expect(Math.abs(fit.volumeMm3 / target - 1)).toBeLessThanOrEqual(0.002)
+    expect(fit.cut.axis).toBe('z')
+    expect(fit.cut.pockets).toHaveLength(1)
   })
 
   it('a volume that steps at one level is met by cutting the second outline deeper than the first', async () => {

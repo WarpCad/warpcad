@@ -9310,3 +9310,19 @@ Both hosts, the browser one and the Mac app's, now send an MCP progress notifica
 **Disclosure:** Built with Claude Code.
 **Evidence:** 60 s and 300 s drops -> claude -p against the real local host this session; 95 s, 365 s and 364 s answers afterwards (local host) and 95 s (Mac host) -> same session; 30 s -> diff
 **To Add:** nothing
+
+## [2026-12-26T18:11:39Z] — Lighten no longer refuses pockets over a small jump in volume
+
+**Post:** A small numerics fix in WarpCad, my browser CAD project. Lighten removes material by cutting straight pockets you can edit, and it has to land within 0.2 % of the volume asked for. Sometimes no setting did, and the part was refused. The cause: a pocket is only cut once it is big enough to be worth it, so it appears all at once, about 2 % of a small block.
+
+Loosening the tolerance was measured and rejected, because a heavier part looks stronger than the mesh it is compared with. Instead, the fit now keeps the pockets it already had and widens them slightly.
+
+This rarely changes the final answer. The rescued part still has to pass a stress check against the mesh, and my reproducer fails it: it gets the mesh as before, now with a truer reason and a few seconds later.
+
+Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** new specs red on the old code; the reproducer driven in emulated Chromium, Firefox and WebKit on production builds before and after
+**Not checked:** a real phone or tablet
+**To Add:** repo URL once public, docs site URL once it exists
