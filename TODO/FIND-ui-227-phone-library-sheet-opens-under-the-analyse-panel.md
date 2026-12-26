@@ -26,6 +26,9 @@ Measured on `chromium`. History had the same fault until `ui-222`.
 While the Library's sheet is open on a phone, count it in `covered`, so the panel steps aside and keeps its session, as
 it does for History.
 
+Since `ui-226`, `covered` reads `phoneSheetOpen` (History or the Assistant). The Library's open state is `AppView.vue`'s
+own (`libraryOpen`), so it has to be told to the store, as the Inspector's is with `setCovered`.
+
 ## Interaction model
 
 - **Precondition:** an Analyse panel open on a phone. **Trigger:** the **Library** tab.

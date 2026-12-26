@@ -9357,3 +9357,17 @@ Built with Claude Code.
 **Disclosure:** Built with Claude Code.
 **Evidence:** buttons out of sight before -> red e2e runs and before-build screenshots, this session; held on laptop, tablet, phone -> e2e/analysis-panel.e2e.js green on 9 engine/viewport projects for the ui-225 test, this session; 390x844 fault -> before-build drive, this session; progress row covering Use the mesh now -> ui-216 spec red on three phone projects, this session; row moved -> diff of RunProgress.vue
 **To Add:** before and after screenshots at 1440 x 900 and 390 x 844
+
+## 2026-12-26T21:10:37Z — The Analyse panel gets out of the Assistant's way on phones (ui-226)
+
+**Post:** On a phone, WarpCad's Analyse panel didn't know the Assistant existed. Open the chat over a tall panel and its title and a row of cut-off buttons stuck out above the sheet. Fold the chat and the whole panel reappeared on top of it.
+
+Now the panel steps aside while the Assistant is open and comes back when you close it, with what you typed, what it worked out, and any run still going. History already behaved this way.
+
+Built with Claude Code.
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** panel above the sheet at Half and Fold before -> drive of a build of the previous commit and red e2e runs, this session; gone after at every sheet height -> same drive on the fixed build; typed values and a running job kept -> ui-226 specs in e2e/analysis-panel.e2e.js green, this session; History already did this -> git log dd32d6fa
+**To Add:** before and after screenshots at 390 x 844
+**Not checked:** a live model; a real phone

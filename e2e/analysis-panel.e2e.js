@@ -4,6 +4,7 @@ import { join } from 'node:path'
 
 import { test, expect } from '@playwright/test'
 
+import { clickAssistant } from './support/assistantEntry.js'
 import { expectNavClear } from './support/navChrome.js'
 import { wingPanelParams } from './support/wingPanel.js'
 
@@ -1713,5 +1714,210 @@ test.describe('TODO/ui-222 — on a phone the panel steps aside for the History 
     await page.setViewportSize(phone)
     await expect(panel).toBeHidden()
     await expectHistoryOnTop(page)
+  })
+})
+
+const CHAT_KEY = 'sk-ant-api03-E2EPANELSENTINEL-0123456789-abcdefghij'
+const CHAT_CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST, OPTIONS' }
+
+/**
+ * The Messages API stubbed through routing (never a live model or a real key), as `ai-chat.e2e.js` does it:
+ * key tests succeed, and each message request takes the next of `steps`.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {Array<{ text?: string, call?: { name: string, input: object } }>} steps
+ */
+async function stubAssistant(page, steps) {
+  await page.route('https://api.anthropic.com/**', async (route) => {
+    const request = route.request()
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CHAT_CORS })
+    if (request.url().endsWith('/count_tokens')) {
+      return route.fulfill({ status: 200, headers: { ...CHAT_CORS, 'content-type': 'application/json' }, body: '{"input_tokens":8}' })
+    }
+    const step = steps.shift()
+    if (step === undefined) return route.fulfill({ status: 500, headers: CHAT_CORS, body: '{}' })
+    /** @type {Array<Record<string, any>>} */
+    const events = [{ type: 'message_start', message: { model: 'claude-opus-5-5', usage: { input_tokens: 1200, output_tokens: 1 } } }]
+    const block = step.call
+      ? { start: { type: 'tool_use', id: `toolu_panel_${steps.length}`, name: step.call.name, input: {} }, delta: { type: 'input_json_delta', partial_json: JSON.stringify(step.call.input) } }
+      : { start: { type: 'text', text: '' }, delta: { type: 'text_delta', text: step.text ?? '' } }
+    events.push(
+      { type: 'content_block_start', index: 0, content_block: block.start },
+      { type: 'content_block_delta', index: 0, delta: block.delta },
+      { type: 'content_block_stop', index: 0 },
+      { type: 'message_delta', delta: { stop_reason: step.call ? 'tool_use' : 'end_turn' }, usage: { output_tokens: 40 } },
+      { type: 'message_stop' },
+    )
+    const body = events.map((data) => `event: ${data.type}\ndata: ${JSON.stringify(data)}\n\n`).join('')
+    return route.fulfill({ status: 200, headers: { ...CHAT_CORS, 'content-type': 'text/event-stream' }, body })
+  })
+}
+
+/** Store a key through the real key sheet, then close the chat again. @param {import('@playwright/test').Page} page */
+async function connectAssistant(page) {
+  await clickAssistant(page)
+  await page.getByTestId('ai-key-input').fill(CHAT_KEY)
+  await page.getByTestId('ai-key-save').click()
+  await expect(page.getByTestId('ai-key-status-text')).toContainText('Connected')
+  await page.getByTestId('ai-key-done').click()
+  await closeAssistant(page)
+}
+
+/** @param {import('@playwright/test').Page} page */
+async function openAssistant(page) {
+  await clickAssistant(page)
+  await expect(page.getByTestId('assistant-panel')).toBeVisible()
+}
+
+/** @param {import('@playwright/test').Page} page */
+async function closeAssistant(page) {
+  await page.getByTestId('assistant-close').click()
+  await expect(page.getByTestId('assistant-panel')).toBeHidden()
+}
+
+/**
+ * `TODO/ui-226`: what a finger would hit above the Assistant's sheet, on a grid. None of it may be the
+ * Analyse panel's.
+ *
+ * @param {import('@playwright/test').Page} page
+ */
+async function expectNoPanelAboveSheet(page) {
+  await expect
+    .poll(() =>
+      page.getByTestId('assistant-panel').evaluate((sheet) => {
+        const top = sheet.getBoundingClientRect().top
+        const hits = []
+        for (let y = 2; y < top - 1; y += 4) {
+          for (let x = 8; x < window.innerWidth; x += 24) {
+            if (document.elementFromPoint(x, y)?.closest('[data-testid="analysis-panel"]')) hits.push(y)
+          }
+        }
+        return hits.length === 0 ? 'none' : `${hits.length} points, from y ${Math.min(...hits)} to ${Math.max(...hits)}, sheet top ${Math.round(top)}`
+      }),
+    )
+    .toBe('none')
+}
+
+test.describe('TODO/ui-226 — on a phone the panel steps aside for the Assistant’s sheet', () => {
+  test.skip(({ viewport }) => (viewport?.width ?? 0) > 640, 'phone only: wider, the panel is not along the foot')
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+  })
+
+  test('nothing of Lighten shows above the sheet at Half, Fold or Tall; closing brings it back as typed', async ({ page }, info) => {
+    await stubAssistant(page, [])
+    await connectAssistant(page)
+    await addBracket(page)
+    await tapLighten(page)
+    await fillLighten(page)
+    const panel = page.getByTestId('analysis-panel')
+
+    await openAssistant(page)
+    for (const height of ['half', 'peek', 'full']) {
+      await page.getByTestId(`ai-sheet-${height}`).click()
+      await expect(page.getByTestId('assistant-panel')).toHaveAttribute('data-sheet', height)
+      await expectNoPanelAboveSheet(page)
+      await expect(panel).toBeHidden()
+      await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-assistant-${height}.png`) })
+    }
+    await closeAssistant(page)
+    await expect(panel).toBeVisible()
+    await expect(page.getByTestId('analysis-panel-lighten-keep-percent')).toHaveValue('40')
+    await expect(page.getByTestId('analysis-panel-lighten-force')).toHaveValue('222')
+    await expectNavOpens(page, 'the Lighten form after the Assistant')
+  })
+
+  test('a Lighten run started first carries on behind the sheet and its shape is there on return', async ({ page }) => {
+    const RUN_MS = 300_000
+    test.setTimeout(RUN_MS + 180_000)
+    await stubAssistant(page, [])
+    await connectAssistant(page)
+    // A block on coarse cells (`FIND-ai-086`'s): the run is real, and short.
+    await page.evaluate(async () => {
+      const load = /** @type {any} */ (window).__e2eImport
+      const { setAnalysisClientDependencies } = await load('/src/core/analysis/analysisClient.js')
+      setAnalysisClientDependencies({ pocketOptions: { designCellMm: 1.25, iterations: 40, checkCells: 6000 } })
+      Object.assign(window, { __e2eLightenCells: 1200 })
+      const { useDocumentStore } = await load('/src/stores/document.js')
+      const { useSelectionStore } = await load('/src/stores/selection.js')
+      useDocumentStore().append({ id: 'block-1', op: 'primitive.cuboid', name: 'Block', params: { size: [60, 20, 30], center: [0, 0, 15] } }, { origin: 'local' })
+      useSelectionStore().select('block-1')
+    })
+    await tapLighten(page)
+    await fillLighten(page)
+    await page.getByTestId('analysis-panel-lighten-run').click()
+    await expect(page.getByTestId('analysis-panel-stop')).toBeVisible()
+
+    await openAssistant(page)
+    await expectNoPanelAboveSheet(page)
+    await expect.poll(() => panelStatus(page), { timeout: RUN_MS }).toBe('done')
+    await expectNoPanelAboveSheet(page)
+    await closeAssistant(page)
+    await expect(page.getByTestId('analysis-panel-apply')).toBeVisible()
+    await expect.poll(() => previewTriangles(page)).toBeGreaterThan(0)
+  })
+
+  test('an AI turn resizes the body behind the sheet: the panel comes back with the new figures, not the Inspector', async ({ page }) => {
+    /** @type {Array<{ text?: string, call?: { name: string, input: object } }>} */
+    const steps = []
+    await stubAssistant(page, steps)
+    await connectAssistant(page)
+    await addCube(page)
+    await tapWillItTip(page)
+    await expect(number(page, 'Tip angle')).toHaveText('45°')
+    const id = await page.evaluate(async () => {
+      const { useDocumentStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/document.js')
+      return useDocumentStore().bodies[0].id
+    })
+    steps.push({ call: { name: 'set_params', input: { id, params: [{ name: 'size', value: [60, 60, 200] }] } } }, { text: 'Resized.' })
+
+    await openAssistant(page)
+    await page.getByTestId('ai-input').fill('make it 60 by 60 by 200')
+    await page.getByTestId('ai-send').click()
+    await expect(page.getByTestId('assistant-panel')).toHaveAttribute('data-running', 'false', { timeout: 30_000 })
+    await expect(page.getByTestId('ai-assistant-message').last()).toHaveText('Resized.')
+    await expectNoPanelAboveSheet(page)
+    await closeAssistant(page)
+    await expect(page.getByTestId('analysis-panel')).toBeVisible()
+    await expect(number(page, 'Tip angle')).toHaveText('16.7°')
+    await expect(page.getByTestId('inspector')).not.toHaveAttribute('data-open', 'true')
+  })
+
+  test('History, then the Assistant over it: closing the Assistant gives the panel back', async ({ page }) => {
+    await stubAssistant(page, [])
+    await connectAssistant(page)
+    await addCube(page)
+    await tapWillItTip(page)
+    await openHistory(page)
+    await openAssistant(page)
+    await expectNoPanelAboveSheet(page)
+    await closeAssistant(page)
+    await expect(page.getByTestId('analysis-panel')).toBeVisible()
+    await expect(page.getByTestId('timeline-panel')).toBeHidden()
+    await expect(page.getByTestId('inspector')).not.toHaveAttribute('data-open', 'true')
+  })
+
+  test('turned to tablet width with the Assistant open, the panel shows again; back, it steps aside', async ({ page }) => {
+    await stubAssistant(page, [])
+    await connectAssistant(page)
+    await addCube(page)
+    const panel = page.getByTestId('analysis-panel')
+    await tapWillItTip(page)
+    const phone = /** @type {{ width: number, height: number }} */ (page.viewportSize())
+    await openAssistant(page)
+    await expect(panel).toBeHidden()
+
+    await page.setViewportSize({ width: 820, height: 1180 })
+    await expect(panel).toBeVisible()
+    await expect(page.getByTestId('assistant-panel')).toBeVisible()
+
+    await page.setViewportSize(phone)
+    await expect(panel).toBeHidden()
+    await expectNoPanelAboveSheet(page)
+    await closeAssistant(page)
+    await expect(panel).toBeVisible()
+    await expect(page.getByTestId('analysis-panel-verdict')).toHaveText('Stands')
   })
 })

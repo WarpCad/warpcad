@@ -2,7 +2,7 @@
 title: A new result in the Analyse panel arrives below the fold
 category: ui
 kind: finding
-priority: low
+priority: medium
 model: sonnet
 milestone: none — Findings table, filed 2026-12-26 (found while driving ui-225)
 depends: []
@@ -11,10 +11,17 @@ status: open
 
 ## Problem
 
-After **Check** or **Run**, the Analyse panel does not move to the new result, which starts under the form. At
-1440 x 900 after **Strength check** only **Load** and **Peak stress** are in view; where the part is stressed and the
-margins need a scroll. At 390 x 844 none of the result is in view. It did this before `ui-225` too. A Lighten preview
-can also open already scrolled part way (at 1280 x 720, past its first line, which says what **Apply** lands).
+After **Check** or **Run**, the Analyse panel does not move to the new result, which starts under the form. `ui-225`
+made this worse: the buttons it holds at the panel's foot now cover rows that used to be in view. In `ui-225`'s own
+screenshots:
+
+- At 1280 x 720, after a **Stress analysis** Run, **Load**, **Peak stress** and the "Most stressed…" line were in view
+  before it. Nothing of the result is now.
+- At 1440 x 900, after **Strength check**, the "Most stressed" line and the first material's margin were in view before
+  it. Both are now hidden behind the held row (a stray bullet shows).
+
+At 390 x 844 none of the result is in view, as before `ui-225`. A Lighten preview can also open already scrolled part
+way (at 1280 x 720, past its first line, which says what **Apply** lands).
 
 ## Affected files
 

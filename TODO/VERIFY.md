@@ -59,6 +59,19 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ui-226: the Analyse panel under the Assistant's sheet on a phone (2026-12-26 21:11)
+
+Driven by script on production builds of the commit before and the fix, with the API stubbed: emulated Chromium and
+Firefox at 390x844, Chromium and WebKit at 320x568, WebKit at 390x844 and 820x1180, Firefox at 1440x900, through the
+header's **Assistant** button with Lighten, Strength check and Will it tip? open. Not driven: a real device, the
+on-screen keyboard, a live model.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | Nothing of the panel above the sheet at Half, Fold and Tall; it comes back in the same place | OK | Before: 384 sample points at 390x844 Half and 312 at 320x568 belonged to the panel; after: none at any height. Tablet and laptop boxes identical before and after. |
+| 2 | Escape with the panel hidden and its marker on the part | OK | Closes the Assistant; the panel returns with the marker still on and **Hide marker** offered. |
+| 3 | Hidden at Fold too: the right call? | Owner | → `TODO/OWNER.md` Q322. |
+
 ### ui-225: the Analyse panel's buttons held at its foot (2026-12-26 19:48)
 
 Driven by script on production builds of the commit before and the fix, emulated Chromium at 1440x900, 1280x720,

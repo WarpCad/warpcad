@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 219 (numbers between Q16 and Q321, with gaps; 88 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 220 (numbers between Q16 and Q322, with gaps; 88 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 44 | 189 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 20 + 15 | ~63 + 48 + 53 min | Gate 1 follow-ups, file types, Live MCP |
@@ -87,6 +87,21 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q322 · Keep the Analyse panel hidden under a folded Assistant sheet on a phone (ui-226)?
+
+**Question:** Assumed that on a phone the Analyse panel stays hidden for as long as the Assistant is open, at **Fold** as well as Half and Tall, and comes back when you close the Assistant. Keep that?
+
+**Background:** At Fold the whole panel used to show above the folded sheet, and it worked there: you could read a result while the Assistant waited. Now Fold leaves the view and the one-row sheet, and the panel needs the sheet's close button. History already behaves this way. At Half the old panel showed only its title and a row of cut-off buttons. Seen in emulated Chromium, WebKit and Firefox, not on a real phone.
+
+**Options:**
+- **Keep it hidden at Fold (Recommended):** no work. One rule for every sheet at the foot.
+- **Show the panel above the folded sheet:** a small change; Half and Tall still hide it.
+- **Explain more**
+
+**If deferred:** it stays hidden at Fold.
+
+**Answer:** question
 
 #### Q321 · Keep the Analyse panel's buttons held at its foot on a phone too (ui-225)?
 

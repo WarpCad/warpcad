@@ -11,9 +11,9 @@
  * From tablet width up it sits under the Operations toolbar and stops above the navigation controls
  * (`TODO/ui-221`). At every width its buttons are held at its foot while the form and figures scroll (`TODO/ui-225`).
  * On a phone it is a short sheet along the bottom, above the Library and Inspector tabs;
- * it steps aside while the Inspector's sheet or History's (`TODO/ui-222`) is open and comes back when that
- * sheet closes. There the view's navigation chrome sits above it (`TODO/ui-215`): the panel reports its
- * height and `AppView` lifts the chrome by it.
+ * it steps aside while the Inspector's sheet, History's (`TODO/ui-222`) or the Assistant's (`ui-226`) is
+ * open and comes back when that sheet closes. There the view's navigation chrome sits above it
+ * (`TODO/ui-215`): the panel reports its height and `AppView` lifts the chrome by it.
  *
  * **Stress analysis** (`TODO/ui-209`) adds a progress bar with **Stop** while it solves, and its **Show on
  * part** colours the body blue to red with the legend (`stores/resultField.js`), as the Assistant's card does.

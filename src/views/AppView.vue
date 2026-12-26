@@ -759,16 +759,16 @@ function onInspectorClaim() {
 
   /* The analysis panel (TODO/ui-215) sits on the Library and Inspector tabs, as tall as its form or result:
      the view's chrome lifts over its measured height. An Overlap list left open beneath it counts when it
-     is the taller; the History sheet takes the panel's place (`TODO/ui-222`), and the chat sheet keeps
-     its own lift. The panel counts as at least 120px: a one-row folded sheet would leave the popup below no
-     room under its own icon. */
-  .app__body[data-analysis-panel='true'][data-chat-sheet='none'] {
+     is the taller; the History and chat sheets take the panel's place (`TODO/ui-222`, `ui-226`), so it
+     reports no height then. The panel counts as at least 120px: a one-row folded sheet would leave the popup
+     below no room under its own icon. */
+  .app__body[data-analysis-panel='true'] {
     --layout-viewport-bottom-inset: calc(
       var(--layout-library-tab-height) + var(--layout-inspector-tab-height) + max(120px, var(--layout-analysis-panel-height))
     );
   }
 
-  .app__body[data-analysis-panel='true'][data-overlap-panel='true'][data-chat-sheet='none'] {
+  .app__body[data-analysis-panel='true'][data-overlap-panel='true'] {
     --layout-viewport-bottom-inset: calc(
       var(--layout-library-tab-height) + var(--layout-inspector-tab-height) + max(248px, var(--layout-analysis-panel-height))
     );
@@ -968,7 +968,7 @@ function onInspectorClaim() {
    over the panel and the tabs, and grows upward when the gear menu opens. Unscoped: the popup is teleported to
    <body>. `BasePopover` places it with inline `top`, hence `!important`. */
 @media (max-width: 640px) {
-  body:has(.app__body[data-analysis-panel='true'][data-chat-sheet='none']) [data-testid='nav-popup'] {
+  body:has(.app__body[data-analysis-panel='true']) [data-testid='nav-popup'] {
     top: auto !important;
     bottom: calc(8px + max(var(--layout-safe-bottom), var(--layout-app-strip-height))) !important;
   }

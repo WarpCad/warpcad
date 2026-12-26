@@ -6457,3 +6457,12 @@ Built with Claude Code.
 **Disclosure:** Built with Claude Code.
 **Evidence:** buttons out of sight before -> red e2e runs and before-build screenshots, this session; held on laptop, tablet, phone -> e2e/analysis-panel.e2e.js green on 9 engine/viewport projects for the ui-225 test, this session
 **To Add:** screenshot of the panel at 1280 x 720
+
+## 2026-12-26T21:10:37Z — Analyse panel steps aside for the Assistant on phones (ui-226)
+
+**Post:** On a phone, WarpCad's Analyse panel used to poke out above the Assistant's sheet. It now steps aside while the chat is open and comes back when you close it, with your inputs and results intact. Built with Claude Code.
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** panel above the sheet before -> drive of a build of the previous commit and red e2e runs, this session; inputs and results intact after -> ui-226 specs in e2e/analysis-panel.e2e.js green, this session
+**To Add:** screenshot at 390 x 844

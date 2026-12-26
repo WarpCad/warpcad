@@ -6,8 +6,12 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-26 (found while doing ui-222)
 depends: []
-status: open
+status: done
 ---
+
+Shipped as proposed: the panel steps aside on a phone at every height of the Assistant's sheet, Fold included
+(`TODO/OWNER.md` Q322), and the three `[data-chat-sheet='none']` qualifiers are gone from `AppView.vue`. `covered`
+now reads one `phoneSheetOpen` value, so `ui-227` can add the Library to it.
 
 ## Problem
 
