@@ -1087,7 +1087,7 @@ the reason. The limit for the whole run is 300 s.
 Measured in Chromium, production build, one laptop, one run each, machine load 5 to 19 for the last column. "Mesh
 only" is the wait before `ai-086`, when there was only the mesh stage; "`ai-086`" had Jacobi in every solve. The peaks
 are those of the `perf-013` build ("A faster static solve", below), before `core-167`; what `core-167` changed follows the
-table.
+table. Since `perf-014` the waits are shorter again: "The optimiser's own solves", below.
 
 | Part, print direction | Lands | Peak MPa, pockets / mesh | Mesh only, s | `ai-086`, s | Now, s | Both checks now, s |
 |---|---|---|---|---|---|---|
@@ -1170,10 +1170,10 @@ machine was only briefly busy.
 
 **Lighten, end to end** (the table in "Lighten lands pockets"). The block, old and new builds back to back in Chromium:
 138.4 and 144.1 s before, 45.9, 46.5 and 40.5 s after. In Firefox 258.3 became 72.5 s, in WebKit 147.9 became 32.8 s.
-A block is still slower than the 23-36 s it took before `ai-086`. The block of `ai-086`'s hand drive and the docs'
+With these builds a block was still slower than the 23-36 s it took before `ai-086`. The block of `ai-086`'s hand drive and the docs'
 example (held at −X, 222 N on +X, printed as it sits; ten pockets, 15.5 MPa peak, 15.4 MPa since `core-167`) is not in the table: 176.8 s with the
-old build (one run, load 1.8), 89.9 and 87.3 s with the new one (load about 4). What remains is the mesh optimisation (21 to 145 s)
-and the layout (4 to 93 s). The Lighten times came from a browser harness written for `ai-086` in a session scratch
+old build (one run, load 1.8), 89.9 and 87.3 s with the new one (load about 4). What remained was the mesh optimisation (21 to 145 s)
+and the layout (4 to 93 s); `perf-014`, below, shortened the first. The Lighten times came from a browser harness written for `ai-086` in a session scratch
 folder, which is not in the repository.
 
 **One stress check.** The docs' L-shaped bracket held at −X, 222 N down, PETG, by hand in the built app: 135 MPa at
@@ -1187,6 +1187,66 @@ multigrid, so a body whose factor is over the 512 MiB cap still falls back to Ja
 
 Not tried: incomplete Cholesky, block Jacobi. Not measured: any phone, larger parts, full-size Firefox or WebKit for
 anything but the block.
+
+### The optimiser's own solves
+
+2026-12-26 UTC, `perf-014`. Each step of the **mesh** optimisation is now solved by conjugate gradient preconditioned
+by multigrid (`core/analysis/topopt/innerSolve.js`), set up afresh for that step's cells, with Jacobi as the fallback.
+The tolerance (1e-6) and the warm start are as before. `multigrid.js` now takes cells of differing stiffness
+(`elementScale`, `coarsestNodes`) and keeps each level's matrices in one buffer. `solveStatic` gives bit-identical
+results on six captured systems. The starting solve stays on Jacobi, as above.
+
+**The pocket layout is unchanged.** The task that asked for this said the layout's solves used Jacobi too; they did
+not. The layout solves with a sparse direct factor (`fem/factorStiffness.js`), and with the mesh stage now short it is
+the largest part of the wait on most parts.
+
+One captured step, set-up included, Jacobi against multigrid: block 143-294 against 63-81 ms, long-y 181-301 against
+62-69, slab 945-1,502 against 149-185, slab-edge 824-2,642 against 123-146. Compliance agrees within 1e-8. Over a block
+run the iterations went from about 30,110 to 1,872.
+
+**Lighten, end to end**, Chromium production builds, one Apple laptop shared with other work, old and new back to back,
+one run each unless two figures are given:
+
+| Case | Wait old → new, s | Mesh stage old → new, s | Lands (same in both) | Peak MPa, pockets / mesh |
+|---|---|---|---|---|
+| block | 40.7 → 24.1 | 23.5 → 7.4 | 3 pockets | 2.03 / 6.66 |
+| block-y | 40.8 → 23.3 | 24.4 → 7.0 | 3 pockets | 1.89 / 6.30 → 6.36 |
+| block-x | 52.4 → 23.6 | 36.2 → 7.3 | 3 pockets | 1.65 / 12.31 |
+| long-y | 89.4 → 70.5 | 25.8 → 6.9 | 6 pockets | 6.86 / 14.26 |
+| long-x | 84.8 → 71.6 | 19.4 → 6.9 | 6 pockets | 6.86 / 12.13 → 12.14 |
+| long-z | 89.8, 91.3 → 74.4 | 22.5, 23.1 → 6.8 | 10 pockets | 10.8 / 10.6 |
+| pull | 132.5 → 106.8 | 32.3 → 8.1 | 5 pockets | 12.78 / 19.17 → 19.15 |
+| slab | 183.3 → 37.7 | 161.3 → 16.5 | mesh | - |
+| slab-edge | 266.7 → 108.7 | 171.9 → 13.9 | 6 pockets | 30.83 / 37.02 |
+| bracket | 50.3 → 12.8 | 45.5 → 8.1 | mesh | - |
+
+In total about 1,031 s became 554. A first pair for the slab, run at loads of 74 and 42, is left out. The "new" column
+is from the build before the one-buffer memory change. Six cases run again on the final build, at higher load, gave the
+same verdicts and peaks: block 28.0 s, bracket 14.4, long-z 78.3, pull 113.2, slab 39.3 and 40.8, slab-edge 122.4.
+The block went from 80.3 to 43.5 s in Firefox and from 40.7 to 23.4 s in WebKit, with the same verdict and peaks (one
+run each). Near the 50,000-cell cap (47,916 cells, 6 steps, Node, one run) a step went from 15.7-22.1 s to about 1.8 s
+after a first step of 7.5 s.
+
+Pockets now land in 8 of these 10 cases (long-z changed with `core-167`, not with this).
+
+**Perturbation study** (Node, the load tilted by up to 4e-9): 16 old and new pairs on four box shapes gave the same
+verdict in all 16. Pockets land for block 3 of 3, long-z 4 of 7, pull 3 of 3 and slab-edge 2 of 3, with either solver.
+The mesh's compliance agrees within 4e-5, except two long-z pairs at 2.2e-4. The pockets' stress over the mesh's on
+long-z runs from −0.5 to +22 % with either solver, so the spread comes from the perturbation and not from the solver
+(`TODO/core-169`). It does not show that a verdict can never flip.
+
+**Memory, the whole Chromium tab.** Some parts use about 100 MB more: the slab went from 330-348 to 429-485 MB and
+slab-edge from 347-393 to 413. Six cases on the final build peak at 413-485 MB; the old build's highest was 610.
+
+| Not adopted | Why |
+|---|---|
+| Keep a hierarchy for later steps | 52-137 iterations when one step old and hundreds when several, against 19-30 fresh; a set-up is about 17 ms on the block |
+| Coarsest level at 4,000 nodes, as for one solve | Set-up 469 ms against 63 at 1,500 nodes, on 18,432 cells |
+| Multigrid in the pocket layout too | Block about 45 ms a step against the factor's 40; long-y 150 against 210; slab-edge's late steps 780 against 340 |
+| Update the numbers, keep the structure | Not built or timed |
+
+**Limits.** One laptop, mostly one run each. No phone. No case but the block in Firefox or WebKit. Nothing above 4,608
+cells was timed end to end.
 
 ## Tasks filed
 

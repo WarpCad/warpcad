@@ -1170,6 +1170,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `testing-074` | Two dev-only specs failed when the dev set ran in parallel: one read a volume before the worker had measured it, and an early click on **Assistant** opened the key sheet on a browser with WebMCP (an app bug, fixed) | Finding | — | none |
 | ✅ `perf-013` | A faster static solve for Lighten's two stress checks: multigrid preconditions every static solve. [`done/perf-013`](done/perf-013-faster-static-solve-for-the-lighten-checks.md) | Finding | — | none |
 | ✅ `ai-087` | `capture_view`'s marker takes outlines (`pathsMm`), so `analyse_hull`'s waterline shows in the picture. [`done/ai-087`](done/ai-087-capture-view-marker-draws-a-waterline.md) | Feature | — | 39 |
+| ✅ `perf-014` | Multigrid preconditions the inner solves of Lighten's mesh optimisation: ten test cases went from about 1,031 s to 554 s in total with the same outcomes (one laptop). The pocket layout is unchanged. [`done/perf-014`](done/perf-014-multigrid-in-the-optimisers-inner-solves.md) | M |
 
 ---
 ---
@@ -2085,5 +2086,6 @@ convention going forward.
 | `ui-221` | 2026-12-25 23:25 | about 35m from the start to this row, part of the landing run included. Sonnet built, drove and landed it. Filed two findings on the panels in that corner. |
 | `ai-087` | 2026-12-25 23:41 | about 40m from the claim to a tested commit; it then waited for edits to `TODO/NEW-TODO.md` to be committed and was landed by a later session. Sonnet built, drove and landed it; it also fixed the preview bridge's 64 KiB limit and a floating-position crash. |
 | `ai-088` | 2026-12-26 00:07 | about 15m from the claim to this row, the landing run still going. Sonnet wrote, drove and landed it. Filed one finding on **Undo AI turn**. |
+| `perf-014` | 2026-12-26 00:40 | about 1h20m from the claim, landing run and waits for the shared slot included. Opus built the solver, Sonnet the docs and landing. Filed `perf-015`. |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

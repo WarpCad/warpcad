@@ -6,8 +6,15 @@ priority: low
 model: opus
 milestone: none — Findings table, filed 2026-12-25 (found by perf-013)
 depends: [perf-013]
-status: open
+status: done
 ---
+
+> **What shipped (2026-12-26).** Multigrid, set up afresh at every step, preconditions the **mesh** optimisation's
+> solves (`topopt/innerSolve.js`), with Jacobi as the fallback; the tolerance and warm start are unchanged. **The premise
+> below is wrong about the pocket layout:** it uses a sparse direct factor and never used Jacobi, so it is unchanged and
+> is now the largest part of the wait on most parts (`TODO/perf-015`). The starting solve also stays on Jacobi. Ten
+> cases went from about 1,031 s to 554 s in total with the same outcomes (one laptop, mostly one run each); some parts
+> use about 100 MB more memory. Figures: `docs/decisions/3d-print-analysis.md`, "The optimiser's own solves".
 
 ## Problem
 

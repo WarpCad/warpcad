@@ -6311,3 +6311,14 @@ Built with Claude Code, reviewed by me.
 **Evidence:** earlier rows marked and cards hidden → TODO/done/ai-088, Problem, and the failing e2e run this session; only the turn's own rows now → diff of src/ai/transcript.js, unit and e2e runs this session
 **Not checked:** a live model, a real phone or tablet
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-26T00:45:00Z] — Multigrid in Lighten's mesh optimisation (perf-014)
+
+**Post:** WarpCad's Lighten now uses multigrid in its mesh optimisation. Ten test parts went from about 1,031 s to 554 s in total with the same outcomes, on one laptop. Some parts use about 100 MB more memory. #CAD #OpenSource
+Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** ten cases 1,031 s to 554 s, slab 183 to 38 s, same outcomes, about 100 MB more memory on some parts → measurements in docs/decisions/3d-print-analysis.md, 'The optimiser's own solves'; multigrid with Jacobi fallback → diff of src/core/analysis/topopt/innerSolve.js
+**Not checked:** a phone, Firefox and WebKit beyond the block case.
+**To Add:** repo URL once public, docs site URL once it exists

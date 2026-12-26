@@ -134,7 +134,7 @@ export function createLightenTool(options = {}) {
     name: 'lighten_part',
     description:
       'Make ONE body lighter while it still carries its loads (TODO/ai-081): a topology optimisation removes the material the loads do not need, down to a target, ' +
-      'with no overhang past the printer’s limit and no member thinner than a printable wall. It takes one to five minutes. ' +
+      'with no overhang past the printer’s limit and no member thinner than a printable wall. It takes from a few seconds to five minutes. ' +
       'Where pockets cut straight through hold as well as the best shape, it lands them in the body’s place: a sketch and a Subtract the user can edit. ' +
       'Otherwise it lands a mesh beside the hidden original, which is not editable. lands.line in the result says which and why: tell the user that first. Undo AI turn restores everything. ' +
       'Give fixed (where it is held), loads (forces in N, kg or lb), keep (faces that must stay: screw faces, a shelf face), and target: a share of its volume or a mass. ' +
@@ -302,7 +302,7 @@ export function optimiseLighten(document, input, ctx = {}, options = {}) {
   }
   if (input.cellCount !== undefined && input.cellCount > LIMITS.lightenCells) {
     return {
-      error: `lighten_part optimises at most ${LIMITS.lightenCells.toLocaleString('en-US')} cells; ${input.cellCount} were asked for. Ask for fewer, or leave cellCount out (the default takes under a minute).`,
+      error: `lighten_part optimises at most ${LIMITS.lightenCells.toLocaleString('en-US')} cells; ${input.cellCount} were asked for. Ask for fewer, or leave cellCount out for the default.`,
     }
   }
   const buildDirection = input.buildDirection ?? [0, 0, 1]

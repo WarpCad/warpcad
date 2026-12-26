@@ -16,8 +16,9 @@ import { createMultigrid } from './multigrid.js'
  * @param {Vec3} dims
  * @param {(i: number, j: number, k: number) => boolean} solid
  * @param {(x: number, y: number, z: number, axis: number) => boolean} [holds] Default: the x = 0 plane, clamped.
+ * @param {(i: number, j: number, k: number) => number} [stiffness] Each cell's factor on the stiffness. Default 1.
  */
-function systemOf(dims, solid, holds = (x) => x === 0) {
+function systemOf(dims, solid, holds = (x) => x === 0, stiffness) {
   const [nx, ny, nz] = dims
   const occupancy = new Uint8Array(nx * ny * nz)
   for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) occupancy[i + nx * (j + ny * k)] = solid(i, j, k) ? 1 : 0
@@ -29,7 +30,8 @@ function systemOf(dims, solid, holds = (x) => x === 0) {
     for (let d = 0; d < 3; d++) held[3 * n + d] = holds(...at, d) ? 1 : 0
   }
   const ke = hex8Stiffness(1, 3250, 0.35, {})
-  return { grid, ke, operator: assembleOperator(grid, ke, held) }
+  const elementScale = stiffness && Float64Array.from(grid.elementCell, (cell) => stiffness(cell % nx, Math.floor(cell / nx) % ny, Math.floor(cell / (nx * ny))))
+  return { grid, ke, elementScale, operator: assembleOperator(grid, ke, held, elementScale) }
 }
 
 /** The same numbers every run, −1 … 1. @param {number} size @param {number} seed */
@@ -42,8 +44,8 @@ function noise(size, seed) {
 }
 
 /** @param {ReturnType<typeof systemOf>} system */
-async function made({ grid, ke, operator }) {
-  const outcome = await createMultigrid(grid, ke, operator)
+async function made({ grid, ke, elementScale, operator }) {
+  const outcome = await createMultigrid(grid, ke, operator, { elementScale })
   if (!outcome.ok) throw new Error(outcome.reason)
   return outcome
 }
@@ -62,6 +64,20 @@ const SHAPES = /** @type {[string, Parameters<typeof systemOf>][]} */ ([
   ['rollers: one axis held on each of three planes', [[11, 6, 5], () => true, (x, y, z, axis) => [x, y, z][axis] === 0]],
   ['held nodes strewn through it', [[9, 6, 7], () => true, (x, y, z, axis) => x === 0 || (x + 2 * y + 3 * z + axis) % 5 === 0]],
   ['more cells than one level holds', [[47, 9, 31], lattice]],
+])
+
+/** What an optimiser calls empty: 10⁹ times softer than full. */
+const VOID = 1e-9
+const FULL_ENDS = (/** @type {number} */ i, /** @type {number} */ last) => i === 0 || i === last
+/** A cell's own number, 0 … 1. */
+const speckle = (/** @type {number} */ i, /** @type {number} */ j, /** @type {number} */ k) => (((i * 73 + j * 179 + k * 283) * 7919) % 1009) / 1009
+
+const UNEVEN = /** @type {[string, Parameters<typeof systemOf>][]} */ ([
+  ['every grey from empty to full', [[24, 8, 12], () => true, undefined, (i, j, k) => (FULL_ENDS(i, 23) ? 1 : VOID + speckle(i, j, k) ** 3)]],
+  ['bars one and two cells thick in a void', [[29, 5, 25], () => true, undefined, (i, j, k) => (FULL_ENDS(i, 28) || lattice(i, j, k) ? 1 : VOID)]],
+  ['full pieces adrift in a void', [[24, 8, 12], () => true, undefined, (i, j, k) => (FULL_ENDS(i, 23) || k < 3 || (i % 6 > 2 && j % 4 > 1 && k > 5 && k < 9) ? 1 : VOID)]],
+  ['nodes held inside a void', [[24, 8, 12], () => true, (x, y, z) => x === 0 || (x === 12 && y === 4 && z === 8), (i, _j, k) => (FULL_ENDS(i, 23) || k < 3 ? 1 : VOID)]],
+  ['more cells than one level holds', [[47, 19, 31], () => true, undefined, (i, j, k) => (FULL_ENDS(i, 46) || lattice(i, j, k) ? 1 : VOID)]],
 ])
 
 describe('createMultigrid', () => {
@@ -95,6 +111,42 @@ describe('createMultigrid', () => {
     expect(apart / largest).toBeLessThan(1e-6)
     expect(fast.iterations).toBeLessThanOrEqual(100)
   }, 30_000)
+
+  it.each(UNEVEN)('cells of uneven stiffness, %s: is symmetric, and gives the work of the plain solve in under 80 iterations', async (_name, args) => {
+    const system = systemOf(...args)
+    const { grid, operator } = system
+    const { precondition } = await made(system)
+    const n = operator.size
+    const a = noise(n, 7)
+    const b = noise(n, 11)
+    const za = new Float64Array(n)
+    const zb = new Float64Array(n)
+    precondition(a, za)
+    precondition(b, zb)
+    expect(Math.abs(dot(za, b) - dot(a, zb)) / Math.sqrt(dot(a, za) * dot(b, zb))).toBeLessThan(1e-6)
+
+    // A push on the far end, as a layout is loaded: never on a cell that is nearly empty.
+    const force = new Float64Array(n)
+    const px = grid.dims[0] + 1
+    for (let node = 0; node < grid.nodeCount; node++) if (grid.latticeOfNode[node] % px === px - 1) force[operator.equationOf[3 * node + 2]] = -1
+    const plain = await solvePcg(operator, force, { tolerance: 1e-8 })
+    const fast = await solvePcg(operator, force, { tolerance: 1e-8, preconditioner: precondition })
+    expect(plain.converged && fast.converged).toBe(true)
+    expect(dot(force, fast.x) / dot(force, plain.x)).toBeCloseTo(1, 9)
+    expect(fast.iterations).toBeLessThan(80)
+  }, 60_000)
+
+  it('all cells at one factor: the same as the plain stiffness that many times over', async () => {
+    const plain = systemOf([13, 7, 5], () => true)
+    const tenth = systemOf([13, 7, 5], () => true, undefined, () => 0.1)
+    const r = noise(plain.operator.size, 7)
+    const a = new Float64Array(r.length)
+    const b = new Float64Array(r.length)
+    ;(await made(plain)).precondition(r, a)
+    ;(await made(tenth)).precondition(r, b)
+    const size = Math.sqrt(dot(a, a) / a.length)
+    for (let i = 0; i < a.length; i++) expect(Math.abs(b[i] / 10 - a[i]) / size).toBeLessThan(1e-9)
+  })
 
   it('leaves the residual it is given alone, and answers the same twice', async () => {
     const system = systemOf([12, 6, 6], lattice)

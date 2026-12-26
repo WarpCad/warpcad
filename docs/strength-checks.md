@@ -307,7 +307,7 @@ prints. The Assistant asks for any you leave out, because it will not guess wher
 > Lighten this bracket to 40 % of its volume. Keep the screw faces and the shelf face. It prints with the back face on the bed.
 
 1. Press **Send**. A line under the tool's name says what it is doing and counts up while it works, and the
-   viewport stays live. Allow **about a minute or two**, and up to five: see
+   viewport stays live. Allow **up to about two minutes** on a laptop, and never more than five: see
    [How long it takes](#how-long-it-takes). **Stop** ends it and changes nothing.
 2. When it finishes, the activity row reads *Lightened* and the part's name, and starts its summary with
    *Editable: …* or *A mesh, not editable: …*.
@@ -362,15 +362,14 @@ away and you are told so. Parts that need more than 50,000 cells are refused wit
 Looking for pockets happens after the mesh is worked out, so it adds to the wait, whether or not it finds any.
 Measured on one laptop, usually once:
 
-- A small block took about **40 seconds to 1 ½ minutes** in Chrome, depending on how it is held. The block in the
-  example above, held at one end, takes about 1 ½ minutes and comes back with ten pockets. Before WarpCad looked for
-  pockets a block took 23 to 36 seconds, so it is still slower than that.
-- A block held at its back took a little over a minute in Firefox and about half a minute in Safari's engine.
-- A block twice as long took about **1 ½ minutes**, and a slab up to about 3.
-- One part pulled along its length took a little over **2 minutes**.
-- A bracket that got a mesh took under a minute.
-- One slab loaded at its edge took about **4 minutes**, and comes back as editable pockets.
+- A small block held at its back took about **25 seconds** in Chrome and Safari's engine, and about 45 in Firefox.
+- The block in the example above, held at one end, takes about **1 ¼ minutes** and comes back with ten pockets.
+- A block twice as long took about **1 ¼ minutes**.
+- A part pulled along its length took **under 2 minutes**.
+- A slab took about **40 seconds**, and a slab loaded at its edge about **2 minutes**.
+- A bracket that got a mesh took about **15 seconds**.
 
+Times are in Chrome unless another browser is named.
 Phones and bigger parts can take longer and were not measured. It stops after **5 minutes**: if the mesh was ready by
 then you get the mesh, and if not, nothing changes. It also stops looking for pockets sooner when its pace shows they
 could not be finished in time, and you get the mesh. **Stop** changes nothing either, even when only the search for

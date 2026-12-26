@@ -25,8 +25,8 @@
  * by more than 0.01.
  *
  * The inner solve is `core-141`'s: one shared hex8 stiffness, the matrix-free operator with a
- * factor per cell (`../fem/assemble.js`), and Jacobi-preconditioned conjugate gradient
- * (`../linalg/pcg.js`), each solve started from the last one's displacement. `solveStatic` itself
+ * factor per cell (`../fem/assemble.js`), and conjugate gradient preconditioned by multigrid
+ * (`./innerSolve.js`), each solve started from the last one's displacement. `solveStatic` itself
  * runs three times: on the full block first, which checks the supports and loads with its own
  * refusals and gives the stiffest compliance there is; then on the final solid cells, which is the
  * honest stiffness of what would be printed.
@@ -88,6 +88,7 @@ import {
   openSolid,
   overhangViolations,
 } from './filters.js'
+import { solveScaled } from './innerSolve.js'
 import { createObjective } from './objective.js'
 import { unitLoads } from './unitLoads.js'
 
@@ -547,7 +548,8 @@ async function optimiseGrid(problem, options, cut) {
       if (factor.ok) preconditioner = factor.precondition
       else if (factor.reason === 'cancelled') return cancelled()
     }
-    const solved = await solvePcg(operator, b, { x0: u, tolerance: solveTolerance, signal, sliceMs, preconditioner })
+    const solving = { x0: u, tolerance: solveTolerance, signal, sliceMs }
+    const solved = cut ? await solvePcg(operator, b, { ...solving, preconditioner }) : await solveScaled({ grid, ke, scale, operator }, b, solving)
     if (solved.reason === 'cancelled') return cancelled()
     if (!solved.converged) {
       return refuse(

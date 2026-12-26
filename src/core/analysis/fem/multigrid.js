@@ -15,6 +15,9 @@
  * - **The mesh's own cells stay matrix-free**, smoothed by damped Jacobi, which needs only `operator.apply`. The
  *   damping needs the largest eigenvalue of D⁻¹·K, and one cell's own is a bound on it, not an estimate (a sum of
  *   cells' xᵀ·Kₑ·x ≤ λ·xᵀ·Dₑ·x is the whole's). The bigger cells are assembled, and take Gauss–Seidel sweeps.
+ * - **Cells may differ in stiffness** (`elementScale`, `TODO/perf-014`), from full to 10⁹ times softer, as a topology
+ *   optimiser's do. Every level is then made of the cells' own, so a set-up is for one set of factors: kept while the
+ *   optimiser moved on a few steps, it took hundreds of iterations.
  * - **It is symmetric**, as conjugate gradient needs: the way up mirrors the way down.
  * - **It cannot make an answer wrong**, only slow: `solvePcg` checks the true residual whatever preconditions it.
  *
@@ -29,7 +32,7 @@ import { dissectionOrder } from './factorStiffness.js'
 /** @typedef {import('../mesh/grid.js').VoxelGrid} VoxelGrid */
 /** @typedef {import('./assemble.js').VoxelOperator} VoxelOperator */
 
-/** A level this small is factored, not made coarser: at a quarter of it the solves took up to half as many iterations again. */
+/** The default, for one solve: at a quarter of it the solves took up to half as many iterations again. */
 const COARSEST_NODES = 4000
 /** Jacobi's damping over the largest eigenvalue: 2 is where it stops converging, and the nearer the better. */
 const DAMPING = 1.9
@@ -73,6 +76,8 @@ const COARSEST_SHIFT = 1e-9
 
 /**
  * @typedef {object} MultigridOptions
+ * @property {Float64Array} [elementScale] One a cell: the factors `operator` was assembled with, as they are now.
+ * @property {number} [coarsestNodes] A level this small is factored, not made coarser. Default {@link COARSEST_NODES}.
  * @property {AbortSignal} [signal] Heard about every `sliceMs`.
  * @property {number} [sliceMs] Default 100 ms.
  */
@@ -88,13 +93,13 @@ const COARSEST_SHIFT = 1e-9
 
 /**
  * @param {VoxelGrid} grid
- * @param {Float64Array} ke The 24 × 24 element stiffness `operator` was assembled from, the same in every cell.
+ * @param {Float64Array} ke The 24 × 24 element stiffness `operator` was assembled from, that of a cell with a factor of 1.
  * @param {VoxelOperator} operator
  * @param {MultigridOptions} [options]
  * @returns {Promise<MultigridOutcome>}
  */
 export async function createMultigrid(grid, ke, operator, options = {}) {
-  const { signal } = options
+  const { signal, coarsestNodes = COARSEST_NODES } = options
   const sliceMs = options.sliceMs ?? 100
   const { equationOf } = operator
   const n = operator.size
@@ -113,18 +118,18 @@ export async function createMultigrid(grid, ke, operator, options = {}) {
   /** @type {Level[]} */
   const levels = []
   let coarser = coarsen(grid.dims, grid.elementCell)
-  let stiffness = firstStiffness(ke, operator.elementDofs, coarser, weights)
+  let stiffness = firstStiffness(ke, options.elementScale, operator.elementDofs, coarser, weights)
   const first = transferOf(grid, coarser.lattice)
   for (;;) {
     if (await stopped()) return { ok: false, reason: 'cancelled' }
-    const level = assembleLevel(coarser.lattice, coarser.cells, stiffness)
+    const level = assembleLevel(coarser.lattice, coarser.cells, stiffness, coarser.lattice.nodeCount <= coarsestNodes)
     levels.push(level)
-    if (coarser.lattice.nodeCount <= COARSEST_NODES) break
+    if (coarser.lattice.nodeCount <= coarsestNodes) break
     if (await stopped()) return { ok: false, reason: 'cancelled' }
     const next = coarsen(coarser.lattice.dims, coarser.cells)
     const above = stiffness
     const own = next.cells
-    stiffness = Array.from(own, () => new Float64Array(576))
+    stiffness = matrices(own.length)
     for (let e = 0; e < above.length; e++) addProduct(above[e], weights[next.child[e]], stiffness[next.parent[e]])
     level.transfer = transferOf(level.lattice, next.lattice)
     coarser = next
@@ -268,19 +273,26 @@ function childWeights() {
   })
 }
 
+/** That many 24 × 24 matrices of zeros in one buffer: thousands of their own, made at every step, held on to memory. @param {number} count */
+function matrices(count) {
+  const all = new Float64Array(576 * count)
+  return Array.from({ length: count }, (_, i) => all.subarray(576 * i, 576 * i + 576))
+}
+
 const product = new Float64Array(576)
 
 /**
- * The stiffness of the first level's cells. Those with the same children and none of them held are the same, and
- * share one matrix: most are, and there can be thousands.
+ * The stiffness of the first level's cells. Without factors, those with the same children and none of them held are the
+ * same, and share one matrix: most are, and there can be thousands.
  *
  * @param {Float64Array} ke
+ * @param {Float64Array | undefined} elementScale
  * @param {Int32Array} elementDofs
  * @param {{ cells: Int32Array, parent: Int32Array, child: Uint8Array }} coarser
  * @param {Float64Array[]} weights
  * @returns {Float64Array[]} 576 a cell.
  */
-function firstStiffness(ke, elementDofs, { cells, parent, child }, weights) {
+function firstStiffness(ke, elementScale, elementDofs, { cells, parent, child }, weights) {
   const children = new Uint8Array(cells.length)
   const held = new Uint8Array(cells.length)
   for (let e = 0; e < parent.length; e++) {
@@ -294,7 +306,7 @@ function firstStiffness(ke, elementDofs, { cells, parent, child }, weights) {
   })
   /** @type {Map<number, Float64Array>} */
   const shared = new Map()
-  const stiffness = Array.from(children, (mask, cell) => {
+  const stiffness = elementScale !== undefined ? matrices(cells.length) : Array.from(children, (mask, cell) => {
     if (held[cell] === 1) return new Float64Array(576)
     let made = shared.get(mask)
     if (made === undefined) {
@@ -306,8 +318,15 @@ function firstStiffness(ke, elementDofs, { cells, parent, child }, weights) {
   })
   const free = new Float64Array(576)
   for (let e = 0; e < parent.length; e++) {
-    if (held[parent[e]] === 0) continue
-    for (let i = 0; i < 24; i++) for (let j = 0; j < 24; j++) free[i * 24 + j] = elementDofs[e * 24 + i] < 0 || elementDofs[e * 24 + j] < 0 ? 0 : ke[i * 24 + j]
+    const factor = elementScale === undefined ? 1 : elementScale[e]
+    if (held[parent[e]] === 0) {
+      if (elementScale === undefined) continue
+      const own = stiffness[parent[e]]
+      const part = whole[child[e]]
+      for (let i = 0; i < 576; i++) own[i] += factor * part[i]
+      continue
+    }
+    for (let i = 0; i < 24; i++) for (let j = 0; j < 24; j++) free[i * 24 + j] = elementDofs[e * 24 + i] < 0 || elementDofs[e * 24 + j] < 0 ? 0 : factor * ke[i * 24 + j]
     addProduct(free, weights[child[e]], stiffness[parent[e]])
   }
   return stiffness
@@ -361,9 +380,10 @@ function transferOf(fine, coarse) {
  * @param {Lattice} lattice
  * @param {Int32Array} cells
  * @param {Float64Array[]} stiffness 576 a cell.
+ * @param {boolean} coarsest
  * @returns {Level}
  */
-function assembleLevel(lattice, cells, stiffness) {
+function assembleLevel(lattice, cells, stiffness, coarsest) {
   const { dims, nodeCount, nodeOfLattice } = lattice
   // The 27 nodes a node can share a cell with, by their offset.
   const slot = new Int32Array(nodeCount * 27).fill(-1)
@@ -390,7 +410,7 @@ function assembleLevel(lattice, cells, stiffness) {
     start[row + 1] = blocks
   }
   // 32 bits are plenty for a sweep, and half the memory. The coarsest level is factored, which is not so forgiving.
-  const sum = nodeCount > COARSEST_NODES ? new Float32Array(blocks * 9) : new Float64Array(blocks * 9)
+  const sum = coarsest ? new Float64Array(blocks * 9) : new Float32Array(blocks * 9)
   for (let e = 0; e < cells.length; e++) {
     nodesOf(e)
     const own = stiffness[e]

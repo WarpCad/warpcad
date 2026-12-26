@@ -19,6 +19,10 @@ the sensitivity stays.
 - After it, the same block held at −X, 222 N down on +X, 40 %, PLA, printed as it sits, built app, 2026-12-25: Chromium
   10 pockets at 1.9 % over the mesh, WebKit 10 at 2.8 %, Firefox 8 at 8.3 %, near the 10 % gate. Node gives 8 at 8.45 %.
 
+- `perf-014` tilted the load by up to 4e-9 (Node): on `long-z` the pockets' stress over the mesh's ran from −0.5 to +22 %,
+  and pockets landed in 4 of 7 runs, the same with either inner solver for the mesh. `slab-edge` landed 2 of 3; the block
+  and `pull` 3 of 3. So the spread comes from the perturbation.
+
 So a part near the gate can get pockets in one browser and a mesh in another, and a very small change of the part's
 shape can change the layout a great deal. `perf-013` saw the same from a 1e-7 change in the starting solve.
 

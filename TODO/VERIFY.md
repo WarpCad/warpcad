@@ -59,6 +59,17 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### perf-014 — Multigrid in the optimiser's inner solves (2026-12-26 00:40)
+
+Lighten's mesh stage was timed on one Apple laptop shared with other work, mostly one run each. No phone was timed, and
+only the block was timed end to end in Firefox (80.3 to 43.5 s) and WebKit (40.7 to 23.4 s). Some parts use about
+100 MB more memory in the Chromium tab than before.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | Block lightened in Chromium, Firefox and WebKit gives the same verdict and peaks as before | OK | Same verdict and peaks in all three (one run each). |
+| 2 | Lighten finishes on a phone without the page being reloaded, with the new memory use | Owner | → `TODO/OWNER.md` E15. |
+
 ### ai-089 — the Mac app waits for a long `lighten_part` (2026-12-25 22:55)
 
 The limits are covered by Rust and unit tests on a mocked clock, and one real 75 s call was driven through the host and
