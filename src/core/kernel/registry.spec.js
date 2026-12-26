@@ -7,7 +7,7 @@ import { add, calcCenterWith, calcSnap, centroidOf, combine, createGroup, isGrou
 import { evaluate, evaluateOp, expand } from './index.js'
 import { HARDWARE_LIBRARY, PRIMITIVE_LIBRARY } from '../library.js'
 
-const { measurements, primitives, transforms } = modeling
+const { booleans, measurements, primitives, transforms } = modeling
 
 /** @typedef {import('@jscad/modeling').geometries.geom3.Geom3} Geom3 */
 /** @typedef {import('@jscad/modeling').geometries.geom2.Geom2} Geom2 */
@@ -2271,6 +2271,95 @@ describe('primitive.sketch — curve outlines, per-slice offset/twist, airfoil l
     })
     expect(openEdgesOf(makeWatertight(wing)).openEdges).toBe(0)
     expect(measurements.measureVolume(wing)).toBeGreaterThan(0)
+  })
+})
+
+describe('primitive.sketch — a Loft turns by the Twist typed, corner to its own corner (TODO/core-173)', () => {
+  /** @param {any[]} slices @param {number} [resolution] */
+  const loft = (slices, resolution = 0) =>
+    /** @type {Geom3} */ (build('primitive.sketch', { params: { center: [0, 0, 0], slices, extrusion: { method: 'loft', resolution } } }))
+  /** @param {number} widthMm @param {number} heightMm */
+  const rect = (widthMm, heightMm) => ({ id: 'p', kind: 'rect', role: 'solid', centerMm: [0, 0], widthMm, heightMm })
+  /** @param {number[][]} pointsMm */
+  const outline = (pointsMm) => ({ id: 'p', kind: 'polyline', role: 'solid', closed: true, pointsMm })
+  /** Slices 6 mm apart. @param {[any, number?][]} list Outline and Twist. */
+  const stack = (...list) => list.map(([profile, rotateDeg = 0], index) => ({ id: `s${index}`, zMm: 6 * index, rotateDeg, profiles: [profile] }))
+  const volume = measurements.measureVolume
+  const five = outline([[-8, -3], [0, -3], [8, -3], [8, 3], [-8, 3]])
+  /** Rectangle 20 × 10 to 16 × 6, each corner on a straight line to its own corner. @param {number} deg */
+  const turnedMm3 = (deg) => 592 + 280 * Math.cos((deg * Math.PI) / 180)
+  /** @param {Geom3} solid */
+  const openEdges = async (solid) => {
+    const { makeWatertight, openEdgesOf } = await import('./watertight.js')
+    return openEdgesOf(makeWatertight(solid)).openEdges
+  }
+
+  it.each([['4 points', rect(16, 6)], ['5 points', five]])('sweeping Twist from 0 to 90° never jumps to the next corner: %s', (_label, upper) => {
+    let before = volume(loft(stack([rect(20, 10)], [upper, 0])))
+    expect(before).toBeCloseTo(872, 6)
+    for (const deg of [...Array.from({ length: 89 }, (_, index) => index + 1), 64.6, 64.7, 90]) {
+      for (const sign of [1, -1]) {
+        expect(volume(loft(stack([rect(20, 10)], [upper, sign * deg]))), `${sign * deg}°`).toBeCloseTo(turnedMm3(deg), 6)
+      }
+    }
+    // The steepest step of a tenth of a degree is under 0.5 mm³; it was 223.5.
+    for (let deg = 60; deg < 70; deg += 0.1) {
+      const now = volume(loft(stack([rect(20, 10)], [upper, deg])))
+      if (deg > 60) expect(Math.abs(now - before), `${deg}°`).toBeLessThan(0.5)
+      before = now
+    }
+  })
+
+  it('is closed at every twist, alone, after a cut and after a union', async () => {
+    const drill = primitives.cylinder({ radius: 1.5, height: 30, center: [0, 0, 3], segments: 24 })
+    const pad = primitives.cuboid({ size: [30, 4, 2], center: [0, 0, 0] })
+    for (const deg of [-120, -90, -64.7, -30, 30, 64.6, 90, 120, 135, 150, 170, 180, 270, 360]) {
+      for (const upper of [rect(16, 6), five]) {
+        const solid = loft(stack([rect(20, 10)], [upper, deg]))
+        expect(await openEdges(solid), `${deg}°`).toBe(0)
+        expect(await openEdges(booleans.subtract(solid, drill)), `${deg}° cut`).toBe(0)
+        expect(await openEdges(booleans.union(solid, pad)), `${deg}° union`).toBe(0)
+      }
+    }
+  })
+
+  it('goes by the turn between neighbours, so whole turns count for nothing', () => {
+    expect(volume(loft(stack([rect(20, 10), 40], [rect(16, 6), 120])))).toBeCloseTo(turnedMm3(80), 6)
+    expect(volume(loft(stack([rect(20, 10), 70], [rect(16, 6)])))).toBeCloseTo(turnedMm3(70), 6)
+    for (const deg of [360, -360, 720]) expect(volume(loft(stack([rect(20, 10)], [rect(16, 6), deg])))).toBeCloseTo(872, 6)
+    expect(volume(loft(stack([rect(20, 10)], [rect(16, 6), 450])))).toBeCloseTo(turnedMm3(90), 6)
+    // A full turn, a quarter at a time: every slice a square, so nothing but Twist could tell.
+    const quarter = volume(loft(stack([rect(20, 20)], [rect(20, 20), 90])))
+    expect(quarter).toBeCloseTo((2 / 3) * 2400, 6)
+    expect(volume(loft(stack(...[0, 90, 180, 270, 360].map((deg) => /** @type {[any, number]} */ ([rect(20, 20), deg])))))).toBeCloseTo(4 * quarter, 6)
+  })
+
+  it('past the turn where the walls would run through each other, the corners are matched as they stand', () => {
+    // 180° would pinch the solid to a point, and at 150° opposite walls cross: joined as if untwisted
+    // outlines had been drawn there, which is what every twist past 65° used to get.
+    expect(volume(loft(stack([rect(20, 10)], [rect(16, 6), 120])))).toBeCloseTo(turnedMm3(120), 6)
+    expect(volume(loft(stack([rect(20, 10)], [rect(16, 6), 150])))).toBeCloseTo(turnedMm3(30), 6)
+    expect(volume(loft(stack([rect(20, 10)], [rect(16, 6), 180])))).toBeCloseTo(872, 6)
+    // Only that pair falls back: the one above it still turns.
+    expect(volume(loft(stack([rect(20, 10)], [rect(16, 6), 180], [rect(20, 10), 260])))).toBeCloseTo(872 + turnedMm3(80), 6)
+  })
+
+  it('turning a round outline still changes nothing, and nothing pinches the walls beside it', () => {
+    const round = { id: 'p', kind: 'circle', role: 'solid', centerMm: [0, 0], radiusMm: 8 }
+    for (const lower of [round, rect(20, 10)]) {
+      const plain = volume(loft(stack([lower], [round])))
+      for (const deg of [11.25, 90, 180]) expect(volume(loft(stack([lower], [round, deg]))), `${deg}°`).toBeCloseTo(plain, 6)
+      expect(volume(loft(stack([lower], [round, 30]))) / plain).toBeGreaterThan(0.99)
+    }
+  })
+
+  it('an outline drawn already turned, with no Twist, is still matched to its nearest corner', () => {
+    const r = (80 * Math.PI) / 180
+    const drawn = [[-8, -3], [8, -3], [8, 3], [-8, 3]].map(([x, y]) => [x * Math.cos(r) - y * Math.sin(r), x * Math.sin(r) + y * Math.cos(r)])
+    const plain = loft(stack([rect(20, 10)], [outline(drawn)]))
+    expect(volume(plain)).toBeGreaterThan(940)
+    // Twist is added to however it was drawn: 80° drawn and -80° typed is the straight block.
+    expect(volume(loft(stack([rect(20, 10)], [outline(drawn), -80])))).not.toBeCloseTo(volume(plain), 0)
   })
 })
 

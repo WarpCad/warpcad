@@ -373,6 +373,34 @@ Step by step, a block with four slanted sides:
 You now have a 6 mm tall block with a 20 × 10 mm base, a 16 × 6 mm top and four flat sides:
 8 corners and 872 mm³.
 
+### How much a Loft can twist between two slices
+
+**Twist** turns a slice by the angle you type. WarpCad matches the corners before the twist is
+applied, so each corner keeps its own walls as it turns and the solid does not slip to the next
+corner (the one exception is below). Only the turn between neighbouring slices matters, so 270° is
+built as −90° is, a whole turn of 360° looks like none, and the same Twist on every slice turns the
+whole solid. Twisting a circle changes nothing.
+
+The walls run straight from one slice to the next, so the middle of the solid narrows as the turn
+grows. A 20 mm square on an equal one, 6 mm up, holds 2,400 mm³. Set the upper **Twist** to `90` and
+it holds 1,600 mm³, because halfway up it is only 71 % as wide.
+
+For a larger turn, add slices, one every 30 to 45°. For the same square:
+
+| Slices (Z in mm / Twist) | Volume |
+| --- | --- |
+| 0 / 0°, 6 / 90° | 1,600 mm³ |
+| 0 / 0°, 3 / 45°, 6 / 90° | 2,166 mm³ |
+| 0 / 0°, 1.5 / 22.5°, 3 / 45°, 4.5 / 67.5°, 6 / 90° | 2,339 mm³ |
+
+Draw the 20 mm square again on each new slice.
+
+Past a certain turn the straight walls would run through each other. That is mostly past roughly
+130° between neighbouring slices, and sooner for some irregular outlines. There the two slices are
+joined corner to nearest corner, as if the twisted outline had been drawn that way, and no message
+says so. With a 16 × 6 mm rectangle over a 20 × 10 mm one, a Twist of `150` therefore looks like a
+turn of 30° the other way. Add a slice in between to get the turn you typed.
+
 ## Extrusion methods
 
 Tap **Extrude ▾** (it shows the current method's name) to choose how the outlines become

@@ -392,7 +392,7 @@ Limits and measurements:
 - A rim Fillet on a rectangle-to-rhombus-to-rectangle Loft was accepted at 0.2 and 0.5 mm only because of how the
   diagonal leaned; it is now refused as "not prismatic". Rim Fillet already refused almost every warped Loft.
 
-## Loft corner matching (`core-168`, `core-172`, 2026-12-26)
+## Loft corner matching (`core-168`, `core-172`, `core-173`, 2026-12-26)
 
 Neighbouring outlines with the same number of points are joined vertex by vertex when that gives clearly flatter walls
 than joining by distance round the outline (`core-168`). The full rules are in the comments of `src/sketch/resample.js`.
@@ -423,6 +423,36 @@ Limits and measurements:
 - The tolerance is a step: on a 16 mm side, a point 0.0159 mm off gives 872.413 mm3 and 0.0161 mm off gives 870.007.
 - Matching 40 slices of 250 and 251 points, mostly in line, takes about 84 ms where it took 52 ms (laptop, Node). Outlines
   of 8 and 9 points stay near 1 ms.
+
+### Twist (`core-173`)
+
+A slice's typed Twist is known, so corners are matched on the outlines **before** their twist and the points they are
+built from turn afterwards (`loftRings` takes `untwistedMm` per slice). Only the turn between neighbours counts. A turn
+drawn into an outline is not known and is matched as before.
+
+Two cases are matched with the twist on, as before:
+
+- **Round outlines** (12 or more evenly spaced points on a circle). A turned circle is the same circle.
+- **Walls that would cross** (`src/sketch/loftWalls.js`). Ruled walls narrow as the turn grows and cross before 180
+  degrees. The built walls are tested, and a pair whose walls cross, or whose waist falls under 1 % of the smaller end's
+  area, goes back to the previous joining. Only that pair does, with no message.
+
+| Twist is followed up to | Degrees |
+|---|---|
+| 20 x 10 mm rectangle to 16 x 6 mm | 144.5 |
+| Equal squares or rectangles | 168.5 |
+| Regular hexagon | 169.5 |
+| An L | 134 |
+| NACA 2412 wing | 133 |
+| 200 random irregular pairs | median 133.5, lowest 5 % below 92.5, minimum 46.5 |
+
+| Rejected | Why |
+|---|---|
+| A fixed angle limit | Crossing starts anywhere from 46.5 to about 170 degrees |
+| An area test alone | Missed crossings with up to 99 % of the area left |
+| Refusing such a twist | Saved projects would stop opening |
+
+Matching a twisted wing of 40 slices by 200 points takes 58.5 ms where it took 38 ms (laptop, Node).
 
 ## Hinges (`core-095`, 2026-11-29)
 

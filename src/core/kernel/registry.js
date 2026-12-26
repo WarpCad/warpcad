@@ -937,6 +937,8 @@ function buildSketch(params, policy) {
         params.slices.map((/** @type {import('../../sketch/profile.js').Slice} */ slice) => ({
           zMm: slice.zMm,
           pointsMm: sketchSliceRegion(slice, policy).solids[0],
+          // Corners are matched before the Twist, so typing one never joins the wrong ones.
+          ...(slice.rotateDeg ? { untwistedMm: sketchSliceRegion({ ...slice, rotateDeg: 0 }, policy).solids[0] } : {}),
         })),
         options.resolution
       )

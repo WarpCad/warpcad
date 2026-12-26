@@ -714,3 +714,84 @@ describe('loftRings looks past points on a straight side when it matches corners
     expect(volume(loft([house, five, rect(12, 9)]).slice(0, 2))).toBeCloseTo(alone, 6)
   })
 })
+
+describe('loftRings matches corners before a slice’s Twist (TODO/core-173)', () => {
+  const rect = (w, h) => [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]]
+  const turn = (ring, deg) => {
+    const r = (deg * Math.PI) / 180
+    return ring.map(([x, y]) => [x * Math.cos(r) - y * Math.sin(r), x * Math.sin(r) + y * Math.cos(r)])
+  }
+  const regular = (n, radius) =>
+    Array.from({ length: n }, (_, index) => [radius * Math.cos((2 * Math.PI * index) / n), radius * Math.sin((2 * Math.PI * index) / n)])
+  const twisted = (zMm, ring, deg) => ({ zMm, pointsMm: turn(ring, deg), untwistedMm: ring })
+  const plain = (zMm, pointsMm) => ({ zMm, pointsMm })
+  const expectSame = (ring, want, label) => {
+    expect(ring, label).toHaveLength(want.length)
+    ring.forEach((point, index) => {
+      expect(point[0], `${label} x${index}`).toBeCloseTo(want[index][0], 9)
+      expect(point[1], `${label} y${index}`).toBeCloseTo(want[index][1], 9)
+    })
+  }
+
+  it('gives the untwisted rings, turned: polygons, an L, side points and wings with washout', async () => {
+    const { naca4 } = await import('./curves.js')
+    const ell = (w, h, t) => [[0, 0], [w, 0], [w, t], [t, t], [t, h], [0, h]]
+    const pairs = [
+      [rect(20, 10), rect(16, 6)],
+      [rect(20, 20), rect(20, 20)],
+      [rect(20, 10), [[-8, -3], [0, -3], [8, -3], [8, 3], [-8, 3]]],
+      [ell(20, 20, 5), ell(16, 16, 4)],
+      [regular(3, 10), regular(3, 8)],
+      [naca4('2412', 120, { points: 60 }), naca4('2412', 70, { points: 47 })],
+      [naca4('4415', 120, { points: 60 }), naca4('0012', 60, { points: 60 })],
+    ]
+    for (const [index, [lower, upper]] of pairs.entries()) {
+      const [a, b] = loftRings([plain(0, lower), plain(6, upper)], 0)
+      // The last pair is a cambered wing to a thin symmetric tip: its walls cross before −40°.
+      for (const deg of index === 6 ? [0.5, -2, 5, -8, 20, -20] : [0.5, -2, 5, -8, 44, 46, -64.7, 90, -90, 120]) {
+        const label = `pair ${index} at ${deg}°`
+        const [low, high] = loftRings([plain(0, lower), twisted(6, upper, deg)], 0)
+        expectSame(low.pointsMm, a.pointsMm, label)
+        expectSame(high.pointsMm, turn(b.pointsMm, deg), label)
+      }
+    }
+  })
+
+  it('equal twists on every slice turn the whole Loft', () => {
+    const rings = [rect(20, 10), regular(5, 9), rect(8, 14)]
+    const still = loftRings(rings.map((ring, index) => plain(6 * index, ring)), 0)
+    const turned = loftRings(rings.map((ring, index) => twisted(6 * index, ring, 77)), 0)
+    still.forEach((ring, index) => expectSame(turned[index].pointsMm, turn(ring.pointsMm, 77), `slice ${index}`))
+  })
+
+  it('a twisted circle is matched as it stands, down to the fewest points one is drawn with', () => {
+    for (const count of [12, 16, 32, 64]) {
+      for (const deg of [7, 90, 200]) {
+        const ring = turn(regular(count, 8), deg)
+        for (const lower of [regular(count, 10), rect(20, 10)]) {
+          expect(loftRings([plain(0, lower), twisted(6, regular(count, 8), deg)], 0)).toEqual(loftRings([plain(0, lower), plain(6, ring)], 0))
+        }
+      }
+    }
+    // An outline whose points all lie on a circle but leave a flat is not round: its turn shows.
+    const flat = regular(16, 8).filter((_, index) => index < 5 || (index > 7 && index < 13))
+    const [, still] = loftRings([plain(0, flat), plain(6, flat)], 0)
+    const [, turned] = loftRings([plain(0, flat), twisted(6, flat, 90)], 0)
+    expectSame(turned.pointsMm, turn(still.pointsMm, 90), 'flats')
+  })
+
+  it('goes back to matching as it stands where the walls would cross, for that pair only', () => {
+    for (const deg of [150, 180, -170]) {
+      expect(loftRings([plain(0, rect(20, 10)), twisted(6, rect(16, 6), deg)], 0), `${deg}°`).toEqual(
+        loftRings([plain(0, rect(20, 10)), plain(6, turn(rect(16, 6), deg))], 0)
+      )
+    }
+    const [, middle, top] = loftRings([plain(0, rect(20, 10)), twisted(6, rect(16, 6), 180), twisted(12, rect(20, 10), 260)], 0)
+    const [low, high] = loftRings([plain(0, rect(16, 6)), twisted(6, rect(20, 10), 80)], 0)
+    const at = middle.pointsMm.findIndex((point) => Math.hypot(point[0] + low.pointsMm[0][0], point[1] + low.pointsMm[0][1]) < 1e-9)
+    expect(at).toBeGreaterThanOrEqual(0)
+    const start = turn(high.pointsMm, 180)[0]
+    expect(top.pointsMm[at][0]).toBeCloseTo(start[0], 9)
+    expect(top.pointsMm[at][1]).toBeCloseTo(start[1], 9)
+  })
+})

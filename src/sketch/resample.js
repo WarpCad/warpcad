@@ -24,6 +24,7 @@
  * @module sketch/resample
  */
 
+import { wallsCross } from './loftWalls.js'
 import { signedAreaMm2 } from './profile.js'
 
 /** @typedef {import('./profile.js').Vec2Mm} Vec2Mm */
@@ -122,6 +123,16 @@ export function resampleClosed(pointsMm, count) {
  * @typedef {object} LoftRing
  * @property {number} zMm
  * @property {Vec2Mm[]} pointsMm
+ */
+
+/**
+ * A slice's outline as {@link loftRings} takes it.
+ *
+ * @typedef {object} LoftOutline
+ * @property {number} zMm
+ * @property {Vec2Mm[]} pointsMm As the body is built from it, Twist and Offset applied.
+ * @property {Vec2Mm[]} [untwistedMm] The same points before the slice's Twist, in the same order;
+ *   absent for a slice that has none.
  */
 
 // --- correspondence (TODO/sketch-008) ----------------------------------------
@@ -684,6 +695,76 @@ function toShared(scale, fractions, sideFlags) {
   })
 }
 
+// --- Twist (TODO/core-173) ---------------------------------------------------
+//
+// Matching sees shapes, not angles, so once a twist brought the next corner nearer than an
+// outline's own, the solid jumped to it: past 64.65° for a 20 × 10 mm rectangle under a 16 × 6 mm
+// one, 45° for a square. But the typed Twist is known. So corners are matched on the outlines
+// **before** their twist, and the points they are built from turn afterwards.
+//
+// Only what lies between two slices counts, so 270° is joined as −90° is, and equal twists on every
+// slice turn the whole solid. A turn *drawn* into an outline is not known, and is matched as ever.
+//
+// Two cases are matched as they stand, twist and all, exactly as before:
+//
+// - **Round outlines.** A turned circle is the same circle, and holding its points to their
+//   twist would only pinch the walls.
+// - **Walls that would cross.** Ruled walls narrow as the turn grows and run through each other
+//   at a turn that depends on the outlines, mostly past 130° (see `loftWalls.js`). Only the pair
+//   they lie between goes back.
+
+/** The fewest points a Circle is ever drawn with: the draft resolution's smallest. */
+const MIN_ROUND_POINTS = 12
+/** How far a round outline's radii and sides may differ, as a share of its radius. */
+const ROUND_RATIO = 1e-3
+
+/**
+ * Whether a ring is a circle: many points, evenly spaced and all as far from the centre.
+ *
+ * @param {readonly Vec2Mm[]} ring
+ * @returns {boolean}
+ */
+function isRound(ring) {
+  if (ring.length < MIN_ROUND_POINTS) return false
+  let cx = 0
+  let cy = 0
+  for (const point of ring) {
+    cx += point[0] / ring.length
+    cy += point[1] / ring.length
+  }
+  const radius = Math.hypot(ring[0][0] - cx, ring[0][1] - cy)
+  const side = 2 * radius * Math.sin(Math.PI / ring.length)
+  return ring.every((point, index) => {
+    const next = ring[(index + 1) % ring.length]
+    return (
+      Math.abs(Math.hypot(point[0] - cx, point[1] - cy) - radius) <= ROUND_RATIO * radius &&
+      Math.abs(Math.hypot(next[0] - point[0], next[1] - point[1]) - side) <= ROUND_RATIO * radius
+    )
+  })
+}
+
+/**
+ * One slice's outline, clean and counter-clockwise, as it is built and as it was before its Twist,
+ * vertex for vertex. The two are the same list when it has none.
+ *
+ * @typedef {object} TwistedRing
+ * @property {Vec2Mm[]} built
+ * @property {Vec2Mm[]} untwisted
+ */
+
+/**
+ * @param {LoftOutline} outline
+ * @returns {TwistedRing}
+ */
+function twistedRing({ pointsMm, untwistedMm }) {
+  const built = cleanRing(normalizeCcw(pointsMm))
+  if (untwistedMm === undefined) return { built, untwisted: built }
+  const untwisted = cleanRing(normalizeCcw(untwistedMm))
+  // A turn keeps lengths, so both lists drop the same vertices; rounding could part them only on
+  // an edge of a millionth of a micrometre, and then the twist is left out of the matching.
+  return { built, untwisted: untwisted.length === built.length ? untwisted : built }
+}
+
 /**
  * Every ring started at its corresponding vertex, and where its vertices sit on the shared scale.
  *
@@ -698,12 +779,14 @@ function toShared(scale, fractions, sideFlags) {
 /**
  * Start and join the rings, matching them on their corners only: the vertices not flagged.
  *
- * @param {readonly Vec2Mm[][]} rings Clean, counter-clockwise, ascending Z.
+ * @param {readonly TwistedRing[]} rings Ascending Z.
+ * @param {readonly boolean[]} asTheyStand Per neighbouring pair, from the bottom: match them with
+ *   their twist on, instead of before it.
  * @param {readonly SideFlags[]} [flagsByRing] {@link onStraightSide} of each; omitted, every
  *   vertex is a corner.
  * @returns {LoftPlan}
  */
-function planLoft(rings, flagsByRing = []) {
+function planLoft(rings, asTheyStand, flagsByRing = []) {
   /** @type {Vec2Mm[][]} */
   const started = []
   /** @type {SideFlags[]} */
@@ -720,25 +803,29 @@ function planLoft(rings, flagsByRing = []) {
   const positions = []
   /** @template T @param {readonly T[]} perVertex @param {SideFlags} flags */
   const atCorners = (perVertex, flags) => perVertex.filter((_, vertex) => !flags[vertex])
-  /** @type {Vec2Mm[]} */
-  let below = []
+  /** @template T @param {readonly T[]} list @param {number} first */
+  const from = (list, first) => [...list.slice(first), ...list.slice(0, first)]
+  // The ring below, from its start: its corners as built and before its twist.
+  /** @type {TwistedRing} */
+  let below = { built: [], untwisted: [] }
   rings.forEach((ring, level) => {
     const flags = flagsByRing[level] ?? []
-    let corners = atCorners(ring, flags)
+    // The bottom ring starts by the same rule as the pair it belongs to.
+    const view = asTheyStand[Math.max(0, level - 1)] ? 'built' : 'untwisted'
+    let corners = atCorners(ring[view], flags)
     /** @type {Joint | null} */
     let joint = null
     if (level === 0) {
       corners = rotateToFarthestPlusX(corners)
     } else {
-      const matched = rotateToMatch(below, corners)
-      joint = jointBetween(below, matched)
+      const matched = rotateToMatch(below[view], corners)
+      joint = jointBetween(below[view], matched)
       joints.push(joint)
-      const start = joint.shift ?? 0
-      corners = [...matched.slice(start), ...matched.slice(0, start)]
+      corners = from(matched, joint.shift ?? 0)
     }
-    const first = ring.indexOf(corners[0])
-    started.push([...ring.slice(first), ...ring.slice(0, first)])
-    sideFlags.push([...flags.slice(first), ...flags.slice(0, first)])
+    const first = ring[view].indexOf(corners[0])
+    started.push(from(ring.built, first))
+    sideFlags.push(from(flags, first))
     const fractions = vertexFractions(started[level])
     if (joint === null) scales.push(null)
     else if (joint.shift === null) scales.push(scales[level - 1])
@@ -749,7 +836,10 @@ function planLoft(rings, flagsByRing = []) {
       })
     }
     positions.push(toShared(scales[level], fractions, sideFlags[level]))
-    below = corners
+    below = {
+      built: atCorners(started[level], sideFlags[level]),
+      untwisted: atCorners(from(ring.untwisted, first), sideFlags[level]),
+    }
   })
   return { started, sideFlags, scales, stations: sharedStations(positions, sideFlags), joints }
 }
@@ -760,15 +850,16 @@ function planLoft(rings, flagsByRing = []) {
  *
  * Outlines with equal numbers of points are always taken as they are (`TODO/core-172`).
  *
- * @param {readonly Vec2Mm[][]} rings Clean, counter-clockwise, ascending Z.
+ * @param {readonly TwistedRing[]} rings Ascending Z.
+ * @param {readonly boolean[]} asTheyStand {@link planLoft}'s.
  * @returns {LoftPlan}
  */
-function chooseLoftPlan(rings) {
-  const plan = planLoft(rings)
-  if (rings.every((ring) => ring.length === rings[0].length)) return plan
-  const flagsByRing = rings.map(onStraightSide)
+function chooseLoftPlan(rings, asTheyStand) {
+  const plan = planLoft(rings, asTheyStand)
+  if (rings.every(({ built }) => built.length === rings[0].built.length)) return plan
+  const flagsByRing = rings.map(({ untwisted }) => onStraightSide(untwisted))
   if (!flagsByRing.some((flags) => flags.includes(true))) return plan
-  const onCorners = planLoft(rings, flagsByRing)
+  const onCorners = planLoft(rings, asTheyStand, flagsByRing)
   const mends = onCorners.joints.some(({ shift }, index) => shift !== null && !plan.joints[index].matched)
   const loses = onCorners.joints.some(({ matched }, index) => !matched && plan.joints[index].matched)
   return mends && !loses && onCorners.stations.length <= MAX_LOFT_POINTS ? onCorners : plan
@@ -779,8 +870,9 @@ function chooseLoftPlan(rings) {
  * vertices, and resampled to one shared count so index i is the same station on every ring
  * (see the correspondence notes above). Neighbours whose corners match are joined corner to
  * corner, whatever points lie along their straight sides; the rest by distance round the outline.
+ * A slice's Twist never changes which corners are joined, up to where the walls would cross.
  *
- * @param {readonly LoftRing[]} rings One outline per slice, in any order.
+ * @param {readonly LoftOutline[]} rings One outline per slice, in any order.
  * @param {number} resolution Wanted points per ring; `0` means automatic (as few as keep
  *   every ring's own vertices). Capped at {@link MAX_LOFT_POINTS}, and never below what
  *   keeps every ring's vertices.
@@ -799,7 +891,33 @@ export function loftRings(rings, resolution) {
     throw new Error(`resample: a Loft outline has ${largest} points — the limit is ${MAX_LOFT_POINTS}`)
   }
 
-  const { started, scales, stations } = chooseLoftPlan(sorted.map((ring) => cleanRing(normalizeCcw(ring.pointsMm))))
+  const outlines = sorted.map(twistedRing)
+  const twisted = outlines.map(({ built, untwisted }) => built !== untwisted)
+  const round = outlines.map(({ untwisted }, index) => (twisted[index] || twisted[index - 1] || twisted[index + 1] ? isRound(untwisted) : false))
+  const asTheyStand = outlines.slice(1).map((_, index) => round[index] || round[index + 1])
+  for (;;) {
+    const joined = resampledRings(sorted, chooseLoftPlan(outlines, asTheyStand), resolution, largest)
+    // Sending one pair back can move the points of the others, so look again until none crosses.
+    const crossing = asTheyStand.map(
+      (stands, index) => !stands && (twisted[index] || twisted[index + 1]) && wallsCross(joined[index].pointsMm, joined[index + 1].pointsMm)
+    )
+    if (!crossing.includes(true)) return joined
+    crossing.forEach((crosses, index) => {
+      if (crosses) asTheyStand[index] = true
+    })
+  }
+}
+
+/**
+ * The rings of a plan, all with one point count.
+ *
+ * @param {readonly LoftOutline[]} sorted Ascending Z.
+ * @param {LoftPlan} plan
+ * @param {number} resolution {@link loftRings}'s.
+ * @param {number} largest The most points any outline was given with.
+ * @returns {LoftRing[]}
+ */
+function resampledRings(sorted, { started, scales, stations }, resolution, largest) {
   const fractionsByRing = started.map(vertexFractions)
   const wanted = Math.min(MAX_LOFT_POINTS, Math.max(resolution > 0 ? resolution : 0, stations.length))
   if (stations.length > MAX_LOFT_POINTS) {

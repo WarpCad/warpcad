@@ -6389,3 +6389,12 @@ Built with Claude Code.
 **Disclosure:** Built with Claude Code.
 **Evidence:** different pockets per engine, identical after, seven cases one run each -> docs/decisions/3d-print-analysis.md, "How far the pocket layout moves on tiny differences"; cause -> same section and TROUBLESHOOTING.md; sensitivity left -> the finding filed with the task
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-26T16:40:05Z] — A Loft turns by the Twist you type (core-173)
+
+**Post:** A twisted Loft in WarpCad now turns by the angle you type. It used to slip to the next corner partway through. The walls run straight between slices, so a big twist narrows the middle, and saved twisted Lofts change shape. Very large turns still fall back. #CAD Built with Claude Code.
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** volumes 1,600 / 2,400 / 2,339 mm3 -> production-build drive this session; slips past 30 to 65 degrees before -> e2e run red on the old source (935.6 mm3 at 64.7 degrees) and TODO/done/core-173; saved Lofts change and the fallback -> diff
+**To Add:** a picture of the twisted square with two and with five slices

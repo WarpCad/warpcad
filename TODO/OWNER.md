@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 216 (numbers between Q16 and Q318, with gaps; 88 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 217 (numbers between Q16 and Q319, with gaps; 88 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 44 | 189 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 20 + 15 | ~63 + 48 + 53 min | Gate 1 follow-ups, file types, Live MCP |
@@ -87,6 +87,22 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q319 · Keep a twisted Loft that narrows in the middle (core-173)?
+
+**Question:** A two-slice Loft twisted 90 degrees now really turns, so its middle narrows: a 20 mm square on an equal one, 6 mm tall, goes from 2,400 to 1,600 mm3, and saved projects change when opened. Past roughly 130 to 170 degrees the walls would cross, so corners are joined as before with no message. Keep that?
+
+**Background:** Before, past about 30 to 65 degrees the solid slipped to the next corner instead of turning. Extra slices give a fuller twist (2,166 mm3 with one in between, 2,339 with three). Irregular outlines can fall back sooner, the worst of 200 random pairs at 46.5 degrees. To look at it: drag in **Sketch**, draw a 20 mm square, **Slices**, **+ Slice**, Z `6`, Twist `90`, draw the same square, **Extrude**, **Loft**, **Done**.
+
+**Options:**
+- **Keep it (Recommended):** no work. The docs say to add a slice every 30 to 45 degrees.
+- **Refuse such a twist:** a message asks for more slices; saved projects with one would need handling.
+- **Build in-between sections automatically:** the solid keeps its width, as Linear's Twist does (`core-183`); heavier solids.
+- **Explain more**
+
+**If deferred:** it stays as it is.
+
+**Answer:** question
 
 #### Q318 · Keep four flat facets on each curved Loft wall (core-171)?
 

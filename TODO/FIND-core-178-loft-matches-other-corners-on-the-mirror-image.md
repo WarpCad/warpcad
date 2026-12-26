@@ -16,6 +16,9 @@ In 40 of 300 random pairs of outlines, `loftRings` matched different corners on 
 **After `core-172` (2026-12-26):** not fixed. Plain outlines are unchanged (34 of 600 random pairs differ in volume when
 mirrored). Pairs with extra points on straight sides improved from 516 to 84 of 600.
 
+**After `core-173` (2026-12-26):** still open, partly better. Of 600 random equal-count pairs with a random Twist, 62 are
+not mirror images, down from 122.
+
 ## Affected files
 
 - `src/sketch/resample.js` (`loftRings`, `rotateToMatch`) and `resample.spec.js`

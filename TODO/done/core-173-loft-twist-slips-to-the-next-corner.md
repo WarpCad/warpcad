@@ -6,8 +6,20 @@ priority: low
 model: opus
 milestone: none — Findings table, filed 2026-12-25 (found while building core-168)
 depends: [core-168]
-status: open
+status: done
 ---
+
+**What shipped (2026-12-26).** Corners are matched on the outlines before their Twist (`loftRings` takes an optional
+`untwistedMm` per slice, passed by `registry.js`) and the points turn afterwards, so a typed Twist turns the Loft by that
+angle. Larger than the proposed fix in two ways. Round outlines (12 or more evenly spaced points on a circle) are matched
+as before. A pair whose straight walls would cross, or whose waist falls under 1 % of the smaller end's area
+(`src/sketch/loftWalls.js`), goes back to the previous joining with no message, so **a jump remains, much later**: a Twist
+is followed to 144.5 degrees for 20 x 10 to 16 x 6 mm, 168.5 for equal squares or rectangles, 169.5 for a hexagon, 134 for
+an L, 133 for a 2412 wing, and a median of 133.5 (minimum 46.5) over 200 random irregular pairs. From 0 to 90 degrees both
+ways the rectangle pair is 592 + 280 cos(twist) mm3 and no 0.1 degree step between 60 and 70 reaches 0.5 mm3. Saved
+twisted Lofts change shape when opened (OWNER.md Q319). Filed `ui-230`, `core-183` and `ai-093`. The unit test
+for closedness after a cut and a union was never seen red for the bug (it failed first on a missing import); the e2e test
+was red against the old source (935.551 mm3 at 64.7 degrees where 711.66 is expected).
 
 ## Problem
 

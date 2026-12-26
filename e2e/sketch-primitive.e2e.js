@@ -454,6 +454,38 @@ test('Loft looks past a Line outline’s point in the middle of a side: 872 mm³
   expect(bodies[0].volume).toBeCloseTo(872, 1)
 })
 
+test('Loft turns by the Twist typed instead of slipping to the next corner: 64.6° and 64.7° (TODO/core-173)', async ({ page }, info) => {
+  await openNewSketch(page)
+  await drawExactRect(page, 20, 10)
+  await page.getByTestId('sketch-slices-toggle').click()
+  await page.getByTestId('sketch-slice-add').click()
+  await expect(page.getByTestId('sketch-slice-row-1')).toHaveAttribute('data-active', 'true')
+  const z = page.getByTestId('sketch-slice-z-1')
+  await z.fill('6')
+  await z.press('Enter')
+  await page.getByTestId('sketch-slices-toggle').click()
+  await drawExactRect(page, 16, 6)
+  await extrude(page, 'loft')
+
+  // 592 + 280 cos(twist). At 64.7° the upper corners were joined to the next ones: 935.6.
+  for (const [twist, volumeMm3] of /** @type {[string, number][]} */ ([['64.6', 712.1], ['64.7', 711.66], ['90', 592]])) {
+    if ((await page.getByTestId('viewport').getAttribute('data-sketch-mode')) !== 'true') {
+      if (isPhone(info) && (await page.getByTestId('inspector-edit-sketch').isHidden())) await page.getByTestId('inspector-tab').click()
+      await page.getByTestId('inspector-edit-sketch').click()
+      await expect(page.getByTestId('viewport')).toHaveAttribute('data-sketch-mode', 'true')
+    }
+    if (await page.getByTestId('sketch-slice-twist-1').isHidden()) await page.getByTestId('sketch-slices-toggle').click()
+    const field = page.getByTestId('sketch-slice-twist-1')
+    await field.fill(twist)
+    await field.press('Enter')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-sketch-preview', 'ok')
+    await page.getByTestId('sketch-done').click()
+    const bodies = await sceneBodies(page)
+    expect(bodies).toHaveLength(1)
+    expect(bodies[0].volume, `Twist ${twist}`).toBeCloseTo(volumeMm3, 1)
+  }
+})
+
 test('a press on a drawn outline still draws — the overlay never swallows the gesture (ui-020 finding #1)', async ({ page }) => {
   await openNewSketch(page)
   await drawCircle(page, 20)

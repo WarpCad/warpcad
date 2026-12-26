@@ -3178,6 +3178,7 @@ reopens with the result intact, and **Edit sketch** on a fresh tube still opens 
 outlines after a reload. Step 10 works with no modifier key; at 390 px the toolbar clears
 the orientation gizmo (finding #2) and nothing pops up over the drawing plane (finding #3).
 
+**Last run**: 2026-12-26 16:39 UTC (`core-173`, lane a2, landing tree; spec, not hand-driven) — **PASS (by spec)**: `e2e/sketch-primitive.e2e.js`, which includes the new twisted Loft case, green in the landing run (pair `chromium-tablet` + `webkit-laptop`, and the dev suite).
 **Last run**: 2026-12-26 15:03 UTC (`core-172`, lane a2, landing tree; spec, not hand-driven) — **PASS (by spec)**: `e2e/sketch-primitive.e2e.js`, which includes the new five-point Loft case, green in the landing run (pair `firefox-laptop` + `webkit-phone`, and the dev suite).
 
 **Last run**: 2026-12-26 05:11 UTC (`core-171`, lane a2, landing tree; spec vs driven: **spec**) — **PASS (by spec)**: `e2e/sketch-primitive.e2e.js`, with a new rectangle-to-rhombus Loft case (800 mm³), green in the landing pair `firefox-tablet` + `chromium-laptop`, and before it on `chromium`, `webkit` and `firefox` laptop. The Loft was also driven by script in a production build (`chromium` 1440x900, `webkit` 390x844): drawn, orbited, split, exported and reopened.
@@ -4372,6 +4373,7 @@ wing** (no new body, its span about 20 % longer) rather than building a second o
 **Repeatable number** (`ai-011`): `ANTHROPIC_API_KEY=… npm run eval:ai -- --case airfoil-wing` runs this
 sentence several times and scores the geometry (`bench/ai/README.md`); it never runs in CI.
 
+**Last run**: 2026-12-26 16:39 UTC (`core-173`, lane a2, landing tree; spec, not hand-driven) — **PASS (by spec)**: `e2e/ai-scripted.e2e.js` (scenario 17 plumbing only; no live model), green in the landing run (pair `chromium-tablet` + `webkit-laptop`, and the dev suite). The documented washed-out wing was also built by script in a production build: its tip's trailing edge sits 2.443 mm above the root's (`sketch-010`).
 **Last run**: 2026-12-26 15:03 UTC (`core-172`, lane a2, landing tree; spec, not hand-driven) — **PASS (by spec)**: `e2e/ai-scripted.e2e.js` (scenario 17 plumbing only; no live model), green in the landing run (pair `firefox-laptop` + `webkit-phone`, and the dev suite).
 
 **Last run**: 2026-12-26 05:11 UTC (`core-171`, lane a2, landing tree; spec vs driven: **spec**) — **PASS (by spec, plumbing and wing geometry)**: `e2e/sketch-airfoil.e2e.js` in the landing pair `firefox-tablet` + `chromium-laptop` and `e2e/ai-scripted.e2e.js` in the dev-only run. A two-slice wing with washout is about 0.2 to 0.3 % lighter. No live model, and the wing was not looked at by hand.
@@ -5559,6 +5561,7 @@ sentence and nothing changes; the stall speed comes from the same result, with C
 row and buttons while the ring is shown, and does not cover it; **See the figures** unfolds it); the spar adds its peak, margins and the g for PLA and PETG; the wrong spar and the
 block are refused in sentences that name only what the panel offers; nothing in the project changes.
 
+**Last run**: 2026-12-26 16:39 UTC (`core-173`, lane a2, landing tree; spec, not hand-driven) — **PASS (by spec)**: `e2e/analysis-panel.e2e.js` (step 6 only; steps 1 to 5 need a live model and were not run), green in the landing run (pair `chromium-tablet` + `webkit-laptop`, and the dev suite).
 **Last run**: 2026-12-26 15:03 UTC (`core-172`, lane a2, landing tree; spec, not hand-driven) — **PASS (by spec)**: `e2e/analysis-panel.e2e.js` (step 6 only; steps 1 to 5 need a live model and were not run), green in the landing run (pair `firefox-laptop` + `webkit-phone`, and the dev suite).
 
 **Last run**: 2026-12-26 05:11 UTC (`core-171`, lane a2, landing tree; spec vs driven: **spec**) — **PASS (scripted half and step 6, by spec)**: `e2e/ai-wing.e2e.js` in the dev-only run (`firefox-tablet` + `chromium-laptop`) and `e2e/analysis-panel.e2e.js` in the landing pair. No live model.

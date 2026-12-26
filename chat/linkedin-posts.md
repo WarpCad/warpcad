@@ -9258,3 +9258,16 @@ Built with Claude Code.
 **Disclosure:** Built with Claude Code.
 **Evidence:** different per engine before, identical after -> docs/decisions/3d-print-analysis.md, "How far the pocket layout moves on tiny differences"; docs example moved -> docs/strength-checks.md diff; spread not improved -> the same section's tables
 **To Add:** repo URL once public, docs site URL once it exists, a picture of the pockets
+
+## [2026-12-26T16:40:05Z] — A Loft turns by the Twist you type (core-173)
+
+**Post:** Twist a slice of a Loft in WarpCad and the solid now turns by the angle you typed. Before, the corner matching looked only at shapes, so past about 30 to 65 degrees (it depends on the outline) the next corner looked closer and the solid slipped to it.
+
+The typed angle was known all along, so corners are now matched before the twist and turned afterwards. Saved twisted Lofts change shape when opened: walls run straight between two slices, so a 20 mm square twisted 90 degrees over 6 mm now holds 1,600 mm3 rather than 2,400. Adding slices keeps more of the width, up to 2,339 mm3 with three in between. Where the walls would run through each other, corners are still joined to the nearest ones.
+
+Built with Claude Code.
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** volumes 1,600 / 2,400 / 2,339 mm3 -> production-build drive this session; slips past 30 to 65 degrees before -> e2e run red on the old source (935.6 mm3 at 64.7 degrees) and TODO/done/core-173; saved Lofts change and the fallback -> diff
+**To Add:** a picture of the twisted square with two and with five slices

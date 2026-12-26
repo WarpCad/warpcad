@@ -15,6 +15,9 @@ status: open
 With 5 points over 5 points and the extra points on different sides, a 20 x 10 to 16 x 6 mm Loft, 6 mm tall, still
 gives 869.576 mm3 where 872 is right. A user sees the same bug `core-172` fixed.
 
+**After `core-173` (2026-12-26):** unchanged. The fix now belongs in `chooseLoftPlan(rings, asTheyStand)`, which takes
+`{ built, untwisted }` rings.
+
 ## Affected files
 
 - `src/sketch/resample.js` (`chooseLoftPlan`, `jointBetween`) and `resample.spec.js`

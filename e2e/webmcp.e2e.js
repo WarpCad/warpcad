@@ -271,7 +271,8 @@ test('a click on Assistant while the tool registry is still loading opens the pa
     await route.continue()
   })
   await page.goto('/', { waitUntil: 'commit' })
-  await expect(page.getByTestId('viewport')).toBeVisible()
+  // `commit` returns before the app has loaded, so this wait covers the dev server's whole cold start.
+  await expect(page.getByTestId('viewport')).toBeVisible({ timeout: 20_000 })
   await expect.poll(() => requested).toBe(true)
 
   await clickAssistant(page)

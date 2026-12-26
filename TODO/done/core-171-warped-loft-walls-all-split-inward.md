@@ -25,7 +25,7 @@ unchanged. One thing can stop building: a rim Fillet on a rectangle-to-rhombus-t
 and 0.5 mm only because of how the diagonal leaned, and is now refused as "not prismatic".
 
 **For the release notes** (`CHANGELOG.md` is generated from commit subjects). This paragraph covers `core-168` and
-`core-172` too, so paste this one only. Every "from" figure is what the last release, v1.36.0, builds:
+`core-172` and `core-173` too, so paste these two paragraphs only. Every "from" figure is what the last release, v1.36.0, builds:
 
 > A saved Loft can change size when next opened. Outlines with the same number of corners and different proportions are
 > now joined corner to corner (a 20 x 10 to 16 x 6 mm block, 6 mm tall, goes from 867.2 to 872.0 mm3), and curved walls
@@ -35,6 +35,12 @@ and 0.5 mm only because of how the diagonal leaned, and is now refused as "not p
 > have different numbers of points (a 16 x 6 mm outline with one such point over 20 x 10 mm, 6 mm tall, goes from 867.2
 > to 872 mm3; a rhombus with one such point over the rectangle goes from 729.2 to 800 mm3). A rim Fillet on a Loft with
 > curved walls may now be refused.
+>
+> A slice's Twist now turns the Loft by the angle typed. Before, past about 30 to 65 degrees depending on the outline, the
+> solid slipped to the next corner. A 20 x 10 mm rectangle to a 16 x 6 mm one, 6 mm tall and twisted 90 degrees, goes from
+> 972 to 592 mm3, and a 20 mm square twisted 90 degrees from 2,400 to 1,600 mm3, because the walls run straight between
+> slices and the middle narrows. Add slices for a fuller twist. Where the walls would run through each other, mostly past
+> 130 degrees between two slices, corners are joined to the nearest ones as before.
 
 ## Problem
 

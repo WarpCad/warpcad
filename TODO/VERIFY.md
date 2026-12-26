@@ -59,6 +59,19 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### core-173: a Loft turns by the Twist typed (2026-12-26 16:05)
+
+Driven by script on a production build, Chromium 1440x900 and 390x844 (touch), software WebGL: a 20 x 10 to 16 x 6 mm
+Loft at Twist 64.6, 64.7, 90 and 150, a 20 mm square twisted 90 degrees over two, three and five slices, and the
+documented wing with 2 degrees of washout. Not tried on a real device or a printed part. On the phone the script left the
+navigation popup open over part of the finished solid.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | Volumes, preview against finished solid, save and reopen, STL at 90 degrees, console | OK | 712.102, 711.66, 592 and 834.487 mm3 on both sizes; square 1,600, 2,165.7 and 2,339.1 against 2,400; 592 after a reload; STL of the 90 degree part 20 triangles, no unmatched edges; wing tip trailing edge 2.443 mm above the root's; no console errors (WebGL driver and blocked service worker warnings only). |
+| 2 | The look of the shapes | OK | 90 degrees on two slices is plainly pinched at mid height; five slices keep the width, with faceted creased sides; 150 reads as a gentle turn the other way. |
+| 3 | Is the narrowing, the change to saved projects and the silent fallback acceptable? | Owner | → `TODO/OWNER.md` Q319. |
+
 ### core-169: the same pockets in every browser (2026-12-26)
 
 Driven on a production build of the merged tree: the Lighten panel on `chromium` 1440x900 and 390x844, `webkit` 820x1180
