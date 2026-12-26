@@ -27,6 +27,8 @@ import { endMovie, loadScene, openApp, settle, shot, startMovie } from './suppor
  *   (`e2e/docs/fixtures/l-bracket.ndjson`, `stress-panel.png`).
  * - "Lightening without the Assistant" (`TODO/ui-210`): the same bracket, Analyse → Lighten, 20 N down, the
  *   back face kept, printed on its back (`TODO/ui-214`), 40 %, and the preview before Apply (`e2e/docs/fixtures/l-bracket.ndjson`, `lighten-panel.png`).
+ * - The same bracket left as it sits (`TODO/core-156`): cuts along two axes, "Editable: 2 pockets in two sketches"
+ *   (`lighten-two-sketches.png`).
  * - "Editable pockets, or a mesh" (`TODO/ai-086`): a 60 × 20 × 30 mm block lightened to 40 % at full size, applied, and
  *   its **Pockets** sketch opened from History (`lighten-pockets-sketch.png`).
  * - "Pressure parts" (`TODO/ai-078`): a 20 mm bore, 3 mm wall tube at 5 bar, the fixed warning
@@ -261,6 +263,37 @@ test.describe('docs media: strength check, without the Assistant', () => {
     await settle(page)
     await page.getByTestId('analysis-panel').evaluate((node) => node.scrollTo(0, 0))
     await shot(page, 'lighten-panel.png')
+  })
+
+  // `TODO/core-156`: the same bracket printed as it sits, the panel's default, gets pockets cut along two axes.
+  test('lighten-two-sketches still', async ({ page }, info) => {
+    test.skip(info.project.name.replace(/-dark$/, '') !== 'docs-laptop', 'laptop-only')
+    test.setTimeout(600_000)
+    await openApp(page)
+    await loadScene(page, 'l-bracket.ndjson', 1)
+    await page.evaluate(async () => {
+      const { useSelectionStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/selection.js')
+      useSelectionStore().select('bracket-1')
+    })
+    const button = page.getByTestId('inspector-analyse-lighten')
+    await button.scrollIntoViewIfNeeded()
+    await button.click()
+    await page.getByTestId('analysis-panel-lighten-held-minus-x').click()
+    await page.getByTestId('analysis-panel-lighten-load-face-plus-x').click()
+    const force = page.getByTestId('analysis-panel-lighten-force')
+    await force.fill('20')
+    await force.blur()
+    await page.getByTestId('analysis-panel-lighten-keep-solid-minus-x').click()
+    await page.getByTestId('analysis-panel-lighten-keep').fill('40')
+    await page.getByTestId('analysis-panel-lighten-run').click()
+    await expect(page.getByTestId('analysis-panel-apply')).toBeVisible({ timeout: 480_000 })
+    // The figures the page quotes.
+    await expect(page.getByTestId('analysis-panel-lands')).toHaveText('Editable: 2 pockets in two sketches')
+    await expect(page.locator('[data-testid="analysis-panel-number"][data-label="New mass"]')).toHaveText('2.74 g')
+    await expect(page.locator('[data-testid="analysis-panel-number"][data-label="Peak stress"]')).toHaveText('25 MPa')
+    await settle(page)
+    await page.getByTestId('analysis-panel').evaluate((node) => node.scrollTo(0, 0))
+    await shot(page, 'lighten-two-sketches.png')
   })
 
   // `TODO/ai-086`: a block that gets pockets: Apply, then History → Pockets → Edit. A full-size run, as a person's.

@@ -6322,3 +6322,13 @@ Built with Claude Code.
 **Evidence:** ten cases 1,031 s to 554 s, slab 183 to 38 s, same outcomes, about 100 MB more memory on some parts → measurements in docs/decisions/3d-print-analysis.md, 'The optimiser's own solves'; multigrid with Jacobi fallback → diff of src/core/analysis/topopt/innerSolve.js
 **Not checked:** a phone, Firefox and WebKit beyond the block case.
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-26T02:38:23Z] — Lighten cuts a bracket along two axes (core-156)
+
+**Post:** WarpCad's Lighten can now give an L bracket editable pockets: two sketches, two cuts, one Undo. Of 14 test cases, 7 passed in every run, 4 in some, 3 never (mesh instead). Brackets wait 45 to 165 s longer. Built with Claude Code, reviewed by me. #CAD #3Dprinting
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #3Dprinting
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 14 cases on 6 bodies, 7 / 4 / 3 split → docs/decisions/3d-print-analysis.md, "Cuts along two axes"; two sketches, two Subtracts, one Undo → same section, Rules, and TODO/VERIFY.md core-156 row 2; 45 to 165 s longer, 14 s to 142 s → same section, "Wait and memory"
+**Not checked:** a phone was not timed; one laptop
+**To Add:** repo URL once public, docs site URL once it exists

@@ -1171,6 +1171,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `perf-013` | A faster static solve for Lighten's two stress checks: multigrid preconditions every static solve. [`done/perf-013`](done/perf-013-faster-static-solve-for-the-lighten-checks.md) | Finding | — | none |
 | ✅ `ai-087` | `capture_view`'s marker takes outlines (`pathsMm`), so `analyse_hull`'s waterline shows in the picture. [`done/ai-087`](done/ai-087-capture-view-marker-draws-a-waterline.md) | Feature | — | 39 |
 | ✅ `perf-014` | Multigrid preconditions the inner solves of Lighten's mesh optimisation: ten test cases went from about 1,031 s to 554 s in total with the same outcomes (one laptop). The pocket layout is unchanged. [`done/perf-014`](done/perf-014-multigrid-in-the-optimisers-inner-solves.md) | M |
+| ✅ `core-156` | Lighten cuts a bracket along two axes when one will not do: two sketches, two Subtracts, one Undo, judged by the same 10 % gate. 7 of 14 cases passed in every run made, 4 only in some, 3 never; brackets wait 45 to 165 s longer. Filed `perf-016` and `core-174`. [`done/core-156`](done/core-156-cuts-along-two-axes.md) | Feature | `ai-086` ✅, `perf-013` ✅, `perf-014` ✅ | 10, 11, 12 |
 
 ---
 ---
@@ -2087,5 +2088,6 @@ convention going forward.
 | `ai-087` | 2026-12-25 23:41 | about 40m from the claim to a tested commit; it then waited for edits to `TODO/NEW-TODO.md` to be committed and was landed by a later session. Sonnet built, drove and landed it; it also fixed the preview bridge's 64 KiB limit and a floating-position crash. |
 | `ai-088` | 2026-12-26 00:07 | about 15m from the claim to this row, the landing run still going. Sonnet wrote, drove and landed it. Filed one finding on **Undo AI turn**. |
 | `perf-014` | 2026-12-26 00:40 | about 1h20m from the claim, landing run and waits for the shared slot included. Opus built the solver, Sonnet the docs and landing. Filed `perf-015`. |
+| `core-156` | 2026-12-26 02:30 | about 1h50m from the start of work at 00:43 to this row, the landing run still to come. Opus built and measured it, Sonnet drove the rest, documented and landed it. Filed `perf-016` and `core-174`. |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

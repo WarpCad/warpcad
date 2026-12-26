@@ -434,3 +434,121 @@ describe('fitPockets, stopped', () => {
     expect(seen.at(-1)).toBe(1)
   })
 })
+
+describe('fitPockets along two axes (TODO/FIND-core-156)', () => {
+  /** An L: a 24 × 16 × 4 mm arm and a 4 × 16 × 20 mm plate at its low x end, its low corner at (3, −5, 7). */
+  const LOW = /** @type {Vec3} */ ([3, -5, 7])
+  const elbow = () => {
+    const document = createDocument({ resolution: 'normal' })
+    const boxed = (/** @type {string} */ id, /** @type {Vec3} */ size) => ({ id, op: 'primitive.cuboid', name: id, params: { size, center: LOW.map((l, a) => l + size[a] / 2) } })
+    document.appendAll([boxed('arm', [24, 16, 4]), boxed('plate', [4, 16, 20]), { id: 'part', op: 'boolean.union', name: 'Elbow', target: 'arm', operands: ['plate'], consumes: ['arm', 'plate'] }], { origin: 'local' })
+    const original = document.bodies()[0].geometry
+    return { document, original, volumeMm3: 24 * 16 * 4 + 4 * 16 * 16 }
+  }
+  /**
+   * The elbow seen along one axis, on 1 mm cells, the first and last millimetre of x kept.
+   *
+   * @param {'y' | 'z'} axis
+   * @param {(u: number, v: number) => number} density
+   * @returns {CutOutline}
+   */
+  const seen = (axis, density) => {
+    const up = axis === 'y' ? 20 : 16
+    const outline = {
+      axis,
+      plane: /** @type {[CutAxis, CutAxis]} */ (axis === 'y' ? ['x', 'z'] : ['x', 'y']),
+      dims: /** @type {[number, number]} */ ([24, up]),
+      originMm: /** @type {[number, number]} */ (axis === 'y' ? [LOW[0], LOW[2]] : [LOW[0], LOW[1]]),
+      cellSizeMm: 1,
+      fromMm: axis === 'y' ? LOW[1] : LOW[2],
+      toMm: axis === 'y' ? LOW[1] + 16 : LOW[2] + 20,
+      density: new Float64Array(24 * up),
+      kept: new Uint8Array(24 * up),
+      inside: new Uint8Array(24 * up),
+    }
+    for (let c = 0; c < 24 * up; c++) {
+      const [i, j] = [c % 24, Math.floor(c / 24)]
+      outline.inside[c] = axis === 'z' || i < 4 || j < 4 ? 1 : 0
+      outline.kept[c] = outline.inside[c] === 1 && (i === 0 || i === 23) ? 1 : 0
+      outline.density[c] = outline.kept[c] === 1 ? 1 : density(i + 0.5, j + 0.5)
+    }
+    return outline
+  }
+  /** Trims the plate above the arm down to its kept layer, and cuts a window out of the arm that ends at that same layer. */
+  const trim = (/** @type {number} */ u, /** @type {number} */ v) => (v > 8 && u < 4 ? 0 : 1)
+  const trimmed = seen('y', trim)
+  const windowed = seen('z', window(1, 4, 18, 12))
+  const KEPT_BACK = /** @type {const} */ ([{ axis: 0, sign: -1, atMm: 3 }])
+  // The plate loses 3 × 16 × 12, the arm 17 × 8 × 4, and the plate's foot (4 to 8 mm up) 3 × 8 × 4.
+  const LEFT = 24 * 16 * 4 + 4 * 16 * 16 - 3 * 16 * 12 - 17 * 8 * 4 - 3 * 8 * 4
+
+  it('pockets from both axes that meet at a kept face land as two sketches and two Subtracts, watertight, with the volume measured', async () => {
+    const { document, original } = elbow()
+    const fit = fitted(await fitPockets({ outline: trimmed, thenOutline: windowed, original, targetVolumeMm3: LEFT, keptFaces: KEPT_BACK }))
+    expect(fit.cut.axis).toBe('y')
+    expect(fit.cut.then.axis).toBe('z')
+    expect(fit.cut.then.then).toBeUndefined()
+    expect(structuredClone(fit.cut)).toEqual(fit.cut)
+    expect(Math.abs(fit.volumeMm3 / LEFT - 1)).toBeLessThanOrEqual(0.002)
+
+    const records = pocketRecords(document, OPERAND, fit.cut)
+    expect(records.map(({ op }) => op)).toEqual(['primitive.sketch', 'transform.rotate', 'boolean.subtract', 'primitive.sketch', 'boolean.subtract'])
+    expect(new Set(records.map(({ id }) => id)).size).toBe(5)
+    expect(records.filter(({ op }) => op === 'primitive.sketch').map(({ name }) => name)).toEqual(['Pockets along Y', 'Pockets along Z'])
+    document.appendAll(records, { origin: 'local' })
+    const bodies = document.bodies()
+    expect(bodies).toHaveLength(1)
+    // `volumeOf` throws on an open edge.
+    expect(volumeOf(bodies[0].geometry)).toBeCloseTo(fit.volumeMm3, 6)
+    expect(areaOnPlane(bodies[0].geometry, 0, 3)).toBeCloseTo(16 * 20, 6)
+    expect(areaOnPlane(bodies[0].geometry, 0, 27)).toBeCloseTo(16 * 4, 6)
+  })
+
+  it('stays closed at every level it might stop at', async () => {
+    const { original, volumeMm3 } = elbow()
+    // Slanted edges, so the level moves both outlines through each other's corners.
+    const alongY = seen('y', (u, v) => (u < 4 && v > 6 ? Math.min(1, Math.max(0, 0.35 + 0.06 * (12 - v) + 0.05 * u)) : 1))
+    const alongZ = seen('z', (u, v) => Math.min(1, Math.max(0, 0.12 * Math.hypot(u - 9, 1.6 * (v - 8)))))
+    let tried = 0
+    for (const share of [0.55, 0.62, 0.7, 0.78, 0.86]) {
+      const outcome = await fitPockets({ outline: alongY, thenOutline: alongZ, original, targetVolumeMm3: share * volumeMm3, keptFaces: KEPT_BACK })
+      expect(outcome.ok || outcome.code, `${share}`).not.toBe('open')
+      if (!outcome.ok) continue
+      tried += 1
+      expect(outcome.volumeMm3).toBeCloseTo(volumeOf(outcome.geometry), 9)
+    }
+    expect(tried).toBeGreaterThanOrEqual(4)
+  })
+
+  it('one outline with nothing to cut leaves one sketch, named as ever', async () => {
+    const { document, original, volumeMm3 } = elbow()
+    for (const [outline, thenOutline, axis] of /** @type {[CutOutline, CutOutline, string][]} */ ([
+      [trimmed, seen('z', () => 1), 'y'],
+      [seen('y', () => 1), windowed, 'z'],
+    ])) {
+      const removed = axis === 'y' ? 3 * 16 * 12 : 17 * 8 * 4 + 3 * 8 * 16
+      const fit = fitted(await fitPockets({ outline, thenOutline, original, targetVolumeMm3: volumeMm3 - removed, keptFaces: KEPT_BACK }))
+      expect(fit.cut.axis).toBe(axis)
+      expect(fit.cut.then).toBeUndefined()
+      expect(pocketRecords(document, OPERAND, fit.cut)[0].name).toBe('Pockets')
+    }
+  })
+
+  it('a volume that steps at one level is met by cutting the second outline deeper than the first', async () => {
+    const { original } = elbow()
+    // Along y the plate goes all at once, at a level of 0.5. Along z the window grows with the level.
+    const stepped = seen('y', (u, v) => (v > 8 && u < 4 ? 0.5 : 1))
+    const growing = seen('z', (u, v) => Math.min(1, Math.max(0, 0.1 * Math.hypot(u - 12, v - 8))))
+    const at = async (/** @type {number} */ level) => {
+      const fit = fitted(await fitPockets({ outline: seen('y', () => 1), thenOutline: growing, original, targetVolumeMm3: level, keptFaces: [] }))
+      return fit
+    }
+    // More than is left once the plate has gone, less than while it stands.
+    const whole = await at(24 * 16 * 4 + 4 * 16 * 16 - 260)
+    expect(whole.level).toBeGreaterThan(0.45)
+    const target = whole.volumeMm3 - 200
+    const fit = fitted(await fitPockets({ outline: stepped, thenOutline: growing, original, targetVolumeMm3: target, keptFaces: [] }))
+    expect(Math.abs(fit.volumeMm3 / target - 1)).toBeLessThanOrEqual(0.002)
+    expect(volumeOf(fit.geometry)).toBeCloseTo(fit.volumeMm3, 9)
+  })
+})

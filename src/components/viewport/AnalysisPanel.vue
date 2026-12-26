@@ -204,7 +204,7 @@ const folded = computed(() => foldable.value && foldAsked.value)
       </BaseButton>
       <template v-if="panel.previewing">
         <BaseButton data-testid="analysis-panel-discard" @click="panel.discard()">Discard</BaseButton>
-        <BaseButton variant="primary" :disabled="!panel.canApply" :title="lands?.as === 'features' ? 'Cut the pockets from the part, as a sketch and a Subtract' : 'Put the lightened part in the project and hide the original'" data-testid="analysis-panel-apply" @click="panel.apply()">Apply</BaseButton>
+        <BaseButton variant="primary" :disabled="!panel.canApply" :title="lands?.as === 'features' ? 'Cut the pockets from the part, as sketches and Subtracts you can edit' : 'Put the lightened part in the project and hide the original'" data-testid="analysis-panel-apply" @click="panel.apply()">Apply</BaseButton>
       </template>
       <BaseButton v-else variant="primary" data-testid="analysis-panel-done" @click="panel.close()">Done</BaseButton>
     </div>

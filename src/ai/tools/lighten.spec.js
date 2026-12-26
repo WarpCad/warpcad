@@ -828,6 +828,72 @@ describe('lighten_part — pockets a person can edit (TODO/FIND-ai-086)', () => 
     expect(live.bodies()[0]).toMatchObject({ id, name: 'Arm', op: 'primitive.cuboid' })
   })
 
+  /** An arm on a wider plate: an extrusion along no axis, so its pockets are cut along two (TODO/FIND-core-156). */
+  const elbow = () => {
+    const document = createDocument()
+    document.appendAll(
+      [
+        { id: 'arm', op: 'primitive.cuboid', name: 'Arm', params: { size: [40, 16, 4], center: [0, 0, 2] } },
+        { id: 'plate', op: 'primitive.cuboid', name: 'Plate', params: { size: [4, 20, 24], center: [-18, 0, 12] } },
+        { id: 'elbow', op: 'boolean.union', name: 'Elbow', target: 'arm', operands: ['plate'], consumes: ['arm', 'plate'] },
+      ],
+      { origin: 'local' },
+    )
+    return { document, id: 'elbow' }
+  }
+  /**
+   * Chosen because it passes the gate at these coarse settings (0.3 % over the mesh): five others tried did not. It tests
+   * what is done with a pass, not how often there is one.
+   */
+  const ON_THE_ELBOW = { ...BRACKET, buildDirection: [0, 0, 1], target: { volumeFraction: 0.7 }, cellCount: 4200, maxIterations: 20 }
+
+  it('a bracket lands two sketches and two Subtracts, says so, and one Undo takes all of it back', async () => {
+    useWorker({ pockets: 'run' })
+    const { document, id } = elbow()
+    /** @type {string[]} */
+    const stages = []
+    const started = /** @type {any} */ (optimiseLighten(document, { ids: [id], ...ON_THE_ELBOW }, { byHand: true, onProgress: (_, stage) => void stages.push(String(stage)) }))
+    const outcome = await started.pending
+    expect(outcome.error).toBeUndefined()
+    const { lands, accuracy, method, assumptions } = outcome.result
+    expect(lands.line).toMatch(/^Editable: \d+ pockets in two sketches$/)
+    expect(lands).toMatchObject({ as: 'features', cutAlong: 'y and z' })
+    expect(accuracy.statement).toContain('evaluated from its own sketches and Subtracts')
+    expect(method).toMatch(/cuts along two axes/)
+    expect(assumptions.join(' ')).toMatch(/straight through along y and z\. .*Undo takes both sketches and both Subtracts back together/)
+    expect(stages.join('|')).toContain('Laying out pockets along y and z')
+
+    const before = document.entries.length
+    const made = writeLightened(document, outcome.landing, { origin: 'local', label: 'Lighten Elbow' })
+    const added = document.entries.slice(before).map(({ record }) => record)
+    expect(added.map(({ op }) => op)).toEqual(['primitive.sketch', 'transform.rotate', 'boolean.subtract', 'primitive.sketch', 'boolean.subtract'])
+    expect(added.map(({ name }) => name).filter(Boolean)).toEqual(['Pockets along Y', expect.stringMatching(/^Subtract/), 'Pockets along Z', 'Elbow lightened'])
+    expect(document.bodies()).toHaveLength(1)
+    expect(document.bodies()[0]).toMatchObject({ id: made.id, name: 'Elbow lightened' })
+    const properties = /** @type {any} */ (massPropertiesOf(document.bodies()[0].geometry))
+    expect(outcome.result.mass.afterG).toBeCloseTo(properties.volumeMm3 * RHO_G_PER_MM3, 3)
+
+    document.undo()
+    expect(document.bodies()).toHaveLength(1)
+    expect(document.bodies()[0]).toMatchObject({ id, name: 'Elbow' })
+    expect(document.records.map((/** @type {any} */ record) => record.id)).toEqual(['arm', 'plate', 'elbow'])
+  })
+
+  it('Undo AI turn takes both sketches and both Subtracts back at once', async () => {
+    useWorker({ pockets: 'run' })
+    const { document: live, id } = elbow()
+    const fork = createDocument()
+    fork.mergeFrom(live.mergeState(), { origin: 'merge' })
+    const result = await call(makeContext({ document: fork }), 'lighten_part', { ids: [id], ...ON_THE_ELBOW })
+    expect(result.lands.line).toMatch(/in two sketches$/)
+    const base = mergeSnapshotOf(live)
+    const landed = live.mergeFrom(fork.mergeState(), { origin: 'ai' })
+    expect(landed.change.added).toHaveLength(5)
+    undoAiTurn(live, { turnId: 't1', recordIds: landed.change.added, revisedIds: [], removedIds: [], base, merged: mergeSnapshotOf(live), change: landed.change, version: live.version })
+    expect(live.bodies()).toHaveLength(1)
+    expect(live.bodies()[0]).toMatchObject({ id, name: 'Elbow', op: 'boolean.union' })
+  })
+
   it('without an axis to cut along it lands the mesh, and says why first', async () => {
     const { document, id } = block()
     const result = await call(makeContext({ document }), 'lighten_part', { ids: [id], ...BRACKET })

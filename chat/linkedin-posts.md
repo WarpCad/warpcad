@@ -9152,3 +9152,21 @@ Built with Claude Code.
 **Evidence:** ten cases 1,031 s to 554 s, slab 183 to 38 s, same outcomes, about 100 MB more memory on some parts → measurements in docs/decisions/3d-print-analysis.md, 'The optimiser's own solves'; multigrid with Jacobi fallback → diff of src/core/analysis/topopt/innerSolve.js
 **Not checked:** a phone, Firefox and WebKit beyond the block case.
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-26T02:38:23Z] — Lighten cuts a bracket along two axes (core-156)
+
+**Post:**
+WarpCad's Lighten removes material a part's loads don't need, then tries to hand the result back as pockets you can edit. The pockets used to go one way only, so an L-shaped bracket could come back as a mesh.
+
+It now also tries cuts along two directions at once: two sketches, two Subtracts, one Undo. The finished part is stress-checked and has to come within 10 % of the mesh, or you get the mesh and the reason. Of 14 cases on 6 test bodies, 7 passed in every run made, 4 only in some, and 3 never. On the docs' bracket printed as it sits, 6.94 g becomes 2.74 g.
+
+The cost is time. A bracket waits 45 to 165 seconds longer than before, and a Use the mesh now button ends the wait. Nothing was printed, and no phone was timed.
+
+Built with Claude Code, reviewed by me.
+
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code, reviewed by me.
+**Evidence:** 14 cases on 6 bodies, 7 / 4 / 3 split → docs/decisions/3d-print-analysis.md, "Cuts along two axes"; 6.94 g to 2.74 g on the docs bracket → docs/strength-checks.md, Lighten result step 2 and the L-shaped bracket row in the same decision section; 10 % gate → "Cuts along two axes", Rules and docs/strength-checks.md; 45 to 165 s longer → "Wait and memory"; Use the mesh now → docs/strength-checks.md; nothing printed, no phone timed, one laptop → "Limits" and "Cuts along two axes" in the decision doc
+**Not checked:** a phone, a printed part, Firefox and WebKit beyond the block case
+**To Add:** repo URL once public, docs site URL once it exists

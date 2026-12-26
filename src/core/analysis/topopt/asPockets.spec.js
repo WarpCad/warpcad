@@ -2,11 +2,12 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { createDocument } from '../../document.js'
+import { triangleSoup } from '../../kernel/meshQuery.js'
 import { packGeometry, unpackGeometry } from '../../kernel/transport.js'
 import * as gridModule from '../mesh/grid.js'
 import { regionNodes } from '../mesh/regions.js'
 import { voxelize } from '../mesh/voxelize.js'
-import { massPropertiesOf } from '../massProperties.js'
+import { closedShellsOf, massPropertiesOf } from '../massProperties.js'
 import { lightenAsPockets } from './asPockets.js'
 import { pocketRecords } from './pockets.js'
 import { MAX_OVER_MESH, POCKET_REFUSAL_CODES, stressCorrection, withinGate } from './pocketsGate.js'
@@ -164,12 +165,12 @@ describe('lightenAsPockets — refusals, each with a code and nothing to land', 
     expect(result.cut).toBeUndefined()
   }
 
-  it('shape: a plate standing on a wider foot is no straight extrusion along any axis', async () => {
+  it('shape: a plate standing on a wider foot is no straight extrusion, and with the foot kept too it can be cut along one axis only', async () => {
     const bracket = bodyOf([40, 20, 4], [
       { id: 'plate', op: 'primitive.cuboid', name: 'Plate', params: { size: [4, 12, 34], center: [-18, 0, 17] } },
       { id: 'bracket', op: 'boolean.union', name: 'Bracket', target: 'part', operands: ['plate'], consumes: ['part', 'plate'] },
     ])
-    isRefused(await lightenAsPockets(problemOf(bracket.geometry, { keptFaces: [] }), QUICK), 'shape')
+    isRefused(await lightenAsPockets(problemOf(bracket.geometry, { keep: [{ side: 'minusX' }, { side: 'minusZ' }], keptFaces: [] }), QUICK), 'shape')
   })
   it('kept: a kept face across both sides', async () => {
     isRefused(await lightenAsPockets(problemOf(geometry, { keep: [{ side: 'minusX' }, { side: 'plusY' }] }), QUICK), 'kept')
@@ -290,5 +291,119 @@ describe('lightenAsPockets: the size of the load (TODO/FIND-core-167)', () => {
     const { clearMpa } = more.tried.find((/** @type {any} */ entry) => entry.clearMpa !== undefined)
     expect(more.reason).toContain(`${clearMpa.toPrecision(3)} MPa`)
     expect(clearMpa / 300).toBeCloseTo(one.tried.find((/** @type {any} */ entry) => entry.clearMpa !== undefined).clearMpa, 9)
+  })
+})
+
+describe('lightenAsPockets: cuts along two axes (TODO/FIND-core-156)', () => {
+  const cuboid = (/** @type {string} */ id, /** @type {number[]} */ size, /** @type {number[]} */ center) => ({ id, op: 'primitive.cuboid', name: id, params: { size, center } })
+  /** @param {any[]} parts The first is the target. */
+  const joined = (...parts) => {
+    const document = createDocument()
+    const [target, ...operands] = parts.map(({ id }) => id)
+    document.appendAll([...parts, { id: 'joined', op: 'boolean.union', name: 'Elbow', target, operands, consumes: [target, ...operands] }], { origin: 'local' })
+    const [body] = document.bodies()
+    return { document, geometry: body.geometry, operand: { id: body.id, terminal: body.recordId, name: body.name, ref: body.recordId } }
+  }
+  /** A body as the stored mesh is. @param {any} geometry */
+  const meshOf = (geometry) => {
+    const { positions, count } = triangleSoup(/** @type {any} */ (closedShellsOf(geometry)).shells[0])
+    return { positions: Float32Array.from(positions.subarray(0, 9 * count)), indices: Uint32Array.from({ length: 3 * count }, (_, i) => i) }
+  }
+  /** A 40 × 16 × 4 mm arm on a wider 4 × 20 × 24 mm plate: no extrusion along any axis. 4,160 mm³. */
+  const elbow = () => joined(cuboid('arm', [40, 16, 4], [0, 0, 2]), cuboid('plate', [4, 20, 24], [-18, 0, 12]))
+  /** The same at half the thickness, so half the mass and four times the bending stress. */
+  const thinElbow = joined(cuboid('arm', [40, 16, 2], [0, 0, 3]), cuboid('plate', [2, 20, 20], [-19, 0, 14]))
+  const change = { mesh: meshOf(thinElbow.geometry), targetVolumeMm3: 2080, volumeFraction: 0.5, loads: [{ side: 'plusX', forceN: [0, 0, -20] }], keptFaces: [{ axis: 0, sign: -1, atMm: -20 }], buildDirection: [0, 0, 1] }
+
+  /** @type {any} */
+  let made
+  /** @type {any[]} */
+  const heard = []
+  const { document, geometry, operand } = elbow()
+  beforeAll(async () => {
+    made = await lightenAsPockets(problemOf(geometry, change), { ...QUICK, onProgress: (fraction, detail) => heard.push([fraction, detail]) })
+  }, 120_000)
+
+  it('a body that is an extrusion along no axis gets pockets along two, which land as the body that was checked', () => {
+    expect(made.ok, made.reason).toBe(true)
+    expect(made).toMatchObject({ axis: 'y', then: 'z' })
+    expect(made.cut).toMatchObject({ axis: 'y', then: { axis: 'z' } })
+    const both = [...made.cut.pockets, ...made.cut.then.pockets]
+    expect(made.pockets).toBe(both.filter((pocket) => pocket.role === 'solid').length)
+    expect(made.points).toBe(both.reduce((sum, pocket) => sum + pocket.pointsMm.length, 0))
+    expect(withinGate(made.stress.clearMpa, made.meshStress.clearMpa)).toBe(true)
+
+    document.appendAll(pocketRecords(document, operand, made.cut), { origin: 'local' })
+    expect(document.bodies()).toHaveLength(1)
+    const landed = /** @type {any} */ (massPropertiesOf(document.bodies()[0].geometry))
+    expect(landed.ok, landed.reason).toBe(true)
+    expect(landed.volumeMm3).toBeCloseTo(made.volumeMm3, 6)
+    expect(Math.abs(made.volumeMm3 / 2080 - 1)).toBeLessThanOrEqual(0.002)
+  })
+
+  it('says why no one axis would do, then what the two gave', () => {
+    expect(made.tried.map((/** @type {any} */ entry) => [entry.axis, entry.then, entry.code])).toEqual([['x', undefined, 'shape'], ['y', undefined, 'shape'], ['z', undefined, 'shape'], ['y', 'z', undefined]])
+    expect(made.tried[3].clearMpa).toBe(made.stress.clearMpa)
+  })
+
+  it('names both axes while it works, never going back', () => {
+    expect([...new Set(heard.map(([, { phase, axis, then }]) => `${phase} ${axis} ${then}`))]).toEqual(['layout y z', 'fit y z', 'check y z', 'meshCheck y z'])
+    for (let i = 1; i < heard.length; i++) expect(heard[i][0]).toBeGreaterThanOrEqual(heard[i - 1][0])
+  })
+
+  it('never tries two where one will do, nor on a plain block that one cannot help', async () => {
+    // The bar the first tests pass on, with a low rib across it: still an extrusion along y, no longer along z.
+    const ribbed = joined(cuboid('bar', SIZE, [0, 0, 10]), cuboid('rib', [4, 10, 1], [0, 0, 20.5]))
+    /** @type {any[]} */
+    const said = []
+    const one = /** @type {any} */ (await lightenAsPockets(problemOf(ribbed.geometry), { ...QUICK, onProgress: (_, detail) => said.push(detail.then) }))
+    expect(one).toMatchObject({ ok: true, axis: 'y' })
+    expect(one.tried.some((/** @type {any} */ entry) => entry.axis === 'z' && entry.code === 'shape')).toBe(true)
+    expect(one.then).toBeUndefined()
+    expect(one.tried.every((/** @type {any} */ entry) => entry.then === undefined)).toBe(true)
+    expect(said.every((then) => then === undefined)).toBe(true)
+
+    const block = await lightenAsPockets(problemOf(bodyOf(SIZE).geometry, { targetVolumeMm3: 60 }), QUICK)
+    expect(block).toMatchObject({ ok: false, code: 'volume' })
+    expect(block.tried?.every((entry) => entry.then === undefined)).toBe(true)
+  })
+
+  it('over the gate, it is refused with how far over', async () => {
+    // The whole part stands in for the mesh: nothing lighter holds as well.
+    const whole = elbow().geometry
+    const outcome = /** @type {any} */ (await lightenAsPockets(problemOf(whole, { ...change, mesh: meshOf(whole), targetVolumeMm3: 4160 * 0.45, volumeFraction: 0.45 }), QUICK))
+    // Its cells are far off the mass asked for, so it is not a comparison at all.
+    expect(outcome).toMatchObject({ ok: false, code: 'mesh' })
+    const ribs = joined(cuboid('arm', [40, 8, 4], [0, 0, 2]), cuboid('plate', [2, 20, 20], [-19, 0, 14]))
+    const strong = /** @type {any} */ (await lightenAsPockets(problemOf(whole, { ...change, mesh: meshOf(ribs.geometry), loads: [{ side: 'plusX', forceN: [500, 0, 0] }] }), QUICK))
+    expect(strong.ok || strong.code).toBe('stress')
+    expect(strong.overPercent).toBeGreaterThan(10)
+    expect(strong.cut).toBeUndefined()
+  })
+
+  it('Stop ends it in the layout, and its pace gives it up early', async () => {
+    const stop = new AbortController()
+    const stopped = await lightenAsPockets(problemOf(geometry, change), { ...QUICK, signal: stop.signal, onProgress: (_, detail) => detail.phase === 'layout' && detail.then === 'z' && stop.abort() })
+    expect(stopped).toMatchObject({ ok: false, code: 'cancelled', cancelled: true })
+
+    let clock = 0
+    let steps = 0
+    vi.spyOn(performance, 'now').mockImplementation(() => clock)
+    try {
+      const late = await lightenAsPockets(problemOf(geometry, change), {
+        ...QUICK,
+        budgetMs: 20_000,
+        onProgress: (_, detail) => {
+          if (detail.phase !== 'layout') return
+          clock += 1000
+          steps += 1
+        },
+      })
+      expect(late).toMatchObject({ ok: false, code: 'time' })
+      expect(late.tried?.at(-1)).toMatchObject({ axis: 'y', then: 'z', code: 'time', reason: expect.stringMatching(/would not have been worked out in the time left/) })
+      expect(steps).toBeLessThanOrEqual(12)
+    } finally {
+      vi.restoreAllMocks()
+    }
   })
 })

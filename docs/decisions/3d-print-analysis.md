@@ -908,7 +908,7 @@ An edit makes the reported stress out of date. The answer should say to run the 
 2. Ask in the Analyse panel which way the part prints. The tool already takes it; the panel always sends "as it sits".
 3. The optimiser held to one cut axis, with a stop: if printing as it sits still fails, the work ends there.
 4. The outline to sketch step, then the tool and panel.
-5. Cuts along two axes, for brackets.
+5. Cuts along two axes, for brackets. Built by `core-156`: "Cuts along two axes", below.
 
 ### Weakest evidence, and what was not done
 
@@ -1227,7 +1227,8 @@ The block went from 80.3 to 43.5 s in Firefox and from 40.7 to 23.4 s in WebKit,
 run each). Near the 50,000-cell cap (47,916 cells, 6 steps, Node, one run) a step went from 15.7-22.1 s to about 1.8 s
 after a first step of 7.5 s.
 
-Pockets now land in 8 of these 10 cases (long-z changed with `core-167`, not with this).
+Pockets now land in 8 of these 10 cases (long-z changed with `core-167`, not with this). Since `core-156` the bracket row lands
+5 pockets in two sketches, not a mesh, and takes 142 s: "Cuts along two axes", below.
 
 **Perturbation study** (Node, the load tilted by up to 4e-9): 16 old and new pairs on four box shapes gave the same
 verdict in all 16. Pockets land for block 3 of 3, long-z 4 of 7, pull 3 of 3 and slab-edge 2 of 3, with either solver.
@@ -1247,6 +1248,99 @@ slab-edge from 347-393 to 413. Six cases on the final build peak at 413-485 MB; 
 
 **Limits.** One laptop, mostly one run each. No phone. No case but the block in Firefox or WebKit. Nothing above 4,608
 cells was timed end to end.
+
+## Cuts along two axes
+
+2026-12-25 UTC, `core-156`. Lighten looks for pockets along one axis first, as before. When none passes, and at least one
+usable axis was refused because the body is not a straight extrusion that way, it also tries cuts along two axes at once
+(`core/analysis/topopt/columns.js`): a sketch and a Subtract each, "Pockets along Y" then "Pockets along Z", one Undo,
+and the line "Editable: 2 pockets in two sketches". The same 10 % gate judges the finished part, and when it does not
+pass the mesh lands with the reason. A block or a slab never tries it and waits no longer.
+
+### What was measured
+
+Node, the shipped settings, PLA, linear analysis, 40 % of the volume kept (`gallows` 50 %). The bodies were chosen
+before any result. **docs** is the docs' L-shaped bracket, 20 N down. **offset** is a 6 mm arm, 60 x 20 mm, off one side
+of a 5 x 50 x 50 mm plate, 100 N down, and **sideload** the same with 60 N sideways as well. **corner** is three 5 mm
+walls, 50 mm square, meeting at a corner, 150 N down. **post** is a 14 x 18 x 32 mm post on a 60 x 30 x 12 mm base,
+150 N sideways. **gallows** is a 6 mm arm, 60 x 40 mm, out from the top of a 5 x 40 x 60 mm plate, 89 N (20 lb) down.
+The bed is the face the part prints on. "Over" is the pockets' peak against the mesh's, 5 mm clear of the held and
+loaded faces.
+
+| Case, bed | Two-axis / mesh, MPa | Over | Repeat runs | Verdict |
+|---|---|---|---|---|
+| docs, -z | 19.72 / 23.45 | -15.9 % | load tilted by ±1e-9 and 1e-7 same; 180 and 220 iterations -14.4 %; filter 2.2 and 4.3 mm -7.2 and -11.0 % | firm |
+| docs, -x | 21.73 / 16.76 | +29.7 % | ±1e-9 same | mesh |
+| docs, -y | 27.79 / 17.54 | +58.4 % | ±1e-9 same | mesh |
+| offset, -z | 62.80 / 115.73 | -45.7 % | 1e-9 same; 180/220 -47.4/-45.9; filter 2.5/5 mm -48.4/-47.2 | firm |
+| offset, -x | 72.58 / 121.30 | -40.2 % | 1e-9 -40.1; 180/220 -25.8/-48.3 | firm |
+| sideload, -z | 78.79 / 130.16 | -39.5 % | 1e-9 -39.7; 180/220 -40.5/-40.4 | firm |
+| sideload, -x | 112.49 / 154.43 | -27.2 % | 1e-9 same; 180 falls in 2 pieces; 220 -16.3 | fragile |
+| corner, -z | 18.60 / 17.18 | +8.2 % | 1e-9 +2.0; -1e-9 refused, in pieces; 1e-7 +0.7; Chromium +0.4 | fragile |
+| corner, -x | 18.50 / 16.84 | +9.9 % | ±1e-9 +18.2/+18.3; 1e-7 +14.8 | fragile |
+| corner, -y | 22.89 / 20.42 | +12.1 % | not repeated | mesh |
+| post, -z | 12.25 / 11.92 | +2.8 % | ±1e-9 same; 1e-7 +3.0; 180 +1.9; 220 +13.6 | fragile |
+| post, -y | 25.80 / 37.24 | -30.7 % | ±1e-9 same; 180/220 -30.7/-30.8 | firm |
+| gallows, -x | 26.63 / 33.63 | -20.8 % | 1e-9 same; 180/220 -20.8/-23.5; filter 2.5/5 mm -39.9/-26.7 | firm |
+| gallows, -y | 32.96 / 31.48 | +4.7 % | ±1e-9 same; 180/220 +4.0/-12.5 | firm |
+
+Of 14 cases on 6 bodies, 7 pass in every run made, 4 only in some, and 3 never (they get the mesh). Several of the
+large passes are partly a poor mesh, not only good pockets. Four more cases (post -x, offset -y, sideload -y, gallows
+-z) have no comparison, because the mesh stage itself is refused there today. Nothing was printed.
+
+The gate leaves out 5 mm at the held and loaded faces, so the whole-part peak can be worse than the mesh's while the
+judged peak is better: on the docs bracket on -z the app shows 25.0 MPa for the pockets and 15.7 MPa for the mesh.
+
+`gallows` is the "bracket" of the `ai-086` and `perf-014` tables above, which got a mesh. It now lands 5 pockets in two
+sketches on -x.
+
+### Rules
+
+- Axes able to empty at least 10 % of the body. If all three can, the two that empty the most (that choice has only a
+  unit test).
+- Four cells to the thinnest wall, a filter of 3 cells or 2.5 mm, whichever is larger, cells never under 5/6 mm, and
+  about 5,000 to 12,000 of them.
+- Penalty, projection, stress weight, steps and gate are the one-axis values.
+- One multigrid set-up a step, shared by the load and stress solves, with a coarsest level of 500 nodes.
+- When the volume steps over the target, one outline is held and the other is cut deeper.
+
+Three rules were made after seeing a result: the rounding of kept layers (docs -z), the floor of 5,000 cells (post) and
+the split-level fit (gallows -y). So those three cases are not held-out.
+
+| Not adopted | Why |
+|---|---|
+| Reuse the multigrid's buffers | 792-802 MB against 718 (development builds) |
+| Another pair of axes | corner along x and z was +38.6 %; post with a z axis fell in 2 pieces |
+
+### Wait and memory
+
+A whole Lighten run, production build, one laptop, mostly one run each. Total seconds and the tab's peak MB:
+
+| Case, bed | Browser | s | MB |
+|---|---|---|---|
+| docs, -z | Chromium | 78 | 612 |
+| docs, -z | Firefox | 145 | 531 |
+| docs, -z | WebKit | 78, 76 | 1,969, 880 |
+| offset, -z | Chromium | 126 | 551 |
+| offset, -x | Chromium | 123 | 486 |
+| post, -y | Chromium | 63 | 554 |
+| corner, -z | Chromium | 168 | 594 |
+| gallows, -x | Chromium | 142 | 642 |
+| gallows, -y (another run loading the machine) | Chromium | 185 | 545 |
+
+**A bracket waits 45 to 165 s longer than before.** gallows -x was answered with a mesh in 14 s and now takes 142 s.
+**Use the mesh now** still ends the search. Chromium's peak was 642 MB at most, against 610 MB for the worst case
+before. One-axis long-y in the same harness, old code and new, gave 583 and 588, and 574 and 576 MB. That is higher than
+the 413-485 MB that `perf-014` recorded, and the two harnesses do not agree. WebKit's figure swings widely with or
+without this change (the old build also reached 1,689 MB).
+
+The one-axis results of long-y, slab-edge, pull and block are identical through the old and new code. block-x, block-y,
+long-z, long-x and slab were not run again.
+
+### Limits
+
+No phone was timed. The pace check gives up early there and lands the mesh, which only a unit test with a faked clock
+covers. One plastic, linear analysis, one laptop. Parts like `corner` flip between pockets and a mesh on tiny changes.
 
 ## Tasks filed
 

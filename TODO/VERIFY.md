@@ -59,6 +59,17 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### core-156 — Lighten a bracket with cuts along two axes (2026-12-26 02:30)
+
+Driven on the production build, Chromium 1440x900, on the docs bracket. The wait and the memory on a phone are the open
+part.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | **Use the mesh now** while it lays out pockets along two axes | OK | The mesh landed in under a second with "you chose not to wait for pockets", was not replaced later, and one Undo restored the bracket. |
+| 2 | Two sketches: one Undo, Redo, reload, Download, Open, STL, a point dragged in the second sketch | OK | One Undo restored the project exactly; reload and Open were equal; the STL (280 triangles) had 0 unmatched sides, 2209.99 mm3; the drag took the part to 2217.04 mm3 and Undo put it back. STL not opened in another program. |
+| 3 | The wait and the tab's memory on a phone | Owner | → `TODO/OWNER.md` E15. |
+
 ### perf-014 — Multigrid in the optimiser's inner solves (2026-12-26 00:40)
 
 Lighten's mesh stage was timed on one Apple laptop shared with other work, mostly one run each. No phone was timed, and

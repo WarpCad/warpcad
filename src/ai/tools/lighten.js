@@ -11,7 +11,8 @@
  * That shape is a mesh. A second stage in the worker (`core/analysis/topopt/asPockets.js`) then looks for
  * pockets cut straight through the original that hold as well at the same mass, and checks the pocketed part
  * itself. When it passes, a sketch, its turn and a Subtract land **in the original's place**, and the mass,
- * stress, margin and movement given are that part's own. Otherwise **the mesh** lands beside the original, which
+ * stress, margin and movement given are that part's own. A bracket may be cut along two axes, with a sketch and a
+ * Subtract for each (`TODO/FIND-core-156`). Otherwise **the mesh** lands beside the original, which
  * is hidden, and the answer says why ({@link meshBecause}). `lands` says which, and comes first.
  *
  * The mesh enters the document as an import does (`docs/decisions/mesh-import.md`): a project part
@@ -135,7 +136,7 @@ export function createLightenTool(options = {}) {
     description:
       'Make ONE body lighter while it still carries its loads (TODO/ai-081): a topology optimisation removes the material the loads do not need, down to a target, ' +
       'with no overhang past the printer’s limit and no member thinner than a printable wall. It takes from a few seconds to five minutes. ' +
-      'Where pockets cut straight through hold as well as the best shape, it lands them in the body’s place: a sketch and a Subtract the user can edit. ' +
+      'Where pockets cut straight through hold as well as the best shape, it lands them in the body’s place: a sketch and a Subtract the user can edit, or two of each for a bracket. ' +
       'Otherwise it lands a mesh beside the hidden original, which is not editable. lands.line in the result says which and why: tell the user that first. Undo AI turn restores everything. ' +
       'Give fixed (where it is held), loads (forces in N, kg or lb), keep (faces that must stay: screw faces, a shelf face), and target: a share of its volume or a mass. ' +
       'If the user has not said where it is held, loaded, what must stay, or how it prints, ask them; do not guess. ' +
@@ -434,14 +435,17 @@ export function meshBecause({ code, overPercent = 0, superseded }) {
   return `A mesh, not editable: ${why}.`
 }
 
-/** What each phase of the search for pockets is, for the progress. @param {{ phase: string, axis: string }} detail */
-const pocketStage = ({ phase, axis }) =>
+/** The way or ways the pockets are cut, for a sentence. @param {{ axis: string, then?: string }} cuts */
+const cutAlong = ({ axis, then }) => (then === undefined ? axis : `${axis} and ${then}`)
+
+/** What each phase of the search for pockets is, for the progress. @param {{ phase: string, axis: string, then?: string }} detail */
+const pocketStage = ({ phase, ...cuts }) =>
   phase === 'layout'
-    ? `Laying out pockets along ${axis}`
+    ? `Laying out pockets along ${cutAlong(cuts)}`
     : phase === 'fit'
-      ? `Fitting the pockets along ${axis}`
+      ? `Fitting the pockets along ${cutAlong(cuts)}`
       : phase === 'check'
-        ? `Checking the stress with pockets along ${axis}`
+        ? `Checking the stress with pockets along ${cutAlong(cuts)}`
         : 'Checking the mesh beside the pockets'
 
 /** @returns {{ error: string, cancelled: true }} */
@@ -891,7 +895,8 @@ function pocketOutcome(plan, input, body, pockets, { stale, byHand }) {
   const massAfterG = pockets.volumeMm3 * plan.material.densityGPerMm3
   const savedG = plan.massBeforeG - massAfterG
   const savedPercent = (savedG / plan.massBeforeG) * 100
-  const line = `Editable: ${pockets.pockets} pocket${pockets.pockets === 1 ? '' : 's'} in one sketch`
+  const two = pockets.then !== undefined
+  const line = `Editable: ${pockets.pockets} pocket${pockets.pockets === 1 ? '' : 's'} in ${two ? 'two sketches' : 'one sketch'}`
   const movesMore = (stress.movesMm / meshStress.movesMm - 1) * 100
   const moves = movesMore >= 1 ? `It moves ${text(stress.movesMm)} mm under the load, ${text(movesMore)} % more than the mesh would (${text(meshStress.movesMm)} mm).` : ''
   /** @type {Record<string, any>} */
@@ -900,7 +905,7 @@ function pocketOutcome(plan, input, body, pockets, { stale, byHand }) {
       as: 'features',
       line,
       pockets: pockets.pockets,
-      cutAlong: pockets.axis,
+      cutAlong: cutAlong(pockets),
       against: {
         pocketsMPa: stress.clearMpa,
         meshMPa: meshStress.clearMpa,
@@ -917,7 +922,7 @@ function pocketOutcome(plan, input, body, pockets, { stale, byHand }) {
     mesh: { cellSizeMm: lattice.cellSizeMm, cells: lattice.cells },
     accuracy: {
       statement:
-        `The mass, the peak stress, the margin and the movement are those of the pocketed part itself: evaluated from its own sketch and Subtract, cut afresh into ${lattice.cells.toLocaleString('en-US')} cells of ${text(lattice.cellSizeMm)} mm and solved. ` +
+        `The mass, the peak stress, the margin and the movement are those of the pocketed part itself: evaluated from its own ${two ? 'sketches and Subtracts' : 'sketch and Subtract'}, cut afresh into ${lattice.cells.toLocaleString('en-US')} cells of ${text(lattice.cellSizeMm)} mm and solved. ` +
         `Its peak 5 mm clear of the held and loaded faces is ${text(stress.clearMpa)} MPa; the mesh of the same mass, on the same cells, has ${text(meshStress.clearMpa)} MPa. ` +
         (stress.volumeError > 0 ? `Those cells hold ${text(stress.volumeError * 100)} % more than the part, so its stresses and its movement are raised to make up for it. ` : '') +
         'Stress is taken at cell centres on a stair-stepped surface: a bending peak on a smooth face reads low by about one cell over the depth, and at a sharp inside corner or where it is held it grows as the cells shrink, so read it as a place and a size, not a precise figure.',
@@ -925,13 +930,13 @@ function pocketOutcome(plan, input, body, pockets, { stale, byHand }) {
     summary:
       `${line}. ${body.name} lightened from ${text(plan.massBeforeG)} g to ${text(massAfterG)} g (${text(savedPercent)} % lighter) in ${plan.material.name}; ` +
       `peak von Mises ${text(stress.peakMpa)} MPa, ${stress.where}.${moves === '' ? '' : ` ${moves}`} It is cut from the original, which stays in the timeline.`,
-    method: 'Topology optimisation held to cuts along one axis, its outline drawn as pockets in one sketch and subtracted from the original. Mass after: the pocketed part’s own volume times the material’s density.',
+    method: `Topology optimisation held to cuts along ${two ? 'two axes, their outlines drawn as pockets in a sketch each' : 'one axis, its outline drawn as pockets in one sketch'} and subtracted from the original. Mass after: the pocketed part’s own volume times the material’s density.`,
     assumptions: [
       ...pockets.assumptions,
       ...heldAndMadeOf(plan),
       'Each load is spread over the surface it names by area; the material under a load and under each kept face is kept.',
       printedOn(plan.buildDirection),
-      `The pockets go straight through along ${pockets.axis}. Editing their sketch changes the part and not these figures: check it again after an edit. ${byHand ? 'Undo' : 'Undo AI turn'} takes the sketch and the Subtract back together.`,
+      `The pockets go straight through along ${cutAlong(pockets)}. Editing ${two ? 'either' : 'their'} sketch changes the part and not these figures: check it again after an edit. ${byHand ? 'Undo' : 'Undo AI turn'} takes ${two ? 'both sketches and both Subtracts' : 'the sketch and the Subtract'} back together.`,
     ],
     notChecked: [...pockets.notChecked, 'Whether a pocket’s roof needs support where it is wider than your printer bridges.', 'Whether the new part fits what it mounts to beyond the kept faces.'],
     safetyFactorApplied: false,

@@ -4,7 +4,8 @@
  * `docs/decisions/3d-print-analysis.md`, "How the tool should check and report"). It takes the lightened mesh
  * that is already made, and looks for pockets cut straight through the original that hold as well at the same mass:
  *
- * 1. **layout**: for each axis `./cuts.js` accepts, the optimiser held to cuts along it.
+ * 1. **layout**: for each axis `./cuts.js` accepts, the optimiser held to cuts along it. When none of them passes and the
+ *    body is no straight extrusion, held to cuts along two axes at once (`./columns.js`).
  * 2. **fit**: the layout as pockets in one sketch, and the body they leave (`./pockets.js`).
  * 3. **check**: *that body*, cut afresh into about {@link CHECK_CELLS} cells and solved. Never the layout's cells, and
  *    never the mesh's figures.
@@ -26,7 +27,9 @@
  * One axis costs an optimisation, the slowest step here. `budgetMs` stops the work wherever it is. An axis that has
  * passed by then is still given; with none, the refusal is `time`. The axis the part prints along goes first, because
  * its pockets are upright walls with no overhang, and then the one with the fewest columns. A second is started only when
- * the time the first took is still there. A layout is given up as soon as the pace of its own steps shows that even the
+ * the time the first took is still there. Two axes at once come last, because one sketch is easier to edit than two and
+ * that layout solves the whole body; they are not tried where the body is an extrusion along every axis they could use
+ * (a block, a slab), so such a part waits no longer for its answer. A layout is given up as soon as the pace of its own steps shows that even the
  * fewest it can settle in would run past the end (`TODO/perf-013`): it could only be thrown away.
  *
  * Framework-free, runs in the analysis worker (`../analysisJob.js`). World millimetres, N, MPa.
@@ -43,6 +46,7 @@ import { closedShellsOf } from '../massProperties.js'
 import * as gridModule from '../mesh/grid.js'
 import { SIDES, regionNodes, whereIn } from '../mesh/regions.js'
 import { latticesOver, scanOccupancy } from '../mesh/voxelize.js'
+import { DESIGN_CELL_MM, axesToCut, twoCutCellMm, wallMmOf } from './columns.js'
 import { CUT_SETTINGS, fewestCutSteps, slabOfCut } from './cuts.js'
 import { fitPockets } from './pockets.js'
 import { CLEAR_MM, stressCorrection, withinGate } from './pocketsGate.js'
@@ -64,8 +68,6 @@ const { geometries } = modeling
 /** Solid cells of the stress check: at half as many a part passed that this many failed. */
 export const CHECK_CELLS = 60_000
 
-/** The layout's cells, mm: at 2.3 mm its joints hinged. */
-const DESIGN_CELL_MM = 5 / 6
 /** The most columns a layout is solved on. Past it the cells grow, and the filter with them. */
 const MAX_COLUMNS = 4000
 /** The most cells in the box the layout's grid is cut from: only one layer of it is solved. */
@@ -74,6 +76,9 @@ const MAX_DESIGN_CELLS = 250_000
 const MAX_VOLUME_ERROR = 0.05
 /** Crumbs the check's cells may drop, as a share of them: a spur thinner than a cell. */
 const MAX_CRUMBS = 0.005
+
+/** The search along two axes, in shares of the progress one axis has: its layout takes about that much longer. */
+const TWO_AXES_SHARE = 2
 
 /** The share of a layout's steps its pace is timed from: the first few are slow, while the code is still being compiled. */
 const PACE_FROM = 0.1
@@ -106,7 +111,8 @@ const AXES = /** @type {const} */ (['x', 'y', 'z'])
  * @property {AbortSignal} [signal] Heard inside the layout and the solves, between booleans, and between stages.
  * @property {number} [budgetMs] When to stop, ms from the call.
  * @property {number} [sliceMs]
- * @property {(fraction: number, detail: { phase: AsPocketsPhase, axis: CutAxis }) => void} [onProgress] 0 to 1, never backwards.
+ * @property {(fraction: number, detail: { phase: AsPocketsPhase, axis: CutAxis, then?: CutAxis }) => void} [onProgress] 0 to 1, never
+ *   backwards. `then` with cuts along two axes.
  * @property {number} [designCellMm] For a spec: coarser.
  * @property {number} [iterations] For a spec: fewer.
  * @property {number} [checkCells] For a spec: fewer.
@@ -126,6 +132,7 @@ const AXES = /** @type {const} */ (['x', 'y', 'z'])
 /**
  * @typedef {object} TriedAxis
  * @property {CutAxis} axis
+ * @property {CutAxis} [then] The second, when two were cut along at once.
  * @property {number} [clearMpa] When it came as far as the check.
  * @property {AsPocketsCode | 'input'} [code] When it was refused.
  * @property {string} [reason]
@@ -135,9 +142,10 @@ const AXES = /** @type {const} */ (['x', 'y', 'z'])
  * @typedef {object} AsPockets
  * @property {true} ok
  * @property {CutAxis} axis
+ * @property {CutAxis} [then] The second sketch's, when there are two.
  * @property {PocketCut} cut For `pocketRecords`.
- * @property {number} pockets
- * @property {number} points Outline points in the sketch.
+ * @property {number} pockets In every sketch.
+ * @property {number} points Outline points, the same.
  * @property {number} volumeMm3 The body's own.
  * @property {import('../../kernel/transport.js').PackedGeometry} geometry
  * @property {{ positions: Float32Array, indices: Uint32Array }} preview The body's triangles, world mm.
@@ -234,10 +242,10 @@ async function search(problem, options, signal, endsAt, scaleN) {
   const printAxis = AXES[problem.buildDirection.findIndex((value) => value !== 0)]
   /** @type {TriedAxis[]} */
   const tried = []
-  /** @type {{ axis: CutAxis, design: NonNullable<ReturnType<typeof designOf>>, columns: number }[]} */
+  /** @type {{ axis: CutAxis, then?: CutAxis, design: NonNullable<ReturnType<typeof designOf>>, columns: number }[]} */
   const open = []
   for (const axis of AXES) {
-    const design = designOf(problem, soups, box, axis, options.designCellMm ?? DESIGN_CELL_MM)
+    const design = designOf(problem, soups, box, outlineCellMm(box, axis, options.designCellMm ?? DESIGN_CELL_MM))
     if (design === null) {
       tried.push({ axis, code: 'solve', reason: 'The body could not be cut into cells.' })
       continue
@@ -246,45 +254,59 @@ async function search(problem, options, signal, endsAt, scaleN) {
     if (slab.ok) open.push({ axis, design, columns: slab.slab.grid.elementCount })
     else tried.push({ axis, code: slab.code, reason: slab.reason })
   }
-  if (open.length === 0) {
+  const two = twoAxes(problem, soups, box, tried, options.designCellMm)
+  if (open.length === 0 && two === null) {
     const { code, reason } = likeliest(tried, problem)
     return { ...refuse(/** @type {AsPocketsCode} */ (code === 'input' ? 'shape' : code), /** @type {string} */ (reason)), tried, seconds }
   }
   open.sort((a, b) => Number(b.axis === printAxis) - Number(a.axis === printAxis) || a.columns - b.columns)
+  const share = 1 / (open.length + (two === null ? 0 : TWO_AXES_SHARE))
+  if (two !== null) open.push({ ...two, columns: 0 })
 
   let reached = 0
-  const share = 1 / open.length
   /** Where each phase starts and ends within an axis. */
   const SPANS = { layout: [0, 0.7], fit: [0.7, 0.72], check: [0.72, 0.86], meshCheck: [0.86, 1] }
   /** @param {AsPocketsPhase} phase @param {number} turn */
   const progressOf = (phase, turn) => (/** @type {number} */ fraction) => {
     const [from, to] = SPANS[phase]
-    reached = Math.max(reached, share * (turn + from + (to - from) * fraction))
-    options.onProgress?.(reached, { phase, axis: open[turn].axis })
+    const { axis, then } = open[turn]
+    reached = Math.max(reached, share * (turn + (then === undefined ? 1 : TWO_AXES_SHARE) * (from + (to - from) * fraction)))
+    options.onProgress?.(reached, { phase, axis, ...(then === undefined ? {} : { then }) })
   }
 
   const lattices = latticesOver(box, Math.cbrt(problem.targetVolumeMm3 / checkCells))
   const meshSoup = [soupOfMesh(problem.mesh.positions, problem.mesh.indices)]
-  /** The mesh on each lattice: cut when it is weighed there, solved when pockets are held to it there. @type {Map<BoxLattice, { grid: VoxelGrid | null, checked?: CheckResult }>} */
-  const meshOn = new Map(lattices.map((lattice) => [lattice, { grid: cutOn(lattice, meshSoup) }]))
-  /** @type {{ axis: CutAxis, fit: import('./pockets.js').PocketFit, checked: Checked, mesh: Checked, lattice: BoxLattice } | null} */
+  /**
+   * The mesh on each lattice: weighed here, solved when pockets are held to it there. Its cells are cut again for that:
+   * kept for the whole search, every lattice's were 40 MB under each layout and each check.
+   *
+   * @type {Map<BoxLattice, { volumeError: number, checked?: CheckResult }>}
+   */
+  const meshOn = new Map(lattices.map((lattice) => [lattice, { volumeError: volumeErrorOf(cutOn(lattice, meshSoup), problem.targetVolumeMm3) }]))
+  /** @typedef {{ fit: import('./pockets.js').PocketFit, checked: Checked, mesh: Checked, lattice: BoxLattice }} Candidate */
+  const passes = (/** @type {Candidate | null} */ found) => found !== null && withinGate(found.checked.stress.clearMpa, found.mesh.stress.clearMpa)
+  /** @type {Candidate | null} */
   let best = null
   /** @type {AsPocketsRefusal | null} */
   let failure = null
   let late = false
   const from = performance.now()
-  for (const [turn, { axis, design }] of open.entries()) {
+  for (const [turn, { axis, then, design }] of open.entries()) {
     if (stopped()) return cancelled()
-    // Another axis costs about what the last ones did.
-    if (over() || (turn > 0 && performance.now() + (performance.now() - from) / turn > endsAt)) {
+    // One sketch will do.
+    if (then !== undefined && passes(best)) break
+    /** What is being tried, for {@link TriedAxis}. */
+    const which = then === undefined ? { axis } : { axis, then }
+    // Another axis costs about what the last ones did. Two at once cost their own, which their pace will tell.
+    if (over() || (turn > 0 && then === undefined && performance.now() + (performance.now() - from) / turn > endsAt)) {
       late = true
-      tried.push({ axis, code: 'time', reason: 'There was no time left to try it.' })
+      tried.push({ ...which, code: 'time', reason: 'There was no time left to try it.' })
       continue
     }
     /** @param {AsPocketsCode} code @param {string} reason */
     const failed = (code, reason) => {
       failure ??= refuse(code, reason)
-      tried.push({ axis, code, reason })
+      tried.push({ ...which, code, reason })
     }
 
     progressOf('layout', turn)(0)
@@ -292,7 +314,7 @@ async function search(problem, options, signal, endsAt, scaleN) {
     const layoutProgress = progressOf('layout', turn)
     const layout = await timed('layout', () =>
       optimiseTopology(
-        { ...design.problem, cutAxis: axis },
+        { ...design.problem, ...(then === undefined ? { cutAxis: axis } : { cutAxes: [axis, then] }) },
         {
           extract: false,
           signal: pace.signal,
@@ -310,26 +332,26 @@ async function search(problem, options, signal, endsAt, scaleN) {
     if (stopped()) return cancelled()
     if (pace.hopeless()) {
       late = true
-      tried.push({ axis, code: 'time', reason: 'Its layout would not have been worked out in the time left, so it was stopped early.' })
+      tried.push({ ...which, code: 'time', reason: 'Its layout would not have been worked out in the time left, so it was stopped early.' })
       continue
     }
     if (over()) {
       late = true
-      tried.push({ axis, code: 'time', reason: 'The time ran out while its layout was worked out.' })
+      tried.push({ ...which, code: 'time', reason: 'The time ran out while its layout was worked out.' })
       continue
     }
-    if (!layout.ok || layout.outline === undefined) {
+    const [outline, thenOutline] = layout.ok ? (layout.outlines ?? [layout.outline]) : []
+    if (!layout.ok || outline === undefined) {
       failed('layout', layout.ok ? 'The optimiser gave no outline.' : layout.reason)
       continue
     }
-    const { outline } = layout
 
     progressOf('fit', turn)(0)
-    const fit = await timed('fit', () => fitPockets({ outline, original, targetVolumeMm3: problem.targetVolumeMm3, keptFaces: problem.keptFaces }, { signal, sliceMs, onProgress: progressOf('fit', turn) }))
+    const fit = await timed('fit', () => fitPockets({ outline, ...(thenOutline === undefined ? {} : { thenOutline }), original, targetVolumeMm3: problem.targetVolumeMm3, keptFaces: problem.keptFaces }, { signal, sliceMs, onProgress: progressOf('fit', turn) }))
     if (stopped()) return cancelled()
     if (over()) {
       late = true
-      tried.push({ axis, code: 'time', reason: 'The time ran out while its pockets were fitted.' })
+      tried.push({ ...which, code: 'time', reason: 'The time ran out while its pockets were fitted.' })
       continue
     }
     if (!fit.ok) {
@@ -346,16 +368,25 @@ async function search(problem, options, signal, endsAt, scaleN) {
     const fitSoups = fitted.shells.map((shell) => triangleSoup(shell))
     // A straight cut is the same in every layer, so what its cells miss does not average out: of the lattices, the one
     // that weighs both bodies truest.
-    const weighed = lattices.map((lattice) => {
+    /** @type {{ lattice: BoxLattice, grid: VoxelGrid | null, off: number } | null} */
+    let truest = null
+    for (const lattice of lattices) {
       const grid = cutOn(lattice, fitSoups)
-      return { lattice, grid, off: Math.max(Math.abs(volumeErrorOf(grid, fit.volumeMm3)), Math.abs(volumeErrorOf(meshOn.get(lattice)?.grid ?? null, problem.targetVolumeMm3))) }
-    })
-    const { lattice, grid } = weighed.reduce((a, b) => (b.off < a.off ? b : a))
-    const checked = await timed('check', () => checkGrid(grid, fit.volumeMm3, 'pockets', problem, { signal, sliceMs, onProgress: progressOf('check', turn) }))
+      const off = Math.max(Math.abs(volumeErrorOf(grid, fit.volumeMm3)), Math.abs(meshOn.get(lattice)?.volumeError ?? Infinity))
+      if (truest === null || off < truest.off) truest = { lattice, grid, off }
+    }
+    const { lattice } = /** @type {NonNullable<typeof truest>} */ (truest)
+    /** Lets the cells go with the check that needs them. */
+    const takeGrid = () => {
+      const grid = truest?.grid ?? null
+      truest = null
+      return grid
+    }
+    const checked = await timed('check', () => checkGrid(takeGrid(), fit.volumeMm3, 'pockets', problem, { signal, sliceMs, onProgress: progressOf('check', turn) }))
     if (stopped()) return cancelled()
     if (over()) {
       late = true
-      tried.push({ axis, code: 'time', reason: 'The time ran out while its stress was checked.' })
+      tried.push({ ...which, code: 'time', reason: 'The time ran out while its stress was checked.' })
       continue
     }
     if (!checked.ok) {
@@ -364,14 +395,14 @@ async function search(problem, options, signal, endsAt, scaleN) {
     }
 
     // The mesh, once a lattice, and only when there is something to hold to it.
-    const onLattice = /** @type {{ grid: VoxelGrid | null, checked?: CheckResult }} */ (meshOn.get(lattice))
+    const onLattice = /** @type {{ volumeError: number, checked?: CheckResult }} */ (meshOn.get(lattice))
     if (onLattice.checked === undefined) {
       progressOf('meshCheck', turn)(0)
-      onLattice.checked = await timed('meshCheck', () => checkGrid(onLattice.grid, problem.targetVolumeMm3, 'mesh', problem, { signal, sliceMs, onProgress: progressOf('meshCheck', turn) }))
+      onLattice.checked = await timed('meshCheck', () => checkGrid(cutOn(lattice, meshSoup), problem.targetVolumeMm3, 'mesh', problem, { signal, sliceMs, onProgress: progressOf('meshCheck', turn) }))
       if (stopped()) return cancelled()
       if (over()) {
         late = true
-        tried.push({ axis, code: 'time', reason: 'The time ran out before the mesh was checked beside it.' })
+        tried.push({ ...which, code: 'time', reason: 'The time ran out before the mesh was checked beside it.' })
         break
       }
     }
@@ -380,21 +411,26 @@ async function search(problem, options, signal, endsAt, scaleN) {
       failed('mesh', `The mesh could not be checked on the same cells, so there is nothing to hold the pockets to: ${mesh.reason}`)
       continue
     }
-    tried.push({ axis, clearMpa: checked.stress.clearMpa * scaleN })
-    if (best === null || checked.stress.clearMpa < best.checked.stress.clearMpa) best = { axis, fit, checked, mesh, lattice }
+    tried.push({ ...which, clearMpa: checked.stress.clearMpa * scaleN })
+    const candidate = { fit, checked, mesh, lattice }
+    // Two axes are tried only when one failed, so theirs lands if it passes, though the lattices may differ.
+    if (best === null || checked.stress.clearMpa < best.checked.stress.clearMpa || (then !== undefined && passes(candidate))) best = candidate
   }
 
   if (best !== null) {
-    const { axis, fit, checked, mesh, lattice } = best
+    const { fit, checked, mesh, lattice } = best
+    const { cut } = fit
+    const outlines = [...cut.pockets, ...(cut.then?.pockets ?? [])]
     const { clearMpa } = checked.stress
     const against = mesh.stress.clearMpa
     if (withinGate(clearMpa, against)) {
       return {
         ok: true,
-        axis,
-        cut: fit.cut,
-        pockets: fit.cut.pockets.filter((pocket) => pocket.role === 'solid').length,
-        points: fit.cut.pockets.reduce((sum, pocket) => sum + pocket.pointsMm.length, 0),
+        axis: cut.axis,
+        ...(cut.then === undefined ? {} : { then: cut.then.axis }),
+        cut,
+        pockets: outlines.filter((pocket) => pocket.role === 'solid').length,
+        points: outlines.reduce((sum, pocket) => sum + pocket.pointsMm.length, 0),
         volumeMm3: fit.volumeMm3,
         geometry: packGeometry(fit.geometry, { planes: true }),
         preview: previewOf(fit.geometry),
@@ -468,19 +504,54 @@ function likeliest(tried, problem) {
 }
 
 /**
- * The layout's problem for one axis: the original in cells fine enough for an outline.
+ * The search along two axes, or `null` where it could not help: a body that is an extrusion along every axis it could
+ * be cut along has had its chance with one, and with one axis open there is no second.
  *
  * @param {AsPocketsProblem} problem
  * @param {TriangleSoup[]} soups
  * @param {Box} box
- * @param {CutAxis} axis
+ * @param {TriedAxis[]} tried The axes that were refused.
+ * @param {number} [cellMm] For a spec: coarser.
+ */
+function twoAxes(problem, soups, box, tried, cellMm = 0) {
+  if (!tried.some(({ code }) => code === 'shape')) return null
+  const rough = cutOn(latticesOver(box, outlineCellMm(box, null, DESIGN_CELL_MM))[0], soups)
+  if (rough === null) return null
+  const design = designOf(problem, soups, box, Math.max(cellMm, twoCutCellMm(wallMmOf(rough), rough.elementCount * rough.cellSizeMm ** 3)))
+  if (design === null) return null
+  const { grid, kept, loads } = design.problem
+  const passive = Uint8Array.from(kept)
+  const loaded = new Uint8Array(grid.nodeCount)
+  for (const { nodes } of loads) for (const node of nodes) loaded[node] = 1
+  for (let e = 0; e < grid.elementCount; e++) for (let corner = 0; corner < 8; corner++) if (loaded[grid.elementNodes[e * 8 + corner]] === 1) passive[e] = 1
+  const axes = axesToCut(grid, passive)
+  if (axes === null || !axes.some((axis) => tried.some((entry) => entry.axis === axis && entry.code === 'shape'))) return null
+  return { axis: axes[0], then: axes[1], design }
+}
+
+/**
+ * The cells a layout is wanted in, mm: `cellMm`, or larger for a large part.
+ *
+ * @param {Box} box
+ * @param {CutAxis | null} axis `null` to count no columns.
  * @param {number} cellMm
  */
-function designOf(problem, soups, box, axis, cellMm) {
+function outlineCellMm(box, axis, cellMm) {
   const size = [0, 1, 2].map((a) => box.max[a] - box.min[a])
-  const across = AXES.reduce((area, name, a) => (name === axis ? area : area * size[a]), 1)
-  const wanted = Math.max(cellMm, Math.sqrt(across / MAX_COLUMNS), Math.cbrt((size[0] * size[1] * size[2]) / MAX_DESIGN_CELLS))
-  const [lattice] = latticesOver(box, wanted)
+  const across = axis === null ? 0 : AXES.reduce((area, name, a) => (name === axis ? area : area * size[a]), 1)
+  return Math.max(cellMm, Math.sqrt(across / MAX_COLUMNS), Math.cbrt((size[0] * size[1] * size[2]) / MAX_DESIGN_CELLS))
+}
+
+/**
+ * The layout's problem: the original in cells fine enough for an outline.
+ *
+ * @param {AsPocketsProblem} problem
+ * @param {TriangleSoup[]} soups
+ * @param {Box} box
+ * @param {number} cellMm
+ */
+function designOf(problem, soups, box, cellMm) {
+  const [lattice] = latticesOver(box, cellMm)
   const grid = cutOn(lattice, soups)
   if (grid === null) return null
   const kept = new Uint8Array(grid.elementCount)

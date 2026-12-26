@@ -22,6 +22,10 @@ the sensitivity stays.
 - `perf-014` tilted the load by up to 4e-9 (Node): on `long-z` the pockets' stress over the mesh's ran from −0.5 to +22 %,
   and pockets landed in 4 of 7 runs, the same with either inner solver for the mesh. `slab-edge` landed 2 of 3; the block
   and `pull` 3 of 3. So the spread comes from the perturbation.
+- `core-156` (cuts along two axes, Node): on `corner` (three 5 mm walls meeting) the pockets' stress over the mesh's ran
+  from +0.7 to +18.3 % between runs whose load was tilted by 1e-9 or 1e-7, and one run fell in pieces; `post` on -Z ran
+  from +1.9 to +13.6 % with the iteration count. So these flip between pockets and a mesh. `sideload` on -X fell in two
+  pieces at 180 iterations. The table is in `docs/decisions/3d-print-analysis.md`, "Cuts along two axes".
 
 So a part near the gate can get pockets in one browser and a mesh in another, and a very small change of the part's
 shape can change the layout a great deal. `perf-013` saw the same from a 1e-7 change in the starting solve.

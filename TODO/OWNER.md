@@ -154,6 +154,11 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **Background:** The mesh is worked out first, then the app looks for straight pockets and stress-checks them against it. `perf-013` made the checks faster and `perf-014` the mesh stage: a small block held at its back takes about 23 to 24 s, a longer block about 71 s, a slab loaded at its edge about 2 minutes. A block held at one end (222 N, ten pockets) takes about 74 to 78 s, against 177 s before `perf-013`. Pockets now land in 8 of 10 test cases (not a sample of real use; the block held at one end changed with `core-167`, not with the speed-up); the other two get the mesh. One laptop, Chromium; no phone was timed.
 
+**Since `core-156` (2026-12-26):** a bracket is also tried with cuts along two axes, and waits longer. Whole run on one
+laptop, mostly one run each: the docs bracket as it sits 78 s in Chrome, 145 s in Firefox, about 77 s in WebKit; other
+bracket-like parts 63 to 185 s. One that was answered with a mesh in 14 s now takes 142 s (so 45 to 165 s longer than
+before). **Use the mesh now** still ends the search. Blocks and slabs wait no longer.
+
 **Options:**
 - **Yes for now, always look (Recommended):** no work now. `ui-216` adds a "Use the mesh now" button.
 - **Show the mesh at once and look for pockets only when asked:** a new button and a small-to-medium task.
@@ -4506,11 +4511,11 @@ Do these on whichever device you are holding at the end of 5a or 5b.
 
 #### E15 · Does Lighten finish within its 5 minutes on a phone (ui-210, ai-086)
 
-`ui-210` #1, `ai-086` #1 and #2 · iPhone or iPad · 14 min · filed 2026-12-24, widened 2026-12-25, figures updated 2026-12-26 (perf-014) · **waits on:** the next release on `app.warpcad.com`
+`ui-210` #1, `ai-086` #1 and #2 · iPhone or iPad · 14 min · filed 2026-12-24, widened 2026-12-25, figures updated 2026-12-26 (perf-014, core-156) · **waits on:** the next release on `app.warpcad.com`
 
 **Steps:** 1. Open the app. Drag in two cubes. Size one 40 x 20 x 4 mm, centred at X 0, Y 0, Z 2. Size the other 4 x 20 x 34 mm, centred at X -18, Y 0, Z 17. 2. Select both and **Union**. 3. In the Inspector, scroll to **Analyse** and tap **Lighten**. Tap **−X** under Held face, **+X** under Load face, type `20` in Force, tap **−X** under Keep solid, set Keep to `40`, and tap **Lighten**. 4. Time it until the figures appear, keeping the screen on. 5. Tap **Discard**, then **Done**. Start a new project, drag in a cube, size it 60 x 20 x 30 mm at X 0, Y 0, Z 15, and lighten it the same way with `222` in Force. Time it again. 6. When it says **Editable**, tap **Apply**, open **History**, tap **Pockets**, **Edit**, drag one point with a finger, tap **Done**, then **Undo** twice.
 
-**Pass if:** both results appear without the page being reloaded or closed (the tab used 413 to 485 MB on the laptop, which takes about 15 s for the bracket and about 1¼ minutes for the block, and it stops by itself at 5), a point can be picked and dragged, and two Undos bring the block back. Type both times in Other, and whether the outlines were easy to edit.
+**Pass if:** both results appear without the page being reloaded or closed (on the laptop the bracket, which prints as it sits, now takes about 80 s and about 610 MB of tab memory, other brackets up to 185 s and about 640 MB; the block about 1¼ minutes; it stops by itself at 5). The bracket should say either **Editable: 2 pockets in two sketches** or a mesh with a reason: on a phone the app may give up on pockets early and give the mesh, a point can be picked and dragged, and two Undos bring the block back. Type both times in Other, and whether the outlines were easy to edit.
 
 **Answer:** validation
 

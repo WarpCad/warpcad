@@ -50,7 +50,8 @@
  *
  * With {@link TopologyProblem.cutAxis} the layout is held to cuts that go straight through along one axis
  * (`./cuts.js`): the same loop runs on one layer of the body, with a projection, smaller steps and the
- * stress weighed in, and the solution carries the {@link CutOutline} as well. Without it nothing here changes.
+ * stress weighed in, and the solution carries the {@link CutOutline} as well. With {@link TopologyProblem.cutAxes} it is
+ * held to cuts along two axes (`./columns.js`): the same settings, on the whole body. Without either nothing here changes.
  *
  * ## The size of the load
  *
@@ -77,6 +78,7 @@ import { hex8Stiffness } from '../fem/hex8.js'
 import { solveStatic } from '../fem/solveStatic.js'
 import { solvePcg } from '../linalg/pcg.js'
 import { createVoxelGrid, islandsOf } from '../mesh/grid.js'
+import { columnsOf, createProductField, outlineOfColumns } from './columns.js'
 import { CUT_SETTINGS, createStressNorm, cutSchedule, outlineOf, slabOfCut } from './cuts.js'
 import { extractSurface } from './extract.js'
 import {
@@ -88,7 +90,7 @@ import {
   openSolid,
   overhangViolations,
 } from './filters.js'
-import { solveScaled } from './innerSolve.js'
+import { THIN_COARSEST_NODES, createScaledSolver, solveScaled } from './innerSolve.js'
 import { createObjective } from './objective.js'
 import { unitLoads } from './unitLoads.js'
 
@@ -147,6 +149,8 @@ const AS_MESH =
  * @property {CutAxis} [cutAxis] Hold the layout to straight-through cuts along this axis. The body must be
  *   an extrusion along it, held and loaded all the way along (`./cuts.js`). Cells of about 0.8 mm are
  *   needed: at 2.3 mm the outline hinged. Only one layer of them is solved.
+ * @property {[CutAxis, CutAxis]} [cutAxes] Hold it to straight-through cuts along two axes at once, for any body, held and
+ *   loaded anywhere (`./columns.js`). Not with `cutAxis`.
  */
 
 /**
@@ -217,6 +221,7 @@ const AS_MESH =
  * @property {OverhangReport | null} overhang `null` with the filter off.
  * @property {SurfaceMesh | null} surface `null` when extraction was not asked for.
  * @property {CutOutline} [outline] With a cut axis only: the layout as one outline.
+ * @property {[CutOutline, CutOutline]} [outlines] With two cut axes only: one along each. A cell is as full as both have it.
  * @property {string[]} assumptions
  * @property {string[]} notChecked
  * @property {string[]} notes
@@ -247,6 +252,11 @@ const pct = (v) => `${Number((100 * v).toPrecision(3))} %`
  * @returns {Promise<TopologyOutcome>} Never rejects for a bad problem: a refusal says why.
  */
 export async function optimiseTopology(problem, options = {}) {
+  if (problem?.cutAxes !== undefined) {
+    const [first, second] = problem.cutAxes
+    if (!AXES.includes(first) || !AXES.includes(second) || first === second) return refuse(`Cuts along two axes need two different axes of x, y and z; got ${problem.cutAxes.join(' and ')}.`)
+    return optimiseGrid(problem, options, true)
+  }
   const cutAxis = problem?.cutAxis
   if (cutAxis === undefined || !(problem.grid?.elementCount > 0)) return optimiseGrid(problem, options, false)
   if (options.signal?.aborted === true) return cancelled()
@@ -300,10 +310,11 @@ function extruded(problem, cut, slab, options) {
  *
  * @param {TopologyProblem} problem
  * @param {TopologyOptions} options
- * @param {boolean} cut The grid is a slab, held to an outline (`./cuts.js`).
+ * @param {boolean} cut Held to straight cuts: the grid is a slab (`./cuts.js`), or `problem.cutAxes` names two axes (`./columns.js`).
  * @returns {Promise<TopologyOutcome>}
  */
 async function optimiseGrid(problem, options, cut) {
+  const cutAxes = cut ? problem.cutAxes : undefined
   const { signal } = options
   let reached = 0
   /** @param {number} fraction @param {IterationDetail} detail */
@@ -397,7 +408,13 @@ async function optimiseGrid(problem, options, cut) {
     }
   }
   if (underLoad > 0) notes.push(`${underLoad} cell${underLoad === 1 ? '' : 's'} under the loads ${underLoad === 1 ? 'was' : 'were'} kept solid, so no load ends on removed material.`)
-  const passiveCount = keptCount + underLoad
+  const cuts = cutAxes?.map((axis) => columnsOf(grid, axis, passive))
+  if (cuts !== undefined) {
+    // A cut goes right through, so what a kept column runs through stays too.
+    passive.fill(1)
+    for (const { column, passive: whole } of cuts) for (let e = 0; e < elements; e++) if (whole[column[e]] === 0) passive[e] = 0
+  }
+  const passiveCount = cuts === undefined ? keptCount + underLoad : passive.reduce((sum, flag) => sum + flag, 0)
 
   // The full design volume, by core-141: checks the supports and loads, and is the stiffest shape.
   progress(0, { phase: 'prepare' })
@@ -424,7 +441,8 @@ async function optimiseGrid(problem, options, cut) {
     method:
       'SIMP with a density filter and optimality-criteria updates, ' +
       (maxOverhangDeg === null ? 'no overhang filter' : `Langelaar’s overhang filter at ${maxOverhangDeg}°`) +
-      ', a minimum member by opening; voxel hex8 inner solve by conjugate gradient; surface by marching tetrahedra',
+      ', a minimum member by opening; voxel hex8 inner solve by conjugate gradient; surface by marching tetrahedra' +
+      (cutAxes === undefined ? '' : `; cut straight through along ${cutAxes.join(' and ')}: a cell’s density is the product of its two columns’, with a projection${(options.stressWeight ?? CUT_SETTINGS.stressWeight) > 0 ? ' and the stress weighed in' : ''}`),
     source: SOURCE,
     passive,
     solidCompliance: workAtLoad(solidCompliance),
@@ -482,8 +500,9 @@ async function optimiseGrid(problem, options, cut) {
 
   // The loop.
   const filterRadiusCells = Math.max(options.filterRadiusCells ?? (cut ? CUT_SETTINGS.filterRadiusMm / h : DEFAULT_FILTER_RADIUS_CELLS), minMemberMm / h)
-  const density = createDensityFilter(grid, filterRadiusCells)
-  const am = maxOverhangDeg === null ? null : createOverhangFilter(grid, { buildDirection, maxOverhangDeg, passive })
+  const field = cuts === undefined ? undefined : createProductField(elements, cuts, { filterRadiusCells, buildDirection, maxOverhangDeg })
+  const density = cuts === undefined ? createDensityFilter(grid, filterRadiusCells) : undefined
+  const am = cuts !== undefined || maxOverhangDeg === null ? null : createOverhangFilter(grid, { buildDirection, maxOverhangDeg, passive })
   const ke = hex8Stiffness(h, full.material.modulusMpa, full.material.poissonRatio, { formulation: options.formulation })
   const scale = new Float64Array(elements)
   const operator = assembleOperator(grid, ke, held, scale)
@@ -497,9 +516,13 @@ async function optimiseGrid(problem, options, cut) {
       u[eq] = full.result.displacementMm[dof]
     }
   }
-  const x = new Float64Array(elements)
-  for (let e = 0; e < elements; e++) x[e] = passive[e] === 1 ? 1 : fraction
-  const xnew = new Float64Array(elements)
+  // The design: a density a cell, or a column.
+  const size = field?.size ?? elements
+  const still = field?.passive ?? passive
+  const start = cuts === undefined ? fraction : fraction ** (1 / cuts.length)
+  const x = new Float64Array(size)
+  for (let e = 0; e < size; e++) x[e] = still[e] === 1 ? 1 : start
+  const xnew = new Float64Array(size)
   const history = new Float64Array(maxIterations)
   const target = fraction * elements
   const stressWeight = cut ? (options.stressWeight ?? CUT_SETTINGS.stressWeight) : 0
@@ -511,6 +534,7 @@ async function optimiseGrid(problem, options, cut) {
     passive,
     filter: density,
     overhang: am,
+    field,
     minStiffness,
     strength:
       stressWeight > 0
@@ -519,13 +543,15 @@ async function optimiseGrid(problem, options, cut) {
   })
   const { xi, dc, dv, physical } = objective
   // A slab's factor is small, and with it an inner solve takes a step or two instead of hundreds.
-  const refactor = cut ? createScaledFactor(grid, ke, operator, scale) : null
+  const refactor = cut && cuts === undefined ? createScaledFactor(grid, ke, operator, scale) : null
 
   physical(x)
   let iterations = 0
   let converged = false
   let compliance = solidCompliance
   let lastYield = performance.now()
+  /** @type {Float64Array | undefined} */
+  let lastAdjoint
   while (iterations < maxIterations) {
     if (aborted()) return cancelled()
     let penaltyNow = penalty
@@ -549,7 +575,10 @@ async function optimiseGrid(problem, options, cut) {
       else if (factor.reason === 'cancelled') return cancelled()
     }
     const solving = { x0: u, tolerance: solveTolerance, signal, sliceMs }
-    const solved = cut ? await solvePcg(operator, b, { ...solving, preconditioner }) : await solveScaled({ grid, ke, scale, operator }, b, solving)
+    // Two right-hand sides a step, for the load and the stress, with one set-up.
+    const solveStep = cuts === undefined ? undefined : createScaledSolver({ grid, ke, scale, operator }, undefined, THIN_COARSEST_NODES)
+    const solved =
+      solveStep !== undefined ? await solveStep(b, solving) : cut ? await solvePcg(operator, b, { ...solving, preconditioner }) : await solveScaled({ grid, ke, scale, operator }, b, solving)
     if (solved.reason === 'cancelled') return cancelled()
     if (!solved.converged) {
       return refuse(
@@ -560,7 +589,11 @@ async function optimiseGrid(problem, options, cut) {
     u = solved.x
     /** @type {import('./objective.js').AdjointSolve} */
     const adjointSolve = async (rhs) => {
-      const adjoint = await solvePcg(operator, rhs, { tolerance: solveTolerance, signal, sliceMs, preconditioner })
+      const adjoint =
+        solveStep !== undefined
+          ? await solveStep(rhs, { x0: lastAdjoint, tolerance: solveTolerance, signal, sliceMs })
+          : await solvePcg(operator, rhs, { tolerance: solveTolerance, signal, sliceMs, preconditioner })
+      lastAdjoint = adjoint.converged ? adjoint.x : undefined
       return adjoint.converged ? adjoint.x : null
     }
     const evaluated = await objective.evaluate(u, penaltyNow, weighStress ? adjointSolve : undefined)
@@ -569,7 +602,7 @@ async function optimiseGrid(problem, options, cut) {
     history[iterations] = workAtLoad(compliance)
     let dcScale = 0
     let dvScale = 0
-    for (let e = 0; e < elements; e++) {
+    for (let e = 0; e < size; e++) {
       dcScale = Math.max(dcScale, Math.abs(dc[e]))
       dvScale = Math.max(dvScale, dv[e])
     }
@@ -581,8 +614,8 @@ async function optimiseGrid(problem, options, cut) {
     let l2 = 1e9
     for (let step = 0; step < BISECTION_STEPS && (l2 - l1) / (l1 + l2) > 1e-3; step++) {
       const lmid = 0.5 * (l1 + l2)
-      for (let e = 0; e < elements; e++) {
-        if (passive[e] === 1) {
+      for (let e = 0; e < size; e++) {
+        if (still[e] === 1) {
           xnew[e] = 1
           continue
         }
@@ -593,7 +626,7 @@ async function optimiseGrid(problem, options, cut) {
       else l2 = lmid
     }
     let change = 0
-    for (let e = 0; e < elements; e++) change = Math.max(change, Math.abs(xnew[e] - x[e]))
+    for (let e = 0; e < size; e++) change = Math.max(change, Math.abs(xnew[e] - x[e]))
     x.set(xnew)
     iterations += 1
     let volume = 0
@@ -687,6 +720,7 @@ async function optimiseGrid(problem, options, cut) {
     history: history.slice(0, iterations),
     surface,
     overhang: maxOverhangDeg === null ? null : overhangReport(grid, solid, passive, buildDirection, maxOverhangDeg),
+    ...(cuts === undefined || field === undefined ? {} : { outlines: /** @type {[CutOutline, CutOutline]} */ (cuts.map((columns, i) => outlineOfColumns(columns, field.planes[i], grid))) }),
   }
 }
 
@@ -808,6 +842,6 @@ export function topologyTransferables(outcome) {
   /** @type {ArrayBufferView[]} */
   const views = [outcome.density, outcome.passive, outcome.solid, outcome.history]
   if (outcome.surface !== null) views.push(outcome.surface.positions, outcome.surface.indices)
-  if (outcome.outline !== undefined) views.push(outcome.outline.density, outcome.outline.kept, outcome.outline.inside)
+  for (const outline of [outcome.outline, ...(outcome.outlines ?? [])]) if (outline !== undefined) views.push(outline.density, outline.kept, outline.inside)
   return views.map((v) => /** @type {ArrayBuffer} */ (v.buffer))
 }

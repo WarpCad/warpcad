@@ -14,6 +14,9 @@
  *
  * Neither writes to a document.
  *
+ * A layout cut along two axes (`./columns.js`, `TODO/FIND-core-156`) has two outlines: a sketch and a Subtract each, the
+ * second taken from what the first leaves.
+ *
  * ## The fit
  *
  * The densities are smoothed over one cell and sampled eight to the cell. Where they are under a level is
@@ -72,6 +75,9 @@ const POINTS_PER_MM = 100
 const OVERSHOOT_MM = 1
 /** The smallest pocket worth a feature, mm²: two printable walls each way. */
 const MIN_POCKET_MM2 = (2 * MIN_MEMBER_MM) ** 2
+/** Samples a second cut stays further from what is kept, so that no two pockets end in one plane inside the body: the
+ * boolean left open edges there (`core-152`). */
+const SECOND_CUT_MARGIN = 1
 /** The volume is met within this share of the target. */
 const VOLUME_TOLERANCE = 0.002
 /** Trials after the first at 0.5: the bracket is then 0.0002 wide. */
@@ -101,6 +107,7 @@ const KEPT_AREA_MM2 = 1e-6
  * @property {number} fromMm Where the cutter starts along the axis, world.
  * @property {number} toMm Where it ends.
  * @property {Pocket[]} pockets
+ * @property {PocketCut} [then] The cut along a second axis, taken from what the first leaves (`TODO/FIND-core-156`).
  */
 
 /**
@@ -116,6 +123,7 @@ const KEPT_AREA_MM2 = 1e-6
 /**
  * @typedef {object} PocketProblem
  * @property {CutOutline} outline
+ * @property {CutOutline} [thenOutline] The same layout's along a second axis (`./columns.js`): both are cut at one level.
  * @property {Geom3 | Group} original The body as drawn, in world millimetres.
  * @property {number} targetVolumeMm3 What is to be left of it.
  * @property {readonly FlatFace[]} keptFaces Compared with the original's; `[]` for none.
@@ -169,10 +177,13 @@ const ORIGINAL_ID = 'original'
 /** @type {RecordOperand} */
 const ORIGINAL = { id: ORIGINAL_ID, terminal: ORIGINAL_ID, name: ORIGINAL_ID, ref: ORIGINAL_ID }
 /**
- * What the record builders ask of a document, for a trial that has none: a name is an id, once each. A Subtract
+ * What the record builders ask of a document, for a trial that has none: ids that differ, and names as they are. A Subtract
  * of whole bodies asks it nothing else (`consumesOf`).
  */
-const TRIAL_DOCUMENT = /** @type {WarpDocument} */ (/** @type {unknown} */ ({ nextId: (/** @type {string} */ prefix) => prefix, nextName: (/** @type {string} */ label) => label }))
+const trialDocument = () => {
+  let count = 0
+  return /** @type {WarpDocument} */ (/** @type {unknown} */ ({ nextId: (/** @type {string} */ prefix) => `${prefix}-${++count}`, nextName: (/** @type {string} */ label) => label }))
+}
 
 /** @param {PocketRefusalCode} code @param {string} reason @returns {PocketRefusal} */
 const refuse = (code, reason) => ({ ok: false, code, reason })
@@ -203,6 +214,7 @@ export async function fitPockets(problem, options = {}) {
     return signal?.aborted === true
   }
 
+  const { thenOutline } = problem
   const { axis } = outline
   if (keptLayersMm[0] > 0 && keptLayersMm[1] > 0) return refuse('cavity', `Both ends of a cut along ${axis} are kept, so it would be a closed cavity. Cut along another axis, or keep fewer faces.`)
   if (!outline.inside.includes(1)) return refuse('empty', 'The layout has no body under it, so there is nothing to cut.')
@@ -217,24 +229,37 @@ export async function fitPockets(problem, options = {}) {
 
   const field = await smoothField(outline, stopped)
   if (field === null) return cancelled()
+  const thenField = thenOutline === undefined ? undefined : await smoothField(thenOutline, stopped, SECOND_CUT_MARGIN)
+  if (thenField === null) return cancelled()
   const [lowMm, highMm] = extentMm(original, /** @type {0 | 1 | 2} */ (AXES.indexOf(axis)))
   const fromMm = keptLayersMm[0] > 0 ? lowMm + keptLayersMm[0] : lowMm - OVERSHOOT_MM
   const toMm = keptLayersMm[1] > 0 ? highMm - keptLayersMm[1] : highMm + OVERSHOOT_MM
+  const thenExtentMm = thenOutline === undefined ? [0, 0] : extentMm(original, /** @type {0 | 1 | 2} */ (AXES.indexOf(thenOutline.axis)))
   const goesThrough = keptLayersMm[0] <= 0 && keptLayersMm[1] <= 0
 
   /**
    * The body at one level, or why it is not a closed solid.
    * @param {number} level
+   * @param {number} [thenLevel] The second outline's, when it is another.
    * @returns {{ level: number, cut: PocketCut, geometry: Geom3 | Group, volumeMm3: number } | { open: string }}
    */
-  const bodyAt = (level) => {
+  const bodyAt = (level, thenLevel = level) => {
     const traced = pocketsAt(field, level)
     /** @type {PocketCut} */
     const cut = { axis, fromMm, toMm, pockets: goesThrough ? withoutCrumbs(outline, traced) : traced }
+    if (thenOutline !== undefined && thenField !== undefined) {
+      const second = withoutCrumbs(thenOutline, pocketsAt(thenField, thenLevel))
+      if (second.length > 0) {
+        const [thenLowMm, thenHighMm] = thenExtentMm
+        const then = { axis: thenOutline.axis, fromMm: thenLowMm - OVERSHOOT_MM, toMm: thenHighMm + OVERSHOOT_MM, pockets: second }
+        if (cut.pockets.length > 0) cut.then = then
+        else Object.assign(cut, then)
+      }
+    }
     if (cut.pockets.length === 0) return { level, cut, geometry: original, volumeMm3: whole.volumeMm3 }
     let geometry
     try {
-      geometry = evaluate(original, pocketRecords(TRIAL_DOCUMENT, ORIGINAL, cut))
+      geometry = evaluate(original, pocketRecords(trialDocument(), ORIGINAL, cut))
     } catch (error) {
       return { open: error instanceof Error ? error.message : String(error) }
     }
@@ -253,15 +278,27 @@ export async function fitPockets(problem, options = {}) {
   let ownVolumeMm3 = 0
   let cutAnything = false
   let nearestMm3 = Infinity
+  // A small pocket that comes or goes makes the volume step, perhaps over the target. With two outlines there is a way
+  // round it: one stays at the level that leaves a little too much, and the other is cut deeper; then the other way about.
+  /** @type {(0 | 1)[]} Which outline is still to be held. */
+  const toHold = thenOutline === undefined ? [] : [0, 1]
+  /** @type {0 | 1 | undefined} */
+  let holding
+  let heldLevel = 0
+  /** The body with the level at `at`, for the outline still being searched. @param {number} at */
+  const tryAt = (at) => {
+    const found = bodyAt(holding === 0 ? heldLevel : at, holding === 1 ? heldLevel : at)
+    return 'open' in found ? found : { ...found, level: at }
+  }
   for (;;) {
-    let found = bodyAt(level)
+    let found = tryAt(level)
     for (let nearby = 1; 'open' in found; nearby++) {
       openTrials += 1
       if (nearby > NEARBY_TRIES) return refuse('open', `The pockets do not leave one closed solid: ${found.open}`)
       if (await stopped()) return cancelled()
-      found = bodyAt(level + NEARBY_LEVEL * nearby)
+      found = tryAt(level + NEARBY_LEVEL * nearby)
     }
-    if (trials === 0) ownVolumeMm3 = found.volumeMm3
+    if (trials === 0 && holding === undefined) ownVolumeMm3 = found.volumeMm3
     cutAnything ||= found.cut.pockets.length > 0
     if (Math.abs(found.volumeMm3 - targetVolumeMm3) < Math.abs(nearestMm3 - targetVolumeMm3)) nearestMm3 = found.volumeMm3
     if (cutAnything && Math.abs(found.volumeMm3 / targetVolumeMm3 - 1) <= VOLUME_TOLERANCE) {
@@ -276,9 +313,19 @@ export async function fitPockets(problem, options = {}) {
       onProgress?.(1)
       return { ok: true, cut: found.cut, geometry: found.geometry, volumeMm3: found.volumeMm3, level: found.level, ownVolumeMm3, openTrials }
     }
-    if (trials === MAX_BISECTIONS) break
+    if (trials === MAX_BISECTIONS) {
+      if (toHold.length === 0) break
+      if (holding === undefined) heldLevel = low
+      holding = toHold.shift()
+      low = heldLevel
+      high = LEVELS[1]
+      level = (low + high) / 2
+      trials = 1
+      if (await stopped()) return cancelled()
+      continue
+    }
     trials += 1
-    onProgress?.(trials / (MAX_BISECTIONS + 1))
+    if (holding === undefined) onProgress?.(trials / (MAX_BISECTIONS + 1))
     if (found.volumeMm3 > targetVolumeMm3) low = found.level
     else high = found.level
     level = (low + high) / 2
@@ -294,20 +341,22 @@ export async function fitPockets(problem, options = {}) {
  * @param {WarpDocument} document Gives the ids and the Subtract's name. Nothing is written to it.
  * @param {RecordOperand} operand The original.
  * @param {PocketCut} cut
+ * @param {boolean} [second] It is the second of two, so its sketch says which way it cuts.
  * @returns {OpRecord[]} In order; append them as one transaction.
  */
-export function pocketRecords(document, operand, cut) {
-  const { axis, fromMm, toMm, pockets } = cut
+export function pocketRecords(document, operand, cut, second = false) {
+  const { axis, fromMm, toMm, pockets, then } = cut
   const sketchId = document.nextId('sketch')
   // A sketch is drawn on local (x, y) and extruded along +z. Its points are the plane's own coordinates, so the turn is about
   // the world's origin: about x for a cut along y, (x, y, z) → (x, −z, y); then about z too for one along x, (x, y, z) → (z, x, y).
   const startMm = axis === 'y' ? -toMm : fromMm
+  const name = second || then !== undefined ? `Pockets along ${axis.toUpperCase()}` : 'Pockets'
   /** @type {OpRecord[]} */
   const records = [
     {
       id: sketchId,
       op: 'primitive.sketch',
-      name: 'Pockets',
+      name,
       params: {
         center: [0, 0, startMm],
         slices: [{ id: 's1', zMm: 0, profiles: pockets.map(({ role, pointsMm }, i) => ({ id: `p${i + 1}`, kind: 'polyline', role, closed: true, pointsMm })) }],
@@ -321,8 +370,10 @@ export function pocketRecords(document, operand, cut) {
     const angles = axis === 'y' ? [90, 0, 0] : [90, 0, 90]
     records.push({ id: cutterId, op: 'transform.rotate', target: sketchId, supersedes: sketchId, params: { angles, center: [0, 0, 0], rotation: angles } })
   }
-  records.push(booleanRecord(document, 'boolean.subtract', [operand, { id: sketchId, terminal: cutterId, name: 'Pockets', ref: cutterId }]))
-  return records
+  records.push(booleanRecord(document, 'boolean.subtract', [operand, { id: sketchId, terminal: cutterId, name, ref: cutterId }]))
+  if (then === undefined) return records
+  const cutOnce = /** @type {string} */ (records[records.length - 1].id)
+  return [...records, ...pocketRecords(document, { id: cutOnce, terminal: cutOnce, name: operand.name, ref: cutOnce }, then, true)]
 }
 
 /** @type {EvaluatePockets} */
@@ -349,9 +400,10 @@ function evaluateInKernel(original, records) {
  *
  * @param {CutOutline} outline
  * @param {() => Promise<boolean>} stopped
+ * @param {number} [margin] Samples kept solid beside a kept cell, as well as the cell.
  * @returns {Promise<SmoothField | null>} `null` when stopped.
  */
-async function smoothField(outline, stopped) {
+async function smoothField(outline, stopped, margin = 0) {
   const { dims, density, kept, inside, cellSizeMm } = outline
   /** @type {number[]} */
   const known = []
@@ -401,11 +453,12 @@ async function smoothField(outline, stopped) {
     const j = Math.min(up - 1, Math.max(0, Math.floor(y / SAMPLES_PER_CELL)))
     return i + across * j
   }
+  const nearKept = (/** @type {number} */ x, /** @type {number} */ y) => cellKept[cellAt(x - margin, y)] === 1 || cellKept[cellAt(x + margin, y)] === 1 || cellKept[cellAt(x, y - margin)] === 1 || cellKept[cellAt(x, y + margin)] === 1
   const value = new Float64Array(width * height)
   for (let y = 0; y < height; y++) {
     if (await stopped()) return null
     for (let x = 0; x < width; x++) {
-      if (cellKept[cellAt(x, y)] === 1) {
+      if (cellKept[cellAt(x, y)] === 1 || (margin > 0 && nearKept(x, y))) {
         value[x + width * y] = KEPT
         continue
       }

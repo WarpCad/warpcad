@@ -6,8 +6,14 @@ priority: low
 model: opus
 milestone: none — Findings table, filed 2026-12-24 (core-152's go)
 depends: [ai-086, perf-013, perf-014]
-status: open
+status: done
 ---
+
+**What shipped** (2026-12-26): Lighten tries cuts along two axes when no one-axis layout passes and a usable axis was
+refused because the body is not an extrusion that way; two sketches, two Subtracts, one Undo, the same 10 % gate. Of 14
+cases on 6 bodies, 7 passed in every run made, 4 only in some and 3 never. Brackets wait 45 to 165 s longer. New code is
+in `topopt/columns.js`; the figures are in `docs/decisions/3d-print-analysis.md`, "Cuts along two axes".
+`bench/lighten-as-features.mjs` was not extended. Filed `perf-016` and `core-174`.
 
 ## Goal
 

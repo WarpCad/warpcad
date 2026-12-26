@@ -907,7 +907,7 @@ test.describe('TODO/ui-210 — Analyse → Lighten, without the Assistant', () =
     await page.getByTestId('analysis-panel-lighten-run').click()
     await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__sawProgress), { timeout: 30_000 }).toBe(true)
     await expect(page.getByTestId('analysis-panel-apply')).toBeVisible({ timeout: RUN_MS })
-    // `TODO/FIND-ai-086`: an L with an arm is no shape for straight pockets at this mass, so this is the mesh, and why.
+    // `TODO/FIND-core-156`: printed on its back, cuts along two axes are over the limit, so this is the mesh, and why.
     await expect(page.getByTestId('analysis-panel-lands')).toHaveAttribute('data-as', 'mesh')
     await expect(page.getByTestId('analysis-panel-lands')).toHaveText(/^A mesh, not editable: .+\.$/)
     await expect(number(page, 'Old mass')).toHaveText(/^[\d.]+ g$/)
@@ -1076,6 +1076,51 @@ test.describe('TODO/FIND-ai-086 — Lighten lands pockets a person can edit', ()
     await page.getByTestId('undo-button').click()
     expect(await projectContents(page)).toBe(before)
     expect(await bodiesNow(page)).toEqual([{ name: 'Block', hidden: false, selected: true }])
+  })
+})
+
+test.describe('TODO/FIND-core-156 — Lighten cuts a bracket along two axes', () => {
+  test('the bracket as it sits: "in two sketches", Apply lands both in its place, and one Undo takes both back', async ({ page }, info) => {
+    const RUN_MS = 420_000
+    test.setTimeout(RUN_MS + 120_000)
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+    await addBracket(page)
+    // Every stage is real. Only the two checks are on coarser cells.
+    await page.evaluate(async () => {
+      const { setAnalysisClientDependencies } = await /** @type {any} */ (window).__e2eImport('/src/core/analysis/analysisClient.js')
+      setAnalysisClientDependencies({ pocketOptions: { checkCells: 20_000 } })
+    })
+    const before = await projectContents(page)
+
+    await tapLighten(page)
+    await fillLighten(page)
+    await expect(page.getByTestId('analysis-panel-lighten-bed-minus-z')).toHaveAttribute('aria-checked', 'true')
+    await page.getByTestId('analysis-panel-lighten-run').click()
+    await expect(page.getByTestId('analysis-panel-stage')).toHaveText('Laying out pockets along y and z', { timeout: RUN_MS })
+    await expect(page.getByTestId('analysis-panel-use-mesh')).toBeVisible()
+    await noHorizontalScroll(page)
+    await expect(page.getByTestId('analysis-panel-apply')).toBeVisible({ timeout: RUN_MS })
+    const line = page.getByTestId('analysis-panel-lands')
+    await expect(line).toHaveText(/^Editable: \d+ pockets in two sketches$/)
+    await expect(line).toHaveAttribute('data-as', 'features')
+    expect(await projectContents(page)).toBe(before)
+    await noHorizontalScroll(page)
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-lighten-two-axes.png`) })
+
+    await page.getByTestId('analysis-panel-apply').click()
+    await expect(page.getByTestId('analysis-panel')).toBeHidden()
+    expect(await bodiesNow(page)).toEqual([{ name: 'Bracket (lightened)', hidden: false, selected: true }])
+    await page.getByTestId('timeline-toggle').click()
+    const rows = page.getByTestId('timeline-rows')
+    await expect(rows.getByText('Pockets along Y', { exact: false }).first()).toBeVisible()
+    await expect(rows.getByText('Pockets along Z', { exact: false }).first()).toBeVisible()
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-lighten-two-axes-history.png`) })
+    await page.getByTestId('timeline-toggle').click()
+
+    await page.getByTestId('undo-button').click()
+    expect(await projectContents(page)).toBe(before)
+    expect(await bodiesNow(page)).toEqual([{ name: 'Bracket', hidden: false, selected: true }])
   })
 })
 

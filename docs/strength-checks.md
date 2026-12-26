@@ -291,7 +291,9 @@ with **pockets** cut straight through your part, which you can edit afterwards. 
 it says which first:
 
 - **Editable**, such as *Editable: 3 pockets in one sketch*. Your part stays your part, with a sketch named
-  *Pockets*, a turn that stands it up, and a **Subtract** added to its history. It takes the old body's place.
+  *Pockets*, a turn that stands it up, and a **Subtract** added to its history. It takes the old body's place. A
+  bracket can instead get *Editable: 2 pockets in two sketches*: *Pockets along Y* and *Pockets along Z* (or
+  another two directions), each with its own Subtract.
 - **A mesh, not editable**, followed by the reason in one sentence. The result is a new body with no sketch or
   dimensions, shaped to print without support, and the old body is hidden, not deleted.
 
@@ -307,7 +309,8 @@ prints. The Assistant asks for any you leave out, because it will not guess wher
 > Lighten this bracket to 40 % of its volume. Keep the screw faces and the shelf face. It prints with the back face on the bed.
 
 1. Press **Send**. A line under the tool's name says what it is doing and counts up while it works, and the
-   viewport stays live. Allow **up to about two minutes** on a laptop, and never more than five: see
+   viewport stays live. Allow **up to about two minutes** on a laptop, or **about three for a bracket**, and never
+   more than five: see
    [How long it takes](#how-long-it-takes). **Stop** ends it and changes nothing.
 2. When it finishes, the activity row reads *Lightened* and the part's name, and starts its summary with
    *Editable: …* or *A mesh, not editable: …*.
@@ -328,10 +331,13 @@ face.
 
 ### Editable pockets, or a mesh
 
-Pockets go straight through the part along one axis, so they suit a part that is a straight extrusion between its
-loaded and held faces, such as a block or a plate. They are used only when they pass a check: the pocketed part and
-the mesh are cut into the same, finer cubes and both stressed, and away from the faces where the part is held and
-loaded (5 mm clear of them) the pockets' highest stress may be at most **10 % above the mesh's**. Otherwise you get
+Pockets go straight through the part. They are first tried along one axis, which suits a part that is a straight
+extrusion between its loaded and held faces, such as a block or a plate. A part that is not, such as an L-shaped
+bracket, is also tried with cuts along two axes at once: one sketch trims one way and the other the other way. Either
+kind is used only when it passes a check: the pocketed part and the mesh are cut into the same, finer cubes and both
+stressed, and away from the faces where the part is held and loaded (5 mm clear of them) the pockets' highest stress
+may be at most **10 % above the mesh's**. Close to those faces the pockets' stress can be higher than the mesh's, and
+the peak the panel shows is for the whole part. Otherwise you get
 the mesh and the reason, for example that a face you asked to keep is in the way, that no layout of straight
 pockets works at this mass, or that the time ran out. The mass, stress, margin and movement shown for an editable
 part are that part's own. When it moves more under the load than the mesh would, the result says by how much.
@@ -367,7 +373,9 @@ Measured on one laptop, usually once:
 - A block twice as long took about **1 ¼ minutes**.
 - A part pulled along its length took **under 2 minutes**.
 - A slab took about **40 seconds**, and a slab loaded at its edge about **2 minutes**.
-- A bracket that got a mesh took about **15 seconds**.
+- A bracket takes **about 1 to 3 minutes**, whether it ends up with pockets or a mesh, because it is tried along two
+  axes. The bracket in the example below, lightened as it sits, took about 80 seconds in Chrome and Safari's engine
+  and 145 in Firefox. **Use the mesh now** is there if you would rather not wait.
 
 Times are in Chrome unless another browser is named.
 Phones and bigger parts can take longer and were not measured. It stops after **5 minutes**: if the mesh was ready by
@@ -411,6 +419,21 @@ scroll the Inspector to **Analyse** and tap **Lighten**.
 
 With an **Editable** result, **Apply** cuts the pockets into the part itself: there is one body, *Bracket
 (lightened)*, and one **Undo** takes the pockets back.
+
+**Example: two sketches.** The same bracket printed as it sits. Fill in steps 1 to 3 and 5 as above, but leave
+**Prints on** at **−Z**.
+
+1. While it works, the line under the bar reads *Laying out pockets along y and z*.
+2. The first line of the result is *Editable: 2 pockets in two sketches*. The mass goes from 6.94 g to 2.74 g, the
+   peak stress over the whole part is 25 MPa, and it moves 2.05 mm under the load, 4.1 % more than the mesh's
+   1.97 mm. (The mesh's highest stress, 15.7 MPa, is lower: the check leaves out 5 mm at the held and loaded faces.)
+3. Tap **Apply**. Open **History**: *Pockets along Y* and *Pockets along Z* are two sketches, each cut away by its
+   own Subtract. Tap either sketch and press **Edit** to move a point; the part is rebuilt.
+4. **Undo** once, straight after **Apply**, takes both sketches and both Subtracts away and the bracket is back.
+
+![The Lighten panel for the bracket printed as it sits, saying Editable: 2 pockets in two sketches](screenshots/lighten-two-sketches.png)
+
+Printed on its back (**−X**), the same bracket still gives a mesh, and the line says why.
 
 **Use the mesh now.** The mesh is worked out first, and most of the wait after that is the search for editable
 pockets. Once the mesh is ready, a **Use the mesh now** button stands beside **Stop**. Tapping it ends the search and
