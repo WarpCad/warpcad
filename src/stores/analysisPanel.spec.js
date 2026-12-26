@@ -5,6 +5,7 @@ import { nextTick } from 'vue'
 
 import { useAnalysisPanelStore } from './analysisPanel.js'
 import { useDocumentStore } from './document.js'
+import { usePanelLayoutStore } from './panelLayout.js'
 import { useSelectionStore } from './selection.js'
 import { useSketchEditorStore } from './sketchEditor.js'
 import { useTiltTestStore } from './tiltTest.js'
@@ -68,6 +69,41 @@ describe('the Analyse panel session', () => {
     await nextTick()
     expect(panel.result).not.toBe(first)
     expect(panel.result?.tipAngleDeg).toBeCloseTo((Math.atan(30 / 50) * 180) / Math.PI, 2)
+  })
+
+  it('steps aside for History’s sheet on a phone only, keeping its session (TODO/ui-222)', () => {
+    const { panel } = setUp()
+    const layout = usePanelLayoutStore()
+    const timeline = useTimelineStore()
+    layout.setBodyWidth(390)
+    panel.start('tipping', 'tower')
+    const first = panel.result
+    expect(panel.covered).toBe(false)
+    timeline.setOpen(true)
+    expect(panel.covered).toBe(true)
+    expect(panel.open).toBe(true)
+    // From tablet width History is a dock beside the panel.
+    layout.setBodyWidth(820)
+    expect(panel.covered).toBe(false)
+    layout.setBodyWidth(390)
+    timeline.setOpen(false)
+    expect(panel.covered).toBe(false)
+    expect(panel.result).toBe(first)
+  })
+
+  it('stays aside while either the Inspector’s sheet or History’s is over it (TODO/ui-222)', () => {
+    const { panel } = setUp()
+    usePanelLayoutStore().setBodyWidth(390)
+    const timeline = useTimelineStore()
+    panel.setCovered(true)
+    timeline.setOpen(true)
+    timeline.setOpen(false)
+    expect(panel.covered).toBe(true)
+    timeline.setOpen(true)
+    panel.setCovered(false)
+    expect(panel.covered).toBe(true)
+    timeline.setOpen(false)
+    expect(panel.covered).toBe(false)
   })
 
   it('closes when the selection is anything but that one body', async () => {

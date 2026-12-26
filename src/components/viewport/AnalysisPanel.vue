@@ -10,8 +10,8 @@
  * opens the Tilt test on that edge at the tip angle. Non-modal, so the view still orbits and pans.
  * From tablet width up it sits under the Operations toolbar and stops above the navigation controls
  * (`TODO/ui-221`). On a phone it is a short sheet along the bottom, above the Library and Inspector tabs;
- * it steps aside while the Inspector's sheet is open, so the part can be edited, and comes back when the
- * sheet folds. There the view's navigation chrome sits above it (`TODO/ui-215`): the panel reports its
+ * it steps aside while the Inspector's sheet or History's (`TODO/ui-222`) is open and comes back when that
+ * sheet closes. There the view's navigation chrome sits above it (`TODO/ui-215`): the panel reports its
  * height and `AppView` lifts the chrome by it.
  *
  * **Stress analysis** (`TODO/ui-209`) adds a progress bar with **Stop** while it solves, and its **Show on

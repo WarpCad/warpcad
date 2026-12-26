@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 214 (numbers between Q16 and Q316, with gaps; 88 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 215 (numbers between Q16 and Q317, with gaps; 88 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 44 | 189 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 19 + 15 | ~63 + 46 + 53 min | Gate 1 follow-ups, file types, Live MCP |
@@ -87,6 +87,21 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q317 · Keep the Inspector folded when History or the Library closes over an analysis (ui-222)?
+
+**Question:** Assumed that on a phone, closing History or the Library while an Analyse panel is open brings the panel back and leaves the Inspector as a tab. Keep that?
+
+**Background:** With a shape selected, closing History used to open the Inspector's sheet again. With an analysis open that sheet would hide the panel you had just been using, so it now stays folded; its tab is still there. With no analysis open nothing has changed. Checked in emulated phones on three browser engines.
+
+**Options:**
+- **Keep it (Recommended):** no work. The panel is back as soon as History closes.
+- **Open the Inspector as before:** a small change; the panel returns only once you fold the Inspector.
+- **Explain more**
+
+**If deferred:** it stays as it is.
+
+**Answer:** question
 
 #### Q316 · Keep a 240 px minimum on the Analyse panel in a short window (ui-221)?
 

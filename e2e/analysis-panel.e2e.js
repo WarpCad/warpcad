@@ -1414,7 +1414,7 @@ test.describe('TODO/ui-215 — on a phone the navigation toggle sits above the p
     expect((await panel.boundingBox())?.height).toBeGreaterThan((page.viewportSize()?.height ?? 0) * 0.45)
     await expectNavOpens(page, 'the Lighten form')
     await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-nav-tall.png`) })
-    // History's sheet lifts the chrome by less than this panel is tall, and the panel stays on top of it.
+    // The panel steps aside for History's sheet (`TODO/ui-222`), and the chrome sits above that sheet.
     await page.getByTestId('timeline-toggle').click()
     await expectNavOpens(page, 'the Lighten form with History open')
     await page.getByTestId('timeline-toggle').click()
@@ -1440,5 +1440,164 @@ test.describe('TODO/ui-215 — on a phone the navigation toggle sits above the p
     await expectNavOpens(page, 'Wing loads, folded')
     await page.getByTestId('nav-expand-toggle').click()
     await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-nav-wing-folded-popup.png`) })
+  })
+})
+
+/** Open History from the header and wait for its list. @param {import('@playwright/test').Page} page */
+async function openHistory(page) {
+  await page.getByTestId('timeline-toggle').click()
+  await expect(page.getByTestId('timeline-panel')).toBeVisible()
+}
+
+/**
+ * `TODO/ui-222`: History's first row is what a finger would hit, not only "visible": a sheet drawn over
+ * it leaves `toBeVisible` passing.
+ *
+ * @param {import('@playwright/test').Page} page
+ */
+async function expectHistoryOnTop(page) {
+  const row = page.getByTestId('timeline-row-1')
+  await expect
+    .poll(() =>
+      row.evaluate((element) => {
+        element.scrollIntoView({ block: 'nearest' })
+        const box = element.getBoundingClientRect()
+        const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+        return element.contains(hit) ? 'the row' : (hit?.closest('[data-testid]')?.getAttribute('data-testid') ?? 'something else')
+      }),
+    )
+    .toBe('the row')
+}
+
+/** A cube on the bed, selected. @param {import('@playwright/test').Page} page */
+async function addCube(page) {
+  await openLibrary(page)
+  await dragRowIntoViewport(page, { op: 'primitive.cuboid', fx: 0.5, fy: 0.4 })
+  await closeLibrary(page)
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
+}
+
+/** @param {import('@playwright/test').Page} page */
+const panelStatus = (page) =>
+  page.evaluate(async () => {
+    const { useAnalysisPanelStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/analysisPanel.js')
+    return useAnalysisPanelStore().status
+  })
+
+test.describe('TODO/ui-222 — on a phone the panel steps aside for the History sheet', () => {
+  test.skip(({ viewport }) => (viewport?.width ?? 0) > 640, 'History is a dock from tablet width up')
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+  })
+
+  test('History opens over Will it tip?; closing it by either button brings the panel back', async ({ page }, info) => {
+    await addCube(page)
+    const panel = page.getByTestId('analysis-panel')
+    await tapWillItTip(page)
+    await expect(page.getByTestId('analysis-panel-verdict')).toHaveText('Stands')
+
+    await openHistory(page)
+    await expectHistoryOnTop(page)
+    await expect(panel).toBeHidden()
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-history-over-panel.png`) })
+    // Escape belongs to nothing while the panel is away: its session is not ended unseen.
+    await page.keyboard.press('Escape')
+    await page.getByTestId('timeline-close').click()
+    await expect(panel).toBeVisible()
+    await expect(page.getByTestId('analysis-panel-verdict')).toHaveText('Stands')
+
+    await openHistory(page)
+    await expectHistoryOnTop(page)
+    // The newest row is where the project already is: selecting it previews nothing and ends nothing.
+    await page.getByTestId('timeline-row-1').click()
+    await page.getByTestId('timeline-toggle').click()
+    await expect(panel).toBeVisible()
+    await expectNavOpens(page, 'Will it tip? after History')
+  })
+
+  test('typed values and a finished result are there on return', async ({ page }) => {
+    await addCube(page)
+    await tapStrengthCheck(page)
+    const load = page.getByTestId('analysis-panel-strength-load')
+    await load.fill('2')
+    await page.keyboard.press('Enter')
+    await expect(number(page, 'Load')).toHaveText('19.6 N')
+    const stress = await number(page, 'Peak stress').textContent()
+
+    await openHistory(page)
+    await expectHistoryOnTop(page)
+    await page.getByTestId('timeline-close').click()
+    await expect(load).toHaveValue('2')
+    await expect(number(page, 'Load')).toHaveText('19.6 N')
+    await expect(number(page, 'Peak stress')).toHaveText(stress ?? '')
+  })
+
+  test('a long run keeps going behind History and its result is there on return', async ({ page }) => {
+    test.setTimeout(300_000)
+    await addBracket(page)
+    await tapStressAnalysis(page)
+    await page.getByTestId('analysis-panel-stress-held-minus-x').click()
+    await page.getByTestId('analysis-panel-stress-load-face-plus-x').click()
+    await typeForce(page, '222')
+    await page.getByTestId('analysis-panel-stress-run').click()
+    await expect(page.getByTestId('analysis-panel-stop')).toBeVisible()
+
+    await openHistory(page)
+    await expectHistoryOnTop(page)
+    expect(await panelStatus(page)).toBe('running')
+    await expect.poll(() => panelStatus(page), { timeout: 180_000 }).toBe('done')
+    await expectHistoryOnTop(page)
+    await page.getByTestId('timeline-close').click()
+    await expect(number(page, 'Peak stress')).toHaveText(/^[\d.]+ MPa$/)
+  })
+
+  test('the Inspector’s sheet, then History; History, then the Inspector and an analysis', async ({ page }) => {
+    await addCube(page)
+    const panel = page.getByTestId('analysis-panel')
+    const inspector = page.getByTestId('inspector')
+    await tapWillItTip(page)
+    await expect(panel).toBeVisible()
+    await showInspector(page)
+    await expect(panel).toBeHidden()
+    await openHistory(page)
+    await expectHistoryOnTop(page)
+    await expect(panel).toBeHidden()
+    // Closing History gives the panel back: the Inspector does not open over it again.
+    await page.getByTestId('timeline-close').click()
+    await expect(panel).toBeVisible()
+    await expect(inspector).not.toHaveAttribute('data-open', 'true')
+    // The same when it is the Library that hands the slot back.
+    await openLibrary(page)
+    await closeLibrary(page)
+    await expect(panel).toBeVisible()
+    await expect(inspector).not.toHaveAttribute('data-open', 'true')
+    await page.getByTestId('analysis-panel-done').click()
+
+    // The Inspector's tab takes the slot back from History, so a panel opened next is seen.
+    await openHistory(page)
+    await tapWillItTip(page)
+    await expect(page.getByTestId('timeline-panel')).toBeHidden()
+    await expect(panel).toBeVisible()
+  })
+
+  test('turned to tablet width with both open, the panel shows beside History’s dock; back again, History is on top', async ({ page }) => {
+    await addCube(page)
+    const panel = page.getByTestId('analysis-panel')
+    await tapWillItTip(page)
+    await expect(panel).toBeVisible()
+    const phone = /** @type {{ width: number, height: number }} */ (page.viewportSize())
+    await openHistory(page)
+    await expect(panel).toBeHidden()
+
+    await page.setViewportSize({ width: 820, height: 1180 })
+    await expect(panel).toBeVisible()
+    await expect(page.getByTestId('analysis-panel-verdict')).toHaveText('Stands')
+    await expectHistoryOnTop(page)
+
+    await page.setViewportSize(phone)
+    await expect(panel).toBeHidden()
+    await expectHistoryOnTop(page)
   })
 })

@@ -6341,3 +6341,12 @@ Built with Claude Code.
 **Disclosure:** Built with Claude Code.
 **Evidence:** 40 m far plane, 100 m camera limit, 5 m cube gone past about 40 m → TODO/done/render-013-far-plane-hides-models-past-40-m.md, "Problem" and the request quoted there; far plane now 1 km (10 x MAX_DISTANCE_MM) → diff of src/render/scene.js, FAR_MM
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-26T03:42:03Z] — The Analyse panel steps aside for History on phones (ui-222)
+
+**Post:** On a phone, a tap on History's first row landed on the Analyse panel, which sat over History's sheet. The panel now steps aside while History is open and comes back when it closes. Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** tap landed on the panel, History's sheet under it → TODO/done/ui-222-phone-history-sheet-opens-under-the-analyse-panel.md, "Problem"; panel steps aside on phone only, keeps its session → diff of src/stores/analysisPanel.js and its spec; five phone specs 15 of 15 failing before, 15 of 15 passing after, on three engines → caller's test runs this session (not re-run here)
+**To Add:** repo URL once public, docs site URL once it exists

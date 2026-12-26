@@ -9183,3 +9183,17 @@ Depth checks in headless Chromium, Firefox and WebKit showed no depth fighting i
 **Disclosure:** Built with Claude Code.
 **Evidence:** 40 m far plane, 100 m camera limit → TODO/done/render-013-far-plane-hides-models-past-40-m.md, "Problem"; far plane is a constant 1 km, not fitted, and why → same file, "What shipped" and the diff of src/render/scene.js; near 1 mm to 1 m, then distance/1000 → diff of src/render/scene.js, nearPlaneMm; no depth fighting to 0.56 m, 20 m pair broken before and clean after at 47 m → TODO/done/render-013-far-plane-hides-models-past-40-m.md, "What shipped"; 4 mm cube identical screenshots and 0.56 m result on three engines → TODO/VERIFY.md render-013 rows 1 and 2; real GPUs not measured → TODO/done/render-013-far-plane-hides-models-past-40-m.md, "What shipped"
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-26T03:42:03Z] — The Analyse panel steps aside for History on phones (ui-222)
+
+**Post:** On a phone, WarpCad's Analyse panel and the History sheet competed for the same strip at the bottom of the screen. Tapping History opened its sheet underneath the panel, so a tap meant for History's first row landed on the panel instead.
+
+The panel now steps aside while History is open on a phone and comes back when History closes, keeping its session and any run in progress. Closing History also no longer lets the Inspector's sheet open over the panel; it stays folded in that case, which is a behaviour change.
+
+Five new phone specs failed in all 15 runs before the change and passed in all 15 after, across Chromium, WebKit and Firefox at 390 by 844. Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** tap landed on the panel, History's sheet under it → TODO/done/ui-222-phone-history-sheet-opens-under-the-analyse-panel.md, "Problem"; panel steps aside on phone only, keeps its session → diff of src/stores/analysisPanel.js and its spec; Inspector stays folded when History gives the slot back → diff of src/components/inspector/Inspector.vue and OWNER.md Q317; 15 of 15 before and after → caller's test runs this session (not re-run here)
+**Not checked:** a real phone; the Assistant's sheet over a tall panel (filed as TODO/FIND-ui-226)
+**To Add:** repo URL once public, docs site URL once it exists

@@ -758,25 +758,19 @@ function onInspectorClaim() {
   }
 
   /* The analysis panel (TODO/ui-215) sits on the Library and Inspector tabs, as tall as its form or result:
-     the view's chrome lifts over its measured height. An Overlap list or the History sheet left open
-     beneath it counts when it is the taller; the chat sheet keeps its own lift. The panel counts as at
-     least 120px: a one-row folded sheet would leave the popup below no room under its own icon. */
-  .app__body[data-analysis-panel='true'][data-timeline-sheet='none'][data-chat-sheet='none'] {
+     the view's chrome lifts over its measured height. An Overlap list left open beneath it counts when it
+     is the taller; the History sheet takes the panel's place (`TODO/ui-222`), and the chat sheet keeps
+     its own lift. The panel counts as at least 120px: a one-row folded sheet would leave the popup below no
+     room under its own icon. */
+  .app__body[data-analysis-panel='true'][data-chat-sheet='none'] {
     --layout-viewport-bottom-inset: calc(
       var(--layout-library-tab-height) + var(--layout-inspector-tab-height) + max(120px, var(--layout-analysis-panel-height))
     );
   }
 
-  .app__body[data-analysis-panel='true'][data-overlap-panel='true'][data-timeline-sheet='none'][data-chat-sheet='none'] {
+  .app__body[data-analysis-panel='true'][data-overlap-panel='true'][data-chat-sheet='none'] {
     --layout-viewport-bottom-inset: calc(
       var(--layout-library-tab-height) + var(--layout-inspector-tab-height) + max(248px, var(--layout-analysis-panel-height))
-    );
-  }
-
-  .app__body[data-analysis-panel='true'][data-timeline-sheet='open'][data-chat-sheet='none'] {
-    --layout-viewport-bottom-inset: max(
-      var(--layout-bottom-panel-bottom) + var(--layout-bottom-panel-height) + 12px,
-      var(--layout-library-tab-height) + var(--layout-inspector-tab-height) + max(120px, var(--layout-analysis-panel-height))
     );
   }
 

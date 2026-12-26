@@ -6,8 +6,15 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed 2026-12-25 (found driving ui-215)
 depends: []
-status: open
+status: done
 ---
+
+**What shipped 2026-12-26.** While History's sheet is open on a phone the panel steps aside (`covered` in
+`src/stores/analysisPanel.js`), keeping its session and any run. That alone did not bring the panel back: closing
+History let the Inspector open its own sheet over it, so the Inspector now stays folded when History or the Library
+gives the slot back with an analysis open (OWNER.md Q317). `ui-215`'s lift for History is gone. The Assistant's
+sheet opens on top of the panel, not under it; a tall panel's head shows above its Half sheet, filed as `ui-226`.
+Documented in `docs/strength-checks.md`.
 
 ## Problem
 

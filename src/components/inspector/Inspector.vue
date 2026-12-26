@@ -390,6 +390,9 @@ function setOpen(value) {
   reportSheet()
 }
 
+const analysisPanel = useAnalysisPanelStore()
+const layoutForAnalysis = usePanelLayoutStore()
+
 // The auto-open contract. Watching the *description* rather than the raw ids
 // means a selection that resolves to nothing (a stale id) does not pop an empty
 // sheet open at phone width.
@@ -406,6 +409,9 @@ watch(
       return
     }
     if (state !== 'empty') {
+      // A sheet giving the slot back with an analysis open (`TODO/ui-222`): on a phone the panel
+      // returns, so this sheet stays folded rather than opening over it.
+      if (previousClaimed && !libraryOpen && analysisPanel.open && layoutForAnalysis.layout.phone) return
       setOpen(!libraryOpen)
       return
     }
@@ -456,7 +462,6 @@ watch(
 
 // The analysis panel (`TODO/ui-206`) is a bottom sheet at phone width too, opened from this one, so
 // the sheet folds to its tab as the panel opens and the panel and the part stay in view.
-const analysisPanel = useAnalysisPanelStore()
 // Switching from one analysis to another (`TODO/ui-207`) folds it again, so it watches the kind, not just open.
 watch(
   () => analysisPanel.kind,
@@ -465,7 +470,6 @@ watch(
   },
 )
 // And while this sheet is open at phone width the panel steps aside, since it would sit over the sheet.
-const layoutForAnalysis = usePanelLayoutStore()
 watch(
   () => isOpen.value && layoutForAnalysis.layout.phone,
   (covering) => analysisPanel.setCovered(covering),

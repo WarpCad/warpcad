@@ -59,6 +59,16 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ui-222: History over an open Analyse panel on a phone (2026-12-26 03:30)
+
+Driven at 390 x 844 on `chromium` and `webkit` against the production build; the specs also run on `firefox`. Not tried
+on a real phone.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | History's sheet over **Will it tip?**, then closed | OK | History is on top; the panel is back as it was. Screenshots looked at. |
+| 2 | The Assistant's sheet over **Will it tip?** and **Lighten**, at Fold, Half and Tall | OK | The sheet is on top at every height. A tall panel's head shows above Half: `ui-226`. |
+
 ### render-013: large models stay drawn (2026-12-26 03:00)
 
 Headless Chromium, Firefox and WebKit, 24-bit depth buffers, the build before against the build after. Real GPUs were

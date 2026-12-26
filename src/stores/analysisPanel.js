@@ -49,6 +49,7 @@ import { useResultFieldStore } from './resultField.js'
 import { useSelectionStore } from './selection.js'
 import { useSketchEditorStore } from './sketchEditor.js'
 import { useTiltTestStore } from './tiltTest.js'
+import { usePanelLayoutStore } from './panelLayout.js'
 import { useTimelineStore } from './timeline.js'
 import { useToastsStore } from './toasts.js'
 
@@ -379,14 +380,18 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
     return false
   })
   /**
-   * At phone width the Inspector's open sheet and this panel would share the bottom of the view, and
-   * the panel's layer is above the sheet's: while the sheet is open, the panel steps aside (its session
-   * kept) so the part can be edited, and comes back when the sheet folds (`Inspector.vue` sets this).
+   * At phone width a sheet asked for from under the panel would share the bottom of the view with it,
+   * and the panel's layer is above the sheet's. So while the Inspector's sheet or History's is open the
+   * panel steps aside (its session kept, a run still going) and comes back when the sheet closes.
+   * History's is read here (`TODO/ui-222`); the Inspector's open state is its own, so it says so.
+   * From tablet width up History is a dock and covers nothing.
    */
-  const covered = ref(false)
-  /** @param {boolean} on */
+  const inspectorCovering = ref(false)
+  const panelLayout = usePanelLayoutStore()
+  const covered = computed(() => inspectorCovering.value || (timeline.open && panelLayout.layout.phone))
+  /** @param {boolean} on The Inspector's open sheet is over the panel (`Inspector.vue` sets this). */
   const setCovered = (on) => {
-    covered.value = on
+    inspectorCovering.value = on
   }
   /** The panel's measured height in CSS px, 0 while it is not drawn: a phone lifts the view's chrome over it (`TODO/ui-215`). */
   const sheetHeightPx = ref(0)

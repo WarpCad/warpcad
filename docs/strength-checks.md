@@ -495,6 +495,10 @@ answer the Assistant would be given.
 6. Open **Will it tip?** again and change **Size** Z to `100`. The panel works it out again: **31°**. On a phone
    the panel steps aside while the Inspector sheet is open and comes back when you fold it.
 
+On a phone the panel steps aside for [History](timeline.md) too. Tap **History** to see your steps, then close it:
+the panel is back with what you typed and what it worked out, and a run you started carries on in the meantime.
+Tapping an earlier step there previews it, which closes the panel, as it does on a wider screen.
+
 The panel closes when you tap **Done**, press Escape, or select something else. Nothing in your project
 changes. The hand-driven check has no extra weights: for a weighted base or a battery inside, ask the
 Assistant, as below.
