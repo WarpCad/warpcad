@@ -69,4 +69,43 @@ test.describe('TODO/ai-080 — analyse_stress through the Assistant', () => {
     // Read-only: only the bar the turn placed.
     await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '1')
   })
+
+  test('TODO/ai-088: Stop on the next request leaves the finished turn’s row, card and Show on part as they were', async ({ page }) => {
+    // The same recording, then a second request: one more solve that finishes, then one on a mesh at the cell cap, so Stop
+    // lands while it works.
+    const solve = script.turns[1]
+    const call = solve.calls[0]
+    const finer = { text: 'Again, on a finer mesh.', calls: [{ ...call, input: { ...call.input, cellCount: 100_000 } }] }
+    const again = { ...script, turns: [...script.turns, solve, finer] }
+    await page.addInitScript((value) => {
+      /** @type {any} */ (window).__WARPCAD_SCRIPTED__ = value
+    }, again)
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+    await clickAssistant(page)
+    const panel = page.getByTestId('assistant-panel')
+    await page.getByTestId('ai-input').fill('Show me the stress in this bar.')
+    await page.getByTestId('ai-send').click()
+    await expect(panel).toHaveAttribute('data-running', 'false', { timeout: 60_000 })
+    const rows = page.getByTestId('ai-transcript').locator('[data-testid^="ai-activity-"][data-status]').filter({ hasText: /Analysed stress/ })
+    await expect(rows.first()).toHaveAttribute('data-status', 'ok')
+    await expect(page.getByTestId('analysis-card')).toHaveCount(1)
+
+    await page.getByTestId('ai-input').fill('Do that again, finer.')
+    await page.getByTestId('ai-send').click()
+    await expect(rows.nth(2)).toHaveAttribute('data-status', 'running', { timeout: 30_000 })
+    await page.getByTestId('ai-stop').click()
+    await expect(panel).toHaveAttribute('data-running', 'false', { timeout: 60_000 })
+
+    await expect(rows.nth(1)).toHaveAttribute('data-status', 'discarded')
+    await expect(rows.nth(1)).toContainText('not kept')
+    // The solve Stop interrupted says it was cancelled, as before.
+    await expect(rows.nth(2)).toHaveAttribute('data-status', 'error')
+    await expect(rows.first()).toHaveAttribute('data-status', 'ok')
+    await expect(rows.first()).not.toContainText('not kept')
+    await expect(page.getByTestId('analysis-card')).toHaveCount(1)
+    await page.getByTestId('analysis-show-on-part').click()
+    await expect(page.getByTestId('analysis-card')).toHaveAttribute('data-shown', 'true')
+    await expect(page.getByTestId('result-legend')).toBeVisible()
+  })
 })

@@ -6,8 +6,14 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed 2026-12-25 (found by perf-011)
 depends: []
-status: open
+status: done
 ---
+
+**What shipped (2026-12-25).** The proposed fix: `turn_end` marks only the rows after the last `user` item. Only
+`useAgent.send` adds that item, a send is refused while a turn runs, there is no retry, and the transcript is held in
+memory only (nothing saves or restores it), so marking by call id was not needed. One difference from the Feedback
+line below: the call that is **running** when **Stop** is pressed already got an `error` result ("cancelled") before
+this task and still does; **not kept** is what the turn's finished calls read. Found and filed: `ai-092`.
 
 ## Problem
 

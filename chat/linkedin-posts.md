@@ -9122,3 +9122,17 @@ Built with Claude Code, reviewed by me.
 **Evidence:** 60 s for every call, 330 s now → diff of warpcad-native src-tauri/src/mcp/gate.rs; idle close at 5 minutes and its fix → gate.rs SESSION_IDLE_MS, sweep_idle and the host test that failed first this session; 70 s extension limit → diff of mcp/desktop-extension/server/forwarder.js; 75 s call → one-off run this session, temporary test not committed
 **Not checked:** a built Mac app (TODO/OWNER.md M51)
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-26T00:23:32Z] — Stop marks only its own turn's rows (ai-088)
+
+**Post:** WarpCad's AI Assistant keeps a transcript of what it did to your part. If a turn was stopped or failed, the transcript marked every earlier step "not kept" as well, and removed their result cards, although those turns had landed and their work was still in the project.
+
+The fix limits the mark to the rows of the turn that did not finish. A test now runs a stress analysis, presses Stop on the next request, and checks that the first result card and its "Show on part" button are still there.
+
+Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** behaviour → TODO/done/ai-088, Problem; fix → diff of src/ai/transcript.js; test → e2e/ai-stress.e2e.js, green this session
+**Not checked:** a live model, a real phone or tablet
+**To Add:** repo URL once public, docs site URL once it exists

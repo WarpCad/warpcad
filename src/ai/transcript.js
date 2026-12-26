@@ -332,9 +332,11 @@ export function applyEvent(items, event, nameOf) {
       return [...items, { kind: 'notice', level: event.kind, message: event.message }]
     case 'turn_end': {
       if (event.outcome.status === 'done') return [...items]
-      // Nothing from a turn that did not finish was kept — the rows say so.
-      return items.map((item) =>
-        item.kind === 'tool' && item.status !== 'error' ? { ...item, status: 'discarded' } : item
+      // Nothing from a turn that did not finish was kept, and its rows say so. Its rows are the ones after
+      // the request that started it (`TODO/ai-088`): the turns before it keep what they reported.
+      const start = items.map((item) => item.kind).lastIndexOf('user')
+      return items.map((item, at) =>
+        at > start && item.kind === 'tool' && item.status !== 'error' ? { ...item, status: 'discarded' } : item
       )
     }
     default:

@@ -6301,3 +6301,13 @@ Built with Claude Code, reviewed by me.
 **Evidence:** told "did not answer" though it could land → pre-change docs/mcp.md and TODO/done/ai-089, Problem; 330 s and 60 s → diff of warpcad-native src-tauri/src/mcp/gate.rs, tests run this session
 **Not checked:** a built Mac app (TODO/OWNER.md M51)
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-26T00:23:32Z] — Stop marks only its own turn's rows (ai-088)
+
+**Post:** In WarpCad, pressing Stop on the AI Assistant marked earlier, finished turns "not kept" and hid their result cards, though that work was still in the project. Now only the stopped turn's rows say so. Built with Claude Code. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** earlier rows marked and cards hidden → TODO/done/ai-088, Problem, and the failing e2e run this session; only the turn's own rows now → diff of src/ai/transcript.js, unit and e2e runs this session
+**Not checked:** a live model, a real phone or tablet
+**To Add:** repo URL once public, docs site URL once it exists

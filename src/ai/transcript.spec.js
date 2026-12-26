@@ -174,6 +174,43 @@ describe('turn ending', () => {
   })
 })
 
+describe('turn ending marks only its own rows (TODO/ai-088)', () => {
+  /** A request and its turn, as the store builds it: `useAgent` pushes the `user` item first. */
+  const turnOf = (/** @type {any[]} */ items, /** @type {string} */ id, /** @type {string} */ status) =>
+    [
+      { type: 'tool_call', id, name: 'analyse_stress', input: {} },
+      { type: 'tool_result', id, name: 'analyse_stress', isError: false, result: { summary: 'peak 9.89 MPa', peak: { mpa: 9.89 } } },
+      { type: 'turn_end', outcome: { status, recordIds: [] } },
+    ].reduce((list, event) => applyEvent(list, /** @type {any} */ (event)), [...items, { kind: 'user', text: id, images: 0 }])
+  const rows = (/** @type {any[]} */ items) => items.filter((item) => item.kind === 'tool')
+
+  for (const ending of ['cancelled', 'failed', 'stopped']) {
+    it(`leaves a landed turn’s row and result card when the next turn ends ${ending}`, () => {
+      const [first, second] = rows(turnOf(turnOf([], 't1', 'done'), 't2', ending))
+      expect(first).toMatchObject({ status: 'ok', analysis: { peak: { mpa: 9.89 } } })
+      expect(second).toMatchObject({ status: 'discarded' })
+    })
+  }
+
+  it('leaves an earlier turn’s discarded and error rows as they were, however later turns end', () => {
+    let items = turnOf([], 't1', 'cancelled')
+    items = [
+      { type: 'tool_call', id: 'e1', name: 'create', input: {} },
+      { type: 'tool_result', id: 'e1', name: 'create', isError: true, result: { error: 'no such op' } },
+    ].reduce((list, event) => applyEvent(list, /** @type {any} */ (event)), /** @type {any[]} */ ([...items, { kind: 'user', text: 'x', images: 0 }]))
+    items = applyEvent(items, /** @type {any} */ ({ type: 'turn_end', outcome: { status: 'done', recordIds: [] } }))
+    for (const ending of ['done', 'failed']) {
+      expect(rows(turnOf(items, 't3', ending)).slice(0, 2).map((row) => row.status)).toEqual(['discarded', 'error'])
+    }
+  })
+
+  it('leaves the earlier turn alone when the next one ends before it calls a tool, and after an Undo AI turn', () => {
+    const before = [...turnOf([], 't1', 'done'), { kind: 'notice', level: 'info', message: 'Took the last AI turn back.' }, { kind: 'user', text: 'again', images: 0 }]
+    const after = applyEvent(/** @type {any} */ (before), /** @type {any} */ ({ type: 'turn_end', outcome: { status: 'cancelled', recordIds: [] } }))
+    expect(rows(after).map((row) => row.status)).toEqual(['ok'])
+  })
+})
+
 describe('formatUsage', () => {
   it('sums every kind of input and shows output separately', () => {
     expect(formatUsage({ input: 1200, cacheRead: 3000, cacheWrite: 800, output: 450 })).toBe('5.0k in · 450 out')
