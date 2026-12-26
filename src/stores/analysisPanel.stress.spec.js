@@ -262,4 +262,23 @@ describe('the Stress analysis session (TODO/ui-209)', () => {
     expect(panel.stressInputs).toMatchObject({ heldSide: '', loadSide: '', load: null, material: 'pla' })
     expect(panel.result).toBeNull()
   })
+
+  it('counts a Run’s answer as it arrives, and Stop, but not an answer to a force since changed (TODO/ui-232)', async () => {
+    const { panel } = setUp()
+    const first = later()
+    tool.run.mockReturnValueOnce({ pending: first.promise }).mockReturnValueOnce({ pending: later().promise })
+    panel.start('stress', 'bracket')
+    fill(panel)
+    panel.check()
+    panel.stressInputs.load = 333
+    first.resolve(RESULT)
+    await first.promise
+    await nextTick()
+    expect(panel.status).toBe('done')
+    expect(panel.arrivals).toBe(0)
+    panel.check()
+    expect(panel.arrivals).toBe(0)
+    panel.stop()
+    expect(panel.arrivals).toBe(1)
+  })
 })

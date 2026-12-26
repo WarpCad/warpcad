@@ -6,8 +6,14 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed 2026-12-26 (found while driving ui-225)
 depends: []
-status: open
+status: done
 ---
+
+Shipped as proposed, with more than one file: the store counts the answers somebody asked for
+(`stores/analysisPanel.js`), because an edit works a result out again through the same code, and
+`composables/useAnswerInView.js` does the scrolling. A refusal and **Stopped** come into view too. The panel also comes
+back as it was left after folding or stepping aside, and Discard brings the form back at its head. A long run's answer
+to inputs changed while it ran leaves the panel where it is. Found on the way and filed as `ui-234`.
 
 ## Problem
 

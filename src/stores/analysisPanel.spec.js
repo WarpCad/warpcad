@@ -415,3 +415,38 @@ describe('strengthInputOf (TODO/ui-208)', () => {
     expect(person.input.holdsPerson).toBe(true)
   })
 })
+
+describe('the answers that were asked for (TODO/ui-232)', () => {
+  /** A bar with the Strength check open and a load typed in. */
+  function setUpStrength() {
+    const made = setUp()
+    made.panel.start('strength', 'tower')
+    made.panel.strengthInputs.load = 2
+    return made
+  }
+
+  it('counts each Check, a refusal included, and not opening, a changed input or an edit', async () => {
+    const { documentStore, panel } = setUpStrength()
+    expect(panel.arrivals).toBe(0)
+    panel.check()
+    panel.check()
+    expect(panel.arrivals).toBe(2)
+    panel.strengthInputs.load = 3
+    resize(documentStore, 'tower', [60, 60, 100], [0, 0, 50])
+    await nextTick()
+    expect(panel.status).toBe('done')
+    expect(panel.arrivals).toBe(2)
+    Object.assign(panel.strengthInputs, { held: 'beam', axis: 'x', direction: '+x' })
+    panel.check()
+    expect(panel.status).toBe('failed')
+    expect(panel.arrivals).toBe(3)
+  })
+
+  it('counts each analysis opened, the same one again too', () => {
+    const { panel } = setUp()
+    panel.start('tipping', 'tower')
+    panel.start('tipping', 'tower')
+    expect(panel.session).toBe(2)
+    expect(panel.arrivals).toBe(0)
+  })
+})

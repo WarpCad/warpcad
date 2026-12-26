@@ -329,6 +329,13 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
   /** @type {import('vue').Ref<string | null>} The tool's own sentence when it could not check the body. */
   const error = ref(null)
   const open = computed(() => kind.value !== null)
+  /** Counts the analyses opened, so the panel can start each at its head (`TODO/ui-232`). */
+  const session = ref(0)
+  /**
+   * Counts the answers somebody asked for, as each arrives (`TODO/ui-232`): Check, Run, Lighten, Stop and a
+   * refused Apply. An edit working a result out again is not one, nor is an answer to inputs since changed.
+   */
+  const arrivals = ref(0)
   /** The answer on screen is for a body that has since changed. */
   const hullInputs = reactive(blankHullInputs())
   const strengthInputs = reactive(blankStrengthInputs())
@@ -411,6 +418,8 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
   /** @type {unknown} Wing loads alone: the chosen spar's geometry as last asked about. */
   let askedSpar = null
   let request = 0
+  /** The request Check, Run or Lighten made, whose answer counts in `arrivals`. */
+  let wanted = 0
   /** @type {AbortController | null} The run in flight, so Stop, a new run and closing can end it. */
   let running = null
   /** @type {AbortController | null} Ends that run's search for pockets alone. */
@@ -486,6 +495,7 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
       result.value = null
       error.value = out.error
       status.value = 'failed'
+      arrive(mine)
       return
     }
     if (kind.value === 'lighten') {
@@ -494,6 +504,13 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
     } else result.value = out
     error.value = null
     status.value = 'done'
+    arrive(mine)
+  }
+
+  /** @param {number} mine Count this answer if it was asked for and still answers what the form says. */
+  function arrive(mine) {
+    // A preview takes the form's place, so it comes into view whatever the inputs now say.
+    if (mine === wanted && (previewing.value || !inputsChanged.value)) arrivals.value += 1
   }
 
   /** @param {number} mine @param {unknown} caught */
@@ -503,6 +520,7 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
     result.value = null
     error.value = userReason(caught instanceof Error ? caught.message : String(caught))
     status.value = 'failed'
+    arrive(mine)
   }
 
   /** @param {string} id @returns {unknown} That body's geometry as it is now. */
@@ -568,6 +586,7 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
     hideField()
     if (marker.isShown(PANEL_MARKER_ID)) marker.hide()
     ranWith.value = { ...now }
+    wanted = request + 1
     run()
   }
 
@@ -582,6 +601,7 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
     result.value = null
     error.value = null
     status.value = 'stopped'
+    arrivals.value += 1
   }
 
   /**
@@ -613,6 +633,7 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
     const changed = staleNow()
     if (changed !== null) {
       refuse(changed.error)
+      arrivals.value += 1
       return
     }
     const name = figures.original.name
@@ -626,6 +647,7 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
       )
     } catch (caught) {
       refuse(landingFailure(caught))
+      arrivals.value += 1
       return
     }
     close()
@@ -659,6 +681,7 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
       return
     }
     kind.value = next
+    session.value += 1
     Object.assign(hullInputs, blankHullInputs())
     Object.assign(strengthInputs, blankStrengthInputs())
     Object.assign(stressInputs, blankStressInputs())
@@ -771,5 +794,5 @@ export const useAnalysisPanelStore = defineStore('analysisPanel', () => {
     },
   )
 
-  return { kind, bodyId, status, result, error, open, stale, covered, title, helpTopic, hullInputs, strengthInputs, stressInputs, lightenInputs, wingInputs, wingSpars, wingDefaultSpanMm: wingDefaultSpan, stage, meshReady, progress, canCheck, canApply, margin, previewing, previewRevision, previewMesh, start, check, stop, useMeshNow, apply, discard, close, tiltIt, setCovered, sheetHeightPx, setSheetHeightPx }
+  return { kind, bodyId, session, arrivals, status, result, error, open, stale, covered, title, helpTopic, hullInputs, strengthInputs, stressInputs, lightenInputs, wingInputs, wingSpars, wingDefaultSpanMm: wingDefaultSpan, stage, meshReady, progress, canCheck, canApply, margin, previewing, previewRevision, previewMesh, start, check, stop, useMeshNow, apply, discard, close, tiltIt, setCovered, sheetHeightPx, setSheetHeightPx }
 })

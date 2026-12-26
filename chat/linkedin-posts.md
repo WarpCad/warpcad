@@ -9401,3 +9401,18 @@ Across twelve test cases the finer peak was 1.5 to 3.1 times the coarse one. Poc
 **Evidence:** same figures as the bluesky entry above, docs/decisions/3d-print-analysis.md core-175 table (ratio column 1.49 to 3.13 over 12 cases); pocket results unchanged on all 12 problems -> same section, "Cost"; nothing timed on a phone -> same section, "Cost"
 **To Add:** before and after screenshot of the Lighten panel
 **Not checked:** a phone; a live browser run in this commit
+
+## 2026-12-26T23:20:41Z · The Analyse panel brings a new answer to its top (ui-232)
+
+**Post:** WarpCad's Analyse panel left a new answer wherever it landed. After Check or Run, the result started under the form, and the buttons held at the foot of the panel covered more of it. At 1280 x 720, after a Stress analysis, none of the result was in view.
+
+The panel now brings a newly asked-for answer to its top: a result, a Lighten preview, a refusal or a Stopped note. It holds still for an edit that works a result out again, for a result that goes stale, and for an answer that arrives while you are typing a value. Folding the panel or stepping it aside brings it back as you left it, and Discard returns the form to its head.
+
+The store counts the answers people asked for, and a small composable moves only the panel's own scroll position. Checked in emulated browsers only (Chromium, Firefox and WebKit), not on a real phone or tablet. Built with Claude Code.
+
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** new result starts under the form and held buttons cover part of it before -> TODO/done/ui-232-a-new-analyse-result-arrives-below-the-fold.md, Problem section; new answer scrolls to the top, stays put for edits, stale results and typing -> src/composables/useAnswerInView.js and src/stores/analysisPanel.js (arrive()), staged diff; emulated Chromium, Firefox and WebKit only -> the ui-232 specs on all nine engine and viewport projects, and the landing pair chromium-laptop and firefox-phone
+**Not checked:** a real phone or tablet
+**To Add:** before and after screenshot of a Stress result at 1280 x 720

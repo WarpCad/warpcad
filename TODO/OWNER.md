@@ -103,6 +103,21 @@ All fifteen written questions were answered 2026-11-17 (see **Answered**).
 
 **Answer:** question
 
+#### Q324 · Leave the Analyse panel where it is when a run answers inputs you have since changed (ui-232)?
+
+**Question:** Assumed that when you change the force or a face while Stress analysis or Lighten is still running, its answer arrives greyed below the form and the panel does not jump to it. A Lighten that gives a shape still comes into view, because its preview replaces the form. Keep that?
+
+**Background:** Otherwise a new answer is scrolled to the top of the panel. Here the answer is already out of date when it arrives, and you are partway through the form. The same applies while a typed value in the panel has not yet been taken by Enter or by leaving the field.
+
+**Options:**
+- **Stay put (Recommended):** no work. Scroll down, or press Run again, to see figures.
+- **Always show a run's answer:** a few lines; it pulls the form out of view while you edit it.
+- **Explain more**
+
+**If deferred:** it stays put.
+
+**Answer:** question
+
 #### Q322 · Keep the Analyse panel hidden under a folded Assistant sheet on a phone (ui-226)?
 
 **Question:** Assumed that on a phone the Analyse panel stays hidden for as long as the Assistant is open, at **Fold** as well as Half and Tall, and comes back when you close the Assistant. Keep that?
@@ -4624,6 +4639,18 @@ Do these on whichever device you are holding at the end of 5a or 5b.
 **Pass if:** a frequency of about 175 Hz appears before the two-minute cap (the Mac takes 23 to 44 s), the view still turns while it solves, and the tab is not reloaded or closed. This one holds about twice the memory of E14's bracket. Type the seconds in Other.
 
 **Answer:** validation
+
+#### E17 · A new Analyse result comes into view on a real phone (ui-232)
+
+`ui-232` #5 · iPhone or iPad · 3 min · filed 2026-12-26 · **waits on:** the next release on `app.warpcad.com`
+
+**Steps:** 1. Open the app. Drag in a cube and size it 60 x 12 x 6 mm. 2. In the Inspector, scroll to **Analyse** and tap **Strength check**. 3. Type `2` in **Load** and, with the keyboard still up, tap **Check**. 4. Scroll the panel up to the form, change **2** to **3**, and tap **Check** again.
+
+**Pass if:** both times the figures (**Load**, **Peak stress** and "Most stressed…") are at the top of the panel without you scrolling, and the page behind does not move.
+
+**Answer:** validation
+
+---
 
 #### E15 · Does Lighten finish within its 5 minutes on a phone (ui-210, ai-086)
 

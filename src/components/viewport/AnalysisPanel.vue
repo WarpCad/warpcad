@@ -30,6 +30,9 @@
  * the panel narrows, so the previewed part is in sight; Discard brings the form back as it was filled in.
  * On a phone the sheet still covers the part, so **See the shape** folds it the same way. Only Apply changes
  * the project.
+ *
+ * **A new answer comes into view** (`TODO/ui-232`, `composables/useAnswerInView.js`): its first line, marked
+ * `data-answer-head`, is scrolled to the panel's top.
  */
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 
@@ -43,6 +46,7 @@ import StrengthInputs from './StrengthInputs.vue'
 import StressInputs from './StressInputs.vue'
 import WingInputs from './WingInputs.vue'
 import { analysisCardOf, hullPanelCardOf, landsLineOf, lightenPanelCardOf, tippingCardOf } from '../../ai/analysisCard.js'
+import { useAnswerInView } from '../../composables/useAnswerInView.js'
 import { useBelowToolbar } from '../../composables/useBelowToolbar.js'
 import { useNavigationReach } from '../../composables/useNavigationReach.js'
 import { resultFieldOf } from '../../core/analysis/resultField.js'
@@ -128,6 +132,14 @@ watch(
   { immediate: true },
 )
 const folded = computed(() => foldable.value && foldAsked.value)
+
+const scrollListeners = useAnswerInView({
+  element: () => document.querySelector('[data-testid="analysis-panel"]'),
+  session: () => panel.session,
+  arrivals: () => panel.arrivals,
+  whole: () => panel.open && !panel.covered && !folded.value,
+  previewing: () => panel.previewing,
+})
 </script>
 
 <template>
@@ -143,6 +155,7 @@ const folded = computed(() => foldable.value && foldAsked.value)
     :data-status="panel.status"
     :data-folded="folded ? 'true' : 'false'"
     :data-previewing="panel.previewing ? 'true' : 'false'"
+    v-on="scrollListeners"
     @escape="panel.close()"
   >
     <HullInputs v-if="panel.kind === 'hull'" />
@@ -150,10 +163,10 @@ const folded = computed(() => foldable.value && foldAsked.value)
     <StressInputs v-else-if="panel.kind === 'stress'" />
     <WingInputs v-else-if="panel.kind === 'wing'" />
     <LightenInputs v-else-if="panel.kind === 'lighten' && !panel.previewing" />
-    <p v-if="panel.status === 'stopped'" class="analysis-panel__stopped" role="status" data-testid="analysis-panel-stopped">Stopped; nothing was changed.</p>
-    <ErrorLine v-if="panel.status === 'failed'" class="analysis-panel__error" :text="panel.error ?? ''" data-testid="analysis-panel-error" />
+    <p v-if="panel.status === 'stopped'" class="analysis-panel__stopped" role="status" data-answer-head data-testid="analysis-panel-stopped">Stopped; nothing was changed.</p>
+    <ErrorLine v-if="panel.status === 'failed'" class="analysis-panel__error" :text="panel.error ?? ''" data-answer-head data-testid="analysis-panel-error" />
     <template v-else-if="card">
-      <p class="analysis-panel__verdict" :class="`analysis-panel__verdict--${card.verdict.toLowerCase()}`" :data-stale="panel.stale ? 'true' : 'false'" role="status" aria-live="polite" data-testid="analysis-panel-verdict">
+      <p class="analysis-panel__verdict" :class="`analysis-panel__verdict--${card.verdict.toLowerCase()}`" :data-stale="panel.stale ? 'true' : 'false'" role="status" aria-live="polite" data-answer-head data-testid="analysis-panel-verdict">
         {{ card.verdict }}
       </p>
       <dl class="analysis-panel__numbers" :data-stale="panel.stale ? 'true' : 'false'">
@@ -178,8 +191,8 @@ const folded = computed(() => foldable.value && foldAsked.value)
       </details>
     </template>
     <template v-else-if="strengthCard">
-      <p v-if="lands" class="analysis-panel__lands" role="status" :data-as="lands.as" data-testid="analysis-panel-lands">{{ lands.line }}</p>
-      <AnalysisCardBody :card="strengthCard" prefix="analysis-panel" compact :data-stale="panel.stale ? 'true' : 'false'" data-testid="analysis-panel-strength-result" />
+      <p v-if="lands" class="analysis-panel__lands" role="status" :data-as="lands.as" data-answer-head data-testid="analysis-panel-lands">{{ lands.line }}</p>
+      <AnalysisCardBody :card="strengthCard" prefix="analysis-panel" compact :data-stale="panel.stale ? 'true' : 'false'" data-answer-head data-testid="analysis-panel-strength-result" />
       <details class="analysis-panel__list" data-testid="analysis-panel-assumptions">
         <summary>Assumptions</summary>
         <ul>

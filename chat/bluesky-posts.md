@@ -6488,3 +6488,13 @@ Built with Claude Code.
 **Evidence:** docs' bracket on the bed at -Z, coarse 15.73 MPa / margin 2.33 -> fine 23.45 / 1.56, docs/decisions/3d-print-analysis.md "The landed mesh's stress (`core-175`, 2026-12-26)" table; use the mesh now waits 2 to 6 s longer -> same section, "Cost" and solve column (1.8 to 5.1 s, Node, one laptop)
 **Not checked:** a phone; a live browser run of the Lighten panel in this commit
 **To Add:** repo URL once public, docs site URL once it exists
+
+## 2026-12-26T23:20:41Z · Analyse result comes into view at the panel's top (ui-232)
+
+**Post:** The Analyse panel now scrolls a new result into view. After Check or Run, the answer used to start under the form, partly behind the held buttons. Now a result, a Lighten preview or a refusal opens at the top, and stays put while you type or once a result goes stale. Built with Claude Code.
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** new result starts under the form and held buttons cover part of it before -> TODO/done/ui-232-a-new-analyse-result-arrives-below-the-fold.md, Problem section; new answer scrolls to the top, stays put for edits, stale results and typing -> src/composables/useAnswerInView.js and src/stores/analysisPanel.js (arrive()), staged diff; emulated Chromium, Firefox and WebKit only -> the ui-232 specs on all nine engine and viewport projects, and the landing pair chromium-laptop and firefox-phone
+**Not checked:** a real phone or tablet
+**To Add:** before and after screenshot of a Stress result at 1280 x 720

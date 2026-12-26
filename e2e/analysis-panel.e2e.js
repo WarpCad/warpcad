@@ -1924,3 +1924,223 @@ test.describe('TODO/ui-226 — on a phone the panel steps aside for the Assistan
     await expect(page.getByTestId('analysis-panel-verdict')).toHaveText('Stands')
   })
 })
+
+/**
+ * `TODO/ui-232`: `target` is whole and on top inside the panel, above the held buttons, read where it is.
+ * Nothing here scrolls, unlike a Playwright click or `scrollIntoViewIfNeeded`.
+ *
+ * @param {import('@playwright/test').Locator} target
+ * @param {string} state
+ */
+async function expectInPanelView(target, state) {
+  await expect
+    .poll(
+      () =>
+        target.evaluate((el) => {
+          const panel = /** @type {Element} */ (el.closest('[data-testid="analysis-panel"]'))
+          const box = el.getBoundingClientRect()
+          const frame = panel.getBoundingClientRect()
+          const held = /** @type {Element} */ (panel.querySelector('.analysis-panel__actions')).getBoundingClientRect()
+          const x = box.left + box.width / 2
+          const onTop = [box.top + 2, box.bottom - 2].every((y) => el.contains(document.elementFromPoint(x, y)))
+          return box.top >= frame.top && box.bottom <= held.top + 1 && onTop ? 'in view' : `${Math.round(box.top)}..${Math.round(box.bottom)} in a panel ${Math.round(frame.top)}..${Math.round(held.top)}`
+        }),
+      { message: `${state}: not in view without a scroll` },
+    )
+    .toBe('in view')
+}
+
+/** @param {import('@playwright/test').Page} page @returns {Promise<number>} The panel's own scroll, once two frames have passed. */
+const panelScroll = (page) =>
+  page.getByTestId('analysis-panel').evaluate(async (panel) => {
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    return Math.round(panel.scrollTop)
+  })
+
+/** @param {import('@playwright/test').Page} page @param {number} top */
+async function scrollPanel(page, top) {
+  await page.getByTestId('analysis-panel').evaluate((panel, value) => (panel.scrollTop = value), top)
+  return panelScroll(page)
+}
+
+/** A 60 × 12 × 6 bar, selected, with the Strength check open. @param {import('@playwright/test').Page} page */
+async function openBarStrength(page) {
+  await page.evaluate(async () => {
+    const { useDocumentStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/document.js')
+    const { useSelectionStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/selection.js')
+    useDocumentStore().append({ id: 'bar-1', op: 'primitive.cuboid', name: 'Bar', params: { size: [60, 12, 6], center: [0, 0, 3] } }, { origin: 'local' })
+    useSelectionStore().select('bar-1')
+  })
+  await tapStrengthCheck(page)
+  await foldInspector(page)
+}
+
+/** The edit an undo or an AI turn makes: nobody asked for a new answer. @param {import('@playwright/test').Page} page */
+const lengthenBar = (page) =>
+  page.evaluate(async () => {
+    const { useDocumentStore } = await /** @type {any} */ (window).__e2eImport('/src/stores/document.js')
+    const documentStore = useDocumentStore()
+    const record = documentStore.raw.recordOf('bar-1')
+    documentStore.revise([{ id: 'bar-1', record: { ...record, params: { ...record.params, size: [80, 12, 6] } } }])
+  })
+
+test.describe('TODO/ui-232 — a new answer comes into view in the Analyse panel', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+  })
+
+  test('a Strength check: by Check, by Enter and after folding; not for a stale result or an edit', async ({ page }, info) => {
+    await openBarStrength(page)
+    const load = page.getByTestId('analysis-panel-strength-load')
+    const figure = number(page, 'Load')
+    const where = page.getByTestId('analysis-panel-where')
+    await load.fill('2')
+    await load.blur()
+    await page.getByTestId('analysis-panel-strength-check').click()
+    await expect(figure).toHaveText('19.6 N')
+    await expectInPanelView(figure, 'after Check, the first figure')
+    await expectInPanelView(where, 'after Check, where')
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-arrives-strength.png`) })
+
+    // Back up to the form and ask again, by Enter: the answer is the same, and it comes into view again.
+    await scrollPanel(page, 0)
+    await load.focus()
+    await page.keyboard.press('Enter')
+    await expectInPanelView(figure, 'after Enter, the first figure')
+    await expectInPanelView(where, 'after Enter, where')
+    await expect(load).toBeFocused()
+
+    // A new value typed and taken by Enter: the field still has the focus, and this answer was asked for.
+    await scrollPanel(page, 0)
+    await load.fill('3')
+    await page.keyboard.press('Enter')
+    await expect(figure).toHaveText('29.4 N')
+    await expectInPanelView(figure, 'after typing and Enter, the first figure')
+
+    // Folded for the marker, then unfolded: still where the figures are.
+    await page.getByTestId('analysis-panel-show-on-part').click()
+    await expect(page.getByTestId('analysis-panel')).toHaveAttribute('data-folded', 'true')
+    await panelScroll(page)
+    await page.getByTestId('analysis-panel-fold').click()
+    await expectInPanelView(figure, 'unfolded, the first figure')
+    await page.getByTestId('analysis-panel-show-on-part').click()
+
+    // A result that only goes stale, and an edit that works it out again, leave the panel where it is.
+    for (const [at, unit] of /** @type {const} */ ([[0, 'N'], [40, 'lb']])) {
+      const before = await scrollPanel(page, at)
+      // Less only where the panel is too tall to scroll that far.
+      expect(before, 'the panel moved by itself').toBeLessThanOrEqual(at)
+      // Pressed where it is: a Playwright click would scroll the panel to it first.
+      await page.getByTestId(`analysis-panel-strength-unit-${unit}`).evaluate((button) => /** @type {HTMLButtonElement} */ (button).click())
+      await expect(page.getByTestId('analysis-panel-strength-result')).toHaveAttribute('data-stale', 'true')
+      expect(await panelScroll(page), 'a result going stale moved the panel').toBe(before)
+    }
+    const stress = await number(page, 'Peak stress').textContent()
+    const before = await scrollPanel(page, 0)
+    await lengthenBar(page)
+    await expect(number(page, 'Peak stress')).not.toHaveText(stress ?? '')
+    expect(await panelScroll(page), 'an edit to the body moved the panel').toBe(before)
+
+    // Another analysis starts at its head.
+    await scrollPanel(page, 10_000)
+    await tapStressAnalysis(page)
+    await foldInspector(page)
+    await expect(page.getByTestId('analysis-panel')).toHaveAttribute('data-kind', 'stress')
+    // At its title, give or take the few pixels the form's focused field asks for.
+    await expectInPanelView(page.getByTestId('analysis-panel').locator('h2'), 'a new session, its title')
+  })
+
+  test('a refusal comes into view too', async ({ page }) => {
+    await openBarStrength(page)
+    await page.getByTestId('analysis-panel-strength-held-beam').click()
+    await page.getByTestId('analysis-panel-strength-direction').selectOption('+x')
+    await page.getByTestId('analysis-panel-strength-load').fill('2')
+    await page.getByTestId('analysis-panel-strength-load').blur()
+    await page.getByTestId('analysis-panel-strength-check').click()
+    const error = page.getByTestId('analysis-panel-error')
+    await expect(error).toBeVisible()
+    await expectInPanelView(error, 'the refusal')
+  })
+
+  test('a long run: its result, Stopped, and nothing moves under someone typing', async ({ page }, info) => {
+    test.setTimeout(420_000)
+    await addBracket(page)
+    await tapStressAnalysis(page)
+    await foldInspector(page)
+    await page.getByTestId('analysis-panel-stress-held-minus-x').click()
+    await page.getByTestId('analysis-panel-stress-load-face-plus-x').click()
+    await typeForce(page, '222')
+    const run = page.getByTestId('analysis-panel-stress-run')
+    await run.click()
+    await expect.poll(() => panelStatus(page), { timeout: 180_000 }).toBe('done')
+    await expectInPanelView(number(page, 'Load'), 'after Run, the first figure')
+    await expectInPanelView(page.getByTestId('analysis-panel-where'), 'after Run, where')
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-arrives-stress.png`) })
+
+    await run.click()
+    await page.getByTestId('analysis-panel-stop').click()
+    await expectInPanelView(page.getByTestId('analysis-panel-stopped'), 'the Stopped line')
+
+    // Another force typed while the run solves: its answer arrives stale, and the field stays put.
+    await run.click()
+    await expect(page.getByTestId('analysis-panel-stop')).toBeVisible()
+    const force = page.getByTestId('analysis-panel-stress-force')
+    await force.fill('333')
+    const before = await panelScroll(page)
+    await expect.poll(() => panelStatus(page), { timeout: 180_000 }).toBe('done')
+    expect(await panelScroll(page), 'the answer moved the panel under the person typing').toBe(before)
+    await expect(force).toBeFocused()
+  })
+
+  test('a Lighten preview opens at its first line, and Discard brings the form back at its head', async ({ page }, info) => {
+    const RUN_MS = 300_000
+    test.setTimeout(RUN_MS + 180_000)
+    // A block on coarse cells (`FIND-ai-086`'s): the run is real, and short.
+    await page.evaluate(async () => {
+      const load = /** @type {any} */ (window).__e2eImport
+      const { setAnalysisClientDependencies } = await load('/src/core/analysis/analysisClient.js')
+      setAnalysisClientDependencies({ pocketOptions: { designCellMm: 1.25, iterations: 40, checkCells: 6000 } })
+      Object.assign(window, { __e2eLightenCells: 1200 })
+      const { useDocumentStore } = await load('/src/stores/document.js')
+      const { useSelectionStore } = await load('/src/stores/selection.js')
+      useDocumentStore().append({ id: 'block-1', op: 'primitive.cuboid', name: 'Block', params: { size: [60, 20, 30], center: [0, 0, 15] } }, { origin: 'local' })
+      useSelectionStore().select('block-1')
+    })
+    await tapLighten(page)
+    await foldInspector(page)
+    await fillLighten(page)
+    await page.getByTestId('analysis-panel-lighten-run').click()
+    await expect.poll(() => panelStatus(page), { timeout: RUN_MS }).toBe('done')
+    await expectInPanelView(page.getByTestId('analysis-panel-lands'), 'the preview’s first line')
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-arrives-lighten.png`) })
+    await scrollPanel(page, 60)
+    await page.getByTestId('analysis-panel-discard').click()
+    await expect(page.getByTestId('analysis-panel-lighten-run')).toBeVisible()
+    expect(await panelScroll(page), 'the form did not come back at its head').toBe(0)
+  })
+
+  test('on a phone, an answer that arrives behind History is in view on return, and a position is kept', async ({ page, viewport }) => {
+    test.skip((viewport?.width ?? 0) > 640, 'History is a dock from tablet width up')
+    test.setTimeout(300_000)
+    await page.setViewportSize({ width: 320, height: 568 })
+    await addBracket(page)
+    await tapStressAnalysis(page)
+    await foldInspector(page)
+    await page.getByTestId('analysis-panel-stress-held-minus-x').click()
+    await page.getByTestId('analysis-panel-stress-load-face-plus-x').click()
+    await typeForce(page, '222')
+    await page.getByTestId('analysis-panel-stress-run').click()
+    await openHistory(page)
+    await expect.poll(() => panelStatus(page), { timeout: 180_000 }).toBe('done')
+    await page.getByTestId('timeline-close').click()
+    const figure = page.getByTestId('analysis-panel-strength-result').locator('dt').first()
+    await expectInPanelView(figure, 'on return, the first figure’s name')
+
+    const before = await scrollPanel(page, 20)
+    await openHistory(page)
+    await page.getByTestId('timeline-close').click()
+    await expect(page.getByTestId('analysis-panel')).toBeVisible()
+    expect(await panelScroll(page), 'the panel did not come back as it was left').toBe(before)
+  })
+})

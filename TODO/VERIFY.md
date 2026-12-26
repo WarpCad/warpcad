@@ -59,6 +59,21 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ui-232: a new answer in the Analyse panel comes into view (2026-12-26 23:05)
+
+Driven by script with real clicks and keys on production builds before and after the change, in emulated Chromium at
+1440x900, 1280x720, 820x1180, 390x844 and 320x568: Will it tip?, Where does it float?, Strength check (then folded,
+unfolded, scrolled up by wheel and asked again), Wing loads, Stress analysis, and a Lighten preview and Discard. The
+new tests run on all nine engine and viewport projects. Not driven: a real device, the on-screen keyboard.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | The answer's first line is at the panel's top, at every size where the panel scrolls | OK | Before: the form, or a few rows of the result, after every Check and Run. After: the result at the top at 1440x900, 1280x720, 390x844 and 320x568; at 820x1180 it all fits and nothing moves. |
+| 2 | Enter after typing a value | OK | The drive found the panel staying put (Enter read as still typing); fixed, and in the spec. |
+| 3 | Back from History on a 320 phone, Firefox | OK | The nine-project run found the form's focus scrolling after the restore; fixed, and run twice on all nine. |
+| 4 | Staying put for an answer to inputs changed during the run: the right call? | Owner | → `TODO/OWNER.md` Q324. |
+| 5 | A real phone, with the keyboard up | Owner | → `TODO/OWNER.md` E17. |
+
 ### perf-015: a faster factor in Lighten's pocket layout and in Vibration (2026-12-26 22:35)
 
 Driven by script on production builds, the commit before against this one, one run of each part (two for Vibration),
