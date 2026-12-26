@@ -6,8 +6,19 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-25 by ai-089
 depends: []
-status: open
+status: done
 ---
+
+> **Two repositories:** `warpcad-native` (`src-tauri/src/mcp/mod.rs` and its tests) and `warpcad` (`mcp/liveHttp.js`,
+> `docs/mcp.md`).
+
+**What shipped (2026-12-26).** As proposed, and the fault was larger than filed. Reproduced with Claude Code 2.1.358
+against the real local host: it speaks 2026-07-28, where the host sent no headers until the answer, so a call failed at
+**60 s** (*The operation timed out*), not at 5 minutes. On 2025-11-25, with headers at once and a keep-alive every
+15 s, it failed at **300 s**: keep-alives do not count. Both hosts now send `notifications/progress` every 30 s while a
+call with a `progressToken` is queued or running; the first one also opens the 2026-07-28 response. The same three
+runs then got their answers (90 s, 365 s, 364 s), as did a 95 s call on the Mac app's host. `mcp/bridge.js` needed no
+change. A client that sends no `progressToken` is as before. Found and filed: `ai-095`.
 
 ## Problem
 

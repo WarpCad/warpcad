@@ -544,6 +544,11 @@ or expired, someone turned it off in WarpCad: turn it on again under **Assistant
   the app does, but counts from when the call is sent: a call made while a part is being lightened can be answered with
   *did not answer* there and still run afterwards. Check the timeline before trying again. An extension installed
   before this change gives up after about a minute on `lighten_part` too: install it again from the app.
+- **A long call says it is still going.** Every 30 seconds that a call is queued or running, WarpCad tells the
+  client that asked for progress (Claude Code does), in the browser and in the Mac app alike. Claude Code otherwise
+  gives up on a call after 60 seconds with no start of an answer, or 5 minutes with no progress. For example, ask
+  Claude Code *lighten this part* on a large part: the call stays open until WarpCad answers, rather than stopping at
+  *The operation timed out* after a minute. WarpCad's own limits above still apply.
 - **You stay in charge of the editing.** MCP changes are made one at a time. If one arrives
   while you're dragging, or typing in a number field, it waits up to 10 seconds for you to
   finish. Then it's refused with *the user is editing; try again*, and the agent can retry. If the

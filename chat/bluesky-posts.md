@@ -6416,3 +6416,12 @@ Built with Claude Code.
 **Disclosure:** Built with Claude Code.
 **Evidence:** panels stop above the pad, measured by useNavigationReach -> diff (TiltTestPanel.vue, OverlapResults.vue, useNavigationReach.js); Change edge and Done held at the foot -> diff (.tilt-panel__actions sticky); a few buttons still covered in a short window -> TODO/done/ui-224 ("it did at 1280 x 660 and 600"); phone unchanged -> diff (@media min-width 641px)
 **To Add:** nothing
+
+## [2026-12-26T18:00:00Z] — Long MCP calls are no longer dropped (ai-091)
+
+**Post:** An agent asking WarpCad for a slow job could be cut off: Claude Code gave up after 60 s with no start of an answer, or 5 minutes with no progress. SSE keep-alives didn't count. The MCP host now sends progress every 30 s. #CAD #MCP Built with Claude Code.
+**Links:** none
+**Hashtags:** #CAD #MCP
+**Disclosure:** Built with Claude Code.
+**Evidence:** 60 s and 300 s drops and the same calls succeeding afterwards -> claude -p runs against the real local host this session (Claude Code 2.1.358); 30 s interval -> diff (PROGRESS_EVERY_MS)
+**To Add:** nothing

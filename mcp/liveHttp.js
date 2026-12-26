@@ -18,6 +18,10 @@
  *
  * The bridge (`mcp/bridge.js`) sees only links, so both kinds share its one queue and one tab.
  *
+ * A `tools/call` that carries a `progressToken` gets `notifications/progress` every
+ * {@link PROGRESS_EVERY_MS} while it is queued or running (`TODO/ai-091`): a client gives up on a
+ * silent one, and SSE keep-alive comments don't count.
+ *
  * The tools are the registry's `mcp` list with `{ live: true }` (the browser tool set on top) and
  * the same `request` property and `document_data` wrapping as the closed-file server
  * (`mcp/server.js`); this file adds no tool. A tool call is relayed to the enabled tab; nothing
@@ -58,6 +62,13 @@ export const SESSION_ENDED_MS = 5_000
 
 /** How often the host sweeps for ended sessions with no request arriving, so the chip clears itself. */
 export const SWEEP_EVERY_MS = 2_000
+
+/**
+ * How often a call that asked for progress hears that it is still in hand (`TODO/ai-091`).
+ * Claude Code gives a request 60 s to start answering (a 2026-07-28 response has no headers until
+ * its first message) and then 5 minutes between messages, so this has to be well inside 60 s.
+ */
+export const PROGRESS_EVERY_MS = 30_000
 
 /** `TODO/ai-026`: moved to the framework-free `src/ai/bridge/mcpSurface.js`, which the native app's page also uses. */
 export { LIVE_SERVER_INSTRUCTIONS, liveToolResult }
@@ -100,10 +111,12 @@ function clientNameOf(body) {
  * @param {import('./bridge.js').Bridge} bridge
  * @param {() => string | undefined} linkId The link the calls go out on: the session id once the
  *   transport has one, or the sessionless link, known from the start.
+ * @param {(ctx: import('@modelcontextprotocol/server').ServerContext, name: string) => () => void} startProgress
+ *   Starts telling a call's sender that it is still in hand; returns what stops it.
  * @param {'legacy' | 'modern'} [era] Which revision the instance serves: only 2026-07-28 results carry cache hints.
  * @returns {Server}
  */
-function createLiveServer(bridge, linkId, era = 'legacy') {
+function createLiveServer(bridge, linkId, startProgress, era = 'legacy') {
   const tools = createToolRegistry()
   const definitions = mcpToolDefinitions(tools, { live: true })
   const writers = writeToolNames(tools)
@@ -145,7 +158,7 @@ function createLiveServer(bridge, linkId, era = 'legacy') {
   // The recipes (`TODO/ai-029`): static text and the caller's arguments, so no lease either.
   registerPromptHandlers(server, { live: true })
 
-  server.setRequestHandler('tools/call', async (request) => {
+  server.setRequestHandler('tools/call', async (request, ctx) => {
     const name = request.params.name
     const { input, request: userRequest, error } = writers.has(name)
       ? splitRequest(request.params.arguments ?? {})
@@ -153,7 +166,12 @@ function createLiveServer(bridge, linkId, era = 'legacy') {
     if (error !== undefined) return liveToolResult({ kind: 'result', result: { error: 'invalid input', reason: error } })
     const id = linkId()
     if (id === undefined) return liveToolResult({ kind: 'refused', text: 'This MCP session has not finished initialising. Retry.' })
-    return liveToolResult(await bridge.call(id, { name, input, ...(userRequest === undefined ? {} : { request: userRequest }) }))
+    const stopProgress = startProgress(ctx, name)
+    try {
+      return liveToolResult(await bridge.call(id, { name, input, ...(userRequest === undefined ? {} : { request: userRequest }) }))
+    } finally {
+      stopProgress()
+    }
   })
   return server
 }
@@ -223,6 +241,17 @@ async function writeResponse(res, response, req) {
 }
 
 /**
+ * @param {() => void} fn
+ * @param {number} ms
+ * @returns {() => void} Stops it.
+ */
+function everyInterval(fn, ms) {
+  const timer = setInterval(fn, ms)
+  timer.unref()
+  return () => clearInterval(timer)
+}
+
+/**
  * Run `done` once the response is over, answered or dropped. It may be over already: a client can go
  * while the request is still being read, and `close` is not sent twice.
  *
@@ -261,15 +290,19 @@ function refuse(res, status, message) {
  *   long, is closed (`TODO/ai-038`). A client that is still connected is never closed by this, only
  *   by `idleMs`. A 2026-07-28 link holds no connection between calls, so only `idleMs` ends it.
  * @param {number} [options.sweepEveryMs] Period of the background sweep.
+ * @param {(fn: () => void, ms: number) => () => void} [options.every] Runs `fn` every `ms` until the
+ *   returned function is called: the progress clock, injectable for tests.
  * @returns {{ handle: (req: import('node:http').IncomingMessage, res: import('node:http').ServerResponse) => Promise<void>, close: () => Promise<void> }}
  */
-export function createLiveHttpHandler({ bridge, allow, log = () => {}, now = Date.now, idleMs = SESSION_IDLE_MS, endedMs = SESSION_ENDED_MS, sweepEveryMs = SWEEP_EVERY_MS }) {
+export function createLiveHttpHandler({ bridge, allow, log = () => {}, now = Date.now, idleMs = SESSION_IDLE_MS, endedMs = SESSION_ENDED_MS, sweepEveryMs = SWEEP_EVERY_MS, every = everyInterval }) {
   /** 2025-11-25 sessions, by `Mcp-Session-Id`. @type {Map<string, { transport: WebStandardStreamableHTTPServerTransport, server: Server, lastSeen: number, sockets: Set<import('node:net').Socket>, inflight: number, posts: number }>} */
   const sessions = new Map()
   /** 2026-07-28 links ({@link sessionlessLinkId}): when each was last heard from. @type {Map<string, number>} */
   const peers = new Map()
   /** Requests still being answered, per 2026-07-28 link: the sweep never ends a link mid-call. @type {Map<string, number>} */
   const busy = new Map()
+  /** The Node response each request is answered on. @type {WeakMap<Request, import('node:http').ServerResponse>} */
+  const responseOf = new WeakMap()
   /** Which link each 2026-07-28 request is, for the per-request server the SDK builds. @type {WeakMap<Request, string>} */
   const linkOf = new WeakMap()
 
@@ -286,6 +319,37 @@ export function createLiveHttpHandler({ bridge, allow, log = () => {}, now = Dat
     peers.set(link, now())
   }
 
+  /**
+   * Send a call's sender `notifications/progress` every {@link PROGRESS_EVERY_MS}, if it gave a
+   * `progressToken`, until the call is answered (the returned function), cancelled, or its
+   * connection drops (`TODO/ai-091`). The notification goes out on the call's own response.
+   *
+   * @param {import('@modelcontextprotocol/server').ServerContext} ctx
+   * @param {string} name The tool.
+   * @returns {() => void} Stops it.
+   */
+  function startProgress(ctx, name) {
+    const progressToken = ctx.mcpReq._meta?.progressToken
+    if (progressToken === undefined) return () => {}
+    let progress = 0
+    let stopped = false
+    const cancel = every(() => {
+      progress += 1
+      // A client that has just gone loses the notice; its `close` stops the ticker.
+      void ctx.mcpReq.notify({ method: 'notifications/progress', params: { progressToken, progress, message: `WarpCad still has ${name} in hand.` } }).catch(() => {})
+    }, PROGRESS_EVERY_MS)
+    const stop = () => {
+      if (stopped) return
+      stopped = true
+      cancel()
+    }
+    ctx.mcpReq.signal.addEventListener('abort', stop, { once: true })
+    // A dropped connection aborts no signal in either revision's transport.
+    const res = ctx.http?.req === undefined ? undefined : responseOf.get(ctx.http.req)
+    if (res !== undefined) whenClosed(res, stop)
+    return stop
+  }
+
   // Strict: 2025-era traffic is routed to the session path below by `isLegacyRequest` and never
   // reaches this handler. The SDK calls the factory only once a request has passed its checks
   // (version, `Mcp-Method`, capabilities), so a refused request counts no client.
@@ -293,7 +357,7 @@ export function createLiveHttpHandler({ bridge, allow, log = () => {}, now = Dat
     (context) => {
       const link = context.requestInfo === undefined ? undefined : linkOf.get(context.requestInfo)
       if (link !== undefined) touchPeer(link)
-      return createLiveServer(bridge, () => link, 'modern')
+      return createLiveServer(bridge, () => link, startProgress, 'modern')
     },
     {
       legacy: 'reject',
@@ -353,7 +417,7 @@ export function createLiveHttpHandler({ bridge, allow, log = () => {}, now = Dat
           bridge.closeLink(id)
         },
       })
-      const server = createLiveServer(bridge, () => transport.sessionId)
+      const server = createLiveServer(bridge, () => transport.sessionId, startProgress)
       await server.connect(transport)
       entry = { transport, server, lastSeen: now(), sockets: new Set(), inflight: 0, posts: 0 }
     }
@@ -407,6 +471,7 @@ export function createLiveHttpHandler({ bridge, allow, log = () => {}, now = Dat
       try {
         sweepIdle()
         const { request, parsed } = await toWebRequest(req)
+        responseOf.set(request, res)
         // The SDK's own routing rule (`TODO/FIND-ai-062`): only a request with no 2026-07-28
         // `_meta` claim is legacy; everything else, its refusals included, is the modern path's.
         const legacy = parsed === undefined ? await isLegacyRequest(request) : await isLegacyRequest(request, parsed)

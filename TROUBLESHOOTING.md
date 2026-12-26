@@ -1008,3 +1008,18 @@ tab.
 
 **Fix / Prevention:** one preview server, on its own port, for each browser driven at the same time. Do not pick 4190:
 Node's `fetch` refuses it ("bad port").
+
+### 2026-12-26 — Claude Code drops a long MCP call although the server sends SSE keep-alives
+
+**What happened:** a tool call held 90 s on the local web host failed at 60 s with *The operation timed out*, and one
+held 6 minutes on a 2025-11-25 session failed at 300 s with *sent no response or progress for 300s* (`ai-091`, Claude
+Code 2.1.358).
+
+**Why it happened:** two limits. A request must start answering within 60 s, and on 2026-07-28 both SDKs (the
+TypeScript one and `rmcp`) hold the response headers until the handler emits its first message. After that, a call may
+be silent for 5 minutes, and an SSE comment (`: keepalive`) does not count.
+
+**Fix / Prevention:** send `notifications/progress` on the call's `progressToken`, well inside 60 s apart (both hosts:
+every 30 s). To test a client's limit, hold a call on a throwaway server and drive it with `claude -p --mcp-config
+<file> --strict-mcp-config`; `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT` shortens the idle one. A unit test sees only what the
+host sends, not what a client counts.

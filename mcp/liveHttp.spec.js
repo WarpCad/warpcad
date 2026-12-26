@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { guideFor } from '../src/ai/prompt.js'
 import { devAllowList } from './bridge.js'
-import { LIVE_SERVER_INSTRUCTIONS, createLiveHttpHandler, sessionlessLinkId } from './liveHttp.js'
+import { LIVE_SERVER_INSTRUCTIONS, PROGRESS_EVERY_MS, createLiveHttpHandler, sessionlessLinkId } from './liveHttp.js'
 
 /**
  * Session lifetime on the dev host's `/mcp` (`TODO/ai-023`): a client that vanishes without the
@@ -29,6 +29,8 @@ let calls
 let handler
 /** @type {import('node:net').Socket[]} */
 const held = []
+/** The host's running progress tickers: a test fires them by hand (`TODO/ai-091`). @type {Set<() => void>} */
+let tickers
 /** When set, the bridge's answer to every call waits on it, as a long `lighten_part` does. @type {Promise<void> | undefined} */
 let answer
 
@@ -38,6 +40,7 @@ beforeEach(async () => {
   closed = []
   calls = []
   answer = undefined
+  tickers = new Set()
   /** @type {any} */
   const bridge = {
     openLink: (/** @type {string} */ id) => opened.push(id),
@@ -51,8 +54,19 @@ beforeEach(async () => {
   http = createServer((req, res) => void (req.headers['x-test-gone'] === undefined ? handler.handle(req, res) : handleGone(req, res)))
   await new Promise((resolve) => http.listen(0, '127.0.0.1', () => resolve(undefined)))
   port = /** @type {import('node:net').AddressInfo} */ (http.address()).port
-  handler = createLiveHttpHandler({ bridge, allow: () => devAllowList(port), now: () => clock, idleMs: 60_000, endedMs: 10_000, sweepEveryMs: 20 })
+  handler = createLiveHttpHandler({ bridge, allow: () => devAllowList(port), now: () => clock, idleMs: 60_000, endedMs: 10_000, sweepEveryMs: 20, every })
 })
+
+/** A stand-in for the host's progress interval. @param {() => void} fn @param {number} ms */
+function every(fn, ms) {
+  expect(ms).toBe(PROGRESS_EVERY_MS)
+  const ticker = () => fn()
+  tickers.add(ticker)
+  return () => void tickers.delete(ticker)
+}
+
+/** One progress period passes. */
+const tick = () => tickers.forEach((ticker) => ticker())
 
 afterEach(async () => {
   await handler.close()
@@ -538,6 +552,148 @@ describe('live /mcp over 2026-07-28, sessionless (TODO/FIND-ai-062)', () => {
     })
     expect(response.status).toBe(403)
     expect(opened).toEqual([])
+  })
+})
+
+/**
+ * A hand-built `tools/call` carrying a progress token, its reply read as it arrives.
+ *
+ * @param {Record<string, string>} headers
+ * @param {Record<string, unknown>} meta The request's `_meta`.
+ * @param {number} [id] The JSON-RPC id, its own for each unanswered request of one session.
+ */
+function rawCall(headers, meta, id = 9) {
+  const seen = { status: 0, type: '', text: '', done: false }
+  const post = httpRequest({ host: '127.0.0.1', port, path: '/mcp', method: 'POST', agent: false, headers }, (response) => {
+    held.push(/** @type {any} */ (response.socket))
+    seen.status = response.statusCode ?? 0
+    seen.type = String(response.headers['content-type'])
+    response.on('data', (chunk) => (seen.text += chunk))
+    response.on('end', () => (seen.done = true))
+  })
+  post.on('error', () => {})
+  post.end(JSON.stringify({ jsonrpc: '2.0', id, method: 'tools/call', params: { name: 'describe_scene', arguments: {}, _meta: meta } }))
+  const messages = () => seen.text.split('\n').filter((line) => line.startsWith('data: {')).map((line) => JSON.parse(line.slice(6)))
+  return { post, seen, messages }
+}
+
+/** A 2026-07-28 `tools/call` by hand, with a progress token. @param {string} token */
+function rawModernCall(token) {
+  const headers = { ...HEADERS, 'mcp-protocol-version': MODERN, 'mcp-method': 'tools/call', 'mcp-name': 'describe_scene' }
+  return rawCall(headers, { [PROTOCOL_VERSION_META_KEY]: MODERN, [CLIENT_CAPABILITIES_META_KEY]: {}, progressToken: token })
+}
+
+describe.each([
+  ['2025-11-25', async () => ({ client: await connect() })],
+  [MODERN, async () => connectModern()],
+])('live /mcp progress on a call that is queued or running, over %s (TODO/ai-091)', (_revision, open) => {
+  it('sends a client that asked for it rising progress until the answer, and then no more', async () => {
+    const { client } = await open()
+    const release = holdAnswers()
+    /** @type {number[]} */
+    const progress = []
+    const running = client.callTool({ name: 'describe_scene', arguments: {} }, { onprogress: (note) => progress.push(note.progress) })
+    await until(() => calls.length === 1)
+    expect(progress).toEqual([])
+
+    tick()
+    await until(() => progress.length === 1)
+    tick()
+    await until(() => progress.length === 2)
+    expect(progress[1]).toBeGreaterThan(progress[0])
+
+    release()
+    const result = /** @type {any} */ (await running)
+    expect(result.content[0].text).toContain('describe_scene')
+    await until(() => tickers.size === 0)
+    expect(tickers.size).toBe(0)
+    await client.close()
+  })
+
+  it('stops when the client cancels the call', async () => {
+    const { client } = await open()
+    const release = holdAnswers()
+    const abort = new AbortController()
+    const running = client.callTool({ name: 'describe_scene', arguments: {} }, { onprogress: () => {}, signal: abort.signal })
+    running.catch(() => {})
+    await until(() => calls.length === 1)
+    expect(tickers.size).toBe(1)
+
+    abort.abort()
+    await until(() => tickers.size === 0)
+    expect(tickers.size).toBe(0)
+    release()
+    await client.close()
+  })
+
+  it('starts no ticker for a call that asked for none', async () => {
+    const { client } = await open()
+    const release = holdAnswers()
+    const running = client.callTool({ name: 'describe_scene', arguments: {} })
+    await until(() => calls.length === 1)
+    expect(tickers.size).toBe(0)
+    release()
+    await running
+    await client.close()
+  })
+})
+
+describe('live /mcp progress on the wire (TODO/ai-091)', () => {
+  it('goes to the request that carried the token, not to another or to the GET stream', async () => {
+    const session = await rawInitialize(false)
+    const release = holdAnswers()
+    const mine = rawCall(sessionHeaders(session.id), { progressToken: 'mine' })
+    const theirs = rawCall(sessionHeaders(session.id), {}, 10)
+    await until(() => calls.length === 2)
+    tick()
+    await until(() => mine.messages().length === 1)
+    release()
+    await until(() => mine.seen.done && theirs.seen.done)
+    expect(mine.messages().map((message) => message.params?.progressToken ?? message.id)).toEqual(['mine', 9])
+    expect(theirs.messages().map((message) => message.method ?? message.id)).toEqual([10])
+  })
+
+  it('opens a 2026-07-28 response at the first tick, so the client is not left waiting for headers', async () => {
+    const release = holdAnswers()
+    const call = rawModernCall('wire')
+    await until(() => calls.length === 1)
+    expect(call.seen.status).toBe(0)
+
+    tick()
+    await until(() => call.messages().length === 1)
+    expect(call.seen.status).toBe(200)
+    expect(call.seen.type).toContain('text/event-stream')
+    release()
+    await until(() => call.seen.done)
+    expect(call.messages().at(-1)?.id).toBe(9)
+  })
+
+  it.each([
+    ['before the first tick', 0],
+    ['after progress has gone out', 1],
+  ])('stops a 2026-07-28 ticker when the connection drops %s', async (_when, ticks) => {
+    const release = holdAnswers()
+    const call = rawModernCall('gone')
+    await until(() => calls.length === 1)
+    if (ticks > 0) {
+      tick()
+      await until(() => call.messages().length === ticks)
+    }
+    call.post.destroy()
+    await until(() => tickers.size === 0)
+    expect(tickers.size).toBe(0)
+    release()
+  })
+
+  it('stops a 2025-11-25 ticker when the connection drops', async () => {
+    const session = await rawInitialize(false)
+    const release = holdAnswers()
+    const call = rawCall(sessionHeaders(session.id), { progressToken: 'gone' })
+    await until(() => calls.length === 1)
+    call.post.destroy()
+    await until(() => tickers.size === 0)
+    expect(tickers.size).toBe(0)
+    release()
   })
 })
 

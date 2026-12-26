@@ -9297,3 +9297,16 @@ The 176 px floor is an open question for the owner, and two follow-up findings a
 **Disclosure:** Built with Claude Code.
 **Evidence:** panels stop above the pad -> diff (TiltTestPanel.vue, OverlapResults.vue, useNavigationReach.js); 13 buttons covered at 1280 x 720 before the fix -> scripted drive of the unfixed build this session; at 1280 x 600 the pad's top row stays covered -> scripted drive of the fixed build this session; 176 px floor and Q320 -> TODO/OWNER.md; two follow-ups -> TODO/FIND-ui-231 and TODO/FIND-testing-080; phone unchanged -> diff (@media min-width 641px)
 **To Add:** a screenshot of the Tilt test beside the pad at 1280 x 720
+
+## [2026-12-26T18:00:00Z] — A keep-alive is not progress (ai-091)
+
+**Post:** WarpCad, my browser CAD project, lets an AI agent edit the open model over MCP. Some of that work, lightening a part for one, can run for minutes. An audit finding had flagged that the client might drop such a call at five minutes, and it was worth testing before fixing.
+
+It was worse. With Claude Code on the newer protocol revision, a call failed at 60 seconds, because the server sent no response headers until it had an answer. On the older revision, with headers sent at once and a keep-alive every 15 seconds, it failed at 300 seconds. Keep-alives keep the connection open, and the client still counts the call as silent.
+
+Both hosts, the browser one and the Mac app's, now send an MCP progress notification every 30 seconds while a call is queued or running. Calls of 95 seconds or more to each now get their answers, including six minute calls to the browser one. Built with Claude Code.
+**Links:** none
+**Hashtags:** #CAD #MCP #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** 60 s and 300 s drops -> claude -p against the real local host this session; 95 s, 365 s and 364 s answers afterwards (local host) and 95 s (Mac host) -> same session; 30 s -> diff
+**To Add:** nothing
