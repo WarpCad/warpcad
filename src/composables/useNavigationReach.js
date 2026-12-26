@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * How far up from the window's foot the view's navigation controls reach (`TODO/ui-221`), so a panel
- * hung in the same corner can stop above them. Measured, not listed: the pad, its one-icon form, the
+ * How far up from the window's foot the view's navigation controls reach (`TODO/ui-221`, `ui-224`), so a
+ * panel hung in the same corner can stop above them. Measured, not listed: the pad, its one-icon form, the
  * gear's preset list and the Section panel all differ in height, and a bottom sheet moves them.
  *
  * @module composables/useNavigationReach

@@ -6407,3 +6407,12 @@ Built with Claude Code.
 **Disclosure:** Built with Claude Code.
 **Evidence:** old behaviour -> unit test red on the old source; new behaviour -> mcp/liveHttp.spec.js and a scripted drive this session (tab frozen 6 min 12 s, answer after 369 s)
 **To Add:** nothing
+
+## [2026-12-26T17:39:21Z] — The Tilt test and Overlap panels stop above the navigation pad (ui-224)
+
+**Post:** From tablet width up, WarpCad's Tilt test and Overlap panels could sit on top of the navigation pad. Now they stop above it and scroll inside. In the Tilt test, Change edge and Done stay pinned at the foot. In a window too short for both, a few buttons stay covered. Built with Claude Code.
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** panels stop above the pad, measured by useNavigationReach -> diff (TiltTestPanel.vue, OverlapResults.vue, useNavigationReach.js); Change edge and Done held at the foot -> diff (.tilt-panel__actions sticky); a few buttons still covered in a short window -> TODO/done/ui-224 ("it did at 1280 x 660 and 600"); phone unchanged -> diff (@media min-width 641px)
+**To Add:** nothing

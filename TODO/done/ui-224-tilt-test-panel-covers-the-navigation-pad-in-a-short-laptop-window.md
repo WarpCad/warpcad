@@ -6,8 +6,14 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-25 (found while doing ui-221)
 depends: []
-status: open
+status: done
 ---
+
+**What shipped 2026-12-26.** From tablet width up the Tilt test panel and the Overlap list stop above the navigation
+controls, measured by `useNavigationReach` as `ui-221` does. In the Tilt test **Change edge** and **Done** are held at
+the panel's foot while the rest scrolls. Both keep four tap targets' height (176 px) in a window too short for both
+(OWNER.md Q320). A plain box no longer reproduced at 1280 x 720 (panel foot 483 px, pad top 508 px); it did at
+1280 x 660 and 600, and at 720 with the gear's list open. The long Overlap list covered 13 buttons at 720.
 
 ## Problem
 

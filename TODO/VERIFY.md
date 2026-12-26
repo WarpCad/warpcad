@@ -59,6 +59,16 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### ui-224 — the Tilt test panel and Overlap list stop above the navigation pad (2026-12-26 17:24)
+
+Driven by real clicks on `chromium` and `webkit` at 1280x720, 1440x900, 820x1180, and the Tilt test also at 1280x660
+and 1280x600. Not tried: a real laptop browser window, and Firefox by hand (its specs cover it).
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | Whether 176 px is the right floor in a very short window | Owner | → `TODO/OWNER.md` Q320. |
+| 2 | Every pad button is clickable and every panel control reachable after the change | OK | Nothing covered at 1280x660 and up with the gear shut; 15-row list clear at 1280x720, 1440x900 and 820x1180. |
+
 ### core-173: a Loft turns by the Twist typed (2026-12-26 16:05)
 
 Driven by script on a production build, Chromium 1440x900 and 390x844 (touch), software WebGL: a 20 x 10 to 16 x 6 mm

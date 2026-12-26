@@ -7,7 +7,9 @@
  * leaves from either. The 3D view draws the rest (`composables/useTiltTestView.js`).
  *
  * Non-modal, so the view still orbits and pans. From tablet width up both sit under the Operations
- * toolbar; on a phone the panel is a short sheet along the bottom, above the Library tab.
+ * toolbar, and the panel stops above the navigation controls, scrolling inside with Change edge and
+ * Done held at its foot (`TODO/ui-224`); on a phone the panel is a short sheet along the bottom, above
+ * the Library tab.
  */
 import { computed, ref, watch } from 'vue'
 
@@ -15,6 +17,7 @@ import BaseButton from '../controls/BaseButton.vue'
 import NumberField from '../controls/NumberField.vue'
 import BaseSheet from '../layout/BaseSheet.vue'
 import { useBelowToolbar } from '../../composables/useBelowToolbar.js'
+import { useNavigationReach } from '../../composables/useNavigationReach.js'
 import { formatTiltDeg } from '../../core/tiltReadout.js'
 import { useTiltTestStore } from '../../stores/tiltTest.js'
 import CheckboxRow from '../controls/CheckboxRow.vue'
@@ -62,6 +65,9 @@ function onTyped(value) {
 
 // Under the toolbar (tablet and laptop).
 const anchor = useBelowToolbar(() => tilt.step !== 'off')
+/** From tablet width up the panel stops above the navigation controls in the same corner (`TODO/ui-224`). */
+const navReachPx = useNavigationReach(() => tilt.step === 'tilt')
+const placement = computed(() => ({ ...anchor.value, '--layout-nav-reach': `${navReachPx.value}px` }))
 watch(
   () => tilt.step,
   () => {
@@ -82,7 +88,7 @@ watch(
     class="tilt-panel"
     testid="tilt-panel"
     title="Tilt test"
-    :style="anchor"
+    :style="placement"
     :data-edge="edgeText"
     :data-sweep="tilt.sweepState"
     :data-hit-count="String(tilt.hits.length)"
@@ -180,8 +186,14 @@ body :global(.sheet.tilt-banner) {
   max-width: min(360px, calc(100vw - 132px));
 }
 
+/* It stops above the navigation controls (`TODO/ui-224`), but keeps four tap targets' height in a window
+   too short for both, and never passes the window's foot. */
 body :global(.sheet.tilt-panel) {
   width: min(340px, calc(100vw - 32px));
+  max-height: min(
+    calc(100dvh - var(--layout-below-top) - 8px),
+    max(calc(var(--tap) * 4), calc(100dvh - var(--layout-below-top) - 8px - var(--layout-nav-reach)))
+  );
 }
 
 .tilt-banner__text {
@@ -303,6 +315,22 @@ body :global(.sheet.tilt-panel) {
   display: flex;
   justify-content: flex-end;
   gap: var(--space-3);
+}
+
+/* Held at the panel's foot while the rest scrolls; the margin and padding cover the sheet's own. */
+@media (min-width: 641px) {
+  /* A focused control scrolls clear of the held buttons. */
+  body :global(.sheet.tilt-panel) {
+    scroll-padding-bottom: calc(var(--tap) + var(--space-3));
+  }
+
+  .tilt-panel__actions {
+    position: sticky;
+    bottom: calc(-1 * var(--space-3));
+    margin-bottom: calc(-1 * var(--space-3));
+    padding-bottom: var(--space-3);
+    background: var(--surface-1);
+  }
 }
 
 /* Phone: a short sheet along the bottom, above the Library tab; the list is one line until tapped,

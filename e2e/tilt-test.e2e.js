@@ -5,6 +5,7 @@ import { join } from 'node:path'
 
 import { nextFrames, snapshotCanvas } from './support/canvasSnapshot.js'
 import { pointer, sleep, usesTrustedTouch } from './support/humanInput.js'
+import { expectNavClear } from './support/navChrome.js'
 
 /**
  * The **Tilt test** (`TODO/ui-177`), driven against `/`: gating of its toolbar button, the edge
@@ -374,5 +375,100 @@ test.describe('Tilt test', () => {
     mkdirSync(SNAPSHOT_DIR, { recursive: true })
     await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-dragged.png`) })
     await press(page.getByTestId('tilt-done'))
+  })
+})
+
+/**
+ * The panel's controls, with no scroll inside it: each is the topmost element at its own centre. The
+ * mark is left out, since it is there only after the sweep.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {string} state
+ */
+async function expectControlsInReach(page, state) {
+  const ids = ['tilt-slider', 'tilt-degrees', 'tilt-change-edge', 'tilt-done']
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          (ids) =>
+            ids.filter((id) => {
+              const control = /** @type {Element} */ (document.querySelector(`[data-testid="${id}"]`))
+              const box = control.getBoundingClientRect()
+              return !control.contains(document.elementFromPoint(box.left + box.width / 2, box.bottom - 4))
+            }),
+          ids,
+        ),
+      { message: `${state}: panel controls out of reach` },
+    )
+    .toEqual([])
+}
+
+/**
+ * The checkbox and the hit line scroll into the panel, clear of the buttons held at its foot.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {string} state
+ */
+async function expectScrollsIntoReach(page, state) {
+  for (const id of ['tilt-hits', 'tilt-include-clearance']) {
+    const control = page.getByTestId(id)
+    await control.evaluate((el) => el.scrollIntoView({ block: 'nearest' }))
+    const onTop = await control.evaluate((el) => {
+      const box = el.getBoundingClientRect()
+      return el.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2))
+    })
+    expect(onTop, `${state}: ${id} after scrolling`).toBe(true)
+  }
+  await page.getByTestId('tilt-slider').evaluate((el) => el.closest('[data-testid="tilt-panel"]')?.scrollTo(0, 0))
+}
+
+test.describe('TODO/ui-224 — from tablet width up the panel stops above the navigation controls', () => {
+  test.skip(({ viewport }) => (viewport?.width ?? 0) <= 640, 'the panel is a bottom sheet on a phone')
+
+  test('every navigation button is on top, and the slider and buttons stay in sight', async ({ page }, info) => {
+    await openFixture(page)
+    const { panel } = await openTilt(page, info)
+    await expect(panel).toHaveAttribute('data-sweep', 'done', { timeout: 30_000 })
+    const full = page.viewportSize() ?? { width: 1440, height: 900 }
+    const laptop = full.width >= 1100
+    if (laptop) {
+      // The gear's preset list opens higher than the pad itself.
+      await page.getByTestId('nav-settings-gear').click()
+      await expectNavClear(page, 'tilt-panel', 'the gear menu open')
+      await page.getByTestId('nav-settings-gear').click()
+      await page.setViewportSize({ width: 1280, height: 720 })
+    }
+    await expectNavClear(page, 'tilt-panel', 'the Tilt test')
+    await expectControlsInReach(page, 'the Tilt test')
+    // A hit line and the Section panel: the tallest the two get together.
+    await typeAngle(page, '10')
+    await expect(page.getByTestId('tilt-hits')).toContainText('At 10°')
+    await expectControlsInReach(page, 'the Tilt test with a hit')
+    mkdirSync(SNAPSHOT_DIR, { recursive: true })
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-nav-clear.png`) })
+    await expectScrollsIntoReach(page, 'the Tilt test')
+    if (!laptop) return
+    // A laptop window less its browser's own bars: the panel is shorter than its contents and scrolls.
+    await page.setViewportSize({ width: 1280, height: 660 })
+    await expectNavClear(page, 'tilt-panel', 'at 1280 x 660')
+    await expectControlsInReach(page, 'at 1280 x 660')
+    await expectScrollsIntoReach(page, 'at 1280 x 660')
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-nav-clear-660.png`) })
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await page.getByTestId('section-toggle').click()
+    await expect(page.getByTestId('section-panel')).toBeVisible()
+    await expect(panel).toBeVisible()
+    await expectNavClear(page, 'tilt-panel', 'the Section panel open')
+    await expectControlsInReach(page, 'the Section panel open')
+    await page.getByTestId('section-off').click()
+    // Too short for both: it keeps four tap targets' height, with the slider and buttons still in sight.
+    await page.setViewportSize({ width: 1280, height: 560 })
+    await expect.poll(async () => Math.round((await panel.boundingBox())?.height ?? 0)).toBe(176)
+    await expectControlsInReach(page, 'at 1280 x 560')
+    // Taller again: nothing of the short window's height is left behind.
+    await page.setViewportSize(full)
+    await expectNavClear(page, 'tilt-panel', 'the full window again')
+    await expectControlsInReach(page, 'the full window again')
   })
 })

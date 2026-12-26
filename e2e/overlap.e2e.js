@@ -5,6 +5,7 @@ import { join } from 'node:path'
 
 import { nextFrames, snapshotCanvas } from './support/canvasSnapshot.js'
 import { isPhone, pointer } from './support/humanInput.js'
+import { expectNavClear } from './support/navChrome.js'
 
 /**
  * **Overlap** (`TODO/ui-176`), driven against `/`: the button's gate, the red drawn through a cube,
@@ -274,6 +275,37 @@ test.describe('Overlap', () => {
       }
     } else {
       expect(box.x).toBeLessThan(view.width / 2)
+    }
+  })
+})
+
+test.describe('TODO/ui-224 — a long Overlap list stops above the navigation controls', () => {
+  test.skip(({ viewport }) => (viewport?.width ?? 0) <= 640, 'the list is a bottom sheet on a phone')
+
+  test('fifteen overlaps leave every navigation button on top, and the list scrolls', async ({ page }, info) => {
+    await page.goto('/')
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-webgl', 'ready')
+    const ids = ['a', 'b', 'c', 'd', 'e', 'f']
+    await withStores(page, (api, ids) => {
+      ids.forEach((id, index) => {
+        api.documentStore.append({ id, op: 'primitive.cuboid', name: `Cube ${index + 1}`, params: { size: [10, 10, 10], center: [index, 0, 5] } })
+      })
+    }, ids)
+    await openOverlap(page, info, ids)
+    const rows = page.getByTestId('overlap-row')
+    await expect(rows).toHaveCount(15)
+    const full = page.viewportSize() ?? { width: 1440, height: 900 }
+    if (full.width >= 1100) await page.setViewportSize({ width: 1280, height: 720 })
+    await expectNavClear(page, 'overlap-results', 'fifteen overlaps')
+    await rows.last().scrollIntoViewIfNeeded()
+    await expect(rows.last()).toBeInViewport({ ratio: 1 })
+    for (const id of ['overlap-close', 'overlap-include-hidden']) await expect(page.getByTestId(id)).toBeInViewport({ ratio: 1 })
+    mkdirSync(SNAPSHOT_DIR, { recursive: true })
+    await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-nav-clear.png`) })
+    if (full.width < 1100) return
+    for (const height of [660, 900]) {
+      await page.setViewportSize({ width: 1280, height })
+      await expectNavClear(page, 'overlap-results', `fifteen overlaps at 1280 x ${height}`)
     }
   })
 })

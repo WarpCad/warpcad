@@ -4,6 +4,7 @@ import { join } from 'node:path'
 
 import { test, expect } from '@playwright/test'
 
+import { expectNavClear } from './support/navChrome.js'
 import { wingPanelParams } from './support/wingPanel.js'
 
 /**
@@ -783,32 +784,6 @@ const bodiesNow = (page) =>
 /** Triangles of the see-through preview the view has drawn, 0 for none. @param {import('@playwright/test').Page} page */
 const previewTriangles = (page) => page.evaluate(() => /** @type {any} */ (window).__e2eLightenPreview.triangles())
 
-/**
- * `TODO/ui-221`: from tablet width up the panel stops above the navigation controls, so every one of their
- * buttons is the topmost element at its own centre. Named by test id, with whatever covers it.
- *
- * @param {import('@playwright/test').Page} page
- * @param {string} state
- */
-async function expectNavClear(page, state) {
-  await expect
-    .poll(
-      () =>
-        page.getByTestId('navigation-chrome').evaluate((chrome) => {
-          const panel = document.querySelector('[data-testid="analysis-panel"]')
-          if (panel === null) return ['the panel is not up']
-          return [...chrome.querySelectorAll('button')].flatMap((button) => {
-            const box = button.getBoundingClientRect()
-            if (box.width === 0) return []
-            const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
-            return button.contains(hit) ? [] : [`${button.dataset.testid} under ${hit?.closest('[data-testid]')?.getAttribute('data-testid') ?? 'something else'}`]
-          })
-        }),
-      { message: `${state}: navigation buttons with something on top` },
-    )
-    .toEqual([])
-}
-
 /** The panel's own last buttons come into view by scrolling inside it. @param {import('@playwright/test').Page} page */
 async function expectPanelActionsReachable(page) {
   for (const id of ['analysis-panel-lighten-run', 'analysis-panel-done']) {
@@ -830,22 +805,22 @@ test.describe('TODO/ui-221 — from tablet width up the panel stops above the na
     const panel = page.getByTestId('analysis-panel')
     await expect(panel).toHaveAttribute('data-kind', 'lighten')
     await foldInspector(page)
-    await expectNavClear(page, 'the Lighten form')
+    await expectNavClear(page, 'analysis-panel', 'the Lighten form')
     await expectPanelActionsReachable(page)
     // What opens above the pad is clear too: the gear's preset list and the Section panel.
     if (await page.getByTestId('nav-settings-gear').isVisible()) {
       await page.getByTestId('nav-settings-gear').click()
-      await expectNavClear(page, 'the gear menu open')
+      await expectNavClear(page, 'analysis-panel', 'the gear menu open')
       await page.getByTestId('nav-settings-gear').click()
       await page.getByTestId('section-toggle').click()
       await expect(page.getByTestId('section-panel')).toBeVisible()
-      await expectNavClear(page, 'the Section panel open')
+      await expectNavClear(page, 'analysis-panel', 'the Section panel open')
       await page.getByTestId('section-off').click()
     }
     // History's dock moves the controls up without changing their size; the panel follows them.
     if ((page.viewportSize()?.width ?? 0) >= 1100) {
       await page.getByTestId('timeline-toggle').click()
-      await expectNavClear(page, 'the Lighten form with History open')
+      await expectNavClear(page, 'analysis-panel', 'the Lighten form with History open')
       await page.getByTestId('timeline-toggle').click()
     }
     await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-nav-clear-lighten.png`) })
@@ -854,7 +829,7 @@ test.describe('TODO/ui-221 — from tablet width up the panel stops above the na
     const full = page.viewportSize() ?? { width: 1440, height: 900 }
     if (full.width >= 1100) {
       await page.setViewportSize({ width: 1280, height: 720 })
-      await expectNavClear(page, 'the Lighten form at 1280 x 720')
+      await expectNavClear(page, 'analysis-panel', 'the Lighten form at 1280 x 720')
       expect((await panel.boundingBox())?.height).toBeGreaterThanOrEqual(240)
       await expectPanelActionsReachable(page)
       await page.screenshot({ path: join(SNAPSHOT_DIR, `${info.project.name}-nav-clear-720.png`) })
@@ -872,7 +847,7 @@ test.describe('TODO/ui-221 — from tablet width up the panel stops above the na
     await mass.fill('1')
     await page.keyboard.press('Enter')
     await expect(number(page, 'Lift')).toBeVisible()
-    await expectNavClear(page, 'Wing loads before Show on part')
+    await expectNavClear(page, 'analysis-panel', 'Wing loads before Show on part')
   })
 })
 

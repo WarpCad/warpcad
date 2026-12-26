@@ -59,3 +59,30 @@ export async function expectSectionPressed(page, on) {
     await expect(page.getByTestId('section-toggle')).toHaveAttribute('aria-pressed', on ? 'true' : 'false')
   }
 }
+
+/**
+ * `TODO/ui-221`: from tablet width up a panel hung in the view's left corner stops above the navigation
+ * controls, so every one of their buttons is the topmost element at its own centre. Named by test id,
+ * with whatever covers it.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {string} panelTestId The panel that has to be up, so an absent one cannot pass.
+ * @param {string} state
+ */
+export async function expectNavClear(page, panelTestId, state) {
+  await expect
+    .poll(
+      () =>
+        page.getByTestId('navigation-chrome').evaluate((chrome, panelTestId) => {
+          if (document.querySelector(`[data-testid="${panelTestId}"]`) === null) return ['the panel is not up']
+          return [...chrome.querySelectorAll('button')].flatMap((button) => {
+            const box = button.getBoundingClientRect()
+            if (box.width === 0) return []
+            const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+            return button.contains(hit) ? [] : [`${button.dataset.testid} under ${hit?.closest('[data-testid]')?.getAttribute('data-testid') ?? 'something else'}`]
+          })
+        }, panelTestId),
+      { message: `${state}: navigation buttons with something on top` },
+    )
+    .toEqual([])
+}

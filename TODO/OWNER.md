@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 217 (numbers between Q16 and Q319, with gaps; 88 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 218 (numbers between Q16 and Q320, with gaps; 88 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 44 | 189 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 20 + 15 | ~63 + 48 + 53 min | Gate 1 follow-ups, file types, Live MCP |
@@ -87,6 +87,21 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q320 · Keep a 176 px minimum on the Tilt test and Overlap panels in a short window (ui-224)?
+
+**Question:** Assumed that the Tilt test panel and the Overlap list stop above the navigation buttons, but never get shorter than 176 px (four buttons' height), so in a window under about 645 px tall they cover some of them again. Keep that?
+
+**Background:** At 1440 x 900, 1280 x 720 and 1280 x 660 every navigation button is clear. At 1280 x 600 the top row (Orbit, Pan, Select, Section, gear) is covered. At 1280 x 720 with the gear's list open, one of its three rows is still under the panel. In the shorter panel the clearance checkbox, and below about 660 px the line naming what is hit, take a scroll. Measured in emulated Chromium and WebKit.
+
+**Options:**
+- **Keep 176 px (Recommended):** no work. The slider and Done stay in sight at any height.
+- **Always stop above the buttons:** a small change; in a window 600 px tall the panel would be about 130 px and the slider or the buttons would scroll.
+- **Explain more**
+
+**If deferred:** it stays as it is.
+
+**Answer:** question
 
 #### Q319 · Keep a twisted Loft that narrows in the middle (core-173)?
 

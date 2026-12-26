@@ -7,20 +7,24 @@
  * red (`composables/useOverlapCheckView.js`).
  *
  * Non-modal, so the view still orbits and the bodies can still be moved. From tablet width up it
- * sits under the Operations toolbar; on a phone it is a short sheet along the bottom, above the
- * Library and Inspector tabs and under their sheets.
+ * sits under the Operations toolbar and stops above the navigation controls (`TODO/ui-224`); on a phone
+ * it is a short sheet along the bottom, above the Library and Inspector tabs and under their sheets.
  */
 import { computed, watch } from 'vue'
 
 import BaseButton from '../controls/BaseButton.vue'
 import BaseSheet from '../layout/BaseSheet.vue'
 import { useBelowToolbar } from '../../composables/useBelowToolbar.js'
+import { useNavigationReach } from '../../composables/useNavigationReach.js'
 import { useOverlapCheckStore } from '../../stores/overlapCheck.js'
 import CheckboxRow from '../controls/CheckboxRow.vue'
 import ErrorLine from '../display/ErrorLine.vue'
 
 const check = useOverlapCheckStore()
 const anchor = useBelowToolbar(() => check.open)
+/** From tablet width up the list stops above the navigation controls in the same corner (`TODO/ui-224`). */
+const navReachPx = useNavigationReach(() => check.open)
+const placement = computed(() => ({ ...anchor.value, '--layout-nav-reach': `${navReachPx.value}px` }))
 
 const summary = computed(() => {
   if (check.status === 'failed') return ''
@@ -46,7 +50,7 @@ watch(
     class="overlap-results"
     testid="overlap-results"
     title="Overlap"
-    :style="anchor"
+    :style="placement"
     :data-status="check.status"
     :data-stale="check.stale ? 'true' : 'false'"
     @escape="check.close()"
@@ -82,14 +86,19 @@ watch(
 </template>
 
 <style scoped>
-/* Tablet and laptop: hung under the Operations toolbar, at the view's left. */
+/* Tablet and laptop: hung under the Operations toolbar, at the view's left. It stops above the navigation
+   controls (`TODO/ui-224`), but keeps four tap targets' height in a window too short for both. */
 body :global(.sheet.overlap-results) {
   top: var(--layout-below-top);
   right: auto;
   bottom: auto;
   left: var(--layout-below-left);
   width: min(320px, calc(100vw - 32px));
-  max-height: min(420px, calc(100dvh - var(--layout-below-top) - 8px));
+  max-height: min(
+    420px,
+    calc(100dvh - var(--layout-below-top) - 8px),
+    max(calc(var(--tap) * 4), calc(100dvh - var(--layout-below-top) - 8px - var(--layout-nav-reach)))
+  );
   border-radius: var(--radius-lg);
   background: var(--surface-1);
   padding: var(--space-3) var(--space-4);
