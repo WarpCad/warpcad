@@ -124,6 +124,8 @@ is adopted by this. `core-141` (closed 2026-12-23) measured on a phone proxy fir
 
 **Decided 2026-12-26 (owner):** asked whether `core-169` should land, knowing that browsers would then agree but the documented example block (60 × 20 × 30 mm, held at −X) would get a mesh in every browser instead of 8 to 10 pockets: **Land it**. The docs example moves to a part that reliably gets pockets, and the remaining sensitivity is its own task (`core-182`).
 
+**Decided 2026-12-26 (owner):** `ui-232` runs next, ahead of row 330, because the buttons `ui-225` holds at the Analyse panel's foot hide more of a new result. It keeps its number, 351.
+
 **Filed 2026-12-25 from `TODO/NEW-TODO.md`** (its eight requests, one task each): `ui-217`, `ai-087`, `ui-218`, `ai-088`, `ui-219`, `ui-220`, `render-013` and `core-168`, rows 307 to 314, at the bottom of the Findings queue by the rule below. `ui-218` has the same cause as `ui-217`, so it runs after it. The main part of `ui-219`'s request was already fixed by `ai-086`; the task holds what is left.
 
 **Order, and why.** The 2026-11-13 run closed every row from 1 to 35 except `perf-004` (parked on an owner question) and
@@ -161,6 +163,7 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | [`ui-233`](FIND-ui-233-assistant-half-sheet-pushes-the-message-box-off-a-320-phone.md) On a 320 x 568 phone the Assistant's Half sheet pushes the message box off the screen | finding | low | sonnet | ▶ Ready (Next up row 352) |
 | [`ai-095`](FIND-ai-095-desktop-extension-holds-progress-until-the-answer.md) The Claude desktop extension passes the app's progress on only with the answer | finding | low | sonnet | ▶ Ready (Next up row 350) |
 | 293 | ⚠ Failed 2026-12-25, branch lane/app-core-158-1 in lane a3 | `FIND` | [`core-158`](FIND-core-158-lighten-peak-is-solved-on-the-unmoved-cubes.md) A lightened part's peak stress is solved on cubes the stored mesh has moved from | sonnet |
+| 351 | ▶ Ready | `FIND` | [`ui-232`](FIND-ui-232-a-new-analyse-result-arrives-below-the-fold.md) A new result in the Analyse panel arrives below the fold | sonnet |
 | 330 | ▶ Ready | `FIND` | [`perf-015`](FIND-perf-015-faster-factoring-in-the-pocket-layout.md) Speed up the factoring in Lighten's pocket layout | opus |
 | 331 | ▶ Ready | `FIND` | [`perf-016`](FIND-perf-016-lighten-tab-memory-in-webkit.md) Find out why Lighten can use about 2 GB of tab memory in WebKit | sonnet |
 | 332 | ▶ Ready | `FIND` | [`core-174`](FIND-core-174-lighten-mesh-stage-refused-on-four-cases.md) Lighten's mesh stage refuses four of the bracket test cases | opus |
@@ -181,7 +184,6 @@ follow-ups the closed theme chain filed (36–38), then the findings the VERIFY.
 | 348 | ▶ Ready | `FIND` | [`ui-231`](FIND-ui-231-tilt-degrees-field-cuts-off-the-angle.md) The Tilt test's degrees field cuts the angle off after Tilt it | sonnet |
 | 349 | ▶ Ready | `FIND` | [`testing-080`](FIND-testing-080-checking-fit-section-still-differs.md) The checking-fit Section picture no longer matches, and skips the stills after it | sonnet |
 | 350 | ▶ Ready | `FIND` | [`ai-095`](FIND-ai-095-desktop-extension-holds-progress-until-the-answer.md) The Claude desktop extension passes the app's progress on only with the answer | sonnet |
-| 351 | ▶ Ready | `FIND` | [`ui-232`](FIND-ui-232-a-new-analyse-result-arrives-below-the-fold.md) A new result in the Analyse panel arrives below the fold | sonnet |
 | 352 | ▶ Ready | `FIND` | [`ui-233`](FIND-ui-233-assistant-half-sheet-pushes-the-message-box-off-a-320-phone.md) On a 320 x 568 phone the Assistant's Half sheet pushes the message box off the screen | sonnet |
 
 ---
