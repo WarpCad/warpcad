@@ -9170,3 +9170,16 @@ Built with Claude Code, reviewed by me.
 **Evidence:** 14 cases on 6 bodies, 7 / 4 / 3 split → docs/decisions/3d-print-analysis.md, "Cuts along two axes"; 6.94 g to 2.74 g on the docs bracket → docs/strength-checks.md, Lighten result step 2 and the L-shaped bracket row in the same decision section; 10 % gate → "Cuts along two axes", Rules and docs/strength-checks.md; 45 to 165 s longer → "Wait and memory"; Use the mesh now → docs/strength-checks.md; nothing printed, no phone timed, one laptop → "Limits" and "Cuts along two axes" in the decision doc
 **Not checked:** a phone, a printed part, Firefox and WebKit beyond the docs bracket
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-26T03:21:08Z] — Large models stay drawn at every zoom, with depth checks (render-013)
+
+**Post:** WarpCad's 3D view stopped drawing big models once you zoomed out. The camera reaches 100 m, but the far clipping plane stopped at 40 m. A 5 m cube vanished past about 40 m, and a 20 m cube opened with only one corner showing.
+
+The far plane is now a constant 1 km. It is not fitted to each model: depth precision depends mostly on the near plane, so a fitted far plane buys little and could go stale after an edit, open or undo. The near plane stays at 1 mm up to 1 m from the target, then grows with distance.
+
+Depth checks in headless Chromium, Firefox and WebKit showed no depth fighting in either build up to 0.56 m for a 0.1 mm gap, and a 20 m pair with a 10 mm gap went from broken to clean at 47 m. Real phone and desktop GPUs were not measured. Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #WebGL
+**Disclosure:** Built with Claude Code.
+**Evidence:** 40 m far plane, 100 m camera limit → TODO/done/render-013-far-plane-hides-models-past-40-m.md, "Problem"; far plane is a constant 1 km, not fitted, and why → same file, "What shipped" and the diff of src/render/scene.js; near 1 mm to 1 m, then distance/1000 → diff of src/render/scene.js, nearPlaneMm; no depth fighting to 0.56 m, 20 m pair broken before and clean after at 47 m → TODO/done/render-013-far-plane-hides-models-past-40-m.md, "What shipped"; 4 mm cube identical screenshots and 0.56 m result on three engines → TODO/VERIFY.md render-013 rows 1 and 2; real GPUs not measured → TODO/done/render-013-far-plane-hides-models-past-40-m.md, "What shipped"
+**To Add:** repo URL once public, docs site URL once it exists

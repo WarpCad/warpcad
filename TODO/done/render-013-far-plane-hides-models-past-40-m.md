@@ -6,8 +6,21 @@ priority: medium
 model: sonnet
 milestone: none — Findings table, filed 2026-12-25 (found by step2warpcad's wcad-002)
 depends: []
-status: open
+status: done
 ---
+
+**What shipped (2026-12-26).** The far plane is a constant 1 km (ten times `MAX_DISTANCE_MM`), not fitted to the model.
+Depth resolution at depth z is about z² / (near × 2²⁴) and the far plane hardly enters it: computed for 24 bits, near 1 mm
+with far 40 m and with far 1 km agree to four figures at every distance. So there is nothing to gain by measuring the
+model, and no edit, open, merge, undo, preview or gizmo can leave the planes stale. The near plane stays 1 mm up to 1 m
+from the target and is a thousandth of the distance beyond it, the only thing that rebuilds the projection.
+
+Depth, measured in headless Chromium, Firefox and WebKit (24-bit buffers), before and after: a 4 mm cube at the closest
+zoom is pixel-identical; a box enclosed by another with a 0.1 mm gap shows no fighting in either build up to 0.56 m, and
+beyond that is a few pixels wide and arbitrary in both; a 20 m pair with a 10 mm gap at 47 m was broken before (fighting
+and the far plane together) and is clean after. Real phone and desktop GPUs were not measured.
+
+What still cuts a model off is the camera's 100 m limit, noted in `docs/viewport-navigation.md`.
 
 ## Problem
 

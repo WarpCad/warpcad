@@ -6332,3 +6332,12 @@ Built with Claude Code.
 **Evidence:** 14 cases on 6 bodies, 7 / 4 / 3 split → docs/decisions/3d-print-analysis.md, "Cuts along two axes"; two sketches, two Subtracts, one Undo → same section, Rules, and TODO/VERIFY.md core-156 row 2; 45 to 165 s longer, 14 s to 142 s → same section, "Wait and memory"
 **Not checked:** a phone was not timed; one laptop
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-26T03:21:08Z] — Large models stay drawn at every zoom (render-013)
+
+**Post:** WarpCad hid big models when zoomed out. The camera goes to 100 m, but its far clipping plane stopped at 40 m, so a 5 m cube vanished past about 40 m. The far plane is now a fixed 1 km. Built with Claude Code. #CAD #OpenSource
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** 40 m far plane, 100 m camera limit, 5 m cube gone past about 40 m → TODO/done/render-013-far-plane-hides-models-past-40-m.md, "Problem" and the request quoted there; far plane now 1 km (10 x MAX_DISTANCE_MM) → diff of src/render/scene.js, FAR_MM
+**To Add:** repo URL once public, docs site URL once it exists

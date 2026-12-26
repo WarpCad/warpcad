@@ -29,6 +29,7 @@ import {
   Scene,
   WebGLRenderer,
 } from 'three'
+import { MAX_DISTANCE_MM } from './camera.js'
 import { buildGridLines } from './grid.js'
 import { SCENE_THEMES, sameSceneTheme, sceneThemeOf } from './theme.js'
 
@@ -66,6 +67,27 @@ function viewportSlice(theme) {
     axisX: theme.axisX,
     axisY: theme.axisY,
   })
+}
+
+/** The nearest the near plane comes, millimetres: well inside `MIN_DISTANCE_MM`, so zooming in never cuts the part. */
+const MIN_NEAR_MM = 1
+/**
+ * The camera's far plane, millimetres (`TODO/render-013`): ten times the furthest the camera goes, so
+ * nothing it can frame is cut off. It is a constant, not measured from the model, because depth
+ * precision is set by the near plane (about z² / (near × 2²⁴) at depth z) and hardly at all by the far
+ * one, so there is nothing to gain by fitting it, and no edit, open, merge or undo can leave it stale.
+ */
+const FAR_MM = MAX_DISTANCE_MM * 10
+
+/**
+ * The near plane for a camera this far from its target: 1 mm out to 1 m, then a thousandth of the
+ * distance, so surfaces that are close together stay apart in depth when zoomed out.
+ *
+ * @param {number} distanceMm
+ * @returns {number}
+ */
+function nearPlaneMm(distanceMm) {
+  return Math.max(MIN_NEAR_MM, distanceMm / 1000)
 }
 
 /** @typedef {keyof typeof VIEWPORT_THEMES} ViewportTheme */
@@ -147,7 +169,7 @@ export function createSceneGraph(options = {}) {
   /** @param {LineSegments} tier */
   const tierColor = (tier) => /** @type {LineBasicMaterial} */ (tier.material).color
 
-  const camera = new PerspectiveCamera(fovDeg, 1, 1, 40000)
+  const camera = new PerspectiveCamera(fovDeg, 1, MIN_NEAR_MM, FAR_MM)
   // Z-up (CLAUDE.md's units/coordinate-space rule). The per-frame up vector is
   // overwritten by `applyCamera` from the orbit model, which stays well-defined
   // at the poles; this initial value only matters before the first sync.
@@ -170,8 +192,10 @@ export function createSceneGraph(options = {}) {
       camera.up.set(scratch.x, scratch.y, scratch.z)
       const target = orbit.state.target
       camera.lookAt(target.x, target.y, target.z)
-      if (camera.fov !== orbit.fovDeg) {
+      const near = nearPlaneMm(orbit.state.distanceMm)
+      if (camera.fov !== orbit.fovDeg || camera.near !== near) {
         camera.fov = orbit.fovDeg
+        camera.near = near
         camera.updateProjectionMatrix()
       }
     },

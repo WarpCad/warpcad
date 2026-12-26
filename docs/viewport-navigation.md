@@ -45,6 +45,11 @@ Try these in order, with the app open:
    screen, pinch with two fingers.
 
    ![Scrolling the mouse wheel to zoom in, then back out.](./media/nav-zoom.gif)
+
+   The camera goes out as far as 100 m, and the model stays drawn all the way: a
+   5 m frame is still there at 50 m. A model bigger than about 20 m on a phone, or
+   40 m on a computer, may not fit in the view even from there. Opening it shows as
+   much as it can; pan to see the rest.
 4. **Tap the face marked TOP +Z** (the blue one) on the view cube in the top-right
    corner to snap the camera to the top view — looking straight down the Z axis,
    with Y running up the screen. The cube turns to show only its top. Now tap the

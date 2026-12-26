@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { describe, it, expect } from 'vitest'
-import { BoxGeometry, Color, Light, LineSegments, Mesh, MeshStandardMaterial, Texture } from 'three'
+import { describe, it, expect, vi } from 'vitest'
+import { BoxGeometry, Color, Light, LineSegments, Mesh, MeshStandardMaterial, Texture, Vector3 } from 'three'
 import { createSceneGraph, rebuildGpuResources, VIEWPORT_THEMES } from './scene.js'
-import { createOrbitCamera, STANDARD_VIEWS } from './camera.js'
+import { createOrbitCamera, MAX_DISTANCE_MM, MIN_DISTANCE_MM, STANDARD_VIEWS } from './camera.js'
 import { SCENE_THEMES } from './theme.js'
 
 /**
@@ -281,5 +281,101 @@ describe('rebuildGpuResources', () => {
     expect(rebuildGpuResources(rendererWith(false), graph.scene)?.materials).toBe(6)
     graph.dispose()
     expect(rebuildGpuResources(rendererWith(false), graph.scene)).toEqual({ materials: 0, textures: 0 })
+  })
+})
+
+/**
+ * The camera's depth range (`TODO/render-013`): the far plane was fixed at 40 m while the camera goes
+ * to 100 m, so a large model vanished when zoomed out.
+ */
+describe('createSceneGraph depth range', () => {
+  /** The corners of a cube of edge `sizeMm` centred on the origin. @param {number} sizeMm */
+  function corners(sizeMm) {
+    const h = sizeMm / 2
+    return [-h, h].flatMap((x) => [-h, h].flatMap((y) => [-h, h].map((z) => new Vector3(x, y, z))))
+  }
+
+  /** Each corner's distance ahead of the camera, along the view axis. */
+  function depths(/** @type {ReturnType<typeof createSceneGraph>} */ graph, /** @type {number} */ sizeMm) {
+    graph.camera.updateMatrixWorld(true)
+    return corners(sizeMm).map((corner) => -corner.applyMatrix4(graph.camera.matrixWorldInverse).z)
+  }
+
+  it.each(
+    [14000, 20000].flatMap((size) => [MIN_DISTANCE_MM, 1000, 46959, MAX_DISTANCE_MM].map((distance) => [size, distance])),
+  )('keeps the far corners of a %i mm cube inside near and far at %i mm', (size, distanceMm) => {
+    const graph = createSceneGraph()
+    graph.applyCamera(createOrbitCamera({ distanceMm }))
+    const farthest = Math.max(...depths(graph, size))
+    expect(farthest).toBeGreaterThan(graph.camera.near)
+    expect(farthest).toBeLessThan(graph.camera.far)
+    graph.dispose()
+  })
+
+  it.each([14000, 20000])('draws a %i mm cube whole from where the view frames it', (size) => {
+    for (const aspect of [390 / 844, 1440 / 900]) {
+      const orbit = createOrbitCamera()
+      const h = size / 2
+      orbit.frameBounds([-h, -h, -h], [h, h, h], aspect)
+      const graph = createSceneGraph()
+      graph.setAspect(aspect)
+      graph.applyCamera(orbit)
+      const all = depths(graph, size)
+      expect(Math.min(...all)).toBeGreaterThan(graph.camera.near)
+      expect(Math.max(...all)).toBeLessThan(graph.camera.far)
+      graph.dispose()
+    }
+  })
+
+  it('keeps a long model inside the far plane with the camera close to one end of it', () => {
+    const graph = createSceneGraph()
+    const orbit = createOrbitCamera({ distanceMm: 100, target: { x: -100000, y: 0, z: 0 } })
+    orbit.snapTo('left')
+    graph.applyCamera(orbit)
+    graph.camera.updateMatrixWorld(true)
+    const otherEnd = -new Vector3(100000, 0, 0).applyMatrix4(graph.camera.matrixWorldInverse).z
+    expect(otherEnd).toBeLessThan(graph.camera.far)
+    graph.dispose()
+  })
+
+  it('keeps the near plane at 1 mm up to 1 m out, well in front of a surface at the closest zoom', () => {
+    const graph = createSceneGraph()
+    for (const distanceMm of [MIN_DISTANCE_MM, 420, 1000]) {
+      graph.applyCamera(createOrbitCamera({ distanceMm }))
+      expect(graph.camera.near).toBe(1)
+    }
+    expect(graph.camera.near).toBeLessThan(MIN_DISTANCE_MM)
+    graph.dispose()
+  })
+
+  it('moves the near plane out with the camera past 1 m, for depth precision', () => {
+    const graph = createSceneGraph()
+    for (const distanceMm of [5000, 46959, MAX_DISTANCE_MM]) {
+      graph.applyCamera(createOrbitCamera({ distanceMm }))
+      expect(graph.camera.near).toBeCloseTo(distanceMm / 1000, 9)
+    }
+    graph.dispose()
+  })
+
+  it('rebuilds the projection only when the near plane changes', () => {
+    const graph = createSceneGraph()
+    const orbit = createOrbitCamera({ distanceMm: 420 })
+    graph.applyCamera(orbit)
+    const update = vi.spyOn(graph.camera, 'updateProjectionMatrix')
+    orbit.orbit(10, 5)
+    orbit.dolly(2)
+    graph.applyCamera(orbit)
+    expect(update).not.toHaveBeenCalled()
+    orbit.dolly(10)
+    graph.applyCamera(orbit)
+    expect(update).toHaveBeenCalledTimes(1)
+    orbit.pan(50, 50)
+    graph.applyCamera(orbit)
+    expect(update).toHaveBeenCalledTimes(1)
+    // The matrix in use is the one built from the new planes.
+    const fresh = graph.camera.clone()
+    fresh.updateProjectionMatrix()
+    expect(graph.camera.projectionMatrix.equals(fresh.projectionMatrix)).toBe(true)
+    graph.dispose()
   })
 })

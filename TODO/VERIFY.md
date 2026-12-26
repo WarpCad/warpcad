@@ -59,6 +59,17 @@ left `Open` for "whoever drives it by hand". `/fix-todo` drives what it can befo
 
 ## Queue
 
+### render-013: large models stay drawn (2026-12-26 03:00)
+
+Headless Chromium, Firefox and WebKit, 24-bit depth buffers, the build before against the build after. Real GPUs were
+not measured; up to 1 m from the target the near plane is what it was.
+
+| # | Check | Status | Notes |
+|---|---|---|---|
+| 1 | A 4 mm cube at the closest zoom | OK | Screenshots identical before and after on all three engines. |
+| 2 | Two faces 0.1 mm apart, framed and zoomed out | OK | No fighting in either build up to 0.56 m. Further out the body is a few pixels and which face wins is arbitrary in both. |
+| 3 | A 20 m cube at 57 m: click, gizmo, dimension lines, Section | OK | All worked on the three engines, no page errors. |
+
 ### core-156 — Lighten a bracket with cuts along two axes (2026-12-26 02:30)
 
 Driven on the production build, Chromium 1440x900, on the docs bracket. The wait and the memory on a phone are the open
