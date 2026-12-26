@@ -15,7 +15,7 @@ and goes straight to the next. It never waits for you to say "next". Type `stop`
 |---|---|---|---|---|
 | [0](#0-the-runner-does-these--nothing-for-you) | The runner does these | 79 rows | none | runs first in `/run-todos` |
 | [1](#1-unblockers--a-minute-each-then-the-runner-takes-over) | Unblockers | 0 | done 2026-11-17 | 39 more rows the runner can then drive |
-| [2](#2-questions--answer-from-anywhere) | Questions | 220 (numbers between Q16 and Q322, with gaps; 88 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
+| [2](#2-questions--answer-from-anywhere) | Questions | 221 (numbers between Q16 and Q323, with gaps; 89 sit above the 7 groups) | ~1 min each | the follow-up work each answer files |
 | [3](#3-quick-checks-at-the-mac) | Quick checks at the Mac | 44 | 189 min total | closes rows |
 | [4](#4-accounts-and-settings) | Accounts and settings | 11 | 68 min total | closes rows |
 | [5](#5-device-sessions) | Device sessions: iPad, iPhone, either | 23 + 20 + 15 | ~63 + 48 + 53 min | Gate 1 follow-ups, file types, Live MCP |
@@ -87,6 +87,21 @@ The 76 decisions from `testing-033` were drafted 2026-11-17 and sit below Q17 in
 On 2026-12-05 `testing-056` read every question against the closed tasks and the source, and drove several in a production build. Eleven that later or earlier work had settled are in **Answered**; others were narrowed or corrected, dated in place.
 
 All fifteen written questions were answered 2026-11-17 (see **Answered**).
+
+#### Q323 · Keep **Use the mesh now** waiting a few seconds for the mesh's own stress (core-175)?
+
+**Question:** Assumed that Lighten's **Use the mesh now** button should appear only once the mesh's stress has been worked out on fine cells, about 2 to 6 s later than before on a laptop, so pressing it shows the same figure as waiting would. Keep that?
+
+**Background:** The optimiser's coarse cells read the peak stress 1.5 to 3 times low on ten test parts, so the margin looked too good (10.5 MPa shown on the docs' bracket, 17.1 on fine cells). Nothing was timed on a phone, where the wait may be longer. A figure that could not be worked out finely is shown with a caution that it reads low.
+
+**Options:**
+- **Keep it (Recommended):** no work. The button answers at once, with the right number.
+- **Offer the button at once and solve after the press:** the button comes sooner, and pressing it then waits a few seconds.
+- **Explain more**
+
+**If deferred:** it stays as it is.
+
+**Answer:** question
 
 #### Q322 · Keep the Analyse panel hidden under a folded Assistant sheet on a phone (ui-226)?
 

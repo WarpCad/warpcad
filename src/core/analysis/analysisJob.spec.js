@@ -170,7 +170,7 @@ describe('createAnalysisRunner: a lightening as pockets (ai-086)', () => {
     expect(solution.ok, solution.reason).toBe(true)
     expect(solution.stress.clearMpa).toBeGreaterThan(0)
     const phases = new Set(posts.filter(({ message }) => message.progress !== undefined).map(({ message }) => message.detail.phase))
-    expect([...phases]).toEqual(['layout', 'fit', 'check', 'meshCheck'])
+    expect([...phases]).toEqual(['mesh', 'layout', 'fit', 'check', 'meshCheck'])
     const { transfer } = /** @type {any} */ (posts.at(-1))
     expect(transfer).toContain(solution.preview.positions.buffer)
     expect(new Set(transfer).size).toBe(transfer.length)

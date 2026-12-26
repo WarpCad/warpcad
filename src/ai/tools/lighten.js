@@ -26,6 +26,13 @@
  * {@link DECIMATION_TOLERANCE_CELLS} of a cell of the surface it came from), and the encoded mesh is
  * held to {@link LIMITS}`.lightenAssetBytes`; one over it is refused, writing nothing.
  *
+ * ## The mesh's stress (`TODO/FIND-core-175`)
+ *
+ * The optimiser's cells are too coarse for a peak: on ten parts finer ones gave 1.5 to 3.1 times as much. So the search
+ * for pockets checks the stored mesh first, on the cells it would hold pockets to, and those are the peak, the margin and
+ * the movement given, whether or not the search is waited for. The coarse figure stands only when that check could not
+ * be made, and then says that it reads low ({@link coarseCaution}).
+ *
  * ## The kept faces
  *
  * A held, loaded or kept face that is flat and square to the world axes lies in the original's own plane
@@ -225,7 +232,7 @@ export function createLightenTool(options = {}) {
  * @typedef {object} OptimiseContext What the long read needs of its caller; a {@link ToolContext} is one.
  * @property {AbortSignal} [signal] Stop.
  * @property {AbortSignal} [meshNow] Do not wait for pockets: end that search and answer with the mesh. Ends nothing else.
- * @property {() => void} [onMeshReady] Called once, when the mesh is worked out and the search for pockets starts.
+ * @property {() => void} [onMeshReady] Called once, when the mesh and its own stress are worked out and pockets are looked for.
  * @property {(fraction: number, stage?: string) => void} [onProgress] 0 to 1, never backwards, and what is being done, in words.
  * @property {(id: string) => unknown} [liveGeometryOf] The body's geometry in the live document, when `document` is a fork of it.
  * @property {boolean} [byHand] A person is running it from the Analyse panel: the sentences name **Undo**, not
@@ -440,13 +447,19 @@ const cutAlong = ({ axis, then }) => (then === undefined ? axis : `${axis} and $
 
 /** What each phase of the search for pockets is, for the progress. @param {{ phase: string, axis: string, then?: string }} detail */
 const pocketStage = ({ phase, ...cuts }) =>
-  phase === 'layout'
+  phase === 'mesh'
+    ? 'Checking the mesh’s stress on finer cells'
+    : phase === 'layout'
     ? `Laying out pockets along ${cutAlong(cuts)}`
     : phase === 'fit'
       ? `Fitting the pockets along ${cutAlong(cuts)}`
       : phase === 'check'
         ? `Checking the stress with pockets along ${cutAlong(cuts)}`
         : 'Checking the mesh beside the pockets'
+
+/** What is said with a peak from the optimiser's cells. @param {number} cellSizeMm */
+const coarseCaution = (cellSizeMm) =>
+  `The peak stress was worked out on coarse cells (${text(cellSizeMm)} mm) only, so it reads low and the margin too high: on ten parts checked both ways, finer cells gave 1.5 to 3 times as much.`
 
 /** @returns {{ error: string, cancelled: true }} */
 function cancelled() {
@@ -697,10 +710,8 @@ async function optimise(document, ctx, input, body, plan) {
     return { face: name, squareToAxes: face.squareToAxes, offsetMm: offset === null ? null : Math.round(offset * 1e4) / 1e4 }
   })
 
-  // The new part's peak stress, and where.
-  const result = check.result
-  const vonMises = result.peak.vonMises
-  const where = whereIn(gridModule, /** @type {VoxelGrid} */ (printed), printedSupports)
+  /** The mesh's own stress on finer cells, which the search for pockets works out first. @type {MeshFigures | null} */
+  let fine = null
 
   // Now the same as pockets a person can edit. The mesh is there already, so whatever goes wrong here, it lands.
   const pockets = await asPockets(
@@ -725,7 +736,10 @@ async function optimise(document, ctx, input, body, plan) {
     {
       signal: ctx.signal,
       meshNow: ctx.meshNow,
-      onStart: ctx.onMeshReady,
+      onMesh: (figures) => {
+        fine = figures
+        ctx.onMeshReady?.()
+      },
       endsAt,
       onProgress: (fraction, detail) => {
         stage = pocketStage(detail)
@@ -737,6 +751,11 @@ async function optimise(document, ctx, input, body, plan) {
   if (stale()) return staleResult()
   if (pockets.ok) return pocketOutcome(plan, input, body, pockets, { stale: () => (stale() ? staleResult() : null), byHand: ctx.byHand === true })
   const because = meshBecause(pockets)
+  const stress = meshStressOf(fine, () => {
+    const { vonMises, displacement } = check.result.peak
+    const where = whereIn(gridModule, /** @type {VoxelGrid} */ (printed), printedSupports)
+    return { peakMPa: vonMises.valueMpa, atMm: vonMises.atMm, where: where(vonMises.atMm), largestMovementMm: displacement.valueMm, cellSizeMm: cut.cellSizeMm, cells: /** @type {VoxelGrid} */ (printed).elementCount }
+  })
 
   const savedG = plan.massBeforeG - massAfterG
   const savedPercent = (savedG / plan.massBeforeG) * 100
@@ -748,7 +767,7 @@ async function optimise(document, ctx, input, body, plan) {
     original: { id, name: body.name, hidden: true },
     ...askedFor(plan, input),
     mass: { unit: 'g', beforeG: plan.massBeforeG, afterG: massAfterG, savedG, savedPercent },
-    stress: { quantity: 'von Mises stress', peakMPa: vonMises.valueMpa, unit: 'MPa', atMm: vonMises.atMm, where: where(vonMises.atMm), largestMovementMm: result.peak.displacement.valueMm },
+    stress: stress.figures,
     optimisation: {
       method: solution.method,
       iterations: solution.iterations,
@@ -763,15 +782,10 @@ async function optimise(document, ctx, input, body, plan) {
     mesh: { cellSizeMm: cut.cellSizeMm, cells: grid.elementCount, keptCells, volumeErrorPercent: cut.volumeError * 100 },
     keptFaces: { worstMm: Math.max(0, ...faces.map((face) => face.offsetMm ?? 0)), faces },
     decimation: { method: decimation.method, toleranceMm: decimation.toleranceMm, trianglesBefore: decimation.trianglesBefore, trianglesAfter: decimation.trianglesAfter },
-    accuracy: {
-      statement:
-        `The peak stress is core-141’s on the solid cells the new surface was drawn from (cells of ${text(cut.cellSizeMm)} mm), at cell centres on a stair-stepped surface: ` +
-        'a bending peak on a smooth face reads low by about one cell over the depth, and at a sharp inside corner or where it is held it grows as the cells shrink, so read it as a place and a size, not a precise figure. ' +
-        'The stored mesh chamfers every convex edge by half a cell, which this solve does not see; run analyse_stress on the new body for its own figure.',
-    },
+    accuracy: { statement: `${stress.from} ${READ_AS}` },
     summary:
       `${because} ${body.name} lightened from ${text(plan.massBeforeG)} g to ${text(massAfterG)} g (${text(savedPercent)} % lighter) in ${plan.material.name}; ` +
-      `peak von Mises ${text(vonMises.valueMpa)} MPa, ${where(vonMises.atMm)}. The original is hidden, not deleted.`,
+      `peak von Mises ${text(stress.figures.peakMPa)} MPa, ${stress.figures.where}.${stress.figures.caution === undefined ? '' : ` ${stress.figures.caution}`} The original is hidden, not deleted.`,
     method: `${solution.method}. Mass after: the stored mesh’s enclosed volume times the material’s density.`,
     assumptions: [
       ...solution.assumptions,
@@ -795,7 +809,7 @@ async function optimise(document, ctx, input, body, plan) {
       decimation: { ...shaped.decimation, trianglesBefore: decimation.trianglesBefore, trianglesAfter: decimation.trianglesAfter },
       asset: { kind: 'mesh asset', triangles: indices.length / 3, bytes, capBytes: plan.maxAssetBytes },
     },
-    margin: marginOf(plan, vonMises.valueMpa),
+    margin: marginOf(plan, stress.figures.peakMPa),
     landing: {
       bodyId: id,
       name: `${body.name} lightened`,
@@ -806,6 +820,39 @@ async function optimise(document, ctx, input, body, plan) {
     },
     mesh: { positions, indices },
     stale: () => (stale() ? staleResult() : null),
+  }
+}
+
+/** How a peak is to be read, on any cells. */
+const READ_AS =
+  'Stress is taken at cell centres on a stair-stepped surface: a bending peak on a smooth face reads low by about one cell over the depth, and at a sharp inside corner or where it is held it grows as the cells shrink, so read it as a place and a size, not a precise figure.'
+
+/** @typedef {import('../../core/analysis/topopt/asPockets.js').MeshFigures} MeshFigures */
+
+/**
+ * A landed mesh's stress: the finer cells' when there is one, else the optimiser's own cells' and that it reads low.
+ *
+ * @param {MeshFigures | null} fine
+ * @param {() => { peakMPa: number, atMm: ArrayLike<number> | null, where: string, largestMovementMm: number, cellSizeMm: number, cells: number }} coarse
+ * @returns {{ figures: Record<string, any>, from: string }} For the answer, and what they are the figures of.
+ */
+function meshStressOf(fine, coarse) {
+  const named = { quantity: 'von Mises stress', unit: 'MPa' }
+  if (fine === null) {
+    const figures = coarse()
+    const caution = coarseCaution(figures.cellSizeMm)
+    return { figures: rounded({ ...named, ...figures, caution }), from: `${caution} Those are the solid cells the surface was drawn from, not the stored mesh.` }
+  }
+  const { stress, lattice } = fine
+  const off = Math.abs(stress.volumeError * 100)
+  const cells = `${lattice.cells.toLocaleString('en-US')} cells of ${text(lattice.cellSizeMm)} mm`
+  return {
+    // Rounded once, here: a sentence and the panel's card then round the same number.
+    figures: rounded({ ...named, peakMPa: stress.peakMpa, atMm: stress.peakAtMm, where: stress.where, largestMovementMm: stress.movesMm, ...lattice }),
+    from:
+      `The peak stress, the margin and the movement are those of the stored mesh itself, cut afresh into ${cells} and solved, as pockets are.` +
+      // Under half a percent it is lost in the rest.
+      (off < 0.5 ? '' : stress.volumeError > 0 ? ` Those cells hold ${text(off)} % more than the mesh, so its stress reads a little low.` : ` Those cells hold ${text(off)} % less than the mesh, so its stress and its movement are lowered to make up for it.`),
   }
 }
 
@@ -827,11 +874,11 @@ function placeOf(region, cellSizeMm) {
  *
  * @param {typeof import('../../core/analysis/analysisClient.js')} client
  * @param {import('../../core/analysis/topopt/asPockets.js').AsPocketsProblem} problem
- * @param {{ signal?: AbortSignal, meshNow?: AbortSignal, onStart?: () => void, endsAt: number, onProgress: (fraction: number, detail: any) => void }} options
- *   `endsAt` on `performance.now()`'s clock.
+ * @param {{ signal?: AbortSignal, meshNow?: AbortSignal, onMesh: (figures: MeshFigures | null) => void, endsAt: number, onProgress: (fraction: number, detail: any) => void }} options
+ *   `endsAt` on `performance.now()`'s clock. `onMesh` with the mesh's own figures, `null` when it could not be checked.
  * @returns {Promise<import('../../core/analysis/analysisClient.js').OffThreadPocketsResult | { ok: false, code: 'chosen', reason: string }>}
  */
-async function asPockets(client, problem, { signal, meshNow, onStart, endsAt, onProgress }) {
+async function asPockets(client, problem, { signal, meshNow, onMesh, endsAt, onProgress }) {
   const budgetMs = endsAt - performance.now()
   const late = /** @type {const} */ ({ ok: false, code: 'time', reason: 'The time ran out before a pocketed part was checked.' })
   if (budgetMs <= 0) return late
@@ -848,9 +895,15 @@ async function asPockets(client, problem, { signal, meshNow, onStart, endsAt, on
   // Asked for the mesh as it is, that is the answer, whatever the search or the clock did meanwhile.
   const chosen = /** @type {const} */ ({ ok: false, code: 'chosen', reason: 'The mesh was asked for without waiting for pockets.' })
   try {
-    onStart?.()
     if (meshNow?.aborted) return chosen
-    const answer = await client.pocketsOffThread(problem, { signal: controller.signal, budgetMs, onProgress })
+    const answer = await client.pocketsOffThread(problem, {
+      signal: controller.signal,
+      budgetMs,
+      onProgress: (fraction, detail) => {
+        onProgress(fraction, detail)
+        if (detail.mesh !== undefined) onMesh(detail.mesh)
+      },
+    })
     if (meshNow?.aborted) return chosen
     return timedOut && !answer.ok ? late : answer
   } finally {
@@ -925,7 +978,7 @@ function pocketOutcome(plan, input, body, pockets, { stale, byHand }) {
         `The mass, the peak stress, the margin and the movement are those of the pocketed part itself: evaluated from its own ${two ? 'sketches and Subtracts' : 'sketch and Subtract'}, cut afresh into ${lattice.cells.toLocaleString('en-US')} cells of ${text(lattice.cellSizeMm)} mm and solved. ` +
         `Its peak 5 mm clear of the held and loaded faces is ${text(stress.clearMpa)} MPa; the mesh of the same mass, on the same cells, has ${text(meshStress.clearMpa)} MPa. ` +
         (stress.volumeError > 0 ? `Those cells hold ${text(stress.volumeError * 100)} % more than the part, so its stresses and its movement are raised to make up for it. ` : '') +
-        'Stress is taken at cell centres on a stair-stepped surface: a bending peak on a smooth face reads low by about one cell over the depth, and at a sharp inside corner or where it is held it grows as the cells shrink, so read it as a place and a size, not a precise figure.',
+        READ_AS,
     },
     summary:
       `${line}. ${body.name} lightened from ${text(plan.massBeforeG)} g to ${text(massAfterG)} g (${text(savedPercent)} % lighter) in ${plan.material.name}; ` +

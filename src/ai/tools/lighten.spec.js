@@ -18,6 +18,7 @@ import { makeContext } from './__fixtures__/context.js'
 import { LIMITS, createToolRegistry } from './index.js'
 import { createTurn } from './limits.js'
 import { DECIMATION_TOLERANCE_CELLS, createLightenTool, meshBecause, optimiseLighten, writeLightened } from './lighten.js'
+import { lightenPanelCardOf } from '../analysisCard.js'
 import { LOAD_TEST_LINE } from './strength.js'
 
 /**
@@ -41,16 +42,20 @@ const RHO_G_PER_MM3 = PLA.densityGPerCm3.value / 1000
 /** The answer for a body no straight pocket fits. */
 const NO_AXIS = { ok: false, code: 'shape', reason: 'The body is not an extrusion.' }
 
+/** The mesh's own figures, as the search gives them: numbers no coarse solve here comes near. */
+const FINE = { stress: { peakMpa: 41.25, peakAtMm: [11.5, 2, 3.5], where: '31.5 mm from where it is held', movesMm: 0.875, volumeError: 0 }, lattice: { cellSizeMm: 0.25, cells: 60_123 } }
+
 /**
  * A stand-in for the analysis worker that runs the real protocol in this process. With `hold`,
  * requests are kept until `release`, so a test can act while a job "runs"; after it, requests run.
  *
  * Looking for pockets (`TODO/FIND-ai-086`) is refused with `pockets`'s answer, so what the mesh does can be tested on
- * its own; `'run'` does look, on coarse cells, and `'hold'` never answers.
+ * its own; `'run'` does look, on coarse cells, and `'hold'` never answers. `mesh` is what the search says of the mesh
+ * first (`TODO/FIND-core-175`): `null` that it could not be checked, `'none'` nothing.
  *
- * @param {{ hold?: boolean, pockets?: 'run' | 'hold' | Record<string, any> }} [options]
+ * @param {{ hold?: boolean, pockets?: 'run' | 'hold' | Record<string, any>, mesh?: Record<string, any> | 'none' | null }} [options]
  */
-function fakeWorker({ hold: holding = false, pockets = NO_AXIS } = {}) {
+function fakeWorker({ hold: holding = false, pockets = NO_AXIS, mesh = FINE } = {}) {
   let hold = holding
   /** @type {Record<string, Set<(event: any) => void>>} */
   const listeners = { message: new Set(), error: new Set() }
@@ -69,6 +74,7 @@ function fakeWorker({ hold: holding = false, pockets = NO_AXIS } = {}) {
       sent.push(message)
       const copy = structuredClone(message)
       if (copy.pockets !== undefined && pockets !== 'run') {
+        if (mesh !== 'none') deliver({ id: copy.id, progress: 0.05, detail: { phase: 'mesh', mesh } })
         if (pockets !== 'hold') deliver({ id: copy.id, done: true, solution: pockets })
         return
       }
@@ -990,12 +996,74 @@ describe('lighten_part — pockets a person can edit (TODO/FIND-ai-086)', () => 
   })
 })
 
+describe('lighten_part — a mesh’s stress is the finer cells’ (TODO/FIND-core-175)', () => {
+  const CAUTION = /worked out on coarse cells \(\d[\d.]* mm\) only.*reads low.*margin.*high/
+
+  it('shows the peak, the margin, the movement and the place the search found for the mesh, in the figures and in words', async () => {
+    const { document, id } = block()
+    const outcome = await /** @type {any} */ (optimiseLighten(document, { ids: [id], ...BRACKET })).pending
+    const { stress, summary, accuracy, assumptions } = outcome.result
+    expect(stress).toMatchObject({ peakMPa: 41.25, atMm: [11.5, 2, 3.5], where: '31.5 mm from where it is held', largestMovementMm: 0.875, cellSizeMm: 0.25, cells: 60_123 })
+    const strength = /** @type {any} */ (printedAllowables({ material: 'pla', buildDirection: [1, 0, 0], stressDirection: [1, 0, 0] })).allowableStressMpa
+    expect(outcome.margin.value).toBeCloseTo(strength.value / 41.25, 9)
+    expect(summary).toContain('peak von Mises 41.3 MPa, 31.5 mm from where it is held')
+    expect(accuracy.statement).toMatch(/the stored mesh itself, cut afresh into 60,123 cells of 0\.25 mm/)
+    expect([summary, accuracy.statement, ...assumptions].join(' ')).not.toMatch(/coarse cells/)
+    expect(lightenPanelCardOf(outcome.result, outcome.margin)).toMatchObject({ where: '31.5 mm from where it is held', note: '' })
+  })
+
+  it('says one peak: the summary and the panel round the same number', async () => {
+    useWorker({ mesh: { ...FINE, stress: { ...FINE.stress, peakMpa: 79.850004 } } })
+    const { document, id } = block()
+    const { result, margin } = await /** @type {any} */ (optimiseLighten(document, { ids: [id], ...BRACKET })).pending
+    const shown = lightenPanelCardOf(result, margin)?.numbers.find(({ label }) => label === 'Peak stress')?.value
+    expect(result.summary).toContain(`peak von Mises ${shown}, `)
+  })
+
+  it('from the real search: the mesh’s own peak, over the one on the optimiser’s cells', async () => {
+    useWorker({ mesh: null })
+    const coarse = deepBlock()
+    const rough = await /** @type {any} */ (optimiseLighten(coarse.document, { ids: [coarse.id], ...ARM, keep: [{ side: 'minusX' }, { side: 'plusY' }] })).pending
+    useWorker({ pockets: 'run' })
+    const { document, id } = deepBlock()
+    // The kept side is across every cut, so no axis is tried.
+    const outcome = await /** @type {any} */ (optimiseLighten(document, { ids: [id], ...ARM, keep: [{ side: 'minusX' }, { side: 'plusY' }] })).pending
+    expect(outcome.result.lands).toMatchObject({ as: 'mesh', code: 'kept' })
+    expect(outcome.result.mass).toEqual(rough.result.mass)
+    expect(outcome.result.stress.cellSizeMm).toBeLessThan(outcome.result.mesh.cellSizeMm)
+    expect(outcome.result.stress.peakMPa).toBeGreaterThan(rough.result.stress.peakMPa)
+  })
+
+  for (const [what, mesh] of /** @type {[string, any][]} */ ([['the mesh could not be checked there', null], ['the search never got to it', 'none']])) {
+    it(`${what}: the coarse figure, said to read low wherever it is shown`, async () => {
+      useWorker({ mesh, pockets: mesh === null ? NO_AXIS : { ok: false, code: 'time', reason: 'x' } })
+      const { document, id } = block()
+      const outcome = await /** @type {any} */ (optimiseLighten(document, { ids: [id], ...BRACKET }, { byHand: true })).pending
+      const { stress, summary, accuracy } = outcome.result
+      expect(stress.cellSizeMm).toBe(outcome.result.mesh.cellSizeMm)
+      expect(stress.caution).toMatch(CAUTION)
+      expect(summary).toContain(stress.caution)
+      expect(accuracy.statement).toContain(stress.caution)
+      expect(/** @type {any} */ (lightenPanelCardOf(outcome.result, outcome.margin)).note).toBe(stress.caution)
+    })
+  }
+
+  it('pockets keep their own figures: the mesh’s are only what they are held to', async () => {
+    useWorker({ pockets: 'run' })
+    const { document, id } = deepBlock()
+    const { result } = await /** @type {any} */ (optimiseLighten(document, { ids: [id], ...ARM })).pending
+    expect(result.lands.as).toBe('features')
+    expect(result.stress.peakMPa).not.toBeCloseTo(result.lands.against.meshMPa, 2)
+    expect(result.stress.caution).toBeUndefined()
+  })
+})
+
 describe('optimiseLighten — the mesh now, without waiting for pockets (TODO/FIND-ui-216)', () => {
   const CHOSEN = 'A mesh, not editable: you chose not to wait for pockets.'
 
   /** Start a run whose search for pockets never answers, and wait for it to get there. */
-  async function inPocketStage(extra = {}) {
-    const held = useWorker({ pockets: 'hold' })
+  async function inPocketStage(extra = {}, options = {}) {
+    const held = useWorker({ pockets: 'hold', ...options })
     const { document, id } = block()
     const meshNow = new AbortController()
     const onMeshReady = vi.fn()
@@ -1003,6 +1071,27 @@ describe('optimiseLighten — the mesh now, without waiting for pockets (TODO/FI
     await vi.waitFor(() => expect(held.sent.some((message) => message.pockets !== undefined)).toBe(true), { timeout: 30_000 })
     return { held, document, id, meshNow, onMeshReady, pending: started.pending }
   }
+
+  it('gives the finer figure, as waiting to the end would', async () => {
+    const run = await inPocketStage()
+    await vi.waitFor(() => expect(run.onMeshReady).toHaveBeenCalled())
+    run.meshNow.abort()
+    const outcome = await run.pending
+    expect(outcome.result.stress).toMatchObject({ peakMPa: 41.25, largestMovementMm: 0.875 })
+    expect(outcome.result.stress.caution).toBeUndefined()
+  })
+
+  it('is not offered until the mesh’s own stress is known, or cannot be', async () => {
+    const run = await inPocketStage({}, { mesh: 'none' })
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(run.onMeshReady).not.toHaveBeenCalled()
+    run.meshNow.abort()
+    await run.pending
+    const failed = await inPocketStage({}, { mesh: null })
+    await vi.waitFor(() => expect(failed.onMeshReady).toHaveBeenCalledTimes(1))
+    failed.meshNow.abort()
+    expect((await failed.pending).result.stress.caution).toMatch(/coarse cells/)
+  })
 
   it('says the mesh is ready once, when the search for pockets starts, and not before', async () => {
     const held = useWorker({ pockets: 'hold' })
@@ -1014,8 +1103,8 @@ describe('optimiseLighten — the mesh now, without waiting for pockets (TODO/FI
     const started = /** @type {any} */ (optimiseLighten(document, { ids: [id], ...BRACKET }, { signal: controller.signal, onMeshReady }))
     await vi.waitFor(() => expect(held.sent.some((message) => message.optimise !== undefined)).toBe(true), { timeout: 30_000 })
     expect(onMeshReady).not.toHaveBeenCalled()
-    await vi.waitFor(() => expect(held.sent.some((message) => message.pockets !== undefined)).toBe(true), { timeout: 30_000 })
-    expect(onMeshReady).toHaveBeenCalledTimes(1)
+    await vi.waitFor(() => expect(onMeshReady).toHaveBeenCalledTimes(1), { timeout: 30_000 })
+    expect(held.sent.some((message) => message.pockets !== undefined)).toBe(true)
     // The mesh's own stress is worked out by then.
     expect(sentWhenSaid).toEqual([1])
     controller.abort()

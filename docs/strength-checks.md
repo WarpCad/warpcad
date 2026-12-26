@@ -391,7 +391,11 @@ pockets was left. To keep the mesh and give up only the search, tap **Use the me
 [Lightening without the Assistant](#lightening-without-the-assistant)). The Assistant's row has no such button.
 
 **What to trust.** The stress is the full analysis above, run on the lighter part, so it carries the same
-accuracy statement. It never says a part is safe: print a prototype and load-test it before you rely on it.
+accuracy statement. For a mesh it is the stress of the new mesh itself, cut into about 60,000 small cubes. If that
+could not be worked out, or the five minutes ran out during it, you get the figure from the larger cubes the shape was
+drawn from, and the panel says so: *The peak stress was worked out on coarse cells (2.5 mm) only, so it reads low and
+the margin too high: on ten parts checked both ways, finer cells gave 1.5 to 3 times as much.* The size in brackets is
+that part's. It never says a part is safe: print a prototype and load-test it before you rely on it.
 
 ### Lightening without the Assistant
 
@@ -415,7 +419,7 @@ scroll the Inspector to **Analyse** and tap **Lighten**.
    below.
 6. The first line of the result says what **Apply** would put in the project. For this bracket it is *A mesh, not
    editable:* and the reason. The panel gives the **New mass**, 2.76 g, against the **Old mass**, 6.94 g (40 % kept), a **Peak stress** of
-   about 10.5 MPa, 6.54 mm from where it is held, and a PLA **margin** of about 3.47 (2.37 to 4.61). The new shape
+   about 17.1 MPa, 4.17 mm from where it is held, and a PLA **margin** of about 2.14 (1.46 to 2.84). The new shape
    is drawn see-through over the bracket. **Assumptions** and **Not checked** are folded below; the assumptions name
    the face it was taken to print on. On a phone, tap **See the shape** to put the figures away and **See the
    figures** to bring them back.
@@ -432,8 +436,8 @@ With an **Editable** result, **Apply** cuts the pockets into the part itself: th
 1. While it works, the line under the bar reads *Laying out pockets along y and z*.
 2. The first line of the result is *Editable: 2 pockets in two sketches*. The mass goes from 6.94 g to 2.74 g, the
    peak stress over the whole part is 25 MPa, and it moves 2.05 mm under the load, 4.1 % more than the mesh's
-   1.97 mm. On the same cubes the mesh's highest stress is 23.4 MPa. (Press **Use the mesh now** and the panel shows
-   15.7 MPa for that mesh, because it was worked out on larger cubes, which read lower. The two do not compare.)
+   1.97 mm. On the same cubes the mesh's highest stress is 23.4 MPa, and that is what the panel shows if you press
+   **Use the mesh now**: with it, a PLA margin of 1.56 (1.06 to 2.07), 31.5 mm from where it is held.
 3. Tap **Apply**. Open **History**: *Pockets along Y* and *Pockets along Z* are two sketches, each cut away by its
    own Subtract. Tap either sketch and press **Edit** to move a point; the part is rebuilt.
 4. **Undo** once, straight after **Apply**, takes both sketches and both Subtracts away and the bracket is back.
@@ -443,7 +447,8 @@ With an **Editable** result, **Apply** cuts the pockets into the part itself: th
 Printed on its back (**−X**), the same bracket still gives a mesh, and the line says why.
 
 **Use the mesh now.** The mesh is worked out first, and most of the wait after that is the search for editable
-pockets. Once the mesh is ready, a **Use the mesh now** button stands beside **Stop**. Tapping it ends the search and
+pockets. Once the mesh is ready and its own stress is known, a few seconds after the shape, a **Use the mesh now**
+button stands beside **Stop**. Tapping it ends the search and
 shows the mesh, with its figures, **Apply** and **Discard**, and the line *A mesh, not editable: you chose not to
 wait for pockets.* Nothing changes until you tap **Apply**.
 
@@ -456,7 +461,7 @@ stands where the block was; **Undo** brings the block back.
 **Read the margin before you apply.** The margin is the plastic's strength across the layers divided by the peak
 stress, with no safety factor. Above 1 the estimate holds the load; below 1 the part would break under it, and the
 panel still lets you apply it. Stress grows with the load: at ten times this load, 200 N, the margin would be a
-tenth, about 0.35, so this bracket would break. If the margin is too low, keep more of the volume or keep the part
+tenth, about 0.21, so this bracket would break. If the margin is too low, keep more of the volume or keep the part
 as it is.
 
 **Discard** drops the result and brings the form back as you filled it in. Editing the bracket, closing the panel

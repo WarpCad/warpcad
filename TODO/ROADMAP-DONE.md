@@ -1286,6 +1286,7 @@ as a milestone table.) `io-008` and `data-013` moved to [M16](#m16--next-batch-n
 | ✅ `render-013` | A large model stays drawn as far out as the camera goes: the far plane is 1 km (it was 40 m), and the near plane moves out past 1 m from the target. [`done/render-013`](done/render-013-far-plane-hides-models-past-40-m.md) | Finding | — | 1, 7 |
 | ✅ `core-152` | Research: re-express a lightened part as editable features | Feature | — | none |
 | ✅ `testing-078` | The lane tools' specs that start child processes have 30 s limits, so a loaded machine slows them instead of failing a landing, and the thin-walled tube in the modal solver spec is half the size. [`done/testing-078`](done/testing-078-land-finish-crash-matrix-times-out-under-load.md) | Finding | — | none |
+| ✅ `core-175` | A lightened mesh's peak, margin and movement are those of the stored mesh solved on about 60,000 cells, not the optimiser's coarse ones, which read low. [`done/core-175`](done/core-175-lightened-mesh-reads-its-stress-on-coarse-cells.md) | Finding | `core-156` ✅ | 24, 25 |
 
 ## M11 — Gears: the `jscad-gears` library, ported and extended
 
@@ -2117,5 +2118,6 @@ convention going forward.
 | `ai-092` | 2026-12-26 18:40 | about 27m from preflight at 18:13 UTC to this row, about 16m of it queued for the landing turn behind lane a1 and 12m of the landing run waiting for the test slot. Sonnet wrote, drove and landed it. |
 | `ui-225` | 2026-12-26 20:13 | about 2h05m from claim to this row, well over half of it queued behind other lanes' test and build runs. Sonnet built, drove and landed it. |
 | `ui-226` | 2026-12-26 21:11 | about 55m from preflight at 20:15 UTC to this row, about half of it queued behind other lanes' test and build runs. Sonnet built, drove and landed it. |
+| `core-175` | 2026-12-26 21:34 | about 1h55m from claim at 19:39 UTC to this row, much of it queued behind other lanes' test and build runs. Opus measured, tested and built it; Sonnet documented, drove and landed it. |
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->

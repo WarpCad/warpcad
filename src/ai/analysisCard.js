@@ -214,7 +214,8 @@ export function lightenPanelCardOf(result, margin) {
     fieldHandle: '',
     pathsMm: [],
     caption: '',
-    note: typeof result.lands?.moves === 'string' ? result.lands.moves : '',
+    // Pockets that move more than the mesh would, or a mesh whose peak is from coarse cells (`TODO/FIND-core-175`).
+    note: [result.lands?.moves, result.stress.caution].find((line) => typeof line === 'string') ?? '',
     assumptions: stringsOf(result.assumptions),
     notChecked: stringsOf(result.notChecked),
   }

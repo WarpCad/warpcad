@@ -19,6 +19,10 @@ face sits between two cell planes, the stored part is that much thicker or thinn
 **Since `ai-086` (2026-12-25):** moot when pockets land, because the figures are then those of the pocketed part
 itself, cut afresh. Unchanged for the mesh fallback.
 
+**Since `core-175` (2026-12-26):** a landed mesh's figures are those of the stored mesh itself, cut afresh and solved, so
+the move is in them. What is left is the rare fallback to the coarse figure, whose statement already says it is not the
+stored mesh. Read this against the code before building it; it may be nothing to do.
+
 ## Affected files
 
 - `src/ai/tools/lighten.js` (`accuracy.statement`), `lighten.spec.js`

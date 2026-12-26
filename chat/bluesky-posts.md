@@ -6466,3 +6466,13 @@ Built with Claude Code.
 **Disclosure:** Built with Claude Code.
 **Evidence:** panel above the sheet before -> drive of a build of the previous commit and red e2e runs, this session; inputs and results intact after -> ui-226 specs in e2e/analysis-panel.e2e.js green, this session
 **To Add:** screenshot at 390 x 844
+
+## 2026-12-26T22:05:29Z — Lighten's landed mesh shows its stress from finer cells (core-175)
+
+**Post:** Lighten's landed mesh now reports its stress from a finer solve. The coarse cells it used read low: on the docs' bracket the peak goes from 15.7 to 23.4 MPa and the margin from 2.33 to 1.56. Use the mesh now waits 2 to 6 s longer for that figure. Built with Claude Code. #CAD #OpenSource
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** docs' bracket on the bed at -Z, coarse 15.73 MPa / margin 2.33 -> fine 23.45 / 1.56, docs/decisions/3d-print-analysis.md "The landed mesh's stress (`core-175`, 2026-12-26)" table; use the mesh now waits 2 to 6 s longer -> same section, "Cost" and solve column (1.8 to 5.1 s, Node, one laptop)
+**Not checked:** a phone; a live browser run of the Lighten panel in this commit
+**To Add:** repo URL once public, docs site URL once it exists

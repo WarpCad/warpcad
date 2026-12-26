@@ -259,7 +259,7 @@ test.describe('docs media: strength check, without the Assistant', () => {
     // The figures the page quotes, and the kind of result it says this bracket gets.
     await expect(page.getByTestId('analysis-panel-lands')).toHaveText(/^A mesh, not editable: .+\.$/)
     await expect(page.locator('[data-testid="analysis-panel-number"][data-label="New mass"]')).toHaveText('2.76 g')
-    await expect(page.locator('[data-testid="analysis-panel-number"][data-label="Peak stress"]')).toHaveText('10.5 MPa')
+    await expect(page.locator('[data-testid="analysis-panel-number"][data-label="Peak stress"]')).toHaveText('17.1 MPa')
     await settle(page)
     await page.getByTestId('analysis-panel').evaluate((node) => node.scrollTo(0, 0))
     await shot(page, 'lighten-panel.png')

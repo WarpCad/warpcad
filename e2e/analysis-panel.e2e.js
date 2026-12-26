@@ -1294,6 +1294,9 @@ test.describe('TODO/FIND-ui-216 — Use the mesh now, while Lighten looks for po
     const line = page.getByTestId('analysis-panel-lands')
     await expect(line).toHaveAttribute('data-as', 'mesh')
     await expect(line).toHaveText('A mesh, not editable: you chose not to wait for pockets.')
+    // `TODO/FIND-core-175`: its stress is the finer cells', worked out before the button came, so nothing says it reads low.
+    await expect(number(page, 'Peak stress')).toHaveText(/^[\d.]+ MPa$/)
+    await expect(page.getByTestId('analysis-panel-note')).toHaveCount(0)
     await expect(number(page, 'New mass')).toHaveText(/^[\d.]+ g$/)
     await expect(page.getByTestId('analysis-panel-discard')).toBeVisible()
     expect(await previewTriangles(page)).toBeGreaterThan(50)

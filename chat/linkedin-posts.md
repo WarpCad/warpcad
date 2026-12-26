@@ -9371,3 +9371,17 @@ Built with Claude Code.
 **Evidence:** panel above the sheet at Half and Fold before -> drive of a build of the previous commit and red e2e runs, this session; gone after at every sheet height -> same drive on the fixed build; typed values and a running job kept -> ui-226 specs in e2e/analysis-panel.e2e.js green, this session; History already did this -> git log dd32d6fa
 **To Add:** before and after screenshots at 390 x 844
 **Not checked:** a live model; a real phone
+
+## 2026-12-26T22:05:29Z — Lighten's landed mesh shows its stress from finer cells (core-175)
+
+**Post:** WarpCad's Lighten tool could show a part's stress too low. When it landed a mesh, the peak and margin came from the coarse cells its optimiser uses. On the docs' bracket that read a peak of 15.7 MPa with a margin of 2.33, where a finer solve gives 23.4 MPa and 1.56.
+
+Now the pocket search solves the landed mesh on finer cells before the mesh is offered. Use the mesh now waits 2 to 6 s longer on a laptop, then shows that figure at once. If the finer solve cannot be made, the coarse figure stands, marked as reading low.
+
+Across twelve test cases the finer peak was 1.5 to 3.1 times the coarse one. Pocket results did not change. Nothing was timed on a phone. Built with Claude Code.
+**Links:** none
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** same figures as the bluesky entry above, docs/decisions/3d-print-analysis.md core-175 table (ratio column 1.49 to 3.13 over 12 cases); pocket results unchanged on all 12 problems -> same section, "Cost"; nothing timed on a phone -> same section, "Cost"
+**To Add:** before and after screenshot of the Lighten panel
+**Not checked:** a phone; a live browser run in this commit

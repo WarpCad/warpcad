@@ -124,9 +124,10 @@ describe('lightenAsPockets', () => {
     expect(Math.abs(made.stress.clearAtMm[0])).toBeLessThanOrEqual(20)
   })
 
-  it('says what it is doing, never going back', () => {
+  it('says what it is doing, never going back, the mesh first', () => {
     const phases = [...new Set(heard.map(([, phase]) => phase))]
-    expect(phases).toEqual(['layout', 'fit', 'check', 'meshCheck'])
+    // The mesh again at the end: these pockets are judged on other cells than the ones that weigh the mesh truest.
+    expect(phases).toEqual(['mesh', 'layout', 'fit', 'check', 'meshCheck'])
     for (let i = 1; i < heard.length; i++) expect(heard[i][0]).toBeGreaterThanOrEqual(heard[i - 1][0])
   })
 
@@ -198,11 +199,66 @@ describe('lightenAsPockets — refusals, each with a code and nothing to land', 
     const before = new AbortController()
     before.abort()
     expect(await lightenAsPockets(problemOf(geometry), { ...QUICK, signal: before.signal })).toMatchObject({ ok: false, code: 'cancelled', cancelled: true })
-    for (const phase of ['layout', 'check', 'meshCheck']) {
+    for (const phase of ['mesh', 'layout', 'check']) {
       const during = new AbortController()
       const result = await lightenAsPockets(problemOf(geometry), { ...QUICK, signal: during.signal, onProgress: (_, detail) => detail.phase === phase && during.abort() })
       expect(result, phase).toMatchObject({ ok: false, code: 'cancelled', cancelled: true })
     }
+  })
+})
+
+describe('lightenAsPockets — the mesh’s own figures, before the pockets (TODO/FIND-core-175)', () => {
+  const { geometry } = bodyOf(SIZE)
+  /** What was said of the mesh, and what was being done when. @param {any} change @param {any} [options] */
+  const run = async (change, options = {}) => {
+    /** @type {any[]} */
+    const said = []
+    /** @type {string[]} */
+    const phases = []
+    const answer = /** @type {any} */ (
+      await lightenAsPockets(problemOf(geometry, change), {
+        ...QUICK,
+        ...options,
+        onProgress: (_, detail) => {
+          phases.push(detail.phase)
+          if (detail.mesh !== undefined) said.push(detail.mesh)
+        },
+      })
+    )
+    return { answer, said, phases }
+  }
+
+  it('gives them once, before any layout, at the load asked for', async () => {
+    const { answer, said, phases } = await run({})
+    expect(answer.ok, answer.reason).toBe(true)
+    expect(said).toHaveLength(1)
+    expect(phases.slice(0, phases.indexOf('layout')).every((phase) => phase === 'mesh')).toBe(true)
+    const { stress, lattice } = said[0]
+    expect(lattice.cells).toBeGreaterThan(4000)
+    // A 50 × 10 × 10 mm bar's root: 50 N × 50 mm on a 10 × 10 mm section is 15 MPa.
+    expect(stress.peakMpa).toBeGreaterThan(12)
+    expect(stress.peakMpa).toBeLessThan(18)
+    expect(stress.where).toMatch(/held/)
+    expect(Math.abs(stress.volumeError)).toBeLessThanOrEqual(Math.abs(answer.meshStress.volumeError))
+    const twice = (await run({ loads: [{ side: 'plusX', forceN: [0, 0, -100] }], keep: [{ side: 'minusX' }, { side: 'plusY' }] })).said[0].stress
+    expect(twice.peakMpa / stress.peakMpa).toBeCloseTo(2, 9)
+    expect(twice.movesMm / stress.movesMm).toBeCloseTo(2, 9)
+  })
+  it('gives them for a part with no axis to try', async () => {
+    const { answer, said } = await run({ keep: [{ side: 'minusX' }, { side: 'plusY' }] })
+    expect(answer).toMatchObject({ ok: false, code: 'kept' })
+    expect(said).toHaveLength(1)
+    expect(said[0].stress.peakMpa).toBeGreaterThan(12)
+  })
+  it('gives a peak for a part too small to compare 5 mm from its ends', async () => {
+    const { said } = await run({ original: packGeometry(bodyOf([10, 10, 10]).geometry, { planes: true }), mesh: boxMesh([-5, -5, 0], [5, 5, 6]), targetVolumeMm3: 600, volumeFraction: 0.6, keptFaces: [] }, { designCellMm: 0.5, checkCells: 4800 })
+    expect(said).toHaveLength(1)
+    expect(said[0].stress.peakMpa).toBeGreaterThan(0)
+    expect(said[0].stress.clearMpa).toBeUndefined()
+  })
+  it('says there are none when the mesh cannot be checked, and says nothing when stopped or out of time', async () => {
+    expect((await run({ mesh: boxMesh([0, -5, 0], [25, 5, 10]) })).said).toEqual([null])
+    expect(await run({}, { budgetMs: 1 })).toMatchObject({ answer: { ok: false, code: 'time' }, said: [] })
   })
 })
 
@@ -346,8 +402,16 @@ describe('lightenAsPockets: cuts along two axes (TODO/FIND-core-156)', () => {
     expect(made.tried[3].clearMpa).toBe(made.stress.clearMpa)
   })
 
+  it('solves the mesh once when the pockets are judged on the cells it was checked on', () => {
+    const said = heard.map(([, detail]) => detail.mesh).filter((mesh) => mesh !== undefined)
+    expect(said).toHaveLength(1)
+    const { peakMpa, peakAtMm, where, movesMm, volumeError } = made.meshStress
+    expect(said[0].stress).toEqual({ peakMpa, peakAtMm, where, movesMm, volumeError })
+    expect(said[0].lattice.cellSizeMm).toBe(made.lattice.cellSizeMm)
+  })
+
   it('names both axes while it works, never going back', () => {
-    expect([...new Set(heard.map(([, { phase, axis, then }]) => `${phase} ${axis} ${then}`))]).toEqual(['layout y z', 'fit y z', 'check y z', 'meshCheck y z'])
+    expect([...new Set(heard.map(([, { phase, axis, then }]) => `${phase} ${axis} ${then}`))]).toEqual(['mesh undefined undefined', 'layout y z', 'fit y z', 'check y z'])
     for (let i = 1; i < heard.length; i++) expect(heard[i][0]).toBeGreaterThanOrEqual(heard[i - 1][0])
   })
 

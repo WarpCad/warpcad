@@ -1184,6 +1184,49 @@ about 4 s later (12.3 to 16.8 s in Node). Of rescued cases held to their meshes 
 own), all 7 distinct larger layouts pass the gate (-25 to +5.8 %) and all 4 small ones fail it (+15 to +276 %).
 `held-out-push`, the part that started this, is the same before and after (8 pockets, 2.47 % under the mesh).
 
+### The landed mesh's stress (`core-175`, 2026-12-26)
+
+The mesh that landed showed the peak, margin and movement solved on the optimiser's own cells (1.0 to 2.5 mm on the
+cases below), which reads low. The search for pockets already solved the same mesh on about 60,000 cells to judge the
+pockets, and did not show it. Measured in Node, one run each, on a shared laptop. "Coarse" is what was shown, "fine" the
+same stored mesh cut afresh; moves are the largest movement. Margin is PLA's strength across the layers over the peak.
+
+| Case | Coarse: cell mm, MPa, margin, moves mm | Fine: cell mm (cells), MPa, margin, moves mm | Fine / coarse | Solve, s |
+|---|---|---|---|---|
+| block | 2.5, 3.66, 9.99, 0.071 | 0.625 (58,445), 7.31, 5.01, 0.075 | 1.99 | 1.8 |
+| block-y | 2.5, 4.31, 8.50, 0.101 | 0.625 (58,492), 7.79, 4.70, 0.107 | 1.81 | 2.9 |
+| block-x | 2.5, 4.78, 7.65, 0.067 | 0.625 (58,453), 14.96, 2.45, 0.076 | 3.13 | 2.6 |
+| long-z | 2.5, 8.06, 4.54, 0.351 | 0.625 (57,935), 13.76, 2.66, 0.386 | 1.71 | 2.1 |
+| long-y | 2.5, 9.60, 3.82, 0.382 | 0.625 (57,755), 20.45, 1.79, 0.433 | 2.13 | 3.3 |
+| long-x | 2.5, 7.62, 4.80, 0.323 | 0.556 (82,307), 21.82, 1.68, 0.355 | 2.86 | 5.1 |
+| slab | 2.5, 13.37, 2.74, 6.37 | 0.833 (49,077), 20.39, 1.80, 6.70 | 1.53 | 1.8 |
+| slab-edge | 2.5, 36.41, 1.01, 2.75 | 0.714 (77,079), 79.85, 0.46, 2.94 | 2.19 | 3.2 |
+| pull | 2.0, 10.44, 3.51, 0.261 | 0.5 (75,871), 19.15, 1.91, 0.750 | 1.83 | 2.2 |
+| bracket (`gallows`) | 2.22, 17.23, 2.12, 3.40 | 0.588 (61,731), 31.60, 1.16, 3.83 | 1.83 | 3.3 |
+| docs' bracket, -Z on the bed | 1.0, 15.73, 2.33, 1.88 | 0.333 (59,772), 23.45, 1.56, 1.97 | 1.49 | 2.2 |
+| docs' bracket, -X on the bed | 1.0, 10.55, 3.47, 1.51 | 0.333 (60,084), 17.11, 2.14, 1.57 | 1.62 | 2.6 |
+
+**Chosen.** The search does the mesh's solve first (the worker's phase `mesh`, cancellable and inside the 300 s), reuses
+it when the pockets are judged on the same cells, and the landed mesh shows its peak, margin, place and movement,
+however the search ends. **Use the mesh now** is offered once the figure is known, about 2 to 6 s later than before, and
+then answers at once with the number that waiting would give. When the fine solve cannot be made, or time ends during
+it, the coarse figure stands with a caution (in `stress.caution`, the summary, the accuracy statement and the panel's
+note) that it reads low and the margin too high.
+
+| Rejected | Why |
+|---|---|
+| Solve on the finer cells after the press | Makes the person who chose not to wait wait |
+| Only say that the figure reads low | A margin can be wrong by 3 times |
+
+**Cost.** One extra mesh solve when the pockets are judged on other cells (block, block-y, block-x, long-x, slab-edge
+and `gallows` solve again; long-y, pull and the docs' bracket reuse it). Timed back to back in Node, block went from
+16.5 and 17.2 s to 18.3 and 18.3 s, and slab from 25.6 to 25.7 s (one pair). Pocket results are unchanged on all 12
+problems. Nothing was timed on a phone.
+
+**Limits.** The fine peak still varies with the cell size across the allowed sizes: long-x 16.6 to 21.8 MPa, long-z 12.1
+to 14.6, block-x 12.3 to 15.1. On long-x, long-y, long-z and slab-edge the peak is about 0.3 mm from the held face, so
+partly the clamp's own.
+
 ## A faster static solve
 
 2026-12-25 UTC, `perf-013`. Every static solve is now conjugate gradient preconditioned by geometric multigrid
@@ -1339,8 +1382,9 @@ large passes are partly a poor mesh, not only good pockets. Four more cases (pos
 
 The gate leaves out 5 mm at the held and loaded faces, so the whole-part peak can be worse than the mesh's while the
 judged peak is better: on the docs bracket on -z, on the same 59,268 cells of 0.33 mm, it is 25.0 MPa for the pockets,
-4.2 mm from the held face, and 23.4 MPa for the mesh (+6.6 %). The 15.7 MPa (PLA margin 2.33) the app shows when that
-mesh lands is not comparable: it is solved on the mesh stage's own, larger cells, and reads a third lower (`core-175`).
+4.2 mm from the held face, and 23.4 MPa for the mesh (+6.6 %). The 15.7 MPa (PLA margin 2.33) the app showed when that
+mesh then landed was not comparable: it was solved on the mesh stage's own, larger cells, and read a third lower. A landed
+mesh now shows the 23.4 MPa: see "The landed mesh's stress (`core-175`)".
 
 `gallows` is the "bracket" of the `ai-086` and `perf-014` tables above, which got a mesh. It now lands 5 pockets in two
 sketches on -x.

@@ -4,13 +4,15 @@
  * `docs/decisions/3d-print-analysis.md`, "How the tool should check and report"). It takes the lightened mesh
  * that is already made, and looks for pockets cut straight through the original that hold as well at the same mass:
  *
+ * 0. **mesh**: the mesh's own figures, on the cells of step 3 that weigh it truest, said through `onProgress` before
+ *    anything is laid out. If the mesh is what lands they are its stress (`TODO/FIND-core-175`), however the search ends.
  * 1. **layout**: for each axis `./cuts.js` accepts, the optimiser held to cuts along it. When none of them passes and the
  *    body is no straight extrusion, held to cuts along two axes at once (`./columns.js`).
  * 2. **fit**: the layout as pockets in one sketch, and the body they leave (`./pockets.js`).
  * 3. **check**: *that body*, cut afresh into about {@link CHECK_CELLS} cells and solved. Never the layout's cells, and
  *    never the mesh's figures.
  * 4. **meshCheck**: the mesh as it is stored, cut on the same cells, held and loaded the same. Of the cell sizes that
- *    fit the original's box, both take the one that weighs them truest.
+ *    fit the original's box, both take the one that weighs them truest. Step 0's answer is used when it is on those.
  *
  * ## The gate
  *
@@ -78,6 +80,8 @@ const MAX_VOLUME_ERROR = 0.05
 /** Crumbs the check's cells may drop, as a share of them: a spur thinner than a cell. */
 const MAX_CRUMBS = 0.005
 
+/** The progress the mesh's own check takes; the search has the rest. */
+const MESH_SHARE = 0.05
 /** The search along two axes, in shares of the progress one axis has: its layout takes about that much longer. */
 const TWO_AXES_SHARE = 2
 
@@ -105,29 +109,41 @@ const AXES = /** @type {const} */ (['x', 'y', 'z'])
  * @property {number} maxOverhangDeg
  */
 
-/** @typedef {'layout' | 'fit' | 'check' | 'meshCheck'} AsPocketsPhase */
+/** @typedef {'mesh' | 'layout' | 'fit' | 'check' | 'meshCheck'} AsPocketsPhase */
+
+/**
+ * @typedef {object} MeshFigures The mesh on the check's cells, at the loads asked for.
+ * @property {PeakStress} stress
+ * @property {{ cellSizeMm: number, cells: number }} lattice
+ */
 
 /**
  * @typedef {object} AsPocketsOptions
  * @property {AbortSignal} [signal] Heard inside the layout and the solves, between booleans, and between stages.
  * @property {number} [budgetMs] When to stop, ms from the call.
  * @property {number} [sliceMs]
- * @property {(fraction: number, detail: { phase: AsPocketsPhase, axis: CutAxis, then?: CutAxis }) => void} [onProgress] 0 to 1, never
- *   backwards. `then` with cuts along two axes.
+ * @property {(fraction: number, detail: { phase: AsPocketsPhase, axis?: CutAxis, then?: CutAxis, mesh?: MeshFigures | null }) => void} [onProgress]
+ *   0 to 1, never backwards. `then` with cuts along two axes, no `axis` in the phase `mesh`. `mesh` comes once, as that phase
+ *   ends: `null` when it could not be checked.
  * @property {number} [designCellMm] For a spec: coarser.
  * @property {number} [iterations] For a spec: fewer.
  * @property {number} [checkCells] For a spec: fewer.
  */
 
 /**
- * @typedef {object} CheckedStress One body on the check's cells.
+ * @typedef {object} PeakStress One body on the check's cells.
  * @property {number} peakMpa Anywhere, a clamp's own peak included.
  * @property {number[] | null} peakAtMm
  * @property {string} where
+ * @property {number} movesMm
+ * @property {number} volumeError The cells' volume over the body's, less one. The figures are corrected for it.
+ */
+
+/**
+ * @typedef {PeakStress & ClearStress} CheckedStress
+ * @typedef {object} ClearStress
  * @property {number} clearMpa The peak `CLEAR_MM` clear of the held and loaded faces: what is judged.
  * @property {number[]} clearAtMm
- * @property {number} movesMm
- * @property {number} volumeError The cells' volume over the body's, less one. The figures above are corrected for it.
  */
 
 /**
@@ -239,6 +255,28 @@ async function search(problem, options, signal, endsAt, scaleN) {
   const soups = shells.shells.map((shell) => triangleSoup(shell))
   const box = boxOf(soups)
 
+  const lattices = latticesOver(box, Math.cbrt(problem.targetVolumeMm3 / checkCells))
+  const meshSoup = [soupOfMesh(problem.mesh.positions, problem.mesh.indices)]
+  /**
+   * The mesh on each lattice: weighed here, solved when pockets are held to it there. Its cells are cut again for that:
+   * kept for the whole search, every lattice's were 40 MB under each layout and each check.
+   *
+   * @type {Map<BoxLattice, { volumeError: number, checked?: CheckResult }>}
+   */
+  const meshOn = new Map(lattices.map((lattice) => [lattice, { volumeError: volumeErrorOf(cutOn(lattice, meshSoup), problem.targetVolumeMm3) }]))
+
+  // Its own figures first: they are wanted however the search ends, and by a person who ends it.
+  const [ownLattice, own] = [...meshOn].reduce((a, b) => (Math.abs(b[1].volumeError) < Math.abs(a[1].volumeError) ? b : a))
+  options.onProgress?.(0, { phase: 'mesh' })
+  const ownCheck = await timed('meshCheck', () =>
+    checkGrid(cutOn(ownLattice, meshSoup), problem.targetVolumeMm3, 'mesh', problem, { signal, sliceMs, onProgress: (fraction) => options.onProgress?.(MESH_SHARE * fraction, { phase: 'mesh' }) }),
+  )
+  if (stopped()) return cancelled()
+  if (over()) return { ...refuse('time', 'The time ran out while the mesh was checked.'), seconds }
+  own.checked = ownCheck
+  const { peak, cells = 0 } = ownCheck
+  options.onProgress?.(MESH_SHARE, { phase: 'mesh', mesh: peak === undefined ? null : { stress: atLoad(peak, scaleN), lattice: { cellSizeMm: ownLattice.cellSizeMm, cells } } })
+
   // The axes that can be cut along, the likeliest first.
   const printAxis = AXES[problem.buildDirection.findIndex((value) => value !== 0)]
   /** @type {TriedAxis[]} */
@@ -264,26 +302,17 @@ async function search(problem, options, signal, endsAt, scaleN) {
   const share = 1 / (open.length + (two === null ? 0 : TWO_AXES_SHARE))
   if (two !== null) open.push({ ...two, columns: 0 })
 
-  let reached = 0
+  let reached = MESH_SHARE
   /** Where each phase starts and ends within an axis. */
   const SPANS = { layout: [0, 0.7], fit: [0.7, 0.72], check: [0.72, 0.86], meshCheck: [0.86, 1] }
-  /** @param {AsPocketsPhase} phase @param {number} turn */
+  /** @param {Exclude<AsPocketsPhase, 'mesh'>} phase @param {number} turn */
   const progressOf = (phase, turn) => (/** @type {number} */ fraction) => {
     const [from, to] = SPANS[phase]
     const { axis, then } = open[turn]
-    reached = Math.max(reached, share * (turn + (then === undefined ? 1 : TWO_AXES_SHARE) * (from + (to - from) * fraction)))
+    reached = Math.max(reached, MESH_SHARE + (1 - MESH_SHARE) * share * (turn + (then === undefined ? 1 : TWO_AXES_SHARE) * (from + (to - from) * fraction)))
     options.onProgress?.(reached, { phase, axis, ...(then === undefined ? {} : { then }) })
   }
 
-  const lattices = latticesOver(box, Math.cbrt(problem.targetVolumeMm3 / checkCells))
-  const meshSoup = [soupOfMesh(problem.mesh.positions, problem.mesh.indices)]
-  /**
-   * The mesh on each lattice: weighed here, solved when pockets are held to it there. Its cells are cut again for that:
-   * kept for the whole search, every lattice's were 40 MB under each layout and each check.
-   *
-   * @type {Map<BoxLattice, { volumeError: number, checked?: CheckResult }>}
-   */
-  const meshOn = new Map(lattices.map((lattice) => [lattice, { volumeError: volumeErrorOf(cutOn(lattice, meshSoup), problem.targetVolumeMm3) }]))
   /** @typedef {{ fit: import('./pockets.js').PocketFit, checked: Checked, mesh: Checked, lattice: BoxLattice }} Candidate */
   const passes = (/** @type {Candidate | null} */ found) => found !== null && withinGate(found.checked.stress.clearMpa, found.mesh.stress.clearMpa)
   /** @type {Candidate | null} */
@@ -575,14 +604,24 @@ function designOf(problem, soups, box, cellMm) {
   }
 }
 
-/** A body's figures at the loads asked for, from those at unit loads. @param {CheckedStress} stress @param {number} scaleN @returns {CheckedStress} */
-const atLoad = (stress, scaleN) => ({ ...stress, peakMpa: stress.peakMpa * scaleN, clearMpa: stress.clearMpa * scaleN, movesMm: stress.movesMm * scaleN })
+/**
+ * A body's figures at the loads asked for, from those at unit loads.
+ *
+ * @template {PeakStress & Partial<ClearStress>} T
+ * @param {T} stress @param {number} scaleN @returns {T}
+ */
+const atLoad = (stress, scaleN) => ({
+  ...stress,
+  peakMpa: stress.peakMpa * scaleN,
+  ...(stress.clearMpa === undefined ? {} : { clearMpa: stress.clearMpa * scaleN }),
+  movesMm: stress.movesMm * scaleN,
+})
 
 /** The cells' volume over the body's, less one; infinite for no cells. @param {VoxelGrid | null} grid @param {number} volumeMm3 */
 const volumeErrorOf = (grid, volumeMm3) => (grid === null ? Infinity : (grid.elementCount * grid.cellSizeMm ** 3) / volumeMm3 - 1)
 
-/** @typedef {{ ok: true, stress: CheckedStress, cells: number, assumptions: string[], notChecked: string[] }} Checked */
-/** @typedef {Checked | { ok: false, code: 'solve' | 'held' | 'clear', reason: string }} CheckResult */
+/** @typedef {{ ok: true, stress: CheckedStress, peak: PeakStress, cells: number, assumptions: string[], notChecked: string[] }} Checked */
+/** @typedef {Checked | { ok: false, code: 'solve' | 'held' | 'clear', reason: string, peak?: PeakStress, cells?: number }} CheckResult `peak` whenever it was solved. */
 
 /**
  * One body on the check's cells, with the supports and the loads on it.
@@ -617,23 +656,24 @@ async function checkGrid(cut, volumeMm3, whose, problem, options) {
   const solved = await solveStatic({ grid, material: problem.material, supports, loads, buildDirection: problem.buildDirection }, options)
   if (!solved.ok) return { ok: false, code: 'solve', reason: solved.reason }
   const { peak, vonMisesMpa } = solved.result
-  const clear = clearPeak(grid, vonMisesMpa, [...supports, ...loads].map(({ nodes }) => nodes))
-  if (clear === null) return { ok: false, code: 'clear', reason: `No part of it is ${CLEAR_MM} mm clear of where it is held and loaded.` }
   const correction = stressCorrection(error, whose)
   const peakAtMm = peak.vonMises.atMm === null ? null : Array.from(peak.vonMises.atMm)
+  const figures = {
+    peakMpa: peak.vonMises.valueMpa * correction,
+    peakAtMm,
+    where: whereIn(gridModule, grid, supports)(peakAtMm),
+    // A bent wall's stiffness goes with the cube of its thickness.
+    movesMm: peak.displacement.valueMm * correction ** 1.5,
+    volumeError: error,
+  }
+  const cells = grid.elementCount
+  const clear = clearPeak(grid, vonMisesMpa, [...supports, ...loads].map(({ nodes }) => nodes))
+  if (clear === null) return { ok: false, code: 'clear', reason: `No part of it is ${CLEAR_MM} mm clear of where it is held and loaded.`, peak: figures, cells }
   return {
     ok: true,
-    stress: {
-      peakMpa: peak.vonMises.valueMpa * correction,
-      peakAtMm,
-      where: whereIn(gridModule, grid, supports)(peakAtMm),
-      clearMpa: clear.clearMpa * correction,
-      clearAtMm: clear.clearAtMm,
-      // A bent wall's stiffness goes with the cube of its thickness.
-      movesMm: peak.displacement.valueMm * correction ** 1.5,
-      volumeError: error,
-    },
-    cells: grid.elementCount,
+    stress: { ...figures, clearMpa: clear.clearMpa * correction, clearAtMm: clear.clearAtMm },
+    peak: figures,
+    cells,
     assumptions: solved.assumptions,
     notChecked: solved.notChecked,
   }

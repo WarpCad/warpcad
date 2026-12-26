@@ -6,8 +6,15 @@ priority: medium
 model: opus
 milestone: none — Findings table, filed 2026-12-26 (found while checking core-156)
 depends: [core-156]
-status: open
+status: done
 ---
+
+**What shipped (2026-12-26).** A landed mesh now shows the peak, margin, place and movement of the stored mesh solved
+on about 60,000 cells, however the pocket search ends. The search does that solve first (worker phase `mesh`), so **Use
+the mesh now** is offered once the figure is known, about 2 to 6 s later than before, rather than solving after the press.
+Only when that solve cannot be made, or time ends during it, does the coarse figure stand, with a caution that it reads
+low. On the docs' bracket printed on -X: 17.1 MPa and margin 2.14, where 10.5 and 3.47 were shown. Measurements, the
+rejected options and the limits: `docs/decisions/3d-print-analysis.md`, "The landed mesh's stress (`core-175`)".
 
 ## Problem
 
