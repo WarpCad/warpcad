@@ -295,7 +295,10 @@ export function useAgent() {
       documentStore.refresh()
       // `TODO/ai-014`: a turn that only revised rows (set a variable) changed the project too.
       const landed = outcome.status === 'done' && outcome.recordIds.length + outcome.revisedIds.length + outcome.removedIds.length > 0
-      chat.landedVersion = landed ? documentStore.raw.version : null
+      // `TODO/ai-092`: a turn that kept nothing leaves the one before it takeable. Its own note of
+      // what went wrong moves the version, so follow that move — only when nothing else had.
+      if (landed) chat.landedVersion = documentStore.raw.version
+      else if (outcome.note !== undefined && chat.landedVersion === outcome.note.from) chat.landedVersion = outcome.note.to
       // `TODO/ai-012`: Undo AI turn takes back whichever AI change landed last.
       if (landed) chat.lastLanded = 'ai'
       if (landed) reportLanding(outcome, ctx)

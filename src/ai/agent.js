@@ -169,6 +169,9 @@ const NOTHING_KEPT = 'Nothing from this turn was kept — the project is as it w
  * @property {string[]} removedIds `TODO/ai-014`: rows the turn took out; empty unless `done`.
  * @property {string} [message] What the transcript says for a turn that did not finish.
  * @property {string} [limit] Which cap stopped it: a `Limits` key, or `maxTokens`.
+ * @property {{ from: number, to: number }} [note] `TODO/ai-092`: the live document's version before
+ *   and after a turn that did not finish stored its request and problem there (`TODO/ai-032`).
+ *   Absent when it wrote nothing. That note is not a change **Undo AI turn** has to give way to.
  * @property {TokenUsage} usage Summed over the turn's requests.
  * @property {number} steps Tool calls begun.
  * @property {import('./tools/library.js').SaveProposal} [saveProposal] `TODO/ai-008`: a library Save
@@ -632,7 +635,9 @@ async function turnBody({ userMessage, images, attachmentIds, ctx, signal }) {
     // no request stored to answer.
     if ((status === 'failed' || status === 'stopped') && bound?.id != null && extra.message !== undefined) {
       const reply = `${text === '' ? '' : `${text}\n\n`}## Problems met\n- ${extra.message}`
+      const from = live.version
       recordResponse({ document: live, origin: 'ai', prompt: { id: null, text: bound.text } }, reply)
+      outcome.note = { from, to: live.version }
     }
     emit({ type: 'turn_end', outcome })
     return outcome

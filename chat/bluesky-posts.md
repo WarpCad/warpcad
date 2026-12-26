@@ -6437,3 +6437,14 @@ Built with Claude Code.
 **Evidence:** new specs red on the old code; the reproducer driven in emulated Chromium, Firefox and WebKit on production builds before and after
 **Not checked:** a real phone or tablet
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-26T19:18:46Z] — Undo AI turn stays on after an AI turn that kept nothing (ai-092)
+
+**Post:** Undo AI turn stays on after an AI turn that kept nothing. Before, a stopped or failed turn switched it off, even when the turn before was still the newest change. An edit of your own still switches it off. Built with Claude Code. #CAD #OpenSource
+
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** unit specs in useAgent.spec.js red before the change and green after; e2e case in e2e/ai-scripted.e2e.js red without the composable fix and green with it; landing run unit 15711 passed; e2e pair firefox-phone + chromium-tablet 1762 passed, 0 failed; a temporary drive script (not committed) passed 171 of 171 checks on chromium, firefox and webkit at 390x844, 820x1180 and 1440x900, scripted model, no live model
+**Not checked:** a live model; a real phone or tablet
+**To Add:** repo URL once public, docs site URL once it exists

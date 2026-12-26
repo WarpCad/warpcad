@@ -428,10 +428,14 @@ gets one row, *Bolt 1 ×3*. Tap **Undo AI turn** and it is gone, with Bolt 1 unt
   available only while nothing newer has happened since the turn finished: the moment you edit the
   model yourself, drop in a shape, or undo, it switches itself off, so it can never undo something
   of yours by accident. Changes you made *while* the turn ran don't count, and stay when you use
-  it. It is separate from the **Undo** button in the top bar, which stays yours.
+  it. A later turn that keeps nothing (one you stopped, one that failed, or a question) doesn't
+  count either: the button still takes back the last turn that changed the model. It is separate from the **Undo** button in the top bar, which stays yours.
 
 **Example.** After the cube above, tap **Undo AI turn**. The cube and both History rows are gone and
 the button greys out.
+
+**Example: after a stopped request.** Ask the Assistant to add a block. Then ask for a second thing
+and tap **Stop**. Tap **Undo AI turn**: the block goes.
 
 **Claude Code in live mode** is slightly different. Everything it did for one request is one
 **Undo AI turn**, and the button stays available after your own edits. If one of your edits

@@ -8,7 +8,7 @@
  * The transcript (display text and tool rows) may live here; **document state never does**
  * (`CLAUDE.md`). Undo AI turn is gated on `landedVersion`: the document `version` right after
  * the last turn landed, so any later change — a local edit, a Library drop — turns it off, which
- * is the spec's "nothing newer by the user". Edits made *while* a turn runs do not: the turn lands
+ * is the spec's "nothing newer by the user". A turn that lands nothing keeps it (`TODO/ai-092`). Edits made *while* a turn runs do not: the turn lands
  * by merge after them (`TODO/ai-017`), and the version is read after landing.
  *
  * **Watch** (`TODO/ai-017`) is offered only while a turn runs ({@link canWatch}); whether it is on
@@ -77,7 +77,7 @@ export const useAiChatStore = defineStore('aiChat', () => {
    */
   const turnCost = ref(/** @type {number | null} */ (0))
   const sessionCost = ref(0)
-  /** The document version right after the last turn landed, or `null` when none is takeable. */
+  /** The document version right after the last turn landed (and any empty turn's note), or `null` when none is takeable. */
   const landedVersion = ref(/** @type {number | null} */ (null))
   /** The attach-image failure, in words, or ''. */
   const attachError = ref('')

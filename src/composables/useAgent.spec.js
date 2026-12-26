@@ -194,6 +194,142 @@ describe('useAgent (TODO/ai-006)', () => {
     expect(chat.items.at(-1)).toMatchObject({ kind: 'notice' })
   })
 
+  // --- TODO/ai-092: a turn that keeps nothing leaves the turn before it takeable ----------------
+
+  /** The provider of the next turn. Set once: replacing the dependencies would drop the context. */
+  let provider
+  const use = (next) => (provider = next)
+
+  /** A turn that lands a cube, ready to be followed by one that keeps nothing. */
+  async function landed(chat, agent) {
+    setAgentDependencies({ client: { stream: (request) => provider.stream(request) } })
+    use(scripted([{ calls: [{ name: 'create', input: CUBE }] }, { text: 'Done.' }]))
+    chat.draft = 'a cube'
+    await agent.send()
+    expect(chat.canUndoTurn).toBe(true)
+  }
+
+  const SECOND = { ...CUBE, positionMm: [60, 0, 0] }
+
+  /** One turn that keeps nothing, of each kind. The failed and capped ones had begun building. */
+  const EMPTY_TURNS = {
+    stopped: async (chat, agent) => {
+      let release
+      const gate = new Promise((resolve) => (release = resolve))
+      use(scripted([{ gate, calls: [{ name: 'create', input: SECOND }] }]))
+      chat.draft = 'another'
+      const turn = agent.send()
+      agent.stop()
+      release()
+      await turn
+    },
+    failed: async (chat, agent) => {
+      // The script has no second step, so the provider throws after the first tool call ran.
+      use(scripted([{ calls: [{ name: 'create', input: SECOND }] }]))
+      chat.draft = 'another'
+      await agent.send()
+      expect(chat.items.at(-1)).toMatchObject({ kind: 'notice', level: 'failed' })
+    },
+    'cut off': async (chat, agent) => {
+      const cut = {
+        async *stream() {
+          const content = [{ type: 'tool_use', id: 't', name: 'create', input: SECOND }]
+          yield { type: 'tool_call', id: 't', name: 'create', input: SECOND }
+          yield { type: 'done', stopReason: 'tool_use', content, model: 'scripted' }
+        },
+      }
+      let calls = 0
+      use({
+        async *stream(request) {
+          if (calls++ === 0) yield* cut.stream(request)
+          else yield { type: 'done', stopReason: 'max_tokens', content: [], model: 'scripted' }
+        },
+      })
+      chat.draft = 'another'
+      await agent.send()
+      expect(chat.items.at(-1)).toMatchObject({ kind: 'notice', level: 'stopped' })
+    },
+    question: async (chat, agent) => {
+      use(scripted([{ text: 'It is 20 mm.' }]))
+      chat.draft = 'how big is it?'
+      await agent.send()
+    },
+  }
+
+  it.each(Object.keys(EMPTY_TURNS))('a %s turn after a landed one leaves Undo AI turn on, and it takes the landed turn back', async (kind) => {
+    const chat = useAiChatStore()
+    const store = useDocumentStore()
+    const agent = useAgent()
+    await landed(chat, agent)
+
+    await EMPTY_TURNS[kind](chat, agent)
+
+    expect(store.bodies).toHaveLength(1)
+    expect(chat.canUndoTurn).toBe(true)
+    agent.undoTurn()
+    expect(store.bodies).toHaveLength(0)
+    expect(chat.canUndoTurn).toBe(false)
+  })
+
+  it('several empty turns in a row still leave the landed turn takeable', async () => {
+    const chat = useAiChatStore()
+    const agent = useAgent()
+    await landed(chat, agent)
+    await EMPTY_TURNS.failed(chat, agent)
+    await EMPTY_TURNS.stopped(chat, agent)
+    await EMPTY_TURNS['cut off'](chat, agent)
+    await EMPTY_TURNS.question(chat, agent)
+    expect(chat.canUndoTurn).toBe(true)
+    agent.undoTurn()
+    expect(useDocumentStore().bodies).toHaveLength(0)
+  })
+
+  it.each(Object.keys(EMPTY_TURNS))('a user edit before a %s turn still switches Undo AI turn off', async (kind) => {
+    const chat = useAiChatStore()
+    const store = useDocumentStore()
+    const agent = useAgent()
+    await landed(chat, agent)
+    store.append({ id: 'mine', op: 'primitive.cuboid', name: 'Mine', params: { size: [5, 5, 5], center: [90, 0, 3] } })
+
+    await EMPTY_TURNS[kind](chat, agent)
+
+    expect(chat.canUndoTurn).toBe(false)
+  })
+
+  it('a user edit during a turn that fails still switches Undo AI turn off', async () => {
+    const chat = useAiChatStore()
+    const store = useDocumentStore()
+    const agent = useAgent()
+    await landed(chat, agent)
+    const { gate, release } = gated()
+    // Two steps and no third, so the provider throws once the gate is open.
+    use(scripted([{ calls: [{ name: 'create', input: SECOND }] }, { gate, calls: [{ name: 'create', input: { ...CUBE, positionMm: [0, 60, 0] } }] }]))
+    chat.draft = 'another'
+    const turn = agent.send()
+    await vi.waitFor(() => expect(chat.items.filter((i) => i.kind === 'tool' && i.status === 'ok')).toHaveLength(2))
+    store.append({ id: 'mine', op: 'primitive.cuboid', name: 'Mine', params: { size: [5, 5, 5], center: [90, 0, 3] } })
+    release()
+    await turn
+    expect(chat.items.at(-1)).toMatchObject({ kind: 'notice', level: 'failed' })
+    expect(chat.canUndoTurn).toBe(false)
+  })
+
+  it('undoing the turn, or starting another project, switches it off and an empty turn does not bring it back', async () => {
+    const chat = useAiChatStore()
+    const store = useDocumentStore()
+    const agent = useAgent()
+    await landed(chat, agent)
+    agent.undoTurn()
+    await EMPTY_TURNS.failed(chat, agent)
+    expect(chat.canUndoTurn).toBe(false)
+
+    await landed(chat, agent)
+    store.load([])
+    expect(chat.canUndoTurn).toBe(false)
+    await EMPTY_TURNS.failed(chat, agent)
+    expect(chat.canUndoTurn).toBe(false)
+  })
+
   it('a local edit after the turn switches Undo AI turn off', async () => {
     setAgentDependencies({ client: scripted([{ calls: [{ name: 'create', input: CUBE }] }, { text: 'Done.' }]) })
     const chat = useAiChatStore()

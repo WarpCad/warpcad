@@ -6,8 +6,17 @@ priority: low
 model: sonnet
 milestone: none — Findings table, filed 2026-12-25 (found by ai-088)
 depends: []
-status: open
+status: done
 ---
+
+**What shipped (2026-12-26).** `send` moves `landedVersion` only for a turn that landed. That alone covers a stopped turn and
+a question, which write nothing. A turn that failed or hit a cap after it began building does write: its request and the problem
+go into the project (`ai-032`), which moves the version. So `runTurn` now reports the version before and after that note
+(`outcome.note`, `src/ai/agent.js`, one file more than listed below), and the button follows that one move only when the
+version had not already moved. An edit by the user before or during the turn, **Undo**, **New** and Open still switch it off.
+**Undo AI turn** takes back the landed turn's rows; the empty turn's request and problem stay, as any stored request does.
+Unchanged: a turn that ends `done` having written something that leaves no History row changed (one that builds a part and
+deletes it again, say) still switches the button off.
 
 ## Problem
 

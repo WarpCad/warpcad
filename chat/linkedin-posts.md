@@ -9326,3 +9326,19 @@ Built with Claude Code.
 **Evidence:** new specs red on the old code; the reproducer driven in emulated Chromium, Firefox and WebKit on production builds before and after
 **Not checked:** a real phone or tablet
 **To Add:** repo URL once public, docs site URL once it exists
+
+## [2026-12-26T19:18:46Z] — Undo AI turn stays on after an AI turn that kept nothing (ai-092)
+
+**Post:** In WarpCad, Undo AI turn had a quiet bug. After an AI turn that kept nothing (stopped, cancelled, failed, or a question that changed nothing), the button switched off, even though the turn before it was still the newest change to the project. The header Undo does not take AI steps back, so this button was the only one-tap way out.
+
+The fix is small. The app now remembers the version only when a turn lands. A turn that fails after it has started building still stores its request and the problem in the project, which moves the version, so the button follows that one move when nothing else had changed the project. An edit of your own, Undo, New or Open still switches it off.
+
+The new unit tests failed before the change and pass after it. A temporary drive script took the app through 171 checks on Chromium, Firefox and WebKit at phone, tablet and laptop sizes, using a scripted model. No live model was run.
+
+Built with Claude Code.
+**Links:** [Repo](<repo-url>) | [Docs](<docs-url>) | [jwc.dev](https://jwc.dev)
+**Hashtags:** #CAD #OpenSource
+**Disclosure:** Built with Claude Code.
+**Evidence:** unit specs red before the change, green after; e2e case red without the composable fix, green with it; drive script 171 of 171 on chromium, firefox, webkit at 390x844, 820x1180, 1440x900 (scripted model)
+**Not checked:** a live model; a real phone or tablet
+**To Add:** repo URL once public, docs site URL once it exists

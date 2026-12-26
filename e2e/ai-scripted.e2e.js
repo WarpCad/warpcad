@@ -160,6 +160,39 @@ test.describe('scenario 17 plumbing — airfoil and wing', () => {
     await expect(page.getByTestId('viewport')).toHaveAttribute('data-body-count', '0')
     await expect(page.getByTestId('ai-send')).toBeVisible()
   })
+
+  test('TODO/ai-092: after a stopped turn and a failed one, Undo AI turn still takes the block that landed', async ({ page }) => {
+    const script = transcript('edit-while-working')
+    const [block, second] = script.turns
+    // A turn that lands a block; one held for Stop; one that builds and then runs out of transcript.
+    script.turns = [block, { text: 'Added.' }, { ...second, hold: true }, second]
+    await useScript(page, script)
+    await openAssistant(page)
+    const viewport = page.getByTestId('viewport')
+    const undo = page.getByTestId('ai-undo-turn')
+    const transcriptText = page.getByTestId('ai-transcript')
+
+    await send(page, 'add a block')
+    await idle(page)
+    await expect(viewport).toHaveAttribute('data-body-count', '1')
+    await expect(undo).toBeEnabled()
+
+    await send(page, 'add another')
+    await page.getByTestId('ai-stop').click()
+    await idle(page)
+    await expect(transcriptText).toContainText('Stopped. Nothing from this turn was kept')
+    await expect(undo).toBeEnabled()
+
+    await send(page, 'try again')
+    await idle(page)
+    await expect(transcriptText.getByText(/Nothing from this turn was kept/)).toHaveCount(2)
+    await expect(viewport).toHaveAttribute('data-body-count', '1')
+    await expect(undo).toBeEnabled()
+
+    await undo.click()
+    await expect(viewport).toHaveAttribute('data-body-count', '0')
+    await expect(undo).toBeDisabled()
+  })
 })
 
 test.describe('scenario 18 plumbing — a drawing becomes a library part', () => {
